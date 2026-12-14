@@ -154,6 +154,8 @@ find "$rigW/.local/agents/spawned/rig-ldead3" -exec touch -t "$( rigStamp 48 )" 
 rigItem review task-rig-rv-ended3.md task dispatch-succeeded rig-ended none
 rigSandbox rig-live3 spawn-started
 printf '900003 rig-run --session-id rig-live3\n' >> "$rigTmp/ps.list"
+## The records are registered as the store's owner registers them: its registry rebuilt by its own writer.
+( cd "$rigW" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigH" PATH="$PATH" MMDAPP="$rigW" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" || exit 1 ; AgentsToolsRegistrySpawnedSessionsRebuild' ) > /dev/null 2>&1 || rigRefuse "the registry could not be rebuilt from the rig's records"
 rigItem running task-rig-dep-a.md task running none none
 rigOwnerData="$rigD" rigOwnerBoardWrite running "task-rig-dep-a.md" -- '---\ntype: task\nowner: rig-member\nstatus: running\nblocks: task-rig-dep-b\n---\n\nrig item\n'
 rigItem pending task-rig-dep-b.md task pending none none

@@ -12,7 +12,7 @@
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$forwardBy" "<coordinator>" escalation-forward || { set +e ; return 1 ; }
-		type AgentsToolsEscalationRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		forwardFile="$( AgentsToolsEscalationRecord "$forwardId" )" || { set +e ; return 1 ; }
 		## The addressee forwards, or an executor of the routine it is addressed to.
 		local forwardTo

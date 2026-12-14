@@ -20,7 +20,7 @@ Read this when creating, moving or reading board, audit and vault items. The inb
 - `idea-*` — a raw suggestion, below a proposal's bar.
 - `proposal-*` — an undecided design: Goal / Approaches considered (two or more) / Recommendation / Open questions. `magic-team.proposal.routine` owns its state changes from the root post to the human-owner's closing reaction. `magic-team.discuss.routine` owns them while the team discusses it among itself. No quorum there follows "The ladder: one rung at a time".
 - `interview-*` — work whose core is talking it through with the human-owner. Created in `board-running`. `magic-team.interview.routine` owns its state changes.
-- `approval-*` — a live negotiation for the human-owner's go/no-go on another item, reached by "The ladder: one rung at a time". Created in `board-running`, carries `blocks` to the gated item, which waits in `board-blocked`.
+- `approval-*` — a live negotiation for the human-owner's go/no-go on another item, reached by "The ladder: one rung at a time". Created in `board-running`. The gated item names it in its `blocked-by` and waits in `board-blocked`.
 - `investigation-*` — a running investigation: the document `magic-team.investigate.routine` works on, round by round. Its result is an `investigation-*` vault item.
 - `dispatch-*` — the brief given to one spawned session, carried exactly, plus a dated log of its reports. Created in `board-running`.
 - `warning-*` — an open risk, kept visible in an active state until mitigated, accepted or converted. Every spawn brief lists the open ones.
@@ -41,7 +41,7 @@ Not types: `talk-*` (use `interview-*`), `approve-*` (use `approval-*`), `epic-*
 - `planning-*` — vault. The recurrent work document of one planning cycle: its goals, deliverables, constraints and order.
 - `tracking-*` — vault. One run's record, kept as a standing document: what is done, what runs and what is next.
 
-**Every type has one contract:** a file under `contracts/`, whose keys, value forms, body and rules are the type's template. Two vault kinds carry a type word their documents' names do not: `adr` for `vault-item.decision-record`, and `investigation` for `vault-item.investigation-report`. A document names its own in `document-contract`, and `--intern-doc-validate <kind>` reads it against that file. The board and inbox writers run it on every save.
+**Every type has one contract:** a file under `contracts/`, whose keys, value forms, body and rules are the type's template. Two vault kinds carry a type word their documents' names do not: `adr` for `vault-item.decision-record`, and `investigation` for `vault-item.investigation-report`. A document names its own in `document-contract`, and the document validator of that kind reads it against that file. The board and inbox writers run it on every save.
 
 **A vault document with no frontmatter names no contract.** `document-contract` is a frontmatter key, so a plain document carries none. The registry's state column records whether a type's contract is `refusing`, `reporting` or `absent`.
 
@@ -49,7 +49,7 @@ Not types: `talk-*` (use `interview-*`), `approve-*` (use `approval-*`), `epic-*
 
 **Frontmatter fields:**
 - `author` — task-creation author, where it differs from `from`.
-- `blocks`/`blocked-by`, `spawns`/`spawned-by`, `supersedes`/`superseded-by` — relations. Bare item names, no folder, no `.md`, comma-separated without brackets. The dependency recompute keeps both directions of `blocks`/`blocked-by`.
+- `blocked-by`, `spawns`/`spawned-by`, `supersedes`/`superseded-by` — relations. Bare item names, no folder, no `.md`, comma-separated without brackets. `blocked-by` is the one dependency field; the board computes what an item gates from the items that name it.
 - `approved-by`/`approved-at` — who gave the go, and when. The go is a header fact, not a folder.
 - `epic` — the epic blueprint the item belongs to, by its vault name. With no `approved-by` of its own, the item takes that blueprint's go, and a recall to `board-backlog` is refused while the blueprint carries one.
 - `status` — free-text state label. Dropped when stale.

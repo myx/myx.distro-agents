@@ -92,7 +92,7 @@ AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 
 ## The spawn ids of a spawned-sessions registry that run on this host, one per line; a record naming run-process runs only while that process lives.
 AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
-	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningRecord runningNamed runningPid runningStart
+	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningRecord runningNamed runningPid runningStart runningStarts runningBegan
 	printf '\n'
 	[ -f "$1" ] || return 0
 	runningHost="$( hostname -s 2> /dev/null )" || :
@@ -139,13 +139,20 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 				print recordName, runPid, runStart ;
 			}
 		' 2> /dev/null )" || runningNamed=""
-		## Each is asked when it began by the one reading, so the same pid begun at another time is not taken for the run.
+		## When each began, by one reading of them all (the form AgentsToolsRunProcessStart gives one), so the same pid begun at another time is not taken for the run.
+		runningStarts="$( LC_ALL=C ps -o pid= -o lstart= -p "$( printf '%s\n' "$runningNamed" | awk 'NF > 1 { printf "%s%s", pidSep, $2 ; pidSep = "," ; }' )" 2> /dev/null | awk 'NF > 1 { pidWord = $1 ; $1 = "" ; $0 = $0 ; $1 = $1 ; gsub( / /, "_" ) ; print pidWord, $0 ; }' )" || :
 		while read -r runningId runningPid runningStart ; do
 			[ -n "$runningId" ] || continue
 			runningNamedIds="$runningNamedIds
 $runningId
 "
-			[ "$( AgentsToolsRunProcessStart "$runningPid" )" = "$runningStart" ] || continue
+			runningBegan=""
+			case $'\n'"$runningStarts"$'\n' in
+				*$'\n'"$runningPid "*) runningBegan=$'\n'"$runningStarts"$'\n' ; runningBegan="${runningBegan#*$'\n'"$runningPid "}" ; runningBegan="${runningBegan%%$'\n'*}" ;;
+				## No answer for any of them (ps is blocked, or refused the list for one number out of its range): each is asked by itself.
+				*) [ -n "$runningStarts" ] || runningBegan="$( AgentsToolsRunProcessStart "$runningPid" )" ;;
+			esac
+			[ "$runningBegan" = "$runningStart" ] || continue
 			case "$runningAlive" in *"
 $runningId
 "*) continue ;; esac

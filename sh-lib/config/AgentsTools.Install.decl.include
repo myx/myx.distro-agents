@@ -227,7 +227,7 @@ AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules
 		*) return 1 ;;
 	esac
 	[ "${rigOwnTarget##*/}" = "$rigOwnName" ] || return 1
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	read -r rigOwnMode _ <<< "$( AgentsToolsTeamDataGateMode )" || return 1
 	[ "$rigOwnMode" = "team-rig" ]
 }
@@ -236,7 +236,7 @@ AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules
 AgentsToolsInstallRigWorkspacePlace(){ ## path
 	local placePath="${1%/}" placeMode="" placeFile placeName placeKind placeCeiling placeRoot placeDeclared
 	[ -n "$placePath" ] || return 1
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	read -r placeMode _ <<< "$( AgentsToolsTeamDataGateMode )" || return 1
 	[ "$placeMode" = "team-rig" ] || return 1
 	placeFile="${MMDAPP%/}/.local/agents/directories.registry"

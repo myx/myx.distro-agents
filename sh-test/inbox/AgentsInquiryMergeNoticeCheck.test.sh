@@ -175,7 +175,8 @@ rigAssert "a standing member with no flag gets no such line: nothing about a dut
 ## A member's directory is found when the write is gated, and not found when the notice looks again: the lookup is stood in for by one that fails for the caller of the notice only.
 mkdir -p "$rigSkills/keeper-lookup"
 printf 'rig\n' > "$rigSkills/keeper-lookup/keeper-lookup.armed.md"
-printf '%s\n' 'AgentsToolsTeamRegistryDirectory(){ case "${BASH_SOURCE[1]:-}" in *AgentsTools.OpUpsertInboxInquiry.exec.include) return 1 ;; esac ; [ -d "$MDAT_SKILLSET_ROOT/$1" ] || return 1 ; printf "%s\n" "$MDAT_SKILLSET_ROOT/$1" ; }' > "$rigTmp/lookup-stub.sh"
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+printf '%s\n' 'AgentsToolsTeamRegistry(){ : ; }' 'AgentsToolsTeamRegistryDirectory(){ case "${BASH_SOURCE[1]:-}" in *AgentsTools.OpUpsertInboxInquiry.exec.include) return 1 ;; esac ; [ -d "$MDAT_SKILLSET_ROOT/$1" ] || return 1 ; printf "%s\n" "$MDAT_SKILLSET_ROOT/$1" ; }' > "$rigTmp/lookup-stub.sh"
 rigFile "rig addressee whose directory is not found" "A finding for a member whose directory the lookup does not return." > "$rigTmp/lookup.md"
 rigEnvFile="$rigTmp/lookup-stub.sh"
 rigOp --upsert-inbox-inquiry keeper-lookup inquiry-20261116T1206Z-rig-lookup.md --from-file "$rigTmp/lookup.md"

@@ -822,7 +822,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 				;;
 			esac
 			AgentsToolsReviewFlowReviewVerdictPath "$opItem" "review" > /dev/null || return 1
-			type AgentsToolsItemDecisionsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			AgentsToolsItemDecisionsAppend "$opWho" "$opItem" review "$opRead: $opWho:${MDAT_SPAWN_SESSION_ID:-no-session}" "" "" "" || return 1
 			printf 'REVIEW-READ: %s %s read by %s\n' "${opItem%.md}" "$opRead" "$opWho"
 			return 0
@@ -830,12 +830,12 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		accept|close)
 			## An accept states what the reviewer read or ran itself for each claim, and a close states why the record ends: with neither, nothing moves.
 			if [ "$opVerb" = accept ] ; then
-				[ -n "${opChecked//[[:space:]]/}" ] || {
+				[[ "$opChecked" == *[![:space:]]* ]] || {
 					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: the call has no --claim-checked line, and an accept states for each claim of the handback what the reviewer read or ran itself, so nothing was moved. The call that works: DistroAgentsItems.fn.sh --accept-review --team-member $opWho ${opItem%.md} --claim-checked \"<what you read or ran yourself for one claim>\", once for each claim. A claim you could not check yourself is returned with --return-review, or sent to a verify (magic-team.verify.routine), and is never accepted." >&2
 					return 1
 				}
 			else
-				[ -n "${opReason//[[:space:]]/}" ] || {
+				[[ "$opReason" == *[![:space:]]* ]] || {
 					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not closed: the call has no --reason, and a close states why the record ends with the work not accepted, so nothing was moved. The call that works: DistroAgentsItems.fn.sh --close-review --team-member $opWho ${opItem%.md} --reason \"<why the record ends and the work is not accepted>\". Work that is done is accepted with --accept-review and a --claim-checked line for each claim." >&2
 					return 1
 				}
@@ -846,7 +846,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			if [ "$opVerb" = accept ] ; then
 				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 				if ! AgentsToolsPermissionIsHumanOwner "$opWho" ; then
-					type AgentsToolsItemDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+					type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 					opSince="$( AgentsToolsItemDecisionsField "$opPath" review-since-epoch )"
 					case "$opSince" in
 						''|*[!0-9]*) opSinceKey="" ;;
@@ -883,7 +883,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			AgentsToolsReviewFlowReviewRecord "$opWho" "$opItem" verdict "$opWord${opWhy:+ (child: $opWhy)}" VERDICT ""
 			## Each claim line of an accept is its own Decisions line, so none is cut with the verdict's.
 			while IFS= read -r opLine ; do
-				[ -z "${opLine//[[:space:]]/}" ] || AgentsToolsReviewFlowReviewRecord "$opWho" "$opItem" review "claim-checked: $opLine" REVIEW ""
+				[[ "$opLine" != *[![:space:]]* ]] || AgentsToolsReviewFlowReviewRecord "$opWho" "$opItem" review "claim-checked: $opLine" REVIEW ""
 			done <<< "$opChecked"
 			## Each inquiry the item names is answered to its asker, once (AgentsTools.InquiryClose.decl.include). It never fails the accept.
 			type AgentsToolsInquiryClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.decl.include"

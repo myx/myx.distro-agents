@@ -76,7 +76,7 @@ AgentsToolsInternMcpRequestWireLockAcquire(){
 	return 0
 }
 
-## Whether a mint of the root-harness session read before this request has not ended: its marker (AgentsTools.InternMcpServer.decl.include) is there.
+## Whether a mint of the root-harness session read before this request has not ended: its marker (AgentsTools.InternMcpServer.exec.include) is there.
 AgentsToolsInternMcpRequestMintPending(){
 	local pendingMarker pendingSeq
 	for pendingMarker in "$mcpScratchRoot"/mint-pending.* ; do

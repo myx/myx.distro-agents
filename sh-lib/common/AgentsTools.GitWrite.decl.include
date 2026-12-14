@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.GitWrite.decl.include -- a git write that would reset, checkout, restore, clean, stash, revert or commit a source
-## tree is refused, and the run that issues one is stopped before the write lands
+## tree, or push into one, is refused, and the run that issues one is stopped before the write lands
 ## (the human-owner's ruling of 26 November: running git over the source is intentional damage).
 ##
 ## A SOURCE TREE is a tree no run destroys with git: the workspace's source, the tooling origin's myx, the installed
@@ -15,6 +15,13 @@
 ## add, pull, fetch, clone, push, merge -- runs as before. A subcommand that destroys, and any subcommand this list has
 ## never seen, is refused where its tree is a source tree: unseen is not evidence that nothing is lost.
 ##
+## A push is judged by where it lands, never by the folder it runs in: a clone made with `git clone <source tree>` has the
+## source tree as its origin, and a push from it writes refs and objects into that tree. The destination is the repository
+## operand, else the remote git would push to (branch.<name>.pushRemote, remote.pushDefault, branch.<name>.remote, origin),
+## and each push URL of it that is a path, a file:// URL or a relative path is judged as a tree; a URL on a host is not.
+## A remote name that does not resolve is refused unjudged where the guard runs. A call's text cannot know the folder a
+## `cd` in it chose, so the text judges a path operand only, and leaves a remote name to the guard.
+##
 ## Two layers hold it. The text of a served Bash call is read before anything runs, so a plain `git reset` is refused and
 ## named. The `git` a run's shell executes is a guard, first on PATH, so a wrapper whose text hides the word -- a shell
 ## function from another file, an alias, a script -- still meets the guard at the write itself, `git -C <path>` included.
@@ -25,6 +32,9 @@
 ##   AgentsToolsGitSourceRoots                            each source tree, one a line
 ##   AgentsToolsGitTreeIsSource <path>                    rc 0 where the path lies in a source tree, its real path in agentsGitWriteTree
 ##   AgentsToolsGitArgs <the words after git>             sets agentsGitWriteCommand, agentsGitWriteTree, agentsGitWriteOperand
+##   AgentsToolsGitPushLands text|run <the words after push>
+##                                                        rc 0 where the push lands in a source tree, rc 2 where that cannot be told, else 1;
+##                                                        the place is in agentsGitWriteTree
 ##   AgentsToolsGitWriteSeek <text> [<cwd>]               rc 0 where the text runs a refused write over a source tree
 ##   AgentsToolsGitWriteMessage <tree> <subcommand>       the refusal, on stdout
 ##   AgentsToolsGitWriteRefused <session> <member> <tree> <subcommand> <where>
@@ -142,6 +152,50 @@ AgentsToolsGitArgs(){ ## the words after git, its own flags included
 	return 0
 }
 
+## Whether a push lands in a source tree, and where: the destination is the repository operand, else the remote git pushes to.
+## `text` reads a call's words before they run: a remote name is left to the run (rc 2) and a path is judged. `run` is the guard,
+## in the folder the push really runs in: git itself lists the push URLs of that remote, each judged as a tree, and a name that
+## does not resolve is rc 2, refused as a place nobody can judge. A relative path is taken from the folder the push runs in.
+AgentsToolsGitPushLands(){ ## text|run, then the words after push
+	local pushMode="$1" pushRun="${agentsGitWriteTree:-.}" pushName="" pushBranch="" pushKey="" pushUrls="" pushUrl="" pushGit
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--repo=*) pushName="${1#--repo=}" ; break ;;
+			--repo) pushName="${2:-}" ; break ;;
+			-o|--push-option|--receive-pack|--exec) [ $# -lt 2 ] || shift ;;
+			-*) ;;
+			*) pushName="$1" ; break ;;
+		esac
+		shift
+	done
+	case "$pushName" in
+		/*|.*|*:*) pushUrls="$pushName" ;;
+		*)
+			[ "$pushMode" = run ] || return 2
+			pushGit=( git -C "${agentsGitWriteBase:-$PWD}" -C "$pushRun" )
+			if [ -z "$pushName" ] ; then
+				pushBranch="$( "${pushGit[@]}" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
+				for pushKey in "branch.$pushBranch.pushRemote" remote.pushDefault "branch.$pushBranch.remote" ; do
+					pushName="$( "${pushGit[@]}" config --get "$pushKey" 2> /dev/null )" && break
+				done
+				[ -n "$pushName" ] || pushName=origin
+			fi
+			pushUrls="$( "${pushGit[@]}" remote get-url --push --all "$pushName" 2> /dev/null )" || pushUrls=""
+			[ -n "$pushUrls" ] || { agentsGitWriteTree="$pushName (the remote does not resolve)" ; return 2 ; }
+		;;
+	esac
+	while IFS= read -r pushUrl ; do
+		case "$pushUrl" in
+			file://*) pushUrl="${pushUrl#file://}" ;;
+			*://*|[!/.]*:*) continue ;;
+		esac
+		case "$pushUrl" in /*) ;; *) pushUrl="$pushRun/$pushUrl" ;; esac
+		AgentsToolsGitTreeIsSource "$pushUrl" && return 0
+	done <<< "$pushUrls"
+	return 1
+}
+
 ## Whether a command text runs a refused write over a source tree. A comment and a quoted string are not read, since
 ## the words there run nothing, unless a shell runs that string: the argument of `bash -c`, `sh -lc` or `eval` is the text
 ## that shell runs, so it is read as the commands it holds. One command a line: the separators, a brace and a backtick become
@@ -196,6 +250,10 @@ AgentsToolsGitWriteSeek(){ ## command text, cwd
 		shift
 		AgentsToolsGitArgs "$@"
 		[ -n "$agentsGitWriteCommand" ] || continue
+		if [ "$agentsGitWriteCommand" = push ] && AgentsToolsGitPushLands text ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} ; then
+			set +f
+			return 0
+		fi
 		AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} || continue
 		seekTree="$agentsGitWriteTree"
 		[ -n "$seekTree" ] || seekTree="$agentsGitWriteBase"
@@ -212,8 +270,10 @@ AgentsToolsGitWriteSeek(){ ## command text, cwd
 AgentsToolsGitWriteMessage(){ ## tree, subcommand
 	printf 'ERROR: the command runs a git write (%s) over a source tree, so nothing was run.\n' "$2"
 	printf 'Tree: %s\n' "$1"
+	[ "$2" != push ] || printf 'A push is judged by where it lands: Tree is its destination, a repository inside a source tree or a remote that does not resolve.\n'
 	printf 'Rule: no run writes a source tree with git. A member never commits and never reverts, and recovery goes forward from the sources of what was lost.\n'
 	printf 'A read-only git runs: status, log, diff, show, rev-parse and ls-remote. A write outside a source tree runs as before.\n'
+	printf 'To run git that writes, clone this tree into the output folder of your session sandbox and run it there: git clone <tree> <sandbox>/output/<name>. Never the system temp folder.\n'
 }
 
 ## The stop, in the two records of the run it happened in: its audit log, which is the session transcript, and its session
@@ -245,16 +305,19 @@ AgentsToolsGitWriteStop(){ ## session, member, command text, cwd
 AgentsToolsGitGuard(){ ## the arguments of git
 	local guardDir="" guardAfter="${MDAT_GIT_GUARD_AFTER:-}" guardTarget="${MDAT_GIT_GUARD_TARGET:-}"
 	local guardSession="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" guardMember="${MDAT_SPAWN_AGENT:-this run}"
-	local guardTree=""
+	local guardTree="" guardVerdict=1
 	AgentsToolsGitArgs "$@"
 	guardTree="$agentsGitWriteTree"
 	[ -n "$guardTree" ] || guardTree="$PWD"
-	if [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} ; then
-		if AgentsToolsGitTreeIsSource "$guardTree" ; then
-			AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
-			AgentsToolsGitWriteRefused "$guardSession" "$guardMember" "$agentsGitWriteTree" "$agentsGitWriteCommand" "$PWD"
-			return 1
-		fi
+	if [ "$agentsGitWriteCommand" = push ] ; then
+		AgentsToolsGitPushLands run ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0 || guardVerdict=$?
+	elif [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && AgentsToolsGitTreeIsSource "$guardTree" ; then
+		guardVerdict=0
+	fi
+	if [ "$guardVerdict" -ne 1 ] ; then
+		AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
+		AgentsToolsGitWriteRefused "$guardSession" "$guardMember" "$agentsGitWriteTree" "$agentsGitWriteCommand" "$PWD"
+		return 1
 	fi
 	[ -z "$guardTarget" ] || [ ! -x "$guardTarget" ] || exec "$guardTarget" "$@"
 	IFS=:

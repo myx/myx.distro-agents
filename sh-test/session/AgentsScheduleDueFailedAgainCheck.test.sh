@@ -61,6 +61,8 @@ cat > "$rigTmp/prelude.sh" <<'PRELUDE'
 AgentsToolsScheduleCommon(){ return 0 ; }
 ## The resolver answers the routine file a selector names: a name already ending in the routine suffix is taken as it stands, and a bare
 ## name is the predecessor's own short form, as `runs-after:` writes one.
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsToolsSpawnRoutine(){ : ; }
 AgentsToolsSpawnRoutineResolve(){
 	case "$1" in
 		*.routine.md) [ -f "$RIG_SKILLS/magic-team/$1" ] || return 1 ; printf '%s\n' "$RIG_SKILLS/magic-team/$1" ;;
@@ -80,6 +82,8 @@ AgentsToolsScheduleCommonDayName(){ printf 'fri\n' ; }
 AgentsToolsScheduleCommonDayIn(){ case " $( printf '%s' "$1" | LC_ALL=C tr ',' ' ' ) " in *" $2 "*) return 0 ;; esac ; return 1 ; }
 ## A RIG THAT DID NOT REACH ITS SUBJECT FAILS LOUDLY, never passes: the include loads its own history reader through MDLT_ORIGIN, and a
 ## package copy reached by a wrong origin leaves that reader missing, which reads exactly like a routine that never ran.
+## The history reader is loaded as the subject loads it, at the call.
+type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
 for rigNeed in AgentsToolsScheduleDue AgentsToolsDispatcherHistory AgentsToolsRoutineRequirements AgentsToolsSpawnRoutineResolve ; do
 	type "$rigNeed" > /dev/null 2>&1 || { printf '⛔ ERROR: the rig could not load %s\n' "$rigNeed" >&2 ; exit 3 ; }
 done

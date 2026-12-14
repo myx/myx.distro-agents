@@ -199,12 +199,12 @@ case "$1" in
 			fi
 			local resolved rc channel threadTs
 			type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-			resolved="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && rc=0 || rc=$?
+			resolved="$( AgentsToolsCommsResolveTargetAddress "$target" "$memberName" )" && rc=0 || rc=$?
 			case "$rc" in
 				0)
 					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-					DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
-					DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
+					AgentsToolsCommsResolveTargetField channel "$resolved" CHANNEL
+					AgentsToolsCommsResolveTargetField threadTs "$resolved" THREAD_TS
 				;;
 				2)
 					echo "⛔ ERROR: $MDSC_CMD --slack-search-messages: unrecognized target: $target" >&2

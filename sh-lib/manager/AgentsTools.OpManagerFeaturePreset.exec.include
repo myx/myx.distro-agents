@@ -13,7 +13,7 @@
 			fi
 			presetName="$2"
 		fi
-		type AgentsToolsManagerFeatureCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
+		type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 		presetCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai )" || :
 		presetState="$( printf '%s\n' "$presetCheck" | AgentsToolsManagerFeaturePartState setup.feature-local-ai "$presetModel" )" || { AgentsToolsManagerFeatureRefuse "$presetOp" "$presetModel is no model of the local AI feature" ; set +e ; return 1 ; }
 		presetPart="$( printf '%s\n' "$presetCheck" | AgentsToolsManagerFeatureValue "part.$presetModel.part" )" || :

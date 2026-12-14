@@ -159,7 +159,7 @@ AgentsHarnessAskKeepClarifications(){ ## pending id, clarification lines, newest
 	local keepFloor="" keepOut=""
 	if [ "${4:-}" = "close" ] ; then
 		keepFloor="${3:-}"
-		type AgentsHarnessAskResolvecordField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
+		type AgentsHarnessAskResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 		[ -n "$keepFloor" ] || keepFloor="$( AgentsHarnessAskResolvecordField "$1" question-ts )"
 	fi
 	[ -n "$2" ] || [ -n "$keepFloor" ] || { printf '0\n' ; return 0 ; }

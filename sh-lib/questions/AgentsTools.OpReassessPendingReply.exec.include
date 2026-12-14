@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpReassessPendingReply.exec.include -- the operation `--reassess-pending-reply`, sourced by AgentsTools.MemberPendingReply.exec.include with the operation's arguments.
+## The asker says that a question it was reminded about is still current: `reassessed-at: <epoch>` goes on the record, and the reminder run sends its short second reminder after it.
+## Only the member that asked it, only while it is open, and only after its one reminder went. Revised, withdrawn and answered elsewhere stay with AskQuestion revise and --settle-pending-reply.
+		shift
+		MDSC_CMD="$MDSC_CMD --reassess-pending-reply"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" || { set +e ; return 1 ; }
+		local reassessMember="${1:-}" reassessId="${2:-}" reassessStill="" reassessFile reassessOwner reassessStatus reassessReminded reassessSaid
+		shift 2 2>/dev/null || shift $#
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--still-current) reassessStill=1 ; shift ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$reassessMember" ] || [ -z "$reassessId" ] || [ -z "$reassessStill" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <pending-id> --still-current" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$reassessMember" "<team-member>" pending-reply-reassess || { set +e ; return 1 ; }
+		AgentsToolsBareName "$reassessId" "<pending-id>" pending-reply-reassess || { set +e ; return 1 ; }
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		AgentsToolsActingMemberCheck "$reassessMember" reassess-pending-reply || { set +e ; return 1 ; }
+		reassessFile="$MMDAPP/.local/agents/pending/$reassessId.md"
+		[ -f "$reassessFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: no open pending-reply record $reassessId; list the open ones with --read-pending-reply" >&2 ; set +e ; return 1 ; }
+		AgentsToolsPendingReplyRecordsFieldInto reassessStatus "$reassessFile" status
+		AgentsToolsPendingReplyRecordsFieldInto reassessOwner "$reassessFile" owner
+		AgentsToolsPendingReplyRecordsFieldInto reassessReminded "$reassessFile" reminder-30m
+		if [ "$reassessStatus" != "reply-pending" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: $reassessId is $reassessStatus, not open, so there is nothing to reassess; it stays as it is" >&2
+			set +e ; return 1
+		fi
+		if [ "$reassessOwner" != "$reassessMember" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: $reassessId was asked by ${reassessOwner:-nobody}, so $reassessMember cannot reassess it (the asker does, with --team-member $reassessOwner); it stays as it is" >&2
+			set +e ; return 1
+		fi
+		if [ -z "$reassessReminded" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: $reassessId was not reminded yet, so there is nothing to reassess; say it is still current after its first reminder" >&2
+			set +e ; return 1
+		fi
+		mkdir -p "$MMDAPP/.local/temp" || { set +e ; return 1 ; }
+		type AgentsToolsPendingReplyRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include" || { set +e ; return 1 ; }
+		AgentsToolsPendingReplyRemindStamp "$reassessId" "$reassessFile" reassess 0 "$( date +%s )" "" quiet || { echo "$MDSC_CMD: ⛔ ERROR: $reassessId could not be stamped, so it stays as it was" >&2 ; set +e ; return 1 ; }
+		AgentsToolsPendingReplyRecordsFieldInto reassessSaid "$reassessFile" reassessed-at
+		[ -n "$reassessSaid" ] || { echo "$MDSC_CMD: ⛔ ERROR: $reassessId was closed meanwhile, so nothing was recorded on it" >&2 ; set +e ; return 1 ; }
+		printf 'REASSESSED: %s still current\n' "$reassessId"
+		return 0

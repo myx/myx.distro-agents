@@ -191,7 +191,7 @@ rigResolve(){ ## helper session (empty: the root's), spawn id, target
 		[ -z "$1" ] || export MDAT_SESSION_ID="$1" MDAT_SPAWN_SESSION_ID="$2" MDAT_SPAWN_AGENT="$rigHelperMember"
 		[ -n "$1" ] || export MDAT_SPAWN_SESSION_ID="$rigRootSession"
 		. "$rigOrigin/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include" ; . "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-		rigResolveOut="$( DistroAgentsToolsResolveTarget "$3" )" || rigResolveRc=$?
+		rigResolveOut="$( AgentsToolsCommsResolveTargetAddress "$3" )" || rigResolveRc=$?
 		printf 'rc=%s %s' "$rigResolveRc" "$( printf '%s' "$rigResolveOut" | LC_ALL=C tr '\n' '|' )"
 	)
 }

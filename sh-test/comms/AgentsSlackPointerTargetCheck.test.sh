@@ -2,7 +2,7 @@
 ## Behavioural check on the full pointer as a Slack target (epic S11 item 1; : the communication id of any message is its
 
 ## full pointer, `slack:<conversation>:<ts>`). A Wait shows every message by that pointer, so the one resolver every Slack operation
-## takes its target through (DistroAgentsToolsResolveTarget) must read it as it stands: a reply typed to the pointer lands in that
+## takes its target through (AgentsToolsCommsResolveTargetAddress) must read it as it stands: a reply typed to the pointer lands in that
 ## message's thread, in a channel (C...) and in a direct conversation (D...) alike. Held, run and not read:
 ##   1. A pointer with a ts resolves to the same conversation and thread as the bare `<conversation>:<ts>` form, for a channel and for a DM.
 ##   2. A pointer to a conversation alone resolves to that conversation at its top, as the bare id does.
@@ -29,7 +29,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigResolve(){ ## address -- the resolver's lines on one line, then its rc
 	local resolveOut="" resolveRc=0
-	resolveOut="$( MMDAPP="$rigTmp" DistroAgentsToolsResolveTarget "$1" keeper-myx 2>&1 )" || resolveRc=$?
+	resolveOut="$( MMDAPP="$rigTmp" AgentsToolsCommsResolveTargetAddress "$1" keeper-myx 2>&1 )" || resolveRc=$?
 	printf '%s|rc=%s' "$( printf '%s' "$resolveOut" | tr '\n' ' ' )" "$resolveRc"
 }
 

@@ -98,7 +98,7 @@ AgentDispatcherToolsMoved(){
 
 		## The planning read: a planning document's tasks by wave, with their run fields, read by any member with no ask.
 		--planning-read)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicPlanning.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicPlanning.exec.include"
 			return $?
 		;;
 

@@ -20,7 +20,7 @@
 ## and would answer for every other workspace read with it.
 AgentsToolsSuperviseRigsIs(){ ## workspace
 	local rigMode=""
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	if [ "${1%/}" = "${MMDAPP%/}" ] ; then
 		rigMode="$( MMDAPP="${1%/}" AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 	else

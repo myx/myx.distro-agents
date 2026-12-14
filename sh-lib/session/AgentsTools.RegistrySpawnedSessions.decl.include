@@ -187,7 +187,7 @@ AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (
 "
 	## And the process list is read once for the spawns it runs as, not by a shell
 	## pattern match per row over the whole list.
-	type AgentsToolsRunningSpawns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	runningSet="$( AgentsToolsRunningSpawns "$measuredFile" "$psText" )
 "
 	## A session id holding a backslash is left out of that set (a `-v` would read the
@@ -278,8 +278,9 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	esac
 	## A STALE COPY IS ANSWERED AT ONCE AND THE READING IS MADE BESIDE IT: a pass must never wait on the measure of every run the store ever
 	## had. The next pass takes the fresh copy; a pass whose copy is missing waits once, for there is nothing else to answer with.
+	## The whole copy, its rows with it: a copy answered by its first line alone took the table from every reader until the reading landed.
 	keptStale=""
-	{ IFS= read -r keptStale < "$keptFile" ; } 2> /dev/null || :
+	[ ! -f "$keptFile" ] || keptStale="$( < "$keptFile" )"
 	if [ -n "$keptStale" ] ; then
 		(
 			keptRefresh="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || :
@@ -412,7 +413,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 ## On which host an ask was asked is its record's own `host`, which the caller holds: the
 ## ask of another host is not for this to measure.
 AgentsToolsRegistryAskersLive(){ ## process list text -- stdin: the asking ids, a line each
-	type AgentsToolsRunProcessesWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	local askersWords askersHost askerId askerRecord askerLine askerFront askerStatus askerHost askerSeen askerLive
 	askersWords="
 $( printf '%s' "$1" | AgentsToolsRunProcessesWords )

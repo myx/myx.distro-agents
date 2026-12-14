@@ -38,7 +38,7 @@
 			return 0
 		fi
 		printf 'shown: %s of %s, oldest first\n' "$(( escTotal < escCap ? escTotal : escCap ))" "$escTotal"
-		type AgentsToolsPermissionParticipantsEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
+		type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
 		while IFS=$'\t' read -r escEpoch escRoot escId escAt ; do
 			[ "$escCap" -gt 0 ] || break
 			escCap=$(( escCap - 1 ))

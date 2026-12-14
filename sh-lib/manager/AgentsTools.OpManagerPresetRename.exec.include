@@ -12,6 +12,6 @@ if [ $# -ne 2 ] ; then
 	set +e ; return 1
 fi
 renameOld="$1" ; renameNew="$2"
-type AgentsToolsPresetRename > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 AgentsToolsPresetRename "$renameOld" "$renameNew" || { set +e ; return 1 ; }
 return 0

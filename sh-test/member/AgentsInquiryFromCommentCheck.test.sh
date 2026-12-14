@@ -59,6 +59,8 @@ AgentsToolsEmergency(){ return 1 ; }
 AgentsToolsBareName(){ return 0 ; }
 ## The member directory is not what this check measures: the routing of a name to a place is held by
 ## AgentsInquiryFromReflectionCheck, through the real dispatcher and a rig skillset root.
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsToolsTeamRegistry(){ : ; }
 AgentsToolsTeamRegistryDirectory(){ return 0 ; }
 . "$rigPlace"
 

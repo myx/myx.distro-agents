@@ -85,7 +85,7 @@ AgentsToolsCommsTrelloWhoami(){ ## <team-member>
 			AgentsToolsCommsSlackMemberPresent "$memberName" --trello-whoami || { set +e ; return 1 ; }
 		;;
 	esac
-	type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	AgentsToolsCommsOwnSideCheck "$memberName" Trello trello-whoami || { set +e ; return 1 ; }
 	local trelloKey trelloToken
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
@@ -188,7 +188,7 @@ case "$1" in
 					AgentsToolsCommsSlackMemberPresent "$memberName" --trello-read || { set +e ; return 1 ; }
 				;;
 			esac
-			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" Trello trello-read || { set +e ; return 1 ; }
 			local notificationId="$1"
 			shift || :
@@ -271,7 +271,7 @@ case "$1" in
 			esac
 			## The member's own Trello account is read by the side of the call: a client-* member
 			## holds none on our own side, and is told so in the one line.
-			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$callingMember" Trello "${postOp#--}" || { set +e ; return 1 ; }
 
 			if [ -z "$cardId" ] ; then

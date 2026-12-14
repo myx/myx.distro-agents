@@ -8,7 +8,7 @@
 ## is written under its lock, as a whole-list write is, and no other line of it moves.
 ## The body of AgentsHarnessCheckList's `item` branch, sourced there, so its locals are that function's and a return ends the branch.
 local todoItemWant="${harnessArgV_item:-}" todoItemStatus="${harnessArgV_status:-}" todoItemOut=""
-type AgentsHarnessArgFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
+type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 [ -n "$todoItemWant" ] || { AgentsHarnessArgFind item && todoItemWant="$harnessArgFound" ; } || :
 if AgentsHarnessArgFind todos.__count || [ -n "${harnessArgV_member:-}" ] ; then
 	printf 'ERROR: item changes one item of your own list, so it takes no todos and no member: give item with status, or todos, not both. Nothing was written.\n' ; return 0
@@ -30,7 +30,7 @@ todoFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 if [ ! -s "$todoFile" ] ; then
 	printf 'ERROR: the checklist of %s in session %s holds no item, so item names none: write the list with todos first. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 fi
-type AgentsHarnessCheckListLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
 AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0 ; }
 todoTmp="$( mktemp "$todoFile.XXXXXX" 2> /dev/null )" || :
 if [ -z "$todoTmp" ] ; then

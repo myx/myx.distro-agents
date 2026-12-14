@@ -89,7 +89,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - **Merge**: fold the duplicate's new information into the survivor (`supersedes`), and close the duplicate to `board-processed` (`superseded-by`). Settled information is applied into the survivor's content; in-flight information is added as a dated note. Merge only when sure it is the same ask; in doubt, keep both.
    - triage each inbox item, after a cheap duplicate look across the inbox, `board-backlog`, `board-pending` and `board-running`:
      - **Promoted** → a new board item in `board-backlog` (`--grooming-create-backlog`). Where the group already holds the go, create it in `board-pending` (`--grooming-create-pending`) with `approved-by`/`approved-at`.
-     - **Needs the human-owner's go** → the item in `board-blocked` (`--grooming-create-blocked`) and an `approval-*` in `board-running` (`--grooming-create-running`), linked by `blocks`/`blocked-by`.
+     - **Needs the human-owner's go** → the item in `board-blocked` (`--grooming-create-blocked`) and an `approval-*` in `board-running` (`--grooming-create-running`); the item names the approval in its `blocked-by`.
      - **Denied** → a `board-processed` record with the resolution (`--grooming-create-processed`), and a reply to the asker. An auto-reject cites its rule.
      - **Not yet ready** → stays in the inbox.
      - **Ignored** → nothing on the board.
@@ -122,7 +122,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - re-score the 10 open items with the oldest scores, oldest first.
 6. **reprioritize-across-members**: order the triaged, scored set, steps:
    - apply the important-vs-eager distinction, informed by the scores, never decided by them.
-   - read the recorded `blocks:`/`blocked-by:` edges and surface them, never recompute them here. Name any circle among them, and the part that breaks it.
+   - read the recorded `blocked-by:` edges and surface them, never recompute them here. Name any circle among them, and the part that breaks it.
    - among items close in priority, prefer the one nearest to approval: the smallest remaining gap and the likeliest clean approval, whatever its size.
 7. **review-with-the-user**: present the reprioritised backlog to the human-owner as a conversation: what the team commits to, not each sub-task inside it. He reorders, pushes back or approves before it is final.
 
@@ -160,7 +160,7 @@ Run per item during **triage-per-item**. Steps:
    - a current sketch contradicts it → it is reshaped to the sketch, or closed naming that sketch. A backlog idea is never promoted against a sketch.
    - dependencies clear and priority confirmed, nobody dissents → `--grooming-to-pending` with `approved-by`/`approved-at`.
    - a dependency still open → `--grooming-to-blocked`, with a note. No `approval-*`: not a human decision.
-   - real doubt about priority or a dependency → an `approval-*` in `board-running` (`--grooming-create-running`), and the item to `board-blocked`, linked by `blocks`/`blocked-by`.
+   - real doubt about priority or a dependency → an `approval-*` in `board-running` (`--grooming-create-running`), and the item to `board-blocked`; the item names the approval in its `blocked-by`.
    - not yet assessed → stays in `board-backlog`.
 4. An item approved before whose record has not changed since is not approved again: close it, block it on its one condition, or record what changed. A true repeat is approved with its reason, written on the item.
 

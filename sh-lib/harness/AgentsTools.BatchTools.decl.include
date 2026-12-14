@@ -176,7 +176,8 @@ AgentsToolsBatchToolsRun(){ ## runner, served test, raw arguments, the function 
 					[ "${#batchGot}" -le 80 ] || batchGot="${batchGot:0:80}..."
 					batchGot="calls as a string that holds no list of calls: \"$batchGot\""
 				;;
-				'['*) case "${batchGot//[[:space:]]/}" in '[]') batchGot='calls as an empty list' ;; *) batchGot='calls as a list that cannot be read as calls' ;; esac ;;
+				## An empty list is one opening and one closing bracket with blanks alone between: asked as patterns, since taking the blanks out of a large list costs minutes on bash 3.2.
+				'['*) case "$batchGot" in *[!][[:space:]]*|*'['*'['*|*']'*']'*) batchGot='calls as a list that cannot be read as calls' ;; *) batchGot='calls as an empty list' ;; esac ;;
 				'{'*) batchGot='calls as an object that cannot be read as a call' ;;
 				*) batchGot="calls as a value that is no list: ${batchGot:0:40}" ;;
 			esac

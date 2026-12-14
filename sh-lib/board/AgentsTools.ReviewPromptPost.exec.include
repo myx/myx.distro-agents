@@ -19,7 +19,7 @@ rpTask="$( AgentsToolsTaskText "$rpPath" )"
 for rpName in "$( AgentsToolsTaskTextValue "$rpTask" item )" "$( AgentsToolsTaskTextValue "$rpTask" dispatch )" ; do
 	[ -z "$rpName" ] || rpNames="$rpNames${rpNames:+ · }\`$rpName\`"
 done
-type AgentsToolsReviewFlowReviewPromptFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 rpTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$rpTask" title )" ASKP_F_task_names="$rpNames" \
 	ASKP_F_task_text="$( AgentsToolsTaskTextValue "$rpTask" text )" AgentsToolsReviewFlowReviewPromptFill block "Lines/task" 2> /dev/null )" || rpTaskText=""
 ## The session that handed back: its short id, its thread, and what its spawn said it is for.
@@ -79,7 +79,7 @@ if [ -z "$rpChannel" ] || [ -z "$rpTs" ] || [ -z "$rpAddressees" ] ; then
 	return 0
 fi
 ## What the post was filled with is kept beside its record, so it is filled again once it takes no answer.
-type AgentsToolsAskPostFieldsPack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 rpId="$( printf '%s\n' "$rpBody" | AgentsToolsReviewFlow --intern-op-pending-reply-open "$rpWho" --to "$rpChannel" ${rpSpawn:+--session-id "$rpSpawn"} \
 	--kind review --address-to human-owner --blocked-on "reply from human-owner" --channel "$rpChannel" --question-ts "$rpTs" --thread-ts "${rpThread:-$rpTs}" \
 	--addressees "$rpAddressees" ${rpAsking:+--asking-accounts " $rpAsking"} --item "$rpItem" --ask-identity bot \

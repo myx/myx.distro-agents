@@ -75,8 +75,8 @@ rigAssert "the approval create succeeds"                    "$( cat "$rigDir/c.r
 rigAssert "the blocks front-matter key is set"              "$( grep -c '^blocks: change-a, change-b$' "$rigStore/board/running/approval-20261014T0103Z-rig.md" 2>/dev/null )" 1
 printf -- 'matter: Go live\nbody: Ship it.\n' \
 	| rigOp "$rigDir/c2" --intern-op-board-upsert-move-edit running approval-20261014T0104Z-rig.md --create --upsert-from-slots --context rig
-rigAssert "an approval without the required blocks is refused" "$( cat "$rigDir/c2.rc" )" 1
-rigAssert "and nothing is written"                           "$( [ -e "$rigStore/board/running/approval-20261014T0104Z-rig.md" ] && printf made || printf none )" none
+rigAssert "an approval without blocks is accepted, its gated items being named by their blocked-by" "$( cat "$rigDir/c2.rc" )" 0
+rigAssert "and it is written with no blocks line"           "$( [ -e "$rigStore/board/running/approval-20261014T0104Z-rig.md" ] && printf made || printf none ):$( grep -c '^blocks:' "$rigStore/board/running/approval-20261014T0104Z-rig.md" 2>/dev/null || : )" made:0
 
 echo "-- an investigation from its slots --"
 rigScenario investigation

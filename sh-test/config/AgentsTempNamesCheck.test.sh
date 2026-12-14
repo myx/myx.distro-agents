@@ -83,15 +83,15 @@ printf '%s\n' \
 		'sh-lib/common/AgentsTools.InternArtifact.decl.include|1|${artSession:-no session} $$|no file name: the subject of a commit' \
 		'sh-lib/common/AgentsTools.InternArtifact.decl.include|1|$artRecord-$$|no temp file: the name of a record, where one of that title and minute stands already' \
 		'sh-lib/contacts/AgentsTools.InternContact.decl.include|1|no-session-$$|no temp file: stands for the calling shell where a refusal has no session to be logged under' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.decl.include|2|"$$"|no file name: the pid of the main loop that holds the workspace, in its guard and its pid file' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.decl.include|1|"$$ "|no file name: the pid of the main loop, read back from its pid file by the exit trap' \
+		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|2|"$$"|no file name: the pid of the main loop that holds the workspace, in its guard and its pid file' \
+		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|1|"$$ "|no file name: the pid of the main loop, read back from its pid file by the exit trap' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include|3|"$$"|no file name: the pid of the lock holder, written in the lock and compared with it' \
 		'sh-lib/schedule/AgentsTools.ReleaseCandidateAdd.exec.include|1|"$$"|no file name: the pid of the lock holder, written into the lock it just made and probed by the next taker' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.decl.include|3|main-loop.config-check.last.$$|written by the main loop itself, a step after another in its own shell' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.decl.include|3|pending-collect.last.$$|written by the main loop itself, a step after another in its own shell' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.decl.include|3|pending-remind.last.$$|written by the main loop itself, a step after another in its own shell' \
-		'sh-lib/mcp/AgentsTools.InternMcpServer.decl.include|1|agent-mcp.$$|the scratch folder of one server process, which hands its own id to every request it serves' \
-		'sh-lib/mcp/AgentsTools.InternMcpServer.decl.include|1|pid=$$|no file name: said in a log line' \
+		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|3|main-loop.config-check.last.$$|written by the main loop itself, a step after another in its own shell' \
+		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|3|pending-collect.last.$$|written by the main loop itself, a step after another in its own shell' \
+		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|3|pending-remind.last.$$|written by the main loop itself, a step after another in its own shell' \
+		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|agent-mcp.$$|the scratch folder of one server process, which hands its own id to every request it serves' \
+		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|pid=$$|no file name: said in a log line' \
 		'sh-lib/slack/AgentsTools.CommsSlack.decl.include|2|-p $$|no file name: the pid of this shell handed to ps, which reads its real parent now, before and during a bound Slack read' \
 		'sh-lib/slack/AgentsTools.InternOpSlackCall.exec.include|2|mdat-slack-call.$$.$RANDOM$RANDOM|taken under noclobber with a retry, so two calls of one shell never share it, and no mktemp process on the Slack call path' \
 		'sh-lib/harness/AgentsHarnessToolsBash.decl.include|1| $$ |no file name: the pid of this shell' \
@@ -99,7 +99,7 @@ printf '%s\n' \
 		'sh-lib/event-track/AgentsTools.EventTrackPost.decl.include|2|$( date +%s )$$|no file name: a queue number' \
 		'sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include|2|"$$"|no file name: the pid of the harness run' \
 		'sh-lib/session/AgentsTools.ToolTask.decl.include|1|callSelf="$$"|no file name: the pid of the shell the call runs in, read at the top of its process; a call in a subshell reads its child’s parent instead' \
-		'sh-lib/mcp/AgentsTools.InternMcpServer.decl.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
+		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include|1|spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include|1|dispatch-$spawnStampUtc-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
 		'sh-lib/grants/AgentsTools.InternOpChange.exec.include|4|$holdDir/shown.$$|inside the folder of one held change, named by an id made for it' \
@@ -383,7 +383,7 @@ done <<< 'sh-lib/member/AgentsTools.Testbed.decl.include|$MDAT_SPAWN_SANDBOX_ROO
 sh-lib/knowledge/AgentsTools.KnowledgeStore.decl.include|spreadBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
 sh-lib/config/AgentsTools.Install.decl.include|patchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
 sh-lib/magic/AgentsTools.MagicEpic.decl.include|epicBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
-sh-lib/mcp/AgentsTools.InternMcpServer.decl.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
+sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
 sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
 sh-test/runner/AgentsRunExecute.sh|folderRoot="$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"'
 rigAssert "each site of tool scratch parses and asks the calling session's folder first" "${rigScratchSaid:-none}" "none"

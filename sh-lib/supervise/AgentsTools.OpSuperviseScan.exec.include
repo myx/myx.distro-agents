@@ -6,7 +6,7 @@
 ##
 
 shift
-type AgentsToolsCoordinatorSurfaceCaller > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include"
+type AgentsToolsCoordinatorSurface > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include"
 AgentsToolsCoordinatorSurfaceCaller --supervise-scan read || return 1
 local scanFound scanRc=0
 type AgentsToolsSuperviseScan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseScan.decl.include"

@@ -156,7 +156,7 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2> /dev/null )" || :
 		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 	elif [ "$1" = "human-owner" ] ; then
-		memberId="$( DistroAgentsToolsResolveTarget human-owner | sed -n 's/^CHANNEL=//p' )" || :
+		memberId="$( AgentsToolsCommsResolveTargetAddress human-owner | sed -n 's/^CHANNEL=//p' )" || :
 		## Only a user id, U… or W…, is an account. A DM conversation id is not one, and
 		## the member degrades to plain text rather than mentioning a channel.
 		case "$memberId" in

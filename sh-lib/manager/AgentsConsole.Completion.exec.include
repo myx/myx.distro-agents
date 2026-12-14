@@ -5,7 +5,7 @@ case "$1" in
 	--completion-helper-agents)
 		shift
 		(
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.CompletionHelperAgents.fn.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.CompletionHelperAgents.decl.include"
 			AgentsConsoleCompletionHelperAgents "$@"
 		)
 	;;

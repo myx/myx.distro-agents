@@ -113,11 +113,11 @@ AgentsHarnessWriteExcluded(){ ## resolved path
 	AgentsHarnessUnattended || return 1
 	excludeOwn="$( AgentsHarnessSessionKey )"
 	## A store folder that cannot be built leaves this gate closed: 0 is the refusal.
-	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	if ! type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 ; then
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || { printf '⛔ ERROR: AgentsHarnessWriteExcluded: the session store paths are missing from this package, so the write is refused.\n' >&2 ; return 0 ; }
 	fi
-	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	case "$excludeOwn" in ''|*/*|.|..) excludeOwn="" ;; *) excludeBase="" ; AgentsToolsSessionStorePathsSessionStoreDirInto excludeBase "$MMDAPP" && excludeOwn="$excludeBase/$excludeOwn/output" ;; esac
 	if [ -n "$excludeOwn" ] && [ -d "$excludeOwn" ] && [ ! -L "$excludeOwn" ] && excludeOwn="$( cd "$excludeOwn" && pwd -P )" ; then
 		case "$1" in "$excludeOwn"/*) return 1 ;; esac

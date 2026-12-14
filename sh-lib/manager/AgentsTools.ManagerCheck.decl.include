@@ -152,7 +152,7 @@ case "$1" in
 				sleep 2
 				for runPid in $runAlive ; do
 					endPid="${runPid#*|}" ; endPid="${endPid%%|*}"
-					type AgentsToolsRunGroupLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+					type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 					endLeft="$( AgentsToolsRunGroupLeft "$endPid" "$( printf '%s\n' "$endKept" | awk -v endPid="$endPid" '$1 == endPid { print $2, $3 ; }' )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 					[ -z "${endLeft// /}" ] || kill -KILL $endLeft 2> /dev/null
 				done

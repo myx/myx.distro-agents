@@ -41,7 +41,7 @@ AgentsHarnessMessages(){ ## team member
 AgentsHarnessSessionThread(){ ## the session address as given, what did not happen (default: Nothing was sent.)
 	local sessionResolved="" sessionRc=0 sessionLine sessionChannel="" sessionTs="" sessionWhat="the thread of this session"
 	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-	sessionResolved="$( DistroAgentsToolsResolveTarget "$1" 2> /dev/null )" || sessionRc=$?
+	sessionResolved="$( AgentsToolsCommsResolveTargetAddress "$1" 2> /dev/null )" || sessionRc=$?
 	if [ "$sessionRc" = "3" ] ; then
 		printf 'ERROR: %s %s\n' "$sessionResolved" "${2:-Nothing was sent.}" ; return 1
 	fi

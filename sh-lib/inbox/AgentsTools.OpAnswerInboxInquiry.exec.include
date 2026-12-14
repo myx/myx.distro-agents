@@ -72,7 +72,7 @@
 			fi
 			answerText="$( < "$answerFile" )"
 		fi
-		if [ -z "${answerText//[[:space:]]/}" ] ; then
+		if [[ "$answerText" != *[![:space:]]* ]] ; then
 			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer is empty -- nothing was written" >&2
 			set +e ; return 1
 		fi

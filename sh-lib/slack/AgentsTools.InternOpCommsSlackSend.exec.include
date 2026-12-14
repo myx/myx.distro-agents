@@ -106,7 +106,7 @@ case "$1" in
 				local runWhere=""
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 				for runWhere in session-current session-parent $runDutyThread human-owner ; do
-					DistroAgentsToolsResolveTarget "$runWhere" "$memberName" > /dev/null 2>&1 && break
+					AgentsToolsCommsResolveTargetAddress "$runWhere" "$memberName" > /dev/null 2>&1 && break
 					runWhere=""
 				done
 				if [ -n "$runWhere" ] ; then
@@ -118,7 +118,7 @@ case "$1" in
 		fi
 		## An unresolved session address falls to the parent thread, the duty thread, then the human-owner, addressed to magic-coordinator.
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-		if { [ "$sendTarget" = "session-current" ] || [ "$sendTarget" = "session-parent" ] ; } && ! DistroAgentsToolsResolveTarget "$sendTarget" "$memberName" > /dev/null 2>&1 ; then
+		if { [ "$sendTarget" = "session-current" ] || [ "$sendTarget" = "session-parent" ] ; } && ! AgentsToolsCommsResolveTargetAddress "$sendTarget" "$memberName" > /dev/null 2>&1 ; then
 			## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
 			local runDuty="" runDutyThread=""
 			IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
@@ -128,7 +128,7 @@ case "$1" in
 			local runFallback=""
 			[ "$sendTarget" != session-current ] || runFallback=session-parent
 			for runFallback in $runFallback $runDutyThread human-owner ; do
-				DistroAgentsToolsResolveTarget "$runFallback" "$memberName" > /dev/null 2>&1 && break
+				AgentsToolsCommsResolveTargetAddress "$runFallback" "$memberName" > /dev/null 2>&1 && break
 				runFallback=""
 			done
 			if [ -n "$runFallback" ] ; then
@@ -156,21 +156,21 @@ case "$1" in
 		fi
 		AgentsToolsEmitRequestDetailHeader "$memberName" "$sendTarget"
 		local sendResolved resolveRc sendChannel="" threadTs="" addressSessionId=""
-		sendResolved="$( DistroAgentsToolsResolveTarget "$sendTarget" "$memberName" )" && resolveRc=0 || resolveRc=$?
+		sendResolved="$( AgentsToolsCommsResolveTargetAddress "$sendTarget" "$memberName" )" && resolveRc=0 || resolveRc=$?
 		case "$resolveRc" in
 			0)
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-				DistroAgentsToolsResolvedField sendChannel "$sendResolved" CHANNEL
+				AgentsToolsCommsResolveTargetField sendChannel "$sendResolved" CHANNEL
 				## A client: marker has said its side above; Slack is given the id alone.
 				sendChannel="${sendChannel#client:}"
 				local targetUserId=""
-				DistroAgentsToolsResolvedField targetUserId "$sendResolved" USER_ID
+				AgentsToolsCommsResolveTargetField targetUserId "$sendResolved" USER_ID
 				if [ -n "$targetUserId" ] ; then
 					sendChannel="$targetUserId"
 				fi
-				DistroAgentsToolsResolvedField threadTs "$sendResolved" THREAD_TS
+				AgentsToolsCommsResolveTargetField threadTs "$sendResolved" THREAD_TS
 				## A session address's id is read from the session store, so the chat copy goes by id, never by matching thread files.
-				DistroAgentsToolsResolvedField addressSessionId "$sendResolved" SESSION_ID
+				AgentsToolsCommsResolveTargetField addressSessionId "$sendResolved" SESSION_ID
 				case "$sendChannel" in
 					printback:*)
 						type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
@@ -997,9 +997,9 @@ case "$1" in
 			case " $addressToList " in
 				*" human-owner "*|*" ${outsideOwner:-human-owner} "*)
 					for ownerWhere in session-current session-parent ; do
-						ownerResolved="$( DistroAgentsToolsResolveTarget "$ownerWhere" "$memberName" 2> /dev/null )" || continue
-						DistroAgentsToolsResolvedField ownerChannel "$ownerResolved" CHANNEL
-						DistroAgentsToolsResolvedField ownerThread "$ownerResolved" THREAD_TS
+						ownerResolved="$( AgentsToolsCommsResolveTargetAddress "$ownerWhere" "$memberName" 2> /dev/null )" || continue
+						AgentsToolsCommsResolveTargetField ownerChannel "$ownerResolved" CHANNEL
+						AgentsToolsCommsResolveTargetField ownerThread "$ownerResolved" THREAD_TS
 						[ "$ownerChannel:$ownerThread" = "$sendChannel:$threadTs" ] || continue
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: a post to the session thread is addressed to the human-owner, and that tag subscribes him to every later post there. Address it to magic-coordinator; ask him with an ask tool, or read back his own message in reply to it. Nothing was posted." >&2
 						set +e ; return 1
@@ -1139,7 +1139,7 @@ case "$1" in
 			asyncPid="${asyncPid%% *}"
 			case "$asyncPid" in ''|*[!0-9]*) asyncPid="" ;; esac
 			## Only a thread the chat files already carry is queued; any other is a person's and is posted before returning.
-			type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 			if { [ "$( AgentsToolsSessionChatThread "$chatKey" 2> /dev/null )" = "$sendChannel:$threadTs" ] || [ -n "$chatCopies" ] ; } && [ -n "$asyncPid" ] && kill -0 "$asyncPid" 2> /dev/null ; then
 				AgentsToolsSessionChatStamp "$chatKey" "$chatNo" - "$sendChannel:$threadTs" 2> /dev/null || :
 				type AgentsToolsSessionChatCopiesKeep > /dev/null 2>&1 || [ -z "$chatCopies" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
@@ -1338,7 +1338,7 @@ case "$1" in
 			sendBackoff=$(( sendBackoff * 2 ))
 		done
 		if [ "$sendDone" = "true" ] ; then
-			type AgentsToolsEventTrackSendNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
+			type AgentsToolsEventTrackSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
 			[ -z "$trackQueue" ] || AgentsToolsEventTrackSendNote "$trackQueue"
 			if [ "$sendIdentity" = "user" ] ; then
 				local responseMessageUser="" responseMessageUserRc=0
@@ -1385,7 +1385,7 @@ case "$1" in
 			[ -z "$addressedMembers" ] || echo "SENT_MESSAGE_ADDRESSEE_MEMBERS=${addressedMembers% }" >&2
 			AgentsToolsCommsSlackPresentationUnreachableReport "$addressedMembers" "$memberName"
 			## The block recorded before the post takes the ts and the thread Slack gave it, so a later read of the thread knows it.
-			type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 			[ -z "$chatRecord" ] || [ -z "$sentTs" ] || AgentsToolsSessionChatStamp "$chatKey" "$chatNo" "$sentTs" "${sentChannel#client:}:$sentThreadTs" 2> /dev/null || :
 			## The ts is recorded against the post's local id.
 			if [ -n "$postLocalId" ] && [ -n "$sentTs" ] ; then

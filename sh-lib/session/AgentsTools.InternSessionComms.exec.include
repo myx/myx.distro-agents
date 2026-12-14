@@ -128,7 +128,7 @@ case "$1" in
 		fi
 		## IT IS NO RUN OF A SESSION. By the one rule a run is recognised by, a command line of the tooling is none, whatever it carries.
 		commsLine="$( LC_ALL=C ps -ww -o args= -p "$commsPid" 2> /dev/null )" || :
-		type AgentsToolsRunProcessesWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
+		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
 		if [ -n "$( printf '%s %s\n' "$commsPid" "$commsLine" | AgentsToolsRunProcessesWords )" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-session-comms: the command line of this process would read as a run of a session: start it with the tooling script as the command itself, or as the first word after its interpreter -- nothing was started" >&2
 			return 1
@@ -298,7 +298,7 @@ case "$1" in
 					commsPick="0 "
 				fi
 				## A passive team rig reads no session's thread on its own; the setting is read anew at each pass.
-				type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+				type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 				AgentsToolsTeamDataGateActive || commsPick=""
 				for commsIdx in $commsPick ; do
 					commsRow="${commsRows[$commsIdx]}"
@@ -338,7 +338,7 @@ case "$1" in
 			fi
 			commsPhasePull="$SECONDS"
 			## The log is bounded on every pass: a pass that holds it to its size cannot be the long one. The list's sweep runs every 60 s.
-			type AgentsToolsSessionCommsLogBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			AgentsToolsSessionCommsLogBound
 			if [ "$(( SECONDS - commsSweepAt ))" -ge 60 ] ; then
 				commsSweepAt="$SECONDS"
@@ -417,7 +417,7 @@ case "$1" in
 
 		if [ "$commsMode" = "--run" ] ; then
 			[ -n "$commsLeave" ] || commsLeave="it was ended by $commsEnd"
-			type AgentsToolsSessionCommsSay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			[ ! -d "$commsDir" ] || AgentsToolsSessionCommsSay "the communications reader, pid $commsPid, ends: $commsLeave"
 		fi
 		if [ -n "$commsLock" ] ; then
@@ -427,8 +427,8 @@ case "$1" in
 		fi
 		## Ended on a code change, it starts again at once: nothing else would.
 		if [ "$commsMode" = "--run" ] ; then
-			type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
-			type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			agentsRigHostKept=""
 			case "$commsLeave" in "its code changed"*) ! AgentsToolsTeamDataGateActive || AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
 		fi

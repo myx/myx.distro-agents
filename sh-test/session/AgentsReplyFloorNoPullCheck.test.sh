@@ -31,6 +31,8 @@ rigReturn(){ ## stale | news
 		. "$1/sh-lib/session/AgentsTools.SessionChat.decl.include" > /dev/null 2>&1 || exit 1
 		. "$1/sh-lib/session/AgentsTools.SessionTranscript.decl.include" > /dev/null 2>&1 || exit 1
 		AgentsToolsCommsCacheInterest(){ : > "$RIG_TMP/interest" ; }
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsToolsCommsCache(){ : ; }
 		AgentsToolsCommsCacheSlackDirInto(){ printf -v "$1" %s "$RIG_TMP/cache" ; agentsCommsCacheAt=0 ; agentsCommsCacheNewest=5 ; [ "$RIG_CASE" != news ] || mkdir -p "$RIG_TMP/cache" ; return 0 ; }
 		AgentsToolsCommsCacheState(){ [ "$RIG_CASE" = news ] ; }
 		AgentsToolsCommsCacheServe(){ printf "rendered\n" ; }

@@ -235,7 +235,7 @@ case "$1" in
 			mainLoopRc=0
 			## A passive team rig starts and keeps nothing by itself: the setting is read anew at each iteration.
 			agentsRigHostKept=""
-			type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			AgentsToolsTeamDataGateActive || { echo "# $MDSC_CMD --intern-main-loop: this host is not the rig host (MDAT_RIG_HOST), so this iteration starts and keeps nothing" >&2 ; return 0 ; }
 			local mainLoopConfigOk=""
 			if AgentsToolsMainLoopConfigCheck ; then mainLoopConfigOk="yes" ; else mainLoopRc=1 ; fi
@@ -255,8 +255,10 @@ case "$1" in
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardHousekeeping.decl.include" || exit 1
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include" || exit 1
 				AgentsToolsAdvanceSpawnHousekeeping 24 magic-coordinator no-threads 2>&1 > /dev/null
+				## A pass that acted called an entry function, which leaves abort mode on in this shell.
+				set +e
 				AgentsToolsBoardDependencies 2> /dev/null
-			)" || mainLoopHouse="housekeeping: the board's housekeeping could not run"
+			)" || mainLoopHouse="$mainLoopHouse"$'\n'"housekeeping: the board's housekeeping could not run"
 			while IFS= read -r mainLoopHouseLine ; do
 				[ -z "$mainLoopHouseLine" ] || echo "# $MDSC_CMD --intern-main-loop: $mainLoopHouseLine" >&2
 			done <<< "$mainLoopHouse"

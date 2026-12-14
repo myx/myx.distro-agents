@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Retention.decl.include -- the team data's retention, run by the main loop (AgentsTools.InternMainLoop.decl.include) and by no agent:
+## AgentsTools.Retention.decl.include -- the team data's retention, run by the main loop (AgentsTools.InternMainLoop.exec.include) and by no agent:
 ## the 35-day sweep of the reflections nobody handled (--intern-team-data-reflection-sweep) and, after it, the final GC of the processed
 ## items (--intern-team-data-final-gc-deletion). Sourced for its function only; relies on DistroAgentsTools being the caller's own function,
 ## as the main loop has it.

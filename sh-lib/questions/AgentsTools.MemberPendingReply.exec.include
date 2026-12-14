@@ -4,9 +4,9 @@
 ##
 ## AgentsTools.MemberPendingReply.exec.include -- the dispatcher arm of the member-facing
 ## pending-reply operations: --read-pending-reply, --settle-pending-reply, --amend-pending-reply,
-## --reconcile-answered-status and the console's --manager-pending-reply-dismiss. Each arm sources its operation file
+## --reassess-pending-reply, --reconcile-answered-status and the console's --manager-pending-reply-dismiss. Each arm sources its operation file
 ## (AgentsTools.OpReadPendingReply.exec.include, AgentsTools.OpSettlePendingReply.exec.include,
-## AgentsTools.OpAmendPendingReply.exec.include, AgentsTools.OpReconcileAnsweredStatus.exec.include), which loads the shared reads it needs from
+## AgentsTools.OpAmendPendingReply.exec.include, AgentsTools.OpReassessPendingReply.exec.include, AgentsTools.OpReconcileAnsweredStatus.exec.include), which loads the shared reads it needs from
 ## AgentsTools.PendingReplyRecords.decl.include. Sourced to run an operation, never for the
 ## functions; the reads live in the records library.
 ##
@@ -24,6 +24,10 @@ case "$1" in
 
 	--amend-pending-reply)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpAmendPendingReply.exec.include"
+	;;
+
+	--reassess-pending-reply)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReassessPendingReply.exec.include"
 	;;
 
 	--reconcile-answered-status)

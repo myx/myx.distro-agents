@@ -396,7 +396,7 @@ AgentsToolsManagerDashboardTeamData(){
 	[ -n "$dataRoot" ] || return 0
 	dataRoot="${dataRoot%/}"
 	LocalToolsManagerDashboardFigure team-data root "Team Data Root" "$dataRoot" - - ""
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	read -r dataMode dataModeSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	LocalToolsManagerDashboardFigure team-data mode "Workspace Mode" "${dataMode:-just-agents}" - - ""
 	if [ ! -d "$dataRoot" ] ; then

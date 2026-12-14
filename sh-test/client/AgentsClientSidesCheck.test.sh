@@ -7,7 +7,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 rigSlackInclude="$( grep -l '^AgentsToolsCommsSlackSideNote()' "$rigHere"/*/*.include )"
-rigTargetInclude="$( grep -l '^DistroAgentsToolsResolveTarget()' "$rigHere"/*/*.include )"
+rigTargetInclude="$( grep -l '^AgentsToolsCommsResolveTargetAddress()' "$rigHere"/*/*.include )"
 ## The one-way hint: a --client- operation names its --member- twin, a client: marker says it goes.
 rigHint="this addressee alias is only usable in"
 rigHintEnd="and connects to our own organisation"
@@ -273,28 +273,28 @@ rigRun --intern-op-client-sweep-input-scan client-acme
 rigAssert "the client's own sweep reads its sources there under its own token, and never under our team's" "$( [ "$( rigN "$rigTmp/calls" ' rig-user-token-ACME' )" -gt 0 ] && printf read || printf unread ) $( rigOurs ) $( rigElsewhere )" "read 0 0"
 
 echo "-- 4. a client: address reaches the other organisation from a --member-* operation --"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:CACME00001 )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:CACME00001 )" ; rigFnRc=$?
 rigAssert "the resolver keeps the marker on the conversation: an id" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:CACME00001 THREAD_TS="
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:CACME00001:1700000001.000101 )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:CACME00001:1700000001.000101 )" ; rigFnRc=$?
 rigAssert "an id with a ts" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:CACME00001 THREAD_TS=1700000001.000101"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:UACMEPERSON )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:UACMEPERSON )" ; rigFnRc=$?
 rigAssert "a person's id" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:UACMEPERSON THREAD_TS="
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:magic-team )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:magic-team )" ; rigFnRc=$?
 rigAssert "one of our team's own named conversations under the marker is refused: rc 3, and the one line printed is the hint" "$rigFnRc $( printf '%s\n' "$rigFnOut" | grep -c -F -- "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "3 1"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:CACME00001 keeper-here )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:CACME00001 keeper-here )" ; rigFnRc=$?
 rigAssert "the marker for a member that is no client is refused too: rc 3, and the line says that member has no other organisation" "$rigFnRc $( printf '%s\n' "$rigFnOut" | grep -c -F -- "'client:CACME00001' is refused: a client: address connects to the other organisation of a client-* member, and keeper-here is not one" )" "3 1"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:not-an-id )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:not-an-id )" ; rigFnRc=$?
 rigAssert "anything else under the marker is unrecognised: rc 2" "$rigFnRc [$rigFnOut]" "2 []"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget client:client:CACME00001 )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress client:client:CACME00001 )" ; rigFnRc=$?
 rigAssert "and so is the marker twice" "$rigFnRc [$rigFnOut]" "2 []"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget magic-team:1700000001.000101 )" ; rigFnRc=$?
-rigAssert "control: with no marker the named conversations, an id and a thread resolve as they always have" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' ) $( printf '%s' "$( rigFn DistroAgentsToolsResolveTarget CHERE0001 )" | LC_ALL=C tr '\n' ' ' ) $( printf '%s' "$( rigFn DistroAgentsToolsResolveTarget human-owner )" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS=1700000001.000101 CHANNEL=CHERE0001 THREAD_TS= CHANNEL=UHEREOWNER THREAD_TS="
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress magic-team:1700000001.000101 )" ; rigFnRc=$?
+rigAssert "control: with no marker the named conversations, an id and a thread resolve as they always have" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' ) $( printf '%s' "$( rigFn AgentsToolsCommsResolveTargetAddress CHERE0001 )" | LC_ALL=C tr '\n' ' ' ) $( printf '%s' "$( rigFn AgentsToolsCommsResolveTargetAddress human-owner )" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS=1700000001.000101 CHANNEL=CHERE0001 THREAD_TS= CHANNEL=UHEREOWNER THREAD_TS="
 rigPre=( MDAT_COMMS_SIDE=client )
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget magic-team client-acme )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress magic-team client-acme )" ; rigFnRc=$?
 rigAssert "in a --client- operation, for the client it acts as, a named conversation of ours is refused the same way: rc 3, with the hint" "$rigFnRc $( printf '%s\n' "$rigFnOut" | grep -c -F -- "'magic-team' is refused: for 'magic-team', $rigHint a DistroAgentsSlack.fn.sh operation $rigHintEnd." )" "3 1"
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget magic-team )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress magic-team )" ; rigFnRc=$?
 rigAssert "with no member named it resolves there as ever, so a post of the tooling's own from inside a --client- operation still finds our conversation" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS="
-rigFnOut="$( rigFn DistroAgentsToolsResolveTarget magic-team keeper-here )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsResolveTargetAddress magic-team keeper-here )" ; rigFnRc=$?
 rigAssert "and for a member that is no client" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS="
 rigFnOut="$( rigFn AgentsToolsResolveSlackBotToken magic-team )" ; rigFnRc=$?
 rigAssert "nor does the team's own bot token go missing there for a post that is the team's" "$rigFnRc ${rigFnOut%% *}" "0 shared-bot-token"

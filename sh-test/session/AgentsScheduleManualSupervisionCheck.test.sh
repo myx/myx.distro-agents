@@ -49,6 +49,11 @@ rigAssert(){ ## what is asserted, got, want
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
 . "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsToolsDispatcherSchedule(){ : ; }
+AgentsToolsScheduleFlags(){ : ; }
+AgentsToolsStartedRecordsSpawned(){ : ; }
+AgentsToolsRunProcesses(){ : ; }
 AgentsToolsDispatcherScheduleStartsAllowed(){ return 0 ; }
 AgentsToolsScheduleFlagsPassFlagsInto(){ printf -v "$1" '%s' 'worktime: yes
 supervised: no' ; }

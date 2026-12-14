@@ -35,19 +35,19 @@ references: magic-team/reference/rounds-and-conversations.md
 
 # Summary
 
-`magic-coordinator.root-harness.routine` is the procedure of the root harness session between the human-owner and everything spawned below it, and of an `--intern-root-harness` instance's own loop.
+`magic-coordinator.root-harness.routine` is the procedure of the root harness session between the human-owner and everything spawned below it, and of a root harness instance the tooling started, in its own loop.
 
 ## Goals
 
 - Give the root harness session one routine for detection, execution channel, mode selection and its standing rules.
 - Keep the root coordinating only: it holds the conversation, plans the work with him, directs the spawned sessions, watches them, and relays what he answered to someone else. It never does the work itself.
-- Give `--intern-root-harness` instances, interactive or not, their own loop.
+- Give root harness instances the tooling started, interactive or not, their own loop.
 
 ## Scope
 
 - Does:
   - Run on the root harness session the human-owner talks to (no `INTERACTION-MODE:` line), through **detect-harness-session** to **run-operating-mode-cycle**.
-  - Run on an `--intern-root-harness` instance, whose brief opens with an `INTERACTION-MODE:` line, through **branch-on-interaction-mode** onward.
+  - Run on a root harness instance the tooling started, whose brief opens with an `INTERACTION-MODE:` line, through **branch-on-interaction-mode** onward.
   - Define the root-only harness modes `harness-session-detect` and `team-fix-session`.
 - Doesn't:
   - Run on any other spawned instance. Those work from their own dispatch brief.
@@ -254,14 +254,14 @@ Used to check this file's own definitions against its own goals when it is updat
   root's own words. A brief that quotes him and adds no requirement of its own fails, however faithful the
   quotation.
 - A non-interactive
-  `--intern-root-harness` spawn runs Step 16 once and exits; it never re-enters Step 15's loop.
+  root harness instance the tooling started runs Step 16 once and exits; it never re-enters Step 15's loop.
 
 ## Librarian Comments
 
 ### Reference
 
 - `magic-coordinator.supervision-session.routine` — the `supervision-session` mode's loop, started at **run-operating-mode-cycle**.
-- `magic-team/dispatches/root-harness-session-start.prompt-packet.verbatim.md` — the brief `--intern-root-harness` sends, after its `INTERACTION-MODE:` and `ROUTINE:` lines.
+- `magic-team/dispatches/root-harness-session-start.prompt-packet.verbatim.md` — the brief a root harness instance the tooling started sends, after its `INTERACTION-MODE:` and `ROUTINE:` lines.
 - `magic-team/contracts/routine.contract.format.md` — the frontmatter keys.
 
 ### Conventions

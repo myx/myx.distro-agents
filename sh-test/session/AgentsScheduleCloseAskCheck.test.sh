@@ -49,17 +49,27 @@ rigCall(){ ## -- how many asks the close made
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" || exit 90
 			## Stand-ins for every step of the close but its ask.
 			AgentsToolsFrontmatterKey(){ case "$2" in status) printf "spawn-started\n" ;; esac ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsSpawnProxyClose(){ : ; }
 			AgentsToolsSpawnProxyParkClear(){ return 0 ; }
 			AgentsToolsSpawnProxyCloseSettled(){ return 1 ; }
 			AgentsToolsSpawnProxyWithdrawAsks(){ return 0 ; }
 			AgentsToolsSpawnProxyChildrenDismiss(){ return 0 ; }
 			AgentsToolsSpawnProxyCloseSandboxOnce(){ return 0 ; }
 			AgentsToolsSpawnProxyRootMarks(){ return 0 ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsSpawnSandboxSweep(){ : ; }
+			AgentsToolsSessionSeats(){ : ; }
 			AgentsToolsSpawnSandboxSweepReleaseCopies(){ return 0 ; }
 			AgentsToolsSessionSeatRelease(){ return 0 ; }
 			## THE INCLUDE COMES FIRST, because the close sources it lazily inside its ask. A stand-in defined before
 			## that load is overwritten by the include own definition, and the row would read zero for that reason alone.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 92
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsScheduleThread(){ : ; }
+			## The rig is the rig host: the schedule thread runs its process flow here.
+			AgentsToolsTeamDataGate(){ : ; }
+			AgentsToolsTeamDataGateActive(){ return 0 ; }
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; return 0 ; }
 			AgentsToolsSpawnProxyCloseSandbox "$RIG_RECORD" ended 0 "rig end" > /dev/null 2>&1
 		' rig > /dev/null 2>&1

@@ -41,6 +41,7 @@ Not a member/routine contract — these are the fixed texts of the short lines t
   - readback
   - withdrawn
   - reminder
+  - reminder-short
   - forwarded
   - now-yours
   - console-answered
@@ -284,6 +285,12 @@ This question no longer needs an answer, and nothing waits on one. An answer or 
 ```
 ⏰ Still waiting for your answer (asked {{asked}}, reminder {{number}}):[[
 {{question}}]]
+```
+
+## reminder-short
+
+```
+⏰ The question above still waits for your answer (reminder {{number}}).
 ```
 
 ## forwarded
@@ -651,6 +658,7 @@ has failed: every run of it died on its start
 - rule: `## readback` is posted in the thread of a decision, or of a question with an answer form, by its asker, under the identity the question was asked with, when the asker closes it with its own reading of a reply that named none of the answers: `{{member}}`, the asker; `{{option}}`, the answer it takes the reply to mean; `{{text}}`, what it understood, where it said so.
 - rule: `## withdrawn` is posted in the thread of a question its asker discarded, under the identity the question was asked with: `{{member}}`, the asker, and `{{reason}}`, why, as the asker gave it.
 - rule: `## reminder` is posted in the thread of an ask still waiting for its answer, under the identity it was asked with: `{{asked}}`, when it was asked, a Slack date token so each reader sees it in their own timezone, else the `## asked-earlier` words under `# Words` where the record names no time; `{{number}}`, which reminder this is; and `{{question}}`, the question as it was asked, quoted, left out with its line break where the record holds none.
+- rule: `## reminder-short` is the second reminder, posted in the thread of an ask whose asker reassessed it as still current, under the identity it was asked with, to the same addressee as `## reminder`: `{{number}}`, which reminder this is. It says that the question above still waits and does not quote the question again.
 - rule: `## forwarded` is the line a request forwarded to the human-owner opens with, ahead of the request's own post as its record holds it: `{{by}}`, the member that forwards it, and `{{reason}}`, the `## not-held` line under `# Reasons`, only where the request goes up because an answer was not applied. It shows no request id: the thread it stands in is kept on the request's record, and its answer is read from there.
 - rule: `## now-yours` is posted by the team bot in the session's thread when a permission request goes up to a holder running in that session: `{{member}}`, who asked; `{{address-to}}`, the holder, who answers it now; `{{reason}}`, the `## not-held` line; and `{{request-id}}`, the id the holder passes to the answer operation, at the end of the line and in code style, since only that operation needs it.
 - rule: `## chain-broken` under `# Schedule` is posted once to the event-alert channel by `--routine-due` (DistroAgentsDispatcher.fn.sh) when the last day a routine was to run has passed with the routine it follows, `{{predecessor}}`, not completed on it and the routine itself, `{{routine}}`, not run on it: `{{day}}`, that day as `YYYY-MM-DD`. The routine does not run, and the broken chain is put in front of a person: it neither runs late nor skips in silence. It is recorded per routine and day, so it is posted once.

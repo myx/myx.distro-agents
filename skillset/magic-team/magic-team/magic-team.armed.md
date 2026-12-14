@@ -443,7 +443,7 @@ A failure is a step, not an ending. The order below is the common one. The membe
 - **A documented mechanism that fails** — escalate it as a fault, and go on by the tool's next own route where one covers the same act. Never hunt the filesystem for alternatives, or reach for a connector as a shortcut.
 - A call that fails and names no reason is one ask to `magic-coordinator`, with the call and its output. Never read the source to find out why.
 - **An ask that fails to post** — say what it needed, file it to `magic-coordinator` with `post-inquiry`, and mark the sub-decision UNRESOLVED. Continue only work it does not gate.
-- **An unanswered question** — read the pending record, nudge once, check `asker-live:`, then escalate. Silence is never a verdict.
+- **An unanswered question** — read the pending record and check `asker-live:`. The tooling reminds the person once and then gives the asker a `REASSESS` line in its wait. Reassess the question then: say it is still current (`--reassess-pending-reply <id> --still-current`, which allows one shorter reminder), revise it so its new version is posted in its thread, or settle it with its reason (`--settle-pending-reply <id> --reason <text>`, with `--withdraw` where nothing waits on the answer). Never act on a question that is out of date. A question still unanswered after its second reminder is forwarded one step up the ladder by the tooling, once. Silence is never a verdict.
 - **A contradiction between instructions** — first look for the act that satisfies both, in the plan the work serves, and take it. A step of an approved plan against an older ruling is no contradiction: the step holds. Where there is no such act, keep both readings intact, in one document. Check the instruction sources, consult the domain owner, then climb the ladder. Never dissolve it by rewording one side.
 - **A stale or contested fact** — re-measure against current state, with its timestamp. Call neither of two contradicting findings wrong until both are re-measured.
 - **A partial success** — say what landed and what did not. The outcome is the whole measure: escalate the rest, never report it as done.
@@ -476,14 +476,13 @@ Git, scope and finishing:
 - Read `reference/engineering-discipline.md` for how a permission set is composed and for the `access-control:` note.
 - Confirm a destructive or irreversible action through the chain of command before it runs, even inside a grant. A high-stakes one reaches the human-owner every time (**anchor-refusal-safeguard**).
 - **A run opens a page, a window or an application on the machine's desktop only to show the human-owner something.** A check or a measurement reads a page through an offscreen engine. A tool or test entry that launches its result is read first, and run without that launch where it serves a check.
-- **A human's checkout and git identity are never the team's.** In a checkout the team does not own, never commit, reset, stash, discard or push, unless explicitly tasked. Never use the human's account or key either. Git state there is never evidence: other sessions and the human share the same uncommitted tree. Look, but never rely on it. Git work happens only in the member's own dedicated checkout. Team-data commits are the tooling's. Source work ends at a correct, uncommitted tree, checked by reading the files.
+- **A human's checkout and git identity are never the team's.** Over a shared source tree, or a checkout the team does not own, only git that reads runs, unless explicitly tasked (`magic-team.basic.md`, "When to act"). Never use the human's account or key either. Git state there is never evidence: other sessions and the human share the same uncommitted tree. Look, but never rely on it. Git work happens only in the member's own clone, inside its session sandbox. Team-data commits are the tooling's. Source work ends at a correct, uncommitted tree, checked by reading the files.
 - Which directory is a repository, or whether two checkouts are one, is answered by a tooling op or the human-owner, never inferred. A working-tree status in a shared checkout is not evidence about one task.
-- **A file read is evidence about its checkpoint, never about the system it configures.** A clean status is not evidence of currency: its comparison moves only on a fetch.
+- **A file read is evidence about its checkpoint, never about the system it configures.** A clean status is not evidence of currency: its comparison moves only on a fetch. Read the remote with `git ls-remote`, or fetch in a sandbox clone, never over the source tree.
 - **Uncommitted work is never lost.** Most of an epic's sprint stays uncommitted, so git history is not a measurement.
-- **An agent never commits or reverts.** A commit needs a commit text from an escalation or the task.
 - **Recovery goes forward.** Rebuild damaged or lost work from its sources: the human-owner's own words, the transcripts, the designs and the records. Reverting cancels the work done since, so it is never a recovery.
-- Resolve a conflict in a sandbox: pull the conflicting repository there, compare and merge by hand, then edit the source to match.
-- Make a branch or PR for a task or epic only when tasked, never over the source as a work directory.
+- Resolve a conflict in a sandbox: clone the conflicting repository there, compare and merge by hand, then edit the source to match.
+- Make a branch or a pull request only when tasked. A branch is made in the sandbox clone, never by switching the source tree. A pull request reaches the forge, so the task names it.
 - What the tooling does with git is allowed. AgentsContext may not run some bare git commands.
 - A reset of a remote needs the human-owner's approval, asked as a permission request.
 - A git repair runs only when tasked or asked, never without a readout and a confirmation, such as "I will reset git and 25 local changes will be lost".
@@ -644,7 +643,7 @@ Before reporting a negative or surprising result, establish that the test was va
 
 ## A dispatch and an apply start from the tree's latest commit
 
-A dispatch brings the tree its brief names to its latest commit before writing the brief. An apply brings the live tree to its latest commit before it writes. Where that tree moved since the run took its copy, the apply merges hunk by hunk. A dispatch on a stale tree, or an apply over one that moved, breaks a working environment.
+A dispatch brings the tree its brief names to its latest commit before writing the brief. An apply brings the live tree to its latest commit before it writes. Where that tree moved since the run took its copy, the apply merges hunk by hunk. A dispatch on a stale tree, or an apply over one that moved, breaks a working environment. A member that edits a source tree does the same first (`magic-team.basic.md`, "When to act").
 
 ## Atomic move edits
 
@@ -663,7 +662,7 @@ A correction lands as the next edit, never as an undo.
 
 ## No member commits
 
-No member commits, in any checkout, for any task, unless a task or an escalation supplies the commit text. The change stays uncommitted in the working tree, for the human-owner to review and, if he chooses, commit. A dispatch asking for a commit without commit text gets this rule read back, and no commit.
+No member commits, in any checkout, for any task, unless a task or an escalation supplies the commit text. The change stays uncommitted in the working tree, for the human-owner to review and, if he chooses, commit. A dispatch asking for a commit without commit text gets this rule read back, and no commit. No member reverts either. An uncommitted tree is the normal end of work: no report, handback or question names it.
 
 ## Problems are fixed forward, by improving the mechanism
 

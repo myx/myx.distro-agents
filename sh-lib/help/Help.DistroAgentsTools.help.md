@@ -279,6 +279,7 @@
 📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]
 📘 syntax: DistroAgentsSession.fn.sh --settle-pending-reply [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]
 📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>
+📘 syntax: DistroAgentsQuestions.fn.sh --reassess-pending-reply [--team-member <team-member>] <pending-id> --still-current
 📘 syntax: DistroAgentsQuestions.fn.sh --reconcile-answered-status [--team-member <team-member>] [--apply]
 📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> --rewrite-from <exact text it binds> --rewrite-to <corrected text> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]
 📘 syntax: DistroAgentsItems.fn.sh --request-review [--team-member <team-member>] <item-filename> --reason <text>
@@ -409,7 +410,7 @@
 		machine knows. The console is unrestricted in these, but for the
 		member: it answers as user-<account> and never as another member, so
 		for an operation with no member in front of its arguments only its own
-		default is accepted for `--team-member`. `--intern-context-show`
+		default is accepted for `--team-member`. The context display
 		prints what they resolve to.
 
 		**note**: A team member is not authorised to use this operation, unless explicitly allowed in "on-duty state" instruction rules (see `<team-member>.armed.md`) or in rules of current routine activity the team-member is participating in.
@@ -3065,7 +3066,7 @@
 			Also installs the DeepSeek Harness integration: one
 			`@deepseek-ai/dsh-mcp-client` row, `serverName`
 			`myx-distro`, stdio, running this workspace's
-			`DistroAgentsTools.fn.sh --intern-mcp-server --run`
+			MCP server of the tooling
 			with `MMDAPP` in its environment, in the harness home's
 			`cordis.patch.yml`. DSH applies that home patch over every
 			profile, so every chat of the app mounts this workspace's
@@ -3207,7 +3208,7 @@
 			standing row comes ahead of the approval. A reader finding
 			it stale or missing rebuilds it.
 
-			Then `tool-index.md`, the tool index (--intern-op-tool-index):
+			Then `tool-index.md`, the tool index:
 			one section per team member, every shell operation and every
 			harness and MCP call, those the member may use with their
 			one-line description, every other one by its family or its
@@ -4344,7 +4345,7 @@
 			<runs-after> are its two keys as the schedule reads them, `-` for
 			none (`none` stays `none`). <valid> is `yes`, or `no:` and the first
 			refusal of the validator of the routine contract
-			(`--intern-doc-validate routine`, run as its arm runs it; a row of a
+			(the routine validator, run as its arm runs it; a row of a
 			`report-` rule refuses nothing), as `<rule>: <text>`. <would> says
 			whether a start now would be accepted: `yes`, or `no:` and why. It
 			asks, in this order, what the session spawner says (<start> not
@@ -5292,8 +5293,8 @@
 			digits and hyphens a name takes (the authority rule of the console),
 			never from magic-coordinator or any other member. It goes the way every
 			message of a session goes, through its chat file. Where the session has
-			a Slack thread, the message is left in the inbox of the session
-			(`--intern-session-comms --inject`), as `<from> -> <to>:` and its body,
+			a Slack thread, the message is left in the inbox of the session,
+			as `<from> -> <to>:` and its body,
 			and the communications writer sends it into the thread as the account,
 			recording it first. Where it has none, the message is recorded in the
 			chat file itself with the conversation `local`, nothing is posted, and
@@ -6464,7 +6465,7 @@
 
 			A member asks the same for itself with RequestPermission
 			and `entries`, starting from a refused call (the harness
-			runs --intern-op-permission-set-ask): one entry a place,
+			runs the permission-set ask): one entry a place,
 			`Tool[,Tool...]:<place>`, and an entry `purpose: <text>`
 			for the entries before it. That set is for the asking
 			member alone. Its entries must cover the refused call, or
@@ -6631,6 +6632,15 @@
 			have written a grant, which is corrected through the grant
 			store.
 
+		--reassess-pending-reply [--team-member <team-member>] <pending-id> --still-current
+			The asker says that its open question, reminded once already,
+			is still current: `reassessed-at: <epoch>` goes on the
+			record, and `REASSESSED: <id> still current` is printed. The
+			reminder run then posts one short reminder in the question's
+			thread 30 minutes later. Refused for a question that is not
+			open, one not yet reminded, one of another member, and a
+			call without --still-current.
+
 		--reconcile-answered-status [--team-member <team-member>] [--apply]
 			Lists the open items whose `status:` or `condition:` names a question already
 			answered, by its id or the id's first eight characters, and whose status lacks that
@@ -6775,7 +6785,7 @@
 			`SHUTDOWN: spawn <id>: ...` line per spawn and a count. The
 			other ordered endings are recorded the same way, as
 			`dismissed: <reason>`: an archive (--grooming-to-archived)
-			and a trash (--intern-op-board-trash) dismiss the item's live
+			and a trash dismiss the item's live
 			child, and a TaskStop records `taskstop` before its signal.
 
 		--retest-queue [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]
@@ -7716,7 +7726,7 @@
 			(a heading down to the next heading; the lines ahead of the first heading
 			are one) when one of its lines answers it. The result is the sections that
 			answer, each source a section of its own named by its path (below the
-			workspace, or below the team data root), merged by `--intern-merge-md-files`;
+			workspace, or below the team data root), merged by the tooling;
 			in JSON, `{"entries":[{"source","store","section","snippet"}]}`. A call with
 			no source, no term, a group not closed, a close that closes none or an
 			option it does not know is refused, rc 1, with nothing read. The store is
@@ -7848,7 +7858,7 @@
 
 		--allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact
 			Contacts' operation (DistroAgentsContacts.fn.sh): a member gives a contact what the
-			member holds itself. A stub over `--intern-op-permission-grant-open`, signed by
+			member holds itself. A stub over the shared internal operation, signed by
 			the calling member and bounded by its holding (a member gives only what it holds:
 			rc 3 and the holders up the chain), for the refusal recorded for that contact, for
 			the session (`session`) or for the contact (`contact`, an `allows:` entry of its
@@ -7861,7 +7871,7 @@
 			the routine contract (`magic-team/contracts/routine.contract.format.md`)
 			and prints one row for each fault, `<file>:<line>: <rule>: <text>`,
 			exit non-zero where there is any. It is the thin stub of the one
-			validator, `--intern-doc-validate routine`, and has no logic of its
+			routine validator, and has no logic of its
 			own. Read-only. It rejects, and does not warn, a routine that has
 			no `requires-session-kind:` naming a session kind (`standalone` or
 			`coworking`), no `type: routine`, no `executors:` or `maintainers:`

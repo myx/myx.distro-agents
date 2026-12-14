@@ -63,7 +63,7 @@ AgentsToolsMemberWaitLocalProcess(){
 	[ -n "${waitSessionId:-}" ] || return 2
 	[ -n "$probeTarget" ] || return 2
 	## An ended task a result already delivered renders as nothing, so it arrives once and never wakes a later wait.
-	type AgentsToolsMemberWaitCorePut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	if [ -n "${waitStateDir:-}" ] && [ -f "$waitStateDir/delivered.$probeTarget" ] ; then AgentsToolsMemberWaitCorePut "$probeOut" "" || return 2 ; return 0 ; fi
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 	AgentsHarnessProcessProbeInto probeRendered "$waitSessionId" "$probeTarget" || return 2
@@ -94,7 +94,7 @@ AgentsToolsMemberWaitLocalInboxListing(){ ## name prefix the listing holds (none
 	local probeFile probeList="" probeFolder=""
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 	AgentsToolsInboxPlaceFolderInto probeFolder "$2" incoming || probeFolder=""
-	type AgentsToolsMemberWaitCorePut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	[ -n "$probeFolder" ] && [ -d "$probeFolder" ] || { AgentsToolsMemberWaitCorePut "$4" "" || return 2 ; return 0 ; }
 	for probeFile in "$probeFolder"/*.md ; do
 		[ -f "$probeFile" ] || continue

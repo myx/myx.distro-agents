@@ -38,9 +38,9 @@ case "$dutyCaller" in ''|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-di
 case "$dutyMember" in ''|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the member to dispatch to is missing or not a member name: '$dutyMember' -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
 [ "$dutyMember" != "$dutyCaller" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: $dutyCaller cannot dispatch to itself. Nothing was sent." >&2 ; set +e ; return 1 ; }
 ## THE THREE PARTS, each named where it is missing or blank, all in one refusal.
-[ -n "${dutyGoal//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }goal"
-[ -n "${dutyActOn//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }act-on"
-[ -n "${dutyReply//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }reply"
+[[ "$dutyGoal" == *[![:space:]]* ]] || dutyMissing="${dutyMissing:+$dutyMissing, }goal"
+[[ "$dutyActOn" == *[![:space:]]* ]] || dutyMissing="${dutyMissing:+$dutyMissing, }act-on"
+[[ "$dutyReply" == *[![:space:]]* ]] || dutyMissing="${dutyMissing:+$dutyMissing, }reply"
 [ -z "$dutyMissing" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the dispatch lacks a part, missing: $dutyMissing. Nothing was written or posted. -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ; }
 ## A dispatch that names code waits for the rules of a run whose context was cut (AgentsTools.SessionRules.decl.include).
 type AgentsToolsSessionRules > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.decl.include"
@@ -81,7 +81,7 @@ if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then
 	set +e ; return 1
 fi
 ## The store's one lock, shared with the Wait steps that rewrite it, so a row appended during a rewrite is not lost.
-type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 { mkdir -p "${dutyStore%/*}" && AgentsToolsLocalLockTakeInto dutyLock "duty-dispatch-$dutyCaller" 30 "the duty dispatches of $dutyCaller" ; } \
 	&& { printf '%s\tslack:%s:%s\t%s\t%s\topen\t%s\n' "$dutyNow" "$dutyChannel" "$dutyThread" "$dutyMember" "$dutyName" "$( date +%Y-%m-%d )" >> "$dutyStore" || dutyRc=$? ; AgentsToolsLocalLockGive "$dutyLock" ; } \
 	&& [ "$dutyRc" = 0 ] \

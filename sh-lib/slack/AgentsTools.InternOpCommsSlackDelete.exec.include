@@ -84,7 +84,7 @@ case "$1" in
 				local resolvedLine resolveRc slackChannel threadTs
 				resolveRc=0
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-				resolvedLine="$( DistroAgentsToolsResolveTarget "$oneTarget" "$memberName" )" || resolveRc=$?
+				resolvedLine="$( AgentsToolsCommsResolveTargetAddress "$oneTarget" "$memberName" )" || resolveRc=$?
 				if [ "$resolveRc" != "0" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=unresolvable-target
@@ -95,10 +95,10 @@ case "$1" in
 					continue
 				fi
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-				DistroAgentsToolsResolvedField slackChannel "$resolvedLine" CHANNEL
+				AgentsToolsCommsResolveTargetField slackChannel "$resolvedLine" CHANNEL
 				local targetUserId=""
-				DistroAgentsToolsResolvedField targetUserId "$resolvedLine" USER_ID
-				DistroAgentsToolsResolvedField threadTs "$resolvedLine" THREAD_TS
+				AgentsToolsCommsResolveTargetField targetUserId "$resolvedLine" USER_ID
+				AgentsToolsCommsResolveTargetField threadTs "$resolvedLine" THREAD_TS
 				if [ -z "$threadTs" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=no-message-ts
@@ -129,7 +129,7 @@ case "$1" in
 				fi
 				threadArgs+=( --context "--slack-delete-message" )
 				local threadResponse="" threadCallRc=0
-				type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				threadResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${threadArgs[@]+"${threadArgs[@]}"} 2> "$diagFile" )" || threadCallRc=$?
 				local threadDiag=""
 				threadDiag="$( < "$diagFile" )" || :

@@ -13,7 +13,7 @@
 				*) undoPurgeId="$1" ; shift ;;
 			esac
 		done
-		type AgentsToolsUndoFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
+		type AgentsToolsUndoRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 		undoPurgeDir="$( AgentsToolsUndoFind "$undoPurgeId" "$undoPurgeSession" )" || { set +e ; return 1 ; }
 		undoPurgeWord="$( AgentsToolsUndoOwnerWord "$undoPurgeDir" "accept" )" || { set +e ; return 1 ; }
 		AgentsToolsUndoSet "$undoPurgeDir" state accepted || { echo "⛔ ERROR: $MDSC_CMD --undo-purge: could not close the record" >&2 ; set +e ; return 1 ; }

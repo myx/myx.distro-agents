@@ -4,6 +4,7 @@
 📘 syntax: DistroAgentsQuestions.fn.sh --forward-escalation [--team-member <team-member>] <request-id>
 📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]
 📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>
+📘 syntax: DistroAgentsQuestions.fn.sh --reassess-pending-reply [--team-member <team-member>] <pending-id> --still-current
 📘 syntax: DistroAgentsQuestions.fn.sh --reconcile-answered-status [--team-member <team-member>] [--apply]
 📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> --rewrite-from <exact text it binds> --rewrite-to <corrected text> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]
 📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --strike <exact line text> --reason <text> (--with <party> [--wait]|--readback <pending-id>)
@@ -40,6 +41,12 @@
 
 		--amend-pending-reply <pending-id> --verdict <text> --reason <text>
 			Amends the verdict a question already closed with, and keeps the reason beside it.
+
+		--reassess-pending-reply <pending-id> --still-current
+			The asker says that its open question, reminded once already, is still current: it puts
+			`reassessed-at: <epoch>` on the record, and prints `REASSESSED: <id> still current`. The
+			reminder run then posts one short reminder in the question's thread 30 minutes later. It is
+			refused for a question that is not open, one not yet reminded, and one of another member.
 
 		--reconcile-answered-status [--apply]
 			Lists the open items whose `status:` or `condition:` names a question already

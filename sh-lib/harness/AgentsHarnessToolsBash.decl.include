@@ -96,6 +96,8 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid -- prints the han
 	publishBegan="$( printf '%s\n' "$3" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
 	[ -z "$publishBegan" ] || printf '%s\n' "$publishBegan" > "$publishDir/$publishHandle.began"
 	printf '%s\n' "$3" > "$publishDir/$publishHandle.pid"
+	## The session is listed once among those that keep a detached process; the housekeeping pass reads that list.
+	[ -f "$publishDir/.session-listed" ] || { : > "$publishDir/.session-listed" && printf '%s\n' "$1" >> "${MMDAPP:-/nonexistent}/.local/agents/sessions/.process-sessions" ; } 2> /dev/null || :
 	printf '%s\n%s\n' "$publishHandle" "$publishDir/$publishHandle.out"
 }
 
@@ -531,6 +533,8 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 		printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null > "$processDir/$toolHandle.began" || :
 		printf '%s\n' "$processPid" > "$processDir/$toolHandle.pid"
+		## The session is listed once among those that keep a detached process; the housekeeping pass reads that list.
+		[ -f "$processDir/.session-listed" ] || { : > "$processDir/.session-listed" && printf '%s\n' "$processSession" >> "$MMDAPP/.local/agents/sessions/.process-sessions" ; } 2> /dev/null || :
 		type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 		processReportThread="$( AgentsHarnessSessionThread "$harnessCurrentName" 2> /dev/null )" || :
 		processReportThread="${processReportThread%% *}"

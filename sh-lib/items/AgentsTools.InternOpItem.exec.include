@@ -36,7 +36,7 @@ AgentsToolsInternOpItemResolvePaths(){
 			type AgentsToolsAuditMonth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
 			local auditYearMonth=""
 			auditYearMonth="$( AgentsToolsAuditMonth "$resolveName" )" || auditYearMonth="$( date -u +%Y-%m )"
-			type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
+			type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
 			AgentsToolsAuditFolderInto itemWriteDir || :
 			itemWriteDir="$itemWriteDir/$auditYearMonth"
 			itemLookupFolders=( "$itemWriteDir" "${itemWriteDir%/*}" )
@@ -522,7 +522,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 	## A new inbox item gets the inbox writer's absent stamps: type from the name, from, date, owner and contract.
 	if [ "$itemCategory" = inbox ] && [ ! -f "$itemTarget" ] ; then
 		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
-		type AgentsToolsItemNameType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
+		type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 		local newType="$( AgentsToolsItemNameType "$itemName" )"
 		[ -z "$newType" ] || headerOps="${headerOps}default"$'\t'"type"$'\t'"$newType"$'\n'
 		headerOps="${headerOps}default"$'\t'"from"$'\t'"$callingMember"$'\n'"default"$'\t'"date"$'\t'"$( date +"%Y-%m-%d %H:%M %z" )"$'\n'"default"$'\t'"owner"$'\t'"$inboxMember"$'\n'

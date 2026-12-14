@@ -120,7 +120,7 @@ AgentsToolsManagerSettingsPathLine(){ ## subject, group, key, path
 ## `<mode> <source> <full>`; full is a team rig with a git remote, asked through a pipe that keeps no text of it.
 AgentsToolsManagerSettingsMode(){
 	local modeValue modeSource modeFull="no" modeSpec
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	read -r modeValue modeSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	if [ "$modeValue" = "team-rig" ] ; then
 		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include"

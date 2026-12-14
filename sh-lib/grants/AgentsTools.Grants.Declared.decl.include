@@ -93,8 +93,8 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 		declTesting="$( AgentsToolsGrantsDeclared "$declSelected" "$declOp" )" || declStatus=$?
 	fi
 	## The tooling package's rows, from source and .local alike, each once: a named member's are standing rows, appended last. Its
-	## member `*` rows are the team floor and no registry row: the tools through AgentsToolsPermissionOriginFloorTools, the writes in the index.
-	declFloor="$( printf '%s\n%s\n' "$declWorkspace" "$declLocal" | awk '$1 ~ /(^|\/)myx\.distro-agents$/ && !floorSeen[$2]++ { split( $2, floorField, ":" ) ; if ( floorField[3] != "*" ) print ; }' )"
+	## member `*` rows are the team floor and no registry row, a deny row apart: the tools through AgentsToolsPermissionOriginFloorTools, the writes in the index.
+	declFloor="$( printf '%s\n%s\n' "$declWorkspace" "$declLocal" | awk '$1 ~ /(^|\/)myx\.distro-agents$/ && !floorSeen[$2]++ { split( $2, floorField, ":" ) ; if ( floorField[3] != "*" || floorField[2] ~ /^deny-/ ) print ; }' )"
 	declWorkspace="$( printf '%s\n' "$declWorkspace" | awk '$1 !~ /(^|\/)myx\.distro-agents$/' )"$'\n'"$declFloor"
 	if [ "$declSelectStatus" != "0" ] ; then
 		echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: ListDistroProjects --select-all exited $declSelectStatus for workspace $declWs" >&2

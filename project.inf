@@ -30,6 +30,9 @@ Declares: \
 	magic-team:permissions:workspace:*:allow-tool:*:ReadMcpResourceDirTool \
 	magic-team:permissions:workspace:*:allow-tool:*:WebFetch \
 	\
+	magic-team:permissions:workspace:*:deny-write:*:**/.git/** \
+	magic-team:permissions:workspace:*:deny-read:*:**/.git/** \
+	\
 	magic-team:permissions:workspace:*:deny-write:magic-coordinator:** \
 	magic-team:permissions:workspace:*:deny-tool:magic-coordinator:Bash \
 	magic-team:permissions:workspace:*:deny-tool:magic-coordinator:execute \

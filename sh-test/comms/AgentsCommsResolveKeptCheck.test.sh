@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the kept resolutions of the comms concern (DistroAgentsToolsResolveTarget, AgentsTools.CommsResolveTarget.decl.include).
+## Behavioural check on the kept resolutions of the comms concern (AgentsToolsCommsResolveTargetAddress, AgentsTools.CommsResolveTarget.decl.include).
 ## An answer is kept a day and read on every send and read, so the file holds only the rows a read can still serve.
 ## Held:
 ##   1. a row kept within the day is served, and no fresh resolution runs
@@ -29,7 +29,7 @@ MMDAPP="$rigTmp/ws"
 mkdir -p "$MMDAPP/.local/cache/comms/slack" || exit 1
 . "$rigInclude" || exit 1
 ## The fresh resolution is the network's, so it is a stub: it answers an address by its own channel, and counts its calls.
-DistroAgentsToolsResolveTargetFresh(){ printf '%s\n' "$1" >> "$rigTmp/fresh.calls" ; printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "${1%%:*}" "${1#*:}" ; }
+AgentsToolsCommsResolveTargetAddressFresh(){ printf '%s\n' "$1" >> "$rigTmp/fresh.calls" ; printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "${1%%:*}" "${1#*:}" ; }
 AgentsToolsCommsClientSide(){ return 1 ; }
 
 rigNow="$( date +%s )"
@@ -40,12 +40,12 @@ printf 'CRIGDAY01:1793000000.000300\t%s\tCHANNEL=CRIGDAY01\037THREAD_TS=17930000
 rigOldRows(){ awk -F'\t' -v now="$( date +%s )" 'now - $2 >= 86400 { old++ ; } END { print old + 0 ; }' "$rigFile" ; }
 
 echo "-- 1. a row kept within the day is served, and no fresh resolution runs --"
-rigOut="$( DistroAgentsToolsResolveTarget CRIGDAY01:1793000000.000300 rig-member | LC_ALL=C tr '\n' ' ' )"
+rigOut="$( AgentsToolsCommsResolveTargetAddress CRIGDAY01:1793000000.000300 rig-member | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the kept answer" "$rigOut" "CHANNEL=CRIGDAY01 THREAD_TS=1793000000.000300 "
 rigAssert "and nothing resolved afresh" "$( [ -f "$rigTmp/fresh.calls" ] && LC_ALL=C grep -c . "$rigTmp/fresh.calls" || echo 0 )" 0
 
 echo "-- 2. a row older than a day is not served: the address is resolved again --"
-rigOut="$( DistroAgentsToolsResolveTarget CRIGOLD01:1793000000.000100 rig-member | LC_ALL=C tr '\n' ' ' )"
+rigOut="$( AgentsToolsCommsResolveTargetAddress CRIGOLD01:1793000000.000100 rig-member | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the fresh answer" "$rigOut" "CHANNEL=CRIGOLD01 THREAD_TS=1793000000.000100 "
 rigAssert "resolved afresh once" "$( grep -c -x -F CRIGOLD01:1793000000.000100 "$rigTmp/fresh.calls" )" 1
 

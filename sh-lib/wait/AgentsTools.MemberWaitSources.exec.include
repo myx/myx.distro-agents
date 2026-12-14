@@ -26,15 +26,15 @@
 					case "$sessionAddress" in *:*) ;; *) sessionForm=":conversation" ;; esac
 					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 					sessionRc=0
-					sessionResolved="$( DistroAgentsToolsResolveTarget "$sessionAddress" "$memberName" )" || sessionRc=$?
+					sessionResolved="$( AgentsToolsCommsResolveTargetAddress "$sessionAddress" "$memberName" )" || sessionRc=$?
 					if [ "$sessionRc" != "0" ] ; then
 						echo "WAIT-RESULT: ERROR"
 						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $sessionResolved Nothing was waited on." >&2
 						set +e ; return 1
 					fi
 					local sessionChannel="" sessionThread=""
-					DistroAgentsToolsResolvedField sessionChannel "$sessionResolved" CHANNEL
-					DistroAgentsToolsResolvedField sessionThread "$sessionResolved" THREAD_TS
+					AgentsToolsCommsResolveTargetField sessionChannel "$sessionResolved" CHANNEL
+					AgentsToolsCommsResolveTargetField sessionThread "$sessionResolved" THREAD_TS
 					sessionSource="slack:$sessionChannel:$sessionThread$sessionForm"
 				;;
 			esac
@@ -276,7 +276,7 @@
 				set +e ; return 1
 			;;
 		esac
-		type AgentsToolsMemberWaitActivityIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		[ -n "$waitPoll" ] || { waitPoll="$agentsWaitTickSeconds" ; waitBackoff="true" ; }
 		[ -z "$waitSessionId" ] || AgentsToolsMemberWaitActivityIdle "$waitSources"
 		## A wait of a session comes back a little sooner than the prompt cache of its CLI service expires, at most that service's round.

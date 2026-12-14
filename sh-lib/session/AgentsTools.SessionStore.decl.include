@@ -403,7 +403,7 @@ AgentsToolsSessionStoreSpawnRecordInto(){ ## variable, workspace, sandbox, run
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto recordStore "$2" || return 1
 	printf -v "$1" '%s/%s/%s.spawn.md' "$recordStore" "$3" "$4"
 }
@@ -413,7 +413,7 @@ AgentsToolsSessionStoreSpawnRecordFindInto(){ ## variable, workspace, run
 	local findStore="" findRecord
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto findStore "${2:-}" || return 1
 	for findRecord in "$findStore"/*/"$3.spawn.md" ; do
 		[ ! -f "$findRecord" ] || { printf -v "$1" '%s' "$findRecord" ; return 0 ; }
@@ -427,7 +427,7 @@ AgentsToolsSessionStoreSpawnPartInto(){ ## variable, workspace, folder name, par
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto partSpawnStore "${2:-}" || return 1
 	printf -v "$1" '%s/%s/%s' "$partSpawnStore" "$3" "$4"
 }
@@ -447,7 +447,7 @@ AgentsToolsSessionStoreSpawnPartitionFileInto(){ ## variable, workspace, parent 
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto partitionStore "${2:-}" || return 1
 	printf -v "$1" '%s/%s/partition.%s' "$partitionStore" "$3" "$4"
 }
@@ -470,7 +470,7 @@ AgentsToolsSessionStoreSessionParentLogInto(){ ## variable, workspace, parent se
 	local logStore=""
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSessionStoreDirInto logStore "${2:-}" || return 1
 	printf -v "$1" '%s/%s.log' "$logStore" "$3"
 }
@@ -659,7 +659,7 @@ AgentsToolsSessionStoreSessionLogTail(){ ## run or session id, lines
 AgentsToolsSessionStoreSpawnedFolderNameInto(){ ## variable, path
 	local nameStore="" nameFolder=""
 	printf -v "$1" '%s' ""
-	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto nameStore "${MMDAPP:-}" || return 1
 	case "${2:-}" in "$nameStore"/?*) nameFolder="${2#"$nameStore"/}" ;; *) return 1 ;; esac
 	case "$nameFolder" in ''|*/*|.|..) return 1 ;; esac
@@ -670,7 +670,7 @@ AgentsToolsSessionStoreSpawnedFolderNameInto(){ ## variable, path
 AgentsToolsSessionStoreSessionLogPathOk(){ ## path
 	local okPath="${1:-}" okStore="" okRest
 	case "$okPath" in ''|*..*) return 1 ;; esac
-	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSessionStoreDirInto okStore "${MMDAPP:-}" || return 1
 	case "$okPath" in "$okStore"/?*) okRest="${okPath#"$okStore"/}" ;; *) return 1 ;; esac
 	case "$okRest" in */session.log) okRest="${okRest%/session.log}" ;; *) return 1 ;; esac

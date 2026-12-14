@@ -98,14 +98,14 @@ case "$1" in
 		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		local etpResolved="" etpResolveRc=0 etpChannel="" etpThread=""
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-		etpResolved="$( DistroAgentsToolsResolveTarget "$etpTarget" )" || etpResolveRc=$?
+		etpResolved="$( AgentsToolsCommsResolveTargetAddress "$etpTarget" )" || etpResolveRc=$?
 		if [ "$etpResolveRc" != "0" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: could not resolve a channel for target '$etpTarget'" >&2
 			set +e ; return 1
 		fi
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-		DistroAgentsToolsResolvedField etpChannel "$etpResolved" CHANNEL
-		DistroAgentsToolsResolvedField etpThread "$etpResolved" THREAD_TS
+		AgentsToolsCommsResolveTargetField etpChannel "$etpResolved" CHANNEL
+		AgentsToolsCommsResolveTargetField etpThread "$etpResolved" THREAD_TS
 
 		local etpDir=""
 		etpDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX" )" || {

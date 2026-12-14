@@ -40,7 +40,7 @@ AgentsToolsScheduleFlagsCurrentFlags(){ ## the operation as it was called, its a
 	## the coordinator's surface, which relays this output and keeps no loop of its own).
 	## The pace is a rig's: a workspace running no team prints each rig's, from the measure each rig keeps, so the reading costs a file and
 	## never a measure of another workspace's whole store -- one run here, the pass's own, measures that.
-	type AgentsToolsSuperviseRigsIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.decl.include"
+	type AgentsToolsSuperviseRigs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.decl.include"
 	if AgentsToolsSuperviseRigsIs "$MMDAPP" ; then
 		AgentsToolsScheduleFlagsPaceText 2> /dev/null || :
 	else
@@ -65,7 +65,7 @@ AgentsToolsScheduleFlagsCurrentFlags(){ ## the operation as it was called, its a
 		[ -n "$flagsRigs" ] || printf 'pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here\n'
 	fi
 	AgentsToolsScheduleFlagsMemberFlagLines "$flagsEpoch"
-	type AgentsToolsScheduleMemberFlagsToolingRequests > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
 	flagsRequests="$( AgentsToolsScheduleMemberFlagsToolingRequests )"
 	[ -z "$flagsRequests" ] || printf 'tooling requests: %s\n' "$flagsRequests"
 	return 0

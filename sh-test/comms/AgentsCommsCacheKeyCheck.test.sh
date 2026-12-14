@@ -80,7 +80,7 @@ mkdir -p "$rigWs/.local/agents/sessions/rig-sess" "$rigWs/.local/temp" || exit 1
 printf '%s:%s\n' "$rigChannel" "$rigThread" > "$rigWs/.local/agents/sessions/rig-sess/session.thread"
 rigMacroKey="$(
 	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-sess \
-		bash -c '. "$1" ; . "$2" ; rigResolved="$( DistroAgentsToolsResolveTarget session-current rig-member-a )" || exit 1
+		bash -c '. "$1" ; . "$2" ; rigResolved="$( AgentsToolsCommsResolveTargetAddress session-current rig-member-a )" || exit 1
 			rigChannel="$( printf "%s\n" "$rigResolved" | sed -n "s/^CHANNEL=//p" )"
 			AgentsToolsCommsCacheSlackDirInto rigDir rig-member-a true "$rigChannel"
 			printf "%s\n" "${rigDir#"$MMDAPP"/.local/cache/comms/}"' _ \

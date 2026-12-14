@@ -32,7 +32,7 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 		rootChannel="${rootRequest%%:*}" ; rootThread="${rootRequest#*:}"
 	else
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-		rootChannel="$( DistroAgentsToolsResolveTarget "$rootTarget" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || :
+		rootChannel="$( AgentsToolsCommsResolveTargetAddress "$rootTarget" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || :
 		if [ -z "$rootChannel" ] ; then
 			echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: $rootTarget names no conversation this workspace sets" >&2
 			return 0

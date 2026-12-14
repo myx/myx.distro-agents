@@ -223,13 +223,13 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	local aliasEach aliasResolved aliasRc aliasChannel aliasInfo aliasInfoOk aliasInfoErr aliasName aliasNamePath
 	for aliasEach in magic-team human-owner event-track event-alert ; do
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-		aliasResolved="$( DistroAgentsToolsResolveTarget "$aliasEach" )" && aliasRc=0 || aliasRc=$?
+		aliasResolved="$( AgentsToolsCommsResolveTargetAddress "$aliasEach" )" && aliasRc=0 || aliasRc=$?
 		if [ "$aliasRc" != "0" ] ; then
 			echo "ALIAS|$aliasEach|configured=false|reachable=false|error=unresolved"
 			continue
 		fi
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-		DistroAgentsToolsResolvedField aliasChannel "$aliasResolved" CHANNEL
+		AgentsToolsCommsResolveTargetField aliasChannel "$aliasResolved" CHANNEL
 		case "$aliasChannel" in
 			U*|W*)
 				aliasInfo="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/users.info -H @- --data-urlencode "user=$aliasChannel" <<< "$authHeader" )"

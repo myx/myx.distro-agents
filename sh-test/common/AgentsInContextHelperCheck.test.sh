@@ -45,7 +45,7 @@ AgentsToolsMyRoot	sh-lib/common/AgentsTools.MyRoot.decl.include
 AgentsContextFrontTableHelpToolsFrontSyntax	sh-lib/harness/AgentsContext.FrontTable.Help.decl.include
 AgentsContextFrontTableHelpToolsFrontHelp	sh-lib/harness/AgentsContext.FrontTable.Help.decl.include
 AgentsContextFrontTableHelpToolsFrontSummary	sh-lib/harness/AgentsContext.FrontTable.Help.decl.include
-AgentsContextFrontTableRetired	sh-lib/harness/AgentsContext.FrontTable.Retired.decl.include
+AgentsContextFrontTablePrefixed	sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include
 RIGHELPERS
 
 rigReach(){ ## file, helper, helper's include -- rc 1 where the include is not on the way to the call
@@ -113,7 +113,9 @@ LC_ALL=C cut -f2 "$rigHelpers" | LC_ALL=C sort -u | while IFS= read -r rigOwnerR
 			while ( ( getline l < FILE ) > 0 ) {
 				if ( l ~ /^[ \t]*#/ ) continue
 				while ( match( l, /[A-Za-z_][A-Za-z0-9_]*/ ) ) {
-					name = substr( l, RSTART, RLENGTH ) ; l = substr( l, RSTART + RLENGTH )
+					name = substr( l, RSTART, RLENGTH ) ; wordBefore = ( RSTART > 1 ) ? substr( l, RSTART - 1, 1 ) : "" ; wordAfter = substr( l, RSTART + RLENGTH, 2 ) ; l = substr( l, RSTART + RLENGTH )
+					## a word of a path names a file, not a call
+					if ( wordBefore == "/" || wordBefore == "." || wordAfter ~ /^\.[A-Za-z]/ ) continue
 					if ( !( name in owner ) ) continue
 					if ( owner[name] == "AMBIGUOUS" || owner[name] == REL ) continue
 					if ( index( whole, owner[name] ) == 0 ) print REL "\t" name "\t" owner[name] >> OUT

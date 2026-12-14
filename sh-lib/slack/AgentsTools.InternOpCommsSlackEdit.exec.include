@@ -128,14 +128,14 @@ case "$1" in
 			fi
 			local resolvedLine resolveRc slackChannel threadTs
 			type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-			resolvedLine="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && resolveRc=0 || resolveRc=$?
+			resolvedLine="$( AgentsToolsCommsResolveTargetAddress "$target" "$memberName" )" && resolveRc=0 || resolveRc=$?
 			case "$resolveRc" in
 				0)
 					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-					DistroAgentsToolsResolvedField slackChannel "$resolvedLine" CHANNEL
+					AgentsToolsCommsResolveTargetField slackChannel "$resolvedLine" CHANNEL
 					local targetUserId=""
-					DistroAgentsToolsResolvedField targetUserId "$resolvedLine" USER_ID
-					DistroAgentsToolsResolvedField threadTs "$resolvedLine" THREAD_TS
+					AgentsToolsCommsResolveTargetField targetUserId "$resolvedLine" USER_ID
+					AgentsToolsCommsResolveTargetField threadTs "$resolvedLine" THREAD_TS
 				;;
 				## A session address that names nowhere: the resolver's own line, why and what to pass instead.
 				3)
@@ -159,7 +159,7 @@ case "$1" in
 			echo "# $MDSC_CMD --slack-edit-message: chat.update channel=$slackChannel ts=$threadTs (acting member $memberName)" >&2
 			## Response straight out on stdout, diagnostic captured -- as in --react.
 			local diagText="" callRc=0
-			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			{ diagText="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2>&1 1>&3 3>&- )" || callRc=$? ; } 3>&1
 			[ -z "$diagText" ] || printf '%s\n' "$diagText" >&2
 			if [ "$callRc" != "0" ] ; then

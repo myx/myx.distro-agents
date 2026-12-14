@@ -54,17 +54,17 @@ AgentsToolsCommsSessionAddress(){ ## address
 }
 ## Resolves alias|<channel>|<channel>:<ts> to CHANNEL= + THREAD_TS= for every op taking a target. client:<addressee> names a conversation or a person on the other organisation's side of a client-* member, by id, with or without :<ts>, the marker staying on CHANNEL; on that side (by the marker, or for the acting member an operation names as the second argument) the team's own named conversations and the two session addresses name nothing, and the marker names nothing for a member that is no client-* member: refused, rc 3, with the one line that says which side the address works on (AgentsToolsCommsSlackOneWayLine). With no member named the team's own names resolve, so the tooling's own posts name them from inside any operation.
 ## The resolution is cached a day in .local/cache/comms/slack/.resolve-<member>.txt (the comms cache's TTL mechanics, one writer a member): only a successful resolution is kept, a session address never (it follows the run), and a write keeps only the rows of the day, since every read walks the file line by line.
-DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
+AgentsToolsCommsResolveTargetAddress(){ ## address, acting member (optional)
 	local rvFile rvIn rvAt rvOut="" rvRc=0 rvNow rvTmp rvTab=$'\t'
 	case "$1" in
-		''|session-*|*:session-*|"${harnessCurrentName:-session-current}"*|"${harnessParentName:-session-parent}"*) DistroAgentsToolsResolveTargetFresh "$@" ; return $? ;;
+		''|session-*|*:session-*|"${harnessCurrentName:-session-current}"*|"${harnessParentName:-session-parent}"*) AgentsToolsCommsResolveTargetAddressFresh "$@" ; return $? ;;
 	esac
 	## A session address follows the run and is never kept: its thread is the session's own record, which a run's move changes.
-	if AgentsToolsCommsSessionAddress "$1" ; then DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; fi
+	if AgentsToolsCommsSessionAddress "$1" ; then AgentsToolsCommsResolveTargetAddressFresh "$@" ; return $? ; fi
 	## A kept answer is our own side's: a --client- call reads no kept answer and keeps none (AgentsToolsCommsSlackOneWayLine: the refusal is this side's).
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
-	if AgentsToolsCommsClientSide "${2:-}" ; then DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; fi
-	[ -n "${MMDAPP:-}" ] || { DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; }
+	if AgentsToolsCommsClientSide "${2:-}" ; then AgentsToolsCommsResolveTargetAddressFresh "$@" ; return $? ; fi
+	[ -n "${MMDAPP:-}" ] || { AgentsToolsCommsResolveTargetAddressFresh "$@" ; return $? ; }
 	rvFile="$MMDAPP/.local/cache/comms/slack/.resolve-${2:-none}.txt"
 	rvNow="$( date +%s )"
 	if [ -f "$rvFile" ] ; then
@@ -76,7 +76,7 @@ DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
 			return 0
 		done < "$rvFile"
 	fi
-	rvOut="$( DistroAgentsToolsResolveTargetFresh "$@" )" || rvRc=$?
+	rvOut="$( AgentsToolsCommsResolveTargetAddressFresh "$@" )" || rvRc=$?
 	[ -z "$rvOut" ] || printf '%s\n' "$rvOut"
 	[ "$rvRc" = "0" ] && [ -n "$rvOut" ] || return "$rvRc"
 	{
@@ -87,7 +87,7 @@ DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
 	} 2> /dev/null || rm -f "${rvTmp:-}" 2> /dev/null
 	return 0
 }
-DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
+AgentsToolsCommsResolveTargetAddressFresh(){ ## address, acting member (optional)
 	local freshTarget="$1"
 	local freshChannel freshThreadTs freshClientMark="" freshParent=""
 	type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
@@ -240,7 +240,7 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 }
 
 ## One field of the resolver's answer (CHANNEL, USER_ID, THREAD_TS), into the variable, by the shell: no process; empty where the answer holds no such line (an eval sets the empty value, since printf -v leaves an empty result unassigned in bash 3.2).
-DistroAgentsToolsResolvedField(){ ## variable, the answer, the field name
+AgentsToolsCommsResolveTargetField(){ ## variable, the answer, the field name
 	local fieldText=$'\n'"$2"
 	case "$fieldText" in
 		*$'\n'"$3="*) fieldText="${fieldText#*$'\n'"$3="}" ; fieldText="${fieldText%%$'\n'*}" ;;

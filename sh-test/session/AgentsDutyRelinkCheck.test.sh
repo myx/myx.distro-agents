@@ -82,6 +82,8 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		## The wait and the return are the harness’s own except for the wait itself, which no provider may be asked:
 		## it answers a quiet timeout every time, so the arm is reached without a network call.
 		AgentsHarnessToolWait(){ printf "WAIT-RESULT: TIMEOUT (60s)\nNEXT: keep waiting" ; }
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsHarnessWait(){ : ; }
 		AgentsHarnessActivityWrite(){ : ; }
 		AgentsHarnessCheckpointIdleOpenRewind(){ return 1 ; }
 		AgentsHarnessCheckpointCodeRestart(){ : ; }

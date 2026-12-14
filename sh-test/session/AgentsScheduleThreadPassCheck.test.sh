@@ -43,10 +43,17 @@ rigRun(){ ## -- what the pass answers, and how many passes ran
 	local out=""
 	out="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_STEPS="$rigTmp/steps" \
 		bash -c '
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsScheduleFlags(){ : ; }
+			AgentsToolsDispatcherSchedule(){ : ; }
 			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
 			AgentsToolsDispatcherScheduleLoop(){ printf "loop\n" >> "$RIG_STEPS" ; return 0 ; }
+			AgentsToolsDispatcherScheduleStaleHoldsSweep(){ printf "holds\n" >> "$RIG_STEPS" ; return 0 ; }
 			AgentsToolsBoardDependencies(){ printf "board\n" >> "$RIG_STEPS" ; return 0 ; }
-			export -f AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsBoardDependencies
+			## The rig is the rig host: the schedule thread runs its process flow here.
+			AgentsToolsTeamDataGate(){ : ; }
+			AgentsToolsTeamDataGateActive(){ return 0 ; }
+			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies
 			export RIG_FLAGS RIG_STEPS
 			set +e +u
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
@@ -97,12 +104,22 @@ rigAskDue(){ ## the member with overtime (may be empty), seconds to the next wor
 	local asked=""
 	asked="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_ASKS="$rigTmp/asks" RIG_OVER="$1" RIG_TO="$2" \
 		bash -c '
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsScheduleFlags(){ : ; }
 			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
-			export -f AgentsToolsScheduleFlagsCurrentFlags
+			## The rig is the rig host: the schedule thread runs its process flow here.
+			AgentsToolsTeamDataGate(){ : ; }
+			AgentsToolsTeamDataGateActive(){ return 0 ; }
+			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsScheduleFlagsCurrentFlags
 			export RIG_FLAGS RIG_ASKS RIG_OVER RIG_TO
 			set +e +u
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 			## The include, and the includes it sources, define these themselves, so the stand-ins go in after it.
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsTeamRegistry(){ : ; }
+			AgentsToolsScheduleMemberFlags(){ : ; }
+			AgentsToolsScheduleCommon(){ : ; }
+			AgentsToolsScheduleThread(){ : ; }
 			AgentsToolsTeamRegistryDirectoryText(){ printf "keeper-rig\t/x\nmagic-coordinator\t/y\n" ; }
 			AgentsToolsScheduleMemberFlagsMemberFlag(){ [ "$2" = "$RIG_OVER" ] && [ "$1" = overtime ] && printf "on\n" ; return 0 ; }
 			AgentsToolsScheduleCommonClock(){ printf "1000000 0 0 0\n" ; }
@@ -134,17 +151,24 @@ echo "-- 6. a pass over its gap says where its time went --"
 rigFlags "worktime: no (default)" "weekend: no (default)" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no"
 rigLine="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" MDAT_SCHEDULE_PASS_SECONDS=1 \
 	bash -c '
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsToolsScheduleFlags(){ : ; }
+		AgentsToolsDispatcherSchedule(){ : ; }
 		AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
 		AgentsToolsDispatcherScheduleLoop(){ sleep 2 ; printf -v "$1" %s "rig-step 2s" ; return 0 ; }
+		AgentsToolsDispatcherScheduleStaleHoldsSweep(){ return 0 ; }
 		AgentsToolsBoardDependencies(){ return 0 ; }
-		export -f AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsBoardDependencies
+		## The rig is the rig host: the schedule thread runs its process flow here.
+		AgentsToolsTeamDataGate(){ : ; }
+		AgentsToolsTeamDataGateActive(){ return 0 ; }
+		export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies
 		export RIG_FLAGS
 		set +e +u
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 		AgentsToolsScheduleThreadPass
 	' 2> /dev/null )"
 rigAssert "the line of a pass over its gap names the loop with its steps, then the thread's own steps, each with its seconds" \
-	"$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E '^pass: took [0-9]+s, over the 1s gap between passes: the next begins at once -- loop [23]s \(rig-step 2s\), dependencies [0-9]+s, children [0-9]+s, knowledge [0-9]+s, controls [0-9]+s, wanted [0-9]+s$' )" "1"
+	"$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E '^pass: took [0-9]+s, over the 1s gap between passes: the next begins at once -- loop [23]s \(rig-step 2s\), holds [0-9]+s, dependencies [0-9]+s, children [0-9]+s, knowledge [0-9]+s, controls [0-9]+s, wanted [0-9]+s$' )" "1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE THREAD PASS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

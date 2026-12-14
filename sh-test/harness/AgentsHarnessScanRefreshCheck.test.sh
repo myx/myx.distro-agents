@@ -64,7 +64,15 @@ cat > "$rigTmp/return.sh" << 'RIG_RETURN'
 harnessWarn="" harnessOff="" harnessDim="" harnessValue="" HARNESS_SELF_NAME=rig harnessMcpToolsJson="" harnessSystemText="s" harnessAgent=magic-coordinator harnessSessionId="" harnessScratch="$RIG_SCRATCH"
 harnessMessages=( "first" ) harnessPrompt=T harnessCheckpointTask=T
 AgentsHarnessSpawn(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsHarnessContext(){ : ; }
+AgentsToolsSessionTranscriptLoop(){ : ; }
 AgentsHarnessContextBegin(){ : ; } ; AgentsToolsSessionTranscriptLoopHarnessRewind(){ : ; } ; AgentsWireUserRecord(){ printf '%s' "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "init" ) ; }
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsHarnessWait(){ : ; }
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsHarnessRun(){ : ; }
+AgentsHarnessAccess(){ : ; }
 AgentsHarnessActivityWrite(){ : ; } ; AgentsHarnessReply(){ harnessReply="$2" ; } ; AgentsHarnessSessionKey(){ printf k ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessCheckpoint.decl.include
 harnessCheckpointDir="$RIG_STORE"

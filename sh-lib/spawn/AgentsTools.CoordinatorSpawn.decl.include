@@ -128,7 +128,7 @@ AgentsToolsCoordinatorSpawn(){ ## operation, arguments...
 	if AgentsToolsSessionRulesNamesCode "$spawnPrompt" && AgentsToolsSessionRulesSayInto spawnRules "a dispatch that names code" ; then
 		printf '%s\n' "$spawnRules" >&2 ; return 1
 	fi
-	type AgentsHarnessToolAgent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 	type AgentsHarnessToolAgent > /dev/null 2>&1 || {
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include" || {
 			echo "AgentDispatcherTools: ⛔ ERROR: --spawn-run: the spawn function is missing from this package -- nothing was done" >&2 ; return 1 ; }

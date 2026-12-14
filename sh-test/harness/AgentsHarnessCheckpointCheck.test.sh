@@ -207,6 +207,9 @@ rigUnit(){ ## messages as arguments (records), then the call to make -- the incl
 	env -i PATH="/usr/bin:/bin" bash -c '
 		harnessWarn="" harnessOff="" harnessDim="" HARNESS_SELF_NAME=unit harnessMcpToolsJson="" harnessSystemText="s"
 		AgentsHarnessSpawn(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsHarnessContext(){ : ; }
+		AgentsToolsSessionTranscriptLoop(){ : ; }
 		AgentsHarnessContextBegin(){ :; } ; AgentsToolsSessionTranscriptLoopHarnessRewind(){ :; } ; AgentsWireUserRecord(){ printf "{\"role\":\"user\",\"content\":\"%s\"}" "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "{\"role\":\"user\",\"content\":\"init\"}" ) ; }
 		. "$1" ; shift
 		harnessCheckpointDir="$1" ; shift
@@ -235,7 +238,10 @@ rigRound(){ ## the requests, one a line (\n escapes), then the calls -- Round ov
 	rm -rf "$rigTmp/round-store" ; mkdir -p "$rigTmp/round-store" ; printf "$1" > "$rigTmp/round-store/checkpoint.request"
 	shift
 	[ -z "${rigDispatch:-}" ] || printf '%s\n' "$rigDispatch" > "$rigTmp/round-store/checkpoint.dispatch"
-	rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; harnessCheckpointDir="'"$rigTmp"'/round-store" ; AgentsHarnessCheckpointIdleWait(){ printf "idle[%s] " "$*" >> "'"$rigTmp"'/round-log" ; } ; '"$1"
+	rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; harnessCheckpointDir="'"$rigTmp"'/round-store" ;
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsHarnessCheckpoint(){ : ; }
+		AgentsHarnessCheckpointIdleWait(){ printf "idle[%s] " "$*" >> "'"$rigTmp"'/round-log" ; } ; '"$1"
 	cat "$rigTmp/round-log" 2> /dev/null ; rm -f "$rigTmp/round-log"
 }
 rigAssert "an idle request is handed to the wait with its timeout and sources, as words"                 "$( rigRound 'idle 30 scan:a scan:b\n' 'AgentsHarnessCheckpointRound' )" 'idle[30 scan:a scan:b] '
@@ -247,6 +253,10 @@ rigAssert "a rewind takes the dispatch the executor gave, whole, and spends the 
 unset rigDispatch
 rigIdle(){ ## what the Wait says (a line each, | between), then the calls to make -- the idle wait over stubs: the Wait logs the sources and bound it was asked, the reply layer marks what passes it
 	rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; harnessPrompt=T ; harnessCheckpointTask=T
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsHarnessWait(){ : ; }
+		AgentsHarnessRun(){ : ; }
+		AgentsHarnessAccess(){ : ; }
 		AgentsHarnessToolWait(){ printf "ask[%s;%s;%s] " "$1" "$2" "$7" >> "'"$rigTmp"'/idle-log" ; printf "%s\n" "'"$1"'" | tr "|" "\n" ; }
 		AgentsHarnessReply(){ harnessReply="REPLY<$1:$( printf "%s" "$2" | tr "\n" "|" )>" ; }
 		AgentsHarnessSessionKey(){ printf k ; }
@@ -270,6 +280,10 @@ rigAssert "a wait that could not be made returns nothing, and says what it said"
 rigIdleSeq(){ ## the Wait's first answer, its second (| between the lines), the calls to make -- as rigIdle, the Wait answering a first call, then every next
 	rm -f "$rigTmp/idle-count"
 	rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; harnessPrompt=T ; harnessCheckpointTask=T ; sleep(){ :; }
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsHarnessWait(){ : ; }
+		AgentsHarnessRun(){ : ; }
+		AgentsHarnessAccess(){ : ; }
 		AgentsHarnessToolWait(){ local askCount=$( cat "'"$rigTmp"'/idle-count" 2> /dev/null || printf 0 ) ; askCount=$(( askCount + 1 )) ; printf "%s" "$askCount" > "'"$rigTmp"'/idle-count" ; printf "ask[%s;%s;%s] " "$1" "$2" "$7" >> "'"$rigTmp"'/idle-log" ; if [ "$askCount" = 1 ] ; then printf "%s\n" "'"$1"'" | tr "|" "\n" ; else printf "%s\n" "'"$2"'" | tr "|" "\n" ; fi ; }
 		AgentsHarnessReply(){ harnessReply="REPLY<$1:$( printf "%s" "$2" | tr "\n" "|" )>" ; }
 		AgentsHarnessSessionKey(){ printf k ; }

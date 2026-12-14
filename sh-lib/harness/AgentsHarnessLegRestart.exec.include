@@ -3,7 +3,7 @@
 ## Loaded unguarded on purpose: every load resets the leg's own state again.
 type AgentsToolsSessionRules > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.decl.include"
 AgentsToolsSessionRulesCut restart "$harnessAgent" "${harnessPrefetchReads:-}" || :
-type AgentsHarnessRunNotesBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
+type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 AgentsHarnessRunNotesBuild
 harnessMcpNoteTold="$harnessMcpUnavailableNote"
 AgentsWireInitMessages
@@ -12,7 +12,7 @@ harnessResultAt=() ; harnessResultId=() ; harnessResultDate=() ; harnessResultIm
 harnessRestartCount=$(( harnessRestartCount + 1 ))
 type AgentsToolsSessionTranscriptLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include"
 AgentsToolsSessionTranscriptLoopHarnessRestart "$harnessRestartCount" "${#harnessSummary}" || :
-type AgentsHarnessContextBegin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
+type AgentsHarnessContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
 AgentsHarnessContextBegin 0
 ## The prompt signal is reset; the growth bound is the run's, not the old leg's, and stays.
 harnessRoundTotal=0

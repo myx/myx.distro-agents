@@ -144,7 +144,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 
 	## The team data: the store the workspace runs on, its git state where it has one.
 	type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	read -r healthMode healthModeSource <<< "$( MMDAPP="$healthWs" AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 	AgentsToolsMonitoring health "$healthName" workspace-mode "${healthMode:-unknown}" "${healthModeSource:-}"
 	healthRoot="$( AgentsToolsTeamDataRoot "$healthWs" 2> /dev/null )" || :

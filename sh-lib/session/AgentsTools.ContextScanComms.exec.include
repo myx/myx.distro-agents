@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-## AgentsTools.ContextScanComms.decl.include -- the comms sections of --intern-op-session-context-scan, sourced into its body only when comms are asked for.
-## What it holds: MAGIC.md, "AgentsTools.ContextScanComms.decl.include".
+## AgentsTools.ContextScanComms.exec.include -- the comms sections of --intern-op-session-context-scan, sourced into its body only when comms are asked for.
+## What it holds: MAGIC.md, "AgentsTools.ContextScanComms.exec.include".
 
 			local sessionContextCapIm=128 sessionContextCapEmail=128 sessionContextCapTrello=64
 
@@ -154,7 +154,7 @@
 				local humanOwnerParty=""
 				if [ "$commsMemberScopeOnly" != "true" ] ; then
 					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-					humanOwnerParty="$( DistroAgentsToolsResolveTarget human-owner )" || :
+					humanOwnerParty="$( AgentsToolsCommsResolveTargetAddress human-owner )" || :
 					## CHANNEL= is the resolver's first line, always.
 					humanOwnerParty="${humanOwnerParty#CHANNEL=}" ; humanOwnerParty="${humanOwnerParty%%$'\n'*}"
 					case "$humanOwnerParty" in
@@ -308,7 +308,7 @@
 					fetchFloorName="${fetchFloorName//[!A-Za-z0-9]/_}"
 					fetchFloor="${!fetchFloorName-$cutoffEpoch}"
 					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-					fetchResolved="$( DistroAgentsToolsResolveTarget "$fetchTarget" )" || {
+					fetchResolved="$( AgentsToolsCommsResolveTargetAddress "$fetchTarget" )" || {
 						printf 'unresolved\n' > "$sourcePrefetchDir/state.$1"
 						return 0
 					}
@@ -429,13 +429,13 @@
 					local slackCheckRc=1
 					[ ! -f "$sourcePrefetchDir/rc.$sourceIndex" ] || read -r slackCheckRc < "$sourcePrefetchDir/rc.$sourceIndex" || slackCheckRc=""
 					if [ "$slackCheckRc" != "0" ] && [ "$slackCheckRc" != "3" ] ; then
-						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+						type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						imPartial="$imPartial**NOTE:** partial -- $slackName not scanned, AgentsToolsCommsSlackCheck failed"$'\n'
 						imAnySourceFailed="true"
 						continue
 					fi
 					if [ "$slackCheckRc" = "3" ] ; then
-						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+						type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						imPartial="$imPartial**NOTE:** partial -- $slackName partially scanned, one of the human-owner's DMs could not be read (AgentsToolsCommsSlackCheck rc=3); the other DM's content below is real, not the missing half"$'\n'
 						imAnySourceFailed="true"
 					fi
@@ -611,7 +611,7 @@
 						[ -z "$dtFloor" ] || threadArgs=( --page-until "$dtFloor" )
 						## A member-scope read, and a mapped non-bot identity, read under the member's own token.
 						[ "$commsMemberScopeOnly" = "true" ] || case "${!dmIdentityName:-}" in ''|bot) threadArgs+=( --identity-bot ) ;; esac
-						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+						type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						threadRaw="$( AgentsToolsCommsSlackCheck "$actingMember" "$threadTarget" "${threadArgs[@]+"${threadArgs[@]}"}" --raw )" || {
 							printf 'FAIL:AgentsToolsCommsSlackCheck failed\n' > "$threadFetchWorkDir/status.$dtIndex"
 							exit 0

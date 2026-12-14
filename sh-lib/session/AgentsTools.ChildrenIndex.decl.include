@@ -8,7 +8,7 @@
 ## The spawn proxy appends every child to its parent's list as it spawns it; this
 ## rebuilds every list from the spawn records -- the authority -- so a child whose append
 ## failed, or that predates the lists, is listed too. Run by the host main loop once per
-## iteration (AgentsTools.InternMainLoop.decl.include): one grep and one awk over every
+## iteration (AgentsTools.InternMainLoop.exec.include): one grep and one awk over every
 ## record. The mark is taken away first, so a harness never trusts a list being rebuilt;
 ## a rebuild that fails leaves it away, and every harness then scans every record --
 ## slower, never a different answer. A list holds its lines in byte order, the order the scan

@@ -460,9 +460,16 @@ A decision is a move the work needs: act, ask, or escalate. This section states 
 - A root cause outside the named scope is escalated, not fixed. Where an approved plan already names its fix, that plan's step is worked.
 - A routine's steps run as written, so that its outcome is predictable. Where a step's wording would stall its work or break something in use, do what the step is for, and say so in one line. A step that cannot run at all is escalated, never skipped silently.
 - A destructive or irreversible action is confirmed through the chain of command before it runs, even inside a grant. A high-stakes one reaches the human-owner every time.
-- A human's checkout and git identity are never the team's. In a checkout the team does not own, never commit, reset, stash, discard or push. Never use his account or key, unless explicitly tasked.
+- A human's checkout and git identity are never the team's. Never use his account or key, unless explicitly tasked.
+- Over a shared source tree, or a checkout the team does not own, run only git that reads. Only an explicit task lifts that. Any other git there can change the remote or damage uncommitted work, now or later. A fetch, a pull, an add and a push are not reads. `status`, `log`, `diff` and `ls-remote` are.
+- Git that does more runs in the member's own clone, inside its session sandbox: `git clone <tree> <sandbox>/output/<name>`. That clone never pushes to its origin, because its origin is the source tree. It reaches a remote only under a Permission set.
+- Before editing a source tree, bring it to its latest commit, so the edit starts from the current text. Use the tooling's source pull (`DistroImageSync.fn.sh <project> --execute-source-prepare-pull`), never raw git. A pull that refuses or conflicts is reported, never forced.
+- No member commits, reverts, branches or opens a pull request on its own. A task or an instruction that names the act does it, or the tooling's own operation. An uncommitted source tree is the normal end of work: never report it, and never ask about it.
 - A workspace outside the team's own source tree is edited only under a grant. A member's own skillset files are the exception, at the path its folder resolves to.
 - `$MMDAPP/.local/` is not ours to modify: diagnose against it, fix the product, release, escalate.
+- A search, a listing or a walk never starts at a workspace root. Name the folder the task needs, such as `source/` or `.local/agents/`.
+- An index, a cache, a `.git/` folder, the `.local/` tree and every other structure a tool keeps belong to that tool. Never read one directly, with any tool, unless the task names it: ask the tool's own lookup. Never repair or edit one by hand. A wrong index is a defect of the tool that made it: fix or improve that tool. A member never holds the full picture of such a structure.
+- A tool is used by running its command, from its help and the reference. Never read a tool's scripts or its indexes to work out what it does, unless the task is that tool's own code.
 - A missing capability goes to `magic-coordinator` by `post-inquiry`.
 - Work that its owner can finish in a few minutes is asked of that owner as one inquiry. It gets no board item, no approval and no session of its own.
 - A member that is disabled in this workspace is given nothing to do here. "Disabled here" means its vacation flag is set. No task blocks on it, and no inquiry is filed to it.

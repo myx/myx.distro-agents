@@ -378,6 +378,7 @@ echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-plain-agent [--cli-prese
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --send-duty-dispatch [--team-member <team-member>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --duty-dispatch-count [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>" >&2
+echo "📘 syntax: DistroAgentsQuestions.fn.sh --reassess-pending-reply [--team-member <team-member>] <pending-id> --still-current" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --reconcile-answered-status [--team-member <team-member>] [--apply]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --request-review [--team-member <team-member>] <item-filename> --reason <text>" >&2

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the help viewer of the console completion (sh-lib/manager/AgentsConsole.HelpViewer.fn.decl.include),
+## Behavioural check on the help viewer of the console completion (sh-lib/manager/AgentsConsole.HelpViewer.decl.include),
 ## run rather than read, on a terminal of its own -- the viewer is shown only where python, curses and the terminal that
 ## saves and restores its screen are all there, so the check makes that terminal itself and nothing is stood in for.
 ## Held: AgentsConsoleHelpViewer <command> --find <prefix> runs the VIEWER SCRIPT with python and gives it the help text on
@@ -11,7 +11,7 @@
 ## check reports it instead of hanging on it.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.HelpViewer.fn.decl.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.HelpViewer.decl.include"
 rigViewer="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerHelpViewer.py"
 rigPython="$( command -v python3 )" || { echo "⛔ ERROR: no python3 on PATH, so the viewer can be shown nowhere" >&2 ; exit 1 ; }
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the help viewer's include is not at the origin: $rigInclude" >&2 ; exit 1 ; }

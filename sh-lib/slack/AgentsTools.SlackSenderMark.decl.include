@@ -26,7 +26,7 @@ AgentsToolsSlackSenderMark(){
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	markOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null < /dev/null )" || :
-	type AgentsToolsSlackIdentitiesSlackIdentityTeamIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	case "$markOwner" in [UW][A-Z0-9]*) ;; *) markOwner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )" ;; esac
 	markOwn=" $( AgentsToolsSlackIdentitiesSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' ) "
@@ -59,7 +59,7 @@ AgentsToolsSlackSenderMark(){
 		esac
 		case " $markNew " in *" $markId "*) markRow="${markRow:+$markRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $markId gives the rules and the next step}" ;; esac
 		if [ -z "$markRow" ] ; then
-			type AgentsToolsContactsContactedByNotAddedGet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
+			type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
 			markHeld="$( AgentsToolsContactsContactedByNotAddedGet "$markId" 2> /dev/null )" || :
 			markRow="not added to the contacts${markHeld:+: $markHeld}; do not address by name -- where the message looks like work or a person worth knowing, escalate it to magic-coordinator with DistroAgentsContacts.fn.sh --contacted-by $markId"
 		fi
@@ -136,10 +136,10 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 	local sigOwn="" sigOwner="" sigLearning=no sigRow sigConv sigTs sigEmoji sigUser sigTo sigKind sigTier sigSession sigPoster="" sigPending="" sigLine sigLog sigStore
 	case "${1:-}" in *'"reactions":['*) ;; *) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] && command -v python3 > /dev/null 2>&1 || return 0
-	type AgentsToolsSlackIdentitiesSlackIdentityTeamIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	sigOwn="$( AgentsToolsSlackIdentitiesSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' )"
-	type AgentsToolsSlackIdentitiesSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	sigOwner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )"
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 	[ "$( AgentsToolsScheduleFlagsCurrentFlags --current-flags 2> /dev/null | sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes

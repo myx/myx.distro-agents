@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on S5.2: a process left over from a closed or long-idle session is closed by the tooling.
 ## A session's detached processes are kept in its folder, each with the pid it started and when that pid began
-## (`sessions/<session>/processes/process-N.{pid,began,out,err}`). When its session ends, nothing closes them, and a
+## (`sessions/<session>/processes/process-N.{pid,began,out,err}`), and the session is listed once in `sessions/.process-sessions`
+## (mark: `processes/.session-listed`). When its session ends, nothing closes them, and a
 ## command a run left detached goes on writing for as long as it likes. The advance pass closes them.
 ## Held here, each case its own session folder and its own stand-in:
 ##   1. a session whose every run is closed, holding one detached process: the pass ends it, and marks it closed.
@@ -60,6 +61,8 @@ rigDetached(){ ## session id, handle, the pid to keep
 	mkdir -p "$detDir"
 	: > "$detDir/$2.out" ; : > "$detDir/$2.err"
 	printf '%s\n' "$3" > "$detDir/$2.pid"
+	## Listed once among the sessions that keep a detached process, as the writer of one lists it.
+	[ -f "$detDir/.session-listed" ] || { : > "$detDir/.session-listed" && printf '%s\n' "$1" >> "$rigWs/.local/agents/sessions/.process-sessions" ; }
 	rigBegan "$3" > "$detDir/$2.began" || :
 	printf 'a detached command of the rig\n' > "$detDir/$2.cmd"
 }
@@ -112,6 +115,9 @@ rigOut4="$( rigPass_ )"
 rigAssert "nothing is named for it"       "$( printf '%s' "$rigOut4" | grep -c 'leftover: rig-vanished' )" 0
 rigAssert "and its folder is not made again" "$( [ -e "$rigWs/.local/agents/sessions/rig-vanished" ] && printf made || printf none )" none
 
+## The pass's refresh of its kept measure runs beside it (AgentsToolsRegistryRenderSpawnedSessionsKept) and holds a temp file of the rig's tree until it ends: it is waited for, so no process outlives the check.
+rigTries=0
+while [ -n "$( find "$rigWs/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | sed -n 1p )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
 if [ "$rigFail" -ne 0 ] ; then
 	printf '⛔ CLOSED SESSION PROCESSES CHECK FAILED: %s of %s assertion(s)\n' "$rigFail" "$(( rigPass + rigFail ))" >&2 ; exit 1
 fi

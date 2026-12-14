@@ -88,7 +88,7 @@ rigResolve(){ ## address
 	( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID \
 		"HOME=$rigHome" "MDLT_ORIGIN=$MDLT_ORIGIN" "MMDAPP=$rigWs" MDAT_SPAWN_SESSION_ID=rig-lead-run \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || exit 9 ;
-			rc=0 ; out="$( DistroAgentsToolsResolveTarget "$1" rig-lead )" || rc=$? ;
+			rc=0 ; out="$( AgentsToolsCommsResolveTargetAddress "$1" rig-lead )" || rc=$? ;
 			printf "rc=%s %s" "$rc" "$( printf "%s" "$out" | LC_ALL=C tr "\n" "|" )"' _ "$1" ) 2> /dev/null
 }
 rigNow="$( date +%s )"

@@ -38,7 +38,6 @@ The brief given to one spawned session, carried exactly as the spawner wrote it,
 | `date` | required | tooling | `date-time` | Creation. Filled by the board writer where missing. |
 | `owner` | required | tooling | `owner-name` | The member the session is run as: the caller named in the spawn request. |
 | `author` | optional | member | `member` | The creating author, where it differs from `from`. |
-| `blocks` | optional | member | `item-names` | Items this item gates. |
 | `blocked-by` | optional | member | `item-names` | Items gating this one. |
 | `spawns` | optional | member | `item-names` | Items spawned from this one. |
 | `spawned-by` | optional | member | `item-names` | The item this one was spawned from. |
@@ -119,7 +118,7 @@ The brief given to one spawned session, carried exactly as the spawner wrote it,
 - [store] A `recheck-date` on a `board-pending` item appears only beside an `unmet` condition.
 - [store] Only `magic-coordinator` creates or moves a board item.
 - [store] A move into `board-blocked` carries an `execution-receipt`.
-- [store] The dependency recompute keeps both directions of `blocks`/`blocked-by`.
+- [store] `blocked-by` is the one dependency field; the board computes what an item gates from the items that name it.
 - [store] A member never writes a key whose writer is `tooling`.
 - [store] Created in `board-running`.
 - [judged] A dispatch is the record of one session; it carries no work of its own beyond the brief.

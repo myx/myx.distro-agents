@@ -464,7 +464,7 @@ AgentsToolsSessionTranscriptReplyFloor(){
 	  AgentsToolsSessionTranscript floorNow
 	  ## The member's pointer first, as the Wait's own chat source does: what the file holds before this fill is not new to it.
 	  AgentsToolsSessionChatReaderInit "$floorKey" "$floorMember"
-	  type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+	  type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 	  AgentsToolsCommsCacheSlackDirInto floorDir "$floorMember" false "${floorThread%%:*}" "${floorThread#*:}" 2> /dev/null || exit 0
 	  AgentsToolsCommsCacheInterest "$floorDir" "$floorNow"
 	  ## A reader that looked at this session lately fills its chat file itself: nothing is done here then.

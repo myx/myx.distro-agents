@@ -16,7 +16,7 @@
 ## re-entered as the owner, else the account itself, so `Workspace (System)` shows both who it runs as and who entered it.
 AgentsToolsManagerWorkspace(){
 	local agentsMode="" agentsSource="" agentsSessions=0
-	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	read -r agentsMode agentsSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	LocalToolsManagerWorkspaceFact mode "${agentsMode:-just-agents}"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"

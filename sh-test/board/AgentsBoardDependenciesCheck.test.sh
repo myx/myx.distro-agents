@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the mechanical dependency recompute (sh-lib/board/AgentsTools.BoardDependencies.decl.include), which the main loop runs by script.
 ## Held, against a rig board with its own git repository:
-##   1. a gate recorded at one end gets its other end: `blocks` on one item gives the other `blocked-by`, and the reverse; a name already there is not
-##      added twice; the list is kept, the new name after it
+##   1. a gate recorded at one end gets its other end as `blocked-by`: `blocks` on one item gives the other `blocked-by`; `blocks` is never written; a
+##      name already there is not added twice; the list is kept, the new name after it
 ##   2. an item of processed, archived or retained is history and is never written, whichever end of the edge it is
 ##   3. a cycle of `blocks` is found and reported; what must happen first, what waits and on what, what is blocked with no blocker on the board, and
 ##      the number of independent items are reported (.local/agents/board-dependencies.last)
@@ -90,10 +90,10 @@ rigItem pending task-rig-i $'blocked-by: task-rig-h\n'
 rigRun "$rigTmp/r1" AgentsToolsBoardDependencies
 rigAssert "the call succeeds" "$( cat "$rigTmp/r1.rc" )" 0
 rigAssert "a blocks at one end gives the other end its blocked-by" "$( rigField task-rig-b blocked-by )" "task-rig-a"
-rigAssert "a blocked-by at one end gives the other end its blocks" "$( rigField task-rig-c blocks )" "task-rig-d"
+rigAssert "a blocked-by at one end writes no blocks at the other: the gating item has none, the gated keeps its blocked-by" "$( rigField task-rig-c blocks ):$( rigField task-rig-d blocked-by )" ":task-rig-c"
 rigAssert "an edge recorded at both ends is left as it is: no line of it, nothing added twice" "$( rigField task-rig-e blocked-by ):$( rigField task-rig-f blocks ):$( grep -c -e 'task-rig-e' -e 'task-rig-f' "$rigTmp/r1" || : )" "task-rig-f:task-rig-e:0"
 rigAssert "the new name is added after the list that stood there" "$( rigField task-rig-g blocked-by ):$( rigField task-rig-h blocks )" "task-rig-h:task-rig-g, task-rig-i"
-rigAssert "each fix is said in one line" "$( grep -c '^dependencies: ' "$rigTmp/r1" )" 2
+rigAssert "each fix is said in one line, and only a blocked-by is ever a fix" "$( grep -c '^dependencies: ' "$rigTmp/r1" ):$( grep -c '^dependencies: .* has blocks ' "$rigTmp/r1" || : )" "1:0"
 rigAssert "the item is written in its own state, and the store is committed" "$( rigGit status --porcelain | wc -l | LC_ALL=C tr -d ' ' ):$( [ -f "$rigData/board/pending/task-rig-b.md" ] && printf pending )" "0:pending"
 
 echo "-- 2. history is never written --"

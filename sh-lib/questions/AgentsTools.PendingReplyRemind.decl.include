@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.PendingReplyRemind.decl.include -- reminders for asks still waiting on a person. Definitions only: AgentsToolsPendingReplyRemindRun is an in-context helper that the main loop runs after its pending-reply collect, and a member's wait runs through AgentsToolsPendingReplyRemindWaitRun for the asks it stands for.
-## Pure tooling, no model: it reads every record in .local/agents/pending/ still `status: reply-pending`, stamps the record it reminded about, and NEVER closes, expires or deletes one. The one nudge is at 30 minutes after the ask (after the forward, for an ask that went to the human-owner); the 2-hour and daily stages send nothing. Stages due together send one reminder, one reply in the ask's own thread, and a stamped stage is never due again.
-## It sends nothing over an answer that stands untaken in the place (that ask is stamped HELD), and prints one line per ask, REMINDED, SKIPPED, FAILED or HELD, then `REMIND: reminded=<n> threads=<n> digests=<n> skipped=<n> failed=<n> held=<n>` (digests stays 0 for the readers that parse it).
+## Pure tooling, no model: it reads every record in .local/agents/pending/ still `status: reply-pending`, stamps the record it reminded about, and NEVER closes, expires or deletes one. The one nudge is at 30 minutes after the ask (after the forward, for an ask that went to the human-owner). A short second one goes 30 minutes after the asker reassessed the ask as still current (`--reassess-pending-reply`), and an ask still open 2 hours after that is forwarded one step up, once; until the asker reassesses, each run says REASSESS for it. A stamped stage is never due again.
+## It sends nothing over an answer that stands untaken in the place (that ask is stamped HELD), and prints one line per ask, REMINDED, SKIPPED, FAILED, HELD, REASSESS, ESCALATED or ESCALATION-NONE, then `REMIND: reminded=<n> threads=<n> digests=<n> skipped=<n> failed=<n> held=<n> escalated=<n>` (digests stays 0 for the readers that parse it).
 
 ## The question as it stands now: the posted body's first section after its kind heading, up to the first formal field (40 lines at most); of a question asked again, the latest revision (`## Revision <n>`).
 AgentsToolsPendingReplyRemind(){ ## record file
@@ -31,7 +31,7 @@ AgentsToolsPendingReplyRemind(){ ## record file
 	' "$1" 2>/dev/null
 }
 
-## Stamps the stages sent, under the record's own lock (the one every close takes); a record closed meanwhile is left as it is. Held passes the stages with no send, failed (no stage) keeps only when the send failed.
+## Stamps the stages sent, under the record's own lock (the one every close takes); a record closed meanwhile is left as it is. Held passes the stages with no send, failed (no stage) keeps only when the send failed, quiet writes the stages alone.
 AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma list), reminder number, stamp time, today, held|failed (empty: the reminder was sent)
 	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	local stampLock stampOps stampBody stampStage
@@ -46,11 +46,16 @@ AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma 
 					30m) printf 'upsert\treminder-30m\t%s\n' "$5" ;;
 					2h) printf 'upsert\treminder-2h\t%s\n' "$5" ;;
 					daily) printf 'upsert\tlast-daily-reminder\t%s\n' "$6" ;;
+				short) printf 'upsert\treminder-short\t%s\n' "$5" ;;
+				none) printf 'upsert\tescalation-none\t%s\n' "$5" ;;
+				escalated) printf 'upsert\tforwarded-why\tunanswered after two reminders\n' ;;
+				reassess) printf 'upsert\treassessed-at\t%s\n' "$5" ;;
 				esac
 			done
 			case "${7:-}" in
 				held) printf 'upsert\tlast-reminder-held\t%s %s\n' "$5" "$3" ;;
 				failed) printf 'upsert\tlast-reminder-failed\t%s\n' "$5" ;;
+				quiet) ;;
 				*)
 					printf 'upsert\treminders\t%s\n' "$4"
 					printf 'upsert\tlast-reminder-at\t%s\n' "$5"
@@ -112,12 +117,12 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	local remindStore="$MMDAPP/.local/agents/pending" remindDaily="$MMDAPP/.local/agents/pending-remind.daily"
 	local remindDailyOpen="" remindWork remindLock=""
-	local remindReminded=0 remindThreads=0 remindDigests=0 remindSkipped=0 remindFailed=0 remindHeld=0
+	local remindReminded=0 remindThreads=0 remindDigests=0 remindSkipped=0 remindFailed=0 remindHeld=0 remindEscalated=0
 	## A wait that reads a place for this run (AgentsToolsPendingReplyRemindAnswered) starts no run of its own.
 	local remindOnly="$*" remindTries=5 remindBound="" agentsPendingReplyRemindRunning=1
 	## A wait's run never holds its wait long: it stands in no line behind another run and acts on a few asks at most; the rest is due at its next run.
 	[ -z "$remindOnly" ] || { remindTries=1 ; remindBound=5 ; }
-	[ -d "$remindStore" ] || { printf 'REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0\n' ; return 0 ; }
+	[ -d "$remindStore" ] || { printf 'REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0 escalated=0\n' ; return 0 ; }
 	if [ ! -r "$remindStore" ] || [ ! -x "$remindStore" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: the pending-reply store cannot be read: $remindStore" >&2
 		return 1
@@ -127,7 +132,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	## One run at a time, so two runs never both find a stage due and both send it.
 	if ! AgentsToolsLocalLockTakeInto remindLock "pending-reply-remind" "$remindTries" ; then
 		echo "$MDSC_CMD: another reminder run holds the lock; nothing sent this time" >&2
-		printf 'REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0 (another run holds the lock)\n'
+		printf 'REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0 escalated=0 (another run holds the lock)\n'
 		return 0
 	fi
 	remindWork="$( mktemp -d "$MMDAPP/.local/temp/mdat-pending-remind.XXXXXX" )" || { AgentsToolsLocalLockGive "$remindLock" ; return 1 ; }
@@ -140,7 +145,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	## Which asks are due, one tab-separated row each: person, ask epoch, id, file, stages, reminder number, owner, identity, channel, question ts, thread ts, asked-at, and the forward's addressees (-: the ask is where it was asked; none: it went up with no forward).
 	local remindFile remindKey remindValue remindId remindEpoch remindAge remindStages
 	local fStatus fOwner fChannel fQts fTts fAddr fIdentity fAskedAt f30 fCount
-	local fFwdChannel fFwdTs fFwdAddr fFwdBy fForward fFailedAt fRerouted fItem mootState mootReason
+	local fFwdChannel fFwdTs fFwdAddr fFwdBy fForward fFailedAt fRerouted fItem mootState mootReason fReassessed fShort fNone remindNoneWhy
 	: > "$remindWork/due"
 	## Which records are looked at: every open one, or those of the ids given.
 	if [ -z "$remindOnly" ] ; then
@@ -153,7 +158,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	fi
 	while IFS= read -r remindFile ; do
 		[ -f "$remindFile" ] || continue
-		fStatus="" fOwner="" fChannel="" fQts="" fTts="" fAddr="" fIdentity="" fAskedAt="" f30="" fCount=""
+		fStatus="" fOwner="" fChannel="" fQts="" fTts="" fAddr="" fIdentity="" fAskedAt="" f30="" fCount="" fReassessed="" fShort="" fNone=""
 		fFwdChannel="" fFwdTs="" fFwdAddr="" fFwdBy="" fForward="-" fFailedAt="" fRerouted="" fItem=""
 		while IFS=$'\t' read -r remindKey remindValue ; do
 			case "$remindKey" in
@@ -167,6 +172,9 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				asked-at) fAskedAt="$remindValue" ;;
 				reminder-30m) f30="$remindValue" ;;
 				reminders) fCount="$remindValue" ;;
+				reassessed-at) fReassessed="$remindValue" ;;
+				reminder-short) fShort="$remindValue" ;;
+				escalation-none) fNone="$remindValue" ;;
 				forward-channel) fFwdChannel="$remindValue" ;;
 				forward-ts) fFwdTs="$remindValue" ;;
 				forward-addressees) fFwdAddr="$remindValue" ;;
@@ -221,8 +229,32 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		case "$fCount" in ''|*[!0-9]*) fCount=0 ;; esac
 		remindAge=$(( remindNow - remindEpoch ))
 		remindStages=""
-		## One nudge, then no repeat: the 30-minute stage is the one nudge, the 2-hour and daily stages send nothing, and the open ask stays open and listed until its asker settles it or the answer lands.
-		[ -n "$f30" ] || [ "$remindAge" -lt 1800 ] || remindStages="$remindStages,30m"
+		## One reminder goes at 30 minutes; a second, short one only 30 minutes after the asker reassessed the ask as still current; an ask still open 2 hours after that is forwarded one step up, once.
+		if [ -z "$f30" ] ; then
+			[ "$remindAge" -lt 1800 ] || remindStages=",30m"
+		elif [ -z "$fReassessed" ] ; then
+			printf 'REASSESS %s | reminded once and still unanswered: say it is still current (--reassess-pending-reply %s --still-current), revise it (AskQuestion pending_id=%s revise=true), or settle it with its reason (--settle-pending-reply %s --reason <text>, with --withdraw where nothing waits on it any more)\n' "$remindId" "$remindId" "$remindId" "$remindId"
+		elif [ -z "$fShort" ] ; then
+			case "$fReassessed" in *[!0-9]*) ;; *) [ "$(( remindNow - fReassessed ))" -lt 1800 ] || remindStages=",short" ;; esac
+		elif [ -z "$fNone" ] ; then
+			case "$fShort" in
+				''|*[!0-9]*) ;;
+				*)
+					if [ "$(( remindNow - fShort ))" -ge 7200 ] ; then
+						remindNoneWhy=""
+						if [ -n "$fFwdTs" ] || [ -n "$fRerouted" ] ; then remindNoneWhy="it is already forwarded"
+						elif [ "$fAddr" = "human-owner" ] ; then remindNoneWhy="it is addressed to the human-owner, the top of the ladder"
+						else remindStages=",escalate" ; fi
+						if [ -n "$remindNoneWhy" ] ; then
+							AgentsToolsPendingReplyRemindStamp "$remindId" "$remindFile" none 0 "$remindNow" "$remindToday" quiet < /dev/null \
+								|| echo "⚠️ WARNING: $MDSC_CMD: $remindId has nowhere to be forwarded, but its record could not be stamped, so this is said again next run" >&2
+							printf 'ESCALATION-NONE %s | %s\n' "$remindId" "$remindNoneWhy"
+							continue
+						fi
+					fi
+				;;
+			esac
+		fi
 		[ -n "$remindStages" ] || continue
 		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$fAddr" "$remindEpoch" "$remindId" "$remindFile" "${remindStages#,}" \
 			"$(( fCount + 1 ))" "$fOwner" "${fIdentity:-member}" "$fChannel" "$fQts" "$fTts" "${fAskedAt:--}" "$fForward" >> "$remindWork/due"
@@ -230,7 +262,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 
 	## Grouped by person, oldest ask first.
 	LC_ALL=C sort -t $'\t' -k1,1 -k2,2n "$remindWork/due" > "$remindWork/due.sorted"
-	local remindPerson remindText remindQuote remindAsked remindWhy
+	local remindPerson remindText remindQuote remindAsked remindWhy remindEscRc remindTo remindStageAt
 	local rPerson rEpoch rId rFile rStages rNumber rOwner rIdentity rChannel rQts rTts rAskedAt rForward
 	## When an ask was asked is said as a Slack date token, so each reader sees it in their own timezone; a moment the helper cannot read stays as it was.
 	type AgentsToolsSlackDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.decl.include"
@@ -241,21 +273,56 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				[ "$remindBound" -gt 0 ] || break
 				remindBound=$(( remindBound - 1 ))
 			fi
+			## Only the 30-minute stage is stamped with the date text; the others, with epoch seconds.
+			remindStageAt="$remindNow" ; [ "$rStages" != 30m ] || remindStageAt="$remindStamp"
 			## Never over an answer: what the place holds is read once, right before the send.
 			if AgentsToolsPendingReplyRemindAnswered "$rOwner" "$rId" "$rChannel:$rTts" "$rForward" < /dev/null ; then
-				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rNumber" "$remindStamp" "$remindToday" held < /dev/null \
+				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "${rStages/escalate/none}" "$rNumber" "$remindStageAt" "$remindToday" held < /dev/null \
 					|| echo "⚠️ WARNING: $MDSC_CMD: $rId was not reminded over the answer in its thread, but its record could not be stamped, so its thread is read again next run" >&2
 				printf 'HELD %s %s | a reply or a click of its addressee stands in %s and nobody has taken it yet, so no reminder is sent stages=%s\n' "$rId" "$rPerson" "$rChannel:$rTts" "$rStages"
 				remindHeld=$(( remindHeld + 1 ))
 				continue
 			fi
-			remindQuote="$( AgentsToolsPendingReplyRemind "$rFile" | sed 's/^/> /' )"
-			if [ "$rAskedAt" = "-" ] ; then remindAsked="$( AgentsToolsPendingReplyRemindNote "Words/asked-earlier" < /dev/null )" || :
-			else remindAsked="$( AgentsToolsSlackDate "$rAskedAt" date-time 2> /dev/null )" || remindAsked="${rAskedAt:0:16}" ; fi
-			## A line that could not be filled is empty, and the send refuses an empty one: FAILED, due again.
-			remindText="$( ASKP_F_asked="$remindAsked" ASKP_F_number="$rNumber" ASKP_F_question="$remindQuote" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder" < /dev/null )" || :
+			if [ "$rStages" = escalate ] ; then
+				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+				## The addressee forwards: the forward operation runs as its own arm runs it, posts the ask to the human-owner and records that thread on the ask.
+				remindEscRc=0
+				( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpForwardEscalation.exec.include" --forward-escalation "$rPerson" "$rId" ) > "$remindWork/forward" 2>&1 < /dev/null || remindEscRc=$?
+				remindWhy="$( < "$remindWork/forward" )"
+				case "$remindEscRc:$remindWhy" in
+					0:*"FORWARDED-TO: "*)
+						remindTo="${remindWhy#*FORWARDED-TO: }"
+						printf 'ESCALATED %s %s\n' "$rId" "${remindTo%% *}"
+						AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" escalated 0 "$remindNow" "$remindToday" quiet < /dev/null \
+							|| echo "⚠️ WARNING: $MDSC_CMD: $rId was forwarded, but its record could not be stamped with why" >&2
+						remindEscalated=$(( remindEscalated + 1 ))
+					;;
+					0:*"answered-earlier"*)
+						AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" none 0 "$remindNow" "$remindToday" quiet < /dev/null \
+							|| echo "⚠️ WARNING: $MDSC_CMD: $rId has an answer already, but its record could not be stamped, so this is said again next run" >&2
+						printf 'ESCALATION-NONE %s | the same question already has an answer\n' "$rId"
+					;;
+					*)
+						case "$remindWhy" in *"⛔ ERROR: "*) remindWhy="${remindWhy#*⛔ ERROR: }" ;; esac
+						AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "" "$rNumber" "$remindNow" "$remindToday" failed < /dev/null || :
+						printf 'FAILED %s %s | escalation: %s\n' "$rId" "$rPerson" "${remindWhy%%$'\n'*}"
+						remindFailed=$(( remindFailed + 1 ))
+					;;
+				esac
+				continue
+			fi
+			if [ "$rStages" = short ] ; then
+				## The short one is a line: it says the question above still waits, and does not quote it again.
+				remindText="$( ASKP_F_number="$rNumber" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder-short" < /dev/null )" || :
+			else
+				remindQuote="$( AgentsToolsPendingReplyRemind "$rFile" | sed 's/^/> /' )"
+				if [ "$rAskedAt" = "-" ] ; then remindAsked="$( AgentsToolsPendingReplyRemindNote "Words/asked-earlier" < /dev/null )" || :
+				else remindAsked="$( AgentsToolsSlackDate "$rAskedAt" date-time 2> /dev/null )" || remindAsked="${rAskedAt:0:16}" ; fi
+				## A line that could not be filled is empty, and the send refuses an empty one: FAILED, due again.
+				remindText="$( ASKP_F_asked="$remindAsked" ASKP_F_number="$rNumber" ASKP_F_question="$remindQuote" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder" < /dev/null )" || :
+			fi
 			if remindWhy="$( AgentsToolsPendingReplyRemindSend "$rOwner" "$rIdentity" "$rChannel:$rTts" "$rPerson" "$remindText" < /dev/null )" ; then
-				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rNumber" "$remindStamp" "$remindToday" < /dev/null \
+				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rNumber" "$remindStageAt" "$remindToday" < /dev/null \
 					|| echo "⚠️ WARNING: $MDSC_CMD: $rId was reminded, but its record could not be stamped, so it may be reminded again" >&2
 				printf 'REMINDED %s %s thread reminder=%s stages=%s\n' "$rId" "$rPerson" "$rNumber" "$rStages"
 				remindReminded=$(( remindReminded + 1 )) ; remindThreads=$(( remindThreads + 1 ))
@@ -270,7 +337,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	[ -z "$remindDailyOpen" ] || [ -n "$remindOnly" ] || printf '%s\n' "$remindToday" > "$remindDaily" || :
 	rm -rf "$remindWork"
 	AgentsToolsLocalLockGive "$remindLock"
-	printf 'REMIND: reminded=%s threads=%s digests=%s skipped=%s failed=%s held=%s\n' "$remindReminded" "$remindThreads" "$remindDigests" "$remindSkipped" "$remindFailed" "$remindHeld"
+	printf 'REMIND: reminded=%s threads=%s digests=%s skipped=%s failed=%s held=%s escalated=%s\n' "$remindReminded" "$remindThreads" "$remindDigests" "$remindSkipped" "$remindFailed" "$remindHeld" "$remindEscalated"
 	return 0
 }
 

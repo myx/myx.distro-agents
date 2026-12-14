@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 ## Behavioural check on the approval cascade in --intern-op-board-upsert-move-edit: an
 ## approval-* arriving in board-processed carrying approved-by/approved-at stamps them onto
-## each `blocks` item (an item's own values win) and moves a stamped board-blocked item whose
+## each gated item, found by the `blocked-by` naming the approval in an open board state and by the approval's own `blocks` list (an item's own values win), and moves a stamped board-blocked item whose
 ## every blocked-by is processed/archived/retained to board-pending, in the approval move's own commit.
 ## Approval is iterative: comments, clarifications and rejections with a reason on an open
 ## approval (same-state edits, moves among non-terminal states) cascade nothing, nor does a
-## final denial. Re-running is a no-op; a bad `blocks` target is reported and never fails the
+## final denial. Re-running is a no-op; a bad released name is reported and never fails the
 ## move. Offline: a temp data root with its own local git repository, no remote.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -185,11 +185,20 @@ rigItem running approval-rig-g approval "${rigApproved}blocks: bad/name, task-ri
 rigOp "$rigTmp/o8" --move-to-processed --team-member magic-coordinator approval-rig-g.md --from-state:running
 rigAssert "the move succeeds"                              "$( cat "$rigTmp/o8.rc" )" 0
 rigAssert "the approval sits in board/processed"           "$( rigLoc approval-rig-g )" processed
-rigAssert "the malformed entries are reported"             "$( grep -c 'blocks entry malformed' "$rigTmp/o8" || : )" 2
+rigAssert "the malformed names are reported"               "$( grep -c 'released item name malformed' "$rigTmp/o8" || : )" 2
 rigAssert "the missing target is reported"                 "$( grep -c 'task-rig-missing not found' "$rigTmp/o8" || : )" 1
 rigAssert "the frontmatter-less target is reported"        "$( grep -c 'task-rig-nofm.md has no frontmatter' "$rigTmp/o8" || : )" 1
 rigAssert "the frontmatter-less target is untouched"       "$( cat "$rigData/board/backlog/task-rig-nofm.md" )" 'no frontmatter here'
 rigAssert "the well-formed target still cascades"          "$( rigLoc task-rig-g )" pending
+
+echo "-- a gated item is found by its blocked-by alone, the approval carrying no blocks --"
+rigItem blocked task-rig-k task $'blocked-by: approval-rig-k\n'
+rigItem running approval-rig-k approval "$rigApproved"
+rigOp "$rigTmp/o10" --move-to-processed --team-member magic-coordinator approval-rig-k.md --from-state:running
+rigAssert "the move succeeds"                              "$( cat "$rigTmp/o10.rc" )" 0
+rigAssert "the approval has no blocks field"               "$( rigCount approval-rig-k blocks )" 0
+rigAssert "the gated item is stamped"                      "$( rigHas task-rig-k "$rigBy" )" 1
+rigAssert "the gated item moved to board/pending"          "$( rigLoc task-rig-k )" pending
 
 echo "-- a retained blocker counts as resolved, like processed/archived --"
 rigItem retained task-rig-ret task ''

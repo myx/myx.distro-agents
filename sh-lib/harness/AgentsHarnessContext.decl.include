@@ -51,7 +51,7 @@ AgentsHarnessContextInit(){
 	case "${MDAT_HARNESS_RESUME_CONTEXT:-}" in "${MDAT_SPAWN_SANDBOX_ROOT%/}"/context*.jsonl) harnessContextFile="$MDAT_HARNESS_RESUME_CONTEXT" ;; esac
 	## The transcript is rendered from the log from here on, not written by the per-call hooks.
 	agentsTranscriptFromLog=1
-	type AgentsToolsSessionTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	if AgentsToolsSessionTranscriptSessionDirInto initDir "$MDAT_SPAWN_SESSION_ID" 2>/dev/null && mkdir -p "$initDir" 2>/dev/null ; then
 		printf '%s\n' "$harnessContextFile" > "$initDir/context" 2>/dev/null || :
 		## Its feed, while that is switched on (AgentsTools.EventTrackThread.decl.include).
@@ -171,7 +171,7 @@ AgentsHarnessContextFeed(){ ## first new message n
 	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v from="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || :
 	[ -n "$feedLines" ] || return 0
 	[ -z "$harnessContextFeed" ] || printf '%s\n' "$feedLines" >> "$harnessContextFeed" 2>/dev/null || :
-	type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	AgentsToolsSessionTranscriptPathInto feedPath "$MDAT_SPAWN_SESSION_ID" 2>/dev/null || return 0
 	AgentsToolsSessionTranscriptAppend "$feedPath" "$feedLines"
 	return 0
@@ -266,7 +266,7 @@ AgentsHarnessContextResumeRoots(){ ## the kept system text and first records, as
 		AgentsHarnessJsonEscape rootsEscaped "$rootsLine"
 		case "$rootsKept" in *'\n'"$rootsEscaped"'\n'*) ;; *) rootsNewWrite="${rootsNewWrite}${rootsLine}"$'\n' ;; esac
 	done <<< "$harnessRunWriteRoots"
-	type AgentsHarnessRunRootsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
+	type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 	[ -z "$rootsNew$rootsNewWrite" ] || AgentsHarnessRunRootsText "$rootsNew" "$rootsNewWrite"
 }
 

@@ -26,7 +26,7 @@ AgentsToolsMemberWaitSlackPerson(){ ## member, target, since, the probe's out fi
 	case "$personId" in U*|W*) ;; *) personId="" ;; esac
 	if [ -z "$personId" ] ; then
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-		personId=$'\n'"$( DistroAgentsToolsResolveTarget "$personTarget" "$personMember" 2> /dev/null )" || :
+		personId=$'\n'"$( AgentsToolsCommsResolveTargetAddress "$personTarget" "$personMember" 2> /dev/null )" || :
 		personId="${personId#*$'\n'CHANNEL=}" ; personId="${personId%%$'\n'*}"
 		case "$personId" in U*|W*) ;; *) return 1 ;; esac
 		{ mkdir -p "${personDmFile%/*}" && personTmp="$( mktemp "$personDmFile.XXXXXX" )" && { [ ! -f "$personDmFile" ] || awk -v keptTarget="$personTarget" '!( $1 == "target" && $2 == keptTarget )' "$personDmFile" ; printf '%s %s %s %s\n' target "$personTarget" "$personId" "$personNow" ; } > "$personTmp" && mv -f "$personTmp" "$personDmFile" ; } 2> /dev/null || rm -f "${personTmp:-}" 2> /dev/null
@@ -401,7 +401,7 @@ AgentsToolsMemberWaitSlackReadRendered(){ ## member, read target, thread|convers
 		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
 		return 2
 	fi
-	type AgentsToolsMemberWaitCoreOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCoreOwnFile "$readOut.read" || return 2
 	if [ "$readKind" = "thread" ] ; then
 		## The one rendering: the function the read operation and the comms cache render through.

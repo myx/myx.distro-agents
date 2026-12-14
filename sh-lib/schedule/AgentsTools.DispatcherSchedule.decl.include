@@ -389,7 +389,7 @@ AgentsToolsDispatcherScheduleDutyRestartDue(){ ## member
 	dueNow="${agentsSchedulePassNow:-$( date +%s 2> /dev/null )}" || dueNow=0
 	[ "$dueNow" -gt 0 ] || return 1
 	## The close writes the record, so its mtime is when the run ended; one awk and one ls cover all records.
-	type AgentsToolsStartedRecordsDutyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	dueBest="$( AgentsToolsStartedRecordsDutyRecords | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk -v memberName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleDutyClosedRecords.awk" 2> /dev/null | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 ls -td 2> /dev/null | LC_ALL=C sed -n '1p' )" || dueBest=""
 	[ -f "$dueBest" ] || return 1
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
@@ -1141,7 +1141,7 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 			[ -z "$dutyKeptRoutine" ] || [ "$dutyKeptRoutine" = "$dutyRoutine" ] || rm -f "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember"
 		fi
 		local dutyRequest="" dutyItems=() dutyItem dutyItemLine dutyItemId dutyItemFence dutyItemTeam dutyIndex dutyItemEpoch dutyBound dutyItemSession dutyItemAuthor
-		type AgentsToolsInboxPlaceFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+		type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 		if AgentsToolsInboxPlaceFolderInto dutyInbox "$dutyMember" incoming && [ -d "$dutyInbox" ] ; then
 			dutyItems=( "$dutyInbox"/note-*-slack-*.md )
 			dutyIndex=${#dutyItems[@]}
@@ -1277,7 +1277,7 @@ agentsScheduleSupervisionRoutine="magic-coordinator.supervision-session.routine.
 AgentsToolsDispatcherScheduleSupervision(){ ## --
 	local supFlags supOn=no supLive supRecord supSpawn supKeptSession supNewest supNewestAt supWait supNow supDismissed supOwner="" supStatus="" supFieldLine supFirst
 	AgentsToolsDispatcherScheduleStartsAllowed || return 0
-	type AgentsToolsStartedRecordsOfRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 	AgentsToolsScheduleFlagsPassFlagsInto supFlags
 	case "$supFlags" in *"supervised: yes"*) supOn=yes ;; esac

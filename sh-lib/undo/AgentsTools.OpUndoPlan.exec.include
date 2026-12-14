@@ -16,7 +16,7 @@
 				*) undoPlanId="$1" ; shift ;;
 			esac
 		done
-		type AgentsToolsUndoFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
+		type AgentsToolsUndoRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 		undoPlanDir="$( AgentsToolsUndoFind "$undoPlanId" "$undoPlanSession" )" || { set +e ; return 1 ; }
 		case "$( AgentsToolsUndoField "$undoPlanDir" state )" in
 			open|rework-asked) ;;

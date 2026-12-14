@@ -29,9 +29,9 @@ AgentsToolsMemberWaitCoreCoveredSet(){ ## member, sources...
 			slack:*:*) ;;
 			slack:?*)
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-				coverResolved="$( DistroAgentsToolsResolveTarget "${coverSource#slack:}" "$coverMember" 2> /dev/null )" || continue
+				coverResolved="$( AgentsToolsCommsResolveTargetAddress "${coverSource#slack:}" "$coverMember" 2> /dev/null )" || continue
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-				DistroAgentsToolsResolvedField coverChannel "$coverResolved" CHANNEL
+				AgentsToolsCommsResolveTargetField coverChannel "$coverResolved" CHANNEL
 				[ -z "$coverChannel" ] || coverList="$coverList $coverChannel"
 			;;
 			ask:*)

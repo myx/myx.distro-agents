@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsMcpServerEndsRequestsCheck -- no request outlives the myx.distro MCP server (epic S12.3): a request handler still in
-## flight, and what it started, ends with the server (AgentsToolsMcpServerEndInflight, AgentsTools.InternMcpServer.decl.include), as
+## flight, and what it started, ends with the server (AgentsToolsMcpServerEndInflight, AgentsTools.InternMcpServer.exec.include), as
 ## the myx.common server ends its own (AgentsMcpServerEndsHandlersCheck). Run rather than read: a real server is started on a
 ## fifo, given `initialize` and one `execute` call that sleeps, then given TERM, and the sleeping process is counted either side.
 ## Held:
@@ -92,7 +92,7 @@ rigAssert "control: the leftover is ended by this check"         "$( rigCount2 )
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MCP SERVER ENDS REQUESTS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: a request handler, and what it runs, outlives the MCP server that started it" >&2
-	echo "  fix:  AgentsToolsMcpServerEndInflight and the inflight record in sh-lib/mcp/AgentsTools.InternMcpServer.decl.include" >&2
+	echo "  fix:  AgentsToolsMcpServerEndInflight and the inflight record in sh-lib/mcp/AgentsTools.InternMcpServer.exec.include" >&2
 	exit 1
 fi
 echo "MCP_SERVER_ENDS_REQUESTS: OK ($rigPasses assertions, offline)"

@@ -214,6 +214,10 @@ AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
 	local seedRoot="${MMDAPP:-/nonexistent}/.local/agents/pending" seedWritten=0 seedLine seedSession seedEpoch seedKept=""
 	[ -d "$seedRoot" ] || return 0
 	mkdir -p "$seedRoot/answers" 2> /dev/null || return 1
+	## Only files that are there: with no open ask the first pattern stays a name, and awk stops at a file it cannot open before it reads a closed one.
+	local seedFile seedFiles=()
+	for seedFile in "$seedRoot"/*.md "$seedRoot/closed"/*.md ; do [ ! -f "$seedFile" ] || seedFiles+=( "$seedFile" ) ; done
+	[ "${#seedFiles[@]}" -gt 0 ] || { printf '0\n' ; return 0 ; }
 	while IFS= read -r seedLine ; do
 		seedSession="${seedLine%% *}" ; seedEpoch="${seedLine##* }"
 		case "$seedSession" in ''|-|*/*|.|..) continue ;; esac
@@ -232,7 +236,7 @@ AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
 		fence == 1 && index( $0, "status: " ) == 1 { status = substr( $0, 9 ) ; next ; }
 		fence == 1 && index( $0, "resolved-epoch: " ) == 1 { resolved = substr( $0, 17 ) ; next ; }
 		END { for ( one in best ) { print one, best[one] ; } ; }
-	' "$seedRoot"/*.md "$seedRoot/closed"/*.md 2> /dev/null )"
+	' "${seedFiles[@]}" )"
 	printf '%s\n' "$seedWritten"
 	return 0
 }

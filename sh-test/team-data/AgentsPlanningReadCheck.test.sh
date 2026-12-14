@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the planning read (sh-lib/magic/AgentsTools.MagicPlanning.decl.include): AgentDispatcherTools.fn.sh --planning-read,
+## Behavioural check on the planning read (sh-lib/magic/AgentsTools.MagicPlanning.exec.include): AgentDispatcherTools.fn.sh --planning-read,
 ## run on a planning file of two waves and three tasks under `## The order`. Held:
 ##   1. a WAVE row per wave and one TAB row per task, its ten columns, `-` where a field is absent (thinking on a session task)
 ##   2. --wave lists that wave's tasks alone

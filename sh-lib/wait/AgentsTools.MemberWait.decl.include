@@ -154,7 +154,7 @@ AgentsToolsMemberWaitAddressConvInto(){ ## variable, member, source -- the conve
 		client:*) return 0 ;;
 	esac
 	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-	addrTarget=$'\n'"$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null )" || :
+	addrTarget=$'\n'"$( AgentsToolsCommsResolveTargetAddress "$addrTarget" "$2" 2> /dev/null )" || :
 	case "$addrTarget" in *$'\n'CHANNEL=*) addrTarget="${addrTarget#*$'\n'CHANNEL=}" ; printf -v "$1" '%s' "${addrTarget%%$'\n'*}" ;; esac
 }
 
@@ -166,7 +166,7 @@ AgentsToolsMemberWaitSeenIds(){ ## member, source, the rendering file, the membe
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][[:upper:][:digit:]]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
 		slack:*) type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-			seenChannel=$'\n'"$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null )" || :
+			seenChannel=$'\n'"$( AgentsToolsCommsResolveTargetAddress "${2#slack:}" "$1" 2> /dev/null )" || :
 			case "$seenChannel" in *$'\n'CHANNEL=*) seenChannel="${seenChannel#*$'\n'CHANNEL=}" ; seenChannel="${seenChannel%%$'\n'*}" ;; *) seenChannel="" ;; esac
 		;;
 		ask:*)
@@ -242,7 +242,7 @@ AgentsToolsMemberWaitRemind(){ ## session id (may be empty), sources, the wait's
 	}
 	while IFS= read -r remindLine ; do
 		case "$remindLine" in
-			'REMINDED '*|'FAILED '*|'SKIPPED '*|'HELD '*) ;;
+			'REMINDED '*|'FAILED '*|'SKIPPED '*|'HELD '*|'REASSESS '*) ;;
 			*) continue ;;
 		esac
 		remindSaid="" ; { IFS= read -r -d '' remindSaid < "$3/remind.said" ; } 2> /dev/null || :

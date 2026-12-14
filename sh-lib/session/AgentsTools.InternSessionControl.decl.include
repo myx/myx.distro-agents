@@ -868,7 +868,7 @@ case "$1" in
 		fi
 		## The thread is no run: a command line the run rule reads as a run is refused, else its session never finishes.
 		controlLine="$( LC_ALL=C ps -ww -o args= -p "$controlPid" 2> /dev/null )" || :
-		type AgentsToolsRunProcessesWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
+		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
 		if [ -n "$( printf '%s %s\n' "$controlPid" "$controlLine" | AgentsToolsRunProcessesWords )" ] ; then
 			AgentsToolsInternSessionControlRefuse "the command line of this process would read as a run of a session, by the rule a live run is told by: start the thread with the tooling script as the command itself, or as the first word after its interpreter -- nothing was started"
 			return 1

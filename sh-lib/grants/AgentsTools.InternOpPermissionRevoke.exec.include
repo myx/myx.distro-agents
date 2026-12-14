@@ -90,7 +90,7 @@
 					revokeTool="${revokeEntry%%:*}" ; revokeEntry="${revokeEntry#*:}"
 					revokeStamp="${revokeEntry##*:}" ; revokeEntry="${revokeEntry%:*}"
 					revokeSigner="${revokeEntry##*:}" ; revokeEntry="${revokeEntry%:*}"
-					type AgentsToolsPermissionSetApplyItemRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.decl.include"
+					type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.decl.include"
 					revokeRows="$revokeRows$( AgentsToolsPermissionSetApplyItemRow "$revokeTool" "$revokeEntry" "$revokeSigner" "$revokeStamp" )"$'\n'
 				done <<< "$revokeEntries"
 				while [ -n "$revokeOld" ] ; do

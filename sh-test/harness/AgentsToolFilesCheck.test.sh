@@ -7,7 +7,8 @@
 ##   2. control: a name no table line gives to a tool file is refused as that file's invalid option
 ##   3. every name of the table reaches its operation, asked of its own file and of DistroAgentsTools.fn.sh's one rule: never refused as an invalid option (each call
 ##      carries one argument no operation takes, so that it refuses before it acts)
-##   4. every name an operation had before is refused by DistroAgentsTools.fn.sh with its new place in the line, or with why it is gone
+##   4. every name an operation had before: one with an operation is forwarded by DistroAgentsTools.fn.sh (one read-only name compared whole, each row names a command file that
+##      exists), one with a note in brackets is refused as retired, and a `--member-*` name no table holds is an invalid option
 ##   5. a coordinator's own operation is refused in the session of another member, and any member's is not
 ##   6. `--help-syntax` of a tool file: its lines, one name's, a prefix's, an option's that sits inside a line, and a word that names none is refused
 ##   7. `--mdat-output-format json` before a name wraps the result of the operations the harness runs
@@ -22,7 +23,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigInclude" ] || rigRefuse "the table of the tool files is not at the origin this workspace resolves: $rigInclude"
-rigRetired="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Retired.decl.include"
+rigRetired="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include"
 [ -f "$rigRetired" ] || rigRefuse "the retired names of the operations are not at the origin this workspace resolves: $rigRetired"
 ## The file a tool file's syntax lines are read from, the file AgentsContextFrontTableHelpToolsFrontSyntaxLines reads: its own manual, else the
 ## shared include. A check of those lines reads this same choice, never the include alone.
@@ -102,17 +103,31 @@ done < "$rigTmp/table"
 rigAssert "every name of the table ($rigRows) reaches its operation, from its file and from DistroAgentsTools.fn.sh" "[${rigLost# }]" "[]"
 
 ## 4. the old names
+## A name whose row gives an operation is forwarded: one read-only name is compared with its operation called by its own file, the other rows name a command file that exists.
+rigCall DistroAgentsKnowledge --get-roster ; rigWantRc=$?
+rigWantOut="$( cat "$rigTmp/call.out" )"
+rigCall DistroAgentsTools --magic-team-roster-read ; rigGotRc=$?
+rigAssert "an old name with an operation is forwarded: --magic-team-roster-read gives the output of DistroAgentsKnowledge.fn.sh --get-roster" "$( cat "$rigTmp/call.out" )" "$rigWantOut"
+rigAssert "and gives its exit status" "$rigGotRc" "$rigWantRc"
+## A name whose row is a note in brackets is refused with status 1.
 rigNotRefused=""
+rigNoFile=""
 rigOld=0
 while IFS="$(printf '\t')" read -r rigOldName rigNow ; do
 	rigOld=$(( rigOld + 1 ))
-	rigCall DistroAgentsTools "$rigOldName" --rig-argument-no-operation-takes
 	case "$rigNow" in
-		\(*) grep -q -F -- "$rigOldName is retired: " "$rigTmp/call.out" || rigNotRefused="$rigNotRefused $rigOldName" ;;
-		*) grep -q -F -- "$rigOldName was renamed: use $rigNow" "$rigTmp/call.out" || rigNotRefused="$rigNotRefused $rigOldName" ;;
+		\(*)
+			rigCall DistroAgentsTools "$rigOldName" --rig-argument-no-operation-takes ; rigOldRc=$?
+			[ "$rigOldRc" = 1 ] && grep -q -F -- "$rigOldName is retired: " "$rigTmp/call.out" || rigNotRefused="$rigNotRefused $rigOldName"
+		;;
+		*.fn.sh\ --*) [ -f "$rigPackage/sh-scripts/${rigNow%% *}" ] || rigNoFile="$rigNoFile $rigOldName" ;;
+		*) rigNoFile="$rigNoFile $rigOldName" ;;
 	esac
-done < <( . "$rigRetired" && printf '%s\n' "$agentsFrontRetired" )
-rigAssert "every old name ($rigOld) is refused with its new place in the line, or with why it is gone" "[${rigNotRefused# }]" "[]"
+done < <( . "$rigRetired" && printf '%s\n' "$agentsFrontPrefixed" )
+rigAssert "every old name ($rigOld) with a note in brackets is refused with status 1 and as retired" "[${rigNotRefused# }]" "[]"
+rigAssert "every other old name of the rows names a command file that exists under sh-scripts" "[${rigNoFile# }]" "[]"
+rigCall DistroAgentsTools --member-rig-no-such-name --rig-argument-no-operation-takes ; rigOldRc=$?
+rigAssert "a --member-* name no table holds is an invalid option" "$( grep -c -F 'invalid option: --member-rig-no-such-name' "$rigTmp/call.out" ):$rigOldRc" "1:1"
 
 ## 5. who may call
 RIG_ENV="MDAT_SPAWN_AGENT=keeper-myx" rigCall AgentDispatcherTools --roster-upsert --rig-argument-no-operation-takes

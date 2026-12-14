@@ -91,6 +91,7 @@ DistroAgentsQuestions	--forward-escalation	coordinator
 DistroAgentsQuestions	--read-escalation	member
 DistroAgentsQuestions	--read-pending-reply	member
 DistroAgentsQuestions	--readback-escalation	member
+DistroAgentsQuestions	--reassess-pending-reply	member
 DistroAgentsQuestions	--reconcile-answered-status	member
 DistroAgentsQuestions	--record-decision	member
 DistroAgentsGrants	--list-permissions	member

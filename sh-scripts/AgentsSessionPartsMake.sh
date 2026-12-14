@@ -30,8 +30,8 @@ makeParts="$makeRoot/sh-lib/session/AgentsSessionParts.decl.include"
 [ -f "$makeStore" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no store include at $makeStore" >&2 ; exit 1; }
 
 ## The four blocks, by their names: the leaf and the store-dir builder are the Paths include's, the other two the store include's.
-type AgentsToolsSessionStoreSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 makeBlocks="agentsSessionStoreLeaf AgentsToolsSessionStorePathsSessionStoreDirInto AgentsToolsSessionStoreSessionFolderInto AgentsToolsSessionStoreSessionPartInto"
 IFS= read -r -d '' makeHeader <<'HEADER' || :
 #!/usr/bin/env bash

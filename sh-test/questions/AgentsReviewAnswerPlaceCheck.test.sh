@@ -242,7 +242,7 @@ rigAssert "the review is accepted, the item processed"     "$( rigLoc )" process
 rigAssert "Decisions: accepted, signed human-owner"        "$( rigDecisions 'human-owner verdict: accepted' )" 1
 rigAssert "the record closes with the verdict"             "$( rigField status "$rigPromptId" ):$( rigField verdict "$rigPromptId" )" "reply-received:accept"
 rigRemind remind
-rigAssert "no reminder follows the verdict"                "$( rigRemindLine remind )" "REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0"
+rigAssert "no reminder follows the verdict"                "$( rigRemindLine remind )" "REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0 escalated=0"
 rigAssert "and nothing was posted"                         "$( rigPosts )" 3
 
 echo "-- 2. a reply in the conversation that names none of the words is not a verdict --"

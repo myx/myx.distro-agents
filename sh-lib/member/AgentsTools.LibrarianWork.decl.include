@@ -684,7 +684,7 @@ AgentsToolsLibrarianWorkDocDrift(){ ## the operation, its arguments...
 			## Queued as --request-update files a message, from magic-librarian, with the doc's date and checksum.
 			driftSum="$( AgentsToolsLibrarianWorkSum "$driftDoc" )" || driftSum=""
 			driftDate="$( date -r "$driftDoc" +"%Y-%m-%d %H:%M %z" )" || driftDate=""
-			type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			driftText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$driftRel" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$driftDate" ASKP_F_target_checksum="$driftSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || :
 			if [ -z "$driftText" ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: $driftOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2

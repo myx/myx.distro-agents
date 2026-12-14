@@ -31,7 +31,7 @@ AgentsToolsManagerPresetNames(){
 
 ## How many variables a scope file holds.
 AgentsToolsManagerPresetKeys(){ ## workspace root, scope -- how many keys the scope holds
-	type AgentsToolsSettingsKeyNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	AgentsToolsSettingsKeyNames "$1" "$2" | awk 'END { printf "%d", NR ; }'
 }
 

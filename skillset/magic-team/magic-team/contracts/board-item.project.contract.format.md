@@ -38,7 +38,6 @@ A container for related work, an epic. Its children link to it by `spawns` and `
 | `date` | required | either | `date-time` | Creation. Filled by the board writer where missing. |
 | `owner` | required | either | `owner-name` | The current assignee. Filled by the board writer with the acting member where none is given; a create that has neither is refused. A non-acting owner, the human-owner or an external contact, has its inbox content in `magic-coordinator`'s inbox. |
 | `author` | optional | member | `member` | The creating author, where it differs from `from`. |
-| `blocks` | optional | member | `item-names` | Items this item gates. |
 | `blocked-by` | optional | member | `item-names` | Items gating this one. |
 | `spawns` | optional | member | `item-names` | Items spawned from this one. |
 | `spawned-by` | optional | member | `item-names` | The item this one was spawned from. |
@@ -112,6 +111,6 @@ A container for related work, an epic. Its children link to it by `spawns` and `
 - [store] A `recheck-date` on a `board-pending` item appears only beside an `unmet` condition.
 - [store] Only `magic-coordinator` creates or moves a board item.
 - [store] A move into `board-blocked` carries an `execution-receipt`.
-- [store] The dependency recompute keeps both directions of `blocks`/`blocked-by`.
+- [store] `blocked-by` is the one dependency field; the board computes what an item gates from the items that name it.
 - [store] A member never writes a key whose writer is `tooling`.
 - [judged] A project is not a job; the work sits in its children.

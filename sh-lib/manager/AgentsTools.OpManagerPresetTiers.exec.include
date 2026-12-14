@@ -11,12 +11,12 @@ local tiersMember tiersDir tiersFile tiersScope tiersLabel tiersKeys tiersRoot
 tiersRow(){ ## scope name, label
 	local tiersLow tiersNormal tiersHigh
 	## The team's tiers are the paying workspace's, as a read and a write of one answer and land there: its own file is the row's, so SET HERE and the edit are that one value.
-	type AgentsToolsPresetPayRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 	case "$1" in
 		magic-team) tiersRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || tiersRoot="${MMDAPP%/}" ;;
 		*) tiersRoot="${MMDAPP%/}" ;;
 	esac
-	type AgentsToolsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	tiersFile="$( AgentsToolsSettingsScopeFile "$tiersRoot" "$1" )"
 	tiersKeys="$( AgentsToolsManagerPresetKeys "$tiersRoot" "$1" )"
 	tiersLow="$( AgentsToolsPresetChosenLine "$1" light )" || tiersLow=$'\t'

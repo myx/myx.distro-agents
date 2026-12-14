@@ -42,15 +42,15 @@
 				MDAT_COMMS_CACHE_STALE_OK="" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" \
 					AgentsToolsMemberWaitSlack "$memberName" "${settleSource#slack:}" "${waitFloorOf[$settleIndex]}" "$waitDir/settle.$settleIndex" "${waitAddressee% }" "$waitIncludeOwn" || settleRc=$?
 				if [ "$settleRc" != "0" ] ; then
-					type AgentsToolsMemberWaitLost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+					type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 					! AgentsToolsMemberWaitLost "$waitDir" || { waitOutcome="LOST" ; break ; }
 					continue
 				fi
-				type AgentsToolsMemberWaitCoreOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+				type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 				AgentsToolsMemberWaitCoreOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
 				AgentsToolsMemberWaitCoreSeenDrop slack "$waitDir/settle.$settleIndex"
 				settleReadAt[$settleIndex]=1
-				type AgentsToolsMemberWaitSameFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 				if AgentsToolsMemberWaitSameFile "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" && [ -f "$waitDir/now.$settleIndex" ] ; then
 					continue
 				fi
@@ -71,7 +71,7 @@
 				esac
 				[ -n "${settleReadAt[$settleIndex]:-}" ] || continue
 				## One that now renders empty is no arrival: nothing stands there to return.
-				type AgentsToolsMemberWaitSameFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 				AgentsToolsMemberWaitSameFile "$waitDir/base.$settleIndex" "$waitDir/now.$settleIndex" || ! grep -q '[^[:space:]]' "$waitDir/now.$settleIndex" 2> /dev/null || settleHits="$settleHits$settleIndex=$settleSource "
 			done
 			waitHits="$settleHits"
@@ -81,7 +81,7 @@
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
 			local waitLostHit
 			for waitLostHit in $waitHits ; do
-				type AgentsToolsMemberWaitCoreOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+				type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 				AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.${waitLostHit%%=*}" || { waitOutcome="LOST" ; break ; }
 			done
 		fi
@@ -193,7 +193,7 @@
 		local waitPollText="${waitPoll}s"
 		if [ "$waitBackoff" = "true" ] ; then
 			## Both cadences: the tick, and the gap of the costly sources with the activity it counted from.
-			type AgentsToolsMemberWaitCoreNewestActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+			type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 			AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed"
 			waitPollText="${waitPoll}s tick for local sources, costly ones by backoff from 5s, cap 300s, since the newest activity (${waitActivity#*$'\t'}) $(( waitEnd - ${waitActivity%%$'\t'*} ))s before the end"
 		fi

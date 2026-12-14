@@ -243,7 +243,7 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 				printf 'reject\t%s\n' "review-by: none, and this routine declares deliverables: none closes the item with no verdict, so a declared deliverable would have no judge -- name the reviewer, or remove the deliverables"
 				return 1
 			fi
-			type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 			if AgentsToolsRunRouteValid "$reqValue" ; then
 				printf 'validate\t%s\n' "review-by: $reqValue"
 				return 0

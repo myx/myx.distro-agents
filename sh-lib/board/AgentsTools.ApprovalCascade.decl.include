@@ -35,8 +35,8 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 	}
 
 	## Runs the cascade for one approval already written at <approval-path> (its
-	## source already removed). Stamps approved-by/approved-at onto each `blocks`
-	## item where that item has none; moves a stamped item in board-blocked whose
+	## source already removed). Stamps approved-by/approved-at onto each open item
+	## whose `blocked-by` names the approval, where that item has none; moves a stamped item in board-blocked whose
 	## every blocked-by sits in board-processed/board-archived/board-retained to board-pending
 	## (retained is concluded, kept only because something references it).
 	## Prints each step to stderr. Appends every path it changed to the caller's
@@ -44,13 +44,20 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 	## reported and skipped; never returns non-zero for one. Re-running changes nothing.
 	AgentsToolsApprovalCascade(){ ## <board-root> <approval-path> <log-prefix>
 		local boardRoot="$1" approvalPath="$2" logPrefix="$3"
-		local approvedBy approvedAt blocksValue
+		local approvedBy approvedAt releaseValue releaseState releaseFile releaseFiles=() approvalName="${approvalPath##*/}"
 		approvedBy="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-by )" || :
 		approvedAt="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-at )" || :
 		## Not a final approval (a denial, or a resolution without the go): nothing cascades.
 		[ -n "$approvedBy" ] && [ -n "$approvedAt" ] || return 0
-		blocksValue="$( AgentsToolsApprovalCascadeField "$approvalPath" blocks )" || :
-		[ -n "$blocksValue" ] || return 0
+		## What the approval releases: the open items whose `blocked-by` names it. An earlier approval’s own `blocks` list is read too.
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		## Only files that are there: an awk given a missing file stops at it, and one given no file reads the caller’s input.
+		for releaseState in $agentsBoardOpenStates ; do
+			for releaseFile in "$boardRoot/$releaseState"/*.md ; do [ ! -f "$releaseFile" ] || releaseFiles+=( "$releaseFile" ) ; done
+		done
+		releaseValue="$( AgentsToolsApprovalCascadeField "$approvalPath" blocks )" || :
+		[ "${#releaseFiles[@]}" -eq 0 ] || releaseValue="$releaseValue,$( LC_ALL=C awk -v wantName="${approvalName%.md}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemsBlockedBy.awk" "${releaseFiles[@]}" | tr '\n' ',' )"
+		[ -n "${releaseValue//,/}" ] || return 0
 
 		local repoRoot=""
 		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
@@ -58,9 +65,9 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 		local target targetState targetPath probeState opsFile newBody
 		while IFS= read -r target ; do
 			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-			if ! AgentsToolsBareName "$target" "blocks entry" board-upsert-move-edit 2>/dev/null \
+			if ! AgentsToolsBareName "$target" "released item" board-upsert-move-edit 2>/dev/null \
 				|| [ "${target%.md}" != "$target" ] ; then
-				echo "$logPrefix: approval cascade: ⚠️ blocks entry malformed, skipped: $target" >&2
+				echo "$logPrefix: approval cascade: ⚠️ released item name malformed, skipped: $target" >&2
 				continue
 			fi
 			targetState="$( AgentsToolsApprovalCascadeLocate "$boardRoot" "$target" )" || {
@@ -159,7 +166,7 @@ EOF
 			fi
 			echo "# $logPrefix: approval cascade: moved blocked/$target.md to pending/$target.md" >&2
 		done <<EOF
-$( AgentsToolsApprovalCascadeSplit "$blocksValue" )
+$( AgentsToolsApprovalCascadeSplit "$releaseValue" | LC_ALL=C sort -u )
 EOF
 		return 0
 	}

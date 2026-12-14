@@ -12,9 +12,9 @@ if [ $# -ne 3 ] || { [ "$2" != "--extend" ] && [ "$2" != "--cli-service" ] ; } ;
 	set +e ; return 1
 fi
 newName="$1" ; newWhat="$2" ; newValue="$3"
-type AgentsToolsPresetNameCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 AgentsToolsPresetNameCheck "$newName" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-new: the name given is no preset's: a bare name with no upper-case letter -- nothing was made" >&2 ; set +e ; return 1 ; }
-type AgentsToolsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 newFile="$( AgentsToolsSettingsScopeFile "$MMDAPP" "preset-$newName" )"
 ! AgentsToolsSettingsScopeHas "$MMDAPP" "preset-$newName" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-new: a preset of that name is there already -- nothing was made" >&2 ; set +e ; return 1 ; }
 case "$newWhat" in

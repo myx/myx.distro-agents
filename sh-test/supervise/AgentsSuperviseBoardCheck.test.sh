@@ -94,6 +94,8 @@ rigRecord eeeeeeee-0000-0000-0000-000000000009 spawn-started "$( date '+%Y-%m-%d
 ## The injected owners: the store root and the two walkers answer from the fixture folders.
 AgentsToolsTeamDataRoot(){ printf '%s\n' "$rigTmp" ; }
 AgentsToolsVaultFolderInto(){ printf -v "$1" '%s' "$rigEpics" ; }
+## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+AgentsToolsBoardStates(){ : ; }
 AgentsToolsBoardStatesItemsInto(){ ## array variable, name prefix, state...
 	local itemsVar="$1" itemsPrefix="${2:-}" itemsState itemsOne ; shift 2
 	eval "$itemsVar=()" ; [ $# -gt 0 ] || set -- pending running processed

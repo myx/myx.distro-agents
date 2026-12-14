@@ -184,7 +184,7 @@ rigAssert "the rows are gone" "$( find "$rigWs/.local/agents/pending-late" -type
 echo "-- no Wait round and no harness file names the pass or its rows --"
 rigNamed="$( grep -l -E 'pending-late|pending-reply-late|PendingReplyLate' "$rigPackage"/sh-lib/wait/* "$rigPackage"/sh-lib/harness/* 2> /dev/null | awk 'END { print NR + 0 ; }' )"
 rigAssert "none of the Wait or harness files names it" "$rigNamed" 0
-rigAssert "the control: the main loop does name the pass" "$( grep -c -F -- '--intern-op-pending-reply-late' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.decl.include" )" 1
+rigAssert "the control: the main loop does name the pass" "$( grep -c -F -- '--intern-op-pending-reply-late' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.exec.include" )" 1
 rigAssert "the pass globs its own rows folder and no store of records" \
 	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage/sh-lib/questions/AgentsTools.InternOpPendingReplyLate.exec.include" | grep -c -E '/(pending|pending/closed)"?/\*' || : )" 0
 

@@ -206,7 +206,7 @@ AgentsToolsCommsSlackSideNote(){ ## acting member
 	local noteRun="" noteAudience
 	case "$1" in
 		client-*)
-			type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			if AgentsToolsCommsClientSide "$1" ; then
 				printf ' -- this call is on the side of the other organisation, where only the settings %s itself holds are read, never the team’s' "$1"
 			else
@@ -258,7 +258,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	local resolvedToken=""
 	## A token in the environment comes first, under the name the config store holds.
 	local envBotToken=""
-	type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if AgentsToolsCommsClientSide "$memberName" ; then
 		envBotToken="${CLIENT_SLACK_BOT_TOKEN:-}"
 	else
@@ -407,7 +407,7 @@ AgentsToolsCommsSlackResolveWorkspaceForScope(){
 	local scopeMember="$1"
 	local scopeToken=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	type AgentsToolsCommsClientKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2>/dev/null )" || :
 	if [ -z "$scopeToken" ] ; then
 		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
@@ -495,7 +495,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 	done
 	local resolved rc channel threadTs
 	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-	resolved="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && rc=0 || rc=$?
+	resolved="$( AgentsToolsCommsResolveTargetAddress "$target" "$memberName" )" && rc=0 || rc=$?
 	case "$rc" in
 		0)
 			## Read in the shell: a sed a field adds up over a sweep.

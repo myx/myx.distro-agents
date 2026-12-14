@@ -48,7 +48,7 @@
 						fi
 						## A team rig says whether this host is its rig host: active here, or passive.
 						if [ "${modeValue:-}" = "team-rig" ] ; then
-							type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+							type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 							rigHostValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
 							if AgentsToolsTeamDataGateActive ; then rigHostWord=active ; else rigHostWord=passive ; fi
 							if [ -n "$rigHostValue" ] ; then

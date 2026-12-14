@@ -55,7 +55,7 @@
 				type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 				AgentsToolsSpawnProxyFollow "$outputFile" >&2 4>&- &
 				tailPid=$!
-				type AgentsToolsSpawnProxyHelpersperBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include"
+				type AgentsToolsSpawnProxyHelpers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include"
 				tailBegan="$( AgentsToolsSpawnProxyHelpersperBegan "$tailPid" )"
 				## The event-track thread is the session's debug feed (AgentsTools.EventTrackFeed.decl.include).
 				type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
@@ -65,10 +65,10 @@
 				batchBegan="$( AgentsToolsSpawnProxyHelpersperBegan "$batchPid" )"
 			fi
 			## On its own, not gated by outputFile: what the launch showed, as a reply in the thread.
-			type AgentsToolsSpawnProxyEventTrackLaunched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyEventTrack.decl.include"
+			type AgentsToolsSpawnProxyEventTrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyEventTrack.decl.include"
 			AgentsToolsSpawnProxyEventTrackLaunched "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" 4>&- &
 			launchedPid=$!
-			type AgentsToolsSpawnProxyHelpersperBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include"
+			type AgentsToolsSpawnProxyHelpers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include"
 			launchedBegan="$( AgentsToolsSpawnProxyHelpersperBegan "$launchedPid" )"
 			## An interactive Ctrl-C (or an external TERM sent to this call) must
 			## reach the real spawned console process immediately -- without this,
@@ -85,8 +85,8 @@
 			## Each reader is signalled only while it is still the process this shell started (AgentsToolsSpawnProxyHelpersperEnd).
 			trap '[ -z "$spawnPid" ] || [ -n "$parentSessionId" ] || kill -TERM "$spawnPid" 2> /dev/null ; AgentsToolsSpawnProxyHelpersperEnd "$tailBegan" ; AgentsToolsSpawnProxyHelpersperEnd "$batchBegan" ; AgentsToolsSpawnProxyHelpersperEnd "$launchedBegan"' INT TERM
 			## The transcript's start milestone, now that an interrupt reaches the close.
-			type AgentsToolsSessionTranscriptMilestone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
-			type AgentsToolsSpawnStartStepsMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnStartSteps.decl.include"
+			type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+			type AgentsToolsSpawnStartSteps > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnStartSteps.decl.include"
 			[ -z "$transcriptRel" ] || { AgentsToolsSpawnStartStepsMark brief-launch ; AgentsToolsSessionTranscriptMilestone "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsSpawnStartStepssSay "$scanStepsFile" )" 2> /dev/null ; } || :
 			## The bound, where SPAWN_WAIT_TIMEOUT_SECONDS sets one. TERM first so the CLI
 			## reaps its own children; KILL after a grace period for one that ignores TERM.
@@ -140,11 +140,11 @@
 			## A work-duty that ended on its final answer is resumed here, in its own kept session,
 			## before anything else reads this round's exit code: see AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue.
 			local spawnProxyContinueExitCode="$exitCode"
-			type AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include"
+			type AgentsToolsSpawnProxyHandbackMissing > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include"
 			AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue "$sessionThread" "$sessionId" "$sandboxTracking" "$outputFile" "$exitCode" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
 			exitCode="$spawnProxyContinueExitCode"
 			local spawnOutcome spawnHandback="seen"
-			type AgentsToolsSpawnProxyLaunchOutcome > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
+			type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 			spawnOutcome="$( AgentsToolsSpawnProxyLaunchOutcome "$exitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$timedOut" )" || spawnOutcome="failed"
 			AgentsToolsSpawnProxyLaunchAnnounceCli "$MDAT_SPAWN_LAUNCH_MARKER" || :
 			## The handback retry first, before any close step: it resumes this very session, so it
@@ -224,7 +224,7 @@
 			## committed at its END above, is the record in the team data. Every way this
 			## spawn ends -- success, failure, timeout, interrupt -- reaches this line.
 			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
-			type AgentsToolsSpawnSandboxInputSandboxCleanInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+			type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
 			AgentsToolsSpawnSandboxInputSandboxCleanInput "$sandboxInput"
 			AgentsToolsTeamDataPushIfAhead "agent-spawn-proxy close"
 			AgentsToolsTeamDataDirtyWarning "agent-spawn-proxy close"

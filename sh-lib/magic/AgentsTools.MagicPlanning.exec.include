@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.MagicPlanning.decl.include -- the --planning-read operation. A planning document is the group whose forms are the epic, the
+## AgentsTools.MagicPlanning.exec.include -- the --planning-read operation. A planning document is the group whose forms are the epic, the
 ## backlog, the sprint and the plan. Its tasks stand under `## The order`: a `### Wave <n>: <title>` heading over `#### T<id> - <title>`
 ## blocks, each opening with its `- <field>: <value>` lines, then its dispatch. A record holding neither heading is printed whole, and a record
 ## holding no `## The order` section is refused. A name this workspace's vault does not hold is looked for in the vaults of the workspaces the

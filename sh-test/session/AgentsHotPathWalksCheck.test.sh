@@ -85,7 +85,7 @@ rigList(){
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include|AgentsToolsPendingReplyRecordsAnswersSeed|1|@one-off' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.decl.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
 		'sh-lib/undo/AgentsTools.UndoRecord.decl.include||1|@one-off' \
-		'sh-lib/magic/AgentsTools.MagicPlanning.decl.include||1|@one-off' \
+		'sh-lib/magic/AgentsTools.MagicPlanning.exec.include||1|@one-off' \
 		'sh-lib/vault/AgentsTools.InternOpVaultAudit.exec.include||1|@one-off'
 }
 

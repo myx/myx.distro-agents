@@ -455,7 +455,7 @@ case "$1" in
 			|| [ "$doInboxOther" = "true" ] \
 			|| [ "$doBoardRelatedActive" = "true" ] || [ "$doBoardRelatedAll" = "true" ] ; then
 			local contextScanCommsFailed=""
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.exec.include"
 			[ -z "$contextScanCommsFailed" ] || { set +e ; return 1 ; }
 
 		fi
@@ -590,7 +590,7 @@ case "$1" in
 				while IFS= read -r parkedLine ; do
 					case "$parkedLine" in 'recheck-date: '*) parkedDate="${parkedLine#recheck-date: }" ;; 'title: '*) parkedTitle="${parkedLine#title: }" ;; esac
 				done <<< "$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile" )"
-				type AgentsToolsBoardStatesItemEpoch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 				parkedEpoch="$( AgentsToolsBoardStatesItemEpoch "$parkedDate" )"
 				case "$parkedEpoch" in
 					''|*[!0-9]*) ;;
@@ -639,7 +639,7 @@ case "$1" in
 				if [ -n "$boardHeldRows" ] ; then
 					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | awk -F'\t' '{ printf "%s%s (%s)", listSep, $1, $2 ; listSep = ", " ; }' )"
 				fi
-				type AgentsToolsSessionTokensSessionTokensRollupText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+				type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
 				[ -z "$boardTokenRows" ] || AgentsToolsSessionTokensSessionTokensRollupText "$( AgentsToolsSessionTokensSessionTokensRollupRowOf "$boardTokenRows" "$itemName" )" tokens-total
 			fi
 			## THE NEWEST LINES OF THE ITEM'S OWN DECISIONS, so the entry says what was last settled on it.

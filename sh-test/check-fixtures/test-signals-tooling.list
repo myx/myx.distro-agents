@@ -6,7 +6,7 @@ sh-lib/harness/AgentsHarnessMcpClient.sh|1|= "$runBegan" ] && kill -TERM "$runPi
 sh-lib/harness/AgentsHarnessMcpClient.sh|1|kill -TERM "$runWatchPid"|@own-watch
 sh-lib/manager/AgentsManagerScreen.Sessions.py|1|kill asked of the tooling: the %s %s|@text
 sh-lib/manager/AgentsTools.OpManagerSessionRestart.exec.include|1|the run still lives: stop or kill it first|@text
-sh-lib/mcp/AgentsTools.InternMcpServer.decl.include|1|kill -TERM "$1" 2> /dev/null|the end of the MCP server alone (S12.3): a request handler kept in flight as pid and start, signalled only while AgentsToolsRunProcessesBegan still gives that start, and below it each process the ps of that moment lists as its child, deepest first, as the myx.common server ends its own handlers
+sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|kill -TERM "$1" 2> /dev/null|the end of the MCP server alone (S12.3): a request handler kept in flight as pid and start, signalled only while AgentsToolsRunProcessesBegan still gives that start, and below it each process the ps of that moment lists as its child, deepest first, as the myx.common server ends its own handlers
 sh-lib/manager/AgentsManagerScreen.Reads.py|1|call["process"].terminate()|@uncollected
 sh-lib/manager/AgentsManagerScreen.Reads.py|1|call["process"].kill()|@uncollected
 sh-lib/manager/AgentsManagerScreen.Terminal.py|1|os.killpg(process.pid, signal.SIGCONT)|@uncollected

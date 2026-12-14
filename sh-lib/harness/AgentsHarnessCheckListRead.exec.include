@@ -7,7 +7,7 @@ local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers read
 local readTrail="" readUndone="" readUndoneFile=""
 type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
 readTrail="$( AgentsToolsCheckListTrailingLine "$harnessCheckListSession" )" || :
-type AgentsHarnessArgFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
+type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 if AgentsHarnessArgFind undone ; then
 	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
 	AgentsSessionChecklistFileInto readUndoneFile "$harnessCheckListSession" "$readWant" || readUndoneFile=""

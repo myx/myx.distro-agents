@@ -125,7 +125,7 @@ rigResolve(){ ## session thread (empty for none), target, who calls (default: th
 		esac
 		. "$rigHere"/*/AgentsTools.CommsSlack.decl.include || exit 1 ; . "$rigHere"/*/AgentsTools.CommsResolveTarget.decl.include || exit 1
 		resolveRc=0
-		resolveOut="$( DistroAgentsToolsResolveTarget "$2" )" || resolveRc=$?
+		resolveOut="$( AgentsToolsCommsResolveTargetAddress "$2" )" || resolveRc=$?
 		printf 'rc=%s %s' "$resolveRc" "$( printf '%s' "$resolveOut" | tr '\n' '|' )"
 	)
 }
@@ -476,7 +476,7 @@ rigAssert "session-parent:<ts>: that message, in the parent thread's conversatio
 rigAssert "with no session thread it names nowhere, by the same line" "$( rigResolve "" "session-current:$rigMessage" )" "rc=3 $rigNoCurrent"
 rigSessionRecord rig-native-id "$rigNativeThread"
 rigAssert "in a session that is itself the coworking session: its recorded conversation" "$( rigResolve "" "session-current:$rigMessage" native )" "rc=0 CHANNEL=CNATIVE1|THREAD_TS=$rigMessage"
-rigAssert "on the client side an alias of our own side stays refused, with its message too" "$( set +u ; export MDAT_COMMS_SIDE=client MDAT_SESSION_THREAD="$rigCurrent" MMDAPP="$rigScenarioDir/ws" ; . "$rigHere"/*/AgentsTools.CommsSlack.decl.include && . "$rigHere"/*/AgentsTools.CommsResolveTarget.decl.include && DistroAgentsToolsResolveTarget "session-current:$rigMessage" client-rig > "$rigScenarioDir/client.out" ; printf 'rc=%s:%s' "$?" "$( grep -c "is refused: for 'session-current', this addressee alias is only usable in" "$rigScenarioDir/client.out" )" )" "rc=3:1"
+rigAssert "on the client side an alias of our own side stays refused, with its message too" "$( set +u ; export MDAT_COMMS_SIDE=client MDAT_SESSION_THREAD="$rigCurrent" MMDAPP="$rigScenarioDir/ws" ; . "$rigHere"/*/AgentsTools.CommsSlack.decl.include && . "$rigHere"/*/AgentsTools.CommsResolveTarget.decl.include && AgentsToolsCommsResolveTargetAddress "session-current:$rigMessage" client-rig > "$rigScenarioDir/client.out" ; printf 'rc=%s:%s' "$?" "$( grep -c "is refused: for 'session-current', this addressee alias is only usable in" "$rigScenarioDir/client.out" )" )" "rc=3:1"
 
 echo "-- every operation that acts on one message takes <alias>:<ts>, for all six aliases --"
 rigAliasScene opMessageRead
@@ -590,7 +590,7 @@ rigAssert "SendMessage to an alias whose setting is not there: the resolver's li
 
 echo "-- the harness resolves neither name itself --"
 rigAssert "each name is spelled once in the harness, where it is given its variable" "$( rigHarnessCat | LC_ALL=C grep -v '^[[:space:]]*##' | grep -c -e 'session-current' -e 'session-parent' ):$( grep -c -x -e 'harnessCurrentName="session-current"' -e 'harnessParentName="session-parent"' "$rigHarness" )" "2:2"
-rigAssert "and it asks the one resolver"                          "$( rigHarnessCat | grep -c 'DistroAgentsToolsResolveTarget "\$1"' )" 1
+rigAssert "and it asks the one resolver"                          "$( rigHarnessCat | grep -c 'AgentsToolsCommsResolveTargetAddress "\$1"' )" 1
 rigAssert "it reads no parent thread from a spawn record"         "$( rigHarnessCat | grep -c -e '\^parent-thread: ' -e 'AgentsHarnessParentThread' )" 0
 
 echo "-- the help of each operation and tool that takes an address lists both names --"

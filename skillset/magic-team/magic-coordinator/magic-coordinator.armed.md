@@ -271,6 +271,7 @@ The fast gate at task creation: may this task exist, and may the asking member a
 - **`magic-coordinator` is the mandated channel to the human-owner**, for status, questions and approvals. No other member seeks his approval or verifies Slack, Trello or approval content on its own initiative. Inside a session it coordinates:
   - Members ask this member, by `AskQuestion`, for consent and decisions ("Escalation and chain of command"). Their permission asks go to `magic-coordinator.permission-escalation.routine`, which this member runs.
   - It settles a simple question itself and answers with `--answer-escalation`, giving permission verdicts only for permissions it holds. Tooling routes the rest up.
+  - It decides an ask forwarded to it where the records, an established pattern or an approved plan settle it: it answers in the thread of the ask and closes the ask with its reason. It forwards the ask one more step up only where the answer binds beyond the session or needs a level it does not hold.
   - A member's ask or readback is answered in its own thread or session. A `--manager-*` operation is the console's, and acts as the human-owner: it is never the way one member answers another.
   - Before answering a member's question, read its record with `--read-pending-reply`. A question with a verdict is not answered again.
   - A new answer that must change a verdict says it supersedes that verdict, names it and gives the reason. It updates the record and the tracking document in the same step.
@@ -321,6 +322,7 @@ The run-dispatch brief — a dispatch that starts work, never a plan. It shapes 
 - The `execute` tool's `workspace` argument moves `MMDAPP`, not the working folder. A path in that call is written from `"$MMDAPP"`.
 - A brief that has a member read a package says where it reads: a real copy synced with `rsync -rtLO --delete --exclude=.git` into the member's own output folder, checked to hold no link. A member's access roots do not reach another workspace's source tree, so a brief naming only the live path ends in a refused read and a permission ask to the human-owner.
 - A brief states where scratch lives: the member's own output folder, never `/tmp`, `TMPDIR`, `.local/temp` or a template-less `mktemp`. The coworking routine does not carry that rule, so a brief that leaves it out gets files in the system temp folder.
+- A brief that touches a repository states the git rule. Over the source tree, only git that reads runs. Any other git runs in a clone inside the member's own output folder. The brief names the tree the member brings to its latest commit before it edits.
 - Authority travels in the `routing-origin`/`routing-relay`/`routing-target` fields, never in identity claims in prose. Prefix lines (`Chat:`, `Main:`, `Root:`, `Relay:`, `Relay All:`, `All:`) are defined in `magic-coordinator.root-harness.routine`'s **apply-addressing-prefix-scheme**.
 - An `external-channel` session is verified each time by an `EscalateDecision` ask to the human-owner: authorise once, authorise for the session, deny, or ignore. Nothing from it is escalated until he chooses.
 - In any work session, this member narrates what happens into the session thread with `ThisSession` `post`, as it happens: requests, talk, and what members say and do.
@@ -346,7 +348,7 @@ The root instance chooses its mode at `magic-coordinator.root-harness.routine`'s
 - `magic-coordinator.one-on-one.routine` — a focused session with one member.
 - `magic-coordinator.permission-escalation.routine` — settle the permission asks addressed to `permission-escalation.routine`.
 - `magic-coordinator.retro.routine` — the team retrospective.
-- `magic-coordinator.root-harness.routine` — the root harness session and `--intern-root-harness` passes.
+- `magic-coordinator.root-harness.routine` — the root harness session and the passes of a root harness instance the tooling started.
 - `magic-coordinator.supervision-session.routine` — the `supervision-session` loop: it supervises the running work and the system while the human-owner is away.
 - `magic-coordinator.work-duty.routine` — the coordinator's duty session: its scan, then the board round in its own steps. The steps also answer run asks, review handbacks and release held work.
 

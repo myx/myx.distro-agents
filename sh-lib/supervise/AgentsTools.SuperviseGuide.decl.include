@@ -87,7 +87,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 ## --supervise-reload-due <run-id> --file <changed file>: the run's reload.due mark, naming the file that changed and when it was marked. The run's
 ## next Wait answers it first, every round, until a whole read of its own Skill clears it (AgentsHarnessWait.decl.include, AgentsHarnessSkills.decl.include).
 AgentsToolsSuperviseReloadDue(){ ## <run-id> --file <path> [--workspace <path>]
-	type AgentsToolsSuperviseInWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include"
+	type AgentsToolsSuperviseWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include"
 	! AgentsToolsSuperviseWorkspace "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseReloadDue "$@" ; return $? ; }
 	local dueRun="" dueFile="" dueMark=""
 	while [ $# -gt 0 ] ; do
@@ -109,7 +109,7 @@ AgentsToolsSuperviseReloadDue(){ ## <run-id> --file <path> [--workspace <path>]
 
 ## --supervise-checklist-add <run-id> (--item <text>)...: pending items at the end of that run's own list.
 AgentsToolsSuperviseChecklistAdd(){ ## <run-id> (--item <text>)... [--workspace <path>]
-	type AgentsToolsSuperviseInWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include"
+	type AgentsToolsSuperviseWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include"
 	! AgentsToolsSuperviseWorkspace "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseChecklistAdd "$@" ; return $? ; }
 	local addWs="${MMDAPP%/}" addRun="" addRecord addMember addFolder addCount=0 addKept
 	local addItems=()

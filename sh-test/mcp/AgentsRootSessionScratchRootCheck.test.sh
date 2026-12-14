@@ -194,7 +194,7 @@ echo "-- 1. a plain workspace with .local/agents and .local/temp: the server min
 rustWs="$rigTmp/w1"
 mkdir -p "$rustWs/.local/agents" "$rustWs/.local/temp"
 ## The server's stdin is held open, so its scratch root can be read while it lives: it removes that
-## root as it ends (AgentsTools.InternMcpServer.decl.include, its trap and the `rm -rf` after `wait`).
+## root as it ends (AgentsTools.InternMcpServer.exec.include, its trap and the `rm -rf` after `wait`).
 rigCall 2 mint > "$rigTmp/w1.in"
 rigServerLive "$rigTmp/w1.wire" "$rustWs" "$rigTmp/w1.pid"
 cat "$rigTmp/w1.in" >&9

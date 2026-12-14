@@ -53,7 +53,7 @@ DistroAgentsQuestions(){
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
-		--amend-pending-reply|--read-pending-reply|--reconcile-answered-status)
+		--amend-pending-reply|--read-pending-reply|--reassess-pending-reply|--reconcile-answered-status)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.exec.include"
 			return $?
 		;;

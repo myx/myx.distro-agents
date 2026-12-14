@@ -10,7 +10,7 @@ sdRecords=( $( AgentsToolsStartedRecordsSpawned 2> /dev/null ) )
 if [ -z "${agentsReviewExecute:-}" ] ; then
 	for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
 		[ -f "$sdRecord" ] || continue
-		type AgentsToolsReviewFlowReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 		AgentsToolsReviewFlowReviewChildLive "$sdRecord" > /dev/null || continue
 		sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
 		sdSeen=$(( sdSeen + 1 ))
@@ -21,7 +21,7 @@ if [ -z "${agentsReviewExecute:-}" ] ; then
 fi
 for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
 	[ -f "$sdRecord" ] || continue
-	type AgentsToolsReviewFlowReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	sdWhy="$( AgentsToolsReviewFlowReviewChildLive "$sdRecord" )" || continue
 	sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
 	sdSeen=$(( sdSeen + 1 ))

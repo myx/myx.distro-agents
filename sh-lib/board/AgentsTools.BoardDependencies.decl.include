@@ -2,13 +2,13 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardDependencies.decl.include -- the mechanical half of the board's dependency recompute, by the tooling and no agent. It keeps
-## both directions of `blocks`/`blocked-by` (a gate recorded at one end is recorded at the other), finds the cycles the edges make, and reports
+## AgentsTools.BoardDependencies.decl.include -- the mechanical half of the board's dependency recompute, by the tooling and no agent. `blocked-by` is the one
+## dependency field: an edge an earlier item still records as `blocks` is written as `blocked-by` on the item it gates. It finds the cycles the edges make, and reports
 ## what must happen first, what waits and on what, what is blocked outside the board, and how many items are independent. Sourced, never run;
 ## functions only. The main loop calls AgentsToolsBoardDependencies at each iteration; it does nothing until the board has changed since the last
 ## time (a file written, one that came, went or moved), so the recompute is made once for each change and never for none.
 ##
-## What it writes. The missing end of an edge, as a header edit of the item in its own state (--intern-op-board-upsert-move-edit): only on an item of
+## What it writes. A missing `blocked-by`, as a header edit of the item in its own state (--intern-op-board-upsert-move-edit): only on an item of
 ## an active state (backlog, pending, running, review, blocked, parked); an item of processed, archived or retained is history and is never touched.
 ## What it leaves to judgement, which the work-duty session does with the report in front of it: recording an edge that only the text of an item
 ## shows, describing an unclear edge in the item's body, flagging a real cycle to magic-architect, and saying what a high-RICE item blocked on a
@@ -17,12 +17,12 @@
 
 
 ## The edges and their findings, from the board's items. One row a finding, TAB-separated, sorted:
-##   FIX<TAB>state<TAB>item<TAB>field<TAB>new value    the item's field is missing the other end of an edge (item names, comma-separated)
-##   CYCLE<TAB>a -> b -> a                             a cycle of `blocks`
+##   FIX<TAB>state<TAB>item<TAB>blocked-by<TAB>new value    the item is gated by an edge only an earlier `blocks` records (item names, comma-separated)
+##   CYCLE<TAB>a -> b -> a                             a cycle of the edges
 ##   FIRST<TAB>item                                    gates others and has no blocker still on the board
 ##   WAITING<TAB>item<TAB>blockers                     has a blocker still on the board (an item of an active state)
 ##   OUTSIDE<TAB>item                                  is in blocked and names no blocker on the board
-##   UNLINKED<TAB>item                                 is in blocked and records no edge at all, neither `blocks` nor `blocked-by`
+##   UNLINKED<TAB>item                                 is in blocked and no edge names it or is named by it
 ##   INDEPENDENT<TAB>count                             active items with no edge at all
 AgentsToolsBoardDependenciesFindings(){
 	local depRoot="$MDAT_DATA_ROOT/board"
@@ -73,13 +73,13 @@ AgentsToolsBoardDependenciesFindings(){
 				partCount = split(bby[itemB], parts, ",")
 				for (partAt = 1 ; partAt <= partCount ; partAt++) {
 					itemA = bare(parts[partAt]) ; if (itemA == "" || !(itemA in state) || itemA == itemB) continue
-					if (!has(blocks[itemA], itemB)) { blocks[itemA] = addTo(blocks[itemA], itemB) ; touched[itemA SUBSEP "blocks"] = 1 ; }
+					if (!has(blocks[itemA], itemB)) blocks[itemA] = addTo(blocks[itemA], itemB)
 				}
 			}
 			for (key in touched) {
 				split(key, kp, SUBSEP) ; item = kp[1] ; field = kp[2]
 				if (!(state[item] in isActive)) continue
-				print "FIX\t" state[item] "\t" item "\t" field "\t" (field == "blocks" ? blocks[item] : bby[item])
+				print "FIX\t" state[item] "\t" item "\t" field "\t" bby[item]
 			}
 			for (itemA in state) if (color[itemA] == 0 && (state[itemA] in isActive)) visit(itemA, itemA)
 			indep = 0
@@ -130,7 +130,10 @@ AgentsToolsBoardDependencies(){
 	## accept. Whatever route wrote the Done, this pass finds it. It runs at every call, since a Done is written in the vault and not on the board.
 	## An item without the line, or one this pass already moved for that Done line, is left alone. Each epic is read once a pass.
 	local depWave depWaveState depWaveItem depWaveEpic depWaveId depWavePath depWaveDone="" depWaveRead=" " depWaveFrom depWaveLine
-	depWave="$( LC_ALL=C awk '
+	## Only files that are there: a state with no item leaves its pattern as a name, and awk stops at a file it cannot open.
+	local depWaveFile depWaveFiles=()
+	for depWaveFile in "$MDAT_DATA_ROOT"/board/pending/*.md "$MDAT_DATA_ROOT"/board/blocked/*.md ; do [ ! -f "$depWaveFile" ] || depWaveFiles+=( "$depWaveFile" ) ; done
+	[ "${#depWaveFiles[@]}" -eq 0 ] || depWave="$( LC_ALL=C awk '
 		function flush() { if ( item != "" && epic != "" && !index( marks, "feature " id " reads done in " epic ) ) print stateName "\t" item "\t" epic "\t" id ; }
 		FNR == 1 { flush() ; partCount = split( FILENAME, pathParts, "/" ) ; item = pathParts[partCount] ; stateName = pathParts[partCount - 1] ; epic = "" ; id = "" ; marks = "" ; }
 		epic == "" && /^([-*] )?Tracking document: [^,]+, feature S[0-9]+(\.[0-9]+)?[ \t]*$/ {
@@ -139,7 +142,7 @@ AgentsToolsBoardDependencies(){
 		}
 		index( $0, " reads done in " ) { marks = marks "\n" $0 ; }
 		END { flush() ; }
-	' "$MDAT_DATA_ROOT"/board/pending/*.md "$MDAT_DATA_ROOT"/board/blocked/*.md 2> /dev/null )"
+	' "${depWaveFiles[@]}" )" || :
 	while IFS=$'\t' read -r depWaveState depWaveItem depWaveEpic depWaveId ; do
 		[ -n "$depWaveItem" ] || continue
 		case "$depWaveRead" in *" $depWaveEpic "*) ;; *)

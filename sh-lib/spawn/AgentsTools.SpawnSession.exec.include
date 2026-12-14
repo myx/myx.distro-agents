@@ -216,7 +216,7 @@ case "$1" in
 		local spawnTaskText
 		spawnTaskText="$( cat )"
 		## with no task on stdin the description is the task, whole
-		[ -n "${spawnTaskText//[[:space:]]/}" ] || [ -z "$sessionDescription" ] || spawnTaskText="$sessionDescription"
+		[[ "$spawnTaskText" == *[![:space:]]* ]] || [ -z "$sessionDescription" ] || spawnTaskText="$sessionDescription"
 
 		## resolved once, so every member of this call carries the same routine file
 		type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.SpawnRoutine.decl.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
@@ -407,7 +407,7 @@ case "$1" in
 		if [ "$partitionRoster" = "true" ] ; then
 			type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" || { set +e ; return 1 ; }
 			## The caller the parent stands for: its member, its session and its thread, read before any spawn.
-			type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || { set +e ; return 1 ; }
+			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || { set +e ; return 1 ; }
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 			partitionMember="$( AgentsToolsActingMember 2> /dev/null )" || :
 			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
@@ -526,7 +526,7 @@ case "$1" in
 					set +e ; return 1
 				fi
 				spawnFirst="false"
-				type AgentsToolsSpawnSessionNoteSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
+				type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
 				[ -z "$recordNotes" ] || AgentsToolsSpawnSessionNoteSession "$spawnSessionId" "$recordNotes"
 			else
 				spawnArgs+=( --session-id "$spawnSessionId" )
@@ -538,7 +538,7 @@ case "$1" in
 			partitionPending="$partitionQueue"
 			while [ -n "$partitionPending" ] && [ "$partitionCount" -lt "${partitionWorkers:-$agentsSpawnSessionParentWorkers}" ] ; do
 				read -r partitionEntry partitionRest <<< "$partitionPending"
-				type AgentsToolsSpawnSessionParentStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
+				type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
 				if partitionStarted="$( AgentsToolsSpawnSessionParentStart "$partitionParentId" "$partitionEntry" )" ; then
 					partitionChildren="$partitionChildren${partitionChildren:+ }$partitionStarted" ; partitionCount=$(( partitionCount + 1 ))
 				else
@@ -547,7 +547,7 @@ case "$1" in
 				fi
 				partitionPending="$partitionRest"
 			done
-			type AgentsToolsSpawnSessionRecordNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
+			type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
 			printf 'children\t%s\npending\t%s\nstart-failed\t%s\n' "$partitionChildren" "$partitionPending" "$partitionStartFailed" | AgentsToolsSpawnSessionRecordNote "$partitionRecord" \
 				|| { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: could not name the children ${partitionChildren:-none} on the record of the agent-less parent $partitionParentId" >&2 ; set +e ; return 1 ; }
 			AgentsToolsSpawnSessionParentLaunch "$partitionParentId" \

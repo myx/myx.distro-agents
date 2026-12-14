@@ -88,14 +88,14 @@ case "$1" in
 		local indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
 		mkdir -p "$indexDir" || { set +e ; return 1 ; }
 		case "$makeWanted" in *" harness.roots "*)
-			type AgentsHarnessRootsIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include"
+			type AgentsHarnessRootsIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include"
 			indexRoots="$(
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" \
 					&& AgentsHarnessRootsIndexText "$MMDAPP"
 			)" || indexRoots=""
 		;; esac
 		case "$makeWanted" in *" harness.hooks "*)
-			type AgentsHarnessHooksLoadIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include"
+			type AgentsHarnessHooksLoad > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include"
 			indexHooks="$(
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include" \
 					&& AgentsHarnessHooksLoadIndexText
@@ -191,7 +191,7 @@ case "$1" in
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-workspace-restrictions || { set +e ; return 1 ; }
 		fi
 		## The schedule thread's periodic pass is the one that catches due items with no event: restart it now.
-		[ -z "$makeScheduleRestart" ] || { type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ; AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || : ; }
+		[ -z "$makeScheduleRestart" ] || { type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ; AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || : ; }
 		return 0
 	;;
 	--make-console-command)

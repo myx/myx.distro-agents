@@ -11,7 +11,7 @@
 		local waitDir waitDirWhy="" agentsWaitLost=""
 		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 		## A unique name per call leaves stale directories, so the wait sweeps them on the way in, only where their wait is proven gone.
-		type AgentsToolsMemberWaitFolderSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		AgentsToolsMemberWaitFolderSweep "$memberName"
 		## One working folder per member is kept in its session across Waits and held by one Wait at a time. Otherwise the wait makes its own under .local/temp.
 
@@ -363,7 +363,7 @@
 					case "$roundKind" in
 						tagged|scan|mentions|dms|slack)
 							waitProbedDirty="yes"
-							type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+							type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 							[ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || AgentsToolsMemberWaitProbedFlush
 						;;
 					esac
@@ -438,7 +438,7 @@
 				## A source denied by a permission is an error of its own, said in the header, and is not a source never read.
 				if [ "$roundRc" = "4" ] ; then
 					## A probe whose own files went with the wait's directory is no denial: the wait ends on it.
-					type AgentsToolsMemberWaitLost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+					type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 					if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
 					case "$waitPermissionErrors" in
 						*"[$roundSource]"*) ;;
@@ -455,7 +455,7 @@
 				[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
 				if [ "$roundRc" != "0" ] ; then
 					## A probe that missed what this wait itself wrote is no unreachable source: the wait ends on it.
-					type AgentsToolsMemberWaitLost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+					type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 					if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
 					## A probe that cannot run is reported and the wait carries on over the sources that can.
 					case "$waitProbeFailures" in
@@ -493,7 +493,7 @@
 
 				## The wake marker is no arrival of its own: it is taken as read and every source is read again at once.
 				if [ "$roundKind" = "wake" ] ; then
-					type AgentsToolsMemberWaitSameFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+					type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 					if ! AgentsToolsMemberWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ; then
 						cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
 						waitWakeSeen=1
@@ -502,7 +502,7 @@
 				fi
 
 				## Every source is scanned and every changed one is returned.
-				type AgentsToolsMemberWaitSameFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 				if ! AgentsToolsMemberWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
 					&& { grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
 					&& case " $agentsWaitKindArrivalsOnly " in
@@ -547,7 +547,7 @@
 			## The asks this wait stands for are reminded from here, after a round that brought nothing, at most once a minute.
 			if [ "$waitNow" -ge "$waitRemindNext" ] ; then
 				waitRemindNext=$(( waitNow + 60 ))
-				type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 				AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
 			fi
 			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then

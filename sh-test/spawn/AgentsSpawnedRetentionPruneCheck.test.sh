@@ -177,8 +177,8 @@ rigAssert "the folder of a run naming a closed board item goes" "$( rigHere2 clo
 echo "-- 6. the pass feeds the prune the registry rows, not a filtered view --"
 rigCaller="$( for rigFile in "$rigPackage"/sh-lib/*/AgentsTools.BoardHousekeeping.decl.include ; do [ -f "$rigFile" ] || continue ; printf '%s\n' "$rigFile" ; done )"
 rigAssert "the housekeeping include is found, and one of it" "$( printf '%s\n' "$rigCaller" | grep -c . )" "1"
-rigFed="$( awk '/AgentsToolsRegistryRenderSpawnedSessionsKept agents/ { sub( /^[ \t]*/, "" ) ; print ; exit ; }' ${rigCaller:+"$rigCaller"} 2> /dev/null )"
-rigAssert "its render call names the live view in the fifth argument, leaving the state filter empty" "$rigFed" 'measureText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" live )"'
+rigFed="$( awk '/AgentsToolsRegistryRenderSpawnedSessions agents/ { sub( /^[ \t]*/, "" ) ; print ; exit ; }' ${rigCaller:+"$rigCaller"} 2> /dev/null )"
+rigAssert "its render call names the live view in the fourth argument, measured at each pass, leaving the state filter empty" "$rigFed" 'measureText="$( AgentsToolsRegistryRenderSpawnedSessions agents "" "" live )"'
 rigAssert "the prune is fed that measured text, and its class's days from the one resolver" "$( grep -c 'AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20' ${rigCaller:+"$rigCaller"} 2> /dev/null )" "1"
 
 echo "-- 7. the schedule declares a daily caller, and it invokes both prunes --"
@@ -188,7 +188,7 @@ rigAssert "the pass calls the daily caller" "$( grep -c '^[[:space:]]*AgentsTool
 rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" 2> /dev/null )"
 rigAssert "the caller runs the session folders' prune" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsSessionStorePrune' )" "1"
 rigAssert "the caller runs the spawn folders' prune, over the registry rows" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsSpawnedRetentionPrune' )" "1"
-rigAssert "the caller reads the unfiltered agents view" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" live' )" "1"
+rigAssert "the caller reads the unfiltered agents view" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" 2> /dev/null |' )" "1"
 ## The cut-off is resolved in one place, and the caller keeps none of its own.
 rigAssert "the caller reads no retention setting of its own" "$( printf '%s\n' "$rigCallerBody" | LC_ALL=C grep -cE 'MDAT_CLEANUP_[A-Z_]*DAYS' )" "0"
 rigAssert "the caller asks the one resolver for each class's days" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsStoreRetentionDays' )" "2"

@@ -244,7 +244,7 @@ rigOp one-git --one --force
 rigAssert "a pass of three mails is one commit, holding the three notes" "$rigRc:$(( $( git -C "$rigDir/ws/.local/agents/team-data-root" rev-list --count HEAD ) - 1 )):$( git -C "$rigDir/ws/.local/agents/team-data-root" show --name-only --format= HEAD | grep -c -- '-email-u80[123]\.md' )" "0:1:3"
 rigOp mode-none
 rigAssert "no mode: a usage, and a failure" "$( [ "$rigRc" != 0 ] && printf failed ):$( grep -c -F -e '--run' "$rigDir/mode-none.err" | awk '{ print ( $1 > 0 ) ? "usage" : "none" ; }' )" "failed:usage"
-rigAssert "the main loop checks it on every iteration, as it checks the control threads" "$( grep -c -F 'AgentsToolsCollectThreadCheck main-loop' "$rigHere/magic/AgentsTools.InternMainLoop.decl.include" )" 1
+rigAssert "the main loop checks it on every iteration, as it checks the control threads" "$( grep -c -F 'AgentsToolsCollectThreadCheck main-loop' "$rigHere/magic/AgentsTools.InternMainLoop.exec.include" )" 1
 rigAssert "the runner of the checks keeps it from every test" "$( grep -c -F 'export MDAT_COLLECT_THREAD=off' "$rigPackage/sh-test/runner/AgentsRunExecute.sh" )" 1
 rigAssert "the rig fixture that ends threads knows its start line and its lock" "$( grep -c -F -e 'collect/thread.log' -e 'collect/thread.lock' "$rigFixtures/rig-control-threads.include.sh" | awk '{ print ( $1 >= 2 ) ? "yes" : "no" ; }' )" yes
 

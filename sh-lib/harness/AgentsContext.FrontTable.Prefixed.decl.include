@@ -2,14 +2,14 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsContext.FrontTable.Retired.decl.include -- the names the operations had, before they moved into a tool file (F1.4 of the refactorings epic),
-## and the refusal a call of one gets, naming its new place. Sourced, never run. Declarations and functions only.
+## AgentsContext.FrontTable.Prefixed.decl.include -- the prefixed names of the mass router: `--<audience>-<group>-<object>-<verb>`, each a thin stub over the
+## operation of the tool file it names. It holds the names the operations had before they moved into a tool file, and a note in brackets where no operation is left. Sourced, never run. Declarations and functions only.
 ##
 ## Split from AgentsContext.FrontTable.decl.include: every call routes through the table, and only a call of a name
 ## this table does not hold, under a --member-* or --magic-* prefix, reads this one (DistroAgentsTools.fn.sh).
 ##
 
-agentsFrontRetired='--magic-advance-batch-outcome	DistroAgentsItems.fn.sh --advance-batch-outcome
+agentsFrontPrefixed='--magic-advance-batch-outcome	DistroAgentsItems.fn.sh --advance-batch-outcome
 --magic-advance-close-state-and-unlock	(the spawner gives the routine lock back itself)
 --magic-advance-lock-acquire	(the spawner takes the routine lock itself)
 --magic-advance-lock-refresh	(the spawner refreshes the lock itself)
@@ -183,18 +183,73 @@ agentsFrontRetired='--magic-advance-batch-outcome	DistroAgentsItems.fn.sh --adva
 --member-upsert-inbox-reflection	DistroAgentsItems.fn.sh --upsert-inbox-reflection
 --member-upsert-member-inquiry	DistroAgentsItems.fn.sh --upsert-inbox-inquiry
 --member-vault-item-read	DistroAgentsItems.fn.sh --get-vault-item
---member-wait-for-input	DistroAgentsSession.fn.sh --wait-for-input'
+--member-wait-for-input	DistroAgentsSession.fn.sh --wait-for-input
+--magic-comms-confluence-comment-resolve	DistroAgentsAtlassian.fn.sh --confluence-comment-resolve
+--magic-comms-confluence-page-move	DistroAgentsAtlassian.fn.sh --confluence-page-move
+--magic-comms-confluence-space-create	DistroAgentsAtlassian.fn.sh --confluence-space-create
+--magic-comms-jira-issue-page-link	DistroAgentsAtlassian.fn.sh --jira-issue-link-page
+--magic-comms-jira-project-delete	DistroAgentsAtlassian.fn.sh --jira-project-delete
+--magic-comms-slack-ids-resolve	DistroAgentsSlack.fn.sh --slack-resolve-ids
+--magic-comms-trello-comment-post	DistroAgentsTrello.fn.sh --trello-post-comment
+--magic-prompt-spawn	DistroAgentsDispatcher.fn.sh --spawn-prompt
+--magic-runs-shutdown	DistroAgentsDispatcher.fn.sh --shutdown-runs
+--magic-session-spawn	DistroAgentsDispatcher.fn.sh --spawn-session
+--member-board-own-items-list	DistroAgentsItems.fn.sh --get-my-board-items
+--member-comms-confluence-comment-read	DistroAgentsAtlassian.fn.sh --confluence-comment-read
+--member-comms-confluence-page-check	DistroAgentsAtlassian.fn.sh --confluence-page-check
+--member-comms-confluence-page-render	DistroAgentsAtlassian.fn.sh --confluence-page-render
+--member-comms-confluence-page-search	DistroAgentsAtlassian.fn.sh --confluence-page-search
+--member-comms-google-doc-replace	DistroAgentsGoogle.fn.sh --google-doc-replace
+--member-comms-jira-comment-read	DistroAgentsAtlassian.fn.sh --jira-comment-read
+--member-comms-jira-issue-link-list	DistroAgentsAtlassian.fn.sh --jira-issue-link-list
+--member-comms-jira-issue-search	DistroAgentsAtlassian.fn.sh --jira-issue-search
+--member-comms-slack-message-delete	DistroAgentsSlack.fn.sh --slack-delete-message
+--member-comms-slack-message-edit	DistroAgentsSlack.fn.sh --slack-edit-message
+--member-comms-slack-message-send	DistroAgentsSlack.fn.sh --slack-send-message
+--member-comms-slack-messages-search	DistroAgentsSlack.fn.sh --slack-search-messages
+--member-comms-trello-board-read	DistroAgentsTrello.fn.sh --trello-board-read
+--member-duty-dispatch-count	DistroAgentsDispatcher.fn.sh --duty-dispatch-count
+--member-duty-dispatch-send	DistroAgentsDispatcher.fn.sh --send-duty-dispatch
+--member-health-read	DistroAgentsMonitoring.fn.sh --health
+--member-inbox-inquiry-answer	DistroAgentsItems.fn.sh --answer-inbox-inquiry
+--member-inbox-inquiry-upsert	DistroAgentsItems.fn.sh --upsert-inbox-inquiry
+--member-inbox-items-list	DistroAgentsItems.fn.sh --list-inbox-items
+--member-local-models-list	DistroAgentsKnowledge.fn.sh --local-models-list
+--member-magic-md-section-upsert	DistroAgentsKnowledge.fn.sh --magic-section-upsert
+--member-owed-reply-dismiss	DistroAgentsSession.fn.sh --dismiss-owed-reply
+--member-path-history-read	DistroAgentsKnowledge.fn.sh --get-path-history
+--member-pending-reply-amend	DistroAgentsQuestions.fn.sh --amend-pending-reply
+--member-pending-reply-status-reconcile	DistroAgentsQuestions.fn.sh --reconcile-answered-status
+--member-place-list	DistroAgentsKnowledge.fn.sh --list-places
+--member-place-path-read	DistroAgentsKnowledge.fn.sh --get-place-path
+--member-plain-agent-spawn	DistroAgentsDispatcher.fn.sh --spawn-plain-agent
+--member-session-transcript-append	DistroAgentsSession.fn.sh --append-transcript
+--member-team-data-checkout-repair	DistroAgentsItems.fn.sh --repair-team-data-checkout
+--member-team-data-pending-commit	DistroAgentsItems.fn.sh --commit-pending
+--member-test-report-send	DistroAgentsTesting.fn.sh --send-report
+--member-vault-decision-record-upsert	DistroAgentsItems.fn.sh --upsert-vault-decision-record
+--member-vault-epic-blueprint-upsert	DistroAgentsItems.fn.sh --upsert-vault-epic-blueprint
+--member-vault-investigation-report-upsert	DistroAgentsItems.fn.sh --upsert-vault-investigation-report
+--member-vault-item-upsert	DistroAgentsItems.fn.sh --upsert-vault-item
+--member-vault-planning-upsert	DistroAgentsItems.fn.sh --upsert-vault-planning
+--member-vault-tracking-upsert	DistroAgentsItems.fn.sh --upsert-vault-tracking
+--member-vault-verbatim-record-upsert	DistroAgentsItems.fn.sh --upsert-vault-verbatim-record
+--review-accept	DistroAgentsItems.fn.sh --accept-review
+--review-close	DistroAgentsItems.fn.sh --close-review
+--review-follow-up	DistroAgentsItems.fn.sh --follow-up-review
+--review-read-record	DistroAgentsItems.fn.sh --record-review-read
+--review-reject	DistroAgentsItems.fn.sh --reject-review
+--review-return	DistroAgentsItems.fn.sh --return-review
+--member-pending-reply-reassess	DistroAgentsQuestions.fn.sh --reassess-pending-reply'
 
 ## The operations the harness and MCP tools run, whose result `--mdat-output-format json` before the name wraps in one JSON object (DistroAgentsTools.fn.sh has the
 ## internal ones). sh-test/harness/AgentsBatchToolsCheck.test.sh holds the list to the words the harness runs.
 
-## What an old name was replaced by: its refusal line, or nothing for a name that was never one.
-AgentsContextFrontTableRetired(){ ## name
-	local retiredNow
-	retiredNow="$( printf '%s\n' "$agentsFrontRetired" | awk -F'\t' -v op="$1" '$1 == op { print $2 ; exit ; }' )"
-	[ -n "$retiredNow" ] || return 1
-	case "$retiredNow" in
-		\(*) printf '%s: ⛔ ERROR: %s is retired: %s\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "${retiredNow#(}" | sed 's/)$//' ;;
-		*) printf '%s: ⛔ ERROR: %s was renamed: use %s -- nothing was done\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "$retiredNow" ;;
-	esac
+## What an earlier name stands for, into the variable: `<Tool>.fn.sh --<operation>` it is a stub over, or a note in brackets where no operation is left; rc 1 for a name that was never one. Read by the shell: a call under an earlier name starts no process for it.
+AgentsContextFrontTablePrefixed(){ ## variable, name
+	local retiredNow=$'\n'"$agentsFrontPrefixed"$'\n'
+	printf -v "$1" '%s' ""
+	case "$retiredNow" in *$'\n'"$2"$'\t'*) ;; *) return 1 ;; esac
+	retiredNow="${retiredNow#*$'\n'"$2"$'\t'}"
+	printf -v "$1" '%s' "${retiredNow%%$'\n'*}"
 }

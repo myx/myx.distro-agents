@@ -53,7 +53,7 @@ rigRound(){ ## the admin ids the contacts hold, space separated
 		AgentsToolsSlackIdentities(){ : ; } ; AgentsToolsContactsQuery(){ : ; } ; AgentsToolsCommsResolveTarget(){ : ; } ; AgentsToolsCoordinatorCommsSlack(){ : ; }
 		AgentsToolsSlackIdentitiesSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
 		AgentsToolsContactsQueryAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
-		DistroAgentsToolsResolveTarget(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }
+		AgentsToolsCommsResolveTargetAddress(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }
 		AgentsToolsCommsSlackConversationsRoster(){
 			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGOWN01|kind=im|counterparty=URIGOWNER|handle=o|counterparty-deleted=false|latest=-\n"
 			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGCLI01|kind=im|counterparty=URIGCLIENT|handle=c|counterparty-deleted=false|latest=-\n"

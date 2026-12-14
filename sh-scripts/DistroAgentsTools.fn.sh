@@ -57,11 +57,26 @@ DistroAgentsTools(){
 			fi
 		;;
 	esac
-	## A name an operation had before it moved into a tool file is refused with its new place.
+	## A prefixed name, `--<audience>-<group>-<object>-<verb>`, is a thin stub over the operation of the tool file its row names; one with no operation left is refused with the reason.
 	case "${1:-}" in
-		--member-*|--magic-*)
-			type AgentsContextFrontTableRetired > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Retired.decl.include"
-			if AgentsContextFrontTableRetired "$1" >&2 ; then set +e ; return 1 ; fi
+		--member-*|--magic-*|--review-*)
+			local agentsEarlierNow=""
+			type AgentsContextFrontTablePrefixed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include"
+			AgentsContextFrontTablePrefixed agentsEarlierNow "$1" || :
+			case "$agentsEarlierNow" in
+				'') ;;
+				\(*)
+					agentsEarlierNow="${agentsEarlierNow#(}"
+					printf '%s: ⛔ ERROR: %s is retired: %s\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "${agentsEarlierNow%)}" >&2
+					set +e ; return 1
+				;;
+				*)
+					set -- ${agentsEarlierNow#* } "${@:2}"
+					type "${agentsEarlierNow%%.fn.sh*}" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/${agentsEarlierNow%% *}"
+					"${agentsEarlierNow%%.fn.sh*}" "$@"
+					return $?
+				;;
+			esac
 		;;
 	esac
 	if [ "${1:-}" = "--mdat-output-format" ] ; then
@@ -455,7 +470,7 @@ DistroAgentsTools(){
 		;;
 
 		--intern-mcp-server)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpServer.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpServer.exec.include"
 			return $?
 		;;
 
@@ -466,7 +481,7 @@ DistroAgentsTools(){
 		;;
 
 		--intern-main-loop)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternMainLoop.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternMainLoop.exec.include"
 			return $?
 		;;
 
