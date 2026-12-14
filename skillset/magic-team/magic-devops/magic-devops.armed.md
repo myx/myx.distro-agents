@@ -80,7 +80,7 @@ Read `reference/myxdistro-pipeline.md`, "Example command syntax on record", for 
 
 ## Reaching a tool is a fact to establish, not an assumption
 
-- **A tool is called by its full name, `<Tool>.fn.sh`.** Inside a console session that name resolves bare, because the console's own rc puts the owning package's `sh-scripts/` on `PATH`. Outside a console nothing of this family is on `PATH`, the session's own shell tool and `mcp__myx_distro__execute` included, and the tool is reached by full path.
+- **A tool is called by its full name, `<Tool>.fn.sh`.** Inside a console session that name resolves bare, because the console's own rc puts the owning package's `sh-scripts/` on `PATH`. Outside a console, run the console's `--non-interactive` mode with the command on stdin: `echo "<Tool>.fn.sh ..." | ./DistroSourceConsole.sh --non-interactive` (or the matching `DistroDeployConsole.sh`/`DistroLocalConsole.sh`).
 - **What a console exposes is read from its own `PATH`, never assumed.** Each console's rc hardcodes its own list of `sh-scripts/` directories, one per installed `myx.distro-*` package, and the family and the package are the same thing. The lists differ per console, so a family reachable in one is absent from another. Print `PATH` in the session before reaching for a tool whose family is not yet used there.
 - Read `reference/myxdistro-pipeline.md`, "Reaching a tool is a fact to establish, not an assumption", for the other six rules.
 
