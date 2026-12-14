@@ -7444,6 +7444,25 @@
 			The wait is made by the harness of the run at the end of the round, so the
 			answer of the call is only read where nothing was returned.
 
+		--session-git-clone <source-tree> [<clone-name>]
+			ThisSession's operation (DistroAgentsSession.fn.sh). The member's git clone of
+			a source tree, made at `output/<clone-name>` of the sandbox of the run (the
+			tree's own folder name by default), its path the one line printed. Git that
+			writes runs in this clone and never in the source tree, which the git guard
+			refuses. The clone's push address is one no push reaches, so it never pushes to
+			its source tree; its fetch address is the source tree. It commits as the member
+			(`user.name`, and `user.email` as `<member>@magic-team.invalid`). It holds
+			committed work only: what the source tree has changed and not committed is not
+			in it. The clone is listed in `output/copies.manifest`, so the sandbox close
+			removes it: save the work to keep as a `.patch`, `.diff` or `.md` file in
+			`output/` before then. The same name for a clone of the same tree returns that
+			clone as it is; a name taken by anything else, a name that is not one bare path
+			segment, a tree that is no source tree (git runs there as it is) and a sandbox
+			that lies in a source tree are refused, and nothing is made. A real remote is
+			reached only by the member adding it, under a permission set. The tool of the
+			same name, ThisSession, takes it as the operation `session-git-clone` with the
+			parameters `source_tree` and `clone_name`.
+
 		--set-session-topic <text> [--escalate-wait [--timeout <seconds>]|--escalate-enqueue]
 			ThisSession's operation (DistroAgentsSession.fn.sh). Sets the topic of the
 			calling session, what it is about: the title in lists and statuses (the

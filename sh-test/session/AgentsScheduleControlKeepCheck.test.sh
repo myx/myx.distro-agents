@@ -20,6 +20,7 @@ rigRefuse(){
 [ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 [ -f "$rigPackage/sh-lib/session/AgentsTools.SessionControlStart.decl.include" ] || rigRefuse "the session control include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleControlKeepCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" 2> /dev/null || :' EXIT
@@ -37,6 +38,7 @@ rigAssert(){ ## what is asserted, got, want
 
 rigWs="$rigTmp/ws" rigHome="$rigTmp/home" rigTmpBin="$rigTmp/bin"
 mkdir -p "$rigWs/.local/agents" "$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigWs/.local/agents/sessions" "$rigHome" "$rigTmpBin"
+rigRigHostSet "$rigWs" || exit 1
 
 ## THE MEASURED ROWS, in the registry's own thirteen fields, one tab between each. The register is :12 (running, gone,
 ## remote) and the run's own activity word is :13 (thinking, tool, waiting, idling, paused, failed, finished, unclosed).

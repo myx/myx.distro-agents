@@ -24,6 +24,7 @@ rigTmp="$( rigTempDir AgentsScheduleThreadPassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
+mkdir -p "$rigTmp/ws/.local/agents/schedule-thread" || exit 1
 
 rigPassCount=0
 rigFailCount=0
@@ -47,13 +48,21 @@ rigRun(){ ## -- what the pass answers, and how many passes ran
 			AgentsToolsScheduleFlags(){ : ; }
 			AgentsToolsDispatcherSchedule(){ : ; }
 			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+			AgentsToolsScheduleFlagsPassFlagsInto(){ printf -v "$1" "%s" "$( AgentsToolsScheduleFlagsCurrentFlags )" ; return 0 ; }
 			AgentsToolsDispatcherScheduleLoop(){ printf "loop\n" >> "$RIG_STEPS" ; return 0 ; }
 			AgentsToolsDispatcherScheduleStaleHoldsSweep(){ printf "holds\n" >> "$RIG_STEPS" ; return 0 ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsSessionStoreWrite(){ : ; }
+			AgentsToolsSpawnedRetentionRunDetached(){ return 0 ; }
+			AgentsToolsProcessedRetention(){ : ; }
+			AgentsToolsProcessedRetentionRunDetached(){ return 0 ; }
+			AgentsToolsHandbackStamp(){ : ; }
+			AgentsToolsHandbackStampRunDetached(){ return 0 ; }
 			AgentsToolsBoardDependencies(){ printf "board\n" >> "$RIG_STEPS" ; return 0 ; }
 			## The rig is the rig host: the schedule thread runs its process flow here.
 			AgentsToolsTeamDataGate(){ : ; }
 			AgentsToolsTeamDataGateActive(){ return 0 ; }
-			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies
+			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsPassFlagsInto AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsSessionStoreWrite AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetention AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStamp AgentsToolsHandbackStampRunDetached AgentsToolsBoardDependencies
 			export RIG_FLAGS RIG_STEPS
 			set +e +u
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
@@ -102,15 +111,16 @@ rigAssert "with learning and supervised on and no duty flag, the pass answers 0"
 ## reader) asks for it by AgentsToolsScheduleThreadAskDue, once a minute, and asks for it only where it is wanted.
 rigAskDue(){ ## the member with overtime (may be empty), seconds to the next worktime (may be empty) -- how many asks two calls made, and what the first left in the keep
 	local asked=""
-	asked="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_ASKS="$rigTmp/asks" RIG_OVER="$1" RIG_TO="$2" \
+	asked="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_ASKS="$rigTmp/asks" RIG_OVER="$1" RIG_TO="$2" MMDAPP="$rigTmp/ws" \
 		bash -c '
 			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
 			AgentsToolsScheduleFlags(){ : ; }
 			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+			AgentsToolsScheduleFlagsPassFlagsInto(){ printf -v "$1" "%s" "$( AgentsToolsScheduleFlagsCurrentFlags )" ; return 0 ; }
 			## The rig is the rig host: the schedule thread runs its process flow here.
 			AgentsToolsTeamDataGate(){ : ; }
 			AgentsToolsTeamDataGateActive(){ return 0 ; }
-			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsScheduleFlagsCurrentFlags
+			export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsScheduleFlagsPassFlagsInto AgentsToolsScheduleFlagsCurrentFlags
 			export RIG_FLAGS RIG_ASKS RIG_OVER RIG_TO
 			set +e +u
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
@@ -119,9 +129,10 @@ rigAskDue(){ ## the member with overtime (may be empty), seconds to the next wor
 			AgentsToolsTeamRegistry(){ : ; }
 			AgentsToolsScheduleMemberFlags(){ : ; }
 			AgentsToolsScheduleCommon(){ : ; }
-			AgentsToolsScheduleThread(){ : ; }
+			AgentsToolsSettings(){ : ; }
 			AgentsToolsTeamRegistryDirectoryText(){ printf "keeper-rig\t/x\nmagic-coordinator\t/y\n" ; }
 			AgentsToolsScheduleMemberFlagsMemberFlag(){ [ "$2" = "$RIG_OVER" ] && [ "$1" = overtime ] && printf "on\n" ; return 0 ; }
+			AgentsToolsSettingsScopeValues(){ [ -z "${RIG_OVER:-}" ] || printf "MDAT_SCHEDULE_OVERTIME_%s=on\n" "$RIG_OVER" ; }
 			AgentsToolsScheduleCommonClock(){ printf "1000000 0 0 0\n" ; }
 			AgentsToolsScheduleCommonNextWorkStart(){ [ -z "$RIG_TO" ] || printf "%s\n" "$(( $1 + RIG_TO ))" ; }
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; printf "alive 1\n" ; }
@@ -134,16 +145,16 @@ rigAskDue(){ ## the member with overtime (may be empty), seconds to the next wor
 }
 echo "-- 6. a member's overtime, or the hour near, wants the thread; a live caller asks for it --"
 rigNothingOn
-: > "$rigTmp/asks"
+: > "$rigTmp/asks" ; rm -f "$rigTmp/ws/.local/agents/schedule-thread/ask-due.stamp"
 rigAssert "nothing on, worktime far: not wanted, nothing asked" "$( rigAskDue "" "" )" "no asks=0"
-: > "$rigTmp/asks"
+: > "$rigTmp/asks" ; rm -f "$rigTmp/ws/.local/agents/schedule-thread/ask-due.stamp"
 rigAssert "a member's own overtime on: wanted, asked once, and not again inside the minute" "$( rigAskDue magic-coordinator "" )" "yes asks=1"
-: > "$rigTmp/asks"
+: > "$rigTmp/asks" ; rm -f "$rigTmp/ws/.local/agents/schedule-thread/ask-due.stamp"
 rigAssert "worktime in 20 minutes: wanted, asked once" "$( rigAskDue "" 1200 )" "yes asks=1"
-: > "$rigTmp/asks"
+: > "$rigTmp/asks" ; rm -f "$rigTmp/ws/.local/agents/schedule-thread/ask-due.stamp"
 rigAssert "worktime in two hours: not wanted, nothing asked" "$( rigAskDue "" 7200 )" "no asks=0"
 rigFlags "worktime: yes (default)" "weekend: no (default)" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no"
-: > "$rigTmp/asks"
+: > "$rigTmp/asks" ; rm -f "$rigTmp/ws/.local/agents/schedule-thread/ask-due.stamp"
 rigAssert "worktime on: wanted, asked" "$( rigAskDue "" "" )" "yes asks=1"
 
 
@@ -155,20 +166,28 @@ rigLine="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGI
 		AgentsToolsScheduleFlags(){ : ; }
 		AgentsToolsDispatcherSchedule(){ : ; }
 		AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+		AgentsToolsScheduleFlagsPassFlagsInto(){ printf -v "$1" "%s" "$( AgentsToolsScheduleFlagsCurrentFlags )" ; return 0 ; }
 		AgentsToolsDispatcherScheduleLoop(){ sleep 2 ; printf -v "$1" %s "rig-step 2s" ; return 0 ; }
 		AgentsToolsDispatcherScheduleStaleHoldsSweep(){ return 0 ; }
+		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+		AgentsToolsSessionStoreWrite(){ : ; }
+		AgentsToolsSpawnedRetentionRunDetached(){ return 0 ; }
+		AgentsToolsProcessedRetention(){ : ; }
+		AgentsToolsProcessedRetentionRunDetached(){ return 0 ; }
+		AgentsToolsHandbackStamp(){ : ; }
+		AgentsToolsHandbackStampRunDetached(){ return 0 ; }
 		AgentsToolsBoardDependencies(){ return 0 ; }
 		## The rig is the rig host: the schedule thread runs its process flow here.
 		AgentsToolsTeamDataGate(){ : ; }
 		AgentsToolsTeamDataGateActive(){ return 0 ; }
-		export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies
+		export -f AgentsToolsTeamDataGate AgentsToolsTeamDataGateActive AgentsToolsScheduleFlags AgentsToolsDispatcherSchedule AgentsToolsScheduleFlagsPassFlagsInto AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsSessionStoreWrite AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetention AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStamp AgentsToolsHandbackStampRunDetached AgentsToolsBoardDependencies
 		export RIG_FLAGS
 		set +e +u
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 		AgentsToolsScheduleThreadPass
 	' 2> /dev/null )"
 rigAssert "the line of a pass over its gap names the loop with its steps, then the thread's own steps, each with its seconds" \
-	"$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E '^pass: took [0-9]+s, over the 1s gap between passes: the next begins at once -- loop [23]s \(rig-step 2s\), holds [0-9]+s, dependencies [0-9]+s, children [0-9]+s, knowledge [0-9]+s, controls [0-9]+s, wanted [0-9]+s$' )" "1"
+	"$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E '^pass: took [0-9]+s, over the 1s gap between passes: the next begins at once -- loop [23]s \(rig-step 2s\), holds [0-9]+s, dependencies [0-9]+s, children [0-9]+s, knowledge [0-9]+s, controls [0-9]+s, release [0-9]+s, wanted [0-9]+s$' )" "1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE THREAD PASS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

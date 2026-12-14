@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpSessionGitClone.exec.include -- the --session-git-clone operation. Its body, sourced from its own arm of DistroAgentsSession.fn.sh.
+## <source-tree> [<clone-name>]: the member's git clone of a source tree, made at $MDAT_SPAWN_SANDBOX_ROOT/output/<clone-name>, its path the one line printed.
+## The clone's push address is refused, so it never pushes to its source tree. It holds committed work only, and is listed in output/copies.manifest.
+##
+
+shift
+if [ $# -lt 1 ] || [ $# -gt 2 ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: syntax is <source-tree> [<clone-name>]. Nothing was done." >&2
+	set +e ; return 1
+fi
+if [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: a call from no member's session -- the operation acts as the member whose session it is called from. Nothing was done." >&2
+	set +e ; return 1
+fi
+if [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: the call belongs to no spawned session -- the operation is locked to the run it is called from. Nothing was done." >&2
+	set +e ; return 1
+fi
+type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
+if ! AgentsToolsGitTreeIsSource "$1" ; then
+	echo "$MDSC_CMD: 🙋 WARNING: --session-git-clone: $agentsGitWriteTree is not in a source tree, so git runs there as it is and no clone is made. Nothing was done." >&2
+	set +e ; return 1
+fi
+local cloneTree="$agentsGitWriteTree"
+local cloneName="${cloneTree##*/}"
+[ $# -lt 2 ] || cloneName="$2"
+type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+if ! AgentsToolsBareName "$cloneName" "the clone name" --session-git-clone ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: the clone name is not one bare path segment of letters, digits, '.', '_' or '-': $cloneName. Nothing was done." >&2
+	set +e ; return 1
+fi
+local cloneDest="$MDAT_SPAWN_SANDBOX_ROOT/output/$cloneName"
+if AgentsToolsGitTreeIsSource "$cloneDest" ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: the sandbox of this run lies in a source tree: $cloneDest. Nothing was done." >&2
+	set +e ; return 1
+fi
+if [ -e "$cloneDest" ] ; then
+	if [ "$( git -C "$cloneDest" config --get remote.origin.url 2> /dev/null )" = "$cloneTree" ] ; then
+		echo "$MDSC_CMD: NOTICE: --session-git-clone: $cloneDest is already there, a clone of $cloneTree, and is left as it is." >&2
+		printf '%s\n' "$cloneDest"
+		return 0
+	fi
+	echo "$MDSC_CMD: 🙋 WARNING: --session-git-clone: $cloneDest is already there and is not a clone of $cloneTree. Nothing was done." >&2
+	set +e ; return 1
+fi
+mkdir -p "$MDAT_SPAWN_SANDBOX_ROOT/output"
+## A clone of the object files, never a hard link to the source's; the push address is one no push can reach; the identity is the member's.
+if ! git clone --quiet --no-hardlinks -c remote.origin.pushurl=/dev/null/refused-this-clone-never-pushes-to-its-source-tree \
+	-c "user.name=$MDAT_SPAWN_AGENT" -c "user.email=$MDAT_SPAWN_AGENT@magic-team.invalid" -- "$cloneTree" "$cloneDest" >&2 ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: git could not clone $cloneTree. Nothing was made." >&2
+	set +e ; return 1
+fi
+printf '%s\t%s\t-\t%s\n' "$cloneName" "$cloneTree" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" >> "$MDAT_SPAWN_SANDBOX_ROOT/output/copies.manifest"
+echo "$MDSC_CMD: NOTICE: --session-git-clone: the clone holds committed work only. Save the work to keep as a .patch, .diff or .md file in output/ before the sandbox closes, which removes the clone." >&2
+printf '%s\n' "$cloneDest"

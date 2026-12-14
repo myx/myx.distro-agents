@@ -19,7 +19,8 @@
 ##      relative path, through `git -C`, a wrapper script and a login shell, and the source repository's refs are the same before and
 ##      after (read with for-each-ref, a machine-readable form). A push to a bare repository outside every source tree runs and
 ##      lands, and fetch and pull from the source tree run. A remote that does not resolve is refused unjudged, as the guard fails
-##      closed: git fails that push by itself, so the refusal costs no work.
+##      closed: git fails that push by itself, so the refusal costs no work. The reads that tell where a push lands run the real git by
+##      its path and never start the guard again, counted by a real git on PATH that logs whether the guard reached it.
 ## Red: on a harness without the guard every refused row runs and writes its marker, so the row fails. A green here
 ## says the guard reads the call and its wrapper, and never a word quoted as data.
 ## Offline: a rig of this check alone, removed at its end; nothing is requested.
@@ -259,6 +260,18 @@ rigAssert "a wrapper script through bash -lc"               "$( rigPushTry p4c "
 rigAssert "a remote that does not resolve is refused"       "$( rigPushTry p7 "git -C $rigClone push nosuchremote HEAD:refs/heads/rig-probe-none" 'git write (push)' )" "1:none:same"
 rigAssert "the refusal says the remote does not resolve"    "$( grep -c -F 'Tree: nosuchremote (the remote does not resolve)' "$rigTmp/p7.out" 2> /dev/null || : )" "1"
 rigAssert "no default remote is refused"                     "$( rigPushTry p7b "git -C $rigPlain push" 'git write (push)' )" "1:none:same"
+## A real git that logs how it was reached stands first on the call's PATH after the guard folder: `guard` means the guard started it
+## (MDAT_GIT_GUARD_AFTER is set), `direct` means a caller ran it by its path. One refused default-remote push is read for its lines.
+rigStub="$rigTmp/stubbin"
+mkdir -p "$rigStub" || rigRefuse "could not make the rig folder of the logging git"
+printf '#!/bin/sh\nif [ -n "${MDAT_GIT_GUARD_AFTER:-}" ] ; then echo guard ; else echo direct ; fi >> %s\nexec /usr/bin/git "$@"\n' "$rigTmp/git-entries.txt" > "$rigStub/git"
+chmod +x "$rigStub/git"
+: > "$rigTmp/git-entries.txt"
+rigPathKept="$rigPath" ; rigPath="$rigStub:$rigPath"
+rigAssert "a refused default-remote push, its git starts counted" "$( rigPushTry pg "cd $rigClone && git push" 'git write (push)' )" "1:none:same"
+rigPath="$rigPathKept"
+rigAssert "its reads never re-enter the guard"             "$( LC_ALL=C grep -c -x guard "$rigTmp/git-entries.txt" 2> /dev/null || : )" "0"
+rigAssert "its reads ran the real git by its path"         "$( [ "$( LC_ALL=C grep -c -x direct "$rigTmp/git-entries.txt" 2> /dev/null || : )" -gt 0 ] && printf yes || printf no )" "yes"
 ## The controls, which pass before the guard change and after it: a push to a repository outside every source tree runs and lands.
 rigAssert "control: push to a bare path outside the tree"    "$( rigPushTry k1 "git -C $rigClone push $rigBare HEAD:refs/heads/rig-ctl" 'git write (' )" "0:ran:same"
 rigAssert "control: push by a remote name outside the tree" "$( rigPushTry k2 "git -C $rigClone push rigbare HEAD:refs/heads/rig-ctl-named" 'git write (' )" "0:ran:same"

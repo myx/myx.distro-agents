@@ -85,6 +85,7 @@ rigCall(){ ## name, arguments json, role
 	local callName="$1" callArgs="$2" callRole="$3" callRc=0
 	local -a callEnv=( "MDAT_SESSION_ID=$rigSession" "MDAT_SPAWN_AGENT=rig-member" )
 	case "$callRole" in
+		clone) callEnv+=( "MDAT_SPAWN_SANDBOX_ROOT=$rigTmp/sandbox" "MDAT_GIT_SOURCE_ROOTS=$rigTmp/srcroot" "MDAT_SPAWN_SESSION_ID=$rigSession" ) ;;
 		none) callEnv=() ;;
 		nomember) callEnv=( "MDAT_SESSION_ID=$rigSession" ) ;;
 		nosession) callEnv=( "MDAT_SPAWN_AGENT=rig-member" ) ;;
@@ -179,6 +180,24 @@ rigAssert "a line with a break is refused with one plain line" "$rigRc:$( rigOut
 rigCall s-3 '{"operation":"state-line","message":"RIG-LINE"}' session
 rigAssert "a session that runs no routine with a state note is refused, saying what to do" "$rigRc:$( rigOutHolds 'runs no routine with a state note' ):$( rigOutHolds 'unknown operation' )" "1:1:0"
 rigAssert "and nothing was posted" "$( [ -f "$rigScn/posts" ] && cat "$rigScn/posts" || printf 0 )" 0
+
+echo "-- 8. session-git-clone, offered on this one tool --"
+rigScene git-clone
+rigAssert "the operation is declared, with its two parameters" "$( grep -c -F -- '"set-session-chapter","session-git-clone","idle-wait"' "$rigWire" ):$( grep -c -F -- 'operation session-git-clone makes' "$rigWire" ):$( grep -c -F -- '"source_tree":{"type":"string"' "$rigWire" ):$( grep -c -F -- '"clone_name":{"type":"string"' "$rigWire" )" "1:1:1:1"
+rigAssert "and the mirror serves them over MCP" "$( MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | grep -c -F 'source_tree' )" 1
+rigCall g-1 '{"operation":"session-git-clone"}' session
+rigAssert "a clone with no source tree is refused before anything runs" "$rigRc:$( rigOutHolds 'source_tree is required' ):$( rigOutHolds 'Nothing was made' ):$( rigOutHolds 'unknown operation' )" "1:1:1:0"
+rigCall g-2 '{"operation":"session-git-clone","source_tree":"/nonexistent-rig-tree"}' nomember
+rigAssert "from no member's session: refused at the tool file, nothing made" "$rigRc:$( rigOutHolds 'no member' ):$( rigOutHolds 'unknown operation' )" "1:1:0"
+mkdir -p "$rigTmp/srcroot/pkg.rig" "$rigTmp/sandbox/output"
+for rigGitArgs in 'init -q' 'add -A' '-c user.name=rig -c user.email=rig@rig.invalid commit -q --allow-empty -m seed' ; do
+	printf 'seed\n' > "$rigTmp/srcroot/pkg.rig/a.txt" ; env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigTmp/srcroot/pkg.rig" $rigGitArgs || rigRefuse "could not make the rig repository"
+done
+rigCall g-3 '{"operation":"session-git-clone","source_tree":"'"$rigTmp"'/srcroot/pkg.rig","clone_name":"viatool"}' clone
+rigAssert "a clone through the tool: the last line is its path, and it is a clone of the source tree" "$rigRc:$( awk 'END { print ; }' "$rigOut" ):$( env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin /usr/bin/git -C "$rigTmp/sandbox/output/viatool" config --get remote.origin.url )" "0:$rigTmp/sandbox/output/viatool:$rigTmp/srcroot/pkg.rig"
+rigAssert "and it is listed in the manifest of the sandbox" "$( awk -F '\t' '{ print $1 ; }' "$rigTmp/sandbox/output/copies.manifest" 2> /dev/null )" viatool
+rigCall g-4 '{"operation":"session-git-clone","source_tree":"'"$rigTmp"'/srcroot/pkg.rig","clone_name":"a/b"}' clone
+rigAssert "a name that is not one path segment: refused through the tool, nothing made" "$rigRc:$( rigOutHolds 'the clone name' ):$( [ -e "$rigTmp/sandbox/output/a" ] && printf made || printf none )" "1:1:none"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ THIS SESSION TOOL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

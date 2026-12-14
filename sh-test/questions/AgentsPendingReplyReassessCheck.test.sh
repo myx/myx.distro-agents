@@ -16,6 +16,7 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to read under"
 [ -d "${MDAT_SKILLSET_ROOT:-}/$rigOther" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigOther, the second addressee"
+[ -d "${MDAT_SKILLSET_ROOT:-}/magic-coordinator" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold magic-coordinator, the one whose ask is forwarded"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's fixture that writes a rig's settings is missing from the package: sh-test/check-fixtures/rig-owner-writes.include.sh"
 rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsPendingReplyReassessCheck.XXXXXX" )" || exit 1
@@ -171,11 +172,11 @@ rigAssert "and the count stays"                            "$( rigField ask-answ
 
 echo "-- 5: the short reminder sent more than two hours ago, unanswered: forwarded once --"
 rigStart escalate
-rigAsk ask-esc $(( 5 * 3600 )) "$rigOther" "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 2 * 3600 - 600 ))\nreminders: 2\n"
+rigAsk ask-esc $(( 5 * 3600 )) magic-coordinator "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 2 * 3600 - 600 ))\nreminders: 2\n"
 rigRemind out
 rigAssert "it says it escalated, and to whom"              "$( rigHolds "$rigScenarioDir/out" 'ESCALATED ask-esc human-owner' )" yes
 rigAssert "the summary counts it"                          "$( rigHolds "$rigScenarioDir/out" 'escalated=1' )" yes
-rigAssert "the record carries the forward's fields"        "$( [ -n "$( rigField ask-esc forward-channel )" ] && printf channel ):$( [ -n "$( rigField ask-esc forward-ts )" ] && printf ts ):$( [ -n "$( rigField ask-esc forward-addressees )" ] && printf who ):$( rigField ask-esc forwarded-by )" "channel:ts:who:$rigOther"
+rigAssert "the record carries the forward's fields"        "$( [ -n "$( rigField ask-esc forward-channel )" ] && printf channel ):$( [ -n "$( rigField ask-esc forward-ts )" ] && printf ts ):$( [ -n "$( rigField ask-esc forward-addressees )" ] && printf who ):$( rigField ask-esc forwarded-by )" "channel:ts:who:magic-coordinator"
 rigAssert "and why the tooling forwarded it"               "$( rigField ask-esc forwarded-why )" "unanswered after two reminders"
 rigAssert "one post went, the forward to the human-owner"  "$( rigPosts )" 1
 rigAssert "the ask stays open"                             "$( rigField ask-esc status )" reply-pending
@@ -184,7 +185,7 @@ rigAssert "a second run forwards nothing"                  "$( rigHolds "$rigSce
 
 echo "-- 5b: the same, answered in its thread in between: nothing is forwarded --"
 rigStart escalate-answered
-rigAsk ask-esc-answered "$rigHeldAt" "$rigOther" "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 2 * 3600 - 600 ))\nreminders: 2\n"
+rigAsk ask-esc-answered "$rigHeldAt" magic-coordinator "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 2 * 3600 - 600 ))\nreminders: 2\n"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"question"},{"ts":"%s","user":"URIGOWNER","thread_ts":"%s","text":"yes, keep it"}],"has_more":false}\n' \
 	"$( rigTsOf "$rigHeldAt" )" "$( rigTsOf 600 )" "$( rigTsOf "$rigHeldAt" )" > "$rigScenarioDir/replies.$( rigTsOf "$rigHeldAt" ).json"
 rigRemind out
@@ -195,12 +196,25 @@ echo "-- 5c: already forwarded, or addressed to the top: no forward, said once -
 rigStart escalate-none
 rigAsk ask-fwd $(( 5 * 3600 )) "$rigOther" "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 3 * 3600 ))\nreminders: 2\nforward-channel: DRIGBOTDM\nforward-ts: $( rigTsOf $(( 3 * 3600 + 900 )) )\nforward-addressees: URIGOWNER\nforwarded-by: $rigOther\n"
 rigAsk ask-top $(( 5 * 3600 )) human-owner "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 3 * 3600 ))\nreminders: 2\n"
+rigAsk ask-member $(( 5 * 3600 )) "$rigOther" "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 2 * 3600 - 600 ))\nreminders: 2\n"
 rigRemind out
+rigAssert "an ask to another member is not forwarded, and says why" "$( rigHolds "$rigScenarioDir/out" "ESCALATION-NONE ask-member | it is addressed to $rigOther, and only an ask to the coordinator is forwarded by the tooling" ):$( rigField ask-member forward-ts )" yes:
 rigAssert "the forwarded ask is not forwarded again, and says why" "$( rigHolds "$rigScenarioDir/out" 'ESCALATION-NONE ask-fwd | ' ):$( rigHolds "$rigScenarioDir/out" 'ESCALATED' ):$( rigPosts )" yes:no:0
 rigAssert "the ask at the top has nowhere higher, and says why"    "$( rigHolds "$rigScenarioDir/out" 'ESCALATION-NONE ask-top | ' )" yes
-rigAssert "each says it once, and the record keeps the epoch"      "$( LC_ALL=C grep -c '^ESCALATION-NONE ' "$rigScenarioDir/out" ):$( rigField ask-fwd escalation-none | LC_ALL=C grep -c -E '^[0-9]+$' ):$( rigField ask-top escalation-none | LC_ALL=C grep -c -E '^[0-9]+$' )" 2:1:1
+rigAssert "each says it once, and the record keeps the epoch"      "$( LC_ALL=C grep -c '^ESCALATION-NONE ' "$rigScenarioDir/out" ):$( rigField ask-fwd escalation-none | LC_ALL=C grep -c -E '^[0-9]+$' ):$( rigField ask-top escalation-none | LC_ALL=C grep -c -E '^[0-9]+$' ):$( rigField ask-member escalation-none | LC_ALL=C grep -c -E '^[0-9]+$' )" 3:1:1:1
 rigRemind again
 rigAssert "the next run does not say it again"             "$( rigHolds "$rigScenarioDir/again" 'ESCALATION-NONE' ):$( rigPosts )" no:0
+
+echo "-- 5d: a forward the operation refuses is final: said once, never tried again --"
+rigStart escalate-refused
+: > "$rigScenarioDir/post-refuse"
+rigAsk ask-refused $(( 5 * 3600 )) magic-coordinator "$rigStamped""reassessed-at: $(( rigNow - 3 * 3600 ))\nreminder-short: $(( rigNow - 2 * 3600 - 600 ))\nreminders: 2\n"
+rigRemind out
+rigAssert "it is not forwarded, and says what the forward said" "$( rigHolds "$rigScenarioDir/out" 'ESCALATION-NONE ask-refused | the forward could not be posted' ):$( rigHolds "$rigScenarioDir/out" 'ESCALATED' ):$( rigField ask-refused forward-ts )" yes:no:
+rigAssert "and the record keeps that it was said" "$( rigField ask-refused escalation-none | LC_ALL=C grep -c -E '^[0-9]+$' )" 1
+rm -f "$rigScenarioDir/post-refuse"
+rigRemind again
+rigAssert "the next run does not try again, nor say it again" "$( rigHolds "$rigScenarioDir/again" 'ESCALAT' ):$( rigPosts )" no:0
 
 echo "-- 6: the prefixed stub is the same operation --"
 rigStart stub

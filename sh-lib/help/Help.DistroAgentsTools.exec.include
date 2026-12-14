@@ -425,6 +425,7 @@ echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-rewind [--tea
 echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-exit [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --idle-wait [--team-member <team-member>] [--wait-timeout <seconds>] [--checklist-pending-count <n>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --session-floor-remove [--team-member <team-member>] <seconds>" >&2
+echo "📘 syntax: DistroAgentsSession.fn.sh --session-git-clone [--team-member <team-member>] <source-tree> [<clone-name>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --set-session-topic [--team-member <team-member>] <text...>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --set-session-chapter [--team-member <team-member>] <text...>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --routine-stack [--team-member <team-member>] (--push <routine>|--replace <routine>|--rewind|--return|--return-to <frame>) [--reason <text>] [--by chair|routine|tool]" >&2

@@ -141,6 +141,8 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 ## Starts one detached apply pass, once an hour at most by the stamp beside the pending collect, and never holds its caller: the pass
 ## walks the spawned store, so a call path only starts it, as the collector thread is started (AgentsToolsCollectThreadStart).
 AgentsToolsCleanupSweepDetached(){
+	## No workspace selected: the path below would start at the root of the filesystem.
+	[ -n "${MMDAPP:-}" ] || return 0
 	local detachStamp="$MMDAPP/.local/agents/cleanup-sweep.stamp" detachNow detachWas="" detachMonitor detachDrop
 	detachNow="$( date +%s )"
 	{ IFS= read -r detachWas < "$detachStamp" ; } 2> /dev/null || detachWas=""

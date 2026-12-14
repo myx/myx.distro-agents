@@ -35,7 +35,7 @@ AgentsToolsScheduleThread(){
 		{ leftValue = $0 ; sub( /^[^=]*=/, "", leftValue )
 		  if ( leftValue == "on" ) { overActive = 1 ; exit ; }
 		  if ( leftValue ~ /^until [0-9]+$/ ) { leftEnd = leftValue ; sub( /^until /, "", leftEnd ) ; if ( leftEnd > epochNow ) { overActive = 1 ; exit ; } } }
-		END { exit ( overActive ? 0 : 1 ) ; }' )" ] ; then
+		END { if ( overActive ) { print "on" ; } }' )" ] ; then
 		agentsScheduleThreadKeep=yes ; return 0
 	fi
 	type AgentsToolsScheduleCommon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.decl.include"

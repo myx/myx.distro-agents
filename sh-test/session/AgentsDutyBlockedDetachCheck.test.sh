@@ -98,6 +98,8 @@ rigRun(){ ## -- the members this pass started, in its order
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsScheduleFlags(){ : ; }
 			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
 			AgentsToolsScheduleFlagsPaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }
 			AgentsToolsDispatcherScheduleDutyStaleClose(){ return 0 ; }
@@ -105,17 +107,25 @@ rigRun(){ ## -- the members this pass started, in its order
 			AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
 			AgentsToolsDispatcherScheduleTagNews(){ return 1 ; }
 			AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsTeamRegistry(){ : ; }
 			AgentsToolsTeamRegistryDirectoryText(){ printf "%s\t%s/%s\n" "$RIG_MEMBER" "$RIG_MEMBERS" "$RIG_MEMBER" ; }
 			AgentsToolsDispatcherSchedule(){ printf "%s.work-duty.routine.md\n" "$RIG_MEMBER" ; }
 			AgentsToolsDispatcherScheduleSpawn(){ printf "%s\n" "$1" >> "$RIG_CALLS" ; return 0 ; }
 			AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
 			AgentsToolsDispatcherScheduleDutyLifetime(){ return 0 ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsBoardStates(){ : ; }
 			AgentsToolsBoardStatesItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
 			## The store list and the liveness reading are providers, not the subject: every rig record is a started
 			## record of a live run, and the run of a joined record is alive in the session it went into.
 			AgentsToolsStartedRecordsSpawned(){ find "$RIG_SPAWNED" -type f -name "*.spawn.md" 2> /dev/null ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsRunProcesses(){ : ; }
 			AgentsToolsLivenessOf(){ printf "alive\n" ; return 0 ; }
 			## The lock release is the subject of AgentsWorkDutyLockCheck; here it releases the rig note and records the call.
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsRoutineLock(){ : ; }
 			AgentsToolsRoutineLockUnlock(){ printf "unlock %s %s\n" "$1" "$2" >> "$RIG_CALLS"
 				rigUnlockPath="$RIG_DATA/inboxes/$RIG_MEMBER/incoming/${1##*:}"
 				[ -f "$rigUnlockPath" ] || return 1

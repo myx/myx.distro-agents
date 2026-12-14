@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## The earlier name of AgentsTools.InternMainLoop.exec.include: a process that loaded its code before the rename still loads this path.
+AgentsToolsInternMainLoop(){ ## the arguments of the call that loaded this file
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternMainLoop.exec.include"
+}
+
+AgentsToolsInternMainLoop "$@"

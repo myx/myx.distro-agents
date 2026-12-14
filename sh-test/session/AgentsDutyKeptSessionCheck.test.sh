@@ -68,6 +68,8 @@ rigRun(){
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsScheduleFlags(){ : ; }
 			AgentsToolsScheduleFlagsCurrentFlags(){ printf "%s\n" "worktime: yes" "weekend: no" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no" ; return 0 ; }
 			AgentsToolsScheduleFlagsPaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }
 			AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
@@ -76,11 +78,15 @@ rigRun(){
 			AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
 			AgentsToolsDispatcherScheduleTagGive(){ return 0 ; }
 			AgentsToolsDispatcherScheduleDemand(){ return 0 ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsTeamRegistry(){ : ; }
 			AgentsToolsTeamRegistryDirectoryText(){ printf "%s\t%s/%s\n" "$RIG_MEMBER" "$RIG_MEMBERS" "$RIG_MEMBER" ; }
 			AgentsToolsDispatcherSchedule(){ printf "%s.work-duty.routine.md\n" "$RIG_MEMBER" ; }
 			AgentsToolsDispatcherScheduleSpawn(){ printf "%s\n" "$1" >> "$RIG_CALLS" ; return 0 ; }
 			AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
 			AgentsToolsDispatcherScheduleDutyLifetime(){ return 0 ; }
+			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
+			AgentsToolsBoardStates(){ : ; }
 			AgentsToolsBoardStatesItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
 			AgentsToolsDispatcherScheduleWorkDuty
 			rigLiveDuty="$( AgentsToolsDispatcherScheduleWorkDutyRecord "$RIG_MEMBER" )"

@@ -19,6 +19,7 @@
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-exit [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --idle-wait [--team-member <team-member>] [--wait-timeout <seconds>] [--checklist-pending-count <n>]
 📘 syntax: DistroAgentsSession.fn.sh --session-floor-remove [--team-member <team-member>] <seconds>
+📘 syntax: DistroAgentsSession.fn.sh --session-git-clone [--team-member <team-member>] <source-tree> [<clone-name>]
 📘 syntax: DistroAgentsSession.fn.sh --set-session-topic [--team-member <team-member>] <text...>
 📘 syntax: DistroAgentsSession.fn.sh --set-session-chapter [--team-member <team-member>] <text...>
 📘 syntax: DistroAgentsSession.fn.sh --routine-stack [--team-member <team-member>] (--push <routine>|--replace <routine>|--rewind|--return|--return-to <frame>) [--reason <text>] [--by chair|routine|tool]
@@ -139,6 +140,21 @@
 		--session-floor-remove <seconds>
 			The explicit timed removal of the run's delivery floor: after the given
 			seconds the session channel is read from the start again.
+
+		--session-git-clone <source-tree> [<clone-name>]
+			The member's git clone of a source tree, made in the output folder of its
+			sandbox as `output/<clone-name>` (the tree's own folder name by default).
+			The one line printed is its path. Git that writes runs in this clone, never
+			in the source tree. The clone can never push to its source tree: its push
+			address is one no push reaches. Its fetch address is the source tree, and
+			it commits as the member. It holds committed work only: what the source
+			tree has changed and not committed is not in it. It is listed in
+			`output/copies.manifest`, so the sandbox close removes it: save the work to
+			keep as a `.patch`, `.diff` or `.md` file in `output/` before then. A call
+			for a name already taken by a clone of the same tree returns that clone as
+			it is; for a name taken by anything else it is refused. A tree that is no
+			source tree is refused: git runs there as it is. A real remote is reached
+			only by the member adding it, under a permission set.
 
 		--set-session-topic <text...>
 			The title of the session, what it is about: the title in lists and

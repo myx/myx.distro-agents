@@ -40,6 +40,9 @@ Maintainer notes for this package: what matters when you change the code, and th
 ## 1. Dispatcher and code layout
 
 
+
+
+
 - `dispatcher-single-case`: `DistroAgentsTools.fn.sh` has one top-level function and one `case`. A new operation goes inline there. A helper shared by one family lives in that family's include.
 - `dispatcher-family-arms`: A family arm sources one include, split only for size. A stub placed outside that include is not routed, and nothing reports it.
 - `dispatcher-arm-order`: Comms routes stand before the `--member-*` glob. An arm claiming a prefix (`--intern-op-slack-*`, `--intern-op-permission-*`) needs any differently-routed op of that prefix above it.
@@ -53,6 +56,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `dispatcher-front-tool-files`: A front-table tool file reads its syntax lines from its own `Help.<file>.help.md` (`AgentsContextFrontTableHelpToolsFrontSyntaxLines`). The manual's `##  Options:` text is also what the tool index prints.
 - `dispatcher-json-output-format`: `--mdat-output-format json` before the operation word wraps an operation of `agentsToolOperations` as `{"operation":<word>,"status":<rc>,"result":<its output>}`. `AgentsBatchToolsCheck` guards the list.
 - `dispatcher-retired-operation`: A prefixed name of the router is a thin stub over the operation its row names, and a name whose operation is gone keeps a row with a note in brackets and is refused with that note. `AgentsContextFrontTablePrefixed` gives what a name stands for.
+- `library-file-earlier-name`: A library file that an entry function loads by path keeps that path when it is renamed. A process that loaded its code before the rename still loads the earlier path, and stops at it where the path is gone. The earlier name of an operation body stays as a file of one line that loads the renamed one, with no function in it. Kept so: `mcp/AgentsTools.InternMcpServer.decl.include`, `magic/AgentsTools.InternMainLoop.decl.include`, `magic/AgentsTools.MagicPlanning.decl.include`, and the lookup `harness/AgentsContext.FrontTable.Retired.decl.include`.
 - `dispatcher-stale-arm-table`: A process that loaded the dispatcher before a routing change keeps its old arm table. It must restart.
 - `dispatcher-tool-context-shape`: Every tool except `DistroLocalTools.fn.sh` follows `myx.distro-system/sh-scripts/ListDistroDeclares.fn.sh`: the `.local` validator on top, the context block in the `.fn.sh` arm. A tool calling its own family's context loads it in both function and arm. `DistroAgentsTools.fn.sh` loads its context at file scope.
 - `thread-on-demand-functions`: `AgentsTools.OnDemandThread.decl.include` gives `AgentsToolsOnDemandThread <folder> <operation>...`, `...Ask <folder> <bound|-> <field>...`, `...Request <folder> <bound> <operation>... -- <field>...` and `...Serve <folder> <idle> <handler> <tick|-> <once|no>`. `Request` owns the restart and retry; it prints the answer with rc 0, or rc 1 with a stderr line where nobody answered.
@@ -672,6 +676,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 20. Questions, decisions and review
 
+
+
 - `review-entry-and-reviewer`: Only the spawn proxy moves an item into `board-review`, plus a dead run's `resume` or `fresh`. The reviewer is `review-by`, else the run's `reports-to` (`AgentsToolsItemReviewer`); `none` closes straight to `processed`. Accept moves to processed, return to running in the same session, reject to pending.
 - `review-dead-run-decision`: A dead run's control thread asks `review-by` for `resume`, `fresh`, `close` or `kill`, run by `--intern-op-review-return` (`fresh` sets `MDAT_REVIEW_RESTART_FRESH`), `--intern-op-review-accept` and `--manager-session-kill`. Nothing starts while a process still runs as the run it would replace.
 - `ask-pending-reply-read`: The list form of `--read-pending-reply` rebuilds the pending-replies registry first; a read by `<pending-id>` does not. `asker-live:` is measured at the read. The record's `session-id` is the asking run's, never the coworking session's.
@@ -684,6 +690,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `ask-withdraw-and-readback`: `--settle-pending-reply --withdraw` closes the asker's own question as `withdrawn`, never a verdict. `--readback-escalation` lets the asker name the option a reply meant, only where the reply names none; it closes `closed-by: readback`.
 - `ask-run-end-settle`: A run's close reads each of its open asks once, keeps an answer already standing, and withdraws the rest. A `review` question and a Permission set naming a board item outlive the run.
 - `ask-collect-and-remind`: `--intern-op-pending-reply-collect` reads open plain questions with a zero-bound wait, never readbacks, decisions or permissions. Reminders are replies in the ask's own thread. A pending record never expires by age.
+- `ask-reassess-before-remind`: After the first reminder the asker's wait returns `REASSESS <pending-id>` before any further reminder is posted. The asker revises the question, which reposts its new text in the thread of the first ask, or marks it still current with `DistroAgentsQuestions.fn.sh --reassess-pending-reply`, or closes it with `--settle-pending-reply`. A still-current question gets the short reminder, the `reminder-short` block of `templates/tooling-note.post.format.md`.
+- `ask-forward-once`: A question addressed to the coordinator that stays unanswered after the short reminder is forwarded by the tooling through `--forward-escalation`, once, and its record says the tooling forwarded it and why. Any other question at that point is stamped `escalation-none` with its reason, once, and stays open. The forward goes from the coordinator to the human-owner.
 - `ask-close-locking`: Every close holds the record's lock, and `--if-open` gives a second closer `ALREADY-CLOSED`. `ProposeApprove` puts no tooling mark on its root, since the owner's reaction there is the verdict.
 - `decisions-item-lines`: Every close appends a line to the linked item's `## Decisions` through `--intern-op-decisions-append` under a per-item lock. `--intern-op-pending-reply-earlier` stops a repeat ask (`NOT ASKED AGAIN`).
 - `review-flow-rules`: Only a `running` item enters `review` of itself. `REVIEW_WAIT_LIMIT` is enforced by `Wait`, returning `DISMISSED`, and pauses while a run-death question is open. `--close-review --reason` ends a record without accepting work.

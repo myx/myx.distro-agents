@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## The earlier name of AgentsContext.FrontTable.Prefixed.decl.include: a process that loaded its code before the rename still calls this.
+
+## One line and rc 0 for a name the table marks retired, nothing and rc 1 for any other, which that caller may still serve itself.
+AgentsContextFrontTableRetired(){ ## name
+	local earlierNote=""
+	type AgentsContextFrontTablePrefixed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include" || return 1
+	AgentsContextFrontTablePrefixed earlierNote "$1" || return 1
+	case "$earlierNote" in \(*) ;; *) return 1 ;; esac
+	earlierNote="${earlierNote#(}"
+	printf '%s: ⛔ ERROR: %s is retired: %s\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "${earlierNote%)}"
+}

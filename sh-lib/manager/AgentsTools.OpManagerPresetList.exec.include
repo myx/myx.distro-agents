@@ -19,7 +19,7 @@ while IFS= read -r listName ; do
 	listModel="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_MODEL_OR_MACRO 2> /dev/null )" || :
 	listEffort="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_EFFORT 2> /dev/null )" || :
 	listUsers="$( AgentsToolsPresetUsers "$listName" )"
-	printf 'preset\tagents:preset-%s\t%s\t%s\t%s\tyes\t%s\t%s\t%s\t%s\t%s\t%s\n' "$listName" "$( AgentsToolsManagerPreset "AgentsContext: preset-$listName" )" "$listKeys" "$( [ "$listKeys" -gt 0 ] && echo yes || echo no )" \
+	printf 'preset\tagents:preset-%s\t%s\t%s\t%s\tyes\t%s\t%s\t%s\t%s\t%s\t%s\n' "$listName" "$( AgentsToolsManagerPreset "Agents: preset-$listName" )" "$listKeys" "$( [ "$listKeys" -gt 0 ] && echo yes || echo no )" \
 		"$( AgentsToolsManagerPreset "$listFile" )" "$( AgentsToolsManagerPreset "$listExtends" )" "$( AgentsToolsManagerPreset "$listService" )" \
 		"$( AgentsToolsManagerPreset "$listModel" )" "$( AgentsToolsManagerPreset "$listEffort" )" "$( AgentsToolsManagerPreset "$listUsers" )"
 done <<< "$( AgentsToolsManagerPresetNames )"

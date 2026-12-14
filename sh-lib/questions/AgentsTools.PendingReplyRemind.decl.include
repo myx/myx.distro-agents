@@ -244,6 +244,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 						remindNoneWhy=""
 						if [ -n "$fFwdTs" ] || [ -n "$fRerouted" ] ; then remindNoneWhy="it is already forwarded"
 						elif [ "$fAddr" = "human-owner" ] ; then remindNoneWhy="it is addressed to the human-owner, the top of the ladder"
+						elif [ "$fAddr" != "magic-coordinator" ] ; then remindNoneWhy="it is addressed to $fAddr, and only an ask to the coordinator is forwarded by the tooling"
 						else remindStages=",escalate" ; fi
 						if [ -n "$remindNoneWhy" ] ; then
 							AgentsToolsPendingReplyRemindStamp "$remindId" "$remindFile" none 0 "$remindNow" "$remindToday" quiet < /dev/null \
@@ -297,16 +298,16 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 							|| echo "⚠️ WARNING: $MDSC_CMD: $rId was forwarded, but its record could not be stamped with why" >&2
 						remindEscalated=$(( remindEscalated + 1 ))
 					;;
-					0:*"answered-earlier"*)
-						AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" none 0 "$remindNow" "$remindToday" quiet < /dev/null \
-							|| echo "⚠️ WARNING: $MDSC_CMD: $rId has an answer already, but its record could not be stamped, so this is said again next run" >&2
-						printf 'ESCALATION-NONE %s | the same question already has an answer\n' "$rId"
-					;;
 					*)
-						case "$remindWhy" in *"⛔ ERROR: "*) remindWhy="${remindWhy#*⛔ ERROR: }" ;; esac
-						AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "" "$rNumber" "$remindNow" "$remindToday" failed < /dev/null || :
-						printf 'FAILED %s %s | escalation: %s\n' "$rId" "$rPerson" "${remindWhy%%$'\n'*}"
-						remindFailed=$(( remindFailed + 1 ))
+						## A refusal is final, as the forward gives no status that tells a passing cause from a lasting one: the ask is not forwarded, and it is said once.
+						case "$remindWhy" in
+							*"⛔ ERROR: "*) remindWhy="${remindWhy#*⛔ ERROR: }" ;;
+							*"answered-earlier"*) remindWhy="the same question already has an answer" ;;
+							'') remindWhy="the forward said nothing" ;;
+						esac
+						AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" none 0 "$remindNow" "$remindToday" quiet < /dev/null \
+							|| echo "⚠️ WARNING: $MDSC_CMD: $rId was not forwarded, but its record could not be stamped, so this is said again next run" >&2
+						printf 'ESCALATION-NONE %s | %s\n' "$rId" "${remindWhy%%$'\n'*}"
 					;;
 				esac
 				continue
