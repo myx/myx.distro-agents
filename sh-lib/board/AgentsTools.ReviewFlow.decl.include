@@ -357,7 +357,7 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 				'parent-session-id: '*) rsParent="${rsFieldLine#parent-session-id: }" ;;
 				'start-context: '*) rsStart="${rsFieldLine#start-context: }" ;;
 				'parent-member: '*) rsInitiator="${rsFieldLine#parent-member: }" ;;
-				"$agentsRunRouteField: "*) rsReports="${rsFieldLine#"$agentsRunRouteField: "}" ;;
+				"reports-to: "*) rsReports="${rsFieldLine#"reports-to: "}" ;;
 			esac
 		done < "$rsRecord"
 		## The thread is the session's, not its founding run's.
@@ -427,9 +427,9 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 
 ## Items in review for routine $1, and member $2's own or with no reviewer and a gone parent; `handback` adds its line.
 AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member whose duty reviews, where one is
-	type AgentsToolsBoardActiveItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.decl.include"
+	type AgentsToolsBoardActiveItemsRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include"
 	local rfState rfName rfRead rfRecheck rfLast rfCondition rfRows="" rfBy rfMine rfSpawn rfRecord rfParent rfMember rfLive=" " rfGone=" " rfCount=0 rfHand
-	AgentsToolsBoardActiveItems rfRows || { echo "⛔ ERROR: ${MDSC_CMD:-review}: the review items could not be read" >&2 ; return 1 ; }
+	AgentsToolsBoardActiveItemsRowsInto rfRows || { echo "⛔ ERROR: ${MDSC_CMD:-review}: the review items could not be read" >&2 ; return 1 ; }
 	## Read on descriptor 3: the route probe below runs commands that must not take the rows from stdin.
 	while IFS=$'\x1c' read -r rfState rfName rfRead rfRecheck rfLast rfCondition rfBy rfSpawn rfParent <&3 ; do
 		[ "$rfState" = review ] || continue
@@ -449,7 +449,7 @@ AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advanc
 			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			AgentsToolsSessionStoreSessionRunRecordInto rfRecord "$rfSpawn" || :
-			[ -n "$rfParent" ] || [ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfParent "$rfRecord" "$agentsRunRouteField"
+			[ -n "$rfParent" ] || [ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfParent "$rfRecord" "reports-to"
 			rfMember=""
 			case "$rfParent" in
 				''|none)
@@ -529,8 +529,8 @@ AgentsToolsReviewFlowToolsSpawnParentThread(){ ## parent session id, this spawn'
 		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
 	done
 	## The coordinator's started runs from the kept started list (AgentsTools.StartedRecords.decl.include), never every record on a post; status is read off each record as it is.
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
-	for ptRecord in $( AgentsToolsStartedRecords 2> /dev/null ) ; do
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	for ptRecord in $( AgentsToolsStartedRecordsSpawned 2> /dev/null ) ; do
 		[ -f "$ptRecord" ] || continue
 		case "${ptRecord##*/}" in "$ptOwn.spawn.md") continue ;; esac
 		## The record's frontmatter is read once and the four fields taken from it, never a re-read per field.
@@ -611,7 +611,7 @@ AgentsToolsReviewFlowReviewPromptFill(){ ## want (post|reactions|block), block `
 
 ## The verdict's text: what follows the word, then each clarification, joined by ` / `.
 AgentsToolsReviewFlowReviewPromptText(){ ## thread verdict output
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsToolsReviewFlowReviewPromptText.awk"
+	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsReviewPromptText.awk"
 }
 
 ## Withdraws an open review prompt and closes its post; best effort after the record is closed.

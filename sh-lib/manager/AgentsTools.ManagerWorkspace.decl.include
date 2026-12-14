@@ -5,7 +5,7 @@
 ## AgentsTools.ManagerWorkspace.decl.include -- the blocks the agents console adds to `Workspace (System)`. The screen and the operation are `.local`'s
 ## (--manager-workspace-read, myx.distro-.local, sh-lib/manager/LocalTools.ManagerWorkspace.include); this console REGISTERS its blocks in sh-lib/config/workspace-blocks.list, and
 ## `.local` calls the reader of each. The readers write with LocalToolsManagerWorkspaceFact and LocalToolsManagerWorkspaceItem, and read nothing that is not already read elsewhere:
-##   agents  the mode of the workspace as the gate's one reader says it (AgentsToolsTeamDataGate, AgentsTools.TeamDataGate.decl.include), and whether it keeps team data (AgentsToolsTeamDataGateOpen); as items that lead
+##   agents  the mode of the workspace as the gate's one reader says it (AgentsToolsTeamDataGateMode, AgentsTools.TeamDataGate.decl.include), and whether it keeps team data (AgentsToolsTeamDataGateOpen); as items that lead
 ##           on: the mode (to the settings of the team, where it is changed), the team data, and the sessions of this workspace (to Activity)
 ##   team    the members that belong to this workspace, by the one function that reads them (AgentsToolsManagerPlaceMembers, as the read of a place does); each leads to its folder in Team Members
 ## FOR VIEWING. Nothing here writes, and nothing reaches another host.
@@ -16,7 +16,8 @@
 ## re-entered as the owner, else the account itself, so `Workspace (System)` shows both who it runs as and who entered it.
 AgentsToolsManagerWorkspace(){
 	local agentsMode="" agentsSource="" agentsSessions=0
-	read -r agentsMode agentsSource <<< "$( AgentsToolsTeamDataGate )" || :
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r agentsMode agentsSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	LocalToolsManagerWorkspaceFact mode "${agentsMode:-just-agents}"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	LocalToolsManagerWorkspaceFact entered-by "$( AgentsToolsConsoleAccount 2> /dev/null || : )"

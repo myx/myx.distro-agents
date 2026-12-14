@@ -26,12 +26,12 @@ agentsRunRouteMemberFirst="parent-member"
 ## Whether a value is an address of that form: one bare name, or two joined by one `:`. Each
 ## name is asked of the bare-name gate (AgentsTools.BareName.decl.include, loaded where it is not
 ## yet, as in a served harness tool), quietly: a value that is no address is an answer here.
-AgentsToolsRunRoute(){ ## value
+AgentsToolsRunRouteValid(){ ## value
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	case "$1" in
 		''|*:*:*|:*|*:) return 1 ;;
-		*:*) AgentsToolsBareName "${1%%:*}" "an address's session" AgentsToolsRunRoute 2> /dev/null && AgentsToolsBareName "${1#*:}" "an address's member" AgentsToolsRunRoute 2> /dev/null ;;
-		*) AgentsToolsBareName "$1" "an address" AgentsToolsRunRoute 2> /dev/null ;;
+		*:*) AgentsToolsBareName "${1%%:*}" "an address's session" AgentsToolsRunRouteValid 2> /dev/null && AgentsToolsBareName "${1#*:}" "an address's member" AgentsToolsRunRouteValid 2> /dev/null ;;
+		*) AgentsToolsBareName "$1" "an address" AgentsToolsRunRouteValid 2> /dev/null ;;
 	esac
 }
 
@@ -145,7 +145,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 	if [ -z "${agentsRunRouteHopped:-}" ] && [ "$( AgentsToolsFrontmatterKey "$routeRecord" agent-less )" != true ] ; then
 		routeHop=""
 		[ "${2:-}" = default ] || routeHop="$( AgentsToolsFrontmatterKey "$routeRecord" "$agentsRunRouteField" )"
-		AgentsToolsRunRoute "$routeHop" || routeHop=""
+		AgentsToolsRunRouteValid "$routeHop" || routeHop=""
 		[ -n "$routeHop" ] || routeHop="$( AgentsToolsFrontmatterKey "$routeRecord" parent-session-id )"
 		routeHop="${routeHop%%:*}"
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -155,7 +155,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 			## The parent stands for its caller: the address its own record names, the one its `owner:` is.
 			routeOne="$( AgentsToolsFrontmatterKey "$routeParent" "$agentsRunRouteField" )"
 			## A parent naming itself is no hop: that is the one run which takes no matter at all (the cycle guard).
-			if AgentsToolsRunRoute "$routeOne" && [ "${routeOne%%:*}" != "$routeHop" ] ; then printf '%s\n' "$routeOne" ; return 0 ; fi
+			if AgentsToolsRunRouteValid "$routeOne" && [ "${routeOne%%:*}" != "$routeHop" ] ; then printf '%s\n' "$routeOne" ; return 0 ; fi
 			routeOne="$( agentsRunRouteHopped=1 AgentsToolsRunRoute "$routeParent" )"
 			if ! AgentsToolsSessionStoreSessionRunRecordInto routeParent "${routeOne%%:*}" \
 				|| [ "$( AgentsToolsFrontmatterKey "$routeParent" agent-less )" != true ] ; then
@@ -169,7 +169,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 	fi
 	if [ "${2:-}" != default ] ; then
 		routeValue="$( AgentsToolsFrontmatterKey "$routeRecord" "$agentsRunRouteField" )"
-		if AgentsToolsRunRoute "$routeValue" ; then
+		if AgentsToolsRunRouteValid "$routeValue" ; then
 			case "$routeValue" in
 				*:*) ! AgentsToolsRunRouteAvailable "${routeValue%%:*}" "${routeValue#*:}" "$routeRecord" || { printf '%s\n' "$routeValue" ; return 0 ; } ;;
 				*) printf '%s\n' "$routeValue" ; return 0 ;;

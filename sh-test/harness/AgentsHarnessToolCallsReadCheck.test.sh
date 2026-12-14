@@ -56,7 +56,7 @@ rigScenario(){ ## wire, stream file, expected call count
 		harnessResponseSynthesized=0 harnessCallIds=() harnessCallNames=() harnessCallArgs=() harnessFileText=""
 		rm -rf "$harnessScratch" ; mkdir -p "$harnessScratch"
 		eval "$rigLift"
-		. "$rigHere/harness/AgentsContext${1}Wire.sh"
+		. "$rigHere/harness/Agents${1}Wire.sh"
 		AgentsWireStreamConsume < "$2" 2>/dev/null
 		AgentsWireSynthesizeResponse
 		rigCount="$( AgentsWireToolCallCount )"

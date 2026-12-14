@@ -22,6 +22,7 @@ AgentsToolsScheduleDueChainCheck(){ ## routine name, predecessor selector, days 
 	while [ "$chainBack" -le 7 ] ; do
 		chainDayNo=$(( ( chainEpoch + chainOffset ) / 86400 - chainBack ))
 		chainIn=0
+		type AgentsToolsScheduleCommonDayName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.decl.include"
 		AgentsToolsScheduleCommonDayIn "$chainDays" "$( AgentsToolsScheduleCommonDayName "$(( ( chainDayNo + 4 ) % 7 ))" )" || chainIn=$?
 		[ "$chainIn" != 2 ] || return 0
 		if [ "$chainIn" = 0 ] ; then chainFound="$chainDayNo" ; break ; fi

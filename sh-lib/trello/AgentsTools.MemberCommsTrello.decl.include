@@ -74,6 +74,7 @@ AgentsToolsCommsTrelloWhoami(){ ## <team-member>
 		echo "⛔ ERROR: $MDSC_CMD --trello-whoami: <team-member> missing" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$memberName" "<team-member>" trello-whoami || { set +e ; return 1 ; }
 	case "$memberName" in
 		routine-*)
@@ -84,6 +85,7 @@ AgentsToolsCommsTrelloWhoami(){ ## <team-member>
 			AgentsToolsCommsSlackMemberPresent "$memberName" --trello-whoami || { set +e ; return 1 ; }
 		;;
 	esac
+	type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	AgentsToolsCommsOwnSideCheck "$memberName" Trello trello-whoami || { set +e ; return 1 ; }
 	local trelloKey trelloToken
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"

@@ -5,7 +5,7 @@
 
 AgentsToolsSessionStoreWrite(){ ## session, channel:ts
 	local setHere
-	printf -v setHere '%s/%s/%s' "${MMDAPP%/}" "$agentsSessionStoreLeaf" "$1"
+	printf -v setHere '%s/%s/%s' "${MMDAPP%/}" ".local/agents/sessions" "$1"
 	mkdir -p "$setHere" && printf '%s\n' "$2" > "$setHere/session.thread"
 }
 
@@ -22,7 +22,7 @@ AgentsToolsSessionStoreWriteCloseRun(){ ## session, run (`-`: the session itself
 ## Appends one line to a session's log. Nothing where the session is no bare name.
 AgentsToolsSessionStoreWriteLogAppend(){ ## session, line
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	printf '%s\n' "$2" >> "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1/session.log" 2> /dev/null || :
+	printf '%s\n' "$2" >> "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/session.log" 2> /dev/null || :
 	return 0
 }
 
@@ -31,7 +31,7 @@ AgentsToolsSessionStoreWriteActivityWrite(){ ## run id, line
 	local activityDir
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 0
-	printf -v activityDir '%s/%s/%s' "$MMDAPP" "$agentsSessionStoreLeaf" "$1"
+	printf -v activityDir '%s/%s/%s' "$MMDAPP" ".local/agents/sessions" "$1"
 	mkdir -p "$activityDir" 2> /dev/null || return 0
 	printf '%s\n' "$2" > "$activityDir/activity" 2> /dev/null || :
 	return 0
@@ -41,7 +41,7 @@ AgentsToolsSessionStoreWriteActivityWrite(){ ## run id, line
 AgentsToolsSessionStoreWriteDiscard(){ ## session
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
-	[ ! -d "$MMDAPP/$agentsSessionStoreLeaf/$1" ] || rm -rf -- "$MMDAPP/$agentsSessionStoreLeaf/$1" 2> /dev/null || :
+	[ ! -d "$MMDAPP/.local/agents/sessions/$1" ] || rm -rf -- "$MMDAPP/.local/agents/sessions/$1" 2> /dev/null || :
 	return 0
 }
 
@@ -55,7 +55,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 		*)
 			case "${2:-$writeRecord}" in -|.|..|*/*|*[[:space:]]*) writeWhy="its folder is no folder name" ;; esac
 			[ -n "${MMDAPP:-}" ] || writeWhy="${writeWhy:-no workspace (MMDAPP) to write it in}"
-			printf -v writeRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-}" "$agentsSpawnedStoreLeaf" "${2:-$writeRecord}" "$writeRecord"
+			printf -v writeRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-}" ".local/agents/spawned" "${2:-$writeRecord}" "$writeRecord"
 		;;
 	esac
 	case "${writeRecord%/*/*}" in */.local/agents/spawned) ;; *) writeWhy="${writeWhy:-it lies in no spawned/ store, where its readers look}" ;; esac
@@ -305,7 +305,7 @@ AgentsSpawnRecordRemove(){ ## folder
 	local removeFolder removeIndex removeTemp removeSessions="" removeSession removeKept
 	case "${1:-}" in ''|-|.|..|-*|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
-	printf -v removeFolder '%s/%s/%s' "$MMDAPP" "$agentsSpawnedStoreLeaf" "$1"
+	printf -v removeFolder '%s/%s/%s' "$MMDAPP" ".local/agents/spawned" "$1"
 	[ -e "$removeFolder" ] || return 0
 	## Sessions whose kept lists name these records are read before they go.
 	removeSessions="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) nextfile ; next ; } fence == 1 && ( index( $0, "session-id: " ) == 1 || index( $0, "parent-session-id: " ) == 1 ) { sub( /^[a-z-]*: /, "" ) ; print ; }' "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
@@ -346,7 +346,7 @@ AgentsToolsSessionStoreWriteEffortSet(){ ## run or session id, effort word
 	local effortFile effortAside
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionKnown "${1:-}" || return 1
-	printf -v effortFile '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" "$agentsSessionStoreLeaf" "$1"
+	printf -v effortFile '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$1"
 	effortAside="$( mktemp "$effortFile.XXXXXX" 2> /dev/null )" || return 2
 	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 	AgentsToolsTempFiles "$effortAside"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the limits and the effort a harness run judges for the model it runs (AgentsHarnessLimits.decl.include),
-## from the family table each thin wrapper supplies (AgentsContext{Claude,Copilot,Grok,Scaleway,Deepseek,StandardV1}Harness.sh).
+## from the family table each thin wrapper supplies (Agents{Claude,Copilot,Grok,Scaleway,Deepseek,StandardV1}Harness.sh).
 ## Each wrapper is sourced with exec stubbed, so its table is read as the core would get it. Held, per wrapper:
 ##   1. a model of each family gets the window, the output maximum and the restart threshold (window less output) of that family
 ##   2. the preset's PRESET_CONTEXT_MAX_SIZE sets the threshold ahead of the family's, and the operator's override ahead of that;

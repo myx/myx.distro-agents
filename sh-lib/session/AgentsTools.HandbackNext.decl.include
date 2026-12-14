@@ -16,7 +16,7 @@
 
 
 ## One frontmatter value of a file, trimmed, empty where absent.
-AgentsToolsHandbackNext(){ ## file, key
+AgentsToolsHandbackNextKey(){ ## file, key
 	LC_ALL=C awk -v wantKey="$2" '
 		NR == 1 && $0 != "---" { exit ; }
 		$0 == "---" { fmCount++ ; if ( fmCount > 1 ) { exit ; } next ; }
@@ -50,7 +50,7 @@ AgentsToolsHandbackNextCycle(){ ## routine file name, the successor it declares
 		[ "$cycleAt" != "$1" ] || return 0
 		cycleFile="$( AgentsToolsHandbackNextRoutineFile "$cycleAt" )"
 		[ -n "$cycleFile" ] || return 1
-		cycleAt="$( AgentsToolsHandbackNext "$cycleFile" hands-over-to )"
+		cycleAt="$( AgentsToolsHandbackNextKey "$cycleFile" hands-over-to )"
 		cycleHops=$(( cycleHops + 1 ))
 	done
 	[ "$cycleHops" -lt 10 ] || return 0
@@ -79,7 +79,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	nextRoutine="$( AgentsToolsFrontmatterKey "$nextRecord" routine )"
 	nextRoutineFile="$( AgentsToolsHandbackNextRoutineFile "$nextRoutine" )"
 	[ -n "$nextRoutineFile" ] || return 0
-	nextWant="$( AgentsToolsHandbackNext "$nextRoutineFile" hands-over-to )"
+	nextWant="$( AgentsToolsHandbackNextKey "$nextRoutineFile" hands-over-to )"
 	[ -n "$nextWant" ] || return 0
 	## The hand-over leaves its own frame `current` and opens the successor's frame with `by: routine`,
 	## in this session's stack. Recorded before the successor starts, so a reader of the stack
@@ -89,7 +89,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	fi
 	## Only the executor of the routine hands it over: a worker run that writes the line starts nothing.
 	nextOwner="$( AgentsToolsFrontmatterKey "$nextRecord" owner )"
-	nextExecutors="$( AgentsToolsHandbackNext "$nextRoutineFile" executors )"
+	nextExecutors="$( AgentsToolsHandbackNextKey "$nextRoutineFile" executors )"
 	for nextEntry in ${nextExecutors//,/ } ; do
 		[ "$nextEntry" != "$nextOwner" ] || nextExecutorOk="yes"
 	done

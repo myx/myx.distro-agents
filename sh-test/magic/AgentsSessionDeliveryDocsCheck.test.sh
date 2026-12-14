@@ -11,7 +11,7 @@
 ##   7. every `path:NN` citation of every page is in range for that file, the bare `:NN` continuation included
 ##   8. every `Function` citation of every page is found in sh-lib or sh-scripts
 ##   9. every bare `Name.include:NN` citation resolves to exactly one file, and its line is in range there
-##   10. a page line naming an `AgentsContext*` symbol cites that symbol's own span first, so a citation cannot drift onto another
+##   10. a page line naming an `Agents*` symbol cites that symbol's own span first, so a citation cannot drift onto another
 ##       function's code while staying in range
 ## Offline: the pages and the source tree under the origin. No network, no store, no tooling state.
 set -u
@@ -71,13 +71,13 @@ rigFirstCitations(){ ## page
 	rigCitations "$1" | awk '$2 == "C" && $1 != seen { seen = $1 ; print }'
 }
 
-## Every `AgentsContext*` symbol one page names in backticks, as `<page line> S <symbol>`.
+## Every `Agents*` symbol one page names in backticks, as `<page line> S <symbol>`.
 rigSymbols(){ ## page
 	LC_ALL=C awk '
 	{
 		n = split($0, part, "`")
 		for (i = 1 ; i <= n ; i++) {
-			if (part[i] ~ /^AgentsContext[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, part[i] }
+			if (part[i] ~ /^Agents[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, part[i] }
 		}
 	}' "$rigPackage/$1"
 }
@@ -127,9 +127,9 @@ rigNamed(){ ## bare name
 	printf '%s\n' "$rigTreeList" | awk -v want="$1" 'want != "" && $0 ~ ( "/" want "$" ) { print }'
 }
 
-## Every backticked function name of one page that begins AgentsContext, sorted and unique.
+## Every backticked function name of one page that begins Agents, sorted and unique.
 rigFunctions(){ ## page
-	LC_ALL=C grep -oE '`AgentsContext[A-Za-z0-9]+`' "$rigPackage/$1" \
+	LC_ALL=C grep -oE '`Agents[A-Za-z0-9]+`' "$rigPackage/$1" \
 		| tr -d '`' | LC_ALL=C sort -u
 }
 

@@ -157,10 +157,10 @@ AgentsHarnessRequestThreadTakes(){ ## the request address <channel>:<ts>, [varia
 			agentsRequestTakesRc=0 ; agentsRequestTakesAuthor="human-owner"
 		else
 			takesWhy="is not the human-owner or a client contact"
-			type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || echo "⛔ ERROR: AgentsTools.ContactsRecord.decl.include did not load, so no contact is looked up" >&2
+			type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || echo "⛔ ERROR: AgentsTools.ContactsRecord.decl.include did not load, so no contact is looked up" >&2
 			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || echo "⛔ ERROR: AgentsTools.ContactsQuery.decl.include did not load, so no contact is looked up" >&2
 			type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include" || echo "⛔ ERROR: AgentsTools.ContactsTiers.decl.include did not load, so no contact is looked up" >&2
-			if [ -n "${MDAT_DATA_ROOT:-}" ] && AgentsToolsContactsQueryRecord request-thread 2> /dev/null ; then
+			if [ -n "${MDAT_DATA_ROOT:-}" ] && AgentsToolsContactsRecord request-thread 2> /dev/null ; then
 				takesId="$( AgentsToolsContactsQueryIndex find "$takesAuthor" "" "" "" 2> /dev/null | awk -F '\t' '{ personId = $2 ; rowCount++ ; } END { if ( rowCount == 1 ) print personId ; }' )" || :
 			fi
 			if [ -n "$takesId" ] && AgentsToolsContactsRecordPersonRead "$contactsPersons/$takesId.md" ; then
@@ -180,7 +180,7 @@ AgentsHarnessReportsNone(){
 	AgentsToolsSessionStoreSessionRunRecordInto noneRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || return 1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include" || return 1
-	[ "$( AgentsToolsFrontmatterKey "$noneRecord" "$agentsRunRouteField" )" = none ]
+	[ "$( AgentsToolsFrontmatterKey "$noneRecord" "reports-to" )" = none ]
 }
 
 ## A handback ends no run and takes neither `to` nor an addressee: both are the tooling's (AgentsHarnessReportRoute).

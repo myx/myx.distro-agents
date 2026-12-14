@@ -163,6 +163,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 7. The `--owner-setup-*` family
 
+
 - `setup-engine-owns-options`: A domain declares and `--intern-op-owner-setup` carries out. An undeclared option is refused. `--render-missing` is public only for `reflection`.
 - `setup-value-at-use-site`: A setting is judged by its value at its use site; unset or empty fails. An installation artefact is judged by presence.
 - `setup-apply-sequence`: `--apply` sets trust, calls the engine, runs integrations only if the diagnosis fails, then diagnoses. Each step runs in a tested subshell, as bash 3.2 suspends `set -e` there.
@@ -173,7 +174,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `owner-setup-domain-options`: A domain option's key is its flag without dashes, uppercased, dashes as underscores. The engine holds the catalogue and refuses undeclared names. `KEY=` removes a setting. A new domain is a new declaration, never an engine change.
 - `owner-setup-apply-order`: `--apply` runs trust, then settings, then integrations, because claude discards `permissions.allow` while untrusted. Each step is its own tested subshell, since bash 3.2 suspends `set -e` in the outer one. Workspace trust lives in claude's machine-global state, and `--print-apply-command` does not set it.
 - `owner-setup-cli-keys`: A CLI's key is read from `preset-<cli>` only (`AgentsToolsPresetOverlay`), so a key in the team scope reaches no spawn. `SPAWN_CLI_SERVICE` belongs to the workspace, and unset it blocks a spawn.
-- `owner-setup-harness-leg`: A harness-leg domain has no binary. The presence of `sh-lib/harness/AgentsContext<Name>Harness.sh` is its install probe, which ignores `MDAT_<NAME>_HARNESS`.
+- `owner-setup-harness-leg`: A harness-leg domain has no binary. The presence of `sh-lib/harness/Agents<Name>Harness.sh` is its install probe, which ignores `MDAT_<NAME>_HARNESS`.
 - `owner-setup-reflection-models`: `REFLECT_MODELS` is written last, so a half that fails its live read leaves it unchanged. `SLACK_USER_TOKEN` is member-scope and no domain declares it.
 - `owner-setup-diagnosis-writes`: A `--select` through `--agents-config-option` creates the file it reads, so a diagnosis reads a scope only where it exists.
 - `owner-setup-missing-hook`: A missing hook script exits 127, which a `*-native` client reads as allow. Every command hook under `.claude/hooks` is therefore checked.
@@ -212,8 +213,9 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 10. The agents console
 
+
 - `console-prompt-not-shell`: The console starts an agent CLI, and a piped line is a prompt. After `--non-interactive` the rest of argv is the prompt; anything else travels as an exported variable.
-- `console-leg-is-file`: Any `sh-lib/harness/AgentsContext<Name>Harness.sh` declaring `HARNESS_PROVIDER_NAME=` is a leg. `MDAT_<NAME>_HARNESS` points a leg at a bare filename or an absolute path.
+- `console-leg-is-file`: Any `sh-lib/harness/Agents<Name>Harness.sh` declaring `HARNESS_PROVIDER_NAME=` is a leg. `MDAT_<NAME>_HARNESS` points a leg at a bare filename or an absolute path.
 - `console-default-manager`: A terminal start naming no CLI starts the manager screen. `--manager` runs `LocalManagerScreen.py` of `myx.distro-.local` and exits 1 without Python, `curses` or a terminal.
 - `console-manager-screen-parts`: The screen loads parts `AgentsManagerScreen.<Part>.py` named in each package's `sh-lib/config/screen-parts.list`. A plugin whose `mount` names no built plugin is dropped with its whole level, without a note.
 - `console-bare-spawn`: `--manager-spawn-agent` starts a memberless agent with `MDAT_SPAWN_BARE=true`, logged only in `.local/agents/bare-spawn.log`. Every start goes through `AgentsToolsSpawnConsoleLaunch`.
@@ -327,6 +329,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 12. The main loop, schedule and duties
 
+
 - `main-loop-call-contract`: `--intern-main-loop (--run|--one)` takes no member argument; anything else prints syntax and exits 1. `--one` runs the iteration body once, with no sleep or backoff state. Everything the loop says goes to stderr.
 - `main-loop-readiness-gate`: Readiness is checked once, before the loop: `--intern-op-check-configs` probes the four `SLACK_CHANNEL_*` keys and `SPAWN_CLI_SERVICE`, and the exit of `AgentsMainLoopReadinessReport.awk` is the gate. A floor item probed but missing from the awk's `addItem` list lets the loop start and fail every iteration. `SPAWN_CLI_AUTHENTICATED` is reported and never gates.
 - `main-loop-iteration-order`: An iteration runs team-data sync (when `TEAM_DATA_GIT_REMOTE` is set), children index rebuild, board housekeeping (`AgentsToolsAdvanceSpawnHousekeeping`), pending-reply collect and remind, the control-thread check, the source collector, `--config-check`, then the schedule's steps. The loop starts no agent itself: the spawner starts what the schedule declares.
@@ -339,8 +342,10 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `schedule-pending-start`: `AgentsToolsDispatcherScheduleStartPending` leaves an item in `board-pending` at the spawn limit. Order is emergency, urgent, then the rest, oldest first, guarded by `AgentsStartPendingLimitCheck`.
 - `schedule-hold-scope`: `holding` stops new work only: dead duties are closed, finished runs are told to go, and magic-coordinator's duty starts while the board has news, guarded by `AgentsScheduleHoldFloorCheck`.
 - `duty-scan-inputs`: The work-duty scan lists open asks addressed to magic-coordinator from the `pending-replies` registry, and review items with `review-by: <member>.work-duty.routine` under a `# ready: <N>` line. `MDAT_SCAN_AT_START=1` makes the start scan read Slack with a one-second window.
+- `wait-collect-no-caller`: A `--wait-collect` ends at its own window and skips the caller-gone test of `--wait-for-input`: inside a thread `$PPID` is the process that started the thread, long gone.
 - `schedule-thread-service`: `--intern-schedule --run` serves the schedule steps and board dependencies on the on-demand thread, files in `.local/agents/schedule-thread/`; `--one` makes one pass. `MDAT_SCHEDULE_PASS_SECONDS` (180) spaces passes and `MDAT_SCHEDULE_IDLE_SECONDS` (600) ends it.
 - `schedule-thread-ask`: `AgentsToolsScheduleThreadAsk` alone starts it, throttled by `MDAT_SCHEDULE_ASK_SECONDS` (300), answering `off`, `waiting`, `alive <pid>`, `started <pid>` or `failed - <why>`. The session control thread, the spawn proxy and the main loop ask; a rig with none of them runs no schedule.
+- `schedule-thread-hung`: `AgentsToolsScheduleThreadAskDue` keeps `schedule-thread/hung.probe`, the second of a look, written again while `thread.lock` or `last-pass.times` is newer than it. A living holder with neither newer for twice `thread.idle` has its process group ended, and the ask starts the next thread. `AgentsScheduleThreadHungCheck` holds it.
 - `schedule-thread-off`: `MDAT_SCHEDULE_THREAD=off` makes `--intern-main-loop` run `AgentsToolsDispatcherScheduleLoop` itself. `AgentsScheduleThreadCheck` guards the thread.
 - `schedule-emergency-floor-inquiry`: The emergency floor admits another member by a pending task marked `emergency` or `urgent`, or by an `inquiry-*` file with the exact line `from: magic-coordinator`. The kind is the filename prefix.
 - `schedule-start-failure-hold`: `AgentsToolsDispatcherScheduleStartFailed` counts in `starting/<key>.fails` and escalates at `MDAT_SCHEDULE_START_FAILS_ESCALATE`. `starting/<key>.escalated` is written only after the inquiry lands, and holds for `MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES`.
@@ -376,6 +381,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `mcp-wait-bounds`: A served `Wait` returns by `MDAT_MCP_WAIT_BOUND` (1700, under the native 1800 s idle cutoff), or `MDAT_MCP_WAIT_BOUND_PROGRESS` (14400) with progress every `MDAT_MCP_PROGRESS_SECONDS`. The server treats empty tool output as an error, so `Grep` and `Glob` state a miss in words.
 
 ## 14. The universal harness
+
 
 - `harness-three-layers`: A per-vendor value lives in a stub (`HARNESS_*`), unchanging behaviour in the core `AgentsUniversalHarness.sh`, endpoint-fixed shape in a wire adapter (`HARNESS_WIRE` names `sh-lib/harness/AgentsContext<Wire>Wire.sh`). A stub `exec`s the core so `$0` finds its `.awk` siblings. A stub must not grow into a selector.
 - `harness-anthropic-stub-record`: `AgentsAnthropicStub.sh` is a non-working design record kept on purpose; `AgentsClaudeHarness.sh` is the live leg. It lists the `AgentsWire*` functions an adapter must define; an omitted one fails at call time.
@@ -418,7 +424,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `harness-prefetch-cache`: A spawned member's arming reads are made for it and cached under `.local/agents/prefetch/`, each entry valid while its source stamp matches. `MDAT_HARNESS_PREFETCH=off` disables it. Served calls, native clients and resumed contexts get none.
 - `harness-never-self-ends`: A spawned session ends only by dismissal, except one whose caller blocks (`MDAT_SPAWN_CALLER_WAITS`) or that reports to no one.
 - `harness-openai-wire`: DeepSeek needs `reasoning_content` on every tool-call turn. An empty `harnessReasoningEffort` omits the key, as the wire rejects an empty string. `HARNESS_PROMPT_CACHE_KEY=off` empties the cache key, and `MDAT_HARNESS_TOOLS_OFF=yes` sends no tools.
-- `harness-leg-discovery`: A file `sh-lib/harness/AgentsContext<Name>Harness.sh` declaring `HARNESS_PROVIDER_NAME` is leg `<name>`. `MDAT_<NAME>_HARNESS` takes a bare filename or an absolute path, and a relative path with a slash is refused.
+- `harness-leg-discovery`: A file `sh-lib/harness/Agents<Name>Harness.sh` declaring `HARNESS_PROVIDER_NAME` is leg `<name>`. `MDAT_<NAME>_HARNESS` takes a bare filename or an absolute path, and a relative path with a slash is refused.
 - `harness-sandbox-root-flag`: The run's sandbox is appended after the system text's roots are taken, because a per-run path there ends the cache prefix. One write root passed alone collapses all other writes.
 - `harness-checkpoint-snapshot`: A snapshot is a record of a turn boundary (name, kind, message count, checksums of tools and system text), not a copy. Kind `count` is the first `<count>` messages. Kind `init` is the armed state, rendered again by `AgentsWireInitMessages` so the next request matches the cached prefix byte for byte.
 - `harness-checkpoint-requests`: An executor's `--executor-checkpoint-push` and `--executor-checkpoint-rewind --from-stdin` only write `checkpoint.request` (`push <name>`, `rewind [<name>]`, `exit`, `idle ...`), read at the end of each round. A rewind returns the conversation only: files and sandbox stay as the run made them.
@@ -426,6 +432,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `harness-keepalive-rewind`: A quiet wait returns the conversation to its checkpoint (`opening`, else `armed`) with a keepalive text, so the next turn refreshes the cache from the cached prefix. A forced idle wait of a work duty returns to the held checkpoint whatever arrived, a dismissal excepted.
 - `harness-duty-new-code`: Where tooling code is newer than the process's start (`code.stamp`), a work duty about to rewind executes the harness again in place. The check is one `find`, made only at a rewind.
 - `harness-report-tools`: SubagentHandback, ReportFindings, PushNotification and Artifact are one send (`AgentsHarnessFormalSend`) with a fixed shape from `sh-lib/templates/report.post.format.md`. Where a handback goes is read from the run's spawn record (`AgentsToolsRunRoute`), whatever `to` the run gave. A handback is refused while a parent's CheckList item is open or `checklist_pending_count` is wrong.
+- `harness-task-scratch-exit-named`: A temp claim inside a command substitution chains the enclosing process's `EXIT` trap. `AgentsToolsTempFiles` (`sh-lib/common/AgentsTools.TempFiles.decl.include`) skips that chaining in a subshell where the trap equals `agentsTempProcessExit`. `AgentsHarnessTaskBody` (`sh-lib/harness/AgentsHarnessRun.decl.include`) sets `agentsTempProcessExit='rm -rf -- "$harnessTaskScratch"'`. Without that name a capture of the call runs the trap as the capture ends. The call's folder goes with it. A Wait's two write sites make `$harnessScratch` first, so a folder removed mid-call costs the answer nothing. Held by `sh-test/wait/AgentsWaitScratchFolderCheck.test.sh`, with `sh-test/check-fixtures/wait-scratch-folder.stub.sh` and `sh-test/check-fixtures/wait-scratch-task.stub.sh`. The guard recognises one named trap only: a second EXIT trap a process sets is still chained inside a capture.
 
 ## 15. Harness tools
 

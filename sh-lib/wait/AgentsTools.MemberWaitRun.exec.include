@@ -56,7 +56,8 @@
 		waitStart="$( date +%s )"
 		## The one clock of this wait is the shell's own second count, so a quiet tick starts no date process.
 		waitSecs0=$SECONDS
-		waitCallerPid=$PPID
+		## A collect ends at its own window and follows no caller: in a thread the starting process is long gone.
+		[ -n "$waitCollect" ] || waitCallerPid=$PPID
 		[ -z "$waitTimeout" ] || waitDeadline=$(( waitStart + waitTimeout ))
 
 		## What a probe reads from is not what the baseline is taken against. With no cut-off, a source that can narrow reads from the wait's start.

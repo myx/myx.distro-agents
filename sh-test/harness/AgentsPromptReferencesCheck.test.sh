@@ -167,7 +167,7 @@ rigPlainOut(){ ## output file, operation (get-routine-text or routine-run-inline
 		else
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRunInline.decl.include" || exit 1
 			printf "RUN-INLINE: %s\n\n" "${plainFile##*/}"
-			AgentsToolsRoutineRunInline "$plainFile"
+			AgentsToolsRoutineRunInlineText "$plainFile"
 		fi
 	' rig "$2" ) > "$1" 2> /dev/null < /dev/null
 }

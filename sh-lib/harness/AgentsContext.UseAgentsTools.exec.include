@@ -90,7 +90,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 		;;
 	esac
 	unset agentsContextRootOwn
-	## One site for every op: a remote set and no local board yet clones before any writer touches it. The clear of a Just AgentsContext workspace
+	## One site for every op: a remote set and no local board yet clones before any writer touches it. The clear of a Just Agents workspace
 	## (--owner-clear-just-agents, F13.2) touches settings alone, never team data: it clones nothing, whatever it is about to clear.
 	## A store that already holds content is ensure-clone's own first early return: the include that carries it is not read for it.
 	## The emptiness of the store is read by a glob, never by an `ls` process: this line runs on every call of a store with no `.git`.

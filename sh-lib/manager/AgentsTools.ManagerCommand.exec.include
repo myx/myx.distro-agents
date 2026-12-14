@@ -44,7 +44,7 @@ case "$1" in
 		done
 		listPath="${listPath#:}"
 		## `Agents` (the console completion) is loaded here, not by the manager dispatcher's own bootstrap.
-		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		type Agents > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		## the index's folders, as its reader appends them to a PATH that holds the family's
 		listPath="$listPath$( PATH="$listPath:/usr/bin:/bin" Distro --shell-path-append )"
 		{

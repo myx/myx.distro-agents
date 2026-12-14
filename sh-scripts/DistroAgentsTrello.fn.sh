@@ -31,10 +31,10 @@ esac
 DistroAgentsTrello(){
 	local MDSC_CMD='DistroAgentsTrello' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-		AgentsContextDistroAgentsContext --run-from-detect
-		AgentsContextDistroAgentsContext --distro-path-auto
+		AgentsContext --run-from-detect
+		AgentsContext --distro-path-auto
 	fi
 	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 	case "${1:-}" in
@@ -81,11 +81,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=${selfPath%/myx/myx.distro-agents/sh-scripts/*}}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		AgentsContextDistroAgentsContext --run-from-detect
-		AgentsContextDistroAgentsContext --distro-path-auto
+		AgentsContext --run-from-detect
+		AgentsContext --distro-path-auto
 
 
 		DistroAgentsTrello "$@"

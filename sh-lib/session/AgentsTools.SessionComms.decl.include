@@ -63,8 +63,8 @@ AgentsToolsSessionComms(){ ## now, variable for `yes` where it posted
 	AgentsSpawnedStoreStampInto actStamp "$MMDAPP"
 	case "$actStamp:$actClock" in *[!0-9:]*|:*|*:) actStamp="" ;; esac
 	## The stamp was read before the list: a record made while it is read moves it. A stamp of the second it was read in is not kept.
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
-	actListed="$( AgentsToolsStartedRecords )"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	actListed="$( AgentsToolsStartedRecordsSpawned )"
 	agentsCommsActivityIdle="" ; [ -n "$actListed" ] || agentsCommsActivityIdle=yes
 	## The copied date stands only for a listing that found no run, under a stamp of a second already gone; else the next pass lists again.
 	{ [ -n "$agentsCommsActivityIdle" ] && [ -n "$actStamp" ] && [ "$actStamp" -lt "$actClock" ] ; } || rm -f "$actStore/.idle" 2> /dev/null || :

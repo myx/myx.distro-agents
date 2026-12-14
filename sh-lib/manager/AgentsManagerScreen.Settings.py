@@ -412,7 +412,7 @@ def askScopeLine(state, row):
     secret = line["state"] in STATES_SECRET
     held = {"name": line["key"], "state": "secret-set" if line["state"] == "secret-set" else "missing" if line["state"] in STATES_MISSING else "set",
             "value": line["value"] or "-", "type": "credential" if secret else "setting", "description": "-", "scope": "agents:" + line["group"],
-            "scopeLabel": "AgentsContext: " + line["group"]}
+            "scopeLabel": "Agents: " + line["group"]}
     return askScopeKey(state, held)
 
 

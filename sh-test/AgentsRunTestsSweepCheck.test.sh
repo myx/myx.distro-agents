@@ -9,7 +9,7 @@
 ##      source tree (the no-symlinks rule: a delete never runs over one), each kept one named with its reason, and the
 ##      source the link reaches is intact after the sweep.
 ##   4. A FILE THAT IS NO RIG FOLDER is named and left; a word where the hours should be is refused, rc 1.
-##   5. A RIG A CHECK MADE UNDER .local/temp (`AgentsContext<Name>Check.XXXXXX`, by mktemp) is swept by the same rules, and nothing
+##   5. A RIG A CHECK MADE UNDER .local/temp (`Agents<Name>Check.XXXXXX`, by mktemp) is swept by the same rules, and nothing
 ##      else of that folder is touched: an old lock and an old run folder stay.
 ## Red recipe: a runner that removes on the list form fails row 1; one that skips the flag clearing fails the frozen
 ## row; one that reads no process list fails the busy row; one that scans no links fails the link row.

@@ -13,7 +13,7 @@
 
 ## The text of a routine run inline: its steps with the Opening and Closure steps, the rules and the tooling of
 ## `magic-team.inline.routine` mixed in, the routine's frontmatter and its Maintainer Notes left out.
-AgentsToolsRoutineRunInline(){ ## routine file path
+AgentsToolsRoutineRunInlineText(){ ## routine file path
 	local inlinePath inlineSkips
 	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 	inlinePath="$( AgentsToolsSpawnRoutineResolve magic-team.inline.routine.md )" || return 1
@@ -85,7 +85,7 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 	printf 'RUN-INLINE: %s\n' "$inlineName"
 	[ -z "$inlineLine" ] || printf '%s\n' "$inlineLine"
 	printf '\n'
-	AgentsToolsRoutineRunInline "$inlineFile" || { [ -z "$inlineTemp" ] || rm -f "$inlineTemp" ; return 1 ; }
+	AgentsToolsRoutineRunInlineText "$inlineFile" || { [ -z "$inlineTemp" ] || rm -f "$inlineTemp" ; return 1 ; }
 	if [ -n "$inlineIn" ] ; then
 		## the scan's report is one document, and joins the steps as a section of its own: the merge reworks its headings
 		## one level down, so none of them stands beside the routine's own sections

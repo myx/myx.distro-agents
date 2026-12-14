@@ -24,7 +24,7 @@
 ##   OUTSIDE<TAB>item                                  is in blocked and names no blocker on the board
 ##   UNLINKED<TAB>item                                 is in blocked and records no edge at all, neither `blocks` nor `blocked-by`
 ##   INDEPENDENT<TAB>count                             active items with no edge at all
-AgentsToolsBoardDependencies(){
+AgentsToolsBoardDependenciesFindings(){
 	local depRoot="$MDAT_DATA_ROOT/board"
 	[ -d "$depRoot" ] || return 0
 	LC_ALL=C awk -v active="$agentsBoardOpenStates" '
@@ -174,7 +174,7 @@ AgentsToolsBoardDependencies(){
 		fi
 	done <<< "$depWave"
 	AgentsToolsBoardDependenciesChanged "$depMarker" "$depSig" || return 0
-	depFindings="$( AgentsToolsBoardDependencies )"
+	depFindings="$( AgentsToolsBoardDependenciesFindings )"
 	while IFS=$'\t' read -r depKind depItemState depItem depField depValue ; do
 		[ "$depKind" = FIX ] || continue
 		if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$depItemState" "$depItem.md" --from-state:"$depItemState" --header:upsert:"$depField":"$depValue" --context --intern-main-loop > /dev/null ; then

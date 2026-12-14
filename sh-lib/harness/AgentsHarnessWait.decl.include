@@ -123,7 +123,7 @@ AgentsHarnessDismissedAfter(){ ## tool name
 	case "$afterGrace" in ''|*[!0-9]*) afterGrace=60 ;; esac
 	afterDelay=2 ; [ "$1" != "SubagentHandback" ] || afterDelay="$afterGrace"
 	afterSession="$MDAT_SPAWN_SESSION_ID"
-	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsToolsRunProcessesWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 	(
 		trap '' HUP INT
@@ -132,7 +132,7 @@ AgentsHarnessDismissedAfter(){ ## tool name
 		afterWord="$( AgentsHarnessSessionWordPids "$afterSession" )"
 		afterPids=""
 		for afterPid in $afterWord ; do
-			[ "$( ps -p "$afterPid" -ww -o args= 2> /dev/null | AgentsToolsRunProcesses )" != "$afterSession" ] || afterPids="$afterPids $afterPid"
+			[ "$( ps -p "$afterPid" -ww -o args= 2> /dev/null | AgentsToolsRunProcessesWords )" != "$afterSession" ] || afterPids="$afterPids $afterPid"
 		done
 		[ -n "$afterPids" ] || [ -n "$afterWord" ] || afterPids="$( AgentsHarnessSessionPids "$afterSession" )"
 		[ -n "$afterPids" ] || exit 0

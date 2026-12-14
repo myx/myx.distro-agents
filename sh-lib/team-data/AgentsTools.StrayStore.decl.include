@@ -37,8 +37,8 @@
 AgentsToolsStrayStore(){ ## workspace
 	local strayWs="${1%/}" strayMode="" straySource=""
 	[ -n "$strayWs" ] && [ -d "$strayWs" ] || { echo "⛔ ERROR: no such workspace: ${1:--}" >&2 ; return 1 ; }
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-	read -r strayMode straySource <<< "$( MMDAPP="$strayWs" AgentsToolsTeamDataGate )" || :
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r strayMode straySource <<< "$( MMDAPP="$strayWs" AgentsToolsTeamDataGateMode )" || :
 	if [ "$strayMode" = "team-rig" ] ; then
 		echo "⛔ ERROR: $strayWs keeps team data (its mode is team-rig, $straySource): its store is no stray store, and this tool never touches a real one" >&2
 		return 1
@@ -52,12 +52,12 @@ type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 ## root is not the stray store itself.
 AgentsToolsStrayStoreRigs(){ ## workspace
 	local rigsWs="${1%/}" rigsSibling rigsMode rigsSource rigsRoot
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
 	for rigsSibling in "${rigsWs%/*}"/*/ ; do
 		rigsSibling="${rigsSibling%/}"
 		[ -d "$rigsSibling/.local" ] && [ "$rigsSibling" != "$rigsWs" ] || continue
-		read -r rigsMode rigsSource <<< "$( MMDAPP="$rigsSibling" AgentsToolsTeamDataGate 2> /dev/null )" || :
+		read -r rigsMode rigsSource <<< "$( MMDAPP="$rigsSibling" AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 		[ "$rigsMode" = "team-rig" ] || continue
 		rigsRoot="$( AgentsToolsTeamDataRoot "$rigsSibling" 2> /dev/null )" || continue
 		[ -n "$rigsRoot" ] && [ -d "$rigsRoot" ] || continue
@@ -107,6 +107,7 @@ AgentsToolsStrayStoreList(){ ## workspace
 		case "$listRel" in
 			board/*/*)
 				listKind=board ; listState="${listRel#board/}" ; listState="${listState%%/*}"
+				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 				listOwner="$( AgentsToolsFrontmatterKey "$listFile" owner )"
 				listRig="$( AgentsToolsFrontmatterKey "$listFile" paying-workspace )"
 			;;

@@ -98,6 +98,7 @@
 		esac
 		## Limit three: the receiver takes part in the session or task, or was spawned by the passer for it.
 		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+		type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
 		case $'\n'"$( AgentsToolsPermissionParticipants "$passSession" "$passTask" )"$'\n' in
 			*$'\n'"$passTo"$'\n'*) ;;
 			*)

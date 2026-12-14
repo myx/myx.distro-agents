@@ -6,7 +6,7 @@
 ## account. One implementation, two readers: the scan's pass with no --workspace and the coordinator's --supervise-rigs operation, which
 ## the supervision routine's first step reads. Sourced, never run; functions only.
 ##
-## A RIG IS THE WORKSPACE THAT RUNS THE TEAM'S DUTIES, which is the mode `team-rig` of its `magic-team` scope (AgentsToolsTeamDataGate):
+## A RIG IS THE WORKSPACE THAT RUNS THE TEAM'S DUTIES, which is the mode `team-rig` of its `magic-team` scope (AgentsToolsTeamDataGateMode):
 ## one workspace of a machine keeps a board, an inbox, an audit and a team-data store, and runs the duties on them. A workspace naming an
 ## owner account but running no schedule is no rig, and neither is one that runs a schedule for no owner. The roots are the places list's
 ## own workspace rows (LocalToolsPlacesMergedText), this workspace's first; the mode test settles the rest.
@@ -18,13 +18,13 @@
 ## Whether a workspace is a rig: rc 0 where it is, rc 1 where it is not. The caller's own workspace is read as every operation reads it,
 ## the environment default included; any other workspace is read from its own settings alone, since that default names the caller's mode
 ## and would answer for every other workspace read with it.
-AgentsToolsSuperviseRigs(){ ## workspace
+AgentsToolsSuperviseRigsIs(){ ## workspace
 	local rigMode=""
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	if [ "${1%/}" = "${MMDAPP%/}" ] ; then
-		rigMode="$( MMDAPP="${1%/}" AgentsToolsTeamDataGate 2> /dev/null )" || :
+		rigMode="$( MMDAPP="${1%/}" AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 	else
-		rigMode="$( unset MDAT_WORKSPACE_MODE ; MMDAPP="${1%/}" AgentsToolsTeamDataGate 2> /dev/null )" || :
+		rigMode="$( unset MDAT_WORKSPACE_MODE ; MMDAPP="${1%/}" AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 	fi
 	[ "${rigMode%% *}" = team-rig ]
 }
@@ -46,7 +46,7 @@ AgentsToolsSuperviseRigs(){ ## workspace
 		[ -n "$rigsRoot" ] || continue
 		case "$rigsSeen" in *$'\n'"$rigsRoot"$'\n'*) continue ;; esac
 		rigsSeen="$rigsSeen$rigsRoot"$'\n'
-		AgentsToolsSuperviseRigs "$rigsRoot" || continue
+		AgentsToolsSuperviseRigsIs "$rigsRoot" || continue
 		rigsOwner="$( AgentsToolsSuperviseRigOwner "$rigsRoot" )" || :
 		printf '%s\t%s\n' "$rigsRoot" "${rigsOwner:--}"
 	done <<< "$( {

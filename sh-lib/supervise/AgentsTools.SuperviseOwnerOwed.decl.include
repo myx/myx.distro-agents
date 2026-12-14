@@ -17,7 +17,7 @@
 ## What the owner is owed: every message of the rig's owner that no other account answered in its own thread, read from the comms
 ## cache the single ingest keeps, so the scan reaches no service itself. The owner's own account is the rig list's answer for this rig
 ## (AgentsTools.SuperviseRigs.decl.include), and the team channel is the rig's own.
-AgentsToolsSuperviseOwnerOwed(){ ## workspace, the rig's owner account
+AgentsToolsSuperviseOwnerOwedIds(){ ## workspace, the rig's owner account
 	local idsOwner="${2:-}" idsTeam=""
 	[ -n "$idsOwner" ] || return 1
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
@@ -33,7 +33,7 @@ AgentsToolsSuperviseOwnerOwed(){ ## workspace, the rig's owner account
 AgentsToolsSuperviseOwnerOwed(){ ## workspace, now, the rig's owner account
 	local owedWs="${1%/}" owedNow="$2" owedStore owedFiles=() owedFile
 	[ -n "$owedWs" ] && [ -d "$owedWs/.local/cache/comms/slack" ] || return 0
-	AgentsToolsSuperviseOwnerOwed "$owedWs" "${3:-}" || return 0
+	AgentsToolsSuperviseOwnerOwedIds "$owedWs" "${3:-}" || return 0
 	owedStore="$owedWs/.local/cache/comms/slack"
 	for owedFile in "$owedStore"/*/[0-9][0-9][0-9][0-9][0-9][0-9]/messages.txt ; do
 		[ -f "$owedFile" ] && owedFiles+=( "$owedFile" )

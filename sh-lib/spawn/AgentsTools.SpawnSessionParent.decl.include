@@ -6,7 +6,7 @@
 ## Sourced, never run.
 ##
 ## rc 1, nothing changed, while a child is open or queued or the record is closed; else its status summed from theirs, stamped, and its handback posted.
-AgentsToolsSpawnSessionParent(){ ## parent record
+AgentsToolsSpawnSessionParentClose(){ ## parent record
 	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
 	local closeRecord="$1" closeChild closeChildRecord closeStatus closeOutcome="succeeded" closeList="" closeText closeThread closeFailed
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -273,7 +273,7 @@ AgentsToolsSpawnSessionParentTick(){ ## parent record
 	tickPending="$( AgentsToolsFrontmatterKey "$tickRecord" pending )"
 	if [ -n "$tickPending" ] ; then
 		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-		tickRoute="$( AgentsToolsFrontmatterKey "$tickRecord" "$agentsRunRouteField" )"
+		tickRoute="$( AgentsToolsFrontmatterKey "$tickRecord" "reports-to" )"
 		case "$tickRoute" in
 			*:*)
 				AgentsToolsRunRouteAvailable "${tickRoute%%:*}" "${tickRoute#*:}" "$tickRecord" || tickRoute="" ;;
@@ -309,7 +309,7 @@ AgentsToolsSpawnSessionParentTick(){ ## parent record
 		case "$tickStatus" in ''|spawn-started) continue ;; esac
 		AgentsToolsSpawnSessionParentPost "$tickRecord" "closed:$tickChild" --kind notice --field what="agent-less parent: child $tickChild closed: ${tickStatus#spawn-}"
 	done
-	AgentsToolsSpawnSessionParent "$tickRecord" || return 1
+	AgentsToolsSpawnSessionParentClose "$tickRecord" || return 1
 	AgentsToolsSpawnSessionParentPost "$tickRecord" end --kind notice --field what="agent-less parent: done, $( AgentsToolsFrontmatterKey "$tickRecord" status )"
 	return 0
 }

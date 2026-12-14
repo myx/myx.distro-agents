@@ -7,7 +7,7 @@
 ##
 
 ## Run recognition: the id after `--session-id`, or after `--resume` where no `--fork-session` follows it, and nothing after it; stdin is the process list.
-AgentsToolsRunProcesses(){ ## optional spawn id -- stdin: process list text
+AgentsToolsRunProcessesWords(){ ## optional spawn id -- stdin: process list text
 	MDAT_REGISTRY_RUN_AS="${1:-}" LC_ALL=C awk '
 		function toolingWord( word,   parts, base ) {
 			## The tooling is the dispatcher and every tool file (sh-lib/harness/AgentsContext.FrontTable.decl.include): a process of one is no run.
@@ -38,7 +38,7 @@ AgentsToolsRunProcesses(){ ## optional spawn id -- stdin: process list text
 ## The pids of the processes of a process list that run as one spawn, by the same reading; each line starts with its pid.
 AgentsToolsRunPids(){ ## spawn id -- stdin: process list text
 	[ -n "${1:-}" ] || return 0
-	AgentsToolsRunProcesses "$1"
+	AgentsToolsRunProcessesWords "$1"
 }
 
 ## When a process of this host started, as one word; nothing when there is no such process.
@@ -97,7 +97,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 	[ -f "$1" ] || return 0
 	runningHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$runningHost" ] || runningHost="unknown"
-	runningLines="$( printf '%s' "$2" | AgentsToolsRunProcesses | awk -v thisHost="$runningHost" '
+	runningLines="$( printf '%s' "$2" | AgentsToolsRunProcessesWords | awk -v thisHost="$runningHost" '
 		FILENAME == ARGV[1] { runsAs[$0] = 1 ; next ; }
 		$8 == "" { next ; }
 		( $8 in runsAs ) { print "= " $8 ; next ; }
@@ -186,7 +186,7 @@ AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
 		! awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit 1 ; } next ; } fenceCount == 1 && index( $0, "run-process: " ) == 1 { exit 0 ; } END { } ' "$runsRecord" 2> /dev/null || runsNamed="named"
 	done
 	[ -z "$runsNamed" ] || return 1
-	runsWords="$( ps -A -ww -o pid= -o args= 2> /dev/null | AgentsToolsRunProcesses )" || :
+	runsWords="$( ps -A -ww -o pid= -o args= 2> /dev/null | AgentsToolsRunProcessesWords )" || :
 	case $'\n'"$runsWords"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac
 	return 1
 }
@@ -259,7 +259,7 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 	while IFS= read -r procId ; do
 		[ -n "$procId" ] && [ "$procId" != "$1" ] && [ "$procId" != "$procWord" ] || continue
 		procOthers="$procOthers $( printf '%s\n' "$procList" | AgentsToolsRunPids "$procId" | LC_ALL=C tr '\n' ' ' )"
-	done <<< "$( printf '%s\n' "$procList" | AgentsToolsRunProcesses | LC_ALL=C sort -u )"
+	done <<< "$( printf '%s\n' "$procList" | AgentsToolsRunProcessesWords | LC_ALL=C sort -u )"
 	[ "$procAsking" != "-" ] || procAsking=""
 	ps -A -o pid= -o ppid= 2> /dev/null | MDAT_REGISTRY_RUN_OWN="$procOwn" MDAT_REGISTRY_RUN_OTHERS="$procOthers" awk -v askingPid="$procAsking" '
 		BEGIN {

@@ -435,6 +435,7 @@ AgentsToolsArtifactPublish(){
 	## The record completed: an untyped document gets its own, named by its title.
 	if [ -z "$artNumber" ] ; then
 		recordSlug="$( printf '%s' "$artTitle" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | LC_ALL=C tr -c 'abcdefghijklmnopqrstuvwxyz0123456789' '-' | LC_ALL=C tr -s '-' | cut -c1-40 | sed 's/^-//;s/-$//' )"
+		type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
 		artRecord="$( AgentsToolsAuditPlace "artifact-$( date -u +%Y%m%dT%H%MZ )-${recordSlug:-document}" )"
 		[ ! -e "$artRecord.md" ] || artRecord="$artRecord-$$"
 		artRecord="$artRecord.md"

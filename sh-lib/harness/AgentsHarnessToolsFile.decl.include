@@ -14,7 +14,7 @@ AgentsHarnessToolsFile(){ ## path, offset, limit, optional numbered, optional re
 		printf 'ERROR: limit must be a whole number of lines, at least 1, got: %s\n' "$rangeLimit" ; return 0
 	fi
 	## Digits by the checks above and the mode a literal, so there is nothing here for -v to backslash-decode.
-	LC_ALL=C awk -v fromLine="$rangeOffset" -v lineLimit="${rangeLimit:-0}" -v byteCap="${6:-$harnessReadCap}" -v numberLines="$4" -v restHint="$5" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.awk" "$1"
+	LC_ALL=C awk -v fromLine="$rangeOffset" -v lineLimit="${rangeLimit:-0}" -v byteCap="${6:-$harnessReadCap}" -v numberLines="$4" -v restHint="$5" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadRange.awk" "$1"
 }
 
 AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes

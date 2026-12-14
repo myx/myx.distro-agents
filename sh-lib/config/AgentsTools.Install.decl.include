@@ -31,7 +31,7 @@ AgentsToolsInstall(){
 		## In-process, tier set here: a spawn drops MDSC_*, and no or a lagging index drops declares. Another workspace: a subshell.
 		local scanSwitch=""
 		[ "$scanWorkspace" = "$MMDAPP" ] || scanSwitch="$scanWorkspace"
-		if [ -z "$scanSwitch" ] && ! AgentsContextDistroAgentsContext --distro-from-source ; then
+		if [ -z "$scanSwitch" ] && ! AgentsContext --distro-from-source ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: COULD-NOT-CHECK declared team-members: cannot establish an input spec for workspace $scanWorkspace" >&2
 			scanDiscoveryError="true" ; scanDiscoveryTrusted="false"
 			return 0
@@ -45,7 +45,7 @@ AgentsToolsInstall(){
 		if [ -z "$scanSwitch" ] ; then
 			selectedProjects="$( Distro ListDistroProjects --select-all )" || selectStatus=$?
 		else
-			selectedProjects="$( type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "$scanSwitch" ; AgentsContextDistroAgentsContext --distro-from-source || exit 97 ; Distro ListDistroProjects --select-all )" || selectStatus=$?
+			selectedProjects="$( type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "$scanSwitch" ; AgentsContext --distro-from-source || exit 97 ; Distro ListDistroProjects --select-all )" || selectStatus=$?
 			if [ "$selectStatus" = "97" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: COULD-NOT-CHECK declared team-members: cannot establish an input spec for workspace $scanWorkspace" >&2
 				scanDiscoveryError="true" ; scanDiscoveryTrusted="false"
@@ -58,7 +58,7 @@ AgentsToolsInstall(){
 		if [ -z "$scanSwitch" ] ; then
 			[ -z "$selectedProjects" ] || declaredMembers="$( MDSC_SELECT_PROJECTS="$selectedProjects" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team:team-member' )" || declaredStatus=$?
 		else
-			[ -z "$selectedProjects" ] || declaredMembers="$( type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "$scanSwitch" ; AgentsContextDistroAgentsContext --distro-from-source || exit 97 ; MDSC_SELECT_PROJECTS="$selectedProjects" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team:team-member' )" || declaredStatus=$?
+			[ -z "$selectedProjects" ] || declaredMembers="$( type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "$scanSwitch" ; AgentsContext --distro-from-source || exit 97 ; MDSC_SELECT_PROJECTS="$selectedProjects" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team:team-member' )" || declaredStatus=$?
 		fi
 
 		if [ "$selectStatus" != "0" ] ; then
@@ -227,8 +227,8 @@ AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules
 		*) return 1 ;;
 	esac
 	[ "${rigOwnTarget##*/}" = "$rigOwnName" ] || return 1
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-	read -r rigOwnMode _ <<< "$( AgentsToolsTeamDataGate )" || return 1
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r rigOwnMode _ <<< "$( AgentsToolsTeamDataGateMode )" || return 1
 	[ "$rigOwnMode" = "team-rig" ]
 }
 
@@ -236,8 +236,8 @@ AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules
 AgentsToolsInstallRigWorkspacePlace(){ ## path
 	local placePath="${1%/}" placeMode="" placeFile placeName placeKind placeCeiling placeRoot placeDeclared
 	[ -n "$placePath" ] || return 1
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-	read -r placeMode _ <<< "$( AgentsToolsTeamDataGate )" || return 1
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r placeMode _ <<< "$( AgentsToolsTeamDataGateMode )" || return 1
 	[ "$placeMode" = "team-rig" ] || return 1
 	placeFile="${MMDAPP%/}/.local/agents/directories.registry"
 	[ -f "$placeFile" ] || return 1

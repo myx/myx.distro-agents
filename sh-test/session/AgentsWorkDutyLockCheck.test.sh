@@ -9,7 +9,7 @@
 ##      scan, the brief or any console; another member's start is not; and after the first ends the lock is given back and a start goes through.
 ##   4. the main loop says that refusal as a wait, naming the lock that refused it (AgentsToolsDispatcherScheduleSpawnReport), never as a failure: the assertion
 ##      counts that start's `failed:` line alone, and still says the first error of any other failed start.
-##   5. a Just AgentsContext workspace keeps no board for the duty to work: a start of work-duty (or of any routine that locks a document) is refused at once
+##   5. a Just Agents workspace keeps no board for the duty to work: a start of work-duty (or of any routine that locks a document) is refused at once
 ##      with the gate's own line, and makes nothing; a standalone routine that locks nothing starts there.
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
 set -u
@@ -153,7 +153,7 @@ rigAssert "a start that went well is not" "$( printf '%s\n' "$rigReport" | grep 
 rigAssert "the starts' status and output files are gone, the failed start's kept output alone stays" "$( find "$rigStore" -mindepth 1 -maxdepth 1 | sed 's#.*/##' | grep -v -c -x -F 'work-duty.rig-other.failed.out' || : )" 0
 rigAssert "and the failed start's whole output is kept" "$( [ -f "$rigStore/work-duty.rig-other.failed.out" ] && printf kept || printf gone )" kept
 
-echo "-- 5. a Just AgentsContext workspace has no board for the duty to work: the start is refused --"
+echo "-- 5. a Just Agents workspace has no board for the duty to work: the start is refused --"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=just-agents\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 rm -rf "$rigData" ; mkdir -p "$rigData" ; rm -f "$rigTmp"/live.* "$rigTmp"/brief.*
 chmod -R u+w -- "$rigWs/.local/agents" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned"

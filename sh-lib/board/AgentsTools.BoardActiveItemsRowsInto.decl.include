@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardActiveItems.decl.include -- the fields a round reads of every item of the five active states, kept in
+## AgentsTools.BoardActiveItemsRowsInto.decl.include -- the fields a round reads of every item of the five active states, kept in
 ## `.local/agents/board/active-items.kept`, so the work-duty scan and the review list read one file and no item. Sourced,
 ## never run. Functions only.
 ##
@@ -16,7 +16,7 @@
 ## <read|not-read|no-line> <recheck-date> <last-round-at> <condition> <review-by> <spawn-id> <reports-to>. Each field is read
 ## as its reader reads it: the two dates as AgentsToolsBoardStatesItemDue (the last line), the rest as AgentsToolsFrontmatterKey (the first).
 ## The last field is the one `agentsRunRouteField` names (AgentsTools.RunRoute.decl.include).
-AgentsToolsBoardActiveItems(){ ## variable
+AgentsToolsBoardActiveItemsRowsInto(){ ## variable
 	local activeKept="${MMDAPP:-}/.local/agents/board/active-items.kept" activeState activeFile activeFiles=() activeStamp="" activeTemp="" activeRows="" activeFresh=yes
 	printf -v "$1" '%s' ""
 	[ -n "${agentsBoardActiveStates:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || return 1
@@ -42,10 +42,8 @@ AgentsToolsBoardActiveItems(){ ## variable
 			activeFiles+=( "$activeFile" )
 		done
 	done
-	## The field a run's route is kept under is the route module's own name for it.
-	[ -n "${agentsRunRouteField:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || return 1
 	## One awk opens every item itself: an item it cannot open is a `not-read` row, and never stops the pass.
-	activeRows="$( LC_ALL=C awk -v activeRouteKey="$agentsRunRouteField: " '
+	activeRows="$( LC_ALL=C awk -v activeRouteKey="reports-to: " '
 		BEGIN {
 			for ( activeAt = 1 ; activeAt < ARGC ; activeAt++ ) {
 				activeFile = ARGV[activeAt] ; activeDepth = split( activeFile, activePart, "/" )

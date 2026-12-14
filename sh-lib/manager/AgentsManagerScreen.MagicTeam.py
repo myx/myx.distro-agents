@@ -1,10 +1,10 @@
 ##
-## AgentsManagerScreen.MagicTeam.py -- the root Magic-Team (AgentsContext): the team of the workspace, managed by myx.distro-agents.
+## AgentsManagerScreen.MagicTeam.py -- the root Magic-Team (Agents): the team of the workspace, managed by myx.distro-agents.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself. The part is plain text of the screen.
 ##
 
-## ---- the plugin: `Magic-Team (AgentsContext)` ----
+## ---- the plugin: `Magic-Team (Agents)` ----
 
 ## It holds no content of its own: what the team does and is stands under it, as plugins mounted on this one -- `Pending Questions`,
 ## as it stands in the root too (Pending.py), `Activity` (Sessions.py), `Team Members` (Members.py) and `Team Data`
@@ -14,7 +14,7 @@
 registerPlugin({
     "name": "magic-team",
     "apps": ("agents",),
-    "root": {"id": "magic-team", "label": "Magic-Team (AgentsContext)", "go": "Ma~g~ic-Team (AgentsContext)", "group": "team"},
+    "root": {"id": "magic-team", "label": "Magic-Team (Agents)", "go": "Ma~g~ic-Team (Agents)", "group": "team"},
     "summaries": {
         "magic-team": {"lines": "foldersSummary"},
     },

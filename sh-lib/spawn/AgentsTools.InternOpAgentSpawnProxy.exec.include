@@ -282,8 +282,8 @@ case "$1" in
 					shift 2
 				;;
 				--review-by)
-					type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-					if ! AgentsToolsRunRoute "${2:-}" ; then
+					type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+					if ! AgentsToolsRunRouteValid "${2:-}" ; then
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --review-by requires a reviewer: <session>[:<member>], <member>, <name>.routine, user-<account>, human-owner or none, got: ${2:-}" >&2
 						set +e ; return 1
 					fi
@@ -315,8 +315,8 @@ case "$1" in
 					shift
 				;;
 				--reports-to)
-					type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-					if ! AgentsToolsRunRoute "${2:-}" ; then
+					type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+					if ! AgentsToolsRunRouteValid "${2:-}" ; then
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --reports-to requires <session>[:<member>], <member>, user-<account> or human-owner, got: ${2:-}" >&2
 						set +e ; return 1
 					fi
@@ -915,8 +915,8 @@ case "$1" in
 				[ -z "$reportsTo" ] || reportsTo="user-$reportsTo"
 			fi
 		fi
-		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-		AgentsToolsRunRoute "$reportsTo" || reportsTo=""
+		type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+		AgentsToolsRunRouteValid "$reportsTo" || reportsTo=""
 		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 		local seatHolder=""
 		if seatHolder="$( AgentsToolsSessionSeatHolder "$sessionId" "$callerName" )" && [ "$seatHolder" != "$restartedFromSaid" ] ; then
@@ -1312,7 +1312,7 @@ case "$1" in
 			[ -z "$startWarnings" ] || printf '%s' "$startWarnings"
 			[ -z "$routineOverrides" ] || printf '%s' "$routineOverrides" | awk 'NF { print "override: " $0 ; }'
 			[ -z "$parentSession" ] || printf 'parent-session-id: %s\n' "$parentSession"
-			[ -z "$reportsTo" ] || printf '%s: %s\n' "$agentsRunRouteField" "$reportsTo"
+			[ -z "$reportsTo" ] || printf '%s: %s\n' "reports-to" "$reportsTo"
 			[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
 			[ -z "$spawnForMember" ] || printf 'for-member: %s\n' "$spawnForMember"
 			[ -z "$restartedFromSaid" ] || printf 'restarted-from: %s\n' "$restartedFromSaid"
@@ -1458,7 +1458,7 @@ case "$1" in
 			seedRoutineSteps="$( AgentsToolsSpawnRoutineMixText "$routineFilePath" | AgentsToolsCheckListRoutineSteps "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsTeamRegistryDirectoryText | LC_ALL=C cut -f1 )" || : )"
 		fi
 		{
-			printf '%s\n' "$seedSourceText" | AgentsToolsCheckListSeed
+			printf '%s\n' "$seedSourceText" | AgentsToolsCheckListSeedSectionItems
 			printf '%s\n' "$seedSourceText" | AgentsToolsCheckListEpicItems "$MMDAPP" || :
 			[ -z "$seedRoutineSteps" ] || printf '%s\n' "$seedRoutineSteps"
 			printf '%s' "$checklistItemsSaid"

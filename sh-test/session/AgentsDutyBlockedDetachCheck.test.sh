@@ -113,7 +113,7 @@ rigRun(){ ## -- the members this pass started, in its order
 			AgentsToolsBoardStatesItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
 			## The store list and the liveness reading are providers, not the subject: every rig record is a started
 			## record of a live run, and the run of a joined record is alive in the session it went into.
-			AgentsToolsStartedRecords(){ find "$RIG_SPAWNED" -type f -name "*.spawn.md" 2> /dev/null ; }
+			AgentsToolsStartedRecordsSpawned(){ find "$RIG_SPAWNED" -type f -name "*.spawn.md" 2> /dev/null ; }
 			AgentsToolsLivenessOf(){ printf "alive\n" ; return 0 ; }
 			## The lock release is the subject of AgentsWorkDutyLockCheck; here it releases the rig note and records the call.
 			AgentsToolsRoutineLockUnlock(){ printf "unlock %s %s\n" "$1" "$2" >> "$RIG_CALLS"

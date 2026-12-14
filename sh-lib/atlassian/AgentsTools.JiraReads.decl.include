@@ -202,6 +202,7 @@ AgentsToolsAtlassianJiraIssueLinkList() { ## --member <team-member> --issue-key 
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraLLContext: syntax is --member <team-member> --issue-key <issue-key> [--context <caller>] -- the acting member is required, since an issue is readable only by identities its project is shared with" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$jiraLLKeyArg" "<issue-key>" "$jiraLLContext" || { set +e ; return 1 ; }
 	local jiraLLBody jiraLLRc=0
 	jiraLLBody="$( AgentsToolsAtlassianRequest "$jiraLLMember" jira GET "/rest/api/3/issue/$( AgentsToolsAtlassianUrlEncode "$jiraLLKeyArg" )/remotelink" "$jiraLLContext" "" )" || jiraLLRc=$?

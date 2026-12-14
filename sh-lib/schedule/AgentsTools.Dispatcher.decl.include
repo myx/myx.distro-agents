@@ -19,6 +19,7 @@
 ## load them: the include's own case answers the word given with an error, which is not wanted here. rc 1 where
 ## they cannot be loaded.
 AgentsToolsDispatcher(){
+	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 	command -v AgentsToolsManagerSessionRows > /dev/null 2>&1 && command -v AgentsToolsManagerSessionRowseadRows > /dev/null 2>&1 && return 0
 	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 	command -v AgentsToolsManagerSessionRows > /dev/null 2>&1 && command -v AgentsToolsManagerSessionRowseadRows > /dev/null 2>&1 && return 0

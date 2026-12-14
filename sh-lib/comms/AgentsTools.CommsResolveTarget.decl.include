@@ -8,8 +8,8 @@
 ## A contact's own address on the other organisation's side: `client:<value>`, read from the record's `slack-id`, else its `slack-conversation`, with the record's team label dropped; the caller resolves it as the client-* member that reaches the contact. Prints the address, rc 0; where the record holds no Slack coordinate or several, the one line saying so, rc 3.
 AgentsToolsCommsResolveTarget(){ ## contact id
 	local caFile caValues caValue caCount=0
-	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	AgentsToolsContactsQueryRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$1" ; return 3 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$1" ; return 3 ; }
 	caFile="$contactsPersons/$1.md"
 	[ -f "$caFile" ] || { printf "'contact:%s' names no contact this workspace holds, so it names nowhere. Find one with DistroAgentsContacts.fn.sh --find-contact <word>.\n" "$1" ; return 3 ; }
 	AgentsToolsContactsRecordPersonRead "$caFile" || { printf "'contact:%s' names nowhere: its record could not be read.\n" "$1" ; return 3 ; }
@@ -28,8 +28,8 @@ AgentsToolsCommsResolveTarget(){ ## contact id
 ## The party a contact is asked through: the client-* member its record names (which alone holds that side's credentials, so it posts and reads the answer) and its own address. Prints `<client-member><TAB>client:<value>`, rc 0; rc 3 with the one line that says what to record where the record names no such member or holds no one address.
 AgentsToolsCommsContactRoute(){ ## contact id
 	local crId="${1:-}" crMember="" crAddress=""
-	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	AgentsToolsContactsQueryRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$crId" ; return 3 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$crId" ; return 3 ; }
 	AgentsToolsContactsRecordPersonRead "$contactsPersons/$crId.md" 2> /dev/null || { printf "'contact:%s' names no contact this workspace holds, so it names nowhere.\n" "$crId" ; return 3 ; }
 	for crMember in ${crReached//,/ } ; do
 		case "$crMember" in client-*) break ;; esac

@@ -6,7 +6,7 @@
 
 agentsManagerConfigModeKey="MDAT_WORKSPACE_MODE"
 agentsManagerConfigModes="just-agents rig-client team-rig"
-agentsManagerConfigModeTakes="just-agents=Just AgentsContext,rig-client=Remote Rig Client,team-rig=Team Rig"
+agentsManagerConfigModeTakes="just-agents=Just Agents,rig-client=Remote Rig Client,team-rig=Team Rig"
 
 ## The operations that create or change team data, one pattern a line (a case pattern: `*` stands for the rest of a family's names).
 agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
@@ -43,7 +43,7 @@ agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
 ## names as the default of a rig, `default`; else `just-agents`, `default`. A value that is none of the three is no value. The setting is
 ## read by the setting reader of the sibling package, as AgentsContext.UseAgentsTools.exec.include reads the team data directory: one file read,
 ## no process.
-AgentsToolsTeamDataGate(){
+AgentsToolsTeamDataGateMode(){
 	local modeValue="" modeSource="workspace"
 	## READ ONCE PER PROCESS AND WORKSPACE: the gate asks the mode at every team-data write and at every stray-store
 	## call, and the answer is a subshell sourcing the config include each time. The first answer for a workspace is kept in this process
@@ -67,14 +67,14 @@ AgentsToolsTeamDataGate(){
 ## Whether this workspace keeps team data: rc 0 where it is a team rig, rc 1 where it is not. Says nothing.
 AgentsToolsTeamDataGateOpen(){
 	local openMode="" openSource=""
-	read -r openMode openSource <<< "$( AgentsToolsTeamDataGate )" || :
+	read -r openMode openSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	[ "$openMode" = "team-rig" ]
 }
 
 ## The refusal of a write: rc 0 where the workspace keeps team data; else says that it keeps none, and why, and returns 1.
 AgentsToolsTeamDataGateRefuse(){ ## what is refused (an operation's name)
 	local refuseMode="" refuseSource=""
-	read -r refuseMode refuseSource <<< "$( AgentsToolsTeamDataGate )" || :
+	read -r refuseMode refuseSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	[ "$refuseMode" != "team-rig" ] || return 0
 	echo "$MDSC_CMD: ⛔ ERROR: $1: this workspace keeps no team data -- its mode is ${refuseMode:-just-agents} ($refuseSource), and only a team rig keeps a board, inboxes, an audit, contacts and a team-data store -- nothing was written" >&2
 	return 1

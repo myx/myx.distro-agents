@@ -87,6 +87,7 @@ AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue(){ ## session thread, sessi
 		## A DUTY A LATER LEG OF ITS SESSION HAS TAKEN OVER IS NOT RESUMED HERE: two runs of it would write the one context (AgentsToolsSpawnProxyRecordOwn).
 		AgentsToolsSpawnProxyRecordOwn "$contTracking" || return 0
 		contRounds=$(( contRounds + 1 ))
+		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
 		( trap - PIPE ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$contSessionId" MDAT_SESSION_THREAD="$contThread" MDAT_SPAWN_RESUME=true -- ${contCliArgs[@]+"${contCliArgs[@]}"} \
 			<<< "$( printf '%s\n%s\n' \
 				"This is a work-duty: your plain final answer is not its end." \
@@ -126,6 +127,7 @@ AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
 		local warnRetryPid warnWatchPid warnRetryRc
 		## Started with the broken pipe at its default: a waiting shell ignores it while it closes
 		## its run, and what it starts must not take that over.
+		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
 		( trap - PIPE ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$warnSessionId" MDAT_SESSION_THREAD="$warnThread" MDAT_SPAWN_RESUME=true -- ${warnCliArgs[@]+"${warnCliArgs[@]}"} \
 			<<< "$( printf '%s\n%s\n%s\n' \
 				"Your previous run on this task ended without calling SubagentHandback." \

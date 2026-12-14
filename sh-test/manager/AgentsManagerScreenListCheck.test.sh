@@ -51,7 +51,7 @@ cells row13 14 85 119
 cells row14 15 85 119
 cells row15 16 85 119
 RIGSCRIPT
-rigAssert "the root holds the ten sections in their order, the dashboard first, a spacer between its five groups: Dashboard and Pending Questions, Magic-Team, Locations, Consoles, Workspace and This Machine, Settings, Configuration and Optional Features, Manuals" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )][$( rigVal row7 )][$( rigVal row8 )][$( rigVal row9 )][$( rigVal row10 )][$( rigVal row11 )][$( rigVal row12 )][$( rigVal row13 )][$( rigVal row14 )][$( rigVal row15 )]" "[ Dashboard (Monitor)             ►][ Pending Questions               ►][][ Magic-Team (AgentsContext)             ►][][ Locations (Places)              ►][ Consoles                        ►][ Workspace (System)              ►][ This Machine                    ►][][ Settings                        ►][ Configuration                   ►][ Optional Features               ►][][>Manuals (Help)                  ►]"
+rigAssert "the root holds the ten sections in their order, the dashboard first, a spacer between its five groups: Dashboard and Pending Questions, Magic-Team, Locations, Consoles, Workspace and This Machine, Settings, Configuration and Optional Features, Manuals" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )][$( rigVal row7 )][$( rigVal row8 )][$( rigVal row9 )][$( rigVal row10 )][$( rigVal row11 )][$( rigVal row12 )][$( rigVal row13 )][$( rigVal row14 )][$( rigVal row15 )]" "[ Dashboard (Monitor)             ►][ Pending Questions               ►][][ Magic-Team (Agents)             ►][][ Locations (Places)              ►][ Consoles                        ►][ Workspace (System)              ►][ This Machine                    ►][][ Settings                        ►][ Configuration                   ►][ Optional Features               ►][][>Manuals (Help)                  ►]"
 rigAssert "the screen starts on the last one, Manuals (Help), selected, and the list has the focus" "$( rigVal a.selected ) $( rigVal a.index ) $( rigVal a.focus ) $( rigVal a.rows )" "manuals 10 list 11"
 
 echo "-- Enter dives in, the first row and Backspace go up --"
@@ -74,11 +74,11 @@ get back
 keys BACKSPACE
 get root
 RIGSCRIPT
-rigAssert "Enter shows the level of that section"                    "$( rigVal in.path ) [$( rigVal inTitle )]" "magic-team [Magic-Team (AgentsContext)]"
+rigAssert "Enter shows the level of that section"                    "$( rigVal in.path ) [$( rigVal inTitle )]" "magic-team [Magic-Team (Agents)]"
 rigAssert "its first row is the row that goes up, and it is selected" "[$( rigVal inRow1 )] $( rigVal in.selected )" "[>..] .."
-rigAssert "inside Magic-Team (AgentsContext) the first item is Activity" "[$( rigVal inRow2 )]" "[ Activity                        ►]"
+rigAssert "inside Magic-Team (Agents) the first item is Activity" "[$( rigVal inRow2 )]" "[ Activity                        ►]"
 rigAssert "and Launchpad stands after it" "[$( rigVal inRow3 )]" "[ Launchpad                       ►]"
-rigAssert "the left pane names what it shows: on the row that goes up, the section itself"                     "[$( rigVal inLeft )]" "[Magic-Team (AgentsContext) [wrap]]"
+rigAssert "the left pane names what it shows: on the row that goes up, the section itself"                     "[$( rigVal inLeft )]" "[Magic-Team (Agents) [wrap]]"
 rigAssert "Enter on the row that goes up shows the root again"       "[$( rigVal out.path )] $( rigVal out.selected )" "[] magic-team"
 rigAssert "Enter dives into the third section"                       "$( rigVal third.path ) $( rigVal third.selected )" "consoles .."
 rigAssert "Backspace goes up and returns to the row it came from"    "[$( rigVal back.path )] $( rigVal back.selected )" "[] consoles"

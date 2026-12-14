@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the `Magic-Team (AgentsContext)` root and its Activity section of the console app, run through the screen's own code (sh-lib/manager/LocalManagerScreen.py)
+## Behavioural check on the `Magic-Team (Agents)` root and its Activity section of the console app, run through the screen's own code (sh-lib/manager/LocalManagerScreen.py)
 ## on the stand-in terminal and dispatcher of check-fixtures/manager-screen.*: the root order, the lists of sessions and agents, a participant's Summary, CheckList, Transcript and Permissions, a member's own tree, Member Settings.
 ## Offline: no operation of the real tooling is called.
 set -u
@@ -120,7 +120,7 @@ rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen h
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | grep -c -F -- "$2" || :
 }
 
-echo "-- 1. Magic-Team (AgentsContext) is a root: after the Dashboard and Pending Questions, which is second --"
+echo "-- 1. Magic-Team (Agents) is a root: after the Dashboard and Pending Questions, which is second --"
 rigCase roots
 rigScript <<'RIGSCRIPT'
 at
@@ -137,9 +137,9 @@ at @pending
 wait list 30
 rowids pend
 RIGSCRIPT
-rigAssert "the roots, in order: the Dashboard, Pending Questions second, Magic-Team (AgentsContext), and none of Sessions, Team Members, Team Data" \
+rigAssert "the roots, in order: the Dashboard, Pending Questions second, Magic-Team (Agents), and none of Sessions, Team Members, Team Data" \
 	"$( rigVal roots )" "dashboard pending magic-team places consoles workspace machine settings configuration features manuals"
-rigAssert "Magic-Team (AgentsContext) holds Activity, Launchpad, Team Members and Routines, and Team Data only where the team data is there" \
+rigAssert "Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines, and Team Data only where the team data is there" \
 	"$( rigVal team )" ".. activity launch team routines schedule"
 rigAssert "each shows by its name, and a spacer stands under Launchpad, setting it apart from the members" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal gap | sed 's/ *$//' )][$( rigVal row3 )]" "[ Activity                        ►][ Launchpad                       ►][][ Team Members                    ►]"
 rigAssert "Pending Questions at the root reads the questions, and Magic-Team holds no copy of it" \
@@ -159,10 +159,10 @@ cells row6 7 85 119
 cells row7 8 85 119
 cells head 2 1 83
 RIGSCRIPT
-rigAssert "Active Sessions, Closed Sessions, Top Tokens, Active AgentsContext, Waiting AgentsContext, Closed AgentsContext, and no Launchpad of its own" \
+rigAssert "Active Sessions, Closed Sessions, Top Tokens, Active Agents, Waiting Agents, Closed Agents, and no Launchpad of its own" \
 	"$( rigVal act )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents closed-agents"
 rigAssert "they show by those names" "[$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )][$( rigVal row7 )]" \
-	"[ Active Sessions                 ►][ Closed Sessions                 ►][ Top Tokens                      ►][ Active AgentsContext                   ►][ Waiting AgentsContext                  ►][ Closed AgentsContext                   ►]"
+	"[ Active Sessions                 ►][ Closed Sessions                 ►][ Top Tokens                      ►][ Active Agents                   ►][ Waiting Agents                  ►][ Closed Agents                   ►]"
 rigAssert "the left pane on Activity is the table every root draws: its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigVal head )" | sed 's/  */ /g' )" " FOLDER WHAT"
 
 echo "-- 3. the lists of sessions --"
@@ -212,9 +212,9 @@ rigBoth="" ; rigActiveIds=" $( rigVal active ) "
 for rigOne in $( rigVal waiting ) ; do
 	if [ "$rigOne" != ".." ] && [ "${rigActiveIds#*" $rigOne "}" != "$rigActiveIds" ] ; then rigBoth="$rigBoth $rigOne" ; fi
 done
-rigAssert "Active AgentsContext are the runs that work, not the one that waits; the lists of Active and Waiting AgentsContext share no run" "$( rigVal active ) /$rigBoth" ".. $rigA2 $rigD1 $rigE1 /"
-rigAssert "Waiting AgentsContext are the ones that sit in a Wait" "$( rigVal waiting )" ".. $rigA1"
-rigAssert "Closed AgentsContext are the ones whose run is finished, one with no id of its own by the session it is in and its place there" \
+rigAssert "Active Agents are the runs that work, not the one that waits; the lists of Active and Waiting Agents share no run" "$( rigVal active ) /$rigBoth" ".. $rigA2 $rigD1 $rigE1 /"
+rigAssert "Waiting Agents are the ones that sit in a Wait" "$( rigVal waiting )" ".. $rigA1"
+rigAssert "Closed Agents are the ones whose run is finished, one with no id of its own by the session it is in and its place there" \
 	"$( rigVal closed )" ".. -$rigS1.2 $rigB1 $rigB2 $rigS3"
 rigAssert "an agent shows by its member and the session it works in, with its state" "[$( rigVal r1 )][$( rigVal r2 )]" \
 	"[ magic-tester  daily o… thinking ►][ keeper-sou  fa… unknown-foreign ►]"
@@ -374,7 +374,7 @@ show st
 keys DOWN ENTER
 get dlg
 RIGSCRIPT
-rigAssert "Team Members stands under Magic-Team (AgentsContext), and lists the members" "$( rigVal tg.path ) | $( rigVal team )" "magic-team/team | .. magic-coordinator"
+rigAssert "Team Members stands under Magic-Team (Agents), and lists the members" "$( rigVal tg.path ) | $( rigVal team )" "magic-team/team | .. magic-coordinator"
 rigAssert "a member holds its folders, Member Settings before Member Help" "$( rigVal member )" ".. permissions files sessions settings help"
 rigAssert "Enter on a session of a member stays in the tree of the member, and lists the agents of that session" "$( rigVal ses.path ) | $( rigVal sesids )" "magic-team/team/magic-coordinator/sessions/$rigS1 | .. $rigA1"
 rigAssert "Member Settings lists the lines of the scope of that member, and none of another" "$( rigVal setids )" ".. EMAIL_USER SLACK_BOT_TOKEN"

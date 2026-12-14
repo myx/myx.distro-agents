@@ -12,6 +12,7 @@
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$forwardBy" "<coordinator>" escalation-forward || { set +e ; return 1 ; }
+		type AgentsToolsEscalationRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		forwardFile="$( AgentsToolsEscalationRecord "$forwardId" )" || { set +e ; return 1 ; }
 		## The addressee forwards, or an executor of the routine it is addressed to.
 		local forwardTo
@@ -38,15 +39,13 @@
 		fi
 		## Not forwarded when it is already answered: by an earlier ask of the same session, or in its item's Decisions.
 		local forwardEarlier=""
+				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				forwardEarlier="$( awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$forwardFile" \
 			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-earlier "$forwardBy" \
-				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				--kind "$( AgentsToolsEscalation "$forwardFile" kind )" \
 				--session-id "$( AgentsToolsEscalation "$forwardFile" session-id )" \
-				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				--question-key "$( AgentsToolsEscalation "$forwardFile" question-key )" \
 				--address-to "$( AgentsToolsEscalation "$forwardFile" address-to )" \
-				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				--refusal-id "$( AgentsToolsEscalation "$forwardFile" refusal-id )" \
 				--item "$( AgentsToolsEscalation "$forwardFile" item )" \
 			| LC_ALL=C grep -m1 -E '^EARLIER-(RECORD|DECISION) ' )" || forwardEarlier=""

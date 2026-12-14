@@ -206,9 +206,9 @@ rigOut="$( printf '%s\n' 'mousekey 5 7 BUTTON1_RELEASED' 'mousekey 5 7 BUTTON1_C
 rigAssert "the first button let go, and its click, are a click, a double click is one, the wheel is up and down, a press alone is a press, which is nothing but on the border between the windows, and another button is nothing" "$( rigVals mousekey )" "MOUSE:click:5:7 MOUSE:click:5:7 MOUSE:double:5:7 MOUSE:up:5:7 MOUSE:down:5:7 MOUSE:press:5:7 "
 
 echo "-- the real screen, on a terminal that reports the mouse and on one that reports none --"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\e[M %!\e[M#%!x' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+rigPty 100 30 "Magic-Team (Agents)" '\e[M %!\e[M#%!x' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "a click on Go in the menu bar, as an xterm reports it, opens that menu, and the hot letter of Exit ends the screen with status 0" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft )" "yes 0 yes none"
-MANAGER_SCREEN_PTY_TERM=vt100 rigPty 100 30 "Magic-Team (AgentsContext)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+MANAGER_SCREEN_PTY_TERM=vt100 rigPty 100 30 "Magic-Team (Agents)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "on a terminal that reports no mouse the screen comes up all the same, and Esc and then x ends it" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.errorAfterLeft )" "yes 0 none"
 
 if [ "$rigFailCount" -ne 0 ] ; then

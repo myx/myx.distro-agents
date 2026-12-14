@@ -146,7 +146,7 @@
 				)
 				## A harness leg has no binary: its file is the probe, and the last --install-probe wins.
 				local setupLegFile
-				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext$( LC_ALL=C tr 'a-z' 'A-Z' <<< "${setupDomain:0:1}" )${setupDomain:1}Harness.sh"
+				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'a-z' 'A-Z' <<< "${setupDomain:0:1}" )${setupDomain:1}Harness.sh"
 				[ ! -f "$setupLegFile" ] || setupDeclareArgs+=( --install-probe "test -f $setupLegFile" )
 				## A -native domain probes the binary; --install-command only where myx.common has an installer.
 				[ "$setupDomain" != "claude-native" ] || setupDeclareArgs+=( --install-probe "command -v claude" --install-command "myx.common install/claude" )
@@ -406,13 +406,13 @@
 					grok) setupLegWord="Grok" ; setupLegLabel="Grok" ; setupLegUpper="GROK" ; setupLegCred="XAI_API_KEY" ;;
 					*) setupLegWord="Deepseek" ; setupLegLabel="DeepSeek" ; setupLegUpper="DEEPSEEK" ; setupLegCred="DEEPSEEK_API_KEY" ;;
 				esac
-				if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext${setupLegWord}Harness.sh" ] ; then
+				if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${setupLegWord}Harness.sh" ] ; then
 					[ "$setupOperation" != "--check" ] || echo "${setupLegUpper}_HARNESS_INSTALLED: OK"
 					AgentsToolsOwnerSetupRows "$setupLegLabel harness" "installed"
 				else
 					[ "$setupOperation" != "--check" ] || {
 						echo "${setupLegUpper}_HARNESS_INSTALLED: FAIL"
-						echo "  warn: sh-lib/harness/AgentsContext${setupLegWord}Harness.sh is missing -- this release has not"
+						echo "  warn: sh-lib/harness/Agents${setupLegWord}Harness.sh is missing -- this release has not"
 						echo "        reached this workspace yet"
 						echo "  fix:  re-run this workspace's own myx.distro release/deploy step"
 					}

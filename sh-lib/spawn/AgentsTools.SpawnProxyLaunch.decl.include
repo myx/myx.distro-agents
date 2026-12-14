@@ -139,7 +139,7 @@ AgentsToolsSpawnProxyLaunchConsoleRun(){ ## session id, session thread, conversa
 
 ## Whether a resolved CLI runs in this package's harness or is a vendor CLI, by the
 ## console's own rule (AgentsConsoleShellScript.template.sh, DagcLegFileFor): a leg is a
-## file sh-lib/harness/AgentsContext<Name>Harness.sh that declares HARNESS_PROVIDER_NAME, its name the
+## file sh-lib/harness/Agents<Name>Harness.sh that declares HARNESS_PROVIDER_NAME, its name the
 ## <Name> in lower case, and a -native name is never one. Prints harness, native or none.
 AgentsToolsSpawnProxyLaunchCliKind(){ ## resolved cli
 	local kindFile kindName
@@ -147,10 +147,10 @@ AgentsToolsSpawnProxyLaunchCliKind(){ ## resolved cli
 		''|none) printf 'none' ; return 0 ;;
 		copilot-native|claude-native|grok-native) printf 'native' ; return 0 ;;
 	esac
-	for kindFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"AgentsContext*Harness.sh ; do
+	for kindFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
 		[ -f "$kindFile" ] && grep -q '^HARNESS_PROVIDER_NAME=' "$kindFile" || continue
 		kindName="${kindFile##*/}"
-		kindName="${kindName#AgentsContext}"
+		kindName="${kindName#Agents}"
 		kindName="$( printf '%s' "${kindName%Harness.sh}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 		[ "${kindName//-/}" != "${1//-/}" ] || { printf 'harness' ; return 0 ; }
 	done

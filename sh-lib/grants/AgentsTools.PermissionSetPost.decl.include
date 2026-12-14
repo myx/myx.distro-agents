@@ -10,7 +10,7 @@
 
 ## One part of the permission set post filled from its own template, by the filler the ask
 ## posts use. The slots travel in the caller's environment, as ASKP_F_<slot>.
-AgentsToolsPermissionSetPost(){ ## want (post|block), block `<Section>/<heading>` (with block)
+AgentsToolsPermissionSetPostFill(){ ## want (post|block), block `<Section>/<heading>` (with block)
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 	ASKP_BLOCK="${2:-}" AgentsToolsAskPostFill "$1" permission-set.post.format.md set
 }
@@ -126,11 +126,11 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 		postTools="${postLine%%$'\t'*}" ; postNote="${postLine#*$'\t'}"
 		[ -n "$postTools" ] || continue
 		if [ -n "$postPlace" ] ; then
-			postAsked="$postAsked$( ASKP_F_place="$postPlace" ASKP_F_tools="$postTools" AgentsToolsPermissionSetPost block "Lines/asked" )"$'\n'
+			postAsked="$postAsked$( ASKP_F_place="$postPlace" ASKP_F_tools="$postTools" AgentsToolsPermissionSetPostFill block "Lines/asked" )"$'\n'
 		else
-			postAsked="$postAsked$( ASKP_F_tools="$postTools" AgentsToolsPermissionSetPost block "Lines/asked-any" )"$'\n'
+			postAsked="$postAsked$( ASKP_F_tools="$postTools" AgentsToolsPermissionSetPostFill block "Lines/asked-any" )"$'\n'
 		fi
-		[ -z "$postNote" ] || postAsked="$postAsked$( ASKP_F_purpose="$( AgentsToolsTaskTextLine "$postNote" )" AgentsToolsPermissionSetPost block "Lines/purpose" )"$'\n'
+		[ -z "$postNote" ] || postAsked="$postAsked$( ASKP_F_purpose="$( AgentsToolsTaskTextLine "$postNote" )" AgentsToolsPermissionSetPostFill block "Lines/purpose" )"$'\n'
 	done < <(
 		while IFS= read -r postLine ; do
 			[ -n "$postLine" ] || continue
@@ -143,9 +143,9 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 		postTools="${postLine%%$'\t'*}" ; postNote="${postLine#*$'\t'}"
 		[ -n "$postTools" ] || continue
 		if [ -n "$postPlace" ] ; then
-			postHeldText="$postHeldText$( ASKP_F_place="$postPlace" ASKP_F_tools="$postTools" ASKP_F_holder="$postNote" AgentsToolsPermissionSetPost block "Lines/held" )"$'\n'
+			postHeldText="$postHeldText$( ASKP_F_place="$postPlace" ASKP_F_tools="$postTools" ASKP_F_holder="$postNote" AgentsToolsPermissionSetPostFill block "Lines/held" )"$'\n'
 		else
-			postHeldText="$postHeldText$( ASKP_F_tools="$postTools" ASKP_F_holder="$postNote" AgentsToolsPermissionSetPost block "Lines/held-any" )"$'\n'
+			postHeldText="$postHeldText$( ASKP_F_tools="$postTools" ASKP_F_holder="$postNote" AgentsToolsPermissionSetPostFill block "Lines/held-any" )"$'\n'
 		fi
 	done < <(
 		while IFS= read -r postLine ; do
@@ -170,7 +170,7 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 		postText="$( AgentsToolsTaskTextRead header "$postTaskFile" description )"
 		[ -n "$postText" ] || postText="$( AgentsToolsTaskTextValue "$postTask" text )"
 	fi
-	postTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$postTask" title )" ASKP_F_task_names="$postNames" ASKP_F_task_text="$postText" AgentsToolsPermissionSetPost block "Lines/task" )"
+	postTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$postTask" title )" ASKP_F_task_names="$postNames" ASKP_F_task_text="$postText" AgentsToolsPermissionSetPostFill block "Lines/task" )"
 	## The session: its short id, its thread, and what the spawn that started it said it is for.
 	if [ -n "$postSession" ] ; then
 		postCow="$( AgentsToolsPermissionShareStore "$postSession" )"
@@ -178,24 +178,24 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 		postText="$( AgentsToolsPermissionSetSpawnHeader "$postCow" "" description )"
 		[ -n "$postText" ] || postText="$( AgentsToolsPermissionSetSpawnHeader "$postCow" "" session-comment )"
 		postSessionText="$( ASKP_F_session_id="${postCow:0:8}" ASKP_F_session_thread="$( AgentsToolsPermissionSetThreadShown "$postBy" "$postThread" )" \
-			ASKP_F_session_description="$( AgentsToolsTaskTextLine "$postText" )" AgentsToolsPermissionSetPost block "Lines/session" )"
+			ASKP_F_session_description="$( AgentsToolsTaskTextLine "$postText" )" AgentsToolsPermissionSetPostFill block "Lines/session" )"
 	fi
 	## The participants an allow would reach, each with the host its spawn runs on and what
 	## it was brought in for, where its spawn record holds them.
 	while IFS= read -r postLine ; do
 		[ -n "$postLine" ] || continue
 		postPartsText="$postPartsText$( ASKP_F_member="$postLine" ASKP_F_host="$( AgentsToolsPermissionSetSpawnHeader "$postCow" "$postLine" host )" \
-			ASKP_F_description="$( AgentsToolsTaskTextLine "$( AgentsToolsPermissionSetSpawnHeader "$postCow" "$postLine" description )" )" AgentsToolsPermissionSetPost block "Lines/participant" )"$'\n'
+			ASKP_F_description="$( AgentsToolsTaskTextLine "$( AgentsToolsPermissionSetSpawnHeader "$postCow" "$postLine" description )" )" AgentsToolsPermissionSetPostFill block "Lines/participant" )"$'\n'
 	done <<< "$postParts"
 	postWhere="$( AgentsToolsPermissionPosts )"
 	postByText="$( ASKP_F_member="$postBy" ASKP_F_host="$( sed -n 's/^host: //p' <<< "$postWhere" )" \
-		ASKP_F_workspace="$( sed -n 's/^workspace: //p' <<< "$postWhere" )" AgentsToolsPermissionSetPost block "Lines/asked-by" )"
+		ASKP_F_workspace="$( sed -n 's/^workspace: //p' <<< "$postWhere" )" AgentsToolsPermissionSetPostFill block "Lines/asked-by" )"
 	type AgentsToolsAskAbout > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.decl.include"
 	ASKP_F_about="$( AgentsToolsAskAbout "$postSession" "$postItem" )" \
-		ASKP_F_scope_words="$( AgentsToolsPermissionSetPost block "Scope words/$postScope" )" ASKP_F_asked="${postAsked%$'\n'}" ASKP_F_held="${postHeldText%$'\n'}" \
+		ASKP_F_scope_words="$( AgentsToolsPermissionSetPostFill block "Scope words/$postScope" )" ASKP_F_asked="${postAsked%$'\n'}" ASKP_F_held="${postHeldText%$'\n'}" \
 		ASKP_F_reason="$postReasonText" \
 		ASKP_F_task="$postTaskText" ASKP_F_session="$postSessionText" ASKP_F_participants="${postPartsText%$'\n'}" ASKP_F_asked_by="$postByText" \
-		AgentsToolsPermissionSetPost "$postWant"
+		AgentsToolsPermissionSetPostFill "$postWant"
 }
 
 ## The post of one permission set request filled again from its own record, the `<id>.set`
@@ -210,7 +210,7 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 	local fillSet="${2%.md}.set" fillLine fillScope="" fillItem="" fillSession="" fillParts="" fillEntries="" fillHeld="" fillPurposes="" fillPlaces="" fillReason=""
 	[ -f "$fillSet" ] || return 3
 	case "$1" in
-		reactions|block) AgentsToolsPermissionSetPost "$1" "${3:-}" ; return ;;
+		reactions|block) AgentsToolsPermissionSetPostFill "$1" "${3:-}" ; return ;;
 		post|closed) ;;
 		*) return 3 ;;
 	esac
@@ -260,8 +260,8 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 	[ -n "$toldThread" ] || return 0
 	( set -o noclobber ; : > "${toldFile%.set}.told" ) 2> /dev/null || return 0
 	toldText="$( ASKP_F_set_id="${toldId:0:8}" ASKP_F_by="$( AgentsToolsPermissionPartyName "$toldBy" )" ASKP_F_count="$toldCount" \
-		ASKP_F_scope_words="$( AgentsToolsPermissionSetPost block "Scope words/$toldScope" 2> /dev/null )" \
-		ASKP_F_participants="$( printf '%s' "$toldParts" | sed 's/  */, /g' )" AgentsToolsPermissionSetPost block "Told/$toldWhat" 2> /dev/null )" || toldText=""
+		ASKP_F_scope_words="$( AgentsToolsPermissionSetPostFill block "Scope words/$toldScope" 2> /dev/null )" \
+		ASKP_F_participants="$( printf '%s' "$toldParts" | sed 's/  */, /g' )" AgentsToolsPermissionSetPostFill block "Told/$toldWhat" 2> /dev/null )" || toldText=""
 	if [ -z "$toldText" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: the permission set $toldId is $toldWhat, but the line that tells its participants could not be filled from its template, so they were not told in the session thread" >&2
 		return 0

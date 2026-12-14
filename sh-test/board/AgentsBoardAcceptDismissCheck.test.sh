@@ -171,7 +171,7 @@ rigAssert "process gone: the op says it is not running"    "$( grep -c '^ACCEPT-
 
 ## The same, with its spawn id still standing on another process's command line: inside the
 ## path of its folder, and quoted in that process's brief. A run is its own --session-id or
-## --resume word alone (AgentsToolsRunProcesses), so that line is no run of this child.
+## --resume word alone (AgentsToolsRunProcessesWords), so that line is no run of this child.
 rigRecord rig-held-e1f2 spawn-started "$rigHost" CRIGSESS6:1700000000.000600
 rigItem review dispatch-rig-held.md rig-held-e1f2
 printf '900002 claude --add-dir %s/rig-held-e1f2/input --session-id rig-other-run-0a1b --agent keeper-myx Readable %s/rig-held-e1f2/input, as said by --session-id rig-held-e1f2\n' "$rigSpawned" "$rigSpawned" >> "$rigTmp/ps.list"

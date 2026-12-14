@@ -6,7 +6,7 @@
 ## `input-scan-def:`. It has no stub: no agent calls a scan.
 ## The oldest 20 open permission asks addressed to permission-escalation.routine (or its full
 ## name), across every workspace this machine knows (LocalToolsPlacesWorkspaceRoots), this
-## one first; each as AgentsToolsPermissionParticipants prints it.
+## one first; each as AgentsToolsPermissionParticipantsEscalationAsk prints it.
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-escalation-input-scan"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
@@ -38,11 +38,11 @@
 			return 0
 		fi
 		printf 'shown: %s of %s, oldest first\n' "$(( escTotal < escCap ? escTotal : escCap ))" "$escTotal"
-		type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
+		type AgentsToolsPermissionParticipantsEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
 		while IFS=$'\t' read -r escEpoch escRoot escId escAt ; do
 			[ "$escCap" -gt 0 ] || break
 			escCap=$(( escCap - 1 ))
 			[ -n "$escId" ] || continue
-			AgentsToolsPermissionParticipants "$escBy" "$escRoot" "$escId" "$escAt"
+			AgentsToolsPermissionParticipantsEscalationAsk "$escBy" "$escRoot" "$escId" "$escAt"
 		done <<< "$escRows"
 		return 0

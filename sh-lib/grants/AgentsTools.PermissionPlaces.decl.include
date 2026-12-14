@@ -134,7 +134,7 @@ AgentsToolsPermissionCeilingRefuse(){ ## tool, natural target, session id, entry
 ## (AgentsToolsPermissionCeilingRefuse). rc 1, nothing printed, otherwise.
 AgentsToolsPermissionFolderEntry(){ ## tool, natural target, session id
 	local folderTool="$1" folderOf="$2" folderRoot
-	case "$agentsPermissionFileTools" in
+	case " Read Edit Write Execute Grep Glob " in
 		*" $folderTool "*) ;;
 		*) return 1 ;;
 	esac

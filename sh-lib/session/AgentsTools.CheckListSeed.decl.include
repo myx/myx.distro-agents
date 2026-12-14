@@ -7,7 +7,7 @@
 ## reworded or moved, and an item whose text the list holds is not added again.
 
 ## The `- ` items under the `## Formal task` heading of the text on standard input, one a line, in order. Any heading ends the section.
-AgentsToolsCheckListSeed(){
+AgentsToolsCheckListSeedSectionItems(){
 	LC_ALL=C awk '
 		$0 == "## Formal task" { inSection = 1 ; next ; }
 		inSection && /^#+ / { exit ; }

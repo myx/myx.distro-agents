@@ -204,14 +204,14 @@ AgentsToolsBoardItemHandleroldersNotGone(){ ## stdin: `member<TAB>spawn-id<TAB>s
 ## `spawn-started` and carries no `exit-code` is a row. `member<TAB>spawn-id<TAB>session-id`, one a line.
 AgentsToolsBoardItemHandlerLiveHolders(){
 	[ -n "${MMDAPP:-}" ] || return 0
-	## The started records from the kept list (AgentsToolsStartedRecords, AgentsTools.StartedRecords.decl.include), never every record on a board write;
+	## The started records from the kept list (AgentsToolsStartedRecordsSpawned, AgentsTools.StartedRecords.decl.include), never every record on a board write;
 	## the awk below still reads each one's own status and exit-code, so a record closed since the list was kept is no row.
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	local holdersFiles=() holdersFile
 	while IFS= read -r holdersFile ; do
 		[ -n "$holdersFile" ] && [ -f "$holdersFile" ] || continue
 		holdersFiles+=( "$holdersFile" )
-	done < <( AgentsToolsStartedRecords 2> /dev/null )
+	done < <( AgentsToolsStartedRecordsSpawned 2> /dev/null )
 	[ "${#holdersFiles[@]}" -gt 0 ] || return 0
 	LC_ALL=C awk '
 		FNR == 1 { fm = 0 ; owner = "" ; sid = "" ; spawn = "" ; status = "" ; ended = 0 ; }

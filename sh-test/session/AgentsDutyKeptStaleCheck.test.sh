@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a kept duty session ending with its day (AgentsToolsStartedRecordsKeptStale, sh-lib/schedule/AgentsTools.StartedRecords.decl.include),
+## Behavioural check on a kept duty session ending with its day (AgentsToolsStartedRecordsKeptStale, sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include),
 ## and its two readers: the schedule's start point (AgentsToolsDispatcherScheduleSpawn) and the spawn proxy. Held:
 ##   1. a kept session founded on an earlier day is stale; one founded today is not; one with no founding record is not judged stale
 ##   2. the date is the session's own started-at, never the kept file's time: a kept file rewritten today still names yesterday's session

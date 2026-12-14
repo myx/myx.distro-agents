@@ -781,7 +781,7 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 		gateTo="$gateHolder"
 	elif [ "$agentsAuthorityCallerId" = magic-coordinator ] ; then
 		gateTo=""
-		AgentsToolsSessionStoreSessionRunHeadersInto "$agentsAuthorityCallerRun" targetParent=parent-session-id "targetTo=$agentsRunRouteField" || :
+		AgentsToolsSessionStoreSessionRunHeadersInto "$agentsAuthorityCallerRun" targetParent=parent-session-id "targetTo=reports-to" || :
 		if [ -n "$targetParent" ] ; then
 			targetFounder="$( AgentsToolsAuthorityFounder "$targetParent" )" && { targetFounder="${targetFounder##*/}" ; AgentsToolsSessionStoreSessionRunHeadersInto "${targetFounder%.spawn.md}" targetMember=owner || : ; }
 			[ "$targetMember" = magic-coordinator ] || gateTo="$targetParent${targetMember:+:$targetMember}"

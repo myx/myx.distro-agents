@@ -18,6 +18,7 @@ AgentsToolsManagerSpawn(){ ## operation, member
 	AgentsToolsBareName "$checkMember" "<team-member>" "${checkOp#--}" || return 1
 	## The member: one this workspace holds, else one the machine's directory of members names, with its folder where that is on this machine. A name the directory does not hold
 	## is no member. One it names with no folder here is left to the spawn proxy, which brings a member of another workspace and says what cannot be brought.
+	type AgentsToolsTeamRegistryDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	if ! spawnFolder="$( AgentsToolsTeamRegistryDirectory "$checkMember" )" ; then
 		spawnFolder=""
 		if ! AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v wantMember="$checkMember" '$1 == wantMember { known = 1 ; } END { exit ( known ? 0 : 1 ) ; }' ; then

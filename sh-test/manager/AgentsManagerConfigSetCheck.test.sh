@@ -179,7 +179,7 @@ rigAssert "an empty value takes the key out by the operation that removes one, i
 rigAssert "no key with nothing after it was written by any call: not in the user's file, not in the workspace's, not in the settings of the team" "$( grep -c -e '=$' "$rigOwn" "$rigShared" "$rigTeam" | awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "0"
 rigRun "$rigWrite" MDLT_CONSOLE_DETAIL debug
 rigAssert "a word that is none of its three is refused" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the value given is none of the values of MDLT_CONSOLE_DETAIL -- nothing was saved. Its values: true, full" )" "1 0 1 1"
-rigAssert "the rc of the agents console reads the key after its context is made, in the user's own scope, and exports what is chosen" "$( grep -c -F -e 'ReadConfig --custom-config-option --select MDLT_CONSOLE_DETAIL' "$rigHere/manager/console-agents-bashrc.rc" ) $( awk '/^AgentsContextDistroAgentsContext --distro-from-source/ { contextAt = NR ; } /MDLT_CONSOLE_DETAIL 2>/ { keyAt = NR ; } END { print ( contextAt && keyAt > contextAt ) ? "after" : "not-after" ; }' "$rigHere/manager/console-agents-bashrc.rc" )" "1 after"
+rigAssert "the rc of the agents console reads the key after its context is made, in the user's own scope, and exports what is chosen" "$( grep -c -F -e 'ReadConfig --custom-config-option --select MDLT_CONSOLE_DETAIL' "$rigHere/manager/console-agents-bashrc.rc" ) $( awk '/^AgentsContext --distro-from-source/ { contextAt = NR ; } /MDLT_CONSOLE_DETAIL 2>/ { keyAt = NR ; } END { print ( contextAt && keyAt > contextAt ) ? "after" : "not-after" ; }' "$rigHere/manager/console-agents-bashrc.rc" )" "1 after"
 
 echo "-- 4. what is refused --"
 rigOwnBefore="$( rigSum "$rigOwn" )" ; rigTeamBefore="$( rigSum "$rigTeam" )"

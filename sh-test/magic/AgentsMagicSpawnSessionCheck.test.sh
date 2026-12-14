@@ -182,10 +182,10 @@ rigRecordAt rig-orphan 'session-id: rig-orphan' 'owner: magic-coordinator' 'agen
 rigRecordAt rig-kid-a 'session-id: rig-kid-a' 'owner: rig-member-a' 'status: spawn-succeeded'
 rigRecordAt rig-kid-b 'session-id: rig-kid-b' 'owner: rig-member-b' 'status: spawn-started'
 rigAssert "the agent-less coordinator-owned record is no coordinator thread" "$( rigFn AgentsToolsReviewFlowToolsSpawnParentThread rig-none rig-x ; echo " rc=$?" )" " rc=1"
-rigFn AgentsToolsSpawnSessionParent "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
+rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
 rigAssert "an orphaned parent is not closed while a child is open" "$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "1 spawn-started"
 rigRecordAt rig-kid-b 'session-id: rig-kid-b' 'owner: rig-member-b' 'status: spawn-failed'
-rigFn AgentsToolsSpawnSessionParent "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
+rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
 rigAssert "and is closed from its children's outcomes once they have closed, resolved-at stamped" "$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ) $( grep -c '^resolved-at: ' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "0 spawn-failed 1"
 rigRecordAt rig-gone-caller 'session-id: rig-gone-caller' 'owner: magic-coordinator' 'status: spawn-succeeded'
 rigRecordAt rig-kid-c 'session-id: rig-kid-c' 'owner: rig-member-a' 'reports-to: rig-gone-caller:magic-coordinator' 'status: spawn-started'
@@ -256,7 +256,7 @@ rigFn AgentsToolsSpawnSessionParentTick "$rigWs/.local/agents/spawned/rig-held/r
 rigAssert "the caller gone: the queue holds, no child is started, and that is said once" \
 	"$rigRc $( sed -n 's/^pending: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ) $( grep -l -x -F 'parent-session-id: rig-held' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . ) $( sed -n 's/^posted: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" \
 	"1 rig-member-a rig-member-b 0 start caller-gone"
-rigAssert "and the parent is not closed while its queue holds" "$( rigFn AgentsToolsSpawnSessionParent "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; echo "rc=$? $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" )" "rc=1 spawn-started"
+rigAssert "and the parent is not closed while its queue holds" "$( rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; echo "rc=$? $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" )" "rc=1 spawn-started"
 true & rigDeadPid=$! ; wait "$rigDeadPid" 2>/dev/null
 rigRecordAt rig-dead 'session-id: rig-dead' 'owner: magic-coordinator' 'agent-less: true' 'reports-to: human-owner' 'children: rig-kid-x' 'status: spawn-started'
 rigRecordAt rig-kid-x 'session-id: rig-kid-x' 'owner: rig-member-a' 'reports-to: rig-dead' 'parent-session-id: rig-dead' "host: $( hostname -s 2>/dev/null || echo unknown )" "run-process: $rigDeadPid Thu_Jan__1_00:00:00_2026" 'status: spawn-started'

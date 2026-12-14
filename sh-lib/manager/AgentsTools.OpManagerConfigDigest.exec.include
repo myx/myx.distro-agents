@@ -40,7 +40,7 @@
 						AgentsToolsManagerSettingsPathLine workspace paths settings "$( AgentsToolsSettingsStoreDir "${MMDAPP%/}" )"
 						## The mode line carries the fields of a changeable one, and belongs to the configuration all the same.
 						read -r modeValue modeSource modeFull <<< "$( AgentsToolsManagerSettingsMode )" || :
-						AgentsToolsManagerSettingsLine workspace mode "$agentsManagerConfigModeKey" set "${modeValue:-just-agents}" "${modeSource:-default}" "$agentsManagerConfigModeTakes" choice workspace "$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" magic-team )"
+						AgentsToolsManagerSettingsLine workspace mode "MDAT_WORKSPACE_MODE" set "${modeValue:-just-agents}" "${modeSource:-default}" "just-agents=Just Agents,rig-client=Remote Rig Client,team-rig=Team Rig" choice workspace "$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" magic-team )"
 						if [ "$modeFull" = "yes" ] ; then
 							AgentsToolsManagerSettingsLine workspace mode full-team-rig set yes
 						else

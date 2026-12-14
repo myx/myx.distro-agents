@@ -92,7 +92,7 @@ case "$1" in
 		;;
 		## Own file for size only; the service keeps one dispatcher arm.
 		--intern-op-comms-slack-socket-*)
-			type AgentsToolsSlackSocketLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlackSocket.decl.include"
+			type AgentsToolsSlackSocketLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSocketLog.decl.include"
 			return $?
 		;;
 		## Every Wait loads this file with the scopes request of this operation: answered here, without the include of the operation.

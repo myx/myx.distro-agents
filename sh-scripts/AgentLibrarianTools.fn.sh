@@ -41,10 +41,10 @@ esac
 AgentLibrarianTools(){
 	local MDSC_CMD='AgentLibrarianTools' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-		AgentsContextDistroAgentsContext --run-from-detect
-		AgentsContextDistroAgentsContext --distro-path-auto
+		AgentsContext --run-from-detect
+		AgentsContext --distro-path-auto
 	fi
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
@@ -136,11 +136,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=${selfPath%/myx/myx.distro-agents/sh-scripts/*}}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		AgentsContextDistroAgentsContext --run-from-detect
-		AgentsContextDistroAgentsContext --distro-path-auto
+		AgentsContext --run-from-detect
+		AgentsContext --distro-path-auto
 
 
 		AgentLibrarianTools "$@"

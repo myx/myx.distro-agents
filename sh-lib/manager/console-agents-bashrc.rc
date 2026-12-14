@@ -10,7 +10,7 @@
 }
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-AgentsContextDistroAgentsContext --distro-from-source
+AgentsContext --distro-from-source
 
 ## The verbosity this user chose for the consoles of this workspace (MDLT_CONSOLE_DETAIL in the
 ## user's own settings here, which the manager's Settings save): where one is chosen, it is

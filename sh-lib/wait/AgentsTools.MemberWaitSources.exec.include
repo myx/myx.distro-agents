@@ -161,6 +161,7 @@
 		## An ask's wait item is carried while its record is open, and the rest of the stored set only by a call naming no source.
 		if [ "$waitMode" = "default" ] && [ -n "$waitStoredSources" ] ; then
 			local carrySource carryRecord
+			type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 			for carrySource in $waitStoredSources ; do
 				case " $waitSources " in *" $carrySource "*) continue ;; esac
 				case "$carrySource" in
@@ -265,7 +266,6 @@
 		## The return bound: no --wait-timeout is no bound. A round reads every source whatever the bound, and the poll cadence is a tick and a slow look.
 		local waitBackoff="false" waitActivity="" waitWakeSeen="" waitWakeGraced=""
 		[ -n "$waitPoll" ] || waitPoll="${MDAT_WAIT_POLL_SECONDS:-}"
-		[ -n "$waitPoll" ] || { waitPoll="$agentsWaitTickSeconds" ; waitBackoff="true" ; }
 
 		case "$waitTimeout" in
 			'') ;;
@@ -276,6 +276,7 @@
 			;;
 		esac
 		type AgentsToolsMemberWaitActivityIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+		[ -n "$waitPoll" ] || { waitPoll="$agentsWaitTickSeconds" ; waitBackoff="true" ; }
 		[ -z "$waitSessionId" ] || AgentsToolsMemberWaitActivityIdle "$waitSources"
 		## A wait of a session comes back a little sooner than the prompt cache of its CLI service expires, at most that service's round.
 		if [ -n "$waitSessionId" ] ; then
@@ -325,6 +326,7 @@
 
 		## Every source is resolved to its probe before the wait starts, so a kind this build does not carry is an error at second zero.
 		local checkSource checkKind checkTarget checkFn checkNames=""
+		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 		for checkSource in $waitSources ; do
 			checkKind="${checkSource%%:*}"
 			checkTarget="${checkSource#*:}"

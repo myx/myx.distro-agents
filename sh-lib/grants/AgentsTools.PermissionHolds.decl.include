@@ -16,7 +16,7 @@ agentsPermissionEntryTools=" Read Grep Glob Edit Write MultiEdit NotebookEdit Ex
 agentsPermissionSingleAsks=1
 
 ## A listed tool, a floor tool or any `mcp__<server>__<tool>`, as written; an unreadable floor fails, never reads empty.
-AgentsToolsPermissionHolds(){ ## tool name
+AgentsToolsPermissionHoldsEntryToolKnown(){ ## tool name
 	case "$1" in
 		''|*[[:space:]]*) return 1 ;;
 		mcp__?*__?*) return 0 ;;
@@ -577,7 +577,7 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 			;;
 			*) [ "$rhWho" = "$rhMember" ] || continue ;;
 		esac
-		[ -n "$rhParticipants" ] || rhParticipants="$( AgentsToolsPermissionParticipants "$rhSession" "" )"
+		[ -n "$rhParticipants" ] || { type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include" ; rhParticipants="$( AgentsToolsPermissionParticipants "$rhSession" "" )" ; }
 		case $'\n'"$rhParticipants"$'\n' in *$'\n'"$rhMember"$'\n'*) ;; *) continue ;; esac
 		## Approved by its maintainers.
 		case "$rhMaintainers" in
@@ -664,7 +664,7 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 			;;
 			*) [ "$dnWho" = "$dnMember" ] || continue ;;
 		esac
-		[ -n "$dnParticipants" ] || dnParticipants="$( AgentsToolsPermissionParticipants "$dnSession" "" )"
+		[ -n "$dnParticipants" ] || { type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include" ; dnParticipants="$( AgentsToolsPermissionParticipants "$dnSession" "" )" ; }
 		case $'\n'"$dnParticipants"$'\n' in *$'\n'"$dnMember"$'\n'*) ;; *) continue ;; esac
 		printf 'routine-deny %s' "${dnRoutine%.md}"
 		return 0
@@ -915,55 +915,10 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 	return 1
 }
 
-## Members of a session and a task, a line each: spawn records of the chain, the item's own, its dispatches' owners.
-AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (may be empty)
-	local partSession="$1" partTask="${2:-}" partCow="" partParent="" partRecord partItem partState partOwner partParticipants partOwnRecord partParentRecord partFiles=() partNames=()
-	{
-		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
-			case "$partSession" in */*|.|..) partSession="" ;; esac
-		fi
-		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-			AgentsToolsSessionStoreSessionRunHeadersInto "$partSession" partCow=session-id partParent=parent-spawn-id || :
-			## Kept lists and one-file globs only: never a read of every record on a gate call.
-			type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-			while IFS= read -r partRecord ; do
-				[ -n "$partRecord" ] && [ -f "$partRecord" ] || continue
-				partFiles+=( "$partRecord" )
-			done < <( {
-				AgentsToolsSpawnedSessionRecords "${partCow:-$partSession}" own
-				[ "${partCow:-$partSession}" = "$partSession" ] || AgentsToolsSpawnedSessionRecords "$partSession" own
-				AgentsToolsSpawnedChildRecords "$partSession"
-				AgentsToolsSessionStoreSessionRunRecordInto partOwnRecord "$partSession" || partOwnRecord=""
-				AgentsToolsSessionStoreSessionRunRecordInto partParentRecord "$partParent" || partParentRecord=""
-				printf '%s\n%s\n' "$partOwnRecord" "$partParentRecord"
-			} 2> /dev/null | LC_ALL=C sort -u )
-			[ "${#partFiles[@]}" -eq 0 ] || LC_ALL=C awk -v ownSession="$partSession" -v cowSession="${partCow:-$partSession}" -v parentSession="$partParent" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionParticipantOwners.awk" ${partFiles[@]+"${partFiles[@]}"} 2>/dev/null || :
-		fi
-		## A root-harness session has no spawn record: the coordinator is its one participant.
-		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
-			type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
-			! AgentsToolsRoutineRootHarnessRead "$partSession" > /dev/null 2>&1 || printf 'magic-coordinator\n'
-		fi
-		if [ -n "$partTask" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
-			partItem="${partTask##*/}" ; partItem="${partItem%.md}"
-			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-			AgentsToolsBoardStatesItemHeadersInto "$partItem" partState partOwner=owner partParticipants=participants || partOwner=""
-			if [ -n "$partOwner" ] ; then
-				printf '%s\n' "$partOwner"
-				IFS=', ' read -r -a partNames <<< "$partParticipants" ; printf '%s\n' ${partNames[@]+"${partNames[@]}"}
-			fi
-			## By the board's own reader: it runs on each ask, so never a process per item.
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
-			AgentsToolsItemDecisionsTrackingOwners "$partItem"
-		fi
-	} | awk 'NF && !seenMember[$1]++ { print $1 ; }'
-}
-
 ## `<member> <layer>` for each participant holding the call, the human-owner always last: the chain a request goes up.
 AgentsToolsPermissionHolders(){ ## tool, natural target, session id, task item, excluded members (space-separated)
 	local hdTool="$1" hdTarget="$2" hdSession="$3" hdTask="$4" hdExclude=" ${5:-} " hdMember hdLayer
+	type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
 	while IFS= read -r hdMember ; do
 		[ -n "$hdMember" ] && [ "$hdMember" != "human-owner" ] || continue
 		case "$hdExclude" in *" $hdMember "*) continue ;; esac

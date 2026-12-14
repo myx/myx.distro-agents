@@ -64,6 +64,7 @@
 			printf 'NOT-ADDED: no refusal %s of %s is recorded for session %s\n' "$addRefusal" "$addMember" "$addSession"
 			return 0
 		fi
+		type AgentsToolsEscalationSetEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		addEntry="$( AgentsToolsEscalationSetEntry "$addSession" "$addRefusal" )" || {
 			printf 'NOT-ADDED: the call of %s is one a permission set cannot grant exactly, so it is asked on its own\n' "$addRefusal"
 			return 0
@@ -280,7 +281,7 @@
 		## The answer emoji follow the prompt: those that no longer answer go, the missing are placed.
 		local addOldEmoji=" " addNewEmoji=" " addName
 		[ "$addOpenKind" != "permission" ] || addOldEmoji=" ${addWasEmoji:-$( AgentsToolsEscalationTemplateBlock permission "Reactions/grant" | LC_ALL=C tr '\n' ' ' )}"
-		addNewEmoji=" $( AgentsToolsPermissionSetPost reactions 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+		addNewEmoji=" $( AgentsToolsPermissionSetPostFill reactions 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 		if [ "$addOpenKind" = "permission" ] ; then
 			for addName in $addOldEmoji ; do
 				case "$addNewEmoji" in *" $addName "*) ;; *) AgentsToolsAskPostReact "$addMember" "$addChannel:$addOpenTs" bot remove "$addName" ;; esac

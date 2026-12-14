@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessLimits.decl.include -- the one place a harness run judges its limits and its effort for the
-## model it actually runs. Sourced by AgentsUniversalHarness.sh; the thin wrappers (AgentsContext*Harness.sh) supply
+## model it actually runs. Sourced by AgentsUniversalHarness.sh; the thin wrappers (Agents*Harness.sh) supply
 ## only their family table and exec the core, so a function cannot travel with them: the table travels as
 ## HARNESS_MODEL_TABLE, one row a line, fields separated by `|`:
 ##

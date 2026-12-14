@@ -67,11 +67,11 @@ DAGC_VENDOR_CLIS="copilot-native claude-native grok-native"
 DAGC_LEG_DIR="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness"
 ## Leg name then its file, a line each, resolved once: the file tested for is the file exec'd.
 DAGC_LEG_TABLE=""
-for DAGC_LEG_FILE in "$DAGC_LEG_DIR/"AgentsContext*Harness.sh ; do
+for DAGC_LEG_FILE in "$DAGC_LEG_DIR/"Agents*Harness.sh ; do
 	[ -f "$DAGC_LEG_FILE" ] || continue
 	grep -q '^HARNESS_PROVIDER_NAME=' "$DAGC_LEG_FILE" || continue
 	DAGC_LEG_NAME="${DAGC_LEG_FILE##*/}"
-	DAGC_LEG_NAME="${DAGC_LEG_NAME#AgentsContext}"
+	DAGC_LEG_NAME="${DAGC_LEG_NAME#Agents}"
 	DAGC_LEG_NAME="${DAGC_LEG_NAME%Harness.sh}"
 	[ -n "$DAGC_LEG_NAME" ] || continue
 	DAGC_LEG_NAME="$( printf '%s' "$DAGC_LEG_NAME" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
@@ -594,7 +594,7 @@ if [ -n "$MDAT_SPAWN_SESSION_ID" ] ; then
 			;;
 			*)
 				## A harness CLI resumes from the context its session kept (context.jsonl in the sandbox the proxy exported, else in the one the store names), the same transcript, not a new one.
-				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 				AgentsToolsSessionStorePathsSpawnedStoreDirInto DAGC_SPAWNED_STORE "${MMDAPP:-}"
 				DAGC_RESUME_CONTEXT="${MDAT_SPAWN_SANDBOX_ROOT:-$DAGC_SPAWNED_STORE/$MDAT_SPAWN_SESSION_ID}/context.jsonl"
 				if [ -n "${MMDAPP:-}" ] && [ -s "$DAGC_RESUME_CONTEXT" ] ; then

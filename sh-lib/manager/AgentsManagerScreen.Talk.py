@@ -163,7 +163,7 @@ ACTION_ANSWERS["join"] = joinAnswer
 
 ## ---- the plugin: the commands ----
 
-## Mounted where `Activity` is, with no root of its own: the levels of its commands are those of Activity, below Magic-Team (AgentsContext).
+## Mounted where `Activity` is, with no root of its own: the levels of its commands are those of Activity, below Magic-Team (Agents).
 registerPlugin({
     "name": "talk",
     "apps": ("agents",),

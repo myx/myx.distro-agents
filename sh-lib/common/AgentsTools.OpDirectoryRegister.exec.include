@@ -17,7 +17,7 @@ registerWs="$( cd "${MMDAPP%/}" 2> /dev/null && pwd )" || {
 }
 ## Read off project.inf as it stands, as the member scan does: an empty or unread
 ## selection never drops a declared place, it keeps the rows as they stood.
-if ! AgentsContextDistroAgentsContext --distro-from-source ; then
+if ! AgentsContext --distro-from-source ; then
 	registerTrusted="false"
 else
 	Require ListDistroProjects || :

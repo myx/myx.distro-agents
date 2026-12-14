@@ -52,7 +52,7 @@ AgentsToolsScheduleThread(){
 AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (optional: where it is given, no date is run)
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || return 0
 	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
-	local dueNow dueAsked dueLock="" dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
+	local dueNow dueAsked dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
 	[ "${1:-}" != view ] || dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-view.stamp"
 	dueNow="${2:-}"
@@ -65,7 +65,28 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 	{ IFS= read -r dueLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$dueLock" ] ; } 2> /dev/null || dueLock=""
 	if [ -n "$dueLock" ] ; then
 		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
-		! AgentsToolsThreadLock "$dueLock" 2> /dev/null || return 0
+		if AgentsToolsThreadLock "$dueLock" 2> /dev/null ; then
+			## A HOLDER THAT LIVES AND MAKES NO PASS IS HUNG INSIDE ONE: it tests its code and its lock only between passes, so no start replaces it. The probe keeps the second of a look, and is written again while the lock or the last pass is newer than it.
+			{ IFS= read -r dueProbed < "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || dueProbed=""
+			case "$dueProbed" in ''|*[!0-9]*) dueProbed="" ;; esac
+			if [ -z "$dueProbed" ] || [ "$MMDAPP/.local/agents/schedule-thread/thread.lock" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] || [ "$MMDAPP/.local/agents/schedule-thread/last-pass.times" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] ; then
+				printf '%s\n' "$dueNow" > "$MMDAPP/.local/agents/schedule-thread/hung.probe" 2> /dev/null || :
+				return 0
+			fi
+			## The bound is twice the thread's own idle bound, read from its folder: a looping thread passes or ends well inside it.
+			{ IFS= read -r dueIdle < "$MMDAPP/.local/agents/schedule-thread/thread.idle" ; } 2> /dev/null || dueIdle=""
+			case "$dueIdle" in ''|0|*[!0-9]*) return 0 ;; esac
+			[ $(( dueNow - dueProbed )) -gt $(( 2 * dueIdle )) ] || return 0
+			printf '%s the thread, pid %s, lives and made no pass for %ss: its process group is ended, and the next thread is asked for\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "${dueLock%% *}" "$(( dueNow - dueProbed ))" >> "$MMDAPP/.local/agents/schedule-thread/thread.log" 2> /dev/null || :
+			## The whole group, while its leader is still that process: the hung pass is a child of the thread, and a run it started has a group of its own.
+			{ kill -TERM -- "-${dueLock%% *}" || kill -TERM "${dueLock%% *}" || : ; } 2> /dev/null
+			for dueWait in 1 2 3 4 5 ; do
+				AgentsToolsThreadLock "$dueLock" 2> /dev/null || break
+				sleep 1
+			done
+			! AgentsToolsThreadLock "$dueLock" 2> /dev/null || { kill -KILL -- "-${dueLock%% *}" || kill -KILL "${dueLock%% *}" || : ; } 2> /dev/null
+			rm -f "$MMDAPP/.local/agents/schedule-thread/hung.probe" 2> /dev/null || :
+		fi
 	fi
 	if [ "${1:-}" != view ] ; then
 		AgentsToolsScheduleThread

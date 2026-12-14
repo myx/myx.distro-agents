@@ -58,11 +58,10 @@ AgentsToolsSuperviseInWorkspace(){ ## function, arguments...
 AgentsToolsSuperviseRunIdInto(){ ## variable, run id
 	local idGiven="$2" idPath idFound="" idSeen=" " idCount=0
 	printf -v "$1" '%s' "$idGiven"
-	[ -n "${agentsSpawnedStoreLeaf:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	[ ! -d "${MMDAPP%/}/$agentsSpawnedStoreLeaf/$idGiven" ] || return 0
+	[ ! -d "${MMDAPP%/}/.local/agents/spawned/$idGiven" ] || return 0
 	case "$idGiven" in ????????*) ;; *) return 0 ;; esac
 	case "$idGiven" in *[!0-9abcdef-]*) return 0 ;; esac
-	for idPath in "${MMDAPP%/}/$agentsSpawnedStoreLeaf/$idGiven"*/ "${MMDAPP%/}/$agentsSpawnedStoreLeaf"/*/"$idGiven"*.spawn.md ; do
+	for idPath in "${MMDAPP%/}/.local/agents/spawned/$idGiven"*/ "${MMDAPP%/}/.local/agents/spawned"/*/"$idGiven"*.spawn.md ; do
 		[ -e "$idPath" ] || continue
 		case "$idPath" in */) idPath="${idPath%/}" ; idPath="${idPath##*/}" ;; *) idPath="${idPath##*/}" ; idPath="${idPath%.spawn.md}" ;; esac
 		case "$idSeen" in *" $idPath "*) continue ;; esac

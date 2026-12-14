@@ -60,7 +60,7 @@ case "$1" in
 		itemNameFault="$( AgentsToolsDocValidateVaultItemName "$itemName" )" || { echo "⛔ ERROR: $MDSC_CMD --get-vault-item: $itemNameFault -- nothing was read" >&2 ; set +e ; return 1 ; }
 		AgentsToolsVaultAuditRange --intern-op-vault-item-read "$@" || { set +e ; return 1 ; }
 		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
-		AgentsToolsDataRead "$itemName" --context --intern-op-vault-item-read --lookup-storeFolder "$MDAT_DATA_ROOT/vault" ${rangeArgs[@]+"${rangeArgs[@]}"}
+		AgentsToolsDataRead "$itemName" --context --intern-op-vault-item-read --lookup-folder "$MDAT_DATA_ROOT/vault" ${rangeArgs[@]+"${rangeArgs[@]}"}
 		return $?
 	;;
 
@@ -161,7 +161,7 @@ case "$1" in
 		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
 		readArgs=( "$documentName" --context --intern-op-audit-item-read )
 		while IFS= read -r storeFolder ; do
-			readArgs+=( --lookup-storeFolder "$storeFolder" )
+			readArgs+=( --lookup-folder "$storeFolder" )
 		done < <( AgentsToolsAuditFolders "$documentName" )
 		AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} ${rangeArgs[@]+"${rangeArgs[@]}"}
 		return $?

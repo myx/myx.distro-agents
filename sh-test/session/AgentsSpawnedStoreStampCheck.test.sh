@@ -154,7 +154,7 @@ mkdir -p "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions" "$rigWs/
 export MMDAPP="$rigWs"
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || { echo "⛔ the fixture writer would not load" >&2 ; exit 1 ; }
 . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
-. "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecords.decl.include" || exit 1
+. "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include" || exit 1
 . "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" || exit 1
 rigRecord(){ ## session, run
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-member\nstatus: spawn-started\n---\n\n# rig run %s\n' "$1" "$2" "$2"
@@ -166,7 +166,7 @@ sleep 1
 rigPrimed="$( AgentsToolsSpawnedSessionRecords S-rig own | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "control: the primed list holds the session's own record" "$rigPrimed" "S-rig.spawn.md "
 rigAssert "control: the primed list is kept" "$( [ -s "$rigWs/.local/agents/sessions/S-rig/records.kept" ] && echo kept )" kept
-rigStarted="$( AgentsToolsStartedRecords | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
+rigStarted="$( AgentsToolsStartedRecordsSpawned | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "control: the primed started list holds the session's record" "$rigStarted" "S-rig.spawn.md "
 ## The join, the close and the reads start on a fresh second, so they run within it where the host is not slow.
 rigSecond="$( date +%s )"
@@ -174,10 +174,10 @@ while [ "$( date +%s )" = "$rigSecond" ] ; do sleep 0.05 ; done
 rigSecond="$( date +%s )"
 rigRecord S-rig R-rig | rigOwnerStore AgentsSpawnRecordWrite R-rig S-rig || { echo "⛔ the joined record could not be written" >&2 ; exit 1 ; }
 rigAssert "the joined record is listed with the session's own" "$( AgentsToolsSpawnedSessionRecords S-rig own | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
-rigAssert "the started list shows the joined record" "$( AgentsToolsStartedRecords | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
+rigAssert "the started list shows the joined record" "$( AgentsToolsStartedRecordsSpawned | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
 AgentsToolsSpawnProxyCloseSandboxOnce "$rigWs/.local/agents/spawned/S-rig/R-rig.spawn.md" succeeded 0 > /dev/null 2>&1 || { echo "⛔ the joined record could not be closed" >&2 ; exit 1 ; }
 rigAssert "control: the joined record is closed" "$( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/S-rig/R-rig.spawn.md" )" spawn-succeeded
-rigAssert "the started list sees the close" "$( AgentsToolsStartedRecords | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )" "S-rig.spawn.md "
+rigAssert "the started list sees the close" "$( AgentsToolsStartedRecordsSpawned | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )" "S-rig.spawn.md "
 rigAssert "the closed record stays listed with its session" "$( AgentsToolsSpawnedSessionRecords S-rig own | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
 [ "$( date +%s )" = "$rigSecond" ] && echo "  note: the join, the close and the reads ran in one second" || echo "  note: the join, the close and the reads crossed a second"
 AgentsSpawnRecordRemove R-none > /dev/null 2>&1 ; rigOwnerStore AgentsSpawnRecordRemove S-rig

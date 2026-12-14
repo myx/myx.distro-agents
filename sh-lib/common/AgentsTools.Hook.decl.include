@@ -54,6 +54,11 @@ AgentsHookFire(){ ## hook, then the handler's arguments
 		fireFunction="${fireLine#* }"
 		fireFile="${fireFunction#* }"
 		fireFunction="${fireFunction%% *}"
+		## A workspace row whose file this release lacks is an older release's: said and passed over. A package row still fails.
+		if [ "$fireRegistry" = "$MMDAPP/.local/agents/hooks.registry" ] && [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/$fireFile" ] && ! type "$fireFunction" > /dev/null 2>&1 ; then
+			echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools} hook $fireHook: the workspace's registry names a handler file this release does not have, $fireFile: the row is passed over" >&2
+			continue
+		fi
 		if type "$fireFunction" > /dev/null 2>&1 ; then
 			:
 		elif . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/$fireFile" ; then

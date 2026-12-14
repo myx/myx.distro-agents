@@ -406,7 +406,7 @@ case "$1" in
 		if [ "$partitionRoster" = "true" ] ; then
 			type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" || { set +e ; return 1 ; }
 			## The caller the parent stands for: its member, its session and its thread, read before any spawn.
-			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || { set +e ; return 1 ; }
+			type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || { set +e ; return 1 ; }
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 			partitionMember="$( AgentsToolsActingMember 2> /dev/null )" || :
 			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
@@ -428,7 +428,7 @@ case "$1" in
 				partitionReports="${partitionReports:-${USER:-${LOGNAME:-}}}"
 				[ -z "$partitionReports" ] || partitionReports="user-$partitionReports"
 			fi
-			AgentsToolsRunRoute "$partitionReports" || partitionReports=""
+			AgentsToolsRunRouteValid "$partitionReports" || partitionReports=""
 			## the parent is minted agent-less; each member is its child with a session of its own
 			partitionParentId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 			if [ -z "$partitionParentId" ] ; then

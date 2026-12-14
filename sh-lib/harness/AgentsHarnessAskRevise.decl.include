@@ -22,6 +22,7 @@ AgentsHarnessAskReviseAct(){ ## pending id, readback option, withdraw reason, un
 	if ! AgentsHarnessSpawn "$actId" || ! AgentsToolsPendingPathsRecordPathInto actOut "$actId" ; then
 		printf 'ERROR: %s: pending_id %s names no pending reply in this workspace. Nothing was done.\n' "$harnessAskName" "$actId" ; return 0
 	fi
+	type AgentsHarnessAskResolveWaitItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 	if [ -n "$actWithdraw" ] ; then
 		type DistroAgentsTools > /dev/null 2>&1 || . "$actTools"
 		actOut="$( DistroAgentsTools --settle-pending-reply --team-member "$harnessAgent" "$actId" --reason "$actWithdraw" --withdraw 2>&1 )" || actRc=$?
@@ -67,6 +68,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 	local revRecord="$1" revOptions="$2" revSelect="$3" revSlot revValue revAsBot="false" revPrev revTs="" revOld revNew revName revOut revSuperseded=""
 	local revTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.decl.include"
 	if ! AgentsHarnessAskPost || [ ! -f "${revRecord%.md}.fields" ] ; then
 		printf 'ERROR: %s: pending reply %s was asked before the fields of a question were kept, so it cannot be asked again changed. Withdraw it and ask the changed question anew. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" ; return 1
 	fi
@@ -110,6 +112,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	[ "$toolKind" = "question" ] || toolSelect=""
 	## The emoji the question had, before its record changes.
 	revOld=" $( AgentsToolsAskPostRecordFill reactions "$revRecord" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+	type AgentsHarnessAskResolvecordField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 	revPrev="$( AgentsHarnessAskResolvecordField "$toolPendingId" revision-ts )"
 	[ "$( AgentsHarnessAskResolvecordField "$toolPendingId" ask-identity )" != "bot" ] || revAsBot="true"
 	askBody="$( AgentsHarnessAskBody 1 )" || :
@@ -185,6 +188,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 ## verdict, and returns 1.
 AgentsHarnessAskReviseProposalVerdict(){ ## pending reply id
 	local verdictLines
+	type AgentsHarnessEscalationRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.decl.include"
 	verdictLines="$( AgentsHarnessEscalationRead "$1" )"
 	case "$verdictLines" in
 		*"ESCALATION: $1 answered"*) ;;
@@ -202,6 +206,7 @@ AgentsHarnessAskReviseProposalVerdict(){ ## pending reply id
 AgentsHarnessAskReviseProposalReply(){ ## -- reads the caller's ask* and tool* fields
 	local replyOut="" replyBot="" replyRoot="the root could not be named, so it may stand with no proposal under it"
 	case "$toolAsBot" in true|1|yes) replyBot="--identity-bot" ;; esac
+	type AgentsHarnessAskProse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.decl.include"
 	if [ -n "$askChannel" ] && [ -n "$askTs" ] ; then
 		type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 		replyOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askTs" "$askBody" "$toolAsBot" "$toolAddressTo" "" true )"

@@ -35,7 +35,7 @@ AgentsToolsSuperviseScan(){
 	else
 		## A workspace the team does not run is refused: a scan of one leaves the rigs it should read unsupervised.
 		for scanWs in ${scanWorkspaces[@]+"${scanWorkspaces[@]}"} ; do
-			AgentsToolsSuperviseRigs "$scanWs" && continue
+			AgentsToolsSuperviseRigsIs "$scanWs" && continue
 			echo "$MDSC_CMD: ⛔ ERROR: --supervise-scan: $scanWs is no rig -- a rig is a workspace whose own settings make it a team rig and run the team duties -- nothing was done" >&2
 			return 1
 		done
@@ -48,9 +48,9 @@ AgentsToolsSuperviseScan(){
 	## A control thread is no run: left out here, since one started through a wrapper reads as a live run of its session id.
 	scanPs="$( ps -A -ww -o pid= -o args= 2> /dev/null | LC_ALL=C grep -v -- '--intern-session-control' )" || :
 	## An empty process table is the instrument's failure, said as ps-refused, never a quiet machine.
-	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsToolsRunProcessesWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	## Every record is answered from one list: scanLive the ids a process runs as, scanBegan each process and when it began.
-	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunProcesses )" || :
+	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunProcessesWords )" || :
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	scanBegan="$( printf '%s\n' "$scanPs" | awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
 	for scanWs in ${scanWorkspaces[@]+"${scanWorkspaces[@]}"} ; do

@@ -146,12 +146,12 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		ExtractOpNames(){
+		AgentsToolsMemberHelp(){
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHelpExtractOpNames.awk" "$1"
 		}
 
 		local ownOpNames
-		ownOpNames="$( ExtractOpNames "$memberFile" | sort -u )"
+		ownOpNames="$( AgentsToolsMemberHelp "$memberFile" | sort -u )"
 
 		echo "# Duty instructions" >&2
 		echo >&2
@@ -172,7 +172,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		local floorOpNames
-		floorOpNames="$( ExtractOpNames "$floorFile" | sort -u )"
+		floorOpNames="$( AgentsToolsMemberHelp "$floorFile" | sort -u )"
 
 		local allNames
 		allNames="$( { printf '%s\n' "$floorOpNames" ; printf '%s\n' "$ownOpNames" ; printf '%s\n' ${expandedPrefixes[@]+"${expandedPrefixes[@]}"} ; } | sort -u )"

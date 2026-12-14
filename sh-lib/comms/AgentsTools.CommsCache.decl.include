@@ -93,8 +93,8 @@ AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optiona
 	fi
 	## On a team rig the reader that pulls what is read lately is started here where it is not running.
 	if [ -z "${agentsCommsRigMode+set}" ] ; then
-		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-		agentsCommsRigMode="$( AgentsToolsTeamDataGate 2> /dev/null )" || :
+		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		agentsCommsRigMode="$( AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 	fi
 	case "$agentsCommsRigMode" in
 		team-rig*)

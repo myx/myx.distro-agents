@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.InternTeamDataReflectionSweep.decl.include -- the
+## AgentsTools.ReflectionSweepCutoff.decl.include -- the
 ## --intern-team-data-reflection-sweep op for DistroAgentsTools.fn.sh's
 ## dispatcher. Sourced lazily from that exact op's own dispatcher arm via the
 ## standard $MDLT_ORIGIN-based path. Not standalone: relies on being

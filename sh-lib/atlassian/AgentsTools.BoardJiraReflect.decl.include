@@ -26,7 +26,7 @@
 
 ## The whole label list the issue must end with: every label it holds except any state label, then the
 ## one this state names. Comma separated, in the order the site answered.
-AgentsToolsBoardJiraReflect(){ ## <current labels> <state label>
+AgentsToolsBoardJiraReflectLabelsNext(){ ## <current labels> <state label>
 	local nextOut="" nextOne
 	local nextNewline='
 '
@@ -183,7 +183,7 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 		| sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' -e 's/, */,/g' )" || sendHave=""
 	sendStatusHave="$( printf '%s' "$sendRaw" \
 		| LC_ALL=C awk -v path=fields.status.name -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || sendStatusHave=""
-	sendWant="$( AgentsToolsBoardJiraReflect "$sendHave" "magic-state-$sendState" )"
+	sendWant="$( AgentsToolsBoardJiraReflectLabelsNext "$sendHave" "magic-state-$sendState" )"
 	if [ "$sendHave" = "$sendWant" ] && [ "${sendStatusHave:-$sendStatusNow}" = "$sendStatus" ] ; then
 		return 0
 	fi

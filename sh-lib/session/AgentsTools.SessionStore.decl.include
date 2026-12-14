@@ -6,10 +6,10 @@ AgentsToolsSessionStore(){ ## session
 	local threadSession="${1:-}" threadHere threadValue="" threadRecord
 	case "$threadSession" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 0
-	printf -v threadHere '%s/%s/%s' "${MMDAPP%/}" "$agentsSessionStoreLeaf" "$threadSession"
+	printf -v threadHere '%s/%s/%s' "${MMDAPP%/}" ".local/agents/sessions" "$threadSession"
 	{ IFS= read -r threadValue < "$threadHere/session.thread" ; } 2> /dev/null || threadValue=""
 	if [ -z "$threadValue" ] ; then
-		printf -v threadRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP%/}" "$agentsSpawnedStoreLeaf" "$threadSession" "$threadSession"
+		printf -v threadRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP%/}" ".local/agents/spawned" "$threadSession" "$threadSession"
 		if [ -f "$threadRecord" ] ; then
 			threadValue="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceDepth > 1 ) exit ; next ; } fenceDepth == 1 && index( $0, "session-thread: " ) == 1 { print substr( $0, 17 ) ; exit ; }' "$threadRecord" 2> /dev/null )"
 		fi
@@ -36,7 +36,7 @@ AgentsToolsSessionStoreSessionRunDead(){ ## session, run
 }
 AgentsToolsSessionStoreSessionDeathSessions(){
 	local deathFile deathSession
-	for deathFile in "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/control/dead ; do
+	for deathFile in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/control/dead ; do
 		[ -s "$deathFile" ] || continue
 		deathSession="${deathFile%/control/dead}" ; printf '%s\n' "${deathSession##*/}"
 	done
@@ -56,7 +56,7 @@ AgentsToolsSessionStoreSessionsMarked(){ ## marker
 	local markedFile markedSession
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePaths markedFile any "${1:-}" || return 0
-	for markedFile in "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/"$1" ; do
+	for markedFile in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/"$1" ; do
 		[ -e "$markedFile" ] || continue
 		markedSession="${markedFile%/$1}" ; printf '%s\n' "${markedSession##*/}"
 	done
@@ -64,13 +64,13 @@ AgentsToolsSessionStoreSessionsMarked(){ ## marker
 AgentsToolsSessionStoreSessionRunOwnRecordInto(){ ## variable, run id, workspace (default MMDAPP)
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v "$1" '%s/%s/%s/%s.spawn.md' "${3:-${MMDAPP:-/nonexistent}}" "$agentsSpawnedStoreLeaf" "$2" "$2"
+	printf -v "$1" '%s/%s/%s/%s.spawn.md' "${3:-${MMDAPP:-/nonexistent}}" ".local/agents/spawned" "$2" "$2"
 	[ -f "${!1}" ]
 }
 AgentsToolsSessionStoreSpawnedFolderRecords(){ ## folder name
 	local folderRecord
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	for folderRecord in "${MMDAPP:-/nonexistent}/$agentsSpawnedStoreLeaf/$1"/*.spawn.md ; do
+	for folderRecord in "${MMDAPP:-/nonexistent}/.local/agents/spawned/$1"/*.spawn.md ; do
 		[ -f "$folderRecord" ] && printf '%s\n' "$folderRecord"
 	done
 	return 0
@@ -91,7 +91,7 @@ AgentsToolsSessionStoreSessionLaunchWordInto(){ ## variable, session
 	local launchLine=""
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	IFS= read -r launchLine 2> /dev/null < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/launch" || :
+	IFS= read -r launchLine 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/launch" || :
 	printf -v "$1" '%s' "$launchLine"
 }
 
@@ -100,7 +100,7 @@ AgentsToolsSessionStoreSessionLaunchEpochInto(){ ## variable, session, launch ma
 	local launchMark="" launchAt=""
 	printf -v "$1" '%s' ""
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
-	for launchMark in "${3:-}" "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${2:-.}/launch" ; do
+	for launchMark in "${3:-}" "${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-.}/launch" ; do
 		[ -n "$launchMark" ] && [ -f "$launchMark" ] || continue
 		AgentsToolsFileMtime launchAt "$launchMark" || launchAt=""
 		launchAt="${launchAt%%$'\n'*}"
@@ -119,7 +119,7 @@ AgentsToolsSessionStoreSessionWaitSourcesLineInto(){ ## variable, session
 	{
 		while IFS= read -r waitLine || [ -n "$waitLine" ] ; do
 			case "$waitLine" in 'sources: '*) printf -v "$1" '%s' "${waitLine#sources: }" ; break ;; esac
-		done < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state"
+		done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/wait/state"
 	} 2> /dev/null || :
 }
 
@@ -128,7 +128,7 @@ AgentsToolsSessionStoreSessionDismissHeldInto(){ ## who variable, handback varia
 	local takeFile takeBy="" takeHandback=""
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	takeFile="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$3/dismiss-held"
+	takeFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$3/dismiss-held"
 	[ -f "$takeFile" ] || return 1
 	{ IFS= read -r takeBy ; IFS= read -r takeHandback ; } < "$takeFile" || :
 	printf -v "$1" '%s' "${takeBy:-unknown}" ; printf -v "$2" '%s' "${takeHandback:-}"
@@ -138,13 +138,13 @@ AgentsToolsSessionStoreSessionDismissHeldInto(){ ## who variable, handback varia
 ## Drops the held dismissal of a session, once it is given.
 AgentsToolsSessionStoreSessionDismissHeldDrop(){ ## session
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	rm -f "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1/dismiss-held" 2> /dev/null || :
+	rm -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/dismiss-held" 2> /dev/null || :
 }
 
 ## Whether the store holds a session: rc 0 where it has the session's folder. A name that is no bare id is no session. No process.
 AgentsToolsSessionStoreSessionKnown(){ ## session
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	[ -d "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1" ]
+	[ -d "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1" ]
 }
 
 AgentsToolsSessionStoreSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
@@ -154,9 +154,9 @@ AgentsToolsSessionStoreSessionRunRecordInto(){ ## variable, run id, workspace (d
 	## The run's own folder first, the whole store only where that holds no record: two passes, since a `for` list is expanded whole before its first turn.
 	for recordPass in own all ; do
 		if [ "$recordPass" = own ] ; then
-			set -- "$1" "$2" "${recordWs%/}/$agentsSpawnedStoreLeaf/$2/$2.spawn.md"
+			set -- "$1" "$2" "${recordWs%/}/.local/agents/spawned/$2/$2.spawn.md"
 		else
-			set -- "$1" "$2" "${recordWs%/}/$agentsSpawnedStoreLeaf"/*/"$2.spawn.md"
+			set -- "$1" "$2" "${recordWs%/}/.local/agents/spawned"/*/"$2.spawn.md"
 		fi
 		for recordOne in "${@:3}" ; do
 			[ -f "$recordOne" ] || continue
@@ -192,7 +192,7 @@ AgentsToolsSessionStoreSessionRunHeadersInto(){ ## run id, variable=key...
 AgentsToolsSessionStoreSessionHasSpawnRecord(){ ## session
 	local usualRecord=""
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v usualRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-/nonexistent}" "$agentsSpawnedStoreLeaf" "$1" "$1"
+	printf -v usualRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-/nonexistent}" ".local/agents/spawned" "$1" "$1"
 	[ -f "$usualRecord" ] && return 0
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	usualRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null )"
@@ -203,7 +203,7 @@ AgentsToolsSessionStoreSessionHasSpawnRecord(){ ## session
 AgentsToolsSessionStoreSessionKeptChangeIs(){ ## session, change path
 	local keptWant
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v keptWant '%s/%s/%s/changes/%s' "${MMDAPP:-/nonexistent}" "$agentsSessionStoreLeaf" "$1" "${2##*/}"
+	printf -v keptWant '%s/%s/%s/changes/%s' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$1" "${2##*/}"
 	[ "${2:-}" = "$keptWant" ]
 }
 
@@ -215,7 +215,7 @@ AgentsToolsSessionStoreSessionRunDeathFound(){ ## session, run
 		case "$foundLine" in "$2 "*) ;; *) continue ;; esac
 		case "$foundLine" in *" found="*) foundAt="${foundLine##* found=}" ; foundAt="${foundAt%% *}" ;; esac
 		break
-	done < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1/control/dead"
+	done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
 	[ -n "$foundAt" ] || return 1
 	printf '%s\n' "$foundAt"
 }
@@ -225,7 +225,7 @@ AgentsToolsSessionStoreSpawnedRunRefusedReason(){ ## spawn folder id, run
 	local refusedFile refusedLine=""
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v refusedFile '%s/%s/%s/%s.refused' "${MMDAPP:-/nonexistent}" "$agentsSpawnedStoreLeaf" "$1" "$2"
+	printf -v refusedFile '%s/%s/%s/%s.refused' "${MMDAPP:-/nonexistent}" ".local/agents/spawned" "$1" "$2"
 	[ -f "$refusedFile" ] || return 1
 	IFS= read -r refusedLine < "$refusedFile" || [ -n "$refusedLine" ] || return 1
 	printf '%s\n' "$refusedLine"
@@ -236,8 +236,8 @@ AgentsToolsSessionStoreSessionGrantLinesInto(){ ## variable, session
 	local grantLine grantAll=""
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	[ -f "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/grants" ] || return 0
-	while IFS= read -r grantLine ; do grantAll="$grantAll$grantLine"$'\n' ; done < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/grants"
+	[ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/grants" ] || return 0
+	while IFS= read -r grantLine ; do grantAll="$grantAll$grantLine"$'\n' ; done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/grants"
 	printf -v "$1" '%s' "$grantAll"
 }
 
@@ -248,7 +248,7 @@ AgentsToolsSessionStoreSessionRefusalHeadersInto(){ ## session, refusal id, vari
 	for refusalPair in "$@" ; do printf -v "${refusalPair%%=*}" '%s' "" ; done
 	case "$refusalSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "$refusalId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	refusalFile="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$refusalSession/$refusalId.md"
+	refusalFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$refusalSession/$refusalId.md"
 	[ -f "$refusalFile" ] || { AgentsToolsSessionStoreSessionFolderInto refusalFile "${MMDAPP:-}" "$refusalSession" || return 1 ; refusalFile="$refusalFile/$refusalId.md" ; [ -f "$refusalFile" ] || return 1 ; }
 	[ $# -gt 0 ] || return 0
 	while IFS= read -r refusalLine ; do
@@ -271,7 +271,7 @@ AgentsToolsSessionStoreSessionRefusalHeadersInto(){ ## session, refusal id, vari
 AgentsToolsSessionStoreSessionRunStoreIdInto(){ ## variable, run, session (may be empty)
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	if [ -d "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2" ] ; then printf -v "$1" '%s' "$2" ; else printf -v "$1" '%s' "${3:-$2}" ; fi
+	if [ -d "${MMDAPP:-/nonexistent}/.local/agents/sessions/$2" ] ; then printf -v "$1" '%s' "$2" ; else printf -v "$1" '%s' "${3:-$2}" ; fi
 }
 
 ## a run's `<round> <epoch> <word>` mark, its own store's else its session's; rc 1 none
@@ -280,8 +280,8 @@ AgentsToolsSessionStoreSessionActivityInto(){ ## epoch variable, word variable, 
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
 	AgentsToolsSessionStoreSessionRunStoreIdInto activityId "${3:-}" "${4:-}" || return 1
 	for activityId in "$activityId" "${4:-$3}" ; do
-		[ -f "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$activityId/activity" ] || continue
-		read -r activityRound "$1" "$2" < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$activityId/activity" || :
+		[ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$activityId/activity" ] || continue
+		read -r activityRound "$1" "$2" < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$activityId/activity" || :
 		[ -z "${5:-}" ] || printf -v "$5" '%s' "$activityRound"
 		return 0
 	done
@@ -340,18 +340,18 @@ AgentsToolsSessionStoreSessionRowsInto(){ ## array variable, workspace (default 
 
 ## Whether a run's session log shows a handback with no tool but Wait after it: rc 0 it does. The run's own log, else its session's.
 AgentsToolsSessionStoreSessionLogHandbackIdle(){ ## run, session (may be empty)
-	local idleLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${1:-}/session.log"
+	local idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${1:-}/session.log"
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	[ -f "$idleLog" ] || idleLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${2:-}/session.log"
+	[ -f "$idleLog" ] || idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-}/session.log"
 	LC_ALL=C awk '/📦 SubagentHandback/ { hasHandback = 1 ; hasLaterTool = 0 ; next ; } /^   [^ ]+ +[A-Za-z]/ && !/ Wait / && !/prompt cache/ { hasLaterTool = 1 ; } END { exit ( hasHandback && ! hasLaterTool ) ? 0 : 1 ; }' "$idleLog" 2> /dev/null
 }
 
 ## The epoch of the last write of a run's session log, into the named variable: the run's own log, else its session's. rc 1 where it has none.
 AgentsToolsSessionStoreSessionLogEpochInto(){ ## variable, run, session (may be empty)
-	local epochLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${2:-}/session.log" epochValue=""
+	local epochLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-}/session.log" epochValue=""
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	[ -f "$epochLog" ] || epochLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${3:-}/session.log"
+	[ -f "$epochLog" ] || epochLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${3:-}/session.log"
 	[ -f "$epochLog" ] || return 1
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	AgentsToolsFileMtime epochValue "$epochLog" || epochValue=""
@@ -362,7 +362,7 @@ AgentsToolsSessionStoreSessionLogEpochInto(){ ## variable, run, session (may be 
 ## `<session> TAB <member or -> TAB <line>` of every feed since a moment: a whole-store walk, not on a call path
 AgentsToolsSessionStoreSessionFeedLinesSince(){ ## since epoch, since ISO stamp
 	local feedStat feedFeeds=() feedRoster feedMembers="" feedDir
-	local feedPosted=( "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting )
+	local feedPosted=( "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/feed.posting )
 	while IFS= read -r feedStat ; do
 		case "${feedStat%% *}" in ''|*[!0-9]*) continue ;; esac
 		[ "${feedStat%% *}" -ge "$1" ] || continue
@@ -382,7 +382,7 @@ AgentsToolsSessionStoreSessionFeedLinesSince(){ ## since epoch, since ISO stamp
 
 AgentsToolsSessionStoreSessionFolderStartedRecords(){ ## spawned folder name
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" "${MMDAPP:-/nonexistent}/$agentsSpawnedStoreLeaf/$1"/*.spawn.md 2> /dev/null || :
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" "${MMDAPP:-/nonexistent}/.local/agents/spawned/$1"/*.spawn.md 2> /dev/null || :
 	return 0
 }
 
@@ -395,7 +395,7 @@ AgentsToolsSessionStoreSessionFolderInto(){ ## variable, workspace, session
 		printf -v "$1" '%s' "${MDAT_SESSION_FOLDER%/}" ; return 0
 	fi
 	case "${2:-}" in ''|/) return 1 ;; esac
-	printf -v "$1" '%s/%s/%s' "${2%/}" "$agentsSessionStoreLeaf" "$3"
+	printf -v "$1" '%s/%s/%s' "${2%/}" ".local/agents/sessions" "$3"
 }
 
 AgentsToolsSessionStoreSpawnRecordInto(){ ## variable, workspace, sandbox, run
@@ -403,6 +403,7 @@ AgentsToolsSessionStoreSpawnRecordInto(){ ## variable, workspace, sandbox, run
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto recordStore "$2" || return 1
 	printf -v "$1" '%s/%s/%s.spawn.md' "$recordStore" "$3" "$4"
 }
@@ -412,6 +413,7 @@ AgentsToolsSessionStoreSpawnRecordFindInto(){ ## variable, workspace, run
 	local findStore="" findRecord
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto findStore "${2:-}" || return 1
 	for findRecord in "$findStore"/*/"$3.spawn.md" ; do
 		[ ! -f "$findRecord" ] || { printf -v "$1" '%s' "$findRecord" ; return 0 ; }
@@ -425,6 +427,7 @@ AgentsToolsSessionStoreSpawnPartInto(){ ## variable, workspace, folder name, par
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto partSpawnStore "${2:-}" || return 1
 	printf -v "$1" '%s/%s/%s' "$partSpawnStore" "$3" "$4"
 }
@@ -444,6 +447,7 @@ AgentsToolsSessionStoreSpawnPartitionFileInto(){ ## variable, workspace, parent 
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "${4:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto partitionStore "${2:-}" || return 1
 	printf -v "$1" '%s/%s/partition.%s' "$partitionStore" "$3" "$4"
 }
@@ -466,6 +470,7 @@ AgentsToolsSessionStoreSessionParentLogInto(){ ## variable, workspace, parent se
 	local logStore=""
 	printf -v "$1" '%s' ""
 	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSessionStoreDirInto logStore "${2:-}" || return 1
 	printf -v "$1" '%s/%s.log' "$logStore" "$3"
 }
@@ -473,7 +478,7 @@ AgentsToolsSessionStoreSessionParentLogInto(){ ## variable, workspace, parent se
 ## rc 0 where the path lies in a sessions or spawn store; no process
 AgentsToolsSessionStoreSessionStoreTreeIs(){ ## absolute path
 	case "${1:-}/" in
-		*"$agentsSessionStoreLeaf"/*|*"$agentsSpawnedStoreLeaf"/*) return 0 ;;
+		*".local/agents/sessions"/*|*".local/agents/spawned"/*) return 0 ;;
 	esac
 	return 1
 }
@@ -494,9 +499,9 @@ AgentsToolsSessionStoreSessionFoldersFind(){ ## workspace, leaf name inside each
 AgentsToolsSessionStoreSessionStorePartsInto(){ ## workspace variable, session variable, store directory
 	local partsDir="${3%/}"
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
-	case "$partsDir" in *"/$agentsSessionStoreLeaf/"?*) ;; *) return 1 ;; esac
+	case "$partsDir" in *"/.local/agents/sessions/"?*) ;; *) return 1 ;; esac
 	printf -v "$2" '%s' "${partsDir##*/}"
-	printf -v "$1" '%s' "${partsDir%"/$agentsSessionStoreLeaf/"*}"
+	printf -v "$1" '%s' "${partsDir%"/.local/agents/sessions/"*}"
 }
 
 ## `<id> TAB <fact> TAB <value>` rows for the facts named, in a fixed few processes for any number of ids
@@ -506,7 +511,7 @@ AgentsToolsSessionStoreSessionRunFacts(){ ## fact... -- stdin: run or session id
 	while IFS= read -r factsId ; do
 		case "$factsId" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
 		factsIds="$factsIds$factsId"$'\n'
-		factsDir="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$factsId"
+		factsDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$factsId"
 		[ -d "$factsDir" ] || continue
 		## Each fact of a named file, from one table: the fact the caller asked for, and the leaf its file sits at.
 		for factsStamp in wait-state-at:wait/state usage-limit-at:usage-limit ; do
@@ -562,7 +567,7 @@ AgentsToolsSessionStoreSessionRunFacts(){ ## fact... -- stdin: run or session id
 				}
 			}'
 	fi
-	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf" LC_ALL=C awk -v factsWanted="$factsWanted" '
+	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/.local/agents/sessions" LC_ALL=C awk -v factsWanted="$factsWanted" '
 		## the first line, or a newline where there is no file to read, which no line can be
 		function firstOf(filePath,    lineText, readRc) {
 			lineText = "" ; readRc = ( getline lineText < filePath ) ; close(filePath) ;
@@ -639,7 +644,7 @@ AgentsToolsSessionStoreSessionLogInto(){ ## variable, run or session id
 	local logFile
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v logFile '%s/%s/%s/session.log' "${MMDAPP:-/nonexistent}" "$agentsSessionStoreLeaf" "$2"
+	printf -v logFile '%s/%s/%s/session.log' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$2"
 	[ -f "$logFile" ] || return 1
 	printf -v "$1" '%s' "$logFile"
 }
@@ -654,6 +659,7 @@ AgentsToolsSessionStoreSessionLogTail(){ ## run or session id, lines
 AgentsToolsSessionStoreSpawnedFolderNameInto(){ ## variable, path
 	local nameStore="" nameFolder=""
 	printf -v "$1" '%s' ""
+	type AgentsToolsSessionStorePathsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto nameStore "${MMDAPP:-}" || return 1
 	case "${2:-}" in "$nameStore"/?*) nameFolder="${2#"$nameStore"/}" ;; *) return 1 ;; esac
 	case "$nameFolder" in ''|*/*|.|..) return 1 ;; esac
@@ -664,6 +670,7 @@ AgentsToolsSessionStoreSpawnedFolderNameInto(){ ## variable, path
 AgentsToolsSessionStoreSessionLogPathOk(){ ## path
 	local okPath="${1:-}" okStore="" okRest
 	case "$okPath" in ''|*..*) return 1 ;; esac
+	type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSessionStoreDirInto okStore "${MMDAPP:-}" || return 1
 	case "$okPath" in "$okStore"/?*) okRest="${okPath#"$okStore"/}" ;; *) return 1 ;; esac
 	case "$okRest" in */session.log) okRest="${okRest%/session.log}" ;; *) return 1 ;; esac
@@ -676,7 +683,7 @@ AgentsToolsSessionStoreSessionEffortInto(){ ## variable, run or session id
 	local effortRead
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	printf -v effortRead '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" "$agentsSessionStoreLeaf" "$2"
+	printf -v effortRead '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" ".local/agents/sessions" "$2"
 	[ -s "$effortRead" ] || return 1
 	{ IFS= read -r "$1" < "$effortRead" ; } 2> /dev/null || :
 	return 0
@@ -692,10 +699,10 @@ AgentsToolsSessionStoreSessionKnownIn(){ ## workspace, session
 ## rc 0 something changed within the minutes; `files` counts files only, `entries` folders too
 AgentsToolsSessionStoreSessionStoreChangedWithin(){ ## minutes, files|entries, spawned folder, session or run id...
 	local changedMinutes="$1" changedType="$2" changedPath changedPaths=() changedFound=""
-	case "${3:-}" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/$agentsSpawnedStoreLeaf/$3" ) ;; esac
+	case "${3:-}" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/.local/agents/spawned/$3" ) ;; esac
 	shift 3
 	for changedPath in "$@" ; do
-		case "$changedPath" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$changedPath" ) ;; esac
+		case "$changedPath" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/.local/agents/sessions/$changedPath" ) ;; esac
 	done
 	[ "${#changedPaths[@]}" -gt 0 ] || return 1
 	case "$changedType" in

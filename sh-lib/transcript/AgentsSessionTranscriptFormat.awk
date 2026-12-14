@@ -87,12 +87,12 @@ function stlFirstText(textValue,   lineCount, lineList, lineIndex) {
 	return ""
 }
 
-# A command as a reader wants it, for the event-track post and the console: each leading DistroSystemContext, AgentsContextDistroAgentsContext or Require step ended by ; or && left out, then the Distro dispatcher's own word before a tool name; the command as given when nothing else would be left (the transcript keeps it whole).
+# A command as a reader wants it, for the event-track post and the console: each leading DistroSystemContext, AgentsContext or Require step ended by ; or && left out, then the Distro dispatcher's own word before a tool name; the command as given when nothing else would be left (the transcript keeps it whole).
 function stlCompactCmd(cmdText,   restText) {
 	restText = cmdText
 	while (1) {
 		sub(/^[ \t]+/, "", restText)
-		if (!match(restText, /^(DistroSystemContext|AgentsContextDistroAgentsContext|Require)([ \t][^;&|]*)?[ \t]*(;|&&)/)) break
+		if (!match(restText, /^(DistroSystemContext|AgentsContext|Require)([ \t][^;&|]*)?[ \t]*(;|&&)/)) break
 		restText = substr(restText, RLENGTH + 1)
 	}
 	sub(/^[ \t]+/, "", restText)

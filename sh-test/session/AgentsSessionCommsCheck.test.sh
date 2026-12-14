@@ -343,7 +343,7 @@ rigWaited=0
 while [ "$rigWaited" -lt 20 ] && [ ! -e "$rigDir/ws/.local/agents/comms/lock" ] ; do sleep 0.5 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the lock names it: its pid, and when it began"              "$( awk '{ print $1 ; }' "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null ):$( awk 'NF == 2 { print "two" ; }' "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null )" "${rigDaemon:-none}:two"
 rigAssert "it shows in the process list as its operation, a process of its own" "$( LC_ALL=C ps -ww -o args= -p "${rigDaemon:-0}" 2> /dev/null | grep -c -F -e '--intern-session-comms --run' )" 1
-rigAssert "it is no run of any session, by the rule that tells a run"   "$( cd "$rigDir/ws" && MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.Registries.decl.include ; . '$rigHere'/*/AgentsTools.RunProcesses.decl.include ; . '$rigHere'/*/AgentsTools.RunState.decl.include ; . '$rigHere'/*/AgentsTools.RunLeft.decl.include ; . '$rigHere'/*/AgentsTools.RunRecords.decl.include ; ps -ww -o pid=,args= -p ${rigDaemon:-0} | AgentsToolsRunProcesses | wc -l | tr -d ' '" )" 0
+rigAssert "it is no run of any session, by the rule that tells a run"   "$( cd "$rigDir/ws" && MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.Registries.decl.include ; . '$rigHere'/*/AgentsTools.RunProcesses.decl.include ; . '$rigHere'/*/AgentsTools.RunState.decl.include ; . '$rigHere'/*/AgentsTools.RunLeft.decl.include ; . '$rigHere'/*/AgentsTools.RunRecords.decl.include ; ps -ww -o pid=,args= -p ${rigDaemon:-0} | AgentsToolsRunProcessesWords | wc -l | tr -d ' '" )" 0
 rigOp proc-again --start < /dev/null
 rigAssert "a second start is told it lives, and starts nothing"        "$( head -1 "$rigDir/proc-again.out" )" "alive ${rigDaemon:-none}"
 rigWaited=0

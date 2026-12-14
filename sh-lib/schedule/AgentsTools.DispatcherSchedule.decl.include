@@ -260,14 +260,14 @@ AgentsToolsDispatcherScheduleStartsAllowed(){
 AgentsToolsDispatcherScheduleIdleRunsEnd(){
 	local idleRun idleStatus
 	AgentsToolsDispatcherScheduleStartingAllowed || return 0
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	while IFS= read -r idleRun ; do
 		[ -n "$idleRun" ] && [ -f "$idleRun" ] || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		AgentsToolsFrontmatterKeyInto idleStatus "$idleRun" status
 		[ "$idleStatus" = "spawn-started" ] || continue
 		AgentsToolsDispatcherScheduleIdleNoWorkEnd "$idleRun" || :
-	done <<< "$( AgentsToolsStartedRecords )"
+	done <<< "$( AgentsToolsStartedRecordsSpawned )"
 	return 0
 }
 
@@ -340,7 +340,7 @@ AgentsToolsDispatcherScheduleWorkDutyRecord(){ ## member
 		agentsSchedulePassDutyAt="$dutyPass" ; agentsSchedulePassDuty="|"
 	fi
 	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	while IFS= read -r dutyRecord ; do
 		[ -f "$dutyRecord" ] || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -365,7 +365,7 @@ AgentsToolsDispatcherScheduleWorkDutyRecord(){ ## member
 		[ -z "${agentsSchedulePassNow:-}" ] || agentsSchedulePassDuty="${agentsSchedulePassDuty:-|}$1=$dutyRecord|"
 		printf '%s\n' "$dutyRecord"
 		return 0
-	done <<< "$( AgentsToolsStartedRecords )"
+	done <<< "$( AgentsToolsStartedRecordsSpawned )"
 	[ -z "${agentsSchedulePassNow:-}" ] || agentsSchedulePassDuty="${agentsSchedulePassDuty:-|}$1=|"
 	return 1
 }
@@ -389,7 +389,7 @@ AgentsToolsDispatcherScheduleDutyRestartDue(){ ## member
 	dueNow="${agentsSchedulePassNow:-$( date +%s 2> /dev/null )}" || dueNow=0
 	[ "$dueNow" -gt 0 ] || return 1
 	## The close writes the record, so its mtime is when the run ended; one awk and one ls cover all records.
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsDutyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	dueBest="$( AgentsToolsStartedRecordsDutyRecords | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk -v memberName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleDutyClosedRecords.awk" 2> /dev/null | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 ls -td 2> /dev/null | LC_ALL=C sed -n '1p' )" || dueBest=""
 	[ -f "$dueBest" ] || return 1
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
@@ -889,7 +889,7 @@ AgentsToolsDispatcherScheduleInSession(){ ## the duty's spawn record, member
 	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 	! AgentsToolsSessionDismissHeld "$1" > /dev/null || return 0
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	while IFS= read -r sessionOther ; do
 		[ -f "$sessionOther" ] && [ "$sessionOther" != "$1" ] || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -909,7 +909,7 @@ AgentsToolsDispatcherScheduleInSession(){ ## the duty's spawn record, member
 		AgentsToolsDutyRoutine "$sessionRoutine" && continue
 		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 		AgentsToolsSessionRecordLive "$sessionOther" && return 0
-	done <<< "$( AgentsToolsStartedRecords )"
+	done <<< "$( AgentsToolsStartedRecordsSpawned )"
 	return 1
 }
 
@@ -1003,8 +1003,8 @@ AgentsToolsDispatcherScheduleDayFirst(){ ## ask|record
 
 AgentsToolsDispatcherScheduleStartedDutyRecords(){
 	local startedAll
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
-	startedAll="$( AgentsToolsStartedRecords )"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	startedAll="$( AgentsToolsStartedRecordsSpawned )"
 	[ -n "$startedAll" ] || return 0
 	printf '%s\n' "$startedAll" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' 2> /dev/null || :
 	return 0
@@ -1276,7 +1276,7 @@ agentsScheduleSupervisionRoutine="magic-coordinator.supervision-session.routine.
 AgentsToolsDispatcherScheduleSupervision(){ ## --
 	local supFlags supOn=no supLive supRecord supSpawn supKeptSession supNewest supNewestAt supWait supNow supDismissed supOwner="" supStatus="" supFieldLine supFirst
 	AgentsToolsDispatcherScheduleStartsAllowed || return 0
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsOfRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 	AgentsToolsScheduleFlagsPassFlagsInto supFlags
 	case "$supFlags" in *"supervised: yes"*) supOn=yes ;; esac
@@ -1364,7 +1364,7 @@ AgentsToolsDispatcherScheduleLearningStep(){
 	[ -d "${stepMark%/*}" ] || mkdir -p "${stepMark%/*}" 2> /dev/null || return 0
 	mkdir "$stepMark" 2> /dev/null || return 0
 	( AgentsToolsDispatcherScheduleLearning ; rm -rf "$stepMark" ) < /dev/null &
-	printf '%s\n' "$!" > "$stepMark/pid" 2> /dev/null || :
+	{ printf '%s\n' "$!" > "$stepMark/pid" ; } 2> /dev/null || :
 	return 0
 }
 
@@ -1467,7 +1467,7 @@ AgentsToolsDispatcherScheduleLearning(){
 ## Whether a member runs a session now: a record it owns that is started and still a process.
 AgentsToolsDispatcherScheduleMemberRuns(){ ## member
 	local runsRecord runsOwner="" runsStatus="" runsFieldLine runsFirst
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	while IFS= read -r runsRecord ; do
 		[ -f "$runsRecord" ] || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -1485,7 +1485,7 @@ AgentsToolsDispatcherScheduleMemberRuns(){ ## member
 		[ "$runsStatus" = "spawn-started" ] || continue
 		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 		AgentsToolsSessionRecordLive "$runsRecord" && return 0
-	done <<< "$( AgentsToolsStartedRecords )"
+	done <<< "$( AgentsToolsStartedRecordsSpawned )"
 	return 1
 }
 
@@ -1583,9 +1583,9 @@ AgentsToolsDispatcherScheduleRunningRevive(){
 		## A live run whose description names the item works it: the started records are read once, at the first item that needs them.
 		if [ -z "$reviveRead" ] ; then
 			reviveRead=yes
-			type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+			type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
-			reviveScan="$( AgentsToolsStartedRecords )" || reviveScan=""
+			reviveScan="$( AgentsToolsStartedRecordsSpawned )" || reviveScan=""
 			while IFS= read -r reviveRecord ; do
 				[ -n "$reviveRecord" ] && [ -f "$reviveRecord" ] || continue
 				reviveDesc=""

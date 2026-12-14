@@ -22,8 +22,8 @@
 ## stands at the start of a blank line; a failure is said after the terminal was given back, and stays to be read.
 ## Offline: the only thing the real screen calls here is the stand-in for the dispatcher (check-fixtures/manager-screen.tools.stub.sh).
 ## Reconciled for the default button that follows what is typed: a dialog has one default with its marks, the first button or, while the first is greyed, the one that cancels.
-## Reconciled for F11.5: the team is read at Team Members under Magic-Team (AgentsContext) and the log at the Transcript of a participant of a session (the sessions of the rig hold one run each, read by
-## `--manager-session-transcript-read --session-id <run> --run`); the steps go there by keys (3, then Enter down the folders, BSP back), the start of the real screen being Magic-Team (AgentsContext).
+## Reconciled for F11.5: the team is read at Team Members under Magic-Team (Agents) and the log at the Transcript of a participant of a session (the sessions of the rig hold one run each, read by
+## `--manager-session-transcript-read --session-id <run> --run`); the steps go there by keys (3, then Enter down the folders, BSP back), the start of the real screen being Magic-Team (Agents).
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -137,7 +137,7 @@ rigAssert "none at the start, on a move of the selection and on quiet turns; onc
 	"$( for tag in a b c d e f g h i j k l ; do printf '%s ' "$( rigVal "$tag.repaints" )" ; done )" "0 0 0 1 2 2 2 3 3 4 5 5 "
 
 echo "-- the owner's views on a terminal that moves one cell for a selector and a keycap (narrow) and on one that moves two (wide) --"
-rigSteps='await Magic-Team (AgentsContext)
+rigSteps='await Magic-Team (Agents)
 check start
 idle 3
 keys \eOB
@@ -236,7 +236,7 @@ end end'
 for rigEmulation in narrow wide ; do
 	rigVt "$rigEmulation" "$rigSteps"
 	rigAssert "$rigEmulation: the screen comes up, the views it is taken through come up, and it ends by its key" \
-		"$( rigVal 'await.Magic-Team_(AgentsContext)' ) $( rigVal await.magic-devops ) $( rigVal await.long-log ) $( rigVal await.line_49 ) $( rigVal end.rc )" "yes yes yes yes 0"
+		"$( rigVal 'await.Magic-Team_(Agents)' ) $( rigVal await.magic-devops ) $( rigVal await.long-log ) $( rigVal await.line_49 ) $( rigVal end.rc )" "yes yes yes yes 0"
 	rigAssert "$rigEmulation: after every step every cell of the terminal is what the screen drew last" "$( rigClean )" "none"
 	rigAssert "$rigEmulation: so no mark of the selection, no line of a frame and no shade of a scroll bar stands anywhere it was not drawn" \
 		"$( printf '%s\n' "$rigOut" | awk -F'=' '/\.(marks|frames|shades)=/ && !/^idle\./ { sum += $2 ; } END { print sum + 0 ; }' )" "0"
@@ -250,7 +250,7 @@ done
 
 echo "-- the end: nothing of the screen stays, the cursor at the start of an empty line, a failure said after it --"
 echo "-- Magic on both terminals: its edges, rims, shadows, tabs, slim scroll bar, chips and the marks of its buttons --"
-rigMagicSteps='await Magic-Team (AgentsContext)
+rigMagicSteps='await Magic-Team (Agents)
 check magicStart
 keys \eOB
 keys \eOB
@@ -286,20 +286,20 @@ end end'
 for rigEmulation in narrow wide ; do
 	rigVt "$rigEmulation" "$rigMagicSteps" MDLT_MANAGER_STYLE=magic
 	rigAssert "$rigEmulation, Magic: the screen comes up in Magic, the team comes up, and it ends by its key" \
-		"$( rigVal 'await.Magic-Team_(AgentsContext)' ) $( rigVal await.magic-devops ) $( rigVal end.rc )" "yes yes 0"
+		"$( rigVal 'await.Magic-Team_(Agents)' ) $( rigVal await.magic-devops ) $( rigVal end.rc )" "yes yes 0"
 	rigAssert "$rigEmulation, Magic: after every step every cell of the terminal is what the screen drew last" "$( rigClean )" "none"
 done
 
 for rigOther in with without ; do
 	rigNoAlt="$( [ "$rigOther" = without ] && echo 1 || echo 0 )"
-	rigVt narrow "$( printf '%s\n' 'await Magic-Team (AgentsContext)' 'keys \x18' 'end end' 'left key' )" MANAGER_SCREEN_VT_NOALT="$rigNoAlt"
+	rigVt narrow "$( printf '%s\n' 'await Magic-Team (Agents)' 'keys \x18' 'end end' 'left key' )" MANAGER_SCREEN_VT_NOALT="$rigNoAlt"
 	rigAssert "$rigOther another screen, ended by its key: no cell of the screen stands, the cursor at the start of a blank line" \
 		"$( rigVal end.rc ) $( rigVal key.cells ) $( rigVal key.cursor | sed 's/^.*,//' ) $( rigVal key.lineBlank )" "0 0 0 yes"
-	rigVt narrow "$( printf '%s\n' 'await Magic-Team (AgentsContext)' 'signal SIGTERM' 'end end' 'left term' )" MANAGER_SCREEN_VT_NOALT="$rigNoAlt"
+	rigVt narrow "$( printf '%s\n' 'await Magic-Team (Agents)' 'signal SIGTERM' 'end end' 'left term' )" MANAGER_SCREEN_VT_NOALT="$rigNoAlt"
 	rigAssert "$rigOther another screen, ended by a signal: the same" \
 		"$( rigVal end.rc ) $( rigVal term.cells ) $( rigVal term.cursor | sed 's/^.*,//' ) $( rigVal term.lineBlank )" "143 0 0 yes"
 done
-rigVt narrow "$( printf '%s\n' 'await Magic-Team (AgentsContext)' 'end end' 'left failed' )" MANAGER_SCREEN_VT_NOALT=1 MANAGER_SCREEN_VT_RAISE=1
+rigVt narrow "$( printf '%s\n' 'await Magic-Team (Agents)' 'end end' 'left failed' )" MANAGER_SCREEN_VT_NOALT=1 MANAGER_SCREEN_VT_RAISE=1
 rigAssert "a failure of the drawing, without another screen: what it says stands alone on the terminal once it was given back" \
 	"$( rigVal end.rc ) $( rigVal failed.first | grep -c -F 'the screen failed, and the terminal was given back first: RuntimeError' )" "1 1"
 

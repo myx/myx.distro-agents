@@ -13,7 +13,7 @@ fi
 local nsWant="${1:-}" nsSelected="" nsStatus=0
 type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 [ -z "$nsWant" ] || AgentsToolsBareName "$nsWant" "<namespace>" list-namespaces || { set +e ; return 1 ; }
-if ! AgentsContextDistroAgentsContext --distro-from-source ; then
+if ! AgentsContext --distro-from-source ; then
 	echo "⛔ ERROR: $MDSC_CMD --list-namespaces: cannot establish an input spec for workspace $MMDAPP" >&2
 	set +e ; return 1
 fi

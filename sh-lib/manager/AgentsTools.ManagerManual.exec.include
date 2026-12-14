@@ -33,7 +33,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $manualOp: syntax is user|maintainer [<project>], got a second project: $2" >&2
 			set +e ; return 1
 		fi
-		if ! AgentsContextDistroAgentsContext --distro-from-source ; then
+		if ! AgentsContext --distro-from-source ; then
 			echo "⛔ ERROR: $MDSC_CMD $manualOp: cannot establish an input spec for workspace $MMDAPP" >&2
 			set +e ; return 1
 		fi

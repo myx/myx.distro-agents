@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on --owner-clear-just-agents (F13.2): the clear of a Just AgentsContext workspace clears configuration settings, and only those.
+## Behavioural check on --owner-clear-just-agents (F13.2): the clear of a Just Agents workspace clears configuration settings, and only those.
 ## Held, run and not read, in a rig workspace of this check's own:
 ##   1. --check, which is also what a bare call does, names the settings that are set and changes nothing; no value is printed.
-##   2. --apply clears exactly the six settings that do not belong in Just AgentsContext, default -- TEAM_DATA_DIRECTORY (scope magic-coordinator),
+##   2. --apply clears exactly the six settings that do not belong in Just Agents, default -- TEAM_DATA_DIRECTORY (scope magic-coordinator),
 ##      TEAM_DATA_GIT_REMOTE, TEAM_DATA_BRANCH, TEAM_DATA_GIT_USER_NAME, TEAM_DATA_GIT_USER_EMAIL and MDAT_WORKSPACE_MODE (scope magic-team) --
 ##      through the settings writer; every other setting of both scopes stands as it was, and the workspace is just agents, by default.
 ##   3. NEVER ANY DATA: the team-data folder, .local/agents and .local/temp hold what they held, byte for byte.

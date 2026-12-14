@@ -5,8 +5,8 @@
 ## Sourced by the shutdown branch of AgentsToolsReviewFlowReviewOp, inside a function, with: sending member
 
 local sdBy="$1" sdRecord sdSpawn sdItem sdWhy sdSent=0 sdSeen=0 sdRecords=()
-type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
-sdRecords=( $( AgentsToolsStartedRecords 2> /dev/null ) )
+type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+sdRecords=( $( AgentsToolsStartedRecordsSpawned 2> /dev/null ) )
 if [ -z "${agentsReviewExecute:-}" ] ; then
 	for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
 		[ -f "$sdRecord" ] || continue

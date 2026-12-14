@@ -104,9 +104,9 @@ AgentsToolsPreset(){ ## workspace root, scope, key
 ## The credential names a CLI service's harness leg declares, as words; none for a service with no leg.
 AgentsToolsPresetCredentialKeys(){ ## cli service
 	local legName="${1%-native}" legFile legCase legFound
-	for legFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"AgentsContext*Harness.sh ; do
+	for legFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
 		[ -f "$legFile" ] || continue
-		legCase="${legFile##*/AgentsContext}"
+		legCase="${legFile##*/Agents}"
 		legCase="${legCase%Harness.sh}"
 		## a leg is named for its service, in either case and with or without the hyphens
 		legFound=""

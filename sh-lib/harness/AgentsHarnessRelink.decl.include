@@ -164,6 +164,7 @@ AgentsHarnessSessionSwitch(){ ## the session to move to
 	## from the run's own sandbox, which belongs to the session this run started in.
 	harnessContextFile="$switchFile"
 	agentsTranscriptFromLog=1
+	type AgentsToolsSessionTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	if AgentsToolsSessionTranscriptSessionDirInto switchDir "$switchTo" 2> /dev/null && mkdir -p "$switchDir" 2> /dev/null ; then
 		printf '%s\n' "$switchFile" > "$switchDir/context" 2> /dev/null || :
 	fi

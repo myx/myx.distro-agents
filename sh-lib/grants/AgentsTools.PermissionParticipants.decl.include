@@ -12,7 +12,7 @@
 ## target natural and as its place's name:relative), why and for which task, who holds it (the
 ## scan's caller first when it does, then the participants, the human-owner last), and the open
 ## permission-set asks of the same item or session. Read against the ask's own workspace.
-AgentsToolsPermissionParticipants(){ ## caller, workspace root, pending id, asked-at
+AgentsToolsPermissionParticipantsEscalationAsk(){ ## caller, workspace root, pending id, asked-at
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
@@ -214,4 +214,50 @@ AgentsToolsPermissionSessionThread(){ ## session id (a spawn's own, or the cowor
 	threadIs="$( AgentsToolsPermissionSetSpawnHeader "$threadCow" "" session-thread )"
 	[ -n "$threadIs" ] || threadIs="$( AgentsToolsSessionStore "$threadCow" )" || :
 	case "$threadIs" in ?*:?*) printf '%s' "$threadIs" ;; esac
+}
+
+## Members of a session and a task, a line each: spawn records of the chain, the item's own, its dispatches' owners.
+AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (may be empty)
+	local partSession="$1" partTask="${2:-}" partCow="" partParent="" partRecord partItem partState partOwner partParticipants partOwnRecord partParentRecord partFiles=() partNames=()
+	{
+		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
+			case "$partSession" in */*|.|..) partSession="" ;; esac
+		fi
+		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			AgentsToolsSessionStoreSessionRunHeadersInto "$partSession" partCow=session-id partParent=parent-spawn-id || :
+			## Kept lists and one-file globs only: never a read of every record on a gate call.
+			type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+			while IFS= read -r partRecord ; do
+				[ -n "$partRecord" ] && [ -f "$partRecord" ] || continue
+				partFiles+=( "$partRecord" )
+			done < <( {
+				AgentsToolsSpawnedSessionRecords "${partCow:-$partSession}" own
+				[ "${partCow:-$partSession}" = "$partSession" ] || AgentsToolsSpawnedSessionRecords "$partSession" own
+				AgentsToolsSpawnedChildRecords "$partSession"
+				AgentsToolsSessionStoreSessionRunRecordInto partOwnRecord "$partSession" || partOwnRecord=""
+				AgentsToolsSessionStoreSessionRunRecordInto partParentRecord "$partParent" || partParentRecord=""
+				printf '%s\n%s\n' "$partOwnRecord" "$partParentRecord"
+			} 2> /dev/null | LC_ALL=C sort -u )
+			[ "${#partFiles[@]}" -eq 0 ] || LC_ALL=C awk -v ownSession="$partSession" -v cowSession="${partCow:-$partSession}" -v parentSession="$partParent" \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionParticipantOwners.awk" ${partFiles[@]+"${partFiles[@]}"} 2>/dev/null || :
+		fi
+		## A root-harness session has no spawn record: the coordinator is its one participant.
+		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
+			type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
+			! AgentsToolsRoutineRootHarnessRead "$partSession" > /dev/null 2>&1 || printf 'magic-coordinator\n'
+		fi
+		if [ -n "$partTask" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
+			partItem="${partTask##*/}" ; partItem="${partItem%.md}"
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			AgentsToolsBoardStatesItemHeadersInto "$partItem" partState partOwner=owner partParticipants=participants || partOwner=""
+			if [ -n "$partOwner" ] ; then
+				printf '%s\n' "$partOwner"
+				IFS=', ' read -r -a partNames <<< "$partParticipants" ; printf '%s\n' ${partNames[@]+"${partNames[@]}"}
+			fi
+			## By the board's own reader: it runs on each ask, so never a process per item.
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+			AgentsToolsItemDecisionsTrackingOwners "$partItem"
+		fi
+	} | awk 'NF && !seenMember[$1]++ { print $1 ; }'
 }

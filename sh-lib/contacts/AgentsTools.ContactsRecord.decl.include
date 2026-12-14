@@ -9,7 +9,7 @@
 ## The store's folders, set in contactsRoot, contactsPersons, contactsOrgs. rc 1, said, where the data root is not settled.
 contactsRoot="" contactsPersons="" contactsOrgs=""
 
-AgentsToolsContactsQueryRecord(){ ## the operation
+AgentsToolsContactsRecord(){ ## the operation
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set, so the contacts store is not settled" >&2
 		return 1

@@ -67,7 +67,7 @@ unset MDAT_SUITE_QUEUE_ADOPT
 ## delete never runs over one; the scan is AgentsToolsSandboxLinksLinkScan, the one the sandbox-link check holds). The list
 ## form removes nothing. The removing form clears the immutable flags and read-only modes a check may have set, then
 ## removes the rig, and says so a rig a line. A rig is a folder of .local/agents/scratch/sh-test (rigTempDir), or one a check made
-## under .local/temp by mktemp, named `AgentsContext<Name>Check.<suffix>`: nothing else of .local/temp (a lock, a run folder) is a rig.
+## under .local/temp by mktemp, named `Agents<Name>Check.<suffix>`: nothing else of .local/temp (a lock, a run folder) is a rig.
 if [ -n "$runSweep" ] ; then
 	runSweepRoot="$MMDAPP/.local/agents/scratch/sh-test"
 	runSweepTemp="$MMDAPP/.local/temp"
@@ -76,7 +76,7 @@ if [ -n "$runSweep" ] ; then
 	runSweepRoots="$( AgentsToolsSourceRoots )"
 	runSweepLive="$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C grep -F -e "$runSweepRoot/" -e "$runSweepTemp/" || : )"
 	runSweepYoung=0 runSweepHeld=0 runSweepDone=0 runSweepFailed=0
-	for runSweepRig in "$runSweepRoot"/* "$runSweepTemp"/AgentsContext*Check.* ; do
+	for runSweepRig in "$runSweepRoot"/* "$runSweepTemp"/Agents*Check.* ; do
 		[ -d "$runSweepRig" ] || { [ ! -e "$runSweepRig" ] || echo "sweep: kept, no rig folder: ${runSweepRig##*/}" ; continue ; }
 		[ -n "$( find "$runSweepRig" -maxdepth 0 -mmin "+$(( runSweepHours * 60 ))" 2> /dev/null )" ] || { runSweepYoung=$(( runSweepYoung + 1 )) ; continue ; }
 		case "$runSweepLive" in *"$runSweepRig"*) echo "sweep: kept, a process names it: ${runSweepRig##*/}" ; runSweepHeld=$(( runSweepHeld + 1 )) ; continue ;; esac

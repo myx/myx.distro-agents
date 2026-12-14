@@ -29,7 +29,7 @@ AgentsToolsRetention(){
 	mkdir -p "${retentionStamp%/*}" 2> /dev/null && printf '%s\n' "$retentionNow" > "$retentionStamp" || :
 	local retentionOut retentionRc
 	retentionRc=0
-		retentionOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.decl.include" --intern-team-data-reflection-sweep magic-coordinator --context --intern-main-loop 2>&1 )" || retentionRc=$?
+		retentionOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.ReflectionSweepCutoff.decl.include" --intern-team-data-reflection-sweep magic-coordinator --context --intern-main-loop 2>&1 )" || retentionRc=$?
 	case "$retentionRc" in
 		0|2) ;;
 		*) printf 'retention: the reflection sweep failed (rc %s)\n' "$retentionRc" ;;

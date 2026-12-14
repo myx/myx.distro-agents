@@ -29,8 +29,8 @@
 					setEntryTools="$setEntryTools,"
 					while [ -n "$setEntryTools" ] ; do
 						setEntryTool="${setEntryTools%%,*}" ; setEntryTools="${setEntryTools#*,}"
-						type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-						AgentsToolsPermissionHolds "$setEntryTool" || {
+						type AgentsToolsPermissionHoldsEntryToolKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+						AgentsToolsPermissionHoldsEntryToolKnown "$setEntryTool" || {
 							local setKnownTools="${agentsPermissionEntryTools# }"
 							setKnownTools="${setKnownTools% }"
 							echo "CORRECTION: $MDSC_CMD: nothing was asked. The entry '${2:-}' names a tool the permission model does not know: '${setEntryTool}'. An entry names one of these, or several of them before the colon, separated by commas, with no space and none left empty: ${setKnownTools// /, }; or a tool of an MCP server by its own name, mcp__<server>__<tool>. There is no word for every tool: name each one. Correct the entry and run the request again." >&2
@@ -342,7 +342,7 @@
 		}
 		## The click answers are placed under the prompt as the identity that posted it; only a click by the one it is addressed to answers.
 		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
-		AgentsToolsAskPostReact "$setBy" "$setChannel:$setTs" bot add $( AgentsToolsPermissionSetPost reactions 2>/dev/null )
+		AgentsToolsAskPostReact "$setBy" "$setChannel:$setTs" bot add $( AgentsToolsPermissionSetPostFill reactions 2>/dev/null )
 		printf 'PERMISSION-SET: asked %s\n' "$setId"
 		printf 'WAIT-ID: ask:%s\n' "$setId"
 		## For the harness, which waits on a member's own set as on a post of its own: the reach, the entries asked, and where the post stands.

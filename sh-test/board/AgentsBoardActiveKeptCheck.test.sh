@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the kept list of the active items (sh-lib/board/AgentsTools.BoardActiveItems.decl.include): the two
+## Behavioural check on the kept list of the active items (sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include): the two
 ## board sections of the work-duty scan, the documents due a round (AgentsToolsBoardRecheckDueSection) and the review items
 ## of a routine (AgentsToolsReviewFlowReviewItemsForRoutine), read the list and no item while the board stands.
 ##   1. Two scans with no write between them: the first reads every active item, the second reads none, and both answer alike.

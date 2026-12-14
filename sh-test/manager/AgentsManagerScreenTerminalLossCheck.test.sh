@@ -37,7 +37,7 @@ rigAssert(){ ## what is asserted, got, want
 rigPtyOut=""
 rigPty(){ ## seconds to the timeout, then the command -- what the driver says of the run is kept in rigPtyOut
 	local ptySeconds="$1" ; shift
-	rigPtyOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 100 30 "Magic-Team (AgentsContext)" - "$ptySeconds" -- "$@" 2>&1 )"
+	rigPtyOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 100 30 "Magic-Team (Agents)" - "$ptySeconds" -- "$@" 2>&1 )"
 }
 rigPtyVal(){ ## name
 	printf '%s\n' "$rigPtyOut" | LC_ALL=C sed -n "s/^pty\.$1=//p" | sed -n 1p

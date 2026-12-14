@@ -58,8 +58,8 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 	printf '\n%s\n\n' "## review items addressed to advance.routine"
 	AgentsToolsReviewFlowReviewItemsForRoutine advance "$1" handback
 	## The running, review, blocked and parked items, from the kept list of the active items: the session and the run each names, and the words of its blocked-on, read from those items alone (the ones the scan shows).
-	type AgentsToolsBoardActiveItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.decl.include"
-	AgentsToolsBoardActiveItems roundRows || roundRows=""
+	type AgentsToolsBoardActiveItemsRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include"
+	AgentsToolsBoardActiveItemsRowsInto roundRows || roundRows=""
 	while IFS=$'\x1c' read -r roundState roundName roundRest ; do
 		case "$roundState" in running|review|blocked|parked) roundFiles+=( "$MDAT_DATA_ROOT/board/$roundState/$roundName" ) ;; esac
 	done <<< "$roundRows"
@@ -167,13 +167,13 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 ## predicate, never a set this section filters, so every line here carries the very dates the answer came from.
 ## A DOCUMENT THE SECTION COULD NOT READ IS NAMED IN ONE `not read:` LINE, and the section returns rc 1. A fault is
 ## never an empty set: the duty reads this section, and a silent `(none)` over an unreadable board would read as a
-## sweep with nothing to do. The items are read from the kept list of the active items (AgentsTools.BoardActiveItems.decl.include).
+## sweep with nothing to do. The items are read from the kept list of the active items (AgentsTools.BoardActiveItemsRowsInto.decl.include).
 AgentsToolsBoardRecheckDueSection(){
 	local dueState dueName dueRead dueCondition dueRest dueKept="" dueFile dueRows="" dueUnread="" dueLabel dueRecheck dueLast dueCount=0 dueBlind=0 dueRc=0
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-	type AgentsToolsBoardActiveItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.decl.include"
+	type AgentsToolsBoardActiveItemsRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include"
 	printf '\n%s\n\n' "## recheck dates due"
-	AgentsToolsBoardActiveItems dueKept || dueRc=2
+	AgentsToolsBoardActiveItemsRowsInto dueKept || dueRc=2
 	## The predicate takes the rows of its own read; an item that holds no line gives it none, and one not read is named below.
 	while IFS=$'\x1c' read -r dueState dueName dueRead dueRecheck dueLast dueCondition dueRest ; do
 		case "$dueRead" in

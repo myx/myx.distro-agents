@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tokens views of the Dashboard in the manager screen (sh-lib/manager/AgentsManagerScreen.Tokens.py), run rather than read. The screen's own
 ## code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh) that prints the fixture. Held: under the group `AgentsContext: Tokens` of the Dashboard, and under no other group, stand
+## (check-fixtures/manager-screen.tools.stub.sh) that prints the fixture. Held: under the group `Agents: Tokens` of the Dashboard, and under no other group, stand
 ## `Tokens By Day`, `Tokens By Preset`, `Tokens By Credential`, `Tokens By Agent` and `Tokens By Routine`, ahead of its panels; each reads the Dispatcher's rows by its key
 ## (`--manager-stats-tokens --by day|preset|credential|member|routine`), once, and shows a row for each key with its runs; selected, its rows are a table of the keys, their
 ## runs and their tokens, short for the eye, with the total of them at its foot; `s` turns the sums into the average of a run and back, in the table and in the title,
@@ -55,7 +55,7 @@ rigCase(){ ## name -- a fresh rig: the Dashboard with the group of the tokens an
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
 	{
-		rigRow group tokens AgentsContext:_Tokens 1
+		rigRow group tokens Agents:_Tokens 1
 		rigRow group machine The_Machine 1
 		rigRow block sessions Sessions 1
 		rigRow figure sessions sessions-running Sessions_Running 2 count - -
@@ -99,7 +99,7 @@ wait list 10
 wait view 10
 rowids machine
 RIGSCRIPT
-rigAssert "AgentsContext: Tokens holds its two panels first, then the seven views" "$( rigVal tokens )" ".. distribution trendview day preset credential weekday hour agent routine sessions"
+rigAssert "Agents: Tokens holds its two panels first, then the seven views" "$( rigVal tokens )" ".. distribution trendview day preset credential weekday hour agent routine sessions"
 rigAssert "the other group of the Dashboard holds none of them" "$( rigVal machine )" ".. sessions"
 
 echo "-- a view reads the Dispatcher by its key, once, and shows its rows --"

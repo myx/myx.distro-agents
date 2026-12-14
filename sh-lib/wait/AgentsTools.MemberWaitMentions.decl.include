@@ -18,7 +18,7 @@ AgentsToolsMemberWaitMentionsOtherLiveThreads(){ ## member, session to exclude
 	## The excluded session's own thread counts too, whatever session-id names it.
 	[ -z "$otherExclude" ] || { type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ; otherOwnThread="$( AgentsToolsSessionChatThread "$otherExclude" 2> /dev/null )" || : ; }
 	## Records still spawn-started are every live run: their headers are read by the shell, with no grep over the store.
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	local otherLine otherFence otherOwnerIs
 	otherNames=""
 	while IFS= read -r otherFile ; do
@@ -31,7 +31,7 @@ AgentsToolsMemberWaitMentionsOtherLiveThreads(){ ## member, session to exclude
 			esac
 		done < "$otherFile"
 		[ "$otherOwnerIs" != "$otherMember" ] || otherNames="$otherNames$otherFile"$'\n'
-	done <<< "$( AgentsToolsStartedRecords 2> /dev/null )"
+	done <<< "$( AgentsToolsStartedRecordsSpawned 2> /dev/null )"
 	otherNames="${otherNames%$'\n'}"
 	[ -n "$otherNames" ] || return 0
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"

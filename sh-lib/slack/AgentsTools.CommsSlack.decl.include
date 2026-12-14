@@ -126,7 +126,7 @@ AgentsToolsCommsSlack(){
 }
 ## Whether Slack ts $1 is newer than $2: compared as seconds and microseconds, since a double cannot order them.
 AgentsToolsCommsSlackTsNewerThan(){
-	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsCommsSlackTsNewerThan.awk"
+	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsSlackTsNewerThan.awk"
 }
 ## Runs a read in the background and ends it when our caller has gone or the bound passes; rc 1 then, said (MAGIC.md).
 AgentsToolsCommsSlackReadBounded(){ ## output file, error file, then the command and its arguments
@@ -206,6 +206,7 @@ AgentsToolsCommsSlackSideNote(){ ## acting member
 	local noteRun="" noteAudience
 	case "$1" in
 		client-*)
+			type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			if AgentsToolsCommsClientSide "$1" ; then
 				printf ' -- this call is on the side of the other organisation, where only the settings %s itself holds are read, never the team’s' "$1"
 			else
@@ -257,6 +258,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	local resolvedToken=""
 	## A token in the environment comes first, under the name the config store holds.
 	local envBotToken=""
+	type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if AgentsToolsCommsClientSide "$memberName" ; then
 		envBotToken="${CLIENT_SLACK_BOT_TOKEN:-}"
 	else
@@ -314,6 +316,7 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 		[ -z "${AgentsToolsSlackDomainCacheValue:-}" ] || printf '%s\n' "$AgentsToolsSlackDomainCacheValue"
 		return 0
 	fi
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if [ -n "$memberName" ] && [ "$memberName" != "<none>" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsSide "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		resolvedDomain="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_WORKSPACE_DOMAIN )" 2>/dev/null )" || :
@@ -334,6 +337,7 @@ AgentsToolsCommsSlackWhere(){ ## acting member
 	local whereDomain="" whereOwn=""
 	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || :
 	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere): said where the call reads its own at all.
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if AgentsToolsCommsSide "${1:-}" && AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "${1:-}" SLACK_USER_TOKEN 2> /dev/null && [ -n "$agentsConfigOptionElsewhere" ] ; then
 		whereOwn=", the member's own Slack settings read from $agentsConfigOptionElsewhere, the workspace it is set up in"
 	fi
@@ -403,6 +407,7 @@ AgentsToolsCommsSlackResolveWorkspaceForScope(){
 	local scopeMember="$1"
 	local scopeToken=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	type AgentsToolsCommsClientKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2>/dev/null )" || :
 	if [ -z "$scopeToken" ] ; then
 		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
@@ -514,6 +519,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 		;;
 		*)
 			local targetKey=""
+			type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
 			targetKey="$( AgentsToolsCommsChannel "${target%%:*}" )" || :
 			if [ -n "$targetKey" ] ; then
 				echo "$MDSC_CMD: slack-check: ⛔ ERROR: could not resolve a channel for target '$target' -- check the $targetKey setting" >&2

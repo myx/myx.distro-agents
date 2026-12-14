@@ -4,7 +4,7 @@
 ##
 ## AgentsTools.StartedRecords.decl.include -- the spawn store's records, read through the store: one session's records, the one walk of
 ## every record, those records' headers in one read, a spawn's children, and the spawned-sessions registry as it stands.
-## Sourced, never run. Functions only. The schedule's kept copies of these lists are `sh-lib/schedule/AgentsTools.StartedRecords.decl.include`.
+## Sourced, never run. Functions only. The schedule's kept copies of these lists are `sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include`.
 ##
 
 ## A KEPT DUTY SESSION ENDS WITH ITS DAY. The session a member's work-duty keeps for its restarts (schedule/duty-session/<member>) is the

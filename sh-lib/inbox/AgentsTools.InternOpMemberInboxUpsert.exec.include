@@ -278,6 +278,7 @@ case "$1" in
 				AgentsToolsBareName "$fromMember" "the team member" member-inbox-upsert 2>/dev/null || fromMember=""
 			fi
 			local createDefaults="" createType
+			type AgentsToolsItemNameType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 			createType="$( AgentsToolsItemNameType "$itemName" )"
 			[ -z "$createType" ] || createDefaults="default"$'\t'"type"$'\t'"$createType"$'\n'
 			[ -z "$fromMember" ] || createDefaults="${createDefaults}default"$'\t'"from"$'\t'"$fromMember"$'\n'

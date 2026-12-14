@@ -33,7 +33,7 @@ rigCase(){ ## name
 		printf 'preset\tagents:preset-rig-ext\tAgents:_preset-rig-ext\t2\tyes\tyes\t/rig/preset-rig-ext.agent.env\trig-base\tclaude\tlow\t-\tmagic-team\n'
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-preset-list"
 	{
-		printf 'scope\t%s\t%s\t%s\tyes\tyes\t/rig/%s.agent.env\n' agents:preset-rig-ext AgentsContext:_preset-rig-ext 2 preset-rig-ext
+		printf 'scope\t%s\t%s\t%s\tyes\tyes\t/rig/%s.agent.env\n' agents:preset-rig-ext Agents:_preset-rig-ext 2 preset-rig-ext
 		printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' PRESET_EXTEND set rig-base setting Parent choice "rig-base=rig-base,rig-other=rig-other"
 		printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' PRESET_CLI_SERVICE missing - setting Service locked "it_extends_a_preset:_the_CLI_service_is_the_parents,_and_cannot_be_edited"
 		printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' PRESET_EFFORT missing - setting Effort choice "low=low,default=default,high=high"
@@ -45,7 +45,7 @@ rigCase(){ ## name
 		printf 'tier\tagents:keeper-myx\tkeeper-myx\t0\tno\tno\t/rig/keeper-myx.agent.env\t-\t-\t-\trig-ext\tuses_the_team\x27s_normal_tier\trig-ext\tinherits_the_team\x27s\trig-ext\tuses_the_team\x27s_normal_tier\n'
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-preset-tiers"
 	{
-		printf 'scope\t%s\t%s\t%s\tyes\tyes\t/rig/%s.agent.env\n' agents:magic-team AgentsContext:_magic-team 3 magic-team
+		printf 'scope\t%s\t%s\t%s\tyes\tyes\t/rig/%s.agent.env\n' agents:magic-team Agents:_magic-team 3 magic-team
 		printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' SPAWN_TIER_LOW set rig-ext:high setting Low tier "rig-base,rig-ext/low,normal,high"
 		printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' SPAWN_TIER_NORMAL set rig-ext setting Normal tier "rig-base,rig-ext/low,normal,high"
 		printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' SPAWN_TIER_HIGH missing - setting High tier "rig-base,rig-ext/low,normal,high"

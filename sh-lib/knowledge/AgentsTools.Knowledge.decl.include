@@ -12,7 +12,7 @@ AgentsToolsKnowledge(){ ## ListDistroProjects selector words...
 	(
 		set +e
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
-		AgentsContextDistroAgentsContext --distro-from-source || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsKnowledge}: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
+		AgentsContext --distro-from-source || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsKnowledge}: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
 		Require ListDistroProjects || :
 		[ $# -gt 0 ] || set -- --select-all
 		Distro ListDistroProjects "$@" < /dev/null

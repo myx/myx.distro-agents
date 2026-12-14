@@ -46,7 +46,7 @@ AgentsToolsTestingFolders(){ ## workspace root, op name for messages
 	local foldersWs="${1%/}" foldersOp="$2" foldersSelected foldersRows
 	[ -d "$foldersWs/source" ] || return 3
 	type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-	AgentsContextDistroAgentsContext --distro-from-source || { echo "⛔ ERROR: $foldersOp: cannot establish an input spec for workspace $foldersWs" >&2 ; return 2 ; }
+	AgentsContext --distro-from-source || { echo "⛔ ERROR: $foldersOp: cannot establish an input spec for workspace $foldersWs" >&2 ; return 2 ; }
 	Require ListDistroProjects || :
 	Require ListDistroDeclares || :
 	foldersSelected="$( Distro ListDistroProjects --select-all )" || { echo "⛔ ERROR: $foldersOp: COULD-NOT-CHECK the testing directives: ListDistroProjects --select-all failed for workspace $foldersWs" >&2 ; return 2 ; }
@@ -75,7 +75,7 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 		## Source, never --distro-path-auto: the grants are read off project.inf as it stands, and
 		## a prepared or output cache that lags source drops real declarations a rewrite would drop.
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-		AgentsContextDistroAgentsContext --distro-from-source || {
+		AgentsContext --distro-from-source || {
 			echo "⛔ ERROR: $declOp: cannot establish an input spec for workspace $declWs" >&2
 			return 2
 		}

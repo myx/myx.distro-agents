@@ -21,7 +21,7 @@ AgentsToolsBoardPendingRepliesEntries(){
 	[ -f "$waitFile" ] || return 0
 	while IFS= read -r waitLine ; do
 		waitState="${waitLine%%/*}" ; waitItem="${waitLine#*/}"
-		case " $agentsBoardWaitingReplyStates " in *" $waitState "*) ;; *) continue ;; esac
+		case " running blocked " in *" $waitState "*) ;; *) continue ;; esac
 		case "$waitItem" in ''|.|..|*/*) continue ;; esac
 		[ -f "$MDAT_DATA_ROOT/board/$waitState/$waitItem" ] || continue
 		AgentsToolsRegistriesRowsEntry B "$MDAT_DATA_ROOT/board/$waitState/$waitItem"

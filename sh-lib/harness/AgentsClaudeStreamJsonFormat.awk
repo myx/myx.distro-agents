@@ -132,13 +132,13 @@ function baseToolName(toolName,   restName, cutAt) {
 
 # A command without the boilerplate that opens most workspace commands, by the event-track
 # post's own rule (stlCompactCmd, AgentsSessionTranscriptFormat.awk, which this standalone
-# formatter cannot load): each leading DistroSystemContext, AgentsContextDistroAgentsContext or Require
+# formatter cannot load): each leading DistroSystemContext, AgentsContext or Require
 # step ended by ; or &&, then the Distro word before a tool name. As given when nothing is left.
 function compactCommand(cmdText,   restText) {
 	restText = cmdText
 	while (1) {
 		sub(/^[ \t]+/, "", restText)
-		if (!match(restText, /^(DistroSystemContext|AgentsContextDistroAgentsContext|Require)([ \t][^;&|]*)?[ \t]*(;|&&)/)) break
+		if (!match(restText, /^(DistroSystemContext|AgentsContext|Require)([ \t][^;&|]*)?[ \t]*(;|&&)/)) break
 		restText = substr(restText, RLENGTH + 1)
 	}
 	sub(/^[ \t]+/, "", restText)

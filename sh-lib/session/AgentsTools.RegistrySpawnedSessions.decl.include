@@ -402,7 +402,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 ## the run that has it as its own, by the one rule a run is recognised by, and to nothing
 ## else. stdin is the asking ids, a line each; the process list is read once for them all.
 ## Prints `<id> <live>` a line, what this host says of that id:
-##   running          a process of this host runs as it (AgentsToolsRunProcesses), or the
+##   running          a process of this host runs as it (AgentsToolsRunProcessesWords), or the
 ##                    process its record names still lives, that record being of this host
 ##                    and still open (AgentsToolsRunRecorded), as a row is read
 ##   no-process       a spawn record names it and nothing runs as it: no live asker
@@ -413,10 +413,10 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 ## On which host an ask was asked is its record's own `host`, which the caller holds: the
 ## ask of another host is not for this to measure.
 AgentsToolsRegistryAskersLive(){ ## process list text -- stdin: the asking ids, a line each
-	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsToolsRunProcessesWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	local askersWords askersHost askerId askerRecord askerLine askerFront askerStatus askerHost askerSeen askerLive
 	askersWords="
-$( printf '%s' "$1" | AgentsToolsRunProcesses )
+$( printf '%s' "$1" | AgentsToolsRunProcessesWords )
 "
 	askersHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$askersHost" ] || askersHost="unknown"

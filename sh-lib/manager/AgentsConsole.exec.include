@@ -37,7 +37,7 @@ case "$1" in
 		local type=${1#--start-}; type=${type%-tools-console}
 		local file="$MDLT_ORIGIN/myx/myx.distro-$type/sh-lib/console-$type-bashrc.rc"
 		[ -f "$file" ] || {
-			echo "⛔ ERROR: AgentsContext: $1 subsystem is not installed in this workspace" >&2
+			echo "⛔ ERROR: Agents: $1 subsystem is not installed in this workspace" >&2
 			set +e ; return 1
 		}
 		shift
@@ -46,7 +46,7 @@ case "$1" in
 		return 0
 	;;
 	*)
-		echo "⛔ ERROR: AgentsContext: Invalid argument: $1" >&2
+		echo "⛔ ERROR: Agents: Invalid argument: $1" >&2
 		set +e ; return 1
 	;;
 esac

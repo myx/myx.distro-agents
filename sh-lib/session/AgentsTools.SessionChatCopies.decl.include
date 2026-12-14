@@ -141,6 +141,7 @@ AgentsToolsSessionChatCopiesDeliverStamp(){ ## the copies' rows, ts
 	[ -n "$1" ] && [ -n "$2" ] || return 0
 	while IFS=$'\t' read -r stampRoot stampSession stampNo stampThread ; do
 		[ -n "$stampNo" ] && [ -n "$stampThread" ] || continue
+		type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 		( MMDAPP="$stampRoot" ; AgentsToolsSessionChatStamp "$stampSession" "$stampNo" "$2" "$stampThread" ) 2> /dev/null || :
 	done <<< "$1"
 	return 0

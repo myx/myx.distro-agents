@@ -20,7 +20,7 @@ case "${MMDAPP%/}/" in "${MDLT_ORIGIN:-/nonexistent}/"|"${MDLT_ORIGIN:-/nonexist
 export MDLT_ORIGIN
 
 ## sourced into a console, the context functions come from here; an origin with no tooling is refused below, by name
-type AgentsContextDistroAgentsContext > /dev/null 2>&1 || {
+type AgentsContext > /dev/null 2>&1 || {
 	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] || \
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 }
@@ -387,7 +387,7 @@ DistroAgentsTools(){
 		;;
 
 		--intern-team-data-reflection-sweep)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.ReflectionSweepCutoff.decl.include"
 			return $?
 		;;
 
@@ -734,11 +734,11 @@ case "$agentsSelfPath" in
 			printf '%s\n' "    Unset MDLT_OPTION and MDLT_ORIGIN to let this workspace resolve its own origin, or point MDLT_ORIGIN at a tree carrying the tooling." >&2
 			exit 1
 		fi
-		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
 			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		AgentsContextDistroAgentsContext --run-from-detect
-		AgentsContextDistroAgentsContext --distro-path-auto
+		AgentsContext --run-from-detect
+		AgentsContext --distro-path-auto
 
 		## a bare call prints the default syntax and ends 1; --help prints the manual and ends 0
 		if [ -z "$1" ] ; then

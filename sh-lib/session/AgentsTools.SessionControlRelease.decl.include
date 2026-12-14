@@ -26,6 +26,7 @@ AgentsToolsSessionControlRelease(){
 	releaseRecords="" ; releaseIndex=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	releaseNow="$( date +%s )"
+	type AgentsToolsInternSessionControlSeconds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
 	[ -n "$controlClosing" ] || controlClosing="$( AgentsToolsInternSessionControlSeconds SESSION_CONTROL_CLOSING_SECONDS 300 )"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	releaseRecords="$( AgentsToolsSpawnedSessionRecords "$controlSession" own 2> /dev/null )" || :

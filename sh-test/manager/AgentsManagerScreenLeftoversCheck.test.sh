@@ -13,7 +13,7 @@
 ## terminal, an interrupt and a quit typed there reach the child and never end the screen, and a stop typed there
 ## leaves neither the child nor the screen stopped: the child reads on, ends in order, and the screen is back.
 ## Offline: no operation of the real tooling is called.
-## The roots are Dashboard, Pending Questions, Magic-Team (AgentsContext), Locations, Consoles, Settings, Configuration and Manuals, keys 1 to 8 (9 is
+## The roots are Dashboard, Pending Questions, Magic-Team (Agents), Locations, Consoles, Settings, Configuration and Manuals, keys 1 to 8 (9 is
 ## Launchpad of Activity, the one level besides the roots), the Go menu numbers those and the levels mounted on them have no other number; a thing that has a log is the transcript of a participant of a session, reached with `at`.
 ## `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`.
 ## The table of the consoles wraps `Rig Child` in its column where the command wraps in fewer lines for it, so the child's row is waited for by `Child`.
@@ -207,7 +207,7 @@ turn
 show m
 RIGSCRIPT
 rigAssert "wrapped, as the screen starts: the title says so, on every row" "[$( rigVal t0 )] [$( rigVal t1 )]" "[Dashboard (Monitor) [wrap]] [Pending Questions [wrap]]"
-rigAssert "w in the left window: the title says cut, and still does when the selection has moved" "[$( rigVal t2 )] [$( rigVal t3 )]" "[Pending Questions [cut]] [Magic-Team (AgentsContext) [cut]]"
+rigAssert "w in the left window: the title says cut, and still does when the selection has moved" "[$( rigVal t2 )] [$( rigVal t3 )]" "[Pending Questions [cut]] [Magic-Team (Agents) [cut]]"
 rigAssert "a thing that has a log: the wrap state stands beside its mode, cut and then wrapped again" "[$( rigVal t4 )] [$( rigVal t5 )]" "[Transcript [summary] [cut]] [Transcript [summary] [wrap]]"
 rigAssert "with no colours and in Magic too" "[$( rigVal t6 )] $( rigHolds m 'Transcript [summary] [wrap]' )" "[Transcript [summary] [wrap]] 1"
 
@@ -277,7 +277,7 @@ turn
 show go
 RIGSCRIPT
 rigAssert "1 to 9 go to the roots in the order of the list, the ninth Manuals (Help); Alt with a number does the same (Launchpad of Activity, the one level named besides the roots, has no digit left since F11.10)" "$( rigVal k1.path ) $( rigVal k2.path ) $( rigVal k3.path ) $( rigVal k4.path ) $( rigVal k5.path ) $( rigVal k6.path ) $( rigVal k7.path ) $( rigVal k8.path ) $( rigVal k9.path ) $( rigVal a4.path )" "dashboard pending magic-team places consoles workspace machine settings configuration places"
-rigAssert "the menu Go names them so, top to bottom" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Dashboard (Monitor)  *1 ' -e 'Pending Questions  *2 ' -e 'Magic-Team (AgentsContext)  *3 ' -e 'Locations (Places)  *4 ' -e 'Consoles  *5 ' -e 'Workspace (System)  *6 ' -e 'Settings  *7 ' -e 'Configuration  *8 ' -e 'Manuals (Help)  *9 ' | sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Dashboard (Monitor) 1|Pending Questions 2|Magic-Team (AgentsContext) 3|Locations (Places) 4|Consoles 5|Workspace (System) 6|"
+rigAssert "the menu Go names them so, top to bottom" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Dashboard (Monitor)  *1 ' -e 'Pending Questions  *2 ' -e 'Magic-Team (Agents)  *3 ' -e 'Locations (Places)  *4 ' -e 'Consoles  *5 ' -e 'Workspace (System)  *6 ' -e 'Settings  *7 ' -e 'Configuration  *8 ' -e 'Manuals (Help)  *9 ' | sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Dashboard (Monitor) 1|Pending Questions 2|Magic-Team (Agents) 3|Locations (Places) 4|Consoles 5|Workspace (System) 6|"
 
 echo "-- the real screen on a pseudo-terminal it controls: an interrupt, a quit and a stop typed while a child has the terminal are the child's alone --"
 rigCase child
@@ -297,7 +297,7 @@ while : ; do
 done
 RIGCHILD
 rigRow console child Rig Rig_Child terminal "$rigTmp" bash "$rigTmp/child.sh" > "$MANAGER_SCREEN_RIG/rows.--manager-console-list"
-rigOut="$( MANAGER_SCREEN_PTY_SESSION=1 MANAGER_SCREEN_PTY_TRACE='up=CHILD-UP|int=GOT-INT|quit=GOT-QUIT|read=READ-x|ended=Rig Child: ended with status 0' "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 120 36 "Magic-Team (AgentsContext)" '5\p\aChild\a\x1bOB\p\r\p\aCHILD-UP\a\x03\p\aGOT-INT\a\x1c\p\aGOT-QUIT\a\x1a\px\r\p\aended with status 0\a\x18' 60 -- "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" 2>&1 )"
+rigOut="$( MANAGER_SCREEN_PTY_SESSION=1 MANAGER_SCREEN_PTY_TRACE='up=CHILD-UP|int=GOT-INT|quit=GOT-QUIT|read=READ-x|ended=Rig Child: ended with status 0' "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 120 36 "Magic-Team (Agents)" '5\p\aChild\a\x1bOB\p\r\p\aCHILD-UP\a\x03\p\aGOT-INT\a\x1c\p\aGOT-QUIT\a\x1a\px\r\p\aended with status 0\a\x18' 60 -- "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" 2>&1 )"
 rigAssert "Ctrl-C and Ctrl-\\ reach the child, which says so and runs on; after Ctrl-Z it still reads its line and ends in order; the screen is back, says how it ended, and ends with status 0 by its own key, having left its screen" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft ) [$( rigVal pty.trace | LC_ALL=C tr ' ' '\n' | LC_ALL=C uniq | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )]" "yes 0 yes none [up int quit read ended]"
 
 if [ "$rigFailCount" -ne 0 ] ; then

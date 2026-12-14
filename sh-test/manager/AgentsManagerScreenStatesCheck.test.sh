@@ -159,7 +159,7 @@ rowids waiting
 at @activity closed-agents
 rowids closed
 RIGSCRIPT
-rigAssert "Active AgentsContext: the one that thinks, the one in a tool, the one with nothing to do, and the two that handed back; Waiting AgentsContext: the one in a Wait; Closed AgentsContext: the two that ended" \
+rigAssert "Active Agents: the one that thinks, the one in a tool, the one with nothing to do, and the two that handed back; Waiting Agents: the one in a Wait; Closed Agents: the two that ended" \
 	"$( rigVal active ) | $( rigVal waiting ) | $( rigVal closed )" \
 	".. $rigA1 $rigA2 $rigA4 -$rigS1.4 $rigB1 | .. $rigA3 | .. -$rigS1.5 $rigC1"
 

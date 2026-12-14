@@ -3,7 +3,7 @@
 ## The places are `.local`'s (myx.distro-.local, sh-lib/places/LocalTools.Places.include, sh-lib/manager/LocalTools.ManagerPlace.include, LocalManagerPlaceRows.awk) and know no function,
 ## no variable and no registry of the agents; what the agents add -- the registry of the sessions that name a workspace, what stands in a place (the members whose home it is, the
 ## team data root) and the members that belong to it -- is registered in sh-lib/config/place-blocks.list and written by readers of the agents. Held:
-##   1. `.local`'s three place files name no AgentsTools function and no MDAT_ variable in a line of code, and no function of them is called AgentsContext*
+##   1. `.local`'s three place files name no AgentsTools function and no MDAT_ variable in a line of code, and no function of them is called Agents*
 ##   2. the list names the three kinds, each reader is a function of the include the line names, and the console's arm gives the list to the include
 ##   3. the reader asked for by a kind: none registered (no list, or a list without the kind) gives none and ends 0; one registered is given by its name, its include read; one the list
 ##      names that is not defined is refused, rc 1, naming it
@@ -34,10 +34,10 @@ rigBad=""
 for rigFile in "$rigLocal/places/LocalTools.Places.include" "$rigLocal/manager/LocalTools.ManagerPlace.include" "$rigLocal/manager/LocalManagerPlaceRows.awk" ; do
 	rigCode="$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigFile" )"
 	[ "$( printf '%s\n' "$rigCode" | grep -c -e 'AgentsTools' -e 'MDAT_MANAGER_PLACE' -e 'agentsPlaces' || : )" = 0 ] || rigBad="$rigBad [code ${rigFile##*/}]"
-	[ "$( printf '%s\n' "$rigCode" | LC_ALL=C grep -c -E '^AgentsContext[A-Za-z]*\(\)' || : )" = 0 ] || rigBad="$rigBad [function ${rigFile##*/}]"
+	[ "$( printf '%s\n' "$rigCode" | LC_ALL=C grep -c -E '^Agents[A-Za-z]*\(\)' || : )" = 0 ] || rigBad="$rigBad [function ${rigFile##*/}]"
 done
 ## the only variable of the agents the places still read is the skillset root, which names the built-in place of the member set (LocalToolsPlacesBuiltinRows)
-rigAssert "the three place files of .local name no AgentsTools function, no variable of the places by the agents' prefix, and define no AgentsContext* function" "${rigBad:- clean}" " clean"
+rigAssert "the three place files of .local name no AgentsTools function, no variable of the places by the agents' prefix, and define no Agents* function" "${rigBad:- clean}" " clean"
 
 ## one field formatter for every console: .local's (LocalTools.ManagerField.include); the agents' readers call it and define none
 rigAssert "the field of a row is written once: LocalToolsManagerField is defined by one file of .local, and no file of the agents' manager folder or of .local's defines or calls another (ManagerPlaceField, ManagerWorkspaceField)" "$( grep -l -e '^LocalToolsManagerField(){' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | sed 's#.*/##' | LC_ALL=C tr '\n' ' ')$( grep -l -e 'ManagerPlaceField' -e 'ManagerWorkspaceField' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | awk 'END { print NR ; }' )" "LocalTools.ManagerField.include 0"

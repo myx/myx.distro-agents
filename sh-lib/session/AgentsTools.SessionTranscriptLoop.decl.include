@@ -28,7 +28,7 @@ AgentsToolsSessionTranscriptLoop(){
 	local hsAncestor="$PPID" hsAncestorCmd
 	while [ "${hsAncestor:-0}" -gt 1 ] 2> /dev/null ; do
 		hsAncestorCmd="$( ps -o command= -p "$hsAncestor" 2> /dev/null )" || break
-		case "$hsAncestorCmd" in *"/sh-lib/harness/AgentsContext"*"Harness.sh"*) return 0 ;; esac
+		case "$hsAncestorCmd" in *"/sh-lib/harness/Agents"*"Harness.sh"*) return 0 ;; esac
 		hsAncestor="$( ps -o ppid= -p "$hsAncestor" 2> /dev/null | tr -d ' ' )" || break
 	done
 	export MDAT_HARNESS_RUN_PID="$$" MDAT_HARNESS_RUN_KEY="$hsSession"

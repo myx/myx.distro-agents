@@ -202,7 +202,7 @@ rigControl(){ ## operation, its include, the scopes it prints
 	rigStubs "$1" "$2" "$3"
 }
 rigControl presence-status AgentsTools.MemberCommsSlackPresence.exec.include 'rtm:stream users:read'
-rigControl socket-status AgentsTools.MemberCommsSlackSocket.decl.include 'app_mentions:read'
+rigControl socket-status AgentsTools.SlackSocketLog.decl.include 'app_mentions:read'
 ## The profile-get arm sources the shared profile file, then its own include: one operation per file.
 rigControl profile-get "AgentsTools.MemberCommsSlackProfile.decl.include AgentsTools.InternOpCommsSlackProfileGet.exec.include" 'users.profile:read users.profile:write users:read users:write dnd:read dnd:write'
 

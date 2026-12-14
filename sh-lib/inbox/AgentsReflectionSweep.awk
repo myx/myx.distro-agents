@@ -1,6 +1,6 @@
 #!/usr/bin/awk -f
 ##
-## AgentsReflectionSweep.awk -- the one pass of the reflection sweep (AgentsTools.InternTeamDataReflectionSweep.decl.include). Operands: the
+## AgentsReflectionSweep.awk -- the one pass of the reflection sweep (AgentsTools.ReflectionSweepCutoff.decl.include). Operands: the
 ## `reflection-*.md` files of the incoming/ folders that are old by the date in their NAME, or have no date in it, none opened until here.
 ## For each file it reads the `date:` header once and decides, then writes what it decides in the same pass:
 ##   - a file whose date (the header's, else the name's) is before the cutoff is SWEPT: written to the processed/ folder beside its incoming/

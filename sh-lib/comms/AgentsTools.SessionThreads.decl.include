@@ -69,7 +69,7 @@ AgentsToolsSessionCurrentId(){
 ## that decides what follows its work. Its field name and the meaning of the value are held
 ## by AgentsTools.RunRoute.decl.include, sourced here for every reader of this file: a name this
 ## file, and the readers that reach it, would otherwise read unset.
-type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 
 ## The thread of the session this run reports to (AgentsToolsRunRoute), from this run's own
 ## spawn record, the one MDAT_SPAWN_SESSION_ID names: prints "<channel>:<ts> <session>" and
@@ -79,15 +79,15 @@ type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 ## The sandbox folder is named by tracking name or session id, so the store's own query finds the record.
 AgentsToolsSessionParentThreadFind(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+	type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	local parentRecord="" parentRoute parentSession parentThread=""
 	AgentsToolsSessionStoreSpawnRecordFindInto parentRecord "${MMDAPP:-}" "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	## A run that reports to a session names that session's thread whether or not the member it reports to still runs there:
 	## naming the thread is no routing, and only a handback's route skips a member that is gone (AgentsToolsRunRoute).
-	parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" "$agentsRunRouteField" )"
+	parentRoute="$( AgentsToolsFrontmatterKey "$parentRecord" "reports-to" )"
 	case "$parentRoute" in
-		*:*) AgentsToolsRunRoute "$parentRoute" || parentRoute="" ;;
+		*:*) AgentsToolsRunRouteValid "$parentRoute" || parentRoute="" ;;
 		*) parentRoute="" ;;
 	esac
 	[ -n "$parentRoute" ] || parentRoute="$( AgentsToolsRunRoute "$parentRecord" )"

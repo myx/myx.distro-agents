@@ -51,7 +51,7 @@ rigAssert "a reviewer its run's record names reads that member" "$( rigKindHas r
 rigAssert "the reading this stands on: rung is duty, owner, none, else the reviewer member" "$( rigKindHas review-waiting 'dispatch-rigduty age=10m rung=duty' ):$( rigKindHas review-waiting 'dispatch-rigown age=10m rung=owner' ):$( rigKindHas review-waiting 'dispatch-rigmemb age=10m rung=magic-tester' )" "1:1:1"
 
 ## The scan called from another workspace: the reviewer still comes from the scanned workspace's own records. A workspace
-## other than the caller's is a rig by its own settings alone (AgentsToolsSuperviseRigs), so the rig's settings say it.
+## other than the caller's is a rig by its own settings alone (AgentsToolsSuperviseRigsIs), so the rig's settings say it.
 printf 'MDAT_WORKSPACE_MODE=team-rig\n' >> "$rigWs/.local/.agents/magic-team.agent.env" || rigRefuse "the rig's settings could not be written"
 rigForeign="$( rigScratch foreign-ws )"
 mkdir -p "$rigForeign/.local/agents/spawned" "$rigForeign/.local/.agents" || rigRefuse "the foreign workspace could not be made"

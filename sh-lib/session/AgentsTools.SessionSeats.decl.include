@@ -226,7 +226,7 @@ AgentsToolsSessionRunNamedBy(){ ## spawn record
 		namedId="${namedCandidate##*/}" ; namedId="${namedId%.spawn.md}"
 		[ "$namedId" != "$namedOwn" ] || continue
 		AgentsToolsSessionRecordLive "$namedCandidate" || continue
-		if ! AgentsToolsSessionAddressNames "$( AgentsToolsFrontmatterKey "$namedCandidate" "$agentsRunRouteField" )" "$namedSession" "$namedMember" "$namedExecutor" ; then
+		if ! AgentsToolsSessionAddressNames "$( AgentsToolsFrontmatterKey "$namedCandidate" "reports-to" )" "$namedSession" "$namedMember" "$namedExecutor" ; then
 			namedItem="$( AgentsToolsFrontmatterKey "$namedCandidate" spawns )"
 			[ -n "$namedItem" ] && namedItemPath="$( AgentsToolsItemDecisions "$namedItem" 2> /dev/null )" || continue
 			AgentsToolsSessionAddressNames "$( AgentsToolsFrontmatterKey "$namedItemPath" review-by )" "$namedSession" "$namedMember" "$namedExecutor" || continue

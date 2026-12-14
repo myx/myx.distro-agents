@@ -221,7 +221,7 @@
 				type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 				AgentsToolsGrantsToolCovers "$readEntryTool" "$readTool" || continue
 				AgentsToolsPermissionUnescapeInto readNatural "$readEntryTarget"
-				## `-` is a tool with no target (AgentsToolsPermissionSetApply): that tool on any target.
+				## `-` is a tool with no target (AgentsToolsPermissionSetApplyItemRow): that tool on any target.
 				[ "$readEntryTarget" != "-" ] || readNatural=""
 				[ "$readEntryTarget" = "$readWant" ] || AgentsToolsPermissionCovers "$readNatural" "$readTarget" || continue
 				if [ "$readKind" = "task" ] ; then

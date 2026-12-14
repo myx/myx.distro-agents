@@ -9,7 +9,7 @@
 
 ## An item's `access-control:` holds rows `participants:<verb>:<value>:<granted-by>:<stamp>` (verbs allow-read, allow-write, allow-tool; allow-tool's value is `<tool>:<target>`).
 ## A dispatch item's rows hold for its session, the tracked item's for its task. Read is Read; Edit and Write are write; any other tool is allow-tool.
-AgentsToolsPermissionSetApply(){ ## tool, %-escaped target, granted-by, stamp
+AgentsToolsPermissionSetApplyItemRow(){ ## tool, %-escaped target, granted-by, stamp
 	local rowVerb rowValue
 	case "$1" in
 		Read) rowVerb=allow-read ; rowValue="$2" ;;
@@ -164,7 +164,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	while IFS= read -r applySetLine ; do
 		[ -n "$applySetLine" ] || continue
 		AgentsToolsPermissionEntrySplit "$applySetLine" permission-set-apply 2>/dev/null || continue
-		applySetAllows="${applySetAllows:+$applySetAllows,}$( AgentsToolsPermissionSetApply "$permEntryTool" "$( AgentsToolsPermissionEscape "$permEntryTarget" )" "$applySetBy" "$applySetTime" )"
+		applySetAllows="${applySetAllows:+$applySetAllows,}$( AgentsToolsPermissionSetApplyItemRow "$permEntryTool" "$( AgentsToolsPermissionEscape "$permEntryTarget" )" "$applySetBy" "$applySetTime" )"
 		applySetText="${applySetText:+$applySetText, }$applySetLine"
 	done <<< "$applySetEntries"
 	local applySetPath applySetState applySetOld applySetAdd="" applySetOne

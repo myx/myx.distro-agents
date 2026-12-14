@@ -78,6 +78,7 @@ AgentsToolsDocGuardValidateText(){ ## kind, shown path, text
 		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || exit 0
 		vTemp="$( mktemp "$MMDAPP/.local/temp/AgentsDocGuard.XXXXXX" )" 2>/dev/null || exit 0
 		printf '%s' "$vText" > "$vTemp" || { rm -f -- "$vTemp" ; exit 0 ; }
+		type AgentsToolsDocValidateType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		case "$vKind" in
 			routine) vRows="$( AgentsToolsDocValidateRuleSetsRoutine "$vTemp" "$vShown" )" || vRc=$? ;;
 			epic) vRows="$( AgentsToolsDocValidateRuleSetsEpic "$vTemp" "$vShown" "$vShown" )" || vRc=$? ;;

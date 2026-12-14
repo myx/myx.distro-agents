@@ -15,7 +15,7 @@
 ## (AgentsToolsSpawnProxyRootMarksMarkRetry), so the end of a session loses no mark. The event-track posts keep their own
 ## flag and are never these.
 ## The root post's own `<channel>:<ts>`, or nothing and rc 1 where the session has no session thread.
-AgentsToolsSpawnProxyRootMarks(){ ## session id
+AgentsToolsSpawnProxyRootMarksTarget(){ ## session id
 	local markSession="$1" markTarget=""
 	case "$markSession" in ''|-|.|..|*/*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
@@ -37,7 +37,7 @@ AgentsToolsSpawnProxyRootMarksMarkPlace(){ ## session id
 	AgentsToolsSessionStorePaths placeWant "$placeSession" root.want || return 0
 	AgentsToolsSessionStorePaths placeEnd "$placeSession" root.end || return 0
 	[ -f "$placeWant" ] || return 0
-	placeTarget="$( AgentsToolsSpawnProxyRootMarks "$placeSession" )" || { rm -f "$placeWant" ; return 0 ; }
+	placeTarget="$( AgentsToolsSpawnProxyRootMarksTarget "$placeSession" )" || { rm -f "$placeWant" ; return 0 ; }
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	while IFS= read -r placeEmoji ; do
 		[ -n "$placeEmoji" ] || continue
@@ -59,7 +59,7 @@ AgentsToolsSpawnProxyRootMarks(){ ## tracking file of the run that just closed
 	[ -f "$markRecord" ] || return 0
 	markSession="$( AgentsToolsFrontmatterKey "$markRecord" session-id )"
 	case "$markSession" in ''|-|.|..|*/*) return 0 ;; esac
-	AgentsToolsSpawnProxyRootMarks "$markSession" > /dev/null || return 0
+	AgentsToolsSpawnProxyRootMarksTarget "$markSession" > /dev/null || return 0
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
 	! AgentsToolsSessionStoreSessionMarked "$markSession" root.end || return 0
@@ -92,7 +92,7 @@ AgentsToolsSpawnProxyRootMarksMarkClear(){ ## session id
 	AgentsToolsSessionStorePaths clearEnd "$clearSession" root.end || return 0
 	rm -f "$clearWant" 2> /dev/null
 	[ -f "$clearEnd" ] || return 0
-	clearTarget="$( AgentsToolsSpawnProxyRootMarks "$clearSession" )" || { rm -f "$clearEnd" ; return 0 ; }
+	clearTarget="$( AgentsToolsSpawnProxyRootMarksTarget "$clearSession" )" || { rm -f "$clearEnd" ; return 0 ; }
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	while IFS= read -r clearEmoji ; do
 		[ -n "$clearEmoji" ] || continue
@@ -116,7 +116,7 @@ AgentsToolsSpawnProxyRootMarksPauseMarks(){ ## session id
 	AgentsToolsSessionStoreSessionMarked "$pauseSession" paused && pauseWant="double_vertical_bar"
 	[ ! -f "$pauseMark" ] || IFS= read -r pauseHeld < "$pauseMark" || :
 	[ "$pauseWant" != "$pauseHeld" ] || return 0
-	pauseTarget="$( AgentsToolsSpawnProxyRootMarks "$pauseSession" )" || return 0
+	pauseTarget="$( AgentsToolsSpawnProxyRootMarksTarget "$pauseSession" )" || return 0
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	if [ -n "$pauseWant" ] ; then
 		AgentsToolsMemberCommsSlack --intern-op-comms-slack-react magic-team "$pauseTarget" "$pauseWant" --identity-bot > /dev/null 2>&1 || pauseRc=1

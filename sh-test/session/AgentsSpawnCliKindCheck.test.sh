@@ -2,7 +2,7 @@
 ## Behavioural check on the spawn proxy's own reading of a CLI service (`AgentsToolsSpawnProxyLaunchCliKind`,
 ## sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include): whether a resolved CLI runs in this package's harness or
 ## is a vendor CLI. The question decides the tier a start passes and whether a resume may reuse the run.
-## The leg is a file `sh-lib/harness/AgentsContext<Name>Harness.sh`, and its service name is `<Name>` in lower case, which
+## The leg is a file `sh-lib/harness/Agents<Name>Harness.sh`, and its service name is `<Name>` in lower case, which
 ## is the console's own rule. A service whose name carries a hyphen therefore has a leg whose file name does not:
 ## `standard-v1` is `AgentsStandardV1Harness.sh`. Held:
 ##   1. every service of the preset list that this package ships a leg for reads `harness`, `standard-v1` among them.

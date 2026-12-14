@@ -23,6 +23,7 @@
 		AgentsToolsBareName "$rbMember" "<team-member>" escalation-readback || { set +e ; return 1 ; }
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 		AgentsToolsActingMemberCheck "$rbMember" "readback-escalation" || { set +e ; return 1 ; }
+		type AgentsToolsEscalationRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		rbFile="$( AgentsToolsEscalationRecord "$rbId" )" || { set +e ; return 1 ; }
 		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		rbKind="$( AgentsToolsEscalation "$rbFile" kind )"
@@ -75,8 +76,8 @@
 		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		rbChannel="$( AgentsToolsEscalation "$rbFile" channel )"
 		rbThread="$( AgentsToolsEscalation "$rbFile" thread-ts )"
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		rbOut="$( AgentsToolsEscalationThreadVerdict "$rbMember" "$rbFile" "$rbId" "$rbChannel" \
-			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			"$( AgentsToolsEscalation "$rbFile" question-ts )" "$rbThread" "$( AgentsToolsEscalation "$rbFile" addressees )" \
 			"$( [ "$( AgentsToolsEscalation "$rbFile" ask-identity )" != "bot" ] || printf 'true' )" )"
 		rbVerdict="${rbOut%%$'\n'*}"
@@ -111,13 +112,13 @@
 		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		if [ "$( AgentsToolsEscalation "$rbFile" ask-identity )" = "bot" ] ; then
 			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			rbSent="$( printf '%s\n' "$rbNote" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$rbMember" "$rbChannel:$rbThread" --identity-bot \
-				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				--address-to "$( AgentsToolsEscalation "$rbFile" address-to )" --from-stdin 2>&1 )" || rbSent=""
 		else
 			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			rbSent="$( printf '%s\n' "$rbNote" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$rbMember" "$rbChannel:$rbThread" \
-				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				--address-to "$( AgentsToolsEscalation "$rbFile" address-to )" --from-stdin 2>&1 )" || rbSent=""
 		fi
 		rbTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rbSent" )"

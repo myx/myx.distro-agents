@@ -15,7 +15,7 @@ rigRefuse(){
 . "$rigPackage/sh-lib/questions/AgentsTools.AskPost.decl.include" || rigRefuse "the ask post include is missing: $rigPackage/sh-lib/questions/AgentsTools.AskPost.decl.include"
 . "$rigPackage/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include" || rigRefuse "the permission set post include is missing: $rigPackage/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include"
 type AgentsToolsAskPostFill > /dev/null 2>&1 || rigRefuse "AgentsToolsAskPostFill is not defined after its include"
-type AgentsToolsPermissionSetPost > /dev/null 2>&1 || rigRefuse "AgentsToolsPermissionSetPost is not defined after its include"
+type AgentsToolsPermissionSetPostFill > /dev/null 2>&1 || rigRefuse "AgentsToolsPermissionSetPostFill is not defined after its include"
 for rigName in $( compgen -v ASKP_ ) ; do unset "$rigName" ; done
 
 rigPassCount=0
@@ -79,7 +79,7 @@ rigOut="$( ASKP_F_refused_target='' rigPost closed grant )"
 rigAssert "an authority post filled again from its kept slots, which hold no allowed-words, is filled" "$( rigHasLine "$rigOut" rc=0 )" yes
 
 echo "-- the permission set post --"
-rigOut="$( ASKP_F_scope_words='for this session' ASKP_F_asked='- Edit on `ws-rig:source/rig/**`' AgentsToolsPermissionSetPost post 2>&1 )"
+rigOut="$( ASKP_F_scope_words='for this session' ASKP_F_asked='- Edit on `ws-rig:source/rig/**`' AgentsToolsPermissionSetPostFill post 2>&1 )"
 rigAssert "the permission set post is filled" "$?" 0
 rigAssert "it asks for the set" "$( rigHasLine "$rigOut" 'May the participants have these, for this session?' )" yes
 

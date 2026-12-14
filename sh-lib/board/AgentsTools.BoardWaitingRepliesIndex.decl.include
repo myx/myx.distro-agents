@@ -37,7 +37,7 @@ AgentsToolsBoardWaitingRepliesChangedSince(){ ## file
 AgentsToolsBoardWaitingRepliesIndexSet(){ ## state, item filename, "yes" where the item carries blocked-on
 	local setState="${1:-}" setItem="${2:-}" setHeld="${3:-}" setFile setLine setWanted="" setTemp
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-	case " $agentsBoardWaitingReplyStates " in *" $setState "*) ;; *) setHeld="" ;; esac
+	case " running blocked " in *" $setState "*) ;; *) setHeld="" ;; esac
 	case "$setItem" in ''|-|.|..|*/*) return 1 ;; esac
 	case "$setHeld" in yes) setWanted="$setState/$setItem" ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1

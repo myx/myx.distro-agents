@@ -119,7 +119,7 @@ AgentsToolsInternTeamDataFinalGcDeletionDependedNames(){
 		done
 	done
 	if [ "${#depFiles[@]}" -eq 0 ] ; then return 0 ; fi
-	gcDependedNames="$LF$( printf '%s\n' ${depFiles[@]+"${depFiles[@]}"} | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsToolsInternTeamDataFinalGcDeletionDependedNames.awk" | sort -u )$LF"
+	gcDependedNames="$LF$( printf '%s\n' ${depFiles[@]+"${depFiles[@]}"} | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsToolsFinalGcDependedNames.awk" | sort -u )$LF"
 	return 0
 }
 

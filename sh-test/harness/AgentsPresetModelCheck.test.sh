@@ -46,7 +46,7 @@ rigAssert(){ ## what is asserted, got, want
 echo "-- 1. the leg stubs: the default form --"
 rigModels(){ ## leg, then env assignments -- `<light>|<main>` as the lines of the stub give them
 	local legName="$1" ; shift
-	env -i PATH="/usr/bin:/bin" "$@" bash -c 'eval "$( LC_ALL=C grep -e "^HARNESS_MODEL_LIGHT=" -e "^HARNESS_MODEL_MAIN=" "$1" )" ; printf "%s|%s" "$HARNESS_MODEL_LIGHT" "$HARNESS_MODEL_MAIN"' rig "$rigPackage/sh-lib/harness/AgentsContext${legName}Harness.sh"
+	env -i PATH="/usr/bin:/bin" "$@" bash -c 'eval "$( LC_ALL=C grep -e "^HARNESS_MODEL_LIGHT=" -e "^HARNESS_MODEL_MAIN=" "$1" )" ; printf "%s|%s" "$HARNESS_MODEL_LIGHT" "$HARNESS_MODEL_MAIN"' rig "$rigPackage/sh-lib/harness/Agents${legName}Harness.sh"
 }
 rigDefaults="Claude=claude-sonnet-5-5|claude-opus-5-5 Scaleway=gemma-4-26b-a4b-it|deepseek-v4-flash-0731 Grok=grok-4.3|grok-4.7 Copilot=gpt-5.6-sol|claude-fable-5"
 for rigPair in $rigDefaults ; do

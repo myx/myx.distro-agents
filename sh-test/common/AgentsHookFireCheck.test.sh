@@ -80,6 +80,20 @@ rigAssert "a failing handler makes the fire return non-zero" "$rigFailRc" "7"
 rigAssert "its failure is named once, as handler and status" "$( printf '%s\n' "$rigFail" | grep -c 'hook store-changed: handler AgentsHookProbeFail answered 7' )" "1"
 rigAssert "the next handler still runs after it" "$( printf '%s\n' "$rigFail" | grep -c '^three:a:b$' )" "1"
 
+## A row of the workspace's registry whose file this release does not have was written by an older release:
+## the fire says so once, passes it over and returns 0, and the handler after it still runs.
+rm -f "$rigWs/.local/agents/hooks.registry"
+printf '%s\n' 'store-changed AgentsHookProbeGone wait/AgentsTools.NoSuchHandler.include' > "$rigWs/.local/agents/hooks.registry"
+AgentsToolsHook store-changed AgentsHookProbeThree AgentsHookProbe.include
+rigStale="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -c '
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
+	AgentsHookFire store-changed a b
+' 2>&1 )"
+rigStaleRc=$?
+rigAssert "a workspace row whose handler file is gone does not fail the fire" "$rigStaleRc" "0"
+rigAssert "it is said once, as a row passed over" "$( printf '%s\n' "$rigStale" | grep -c 'the row is passed over' )" "1"
+rigAssert "the handler after it still runs" "$( printf '%s\n' "$rigStale" | grep -c '^three:a:b$' )" "1"
+
 ## The store-changed dispatcher: an unknown kind is a no-op that returns 0 and does not fail the fire.
 ## A fresh registry, holding only the dispatcher, isolates the no-op from the failing handlers above.
 rm -f "$rigWs/.local/agents/hooks.registry"

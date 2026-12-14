@@ -12,6 +12,7 @@
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$readMember" "<team-member>" escalation-read || { set +e ; return 1 ; }
+		type AgentsToolsEscalationRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		readFile="$( AgentsToolsEscalationRecord "$readId" )" || { set +e ; return 1 ; }
 		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		readKind="$( AgentsToolsEscalation "$readFile" kind )"
@@ -72,11 +73,10 @@
 		local readBy="$readMember" readContactMember=""
 		readContactMember="$( awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${readFile%.md}.fields" 2> /dev/null )" || :
 		[ -z "$readContactMember" ] || readBy="$readContactMember"
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		readOut="$( AgentsToolsEscalationThreadVerdict "$readBy" "$readFile" "$readId" \
-			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			"$( AgentsToolsEscalation "$readFile" channel )" "$( AgentsToolsEscalation "$readFile" question-ts )" \
 			"$( AgentsToolsEscalation "$readFile" thread-ts )" "$( AgentsToolsEscalation "$readFile" addressees )" \
-			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			"$( [ "$( AgentsToolsEscalation "$readFile" ask-identity )" != "bot" ] || printf 'true' )" )"
 		readVerdict="${readOut%%$'\n'*}"
 		local readReason="" readForward="" readUnreadable="" readForwardOut=""
@@ -86,8 +86,8 @@
 				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 				if [ -n "$( AgentsToolsEscalation "$readFile" forward-ts )" ] ; then
 					readForward=1
+					type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 					readForwardOut="$( AgentsToolsEscalationThreadVerdict "$readMember" "$readFile" "$readId" \
-						type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 						"$( AgentsToolsEscalation "$readFile" forward-channel )" "$( AgentsToolsEscalation "$readFile" forward-ts )" \
 						"$( AgentsToolsEscalation "$readFile" forward-ts )" "$( AgentsToolsEscalation "$readFile" forward-addressees )" true )"
 					case "${readForwardOut%%$'\t'*}" in
@@ -157,8 +157,8 @@
 				case "$readApplied" in
 					"ESCALATION: $readId rerouted"*)
 						printf 'VERDICT: RETURNED\n'
+						type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 						printf 'VERDICT-REASON: %s, so that answer is not applied; the request is addressed to %s now and stays open for that answer\n' \
-							type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 							"$( AgentsToolsEscalation "$readFile" reroute-reason )" "$( AgentsToolsEscalation "$readFile" address-to )"
 						return 0
 					;;

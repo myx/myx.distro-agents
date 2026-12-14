@@ -17,7 +17,7 @@ AgentsToolsDistroDoor(){ ## workspace, prefix
 	(
 		export MMDAPP="$doorWs"
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-		AgentsContextDistroAgentsContext "$doorSpec" > /dev/null || exit 2
+		AgentsContext "$doorSpec" > /dev/null || exit 2
 		Require ListDistroDeclares > /dev/null 2>&1 || :
 		if [ "$doorSpec" = "--distro-from-source" ] ; then
 			Require ListDistroProjects > /dev/null 2>&1 || :
@@ -43,7 +43,7 @@ AgentsDistroProjectNearest(){ ## source tree of a workspace, folder under it
 	(
 		export MMDAPP="${doorSource%/source}"
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-		AgentsContextDistroAgentsContext --distro-from-source > /dev/null || exit 2
+		AgentsContext --distro-from-source > /dev/null || exit 2
 		Require ListDistroProjects > /dev/null 2>&1 || :
 		doorLevel="$doorFolder"
 		while [ "$doorLevel" != "$doorSource" ] ; do
@@ -66,7 +66,7 @@ AgentsDistroProjectsUnder(){ ## variable, source tree of a workspace
 	underList="$(
 		export MMDAPP="${underSource%/source}"
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-		AgentsContextDistroAgentsContext --distro-from-source > /dev/null || exit 2
+		AgentsContext --distro-from-source > /dev/null || exit 2
 		Require ListDistroProjects > /dev/null 2>&1 || :
 		Distro ListDistroProjects --select-all
 	)" || return 1

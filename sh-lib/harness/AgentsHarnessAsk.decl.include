@@ -6,7 +6,7 @@
 ## The parts of the ask tools, one file per concern; the harness stubs only the tool functions of this file, never one of a part.
 
 ## One tool call that asks: the called name picks its row (AgentsTools.AskPost.decl.include), which presets the kind.
-AgentsHarnessAsk(){ ## the tool name as called
+AgentsHarnessAskCall(){ ## the tool name as called
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 	local callKind="${harnessArgV_kind}"
 	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.decl.include"
@@ -31,12 +31,12 @@ AgentsHarnessAsk(){ ## the tool name as called
 }
 
 ## The four tools that ask, each its own name over the one ask function.
-AgentsHarnessToolAskQuestion(){ AgentsHarnessAsk AskQuestion ; }
-AgentsHarnessToolConfirmReadback(){ AgentsHarnessAsk ConfirmReadback ; }
-AgentsHarnessToolEscalateDecision(){ AgentsHarnessAsk EscalateDecision ; }
-AgentsHarnessToolRequestPermission(){ AgentsHarnessAsk RequestPermission ; }
+AgentsHarnessToolAskQuestion(){ AgentsHarnessAskCall AskQuestion ; }
+AgentsHarnessToolConfirmReadback(){ AgentsHarnessAskCall ConfirmReadback ; }
+AgentsHarnessToolEscalateDecision(){ AgentsHarnessAskCall EscalateDecision ; }
+AgentsHarnessToolRequestPermission(){ AgentsHarnessAskCall RequestPermission ; }
 ## And the fifth: a proposal put to the human-owner, the coordinator's alone.
-AgentsHarnessToolProposeApprove(){ AgentsHarnessAsk ProposeApprove ; }
+AgentsHarnessToolProposeApprove(){ AgentsHarnessAskCall ProposeApprove ; }
 
 ## The question, then the conversation on its own line, so what a long call waits on stays visible; sets announce* fields.
 AgentsHarnessAskAnnounce(){
@@ -117,6 +117,7 @@ AgentsHarnessAsk(){
 		if [ -n "$rewaitSession" ] && [ "$rewaitSession" != "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" ] ; then
 			printf 'ERROR: %s: pending reply %s belongs to session %s, not this one, so this session may not wait on it. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "$rewaitSession" ; return 0
 		fi
+		type AgentsHarnessAskRevise > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.decl.include"
 		if [ "$rewaitStatus" != "reply-pending" ] ; then
 			## A change to a closed proposal whose root carries its verdict gets that verdict back.
 			case "$toolRevise" in
@@ -498,6 +499,7 @@ AgentsHarnessAsk(){
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 				askSetSaid=$'\n'"$askJoinedOut" ; askSetSaid="${askSetSaid#*$'\nPERMISSION-SET: denied '}" ; askSetSaid="${askSetSaid%%$'\n'*}"
 				printf 'ASK-RESULT: RECEIVED\n'
+				type AgentsHarnessEscalationRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.decl.include"
 				AgentsHarnessEscalationRead "${askSetSaid%% | *}" | LC_ALL=C grep -E '^(VERDICT|VERDICT-TEXT|ANSWERED-BY): ' || :
 				printf 'NOT ASKED AGAIN: this set was asked for this task before and is answered, so nothing was posted. The earlier answer, as `<id> | <answer> | <answered-by> | <answered-at>`:\n%s\n' "$askSetSaid"
 				return 0
@@ -672,6 +674,7 @@ AgentsHarnessAsk(){
 	askSelfIds=" $( printf '%s\n' "$askSent" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
 	[ -z "$askRoutine" ] || askSelfIds=""
 	## A proposal: its root is posted, and the proposal goes under it, the reply answers are read after.
+	type AgentsHarnessAskReviseProposalReply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.decl.include"
 	if [ -n "$askRootBody" ] && ! AgentsHarnessAskReviseProposalReply ; then
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 		return 0

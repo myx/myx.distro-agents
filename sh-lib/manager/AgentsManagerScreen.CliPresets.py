@@ -19,7 +19,7 @@ def parsePresetRows(readKey, levelPath, printedText):
             continue
         scopeItem = dict(zip(SCOPE_FIELDS, rowFields[1:1 + len(SCOPE_FIELDS)]))
         presetItem = dict(zip(PRESET_FIELDS, rowFields[1 + len(SCOPE_FIELDS):]))
-        itemName = unspaced(scopeItem["label"]).replace("AgentsContext: preset-", "", 1)
+        itemName = unspaced(scopeItem["label"]).replace("Agents: preset-", "", 1)
         rowItem = newRow(scopeItem["id"], itemName, "preset", False, rowFields)
         rowItem["scope"] = scopeItem
         rowItem["preset"] = dict(presetItem, name=itemName)

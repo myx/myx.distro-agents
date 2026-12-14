@@ -78,7 +78,7 @@ for rigOne in $rigSites ; do
 	[ "$( grep -c -F 'AgentsToolsDutyRoutine ' "$rigPackage/$rigOne" )" -gt 0 ] || rigSilent="$rigSilent $rigOne"
 done
 rigAssert "every file of the named sites asks the predicate"  "$( [ -z "$rigSilent" ] && printf yes || printf 'no:%s' "$rigSilent" )" "yes"
-rigAssert "the duty-record list asks the pattern"             "$( grep -c -F 'AgentsToolsDutyRoutineRecordPattern' "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecords.decl.include" )" "2"
+rigAssert "the duty-record list asks the pattern"             "$( grep -c -F 'AgentsToolsDutyRoutineRecordPattern' "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include" )" "2"
 rigAssert "and that pattern is built from the kinds' own list" "$( [ "$( grep -c 'agentsDutyRoutineKinds' "$rigInclude" )" -ge 2 ] && printf yes || printf no )" "yes"
 rigLeft="$( LC_ALL=C grep -rn -E '(\.work-duty\.routine\.md|\.off-duty\.routine\.md)\)' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | LC_ALL=C grep -v 'AgentsTools.DutyRoutine.decl.include' | grep -c . || : )"
 rigAssert "no case arm in the tooling is keyed on one duty suffix" "$rigLeft" "0"

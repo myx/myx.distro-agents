@@ -22,7 +22,7 @@
 ##   epic-empty        a feature that holds no open item and no moved item
 ##   epic-done         `## Done` is absent, is not the last section, or holds a line that is not `- <id>: <what holds now>`,
 ##                     or an id that stands twice there or still stands as an open item, or names a check that has no file in sh-test
-##   report-epic-done  a Done line that names no check: said, never refused. A check is a whole word `AgentsContext<subject>Check`, the way
+##   report-epic-done  a Done line that names no check: said, never refused. A check is a whole word `Agents<subject>Check`, the way
 ##                     the runner names it, bare or as `<name>.test.sh`. A name inside a longer word, or before another extension, is none.
 ##
 ## A line inside a code fence is no heading and no item. Every closing `}` is preceded by a `;` (some awk builds reject the other form).
@@ -146,7 +146,7 @@ inDone {
 		else doneSeen[doneId] = FNR ;
 		doneIds[doneId] = FNR ;
 		doneRest = $0 ; doneNamed = 0 ;
-		while (match(doneRest, /AgentsContext[A-Za-z0-9]+Check/)) {
+		while (match(doneRest, /Agents[A-Za-z0-9]+Check/)) {
 			doneAfter = substr(doneRest, RSTART + RLENGTH) ;
 			if ((RSTART == 1 || substr(doneRest, RSTART - 1, 1) !~ /[A-Za-z0-9_]/) && doneAfter !~ /^[A-Za-z0-9_]/ && (doneAfter !~ /^\.[A-Za-z]/ || doneAfter ~ /^\.test\.sh/)) {
 				printf "CHECK\t%d\t%s\t%s\n", FNR, doneId, substr(doneRest, RSTART, RLENGTH) ;

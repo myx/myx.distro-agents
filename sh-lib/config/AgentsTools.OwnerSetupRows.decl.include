@@ -275,7 +275,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 	fi
 }
 
-## A harness leg has no binary: its AgentsContext<Name>Harness.sh file is its presence.
+## A harness leg has no binary: its Agents<Name>Harness.sh file is its presence.
 AgentsToolsSpawnCliPresent(){
 	case "$1" in
 		## A -native name is on no PATH: the vendor binary is.
@@ -283,7 +283,7 @@ AgentsToolsSpawnCliPresent(){
 		copilot-native) command -v copilot >/dev/null 2>&1 || return 1 ; return 0 ;;
 		grok-native) command -v grok >/dev/null 2>&1 || return 1 ; return 0 ;;
 	esac
-	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )${1:1}Harness.sh" ] || return 0
+	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )${1:1}Harness.sh" ] || return 0
 	command -v "$1" >/dev/null 2>&1
 }
 

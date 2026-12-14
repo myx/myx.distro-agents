@@ -78,7 +78,7 @@ AgentsToolsStartedRecordsOfRoutine(){ ## routine file name, cache name -- the pa
 ## The list's first line is `<kept at, epoch> <the store's stamp>` (AgentsSpawnedStoreStampInto): it stands while its TTL has not passed
 ## AND the stamp is the one it was kept with, so a record made, closed or removed since refreshes the list at once, as the per-session
 ## list does. A stamp of the pass's own second or later is not kept, and an empty one always walks.
-AgentsToolsStartedRecords(){ ## -- the paths of the started records, a line each
+AgentsToolsStartedRecordsSpawned(){ ## -- the paths of the started records, a line each
 	local startedCache="$MMDAPP/.local/agents/schedule/started.records" startedTtl="${MDAT_STARTED_RECORDS_SECONDS:-30}" startedAt="" startedKept="" startedStamp="" startedNow="" startedList="" startedTemp
 	case "$startedTtl" in ''|*[!0-9]*) startedTtl=30 ;; esac
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"

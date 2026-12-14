@@ -10,7 +10,7 @@
 			[ -z "$spawnCliService" ] || routineBriefArgs+=( --cli-service "$spawnCliService" )
 			[ -z "$spawnSettingsWorkspace" ] || routineBriefArgs+=( --settings-workspace "$spawnSettingsWorkspace" )
 			local routineBriefBlock
-			routineBriefBlock="$( DistroAgentsTools ${routineBriefArgs[@]+"${routineBriefArgs[@]}"} --context "$opContext" )" || { set +e ; spawnProxyRoutineBriefEnded=1 ; return 1 ; }
+			routineBriefBlock="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpSpawnPrepareBrief.exec.include" ${routineBriefArgs[@]+"${routineBriefArgs[@]}"} --context "$opContext" )" || { set +e ; spawnProxyRoutineBriefEnded=1 ; return 1 ; }
 			spawnContext="$( printf '%s\n\n%s\n' "$routineBriefBlock" "$spawnContext" )"
 			## The routine file the brief resolved, by name, for the session record: its
 			## `allows:` hold for this session (AgentsTools.PermissionHolds.decl.include).
@@ -22,7 +22,7 @@
 			)" 2>/dev/null || routineRecorded=""
 			## A routine whose runs report to no one says so in its own frontmatter (`reports-to: none`).
 			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-			[ ! -f "$routineRecorded" ] || [ "$( AgentsToolsFrontmatterKey "$routineRecorded" "$agentsRunRouteField" )" != none ] || routineReportsTo="none"
+			[ ! -f "$routineRecorded" ] || [ "$( AgentsToolsFrontmatterKey "$routineRecorded" "reports-to" )" != none ] || routineReportsTo="none"
 			routineFilePath="$routineRecorded"
 			routineRecorded="${routineRecorded##*/}"
 			## THE STARTING PATH: the frames this session begins with, one `routine-stack:` line each. The

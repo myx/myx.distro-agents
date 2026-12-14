@@ -34,7 +34,8 @@
 AgentsToolsMemberHomes(){ ## workspace
 	(
 		[ "${1%/}" = "${MMDAPP%/}" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "${1%/}" ; }
-		AgentsContextDistroAgentsContext --distro-from-source > /dev/null 2>&1 || exit 1
+		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContext --distro-from-source > /dev/null 2>&1 || exit 1
 		Require ListDistroProjects > /dev/null 2>&1 || :
 		Require ListDistroDeclares > /dev/null 2>&1 || :
 		declaresSelected="$( Distro ListDistroProjects --select-all 2> /dev/null )" || exit 1

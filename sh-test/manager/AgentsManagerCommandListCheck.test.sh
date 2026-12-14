@@ -7,7 +7,7 @@
 ## declare the one of the first folder, the file the shell finds for it also where its executable bit is gone, and
 ## `-` for a name no folder holds; the names are
 ## what the console's completion gathers by its own two readers and nothing else: the `*.fn.sh` of the sh-scripts
-## folders of the family's packages (`AgentsContext --completion-all`), and the project-declared commands of the index the
+## folders of the family's packages (`Agents --completion-all`), and the project-declared commands of the index the
 ## workspace holds at .local/distro-commands.txt (`Distro --shell-path-append --completion`), a project's command
 ## that no family filter of `Distro <TAB>` keeps among them; a name two projects declare is listed once; with no
 ## index the family's alone; the call reads only. The caller rule of the family holds for it, its place in the

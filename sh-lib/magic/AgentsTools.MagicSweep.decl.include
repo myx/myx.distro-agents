@@ -31,7 +31,7 @@
 ##           below exactly when the note's shape is unexpected, the one case
 ##           where that guard matters most.
 AgentsToolsMagicSweep(){
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsToolsMagicSweep.awk"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermark.awk"
 }
 
 ## True when $1 is not older than $2. Both are Slack `ts` values: ten digits of
@@ -44,7 +44,7 @@ AgentsToolsMagicSweep(){
 ## not source that one, so depending on it would make a watermark write depend on
 ## the Slack file having been loaded first.
 AgentsToolsMagicSweepStateTsNotOlder(){
-	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsToolsMagicSweepStateTsNotOlder.awk"
+	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateTsNotOlder.awk"
 }
 
 case "$1" in

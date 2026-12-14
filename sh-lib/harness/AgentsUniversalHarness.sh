@@ -808,7 +808,7 @@ if [ -z "$harnessToolOnly" ] ; then
 fi
 
 ## Checked on every path, so a misnamed wire is refused on every path.
-harnessWireFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext${harnessWire}Wire.sh"
+harnessWireFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${harnessWire}Wire.sh"
 if [ ! -f "$harnessWireFile" ] ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_WIRE=$harnessWire names no adapter in this package: $harnessWireFile" >&2
 	exit 1
@@ -832,7 +832,7 @@ fi
 ## With no exchange declared the bearer is the stored credential, and no exchange code runs.
 harnessBearer="$harnessToken"
 if [ -n "$HARNESS_TOKEN_EXCHANGE" ] ; then
-	harnessExchangeFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext${HARNESS_TOKEN_EXCHANGE}Exchange.sh"
+	harnessExchangeFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${HARNESS_TOKEN_EXCHANGE}Exchange.sh"
 	if [ ! -f "$harnessExchangeFile" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_TOKEN_EXCHANGE=$HARNESS_TOKEN_EXCHANGE names no adapter in this package: $harnessExchangeFile" >&2
 		exit 1

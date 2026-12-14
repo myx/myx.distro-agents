@@ -124,8 +124,8 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 	## Called in this shell, never captured: the accounts are then read once for the process.
 	AgentsToolsMemberWaitRepliesOursReactIds > /dev/null
 	## The sibling cap is off for a thread read: the awk reads nothing at a cap of 0, and a thread never holds a million.
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	LC_ALL=C awk -v threadTs="$lookThread" -v addressees="${lookAddr//,/ }" -v siblingsMax=1000000 -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v deliver="$lookDeliver" -v side="$lookFile.thread.side" \
-		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 		-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$lookMember" )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
 		< "$lookFile.thread" > "$lookFile.thread.out" 2>> "$lookFile.thread.err" || lookRc=$?

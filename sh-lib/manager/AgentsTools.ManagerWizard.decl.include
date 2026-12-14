@@ -33,6 +33,7 @@ AgentsToolsManagerWizard(){ ## text
 ## The presets of this workspace, one name a line.
 AgentsToolsManagerWizardPresets(){
 	local presetFile presetName
+	type AgentsToolsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for presetName in $( AgentsToolsSettingsScopes "${MMDAPP%/}" preset- ) ; do
 		presetName="${presetName#preset-}"
 		printf '%s\n' "$presetName"
@@ -41,6 +42,7 @@ AgentsToolsManagerWizardPresets(){
 
 ## One value of one scope, as the setting reader of the sibling package gives it: what the file holds, nothing else.
 AgentsToolsManagerWizardValue(){ ## scope, key
+	type AgentsToolsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	AgentsToolsSettingsScopeHas "${MMDAPP%/}" "$1" || return 0
 	(
 		set -- --agents-config-option "$1" --select "$2"
@@ -200,6 +202,7 @@ case "$1" in
 			git-settings)
 				printf 'current\tuser.name\t%s\n' "$( AgentsToolsManagerWizard "$( AgentsToolsManagerWizardGitValue user.name )" )"
 				printf 'current\tuser.email\t%s\n' "$( AgentsToolsManagerWizard "$( AgentsToolsManagerWizardGitValue user.email )" )"
+				type AgentsToolsPublicKeysDeploy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
 				printf 'current\tssh-key\t%s\n' "$( AgentsToolsManagerWizard "$( AgentsToolsPublicKeysDeploy )" )"
 				## each private key once, by its file, the first label it has
 				while IFS='|' read -r readKey readLabel readGroup readFor readFile readWhy ; do
@@ -210,6 +213,7 @@ case "$1" in
 					case "$readSeen" in *$'\n'"$readFile"$'\n'*) continue ;; esac
 					readSeen="$readSeen$readFile"$'\n'
 					printf 'option\tssh-key\t%s\t%s\n' "$( AgentsToolsManagerWizard "$readFile" )" "$( AgentsToolsManagerWizard "$readLabel" )"
+				type AgentsToolsPublicKeysDeclared > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
 				done <<< "$( AgentsToolsPublicKeysDeclared )"
 				return 0
 			;;

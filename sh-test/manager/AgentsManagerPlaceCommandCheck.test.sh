@@ -148,7 +148,7 @@ cat > "$rigTmp/golden.remote" <<'RIGEOF'
 RIGEOF
 cat > "$rigTmp/golden.agents" <<'RIGEOF'
 			{
-				"label": "🤖 Start AgentsContext Console...",
+				"label": "🤖 Start Agents Console...",
 				"type": "shell",
 				"command": "bash '/rig/ws-golden/DistroAgentsConsole.sh'",
 				"group": {
@@ -164,7 +164,7 @@ for rigPair in source:SourceTools deploy:DeployTools remote:RemoteTools agents:A
 done
 rigAssert "each package declares its commands once, in its own list: how many, and those that run with the whole terminal, the consoles" \
 	"$( for rigPkg in source deploy remote agents ; do awk -F'\t' -v pkg="$rigPkg" '/^#/ || !NF { next ; } { all++ ; if ( NF != 3 || ( $2 != "output" && $2 != "terminal" ) ) bad++ ; if ( $2 == "terminal" ) term = term "," $1 ; } END { printf "%s=%d/%d%s ", pkg, all, bad + 0, term ; }' "$( rigListPath "$rigPkg" "$MDLT_ORIGIN" )" 2> /dev/null || printf '%s=none ' "$rigPkg" ; done )" \
-	"source=5/0,🖥️ Start Source Console deploy=2/0,🖥️ Start Deploy Console remote=1/0,🖥️ Start Remote Console agents=1/0,🤖 Start AgentsContext Console "
+	"source=5/0,🖥️ Start Source Console deploy=2/0,🖥️ Start Deploy Console remote=1/0,🖥️ Start Remote Console agents=1/0,🤖 Start Agents Console "
 rigAssert "no fragment writes a task of its own: each is made from its package's list by the one emitter" \
 	"$( for rigPair in source:SourceTools deploy:DeployTools remote:RemoteTools agents:AgentsTools ; do rigFile="$( rigFragment "$MDLT_ORIGIN" "${rigPair%%:*}" "${rigPair#*:}" )" ; printf '%s:%s ' "$( grep -c -e '"label"' -e '"command"' "$rigFile" || : )" "$( grep -c -F -e 'SourceTools.Make.VSCodeTasksFromWorkspaceCommands.include' "$rigFile" || : )" ; done )" "0:1 0:1 0:1 0:1 "
 

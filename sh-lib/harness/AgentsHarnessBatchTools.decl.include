@@ -11,7 +11,7 @@ AgentsHarnessBatchTools(){ ## raw arguments
 ## A tool this harness serves: one its wire declares, or an MCP server's own. The wire text is read once a process.
 AgentsHarnessBatchServes(){ ## tool name
 	case "$1" in mcp__?*__?*) return 0 ;; esac
-	[ -n "${harnessWireText:-}" ] || IFS= read -r -d '' harnessWireText < "$harnessWireFile" || :
+	[ -n "${harnessWireText:-}" ] || IFS= read -r -d '' harnessWireText < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" || :
 	case "$harnessWireText" in *"{\"type\":\"function\",\"function\":{\"name\":\"$1\","*) return 0 ;; esac
 	return 1
 }
@@ -19,7 +19,7 @@ AgentsHarnessBatchServes(){ ## tool name
 ## The tools this harness serves, one a line: the names its wire declares.
 AgentsHarnessBatchServedNames(){
 	local namesKey='"function":{"name":"' namesRest
-	[ -n "${harnessWireText:-}" ] || IFS= read -r -d '' harnessWireText < "$harnessWireFile" || :
+	[ -n "${harnessWireText:-}" ] || IFS= read -r -d '' harnessWireText < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" || :
 	namesRest="$harnessWireText"
 	while : ; do
 		case "$namesRest" in *"$namesKey"*) ;; *) break ;; esac

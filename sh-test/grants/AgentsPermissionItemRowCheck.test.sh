@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsPermissionItemRowCheck -- S21.20, the access row an approved permission set writes on its
-## item. `AgentsToolsPermissionSetApply` writes `participants:allow-tool:<tool>:<target>:<granted-by>:<stamp>`
+## item. `AgentsToolsPermissionSetApplyItemRow` writes `participants:allow-tool:<tool>:<target>:<granted-by>:<stamp>`
 ## for a tool, and the item's own contract (`AgentsDocTypeCheck.awk`, form `item-access-rows`) reads
 ## that value with `:` as its separator, so a tool with NO target -- `WebFetch`, and an entry like
 ## `cred:` -- is five fields and is refused. The write gate then refuses the whole write and the item
@@ -9,7 +9,7 @@
 ##   2. A tool with a target, and the read and write verbs, are written and read back as before.
 ##   3. The round trip through the two instruments: what the row builder writes, the item's own
 ##      checker accepts, and the reader gives back the tool it meant.
-## Red recipe: on live, `AgentsToolsPermissionSetApply WebFetch "" human-owner 20261102T0139Z` gives
+## Red recipe: on live, `AgentsToolsPermissionSetApplyItemRow WebFetch "" human-owner 20261102T0139Z` gives
 ## `participants:allow-tool:WebFetch::human-owner:20261102T0139Z`, which the contract refuses with
 ## "the key access-control has a row that is not participants:<verb>:<value>:<granted-by>:<stamp>".
 ## Offline by construction: the two functions and the one checker, no workspace, no network.
@@ -55,17 +55,17 @@ rigReadBack(){ ## rows text
 }
 
 echo "-- 1. a tool with no target --"
-rigRow="$( AgentsToolsPermissionSetApply WebFetch "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
+rigRow="$( AgentsToolsPermissionSetApplyItemRow WebFetch "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
 rigAssert "the row is written for a tool with no target"          "$( printf '%s' "$rigRow" | grep -c '^participants:allow-tool:WebFetch:' )" "1"
 rigAssert "the item's own contract accepts it"                     "$( rigContractVerdict "$rigRow" )" ""
 rigAssert "and the reader gives back that tool"                    "$( rigReadBack "$rigRow" )" "task:WebFetch:-:human-owner:20261102T0139Z"
-rigCred="$( AgentsToolsPermissionSetApply cred "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
+rigCred="$( AgentsToolsPermissionSetApplyItemRow cred "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
 rigAssert "an entry like cred:, whose target is empty too, is accepted the same" "$( rigContractVerdict "$rigCred" ):$( rigReadBack "$rigCred" )" ":task:cred:-:human-owner:20261102T0139Z"
 
 echo "-- 2. a tool with a target, and the two path verbs, are as they were --"
-rigFetch="$( AgentsToolsPermissionSetApply WebFetch "$( AgentsToolsPermissionEscape "https://api.rig.example/v2" )" human-owner 20261102T0139Z )"
+rigFetch="$( AgentsToolsPermissionSetApplyItemRow WebFetch "$( AgentsToolsPermissionEscape "https://api.rig.example/v2" )" human-owner 20261102T0139Z )"
 rigAssert "a tool with a target still carries it"                  "$( rigContractVerdict "$rigFetch" ):$( rigReadBack "$rigFetch" )" ":task:WebFetch:https%3A//api.rig.example/v2:human-owner:20261102T0139Z"
-rigWrite="$( AgentsToolsPermissionSetApply Write "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
+rigWrite="$( AgentsToolsPermissionSetApplyItemRow Write "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
 rm -f "$rigTmp/task-row.md"
 
 if [ "$rigFailCount" -ne 0 ] ; then

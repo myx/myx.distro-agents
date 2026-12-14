@@ -58,7 +58,7 @@ rigEffective(){ ## preset, key
 echo "-- 1. the list --"
 rigRun --manager-preset-list
 rigAssert "each preset with what it extends and comes to, and by whom it is used" "$( awk -F'\t' '{ printf "%s ext=%s svc=%s model=%s eff=%s used=%s / ", $3, $8, $9, $10, $11, $12 ; }' "$rigTmp/out" )" \
-	"AgentsContext:_preset-rig-base ext=- svc=claude model=- eff=- used=preset-rig-ext_preset-rig-opus / AgentsContext:_preset-rig-ext ext=rig-base svc=claude model=low eff=- used=magic-team / AgentsContext:_preset-rig-opus ext=rig-base svc=claude model=high eff=high used=- / "
+	"Agents:_preset-rig-base ext=- svc=claude model=- eff=- used=preset-rig-ext_preset-rig-opus / Agents:_preset-rig-ext ext=rig-base svc=claude model=low eff=- used=magic-team / Agents:_preset-rig-opus ext=rig-base svc=claude model=high eff=high used=- / "
 
 echo "-- 2. the variables of a preset by their kinds --"
 rigRun --manager-scope-read agents:preset-rig-ext

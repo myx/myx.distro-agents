@@ -10,7 +10,7 @@
 ##
 
 ## The refusal of a place: one line that says what a spawn names where no workspace is set and where the places are listed. rc 1.
-AgentsToolsCoordinatorSpawn(){ ## reason
+AgentsToolsCoordinatorSpawnRefuse(){ ## reason
 	echo "AgentDispatcherTools: ⛔ ERROR: --spawn-run: $1. With no MMDAPP set the spawn names its workspace by --select-workspace <place-name or path>; list the places with --manager-place-list. Nothing was done." >&2
 	return 1
 }
@@ -19,13 +19,13 @@ AgentsToolsCoordinatorSpawn(){ ## reason
 AgentsToolsCoordinatorSpawnPlace(){ ## value of --select-workspace
 	local placeName="${1:-}" placePath=""
 	case "$placeName" in
-		'') AgentsToolsCoordinatorSpawn "no workspace is named" ; return 1 ;;
-		/*) [ -d "$placeName" ] || { AgentsToolsCoordinatorSpawn "the path is no directory" ; return 1 ; } ; return 0 ;;
-		*/*) AgentsToolsCoordinatorSpawn "a workspace is named by a place name or by an absolute path" ; return 1 ;;
+		'') AgentsToolsCoordinatorSpawnRefuse "no workspace is named" ; return 1 ;;
+		/*) [ -d "$placeName" ] || { AgentsToolsCoordinatorSpawnRefuse "the path is no directory" ; return 1 ; } ; return 0 ;;
+		*/*) AgentsToolsCoordinatorSpawnRefuse "a workspace is named by a place name or by an absolute path" ; return 1 ;;
 	esac
 	type LocalToolsPlacesResolve > /dev/null 2>&1 || { [ ! -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" ] || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" ; }
 	placePath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$placeName" 2> /dev/null )" || :
-	[ -n "$placePath" ] || { AgentsToolsCoordinatorSpawn "the place is not one the places API resolves" ; return 1 ; }
+	[ -n "$placePath" ] || { AgentsToolsCoordinatorSpawnRefuse "the place is not one the places API resolves" ; return 1 ; }
 	return 0
 }
 
@@ -46,7 +46,7 @@ AgentsToolsCoordinatorSpawnGate(){ ## operation, arguments...
 		return $?
 	fi
 	[ -n "${MDAT_MMDAPP_IMPLIED:-}" ] || return 0
-	AgentsToolsCoordinatorSpawn "no workspace is named"
+	AgentsToolsCoordinatorSpawnRefuse "no workspace is named"
 }
 
 ## Which form a call is: `--routine <selector>` or `--routine-default` first is `session` (--spawn-session); a member name first is `prompt` (--spawn-prompt, stdin is its prompt).
@@ -128,6 +128,7 @@ AgentsToolsCoordinatorSpawn(){ ## operation, arguments...
 	if AgentsToolsSessionRulesNamesCode "$spawnPrompt" && AgentsToolsSessionRulesSayInto spawnRules "a dispatch that names code" ; then
 		printf '%s\n' "$spawnRules" >&2 ; return 1
 	fi
+	type AgentsHarnessToolAgent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 	type AgentsHarnessToolAgent > /dev/null 2>&1 || {
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include" || {
 			echo "AgentDispatcherTools: ⛔ ERROR: --spawn-run: the spawn function is missing from this package -- nothing was done" >&2 ; return 1 ; }

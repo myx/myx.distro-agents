@@ -93,6 +93,7 @@ AgentsToolsConfluencePageRender(){ ## --member <team-member> --source <spec> [--
 				*" $rendState "*) rendStateFound="$rendState" ;;
 			esac
 			if [ -n "$rendItem" ] && [ -n "$rendStateFound" ] ; then
+				type AgentsToolsBoardStatesStatePathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 				AgentsToolsBoardStatesStatePathInto rendSourceFile "$rendStateFound" "$rendItem" || rendSourceFile=""
 			fi
 		;;

@@ -3669,7 +3669,7 @@
 			of the list; with names, only those, in that same order
 			whatever the order given. --group names a Dashboard submenu
 			the list declares, instead of the Dashboard itself: `tokens`,
-			AgentsContext: Tokens; a group that is none refuses the call. A word
+			Agents: Tokens; a group that is none refuses the call. A word
 			that is none of the blocks of the group refuses the call
 			before anything is printed, in one line that lists them.
 			Prints rows of TAB-separated fields on stdout, the first
@@ -3694,7 +3694,7 @@
 			Dashboard itself ends with a `group` row for each submenu that
 			applies on this host: its label, as <label>, and how many
 			panels it holds.
-			`sessions`, Sessions And AgentsContext: the sessions that read
+			`sessions`, Sessions And Agents: the sessions that read
 			`running`, `waiting` and `unclosed`, and those paused, the
 			agents working and waiting, as `--manager-session-list`
 			counts them, by its own code; the control threads that are
@@ -3730,7 +3730,7 @@
 			has them from the store of each run. `not-whole` is how many
 			of those sessions have a run with no known figures, so that
 			their total is less than they used. No transcript is opened.
-			In the group `tokens`, AgentsContext: Tokens, which applies where a
+			In the group `tokens`, Agents: Tokens, which applies where a
 			CLI service is set up, two panels: `tokens`, the same figures
 			with `running-sessions`, `running-average`,
 			`finished-today-sessions` and `finished-today-average`, how many
@@ -4563,7 +4563,7 @@
 			is no scope of the deploy tools: they have no option scope. Prints one
 			row each on stdout, TAB-separated, a value's whitespace `_`:
 			`scope <id> <label> <keys> <clear> <delete> <file>`
-			<label> is how a folder is named, `AgentsContext: client-nrt`; <keys> how many
+			<label> is how a folder is named, `Agents: client-nrt`; <keys> how many
 			keys the file holds; <clear> `yes` where there is a key to take out;
 			<delete> `yes` for a scope of many, a remote profile or a scope of the
 			agents, `no` for the two common scopes, which are one each.

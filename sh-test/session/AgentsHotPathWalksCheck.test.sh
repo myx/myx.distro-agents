@@ -46,7 +46,7 @@ rigList(){
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsAdvanceSpawnHousekeeping|5|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsBoardHousekeeping|1|@housekeeping' \
 		'sh-lib/items/AgentsTools.ProcessedRetention.decl.include|AgentsToolsProcessedRetention|2|@housekeeping' \
-		'sh-lib/board/AgentsTools.BoardActiveItems.decl.include|AgentsToolsBoardActiveItems|1|@kept' \
+		'sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include|AgentsToolsBoardActiveItemsRowsInto|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardStates.decl.include|AgentsToolsBoardStatesStateCounts|2|@one-off' \
 		'sh-lib/board/AgentsTools.OpBoardQueue.exec.include||1|@one-off' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKill|1|@one-off' \
@@ -77,7 +77,7 @@ rigList(){
 		'sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include|AgentsToolsSpawnSandboxSessionRigControlRows|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardDependencies.decl.include|AgentsToolsBoardDependencies|1|@housekeeping' \
 		'sh-lib/session/AgentsTools.SessionChat.decl.include|AgentsToolsSessionChatMessagesToSince|1|@one-off' \
-		'sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.decl.include||1|@one-off' \
+		'sh-lib/inbox/AgentsTools.ReflectionSweepCutoff.decl.include||1|@one-off' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessions|1|@rebuild' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessionsKept|5|@rebuild' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistrySpawnedSessionsRebuild|2|@rebuild' \
@@ -145,7 +145,7 @@ rigWalks(){ ## file (relative to the package)
 	}
 
 	## spawned store walks.
-	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+AgentsContext"\/spawned/ ) { print file "|" fn ; next ; }
+	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print file "|" fn ; next ; }
 	if ( lineText ~ /spawned"?\/\*\/"? *(;|do)/ ) { print file "|" fn ; next ; }
 	## A stat, ls or test that takes a glob over every folder of a store: one syscall per folder, on each call.
 	if ( lineText ~ /(^|[^A-Za-z0-9_.-])(stat|ls|test|\[)[ \t][^|;]*(spawned|agents\/sessions|inboxes|board)"?\/\*\/"?([ )\x27]|$)/ ) { print file "|" fn ; next ; }

@@ -284,7 +284,7 @@ AgentsToolsManagerDashboardTokens(){
 	return 0
 }
 
-## THE LONGER PANEL of `AgentsContext: Tokens`: the same figures as the panel of the Dashboard, with how many sessions each
+## THE LONGER PANEL of `Agents: Tokens`: the same figures as the panel of the Dashboard, with how many sessions each
 ## total is of and what a session of them took on average (a whole number, the total over the sessions that have a
 ## figure). Left out as the shorter panel is.
 AgentsToolsManagerDashboardTokensLong(){
@@ -386,7 +386,7 @@ AgentsToolsManagerDashboardSize(){ ## folder
 }
 
 ## TEAM DATA: where its root is, as the context resolved it, the mode of the workspace as the
-## gate's one reader says it (AgentsToolsTeamDataGate: a screen shows the team data of a team rig
+## gate's one reader says it (AgentsToolsTeamDataGateMode: a screen shows the team data of a team rig
 ## alone), and whether it is there; its size, kept; and the items of its board by state, which the
 ## board's own count reader (AgentsToolsBoardStatesStateCounts) takes, so no folder of the board is listed
 ## here. NO git command is run: what only git knows of the team data, what is not committed and what
@@ -396,8 +396,8 @@ AgentsToolsManagerDashboardTeamData(){
 	[ -n "$dataRoot" ] || return 0
 	dataRoot="${dataRoot%/}"
 	LocalToolsManagerDashboardFigure team-data root "Team Data Root" "$dataRoot" - - ""
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-	read -r dataMode dataModeSource <<< "$( AgentsToolsTeamDataGate )" || :
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r dataMode dataModeSource <<< "$( AgentsToolsTeamDataGateMode )" || :
 	LocalToolsManagerDashboardFigure team-data mode "Workspace Mode" "${dataMode:-just-agents}" - - ""
 	if [ ! -d "$dataRoot" ] ; then
 		LocalToolsManagerDashboardFigure team-data present "Team Data Present" no - bad ""

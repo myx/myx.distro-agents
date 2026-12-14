@@ -355,17 +355,17 @@ rigAssert "a name that is no style is refused, and the style stays"  "$( rigVal 
 rigAssert "the compact style is retired: its name is no style any more" "$( printf '%s\n' "$rigOut" | sed -n 's/^style.refused=//p' | LC_ALL=C tr '\n' ' ' )$( rigVal retired.style )" "nonsense mc tv"
 
 echo "-- the real screen, on a terminal with colours and on one with none --"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+rigPty 100 30 "Magic-Team (Agents)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "on a terminal with colours the screen comes up in its colours, and Alt-X ends it with status 0" "$( rigVal pty.frame ) $( rigVal pty.colours ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft )" "yes yes 0 yes none"
-MANAGER_SCREEN_PTY_TERM=vt100 rigPty 100 30 "Magic-Team (AgentsContext)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+MANAGER_SCREEN_PTY_TERM=vt100 rigPty 100 30 "Magic-Team (Agents)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "on a terminal with no colours it comes up all the same, and sets none" "$( rigVal pty.frame ) $( rigVal pty.colours ) $( rigVal pty.rc ) $( rigVal pty.errorAfterLeft )" "yes no 0 none"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style bw
+rigPty 100 30 "Magic-Team (Agents)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style bw
 rigAssert "started in the style Basic B/W it sets no colour on a terminal that has them" "$( rigVal pty.frame ) $( rigVal pty.colours ) $( rigVal pty.rc )" "yes no 0"
-MDLT_MANAGER_STYLE=mc rigPty 100 30 "Magic-Team (AgentsContext)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+MDLT_MANAGER_STYLE=mc rigPty 100 30 "Magic-Team (Agents)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "the environment names the retired compact style: the default comes up instead, in its colours, and Ctrl-X ends it" "$( rigVal pty.frame ) $( rigVal pty.colours ) $( rigVal pty.shades ) $( rigVal pty.rc )" "yes yes no 0"
-MANAGER_SCREEN_PTY_TERM=xterm-256color rigPty 100 30 "Magic-Team (AgentsContext)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style magic
+MANAGER_SCREEN_PTY_TERM=xterm-256color rigPty 100 30 "Magic-Team (Agents)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style magic
 rigAssert "started in Magic on a terminal of 256 colours it sets the shades of that palette, and Ctrl-X ends it" "$( rigVal pty.frame ) $( rigVal pty.shades ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft )" "yes yes 0 yes none"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style magic
+rigPty 100 30 "Magic-Team (Agents)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style magic
 rigAssert "and on a terminal of eight colours in the eight" "$( rigVal pty.frame ) $( rigVal pty.colours ) $( rigVal pty.shades ) $( rigVal pty.rc )" "yes yes no 0"
 
 echo "-- the machine's name stands whole: in a narrow top line the workspace gives way first, then the seconds, then the start of the machine's name --"
@@ -400,15 +400,15 @@ rigAssert "then the clock loses its seconds, and only then the machine's name it
 rigAssert "the @ keeps its own look"                                  "$( printf '%s\n' "$rigOut" | sed -n 's/^r60|//p' | sed -n '1p' | LC_ALL=C tr -d -c '@' )" "@"
 
 echo "-- the exit: Esc and then x as a terminal sends it and as a hand types it, Ctrl-X, and what Option types on a Mac --"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\e\px' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+rigPty 100 30 "Magic-Team (Agents)" '\e\px' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "Esc, and x a moment after it, typed by hand, ends the real screen in Turbo Vision" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft )" "yes 0 yes none"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\e\px' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style bw
+rigPty 100 30 "Magic-Team (Agents)" '\e\px' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" --style bw
 rigAssert "and in Basic B/W"                                          "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left )" "yes 0 yes"
-rigPty 100 30 "Magic-Team (AgentsContext)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+rigPty 100 30 "Magic-Team (Agents)" '\x18' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "Ctrl-X ends the real screen: the key every terminal delivers" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft )" "yes 0 yes none"
-rigPty 100 30 "Magic-Team (AgentsContext)" 'm\p\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
+rigPty 100 30 "Magic-Team (Agents)" 'm\p\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
 rigAssert "with a menu open, Esc with x at once ends the real screen too, as the menu declares" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left )" "yes 0 yes"
-rigOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 100 30 "Magic-Team (AgentsContext)" '?\p\ex' 3 -- "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" 2>&1 )"
+rigOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 100 30 "Magic-Team (Agents)" '?\p\ex' 3 -- "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" 2>&1 )"
 rigAssert "with a dialog open it ends nothing: no key of the screen works in a dialog, and the screen runs on" "$( rigVal pty.frame ) $( rigVal pty.rc )" "yes timeout"
 rigScript <<'RIGSCRIPT'
 size 120 40
