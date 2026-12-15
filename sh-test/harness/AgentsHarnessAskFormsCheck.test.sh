@@ -401,10 +401,9 @@ rigAssert "the live update carries the answer emoji"   "$( rigReacted reactions 
 rigAssert "nothing is deleted yet"                     "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/deleted" )" ""
 rigAssert "and the root is never edited"               "$( rigCalls chat.update )" 0
 ## The second update changes the form, and the person then clicks on the root.
-rigThread 000101 "$( rigReactions "$rigBoth" +1 )" "$( rigMessage 000150 URIGOWNER 'add the docs build please' )$( rigMessage 000301 URIGSELF1 'the live update' )"
+rigThread 000101 "$( rigReactions "$rigBoth" +1 )" "$( rigMessage 000150 URIGOWNER 'add the docs build please' )$( rigMessage 000201 URIGSELF1 'the live update' )$( rigMessage 000301 URIGSELF1 'the live update' )"
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigRootId\",\"revise\":true,\"question\":\"Run every check?\",\"select\":\"yes-no\"}" ; rigKilled=$?
 rigAssert "the second update ran to its answer"        "$rigKilled" 0
-echo "TEMP-DIAG revise-root second update: calls: $( awk '{ print $1 }' "$rigScenarioDir/calls" 2>/dev/null | tr '\n' ' ' | cut -c1-600 ) | deleted: $( tr '\n' ' ' < "$rigScenarioDir/deleted" 2>/dev/null ) | err tail: $( grep -v -E '^SystemContext|^   ' "$rigScenarioDir/err" | tail -4 | cut -c1-260 | tr '\n' '~' )"
 rigAssert "the update before it is removed"            "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/deleted" )" "1700000001.000201 "
 rigAssert "the root is still marked once"              "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "the emoji that no longer answer leave the root, and those of the live form leave it with the answered mark" "$( rigReacted reactions.removed 000101 )" "one two three four ok +1 x"
@@ -921,7 +920,6 @@ rigWriteTracked(){ ## the last part of the path under /dev/null/rig-forms
 	while [ "$trackedLeft" -gt 0 ] && [ "$( cat "$rigScenarioDir/posts" 2> /dev/null || echo 0 )" = "$trackedBefore" ] ; do
 		sleep 1 ; trackedLeft=$(( trackedLeft - 1 ))
 	done
-	echo "TEMP-DIAG $1 settle left ${trackedLeft}s; outbox: $( cd "$rigScenarioDir/ws/.local/agents" 2>/dev/null && find event-track-send -maxdepth 3 2>/dev/null | head -12 | tr '\n' ' ' ) | jobs: $( ps -axo pid,etime,command | grep -c "[r]ig-forms-$rigScenarioName\|$rigScenarioDir" ) | refusal.err: $( find "$rigScenarioDir" -name 'refusal.err' 2>/dev/null | head -1 | xargs cat 2>/dev/null | cut -c1-300 | head -3 | tr '\n' '~' )"
 }
 ## With event-track on, the refusal opens the session's tracking thread; the question is the second post.
 rigTracked(){ ## scenario name, the emoji the owner clicks, ...
@@ -932,25 +930,31 @@ rigTracked(){ ## scenario name, the emoji the owner clicks, ...
 	rigWriteTracked "$trackedName"
 	rigThread 000201 "$( rigReactions "$rigBoth" "$@" )" ""
 	rigCall 60 RequestPermission "{$rigAsk,\"question\":\"May the rig write this file?\",\"refusal_id\":\"$( rigRefusal "$rigScenarioDir/out" )\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}"
+	## What became of the refusal is posted after the call returned too: the counts wait for it, half a minute at most.
+	local trackedLeft=30
+	while [ "$trackedLeft" -gt 0 ] && [ "$( rigPostsWith 'permission granted' )$( rigPostsWith 'permission denied' )" = 00 ] ; do
+		sleep 1 ; trackedLeft=$(( trackedLeft - 1 ))
+	done
+	echo "TEMP-DIAG $trackedName posts: $( for rigDiagPost in "$rigScenarioDir"/post.[0-9]* ; do case "$rigDiagPost" in *.token|*.auth) continue ;; esac ; printf '%s: %s ~ ' "${rigDiagPost##*/}" "$( head -c 330 "$rigDiagPost" | tr '\n' ' ' )" ; done )"
 }
 rigTracked track-allow-once one
-rigAssert "the refusal post names the member whose call it was" "$( rigHolds "$rigScenarioDir/post.1" 'member: magic-tester' )" yes
+rigAssert "the refusal post names the member whose call it was" "$( rigHolds "$rigScenarioDir/post.1" '👤 magic-tester' )" yes
 rigAssert "allow-once by click"                        "$( rigVerdictLine )" "VERDICT: allow-once"
 rigAssert "exactly one grant post"                     "$( rigPostsWith '✅ permission granted' )" 1
 rigAssert "it sits in the session's tracking-thread, where the refusal is" "$( rigHolds "$( rigPostWith '✅ permission granted' )" '"thread_ts":"1700000001.000101"' )" yes
-rigAssert "it names the call"                          "$( rigHolds "$( rigPostWith '✅ permission granted' )" "target: \`/dev/null/rig-forms/track-allow-once\`" )" yes
-rigAssert "who granted it, by name, whose call it was, and its scope" "$( rigHolds "$( rigPostWith '✅ permission granted' )" 'granted by: human-owner · member: magic-tester · scope: once' )" yes
+rigAssert "it names the call"                          "$( rigHolds "$( rigPostWith '✅ permission granted' )" "→ \`/dev/null/rig-forms/track-allow-once\`" )" yes
+rigAssert "who granted it, by name, whose call it was, and its scope" "$( rigHolds "$( rigPostWith '✅ permission granted' )" 'granted by: human-owner · 👤 magic-tester · scope: once' )" yes
 rigAssert "nobody is named as asked when the one asked answered" "$( rigHolds "$( rigPostWith '✅ permission granted' )" 'asked:' )" no
 rigAssert "and no denial post"                         "$( rigPostsWith '❌ permission denied' )" 0
 rigTracked track-allow-session repeat
 rigAssert "allow-session by click"                     "$( rigVerdictLine )" "VERDICT: allow-session"
 rigAssert "exactly one grant post"                     "$( rigPostsWith '✅ permission granted' )" 1
-rigAssert "its scope is this session"                  "$( rigHolds "$( rigPostWith '✅ permission granted' )" 'granted by: human-owner · member: magic-tester · scope: this session' )" yes
+rigAssert "its scope is this session"                  "$( rigHolds "$( rigPostWith '✅ permission granted' )" 'granted by: human-owner · 👤 magic-tester · scope: this session' )" yes
 rigTracked track-deny x
 rigAssert "deny by click"                              "$( rigVerdictLine )" "VERDICT: deny"
 rigAssert "exactly one denial post"                    "$( rigPostsWith '❌ permission denied' )" 1
 rigAssert "in the session's tracking-thread"           "$( rigHolds "$( rigPostWith '❌ permission denied' )" '"thread_ts":"1700000001.000101"' )" yes
-rigAssert "who denied it and whose call it was, with no scope" "$( rigHolds "$( rigPostWith '❌ permission denied' )" 'denied by: human-owner · member: magic-tester' ):$( rigHolds "$( rigPostWith '❌ permission denied' )" 'scope:' )" "yes:no"
+rigAssert "who denied it and whose call it was, with no scope" "$( rigHolds "$( rigPostWith '❌ permission denied' )" 'denied by: human-owner · 👤 magic-tester' ):$( rigHolds "$( rigPostWith '❌ permission denied' )" 'scope:' )" "yes:no"
 rigAssert "and no grant post, and no grant"            "$( rigPostsWith '✅ permission granted' ):$( [ -s "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-track-deny/grants" ] && printf granted || printf none )" "0:none"
 rigStart track-post-fails
 printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"

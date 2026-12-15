@@ -67,7 +67,7 @@ AgentsHarnessAskReviseAct(){ ## pending id, readback option, withdraw reason, un
 ## question stands as it was.
 AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), select given (empty: unchanged, text: free text)
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
-	local revRecord="$1" revOptions="$2" revSelect="$3" revSlot revValue revAsBot="false" revPrev revTs="" revOld revNew revName revOut revSuperseded=""
+	local revRecord="$1" revOptions="$2" revSelect="$3" revSlot revValue revAsBot="false" revPrev revTs="" revOld revNew revName revOut revSuperseded="" revGoes=""
 	local revTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.decl.include"
 	if ! AgentsHarnessAskPost || [ ! -f "${revRecord%.md}.fields" ] ; then
@@ -156,10 +156,8 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	if [ "$askThreadTs" = "$askTs" ] || [ -n "$revInPlace" ] ; then
 		revOn="$askTs" ; [ "$askThreadTs" = "$askTs" ] || revOn="$revTs"
 		if [ "$askThreadTs" = "$askTs" ] && [ -n "$revPrev" ] && [ "$revPrev" != "$askTs" ] && [ "$revPrev" != "$revTs" ] ; then
-			## One live update under the root: the one before it goes, under the identity that posted it.
-			type DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
-			DistroAgentsTools --slack-delete-message --team-member "$harnessAgent" "$askChannel:$revPrev" $( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) > /dev/null 2>&1 \
-				|| printf 'WARNING: %s: the update before this one, %s:%s, could not be removed, so the thread holds two.\n' "$harnessAskName" "$askChannel" "$revPrev" >&2
+			## One live update under the root: the one before it goes once the record names the new one, since a delete refuses the live version of an open ask.
+			revGoes="$revPrev"
 		elif [ -z "$revInPlace" ] && AgentsToolsAskKindRow "$toolKind" ; then
 			AgentsHarnessAskReact "$askChannel:$askTs" "$revAsBot" add $( ASKP_BLOCK="Marks/superseded" AgentsToolsAskPostFill block "$agentsAskRowTemplate" "" 2> /dev/null )
 		fi
@@ -182,6 +180,11 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		--fields "$( AgentsHarnessAskFields )" --revised-by "$harnessAgent" ${revSuperseded:+--superseded "$revSuperseded"} --context "$harnessAskName" 2>&1 )" || {
 		printf 'ERROR: %s: the changed question WAS posted as %s:%s, and then pending reply %s could not be updated, so an answer is still read against the question as it was. What the operation reported follows:\n%s\n' "$harnessAskName" "$askChannel" "$revTs" "$toolPendingId" "$revOut" ; return 1
 	}
+	## The update before this one goes now, under the identity that posted it: the record no longer names it.
+	if [ -n "$revGoes" ] ; then
+		DistroAgentsTools --slack-delete-message --team-member "$harnessAgent" "$askChannel:$revGoes" $( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) > /dev/null 2>&1 \
+			|| printf 'WARNING: %s: the update before this one, %s:%s, could not be removed, so the thread holds two.\n' "$harnessAskName" "$askChannel" "$revGoes" >&2
+	fi
 	## Its wait item starts afresh: what the thread held before the change is no arrival.
 	AgentsHarnessAskResolveWaitItem drop "$toolPendingId" || :
 	askSent="(pending reply $toolPendingId asked again, changed: its live version is $askChannel:$revTs, in the thread of the question. ${revOut##*$'\n'})"
