@@ -775,8 +775,8 @@ rigAssert "and that member's click is the answer"      "$rigKilled:$( rigVerdict
 rigStart owner-permission-elsewhere
 rigThread 000101 "$( rigReactions "$rigBoth" one )" ""
 rigPermissionAsk /dev/null/rig-forms/owner-permission-elsewhere '"to":"magic-team","address_to":"human-owner"'
-rigAssert "addressed to the owner in another conversation: the member's own post there, as before" \
-	"$( rigPostedAs 1 ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigRecordField ask-identity ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigVerdictLine )" "$rigOwnToken:0:member:yes:VERDICT: allow-once"
+rigAssert "addressed to the owner from another conversation: still the bot's post, in its own conversation with him" \
+	"$( rigPostedAs 1 ):$( rigRecordField ask-identity ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigVerdictLine )" "$rigBotToken:bot:no:VERDICT: allow-once"
 rigStart owner-question
 rigCall 30 AskQuestion '{"to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no","wait":false}'
 rigAssert "a plain question to the human-owner is the team bot's too: its post, record and emoji, none under the member's own token" \
@@ -935,7 +935,7 @@ rigTracked(){ ## scenario name, the emoji the owner clicks, ...
 	while [ "$trackedLeft" -gt 0 ] && [ "$( rigPostsWith 'permission granted' )$( rigPostsWith 'permission denied' )" = 00 ] ; do
 		sleep 1 ; trackedLeft=$(( trackedLeft - 1 ))
 	done
-	echo "TEMP-DIAG $trackedName posts: $( for rigDiagPost in "$rigScenarioDir"/post.[0-9]* ; do case "$rigDiagPost" in *.token|*.auth) continue ;; esac ; printf '%s: %s ~ ' "${rigDiagPost##*/}" "$( head -c 330 "$rigDiagPost" | tr '\n' ' ' )" ; done )"
+	echo "TEMP-DIAG $trackedName left ${trackedLeft}s; bodies: $( head -c 300 "$rigScenarioDir"/post.[0-9] 2>/dev/null | tr '\n' ' ' | cut -c1-1300 ) | warn: $( grep -h -E 'WARNING|NOT posted' "$rigScenarioDir/err" | cut -c1-260 | head -3 | tr '\n' '~' ) | outbox: $( cd "$rigScenarioDir/ws/.local/agents" 2>/dev/null && find event-track-send -maxdepth 2 2>/dev/null | tr '\n' ' ' )"
 }
 rigTracked track-allow-once one
 rigAssert "the refusal post names the member whose call it was" "$( rigHolds "$rigScenarioDir/post.1" '👤 magic-tester' )" yes
