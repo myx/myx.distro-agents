@@ -48,7 +48,7 @@ rigKeyRow(){ ## key -- the fields of that key's row in the last output after its
 }
 rigChosen(){ ## member, the tier asked -- the spawner's own choice of the preset, from the rig workspace
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetPayRoot() { printf "%s\n" "$MMDAPP" ; } ; AgentsToolsPresetChosen "$1"' rig "$1" 2> "$rigTmp/chosen.err" )
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetPayRoot() { printf "%s\n" "$MMDAPP" ; } ; AgentsToolsPresetChosen "$1"' rig "$1" 2> /dev/null )
 }
 rigEffective(){ ## preset, key
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
@@ -118,13 +118,11 @@ rigInput="rig-opus:high" ; rigRun --manager-scope-set agents:magic-team SPAWN_TI
 rigAssert "a tier of the team chosen from the presets is saved" "$rigRc $( grep -c '^SPAWN_TIER_HIGH=rig-opus:high$' "$rigAgents/magic-team.agent.env" )" "0 1"
 rigInput="rig-made" ; rigRun --manager-scope-set agents:keeper-myx SPAWN_TIER_LOW
 rigAssert "a tier of a member that had no file makes its file" "$rigRc $( grep -c '^SPAWN_TIER_LOW=rig-made$' "$rigAgents/keeper-myx.agent.env" )" "0 1"
-echo "RIG: $( ls "$rigAgents" | tr '\n' ' ' )" ; echo "RIG: $( cat "$rigAgents/magic-team.agent.env" | tr '\n' '|' )" ; echo "RIG: $( cat "$rigAgents/keeper-myx.agent.env" | tr '\n' '|' )"
 rigAssert "the spawner asked for the light tier (the team's SPAWN_HARNESS_TIER): the member's own low tier stands ahead of the team's" "$( rigChosen keeper-myx )" "rig-made"
 rigAssert "a member with no tier of its own gets the team's, for the same tier" "$( rigChosen magic-coordinator )" "rig-ext"
 printf 'SPAWN_TIER_LOW=rig-ext\nSPAWN_TIER_NORMAL=rig-ext\nSPAWN_TIER_HIGH=rig-opus:high\nSPAWN_HARNESS_TIER=heavy\n' > "$rigAgents/magic-team.agent.env"
 rigAssert "asked for the heavy tier: the team's high tier, with its effort, for a member that has none of its own" "$( rigChosen magic-coordinator )" "rig-opus:high"
 rigAssert "what the preset chosen comes to is what it inherits: its CLI service from its parent, its own model and effort" "$( rigEffective rig-opus PRESET_CLI_SERVICE ) $( rigEffective rig-opus PRESET_MODEL_OR_MACRO ) $( rigEffective rig-opus PRESET_EFFORT )" "claude high high"
-sed 's/^/ERR-CHOSEN: /' "$rigTmp/chosen.err"
 
 echo "-- 8. a preset renamed --"
 rigRun --manager-preset-new rig-rename --cli-service grok

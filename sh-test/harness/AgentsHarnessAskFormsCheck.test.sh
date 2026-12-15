@@ -238,6 +238,7 @@ echo "-- yes-no: the emoji placed, a click, a reply, and the placed emoji never 
 rigStart yes-no-click
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Should the rig go on?\",\"select\":\"yes-no\"}" ; rigKilled=$?
+sed 's/^/ERR-ASK: /' "$rigScenarioDir/err" | tail -16 ; sed 's/^/OUT-ASK: /' "$rigScenarioDir/out" | tail -4 ; printf 'ERR-ASK: curl calls: %s\n' "$( awk '{ print $2 }' "$RIG_CURL_LOG" 2> /dev/null | sort | uniq -c | tr '\n' ' ' )"
 rigAssert "it ran to completion"                       "$rigKilled" 0
 rigAssert "the result opens with RECEIVED"             "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: RECEIVED"
 rigAssert "the click is the verdict"                   "$( rigVerdictLine )" "VERDICT: yes"
@@ -427,6 +428,19 @@ rigAssert "the root is edited, nothing is posted or deleted, and the record name
 	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/deleted" ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" \
 	"1:1::1700000001.000101:1"
 rigAssert "the edit carries the change"               "$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'alpha takes a minute' )" yes
+
+echo "-- the same, once the question was reminded: the root is edited, and the change is also posted in its thread --"
+rigStart revise-root-unengaged-reminded
+rigThread 000101 "" ""
+rigCall 30 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",$rigOptions,\"wait\":false}"
+## The first reminder went: the record carries its stamp, written by the stamp's own writer.
+( export MMDAPP="$rigScenarioDir/ws" ; mkdir -p "$MMDAPP/.local/temp" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include" \
+	&& AgentsToolsPendingReplyRemindStamp "$( rigRecordId )" "$( rigRecordFile )" 30m 1 "2026-10-07 10:00 +0000" "" ) || rigRefuse "the record of the reminded question could not be stamped"
+rigAssert "control, before the change: reminded once, no reassessment, one post and no edit so far" "$( rigRecordField reminder-30m ):$( rigRecordField reassessed-at ):$( rigCalls chat.postMessage ):$( rigCalls chat.update )" "2026-10-07 10:00 +0000::1:0"
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
+rigAssert "the root is edited, and one more post is made" "$( rigCalls chat.postMessage ):$( rigCalls chat.update )" "2:1"
+rigAssert "that post is a reply in the thread of the question, and carries the change" "$( LC_ALL=C sed -n '/.*"thread_ts":"\([0-9.]*\)".*/{s//\1/p;q;}' "$rigScenarioDir/post.2" ):$( rigHolds "$rigScenarioDir/post.2" 'alpha takes a minute' )" "1700000001.000101:yes"
+rigAssert "the record is reassessed by the change, and its changed post is the next reminder" "$( rigRecordField reassessed-at | LC_ALL=C grep -c -E '^[0-9]+$' ):$( rigRecordField reminder-short | LC_ALL=C grep -c -E '^[0-9]+$' )" "1:1"
 
 echo "-- asked again inside another thread: a new reply each time, the one before marked and closed --"
 rigStart revise-threaded

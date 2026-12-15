@@ -160,11 +160,13 @@ rigAssert "the count line says so"                        "$( tail -1 "$rigScena
 echo "-- the main loop's pass: a later answer closes Q2 and reaches the asker's inbox --"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes","thread_ts":"1700000001.000101"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"go ahead","thread_ts":"1700000001.000101"}'
 rigCollect ended --ended
+sed 's/^/OUT-ENDED: /' "$rigScenarioDir/ended" | tail -6 ; sed 's/^/ERR-ENDED: /' "$rigScenarioDir/ended.err" | tail -14 ; sed -n '1,22p' "$( rigRecordFile "$rigQ2" )" | sed 's/^/REC-Q2: /'
 rigAssert "Q2 is answered"                                "$( rigStatus "$rigQ2" )" reply-received
 rigAssert "with the later reply"                          "$( rigField "$rigQ2" verdict )" "go ahead"
-rigAssert "a note is in the asker's inbox"                "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^note-[0-9]{8}T[0-9]{6}Z-answer-22222222\.md$' )" 1
-rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"note-*-answer-*.md 2>/dev/null | grep -c -F 'go ahead' )" 1
+rigAssert "an inquiry is in the inbox of the asker, which holds a duty" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' )" 1
+rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'go ahead' )" 1
 rigAssert "and now the opener is marked"                  "$( rigReacted '1700000001.000101 white_check_mark' )" 1
+
 
 echo "-- the main loop's pass also reads a stale ask no spawn close ever marked, a typed one included --"
 rigStart stale
@@ -174,6 +176,25 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes, keep i
 rigCollect out --ended
 rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
 rigAssert "a fresh unmarked ask is left to its session"   "$( rigStatus "$rigQ2" )$( rigHolds "$rigScenarioDir/out" "$rigQ2" )" reply-pendingno
+rigAssert "its answer is an inquiry in the inbox of the asker, which holds a duty, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'keep it' ):$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^note-' || : )" "1:1:0"
+rigCollect again --ended
+rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
+
+echo "-- the same answer of an asker that holds no duty: the inquiry goes to magic-coordinator's inbox, once --"
+rigDutyless=partner-rig
+rigStart stale-noduty
+## The workspace's members hold no partner, so the rig brings one of its own: an identity under a skillset root of its own.
+mkdir -p "$rigScenarioDir/skills/$rigDutyless" "$rigScenarioDir/skills/human-owner"
+printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigScenarioDir/skills/$rigDutyless/$rigDutyless.basic.md"
+printf 'SLACK_USER_TOKEN=rig-user-token-PARTNER\n' > "$rigScenarioDir/ws/.local/.agents/$rigDutyless.agent.env"
+rigMember=$rigDutyless ; rigRecord "$rigQ1" 1700000001.000102 Q1 rig-native-sess "" ; rigMember=magic-tester
+rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes, keep it","thread_ts":"1700000001.000101"}'
+rigEnv env MDAT_SKILLSET_ROOT="$rigScenarioDir/skills" bash "$rigTool" --intern-op-pending-reply-collect --ended > "$rigScenarioDir/noduty" 2> "$rigScenarioDir/noduty.err"
+rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "one inquiry is in the coordinator's inbox, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'keep it' )" "1:1"
+rigAssert "and none in the asker's own"                   "$( ls "$rigScenarioDir/data/inboxes/$rigDutyless/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^(inquiry|note)-' || : )" 0
+rigEnv env MDAT_SKILLSET_ROOT="$rigScenarioDir/skills" bash "$rigTool" --intern-op-pending-reply-collect --ended > "$rigScenarioDir/noduty2" 2> "$rigScenarioDir/noduty2.err"
+rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
 rigStart staleTyped
 rigRecord "$rigQ1" 1700000001.000102 Q1 rig-native-sess readback
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'

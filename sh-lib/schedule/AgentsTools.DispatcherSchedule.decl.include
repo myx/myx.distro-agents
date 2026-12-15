@@ -1111,7 +1111,16 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 		AgentsToolsScheduleFlagsPaceAllows || continue
 		if [ "$dutyAllowed" = yes ] || [ "$dutyMember" = magic-coordinator ] ; then
 			if [ -n "$dutyHold" ] ; then
-				continue
+				## Under a hold only a call in the held source starts the coordinator's duty: one look by that source's own probe, from the moment the hold began, with no session named, so no pointer moves.
+				local dutyHeldAt=""
+				{ read -r dutyHeldAt < "$MMDAPP/.local/agents/schedule/holding" ; } 2> /dev/null || dutyHeldAt=""
+				## A hold with no moment kept gives the look no start, and an old message is no call: nothing is looked for.
+				case "$dutyHeldAt" in ''|*[!0-9]*) continue ;; esac
+				type AgentsToolsMemberWaitHolding > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitHolding.decl.include"
+				AgentsToolsMemberWaitHolding "$dutyMember" "$dutyHeldAt" "$MMDAPP/.local/agents/schedule/holding-look" || { rm -f "$MMDAPP/.local/agents/schedule/holding-look" "$MMDAPP/.local/agents/schedule/holding-look".* ; continue ; }
+				if [ ! -s "$MMDAPP/.local/agents/schedule/holding-look" ] ; then rm -f "$MMDAPP/.local/agents/schedule/holding-look" "$MMDAPP/.local/agents/schedule/holding-look".* ; continue ; fi
+				rm -f "$MMDAPP/.local/agents/schedule/holding-look" "$MMDAPP/.local/agents/schedule/holding-look".*
+				dutyWhy=" (a call under the hold)"
 			elif AgentsToolsDispatcherScheduleDutyRestartDue "$dutyMember" > /dev/null ; then
 				dutyWhy=" (restarted after its last run ended)"
 			else
@@ -1205,8 +1214,8 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 		fi
 		if AgentsToolsDispatcherScheduleSpawn "work-duty.$dutyMember" --session-thread:event-track --routine "$dutyRoutine" ${dutyRequest:+--conversation "$dutyRequest"} "$dutyMember" ; then
 			{ [ -d "$MMDAPP/.local/agents/schedule/duty" ] || mkdir -p "$MMDAPP/.local/agents/schedule/duty" 2> /dev/null ; } && date +%s > "$MMDAPP/.local/agents/schedule/duty/$dutyMember"
-			AgentsToolsDispatcherScheduleTagCarry "$dutyMember"
-			AgentsToolsDispatcherScheduleTagGive "$dutyMember"
+			## The held duty reads the held source alone, so the tag pointer of the duty that runs with no hold stays where it is.
+			[ -n "$dutyHold" ] || { AgentsToolsDispatcherScheduleTagCarry "$dutyMember" ; AgentsToolsDispatcherScheduleTagGive "$dutyMember" ; }
 			printf 'work-duty: started the duty of %s%s\n' "$dutyMember" "$dutyWhy"
 			## One duty start a pass: the cached pace cannot yet show what this start does to the machine.
 			printf 'work-duty: one start a pass; the duties still due wait for the next pass\n'
@@ -1934,6 +1943,10 @@ AgentsToolsDispatcherScheduleLoop(){ ## [variable name: filled with each step's 
 	loopAt="$SECONDS" ; AgentsToolsDispatcherScheduleSpawnReport ; loopTimes="spawn-report $(( SECONDS - loopAt ))s"
 	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
 	[ -z "$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner’s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
+	## A hold that ended by its own time leaves its marker behind: the pass takes it away.
+	[ -n "$loopHold" ] || [ ! -e "$MMDAPP/.local/agents/schedule/holding" ] || rm -f "$MMDAPP/.local/agents/schedule/holding"
+	## A hold set before its moment was kept gets this pass's moment: a call counts from now on.
+	[ -z "$loopHold" ] || [ -s "$MMDAPP/.local/agents/schedule/holding" ] || { { [ -d "$MMDAPP/.local/agents/schedule" ] || mkdir -p "$MMDAPP/.local/agents/schedule" ; } && printf '%s\n' "$agentsSchedulePassNow" > "$MMDAPP/.local/agents/schedule/holding" ; } 2> /dev/null || :
 	## An ending thread runs no step that prepares a start, as the next one would have to undo it.
 	AgentsToolsDispatcherScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end\n' ; AgentsToolsDispatcherScheduleLearningStep ; [ -z "${1:-}" ] || printf -v "$1" '%s' "$loopTimes" ; return 0 ; }
 	if [ -n "$loopHold" ] ; then

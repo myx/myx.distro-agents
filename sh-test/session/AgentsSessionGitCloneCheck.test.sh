@@ -11,7 +11,8 @@
 ##   8. a clone that fails leaves no folder, and no manifest line
 ##   9. from no member, from no sandbox, and into a sandbox inside a source tree: refused, nothing made
 ##  10. the clone is listed once in output/copies.manifest, so the sandbox close removes it
-##  11. the source trees' working files and git files are byte-identical before and after the whole check
+##  11. a minted root session, whose shell carries a session and its sandbox and no member, gets its clone as the member its record names, also with --team-member naming that member; no record and no member is refused, and a member only named is the console naming one
+##  12. the source trees' working files and git files are byte-identical before and after the whole check
 ## Guards: sh-lib/session/AgentsTools.OpSessionGitClone.exec.include, the arm of DistroAgentsSession.fn.sh that sources it.
 ## Red: before the operation exists every row fails, the arm answering `invalid option`. Offline: every path under one temp tree.
 set -u
@@ -163,7 +164,25 @@ rigAssert "after the refusals and the second call: one line, the clone and its s
 rigOp --session-git-clone "$rigOther"
 rigAssert "a second clone: its path, and a second line" "$rigRc:$rigOut:$( awk -F '\t' '{ print $1 ":" $2 ; }' "$rigManifest" 2> /dev/null | tr '\n' ' ' )" "0:$rigSandbox/output/other.pkg:rig.pkg:$rigSrc other.pkg:$rigOther "
 
-echo "-- 11. the source trees are as they were --"
+echo "-- 11. a minted root session: its shell carries the session and its sandbox, and no member --"
+## The session is made by the RootSession tool's own writer, as a server mints one for a member; the call then carries what a served call carries.
+mkdir -p "$rigTmp/rootscratch"
+rigRootId="$( env -i HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.decl.include" && AgentsToolsRootSessionServe "$1" "$$" mint "" "" rig-b' _ "$rigTmp/rootscratch" | awk '$1 == "SESSION:" { print $2 ; }' )"
+rigRootBox="$rigWs/.local/agents/spawned/$rigRootId"
+rigMember="" ; rigSpawnId="$rigRootId" ; rigSandboxRoot="$rigRootBox"
+rigOp --session-git-clone "$rigOther" root-probe
+rigAssert "the clone is made in the session's sandbox, and its path is the one line printed" "$rigRc:$rigOut" "0:$rigRootBox/output/root-probe"
+rigAssert "it commits as the member the session names" "$( rigGit -C "$rigRootBox/output/root-probe" config --get user.name ):$( rigGit -C "$rigRootBox/output/root-probe" config --get user.email )" "rig-b:rig-b@magic-team.invalid"
+rigOp --session-git-clone --team-member rig-b "$rigOther" named-member
+rigAssert "the same member named by --team-member agrees with the session: the clone is made" "$rigRc:$rigOut" "0:$rigRootBox/output/named-member"
+rigSpawnId="rig-no-record" ; rigSandboxRoot="$rigTmp/sandbox-no-record"
+rigOp --session-git-clone "$rigOther" no-member-anywhere
+rigAssert "control: no member in the environment, none in a record, none named: refused, nothing made" "$rigRc:$( rigIn "$rigErr" "a call from no member's session" ):$( rigIsThere "$rigTmp/sandbox-no-record" )" "1:yes:absent"
+rigOp --session-git-clone --team-member rig-b "$rigOther" named-member
+rigAssert "control: a member only named, with no record, is the console naming a member: refused by the common options, nothing made" "$rigRc:$( rigIn "$rigErr" 'never as another member' ):$( rigIsThere "$rigTmp/sandbox-no-record" )" "1:yes:absent"
+unset rigMember rigSpawnId rigSandboxRoot
+
+echo "-- 12. the source trees are as they were --"
 rigAssert "every file of both, git files included, byte for byte, after two clones were made" "$( rigIsThere "$rigClone/.git" ):$( rigSnap "$rigSrc" "$rigOther" )" "present:$rigSnapBefore"
 rigAssert "and their refs" "$( rigIsThere "$rigClone/.git" ):$( rigGit -C "$rigSrc" for-each-ref ; rigGit -C "$rigOther" for-each-ref )" "present:$rigRefsBefore"
 

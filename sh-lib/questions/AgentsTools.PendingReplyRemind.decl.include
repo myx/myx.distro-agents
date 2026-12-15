@@ -233,7 +233,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		if [ -z "$f30" ] ; then
 			[ "$remindAge" -lt 1800 ] || remindStages=",30m"
 		elif [ -z "$fReassessed" ] ; then
-			printf 'REASSESS %s | reminded once and still unanswered: say it is still current (--reassess-pending-reply %s --still-current), revise it (AskQuestion pending_id=%s revise=true), or settle it with its reason (--settle-pending-reply %s --reason <text>, with --withdraw where nothing waits on it any more)\n' "$remindId" "$remindId" "$remindId" "$remindId"
+			printf 'REASSESS %s | reminded once and still unanswered: say it is still current (DistroAgentsQuestions.fn.sh --reassess-pending-reply %s --still-current), revise it (AskQuestion pending_id=%s revise=true), or settle it with its reason (DistroAgentsSession.fn.sh --settle-pending-reply %s --reason <text>, with --withdraw where nothing waits on it any more)\n' "$remindId" "$remindId" "$remindId" "$remindId"
 		elif [ -z "$fShort" ] ; then
 			case "$fReassessed" in *[!0-9]*) ;; *) [ "$(( remindNow - fReassessed ))" -lt 1800 ] || remindStages=",short" ;; esac
 		elif [ -z "$fNone" ] ; then

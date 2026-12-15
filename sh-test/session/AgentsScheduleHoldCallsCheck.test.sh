@@ -65,6 +65,7 @@ set +e +u
 . "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
 . "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.decl.include" || exit 1
 . "$RIG_INCLUDE" > /dev/null 2>&1 || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleOverride.decl.include" || exit 1
 AgentsToolsConfigOption(){
 	local optVerb="$2" optKey optValue="" optLine=""
 	[ -n "${RIG_SETTINGS:-}" ] || { echo "⛔ ERROR: rig AgentsToolsConfigOption: RIG_SETTINGS is not set -- nothing was written" >&2 ; return 2 ; }

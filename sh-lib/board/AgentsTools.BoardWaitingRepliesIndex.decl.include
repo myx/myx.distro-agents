@@ -43,13 +43,14 @@ AgentsToolsBoardWaitingRepliesIndexSet(){ ## state, item filename, "yes" where t
 	[ -n "${MMDAPP:-}" ] || return 1
 	AgentsToolsBoardWaitingRepliesIndex setFile "$MMDAPP" || return 1
 	setLine=""
-	[ ! -f "$setFile" ] || { setLine="$( LC_ALL=C grep -x -F -- "$setState/$setItem" "$setFile" 2> /dev/null )" || : ; }
+	## The item's line under either state it can be listed in: an item that left for a third state still has its old line here.
+	[ ! -f "$setFile" ] || { setLine="$( LC_ALL=C grep -x -F -e "running/$setItem" -e "blocked/$setItem" "$setFile" 2> /dev/null )" || : ; }
 	[ "$setLine" != "$setWanted" ] || return 0
 	mkdir -p "${setFile%/*}" 2> /dev/null || return 1
 	setTemp="$( mktemp "$setFile.XXXXXX" 2> /dev/null )" || return 1
 	{
-		[ ! -f "$setFile" ] || LC_ALL=C grep -v -x -F -- "running/$setItem" "$setFile" 2> /dev/null || :
-		[ ! -f "$setFile" ] || LC_ALL=C grep -v -x -F -- "blocked/$setItem" "$setFile" 2> /dev/null || :
+		## One pass: every other item's line once, this item's two possible lines left out.
+		[ ! -f "$setFile" ] || SET_ITEM="$setItem" LC_ALL=C awk '$0 != "running/" ENVIRON["SET_ITEM"] && $0 != "blocked/" ENVIRON["SET_ITEM"] && ! seenLine[$0]++' "$setFile" 2> /dev/null || :
 		[ -z "$setWanted" ] || printf '%s\n' "$setWanted"
 	} > "$setTemp" 2> /dev/null || { rm -f "$setTemp" 2> /dev/null ; return 1 ; }
 	chmod 644 "$setTemp" 2> /dev/null || :

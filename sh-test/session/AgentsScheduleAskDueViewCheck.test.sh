@@ -39,7 +39,8 @@ rigAssert(){ ## what is asserted, got, want
 ## hours before a 09:00 worktime start and far outside it. Every workspace setting the ask reads is this rig's own.
 rigWs="$rigTmp/ws" rigHome="$rigTmp/home" rigData="$rigTmp/data" rigBin="$rigTmp/bin"
 mkdir -p "$rigWs/.local/agents/schedule-thread" "$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigHome" "$rigData" "$rigBin" "$rigTmp/skills"
-printf 'MDAT_SCHEDULE_TIMEZONE=UTC\nMDAT_SCHEDULE_WEEKEND=sat,sun\nMDAT_SCHEDULE_WORKTIME=09:00 18:00 workdays\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+## The rig is the rig host: the ask is made only on the host a team rig runs its process flow on.
+printf 'MDAT_SCHEDULE_TIMEZONE=UTC\nMDAT_SCHEDULE_WEEKEND=sat,sun\nMDAT_SCHEDULE_WORKTIME=09:00 18:00 workdays\nMDAT_RIG_HOST=%s\n' "$HOSTNAME" > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The clock: +%s answers the fixed instant, every other call goes to the real date.
 rigRealDate="$( command -v date )" || rigRefuse "no date on PATH"
 cat > "$rigBin/date" <<RIGDATE

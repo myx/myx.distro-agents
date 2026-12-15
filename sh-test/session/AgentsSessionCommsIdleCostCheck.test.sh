@@ -136,13 +136,14 @@ rigRun(){ ## forks file, seconds, output base -- one run of the reader, ended by
 	sleep "$2"
 	rigProcSignal TERM "$rigReaderPid" ; sleep 0.6
 }
+## A post into a session thread is addressed to the coordinator: the tooling refuses one that tags the thread's own person.
 rigSend(){ ## body -- one send of keeper-rig into the session thread, with rigSendEnv's own settings
 	local rigBody="$1"
 	printf '%s' "$rigBody" | ( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID \
 		-u MDAT_TEAM_MEMBER -u MDAT_SPAWN_AGENT \
 		"PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_SESSION_ID=${rigSess##*/}" MDAT_WAIT_REMIND=off ${rigSendEnv:-} \
-		bash "$rigTool" --slack-send-message --team-member keeper-rig "CRIGSES01:$rigRoot" --from-stdin ) > "$rigDir/send.out" 2> "$rigDir/send.err"
+		bash "$rigTool" --slack-send-message --team-member keeper-rig "CRIGSES01:$rigRoot" --address-to magic-coordinator --from-stdin ) > "$rigDir/send.out" 2> "$rigDir/send.err"
 }
 rigPush(){ ## one push of every channel's cache outbox, as the reader makes it
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID \

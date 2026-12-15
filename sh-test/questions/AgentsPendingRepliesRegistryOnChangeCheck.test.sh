@@ -102,6 +102,11 @@ printf -- '---\ntype: task\nowner: magic-tester\nblocked-on: other-wait\n---\n\n
 rigRebuild > /dev/null
 rigAssert "its blocked-on is a row, whichever writer wrote it" "$( rigRows ' other-wait ' )" 1
 
+echo "-- the waiting-replies index holds each item once, however often the board is written --"
+printf -- '---\ntype: task\nowner: magic-tester\nblocked-on: third-wait\n---\n\n# Rig task three\n' | rigOwnerBoardPut running task-rig-three.md || rigRefuse "the third board item could not be written"
+rigBoardBlock blocked rig-port-again
+rigAssert "three items listed, none twice" "$( LC_ALL=C sort "$rigWs/.local/agents/board/waiting-replies.index" | LC_ALL=C uniq -d | awk 'END { print NR ; }' ):$( awk 'END { print NR ; }' "$rigWs/.local/agents/board/waiting-replies.index" )" "0:3"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PENDING REPLIES REGISTRY ON CHANGE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

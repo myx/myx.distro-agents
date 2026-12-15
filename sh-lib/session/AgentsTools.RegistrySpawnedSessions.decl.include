@@ -43,11 +43,15 @@ AgentsToolsRegistryHousekeepingDue(){
 	[ -z "${AGENTS_REGISTRY_HOUSEKEEPING:-}" ] || return 0
 	## A check's rig (rigTempDir) lives under .local/agents/scratch/sh-test/ and goes when its check ends: housekeeping detached from a call there would write into it after the call returned.
 	case "$MMDAPP" in */.local/agents/scratch/sh-test/*) return 0 ;; esac
-	local dueStamp="$MMDAPP/.local/agents/spawned/.housekeeping.txt" collectTmp
+	local dueStamp="$MMDAPP/.local/agents/spawned/.housekeeping.txt" collectTmp dueLock=""
 	[ -d "$MMDAPP/.local/agents/spawned" ] || return 0
 	[ ! -f "$dueStamp" ] || [ -n "$( find "$dueStamp" -mmin +5 2> /dev/null )" ] || return 0
 	: > "$dueStamp" 2> /dev/null || return 0
 	( export AGENTS_REGISTRY_HOUSEKEEPING=1
+		## One pass at a time: where a pass still runs, a second one would only add its load to it.
+		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+		## A pass that has held the lock for over an hour is hung: one pass an hour goes past it, so the workspace is still kept.
+		AgentsToolsLocalLockTakeInto dueLock "registry-housekeeping" 1 || { [ -n "$( find "$MMDAPP/.local/agents/locks/registry-housekeeping" -mmin +60 2> /dev/null )" ] && touch "$MMDAPP/.local/agents/locks/registry-housekeeping" ; } || exit 0
 		## A pass already running here is this housekeeping: what follows still runs, the pass does not.
 		if [ -z "${AGENTS_HOUSEKEEPING_PASS_RUNNING:-}" ] ; then
 			type AgentsToolsHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
@@ -55,12 +59,13 @@ AgentsToolsRegistryHousekeepingDue(){
 		fi
 		## The main loop's collect, for a rig with no main loop running: an answer standing in an ask's thread
 		## closes its record within minutes, whether or not its asker's Wait names it (InternMainLoop.include).
-		collectTmp="$( mktemp "$MMDAPP/.local/agents/pending-collect.last.XXXXXX" 2> /dev/null )" || return 0
+		collectTmp="$( mktemp "$MMDAPP/.local/agents/pending-collect.last.XXXXXX" 2> /dev/null )" || { AgentsToolsLocalLockGive "$dueLock" ; exit 0 ; }
 		MDAT_PENDING_COLLECT_STALE_MINUTES="${MDAT_PENDING_COLLECT_STALE_MINUTES:-10}" \
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-collect --ended --context registry-housekeeping \
 				> "$collectTmp" \
 			&& mv -f "$collectTmp" "$MMDAPP/.local/agents/pending-collect.last" \
 			|| rm -f "$collectTmp"
+		AgentsToolsLocalLockGive "$dueLock"
 	) < /dev/null > /dev/null 2>&1 &
 	return 0
 }

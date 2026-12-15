@@ -250,7 +250,8 @@ rigLeftDir="$rigStores/$( rigId c )/control"
 mkdir -p "$rigLeftDir"
 printf '%s\n' "$rigLeft" > "$rigLeftDir/pid" ; ln -s "$rigLeft" "$rigLeftDir/lock"
 printf 'the log of the thread that died\n' > "$rigLeftDir/log" ; printf 'finished\n' > "$rigLeftDir/state"
-rigAssert "control: a finished session whose thread died reads gone in the list of sessions, by the pid file and the lock it left" "$( rigListed c )" "gone"
+## The list reads the control thread of a live session alone, so it opens no folder of a session that has ended.
+rigAssert "control: a finished session whose thread died has no control word in the list of sessions, though its pid file and its lock are left" "$( rigListed c )" "none"
 rigRun "$rigOp" --session-id "$( rigId c )" ; rigRc=$?
 rigAssert "a finished session whose thread died: not-needed as before, and the pid file and the lock, which name a process that is gone, are removed" \
 	"$rigRc:$( rigTroubles ):$( rigOut ):$( [ -e "$rigLeftDir/pid" ] && echo pid || echo no-pid ):$( [ -e "$rigLeftDir/lock" ] && echo lock || echo no-lock )" "0:0:control|$( rigId c )|not-needed|-|every run of it has closed its record, and a finished session needs no thread:no-pid:no-lock"

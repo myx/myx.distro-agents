@@ -75,7 +75,8 @@ AgentsToolsPresetRepoint(){ ## old name, new name
 				SPAWN_TIER_*:"$1"|SPAWN_TIER_*:"$1":*) repointValue="$2${repointValue#"$1"}" ;;
 				*) continue ;;
 			esac
-			AgentsToolsSettings "${MMDAPP%/}" "$repointScope" --upsert "$repointKey" "$repointValue" || return 1
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			AgentsToolsConfigOption "$repointScope" --upsert "$repointKey" "$repointValue" > /dev/null || return 1
 		done
 	done
 	return 0

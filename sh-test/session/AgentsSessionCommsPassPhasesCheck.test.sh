@@ -32,7 +32,8 @@ printf '#!/bin/sh\nexit 7\n' > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl"
 rigPath="$rigTmp/bin:$PATH"
 ## The stand-in pass end: a row for the pass, then six seconds.
-printf '%s\n' 'AgentsToolsScheduleThreadAskDue(){' \
+## The gate of the file the stand-in replaces is defined with it, so the reader's guarded load leaves the stand-in as it is.
+printf '%s\n' 'AgentsToolsScheduleThread(){ : ; }' 'AgentsToolsScheduleThreadAskDue(){' \
 	'	printf "%s pass\n" "$commsNow" >> "$RIG_PASSES"' \
 	'	( set -o posix ; set ) | LC_ALL=C awk "/want=[0-9]/ { wantCount++ ; } END { print wantCount + 0 ; }" >> "$RIG_BUILT" || :' \
 	'	sleep 6' \

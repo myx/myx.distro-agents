@@ -12,7 +12,10 @@ if [ $# -lt 1 ] || [ $# -gt 2 ] ; then
 	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: syntax is <source-tree> [<clone-name>]. Nothing was done." >&2
 	set +e ; return 1
 fi
-if [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+local cloneMember=""
+AgentsToolsActingMemberInto cloneMember
+if [ -z "$cloneMember" ] ; then
 	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: a call from no member's session -- the operation acts as the member whose session it is called from. Nothing was done." >&2
 	set +e ; return 1
 fi
@@ -50,7 +53,7 @@ fi
 mkdir -p "$MDAT_SPAWN_SANDBOX_ROOT/output"
 ## A clone of the object files, never a hard link to the source's; the push address is one no push can reach; the identity is the member's.
 if ! git clone --quiet --no-hardlinks -c remote.origin.pushurl=/dev/null/refused-this-clone-never-pushes-to-its-source-tree \
-	-c "user.name=$MDAT_SPAWN_AGENT" -c "user.email=$MDAT_SPAWN_AGENT@magic-team.invalid" -- "$cloneTree" "$cloneDest" >&2 ; then
+	-c "user.name=$cloneMember" -c "user.email=$cloneMember@magic-team.invalid" -- "$cloneTree" "$cloneDest" >&2 ; then
 	echo "$MDSC_CMD: ⛔ ERROR: --session-git-clone: git could not clone $cloneTree. Nothing was made." >&2
 	set +e ; return 1
 fi

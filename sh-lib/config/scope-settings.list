@@ -6,6 +6,6 @@ source	agents	AgentsToolsManagerScopeAgents	AgentsToolsManagerScopeAgentsCall	my
 unlisted	agents:*	AgentsToolsManagerScopeAgentsUnlisted	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerScopeAgents.decl.include
 known	agents:*	AgentsToolsManagerScopeAgentsKnown	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerScopeAgents.decl.include
 guard	agents:*	AgentsToolsManagerScopeAgentsGuard	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerScopeAgents.decl.include
-secret	AgentsToolsManagerSettings	AgentsToolsCredentialDisplay	AgentsToolsCredentialUrlShown	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerScopeAgents.decl.include
+secret	AgentsToolsManagerScopeAgentsSecretKey	AgentsToolsManagerScopeAgentsSecretShown	AgentsToolsManagerScopeAgentsSecretUrl	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerScopeAgents.decl.include
 describe	agents:*	AgentsToolsOwnerSetupOptionSpec	myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include
 create	agents:*	AgentsToolsManagerScopeAgentsCreate	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerScopeAgents.decl.include

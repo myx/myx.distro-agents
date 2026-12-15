@@ -137,6 +137,8 @@ AgentsToolsCommsSlackReadBounded(){ ## output file, error file, then the command
 	## A disowned reader and a control thread's worker are their own askers: the parent tests stand down, the bound stays.
 	[ "${commsMode:-}" != "--run" ] || boundCaller=""
 	[ -z "${MDAT_SESSION_CONTROL_WORKER:-}" ] || boundCaller=""
+	## A standing thread of the rig (serveFolder is its serve loop's) is its own asker too.
+	[ -z "${serveFolder:-}" ] || boundCaller=""
 	## A parent of 1 already: the asker has gone and the answer would reach nobody.
 	if [ -n "$boundCaller" ] && [ "$boundCaller" = "1" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: a Slack read was not started because the process that asked for it has gone, so its answer would have nobody to reach. Nothing was read." >&2

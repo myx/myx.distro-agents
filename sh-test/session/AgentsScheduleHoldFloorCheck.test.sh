@@ -71,6 +71,7 @@ set +e +u
 . "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
 . "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.decl.include" || exit 1
 . "$RIG_INCLUDE" > /dev/null 2>&1 || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleOverride.decl.include" || exit 1
 ## magic-team --select-default <key> <fallback> | --upsert <key> <value> | --delete <key>, over the rig's own key file.
 AgentsToolsConfigOption(){
 	local optVerb="$2" optKey optValue="" optLine=""
@@ -118,6 +119,8 @@ AgentsToolsScheduleFlagsPaceAllows(){ return 0 ; }
 AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
 AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
 AgentsToolsDispatcherScheduleTagNews(){ [ "${RIG_DM_NEWS:-}" = "$1" ] ; }
+## The held source's probe, the function the pass calls under a hold: it holds a row for the member the rig names.
+AgentsToolsMemberWaitHolding(){ case "${RIG_DM_NEWS:-}" in "$1") printf '1 | URIGOWNER | rig\n' > "$3" ;; *) : > "$3" ;; esac ; return 0 ; }
 AgentsToolsDispatcherScheduleDismiss(){ printf 'dismiss\t%s\n' "${RIG_DISMISSING:-member}" >> "$RIG_CALLS" ; return 0 ; }
 AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
 AgentsToolsDispatcherScheduleTagGive(){ return 0 ; }

@@ -64,6 +64,8 @@ cat > "$rigTmp/return.sh" << 'RIG_RETURN'
 harnessWarn="" harnessOff="" harnessDim="" harnessValue="" HARNESS_SELF_NAME=rig harnessMcpToolsJson="" harnessSystemText="s" harnessAgent=magic-coordinator harnessSessionId="" harnessScratch="$RIG_SCRATCH"
 harnessMessages=( "first" ) harnessPrompt=T harnessCheckpointTask=T
 AgentsHarnessSpawn(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
+## The run of this rig is a work duty: the stand-in above keeps the file of AgentsHarnessWorkDuty from loading, so it is given here.
+AgentsHarnessWorkDuty(){ return 0 ; }
 ## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
 AgentsHarnessContext(){ : ; }
 AgentsToolsSessionTranscriptLoop(){ : ; }

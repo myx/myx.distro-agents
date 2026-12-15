@@ -59,7 +59,7 @@ rigField(){ ## file, field
 rigRun(){
 	: > "$rigTmp/calls"
 	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp/home" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" \
-		MDAT_DUTY_BLOCKED_SECONDS=900 MDAT_STARTED_RECORDS_SECONDS=0 MDAT_DUTY_RECORDS_SECONDS=0 AGENTS_LIVENESS_TTL=0 \
+		MDAT_WORKSPACE_MODE=team-rig MDAT_DUTY_BLOCKED_SECONDS=900 MDAT_STARTED_RECORDS_SECONDS=0 MDAT_DUTY_RECORDS_SECONDS=0 AGENTS_LIVENESS_TTL=0 \
 		RIG_TMP="$rigTmp" RIG_CALLS="$rigTmp/calls" RIG_MEMBERS="$rigMembers" RIG_MEMBER="$rigMember" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac

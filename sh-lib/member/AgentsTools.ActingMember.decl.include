@@ -43,7 +43,11 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 					local actingHome="" actingOne=0
 					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 					type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
+					## A minted root session names its member in its own folder, whether or not mint could write its run record.
+					type AgentsToolsRootSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.decl.include"
+					AgentsToolsRootSessionMemberInto actingName "$actingStore" || :
 					for actingHome in "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$MMDAPP" ; do
+						[ -z "$actingName" ] || break
 						AgentsToolsSessionStoreSessionKnownIn "$actingHome" "$actingStore" || continue
 						if AgentsToolsRoutineRootHarnessInto actingRoutine "$actingStore" "$actingHome" ; then
 							actingName="${actingRoutine%%.*}"

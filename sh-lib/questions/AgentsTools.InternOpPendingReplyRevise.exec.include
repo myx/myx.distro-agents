@@ -94,6 +94,12 @@
 		fi
 		[ -z "$revFields" ] || printf '%s\n' "$revFields" > "${revFile%.md}.fields" || :
 		AgentsToolsLocalLockGive "$revLock"
+		## A question changed after its first reminder is reassessed by that change, and its changed post is the next reminder: the stamp's own writer records both.
+		if [ -n "$( AgentsToolsFrontmatterKey "$revFile" reminder-30m )" ] ; then
+			type AgentsToolsPendingReplyRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include"
+			AgentsToolsPendingReplyRemindStamp "$revId" "$revFile" "reassess,short" 0 "$( date +%s )" "" quiet \
+				|| echo "$MDSC_CMD: ⚠️ WARNING: $revId is changed, but its record could not be stamped as reassessed, so its asker is asked to reassess it once more" >&2
+		fi
 		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 		AgentsToolsItemDecisionsClarification "$revId" "$revFile" "${revBy:-unknown}" \
 			"asked again, changed (revision $revCount): $( printf '%s\n' "$revIn" | awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" "$revTs"

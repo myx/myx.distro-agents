@@ -7,8 +7,8 @@
 ##      first: the record closes as answered, with the answer it found, and never as withdrawn.
 ##   2. THE PERSON IS NOT TOLD AN ANSWER IS NOT NEEDED. No post of the close carries the
 ##      withdraw reason of the template.
-##   3. THE ANSWER REACHES THE DUTY. It is written into the asker's own inbox as the note the
-##      tooling writes for an answer that arrived after its session ended, holding the answer.
+##   3. THE ANSWER REACHES THE DUTY. It is written as the inquiry the tooling writes for an answer that
+##      arrived after the asking run ended, holding the answer: into the coordinator's inbox, the asker holding no duty.
 ##   4. CONTROL: WITH NO REPLY THE QUESTION IS WITHDRAWN AS BEFORE, with the template's reason.
 ## Offline: a Slack-shaped fake curl answers the thread from a file here and logs each post;
 ## the workspace, the board and the inboxes are this rig's own temp tree.
@@ -39,10 +39,13 @@ rigAssert(){ ## what is asserted, got, want
 
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigData="$rigTmp/data" ; rigPend="$rigWs/.local/agents/pending"
 rigSkills="$rigTmp/skills"
-mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/home" "$rigPend" "$rigSkills/rig-member" "$rigSkills/human-owner"
+mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/home" "$rigPend" "$rigSkills/rig-member" "$rigSkills/human-owner" "$rigSkills/magic-coordinator"
 rigBoardStates "$rigData" running
 rigInboxReady "$rigData" rig-member
+rigInboxReady "$rigData" magic-coordinator
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/rig-member/rig-member.basic.md"
+## The coordinator is a member of the rig: the answer of an asker that holds no duty is filed into its inbox.
+printf -- '---\nmaintainers: rig\n---\nthe coordinator of this rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf -- '---\nmaintainers: human-owner\n---\nthe owner of this rig\n' > "$rigSkills/human-owner/human-owner.basic.md"
 cp "$rigPackage/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 printf '%s\n' '#!/bin/sh' 'cat "${0%/*}/../uptime.line" 2> /dev/null' > "$rigTmp/bin/uptime"
@@ -80,7 +83,7 @@ rigClose(){ ## spawn id -- the close the proxy makes when a run ends
 		RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" MDAT_SPAWN_AGENT=rig-member \
 		MDAT_COLLECT_THREAD=off MDAT_COMMS_READER=off MDAT_WAIT_REMIND=off MDAT_TEAM_DATA_COMMIT_THREAD=off \
 		bash -c '. "$1" ; AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 "the rig ended it"' rig \
-		"$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2>&1
+		"$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2>&1
 }
 rigAsked(){ ## pending id, header -- its value, from the live store or the one a close moved it to
 	if [ -f "$rigPend/$1.md" ] ; then rigHeader "$rigPend/$1.md" "$2" ; else rigHeader "$rigPend/closed/$1.md" "$2" ; fi
@@ -112,8 +115,8 @@ rigAssert "the question is not withdrawn: it closed as answered, with the answer
 	"reply-received [yes, keep it] []"
 rigAssert "nobody is told an answer is not needed: no post carries the withdraw reason of the template" \
 	"$( rigSaid -F "$( rigBlockLine asker-ended )" )" "0"
-rigAssert "the answer reaches the duty: the note of an answer that arrived after the session ended, in the asker's inbox, holding the answer" \
-	"$( grep -l -F 'an answer arrived after your session ended' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -h -F 'yes, keep it' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" \
+rigAssert "the answer reaches the duty: the inquiry of an answer that arrived after the asking run ended, in the coordinator's inbox (the asker holds no duty), holding the answer" \
+	"$( grep -l -F 'an answer arrived after the asking run ended' "$rigData/inboxes/magic-coordinator/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -h -F 'yes, keep it' "$rigData/inboxes/magic-coordinator/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" \
 	"1:1"
 
 echo "-- 2. control: with no reply the question is withdrawn as it always was --"
@@ -141,13 +144,13 @@ rigAssert "the run's record is closed" "$( rigHeader "$rigWs/.local/agents/spawn
 rigAssert "a typed question is not withdrawn either: it closed with the verdict its thread held" \
 	"$( rigAsked rig-asked-typed status ) [$( rigAsked rig-asked-typed verdict )] [$( rigAsked rig-asked-typed withdraw-reason )]" \
 	"reply-received [yes] []"
-rigAssert "and its answer reaches the duty as the note of an answer that arrived after the session ended" \
-	"$( grep -l -F 'rig-asked-typed' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1"
+rigAssert "and its answer reaches the duty as the inquiry of an answer that arrived after the asking run ended" \
+	"$( grep -l -F 'rig-asked-typed' "$rigData/inboxes/magic-coordinator/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1"
 
-## One writer of that note, and nowhere else a second copy of its words: the collect arm of the
+## One writer of that inquiry, and nowhere else a second copy of its words: the collect arm of the
 ## pending-reply operations, and the close, both reach the one function.
-rigAssert "the note has one writer: one file of the package holds its words" \
-	"$( grep -l -F 'an answer arrived after your session ended' "$rigPackage"/sh-lib/*/*.include 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1"
+rigAssert "the inquiry has one writer: one file of the package holds its words" \
+	"$( grep -l -F 'an answer arrived after the asking run ended' "$rigPackage"/sh-lib/*/*.include 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1"
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ AGENT SPAWN ANSWER OUTLIVES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

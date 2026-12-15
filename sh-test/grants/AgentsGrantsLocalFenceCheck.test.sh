@@ -104,8 +104,8 @@ for rigPair in "magic-tester:$rigTestbed" "magic-devops:$rigMonitor" ; do
 done
 rigAssert "the fourteen rows are in the registry, as text, and neither whole-place row is" \
 	"$( LC_ALL=C grep -c -x -F -f <( printf '%s' "$rigWant" ) "$rigWs/.local/agents/permissions.registry" ):$( LC_ALL=C grep -c -x -F -e "magic-tester:ws:workspace:Edit(/$rigTestbed/**)" -e "magic-devops:ws:workspace:Edit(/$rigMonitor/**)" "$rigWs/.local/agents/permissions.registry" )" "14:0"
-rigAssert "the index holds the pattern of each glob of the testbed" \
-	"$( LC_ALL=C awk -F'\t' -v placeText="$rigTestbed/" '$1 == "magic-tester" && $2 == "write" && index( $3, placeText ) == 1 { print substr( $3, length( placeText ) + 1 ) "=" substr( $4, length( placeText ) + 1 ) ; }' "$rigWs/.local/agents/grants.index.${rigSkills//[!A-Za-z0-9._-]/_}" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' )" \
+rigAssert "the index holds the pattern of each standing glob of the testbed" \
+	"$( LC_ALL=C awk -F'\t' -v placeText="$rigTestbed/" '$1 == "magic-tester" && $2 == "write" && $5 == "standing" && index( $3, placeText ) == 1 { print substr( $3, length( placeText ) + 1 ) "=" substr( $4, length( placeText ) + 1 ) ; }' "$rigWs/.local/agents/grants.index.${rigSkills//[!A-Za-z0-9._-]/_}" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' )" \
 	".[!l]**=.[!l]*,.l[!o]**=.l[!o]*,.lo[!c]**=.lo[!c]*,.loc[!a]**=.loc[!a]*,.loca[!l]**=.loca[!l]*,.local?**=.local[!/]*,[!.]**=[!.]*,"
 
 echo "-- 5. the .git rows hold beside them --"

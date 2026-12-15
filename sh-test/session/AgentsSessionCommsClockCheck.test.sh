@@ -33,7 +33,8 @@ printf '#!/bin/sh\nexit 7\n' > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl"
 rigPath="$rigTmp/bin:$PATH"
 ## The stand-in pass end: the rig session asked of the 15 s rule, then four seconds.
-printf '%s\n' 'AgentsToolsScheduleThreadAskDue(){' \
+## The gate of the file the stand-in replaces is defined with it, so the reader's guarded load leaves the stand-in as it is.
+printf '%s\n' 'AgentsToolsScheduleThread(){ : ; }' 'AgentsToolsScheduleThreadAskDue(){' \
 	'	if AgentsToolsSessionCommsActive rig-clock "$commsNow" ; then printf "%s active\n" "$commsNow" ; else printf "%s idle\n" "$commsNow" ; fi >> "$RIG_PASSES"' \
 	'	sleep 4' \
 	'}' > "$rigTmp/bash-env"

@@ -132,6 +132,14 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		revOut="$( printf '%s' "$askBody" | DistroAgentsTools --intern-op-comms-slack-send-message "$harnessAgent" "$revWhere" --update-ts "$revLive" --from-stdin \
 			$( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) ${toolAddressTo:+--address-to "$toolAddressTo"} 2>&1 )"
 		case "$revOut" in *'"ok":true'*) revTs="$revLive" ;; *) revTs="" ;; esac
+		## A question its addressee was already reminded about is also posted, changed, in its thread, as the next reminder.
+		if [ -n "$revTs" ] && [ -n "$( AgentsHarnessAskResolvecordField "$toolPendingId" reminder-30m )" ] ; then
+			type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
+			case "$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askThreadTs" "$askBody" "$revAsBot" "$toolAddressTo" "" true )" in
+				*SENT_MESSAGE_TS=*) ;;
+				*) printf 'WARNING: %s: the changed question is in its own post, and its copy in the thread of %s:%s could not be posted.\n' "$harnessAskName" "$askChannel" "$askThreadTs" >&2 ;;
+			esac
+		fi
 	else
 		type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 		revOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askThreadTs" "$askBody" "$revAsBot" "$toolAddressTo" "" true )"

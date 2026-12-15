@@ -5,10 +5,9 @@
 ## AgentsTools.OpManagerPresetDelete.exec.include -- the --manager-preset-delete operation. Its body, sourced from its own arm of AgentsTools.ManagerPreset.decl.include.
 ##
 
-shift
-local deleteName="" deleteSwitch="" deleteUsers deleteFile
-deleteName="${1:-}"
+local deleteName="${2:-}" deleteSwitch="" deleteUsers deleteFile
 [ -n "$deleteName" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: syntax is --manager-preset-delete <name> [--switch <preset>], got no name -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+shift 2
 if [ $# -gt 0 ] ; then
 	if [ $# -ne 2 ] || [ "$1" != "--switch" ] || [ -z "$2" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: syntax is --manager-preset-delete <name> [--switch <preset>] -- nothing was deleted" >&2

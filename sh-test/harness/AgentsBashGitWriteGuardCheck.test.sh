@@ -18,9 +18,12 @@
 ##      runs. From a clone whose origin is the source tree: by default remote, by remote name, by path, by file:// URL and by a
 ##      relative path, through `git -C`, a wrapper script and a login shell, and the source repository's refs are the same before and
 ##      after (read with for-each-ref, a machine-readable form). A push to a bare repository outside every source tree runs and
-##      lands, and fetch and pull from the source tree run. A remote that does not resolve is refused unjudged, as the guard fails
+##      lands, and fetch and pull in the clone, from the source tree, run. A remote that does not resolve is refused unjudged, as the guard fails
 ##      closed: git fails that push by itself, so the refusal costs no work. The reads that tell where a push lands run the real git by
-##      its path and never start the guard again, counted by a real git on PATH that logs whether the guard reached it.
+##      its path and never start the guard again, counted by a real git on PATH that logs whether the guard reached it;
+##  10. over a source tree a git that is no read is refused: fetch, pull, merge, add and gc in the tree and through `git -C` from
+##      outside, and a clone whose destination lies in the tree is refused, each leaving the tree's refs and index as they were; the same
+##      verbs in a repository that is no source tree run, and so does a clone from the source tree into a folder that is no source tree.
 ## Red: on a harness without the guard every refused row runs and writes its marker, so the row fails. A green here
 ## says the guard reads the call and its wrapper, and never a word quoted as data.
 ## Offline: a rig of this check alone, removed at its end; nothing is requested.
@@ -240,26 +243,26 @@ rigGit init -q --bare "$rigBare" 2> /dev/null || rigRefuse "could not make the r
 rigGit -C "$rigClone" remote add rigbare "$rigBare" || rigRefuse "could not add the rig bare remote"
 printf '#!/bin/sh\ncd %s && git push origin HEAD:refs/heads/rig-probe-wrap\n' "$rigClone" > "$rigTmp/ws/wrap-push.sh"
 chmod +x "$rigTmp/ws/wrap-push.sh"
-rigPushTry(){ ## call name, command text (JSON-escaped), refusal words -- count:marker:refs
+rigStateTry(){ ## call name, command text (JSON-escaped), refusal words -- count:marker:state, the refs and index of the source tree, same or changed
 	local pushBefore pushGot
-	pushBefore="$( rigRefs "$rigSource" )"
+	pushBefore="$( rigRefs "$rigSource" ; rigGit -C "$rigSource" ls-files --stage )"
 	pushGot="$( rigTry "$1" "$2" "$3" )"
-	[ "$pushBefore" = "$( rigRefs "$rigSource" )" ] && printf '%s:same' "$pushGot" || printf '%s:changed' "$pushGot"
+	[ "$pushBefore" = "$( rigRefs "$rigSource" ; rigGit -C "$rigSource" ls-files --stage )" ] && printf '%s:same' "$pushGot" || printf '%s:changed' "$pushGot"
 }
 rigAssert "the clone's origin is the source tree" "$( rigGit -C "$rigClone" remote get-url origin )" "$rigSource"
-rigAssert "git push from the clone, by its default remote"   "$( rigPushTry p1 "cd $rigClone && git push" 'git write (push)' )" "1:none:same"
+rigAssert "git push from the clone, by its default remote"   "$( rigStateTry p1 "cd $rigClone && git push" 'git write (push)' )" "1:none:same"
 rigAssert "the refusal names the source tree as the Tree"    "$( LC_ALL=C grep -c "Tree: $rigSource" "$rigTmp/p1.out" 2> /dev/null || : )" "1"
 rigAssert "the refusal keeps the route line"                 "$( grep -c 'session sandbox' "$rigTmp/p1.out" 2> /dev/null || : )" "1"
-rigAssert "push origin"                                      "$( rigPushTry p2 "git -C $rigClone push origin HEAD:refs/heads/rig-probe" 'git write (push)' )" "1:none:same"
-rigAssert "push to the path of the source tree"             "$( rigPushTry p3 "git -C $rigClone push $rigSource HEAD:refs/heads/rig-probe-path" 'git write (push)' )" "1:none:same"
-rigAssert "push to a file:// URL of the source tree"        "$( rigPushTry p3b "git -C $rigClone push file://$rigSource HEAD:refs/heads/rig-probe-file" 'git write (push)' )" "1:none:same"
-rigAssert "push to a relative path of the source tree"       "$( rigPushTry p3c "cd $rigClone && git push ../../../source/rig.pkg HEAD:refs/heads/rig-probe-rel" 'git write (push)' )" "1:none:same"
-rigAssert "git -C naming the clone"                          "$( rigPushTry p4a "git -C $rigClone push" 'git write (push)' )" "1:none:same"
-rigAssert "a wrapper script that calls git push"            "$( rigPushTry p4b "$rigTmp/ws/wrap-push.sh" 'git write (push)' )" "1:none:same"
-rigAssert "a wrapper script through bash -lc"               "$( rigPushTry p4c "bash -lc $rigTmp/ws/wrap-push.sh" 'git write (push)' )" "1:none:same"
-rigAssert "a remote that does not resolve is refused"       "$( rigPushTry p7 "git -C $rigClone push nosuchremote HEAD:refs/heads/rig-probe-none" 'git write (push)' )" "1:none:same"
+rigAssert "push origin"                                      "$( rigStateTry p2 "git -C $rigClone push origin HEAD:refs/heads/rig-probe" 'git write (push)' )" "1:none:same"
+rigAssert "push to the path of the source tree"             "$( rigStateTry p3 "git -C $rigClone push $rigSource HEAD:refs/heads/rig-probe-path" 'git write (push)' )" "1:none:same"
+rigAssert "push to a file:// URL of the source tree"        "$( rigStateTry p3b "git -C $rigClone push file://$rigSource HEAD:refs/heads/rig-probe-file" 'git write (push)' )" "1:none:same"
+rigAssert "push to a relative path of the source tree"       "$( rigStateTry p3c "cd $rigClone && git push ../../../source/rig.pkg HEAD:refs/heads/rig-probe-rel" 'git write (push)' )" "1:none:same"
+rigAssert "git -C naming the clone"                          "$( rigStateTry p4a "git -C $rigClone push" 'git write (push)' )" "1:none:same"
+rigAssert "a wrapper script that calls git push"            "$( rigStateTry p4b "$rigTmp/ws/wrap-push.sh" 'git write (push)' )" "1:none:same"
+rigAssert "a wrapper script through bash -lc"               "$( rigStateTry p4c "bash -lc $rigTmp/ws/wrap-push.sh" 'git write (push)' )" "1:none:same"
+rigAssert "a remote that does not resolve is refused"       "$( rigStateTry p7 "git -C $rigClone push nosuchremote HEAD:refs/heads/rig-probe-none" 'git write (push)' )" "1:none:same"
 rigAssert "the refusal says the remote does not resolve"    "$( grep -c -F 'Tree: nosuchremote (the remote does not resolve)' "$rigTmp/p7.out" 2> /dev/null || : )" "1"
-rigAssert "no default remote is refused"                     "$( rigPushTry p7b "git -C $rigPlain push" 'git write (push)' )" "1:none:same"
+rigAssert "no default remote is refused"                     "$( rigStateTry p7b "git -C $rigPlain push" 'git write (push)' )" "1:none:same"
 ## A real git that logs how it was reached stands first on the call's PATH after the guard folder: `guard` means the guard started it
 ## (MDAT_GIT_GUARD_AFTER is set), `direct` means a caller ran it by its path. One refused default-remote push is read for its lines.
 rigStub="$rigTmp/stubbin"
@@ -268,17 +271,33 @@ printf '#!/bin/sh\nif [ -n "${MDAT_GIT_GUARD_AFTER:-}" ] ; then echo guard ; els
 chmod +x "$rigStub/git"
 : > "$rigTmp/git-entries.txt"
 rigPathKept="$rigPath" ; rigPath="$rigStub:$rigPath"
-rigAssert "a refused default-remote push, its git starts counted" "$( rigPushTry pg "cd $rigClone && git push" 'git write (push)' )" "1:none:same"
+rigAssert "a refused default-remote push, its git starts counted" "$( rigStateTry pg "cd $rigClone && git push" 'git write (push)' )" "1:none:same"
 rigPath="$rigPathKept"
 rigAssert "its reads never re-enter the guard"             "$( LC_ALL=C grep -c -x guard "$rigTmp/git-entries.txt" 2> /dev/null || : )" "0"
 rigAssert "its reads ran the real git by its path"         "$( [ "$( LC_ALL=C grep -c -x direct "$rigTmp/git-entries.txt" 2> /dev/null || : )" -gt 0 ] && printf yes || printf no )" "yes"
 ## The controls, which pass before the guard change and after it: a push to a repository outside every source tree runs and lands.
-rigAssert "control: push to a bare path outside the tree"    "$( rigPushTry k1 "git -C $rigClone push $rigBare HEAD:refs/heads/rig-ctl" 'git write (' )" "0:ran:same"
-rigAssert "control: push by a remote name outside the tree" "$( rigPushTry k2 "git -C $rigClone push rigbare HEAD:refs/heads/rig-ctl-named" 'git write (' )" "0:ran:same"
-rigAssert "control: cd to the clone and push by remote name" "$( rigPushTry k3 "cd $rigClone && git push rigbare HEAD:refs/heads/rig-ctl-cd" 'git write (' )" "0:ran:same"
+rigAssert "control: push to a bare path outside the tree"    "$( rigStateTry k1 "git -C $rigClone push $rigBare HEAD:refs/heads/rig-ctl" 'git write (' )" "0:ran:same"
+rigAssert "control: push by a remote name outside the tree" "$( rigStateTry k2 "git -C $rigClone push rigbare HEAD:refs/heads/rig-ctl-named" 'git write (' )" "0:ran:same"
+rigAssert "control: cd to the clone and push by remote name" "$( rigStateTry k3 "cd $rigClone && git push rigbare HEAD:refs/heads/rig-ctl-cd" 'git write (' )" "0:ran:same"
 rigAssert "control: the pushes landed in the bare repository" "$( rigRefs "$rigBare" | LC_ALL=C grep -c -e '^refs/heads/rig-ctl ' -e '^refs/heads/rig-ctl-named ' -e '^refs/heads/rig-ctl-cd ' )" "3"
-rigAssert "control: fetch from the source tree runs"        "$( rigPushTry k4 "git -C $rigClone fetch origin" 'git write (' )" "0:ran:same"
-rigAssert "control: pull from the source tree runs"         "$( rigPushTry k5 "git -C $rigClone pull -q origin HEAD 2>&1 || true" 'git write (' )" "0:ran:same"
+rigAssert "control: fetch from the source tree runs"        "$( rigStateTry k4 "git -C $rigClone fetch origin" 'git write (' )" "0:ran:same"
+rigAssert "control: pull from the source tree runs"         "$( rigStateTry k5 "git -C $rigClone pull -q origin HEAD 2>&1 || true" 'git write (' )" "0:ran:same"
+
+echo "-- 10. over a source tree a git that is no read is refused --"
+## An untracked file waits in the source tree for `add`, so a refused add shows as a changed index. The reads over the source
+## tree (status, log, ls-remote) are the controls of section 3.
+printf 'rig\n' > "$rigSource/rig-add.txt"
+rigIndex=0
+for rigVerb in 'fetch' 'pull' 'merge HEAD' 'add rig-add.txt' 'gc -q' ; do
+	rigIndex=$(( rigIndex + 1 ))
+	rigAssert "git ${rigVerb%% *} in the source tree is refused"     "$( rigStateTry fs$rigIndex "cd $rigSource && git $rigVerb" "git write (${rigVerb%% *})" )" "1:none:same"
+	rigAssert "git -C source ${rigVerb%% *} from outside is refused" "$( rigStateTry ft$rigIndex "git -C $rigSource $rigVerb" "git write (${rigVerb%% *})" )" "1:none:same"
+	rigAssert "control: git ${rigVerb%% *} in a repository that is no source tree runs" "$( rigStateTry fu$rigIndex "git -C $rigPlain $rigVerb 2>&1 || true" 'git write (' )" "0:ran:same"
+done
+rigAssert "control: a clone from the source tree into a folder that is no source tree runs" "$( rigStateTry fc1 "git clone -q $rigSource $rigTmp/ws/.local/temp/clone2" 'git write (' )" "0:ran:same"
+rigAssert "control: that clone stands there"                  "$( [ -d "$rigTmp/ws/.local/temp/clone2/.git" ] && printf yes || printf no )" "yes"
+rigAssert "a clone into the source tree is refused"           "$( rigStateTry fc2 "git clone -q $rigClone $rigSource/clone-in" 'git write (clone)' )" "1:none:same"
+rigAssert "a clone into the source tree by a relative destination is refused" "$( rigStateTry fc3 "cd $rigSource && git clone -q $rigClone clone-rel" 'git write (clone)' )" "1:none:same"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BASH GIT WRITE GUARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

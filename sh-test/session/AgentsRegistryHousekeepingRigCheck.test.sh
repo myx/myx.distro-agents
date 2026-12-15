@@ -24,10 +24,11 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-## A tooling origin of one tool script, whose collect takes a second and then prints a line.
+## A tooling origin of the two files the start loads: the collect, which here takes a second and then prints a line, and the real lock library.
 rigOrigin="$rigTmp/origin" rigWs="$rigTmp/ws" rigPlain="$rigTmp/plain.include"
-mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts" "$rigWs/.local/agents/spawned"
-printf '#!/usr/bin/env bash\nsleep 1\necho "pending-reply collect: rig"\n' > "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-lib/questions" "$rigOrigin/myx/myx.distro-agents/sh-lib/common" "$rigWs/.local/agents/spawned"
+printf '#!/usr/bin/env bash\nsleep 1\necho "pending-reply collect: rig"\n' > "$rigOrigin/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include"
+cp "$rigPackage/sh-lib/common/AgentsTools.LocalLock.decl.include" "$rigOrigin/myx/myx.distro-agents/sh-lib/common/" || rigRefuse "the lock library could not be copied into the rig"
 ## The include with the rig rule cut out: what the call does where the workspace is no rig.
 grep -q -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || rigRefuse "the include holds no line to cut"
 { LC_ALL=C grep -v -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || : ; } > "$rigPlain"

@@ -62,20 +62,23 @@ AgentsToolsPendingReplyCollectFieldOf(){ ## record file, field
 	' "$1" 2>/dev/null
 }
 
-## AN ANSWER THAT ARRIVED AFTER ITS SESSION ENDED GOES TO THE ASKER'S INBOX, where whoever runs
-## as that member next finds it: one note, whose body is the collected line itself. A failed
-## write is one warning, and never undoes the close the answer arrived with.
+## An answer that arrived after its asking run ended goes to a duty as one inquiry: the asker's own, where the asker holds a duty (magic-*, keeper-*), else the coordinator's.
+## A failed write is one warning, and never undoes the close the answer arrived with.
 AgentsToolsPendingReplyAnsweredNote(){ ## the member whose inbox it goes to, the pending id, the collected ANSWERED line
-	local notedTo="$1" notedId="$2" notedLine="${3:-}"
-		{
-		## The keys of the inbox-item.note contract the write gate holds it to: the owner, and a date-time; the gate fills the rest.
+	local notedTo="$1" notedId="$2" notedLine="${3:-}" notedFile="$MMDAPP/.local/agents/pending/closed/$2.md" notedItem=""
+	[ -f "$notedFile" ] || notedFile="$MMDAPP/.local/agents/pending/$2.md"
+	[ ! -f "$notedFile" ] || notedItem="$( AgentsToolsPendingReplyCollectFieldOf "$notedFile" item )"
+	case "$notedTo" in magic-*|keeper-*) ;; *) notedTo="magic-coordinator" ;; esac
+	{
+		## The keys of the inbox-item.inquiry contract the write gate holds it to: the addressee and a date-time; the gate fills the rest, the author among it.
 		printf -- '---\nowner: %s\ndate: %s\n---\n\n' "$notedTo" "$( date +'%Y-%m-%d %H:%M %z' )"
-		printf '# Note: an answer arrived after your session ended\n\n'
-		printf 'Pending reply `%s` is answered, and its record is closed. What the tooling collected:\n\n' "$notedId"
-		printf -- '- %s\n' "${notedLine#ANSWERED }"
-	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$notedTo" "note-$( date -u +%Y%m%dT%H%M%SZ )-answer-${notedId%%-*}.md" \
+		printf '# Inquiry: an answer arrived after the asking run ended\n\n'
+		printf 'Pending reply `%s`, asked by %s for %s, is answered, and its record is closed. The run that asked had ended, so nobody has read the answer yet.\n\n' "$notedId" "$1" "${notedItem:-no item}"
+		printf 'What the tooling collected:\n\n- %s\n\n' "${notedLine#ANSWERED }"
+		printf 'Wanted: consider the answer and work it into the item it concerns.\n'
+	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$notedTo" "inquiry-$( date -u +%Y%m%dT%H%MZ )-answer-${notedId%%-*}.md" \
 		--context "${MDSC_CMD:-DistroAgentsTools}" > /dev/null \
-		|| echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: $notedId is answered and closed, but the note to $notedTo's inbox was not written" >&2
+		|| echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: $notedId is answered and closed, but the inquiry to the inbox of $notedTo was not written" >&2
 	return 0
 }
 

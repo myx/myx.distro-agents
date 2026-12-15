@@ -85,6 +85,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 	if [ -n "$overNo" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		AgentsToolsConfigOption magic-team --delete "$overKey" > /dev/null 2>&1 || :
+		[ "$overFlag" != holding ] || rm -f "$MMDAPP/.local/agents/schedule/holding"
 	else
 		case "${overMember:+member-}$overFlag" in
 			member-vacation|member-overtime)
@@ -134,6 +135,12 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 		AgentsToolsConfigOption magic-team --upsert "$overKey" "$overEnd" > /dev/null || {
 			echo "⛔ ERROR: $MDSC_CMD $overOp: $overKey could not be stored" >&2 ; return 1
 		}
+		## The moment a hold began is kept beside the flag, for the wait of the held duty; a hold set again keeps its first moment.
+		if [ "$overFlag" = holding ] && [ ! -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
+			{ [ -d "$MMDAPP/.local/agents/schedule" ] || mkdir -p "$MMDAPP/.local/agents/schedule" ; } && printf '%s\n' "$overEpoch" > "$MMDAPP/.local/agents/schedule/holding" || {
+				echo "⛔ ERROR: $MDSC_CMD $overOp: the moment the hold began could not be kept" >&2 ; return 1
+			}
+		fi
 	fi
 	## PLANNED MAINTENANCE IS NEVER SILENT: its setting and its clearing go to event-track, as a note of magic-devops, queued
 	## and never waited for. A post that cannot be made changes nothing of the flag.

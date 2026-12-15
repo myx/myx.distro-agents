@@ -25,6 +25,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleThreadListStartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 mkdir -p "$rigTmp/bin"
@@ -72,6 +73,7 @@ rigWorld(){ ## name -- a fresh workspace of the rig, its folders in rigWorldDir
 	rm -rf -- "$rigWorldDir"
 	mkdir -p "$rigWorldDir/ws/.local/.agents" "$rigWorldDir/ws/.local/agents/spawned" "$rigWorldDir/ws/.local/agents/sessions" "$rigWorldDir/ws/.local/agents/schedule-thread" "$rigWorldDir/home" "$rigWorldDir/skills" "$rigWorldDir/data/audit"
 	printf 'SESSION_CONTROL_TICK_SECONDS=1\n' > "$rigWorldDir/ws/.local/.agents/magic-team.agent.env"
+	rigRigHostSet "$rigWorldDir/ws" || exit 1
 	rigBoardStates "$rigWorldDir/data" running
 }
 

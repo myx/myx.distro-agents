@@ -2,18 +2,21 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.GitWrite.decl.include -- a git write that would reset, checkout, restore, clean, stash, revert or commit a source
-## tree, or push into one, is refused, and the run that issues one is stopped before the write lands
+## AgentsTools.GitWrite.decl.include -- over a source tree a git subcommand that is not a read is refused, and so is a push or a
+## clone that lands in one, and the run that issues one is stopped before the write lands
 ## (the human-owner's ruling of 26 November: running git over the source is intentional damage).
 ##
 ## A SOURCE TREE is a tree no run destroys with git: the workspace's source, the tooling origin's myx, the installed
 ## .local/myx, and the source of each workspace beside this one -- none of them inside a sandbox tree. Everything else is
 ## not a source tree, so the tooling's own git paths run unchanged: they act on the team-data store, and a check acts on
-## its own rig. That is the boundary between the tooling and a member's call.
+## its own rig. That is the boundary between the tooling and a member's call. A git that a script of the tooling origin
+## started is the tooling's own, and the guard never judges it.
 ##
-## A subcommand known to read runs anywhere. A subcommand known to change a tree without destroying what stands in it --
-## add, pull, fetch, clone, push, merge -- runs as before. A subcommand that destroys, and any subcommand this list has
-## never seen, is refused where its tree is a source tree: unseen is not evidence that nothing is lost.
+## A subcommand known to read runs anywhere. Every other subcommand, one this list has never seen included, is refused where its
+## tree is a source tree: fetch, pull, merge, add, init, gc, prune and pack-refs change the tree they run in, and unseen is not
+## evidence that nothing is lost. A subcommand whose verb depends on its flags is judged by them. Outside a source tree every
+## subcommand runs. A clone and a push are judged by where they land, not by the folder they run in: a clone reads its source and
+## writes only its destination, so it is refused where that lies in a source tree. A push follows.
 ##
 ## A push is judged by where it lands, never by the folder it runs in: a clone made with `git clone <source tree>` has the
 ## source tree as its origin, and a push from it writes refs and objects into that tree. The destination is the repository
@@ -28,11 +31,12 @@
 ##
 ## Held by sh-test/harness/AgentsBashGitWriteGuardCheck.test.sh.
 ##
-##   AgentsToolsGitWrite <subcommand> [<words...>]  rc 0 where the subcommand destroys what stands in a tree
+##   AgentsToolsGitWrite <subcommand> [<words...>]  rc 0 where the subcommand is no read: it changes what stands in a tree
 ##   AgentsToolsGitSourceRoots                            each source tree, one a line
 ##   AgentsToolsGitTreeIsSource <path>                    rc 0 where the path lies in a source tree, its real path in agentsGitWriteTree
 ##   AgentsToolsGitArgs <the words after git>             sets agentsGitWriteCommand, agentsGitWriteTree, agentsGitWriteOperand
-##   AgentsToolsGitPushLands text|run <the words after push>
+##   AgentsToolsGitCloneLands <the words after clone>     rc 0 where the clone's destination lies in a source tree, its real path in agentsGitWriteTree
+##   AgentsToolsGitPushLands text|<the real git> <the words after push>
 ##                                                        rc 0 where the push lands in a source tree, rc 2 where that cannot be told, else 1;
 ##                                                        the place is in agentsGitWriteTree
 ##   AgentsToolsGitWriteSeek <text> [<cwd>]               rc 0 where the text runs a refused write over a source tree
@@ -48,9 +52,9 @@
 ## never lets one through, because an unjudged git command is exactly the case that cost a working day.
 ##
 
-## Whether a subcommand destroys what stands in a tree. The read forms and the ones that add or move work forward are named,
-## so a subcommand this list has never seen counts as destructive: a word nobody has judged yet is not a safe word. Its
-## own flags are read here, since `branch -D` deletes and `branch` lists, and `branch -C` overwrites a branch while `-c`
+## Whether a subcommand changes what stands in a tree. Only the read forms are named, so a subcommand this list has never seen
+## counts as a change: a word nobody has judged yet is not a safe word. `clone` and `push` return 1 here, each judged by where it
+## lands. Its own flags are read here, since `branch -D` deletes and `branch` lists, and `branch -C` overwrites a branch while `-c`
 ## and `--copy` only create one.
 AgentsToolsGitWrite(){ ## subcommand, then the words from the subcommand onward
 	local writeSub="$1"
@@ -58,7 +62,7 @@ AgentsToolsGitWrite(){ ## subcommand, then the words from the subcommand onward
 	case "$writeSub" in
 		status|log|diff|show|rev-parse|ls-remote|describe|blame|shortlog|show-ref|rev-list|merge-base) return 1 ;;
 		for-each-ref|ls-files|ls-tree|cat-file|name-rev|count-objects|var|version|help|whatchanged) return 1 ;;
-		add|pull|fetch|clone|push|merge|init|gc|fsck|prune|pack-refs) return 1 ;;
+		fsck|clone|push) return 1 ;;
 	esac
 	case "$writeSub" in
 		stash) case "${1:-}" in list|show) return 1 ;; esac ; return 0 ;;
@@ -152,11 +156,35 @@ AgentsToolsGitArgs(){ ## the words after git, its own flags included
 	return 0
 }
 
+## Whether a clone's destination lies in a source tree, its real path then in agentsGitWriteTree. A clone reads its source and
+## writes only its destination: the second operand, else the source's own name in the folder the clone runs in.
+AgentsToolsGitCloneLands(){ ## the words after clone
+	local cloneSource="" cloneDest="" cloneAfter=""
+	while [ $# -gt 0 ] ; do
+		if [ -z "$cloneAfter" ] ; then
+			case "$1" in
+				--) cloneAfter=1 ; shift ; continue ;;
+				-b|--branch|-c|--config|-o|--origin|-j|--jobs|-u|--upload-pack|--depth|--filter|--template|--reference|--reference-if-able|--server-option|--shallow-since|--shallow-exclude|--bundle-uri|--ref-format|--separate-git-dir)
+					[ $# -lt 2 ] || shift ; shift ; continue ;;
+				-*) shift ; continue ;;
+			esac
+		fi
+		if [ -z "$cloneSource" ] ; then cloneSource="$1" ; else cloneDest="$1" ; break ; fi
+		shift
+	done
+	[ -n "$cloneSource" ] || return 1
+	if [ -z "$cloneDest" ] ; then
+		cloneDest="${cloneSource%/}" ; cloneDest="${cloneDest##*[/:]}" ; cloneDest="${cloneDest%.git}"
+	fi
+	case "$cloneDest" in /*) ;; *) cloneDest="${agentsGitWriteTree:-.}/$cloneDest" ;; esac
+	AgentsToolsGitTreeIsSource "$cloneDest"
+}
+
 ## Whether a push lands in a source tree, and where: the destination is the repository operand, else the remote git pushes to.
-## `text` reads a call's words before they run: a remote name is left to the run (rc 2) and a path is judged. `run` is the guard,
-## in the folder the push really runs in: git itself lists the push URLs of that remote, each judged as a tree, and a name that
-## does not resolve is rc 2, refused as a place nobody can judge. A relative path is taken from the folder the push runs in.
-AgentsToolsGitPushLands(){ ## text|run, then the words after push
+## `text` reads a call's words before they run: a remote name is left to the run (rc 2) and a path is judged. The guard gives
+## the path of the real git, and in the folder the push really runs in that git lists the push URLs of the remote, each judged as a tree,
+## and a name that does not resolve is rc 2, refused as a place nobody can judge. A relative path is taken from the folder the push runs in.
+AgentsToolsGitPushLands(){ ## text|the real git, then the words after push
 	local pushMode="$1" pushRun="${agentsGitWriteTree:-.}" pushName="" pushBranch="" pushKey="" pushUrls="" pushUrl="" pushGit
 	shift
 	while [ $# -gt 0 ] ; do
@@ -172,8 +200,8 @@ AgentsToolsGitPushLands(){ ## text|run, then the words after push
 	case "$pushName" in
 		/*|.*|*:*) pushUrls="$pushName" ;;
 		*)
-			[ "$pushMode" = run ] || return 2
-			pushGit=( git -C "${agentsGitWriteBase:-$PWD}" -C "$pushRun" )
+			[ "$pushMode" != text ] || return 2
+			pushGit=( "$pushMode" -C "${agentsGitWriteBase:-$PWD}" -C "$pushRun" )
 			if [ -z "$pushName" ] ; then
 				pushBranch="$( "${pushGit[@]}" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
 				for pushKey in "branch.$pushBranch.pushRemote" remote.pushDefault "branch.$pushBranch.remote" ; do
@@ -250,10 +278,10 @@ AgentsToolsGitWriteSeek(){ ## command text, cwd
 		shift
 		AgentsToolsGitArgs "$@"
 		[ -n "$agentsGitWriteCommand" ] || continue
-		if [ "$agentsGitWriteCommand" = push ] && AgentsToolsGitPushLands text ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} ; then
-			set +f
-			return 0
-		fi
+		case "$agentsGitWriteCommand" in
+			push) AgentsToolsGitPushLands text ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && { set +f ; return 0 ; } ;;
+			clone) AgentsToolsGitCloneLands ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && { set +f ; return 0 ; } ;;
+		esac
 		AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} || continue
 		seekTree="$agentsGitWriteTree"
 		[ -n "$seekTree" ] || seekTree="$agentsGitWriteBase"
@@ -273,7 +301,8 @@ AgentsToolsGitWriteMessage(){ ## tree, subcommand
 	[ "$2" != push ] || printf 'A push is judged by where it lands: Tree is its destination, a repository inside a source tree or a remote that does not resolve.\n'
 	printf 'Rule: no run writes a source tree with git. A member never commits and never reverts, and recovery goes forward from the sources of what was lost.\n'
 	printf 'A read-only git runs: status, log, diff, show, rev-parse and ls-remote. A write outside a source tree runs as before.\n'
-	printf 'To run git that writes, clone this tree into the output folder of your session sandbox and run it there: git clone <tree> <sandbox>/output/<name>. Never the system temp folder.\n'
+	printf 'To bring a source tree up to date, run the Pull or Sync tooling of the workspace: the guard never judges the git that tooling runs.\n'
+	printf 'A git that writes runs in your own clone of this tree, made in the output folder of your session sandbox by DistroAgentsSession.fn.sh --session-git-clone <source-tree> [<clone-name>] (ThisSession operation session-git-clone), which prints its path.\n'
 }
 
 ## The stop, in the two records of the run it happened in: its audit log, which is the session transcript, and its session
@@ -305,31 +334,62 @@ AgentsToolsGitWriteStop(){ ## session, member, command text, cwd
 AgentsToolsGitGuard(){ ## the arguments of git
 	local guardDir="" guardAfter="${MDAT_GIT_GUARD_AFTER:-}" guardTarget="${MDAT_GIT_GUARD_TARGET:-}"
 	local guardSession="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" guardMember="${MDAT_SPAWN_AGENT:-this run}"
-	local guardTree="" guardVerdict=1
+	local guardTree="" guardVerdict=1 guardCaller="" guardLine="" guardWord="" guardIndex=0 guardWords=() guardShare="${MYXROOT:-/usr/local/share/myx.common}"
+	## The real git, found once: the guard's own reads and its final exec run it by path, so no read starts this guard again.
+	if [ -z "$guardTarget" ] || [ ! -x "$guardTarget" ] ; then
+		guardTarget=""
+		IFS=:
+		for guardDir in $PATH ; do
+			case "$guardDir" in */.local/agents/guard-bin) continue ;; esac
+			if [ -n "$guardAfter" ] ; then [ "$guardDir" != "$guardAfter" ] || guardAfter="" ; continue ; fi
+			[ -x "$guardDir/git" ] || continue
+			guardTarget="$guardDir/git"
+			break
+		done
+		unset IFS
+		[ -n "$guardTarget" ] || { printf 'ERROR: the guard git found no real git on PATH, so nothing was run.\n' >&2 ; return 127 ; }
+	fi
 	AgentsToolsGitArgs "$@"
 	guardTree="$agentsGitWriteTree"
 	[ -n "$guardTree" ] || guardTree="$PWD"
 	if [ "$agentsGitWriteCommand" = push ] ; then
-		AgentsToolsGitPushLands run ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0 || guardVerdict=$?
+		AgentsToolsGitPushLands "$guardTarget" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0 || guardVerdict=$?
+	elif [ "$agentsGitWriteCommand" = clone ] ; then
+		AgentsToolsGitCloneLands ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && guardVerdict=0
 	elif [ -n "$agentsGitWriteCommand" ] && AgentsToolsGitWrite "$agentsGitWriteCommand" ${agentsGitWriteAfterArgs[@]+"${agentsGitWriteAfterArgs[@]}"} && AgentsToolsGitTreeIsSource "$guardTree" ; then
 		guardVerdict=0
+	fi
+	## The tooling is not guarded: where a refusal stands, the callers are read by pid, and a script of the tooling origin lifts it. The entry that serves a member ends the walk.
+	if [ "$guardVerdict" -ne 1 ] ; then
+		guardCaller="$PPID"
+		while [ "${guardCaller:-0}" -gt 1 ] 2> /dev/null ; do
+			guardLine="$( ps -o ppid=,command= -p "$guardCaller" 2> /dev/null )" || break
+			read -r -a guardWords <<< "$guardLine" || break
+			guardCaller="${guardWords[0]:-}" ; guardIndex=1 ; guardWord="${guardWords[1]:-}"
+			case "${guardWord##*/}" in sh|bash|dash|ksh|zsh|-sh|-bash) guardIndex=2 ;; esac
+			while : ; do
+				guardWord="${guardWords[guardIndex]:-}"
+				case "$guardWord" in
+					-c*|-[!-]*c*) guardWord="" ; break ;;
+					-*) guardIndex=$(( guardIndex + 1 )) ;;
+					*) break ;;
+				esac
+			done
+			case "$guardWord" in
+				"$guardShare"/bin/git/*) guardVerdict=1 ; break ;;
+				"${guardShare%/share/myx.common}"/bin/myx.common) case "${guardWords[guardIndex + 1]:-}" in git/*) guardVerdict=1 ;; esac ; break ;;
+				*/myx.distro-agents/*|*/myx.common/*) break ;;
+				"${MDLT_ORIGIN:-/nonexistent}"/myx/*|"${MMDAPP:-/nonexistent}"/.local/myx/*|"${MMDAPP:-/nonexistent}"/Distro*Console.sh) guardVerdict=1 ; break ;;
+			esac
+		done
 	fi
 	if [ "$guardVerdict" -ne 1 ] ; then
 		AgentsToolsGitWriteMessage "$agentsGitWriteTree" "$agentsGitWriteCommand"
 		AgentsToolsGitWriteRefused "$guardSession" "$guardMember" "$agentsGitWriteTree" "$agentsGitWriteCommand" "$PWD"
 		return 1
 	fi
-	[ -z "$guardTarget" ] || [ ! -x "$guardTarget" ] || exec "$guardTarget" "$@"
-	IFS=:
-	for guardDir in $PATH ; do
-		case "$guardDir" in */.local/agents/guard-bin) continue ;; esac
-		if [ -n "$guardAfter" ] ; then [ "$guardDir" != "$guardAfter" ] || guardAfter="" ; continue ; fi
-		[ -x "$guardDir/git" ] || continue
-		MDAT_GIT_GUARD_AFTER="$guardDir" MDAT_GIT_GUARD_TARGET="$guardDir/git" export MDAT_GIT_GUARD_AFTER MDAT_GIT_GUARD_TARGET
-		exec "$guardDir/git" "$@"
-	done
-	printf 'ERROR: the guard git found no real git on PATH, so nothing was run.\n' >&2
-	return 127
+	[ -z "$guardDir" ] || MDAT_GIT_GUARD_AFTER="$guardDir" MDAT_GIT_GUARD_TARGET="$guardTarget" export MDAT_GIT_GUARD_AFTER MDAT_GIT_GUARD_TARGET
+	exec "$guardTarget" "$@"
 }
 
 AgentsToolsGitGuardMake(){ ## folder -- writes the guard `git` and its BASH_ENV file there; the same text is kept

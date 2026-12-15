@@ -49,6 +49,17 @@ AgentsToolsRootSession(){ ## session folder
 	printf '%s' "$tokenRead"
 }
 
+## The member a minted session runs as, into the named variable, read from the file mint keeps beside the token; empty, rc 1, where the id names no session of this workspace that holds one.
+AgentsToolsRootSessionMemberInto(){ ## variable, session
+	local memberRead=""
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] && [ -s "$MMDAPP/.local/agents/sessions/$2/root-session.member" ] || return 1
+	IFS= read -r memberRead < "$MMDAPP/.local/agents/sessions/$2/root-session.member" || :
+	case "$memberRead" in ''|*[!a-z0-9-]*) return 1 ;; esac
+	printf -v "$1" '%s' "$memberRead"
+}
+
 ## The lock of that store: two RootSession calls of one server are two processes and may arrive
 ## together, so the look-then-write is one at a time. Bounded, and never reclaimed from a holder.
 AgentsToolsRootSessionLockTake(){ ## lock dir

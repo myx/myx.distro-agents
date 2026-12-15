@@ -102,7 +102,7 @@ rigPostsIn(){ ## thread ts -- how many posts went into that thread
 	LC_ALL=C grep -l -F "\"thread_ts\":\"$1\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }'
 }
 rigStillLine(){ ## id
-	printf 'REASSESS %s | reminded once and still unanswered: say it is still current (--reassess-pending-reply %s --still-current), revise it (AskQuestion pending_id=%s revise=true), or settle it with its reason (--settle-pending-reply %s --reason <text>, with --withdraw where nothing waits on it any more)' "$1" "$1" "$1" "$1"
+	printf 'REASSESS %s | reminded once and still unanswered: say it is still current (DistroAgentsQuestions.fn.sh --reassess-pending-reply %s --still-current), revise it (AskQuestion pending_id=%s revise=true), or settle it with its reason (DistroAgentsSession.fn.sh --settle-pending-reply %s --reason <text>, with --withdraw where nothing waits on it any more)' "$1" "$1" "$1" "$1"
 }
 rigStamped='reminder-30m: 2026-10-07 10:00 +0000\nreminders: 1\nlast-reminder-at: 2026-10-07 10:00 +0000\n'
 
@@ -215,6 +215,21 @@ rigAssert "and the record keeps that it was said" "$( rigField ask-refused escal
 rm -f "$rigScenarioDir/post-refuse"
 rigRemind again
 rigAssert "the next run does not try again, nor say it again" "$( rigHolds "$rigScenarioDir/again" 'ESCALAT' ):$( rigPosts )" no:0
+
+echo "-- 7: a change to a question reminded once is its reassessment: both stamps land, and no REASSESS line or short reminder follows --"
+rigStart revised
+rigAsk ask-rev $(( 3600 )) human-owner "$rigStamped"
+rigAsk ask-rev-plain $(( 10 * 60 )) human-owner
+rigRemind before
+rigAssert "control, before the change: no stamp, and the ask is told to reassess" "$( rigField ask-rev reassessed-at ):$( rigField ask-rev reminder-short ):$( rigHolds "$rigScenarioDir/before" "$( rigStillLine ask-rev )" )" "::yes"
+printf '# ❓ Question\n\nMay the rig keep report ask-rev, changed?\n' | rigOp rev1 "$rigTool" --intern-op-pending-reply-revise ask-rev --revision-ts "$( rigTsOf 60 )" --revised-by "$rigMember"
+rigAssert "the change is recorded"                         "$rigRc:$( sed -n 1p "$rigScenarioDir/rev1" )" "0:REVISED ask-rev 1"
+printf '# ❓ Question\n\nMay the rig keep report ask-rev-plain, changed?\n' | rigOp rev2 "$rigTool" --intern-op-pending-reply-revise ask-rev-plain --revision-ts "$( rigTsOf 60 )" --revised-by "$rigMember"
+rigAssert "the ask not reminded yet is changed too"        "$rigRc:$( sed -n 1p "$rigScenarioDir/rev2" )" "0:REVISED ask-rev-plain 1"
+rigAssert "the reminded ask holds both stamps, as digits"  "$( rigField ask-rev reassessed-at | LC_ALL=C grep -c -E '^[0-9]+$' ):$( rigField ask-rev reminder-short | LC_ALL=C grep -c -E '^[0-9]+$' )" "1:1"
+rigAssert "the one not reminded holds neither"             "$( rigField ask-rev-plain reassessed-at )$( rigField ask-rev-plain reminder-short )" ""
+rigRemind after
+rigAssert "no REASSESS line for the changed ask, no reminder, no post" "$( rigHolds "$rigScenarioDir/after" 'REASSESS ask-rev ' ):$( rigHolds "$rigScenarioDir/after" 'REMINDED ' ):$( rigPosts )" no:no:0
 
 echo "-- 6: the prefixed stub is the same operation --"
 rigStart stub

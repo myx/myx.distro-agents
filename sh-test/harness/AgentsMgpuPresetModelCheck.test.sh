@@ -7,7 +7,7 @@
 ##   2. the step fetches RadixArk/Qwen4-35B-A3B-NVFP4 and verifies the Qwen4 manifest, and the 27B one no more
 ##   3. that manifest carries one row for each published file, the five tokenizer-compat ones included
 ##   4. the install line names the nightly wheel index, the vllm build and transformers
-##   5. the runner serves with --trust-remote-code, --tokenizer-mode qwen4 and --tool-call-parser qwen4
+##   5. the runner serves with --trust-remote-code, --tokenizer-mode qwen4, --reasoning-parser qwen4 and --tool-call-parser qwen4
 ##   6. the step creates a nested file's parent directory before writing the file there
 ##   7. the step's own window gate covers the served name
 ##   8. the rig's family table resolves the served name at 262144, the 27B row is unchanged, and the same
@@ -16,7 +16,7 @@
 ##      known-answer call is the serve's only gate
 ## Each predicate carries a failing control beside a passing one, in this run.
 ## Red before the change: the instance names qwen3.8-27b-nvfp4 at 0.33.0, the step fetches the nvidia 27B
-## repository, the runner names no tokenizer mode, and no family row gives a qwen4 name more than the catch-all.
+## repository, the runner names no tokenizer mode and no reasoning parser, and no family row gives a qwen4 name more than the catch-all.
 ## Offline: no network, nothing of the host is read, and one mktemp tree under the workspace's temp folder.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -28,6 +28,8 @@ rigRefuse(){
 
 rigLimits="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.decl.include"
 [ -f "$rigLimits" ] || rigRefuse "no harness limits include at the origin this run resolves: $rigLimits"
+rigModelTable="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelTable.decl.include"
+[ -f "$rigModelTable" ] || rigRefuse "no harness model table include at the origin this run resolves: $rigModelTable"
 
 ## One package and one instance project, found by name under the workspace, never by a fixed folder.
 rigPkg="" rigInst=""
@@ -185,6 +187,8 @@ echo "-- 5. the serve line the runner starts --"
 rigAssert "--trust-remote-code" "$( rigHaving "$rigRunner" '--trust-remote-code' )" 1
 rigAssert "--tokenizer-mode qwen4" "$( rigHaving "$rigRunner" '--tokenizer-mode qwen4' )" 1
 rigAssert "--tool-call-parser qwen4" "$( rigHaving "$rigRunner" '--tool-call-parser qwen4' )" 1
+rigAssert "--reasoning-parser qwen4" "$( rigHaving "$rigRunner" '--reasoning-parser qwen4' )" 1
+rigAssert "control: no reasoning parser for another name" "$( rigHaving "$rigRunner" '--reasoning-parser qwen3' )" 0
 rigAssert "control: a flag the runner does not carry reads zero" "$( rigHaving "$rigRunner" '--no-such-serve-flag' )" 0
 
 echo "-- 6. a nested file's parent directory --"
@@ -208,7 +212,7 @@ rigAssert "the served name matches the gate" "$( rigArmMatches "$rigArms" qwen4-
 rigAssert "control: another name does not" "$( rigArmMatches "$rigArms" gemma-3-12b )" 0
 
 echo "-- 8. the rig's family row --"
-rigOpenTable="$( . "$rigLimits" && AgentsHarnessModelTable )"
+rigOpenTable="$( . "$rigLimits" ; . "$rigModelTable" ; AgentsHarnessModelTable )"
 rigAssert "the served name is sized at its own window" "$( rigLimitsOf "$rigOpenTable" qwen4-35b-a3b-nvfp4 )" "262144 32768"
 rigAssert "the 27B row is unchanged" "$( rigLimitsOf "$rigOpenTable" qwen3.8-27b-nvfp4 )" "262144 32768"
 rigAssert "the same table without that row falls to the catch-all" "$( rigLimitsOf "$( printf '%s\n' "$rigOpenTable" | awk 'index($0, "qwen4-35b-a3b-nvfp4|") != 1' )" qwen4-35b-a3b-nvfp4 )" "32768 8192"

@@ -7,7 +7,19 @@
 ## It is for viewing and for the writes of the setting reader: nothing else is written here.
 ##
 
-## The `secret` registration names this file and .local calls these by name: without them a credential prints in full.
+## The `secret` registration names this file and .local calls these three by name: without them a credential prints in full.
+AgentsToolsManagerScopeAgentsSecretKey(){ ## key -- rc 0 where it is a credential
+	type AgentsToolsManagerSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.decl.include"
+	AgentsToolsManagerSettings "$1"
+}
+AgentsToolsManagerScopeAgentsSecretShown(){ ## value
+	type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
+	AgentsToolsCredentialDisplay "$1"
+}
+AgentsToolsManagerScopeAgentsSecretUrl(){ ## value
+	type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
+	AgentsToolsCredentialUrlShown "$1"
+}
 
 ## One line a scope of the agents: the id, `Agents`, the name, the file, and that it may be deleted.
 AgentsToolsManagerScopeAgents(){
