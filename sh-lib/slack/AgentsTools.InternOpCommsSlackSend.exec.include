@@ -1042,7 +1042,7 @@ case "$1" in
 					fi
 				done <<< "$sentRecent"
 			fi
-			AgentsToolsCommsSlackPresentationSessionSentRecentAdd "$MDAT_SPAWN_SESSION_ID" "$sentNow" "$sentKey" "$sentSum"
+			## The message is recorded as sent where it went out or may have, below: one Slack refused is no repeat when sent again.
 		fi
 		## The token goes on curl's stdin, never argv, which keeps it out of ps.
 		local authHeader="Authorization: Bearer $sendToken"
@@ -1164,6 +1164,7 @@ case "$1" in
 				AgentsToolsCommsSlackPresentationUnreachableReport "$addressedMembers" "$memberName"
 				echo "# $MDSC_CMD --slack-send-message: queued as block $chatNo of session $chatKey; the comms reader posts it to $sendChannel:$threadTs" >&2
 				AgentsToolsSlackSendLogLine ok "queued block $chatNo for the comms reader"
+				[ -z "${sentSum:-}" ] || AgentsToolsCommsSlackPresentationSessionSentRecentAdd "$MDAT_SPAWN_SESSION_ID" "$sentNow" "$sentKey" "$sentSum"
 				if [ -n "$wakeMember$addressedMembers" ] ; then
 					type AgentsToolsWakeMarker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
 					[ -z "$wakeMember" ] || AgentsToolsWakeMarkerTouch "$wakeMember" "$memberName" || :
@@ -1402,6 +1403,7 @@ case "$1" in
 			local sentVerb=posted
 			[ -z "$updateTs" ] || sentVerb=edited
 			AgentsToolsSlackSendLogLine ok "$sentVerb ts=$sentTs"
+			[ -z "${sentSum:-}" ] || AgentsToolsCommsSlackPresentationSessionSentRecentAdd "$MDAT_SPAWN_SESSION_ID" "$sentNow" "$sentKey" "$sentSum"
 			if [ -n "$wakeMember$addressedMembers" ] && [ -z "$updateTs" ] ; then
 				type AgentsToolsWakeMarker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
 				[ -z "$wakeMember" ] || AgentsToolsWakeMarkerTouch "$wakeMember" "$memberName" || :
@@ -1420,6 +1422,7 @@ case "$1" in
 			if [ -n "$sendUnknown" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: WHETHER $sendChannel:$updateTs WAS EDITED IS UNKNOWN -- $sendUnknown. The same edit sent again changes nothing more." >&2
 				AgentsToolsSlackSendLogLine failed "unknown whether edited: $sendUnknown"
+				[ -z "${sentSum:-}" ] || AgentsToolsCommsSlackPresentationSessionSentRecentAdd "$MDAT_SPAWN_SESSION_ID" "$sentNow" "$sentKey" "$sentSum"
 			else
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the message $sendChannel:$updateTs was NOT edited -- ${permanentVerdict:-Slack did not confirm after $maxAttempts attempts}. It stands as it was: an edit is not queued, and no email is sent." >&2
 				AgentsToolsSlackSendLogLine failed "not edited: ${permanentVerdict:-no ok:true after $maxAttempts attempts} error=$sendError"
@@ -1429,6 +1432,7 @@ case "$1" in
 		if [ -n "$sendUnknown" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: WHETHER THIS WAS POSTED IS UNKNOWN -- $sendUnknown. Read the conversation before sending it again, or it may appear twice." >&2
 			AgentsToolsSlackSendLogLine failed "unknown whether posted: $sendUnknown"
+			[ -z "${sentSum:-}" ] || AgentsToolsCommsSlackPresentationSessionSentRecentAdd "$MDAT_SPAWN_SESSION_ID" "$sentNow" "$sentKey" "$sentSum"
 			AgentsToolsSlackSendChatKeep unknown "$sendUnknown"
 			set +e ; return 1
 		fi
