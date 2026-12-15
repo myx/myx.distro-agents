@@ -132,6 +132,15 @@ rigDispatcherIn "" --stop-sessions
 rigAssert "control: the same rig at the console stops with 0, and ends the thread" \
 	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^thread	$rigThreadPid	ended" )" "0:1"
 
+echo "-- 5. a live session is ended through the tooling command, which the stop loads itself --"
+rigDispatcherIn "" --active-sessions --scope all
+rigAssert "control: the live list names the rig session" "$( printf '%s\n' "$rigOut" | grep -c '^session	rig-s' )" 1
+python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
+rigThreadPid="$!" ; rigProcNote "$rigThreadPid"
+printf '%s\n' "$( rigThreadLockLine "$rigThreadPid" )" > "$rigThreadDir/thread.lock"
+rigDispatcherIn "" --stop-sessions
+rigAssert "the stop is never short of the tooling command, run as the operation's own command" "$( printf '%s\n' "$rigOut" | grep -c 'command not found' )" 0
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ STOP SESSIONS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

@@ -607,7 +607,7 @@ AgentsToolsThisSessionTopicSet(){ ## --session-id <id> <text>
 	topicBy="$( AgentsToolsRunRouteMember "$topicSession" )" || :
 	if [ -n "$topicThread" ] && [ -n "$topicBy" ] ; then
 		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
-		topicRoot="$( STR_SESSION_NAME="$topicText" STR_STARTED_BY="$topicBy" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
+		topicRoot="$( STR_SESSION_NAME="$topicText" STR_STARTED_BY="$topicBy" STR_SERVER="${HOSTNAME:-}" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
 		if [ -n "$topicRoot" ] ; then
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			## Slack answers cant_update_message or message_not_found for a message the bot did not post: that is no fault of the title.

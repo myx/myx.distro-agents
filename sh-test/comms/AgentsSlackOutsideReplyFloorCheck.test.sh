@@ -246,8 +246,8 @@ RIG_DUTY=yes rigSend "$rigTmp/i" magic-team "Day first: on duty." --told
 rigPostsSoFar=$(( rigPostsSoFar + 1 ))
 rigAssert "the routine step that names the channel, with --told: posted to magic-team" "$( < "$rigTmp/i.rc" ) $( grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || : )" "0 $rigPostsSoFar"
 printf -- '---\nspawn-id: rig-duty\nowner: magic-team\nstatus: spawn-started\nroutine: magic-team.work-duty.routine.md\nday-first: yes\n---\n' > "$rigTmp/spawn/rig-duty.spawn.md"
-## The session has posted nothing to the channel today: the mark of its post is what the send reads, so it goes.
-rm -f "$rigWs/.local/agents/sessions/rig-duty/.magic-team-sent."*
+## The session has posted nothing to the channel today: the mark of its post and its list of recent sends are what the send reads, so both go.
+rm -f "$rigWs/.local/agents/sessions/rig-duty/.magic-team-sent."* "$rigWs/.local/agents/sessions/rig-duty/sent.recent"
 RIG_DUTY=yes rigSend "$rigTmp/j" magic-team "Day first: on duty."
 rigPostsSoFar=$(( rigPostsSoFar + 1 ))
 rigAssert "a day-first run's first post to magic-team is the greeting: posted" "$( < "$rigTmp/j.rc" ) $( grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || : )" "0 $rigPostsSoFar"

@@ -23,7 +23,7 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 	while IFS= read -r rootLine ; do
 		case "$rootLine" in 'routine-stack: '?*) rootShown="${rootShown:+$rootShown → }${rootLine#routine-stack: }" ;; esac
 	done <<< "$rootStack"
-	rootText="$( STR_SESSION_NAME="$rootName" STR_STARTED_BY="$rootBy" STR_ROUTINES="$rootShown" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
+	rootText="$( STR_SESSION_NAME="$rootName" STR_STARTED_BY="$rootBy" STR_SERVER="${HOSTNAME:-}" STR_ROUTINES="$rootShown" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
 	if [ -z "$rootText" ] ; then
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: its root post could not be filled from sh-lib/templates/session-thread.root.format.md" >&2
 		return 0

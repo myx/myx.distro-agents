@@ -27,6 +27,7 @@ case "$( AgentsToolsScheduleFlagsCurrentFlags --current-flags )" in
 	*"holding: yes"*) ;;
 	*) echo "⛔ ERROR: $MDSC_CMD --stop-sessions: holding is not set -- set it first with --override-flag holding, so the schedule starts nothing again" >&2 ; return 1 ;;
 esac
+type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## A START STILL IN FLIGHT JOINS AFTER THE PASS: the pass is repeated while one was in flight, each start waited for up to 120s.
 local stopPass=0 stopFlight
 while [ "$stopPass" -lt 3 ] ; do

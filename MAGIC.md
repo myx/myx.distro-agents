@@ -567,6 +567,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 18. Slack
 
+
 - `slack-library-include`: Non-member Slack code is in `sh-lib/slack/AgentsTools.CommsSlack.decl.include`, a library run through `AgentsToolsCommsSlackRun`. `--intern-op-slack-call` installs and clears its own `EXIT` trap, so its callers install none.
 - `slack-event-track-member-send`: A member's send into the event-track channel drains the channel's queue and waits out the 7 s window first; `AgentsEventTrackMemberSendCheck` guards it.
 - `slack-target-resolver`: `AgentsToolsCommsResolveTargetAddress` is the one resolver of target grammar. A bare conversation id (9 or more uppercase letters and digits, first a letter) posts at top level and is never repaired. Any other unknown word fails the send.
@@ -650,6 +651,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `slack-scan-floors`: `--intern-op-session-context-scan` keeps no position; each source reads from the caller's floor, else the pass cut-off. It pages with `--page-until`, not `--oldest`, so thread parents older than the cut-off are seen. `ENV_MAGIC_SWEEP_<LEG>_LEG_SECONDS` bounds each leg's launch.
 - `slack-source-spec`: A source spec is `identity|target|label|source-key`. A `client-*` member reads under its own user token only. A roster rc 3 is partial, and any other non-zero is unknown, never empty.
 - `slack-comms-cache`: `.local/cache/comms/<service>/<service>-<id>/` holds `.state.txt`, `.pulling.txt` and `YYYYMM/messages.txt`. Own posts are stored once, tagged `[local: <id>]`. A miss waits on the fifo `.ready`, opened by the redirection alone.
+- `send-repeat-recorded-after-send`: The repeat guard of `--slack-send-message` reads `sent.recent` of the session, and a message is written there only once it went out or may have. One Slack refused is no repeat when it is sent again.
 
 ## 19. Email, Trello, Atlassian, Google
 
@@ -682,6 +684,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `jira-assignee-learning-ask`: While `learning` is on, assigning a human contact below `tier-client` needs the human-owner's permission for each assignment. The ask is posted directly in his conversation and keeps the refused call as its action, one word a line, so a value holding a newline is refused. `--assignee me` is the acting account; any other word is a contact id resolved to an account by its e-mail.
 
 ## 20. Questions, decisions and review
+
 
 
 
@@ -724,6 +727,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `authority-quorum-rules`: `HUMAN_OWNER_QUORUM` holds `<kind>=<rule>` of `all`, `first`, `any-approves`, `any-rejects`, `majority`. The result is `APPROVED|DENIED <verdict> <member>` or `OPEN`. An unusable rule returns 1, never `OPEN`, since a waiter reads `OPEN` as no answer yet.
 - `authority-escalate-exits`: A bare call without authority exits 3. `--escalate-wait [--timeout <s>]` exits 0 approved, 1 denied, 124 at timeout with the request withdrawn. `--escalate-enqueue` prints `PENDING <id>`. With `--escalate-stop`, TERM, INT or HUP withdraw with 130 and USR1 leaves `ENQUEUED <id>`.
 - `authority-refusal-ungated`: A refusal grants nothing, so any console person may deny a request or dismiss a question. `AgentsToolsAuthorityRefusing` alone says which word refuses. `MDAT_AUTHORITY_REQUEST` lets one approved action run once.
+- `ask-revise-removes-after-record`: A revise removes the update before it only after the record names the new one (`AgentsHarnessAskRevise.decl.include`). `--slack-delete-message` refuses the live version of an open ask, and reads the message itself before it deletes.
 
 ## 21. Permission refusals and grants
 
@@ -753,6 +757,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `permission-routine-maintainers`: A routine's allows count as approved by its maintainers. Without `human-owner` among them a `cred` or `spend` entry is ignored, and any other entry holds only where a maintainer holds it.
 
 ## 22. Test instruments
+
 
 
 
@@ -794,6 +799,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `test-apply-tool-verbs`: `mark` records a file's base and refuses a scratch copy that is not live's text now. `level` looks only at what one itemized rsync dry run names; a file both live and the work changed is a conflict. `plan` is read-only. `apply` takes `$MMDAPP/.local/temp/live-apply.lock`, stages every file beside its live place, writes first and removes last, and records each step in `applied-steps.txt`, so a stopped apply is run again. A file on live keeps its own mode.
 - `test-screen-terminal-stub`: `sh-test/check-fixtures/manager-screen.vt.stub.py` keeps the cells of a terminal, so a check sees what stays on a real terminal.
 - `test-live-held-duty`: `sh-test/live/AgentsDutyLiveCycle.sh --hold` sets the rig's hold, seeds an owner call in the Slack stand-in, and makes a second pass at the first idle wait. A right run starts on the call, shows it in its start scan, and ends by the pass's dismissal before the bound.
+- `test-tracking-posts-queued`: A reply into an event-track thread is queued in `.local/cache/comms/slack/<conversation>/outbox.messages.txt` for the comms reader, and the refusal, grant and denial posts are made by a job of their own after the call returned. A check waits for them and reads posts sent or queued.
 
 ## 23. Knowledge and contacts
 

@@ -17,6 +17,7 @@ local closeId closeDone=0 closeAll=0 closeRc=0 closeList=""
 closeList="$( DistroAgentsDispatcher --all-sessions --scope all 2>&1 )" || {
 	echo "⛔ ERROR: $MDSC_CMD --close-failed-sessions: nothing was closed, since the sessions could not be listed: $( LC_ALL=C awk '( index($0, "ERROR") || index($0, "REFUS") ) && !found { print substr($0, 1, 300) ; found = 1; }' <<< "$closeList" )" >&2 ; return 1
 }
+type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 for closeId in $( printf '%s\n' "$closeList" | awk -F'\t' '$1 == "session" && $4 == "failed" { print $2 ; }' ) ; do
 	closeAll=$(( closeAll + 1 ))
 	if ( DistroAgentsTools --manager-session-kill --session-id "$closeId" ) | LC_ALL=C grep '^finish' ; then
