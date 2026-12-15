@@ -315,7 +315,8 @@ case "$1" in
 				## A passive team rig reads no session's thread on its own; the setting is read anew at each pass.
 				type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 				AgentsToolsTeamDataGateActive || commsPick=""
-				[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || commsPick=""
+				## A disabled daemon reads no session's thread either, and the reader's log says so.
+				[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || { commsPick="" ; AgentsToolsSessionCommsSay "this pass reads no session's thread: the daemon is disabled on this host (mdci-daemon-disabled.flag)" ; }
 				for commsIdx in $commsPick ; do
 					commsRow="${commsRows[$commsIdx]}"
 					commsOne="${commsRow%% *}" ; commsRow="${commsRow#* }" ; commsThread="${commsRow%% *}"
@@ -448,7 +449,14 @@ case "$1" in
 			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			agentsRigHostKept=""
-			case "$commsLeave" in "its code changed"*) ! AgentsToolsTeamDataGateActive || [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
+			case "$commsLeave" in
+				"its code changed"*)
+					if ! AgentsToolsTeamDataGateActive ; then :
+					elif [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then AgentsToolsSessionCommsSay "the reader ended on new code and is not started again: the daemon is disabled on this host (mdci-daemon-disabled.flag)"
+					else AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || :
+					fi
+				;;
+			esac
 		fi
 		return 0
 	;;

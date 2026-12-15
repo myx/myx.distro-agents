@@ -53,7 +53,11 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || return 0
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateActive || return 0
-	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || return 0
+	## A disabled daemon starts no thread here, and the thread's log says so.
+	if [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then
+		printf '%s an ask for the schedule thread is left unanswered: the daemon is disabled on this host (mdci-daemon-disabled.flag), so no thread is started and no start is made here\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" >> "$MMDAPP/.local/agents/schedule-thread/thread.log" 2> /dev/null || :
+		return 0
+	fi
 	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
 	local dueNow dueAsked dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
