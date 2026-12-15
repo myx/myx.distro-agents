@@ -1624,9 +1624,9 @@ AgentsToolsDispatcherScheduleRunningRevive(){
 			AgentsToolsScheduleFlagsPassFlagsInto reviveFlags
 			case "$reviveFlags" in *"holding: yes"*) reviveHeld=yes ;; *) reviveHeld=no ;; esac
 		fi
-		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		## The board move is its own include, sourced with its words: no command script is entered for it.
 		if [ "$reviveHeld" = yes ] ; then
-			if AgentsToolsReviewFlow --intern-op-board-upsert-move-edit blocked "$reviveName" --from-state:running --recheck-in 60±10 \
+			if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit blocked "$reviveName" --from-state:running --recheck-in 60±10 \
 				--header:upsert:condition:"the schedule holds, so the dead run of this item is not started again until the hold lifts" --context start-pending --log-verb:updated > /dev/null 2>&1 < /dev/null ; then
 				printf 'start-pending: %s goes to blocked: the schedule holds, and its session %s is dead\n' "$reviveName" "$reviveSession"
 			else
@@ -1634,7 +1634,7 @@ AgentsToolsDispatcherScheduleRunningRevive(){
 			fi
 			continue
 		fi
-		if AgentsToolsReviewFlow --intern-op-board-upsert-move-edit pending "$reviveName" --from-state:running \
+		if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit pending "$reviveName" --from-state:running \
 			--header:upsert:execution-receipt:"restored:${reviveSession}:$( date -u +%Y-%m-%dT%H:%M:%SZ )" --context start-pending --log-verb:updated > /dev/null 2>&1 < /dev/null ; then
 			printf 'start-pending: %s returned to pending: its session %s is dead, so the start picks it up again\n' "$reviveName" "$reviveSession"
 		else
@@ -1663,12 +1663,12 @@ AgentsToolsDispatcherScheduleStartPending(){
 	case "$pendFlags" in *"holding: yes"*) pendHold=yes ;; esac
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	local pendFileItems ; AgentsToolsBoardStatesItemsInto pendFileItems "" "pending"
-	## Queue order: emergency, urgent, then the rest, each oldest first.
+	## Queue order: the tier, then the higher effective priority (own score plus what the item gates), then the oldest first.
 	if [ ${#pendFileItems[@]} -gt 1 ] ; then
 		local pendOrdered=() pendRow
 		while IFS= read -r pendRow ; do
 			[ -z "$pendRow" ] || pendOrdered+=( "${pendRow##*$'\t'}" )
-		done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsSchedulePendingOrder.awk" "${pendFileItems[@]}" 2> /dev/null | LC_ALL=C sort )"
+		done <<< "$( LC_ALL=C awk -v priorityFile="$MMDAPP/.local/agents/board-dependencies.priority" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsSchedulePendingOrder.awk" "${pendFileItems[@]}" 2> /dev/null | LC_ALL=C sort )"
 		[ ${#pendOrdered[@]} -ne ${#pendFileItems[@]} ] || pendFileItems=( "${pendOrdered[@]}" )
 	fi
 	## A kept verify verdict goes once its item leaves pending.
@@ -1743,8 +1743,8 @@ AgentsToolsDispatcherScheduleStartPending(){
 					stale|fresh) ;;
 					*)
 						pendVerdict=fresh
-						case "$( LC_ALL=C awk -v itemMark="Board_item_$pendName" -v storeRoot="$MMDAPP/.local/agents/spawned" '
-							{ comment = $14 ; if ( index( comment, itemMark ) == 0 ) next
+						case "$( LC_ALL=C awk -v itemName="${pendName%.md}" -v storeRoot="$MMDAPP/.local/agents/spawned" '
+							{ if ( $18 != itemName ) next
 							  tracking = $1 ; spawn = $8 ; if ( spawn == "-" || spawn == "" ) spawn = $2
 							  if ( tracking ~ /^[A-Za-z0-9._-]+$/ && spawn ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" tracking "/" spawn ".spawn.md" ; }
 						' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null \
@@ -1862,6 +1862,7 @@ AgentsToolsDispatcherScheduleStartPending(){
 		if AgentsToolsDispatcherScheduleSpawn "pending.${pendName%.md}" --routine "$pendRoutine" \
 			--description "Board item $pendName, approved, started from board-pending by the schedule: run its next iteration by $pendRoutine. The item is in board-running, its start recorded by the schedule." \
 			${pendRequest:+--conversation "$pendRequest"} \
+			--tracked-item "$pendName" \
 			$pendMembers ; then
 			printf 'start-pending: starting %s by %s for %s, its receipt is written once the session is known\n' "$pendName" "$pendRoutine" "$pendMembers"
 			return 0
@@ -1876,7 +1877,7 @@ AgentsToolsDispatcherScheduleStartPending(){
 
 ## Starts one detached --retest-drain where a request waits, none drains and the pace allows.
 AgentsToolsDispatcherScheduleRetestDrain(){
-	local retestState="" retestLog="$MMDAPP/.local/agents/schedule/retest.log" retestPid="" retestLeft=20 retestMonitor
+	local retestState="" retestLog="$MMDAPP/.local/agents/schedule/retest.log" retestPid="" retestLeft=20 retestMonitor retestHolder
 	[ -z "${agentsScheduleRetestStarted:-}" ] || return 0
 	type AgentsToolsRetestQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
@@ -1900,10 +1901,11 @@ AgentsToolsDispatcherScheduleRetestDrain(){
 	esac
 	disown "$retestPid" 2> /dev/null || :
 	agentsScheduleRetestStarted=yes
-	## Read back: the drain holds the lock or has ended before the pass goes on.
+	## Read back: the drain holds the lock or has ended before the pass goes on. The lock is its own only where the holder names its pid: a dead drain's lock still stands until this one takes it over.
 	while [ "$retestLeft" -gt 0 ] ; do
 		[ -n "$( AgentsToolsRetestQueueProcess "$retestPid" )" ] || break
-		[ ! -d "$retestStore/drain.lock" ] || break
+		retestHolder="" ; { IFS= read -r retestHolder < "$retestStore/drain.lock/holder" ; } 2> /dev/null || :
+		[ "$retestHolder" != "pid: $retestPid" ] || break
 		sleep 0.1 ; retestLeft=$(( $retestLeft - 1 ))
 	done
 	printf 'retest-drain: started the drain of %s, pid %s\n' "${retestState#waiting=}" "$retestPid"

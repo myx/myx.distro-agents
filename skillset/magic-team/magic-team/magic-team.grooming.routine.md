@@ -143,10 +143,11 @@ Used by **rescore-backlog-rice** and by any member scoring an item.
   - **Cost** — 0 cheapest, 1 costliest.
   - **Time** — 0 fastest, 1 slowest. Distinct from Cost.
   - **Dependencies** — 0 fully ready, 1 heavily blocked. A companion to the board state, never a replacement.
-- Optional sort key: `Priority = Profit / (Cost + Time + Dependencies)`.
+- An item's own priority: `Priority = Profit / (Cost + Time + Dependencies)`.
+- An item's effective priority is its own priority plus the own priority of every item it gates, down the whole chain, each gated item counted once. The scan's `board dependencies` section gives it for every item that gates another. Inside a tier, the higher effective priority starts first.
 - Scores are recorded on the item, tagged by who gave them. Official scores come from `magic-architect` (architecture level) and `magic-coordinator` (cross-team). Any member may add a personal score. A structural score (risk, coupling, blast radius) carries one line of reasoning.
 - Set at grooming, by `magic-architect`'s `grooming-scores-review` idle activity, or ad hoc by any member.
-- A score informs a decision and never makes one. A high Cost or Time questions the scope; a high Dependencies asks what lands first. Disagreeing scores are reconciled in conversation, never averaged. A high score never jumps an item that gates it.
+- A score informs a decision and never makes one. A high Cost or Time questions the scope; a high Dependencies asks what lands first. Disagreeing scores are reconciled in conversation, never averaged.
 
 ## `check-backlog-promote` — whether a `board-backlog` item advances
 

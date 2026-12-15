@@ -169,6 +169,21 @@ rigOwnerBoardMove review pending task-rig-wave-item.md
 rigRun "$rigTmp/r9" AgentsToolsBoardDependencies
 rigAssert "an item put back after the pass moved it is left alone" "$( rigWhere task-rig-wave-item ):$( grep -c '^done features: ' "$rigTmp/r9" || : )" "pending:0"
 
+echo "-- 7. an item's effective priority is its own score plus the score of every item it gates, each once --"
+rigItem running task-rig-pa $'rice-profit: 0.60\nrice-cost: 0.10\nrice-time: 0.10\nrice-dependencies: 0.10\n'
+rigItem pending task-rig-pb $'blocked-by: task-rig-pa\nrice-profit: 0.30\nrice-cost: 0.10\nrice-time: 0.10\nrice-dependencies: 0.10\n'
+rigItem backlog task-rig-pc $'blocked-by: task-rig-pb, task-rig-pa\nrice-profit: 0.90\nrice-cost: 0.10\nrice-time: 0.10\nrice-dependencies: 0.10\n'
+rigItem pending task-rig-pd $'blocked-by: task-rig-pa\n'
+rigItem running task-rig-pe ''
+rigItem pending task-rig-pf $'blocked-by: task-rig-pe\nrice-profit: 0.90\nrice-cost: 0.10\nrice-time: 0.10\nrice-dependencies: 0.10\n'
+rigRun "$rigTmp/r10" AgentsToolsBoardDependencies
+rigAssert "the whole chain counts, and an item reached by two edges counts once" "$( grep -c -x -F -e '- task-rig-pa: 6.00 (own 2.00, gates 3)' "$rigReport" )" 1
+rigAssert "an item in the middle carries what lies behind it" "$( grep -c -x -F -e '- task-rig-pb: 4.00 (own 1.00, gates 1)' "$rigReport" )" 1
+rigAssert "an item with no score of its own still carries what it gates" "$( grep -c -x -F -e '- task-rig-pe: 3.00 (own none, gates 1)' "$rigReport" )" 1
+rigAssert "control: an item that gates nothing, and one that gates only unscored items, get no row" "$( grep -c -e '^- task-rig-pc: ' -e '^- task-rig-h: ' "$rigReport" || : )" 0
+rigAssert "the same values are kept as rows for the start order" "$( LC_ALL=C sort "$rigTmp/ws/.local/agents/board-dependencies.priority" | tr '\t\n' ':,' )" "task-rig-pa:6.00,task-rig-pb:4.00,task-rig-pe:3.00,"
+rigAssert "the rows stand highest first" "$( awk '/^- task-rig-p[abe]: / { printf "%s ", substr( $2, 10, 2 ) ; }' "$rigReport" )" "pa pb pe "
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BOARD DEPENDENCIES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

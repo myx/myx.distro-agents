@@ -94,6 +94,8 @@ AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: %s\novertime: no\nemer
 AgentsToolsDispatcherScheduleStartsAllowed(){ return 0 ; }
 AgentsToolsDispatcherScheduleStartingAllowed(){ return 0 ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
+## The gate of the limit's own file stands beside its stand-in, so the pass's guarded load leaves the stand-in in place.
+AgentsToolsSpawnSessionParent(){ : ; }
 AgentsToolsSpawnLimitReached(){ return 1 ; }
 AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$tierSpawnLog" ; }
 AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under the limit, a duty start is allowed\n' ; }
@@ -119,12 +121,13 @@ tierItem(){ ## file name, then header lines -- one approved item of this rig's b
 tierMarked(){ ## file name, mark -- one item of the coordinator's incoming carrying that mark
 	{ printf '%s\n' '---' 'type: note' 'from: rig' 'owner: magic-coordinator' "mark: $2" ; printf '%s\n' '---' '' '# a note' ; } | rigOwnerInboxPut magic-coordinator "$1"
 }
-tierReset(){ rm -rf "$tierPending"/*.md "$tierIncoming"/*.md "$tierSpawnLog" "$tierItemsLog" "$tierPassLog" "$tierConfirmLog" "$tierWs/.local/agents/schedule/seen/skips-said" ; tierHold=no tierWorktime=yes tierDutyMembers="" tierRunMembers="" ; unset agentsSchedulePassNow agentsSchedulePassFlagsAt agentsSchedulePassFlags agentsSchedulePassStarted agentsScheduleStartsRefused agentsScheduleSkipAt agentsScheduleSkipRows 2> /dev/null || : ; }
+tierReset(){ rm -rf "$tierPending"/*.md "${tierPending%/pending}/running"/*.md "$tierIncoming"/*.md "$tierSpawnLog" "$tierItemsLog" "$tierPassLog" "$tierConfirmLog" "$tierWs/.local/agents/schedule/seen/skips-said" ; tierHold=no tierWorktime=yes tierDutyMembers="" tierRunMembers="" ; unset agentsSchedulePassNow agentsSchedulePassFlagsAt agentsSchedulePassFlags agentsSchedulePassStarted agentsScheduleStartsRefused agentsScheduleSkipAt agentsScheduleSkipRows 2> /dev/null || : ; }
 tierSpawnedOf(){ ## the key a start names, as its first word -- how many starts name it
 	[ -f "$tierSpawnLog" ] || { printf '0\n' ; return 0 ; }
 	awk -v want="$1" '$1 == want { n++ ; } END { print n + 0 ; }' "$tierSpawnLog"
 }
-tierMoved(){ [ -f "$tierItemsLog" ] && printf 'moved' || printf 'untouched' ; }
+## Moved is read where the pass wrote it: an item lies in the rig's board-running.
+tierMoved(){ local movedFile ; for movedFile in "${tierPending%/pending}/running"/*.md ; do [ ! -f "$movedFile" ] || { printf 'moved' ; return 0 ; } ; done ; printf 'untouched' ; }
 tierPasses(){ [ -f "$tierPassLog" ] && grep -c -x 'spawn-report' "$tierPassLog" || printf '0' ; }
 tierConfirmed(){ ## item file name -- how many confirmations name it
 	[ -f "$tierConfirmLog" ] || { printf '0\n' ; return 0 ; }

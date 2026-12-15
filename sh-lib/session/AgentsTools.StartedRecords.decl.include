@@ -157,7 +157,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 	## THE REGISTRY SAYS WHICH RECORDS STARTED, so a store that keeps one is read as one file: the walk and the grep over every record are
 	## the fallback of a store without it.
 	if [ -s "${startedWs%/}/.local/agents/spawned-sessions.registry" ] ; then
-		MDAT_STARTED_WS="${startedWs%/}" awk '
+		{ MDAT_STARTED_WS="${startedWs%/}" awk '
 			$6 == "spawn-started" {
 				ws = ENVIRON["MDAT_STARTED_WS"]
 				print ws "/.local/agents/spawned/" $1 "/" $1 ".spawn.md"
@@ -166,6 +166,9 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 			[ -f "$startedLine" ] || continue
 			printf '%s\n' "$startedLine"
 		done
+		## The registry is a cache: a run started since its last rebuild stands only in the index the store’s writers keep, so that is read beside it.
+		[ ! -s "$startedIndex" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" $( < "$startedIndex" ) 2> /dev/null || :
+		} | LC_ALL=C awk '! lineSeen[$0]++'
 		return 0
 	fi
 	## THE INDEX IS READ FOR AS LONG AS A RECORD CANNOT APPEAR: a start written after it would never be seen, so it is rebuilt on its own TTL.

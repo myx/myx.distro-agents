@@ -65,6 +65,8 @@ rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=ye
 AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\nholding: %s\n' "$rigWorktime" "$rigEmergency" "$rigHolding" ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
 rigLimitLine=""
+## The gate of the limit's own file stands beside its stand-in, so the pass's guarded load leaves the stand-in in place.
+AgentsToolsSpawnSessionParent(){ : ; }
 AgentsToolsSpawnLimitReached(){ [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
 AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
 AgentsToolsScheduleFlagsPaceText(){ ## the median the check sets, against the limit the caller sets
@@ -252,7 +254,8 @@ rigAssert "worktime off: an important item waits, the emergency one after it is 
 ## A VERIFY ONLY AFTER NEW WORK, ITS VERDICT KEPT UNTIL THE ITEM CHANGES: read off the records once, then off the kept verdict while the item is unchanged.
 rigReset
 rigItem task-v.md 'approved-by: human-owner' 'owner: magic-developer'
-printf -- '---\nspawn-id: rig-verify-1\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.verify.routine.md\ndescription: Board item task-v.md, approved\n---\n\n# rig\n' | rigOwnerSpawnPut rig-verify-1 || rigRefuse "the record of the verify run could not be written"
+printf -- '---\nspawn-id: rig-verify-1\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.verify.routine.md\nspawned-by: task-v\ndescription: Board item task-v.md, approved\n---\n\n# rig\n' | rigOwnerSpawnPut rig-verify-1 || rigRefuse "the record of the verify run could not be written"
+rigOwnerSpawnRegistry || rigRefuse "the run registry could not be rebuilt"
 rigRunPass
 rigAssert "an item whose newest run was a verify is not started, and its verdict is kept" \
 	"$( rigSpawned ):$( printf '%s\n' "$rigOut" | grep -c 'a verify waits for new work' ):$( cat "$rigWs/.local/agents/schedule/verify-stale/task-v.md" 2> /dev/null )" "0:1:stale"
@@ -267,9 +270,10 @@ rigAssert "the item written since, the verdict is read again: no verify on recor
 rigReset
 for rigVerify in task-v1 task-v2 task-v3 ; do
 	rigItem "$rigVerify.md" 'approved-by: human-owner' 'owner: magic-developer'
-	printf -- '---\nspawn-id: rig-%s\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.verify.routine.md\ndescription: Board item %s.md, approved\n---\n\n# rig\n' "$rigVerify" "$rigVerify" \
+	printf -- '---\nspawn-id: rig-%s\nstatus: spawn-succeeded\nstarted-at: 2026-11-01 10:00 +0000\nroutine: magic-team.verify.routine.md\nspawned-by: %s\ndescription: Board item %s.md, approved\n---\n\n# rig\n' "$rigVerify" "$rigVerify" "$rigVerify" \
 		| rigOwnerSpawnPut "rig-$rigVerify" || rigRefuse "the record of a verify run could not be written"
 done
+rigOwnerSpawnRegistry || rigRefuse "the run registry could not be rebuilt"
 rigRunPass
 rigAssert "three verify items processed: three verdicts kept" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | grep -c -x 'task-v[123].md' )" "3"
 rigReset
@@ -422,6 +426,8 @@ rigReset
 ## A RUNNING ITEM WHOSE SESSION IS DEAD GOES BACK TO PENDING BEFORE THE QUEUE IS READ, and one that is still worked stays. The live sessions
 ## are this stub's, so the check decides which run is dead and nothing of the store's own control threads is read.
 rigLiveSessions="" rigLiveCalls="$rigTmp/live.calls"
+## The gate of the reader's own file stands beside its stand-in, so the pass's guarded load leaves the stand-in in place.
+AgentsToolsSessionControlStart(){ : ; }
 AgentsToolsSessionControlStartLive(){ ## -- stdin: session ids, a line each, as the real reader takes them
 	local liveId
 	printf 'x\n' >> "$rigLiveCalls"
@@ -441,6 +447,7 @@ rigHeader(){ sed -n 's/^'"$2"': //p' "$rigData/board/$1/$3" 2> /dev/null | sed -
 ## WHETHER A RUN IS LIVE IS THIS CHECK'S ANSWER, as the live sessions are: a rig has no process to see, so the rule the tooling applies is
 ## stubbed, and a record the check names is live and every other one is not.
 rigLiveRuns=""
+AgentsToolsSessionSeats(){ : ; }
 AgentsToolsSessionRecordLive(){ case " $rigLiveRuns " in *" ${1##*/} "*) return 0 ;; esac ; return 1 ; }
 rigRunReset(){ rigReset ; rm -rf "$rigData/board/running"/*.md "$rigData/board/blocked"/*.md "$rigLiveCalls" "$rigWs/.local/agents/schedule/started.records" ; rigLiveRuns="" ; }
 rigAged(){ ## path, minutes ago -- ages that path, BSD or GNU date
@@ -515,6 +522,7 @@ rigRunning task-named.md 'approved-by: human-owner' 'owner: magic-developer' 'ex
 rigAged "$rigData/board/running/task-named.md" 30
 printf -- '---\nspawn-id: rig-named-run\nstatus: spawn-started\nsession-id: rig-named-session\nhost: %s\nstarted-at: 2026-12-01 10:00 +0000\ndescription: Board item task-named.md, approved\n---\n\n# rig\n' "$( hostname -s 2> /dev/null )" \
 	| rigOwnerSpawnPut rig-named-run || rigRefuse "the record of the live run could not be written"
+rigOwnerSpawnRegistry || rigRefuse "the run registry could not be rebuilt"
 rigLiveRuns="rig-named-run.spawn.md"
 rigRunPass
 rigAssert "a live run whose description names the item works it, so the item stays" "$( rigIn running task-named.md )" "present"

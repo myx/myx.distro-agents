@@ -56,10 +56,11 @@ AgentsToolsDispatcherScheduleMemberRuns(){ return 1 ; }
 AgentsToolsScheduleMemberFlagsOverrideLeft(){ return 0 ; }
 
 rigPass(){ ## header lines of the one pending item -- what the pass did: started or held
-	rm -f "$rigData/board/pending"/*.md "$rigSpawnLog" "$rigItemsLog"
+	rm -f "$rigData/board/pending"/*.md "$rigData/board/running"/task-a.md "$rigSpawnLog" "$rigItemsLog"
 	{ printf '%s\n' '---' 'approved-by: human-owner' 'owner: magic-developer' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardLegacyPut task-a.md
 	AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1
-	if [ -s "$rigSpawnLog" ] && [ -s "$rigItemsLog" ] ; then printf 'started' ; else printf 'held' ; fi
+	## Started is read where the pass wrote it: the spawner was called, and the item lies in running.
+	if [ -s "$rigSpawnLog" ] && [ -f "$rigData/board/running/task-a.md" ] ; then printf 'started' ; else printf 'held' ; fi
 }
 
 rigAssert "control: an unmet condition with a recheck-date that is due is started" \

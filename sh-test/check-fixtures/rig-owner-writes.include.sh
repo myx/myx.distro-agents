@@ -228,6 +228,13 @@ rigOwnerSpawnPut(){ ## run -- its frontmatter on stdin
 	rigOwnerStore AgentsSpawnRecordWrite "$1"
 }
 
+## The run registry of the rig, rebuilt from its records by the registry's own rebuild: a reader that finds runs through the registry reads what a real pass reads.
+rigOwnerSpawnRegistry(){
+	rigOwnerStoreFns || return 1
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" || return 1
+	AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null
+}
+
 rigOwnerSessionFolder(){ ## session -- its folder, made by the session store's own thread writer
 	rigOwnerStore AgentsToolsSessionStoreWrite "$1" "${rigOwnerThread:-RIG00000:1700000000.000000}"
 }

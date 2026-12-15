@@ -75,6 +75,10 @@ type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro
 		"${groomingInboxAlso[@]+"${groomingInboxAlso[@]}"}" \
 		--context --intern-op-grooming-input-scan
 	local groomingScanRc=$?
+	## What each item gates and its effective priority, as the board dependency pass last kept them.
+	type AgentsToolsBoardDependencies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
+	printf '\n'
+	AgentsToolsBoardDependenciesSection
 	## The review items this routine reviews on this run (AgentsTools.ReviewFlow.decl.include).
 	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	printf '\n%s\n\n' "## review items addressed to grooming.routine"

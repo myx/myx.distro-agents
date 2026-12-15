@@ -24,6 +24,7 @@
 ##   OUTSIDE<TAB>item                                  is in blocked and names no blocker on the board
 ##   UNLINKED<TAB>item                                 is in blocked and no edge names it or is named by it
 ##   INDEPENDENT<TAB>count                             active items with no edge at all
+##   PRIORITY<TAB>item<TAB>effective<TAB>own<TAB>gated   own score plus the score of every active item it gates, down the whole chain, each once
 AgentsToolsBoardDependenciesFindings(){
 	local depRoot="$MDAT_DATA_ROOT/board"
 	[ -d "$depRoot" ] || return 0
@@ -33,6 +34,8 @@ AgentsToolsBoardDependenciesFindings(){
 		function bare(text) { text = trimText(text) ; sub(/\.md$/, "", text) ; return text ; }
 		function has(list, one,   partCount, parts, partAt) { partCount = split(list, parts, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) if (bare(parts[partAt]) == one) return 1 ; return 0 ; }
 		function addTo(list, one) { return (list == "" ? one : list "," one) ; }
+		## An item’s own score, by the grooming formula: Profit / (Cost + Time + Dependencies); 0 where it has none.
+		function ownScore(item,   scoreBase) { if (!(item in riceProfit)) return 0 ; scoreBase = riceCost[item] + riceTime[item] + riceDeps[item] ; return scoreBase > 0 ? riceProfit[item] / scoreBase : 0 ; }
 		function visit(node, path,   partCount, parts, partAt, next_, cyc, pathCount, arr, pathAt) {
 			color[node] = 1
 			partCount = split(blocks[node], parts, ",")
@@ -59,6 +62,10 @@ AgentsToolsBoardDependenciesFindings(){
 		infm && $0 == "---" { infm = 0 ; next ; }
 		infm && index($0, "blocks: ") == 1 { blocks[name] = trimText(substr($0, 9)) ; }
 		infm && index($0, "blocked-by: ") == 1 { bby[name] = trimText(substr($0, 13)) ; }
+		infm && index($0, "rice-profit: ") == 1 { riceProfit[name] = substr($0, 14) + 0 ; }
+		infm && index($0, "rice-cost: ") == 1 { riceCost[name] = substr($0, 12) + 0 ; }
+		infm && index($0, "rice-time: ") == 1 { riceTime[name] = substr($0, 12) + 0 ; }
+		infm && index($0, "rice-dependencies: ") == 1 { riceDeps[name] = substr($0, 20) + 0 ; }
 		END {
 			for (itemA in state) {
 				if (!(state[itemA] in isActive)) continue
@@ -96,6 +103,20 @@ AgentsToolsBoardDependenciesFindings(){
 				}
 			}
 			print "INDEPENDENT\t" indep
+			## One walk for each gating item over what it gates; the seen set keeps an item reached twice, or a cycle, to one count.
+			for (itemA in state) {
+				if (!(state[itemA] in isActive) || blocks[itemA] == "") continue
+				split("", gateSeen) ; gateSeen[itemA] = 1 ; gateSum = 0 ; gateCount = 0 ; stackTop = 0 ; gateStack[++stackTop] = itemA
+				while (stackTop > 0) {
+					gateNode = gateStack[stackTop--]
+					partCount = split(blocks[gateNode], parts, ",")
+					for (partAt = 1 ; partAt <= partCount ; partAt++) {
+						itemB = bare(parts[partAt]) ; if (itemB == "" || !(itemB in state) || !(state[itemB] in isActive) || (itemB in gateSeen)) continue
+						gateSeen[itemB] = 1 ; gateCount++ ; gateSum += ownScore(itemB) ; gateStack[++stackTop] = itemB
+					}
+				}
+				if (gateCount > 0 && ownScore(itemA) + gateSum > 0) printf "PRIORITY\t%s\t%.2f\t%s\t%d\n", itemA, ownScore(itemA) + gateSum, ((itemA in riceProfit) ? sprintf("%.2f", ownScore(itemA)) : "none"), gateCount
+			}
 		}
 	' "$depRoot"/*/*.md 2> /dev/null | LC_ALL=C sort
 }
@@ -198,11 +219,15 @@ AgentsToolsBoardDependencies(){
 		printf 'blocked with no blocker on the board: %s\n' "$( printf '%s\n' "$depFindings" | awk -F '\t' '$1 == "OUTSIDE" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
 		printf 'blocked with no recorded edge: %s\n' "$( printf '%s\n' "$depFindings" | awk -F '\t' '$1 == "UNLINKED" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
 		printf 'independent: %s\n' "$( printf '%s\n' "$depFindings" | awk -F'\t' '$1 == "INDEPENDENT" { print $2 ; }' )"
+		printf 'effective priority (own score plus the score of every item it gates, each counted once), highest first:\n'
+		printf '%s\n' "$depFindings" | awk -F'\t' '$1 == "PRIORITY"' | LC_ALL=C sort -t $'\t' -k3,3nr -k2,2 | awk -F'\t' '{ printf "- %s: %s (own %s, gates %s)\n", $2, $3, $4, $5 ; rowCount++ ; } END { if ( rowCount == 0 ) printf "- none\n" ; }'
 		if [ -n "$depFixed" ] ; then
 			printf 'written by the tooling this time:\n'
 			printf '%s' "$depFixed" | sed 's/^/- /'
 		fi
 	} > "$depReport.next" 2> /dev/null && mv -f "$depReport.next" "$depReport" 2> /dev/null
+	## The same values as rows `<item> TAB <value>`, for the start order (AgentsSchedulePendingOrder.awk); written whole each time, so a row that no longer holds goes.
+	printf '%s\n' "$depFindings" | awk -F'\t' '$1 == "PRIORITY" { print $2 "\t" $3 ; }' > "$depState/board-dependencies.priority.next" 2> /dev/null && mv -f "$depState/board-dependencies.priority.next" "$depState/board-dependencies.priority" 2> /dev/null
 	: > "$depMarker" 2> /dev/null
 	return 0
 }

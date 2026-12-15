@@ -80,9 +80,13 @@ rigItem(){ ## state, item stem, spawn-id or empty, extra frontmatter lines (may 
 	local itemReviewer="review-by: magic-coordinator
 "
 	case "${4:-}" in *review-by:*) itemReviewer="" ;; esac
+	## An item written straight into review carries the stamp every move into review writes, set before its reads, so they fall inside its cycle.
+	local itemCycle=""
+	[ "$1" != review ] || case "${4:-}" in *review-since-epoch:*) ;; *) itemCycle="review-since-epoch: 1700000000
+" ;; esac
 	## An accept needs the item's reads on record, so every item here carries them.
-	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\n%s%s%s---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' "${3:+spawn-id: $3
-}" "$itemReviewer" "${4:-}" "${2%.md}" | rigOwnerBoardPut "$1" "$2.md"
+	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\n%s%s%s%s---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' "${3:+spawn-id: $3
+}" "$itemReviewer" "$itemCycle" "${4:-}" "${2%.md}" | rigOwnerBoardPut "$1" "$2.md"
 }
 rigRecord(){ ## spawn-id, status, session-thread or empty, item stem or empty, folder (default: spawn-id), extra lines; rigRecordParent, rigRecordOwner, rigRecordHost override
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: %s\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: %s\n%s%s%s---\n' \
@@ -208,14 +212,14 @@ printf '%s ' "$( date +%s )" ; echo "-- 3. the close fix: only a running item mo
 for rigState in review processed pending ; do
 	rigItem "$rigState" "dispatch-20261008T1200Z-close-$rigState" ""
 	rigRun "$rigTmp/c-$rigState" bash -c '. "$1" ; . "$2" ; . "$3" ; AgentsToolsSpawnProxyClose "$4" "" 0 rig.log succeeded running review' \
-		rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.decl.include "dispatch-20261008T1200Z-close-$rigState.md"
+		rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.decl.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.decl.include "dispatch-20261008T1200Z-close-$rigState.md"
 	rigAssert "an item in $rigState stays in $rigState"    "$( rigLoc "dispatch-20261008T1200Z-close-$rigState" )" "$rigState"
 done
 rigAssert "the review item gets its Result in place"       "$( grep -c '^## Result' "$rigData/board/review/dispatch-20261008T1200Z-close-review.md" )" 1
 rigAssert "the processed item is left untouched"           "$( grep -c '^## Result' "$rigData/board/processed/dispatch-20261008T1200Z-close-processed.md" )" 0
 rigItem running dispatch-20261008T1200Z-close-running ""
 rigRun "$rigTmp/c-running" bash -c '. "$1" ; . "$2" ; . "$3" ; AgentsToolsSpawnProxyClose "$4" "" 0 rig.log succeeded running review' \
-	rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.decl.include dispatch-20261008T1200Z-close-running.md
+	rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.decl.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.decl.include dispatch-20261008T1200Z-close-running.md
 rigAssert "a running one moves to review"                  "$( rigLoc dispatch-20261008T1200Z-close-running )" review
 rigAssert "as ended-without-handback, in Decisions"        "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-close-running.md" 'review: ended-without-handback' )" 1
 

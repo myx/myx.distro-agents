@@ -64,6 +64,8 @@ AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1000 of 300 calls in 30 minute
 AgentsToolsDispatcherScheduleWorkDutyRecord(){ return 1 ; }
 AgentsToolsDispatcherScheduleMemberRuns(){ return 1 ; }
 AgentsToolsScheduleMemberFlagsOverrideLeft(){ return 0 ; }
+## The gate of the limit's own file stands beside its stand-in, so the pass's guarded load leaves the stand-in in place.
+AgentsToolsSpawnSessionParent(){ : ; }
 AgentsToolsSpawnLimitReached(){ printf 'called\n' >> "$rigLimitLog" ; [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
 
 rigItem(){ ## file name, then header lines -- one board item, written by the board's own writer

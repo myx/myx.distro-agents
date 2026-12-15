@@ -76,13 +76,13 @@ rigSpawnLine(){ [ -f "$rigSpawnLog" ] && head -1 "$rigSpawnLog" || printf 'none'
 rigSaid(){ ## text -- how many lines of the pass held it
 	printf '%s\n' "$rigOut" | grep -c -F -- "$1" || :
 }
-rigOldLine="pending.task-a --routine magic-team.verify.routine.md --description Board item task-a.md, approved, started from board-pending by the schedule: run its next iteration by magic-team.verify.routine.md. The item is in board-running, its start recorded by the schedule. magic-developer"
+rigOldLine="pending.task-a --routine magic-team.verify.routine.md --description Board item task-a.md, approved, started from board-pending by the schedule: run its next iteration by magic-team.verify.routine.md. The item is in board-running, its start recorded by the schedule. --tracked-item task-a.md magic-developer"
 
 echo "-- 1. a header with a thread is passed --"
 rigReset
 rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'communication-channel-id: slack:CRIGREQ01:1700000000.000500'
 rigRunPass
-rigAssert "the start carries --conversation and the thread, just before its member" "$( rigSpawnLine | awk '{ print $(NF-2), $(NF-1), $NF ; }' )" "--conversation CRIGREQ01:1700000000.000500 magic-developer"
+rigAssert "the start carries --conversation and the thread, then the item it is for, then its member" "$( rigSpawnLine | awk '{ print $(NF-4), $(NF-3), $(NF-2), $(NF-1), $NF ; }' )" "--conversation CRIGREQ01:1700000000.000500 --tracked-item task-a.md magic-developer"
 rigAssert "and a header that names a thread says nothing" "$( rigSaid 'request thread' )" "0"
 
 echo "-- 2. no header, or an email one: the old arguments, byte for byte --"
