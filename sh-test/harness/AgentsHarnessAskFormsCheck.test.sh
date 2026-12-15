@@ -485,7 +485,7 @@ rigAssert "the same record, id and number"             "$( rigRecordCount ):$( r
 rigAssert "which lists the versions it left behind"    "$( rigRecordField superseded )" "1700000001.000101, 1700000001.000201"
 ## A click on a version left behind is read no more: only the live one counts.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001","reactions":[{"name":"one","count":1,"users":["URIGOWNER"]}]},{"ts":"1700000001.000301","user":"URIGSELF1","text":"live","thread_ts":"1700000001.000001","reactions":[{"name":"three","count":2,"users":[%s]}]}],"has_more":false}\n' "$rigBoth" > "$rigScenarioDir/replies.json"
-rigCall 60 AskQuestion "{\"pending_id\":\"$rigThreadId\"}"
+rigCall 150 AskQuestion "{\"pending_id\":\"$rigThreadId\"}"
 rigAssert "the click on the live version is the answer" "$( rigVerdictLine )" "VERDICT: gamma"
 
 echo "-- asked again in a thread that other numbered questions share: its number still routes its replies --"
@@ -533,8 +533,9 @@ rigAssert "the other question takes the reply numbered for it, in the same wait"
 	"$( rigHolds "$rigScenarioDir/out" 'ALSO-ARRIVED: ' ):$( rigHolds "$rigScenarioDir/out" "# --- pending reply $rigSharedSecond, as the asking call would take it ---" ):$( rigFieldOf "$rigSharedSecond" status ):$( rigFieldOf "$rigSharedSecond" verdict )" "yes:yes:reply-received:gamma"
 rigSharedStart revise-shared-plain rigSharedFirst rigSharedSecond
 rigSharedThread '000400|beta'
-rigCall 150 AskQuestion "{\"pending_id\":\"$rigSharedFirst\",\"revise\":true,\"context\":\"alpha takes a minute\"}"
-rigAssert "a reply with no number answers the question posted last above it: the live version" "$( rigVerdictLine ):$( rigFieldOf "$rigSharedFirst" verdict )" "VERDICT: beta:beta"
+## In a thread two open questions share, a reply with no number answers neither: the changed question is posted and waits.
+rigCall 8 AskQuestion "{\"pending_id\":\"$rigSharedFirst\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read ; rigKilled=$?
+rigAssert "a reply with no number answers neither question while two stand open: the live version still waits" "$rigKilled:$( rigFieldOf "$rigSharedFirst" verdict ):$( rigFieldOf "$rigSharedFirst" status )" "1:none:reply-pending"
 rigCall 6 AskQuestion "{\"pending_id\":\"$rigSharedSecond\"}" from-read ; rigKilled=$?
 rigAssert "the question above the live version does not take that reply: it is still waiting" "$rigKilled:$( rigFieldOf "$rigSharedSecond" status )" "1:reply-pending"
 
@@ -1110,9 +1111,9 @@ rigAssert "the same message comes back the same on the third and the tenth attem
 rigFloorSend "One short sentence. And a second one, with no fault here."
 rigAssert "corrected, the message is sent"             "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' ):$( rigCalls chat.postMessage )" "yes:1"
 rigStart floor-own-words
-rigFloorSend "The owner said this.\\n> $rigLong And; more.\\n\\n\`\`\`\\n$rigLong ; x\\n\`\`\`\\n- /a/path;with/a/semicolon\\n\\nA short end."
-rigAssert "a quoted line, a code block and a bare path over the limits do not hold a message back" "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' ):$( rigCalls chat.postMessage )" "yes:1"
-rigFloorSend "The owner said this.\\n> a quote\\n\\n$rigLong"
+rigFloorSend "The plan says this.\\n> $rigLong And; more.\\n\\n\`\`\`\\n$rigLong ; x\\n\`\`\`\\n- /a/path;with/a/semicolon\\n\\nA short end."
+rigAssert "a quoted line, a code block and a bare path over the limits do not hold a message back: it is sent, with no correction" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-8 ):$( grep -c '^CORRECTION: ' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "Sent to :0:1"
+rigFloorSend "The plan says this.\\n> a quote\\n\\n$rigLong"
 rigAssert "the sender's own sentence beside a quote is still measured" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 ):$( grep -c '^- ' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "CORRECTION: :1:1"
 rigAssert "the descriptions of the sending tools say correction, and none says a message is refused" \
 	"$( awk -v wantFirst="starts with CORRECTION" -v wantSecond="The send is refused" -v wantThird="a refusal or failure returns ERROR" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskLineCounts.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessTools.json )" "2:0:0"

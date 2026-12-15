@@ -235,8 +235,12 @@ case "$1" in
 			mainLoopRc=0
 			## A passive team rig starts and keeps nothing by itself: the setting is read anew at each iteration.
 			agentsRigHostKept=""
+			## A daemon the host now reads as enabled clears its disabled marker here, ahead of the stand-down below.
+			type AgentsToolsDaemonCondition > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DaemonCondition.decl.include"
+			AgentsToolsDaemonCondition
 			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			AgentsToolsTeamDataGateActive || { echo "# $MDSC_CMD --intern-main-loop: this host is not the rig host (MDAT_RIG_HOST), so this iteration starts and keeps nothing" >&2 ; return 0 ; }
+			[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || { echo "# $MDSC_CMD --intern-main-loop: the daemon is disabled on this host (mdci-daemon-disabled.flag), so this iteration starts and keeps nothing" >&2 ; return 0 ; }
 			local mainLoopConfigOk=""
 			if AgentsToolsMainLoopConfigCheck ; then mainLoopConfigOk="yes" ; else mainLoopRc=1 ; fi
 			AgentsToolsMainLoopSyncTeamData

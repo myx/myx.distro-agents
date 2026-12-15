@@ -197,6 +197,21 @@ case "$1" in
 				commsBeatAt[commsBeatSlot]="$SECONDS"
 			done
 			commsBeatSlot=0
+			## THE STUCK WATCH, one process, a look a minute: with no beat for two hours, what the reader started is said in the log and ended.
+			(
+				commsWatch="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || exit 0
+				## Its minute is a timed read on the reader's pipe, no process; a sleep only where that pipe could not be opened.
+				while if [ -n "${commsPipeOpen:-}" ] ; then read -t 60 -u 9 2> /dev/null || : ; else sleep 60 ; fi ; do
+					kill -0 "$commsPid" 2> /dev/null || exit 0
+					[ -z "$( find "$commsBeatDir" -type f -mmin -120 2> /dev/null )" ] || continue
+					[ "$( printf '%s\n' "$commsPid" | AgentsToolsRunProcessesBegan )" = "$commsMe" ] || exit 0
+					commsStuck="$( LC_ALL=C ps -A -o pid= -o ppid= -o args= | LC_ALL=C awk -v readerPid="$commsPid" -v watchPid="$commsWatch" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionCommsStuckTree.awk" )" || :
+					[ -n "$commsStuck" ] || continue
+					AgentsToolsSessionCommsSay "no pass of the reader ended for two hours: the step it is in is ended. It had started: ${commsStuck//$'\n'/; }"
+					while read -r commsOne commsThread ; do kill -KILL "$commsOne" 2> /dev/null || : ; done <<< "$commsStuck"
+				done
+			) &
+			local commsWatch=$!
 		fi
 		if [ "$commsMode" = "--one" ] ; then
 			commsForce="force"
@@ -300,6 +315,7 @@ case "$1" in
 				## A passive team rig reads no session's thread on its own; the setting is read anew at each pass.
 				type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 				AgentsToolsTeamDataGateActive || commsPick=""
+				[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || commsPick=""
 				for commsIdx in $commsPick ; do
 					commsRow="${commsRows[$commsIdx]}"
 					commsOne="${commsRow%% *}" ; commsRow="${commsRow#* }" ; commsThread="${commsRow%% *}"
@@ -416,6 +432,8 @@ case "$1" in
 		done
 
 		if [ "$commsMode" = "--run" ] ; then
+			## The watch ends with its reader: the sleep it waits on first, so no process of it is left.
+			[ -z "${commsWatch:-}" ] || { pkill -P "$commsWatch" ; kill "$commsWatch" ; } 2> /dev/null || :
 			[ -n "$commsLeave" ] || commsLeave="it was ended by $commsEnd"
 			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			[ ! -d "$commsDir" ] || AgentsToolsSessionCommsSay "the communications reader, pid $commsPid, ends: $commsLeave"
@@ -430,7 +448,7 @@ case "$1" in
 			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			agentsRigHostKept=""
-			case "$commsLeave" in "its code changed"*) ! AgentsToolsTeamDataGateActive || AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
+			case "$commsLeave" in "its code changed"*) ! AgentsToolsTeamDataGateActive || [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
 		fi
 		return 0
 	;;

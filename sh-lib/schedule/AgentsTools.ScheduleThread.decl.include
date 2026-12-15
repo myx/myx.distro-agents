@@ -53,6 +53,7 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || return 0
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateActive || return 0
+	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || return 0
 	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
 	local dueNow dueAsked dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
@@ -111,6 +112,11 @@ AgentsToolsScheduleThreadPass(){
 		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		if ! AgentsToolsTeamDataGateActive ; then
 			printf 'pass: passive: this host is not the rig host (MDAT_RIG_HOST), so nothing is started or kept here\n'
+			agentsScheduleThreadKeep=no ; agentsScheduleThreadPassEnd="$SECONDS"
+			return 0
+		fi
+		if [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then
+			printf 'pass: passive: the daemon is disabled on this host (mdci-daemon-disabled.flag), so nothing is started or kept here\n'
 			agentsScheduleThreadKeep=no ; agentsScheduleThreadPassEnd="$SECONDS"
 			return 0
 		fi
@@ -279,6 +285,7 @@ AgentsToolsScheduleThreadAsk(){
 	[ -n "${MMDAPP:-}" ] || { printf 'failed - %s\n' "no workspace is selected" ; return 1 ; }
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateActive || { printf 'passive - this host is not the rig host (MDAT_RIG_HOST)\n' ; return 0 ; }
+	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || { printf 'passive - the daemon is disabled on this host (mdci-daemon-disabled.flag)\n' ; return 0 ; }
 	askDir="$MMDAPP/.local/agents/schedule-thread"
 	askNow="$( date +%s )" || askNow=0
 	{ IFS= read -r askAsked < "$askDir/thread.asked" || [ -n "$askAsked" ] ; } 2> /dev/null || askAsked=""

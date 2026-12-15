@@ -74,6 +74,20 @@ rigExplicitRc=0
 	bash "$rigPkg/sh-scripts/DistroAgentsDispatcher.fn.sh" --current-flags ) > "$rigTmp/flags.out" 2> /dev/null || rigExplicitRc=$?
 rigAssert "--current-flags ends 0 and prints its flags" "$rigExplicitRc $( LC_ALL=C grep -c '^worktime: ' "$rigTmp/flags.out" )" "0 1"
 
+echo "-- 5. the daemon is disabled on the rig host: the marker stands --"
+rigMake marked "MDAT_RIG_HOST=$rigHost"
+mkdir -p "$rigTmp/marked/.local/agents/schedule-thread" && : > "$rigTmp/marked/.local/agents/mdci-daemon-disabled.flag"
+rigMarkedWant="passive - the daemon is disabled on this host (mdci-daemon-disabled.flag)"
+rigMarkedPassWant="pass: passive: the daemon is disabled on this host (mdci-daemon-disabled.flag), so nothing is started or kept here"
+rigAssert "the start starts nothing and says why" "$( rigRun marked team-rig "$rigAsk" ) $( rigSteps )" "$rigMarkedWant 0"
+rigAssert "the pass runs no step, keeps nothing and says why" "$( rigRun marked team-rig 'AgentsToolsScheduleThreadPass ; echo "rc=$? keep=$agentsScheduleThreadKeep"' | tr '\n' '/' ) $( rigSteps )" "$rigMarkedPassWant/rc=0 keep=no/ 0"
+rigRun marked team-rig 'AgentsToolsScheduleThreadAskDue' > /dev/null
+rigAssert "the look of the ask is not spent" "$( [ -e "$rigTmp/marked/.local/agents/schedule-thread/ask-due.stamp" ] && echo stamped || echo none )" none
+rm -f "$rigTmp/marked/.local/agents/mdci-daemon-disabled.flag"
+rigAssert "control: with the marker gone, the same rig starts a thread" "$( rigRun marked team-rig "$rigAsk" ) $( LC_ALL=C grep -cx AgentsToolsOnDemandThread "$rigCalls" )" "started 1 1"
+rigRun marked team-rig 'AgentsToolsScheduleThreadAskDue' > /dev/null
+rigAssert "control: and the look of the ask is spent" "$( [ -e "$rigTmp/marked/.local/agents/schedule-thread/ask-due.stamp" ] && echo stamped || echo none )" stamped
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ RIG HOST ACTIVE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
 fi
