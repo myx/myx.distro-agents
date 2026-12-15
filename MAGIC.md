@@ -242,6 +242,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 ## 11. Spawning and sessions
 
 
+
 - `spawn-proxy-pipes-console`: The spawn proxy pipes its context into `DistroAgentsConsole.sh --cli-configured --non-interactive`. A start that does not wait is detached in its own process group and closes inherited descriptors (`4>&-`), or a waiting reader hangs.
 - `spawn-session-id`: `MDAT_SPAWN_SESSION_ID` is a lowercase uuid minted by the proxy and written to the item's `session-id`. It is the only join between dispatch record and hook reports.
 - `spawn-agent-inline`: For claude-native the console builds an inline `--agents` document from `MDAT_SPAWN_AGENT`. No standing agent file exists, so a member never exists twice.
@@ -337,8 +338,10 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `session-rows-freshness`: The console's session rows are fresh while the registry holds its store as it is now. The test reads `control/state` only, since a file walk of the session store costs tens of seconds.
 - `spawn-session-roster`: `--spawn-session` takes exactly one of `--routine <selector>` or `--routine-default`. With no member named the routine's executors line is the roster. Every member is checked before the first starts, the first spawn starts the session and the rest join. A coworking session seats `magic-coordinator` first.
 - `session-git-clone`: `--session-git-clone <source-tree> [<clone-name>]` of ThisSession (`sh-lib/session/AgentsTools.OpSessionGitClone.exec.include`, harness operation `session-git-clone` with `source_tree` and `clone_name`) makes the member's git clone at `$MDAT_SPAWN_SANDBOX_ROOT/output/<name>` and prints its path. The source must be a source tree and the sandbox must not be one. The push address, `--no-hardlinks` and the member's identity are `-c` options of the clone itself, so the operation runs no git write. The clone is a row of `output/copies.manifest`, so the sandbox close removes it. The same name with the same origin returns the clone as it is. The tool returns stderr and stdout merged, so the path is the last line. A shell call that carries no `MDAT_SPAWN_AGENT` is refused.
+- `idle-wait-going-idle`: A duty's `--idle-wait` writes the `wait going idle` milestone as the Wait tool's start does (`AgentsHarnessCheckpointIdleWait`), so the schedule's dismissal reads an idle duty as `waiting`.
 
 ## 12. The main loop, schedule and duties
+
 
 
 - `main-loop-call-contract`: `--intern-main-loop (--run|--one)` takes no member argument; anything else prints syntax and exits 1. `--one` runs the iteration body once, with no sleep or backoff state. Everything the loop says goes to stderr.
@@ -375,6 +378,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `schedule-duty-never-warms`: A duty is started on demand, never to keep a cache warm. The keepalive round of `--idle-wait` keeps its cache.
 - `schedule-start-pending`: `AgentsToolsDispatcherScheduleStartPending` starts a `board-pending` item with `approved-by:`, no holding `blocked-by:`, and a due `recheck-date:`. It passes `MDAT_SPAWN_START_ITEM` and writes `execution-receipt: spawn:<session>:<utc>`.
 - `schedule-learning-marks`: `schedule/learning.looking` holds the looker's pid. `learned/.closed-at` moves past whole lines only, after every inquiry of the read was filed.
+- `schedule-hold-wait-point`: While `schedule/holding` stands, a duty's Wait keeps `chat:` and `replies:` and takes `slack:holding-calls` alone (`AgentsTools.MemberWaitSources.exec.include`, HOLDING). That source has an empty baseline and is immediate in a collect, so a call that stands at a start is in the start scan and claimed seen. `AgentsWaitHoldingSourcesCheck` holds the sources.
 
 ## 13. The `myx.distro` MCP server
 
@@ -447,6 +451,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 15. Harness tools
 
+
 - `harness-tool-four-sites`: Each tool has four sites: the declaration in `AgentsHarnessTools.json` (loaded into `harnessToolsJson`), and in the core the announce arm, the dispatch arm and the function. `AgentsHarnessRunTool` refuses any top-level key the declaration does not name.
 - `harness-tools-literal-gotchas`: The tools literal is one single-quoted bash string: an English possessive closes it (`HARNESS_PARSES`). A missing comma passes `bash -n` and fails only at the endpoint as a 400 (`HARNESS_TOOLS_JSON`).
 - `harness-bash-tool-watchdog`: The `Bash` watchdog `sleep` must redirect `>/dev/null`, or it holds the capture pipe for the whole timeout. Darwin has no `timeout` binary, so the shell watchdog is the live path.
@@ -478,6 +483,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `wait-slack-probes`: A wait's target with a `:` names one thread and renders only the answers in it, so a session's own post never satisfies its wait. A bare conversation is read strictly after the floor. A person source reads every direct conversation with them: rc 0 read, 1 no person, 2 neither read.
 - `wait-mentions-probe`: `mentions:<member>` is one `search.messages` call from the source's pointer, under the member's own user token, else the identity `WAIT_MENTIONS_SEARCHER` names. Where neither may search it is rc 4 and an error, never an empty result. On a team rig the comms thread searches and the Wait reads the cache; an unserved folder is rc 5.
 - `wait-result-steps`: A RECEIVED result is committed once before its first line is printed. The seen reaction goes on every message handed over, and a failed reaction never stops the wait. `WAIT-NEVER-READ` is built by subtracting one list from another, so a skip the wait takes prints like a source that could not be read.
+- `report-route-team-channel`: A report its run record routes to `magic-team` is sent with `--told` (`routeTold`, `AgentsHarnessReportRoute`), so the send keeps the channel and never reroutes it into a direct conversation.
 
 ## 16. Team data, board and inbox
 
@@ -742,10 +748,12 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `grants-approve-edit-held`: A grant `approve:Edit(/glob)` gives a read row and an `approve` row. The member's Edit or Write there is held and applied when the human-owner approves, unless a task, session or single-call grant allows it. A standing or floor grant never comes ahead of the approval.
 - `permission-hook-input-awk`: `AgentsPermissionHookInput.awk` reads a native PermissionRequest for `--intern-op-permission-hook`. It exits 1 with no output unless the input is one JSON object. Else it prints a separator line, then `session_id`, `tool_name`, `tool_input.file_path`, `tool_input.command` and the raw `tool_input`, joined by that separator. It needs `LC_ALL=C`.
 - `permission-deny-rows`: A member's own deny rows win over every layer except a grant of an approved set. A routine's deny rows win over every layer. The session's sandbox, `input/` and `output/` are exempt from both, and no layer writes in a read-only place.
+- `permission-unset-rows`: An `unset-read` row discards every row of the team index under its target for that member, allow and deny, floor rows included; an `unset-write` row discards the write part alone, so a write row keeps its read half. The path is then as if nothing was declared, and a request grants it. The session sandbox and a grant given on request are no team rows, and stay. The index builder emits a member's unset rows first, so the deny pass and the holds walk stop at their first match. A routine's `access-control:` takes no unset row. `AgentsGrantsUnsetRowsCheck` guards it.
 - `permission-grant-lifetimes`: A session grant lives while its session runs, a task grant while its item is open, a `once` grant only in mode `use`. A restarted run of the same board item keeps its session grants until the item closes or the coworking session ends (`AgentsToolsPermissionItemRunsScan`).
 - `permission-routine-maintainers`: A routine's allows count as approved by its maintainers. Without `human-owner` among them a `cred` or `spend` entry is ignored, and any other entry holds only where a maintainer holds it.
 
 ## 22. Test instruments
+
 
 
 - `test-suite-lanes`: Every run queues machine-wide under `$HOME/.agents/magic-team/suite-queue` and takes a lane (`suite-lanes/max`, else `MDAT_SUITE_LANES`, else 3). A test with `## lane: alone` takes every lane. A hand-made `$MMDAPP/.local/temp/suite-run.lock` shuts every lane.
@@ -785,6 +793,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `test-retest-state-line`: The retest state line is `waiting=<n> oldest=<n>m holder=<alive|stale|unknown|none> done=<n>of<n>|none`. `unknown` is a probe that could not look. A finished request is kept seven days.
 - `test-apply-tool-verbs`: `mark` records a file's base and refuses a scratch copy that is not live's text now. `level` looks only at what one itemized rsync dry run names; a file both live and the work changed is a conflict. `plan` is read-only. `apply` takes `$MMDAPP/.local/temp/live-apply.lock`, stages every file beside its live place, writes first and removes last, and records each step in `applied-steps.txt`, so a stopped apply is run again. A file on live keeps its own mode.
 - `test-screen-terminal-stub`: `sh-test/check-fixtures/manager-screen.vt.stub.py` keeps the cells of a terminal, so a check sees what stays on a real terminal.
+- `test-live-held-duty`: `sh-test/live/AgentsDutyLiveCycle.sh --hold` sets the rig's hold, seeds an owner call in the Slack stand-in, and makes a second pass at the first idle wait. A right run starts on the call, shows it in its start scan, and ends by the pass's dismissal before the bound.
 
 ## 23. Knowledge and contacts
 

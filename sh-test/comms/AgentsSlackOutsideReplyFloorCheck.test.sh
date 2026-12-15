@@ -117,8 +117,8 @@ rigAssert "a reply whose thread is not in this conversation: refused, nothing po
 mv -f "$rigTmp/scenario/replies.kept" "$rigTmp/scenario/replies.json"
 
 echo "-- a top-level post goes into the thread where a reply is owed, else the thread the run was started for --"
-rigOwedLine(){ ## age in seconds, address, text, account (the person's, URIGJULIA1 where none): one line of the owed store
-	printf '%s\t%s\t%s\t%s\n' "$(( $( date +%s ) - $1 ))" "$2" "${4:-URIGJULIA1}" "$3" >> "$rigWs/.local/agents/schedule/owed/magic-team"
+rigOwedLine(){ ## age in seconds, address, text, account (the person's, URIGJULIA1 where none): one line of the owed store, its text naming the member, as an owed row does
+	printf '%s\t%s\t%s\t%s\n' "$(( $( date +%s ) - $1 ))" "$2" "${4:-URIGJULIA1}" "@magic-team $3" >> "$rigWs/.local/agents/schedule/owed/magic-team"
 }
 rm -f "$rigWs/.local/agents/schedule/owed/magic-team" "$rigWs/.local/agents/schedule/owed/magic-team.dismissed" "$rigWs/.local/agents/schedule/owed/magic-team.proved" ; : > "$rigTmp/scenario/posts.log"
 rigOwedLine 60 slack:CRIGCHAN01:1700000000.000001 "a question"
@@ -246,7 +246,8 @@ RIG_DUTY=yes rigSend "$rigTmp/i" magic-team "Day first: on duty." --told
 rigPostsSoFar=$(( rigPostsSoFar + 1 ))
 rigAssert "the routine step that names the channel, with --told: posted to magic-team" "$( < "$rigTmp/i.rc" ) $( grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || : )" "0 $rigPostsSoFar"
 printf -- '---\nspawn-id: rig-duty\nowner: magic-team\nstatus: spawn-started\nroutine: magic-team.work-duty.routine.md\nday-first: yes\n---\n' > "$rigTmp/spawn/rig-duty.spawn.md"
-rm -f "$rigWs/.local/agents/comms-slack-send."*.log
+## The session has posted nothing to the channel today: the mark of its post is what the send reads, so it goes.
+rm -f "$rigWs/.local/agents/sessions/rig-duty/.magic-team-sent."*
 RIG_DUTY=yes rigSend "$rigTmp/j" magic-team "Day first: on duty."
 rigPostsSoFar=$(( rigPostsSoFar + 1 ))
 rigAssert "a day-first run's first post to magic-team is the greeting: posted" "$( < "$rigTmp/j.rc" ) $( grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || : )" "0 $rigPostsSoFar"

@@ -482,7 +482,8 @@
 				fi
 				if [ ! -f "$waitDir/base.$roundIndex" ] ; then
 					## A task that had already ended when the wait began arrives at once: its delivered marker keeps it from arriving again.
-					if [ "$waitBaselineMode" = "empty" ] || case " $agentsWaitKindEmptyBaseline " in *" $roundKind "*) true ;; *) false ;; esac \
+					## The held source holds unhandled calls only, so a call that stands when the wait begins arrives at once: its seen claim keeps it from arriving again.
+					if [ "$waitBaselineMode" = "empty" ] || [ "$roundKind:$roundTarget" = "slack:holding-calls" ] || case " $agentsWaitKindEmptyBaseline " in *" $roundKind "*) true ;; *) false ;; esac \
 						|| { [ "$roundKind" = "process" ] && grep -q -E -e '^State: (FINISHED|STOPPED|CLOSED)' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
 						: > "$waitDir/base.$roundIndex"
 					else
@@ -510,8 +511,8 @@
 						*) true ;;
 					esac \
 					&& { [ "$roundKind" != "replies" ] || LC_ALL=C grep -q -E -e '^[0-9]+\.[0-9]+ \| ' -e '^reactions on your post ' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
-					if [ -n "$waitCollect" ] && [ "$roundKind" != "tagged" ] && [ "$roundKind" != "mentions" ] && [ "$roundKind" != "dms" ] ; then
-						## In a collect only the tags are immediate: every other source accumulates until the window ends.
+					if [ -n "$waitCollect" ] && [ "$roundKind" != "tagged" ] && [ "$roundKind" != "mentions" ] && [ "$roundKind" != "dms" ] && [ "$roundSource" != "slack:holding-calls" ] ; then
+						## In a collect only the tags are immediate, and the held source that stands for them under a hold: every other source accumulates until the window ends.
 						waitDeferred="$waitDeferred$roundIndex=$roundSource"$'\n'
 					else
 						waitOutcome="RECEIVED"

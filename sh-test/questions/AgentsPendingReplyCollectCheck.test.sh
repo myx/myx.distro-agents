@@ -92,9 +92,10 @@ rigOwnReplies(){ ## later messages
 rigReplies(){ ## later messages
 	printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"opener"},{"ts":"1700000001.000102","user":"URIGSELF1","text":"Q1","thread_ts":"1700000001.000101"},{"ts":"1700000001.000103","user":"URIGSELF1","text":"Q2","thread_ts":"1700000001.000101"}%s],"has_more":false}\n' "$1" > "$rigScenarioDir/replies.json"
 }
+## A thread is not kept between two reads here: no reader refreshes it in a check, and one pass must see what the pass before it could not.
 rigEnv(){ ## command... -- run under the scenario's workspace, with no model key and (as the runner gives every test) no background reader or collect thread of its own, which would take the same reply beside the collect this check counts
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
-		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig MDAT_COLLECT_THREAD=off MDAT_COMMS_READER=off MDAT_WAIT_REMIND=off \
+		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig MDAT_COLLECT_THREAD=off MDAT_COMMS_READER=off MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
 		MDAT_DATA_ROOT="$rigScenarioDir/data" "$@" )
 }
 rigCollect(){ ## output name, collect arguments...
@@ -160,7 +161,6 @@ rigAssert "the count line says so"                        "$( tail -1 "$rigScena
 echo "-- the main loop's pass: a later answer closes Q2 and reaches the asker's inbox --"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes","thread_ts":"1700000001.000101"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"go ahead","thread_ts":"1700000001.000101"}'
 rigCollect ended --ended
-sed 's/^/OUT-ENDED: /' "$rigScenarioDir/ended" | tail -6 ; sed 's/^/ERR-ENDED: /' "$rigScenarioDir/ended.err" | tail -14 ; sed -n '1,22p' "$( rigRecordFile "$rigQ2" )" | sed 's/^/REC-Q2: /'
 rigAssert "Q2 is answered"                                "$( rigStatus "$rigQ2" )" reply-received
 rigAssert "with the later reply"                          "$( rigField "$rigQ2" verdict )" "go ahead"
 rigAssert "an inquiry is in the inbox of the asker, which holds a duty" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' )" 1
@@ -306,22 +306,22 @@ rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "empty: posted to the parent"                   "$( rigPostedTo CPARENT1 1700000001.000101 )" yes
 
-echo "-- no parent session and no address: the human-owner, where no magic-coordinator runs in the session --"
+echo "-- no parent session and no address: the coordinator's inbox, never the human-owner's conversation --"
 rigStart hbNoParent
 rigSpawnRecords none CPARENT1:1700000001.000101
 rigCall SubagentHandback '{"outcome":"x"}'
-rigAssert "one post, in the human-owner's conversation, as a handback" "$( rigPosts ):$( rigPostedTo URIGOWNER '' ):$( rigHolds "$rigScenarioDir/post.1" 'Handback' )" "1:yes:yes"
-rigAssert "not into the thread of any session"            "$( rigHolds "$rigScenarioDir/post.1" '"thread_ts"' )" no
+rigAssert "no post, and the first line names the coordinator's inbox" "$( rigPosts ):$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' )" "0:yes"
+rigAssert "one inquiry in the coordinator's inbox"        "$( rigInbox magic-coordinator )" 1
 
 echo "-- the address the run reports to decides where its handback goes --"
 rigStart hbReportsPerson
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 user-rig
 rigCall SubagentHandback '{"outcome":"x"}'
-rigAssert "a person: the human-owner's conversation, never the parent session's thread" "$( rigPosts ):$( rigPostedTo URIGOWNER '' ):$( rigHolds "$rigScenarioDir/post.1" 'CPARENT1' )" "1:yes:no"
+rigAssert "a person: the coordinator's inbox, never his conversation nor the parent session's thread" "$( rigPosts ):$( rigInbox magic-coordinator )" "0:1"
 rigStart hbReportsSession
 rigSpawnRecords none "" rig-parent-id:keeper-myx
 ## The address names a member, and a live run of that member in the session takes the matter (AgentsToolsRunRouteAvailable): the session's run is keeper-myx's here.
-## Were it another member's, the address would fall through and the handback would go to the human-owner.
+## Were it another member's, the address would fall through and the handback would go to the coordinator.
 printf -- '---\nsession-id: rig-parent-id\nspawn-id: rig-parent-id\nparent-spawn-id: none\nowner: keeper-myx\nstatus: spawn-started\nsession-thread: CPARENT1:1700000001.000101\n---\n' > "$rigScenarioDir/ws/.local/agents/spawned/parent-folder/rig-parent-id.spawn.md"
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "a session: its thread, with no parent session recorded" "$( rigPosts ):$( rigPostedTo CPARENT1 1700000001.000101 )" "1:yes"
@@ -330,59 +330,45 @@ rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 keeper-myx
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "a member: its own conversation, here its inbox, never the parent session's thread" "$( rigFirstIs 'Sent to the inbox of keeper-myx' ):$( rigPosts )" "yes:0"
 
-echo "-- a parent with no thread: an error, nothing sent, never the child's own thread --"
+echo "-- a parent with no thread: the coordinator's inbox, never the child's own thread --"
 rigStart hbNoThread
 rigSpawnRecords rig-parent-id ""
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "no post"                                       "$( rigPosts )" 0
-rigAssert "it names the parent"                           "$( rigFirstIs 'ERROR: the parent session rig-parent-id has no recorded thread' )" yes
+rigAssert "it goes to the coordinator's inbox"            "$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' ):$( rigInbox magic-coordinator )" "yes:1"
 
-echo "-- no record at all: an error, nothing sent --"
+echo "-- no record at all: the coordinator's inbox --"
 rigStart hbNoRecord
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "no post"                                       "$( rigPosts )" 0
-rigAssert "it is an error"                                "$( rigFirstIs 'ERROR: this session has no recorded parent session' )" yes
+rigAssert "it goes to the coordinator's inbox"            "$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' ):$( rigInbox magic-coordinator )" "yes:1"
 
-echo "-- an explicit thread wins over the default --"
-rigStart hbExplicit
-rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
-rigAssert "posted to that thread"                         "$( rigPostedTo CEXPL001 1700000009.000009 )" yes
-rigAssert "and not to the parent's"                       "$( rigHolds "$rigScenarioDir/post.1" 'CPARENT1' )" no
+## A handback takes no address of the run's own: where it goes is the run record's, so a `to` the run gives is refused and nothing is sent.
+echo "-- a to the run gives is refused: a thread, a member, a name that is no member, the human-owner --"
+for rigPair in 'hbGivenThread=CEXPL001:1700000009.000009' 'hbGivenMember=magic-tester' 'hbGivenBare=magic-librarian' 'hbGivenUnknown=no-such-member' 'hbGivenOwner=human-owner' ; do
+	rigStart "${rigPair%%=*}"
+	rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
+	rigCall SubagentHandback "{\"to\":\"${rigPair#*=}\",\"outcome\":\"rig done\"}"
+	rigAssert "to ${rigPair#*=}: no post, and the answer says to is no parameter" "$( rigPosts ):$( rigFirstIs 'ERROR: SubagentHandback: to is not a parameter of SubagentHandback.' )" "0:yes"
+	rigAssert "to ${rigPair#*=}: nothing reaches an inbox, and none is made" "$( rigInbox magic-tester )$( rigInbox magic-librarian ):$( ls "$rigScenarioDir/data/inboxes" 2>/dev/null | grep -c -x 'no-such-member' || : )" "00:0"
+done
 
-echo "-- a team member name: its Slack DM where it has an account, its inbox where it has none --"
-rigStart hbMemberDm
-rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
-rigAssert "a member with an account: one post"            "$( rigPosts )" 1
-rigAssert "to its own account, as the DM"                 "$( rigPostedTo URIGSELF1 "" )" yes
-rigAssert "and nothing in its inbox"                      "$( rigInbox magic-tester )" 0
+## A handback the run record sends to a member reaches that member's inbox as an inquiry that carries it.
+echo "-- a member the run reports to: one inquiry in its inbox, carrying the handback --"
 rigStart hbMemberInbox
-rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
+rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 magic-librarian
 rigCall SubagentHandback '{"outcome":"rig done"}'
-rigAssert "a member with none: no post"                   "$( rigPosts )" 0
+rigAssert "no post"                                       "$( rigPosts )" 0
 rigAssert "one inquiry in its inbox"                      "$( rigInbox magic-librarian )" 1
 rigAssert "of type inquiry"                               "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -x 'type: inquiry' )" 1
 rigAssert "carrying the handback"                         "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -F 'rig done' )" 1
 rigAssert "and the first line names the inbox route"      "$( rigFirstIs 'Sent to the inbox of magic-librarian as inquiry-' )" yes
-rigStart hbMemberUnknown
-rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
-rigAssert "a name that is no member: no post"             "$( rigPosts )" 0
-rigAssert "it is an error"                                "$( rigFirstIs 'ERROR:' )" yes
-rigAssert "and no inbox was made for it"                  "$( ls "$rigScenarioDir/data/inboxes" 2>/dev/null | grep -c -x 'no-such-member' || : )" 0
-
-echo "-- human-owner is unchanged --"
-rigStart hbOwner
-rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
-rigAssert "posted to the owner's conversation"            "$( rigPostedTo URIGOWNER "" )" yes
 
 echo "-- each tool keeps its own rules that are not about the addressee --"
 rigStart sharedRefused
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall ReportFindings '{"subject":"s","findings":"f"}'
-rigAssert "ReportFindings with no to"                     "$( rigFirstIs 'ERROR: ReportFindings: to is required' )" yes
+rigAssert "ReportFindings with no to goes where the run reports" "$( rigFirstIs 'Sent to CPARENT1:1700000001.000101' )" yes
 rigCall PushNotification '{"severity":"info","headline":"h"}'
 rigAssert "PushNotification with no to"                   "$( rigFirstIs 'ERROR: PushNotification: to is required' )" yes
 rigCall Artifact '{"url":"https://x/y"}'
@@ -393,7 +379,7 @@ rigCall ReportFindings '{"to":"session-parent","subject":"s"}'
 rigAssert "ReportFindings still needs its findings"       "$( rigFirstIs 'ERROR: ReportFindings: both subject and findings are required' )" yes
 rigCall SubagentHandback '{"findings":"f"}'
 rigAssert "a handback with no outcome and no to"          "$( rigFirstIs 'ERROR: SubagentHandback: outcome is required' )" yes
-rigAssert "none of these posted or reached an inbox"      "$( rigPosts )$( rigInbox magic-librarian )" 00
+rigAssert "the report alone posted, and nothing reached an inbox" "$( rigPosts )$( rigInbox magic-librarian )" 10
 
 rigRow(){ ## scenario name, tool, arguments JSON
 	rigStart "$1"
@@ -410,23 +396,30 @@ rigAssert "PushNotification to session-parent"            "$( rigPosts )$( rigPo
 rigRow allParentArtifact Artifact '{"to":"session-parent","url":"https://x/y"}'
 rigAssert "Artifact to session-parent"                    "$( rigPosts )$( rigPostedTo CPARENT1 1700000001.000101 )" 1yes
 rigRow allParentAsk AskQuestion '{"to":"session-parent","address_to":"human-owner","level":"scope","question":"May the rig go on?","wait":false}'
-rigAssert "AskQuestion to session-parent"             "$( rigPosts )$( rigPostedTo CPARENT1 1700000001.000101 )" 1yes
+rigAssert "AskQuestion to session-parent, for the human-owner: his own conversation" "$( rigPosts )$( rigPostedTo URIGOWNER "" )" 1yes
 rigRow allParentAskBare AskQuestion '{"to":"session-parent","question":"May the rig go on?","wait":false}'
 rigAssert "AskQuestion there needs address_to, as for any thread" "$( rigPosts )$( rigFirstIs 'ERROR: AskQuestion:' )" 0yes
-for rigPair in 'SendMessage={"to":"magic-tester","message":"m"}' 'ReportFindings={"to":"magic-tester","subject":"s","findings":"f"}' 'PushNotification={"to":"magic-tester","severity":"info","headline":"h"}' 'Artifact={"to":"magic-tester","url":"https://x/y"}' ; do
+## A member reaches a member with no live session by an inquiry, never by its DM, which is the human-owner's own channel with it.
+## The inquiry to a member that is no domain owner goes to the coordinator, and the answer names that inbox.
+for rigPair in 'SendMessage={"to":"magic-tester","message":"m"}' 'PushNotification={"to":"magic-tester","severity":"info","headline":"h"}' 'Artifact={"to":"magic-tester","url":"https://x/y"}' ; do
 	rigRow "allDm${rigPair%%=*}" "${rigPair%%=*}" "${rigPair#*=}"
-	rigAssert "${rigPair%%=*} to a member with an account: its DM"  "$( rigPosts )$( rigPostedTo URIGSELF1 "" )$( rigInbox magic-tester )" 1yes0
+	rigAssert "${rigPair%%=*} to a member with an account: the coordinator's inbox, named in the answer, never a DM" "$( rigPosts )$( rigInbox magic-coordinator )$( rigInbox magic-tester )$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' )$( rigHolds "$rigScenarioDir/tool.out" ', for magic-tester: ' )" 010yesyes
 done
-for rigPair in 'SendMessage={"to":"magic-librarian","message":"m"}' 'ReportFindings={"to":"magic-librarian","subject":"s","findings":"f"}' 'PushNotification={"to":"magic-librarian","severity":"info","headline":"h"}' 'Artifact={"to":"magic-librarian","url":"https://x/y"}' ; do
+for rigPair in 'SendMessage={"to":"magic-librarian","message":"m"}' 'PushNotification={"to":"magic-librarian","severity":"info","headline":"h"}' 'Artifact={"to":"magic-librarian","url":"https://x/y"}' ; do
 	rigRow "allInbox${rigPair%%=*}" "${rigPair%%=*}" "${rigPair#*=}"
 	rigAssert "${rigPair%%=*} to a member with none: its inbox"     "$( rigPosts )$( rigInbox magic-librarian )$( rigFirstIs 'Sent to the inbox of magic-librarian' )" 01yes
+done
+## A report goes where its run reports, whatever member the run names.
+for rigPair in 'allDmReportFindings=magic-tester' 'allInboxReportFindings=magic-librarian' ; do
+	rigRow "${rigPair%%=*}" ReportFindings "{\"to\":\"${rigPair#*=}\",\"subject\":\"s\",\"findings\":\"f\"}"
+	rigAssert "ReportFindings to ${rigPair#*=}: the parent's thread, the to not used" "$( rigPosts )$( rigPostedTo CPARENT1 1700000001.000101 )$( rigInbox "${rigPair#*=}" )$( rigHolds "$rigScenarioDir/tool.out" 'was not used' )" 1yes0yes
 done
 rigRow allAskDm AskQuestion '{"to":"magic-tester","question":"May the rig go on?","wait":false}'
 rigAssert "AskQuestion to a member with an account: its DM" "$( rigPostedTo URIGSELF1 "" )" yes
 rigRow allAskInbox AskQuestion '{"to":"magic-librarian","question":"May the rig go on?","wait":false}'
 rigAssert "AskQuestion to a member with none is refused, as an inbox cannot answer" "$( rigPosts )$( rigInbox magic-librarian )$( rigHolds "$rigScenarioDir/tool.out" 'cannot carry a question' )" 00yes
 
-echo "-- PushNotification to a team member: DM, else inbox --"
+echo "-- PushNotification to a team member: an inbox, never a DM --"
 rigStart pushOwner
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall PushNotification '{"to":"human-owner","severity":"info","headline":"h"}'
@@ -434,7 +427,7 @@ rigAssert "to human-owner: one post, in its conversation" "$( rigPosts )$( rigPo
 rigStart pushMember
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall PushNotification '{"to":"magic-tester","severity":"warn","headline":"h"}'
-rigAssert "to a member with an account: its DM"           "$( rigPosts )$( rigPostedTo URIGSELF1 "" )" 1yes
+rigAssert "to a member with an account: the coordinator's inbox, no post" "$( rigPosts )$( rigInbox magic-coordinator )" 01
 rigStart pushInbox
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall PushNotification '{"to":"magic-librarian","severity":"alert","headline":"h"}'
@@ -462,8 +455,8 @@ rigSpawnSession(){ ## session, status, spawn id
 rigDecisionLines(){
 	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { n++ ; } END { print n + 0 ; }' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md"
 }
-rigNotes(){
-	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | grep -c -E '^note-.*-answer-' || :
+rigNotes(){ ## the answer inquiries in the asker's inbox: the answer of an asker that is gone arrives as an inquiry for its duty
+	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | grep -c -E '^inquiry-.*-answer-' || :
 }
 rigLiveSpawn="rig-live-spawn-$$-$RANDOM"
 printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" > "$rigTmp/ps.list"
@@ -477,11 +470,11 @@ rigCollect out --ended
 rigAssert "the live session's ask is answered"            "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" "reply-received/yes, keep it live"
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 rigAssert "the condition naming it is cleared"            "$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 0
-rigAssert "no 'after your session ended' note"            "$( rigNotes )" 0
+rigAssert "no answer inquiry for a run that lives"         "$( rigNotes )" 0
 rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 rigCollect again --ended
 rigAssert "a second pass: nothing reported for it"        "$( rigHolds "$rigScenarioDir/again" "$rigQ1" )" no
-rigAssert "no second Decisions line, no note"             "$( rigDecisionLines )/$( rigNotes )" 1/0
+rigAssert "no second Decisions line, no answer inquiry"   "$( rigDecisionLines )/$( rigNotes )" 1/0
 
 echo "-- the stale pass, session really ended: note and reactions --"
 rigStart staleEnded
@@ -490,11 +483,11 @@ rigSpawnSession rig-gone-sess spawn-succeeded rig-gone-spawn-never-running
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
 rigAssert "the ended session's ask is answered"           "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "one note in the asker's inbox"                 "$( rigNotes )" 1
+rigAssert "one answer inquiry in the asker's inbox"       "$( rigNotes )" 1
 rigAssert ":white_check_mark: on the question"            "$( rigReacted '1700000001.000102 white_check_mark' )" 1
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 rigCollect again --ended
-rigAssert "a second pass adds no line, note or reaction"  "$( rigDecisionLines )/$( rigNotes )/$( rigReacted '1700000001.000102 white_check_mark' )" 1/1/1
+rigAssert "a second pass adds no line, inquiry or reaction" "$( rigDecisionLines )/$( rigNotes )/$( rigReacted '1700000001.000102 white_check_mark' )" 1/1/1
 
 ## A coworking session: its founder, whose spawn id is the session's id, is gone and closed. An ask
 ## carries the id of the run that asked, so the ask of a member that joined is no session's id:
@@ -511,7 +504,7 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it j
 rigCollect out --ended
 rigAssert "the live joined member's ask is answered"      "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" "reply-received/yes, keep it joined"
 rigAssert "its Decisions line is recorded, its condition cleared" "$( rigDecisionLines )/$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 1/0
-rigAssert "no 'after your session ended' note: its asker lives" "$( rigNotes )" 0
+rigAssert "no answer inquiry: its asker lives" "$( rigNotes )" 0
 rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 
 echo "-- the stale pass, the ask of a member that joined a session and whose run has ended: note and reactions, as before --"
@@ -524,7 +517,7 @@ rigSpawnSession rig-cow-sess spawn-started "$rigJoinedLive"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
 rigAssert "the ended member's ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "one note in the asker's inbox, though a member of its session lives" "$( rigNotes ):$( grep -c -F -- "--session-id $rigJoinedLive" "$rigTmp/ps.list" )" 1:1
+rigAssert "one answer inquiry in the asker's inbox, though a member of its session lives" "$( rigNotes ):$( grep -c -F -- "--session-id $rigJoinedLive" "$rigTmp/ps.list" )" 1:1
 rigAssert ":white_check_mark: on the question"            "$( rigReacted '1700000001.000102 white_check_mark' )" 1
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 
@@ -535,7 +528,7 @@ rigSpawnSession rig-cow-sess spawn-succeeded rig-cow-sess
 rigSpawnSession rig-cow-sess spawn-started rig-joined-unclosed
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "a record still open is no live asker: note and reaction" "$( rigStatus "$rigQ1" )/$( rigNotes )/$( rigReacted '1700000001.000102 white_check_mark' )" reply-received/1/1
+rigAssert "a record still open is no live asker: answer inquiry and reaction" "$( rigStatus "$rigQ1" )/$( rigNotes )/$( rigReacted '1700000001.000102 white_check_mark' )" reply-received/1/1
 
 echo "-- the stale pass is capped --"
 rigStart staleCap

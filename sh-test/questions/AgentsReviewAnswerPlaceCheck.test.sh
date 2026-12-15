@@ -241,9 +241,11 @@ rigAssert "the answer typed in the conversation is taken"  "$( rigReadLine 'ESCA
 rigAssert "the review is accepted, the item processed"     "$( rigLoc )" processed
 rigAssert "Decisions: accepted, signed human-owner"        "$( rigDecisions 'human-owner verdict: accepted' )" 1
 rigAssert "the record closes with the verdict"             "$( rigField status "$rigPromptId" ):$( rigField verdict "$rigPromptId" )" "reply-received:accept"
+## The posts the verdict's own flow made stand before the reminder pass, so the count after it says what that pass posted.
+rigPostsBefore="$( rigPosts )"
 rigRemind remind
 rigAssert "no reminder follows the verdict"                "$( rigRemindLine remind )" "REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0 escalated=0"
-rigAssert "and nothing was posted"                         "$( rigPosts )" 3
+rigAssert "and the reminder pass posted nothing"           "$( rigPosts )" "$rigPostsBefore"
 
 echo "-- 2. a reply in the conversation that names none of the words is not a verdict --"
 rigStart comment-conversation
@@ -266,7 +268,8 @@ rigDirect
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000250 URIGOWNER 'wrong approach' )"
 rigRead
 rigAssert "the click beside his words is a reject"         "$( rigReadLine 'VERDICT: ' )" "VERDICT: reject"
-rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( grep -c -x 'status: review-rejected' "$( rigItemFile )" )" "pending:1"
+## The close of the prompt adds its own words after the status, ` | <id> answered reject by ...`, so the status is read by how it begins.
+rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( grep -c -E '^status: review-rejected( \| |$)' "$( rigItemFile )" )" "pending:1"
 rigAssert "Decisions: rejected, signed human-owner"        "$( rigDecisions 'human-owner verdict: rejected: wrong approach' )" 1
 
 echo "-- 4. a conversation that is not direct is never read that way --"

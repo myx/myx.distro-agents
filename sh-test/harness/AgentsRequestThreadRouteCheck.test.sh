@@ -92,14 +92,13 @@ DRIVER
 mkdir -p "$rigTmp/origin/myx/myx.distro-agents/sh-scripts" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/session" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/member" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/comms" "$rigTmp/send/.local/agents/schedule/owed" "$rigTmp/scratch" || rigRefuse "cannot make the send rig"
 cat > "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" <<'STUB'
 #!/usr/bin/env bash
-printf '%s\n' "$*" >> "$RIG_CALLS"
-cat > /dev/null
-exit 0
+## The send loads this file and calls its function; a caller that runs the file gets the same record.
+DistroAgentsTools(){ printf '%s\n' "$*" >> "$RIG_CALLS" ; cat > /dev/null ; }
+[ "${BASH_SOURCE[0]}" != "$0" ] || DistroAgentsTools "$@"
 STUB
 chmod +x "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-for rigCopy in session/AgentsTools.SessionPause.decl.include member/AgentsTools.OwedReplies.decl.include comms/AgentsTools.SessionThreads.decl.include ; do
-	cp "$rigPackage/sh-lib/$rigCopy" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/$rigCopy" || rigRefuse "the include $rigCopy is not at the origin this run resolves"
-done
+## The library is the real one, whole: the send path loads its files where it first calls into them, and only the command script is a stand-in.
+rsync -rtLO --exclude=.git "$rigPackage/sh-lib/" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/" || rigRefuse "the library could not be copied into the stand-in origin"
 
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what is asserted, got, want

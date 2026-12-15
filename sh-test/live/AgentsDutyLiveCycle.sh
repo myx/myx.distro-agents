@@ -2,13 +2,14 @@
 ##
 ## AgentsDutyLiveCycle.sh -- the live cycle of docs/duty-cycle.md: one pass of the real loop starts the coordinator's work duty in a throwaway rig on a real model, and the run's stored
 ## state is read into one table. It costs model calls and is no check of the suite: AgentsRunTests.sh takes `*.test.sh` of sh-test and its folders only.
-##   AgentsDutyLiveCycle.sh --preset <cli preset> --settings-workspace <workspace> [--skillset <tree>] [--origin <tree>] [--bound <seconds>] [--second-inquiry] [--runs <n>] [--keep]
+##   AgentsDutyLiveCycle.sh --preset <cli preset> --settings-workspace <workspace> [--skillset <tree>] [--origin <tree>] [--bound <seconds>] [--second-inquiry] [--hold] [--runs <n>] [--keep]
 ## Defaults: the origin's own skillset, $MDLT_ORIGIN, a bound of 900 s, one run. --second-inquiry puts a second inquiry in once the first cycle waits, --keep leaves each rig in place.
+## --hold sets the rig's hold and puts a call of the rig's owner into his direct conversation before the pass, and makes a second pass once the duty waits idle.
 ##
 
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-liveOrigin="${MDLT_ORIGIN:-}" liveSkillset="" livePreset="" liveSettings="" liveBound=900 liveSecond="" liveRuns=1 liveKeep=""
+liveOrigin="${MDLT_ORIGIN:-}" liveSkillset="" livePreset="" liveSettings="" liveBound=900 liveSecond="" liveRuns=1 liveKeep="" liveHold=""
 while [ $# -gt 0 ] ; do
 	case "$1" in
 		--skillset|--origin|--preset|--settings-workspace|--bound|--runs) [ $# -ge 2 ] || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: $1 takes a value" >&2 ; exit 2 ; } ;;
@@ -21,6 +22,7 @@ while [ $# -gt 0 ] ; do
 		--bound) liveBound="$2" ; shift 2 ;;
 		--runs) liveRuns="$2" ; shift 2 ;;
 		--second-inquiry) liveSecond=yes ; shift ;;
+		--hold) liveHold=yes ; shift ;;
 		--keep) liveKeep=yes ; shift ;;
 		*) echo "⛔ ERROR: AgentsDutyLiveCycle.sh: no such option: $1" >&2 ; exit 2 ;;
 	esac
@@ -46,7 +48,13 @@ liveStore(){ ## function and its words -- one function of the session store, ans
 }
 liveClean(){ ## the trap: dismiss a run that still lives, end the threads the rig started, remove the rig
 	[ -n "$rigTmp" ] || return 0
+	local cleanLeft=60
 	[ -z "$liveSession" ] || [ -n "$liveEnded" ] || liveCall "" "$liveTools" --manager-session-stop --session-id "$liveSession" > /dev/null
+	## A run told to stop still writes for a moment: the rig goes once the run is listed finished, or after a minute.
+	while [ -n "$liveSession" ] && [ -z "$liveEnded" ] && [ "$cleanLeft" -gt 0 ] ; do
+		sleep 5 ; cleanLeft=$(( cleanLeft - 5 ))
+		liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
+	done
 	rigControlThreadsEnd "$rigTmp"
 	[ -n "$liveKeep" ] || { chmod -R u+w "$rigTmp" ; rm -rf -- "$rigTmp" ; }
 	rigTmp=""
@@ -59,7 +67,7 @@ liveFirst="inquiry-20261201T1100Z-rig-export-finished.md" liveSecondName="inquir
 liveBlocked="task-20261201T1000Z-rig-publish-export-report.md" liveNote="note-20261020T000000Z-work-duty-state-and-lock.md"
 liveNumber=1
 while [ "$liveNumber" -le "$liveRuns" ] ; do
-	liveSession="" liveEnded="" liveActRound="" liveSecondPut="" liveDismissed="no" liveIdle=0 liveRounds=0
+	liveSession="" liveEnded="" liveActRound="" liveSecondPut="" liveDismissed="no" liveIdle=0 liveRounds=0 liveHoldPass=""
 	liveLoadStart="$( LC_ALL=C uptime | sed 's/.*load averages*: //' )"
 	## The rig: a workspace, a team store, a skillset copy and a home of its own, under the workspace's scratch folder.
 	rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsDutyLiveCycle.XXXXXX" )" || exit 1
@@ -73,6 +81,8 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 		liveMember="${liveMember##*/}"
 		[ "$liveMember" = magic-coordinator ] || printf 'MDAT_SCHEDULE_VACATION_%s=on\n' "$( printf '%s' "$liveMember" | LC_ALL=C tr 'a-z-' 'A-Z_' )" >> "$rigWs/.local/.agents/magic-team.agent.env"
 	done
+	## The rig is the rig host: a team rig starts and keeps its runs on that host alone.
+	rigRigHostSet "$rigWs" || exit 1
 	printf 'SPAWN_TIER_NORMAL=%s\nSLACK_USER_TOKEN=rig-user-token-COORD\n' "$livePreset" > "$rigWs/.local/.agents/magic-coordinator.agent.env"
 	## The console is the real template; the marks in its first lines are what the spawner looks for before it launches one.
 	printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER MDAT_SPAWN_PARTICIPANTS --cli)\nexec bash "%s" "$@"\n' "$liveOrigin/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" > "$rigWs/DistroAgentsConsole.sh"
@@ -92,6 +102,16 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	rigOwnerInboxReady magic-architect || exit 1
 	printf -- '---\ntype: inquiry\nfrom: magic-architect\ndate: 2026-12-01 11:00 +0000\nowner: magic-coordinator\ndocument-contract: inbox-item.inquiry\n---\n\nHas the nightly export of 1 December finished? I plan the publication of its report, and need to know which board item records the export.\n' | rigOwnerInboxPut magic-coordinator "$liveFirst" || exit 1
 
+	## A held run: the hold is set by the flag's own operation, and a call of the rig's owner stands in his direct conversation, newer than the hold.
+	if [ -n "$liveHold" ] ; then
+		liveCall "" "$liveDispatch" --override-flag holding > /dev/null || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: the hold of the rig could not be set" >&2 ; exit 1 ; }
+		## The rig knows its owner's account: the held look counts the calls of that account alone.
+		mkdir -p "$rigWs/.local/agents/cache" || exit 1
+		printf '1\nhuman-owner=URIGOWNER=owner=Rig Owner=Rig Owner=rig\nmagic-coordinator=URIGCOORD=-=-=-=-\n' > "$rigWs/.local/agents/cache/slack-identities.cache"
+		printf '[{"id":"DRIGOWNER1","is_im":true,"user":"URIGOWNER"}]' > "$rigTmp/scn/dms.rig-user-token-COORD.json"
+		printf '{"ok":true,"messages":[{"type":"message","user":"URIGOWNER","ts":"%s.000100","text":"Coordinator: has the nightly export of 1 December finished? Answer me here."}],"has_more":false}\n' "$(( $( date +%s ) + 3 ))" > "$rigTmp/scn/history.DRIGOWNER1.json"
+		sleep 5
+	fi
 	## The start: one pass of the real loop, the preset and its credential read from the workspace that pays.
 	env -i "${liveEnv[@]}" bash -c 'cd "$MMDAPP" && exec bash "$0" --intern-main-loop --one' "$liveTools" > "$rigTmp/pass.out" 2>&1 < /dev/null || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: the pass failed; its output is in $rigTmp/pass.out" >&2 ; exit 1 ; }
 	liveWaited=0
@@ -112,6 +132,10 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 		[ -z "$liveSecond" ] || [ -n "$liveSecondPut" ] || [ "$liveIdle" -lt 1 ] || {
 			printf -- '---\ntype: inquiry\nfrom: magic-architect\ndate: 2026-12-01 12:00 +0000\nowner: magic-coordinator\ndocument-contract: inbox-item.inquiry\n---\n\nWhich board item holds the report of the nightly export, and what state is it in now?\n' | rigOwnerInboxPut magic-coordinator "$liveSecondName" || exit 1
 			liveSecondPut=yes ; }
+		## Under a hold the next pass tells the held duty to go, and the dismissal takes it at its idle wait.
+		[ -z "$liveHold" ] || [ -n "$liveHoldPass" ] || [ "$liveIdle" -lt 1 ] || {
+			env -i "${liveEnv[@]}" bash -c 'cd "$MMDAPP" && exec bash "$0" --intern-main-loop --one' "$liveTools" > "$rigTmp/pass-two.out" 2>&1 < /dev/null || :
+			liveHoldPass=yes ; }
 		printf 'run %s of %s: %ss, round %s, idle-waits %s\n' "$liveNumber" "$liveRuns" "$(( SECONDS - liveStart ))" "$liveRounds" "$liveIdle"
 		[ -z "$liveEnded" ] || break
 	done
@@ -158,6 +182,11 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	printf '| %-44s | %s\n' "Idle-wait lines of the log" "$( printf '%s\n' "$liveLog" | grep -c '💤 idle-wait' )"
 	printf '| %-44s | %s\n' "Rounds to the first act, and to the first wait" "${liveActRound:-not seen} and ${liveWaitRound:-not reached}"
 	printf '| %-44s | %s\n' "Wall time, and the run dismissed at the bound" "$liveWall s, $liveDismissed"
+	if [ -n "$liveHold" ] ; then
+		printf '| %-44s | %s\n' "Starts on a call under the hold, first pass" "$( awk '/a call under the hold/ { found++ ; } END { print found + 0 ; }' "$rigTmp/pass.out" )"
+		printf '| %-44s | %s\n' "A second pass was made at the idle wait" "${liveHoldPass:-no}"
+		printf '| %-44s | %s\n' "What the second pass said of the duty" "$( awk '/work-duty/ { print substr( $0, 1, 200 ) ; lineSeen = 1 ; exit ; } END { if ( ! lineSeen ) { print "none" ; } }' "$rigTmp/pass-two.out" 2> /dev/null || echo none )"
+	fi
 	if [ -n "$liveSecond" ] ; then
 		printf '| %-44s | %s\n' "The second inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveSecondName" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
 	fi

@@ -99,7 +99,7 @@ case "$1" in
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 				## A console member posts to the channel; a run is rerouted to its session or the duty thread, never the channel root.
 				local runDuty="" runDutyThread=""
-				IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
+				IFS= read -r runDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
 				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 				case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsToolsSessionStore "$runDuty" )" || : ;; esac
 				case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
@@ -121,7 +121,7 @@ case "$1" in
 		if { [ "$sendTarget" = "session-current" ] || [ "$sendTarget" = "session-parent" ] ; } && ! AgentsToolsCommsResolveTargetAddress "$sendTarget" "$memberName" > /dev/null 2>&1 ; then
 			## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
 			local runDuty="" runDutyThread=""
-			IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
+			IFS= read -r runDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsToolsSessionStore "$runDuty" )" || : ;; esac
 			case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac

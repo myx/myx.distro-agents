@@ -51,7 +51,7 @@ AgentsHarnessFormalSend(){ ## tool name, target, as_bot, body text, optional nex
 	AgentsHarnessToolSendMessage "$2" "$4" "$3" "${6:-}" "" "" "${5:-}"
 }
 
-## Sets the caller's routeTo, routeAddress, routePublic from the run's spawn record; rc 1 where it has no record.
+## Sets the caller's routeTo, routeAddress, routePublic, routeTold from the run's spawn record; rc 1 where it has no record.
 AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 	local routeGiven="$1" routeWhere="" routeKind="" routeOwn=""
 	## A report never goes into a direct conversation, except that of the message its run was started for.
@@ -99,6 +99,8 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 			routeTo="$routeWhere" ; routeAddress="$routeWhere"
 			## The member is reached by its mention there, never in its own live thread, which a duty keeps in his conversation.
 			[ -z "$routeOwn" ] || routeTo="$harnessCurrentName"
+			## The team channel as the run record's address is a step told to post there: the send keeps the channel, never a direct conversation.
+			[ "$routeTo" != magic-team ] || routeTold=true
 		;;
 		## A handback goes to the coordinator, never to the human-owner; the coordinator's own run reports in its own thread.
 		person)
@@ -279,7 +281,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 		rm -f "$toolRecheckFile" 2> /dev/null || :
 	fi
 	## Where it goes and for whom is AgentsHarnessReportRoute's; with no spawn record, session-parent stands.
-	local routeTo="" routeAddress="" routePublic=""
+	local routeTo="" routeAddress="" routePublic="" routeTold=""
 	if AgentsHarnessReportRoute "$toolTo" "$toolAddressTo" ; then
 		toolTo="$routeTo" ; toolAddressTo="$routeAddress"
 	elif [ -n "$routePublic" ] ; then
@@ -321,7 +323,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 		AgentsHarnessReports "Skeleton/SubagentHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' SubagentHandback "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	rm -f "$harnessScratch/send.out" "$harnessScratch/send.delivered"
 	## The prose measured is the run's own words: not the task as given, nor the answers collected.
-	harnessSendProse="$( AgentsHarnessSendProse "$toolOutcome" "$toolFindings" "$toolUnfinished" )" \
+	harnessSendProse="$( AgentsHarnessSendProse "$toolOutcome" "$toolFindings" "$toolUnfinished" )" harnessSendTold="$routeTold" \
 	AgentsHarnessFormalSend SubagentHandback "$toolTo" "$5" "$toolBody" handback "$toolAddressTo"
 	## A delivered handback closes its own list step and writes `handback.given`, the mark the idle Wait reads.
 	if [ -f "$harnessScratch/send.delivered" ] ; then
@@ -408,7 +410,7 @@ AgentsHarnessToolReportFindings(){
 	if [ -z "$toolSubject" ] || [ -z "$toolFindings" ] ; then
 		printf 'ERROR: ReportFindings: both subject and findings are required, and one of them was empty. Nothing was sent.\n' ; return 0
 	fi
-	local routeTo="" routeAddress="" routePublic=""
+	local routeTo="" routeAddress="" routePublic="" routeTold=""
 	if AgentsHarnessReportRoute "$toolTo" "$toolAddressTo" ; then
 		toolTo="$routeTo" ; toolAddressTo="$routeAddress"
 	elif [ -n "$routePublic" ] ; then
@@ -425,7 +427,7 @@ AgentsHarnessToolReportFindings(){
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_subject="$toolSubject" ASKP_F_findings="$toolFindings" ASKP_F_evidence="$toolEvidence" ASKP_F_confidence="$toolConfidence" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessReports "Skeleton/ReportFindings" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' ReportFindings "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
-	harnessSendProse="$( AgentsHarnessSendProse "$toolSubject" "$toolFindings" "$toolEvidence" "$toolConfidence" )" \
+	harnessSendProse="$( AgentsHarnessSendProse "$toolSubject" "$toolFindings" "$toolEvidence" "$toolConfidence" )" harnessSendTold="$routeTold" \
 	AgentsHarnessFormalSend ReportFindings "$toolTo" "$6" "$toolBody" "" "$toolAddressTo"
 }
 

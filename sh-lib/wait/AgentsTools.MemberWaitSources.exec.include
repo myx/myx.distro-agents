@@ -253,6 +253,19 @@
 				AgentsToolsSpawnRoutineKindPathInto floorFile "$floorRoutine"
 			done
 		fi
+		## HOLDING: the one point that reads the hold. While the schedule's marker stands, a duty's wait (one with the member's tagged source) keeps its floor and takes the held source alone.
+		if [ -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
+			case "$waitMode:${waitDutyRun:-}: $waitSources" in
+				add:*|drop:*|close:*) ;;
+				default:true:*|continue:true:*|*" tagged:$memberName "*)
+					local holdOne holdKept=""
+					for holdOne in $waitSources ; do
+						case "$holdOne" in chat:*|replies:*) holdKept="$holdKept$holdOne " ;; esac
+					done
+					waitSources="${holdKept}slack:holding-calls "
+				;;
+			esac
+		fi
 		## The scans are read last, because a scan takes minutes and a source after it would wait for it.
 		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] ; } ; then
 			local orderOne orderFirst="" orderScans=""

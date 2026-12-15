@@ -380,6 +380,9 @@ AgentsHarnessCheckpointIdleWait(){ ## timeout ('-' for none), then the sources, 
 	fi
 	## An idle wait is the run idle, whatever scans it names.
 	AgentsHarnessActivityWrite idle
+	## It is a wait going idle too: the milestone the console and the schedule read a waiting run by, as the Wait tool's start writes it.
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptMilestone "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "wait going idle" || :
 	printf '%s\n' "${harnessDim}💤 idle-wait -- waiting on the floor${idleSources:+ and ${idleSources// /, }}${harnessOff}" >&2
 	## This wait decides its own return, so the Wait tool's floor rewind is not asked for it: it would leave a request behind.
 	idleOut="$( harnessIdleOwnWait=1 AgentsHarnessToolWait "$idleWaitSources" "$idleTimeout" "" "" "" "" "default" )"

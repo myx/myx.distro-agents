@@ -8,9 +8,11 @@ rigAuth="$( sed -n 's/^Authorization: Bearer //p' | head -1 )"
 rigMethod="no-method"
 rigBody=""
 rigTs=""
+rigAsked=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
 		ts@*) rigTs="$( cat "${rigArg#ts@}" 2>/dev/null )" ;;
+		channel@*) rigAsked="$( cat "${rigArg#channel@}" 2>/dev/null )" ;;
 		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigMethod="${rigMethod%%\?*}" ;;
 		http://*|https://*) rigMethod="url:$rigArg" ;;
 		@-) ;;
@@ -45,7 +47,11 @@ case "$rigMethod" in
 		printf '{"ok":true,"channel":{"id":"DRIGOWNER"}}\n'
 	;;
 	conversations.info)
-		printf '{"ok":true,"channel":{"id":"CRIG00001","is_im":false,"is_mpim":false}}\n'
+		## A conversation whose id starts with D is a direct one with the rig owner, and any other is the team channel.
+		case "$rigAsked" in
+			D*) printf '{"ok":true,"channel":{"id":"%s","is_im":true,"is_mpim":false,"user":"URIGOWNER"}}\n' "$rigAsked" ;;
+			*) printf '{"ok":true,"channel":{"id":"CRIG00001","is_im":false,"is_mpim":false}}\n' ;;
+		esac
 	;;
 	conversations.replies)
 		if [ -n "$rigTs" ] && [ -f "$RIG_SCENARIO/replies.$rigTs.json" ] ; then

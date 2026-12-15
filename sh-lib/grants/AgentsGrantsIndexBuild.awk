@@ -16,8 +16,9 @@
 ##                                                   ahead of every floor and standing row
 ## Prints the index, one row per line, TAB-separated:
 ##   *        ceiling <path>/** <pattern> <read-only|read-write> <place>   deepest first
-##   <member> <read|write|approve|tool|deny-read|deny-write|deny-tool|unresolved> <glob or tool text> <pattern or -> <floor|standing> <note>
+##   <member> <read|write|approve|tool|deny-read|deny-write|deny-tool|unset-read|unset-write|unresolved> <glob or tool text> <pattern or -> <floor|standing> <note>
 ##   end
+## A member's unset rows come first, so a walk that meets an allow or a deny has seen every unset.
 ## Fully unrolled: a `*` row is one row per member, and a write by approval is two rows, read
 ## and approve. A write row on a read-only place is a read row, with one warning, and so is a
 ## write by approval there; an unresolved row is kept, never matched, with one warning --
@@ -32,7 +33,7 @@ mode == "bases" {
 	base = ""
 	if ( $1 == "place" && $5 ~ /^\// ) base = $5
 	else if ( $1 == "floor" && $3 ~ /^\// ) base = grantsGlobBase( $3 )
-	else if ( $1 == "grant" && match( $0, /:(Deny)?(Edit|Read)\(\/.*\)$/ ) ) {
+	else if ( $1 == "grant" && match( $0, /:(Deny|Unset)?(Edit|Read)\(\/.*\)$/ ) ) {
 		base = substr( $0, RSTART + 1, RLENGTH - 2 ) ; sub( /^[A-Za-z]*\(/, "", base ) ; sub( /^\/\/+/, "/", base ) ; base = grantsGlobBase( base )
 	}
 	if ( base != "" && base != "/" && !( base in baseSeen ) ) { baseSeen[base] = 1 ; print base ; }
@@ -65,8 +66,10 @@ $1 == "grant" {
 	else if ( text ~ /^Read\(\/.*\)$/ ) { verb = "read" ; glob = substr( text, 6, length( text ) - 6 ) ; }
 	else if ( text ~ /^DenyEdit\(\/.*\)$/ ) { verb = "deny-write" ; glob = substr( text, 10, length( text ) - 10 ) ; }
 	else if ( text ~ /^DenyRead\(\/.*\)$/ ) { verb = "deny-read" ; glob = substr( text, 10, length( text ) - 10 ) ; }
+	else if ( text ~ /^UnsetEdit\(\/.*\)$/ ) { verb = "unset-write" ; glob = substr( text, 11, length( text ) - 11 ) ; }
+	else if ( text ~ /^UnsetRead\(\/.*\)$/ ) { verb = "unset-read" ; glob = substr( text, 11, length( text ) - 11 ) ; }
 	else next
-	if ( verb == "read" || verb == "write" || verb == "approve" || verb == "deny-read" || verb == "deny-write" ) { sub( /^\/\/+/, "/", glob ) ; glob = resolvedGlob( glob ) ; }
+	if ( verb != "tool" && verb != "deny-tool" && verb != "unresolved" ) { sub( /^\/\/+/, "/", glob ) ; glob = resolvedGlob( glob ) ; }
 	note = ws ":" kind
 	if ( ( verb == "write" || verb == "approve" ) && ( p = placeOf( grantsGlobBase( glob ) ) ) && placeCeiling[p] == "read-only" ) {
 		verb = "read"
@@ -115,7 +118,7 @@ function emit( who, verb, glob, from, note,    key ) {
 	key = who SUBSEP verb SUBSEP glob
 	if ( key in emitted ) return
 	emitted[key] = 1
-	print who, verb, glob, ( verb == "read" || verb == "write" || verb == "approve" || verb == "deny-read" || verb == "deny-write" ) ? grantsGlobPattern( glob ) : "-", from, note
+	print who, verb, glob, ( verb != "tool" && verb != "deny-tool" && verb != "unresolved" ) ? grantsGlobPattern( glob ) : "-", from, note
 }
 
 END {
@@ -134,6 +137,9 @@ END {
 	}
 	for ( m = 1 ; m <= memberCount ; m++ ) {
 		who = memberOrder[m]
+		for ( g = 1 ; g <= grantCount ; g++ ) {
+			if ( grantVerb[g] ~ /^unset-/ && ( grantWho[g] == who || grantWho[g] == "*" ) ) emit( who, grantVerb[g], grantGlob[g], "standing", grantNote[g] )
+		}
 		for ( g = 1 ; g <= grantCount ; g++ ) {
 			if ( grantWho[g] != who && grantWho[g] != "*" ) continue
 			## A write by approval reads what it may change: its read row, then its approve row.

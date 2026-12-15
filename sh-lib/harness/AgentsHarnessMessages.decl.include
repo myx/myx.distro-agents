@@ -174,7 +174,16 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		toolInbox="inquiry-$( date -u +%Y%m%dT%H%MZ )-message-${toolInbox%% *}.md"
 		if { printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\n---\n\n%s\n' "$harnessAgent" "$( date +'%Y-%m-%d %H:%M %z' )" "$toolTarget" "$toolMessage" ; } \
 			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" --upsert-inbox-inquiry "$toolTarget" "$toolInbox" > "$harnessScratch/inbox.out" 2>&1 ; then
-			printf 'inbox %s %s\n' "$toolTarget" "$toolInbox" > "$harnessScratch/send.delivered"
+			## The inquiry operation sends most member targets to the coordinator and says so: the answer names the inbox the item is in.
+			local toolRouted="" toolRouteLine
+			while IFS= read -r toolRouteLine ; do
+				case "$toolRouteLine" in "# "*" --upsert-inbox-inquiry: routed to "*", not "*) toolRouted="${toolRouteLine#*: routed to }" ; toolRouted="${toolRouted%%, not *}" ; break ;; esac
+			done < "$harnessScratch/inbox.out"
+			printf 'inbox %s %s\n' "${toolRouted:-$toolTarget}" "$toolInbox" > "$harnessScratch/send.delivered"
+			if [ -n "$toolRouted" ] ; then
+				printf 'Sent to the inbox of %s as %s, for %s: that team member has no live session to reach, and an inquiry to it goes to the coordinator, which files it, resolves it or starts a session. A member is written to directly only as the reply to its own inquiry, or as a domain owner.\n' "$toolRouted" "$toolInbox" "$toolTarget"
+				return 0
+			fi
 			printf 'Sent to the inbox of %s as %s, because that team member has no live session to reach and its DM is the own channel of the human-owner, which no member message uses. It is read only when that member next processes its inbox.\n' "$toolTarget" "$toolInbox"
 		else
 			printf 'ERROR: %s has no Slack DM channel, and its inbox refused the hand-off, so nothing was sent. What the operation reported follows:\n' "$toolTarget"

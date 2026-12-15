@@ -229,7 +229,7 @@ AgentsToolsPermissionOriginFloorTools(){ ## workspace holding the origin (option
 ## rc 0 and `standing-deny` where a deny row of the member covers the call; denies together override allows together.
 AgentsToolsPermissionStandingDenied(){ ## member, tool, natural target
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
-	local denyVerb denyGlob denyPattern denyLayer denyRowTool denyRowTarget
+	local denyVerb denyGlob denyPattern denyLayer denyRowTool denyRowTarget denyUnset=""
 	while IFS=$'\t' read -r denyVerb denyGlob denyPattern denyLayer ; do
 		[ -n "$denyGlob" ] || continue
 		case "$denyVerb" in
@@ -241,12 +241,15 @@ AgentsToolsPermissionStandingDenied(){ ## member, tool, natural target
 			;;
 			deny-write)
 				case " Edit Write " in *" $2 "*) ;; *) continue ;; esac
-				AgentsToolsGrantsCovers "$denyGlob" "$denyPattern" "$3" || continue
+				[ -z "$denyUnset" ] && AgentsToolsGrantsCovers "$denyGlob" "$denyPattern" "$3" || continue
 			;;
 			deny-read)
 				case "$agentsPermissionReadTools" in *" $2 "*) ;; *) continue ;; esac
-				AgentsToolsGrantsCovers "$denyGlob" "$denyPattern" "$3" || continue
+				[ -z "$denyUnset" ] && AgentsToolsGrantsCovers "$denyGlob" "$denyPattern" "$3" || continue
 			;;
+			## An unset row discards a path deny under it. The index gives a member its unset rows first, so they are seen before any deny.
+			unset-read) ! AgentsToolsGrantsCovers "$denyGlob" "$denyPattern" "$3" || denyUnset=1 ; continue ;;
+			unset-write) case " Edit Write " in *" $2 "*) ! AgentsToolsGrantsCovers "$denyGlob" "$denyPattern" "$3" || denyUnset=1 ;; esac ; continue ;;
 			*) continue ;;
 		esac
 		printf 'standing-deny'
@@ -809,7 +812,7 @@ AgentsToolsPermissionFreeReadSeats(){ ## member
 ## Prints the layer through which the member holds the call, rc 0; else rc 1.
 AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optional)
 	local holdMember="$1" holdTool="$2" holdTarget="$3" holdSession="${4:-}"
-	local holdRoot holdVerb holdGlob holdPattern holdLayer holdRowTool holdRowTools holdRowTarget holdPurpose holdDir holdStore holdFound holdSandbox=""
+	local holdRoot holdVerb holdGlob holdPattern holdLayer holdRowTool holdRowTools holdRowTarget holdPurpose holdDir holdStore holdFound holdSandbox="" holdUnset=""
 	[ -n "$holdMember" ] && [ -n "$holdTool" ] || return 1
 	if AgentsToolsPermissionIsHumanOwner "$holdMember" ; then
 		printf 'human-owner'
@@ -862,12 +865,16 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 					;;
 					write) holdRowTools="$agentsPermissionFileTools" ;;
 					read) holdRowTools="$agentsPermissionReadTools" ;;
+					unset-read) ! AgentsToolsGrantsCovers "$holdGlob" "$holdPattern" "$holdTarget" || holdUnset=1 ; continue ;;
+					unset-write) case " Edit Write Execute " in *" $holdTool "*) ! AgentsToolsGrantsCovers "$holdGlob" "$holdPattern" "$holdTarget" || holdUnset=1 ;; esac ; continue ;;
 					*) continue ;;
 				esac
 				case "$holdRowTools" in
 					*" $holdTool "*) ;;
 					*) continue ;;
 				esac
+				## An unset row discards every path row of the team index under it; the index gives a member its unset rows first.
+				[ -z "$holdUnset" ] || continue
 				AgentsToolsGrantsCovers "$holdGlob" "$holdPattern" "$holdTarget" || continue
 				printf '%s' "$holdLayer"
 				return 0

@@ -80,7 +80,7 @@ rigAskTo(){ ## session
 		MDAT_SESSION_ID="$1" MDAT_SPAWN_SESSION_ID="run-$1" MDAT_SESSION_WORKSPACE="$rigWs" MDAT_SPAWN_AGENT=magic-tester \
 		bash -c 'harnessScratch="$RIG_SCENARIO/scratch" ; mkdir -p "$harnessScratch" ; harnessAgent=magic-tester ;
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.decl.include" ;
-			AgentsHarnessAsk "" "a question of the rig" "" "" "false" "" "" magic-coordinator' 2>&1 )" ; rigAskRc=$?
+			AgentsHarnessAsk "" "a question of the rig" "" "" "false" "" "" magic-coordinator "" question "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" ruling' 2>&1 )" ; rigAskRc=$?
 }
 ## Where an unaddressed handback of one session resolves to: its one line of output.
 rigRouteLine="" ; rigRouteRc=0

@@ -198,7 +198,7 @@ AgentsToolsGrantsMemberRows(){ ## workspace, member
 	if [ -n "$rowsFile" ] ; then { IFS= read -r -d '' rowsText < "$rowsFile" ; } 2> /dev/null || : ; else rowsText="$agentsGrantsIndexText" ; fi
 	while IFS=$'\t' read -r rowsWho rowsVerb rowsGlob rowsPattern rowsFrom rowsRest ; do
 		[ "$rowsWho" = "$2" ] || continue
-		case "$rowsVerb" in read|write|tool|deny-read|deny-write|deny-tool) printf '%s\t%s\t%s\t%s\n' "$rowsVerb" "$rowsGlob" "$rowsPattern" "$rowsFrom" ;; esac
+		case "$rowsVerb" in read|write|tool|deny-read|deny-write|deny-tool|unset-read|unset-write) printf '%s\t%s\t%s\t%s\n' "$rowsVerb" "$rowsGlob" "$rowsPattern" "$rowsFrom" ;; esac
 	done <<< "$rowsText"
 }
 
@@ -636,7 +636,7 @@ AgentsToolsGrantsSessionCheckRows(){ ## tool, resolved path, own session store
 }
 
 AgentsToolsGrantsCommonCheckRows(){ ## tool, resolved path, member
-	local rowWho rowVerb rowGlob rowPattern rowFifth rowSixth rowTools rowWrite="" rowCeiling="" rowAllow="" rowLayer="" rowFrom=""
+	local rowWho rowVerb rowGlob rowPattern rowFifth rowSixth rowTools rowWrite="" rowCeiling="" rowAllow="" rowLayer="" rowFrom="" rowUnset=""
 	agentsGrantsCommonApprove="" ; agentsGrantsCommonApproveFrom=""
 	agentsGrantsCheckLayer="" ; agentsGrantsCheckOnce="" ; agentsGrantsCheckPlace="" ; agentsGrantsCheckFrom=""
 	case " Edit Write Execute " in *" $1 "*) rowWrite=1 ;; esac
@@ -655,6 +655,8 @@ AgentsToolsGrantsCommonCheckRows(){ ## tool, resolved path, member
 					read) rowTools=" Read Grep Glob " ;;
 					write) rowTools=" Read Edit Write Execute Grep Glob " ;;
 					approve) rowTools=" Edit Write " ;;
+					unset-read) [[ $2 != $rowPattern ]] || rowUnset=1 ; continue ;;
+					unset-write) [ -z "$rowWrite" ] || [[ $2 != $rowPattern ]] || rowUnset=1 ; continue ;;
 					*) continue ;;
 				esac
 				case "$rowTools" in *" $1 "*) ;; *) continue ;; esac
@@ -667,6 +669,8 @@ AgentsToolsGrantsCommonCheckRows(){ ## tool, resolved path, member
 			;;
 		esac
 	done
+	## An unset row under the path discards what the team rows gave there: the path is as if nothing was declared.
+	[ -z "$rowUnset" ] || { agentsGrantsCommonApprove="" ; agentsGrantsCommonApproveFrom="" ; return 1 ; }
 	[ -z "$agentsGrantsCommonApprove" ] && [ -n "$rowAllow" ] || return 1
 	agentsGrantsCheckLayer="$rowLayer" ; agentsGrantsCheckFrom="$rowFrom"
 	return 0
