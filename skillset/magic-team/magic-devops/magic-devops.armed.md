@@ -18,6 +18,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - Destructive and irreversible actions — what is always Tier 2 here
   - `$MMDAPP/.local/` is not ours to modify
   - A scratch install writes state outside the tree it builds
+  - A remotes-list keeps only what the dependency chain pulls
   - Reference modules
   - Idle-Tasks
 - Team-Member's (-specific) tooling
@@ -120,6 +121,12 @@ Tier 1, for contrast, passes both questions:
 
 - **Removing the tree needs two extra steps.** `--make-static-non-editable` sets `uchg` on the README files it writes, so `rm -rf` stops on them until `chflags nouchg` runs over the tree.
 - **The installer also registers the target outside the tree**, as one project entry in `~/.claude.json` and one trusted folder in `~/.copilot/settings.json`. Neither leaves with the tree.
+
+## A remotes-list keeps only what the dependency chain pulls
+
+- **Walk the Requires/Provides chain before any drop.** An "other-namespace" row in a `remotes-list-*.txt` is kept only if a native project of that workspace `Requires:` it, directly or transitively (`setup.machine-mgpu` → `setup.machine-ubuntu` → NVIDIA CUDA ubuntu2404). No blind drops, no guessing; resolve each row against the chain before removing it.
+- **The dependency chain is the source of truth over a structure field.** When two facts conflict — a `structure.json` `os` value versus a package `Requires`/context-variable — the chain wins. The conflicting field is stale or for a different host, not an override.
+- **A merge conflict in a remotes-list is resolved row-by-row by the chain, never by blindly taking one side.** Taking "upstream" drops local "required others" work; keep each side's row only where the chain says it is pulled.
 
 ## Reference modules
 
