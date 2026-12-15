@@ -189,7 +189,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 	## itself, told to update that message (--update-ts): the same author line, text and
 	## blocks the post went out with, under the same floor, so what a person sees does change
 	## and any body the send took is taken again. Each step is best effort.
-	AgentsToolsAskPostClose(){ ## record file, post ts, mark (superseded|cancelled; empty: none), edit (edit|empty), verdict (the answer chosen; empty: none was)
+	AgentsToolsAskPostClose(){ ## record file, post ts, mark (superseded|cancelled; empty: none), edit (edit|edit-only: the edit alone, for a post whose record's close already took the emoji off|empty), verdict (the answer chosen; empty: none was)
 		local closeFile="$1" closeTs="$2" closeMark="$3" closeEdit="${4:-}" closeOwner closeChannel closeAs closeEmoji closeText closeRevised=1 closeVersion="" closeTarget closeTo closeArgs closeKeep="" closeName closeOff=""
 		closeOwner="$( AgentsToolsAskPostField "$closeFile" owner )"
 		closeChannel="$( AgentsToolsAskPostField "$closeFile" channel )"
@@ -201,11 +201,11 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 			MDAT_VERDICT_SELECT="$( AgentsToolsAskPostField "$closeFile" select )" MDAT_VERDICT_OPTIONS="$( cat "${closeFile%.md}.options" 2> /dev/null )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" < /dev/null 2> /dev/null | LC_ALL=C tr '\n' ' ' ) "
 		for closeName in $closeEmoji ; do case "$closeKeep" in *" $closeName "*) ;; *) closeOff="$closeOff $closeName" ;; esac ; done
-		[ -z "$closeOff" ] || AgentsToolsAskPostReact "$closeOwner" "$closeChannel:$closeTs" "$closeAs" remove $closeOff
+		[ -z "$closeOff" ] || [ "$closeEdit" = "edit-only" ] || AgentsToolsAskPostReact "$closeOwner" "$closeChannel:$closeTs" "$closeAs" remove $closeOff
 		closeEmoji=""
 		[ -z "$closeMark" ] || closeEmoji="$( AgentsToolsAskPostRecordFill block "$closeFile" "Marks/$closeMark" 2>/dev/null )" || :
 		[ -z "$closeEmoji" ] || AgentsToolsAskPostReact "$closeOwner" "$closeChannel:$closeTs" "$closeAs" add $closeEmoji
-		[ "$closeEdit" = "edit" ] || return 0
+		case "$closeEdit" in edit|edit-only) ;; *) return 0 ;; esac
 		## The question's first post is filled as it was first asked, with no revised mark. A
 		## later version is filled as the question stands, and keeps that mark in its title.
 		if [ "$closeTs" = "$( AgentsToolsAskPostField "$closeFile" question-ts )" ] ; then
