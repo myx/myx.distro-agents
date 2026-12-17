@@ -81,8 +81,8 @@ rigPrint(){ ## file -- its inode and the sum of its bytes; no-file where there i
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
 	printf '%s:%s\n' "$( ls -i "$1" | awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
 }
-rigOthers(){ ## -- every file of the rig workspace and its team data but the two session registries, each with the sum of its bytes, as one sum
-	( cd "$rigTmp" && find ws data -type f ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name ps-args.txt | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum
+rigOthers(){ ## -- every file of the rig workspace and its team data but the two session registries and the caches the tooling keeps beside them, each with the sum of its bytes, as one sum
+	( cd "$rigTmp" && find ws data -type f ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name ps-args.txt ! -name spawned-sessions.records.stamp ! -path ws/.local/agents/common-options/index | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum
 }
 rigFeed(){ ## -- the feed rows of the last output as `<time> <spawn-id> <text>`, a line each
 	awk -F'\t' '$1 == "feed" { print $2, $3, $7 ; }' "$rigTmp/out"

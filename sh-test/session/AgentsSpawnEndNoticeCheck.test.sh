@@ -180,6 +180,7 @@ rigEnded(){ ## -- the run of the scenario is closed, its item is in review, and 
 }
 rigLetGo(){ : > "$rigDir/release-first" ; : > "$rigDir/release-retry" ; } ## -- the run ends by itself, and so does its one retry
 rigMissing='and posted no handback. What it did is not reported in this thread.'
+rigInbox='A handback may be filed in the inbox of `magic-coordinator` as an inquiry. List those inquiries with `DistroAgentsItems.fn.sh --list-inbox-items --team-member magic-coordinator --type inquiry`.'
 
 echo "-- 1. a run that joined the session of its parent and ends with no handback is told there --"
 rigStart joined "${rigAsParent[@]}" "${rigJoined[@]}"
@@ -189,7 +190,7 @@ rigLetGo
 rigEnded
 rigAssert "it ends with no handback: its record is closed and its item is in review" "$( rigHeader "$rigRecord" status ):$( rigItemIn "$rigItem" )" "spawn-succeeded:review"
 rigAssert "one note stands in the thread of that session, addressed to the member that brought it in" "$( rigNotes "$rigDir" "$rigMissing" )" "${rigParentThread%%:*} ${rigParentThread#*:} $rigToB"
-rigAssert "its words: the member, its run, and that no handback was posted" "$( rigNoteText "$rigDir" "$rigMissing" )" "📦 rig-member-a ended its run \`$( rigShort )\` $rigMissing"
+rigAssert "its words: the member, its run, and that no handback was posted" "$( rigNoteText "$rigDir" "$rigMissing" )" "📦 rig-member-a ended its run \`$( rigShort )\` $rigMissing $rigInbox"
 
 echo "-- 2. a run in a session of its own is told in the thread of the session that requested it --"
 rigStart own "${rigAsParent[@]}" --session-new
@@ -259,7 +260,7 @@ rigLetGo
 rigEnded
 rigAssert "it ends with no handback: one message, in the bot's direct conversation with the human-owner, in no thread, addressed to him" "$( rigNotes "$rigDir" "$rigMissing" )" "URIGOWNER - 👤 *_human-owner_* <@URIGOWNER>"
 rigAssert "its words: the same fact, and that no session requested the run, with the name of its session" "$( rigNoteText "$rigDir" "$rigMissing" )" \
-	"📦 rig-member-a ended its run \`$( rigShort )\` $rigMissing No session requested this run, so its end is told here. Its session: the rig's own errand."
+	"📦 rig-member-a ended its run \`$( rigShort )\` $rigMissing $rigInbox No session requested this run, so its end is told here. Its session: the rig's own errand."
 rigAssert "it is no ask: no record of a question is opened, and nothing is placed under it" "$( ls "$rigWs/.local/agents/pending" 2> /dev/null | awk 'END { print NR + 0 ; }' ):$( grep -c '^reactions.add .*' "$rigDir/calls" 2> /dev/null )" "0:1"
 rigAssert "and its record is closed, its item in review" "$( rigHeader "$rigRecord" status ):$( rigItemIn "$rigItem" )" "spawn-succeeded:review"
 

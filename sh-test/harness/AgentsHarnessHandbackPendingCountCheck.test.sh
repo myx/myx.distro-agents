@@ -58,7 +58,7 @@ rigScene(){ ## scenario directory name
 	rigList="$rigScenarioDir/ws/.local/agents/spawned/child-folder/$rigMember.checklist.md"
 }
 rigCall(){ ## the call's other JSON fields, each leading with its own comma
-	( cd "$rigScenarioDir/ws" && printf '{"to":"session-current","outcome":"the work is done"%s}' "${1:-}" | \
+	( cd "$rigScenarioDir/ws" && printf '{"outcome":"the work is done"%s}' "${1:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \
 		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \

@@ -116,7 +116,7 @@ rigAssert "and it reads the list it wrote" "$( rigHolds "$( rigCall rig-sess mag
 
 echo "-- 5. a bad write is refused, and the list kept before stays --"
 rigOut="$( rigCall rig-sess magic-developer '{"todos":[{"content":"x","status":"done","activeForm":"Doing x"}]}' )"
-rigAssert "refused as before, saying nothing was written" "$( rigHolds "$rigOut" 'status must be pending, in_progress or completed, got: done. Nothing was written.' )" "yes"
+rigAssert "refused as before, saying nothing was written" "$( rigHolds "$rigOut" 'status must be pending, in_progress, completed or skipped, got: done. Nothing was written.' )" "yes"
 rigAssert "the refused write left the list as it was" "$( rigKept '.local/agents/sessions/rig-sess/magic-developer.checklist.md' )" "$rigItemMd"
 rigOut="$( rigCall '' magic-developer '{}' )"
 rigAssert "a caller with no session at all is still refused, naming RootSession" "$( rigHolds "$rigOut" 'call RootSession operation=mint' )" "yes"

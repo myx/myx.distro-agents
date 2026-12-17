@@ -90,7 +90,7 @@ rigRecord(){ ## spawn id, routine (empty: none), owner
 	} > "$rigScenarioDir/ws/.local/agents/spawned/child-folder/$1.spawn.md"
 }
 rigJson(){ ## outcome text -- the call's JSON
-	printf '{"to":"session-current","outcome":"%s"}' "$( printf '%s' "$1" | awk 'BEGIN { ORS = "" ; } { gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ; print ( NR > 1 ? "\\n" : "" ) $0 ; }' )"
+	printf '{"outcome":"%s"}' "$( printf '%s' "$1" | awk 'BEGIN { ORS = "" ; } { gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ; print ( NR > 1 ? "\\n" : "" ) $0 ; }' )"
 }
 rigEnv(){ ## the environment of a run, one word each
 	printf '%s\n' RIG_SCENARIO="$rigScenarioDir" RIG_SPAWN_LOG="$rigSpawnLog" RIG_SPAWN_FAIL="$rigSpawnFail" MDAT_HANDBACK_NEXT_SPAWNER="$rigTmp/bin/spawner.sh" \
