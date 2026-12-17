@@ -22,6 +22,7 @@ The body of `# Maintainer Notes` in `magic-team.armed.md`. Read it when that fil
 - Only `magic-coordinator` writes the board; any member may post an inquiry.
 - A skillset change lands by `quorum-all-agree` of its maintainers other than the human-owner, in one coworking session, then by his propose-approve where his name is among them.
 - Each rule is stated once, in one place.
+- Anything new is built from the real siblings of its kind in its ecosystem, studied through their files, settings and docs, never through a tool's source.
 
 ## Verbatim-tests (benchmarks)
 
@@ -32,6 +33,7 @@ The body of `# Maintainer Notes` in `magic-team.armed.md`. Read it when that fil
 - A rule change is agreed by every maintainer other than the human-owner, in one session. It lands only once he, as a maintainer, approves it too.
 - A member needs to know which account a message goes out under. It does not: the tooling chooses.
 - A count is reported without a unit or a control in the same call. It fails review.
+- A member is asked to create a new file, setting or rule. It finds the real siblings of that kind first and reuses their form. Where none exists, it says so in the work's record.
 
 ## Librarian Comments
 

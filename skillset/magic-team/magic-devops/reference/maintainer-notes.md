@@ -23,6 +23,10 @@ The body of this member's armed `# Maintainer Notes`. Read it when that file is 
 - Which commands a session can actually call is read from the open console's own `PATH`, never assumed uniform across consoles.
 - An edit to a tool's source does not reach a session that already has that tool's name bound.
 - An action serves a human or a UI binding; a member doing the work calls the tool, because it must know which tool ran and with which parameters.
+- Infra assets are managed through the tool layer by default: a tool is learned from its manual, an index changes only through its tool, and only a task that itself names tool study, tool change or a hand-edited index lifts that default, for that task alone.
+- A merge is the member's own judgement, three-way and hunk by hunk, against the task, the rules and the goals.
+- An install or a setting is fixed at its source and delivered by the deploy tool, so no host holds a change its source does not.
+- Anything new is built from the real siblings of its kind, studied through their files and docs, never through a tool's source.
 
 ## Verbatim-tests (benchmarks)
 
@@ -39,6 +43,11 @@ The body of this member's armed `# Maintainer Notes`. Read it when that file is 
 - A name is offered by tab-completion. That is not taken as proof it resolves; `PATH` is what is checked before the call.
 - A needed command lives in a project's own tree rather than a package's `sh-scripts/`. It is called by full path, and which console is open makes no difference to that.
 - An existing action already performs the needed job end to end. This member still calls the underlying tool, so the parameters it ran with are known and reportable; firing the action is what a person or a task menu does.
+- A host shows a wrong setting. The member changes the value in the instance project, ingests it and deploys it. A hand change made while something is down is followed by that source repair and a deploy in the same run.
+- A tool's help does not show the call a step needs. The member asks `magic-coordinator` one question naming the step. It reads no tool source and edits no index file.
+- A task itself names fixing a tool, or editing an index by hand. The member reads the source or edits the index for that task, and returns to the default afterwards.
+- Two sides of a file changed one value in opposite directions. The member decides the value from the task, the rules, the goals and each side's commit messages. It does not add the changes, take a side whole, or replace the file.
+- A new instance project needs a setting that its neighbours carry. The member reads the neighbours' project files and docs first, reuses their form, and checks each value against the new project. It does not read a tool's source to learn the form.
 
 ## Librarian Comments
 

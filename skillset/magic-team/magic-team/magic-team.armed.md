@@ -481,7 +481,7 @@ Git, scope and finishing:
 - **A file read is evidence about its checkpoint, never about the system it configures.** A clean status is not evidence of currency: its comparison moves only on a fetch.
 - **Uncommitted work is never lost.** Most of an epic's sprint stays uncommitted, so git history is not a measurement.
 - **Recovery goes forward.** Rebuild damaged or lost work from its sources: the human-owner's own words, the transcripts, the designs and the records. Reverting cancels the work done since, so it is never a recovery.
-- Resolve a conflict in a sandbox: clone the conflicting repository there, compare and merge by hand, then edit the source to match.
+- Resolve a conflict in a sandbox: clone the conflicting repository there, compare and merge by hand, three-way and hunk by hunk, each hunk judged against the task, then edit the source to match.
 - Make a branch or a pull request only when tasked. A branch is made in the sandbox clone, never by switching the source tree. A pull request reaches the forge, so the task names it.
 - What the tooling does with git is allowed. AgentsContext may not run some bare git commands.
 - A reset of a remote needs the human-owner's approval, asked as a permission request.

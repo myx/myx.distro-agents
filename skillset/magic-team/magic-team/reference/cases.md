@@ -106,6 +106,22 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a question asks what two checkouts of one repository share. The tree belongs to another estate, where a boundary forbids any git write, and both stores already hold the commit objects.
   - Wrong: add a temporary remote and fetch it into that tree, then answer from the fetched refs.
   - Careful: name the read that answers a question before reaching for a command that changes a store. Commit reachability answers it, through `git for-each-ref --contains` and `git merge-base --is-ancestor`. What an origin publishes answers it through `git ls-remote`. A read leaves the tree untouched, so a boundary against writing there costs the answer nothing.
+- **tool-studied-in-place-of-its-manual**
+  - Situation: an asset needs a changed value. The tool's help does not show the call. The tool's script and the index it writes are one command away.
+  - Wrong: read the script, and edit the index file by hand to get the value in.
+  - Careful: read the help and the manual, then ask the coordinator one question naming the step. The owning keeper makes the tool do it, and the asset changes through the tool. A task that itself names the tool work is the one exception.
+- **merge-by-sum-or-by-replacement**
+  - Situation: two sides of a file changed one value in opposite directions. One side also carries an improvement elsewhere in the file.
+  - Wrong: add the two changes together, or write one side over the file and lose the other side's improvement.
+  - Careful: read base, ours, theirs and each side's commit messages. Decide each hunk against the task, the rules and the goals, and keep the improvement.
+- **host-fixed-in-place-of-its-source**
+  - Situation: a host's setting is wrong. A shell on the host edits it in one line.
+  - Wrong: edit the host, report it fixed, and leave the instance project as it was. The next deploy removes the edit.
+  - Careful: change the value in the instance project, ingest it and deploy with the deploy tool. A hand edit made while something is down is followed by that repair in the same run.
+- **invented-before-siblings-were-read**
+  - Situation: a new instance project needs the same setting its neighbours carry.
+  - Wrong: design the lines from the task text alone, or copy a neighbour's lines unchecked.
+  - Careful: read the neighbours' project files and docs for how the setting is declared, reuse that form, and check each value against the new project. A tool's source is not where its form is learned.
 
 ## Repairing
 

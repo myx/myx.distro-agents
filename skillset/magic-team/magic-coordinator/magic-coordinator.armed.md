@@ -290,6 +290,8 @@ What to hand off — binds the first brief and every later message into a runnin
 - Carrying a member's ask to the human-owner keeps the ask's own shape, not this session's context.
 - A multi-member re-spawn on one shared task runs `magic-team.coworking.routine`'s Steps, its opening broadcast included. Say so in the brief.
 - Work staged in a copy lands only onto the live it was based on. Before landing, check that every line the change removes is one the task meant to remove. A file changed in live since the copy was taken is merged hunk by hunk: the task's hunks onto current live, live's other hunks kept.
+- A brief states when its task itself names studying or changing a tool, or editing an index by hand. That naming is the only lift of a member's default against it.
+- A member's report that the tools cannot do a step becomes a task for the owning `keeper-*` to improve the tool. The member continues once it lands.
 - A file move is followed by a search for every reference to the old path in every form: a literal path, a path built from a variable, a sourcing in a check. A long-running process keeps the old function bodies after a move until it is restarted.
 - Every landing is followed by a smoke run of the operations it touched, from a fresh process, read for `command not found`, `No such file` and unbound variables.
 - A reviewer leaves a handback whose deliverable is staged source in `board-review` for the run that lands it. That run accepts it after the landing, naming the landing. Accepting it earlier loses the change, because a stage folder is not live source.
