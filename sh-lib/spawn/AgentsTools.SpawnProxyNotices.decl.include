@@ -90,7 +90,7 @@ AgentsToolsSpawnProxyNoticesHandbacks(){ ## the run, by its own spawn id; its ou
 		printf '%s\n' "$handGave"
 		return 0
 	fi
-	[ -z "$handLog" ] || [ ! -f "$handLog" ] || ! grep -qE '📦 PostHandback|^  -> tool: (mcp__myx_distro__)?PostHandback' "$handLog" 2> /dev/null || printf 'seen\n'
+	[ -z "$handLog" ] || [ ! -f "$handLog" ] || ! grep -qE '📦 (Post|Subagent)Handback|^  -> tool: (mcp__myx_distro__)?(Post|Subagent)Handback' "$handLog" 2> /dev/null || printf 'seen\n'
 	return 0
 }
 

@@ -167,12 +167,15 @@ AgentsSessionChecklistFileInto(){ ## variable, run, member
 	[ -n "$listSession" ] || listSession="$2"
 	[ "$listSession" = "$2" ] || AgentsToolsSessionStoreSessionRunRecordInto listRecord "$listSession" || :
 	if [ -n "$listRecord" ] ; then
-		printf -v "$1" '%s/%s.checklist.md' "${listRecord%/*}" "$3"
+		listStore="${listRecord%/*}"
 	else
 		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 		AgentsToolsSessionStorePathsSessionStoreDirInto listStore "${MMDAPP:-}" || listStore="/nonexistent/.local/agents/sessions"
-		printf -v "$1" '%s/%s/%s.checklist.md' "$listStore" "$listSession" "$3"
+		listStore="$listStore/$listSession"
 	fi
+	## A call made inside a subagent keeps that agent's own list, in a folder of its own beside the member's: one list for each agent of a session.
+	[ -z "${MDAT_CALLER_AGENT_ID:-}" ] || [ "$3" != "${harnessAgent:-${MDAT_SPAWN_AGENT:-}}" ] || listStore="$listStore/subagents/$MDAT_CALLER_AGENT_ID"
+	printf -v "$1" '%s/%s.checklist.md' "$listStore" "$3"
 	return 0
 }
 

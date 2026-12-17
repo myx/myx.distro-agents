@@ -53,7 +53,7 @@ rigAssert "the joined line, with no description" \
 	"$( ASKP_F_member=keeper-rig rigBlock "$rigNote" Session/joined )" 'keeper-rig joined'
 rigAssert "the line that says a run ended with no handback" \
 	"$( ASKP_F_member=keeper-rig ASKP_F_run=0a1b2c3d rigBlock "$rigNote" Session/handback-missing )" \
-	'📦 keeper-rig ended its run `0a1b2c3d` and posted no handback. What it did is not reported in this thread.'
+	'📦 keeper-rig ended its run `0a1b2c3d` and posted no handback. What it did is not reported in this thread. A handback may be filed in the inbox of `magic-coordinator` as an inquiry. List those inquiries with `DistroAgentsItems.fn.sh --list-inbox-items --team-member magic-coordinator --type inquiry`.'
 rigAssert "the line that says a run ended with questions of its own open, with how many" \
 	"$( ASKP_F_member=keeper-rig ASKP_F_run=0a1b2c3d ASKP_F_count=2 rigBlock "$rigNote" Session/question-open )" \
 	'❓ keeper-rig ended its run `0a1b2c3d` and left questions of its own open: 2. Each one stays open and can still be answered.'

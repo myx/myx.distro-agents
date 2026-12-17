@@ -32,10 +32,24 @@ MMDAPP="$rigTmp/ws" ; export MMDAPP
 mkdir -p "$MMDAPP/.local/agents/sessions/rig-run"
 for rigLine in '📦 PostHandback' '📦 SubagentHandback' '📦 SendMessage' ; do
 	printf '   %s  session-parent\n' "$rigLine" > "$MMDAPP/.local/agents/sessions/rig-run/session.log"
-	rigStatus=1
+	rigStatus=0
 	AgentsToolsSessionStoreSessionLogHandbackIdle rig-run "" || rigStatus=$?
 	rigWant=0 ; case "$rigLine" in *SendMessage*) rigWant=1 ;; esac
 	rigAssert "log line: $rigLine" "$rigStatus" "$rigWant"
+done
+
+echo "-- 3. the context a run kept, read back as transcript lines --"
+for rigTool in PostHandback SubagentHandback mcp__myx_distro__SubagentHandback SendMessage ; do
+	printf '{"type":"message","n":1,"leg":1,"kind":"tool","round":1,"ts":"2026-11-17T00:00:00Z","ms":1,"tool":"%s","id":"c1","outcome":"ok","record":{"role":"tool","content":"done"}}\n' "$rigTool" > "$rigTmp/context.jsonl"
+	rigWant=1 ; case "$rigTool" in SendMessage) rigWant=0 ;; esac
+	rigAssert "context tool: $rigTool, a HANDBACK event" "$( LC_ALL=C awk -v mode=render -f "$rigHere/harness/AgentsHarnessJsonField.awk" -f "$rigHere/transcript/AgentsSessionTranscriptFormat.awk" -f "$rigHere/harness/AgentsHarnessContextTranscript.awk" "$rigTmp/context.jsonl" | grep -c ' HANDBACK' )" "$rigWant"
+done
+
+echo "-- 4. the base name the transcript keeps of a call --"
+. "$rigHere/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+for rigTool in PostHandback SubagentHandback mcp__myx_distro__SubagentHandback mcp__myx_distro__PostHandback SendMessage ; do
+	rigWant=PostHandback ; case "$rigTool" in SendMessage) rigWant=SendMessage ;; esac
+	rigAssert "base name of $rigTool" "$( AgentsToolsSessionTranscriptBaseTool "$rigTool" )" "$rigWant"
 done
 
 [ "$rigFailCount" -eq 0 ] || { echo "⛔ HANDBACK BOTH NAMES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1 ; }

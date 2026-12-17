@@ -206,10 +206,18 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 	esac
 	if [ -n "$taskDeclared" ] ; then
 		AgentsHarnessRun "$taskArgs"
+		## The client hook adds caller_agent_id to a call made inside a subagent. No tool declares it, and the call keeps that agent's own CheckList.
+		if [ -n "${harnessArgV_caller_agent_id:-}" ] ; then
+			case "$harnessArgV_caller_agent_id" in
+				*[!A-Za-z0-9_-]*) harnessResult="ERROR: $taskName: caller_agent_id is not a bare name of letters, digits, - and _. Nothing was done." ; return 0 ;;
+			esac
+			export MDAT_CALLER_AGENT_ID="$harnessArgV_caller_agent_id"
+		fi
 		for taskPath in ${harnessArgPaths[@]+"${harnessArgPaths[@]}"} ; do
 			taskKey="${taskPath%%.*}"
 			case "$taskKey" in
 				''|*[$' \t\n']*) ;;
+				caller_agent_id) continue ;;
 				*) case " $taskDeclared " in *" $taskKey "*) continue ;; esac ;;
 			esac
 			taskUnknown="$taskUnknown$taskKey"$'\n'

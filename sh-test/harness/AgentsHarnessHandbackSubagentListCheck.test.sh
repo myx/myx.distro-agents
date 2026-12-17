@@ -52,17 +52,17 @@ rigScene(){ ## scenario directory name
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
-	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\nreports-to: none\n---\n' "$rigCurrent" "$rigMember" \
+	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\nreports-to: magic-coordinator\n---\n' "$rigCurrent" "$rigMember" \
 		> "$rigScenarioDir/ws/.local/agents/spawned/child-folder/rig-child-id.spawn.md"
 	rigList="$rigScenarioDir/ws/.local/agents/spawned/child-folder/$rigMember.checklist.md"
 	rigSubDir="$rigScenarioDir/ws/.local/agents/spawned/child-folder/subagents/agent-sub1"
 	rigSubList="$rigSubDir/$rigMember.checklist.md"
 }
 rigCall(){ ## tool name, the call's JSON object fields, each leading with its own comma
-	( cd "$rigScenarioDir/ws" && printf '{"to":"session-current"%s}' "${2:-}" | \
+	( cd "$rigScenarioDir/ws" && printf '{"description":"rig call"%s}' "${2:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_CALLER_AGENT_ID \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \
-		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
+		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_CALLER_WAITS=true \
 		bash "$rigHarness" --intern-tool "$1" > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
 rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
@@ -94,7 +94,7 @@ rigScene sub-own
 printf '%s\n' "$rigParentItems" > "$rigList"
 mkdir -p "$rigSubDir" ; printf -- '- [ ] Check the log\n' > "$rigSubList"
 rigCall PostHandback ',"outcome":"the work is done","caller_agent_id":"agent-sub1"'
-rigAssert "the first line says 1 pending, 0 declared" "$( sed -n '1p' "$rigScenarioDir/tool.out" | cut -c1-67 )" "REFUSED: the CheckList holds 1 pending item(s), and this call declares 0."
+rigAssert "the first line says 1 pending, 0 declared" "$( sed -n '1p' "$rigScenarioDir/tool.out" | grep -cF 'REFUSED: the CheckList holds 1 pending item(s), and this call declares 0.' )" "1"
 rigAssert "it names its own item" "$( grep -c '^- \[ \] Check the log$' "$rigScenarioDir/tool.out" )" "1"
 rigAssert "it names none of the parent's" "$( grep -c -e 'Fix the index' -e 'Run the suite' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and nothing was posted" "$( rigPosts )" "0"

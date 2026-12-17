@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+## The PreToolUse hook client-hooks/subagent-caller-mark.sh, run as a *-native client runs it, with a payload on stdin:
+##   1. a call made inside a subagent gets `caller_agent_id` added to its tool input, every other field kept as it was,
+##      the text of the fields holding quotes, braces and brackets included
+##   2. a call of the main session, which has no agent_id, gets no answer and so no change
+##   3. an agent_id that sits inside the tool input, not at the top of the payload, names no agent: no answer
+##   4. an empty tool input gets the id alone
+##   5. an id that is no bare name gets no answer
+##   6. the hook is wired as a native PreToolUse entry for the myx.distro tools, and keyed for the verifier
+##   7. control: the same call against an origin that holds no reader of the payload gets no answer, so a silent hook cannot pass 1
+## Offline: nothing is installed, and the hook reads only the payload and the origin this workspace resolves.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+rigHook="$rigHere/client-hooks/subagent-caller-mark.sh"
+[ -f "$rigHook" ] || { echo "⛔ ERROR: the hook is not at the origin this workspace resolves: $rigHook -- refusing to report a result" >&2 ; exit 1 ; }
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsClientHookSubagentCallerMarkCheck )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+mkdir -p "$rigTmp/empty-origin"
+
+rigPass=0 rigFail=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then rigPass=$(( rigPass + 1 )) ; else rigFail=$(( rigFail + 1 )) ; printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; fi
+}
+rigRun(){ ## payload, origin (optional)
+	printf '%s' "$1" | MMDAPP="$MMDAPP" MDLT_ORIGIN="${2:-$MDLT_ORIGIN}" bash "$rigHook"
+}
+rigOpen='{"hookEventName":"PreToolUse","hook_event_name":"PreToolUse","session_id":"s-1","tool_name":"mcp__myx_distro__PostHandback",'
+rigWrap='{"hookSpecificOutput":{"hookEventName":"PreToolUse","updatedInput":'
+
+echo "-- 1. a call inside a subagent gets the id, and keeps its fields --"
+rigInput='{"outcome":"done } with \"quotes\" and {braces} [x]","checklist_pending_count":0}'
+rigWant="${rigWrap}{\"outcome\":\"done } with \\\"quotes\\\" and {braces} [x]\",\"checklist_pending_count\":0,\"caller_agent_id\":\"agent-ab12\"}}}"
+rigAssert "the input with the id added" "$( rigRun "${rigOpen}\"agent_id\":\"agent-ab12\",\"agent_type\":\"general-purpose\",\"tool_input\":$rigInput,\"tool_use_id\":\"toolu_1\"}" )" "$rigWant"
+rigAssert "the same with the agent_id after the tool input" "$( rigRun "${rigOpen}\"tool_input\":$rigInput,\"agent_id\":\"agent-ab12\"}" )" "$rigWant"
+
+echo "-- 2. a call of the main session gets no answer --"
+rigAssert "no agent_id, no answer" "$( rigRun "${rigOpen}\"tool_input\":$rigInput}" )" ""
+
+echo "-- 3. an agent_id inside the tool input names no agent --"
+rigAssert "the text of the call, not the payload, holds it" "$( rigRun "${rigOpen}\"tool_input\":{\"outcome\":\"the \\\"agent_id\\\":\\\"x\\\" field\",\"findings\":{\"agent_id\":\"agent-zz\"}}}" )" ""
+
+echo "-- 4. an empty tool input gets the id alone --"
+rigAssert "empty input" "$( rigRun "${rigOpen}\"agent_id\":\"agent-ab12\",\"tool_input\":{}}" )" "${rigWrap}{\"caller_agent_id\":\"agent-ab12\"}}}"
+rigAssert "empty input with space" "$( rigRun "${rigOpen}\"agent_id\":\"agent-ab12\",\"tool_input\": { }}" )" "${rigWrap}{\"caller_agent_id\":\"agent-ab12\"}}}"
+
+echo "-- 5. an id that is no bare name gets no answer --"
+rigAssert "a path as the id" "$( rigRun "${rigOpen}\"agent_id\":\"../x\",\"tool_input\":$rigInput}" )" ""
+
+echo "-- 6. the wiring --"
+rigRecords="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsToolsClientToolPolicyHookRecords )"
+rigAssert "one native PreToolUse record for the myx.distro tools" "$( printf '%s\n' "$rigRecords" | grep -cF "PreToolUse$( printf '\t' )native$( printf '\t' ).claude/hooks/subagent-caller-mark.sh$( printf '\t' )mcp__myx_distro__.*$( printf '\t' )subagent-caller-mark.sh" )" "1"
+rigKeys="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsToolsClientToolPolicyHookKeys )"
+rigAssert "the verifier key" "$( printf '%s\n' "$rigKeys" | grep -cxF '.claude/hooks/subagent-caller-mark.sh' )" "1"
+
+echo "-- 7. control: an origin with no reader gets no answer --"
+rigAssert "a silent hook is what a missing reader looks like" "$( rigRun "${rigOpen}\"agent_id\":\"agent-ab12\",\"tool_input\":$rigInput}" "$rigTmp/empty-origin" )" ""
+
+if [ "$rigFail" -ne 0 ] ; then
+	echo "⛔ CLIENT HOOK SUBAGENT CALLER MARK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
+fi
+printf 'CLIENT_HOOK_SUBAGENT_CALLER_MARK: OK (%d assertions, offline)\n' "$rigPass"

@@ -162,11 +162,13 @@ function stlKv(keyName, textValue, capBytes) {
 
 # The tool a name means, without an MCP server prefix: mcp__myx_distro__Read is Read.
 function stlBaseTool(toolName,   restName, cutAt) {
-	if (substr(toolName, 1, 5) != "mcp__") return toolName
-	restName = substr(toolName, 6)
-	cutAt = index(restName, "__")
-	if (cutAt == 0) return toolName
-	return substr(restName, cutAt + 2)
+	if (substr(toolName, 1, 5) == "mcp__") {
+		restName = substr(toolName, 6)
+		cutAt = index(restName, "__")
+		if (cutAt != 0) toolName = substr(restName, cutAt + 2)
+	}
+	## A run that started before the rename calls the handback tool by its old name.
+	return (toolName == "SubagentHandback") ? "PostHandback" : toolName
 }
 
 # The tool a name asks with, "" for a name that asks nothing: one of the five asking tools as it is, or their second name AskUserQuestion as the tool of its kind, AskQuestion when the kind is not known.

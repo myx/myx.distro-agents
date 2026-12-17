@@ -328,7 +328,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 	## A delivered handback closes its own list step and writes `handback.given`, the mark the idle Wait reads.
 	if [ -f "$harnessScratch/send.delivered" ] ; then
 		AgentsHarnessCheckListCloseHandback || :
-		AgentsHarnessBatch && { date +%s > "$harnessCheckListFolder/handback.given" ; } 2> /dev/null || :
+		AgentsHarnessBatch && { mkdir -p "$harnessCheckListFolder" && date +%s > "$harnessCheckListFolder/handback.given" ; } 2> /dev/null || :
 	fi
 	## A run that reports to no one ends on its report; a work duty lives on (AgentsToolsDispatcherScheduleDutyLifetime).
 	if [ -f "$harnessScratch/send.delivered" ] && AgentsHarnessReportsNone && { type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include" ; ! AgentsHarnessWorkDuty ; } ; then

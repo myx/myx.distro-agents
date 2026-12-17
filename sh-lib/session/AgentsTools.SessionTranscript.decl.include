@@ -57,6 +57,8 @@ AgentsToolsSessionTranscriptSessionDir(){ ## session id
 AgentsToolsSessionTranscriptBaseToolInto(){ ## variable, tool name -- mcp__<server>__Read is Read
 	local intoRest="${2:-}"
 	case "$intoRest" in mcp__*__*) intoRest="${intoRest#mcp__}" ; intoRest="${intoRest#*__}" ;; esac
+	## A run that started before the rename calls the handback tool by its old name.
+	[ "$intoRest" != SubagentHandback ] || intoRest=PostHandback
 	printf -v "$1" '%s' "$intoRest"
 }
 AgentsToolsSessionTranscriptBaseTool(){ ## tool name -- mcp__<server>__Read is Read

@@ -343,7 +343,7 @@ AgentsToolsSessionStoreSessionLogHandbackIdle(){ ## run, session (may be empty)
 	local idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${1:-}/session.log"
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -f "$idleLog" ] || idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-}/session.log"
-	LC_ALL=C awk '/📦 PostHandback/ { hasHandback = 1 ; hasLaterTool = 0 ; next ; } /^   [^ ]+ +[A-Za-z]/ && !/ Wait / && !/prompt cache/ { hasLaterTool = 1 ; } END { exit ( hasHandback && ! hasLaterTool ) ? 0 : 1 ; }' "$idleLog" 2> /dev/null
+	LC_ALL=C awk '/📦 (Post|Subagent)Handback/ { hasHandback = 1 ; hasLaterTool = 0 ; next ; } /^   [^ ]+ +[A-Za-z]/ && !/ Wait / && !/prompt cache/ { hasLaterTool = 1 ; } END { exit ( hasHandback && ! hasLaterTool ) ? 0 : 1 ; }' "$idleLog" 2> /dev/null
 }
 
 ## The epoch of the last write of a run's session log, into the named variable: the run's own log, else its session's. rc 1 where it has none.
