@@ -76,7 +76,7 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records who was started, with what.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$MDAT_SPAWN_SESSION_ID"' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 

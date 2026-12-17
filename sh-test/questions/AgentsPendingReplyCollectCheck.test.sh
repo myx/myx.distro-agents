@@ -245,7 +245,7 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it",
 mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder" || rigRefuse "cannot make the run record's folder"
 printf -- '---\nspawn-id: rig-sess-h\nparent-spawn-id: none\n%s: magic-team\n---\n' "$rigReportsTo" > "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder/rig-sess-h.spawn.md"
 printf '%s' '{"outcome":"rig done"}' | rigEnv env MDAT_SPAWN_SESSION_ID=rig-sess-h MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" \
-	bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/handback" 2> "$rigScenarioDir/handback.err"
+	bash "$rigHarness" --intern-tool PostHandback > "$rigScenarioDir/handback" 2> "$rigScenarioDir/handback.err"
 rigAssert "the handback is posted"                        "$( ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' ' )" 1
 rigAssert "with the collected field"                      "$( rigHolds "$rigScenarioDir/post.1" '**📬 Answers collected, and questions still open**' )" yes
 rigAssert "carrying the answer"                           "$( rigHolds "$rigScenarioDir/post.1" 'yes, keep it' )" yes
@@ -288,7 +288,7 @@ rigInbox(){ ## member -> how many inquiry items it holds
 echo "-- a handback with no addressee goes to the parent session's thread --"
 rigStart hbDefault
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"rig done"}'
+rigCall PostHandback '{"outcome":"rig done"}'
 rigAssert "one post"                                      "$( rigPosts )" 1
 rigAssert "in the parent's channel and thread"            "$( rigPostedTo CPARENT1 1700000001.000101 )" yes
 rigAssert "as a handback"                                 "$( rigHolds "$rigScenarioDir/post.1" 'Handback' )" yes
@@ -299,47 +299,47 @@ rigAssert "nor the thread of a longer parent id"          "$( rigHolds "$rigScen
 echo "-- session-parent, named or empty, is the same route --"
 rigStart hbNamed
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "named: posted to the parent"                   "$( rigPostedTo CPARENT1 1700000001.000101 )" yes
 rigStart hbEmpty
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "empty: posted to the parent"                   "$( rigPostedTo CPARENT1 1700000001.000101 )" yes
 
 echo "-- no parent session and no address: the coordinator's inbox, never the human-owner's conversation --"
 rigStart hbNoParent
 rigSpawnRecords none CPARENT1:1700000001.000101
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "no post, and the first line names the coordinator's inbox" "$( rigPosts ):$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' )" "0:yes"
 rigAssert "one inquiry in the coordinator's inbox"        "$( rigInbox magic-coordinator )" 1
 
 echo "-- the address the run reports to decides where its handback goes --"
 rigStart hbReportsPerson
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 user-rig
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a person: the coordinator's inbox, never his conversation nor the parent session's thread" "$( rigPosts ):$( rigInbox magic-coordinator )" "0:1"
 rigStart hbReportsSession
 rigSpawnRecords none "" rig-parent-id:keeper-myx
 ## The address names a member, and a live run of that member in the session takes the matter (AgentsToolsRunRouteAvailable): the session's run is keeper-myx's here.
 ## Were it another member's, the address would fall through and the handback would go to the coordinator.
 printf -- '---\nsession-id: rig-parent-id\nspawn-id: rig-parent-id\nparent-spawn-id: none\nowner: keeper-myx\nstatus: spawn-started\nsession-thread: CPARENT1:1700000001.000101\n---\n' > "$rigScenarioDir/ws/.local/agents/spawned/parent-folder/rig-parent-id.spawn.md"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a session: its thread, with no parent session recorded" "$( rigPosts ):$( rigPostedTo CPARENT1 1700000001.000101 )" "1:yes"
 rigStart hbReportsMember
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 keeper-myx
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a member: its own conversation, here its inbox, never the parent session's thread" "$( rigFirstIs 'Sent to the inbox of keeper-myx' ):$( rigPosts )" "yes:0"
 
 echo "-- a parent with no thread: the coordinator's inbox, never the child's own thread --"
 rigStart hbNoThread
 rigSpawnRecords rig-parent-id ""
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "no post"                                       "$( rigPosts )" 0
 rigAssert "it goes to the coordinator's inbox"            "$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' ):$( rigInbox magic-coordinator )" "yes:1"
 
 echo "-- no record at all: the coordinator's inbox --"
 rigStart hbNoRecord
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "no post"                                       "$( rigPosts )" 0
 rigAssert "it goes to the coordinator's inbox"            "$( rigFirstIs 'Sent to the inbox of magic-coordinator as inquiry-' ):$( rigInbox magic-coordinator )" "yes:1"
 
@@ -348,8 +348,8 @@ echo "-- a to the run gives is refused: a thread, a member, a name that is no me
 for rigPair in 'hbGivenThread=CEXPL001:1700000009.000009' 'hbGivenMember=magic-tester' 'hbGivenBare=magic-librarian' 'hbGivenUnknown=no-such-member' 'hbGivenOwner=human-owner' ; do
 	rigStart "${rigPair%%=*}"
 	rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
-	rigCall SubagentHandback "{\"to\":\"${rigPair#*=}\",\"outcome\":\"rig done\"}"
-	rigAssert "to ${rigPair#*=}: no post, and the answer says to is no parameter" "$( rigPosts ):$( rigFirstIs 'ERROR: SubagentHandback: to is not a parameter of SubagentHandback.' )" "0:yes"
+	rigCall PostHandback "{\"to\":\"${rigPair#*=}\",\"outcome\":\"rig done\"}"
+	rigAssert "to ${rigPair#*=}: no post, and the answer says to is no parameter" "$( rigPosts ):$( rigFirstIs 'ERROR: PostHandback: to is not a parameter of PostHandback.' )" "0:yes"
 	rigAssert "to ${rigPair#*=}: nothing reaches an inbox, and none is made" "$( rigInbox magic-tester )$( rigInbox magic-librarian ):$( ls "$rigScenarioDir/data/inboxes" 2>/dev/null | grep -c -x 'no-such-member' || : )" "00:0"
 done
 
@@ -357,7 +357,7 @@ done
 echo "-- a member the run reports to: one inquiry in its inbox, carrying the handback --"
 rigStart hbMemberInbox
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 magic-librarian
-rigCall SubagentHandback '{"outcome":"rig done"}'
+rigCall PostHandback '{"outcome":"rig done"}'
 rigAssert "no post"                                       "$( rigPosts )" 0
 rigAssert "one inquiry in its inbox"                      "$( rigInbox magic-librarian )" 1
 rigAssert "of type inquiry"                               "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -x 'type: inquiry' )" 1
@@ -377,8 +377,8 @@ rigCall Artifact '{"to":"magic-librarian","url":"not-a-url"}'
 rigAssert "Artifact still checks its url first"           "$( rigFirstIs 'ERROR: Artifact: url must be' )" yes
 rigCall ReportFindings '{"to":"session-parent","subject":"s"}'
 rigAssert "ReportFindings still needs its findings"       "$( rigFirstIs 'ERROR: ReportFindings: both subject and findings are required' )" yes
-rigCall SubagentHandback '{"findings":"f"}'
-rigAssert "a handback with no outcome and no to"          "$( rigFirstIs 'ERROR: SubagentHandback: outcome is required' )" yes
+rigCall PostHandback '{"findings":"f"}'
+rigAssert "a handback with no outcome and no to"          "$( rigFirstIs 'ERROR: PostHandback: outcome is required' )" yes
 rigAssert "the report alone posted, and nothing reached an inbox" "$( rigPosts )$( rigInbox magic-librarian )" 10
 
 rigRow(){ ## scenario name, tool, arguments JSON

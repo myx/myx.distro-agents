@@ -49,7 +49,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'rigOut="$RIG_SCENARIO${RIG_BY_MEMBER:+/$MDAT_SPAWN_AGENT}"' \
 	'mkdir -p "$rigOut"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'[ -z "${RIG_HANDBACK:-}" ] || printf "📦 SubagentHandback\n"' \
+	'[ -z "${RIG_HANDBACK:-}" ] || printf "📦 PostHandback\n"' \
 	'ps -o pgid= -p $$ | tr -d " " > "$rigOut/console.pgid"' \
 	'echo $$ > "$rigOut/console.pid"' \
 	". '$rigTest/check-fixtures/rig-processes.include.sh' 2> /dev/null && rigProcNoteFile \"\$rigOut/console.began\" \$\$" \

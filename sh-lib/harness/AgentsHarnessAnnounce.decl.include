@@ -84,7 +84,7 @@ AgentsHarnessAnnounce(){
 			announceDetail="$harnessValue${harnessArgV_mode:-default}$harnessOff${harnessArgV_timeout:+$harnessDim, ${harnessArgV_timeout} s$harnessOff}${harnessArgV_sources:+$harnessDim, sources$harnessOff $harnessValue$harnessTruncated$harnessOff}"
 		;;
 		## Each report tool announces the one field that identifies the call, not its body.
-		SubagentHandback)
+		PostHandback)
 			announceIcon="📦"
 			AgentsHarnessTruncateArgInto "${harnessArgV_to}" ; announceDetail="$harnessValue$harnessTruncated${harnessOff}"
 			[ -n "${harnessArgV_to}" ] || announceDetail="${harnessValue}${harnessParentName}${harnessOff}"

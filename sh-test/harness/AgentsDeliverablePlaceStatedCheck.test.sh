@@ -31,8 +31,8 @@ rigRule="Each deliverable your routine declares is named in the outcome or the f
 
 echo "-- 1. the handback tool states the requirement --"
 rigAssert "the handback declaration carries the rule" "$( grep -c -F "$rigRule" "$rigWire" )" "1"
-rigAssert "and it sits in the SubagentHandback declaration, not another tool's" \
-	"$( LC_ALL=C grep -c "\"name\":\"SubagentHandback\".*Each deliverable your routine declares" "$rigWire" )" "1"
+rigAssert "and it sits in the PostHandback declaration, not another tool's" \
+	"$( LC_ALL=C grep -c "\"name\":\"PostHandback\".*Each deliverable your routine declares" "$rigWire" )" "1"
 
 echo "-- 2. the report template's contract carries the same rule --"
 rigAssert "the template names where a deliverable landed" "$( grep -c -F 'with where it landed as `<place>:<path>`' "$rigTemplate" )" "1"
@@ -40,7 +40,7 @@ rigAssert "and says the tooling states it and checks nothing yet" "$( grep -c -F
 
 echo "-- 3. controls: the sentence is the rule's own --"
 rigAssert "control: another tool's declaration does not carry it" \
-	"$( awk '/"name":"SubagentHandback"/ { next ; } /Each deliverable your routine declares/ { n++ } END { print n + 0 ; }' "$rigWire" )" "0"
+	"$( awk '/"name":"PostHandback"/ { next ; } /Each deliverable your routine declares/ { n++ } END { print n + 0 ; }' "$rigWire" )" "0"
 rigAssert "control: the same pattern finds a phrase every declaration carries" \
 	"$( grep -c -F 'A failure returns ERROR.' "$rigWire" )" "5"
 

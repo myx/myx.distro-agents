@@ -270,7 +270,7 @@ AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, so
 		case "$doneBase:$doneOutcome" in
 			SendMessage:ok|ReportFindings:ok|PushNotification:ok|Artifact:ok|AskUserQuestion:ok|AskQuestion:ok|ConfirmReadback:ok|EscalateDecision:ok|RequestPermission:ok|ProposeApprove:ok) agentsTranscriptMilestoneAfterFeed="message out" ;;
 			AskUserQuestion:*|AskQuestion:*|ConfirmReadback:*|EscalateDecision:*|RequestPermission:*|ProposeApprove:*) agentsTranscriptMilestoneAfterFeed="ask ended" ;;
-			SubagentHandback:ok) agentsTranscriptMilestoneAfterFeed="handback" ;;
+			PostHandback:ok) agentsTranscriptMilestoneAfterFeed="handback" ;;
 			Wait:*) case "$doneFirst" in 'WAIT-RESULT: DISMISSED'*) agentsTranscriptMilestoneAfterFeed="dismissed" ;; esac ;;
 		esac
 		return 0
@@ -302,7 +302,7 @@ AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, so
 			AgentsToolsSessionTranscriptEvent "$doneSession" MSG-OUT "$( printf '%s' "$doneArgs" | STL_KEY="message" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" 4096 to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
 			AgentsToolsSessionTranscriptMilestone "$doneSession" "message out"
 		;;
-		SubagentHandback)
+		PostHandback)
 			[ "$doneOutcome" = "ok" ] || return 0
 			doneBody="$( printf 'task: %s\noutcome: %s\nfindings: %s\nunfinished: %s' \
 				"$( printf '%s' "$doneArgs" | STL_KEY="task" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" "$( printf '%s' "$doneArgs" | STL_KEY="outcome" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" \

@@ -140,10 +140,10 @@ printf 'RIG-ORDER-TEXT\n' > "$rigScratch/stream.content"
 harnessMessages+=( '{"role":"assistant","content":"RIG-ORDER-TEXT"}' )
 AgentsHarnessContextSync assistant "$( AgentsHarnessContextAssistantMeta )"
 AgentsToolsSessionTranscriptEvent "$rigOrderSid" REVIEW "" 0 item note-rig-order.md kind review by rig-member text "the handback's own review"
-AgentsToolsSessionTranscriptToolStart 'SubagentHandback'
+AgentsToolsSessionTranscriptToolStart 'PostHandback'
 harnessMessages+=( '{"role":"tool","tool_call_id":"rig-order-call","content":"rig handed back"}' )
-AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback' 'rig-order-call' 'rig handed back' '' )"
-AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback' 'rig-order-call' 'rig handed back' '' )"
+AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'PostHandback' 'rig-order-call' 'rig handed back' '' )"
+AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'PostHandback' 'rig-order-call' 'rig handed back' '' )"
 AgentsToolsSessionTranscriptMilestone "$rigOrderSid" "rig order, nothing new"
 rigOrderOf(){ ## file, kind word -- the line number of that kind's first line, 0 for none
 	awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { print NR ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print 0 ; } ; }' "$1" 2> /dev/null || printf '0'
@@ -162,9 +162,9 @@ rigOnceVerdict(){ ## file, kind word -- once | twice
 }
 ## The instrument's own positive and negative: samples read the way the case reads the file.
 rigOrderSample="$rigTmp/order-sample.log"
-printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z REVIEW item=i kind=review\n2026-11-03T00:00:02Z TOOL SubagentHandback -> ok\n' > "$rigOrderSample"
+printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z REVIEW item=i kind=review\n2026-11-03T00:00:02Z TOOL PostHandback -> ok\n' > "$rigOrderSample"
 rigAssert "6. self-test: a sample with REVIEW before TOOL reads that way" "$( rigOrderVerdict "$rigOrderSample" )" first-tool-after-review
-printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z TOOL SubagentHandback -> ok\n2026-11-03T00:00:02Z REVIEW item=i kind=review\n' > "$rigOrderSample"
+printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z TOOL PostHandback -> ok\n2026-11-03T00:00:02Z REVIEW item=i kind=review\n' > "$rigOrderSample"
 rigAssert "6. self-test: and a sample with the two the other way reads that way" "$( rigOrderVerdict "$rigOrderSample" )" first-review-after-tool
 printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z TOOL Grep -> ok\n2026-11-03T00:00:02Z TOOL Grep -> ok\n' > "$rigOrderSample"
 rigAssert "6. self-test: and a sample holding a line twice reads twice" "$( rigOnceVerdict "$rigOrderSample" TOOL )" twice

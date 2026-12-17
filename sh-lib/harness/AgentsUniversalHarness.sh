@@ -957,7 +957,7 @@ fi
 harnessSpawnedWaitNote=""
 if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 	## Nor one that reports to no one, which ends on its report (AgentsHarnessReportsNone).
-	[ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own, not even when your work is done. When it is done, report that to whoever started you with SubagentHandback, saying you are done and waiting for further instructions, then keep waiting with Wait on your session thread and keep obeying what arrives there. End your run only when a Wait returns DISMISSED."
+	[ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own, not even when your work is done. When it is done, report that to whoever started you with PostHandback, saying you are done and waiting for further instructions, then keep waiting with Wait on your session thread and keep obeying what arrives there. End your run only when a Wait returns DISMISSED."
 ## A root run that leads a session is not let go while another participant still runs.
 elif [ -n "${MDAT_SESSION_ID:-}" ] ; then
 	harnessExecutorRecord=""

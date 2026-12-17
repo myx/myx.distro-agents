@@ -39,7 +39,7 @@ printf '%s\n' '#!/bin/sh' \
 	'## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)' \
 	'cat > "$RIG_SCENARIO/brief"' \
 	'printf "claude-native\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'printf "   📦 SubagentHandback rig-outcome\n"' \
+	'printf "   📦 PostHandback rig-outcome\n"' \
 	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 

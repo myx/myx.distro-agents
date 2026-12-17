@@ -157,7 +157,7 @@ echo "-- 5. the console root harness: Ctrl+C stops the session, and the spawn pr
 ## The console the proxy launches: records its start, then works for 25 s; resumed (the handback retry), it hands back at once.
 printf '%s\n' '#!/usr/bin/env bash' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) stand-in: a session that works 25 s.' \
 	'cat > /dev/null' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'[ "${MDAT_SPAWN_RESUME:-}" != true ] || { printf "📦 SubagentHandback\n" ; exit 0 ; }' \
+	'[ "${MDAT_SPAWN_RESUME:-}" != true ] || { printf "📦 PostHandback\n" ; exit 0 ; }' \
 	'echo started >> "$RIG_SCENARIO/session.events"' 'sleep 25' 'echo finished >> "$RIG_SCENARIO/session.events"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 ## A terminal foreground job: its own process group, SIGINT at its default, which a background start here would not have.

@@ -49,7 +49,7 @@ cat > "$presetWs/DistroAgentsConsole.sh" <<'PRESETCONSOLE'
 ## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the brief; it runs no model.
 cat > "$RIG_SCENARIO/brief"
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
-printf '   📦 SubagentHandback rig-outcome\n'
+printf '   📦 PostHandback rig-outcome\n'
 PRESETCONSOLE
 chmod +x "$presetWs/DistroAgentsConsole.sh"
 presetPasses=0 presetFails=0

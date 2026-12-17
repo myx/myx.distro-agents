@@ -5217,7 +5217,7 @@
 			of who asked; `resume` removes it, and a resume of a session
 			that is not paused ends well and says so. Each run asks that
 			file at its pause points -- the start of Wait and Read, and the
-			exit of SendMessage, SubagentHandback, Bash,
+			exit of SendMessage, PostHandback, Bash,
 			WorkspaceContextExecute, Write and Edit -- so a paused run
 			holds there and nothing of it ends. The flag also reads as the
 			run's state in the registry, `ListAgents` and the console, where
@@ -6688,7 +6688,7 @@
 			`REVIEW: not moved: ...` with the reason. Only the item's
 			owner asks, or the session that spawned its child (that
 			session, or its member). The tooling moves
-			an item into review itself on a SubagentHandback (`handback`),
+			an item into review itself on a PostHandback (`handback`),
 			on a child that ended with no handback
 			(`ended-without-handback`) and on a --wait pass that ended
 			(`wait-pass-ended`). The child then waits for its verdict at

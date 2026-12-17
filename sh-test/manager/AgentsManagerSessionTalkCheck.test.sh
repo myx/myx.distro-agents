@@ -105,7 +105,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records what it was given.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_SESSION_ID"' \
 	'printf "%s %s\n" "${MDAT_SPAWN_AGENT:-none}" "${MDAT_SESSION_ID:-none}" > "$RIG_SCENARIO/who.$MDAT_SPAWN_SESSION_ID"' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	". '$rigTest/check-fixtures/rig-processes.include.sh' 2> /dev/null && rigProcNoteFile \"\$RIG_SCENARIO/began.\$MDAT_SPAWN_SESSION_ID\" \$\$" \
 	'echo finished > "$RIG_SCENARIO/done.$MDAT_SPAWN_SESSION_ID"' > "$rigWs/DistroAgentsConsole.sh"

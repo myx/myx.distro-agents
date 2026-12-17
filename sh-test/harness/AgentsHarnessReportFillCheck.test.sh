@@ -112,7 +112,7 @@ rigCall(){ ## the extra JSON fields
 		RIG_SCENARIO="$rigScen" RIG_CURL_LOG="$rigScen/curl.log" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
 		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" \
 		MDAT_SPAWN_CALLER_WAITS=true HOME="$rigHome" \
-		timeout 120 bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
+		timeout 120 bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
 rigTurnedBack(){ grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }
 rigSentinel(){ LC_ALL=C sed -n 's/.*recheck_confirmed set to \([A-Za-z0-9-]*\).*/\1/p' "$rigScen/tool.out" 2>/dev/null | sed -n 1p ; }
@@ -173,7 +173,7 @@ harnessScratch="$RIG_FILL_DIR"
 [ -z "${RIG_FILL_STUB:-}" ] || eval "$RIG_FILL_STUB"
 [ -z "${RIG_FILL_AWK:-}" ] || PATH="$RIG_FILL_AWK:/usr/bin:/bin"
 rm -f "$RIG_FILL_DIR/report-post.err"
-ASKP_F_outcome='rig outcome' AgentsHarnessReports "Skeleton/SubagentHandback" \
+ASKP_F_outcome='rig outcome' AgentsHarnessReports "Skeleton/PostHandback" \
 	> "$RIG_FILL_DIR/body.out" 2> "$RIG_FILL_DIR/fill.err"
 printf '%s %s' "$?" "$( wc -c < "$RIG_FILL_DIR/body.out" | tr -d ' ' )"
 RIGFILL

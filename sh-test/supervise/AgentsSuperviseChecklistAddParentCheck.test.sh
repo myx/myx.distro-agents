@@ -108,7 +108,7 @@ rigHandback(){ ## the extra JSON fields
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
 		MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigHome" \
-		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> /dev/null )
+		bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> /dev/null )
 }
 rigRefusals(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
 rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }

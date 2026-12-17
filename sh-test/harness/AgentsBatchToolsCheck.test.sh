@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on BatchTools: one tool call that calls several tools and returns their results in the same order. Arguments: `mode` (sequence-stop-on-error, sequence-all-through, parallel-concurrent bounded by `workers`, default 4, as lib/parallel, parallel-all-any-match, parallel-all-through), `calls`, a list of {"tool":..,"arguments":{..}}, and `format: "json"`; the result is one `BATCH-ENTRY: <n> <tool> <ok|error|skipped|cancelled>` line per call in call order, each followed by that call's result, and a last line `BATCH-RESULT: <mode> <ok>/<total>` (with format json, {"mode":..,"entries":[..]}); an entry over 8 KB is a file reference, and an unknown mode or tool is refused and nothing runs.
-## Held, served by the harness (--intern-tool) and through the MCP server's tools/call: it is listed by both with a description that says it saves rounds; each mode's behaviour (all through, stop on error, concurrent bounds, the first ok cancelling the slow call); entries in call order; the file reference; format json; the refusals; the shapes a model plainly means; and `--mdat-output-format json` on the operations that implement the tools (Wait, the collect behind SubagentHandback and ProposeApprove), an operation that implements no tool printing as without it.
+## Held, served by the harness (--intern-tool) and through the MCP server's tools/call: it is listed by both with a description that says it saves rounds; each mode's behaviour (all through, stop on error, concurrent bounds, the first ok cancelling the slow call); entries in call order; the file reference; format json; the refusals; the shapes a model plainly means; and `--mdat-output-format json` on the operations that implement the tools (Wait, the collect behind PostHandback and ProposeApprove), an operation that implements no tool printing as without it.
 ## Offline: MMDAPP and HOME are this rig's own; the calls are reads of this rig's files and short shell commands.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -154,7 +154,7 @@ rigIsJson(){ ## result name -- json where its whole output is one JSON document
 rigShell o1 --mdat-output-format json --wait-for-input --team-member magic-tester --wait-source inbox:magic-tester --wait-session-id rig-batch-json --wait-timeout 1 --wait-poll-interval 1
 rigAssert "the operation behind Wait prints one JSON document" "$( rigIsJson o1 )" json
 rigShell o2 --mdat-output-format json --intern-op-pending-reply-collect --ended --context rig-batch-json
-rigAssert "the collect behind SubagentHandback and ProposeApprove prints one JSON document" "$( rigIsJson o2 )" json
+rigAssert "the collect behind PostHandback and ProposeApprove prints one JSON document" "$( rigIsJson o2 )" json
 rigShell o3 --agents-config-option magic-team --select-default RIG_UNSET_SETTING rig-default-value
 rigShell o4 --mdat-output-format json --agents-config-option magic-team --select-default RIG_UNSET_SETTING rig-default-value
 rigAssert "control: the plain config read prints its default" "$( grep -c -x -F 'rig-default-value' "$rigTmp/o3.out" )" 1

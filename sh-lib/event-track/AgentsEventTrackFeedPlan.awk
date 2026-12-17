@@ -16,7 +16,7 @@
 BEGIN {
 	postAll = ( ENVIRON["ETF_ALL"] == "1" ) ;
 	companionTool["MSG-OUT"] = "SendMessage" ;
-	companionTool["HANDBACK"] = "SubagentHandback" ;
+	companionTool["HANDBACK"] = "PostHandback" ;
 	companionTool["WAIT-RESULT"] = "Wait" ;
 	companionTool["DISMISSED"] = "Wait" ;
 	companionTool["ASK"] = "AskQuestion" ;

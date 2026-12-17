@@ -226,7 +226,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		AgentsHarnessOwnPostRecord "$harnessScratch/send.out"
 	}
 	[ "$sendRc" != "0" ] || ! grep -q '^SENT_MESSAGE_TS=' "$harnessScratch/send.out" || printf 'slack\n' > "$harnessScratch/send.delivered"
-	## a NEXT: line only for SendMessage and SubagentHandback; a tool that asks waits itself
+	## a NEXT: line only for SendMessage and PostHandback; a tool that asks waits itself
 	[ "$sendRc" = "0" ] && [ -n "$toolNext" ] || return 0
 	if [ "$toolNext" = "handback" ] ; then
 		[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ "${MDAT_SPAWN_CALLER_WAITS:-}" != "true" ] || return 0

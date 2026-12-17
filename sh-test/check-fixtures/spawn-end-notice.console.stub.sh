@@ -11,9 +11,9 @@ printf "%s %s\n" "$rigLaunch" "$MDAT_SPAWN_SESSION_ID" >> "$RIG_SCENARIO/launche
 rigLeft=120
 while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_SCENARIO/release-$rigLaunch" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 if [ -s "$RIG_SCENARIO/handback-$rigLaunch" ] ; then
-	if [ -e "$RIG_SCENARIO/handback-as-native" ] ; then printf "  -> tool: Report the rig step back to whoever asked for it —\n       mcp__myx_distro__SubagentHandback\n" ; else printf "📦 SubagentHandback\n" ; fi
+	if [ -e "$RIG_SCENARIO/handback-as-native" ] ; then printf "  -> tool: Report the rig step back to whoever asked for it —\n       mcp__myx_distro__PostHandback\n" ; else printf "📦 PostHandback\n" ; fi
 	for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
-	MDAT_SPAWN_AGENT=rig-member-a bash "$rigHarness" --intern-tool SubagentHandback < "$RIG_SCENARIO/handback-$rigLaunch" > "$RIG_SCENARIO/handback-$rigLaunch.out" 2>&1
+	MDAT_SPAWN_AGENT=rig-member-a bash "$rigHarness" --intern-tool PostHandback < "$RIG_SCENARIO/handback-$rigLaunch" > "$RIG_SCENARIO/handback-$rigLaunch.out" 2>&1
 fi
 echo finished > "$RIG_SCENARIO/$rigLaunch.done"
 exit 0

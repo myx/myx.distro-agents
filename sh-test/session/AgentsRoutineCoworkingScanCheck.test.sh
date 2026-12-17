@@ -35,7 +35,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT"' \
 	'## input/ is emptied when the run closes: what the scan left there is read while the run is live.' \
 	'cp "$MDAT_SPAWN_SANDBOX_ROOT/input/input-scan.md" "$RIG_SCENARIO/input-scan.seen" 2> /dev/null || :' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 for rigMember in keeper-rig magic-coordinator ; do

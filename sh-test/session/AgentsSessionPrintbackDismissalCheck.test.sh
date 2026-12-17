@@ -278,13 +278,13 @@ rigServerWire="$rigHandbackWire"
 rigReportBody="RIG-HELPER-REPORT"
 {
 	rigSend "$( rigInit )" 1
-	## one served SubagentHandback, its default target (session-parent)
-	rigSend "$( printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"SubagentHandback","arguments":{"outcome":"%s"}}}' "$rigReportBody" )" 2
+	## one served PostHandback, its default target (session-parent)
+	rigSend "$( printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"PostHandback","arguments":{"outcome":"%s"}}}' "$rigReportBody" )" 2
 } | rigServer "$rigHandbackWire" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
 rigStarted "$rigHandbackWire" "the helper's handback server"
 rigHandbackAnswer="$( rigReply "$rigHandbackWire" 2 )"
 rigHandbackText="$( rigText "$rigHandbackAnswer" )"
-rigAssert "the served SubagentHandback is not an error" "$( rigIsError "$rigHandbackAnswer" )" no
+rigAssert "the served PostHandback is not an error" "$( rigIsError "$rigHandbackAnswer" )" no
 rigAssert "it names the printback channel it sent on, and it is the parent session's" \
 	"$( rigTextCount "$rigHandbackText" -x -F -- "Sent to printback:$rigRootSession (the printback channel of parent session $rigRootSession) as $rigHelperMember. What the operation reported follows:" )" 1
 rigAssert "it names who the report is from and to" "$( rigTextCount "$rigHandbackText" -x -F -- "$rigHelperMember -> $rigRootMember:" )" 1

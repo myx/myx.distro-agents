@@ -149,7 +149,7 @@ All statements apply at once, always. They override magic-team's own general `.a
 
 # Waiting
 
-**wait-never-quit**: no agent or task in a session stops on its own. Its handback, through `SubagentHandback` or any other way it reports, is its final report and last message. Then it calls `ThisSession`, operation `idle-wait`, which means all done and waits for any message addressed to its run. Or it waits with `Wait` (`mcp__myx_distro__Wait` in a native client), at least on its own session thread, and obeys what arrives.
+**wait-never-quit**: no agent or task in a session stops on its own. Its handback, through `PostHandback` or any other way it reports, is its final report and last message. Then it calls `ThisSession`, operation `idle-wait`, which means all done and waits for any message addressed to its run. Or it waits with `Wait` (`mcp__myx_distro__Wait` in a native client), at least on its own session thread, and obeys what arrives.
 - Only the system or its caller ends it: an accept, a reject, the review wait limit, a cancel, a shutdown. The ending arrives as `DISMISSED` in its session thread, addressed to it. Its `Wait` returns `DISMISSED` and it ends: it gives its handback if it has not, and calls nothing more.
 - An ask tool's own wait may return `ASK-RESULT: ARRIVED-OTHER`: something else of interest to the session arrived. The question stays open, and the result's last line gives the exact call to go on with.
 - Exception: a session spawned with its caller blocked on it (`--wait`, such as a root-harness pass) hands back and ends when its pass is done. Its caller cannot send `DISMISSED`.
@@ -733,7 +733,7 @@ Stated in full in `magic-team.basic.md`, "One speech act per message".
 
 ## Every message is addressed, tagged, and sent on a real channel
 
-Stated in full in `magic-team.basic.md`, "The addressee comes first". The tag is `--address-to`, or `address_to` on `SendMessage`, `SubagentHandback`, `ReportFindings`, `PushNotification` and `Artifact`. A thread post naming nobody is headed `@here`.
+Stated in full in `magic-team.basic.md`, "The addressee comes first". The tag is `--address-to`, or `address_to` on `SendMessage`, `PostHandback`, `ReportFindings`, `PushNotification` and `Artifact`. A thread post naming nobody is headed `@here`.
 
 ## A reply threads onto the message it answers
 

@@ -196,7 +196,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	". '$rigHelper' 2> /dev/null && rigProcNoteFile \"\$RIG_SCENARIO/\$rigLaunch.began\" \$\$" \
 	'rigLeft=120' \
 	'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_SCENARIO/release-$rigLaunch" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-	'[ ! -e "$RIG_SCENARIO/handback-$rigLaunch" ] || printf "📦 SubagentHandback\n"' \
+	'[ ! -e "$RIG_SCENARIO/handback-$rigLaunch" ] || printf "📦 PostHandback\n"' \
 	'echo finished > "$RIG_SCENARIO/$rigLaunch.done"' \
 	'rigExit=0 ; [ ! -s "$RIG_SCENARIO/exit-$rigLaunch" ] || rigExit="$( head -1 "$RIG_SCENARIO/exit-$rigLaunch" )"' \
 	'exit "$rigExit"' > "$rigWs/DistroAgentsConsole.sh"

@@ -91,7 +91,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## input/ is emptied when the run closes: what the run could see is copied while the run is live.' \
 	'cp -RLp "$MDAT_SPAWN_SANDBOX_ROOT/input/$MDAT_SPAWN_SESSION_ID" "$RIG_SCENARIO/input.live" 2> /dev/null || :' \
 	'printf "%s\n" "$MDAT_SPAWN_SANDBOX_ROOT" > "$RIG_SCENARIO/sandbox.root"' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 mkdir -p "$rigSkills/keeper-rig"

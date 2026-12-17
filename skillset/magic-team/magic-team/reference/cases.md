@@ -114,6 +114,14 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: two sides of a file changed one value in opposite directions. One side also carries an improvement elsewhere in the file.
   - Wrong: add the two changes together, or write one side over the file and lose the other side's improvement.
   - Careful: read base, ours, theirs and each side's commit messages. Decide each hunk against the task, the rules and the goals, and keep the improvement.
+- **question-asked-where-the-goal-answered**
+  - Situation: a merge hunk renames one key two ways. The task says the file must stay compatible with one API version. One commit message names that version.
+  - Wrong: send the hunk to the coordinator as a question, because two readings exist.
+  - Careful: decide the hunk by the named goal, say which goal decided it, and land it. A question is for a hunk nothing favours.
+- **rerun-before-the-landing-was-looked-at**
+  - Situation: a notice says a dispatched agent delivered no report. The agent had filed its handback by a second route, into an inbox.
+  - Wrong: send the same dispatch again, more than once, and judge the work from the re-runs.
+  - Careful: read the inbox that route files to before any re-run. The report is there, and its refusal lines say why the first attempts failed.
 - **host-fixed-in-place-of-its-source**
   - Situation: a host's setting is wrong. A shell on the host edits it in one line.
   - Wrong: edit the host, report it fixed, and leave the instance project as it was. The next deploy removes the edit.

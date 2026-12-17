@@ -54,7 +54,7 @@ printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 printf '%s\n' "$MDAT_SPAWN_SESSION_ID" > "$RIG_SCENARIO/last-spawn"
 printf 'MDAT_SESSION_ID=%s\nMDAT_SESSION_THREAD=%s\n' "${MDAT_SESSION_ID:-}" "${MDAT_SESSION_THREAD:-}" > "$RIG_SCENARIO/console.env"
 echo started >> "$RIG_SCENARIO/console.log"
-[ ! -f "$RIG_SCENARIO/console.handback" ] || printf '   📦 SubagentHandback rig-outcome\n'
+[ ! -f "$RIG_SCENARIO/console.handback" ] || printf '   📦 PostHandback rig-outcome\n'
 if [ -f "$RIG_SCENARIO/console.question" ] ; then
 	mkdir -p "$MMDAPP/.local/agents/pending"
 	printf -- '---\nstatus: reply-pending\nkind: question\nowner: %s\nsession-id: %s\naddress-to: magic-coordinator\n---\n\n# Pending reply\n\nWhich sample goes first?\n' \
@@ -187,7 +187,7 @@ rigAssert "it opens no thread: the session's own is its session thread, and wher
 rigAssert "a run that handed back gets no box and no message about a handback" \
 	"$( rigPosts "$rigTrackChannel" any handback ):$( rigPosts "$rigTrackChannel" any notice 'question still open' ):$( rigPosts "$rigTeam" "${rigThread#*:}" message )" "0:0:1"
 rigSecond="$( cat "$rigTmp/last-spawn" )"
-## The handback itself, as SubagentHandback sends it: to session-parent, as that member.
+## The handback itself, as PostHandback sends it: to session-parent, as that member.
 rm -f "$rigTmp/posts" "$rigTmp"/post.* ; : > "$rigTmp/posts.log"
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SANDBOX_ROOT \
 	MDAT_SPAWN_SESSION_ID="$rigSecond" MDAT_SPAWN_AGENT=magic-developer RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" \

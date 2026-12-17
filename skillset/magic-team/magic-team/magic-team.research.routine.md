@@ -142,7 +142,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `ReportFindings` — posts the report. Pass `findings`, most severe first, each with `file`, `summary` and `failure_scenario`. An empty list is a valid report.
 - `SendMessage` — posts one message. Pass `message`, `to` and `address_to`. A sentence over 25 words or a semicolon returns a CORRECTION: shorten it and send again. The result gives the ts to `Wait` on.
 - `SessionTranscriptAppend` — appends one line, `note`, to this session's transcript. It names no file. The verbatim record stays `--append-transcript`.
-- `SubagentHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
+- `PostHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
 - `WebSearch` and `WebFetch` — granted to every participant by this routine's `access-control:` while it runs.
 
 ## Tooling operations

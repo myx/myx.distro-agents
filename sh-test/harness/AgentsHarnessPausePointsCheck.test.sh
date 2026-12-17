@@ -4,7 +4,7 @@
 ##   1. Read is held at its START, so a paused run reads nothing while it holds
 ##   2. Write and Edit are held at their EXIT, so the work is done and the result waits
 ##   3. Bash and WorkspaceContextExecute are held at their EXIT, so the command ran and its result waits
-##   4. SendMessage and SubagentHandback are held at their EXIT, so the message went and its result waits
+##   4. SendMessage and PostHandback are held at their EXIT, so the message went and its result waits
 ##   5. `execute` is checked at its START, and once the pause ends it refuses with PAUSED: nothing ran, and the run calls it again
 ##   6. a flag on the run's coworking session holds its runs as the run's own flag does
 ## A tool's own body is replaced by a marker here: what this check measures is the pause envelope around it, and each body has
@@ -98,11 +98,11 @@ rigAssert "Bash holds, then goes on, and its own body ran" \
 	"$( rigCase bash "$rigRun" "$rigLib/harness/AgentsHarnessToolsBash.decl.include" AgentsHarnessToolBash AgentsHarnessToolBashRun "$rigTmp" "true" "" "" "" "" "" "" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 rigAssert "WorkspaceContextExecute holds, then goes on, and its own body ran" \
 	"$( rigCase execute "$rigRun" "$rigLib/harness/AgentsHarnessToolsBash.decl.include" AgentsHarnessToolWorkspaceContextExecute AgentsHarnessToolWorkspaceContextExecuteRun "true" "" "" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
-echo "-- 4. SendMessage and SubagentHandback are held at their exit --"
+echo "-- 4. SendMessage and PostHandback are held at their exit --"
 rigAssert "SendMessage holds, then goes on, and its own body ran" \
 	"$( rigCase send "$rigRun" "$rigLib/harness/AgentsHarnessMessages.decl.include" AgentsHarnessToolSendMessage AgentsHarnessToolSendMessageRun "magic-team" "rig" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
-rigAssert "SubagentHandback holds, then goes on, and its own body ran" \
-	"$( rigCase handback "$rigRun" "$rigLib/harness/AgentsHarnessReports.decl.include" AgentsHarnessToolSubagentHandback AgentsHarnessToolSubagentHandbackRun "rig outcome" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+rigAssert "PostHandback holds, then goes on, and its own body ran" \
+	"$( rigCase handback "$rigRun" "$rigLib/harness/AgentsHarnessReports.decl.include" AgentsHarnessToolPostHandback AgentsHarnessToolPostHandbackRun "rig outcome" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 echo "-- 5. a flag on the run's coworking session holds it too --"
 rigAssert "Read is held by its session's flag, not only by its own folder" \
 	"$( rigCase sessread "$rigSess" "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" "yes	yes	no"

@@ -114,14 +114,14 @@ AgentsHarnessDismissedNext(){
 
 AgentsHarnessDismissedAfter(){ ## tool name
 	local afterFile afterDelay afterSession afterGrace="${MDAT_DISMISSED_END_GRACE:-60}"
-	case "$1" in SubagentHandback|Wait|SendMessage) ;; *) return 0 ;; esac
+	case "$1" in PostHandback|Wait|SendMessage) ;; *) return 0 ;; esac
 	afterFile="$( AgentsHarnessWait )" && [ -f "$afterFile.handback" ] || return 0
 	if [ -z "$harnessToolOnly" ] ; then
 		harnessDismissedEnd=1
 		return 0
 	fi
 	case "$afterGrace" in ''|*[!0-9]*) afterGrace=60 ;; esac
-	afterDelay=2 ; [ "$1" != "SubagentHandback" ] || afterDelay="$afterGrace"
+	afterDelay=2 ; [ "$1" != "PostHandback" ] || afterDelay="$afterGrace"
 	afterSession="$MDAT_SPAWN_SESSION_ID"
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"

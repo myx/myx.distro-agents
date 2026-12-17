@@ -109,7 +109,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Harness tools
 
-- `SubagentHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
+- `PostHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
 
 ## Tooling operations
 

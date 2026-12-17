@@ -30,7 +30,7 @@ Not a member/routine contract — this is the fixed text of every post the tooli
   - feed
 - Operations
   - Read, Grep, Glob, Edit, Write, NotebookEdit, execute, Bash, Skill, WebFetch, WebSearch, ToolSearch, TaskOutput
-  - SendMessage, ReportFindings, PushNotification, Artifact, Wait, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove, Agent, SubagentHandback
+  - SendMessage, ReportFindings, PushNotification, Artifact, Wait, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove, Agent, PostHandback
   - tool, tool error, tool refused
   - ROUND, RESULT, MODEL, START, RESTART, END, FINAL, NOTE, REVIEW, VERDICT, DISMISSED, ERROR
   - event, text
@@ -332,7 +332,7 @@ One line per operation, chosen as `# Contract` says.
 🚀 [[{{comment}} — ]]Agent spawn[[ → *{{agent}}*]][[ (session {{session}}…)]][[ · {{status}}]]
 ```
 
-## SubagentHandback
+## PostHandback
 
 ```
 📦 [[{{comment}} — ]]handback[[ → *{{to}}*]][[: "{{summary}}"]]

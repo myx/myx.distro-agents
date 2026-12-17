@@ -45,7 +45,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
 	'[ -s "$RIG_SCENARIO/brief" ] && { cat > /dev/null ; exit 0 ; }' \
 	'rigContext="$( cat )"' \
-	'case "$rigContext" in "Your previous run on this task ended without calling SubagentHandback."*) exit 0 ;; esac' \
+	'case "$rigContext" in "Your previous run on this task ended without calling PostHandback."*) exit 0 ;; esac' \
 	'printf "%s\n" "$rigContext" > "$RIG_SCENARIO/brief"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	'[ -z "${RIG_RESTARTS:-}" ] || printf "1 1000 2026-10-26T00:00:00Z\n" >> "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.restarts"' > "$rigWs/DistroAgentsConsole.sh"

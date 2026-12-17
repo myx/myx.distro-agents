@@ -281,15 +281,15 @@ rigStart handback-next
 for rigThreadSession in rig-spawn-session rig-plain-session ; do
 	( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerSessionThreadSet "$rigThreadSession" CRIG00001:1700000000.000500 ) || rigRefuse "the session thread of the scenario could not be written"
 done
-rigServe SubagentHandback '{"outcome":"Rig work done."}' MDAT_SPAWN_SESSION_ID=rig-spawn-session
+rigServe PostHandback '{"outcome":"Rig work done."}' MDAT_SPAWN_SESSION_ID=rig-spawn-session
 rigAssert "it was sent"                                   "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' )" yes
 rigAssert "a spawned session is told to keep waiting"     "$( rigLastLine "$rigScenarioDir/out" )" "NEXT: you are not done -- run --idle-wait: it means all done, and waits for any message addressed to your run, until it returns DISMISSED"
-rigServe SubagentHandback '{"outcome":"Rig work done."}' MDAT_SPAWN_SESSION_ID=rig-spawn-session MDAT_SPAWN_CALLER_WAITS=true
+rigServe PostHandback '{"outcome":"Rig work done."}' MDAT_SPAWN_SESSION_ID=rig-spawn-session MDAT_SPAWN_CALLER_WAITS=true
 rigAssert "control: a caller-waits spawn is not"          "$( rigHolds "$rigScenarioDir/out" 'NEXT:' )" no
-rigServe SubagentHandback '{"outcome":"Rig work done."}' CLAUDE_CODE_SESSION_ID=rig-plain-session
+rigServe PostHandback '{"outcome":"Rig work done."}' CLAUDE_CODE_SESSION_ID=rig-plain-session
 rigAssert "control: a session that is no spawn is not"    "$( rigHolds "$rigScenarioDir/out" 'NEXT:' )" no
 rigAssert "control: and the send itself still went"       "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' )" yes
-rigVerdict "SubagentHandback from a spawned session ends with the NEXT: keep-waiting line -- not for a caller-waits spawn or a non-spawn"
+rigVerdict "PostHandback from a spawned session ends with the NEXT: keep-waiting line -- not for a caller-waits spawn or a non-spawn"
 
 ## 8. a wait that cannot be performed: posted, nothing known, record open
 rigStart wait-error

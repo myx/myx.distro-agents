@@ -42,7 +42,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli) arm and --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records what its environment says.' \
 	'cat > "$RIG_SCENARIO/brief"' \
 	'{ printf "preset=%s\n" "${MDAT_SPAWN_PRESET-unset}" ; printf "effort=%s\n" "${MDAT_SPAWN_EFFORT-unset}" ; } > "$RIG_SCENARIO/seen"' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 for rigMember in magic-coordinator rig-keeper ; do

@@ -109,7 +109,7 @@ printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: it keeps the 
 	'sawLaunch=$(( $( cat "$RIG_SCENARIO/launches" 2> /dev/null || echo 0 ) + 1 ))' \
 	'printf "%s" "$sawLaunch" > "$RIG_SCENARIO/launches"' \
 	'printf "%s\t%s\t%s\t%s\n" "$MDAT_SPAWN_AGENT" "$PWD" "${sawDispatch:-none}" "${rigMark:-none}" >> "$RIG_SCENARIO/console-ran"' \
-	'printf "📦 SubagentHandback\n"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
+	'printf "📦 PostHandback\n"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 for rigMember in magic-coordinator keeper-rig-01 keeper-rig-02 ; do
 	mkdir -p "$rigSkills/$rigMember"

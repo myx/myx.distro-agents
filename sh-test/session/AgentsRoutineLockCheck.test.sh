@@ -48,7 +48,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$rigNo"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	'rigLeft=300 ; while [ ! -e "$RIG_SCENARIO/release.all" ] && [ ! -e "$RIG_SCENARIO/release.$MDAT_SPAWN_AGENT" ] && [ "$rigLeft" -gt 0 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-	'printf "📦 SubagentHandback\n"' > "$rigWs/DistroAgentsConsole.sh"
+	'printf "📦 PostHandback\n"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 for rigMember in keeper-rig keeper-other magic-coordinator ; do
 	mkdir -p "$rigSkills/$rigMember"

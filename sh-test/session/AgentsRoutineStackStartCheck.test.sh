@@ -52,7 +52,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## It hands back so the proxy never starts the handback retry (AgentsToolsSpawnProxyHandbackMissingHandbackWarn),' \
 	'## a process that would outlive this check.' \
 	'cat > "$RIG_SCENARIO/brief"' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 

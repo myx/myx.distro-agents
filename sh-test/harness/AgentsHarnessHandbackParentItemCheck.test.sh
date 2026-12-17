@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a hand back over a mandatory CheckList item: one a parent gave the run (`parent`, S6.27) is
-## still open, so its work is not done, and the hand back is refused rather than sent. Through the real SubagentHandback
+## still open, so its work is not done, and the hand back is refused rather than sent. Through the real PostHandback
 ## tool, a Slack-shaped fake curl that opens no socket, and the list the CheckList tool keeps. Held:
 ##   1. the seed marks its item `parent`, and the item is open
 ##   2. a hand back declaring that item's count is refused, and the refusal names the item
@@ -85,7 +85,7 @@ rigCall(){ ## the extra JSON fields
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
 		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigTmp/home" \
-		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
+		bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
 rigOut(){ cat "$rigScen/tool.out" 2>/dev/null ; }
 ## How many lines of the answer are the tool's own refusal. A refusal is one line beginning `REFUSED: `.

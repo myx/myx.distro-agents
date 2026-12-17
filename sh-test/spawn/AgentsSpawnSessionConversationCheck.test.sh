@@ -50,7 +50,7 @@ cat > /dev/null
 [ -n "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] || { printf '⛔ ERROR: the rig console was given no launch marker in MDAT_SPAWN_LAUNCH_MARKER, so it cannot prove a launch -- refusing to report a result\n' >&2 ; exit 1 ; }
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 printf '%s\t%s\n' "$MDAT_SPAWN_AGENT" "${MDAT_CONVERSATION_THREADS:--}" >> "$RIG_TMP/launches"
-printf '   📦 SubagentHandback rig-outcome\n'
+printf '   📦 PostHandback rig-outcome\n'
 exit 0
 RIGCONSOLE
 chmod +x "$rigWs/DistroAgentsConsole.sh"

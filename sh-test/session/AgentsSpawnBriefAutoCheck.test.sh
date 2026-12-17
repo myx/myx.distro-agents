@@ -55,7 +55,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
 	'[ -s "$RIG_SCENARIO/brief" ] && { cat > /dev/null ; exit 0 ; }' \
 	'rigContext="$( cat )"' \
-	'case "$rigContext" in "Your previous run on this task ended without calling SubagentHandback."*) exit 0 ;; esac' \
+	'case "$rigContext" in "Your previous run on this task ended without calling PostHandback."*) exit 0 ;; esac' \
 	'printf "%s\n" "$rigContext" > "$RIG_SCENARIO/brief"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
@@ -110,7 +110,7 @@ grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never rec
 rigAssert "the launch succeeded"                          "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
 rigAssert "the brief carries the staying section"         "$( rigCount '## Staying on the task' )" 1
 rigAssert "which names Wait and its MCP mirror"           "$( grep -c -F 'done with the Wait tool (mcp__myx_distro__Wait over MCP)' "$rigTmp/brief" )" 1
-rigAssert "and says the blocked caller cannot dismiss"    "$( grep -c -F 'Whoever started you is blocked until this run ends, so it cannot dismiss you: when your work is done, hand back with SubagentHandback and end your run.' "$rigTmp/brief" )" 1
+rigAssert "and says the blocked caller cannot dismiss"    "$( grep -c -F 'Whoever started you is blocked until this run ends, so it cannot dismiss you: when your work is done, hand back with PostHandback and end your run.' "$rigTmp/brief" )" 1
 rigAssert "not the wait-for-DISMISSED text"               "$( grep -c -F 'End your run only when a Wait returns DISMISSED' "$rigTmp/brief" )" 0
 rigOut="$( rigSpawn "RIG-TASK-TEXT" rig-meta-caller )"
 rigAssert "a caller that is no member gets it too"        "$( rigCount '## Staying on the task' )" 1
@@ -123,7 +123,7 @@ rigAssert "with its tool-routing line"                    "$( grep -c '^tool-rou
 rigAssert "and its read-and-obey line"                    "$( rigCount 'read-and-obey: read keeper-myx.armed.md and magic-team.coworking.routine.md through the skillset reader, in full, before you act. Obey them.' )" 1
 rigAssert "the prompt follows"                            "$( rigCount 'RIG-AGENT-TASK' )" 1
 rigAssert "a spawn nobody blocks on waits for DISMISSED"  "$( grep -c -F 'End your run only when a Wait returns DISMISSED: whoever started you dismisses you by a message addressed to you whose body is DISMISSED.' "$rigTmp/brief" )" 1
-rigAssert "after reporting done and waiting"              "$( grep -c -F 'report that to whoever started you, with SubagentHandback, saying you are done and waiting for further instructions, then keep waiting.' "$rigTmp/brief" )" 1
+rigAssert "after reporting done and waiting"              "$( grep -c -F 'report that to whoever started you, with PostHandback, saying you are done and waiting for further instructions, then keep waiting.' "$rigTmp/brief" )" 1
 
 rigOut="$( rigAgent '{"agent":"keeper-myx","prompt":"SPAWN-PREPARE-BRIEF: keeper-myx\nRIG-OWN-BLOCK"}' )"
 grep -q 'RIG-OWN-BLOCK' "$rigTmp/brief" || rigRefuse "the second Agent spawn never reached the console"

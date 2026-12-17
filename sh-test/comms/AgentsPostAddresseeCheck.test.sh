@@ -156,8 +156,8 @@ while IFS= read -r rigPair ; do
 	rigAssert "${rigPair%%=*} declares it" \
 		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"${rigPair%%=*}\"," "$rigWire" | grep -c -F '"address_to":{"type":"string","description":"Optional. ' )" 1
 done <<< "$rigTools"
-rigAssert "SubagentHandback declares neither to nor address_to" \
-	"$( LC_ALL=C grep -F '{"type":"function","function":{"name":"SubagentHandback",' "$rigWire" | grep -c -e '"to":{' -e '"address_to":{' )" 0
+rigAssert "PostHandback declares neither to nor address_to" \
+	"$( LC_ALL=C grep -F '{"type":"function","function":{"name":"PostHandback",' "$rigWire" | grep -c -e '"to":{' -e '"address_to":{' )" 0
 ## The count to want is read from the wire adapter itself, never a fixed number: a tool gains or loses address_to there first.
 rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
 rigAssert "SendMessage says how a dismissal is sent" \
@@ -213,84 +213,84 @@ rigAssert "the result still says where it went and that the Wait follows" \
 	"Sent to $rigCurrent (the thread of this session) as $rigMember. What the operation reported follows::1"
 
 echo "-- a handback goes where the session reports to, addressed to the member that route names --"
-rigRow backDefault SubagentHandback '{"outcome":"x"}'
+rigRow backDefault PostHandback '{"outcome":"x"}'
 rigAssert "to the thread of the session that started it, headed to the member of that session" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
-rigRow backCurrent SubagentHandback '{"to":"session-current","outcome":"x"}'
+rigRow backCurrent PostHandback '{"to":"session-current","outcome":"x"}'
 rigAssert "a to it gives is not taken: the same thread, the same member" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
-rigRow backNamed SubagentHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"x\"}"
+rigRow backNamed PostHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"x\"}"
 rigAssert "an address_to it gives is not taken"                     "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
-rigRow backElsewhere SubagentHandback '{"to":"CELSE0001","outcome":"x"}'
+rigRow backElsewhere PostHandback '{"to":"CELSE0001","outcome":"x"}'
 rigAssert "a conversation it names is not taken"                    "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
 
 echo "-- a thread Slack itself posted in is answered, and Slack's own account is never the addressee --"
 rigStart backSlackbotRoot
 rigRecords rig-parent-id "$rigLead"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"USLACKBOT","text":"has joined the channel"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "the message it answers is Slack's own: one post, in the parent's thread, headed to its member" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
 rigStart backUnknownRoot
 rigRecords rig-parent-id "$rigLead"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGPERSON","text":"asked here"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "control: that read reaches the reply, and a person who is no contact is still refused" \
 	"$( rigPosts ):$( rigReported | grep -c -F "REFUSED -- 'URIGPERSON' is not a known contact" )" "0:1"
 
 echo "-- and to the coordinator where its route names no member: the handback is posted all the same --"
 rigStart backNoParent
 rigRecords none "$rigLead"
-rigCall SubagentHandback '{"to":"session-current","outcome":"x"}'
+rigCall PostHandback '{"to":"session-current","outcome":"x"}'
 rigAssert "no parent session recorded"                               "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart backNoRecord
 rigRecords rig-parent-id no-record
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a parent with no record of its own, a session never spawned, and no member named: the coordinator" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1no:$rigToCoord"
 rigStart backNoOwner
 rigRecords rig-parent-id ""
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a parent record that names no member, a body line never read as one: the coordinator" "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart backSelf
 rigRecords rig-parent-id "$rigMember"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a caller that is the member itself is not addressed to itself: the coordinator" "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart backGone
 rigRecords rig-parent-id rig-gone
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a caller that is no team member here: the coordinator, never a failed handback" "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart backOdd
 rigRecords rig-parent-id '../rig-lead'
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a caller that is no bare name: the coordinator, never a failed handback" "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart backDots
 rigRecords rig-parent-id '..'
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "nor one that names a folder and no member: the coordinator"                "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 
 echo "-- the member that made the spawn call, as the session's own spawn record names it --"
 rigStart calledNative
 rigRecords rig-parent-id no-record "$rigLead"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "started from a session with no record of its own: addressed to the member its record names" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
-rigCall SubagentHandback '{"to":"session-current","outcome":"x"}'
+rigCall PostHandback '{"to":"session-current","outcome":"x"}'
 rigAssert "a to it gives is not taken: the same member"             "$( rigPosts ):$( rigHeader 2 )" "2:$rigToLead"
 rigStart calledWins
 rigRecords rig-parent-id "$rigOther" "$rigLead"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "the member the spawn recorded comes first where it runs in that session; it does not, so the session's executor takes it" "$( rigPosts ):$( rigHeader )" "1:$rigToOther"
 rigStart calledNamed
 rigRecords rig-parent-id no-record "$rigLead"
-rigCall SubagentHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"x\"}"
+rigCall PostHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"x\"}"
 rigAssert "an address_to it gives is not taken"                     "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
 rigStart calledSelf
 rigRecords rig-parent-id "$rigLead" "$rigMember"
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a record that names the member itself: never itself, so the session's executor" "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
 rigStart calledGone
 rigRecords rig-parent-id no-record rig-gone
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a record that names no team member here: the coordinator, never a failed handback" "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart calledBody
 rigRecords rig-parent-id no-record ""
-rigCall SubagentHandback '{"outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "a record written before that line, its parent with no record: the coordinator; a body line never read as one" "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 
 echo "-- a word is an account or a conversation only by the whole shape of a Slack id --"
@@ -385,7 +385,7 @@ rigRow forgeMore SendMessage "{\"to\":\"session-current\",\"address_to\":\"$rigO
 rigAssert "a message to a member that only holds the word"           "$( rigPosts ):$( rigDismissedAll )" "1:no no no"
 rigRow forgeQuote SendMessage "{\"to\":\"session-current\",\"address_to\":\"$rigLead\",\"message\":\"> *_${rigLead}_* @$rigLead → *_${rigOther}_* @$rigOther.\\n> DISMISSED\"}"
 rigAssert "a dismissal quoted to another member"                     "$( rigPosts ):$( rigDismissedAll )" "1:no no no"
-rigRow forgeBack SubagentHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"DISMISSED\"}"
+rigRow forgeBack PostHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"DISMISSED\"}"
 rigAssert "a handback is never one, whatever its outcome says"       "$( rigPosts ):$( rigDismissedAll )" "1:no no no"
 
 [ ! -s "$rigTmp/model-calls" ] || rigRefuse "a model CLI was called: $( head -1 "$rigTmp/model-calls" )"

@@ -233,7 +233,7 @@ printf '%s\n' '{"outcome":"the rig step is done"}' > "$rigDir/handback-first"
 rigLetGo
 rigEnded
 rigAssert "control: a run whose handback stands in the thread of its session, while its output shows that call as a native log does: the output holds no line a pattern reads as a handback, and the close does not resume the run for one" \
-	"$( rigNotes "$rigDir" 'the rig step is done' | awk '{ print $1, $2 ; }' ):$( grep -c -E '📦 SubagentHandback|^  -> tool: (mcp__myx_distro__)?SubagentHandback' "$rigLog" ):$( awk '{ printf "%s ", $1 ; }' "$rigDir/launches" )" "${rigParentThread%%:*} ${rigParentThread#*:}:0:first "
+	"$( rigNotes "$rigDir" 'the rig step is done' | awk '{ print $1, $2 ; }' ):$( grep -c -E '📦 PostHandback|^  -> tool: (mcp__myx_distro__)?PostHandback' "$rigLog" ):$( awk '{ printf "%s ", $1 ; }' "$rigDir/launches" )" "${rigParentThread%%:*} ${rigParentThread#*:}:0:first "
 rigAssert "no message in that thread says that it posted no handback, or that it ended: its handback stands there" "$( rigNoteCount "$rigDir" 'posted no handback' ):$( rigNoteCount "$rigDir" 'ended its run' ):$( rigHeader "$rigRecord" status )" "0:0:spawn-succeeded"
 rigAssert "nor does a box in the tracking thread say that none was posted" "$( grep -c -F 'none posted' "$rigDir/bodies" 2> /dev/null )" "0"
 rigNativeRun="$( rigRunId )" ; rigNativeLog="$rigLog"
@@ -242,8 +242,8 @@ rigRead(){ ## run, its output file -- what the one reading says of it, its lines
 	rigEnv "$rigTmp" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SpawnSandbox.decl.include ; AgentsToolsSpawnProxyNoticesHandbacks "$1" "$2"' rig "$1" "$2" 2> /dev/null | LC_ALL=C tr '\n' ' '
 }
 rigRunOf(){ local runFile="" ; { IFS= read -r runFile < "$rigTmp/$1/record" ; } 2> /dev/null || : ; runFile="${runFile##*/}" ; printf '%s' "${runFile%.spawn.md}" ; } ## scenario -- the run of it
-printf '📦 SubagentHandback\n' > "$rigTmp/harness-shaped.log"
-printf '  -> tool: Report the rig step back to whoever asked for it —\n       mcp__myx_distro__SubagentHandback\n' > "$rigTmp/native-shaped.log"
+printf '📦 PostHandback\n' > "$rigTmp/harness-shaped.log"
+printf '  -> tool: Report the rig step back to whoever asked for it —\n       mcp__myx_distro__PostHandback\n' > "$rigTmp/native-shaped.log"
 rigAssert "the one reading, by the transcript of a run: the native-shaped run gave one handback, to where a handback goes that names no place; the one that handed back in its own thread gave one there; the one that ended with none gave none" \
 	"[$( rigRead "$rigNativeRun" "$rigNativeLog" )][$( rigRead "$( rigRunOf handed-elsewhere )" "" )][$( rigRead "$( rigRunOf joined )" "$rigWs/.local/agents/sessions/$( rigRunOf joined )/session.log" )]" "[to: ][to:session-current ][]"
 rigAssert "and by the output, only where the transcript holds none or the run has no transcript: seen where the output holds the harness's line of the call; nothing where it holds the two lines of a native log, which no pattern reads; nothing with no output" \
@@ -362,8 +362,8 @@ rigAssert "a killed run gets one note: none of a missing handback beside it, and
 ## Killed after it handed back: its handback stands in the thread of the requesting session, and it runs on.
 rigStart killed-handed "${rigAsParent[@]}" --session-new
 printf '%s\n' '{"outcome":"the rig step is done"}' | ( cd "$rigWs" && rigEnv "$rigDir" MDAT_SPAWN_AGENT=rig-member-a "MDAT_SPAWN_SESSION_ID=$( rigRunId )" "MDAT_SPAWN_SANDBOX_ROOT=${rigRecord%/*}" \
-	bash "$rigHarness" --intern-tool SubagentHandback ) > "$rigDir/handback.out" 2>&1
-printf '📦 SubagentHandback\n' >> "$rigLog"
+	bash "$rigHarness" --intern-tool PostHandback ) > "$rigDir/handback.out" 2>&1
+printf '📦 PostHandback\n' >> "$rigLog"
 rigAssert "control: the run handed back in the thread of the session that requested it, and still runs" \
 	"$( rigNotes "$rigDir" 'the rig step is done' | awk '{ print $1, $2 ; }' ):$( rigIsStill "$( head -1 "$rigDir/first.began" )" && printf run-alive || printf run-gone )" "${rigParentThread%%:*} ${rigParentThread#*:}:run-alive"
 rigConsoleGrant

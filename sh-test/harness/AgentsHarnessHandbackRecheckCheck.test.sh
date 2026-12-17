@@ -2,7 +2,7 @@
 ## Behavioural check on the handback's recheck: a run whose routine says `handback-recheck: yes` has its handback turned
 ## back with its task, the references its routine names, the maker's and the reviewer's question, and the value recheck_confirmed must
 ## carry. Only that value lets the handback through, so the value can be known only from the refusal. Through the real
-## SubagentHandback tool and a Slack-shaped fake curl that opens no socket. Held:
+## PostHandback tool and a Slack-shaped fake curl that opens no socket. Held:
 ##   1. a first handback is turned back: RECHECK, the routine's references, both questions, a value, and nothing posted
 ##   2. a value the refusal did not give is turned back again, naming the same value, and nothing is posted
 ##   3. the value the refusal gave lets the same handback through, and it is posted
@@ -78,7 +78,7 @@ rigCall(){ ## the extra JSON fields, the outcome (default: the work is done) -- 
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
 		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_CALLER_WAITS=true MDAT_DISMISSED_END_GRACE=0 HOME="$rigTmp/home" \
-		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
+		bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
 rigTurnedBack(){ grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }
 rigValue(){ LC_ALL=C sed -n 's/.*recheck_confirmed set to \([A-Za-z0-9-]*\).*/\1/p' "$rigScen/tool.out" 2>/dev/null | sed -n 1p ; }

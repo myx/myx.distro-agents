@@ -155,7 +155,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `RequestPermission` — asks for the access a task needs. Pass `refusal_id`, `reason`, `task_ref` and `entries`, one entry for each place.
 - `SendMessage` — posts one message. Pass `message`, `to` and `address_to`. A sentence over 25 words or a semicolon returns a CORRECTION: shorten it and send again. The result gives the ts to `Wait` on.
 - `SessionTranscriptAppend` — appends one line, `note`, to this session's transcript. It names no file. The verbatim record stays `--append-transcript`.
-- `SubagentHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
+- `PostHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
 
 ## Tooling operations
 

@@ -608,7 +608,7 @@ BEGIN {
 		close( waitStateFile ) ;
 	}
 	companionTool["MSG-OUT"] = "SendMessage" ;
-	companionTool["HANDBACK"] = "SubagentHandback" ;
+	companionTool["HANDBACK"] = "PostHandback" ;
 	companionTool["WAIT-RESULT"] = "Wait" ;
 	companionTool["DISMISSED"] = "Wait" ;
 	## The tools that ask are joined under the name of the first.

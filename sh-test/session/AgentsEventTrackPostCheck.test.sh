@@ -562,7 +562,7 @@ MDAT_EVENT_TRACK_BATCH_SECONDS=1 MDAT_EVENT_TRACK_IMMEDIATE_KINDS=ROUND
 rigAssert "the knobs are gone: MDAT_EVENT_TRACK_IMMEDIATE_KINDS changes nothing" "$( rigPlan 0 'ROUND n=1' )" '#OPEN ROUND '
 unset MDAT_EVENT_TRACK_BATCH_SECONDS MDAT_EVENT_TRACK_IMMEDIATE_KINDS
 rigAssert "a call is one unit: a handback's TOOL line goes with it" \
-	"$( rigPlan 1 'TOOL Read -> ok' 'TOOL SubagentHandback to=x -> ok' 'HANDBACK to=x' )" '#POST TOOL TOOL HANDBACK #OPEN '
+	"$( rigPlan 1 'TOOL Read -> ok' 'TOOL PostHandback to=x -> ok' 'HANDBACK to=x' )" '#POST TOOL TOOL HANDBACK #OPEN '
 rigAssert "a failed ask keeps its ASK and ANSWER in the one post" \
 	"$( rigPlan 1 'TOOL AskUserQuestion to=x -> error "e"' 'ASK to=x' 'ANSWER' 'TOOL Read -> ok' )" '#POST TOOL ASK ANSWER TOOL #OPEN '
 rigAssert "with all, the open post goes, whole" "$( rigPlan 1 'TOOL Read -> ok' 'ROUND n=1' )" '#POST TOOL ROUND #OPEN '
@@ -961,7 +961,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) stand-in: launches RIG_LAUNCH_CLI.' \
 	'cat > /dev/null' \
 	'printf "%s\n" "${RIG_LAUNCH_CLI:-rig-cli}" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'printf "📦 SubagentHandback\n"' > "$rigTmp/ws/DistroAgentsConsole.sh"
+	'printf "📦 PostHandback\n"' > "$rigTmp/ws/DistroAgentsConsole.sh"
 chmod +x "$rigTmp/ws/DistroAgentsConsole.sh"
 printf 'RIG-SPAWN-BRIEF\n' > "$rigTmp/spawn.brief"
 ## No magic-team conversation, so a join opens no session thread: this checks tracking posts alone.

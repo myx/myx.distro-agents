@@ -59,7 +59,7 @@ housekeeping: dispatch-x.md review-by -> magic-coordinator
 > ERROR: no such file: /x/a.txt
 2030-01-01T00:02:01Z TOOL execute cmd="false" -> error "[exit code: 1]" 14B/1L 20ms
 2030-01-01T00:02:02Z TOOL Write path=/x/README.md -> refused "ERROR: path not in the allowed write-root set" 548B/3L 6.8s
-2030-01-01T00:02:03Z TOOL SubagentHandback to=magic-coordinator -> ok 9958B/19L 2.4s
+2030-01-01T00:02:03Z TOOL PostHandback to=magic-coordinator -> ok 9958B/19L 2.4s
 2030-01-01T00:02:03Z HANDBACK to=magic-coordinator
 > task: the README pass
 > outcome: two files written, one refused

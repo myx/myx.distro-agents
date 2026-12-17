@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.HandbackNext.decl.include -- the start of the next routine from a handback. AgentsToolsHandbackNext runs where a handback has been
-## delivered and reviewed (--intern-op-review-next, called by the SubagentHandback tool after --intern-op-review-handback), and never changes that handback.
+## delivered and reviewed (--intern-op-review-next, called by the PostHandback tool after --intern-op-review-handback), and never changes that handback.
 ## The fact that one routine hands over to another is the predecessor routine's own frontmatter key `hands-over-to: <routine file>`: one successor, no cycle.
 ## Where the run is the executor of the routine its spawn record names, that routine declares a successor, and the outcome carries exactly one line
 ## `next-routine: <successor file> <absolute input path>`, one session of the successor is started as magic-coordinator, detached, with the input as its task and

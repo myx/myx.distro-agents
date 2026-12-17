@@ -7,7 +7,7 @@
 # A line that is no declaration, or whose schema has no properties object, is passed on as it is.
 
 BEGIN {
-	split("Wait ThisSession TaskOutput TaskStop SubagentHandback BatchTools", skipName, " ") ;
+	split("Wait ThisSession TaskOutput TaskStop PostHandback BatchTools", skipName, " ") ;
 	for (skipAt in skipName) { skip[skipName[skipAt]] = 1 ; }
 	background = "\"background\":{\"type\":\"boolean\",\"description\":\"true returns at once with TASK-ID=process-N and the call goes on as a task: Wait sources=process:process-N, TaskOutput handle=process-N and TaskStop handle=process-N work on it.\"}" ;
 	timeout = "\"timeout\":{\"type\":\"integer\",\"description\":\"Seconds after which the call returns early as a task, or is ended with timeout_action kill. With none, the call returns early at the window of this tool, 10 to 300 seconds.\"}" ;

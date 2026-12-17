@@ -151,9 +151,9 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	". '$rigHelper' 2> /dev/null && rigProcNoteFile \"\$RIG_SCENARIO/\$rigLaunch.\$MDAT_SPAWN_SESSION_ID.began\" \$\$" \
 	'rigLeft=150' \
 	'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_SCENARIO/release" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'if [ -s "$RIG_SCENARIO/handback" ] && [ "$rigLaunch" = first ] ; then' \
-	"	MDAT_SPAWN_AGENT=rig-member-a bash '$rigHarness' --intern-tool SubagentHandback < \"\$RIG_SCENARIO/handback\" > \"\$RIG_SCENARIO/handback.out\" 2>&1" \
+	"	MDAT_SPAWN_AGENT=rig-member-a bash '$rigHarness' --intern-tool PostHandback < \"\$RIG_SCENARIO/handback\" > \"\$RIG_SCENARIO/handback.out\" 2>&1" \
 	'fi' \
 	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"

@@ -310,7 +310,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'cat > /dev/null' \
 	'printf "%s\n" rig-cli > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	'[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || printf "%s\n" "2026-09-29 10:00 +0300" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed"' \
-	'printf "📦 SubagentHandback\n"' > "$rigTmp/ws/DistroAgentsConsole.sh"
+	'printf "📦 PostHandback\n"' > "$rigTmp/ws/DistroAgentsConsole.sh"
 chmod +x "$rigTmp/ws/DistroAgentsConsole.sh"
 printf 'RIG-SPAWN-BRIEF\n' > "$rigTmp/spawn.brief"
 rigBefore="$( date +%s )"

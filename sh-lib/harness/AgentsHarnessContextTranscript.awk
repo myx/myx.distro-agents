@@ -152,7 +152,7 @@ function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, 
 		if (outcomeText != "ok") return
 		valueList[1] = stlJsonStr(argsText, "to")
 		ctxEvent(tsText, "MSG-OUT", stlJsonStr(argsText, "message"), 4096, "to", valueList)
-	} else if (baseName == "SubagentHandback") {
+	} else if (baseName == "PostHandback") {
 		if (outcomeText != "ok") return
 		bodyText = "task: " stlJsonStr(argsText, "task") "\noutcome: " stlJsonStr(argsText, "outcome") "\nfindings: " stlJsonStr(argsText, "findings") "\nunfinished: " stlJsonStr(argsText, "unfinished")
 		valueList[1] = stlJsonStr(argsText, "to")

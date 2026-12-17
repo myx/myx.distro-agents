@@ -57,7 +57,7 @@ cat > "$trackWs/DistroAgentsConsole.sh" <<'TRACKCONSOLE'
 cat > "$RIG_SCENARIO/brief"
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 printf '%s\n' "$MDAT_SPAWN_SESSION_ID" > "$RIG_SCENARIO/last-spawn"
-printf '   📦 SubagentHandback rig-outcome\n'
+printf '   📦 PostHandback rig-outcome\n'
 TRACKCONSOLE
 chmod +x "$trackWs/DistroAgentsConsole.sh"
 

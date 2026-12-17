@@ -102,7 +102,7 @@ rigBackgroundOf(){ ## tool name -- yes, no, or no-such-tool
 for rigAskTool in AskQuestion ConfirmReadback EscalateDecision RequestPermission ProposeApprove ; do
 	rigAssert "the schema of $rigAskTool carries background" "$( rigBackgroundOf "$rigAskTool" )" "yes"
 done
-for rigSkipTool in Wait ThisSession TaskOutput TaskStop SubagentHandback BatchTools ; do
+for rigSkipTool in Wait ThisSession TaskOutput TaskStop PostHandback BatchTools ; do
 	rigAssert "the schema of $rigSkipTool carries none, because the dispatcher does not wrap it" "$( rigBackgroundOf "$rigSkipTool" )" "no"
 done
 

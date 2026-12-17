@@ -42,7 +42,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT"' \
 	'for n in note-20260811T120000Z-daily-state-and-lock.md note-20260809T154332Z-grooming-state-and-lock.md note-20260809T154715Z-advance-state-and-lock.md ; do cp "$RIG_INBOX/$n" "$RIG_SCENARIO/seen.$n" 2> /dev/null || : ; done' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 mkdir -p "$rigSkills/magic-coordinator"

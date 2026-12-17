@@ -5,7 +5,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, keeper-myx, hu
 
 Normative contract: this file's own `# Contract` section, at its end. Where it and the rest of this file disagree, `# Contract` wins.
 
-Not a member/routine contract — these are the fixed shapes of what a member posts with `SubagentHandback`, `ReportFindings`, `PushNotification` and `Artifact`. Each tool fills the block of its own name and sends it through the member send, as that member's own message, or as the team bot's where `as_bot` says so. None of them asks anything: a question is posted from the template of the tool that asks it. None is an event-track post.
+Not a member/routine contract — these are the fixed shapes of what a member posts with `PostHandback`, `ReportFindings`, `PushNotification` and `Artifact`. Each tool fills the block of its own name and sends it through the member send, as that member's own message, or as the team bot's where `as_bot` says so. None of them asks anything: a question is posted from the template of the tool that asks it. None is an event-track post.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Not a member/routine contract — these are the fixed shapes of what a member po
   - Goals
   - Scope
 - Skeleton
-  - SubagentHandback
+  - PostHandback
   - ReportFindings
   - PushNotification
   - Artifact
@@ -48,7 +48,7 @@ One block for each tool, in the form the ask posts have: a title that says what 
 
 One block for each tool, under the tool's own name.
 
-## SubagentHandback
+## PostHandback
 
 ```
 # 🏁 Handback
@@ -178,7 +178,7 @@ Document
 - rule: Who a report is addressed to is the tool's to settle, from what its call names, and is named by the send, in the author line of the message, never in the body: no block shows an addressee. A tool that names one gives it to its block as `{{address-to}}`.
 - rule: A slot outside `[[ … ]]` is required, and the tool refuses a call that leaves one empty before anything is filled. Text in `[[ … ]]` is kept only when every slot in it has a value, and a group may span lines, so a label is left out together with its empty field. No field is ever shown as a placeholder.
 - rule: `{{task}}` in every block is the tooling's own, never a field of the call: the task of the session that posts, from the board item its spawn was dispatched for, as the block under `# Lines` named `task`. `{{task-title}}` is that task in words, and it leads. `{{task-names}}` are the names of its item and its dispatch, each in backticks, after the words and never ahead of them. `{{task-given}}` is the call's own `task`, which a handback alone takes, on a line of its own under them. A session with no such item shows no `Task` label, except a handback whose call gives a `task`: that text then stands under the label alone.
-- rule: `## SubagentHandback`: `{{outcome}}` is required. `{{findings}}` and `{{unfinished}}` are the call's `findings` and `unfinished`. `{{collected}}` is the tooling's own: the answers it collected for the session's questions nobody waited on, and the questions still open.
+- rule: `## PostHandback`: `{{outcome}}` is required. `{{findings}}` and `{{unfinished}}` are the call's `findings` and `unfinished`. `{{collected}}` is the tooling's own: the answers it collected for the session's questions nobody waited on, and the questions still open.
 - rule: `## ReportFindings`: `{{subject}}` and `{{findings}}` are required. `{{evidence}}` and `{{confidence}}` are the call's own fields.
 - rule: `## PushNotification`: `{{headline}}` is required. `{{severity}}` is the block under `# Severity` named for the call's `severity`, which is `info`, `warn` or `alert` and never defaulted: a call naming another is refused. It is the title of the post. `{{detail}}` and `{{action-required}}` are the call's `detail` and `action_required`.
 - rule: `## Artifact`: `{{url}}` is required, the link of a document that exists. `{{title}}` is the call's `title`, else the `## untitled` word under `# Words`: it is the title of the post, so the number of a numbered document leads it. `{{kind}}` and `{{summary}}` are the call's own fields.

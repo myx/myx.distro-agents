@@ -214,11 +214,11 @@ rigAssert "a post that takes no answer any more: the same text without How to an
 rigAssert "its click answers, and none of them the mark of an answered question" \
 	"$( rigFill reactions | LC_ALL=C tr '\n' ' ' )" "+1 leftwards_arrow_with_hook x "
 
-echo "-- 1. a served SubagentHandback, its reviewer the human-owner: one review prompt, as the team bot --"
+echo "-- 1. a served PostHandback, its reviewer the human-owner: one review prompt, as the team bot --"
 rigStart handback
 rigWork human-owner
 printf 'SLACK_WORKSPACE_DOMAIN=rig.slack.example\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
-rigTool "$rigDir/tool" SubagentHandback '{"outcome":"rig work done"}'
+rigTool "$rigDir/tool" PostHandback '{"outcome":"rig work done"}'
 rigAssert "the handback is posted, by the member"          "$( grep -c '^SENT_MESSAGE_TS=' "$rigDir/tool" ):$( cat "$rigDir/post.1.token" 2> /dev/null )" "1:rig-user-token-KEEPER"
 rigAssert "the item moved running -> review"               "$( rigLoc )" review
 rigAssert "one more post: the review prompt, by the team bot" "$( rigPosts ):$( cat "$rigDir/post.2.token" 2> /dev/null )" "2:rig-bot-token-TEAM"
@@ -415,10 +415,10 @@ rigAssert "it is not applied, and the member is told why"  "$( rigReadLine 'VERD
 	"VERDICT: RETURNED:VERDICT-REASON: human-owner answered accept under the review prompt of $rigItem, but that review is no longer open: the item is in processed. Nothing is applied, and the prompt is closed"
 rigAssert "the prompt is closed"                           "$( rigField status ):$( rigDecisions '[a-z-]+ verdict: ' )" "withdrawn:0"
 
-echo "-- 11. the whole of it by the member's own tools: SubagentHandback, then Wait --"
+echo "-- 11. the whole of it by the member's own tools: PostHandback, then Wait --"
 rigStart served
 rigWork human-owner
-rigTool "$rigDir/tool" SubagentHandback '{"outcome":"rig work done"}'
+rigTool "$rigDir/tool" PostHandback '{"outcome":"rig work done"}'
 rigAssert "the prompt is posted"                           "$( rigPosts ):$( rigField kind )" "2:review"
 rigThread "" "$( rigReply 000250 URIGOWNER 'is the last line kept now?' )"
 rigTool "$rigDir/wait1" Wait '{"timeout":30}'

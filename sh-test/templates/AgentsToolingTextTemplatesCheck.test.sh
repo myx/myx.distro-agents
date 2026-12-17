@@ -119,9 +119,9 @@ rigAssert "reaching a contact that has only a name: no organisation, no how-to, 
 ## each report: a title with its icon, the task in words where known, then each field under its label
 rigHandbackFull=$'# 🏁 Handback\n\n**🗂 Task**\nT\n\n**📦 Outcome**\nO\n\n**🔍 Findings**\nF\n\n**⏳ Unfinished, and what was not checked**\nU\n\n**📬 Answers collected, and questions still open**\nC'
 rigAssert "a handback, every field given" \
-	"$( ASKP_F_task=T ASKP_F_outcome=O ASKP_F_findings=F ASKP_F_unfinished=U ASKP_F_collected=C rigBlock "$rigReport" Skeleton/SubagentHandback )" "$rigHandbackFull"
+	"$( ASKP_F_task=T ASKP_F_outcome=O ASKP_F_findings=F ASKP_F_unfinished=U ASKP_F_collected=C rigBlock "$rigReport" Skeleton/PostHandback )" "$rigHandbackFull"
 rigAssert "a handback with its outcome alone: no label over nothing" \
-	"$( ASKP_F_outcome=O rigBlock "$rigReport" Skeleton/SubagentHandback )" $'# 🏁 Handback\n\n**📦 Outcome**\nO'
+	"$( ASKP_F_outcome=O rigBlock "$rigReport" Skeleton/PostHandback )" $'# 🏁 Handback\n\n**📦 Outcome**\nO'
 rigAssert "findings, every field given" \
 	"$( ASKP_F_task=T ASKP_F_subject=S ASKP_F_findings=F ASKP_F_evidence=E ASKP_F_confidence=C rigBlock "$rigReport" Skeleton/ReportFindings )" \
 	$'# 🔍 Findings\n\nS\n\n**🗂 Task**\nT\n\n**📌 What was established**\nF\n\n**📎 Evidence**\nE\n\n**⚖️ Confidence, and what was not checked**\nC'
@@ -225,7 +225,7 @@ rigSaid(){ ## fixed text
 
 echo "-- the four report tools, from the package as it is --"
 rigStart reports "$MDLT_ORIGIN"
-rigTool SubagentHandback '{"task":"Check the rig.","outcome":"The rig holds.","findings":"Nothing is loose.","unfinished":"The far side was not checked."}'
+rigTool PostHandback '{"task":"Check the rig.","outcome":"The rig holds.","findings":"Nothing is loose.","unfinished":"The far side was not checked."}'
 [ "$( rigPosts )" = 1 ] || rigRefuse "the handback never reached the fake curl, so nothing below would be measured: $( head -1 "$rigScenarioDir/out" )"
 rigAssert "a handback of a session with no item: its title, the task as the call gave it, then each field under its label" "$( rigBodyOf 1 )" \
 	'# 🏁 Handback\n\n**🗂 Task**\nCheck the rig.\n\n**📦 Outcome**\nThe rig holds.\n\n**🔍 Findings**\nNothing is loose.\n\n**⏳ Unfinished, and what was not checked**\nThe far side was not checked.'
@@ -269,7 +269,7 @@ rigTaskTool PushNotification '{"to":"magic-team","severity":"alert","headline":"
 [ "$( rigPosts )" = 1 ] || rigRefuse "the notification of the session with a task never reached the fake curl: $( head -1 "$rigScenarioDir/out" )"
 rigAssert "a notification: its title, its headline, the task in words with the names of its item after the words, then the detail" "$( rigBodyOf 1 )" \
 	"# 🚨 Alert\\n\\nThe rig stopped.\\n\\n**🗂 Task**\\n$rigTaskLine\\n\\n**📋 Detail**\\nIt stopped at the second step."
-rigTaskTool SubagentHandback '{"task":"Check the rig.","outcome":"The rig holds."}'
+rigTaskTool PostHandback '{"task":"Check the rig.","outcome":"The rig holds."}'
 rigAssert "a handback: the task in words, and under it the task as the call gave it" "$( rigBodyOf 2 )" \
 	"# 🏁 Handback\\n\\n**🗂 Task**\\n$rigTaskLine\\nCheck the rig.\\n\\n**📦 Outcome**\\nThe rig holds."
 rigTaskTool ReportFindings '{"to":"magic-team","subject":"the rig","findings":"It holds."}'
@@ -282,14 +282,14 @@ rigAssert "a document announced: its own title is the title of the post, then th
 rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite running "dispatch-20261012T0100Z-rig-widget.md" -- '---\ntype: dispatch\nowner: %s\nstatus: dispatch-started\nspawn-id: rig-report-session\n---\n' "$rigMember"
 rigTaskTool PushNotification '{"to":"magic-team","severity":"info","headline":"The rig goes on."}'
 rigAssert "a task with no words to say it: no Task label, and never the name of its item alone under one" "$( rigBodyOf 5 )" '# ℹ️ Notice\n\nThe rig goes on.'
-rigTaskTool SubagentHandback '{"task":"Check the rig.","outcome":"The rig holds."}'
+rigTaskTool PostHandback '{"task":"Check the rig.","outcome":"The rig holds."}'
 rigAssert "a handback there: the task as the call gave it, alone" "$( rigBodyOf 6 )" '# 🏁 Handback\n\n**🗂 Task**\nCheck the rig.\n\n**📦 Outcome**\nThe rig holds.'
 rigAssert "no line of these posts starts with the name of an item" \
 	"$( for rigPostNo in 1 2 3 4 5 6 ; do rigBodyOf "$rigPostNo" ; printf '\\n' ; done | LC_ALL=C awk '{ lineCount = split( $0, lineOf, /\\n/ ) ; for ( lineNo = 1 ; lineNo <= lineCount ; lineNo++ ) { if ( lineOf[lineNo] ~ /^`?(task|dispatch)-[0-9]/ ) { hitCount++ ; } ; } ; } END { print hitCount + 0 ; }' )" 0
 
 echo "-- from the copy with marked templates: what is posted is the template's --"
 rigStart reports-marked "$rigOrigin"
-rigTool SubagentHandback '{"outcome":"The rig holds."}'
+rigTool PostHandback '{"outcome":"The rig holds."}'
 [ "$( rigPosts )" = 1 ] || rigRefuse "the handback of the marked run never reached the fake curl: $( head -1 "$rigScenarioDir/out" )"
 rigAssert "a handback follows its template"               "$( rigBodyOf 1 )" 'RIGMARK # 🏁 Handback\n\n**📦 Outcome**\nThe rig holds.'
 rigTool ReportFindings '{"to":"magic-team","subject":"the rig","findings":"It holds."}'

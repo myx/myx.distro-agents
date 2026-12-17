@@ -4,7 +4,7 @@
 cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_SESSION_ID"
 printf "%s\n" "$MMDAPP" > "$RIG_SCENARIO/where.$MDAT_SPAWN_SESSION_ID"
 printf "%s %s %s\n" "${MDAT_SPAWN_AGENT:-none}" "${MDAT_SESSION_ID:-none}" "${MDAT_SKILLSET_ROOT:-unset}" > "$RIG_SCENARIO/who.$MDAT_SPAWN_SESSION_ID"
-printf "📦 SubagentHandback\n"
+printf "📦 PostHandback\n"
 printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"
 ps -o pgid= -p $$ | tr -d " " > "$RIG_SCENARIO/pgid.$MDAT_SPAWN_SESSION_ID"
 echo $$ > "$RIG_SCENARIO/pid.$MDAT_SPAWN_SESSION_ID"

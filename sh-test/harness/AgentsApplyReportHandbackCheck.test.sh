@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the apply-report gate at the handback (task-20261117T2241Z): a handback whose own words say a
 ## file was applied is refused unless it gives that file's path, its workspace and its read-back, and nothing is
-## posted. Through the real SubagentHandback tool, with a Slack-shaped fake curl that opens no socket. Held:
+## posted. Through the real PostHandback tool, with a Slack-shaped fake curl that opens no socket. Held:
 ##   1. control: a handback claiming no apply is posted
 ##   2. a handback naming a bare file and a line number is refused, names all three faults, and posts nothing
 ##   3. a handback naming the place path with no read-back is refused, and names only that fault
@@ -68,7 +68,7 @@ rigCall(){ ## the outcome, as the caller's own words
 		-u MDAT_SKILLSET_ROOT RIG_SCENARIO="$rigScenarioDir/scenario" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id \
 		MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_CALLER_WAITS=true MDAT_DISMISSED_END_GRACE=0 \
-		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
+		bash "$rigHarness" --intern-tool PostHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
 rigPosts(){ ls "$rigScenarioDir"/scenario/post.* 2>/dev/null | wc -l | tr -d ' ' ; }
 

@@ -207,7 +207,7 @@ function stlToolArgs(toolName, jsonText,   baseName, outText, listCount) {
 	} else if (baseName == "SendMessage") {
 		## The message's first line, so a send that failed, and so wrote no MSG-OUT, still says what it was.
 		outText = stlKv("to", stlJsonStr(jsonText, "to"), 120) stlKv("as_bot", stlJsonScalar(jsonText, "as_bot")) stlKv("message", stlOneLine(stlFirstText(stlJsonStr(jsonText, "message")), 120), 140)
-	} else if (baseName == "SubagentHandback") {
+	} else if (baseName == "PostHandback") {
 		outText = stlKv("to", stlJsonStr(jsonText, "to"), 120) stlKv("as_bot", stlJsonScalar(jsonText, "as_bot"))
 	} else if (baseName == "ReportFindings") {
 		outText = stlKv("to", stlJsonStr(jsonText, "to"), 120) stlKv("subject", stlJsonStr(jsonText, "subject"), 120)

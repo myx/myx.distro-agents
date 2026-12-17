@@ -595,7 +595,7 @@ rigAssert "it reads no parent thread from a spawn record"         "$( rigHarness
 
 echo "-- the help of each operation and tool that takes an address lists both names --"
 rigWire="$( printf '%s' "$rigHere"/*/AgentsHarnessTools.json )"
-## SubagentHandback takes no address: where it goes is the tooling's.
+## PostHandback takes no address: where it goes is the tooling's.
 for rigHelpTool in SendMessage ReportFindings PushNotification Artifact AskQuestion ConfirmReadback EscalateDecision RequestPermission Wait ; do
 	rigAssert "the tool $rigHelpTool" "$( LC_ALL=C grep -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$rigHelpTool\"," "$rigWire" | awk '{ print ( index( $0, "session-current" ) > 0 ) ( index( $0, "session-parent" ) > 0 ) ; }' )" 11
 done

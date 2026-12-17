@@ -59,7 +59,7 @@ chmod +x "$rigTmp/bin/curl"
 printf '%s\n' '#!/bin/sh' \
 	'case "$1" in --version) echo "9.9.9 (rig claude)" ; exit 0 ;; auth) echo "{\"loggedIn\":true}" ; exit 0 ;; esac' \
 	'printf "%s\n" "$*" >> "$RIG_TMP/claude-args"' \
-	'printf "📦 SubagentHandback\n" >&2' \
+	'printf "📦 PostHandback\n" >&2' \
 	'exit 0' > "$rigTmp/bin/claude"
 chmod +x "$rigTmp/bin/claude"
 [ "$( PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" command -v claude )" = "$rigTmp/bin/claude" ] || rigRefuse "the stand-in claude is not first on the rig PATH"

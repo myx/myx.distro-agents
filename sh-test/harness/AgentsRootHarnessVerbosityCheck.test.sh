@@ -222,8 +222,8 @@ rigRootAdopt(){ ## id, session, token -- the RootSession adopt that makes a new 
 rigSendMessageCall(){ ## id, message, address to -- one served SendMessage, to the named address
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"SendMessage","arguments":{"to":"%s","message":"%s","address_to":"%s"}}}' "$1" "$2" "$3" "$4"
 }
-rigHandbackCall(){ ## id, outcome -- one served SubagentHandback, its default target (session-parent)
-	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"SubagentHandback","arguments":{"outcome":"%s"}}}' "$1" "$2"
+rigHandbackCall(){ ## id, outcome -- one served PostHandback, its default target (session-parent)
+	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"PostHandback","arguments":{"outcome":"%s"}}}' "$1" "$2"
 }
 
 ## ---- a direct call, outside any server: the setting's own operations ----
@@ -404,7 +404,7 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 	done
 	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( sed -n '1,3p' "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
 }
-rigHandback(){ ## helper session, spawn id -- one served SubagentHandback, its outcome kept in rigHandbackText
+rigHandback(){ ## helper session, spawn id -- one served PostHandback, its outcome kept in rigHandbackText
 	rigServerWire="$rigTmp/wire-handback-$rigSpawnId"
 	: > "$rigServerWire"
 	{

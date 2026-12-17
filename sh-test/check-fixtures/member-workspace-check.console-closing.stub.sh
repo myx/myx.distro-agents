@@ -5,7 +5,7 @@ rigStatus="$( sed -n '/^status: / { s///p ; q ; }' "$rigRecord" 2> /dev/null )"
 printf '%s\n' "${rigStatus:-none}" > "$RIG_SCENARIO/start.${MDAT_SPAWN_RESUME:-launch}"
 cat > /dev/null
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
-if [ "${MDAT_SPAWN_RESUME:-}" = true ] ; then printf '📦 SubagentHandback\n' ; exit 0 ; fi
+if [ "${MDAT_SPAWN_RESUME:-}" = true ] ; then printf '📦 PostHandback\n' ; exit 0 ; fi
 printf '%s\n' "$rigRecord" > "$RIG_SCENARIO/record.path"
 rigTranscript=""
 [ ! -s "${MDAT_SPAWN_LAUNCH_MARKER%/launch}/transcript" ] || IFS= read -r rigTranscript < "${MDAT_SPAWN_LAUNCH_MARKER%/launch}/transcript"

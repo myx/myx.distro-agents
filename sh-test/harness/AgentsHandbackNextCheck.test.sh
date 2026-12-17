@@ -2,7 +2,7 @@
 ## Behavioural check of the start of the next routine from a handback. A routine hands over by its own frontmatter key
 ## `hands-over-to: <routine file>`. Where the run is the executor of the routine its record names, the routine declares a successor, and the
 ## outcome of its delivered handback carries exactly one `next-routine: <successor> <input>` line, one session of the successor starts, and
-## nowhere else. Through the real SubagentHandback tool, a Slack-shaped fake curl that opens no socket, and a program run in place of the spawner
+## nowhere else. Through the real PostHandback tool, a Slack-shaped fake curl that opens no socket, and a program run in place of the spawner
 ## (MDAT_HANDBACK_NEXT_SPAWNER, AgentsTools.HandbackNext.decl.include) that records its arguments. Held:
 ##   1. the start: one, as magic-coordinator, the input in its task, `--handed-over-by` naming the run; the handback is posted as before and a line names the new session
 ##   2. once per successor and input: the same run again, a corrected handback, and a second run on the same input start nothing more
@@ -12,7 +12,7 @@
 ##   5. the input in the sandbox of the run, and in a todo-sketchpad backlog, is allowed
 ##   6. a refused spawn: said with the manual start, the marker given back, and the same handback sent again starts
 ##   7. the epic gate: an epic its validator refuses starts no wave, a valid one does
-##   8. the same through the MCP server: one start from a SubagentHandback call served
+##   8. the same through the MCP server: one start from a PostHandback call served
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -102,7 +102,7 @@ rigCall(){ ## the outcome text
 	while IFS= read -r rigWord ; do rigWords+=( "$rigWord" ) ; done <<< "$( rigEnv )"
 	( cd "$rigScenarioDir/ws" && rigJson "$1" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT "${rigWords[@]}" \
-		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
+		bash "$rigHarness" --intern-tool PostHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
 rigPosts(){ find "$rigScenarioDir" -maxdepth 1 -name 'post.*' | wc -l | LC_ALL=C tr -d ' ' ; }
 rigPostText(){ ## post number
@@ -242,7 +242,7 @@ rigWords=()
 while IFS= read -r rigWord ; do rigWords+=( "$rigWord" ) ; done <<< "$( rigEnv )"
 {
 	printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
-	printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"SubagentHandback","arguments":%s}}\n' "$( rigJson "Done through the server.
+	printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"PostHandback","arguments":%s}}\n' "$( rigJson "Done through the server.
 next-routine: rig-succ.routine.md $rigGood" )"
 } | ( cd "$rigScenarioDir/ws" && env -u MDAT_MCP_SERVED_MARKER -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT HOME="$rigTmp" "${rigWords[@]}" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigScenarioDir/mcp.wire" 2> "$rigScenarioDir/mcp.err" ) || :

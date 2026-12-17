@@ -6,5 +6,5 @@ printf "%s\n" "$*" > "$RIG_SCENARIO/args.HERE.${MDAT_SPAWN_RESUME:-launch}"
 rigPaidLine="" ; for rigKey in SPAWN_CLI_SERVICE HARNESS_MODEL_MAIN XAI_API_KEY WEB_ALLOW_PREFIXES ; do rigPaidLine="$rigPaidLine$rigKey=$( "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select "$rigKey" 2> /dev/null ) " ; done
 printf "%s\n" "${rigPaidLine% }" > "$RIG_SCENARIO/paid.HERE.${MDAT_SPAWN_RESUME:-launch}"
 cat > "$RIG_SCENARIO/brief.HERE"
-[ "${RIG_HANDBACK:-}" = resume-only ] && [ "${MDAT_SPAWN_RESUME:-}" != true ] || printf "📦 SubagentHandback\n"
+[ "${RIG_HANDBACK:-}" = resume-only ] && [ "${MDAT_SPAWN_RESUME:-}" != true ] || printf "📦 PostHandback\n"
 printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"

@@ -40,7 +40,7 @@ tool-routing: use the tools and MCP this session was given, in the ways your ins
 - Never hack around it.
 - Do not research source code unless it is the task.
 
-[native] tools: first, in one call: ToolSearch select:mcp__myx_distro__Skill,mcp__myx_distro__Read,mcp__myx_distro__Grep,mcp__myx_distro__Glob,mcp__myx_distro__Edit,mcp__myx_distro__Write,mcp__myx_distro__execute,mcp__myx_distro__Wait,mcp__myx_distro__SendMessage,mcp__myx_distro__SubagentHandback
+[native] tools: first, in one call: ToolSearch select:mcp__myx_distro__Skill,mcp__myx_distro__Read,mcp__myx_distro__Grep,mcp__myx_distro__Glob,mcp__myx_distro__Edit,mcp__myx_distro__Write,mcp__myx_distro__execute,mcp__myx_distro__Wait,mcp__myx_distro__SendMessage,mcp__myx_distro__PostHandback
 [native] skillset-reader: mcp__myx_distro__Skill {name: <member>, file: <file>}, for example {name: magic-team, file: magic-team.armed.md}
 [own] skillset-reader: Skill {name: <member>, file: <file>}, for example {name: magic-team, file: magic-team.armed.md}
 

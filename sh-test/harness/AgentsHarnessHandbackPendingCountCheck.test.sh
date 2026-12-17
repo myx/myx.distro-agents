@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the pending count a handback declares (S22.1): the call carries `checklist_pending_count`, and it is refused unless that
-## number equals the pending items of the caller's own list, an item naming the handback not counted. Through the real SubagentHandback tool, a
+## number equals the pending items of the caller's own list, an item naming the handback not counted. Through the real PostHandback tool, a
 ## Slack-shaped fake curl that opens no socket, and the list the CheckList tool keeps. Held:
 ##   1. two pending and no declared count refuses, and its line names both numbers
 ##   2. the same call declaring 2 passes on the first attempt, and carries both as unfinished
@@ -62,7 +62,7 @@ rigCall(){ ## the call's other JSON fields, each leading with its own comma
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \
 		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
-		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
+		bash "$rigHarness" --intern-tool PostHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
 rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigPostText(){ ## post number

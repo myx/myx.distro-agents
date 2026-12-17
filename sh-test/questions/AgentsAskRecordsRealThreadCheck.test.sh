@@ -182,7 +182,7 @@ for rigModeNow in thread plain ; do
 	echo "-- 3. the review prompt of a handback, send mode $rigModeNow --"
 	rigStart review "$rigModeNow"
 	rigWork human-owner
-	rigTool "$rigDir/tool" SubagentHandback '{"outcome":"rig work done"}'
+	rigTool "$rigDir/tool" PostHandback '{"outcome":"rig work done"}'
 	rigAssert "the review prompt is recorded with the thread its post went to ($rigModeNow)" "$( rigPair )" "$rigWant:1"
 done
 for rigModeNow in thread plain ; do

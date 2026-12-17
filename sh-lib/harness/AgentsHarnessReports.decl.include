@@ -186,17 +186,17 @@ AgentsHarnessReportsNone(){
 }
 
 ## A handback ends no run and takes neither `to` nor an addressee: both are the tooling's (AgentsHarnessReportRoute).
-AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, as_bot, checklist_pending_count, recheck_confirmed
+AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_bot, checklist_pending_count, recheck_confirmed
 	local toolTo="$harnessParentName" toolTask="$1" toolOutcome="$2" toolFindings="$3" toolUnfinished="$4" toolAddressTo="" toolPendingCount="${6:-0}" toolBody
 	local toolDeliverables=""
 	local toolOpen="" toolOpenRc=0 toolOther="" toolLine="" toolBare="" toolOthers=0 toolParents=""
 	if [ -z "$toolOutcome" ] ; then
-		printf 'ERROR: SubagentHandback: outcome is required and was empty. A handback carrying no outcome reports nothing, so nothing was sent.\n' ; return 0
+		printf 'ERROR: PostHandback: outcome is required and was empty. A handback carrying no outcome reports nothing, so nothing was sent.\n' ; return 0
 	fi
 	## Enumerated, never defaulted: a word here compares as no number in a test neither the caller nor the list meant.
 	case "$toolPendingCount" in
 		*[!0-9]*)
-			printf 'ERROR: SubagentHandback: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was sent.\n' "$toolPendingCount" ; return 0
+			printf 'ERROR: PostHandback: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was sent.\n' "$toolPendingCount" ; return 0
 		;;
 	esac
 	## Refused unless checklist_pending_count equals the open items that are not this handback's own step, nor a parent's.
@@ -274,7 +274,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 			while IFS= read -r toolRecheckRef ; do
 				[ -z "$toolRecheckRef" ] || toolRecheckRefs="$toolRecheckRefs${toolRecheckRefs:+, }$toolRecheckRef"
 			done <<< "$( AgentsToolsRoutineRequirementsKeyLines "$toolRecheckRoutine" references )"
-			printf 'RECHECK: Nothing was sent. Your routine asks you to check your work before it is handed back.\n- Read your task again, below.\n- Read whole the references your routine names: %s.\n- If you made the work, answer: did you honestly use and obey the task, the rules and these references?\n- If you reviewed the work, answer: is it honestly a high-quality implementation of the task and its goal?\n- Fix what falls short, or name in your handback what is left.\nThen call SubagentHandback again with recheck_confirmed set to %s, and put your answer in the handback.\n\nYour task:\n%s\n' \
+			printf 'RECHECK: Nothing was sent. Your routine asks you to check your work before it is handed back.\n- Read your task again, below.\n- Read whole the references your routine names: %s.\n- If you made the work, answer: did you honestly use and obey the task, the rules and these references?\n- If you reviewed the work, answer: is it honestly a high-quality implementation of the task and its goal?\n- Fix what falls short, or name in your handback what is left.\nThen call PostHandback again with recheck_confirmed set to %s, and put your answer in the handback.\n\nYour task:\n%s\n' \
 				"${toolRecheckRefs:-none, so your own armed rules}" "$toolRecheckSentinel" "${harnessCheckpointTask:-${harnessPrompt:-${toolTask:-(the task this run was started with)}}}"
 			return 0
 		fi
@@ -310,7 +310,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	toolCollectSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if [ -n "$toolCollectSession" ] ; then
 		toolCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-collect \
-			--session-id "$toolCollectSession" --context SubagentHandback | LC_ALL=C grep -v '^COLLECT: ' )" || toolCollected=""
+			--session-id "$toolCollectSession" --context PostHandback | LC_ALL=C grep -v '^COLLECT: ' )" || toolCollected=""
 	fi
 	## The routine's own `deliverables:` lines, copied by the tooling and never composed by the member.
 	if [ -n "$toolCollectSession" ] ; then
@@ -320,11 +320,11 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 		done <<< "$( AgentsToolsRoutineRequirementsDeliverablesInForce "$toolCollectSession" )"
 	fi
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask "$toolTask" )" ASKP_F_outcome="$toolOutcome" ASKP_F_deliverables="$toolDeliverables" ASKP_F_findings="$toolFindings" ASKP_F_unfinished="$toolUnfinished" ASKP_F_collected="$toolCollected" ASKP_F_address_to="$toolAddressTo" \
-		AgentsHarnessReports "Skeleton/SubagentHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' SubagentHandback "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+		AgentsHarnessReports "Skeleton/PostHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PostHandback "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	rm -f "$harnessScratch/send.out" "$harnessScratch/send.delivered"
 	## The prose measured is the run's own words: not the task as given, nor the answers collected.
 	harnessSendProse="$( AgentsHarnessSendProse "$toolOutcome" "$toolFindings" "$toolUnfinished" )" harnessSendTold="$routeTold" \
-	AgentsHarnessFormalSend SubagentHandback "$toolTo" "$5" "$toolBody" handback "$toolAddressTo"
+	AgentsHarnessFormalSend PostHandback "$toolTo" "$5" "$toolBody" handback "$toolAddressTo"
 	## A delivered handback closes its own list step and writes `handback.given`, the mark the idle Wait reads.
 	if [ -f "$harnessScratch/send.delivered" ] ; then
 		AgentsHarnessCheckListCloseHandback || :
@@ -381,10 +381,10 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	## After the review: where the routine of this run hands over, the next one starts (AgentsHarnessHandbackNext). It never changes the handback.
 	AgentsHarnessHandbackNext "$toolOutcome"
 }
-AgentsHarnessToolSubagentHandback(){
+AgentsHarnessToolPostHandback(){
 	## A handback is held at its exit: it has reached its reader, and the result waits for the pause to end.
 	local pauseRc=0
-	AgentsHarnessToolSubagentHandbackRun "$@" || pauseRc=$?
+	AgentsHarnessToolPostHandbackRun "$@" || pauseRc=$?
 	type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"

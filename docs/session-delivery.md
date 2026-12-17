@@ -93,7 +93,7 @@ Three more processes watch a session, and each owns one thing.
 
 Yes, and the dispatch that decides it is `AgentsHarnessRunTool`. `sh-lib/harness/AgentsHarnessRun.decl.include:655`, its dispatch arms from `:699` to `:732`.
 
-Six tools run at once and have no window of their own: `Wait`, `ThisSession`, `TaskOutput`, `TaskStop`, `SubagentHandback` and `BatchTools`. `AgentsHarnessRun.decl.include:700` to `:705`.
+Six tools run at once and have no window of their own: `Wait`, `ThisSession`, `TaskOutput`, `TaskStop`, `PostHandback` and `BatchTools`. `AgentsHarnessRun.decl.include:700` to `:705`.
 
 Every other tool is a task, with a `sync`, an `async` and a window.
 

@@ -47,7 +47,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	': > "$RIG_SCENARIO/live.$MDAT_SPAWN_AGENT.$rigN"' \
 	'rigWaited=0 ; while [ ! -e "$RIG_SCENARIO/release" ] && [ "$rigWaited" -lt 120 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done' \
-	'printf "📦 SubagentHandback\n"' > "$rigWs/DistroAgentsConsole.sh"
+	'printf "📦 PostHandback\n"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 for rigMember in rig-keeper rig-other ; do
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigMember/$rigMember.basic.md"

@@ -36,7 +36,7 @@ cat > "$rigWs/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 cat > "$RIG_SCENARIO/brief"
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 printf '%s\n' "$MDAT_SPAWN_SESSION_ID" > "$RIG_SCENARIO/last-spawn"
-printf '   📦 SubagentHandback rig-outcome\n'
+printf '   📦 PostHandback rig-outcome\n'
 RIGCONSOLE
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 

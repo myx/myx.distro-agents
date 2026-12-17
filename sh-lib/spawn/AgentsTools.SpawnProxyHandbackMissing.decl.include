@@ -44,7 +44,7 @@ AgentsToolsSpawnProxyHandbackMissing(){ ## record file (may be empty), spawn id 
 }
 
 ## A question, a finding needing confirmation or a refusal is never only left in a log --
-## the member hands back instead. A spawn whose process ended with no SubagentHandback call
+## the member hands back instead. A spawn whose process ended with no PostHandback call
 ## at all leaves nothing in the session thread, so the tooling says so itself: the box that
 ## tracks it in the session's tracking thread, and one message in the session thread for
 ## the member that brought this one in (AgentsToolsSpawnProxyNotices).
@@ -116,7 +116,7 @@ AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
 	warnClosed="$( AgentsToolsSpawnProxyHandbackMissing "${MDAT_SPAWN_SANDBOX_ROOT:+$MDAT_SPAWN_SANDBOX_ROOT/${MDAT_SPAWN_SESSION_ID:-none}.spawn.md}" "${MDAT_SPAWN_SESSION_ID:-}" )" || :
 	[ -z "$warnClosed" ] || echo "# $MDSC_CMD --intern-op-agent-spawn-proxy: no handback retry for spawn ${MDAT_SPAWN_SESSION_ID:-}: $warnClosed -- the handback-missing notice is posted instead" >&2
 	## One bounded retry, mechanical rather than a reminder: the run ended
-	## without calling SubagentHandback, so it is resumed once, in its own
+	## without calling PostHandback, so it is resumed once, in its own
 	## transcript, and told to call it now. No `timeout`/`gtimeout` dependency --
 	## this package is not guaranteed one on Darwin -- so the bound is the same
 	## background-sleep-then-kill idiom this file's own --wait branch already
@@ -130,8 +130,8 @@ AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
 		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
 		( trap - PIPE ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$warnSessionId" MDAT_SESSION_THREAD="$warnThread" MDAT_SPAWN_RESUME=true -- ${warnCliArgs[@]+"${warnCliArgs[@]}"} \
 			<<< "$( printf '%s\n%s\n%s\n' \
-				"Your previous run on this task ended without calling SubagentHandback." \
-				"Call SubagentHandback now with your outcome so far." \
+				"Your previous run on this task ended without calling PostHandback." \
+				"Call PostHandback now with your outcome so far." \
 				"Do not do new work first." )" >> "$warnLog" 2>&1 ) &
 		warnRetryPid=$!
 		AgentsToolsSpawnProxyRunRecord "$warnRetryPid"
@@ -194,7 +194,7 @@ AgentsToolsSpawnProxyHandbackMissingHandbackNotice(){ ## session thread, member,
 	agentsSpawnProxyHandbackMissing=""
 	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 		[ -z "${3:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$2" "$3" --kind handback --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
-		--field handback="none posted -- no SubagentHandback call seen in its output" 2>&1 > /dev/null \
+		--field handback="none posted -- no PostHandback call seen in its output" 2>&1 > /dev/null \
 	  | awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: handback-missing notice not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
 	  
 	AgentsToolsSpawnProxyNotices "$1" "$2" "${4:-}" handback-missing

@@ -5,5 +5,5 @@ IFS= read -r consoleLabel < "${0%/*}/console.label"
 printf '%s\n' "$MMDAPP" > "$RIG_SCENARIO/launched.$consoleLabel"
 printf '%s=%s\n' "${MDAT_SPAWN_AGENT:-none}" "${MDAT_SKILLSET_ROOT:-unset}" >> "$RIG_SCENARIO/roots.$consoleLabel"
 cat > /dev/null
-printf '📦 SubagentHandback\n'
+printf '📦 PostHandback\n'
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"

@@ -4,7 +4,7 @@
 ## in the form the plain-language floor's has, saying to ask the question with a tool that
 ## asks, alone in its own message; the marker in code style, in a quoted line or in small
 ## letters is no marker; a send of the tooling's own is not looked at; SendMessage,
-## SubagentHandback, ReportFindings and PushNotification return that correction and post
+## PostHandback, ReportFindings and PushNotification return that correction and post
 ## nothing, while text a handback only carries is not the sender's own; a tool that asks
 ## takes the marker off the front of its question and never posts it; and one whose words
 ## still carry it comes back with the marker alone to take out. Only the marker is looked
@@ -194,10 +194,10 @@ rigStart tool-send-clean
 rigCall 60 SendMessage '{"to":"magic-team","message":"The rig finished its run."}'
 rigAssert "accepted sibling: SendMessage without the marker is sent" "$rigKilled:$( rigFirstWord "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "no:Sent:1"
 rigStart tool-handback
-rigCall 60 SubagentHandback '{"outcome":"The rig finished its run. NEEDS REPLY: should it go on?"}'
-rigAssert "SubagentHandback, the marker in its outcome: the same" "$rigKilled:$( rigToolHeld )" "no:CORRECTION::0:1:yes"
+rigCall 60 PostHandback '{"outcome":"The rig finished its run. NEEDS REPLY: should it go on?"}'
+rigAssert "PostHandback, the marker in its outcome: the same" "$rigKilled:$( rigToolHeld )" "no:CORRECTION::0:1:yes"
 rigStart tool-handback-carried
-rigCall 60 SubagentHandback '{"task":"Retire the rule. NEEDS REPLY: is gone.","outcome":"The rule is retired."}'
+rigCall 60 PostHandback '{"task":"Retire the rule. NEEDS REPLY: is gone.","outcome":"The rule is retired."}'
 rigAssert "accepted sibling: the task a handback carries is not its sender's own words, so it is sent" \
 	"$rigKilled:$( rigFirstWord "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "no:Sent:1"
 rigStart tool-findings

@@ -142,7 +142,7 @@ AgentsToolsSessionTranscriptToolStart Read ; AgentsToolsSessionTranscriptToolDon
 AgentsToolsSessionTranscriptToolStart Bash ; AgentsToolsSessionTranscriptToolDone Bash '{"command":"false"}' $'ERROR: exit 1\nthe detail' loop
 AgentsToolsSessionTranscriptToolStart Edit ; AgentsToolsSessionTranscriptToolDone Edit '{"file_path":"/x"}' 'ERROR: refused by a PreToolUse hook' loop refused
 AgentsToolsSessionTranscriptToolStart SendMessage ; AgentsToolsSessionTranscriptToolDone SendMessage '{"to":"C1:2.3","message":"hello\nworld"}' 'Sent to C1' loop
-AgentsToolsSessionTranscriptToolStart SubagentHandback ; AgentsToolsSessionTranscriptToolDone SubagentHandback '{"task":"T","outcome":"done","findings":"F"}' 'Sent' loop
+AgentsToolsSessionTranscriptToolStart PostHandback ; AgentsToolsSessionTranscriptToolDone PostHandback '{"task":"T","outcome":"done","findings":"F"}' 'Sent' loop
 AgentsToolsSessionTranscriptToolStart Wait ; AgentsToolsSessionTranscriptToolDone Wait '{}' $'WAIT-RESULT: RECEIVED\nfrom human: go on' loop
 AgentsToolsSessionTranscriptToolStart Wait ; AgentsToolsSessionTranscriptToolDone Wait '{}' $'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: human' loop
 AgentsToolsSessionTranscriptToolStart AskUserQuestion ; AgentsToolsSessionTranscriptToolDone AskUserQuestion '{"to":"human-owner","question":"Which one?"}' 'ANSWER: the second' loop

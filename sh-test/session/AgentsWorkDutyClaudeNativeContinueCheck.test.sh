@@ -48,7 +48,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'cat > "$RIG_SCENARIO/brief.$callN"' \
 	'printf "%s\n" "${MDAT_SPAWN_RESUME:-}" > "$RIG_SCENARIO/resume.$callN"' \
 	'printf "%s\n" "$MDAT_SESSION_ID" > "$RIG_SCENARIO/session.$callN"' \
-	'printf "📦 SubagentHandback\n"' \
+	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	'if [ "$callN" = "1" ] && [ -f "$RIG_SCENARIO/takeover" ] ; then' \
 	'	## A later leg of the duty starts under the same session id and writes the one record again: its spawn-id is another.' \

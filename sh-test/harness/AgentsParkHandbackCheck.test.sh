@@ -148,7 +148,7 @@ rigRun(){ ## further harness arguments -- one harness run, offline
 echo "-- 1. a delivered handback with nothing pending parks the run (S27.2) --"
 rigScene handover
 ## Round 1 hands back; round 2 is the model asked again, which a parked run never sees.
-rigToolStream "$rigDir/res.1" SubagentHandback '{"outcome":"rig work done","task":"rig"}'
+rigToolStream "$rigDir/res.1" PostHandback '{"outcome":"rig work done","task":"rig"}'
 rigStream "$rigDir/res.2" RIG-ASKED-AGAIN
 rigRun
 rigAssert "the run ended"                                "$rigRunStatus" 0
@@ -159,7 +159,7 @@ rigAssert "the run left a park mark"                     "$( [ -f "$rigStore/par
 echo "-- 2. a control: a handback with a pending item does not park --"
 rigScene pending
 printf -- '- [ ] rig item still open\n' > "$rigDir/checklist.md"
-rigToolStream "$rigDir/res.1" SubagentHandback '{"outcome":"rig work done","task":"rig","checklist_pending_count":1}'
+rigToolStream "$rigDir/res.1" PostHandback '{"outcome":"rig work done","task":"rig","checklist_pending_count":1}'
 rigStream "$rigDir/res.2" RIG-ASKED-AGAIN
 rigRun
 rigAssert "the model was asked again"                    "$( cat "$rigDir/round" )" 2

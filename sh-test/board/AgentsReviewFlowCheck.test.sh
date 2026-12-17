@@ -125,7 +125,7 @@ rigWaitFor(){ ## seconds, test command...
 	while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
 }
 
-printf '%s ' "$( date +%s )" ; echo "-- 1. a served SubagentHandback: running -> review, Decisions handback, transcript REVIEW --"
+printf '%s ' "$( date +%s )" ; echo "-- 1. a served PostHandback: running -> review, Decisions handback, transcript REVIEW --"
 rigRecord rig-par-1 spawn-started CPAR00001:1700000000.000100 "" rig-par-1
 ## The parent runs: the session it founded has its executor there to take the handback.
 rigLive rig-par-1
@@ -134,7 +134,7 @@ rigRecordParent=rig-par-1 rigRecord rig-child-1 spawn-started "" dispatch-202610
 rigItem running dispatch-20261008T1200Z-hb rig-child-1
 rigTranscript rig-child-1
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-1 )
-rigTool "$rigTmp/h1" SubagentHandback '{"outcome":"rig work done","task":"rig"}'
+rigTool "$rigTmp/h1" PostHandback '{"outcome":"rig work done","task":"rig"}'
 rigEnv=()
 rigAssert "the handback is posted"                         "$( grep -c '^SENT_MESSAGE_TS=' "$rigTmp/h1" )" 1
 rigAssert "control: a post is seen in the rig's call log"    "$( [ "$( rigPosts )" -gt 0 ] && printf seen || printf none )" seen
@@ -148,7 +148,7 @@ printf '%s ' "$( date +%s )" ; echo "-- 1b. a handback delivered to an inbox (no
 rigRecord rig-child-ib spawn-started "" dispatch-20261008T1200Z-ib rig-child-ib
 rigItem running dispatch-20261008T1200Z-ib rig-child-ib
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-ib )
-rigTool "$rigTmp/h1b" SubagentHandback '{"outcome":"inbox work done"}'
+rigTool "$rigTmp/h1b" PostHandback '{"outcome":"inbox work done"}'
 rigEnv=()
 ## A HANDBACK GOES WHERE ITS RUN REPORTS TO, set by the tooling: the handback takes no to.
 rigAssert "the handback goes to the inbox of the member the run reports to" "$( grep -c '^Sent to the inbox of magic-coordinator as inquiry-' "$rigTmp/h1b" ):$( set -- "$rigData/inboxes/magic-coordinator/incoming"/inquiry-*.md ; [ -e "$1" ] || shift ; echo "$#" )" 1:1
@@ -160,7 +160,7 @@ rigItem running dispatch-20261008T1200Z-nf rig-child-nf
 rigRefusedInbox="$rigData/inboxes/magic-coordinator"
 { [ ! -d "$rigRefusedInbox" ] || mv "$rigRefusedInbox" "$rigRefusedInbox.kept" ; } && : > "$rigRefusedInbox"
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-nf )
-rigTool "$rigTmp/h1c" SubagentHandback '{"outcome":"never delivered"}'
+rigTool "$rigTmp/h1c" PostHandback '{"outcome":"never delivered"}'
 rigEnv=()
 rm -f "$rigRefusedInbox"
 [ ! -d "$rigRefusedInbox.kept" ] || mv "$rigRefusedInbox.kept" "$rigRefusedInbox"
@@ -172,7 +172,7 @@ rigRecordParent=rig-par-1 rigRecord rig-child-sf spawn-started "" dispatch-20261
 rigItem running dispatch-20261008T1200Z-sf rig-child-sf
 printf '7\n7\n7\n7\n7\n7\n' > "$rigTmp/post-exits"
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-sf )
-rigTool "$rigTmp/h1d" SubagentHandback '{"outcome":"never posted"}'
+rigTool "$rigTmp/h1d" PostHandback '{"outcome":"never posted"}'
 rigEnv=()
 rm -f "$rigTmp/post-exits"
 rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^The send failed (rc=[0-9]*) and nothing was posted\.' "$rigTmp/h1d" ):$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsReviewFlowSendFailedAfter.awk" "$rigTmp/h1d" ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:ERROR::running:0
@@ -272,7 +272,7 @@ rigRecordParent=rig-par-nothread rigRecord rig-child-fb spawn-started "" dispatc
 parent-session-id: rig-par-nothread
 '
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-fb )
-rigTool "$rigTmp/h5" SubagentHandback '{"outcome":"fallback done"}'
+rigTool "$rigTmp/h5" PostHandback '{"outcome":"fallback done"}'
 rigEnv=()
 ## The parent session has a thread by now, and the handback goes there, not to the parent-thread the spawn kept.
 rigFbThread="" ; IFS= read -r rigFbThread 2> /dev/null < "$rigWs/.local/agents/sessions/rig-par-nothread/session.thread" || :
@@ -329,7 +329,7 @@ rigAssert "delivered in the child's thread, to the child"  "$( grep -c 'RETURN: 
 rigAssert "Decisions: verdict returned"                    "$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-ret.md" 'verdict: returned: fix the rig widget' )" 1
 rigAssert "transcript: VERDICT"                            "$( LC_ALL=C grep -c " VERDICT item=dispatch-20261008T1200Z-ret " "$rigData/tr-rig-live-ret-$$.log" )" 1
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-live-ret-$$ )
-rigTool "$rigTmp/v2h" SubagentHandback '{"outcome":"fixed"}'
+rigTool "$rigTmp/v2h" PostHandback '{"outcome":"fixed"}'
 rigEnv=()
 rigAssert "its next handback goes to review again"         "$( rigLoc dispatch-20261008T1200Z-ret )" review
 
@@ -358,7 +358,7 @@ rigWaitFor 40 test -f "$rigData/board/review/dispatch-20261008T1200Z-rst.md"
 rigAssert "it ends with no handback, so back to review"    "$( rigLoc dispatch-20261008T1200Z-rst )" review
 : > "$rigTmp/calls" ; : > "$rigTmp/bodies"
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID="$rigNewSpawn" )
-rigTool "$rigTmp/v3h" SubagentHandback '{"outcome":"redone"}'
+rigTool "$rigTmp/v3h" PostHandback '{"outcome":"redone"}'
 rigEnv=()
 ## Only the handback is counted: the replaced run's end notice may land in the same thread.
 rigAssert "its handback reaches the thread of the session that started the run it replaces" \
@@ -465,7 +465,7 @@ rigRecord rig-none-9f-$$ spawn-started CNON9F001:1700000000.000920 dispatch-2026
 ## Its item names no reviewer.
 printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: rig-none-9f-%s\n---\n\n# rig dispatch\n' "$$" | rigOwnerBoardPut running dispatch-20261008T1200Z-9f.md
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-none-9f-$$ MDAT_SESSION_THREAD=CNON9F001:1700000000.000920 )
-rigTool "$rigTmp/h9f" SubagentHandback '{"outcome":"the daily is done"}'
+rigTool "$rigTmp/h9f" PostHandback '{"outcome":"the daily is done"}'
 rigEnv=()
 rigAssert "posted in its own session thread, as its report" "$( grep -c '"channel": *"CNON9F001"' "$rigTmp/bodies" ):$( grep -c '"channel": *"URIGOWNER"' "$rigTmp/bodies" )" "1:0"
 rigAssert "its item stays where it was: nothing moved to review" "$( rigLoc dispatch-20261008T1200Z-9f )" running
@@ -487,7 +487,7 @@ printf -- '---\nsession-id: rig-none-9h-%s\nspawn-id: rig-part-9h-%s\nparent-spa
 	"$$" "$$" "$$" "$$" "$rigHost" | rigOwnerStore AgentsSpawnRecordWrite "rig-part-9h-$$" "rig-part-9h-$$"
 rigLive rig-part-9h-$$
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-none-9h-$$ MDAT_SESSION_THREAD=CNON9H001:1700000000.000930 )
-rigTool "$rigTmp/h9h" SubagentHandback '{"outcome":"the routine is done"}'
+rigTool "$rigTmp/h9h" PostHandback '{"outcome":"the routine is done"}'
 rigAssert "its report is posted, and while a member it brought in runs it is not ended: told to wait" \
 	"$( grep -c '"channel": *"CNON9H001"' "$rigTmp/bodies" ):$( [ -f "$rigWs/.local/agents/sessions/rig-none-9h-$$/dismissed" ] && printf ended || printf runs ):$( grep -c 'runs that need you still run' "$rigTmp/h9h" )" "1:runs:1"
 LC_ALL=C sed -i.bak "/ rig-part-9h-$$\$/d" "$rigTmp/ps.list" && rm -f "$rigTmp/ps.list.bak"
@@ -501,9 +501,9 @@ rigRecord rig-duty-9i-$$ spawn-started CDUT9I001:1700000000.000940 "" "" "$rigRe
 routine: magic-team.work-duty.routine.md
 "
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-duty-9i-$$ MDAT_SESSION_THREAD=CDUT9I001:1700000000.000940 )
-rigTool "$rigTmp/h9i1" SubagentHandback '{"outcome":"the first input is worked"}'
+rigTool "$rigTmp/h9i1" PostHandback '{"outcome":"the first input is worked"}'
 cp "$rigTmp/bodies" "$rigTmp/h9i1.bodies"
-rigTool "$rigTmp/h9i2" SubagentHandback '{"outcome":"the second input is worked"}'
+rigTool "$rigTmp/h9i2" PostHandback '{"outcome":"the second input is worked"}'
 rigEnv=()
 rigAssert "both reports are posted in its one session thread, and neither ends it: no dismissal, no end told" \
 	"$( awk '/"channel": *"CDUT9I001"/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/h9i1.bodies" "$rigTmp/bodies" ):$( [ -f "$rigWs/.local/agents/sessions/rig-duty-9i-$$/dismissed" ] && printf ended || printf waits ):$( awk '/end your run now/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/h9i1" "$rigTmp/h9i2" )" "2:waits:0"
@@ -888,7 +888,7 @@ printf '%s\n' '#!/bin/sh' \
 	'case "$1" in --version) echo "9.9.9 (rig claude)" ; exit 0 ;; auth) echo "{\"loggedIn\":true}" ; exit 0 ;; esac' \
 	'printf "%s\n" "$*" > "$RIG_TMP/claude-args.$$"' \
 	'case " $* " in *" --fork-session "*) [ ! -f "$RIG_TMP/claude-resume-fails" ] || exit 1 ;; esac' \
-	'printf "📦 SubagentHandback\n" >&2' \
+	'printf "📦 PostHandback\n" >&2' \
 	'printf "%s\n" "{\"type\":\"system\",\"subtype\":\"init\"}" "{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"rig\"}"' > "$rigTmp/bin/claude"
 chmod +x "$rigTmp/bin/claude"
 [ "$( PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" command -v claude )" = "$rigTmp/bin/claude" ] || rigRefuse "the stub claude is not first on the rig PATH"
@@ -1067,7 +1067,7 @@ rigEnv=()
 ## A claude that ends at once stands in before the child is ended: the close retries a child with no handback.
 printf '%s\n' '#!/bin/sh' \
 	'case "$1" in --version) echo "9.9.9 (rig claude)" ; exit 0 ;; auth) echo "{\"loggedIn\":true}" ; exit 0 ;; esac' \
-	'printf "📦 SubagentHandback\n" >&2' \
+	'printf "📦 PostHandback\n" >&2' \
 	'printf "%s\n" "{\"type\":\"system\",\"subtype\":\"init\"}" "{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"rig\"}"' > "$rigTmp/bin/claude"
 [ -z "$rigNever" ] || rigProcSignal TERM "$rigNever" || :
 rigWaitFor 60 test -f "$rigData/board/review/dispatch-20261008T1600Z-nv.md"

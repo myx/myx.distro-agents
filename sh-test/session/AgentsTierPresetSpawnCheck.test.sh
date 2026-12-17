@@ -44,7 +44,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli) arm and --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER, records the dispatch and what its environment says.' \
 	'[ -s "$RIG_SCENARIO/brief" ] && { cat > /dev/null ; exit 0 ; }' \
 	'rigContext="$( cat )"' \
-	'case "$rigContext" in "Your previous run on this task ended without calling SubagentHandback."*) exit 0 ;; esac' \
+	'case "$rigContext" in "Your previous run on this task ended without calling PostHandback."*) exit 0 ;; esac' \
 	'printf "%s\n" "$rigContext" > "$RIG_SCENARIO/brief"' \
 	'{ printf "preset=%s\n" "${MDAT_SPAWN_PRESET-unset}" ; printf "light=%s\n" "${HARNESS_MODEL_LIGHT-unset}" ; printf "main=%s\n" "${HARNESS_MODEL_MAIN-unset}" ;' \
 	'  printf "cli=%s\n" "$( bash "$RIG_FN" --agents-config-option magic-team --select SPAWN_CLI_SERVICE 2> /dev/null )" ;' \
