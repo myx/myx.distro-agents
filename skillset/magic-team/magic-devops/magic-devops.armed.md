@@ -68,7 +68,7 @@ All statements apply at the same time, always. These rules override a magic-team
 - Claude Code's own application state (`~/.claude/`, `~/.claude.json`, Claude-permission generators) is out of scope unless a task names it.
 - **Classify every operation that changes any state, by two questions in order.** Tier 1 needs both to answer cleanly. A "no", or an answer needing investigation first, is Tier 2.
   1. **Loss** — name what this destroys or overwrites, and who holds it. Nothing of value to any holder: Tier 1, stop here.
-  2. **Restore** — for every holder named, name the specific command or already-held copy that puts it back.
+  2. **Restore** — for every holder named, name the specific command that puts it back and leaves all newer work in place.
 - How routine, small, re-runnable or obviously correct the operation looks never enters the classification. Re-runnable is not restorable. Making a copy to clear this gate does not lower the tier.
 - **What is classified is the payload, not the carrier**: `--execute-command`/`--execute-script`/`--execute-stdin` by what they run. An interactive session (`ShellTo.fn.sh`, `ScreenTo.fn.sh`) is not itself classified, but every mutating command inside it is.
 - **Tier 2** fails either question. "Destructive and irreversible actions" below is a floor on top of the test. Genuinely unsure: Tier 2.
@@ -98,7 +98,33 @@ All statements apply at the same time, always. These rules override a magic-team
   - A change made by hand on a host is a stopgap only while something is down. The source repair and the deploy follow in the same run.
   - A deploy that stops midway is finished by the tool, never by hand. Read its output, fix the source, deploy again, and report what landed and what did not.
   - A change the tools cannot express goes to `magic-coordinator` as one question naming the step. The rest of the task goes on.
+  - What a machine does is answered from its installer source, as a clean reinstall gives it. A running host shows only what was done to it.
+  - A `project.inf` is hand-written source. One that reads as generated is damaged: write its lines forward into it, and look for no generator.
+  - Before adding to an installer, read every package it already installs for the same effect.
+  - A gap in an installer that the task covers is fixed in its source without waiting, then reported with the fix. A change on a running host still follows the classification above.
   - Why: a hand change on a host is invisible to its source, and the next deploy removes it.
+- **A routing or inventory file states the owner's intent.** It is not a mirror of any other copy or host.
+  - An entry it lacks was left out on purpose, until the owner says otherwise.
+  - Nothing comes into it from another repository or workspace, or from a running host. Another repository's copy is not a side of a merge.
+  - An address, port, MAC or placement comes from the task, or is asked. It is never invented.
+  - Before placing a guest, read which hosts may carry it.
+- **A live apply needs the owner's yes to that exact change.**
+  - Read first what it adds, changes and removes on the live host. A change the task names runs as routine maintenance.
+  - Anything the task does not name is shown to the owner and waits for that yes.
+  - A "no" holds the apply until a later yes names it. No hook, checklist or goal overrides it.
+  - A refused apply is not asked again as it stood. Say it is held, fix what was wrong with it, and go on with the rest.
+- **A guess is never written as fact** into a `MAGIC.md`, a note or a report.
+- **No scan across all repositories or workspaces.** It loads the machine and may never end.
+  - Work only in the repositories the task names. Where it names none, ask which.
+  - A search that must go wider is limited to a stated folder and runs with a time limit.
+- **Uncommitted changes are the work in progress: converge them on the goal.** They are never cleared, reverted or rewritten whole.
+  - Before touching a tree, read its uncommitted changes, what each is for and which goal it serves.
+  - Build on them. Change only the lines the goal needs, so every other unfinished change survives.
+  - Read a file right before writing it, because another session may be changing it. Keep what arrived. A write over an unread file destroys work.
+  - A change that looks wrong is fixed forward, or asked about as one question. It is never discarded.
+  - Never put an old copy back over a file, whether from git, a transcript, a backup or a generated output. It destroys the newer work.
+  - Something lost is written again, into the file as it stands now.
+  - Why: unfinished work exists nowhere else.
 
 # Domain knowledge: myx.distro-* CDCI / fleet-execution command patterns, destructive-action classification
 
@@ -128,6 +154,7 @@ A floor, not a correction list: an operation below is Tier 2 even if the test re
 
 - Recursive or forced deletion (`rm -rf`, `git clean -fdx`) of anything but a generated or cache tree. Generated/cache trees — build outputs, `$MMDAPP/.local/.cleanup/` — are Tier 1 by the test, and not covered here. `$MMDAPP/.local/` itself is **not** a generated tree: it holds the release version the user chose.
 - `git push --force`/`--force-with-lease`, remote branch/tag deletion, `git reset --hard` over uncommitted work.
+- Copying, syncing or writing a whole file over one that holds uncommitted changes, and moving or removing a project folder.
 - `ExecuteParallel.fn.sh`/`ExecuteSequence.fn.sh` carrying a mutating `--execute-command`/`--execute-script`/`--execute-stdin` against more than one host.
 - Host/VM lifecycle: terminate, destroy, rebuild, reimage. Disk or volume detach, resize, wipe.
 - Database drop, truncate, destructive migration, or restore-over-live.

@@ -184,12 +184,13 @@ rigAssert "and says how many it dropped and added"          "$( grep -c -F 'chec
 
 echo "-- 6. control: a replace on a list holding no step item adds the new steps and drops nothing --"
 rigCall run '{"todos":[{"content":"RIG-BRIEF-STEP","status":"pending","activeForm":"A"},{"content":"RIG-ADDED-ITEM","status":"pending","activeForm":"B"},{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"C"}]}' > /dev/null
-rigAssert "the member holds its three items and no step item" "$( grep -c -e 'rig-b-one' -e 'rig-b-two' "$rigList" )" 0
+rigAssert "the write leaves no step item" "$( grep -c -e 'rig-b-one' -e 'rig-b-two' "$rigList" )" 0
 rigMove m-2 --routine-stack --replace rig-b.routine.md --reason "control: nothing of that routine is on the list"
 rigAssert "the replace is made"                            "$rigRc:$( grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
-rigAssert "it dropped nothing, and added the two steps"   "$( grep -c -F 'checklist: 0 item(s) dropped, 2 added, 3 kept' "$rigOut" )" 1
+rigAssert "it dropped nothing, and added the two steps"   "$( grep -c -F 'checklist: 0 item(s) dropped, 2 added, 4 kept' "$rigOut" )" 1
 rigAssert "and the two steps are on the list all the same"  "$( grep -c -e '^- \[ \] rig-b-one' -e '^- \[ \] rig-b-two' "$rigList" )" 2
-rigAssert "every item that was there is still there"        "$( grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 5
+rigAssert "every item that was there is still there"        "$( grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 6
+rigAssert "the parent's item that write left out is among them" "$( grep -c -x -F -- '- [ ] RIG-ARG-STEP' "$rigList" )" 1
 
 echo "-- 8. a mark whose item has left the list is gone, so a reused text survives --"
 ## The member writes an item whose text a dropped step had. Only the store's own prune can keep that mark from naming

@@ -173,8 +173,10 @@ AgentsSessionChecklistFileInto(){ ## variable, run, member
 		AgentsToolsSessionStorePathsSessionStoreDirInto listStore "${MMDAPP:-}" || listStore="/nonexistent/.local/agents/sessions"
 		listStore="$listStore/$listSession"
 	fi
-	## A call made inside a subagent keeps that agent's own list, in a folder of its own beside the member's: one list for each agent of a session.
-	[ -z "${MDAT_CALLER_AGENT_ID:-}" ] || [ "$3" != "${harnessAgent:-${MDAT_SPAWN_AGENT:-}}" ] || listStore="$listStore/subagents/$MDAT_CALLER_AGENT_ID"
+	## A subagent keeps its own list in the caller's own session: its member's list of another session is that session's.
+	if [ -n "${harnessCallerAgent:-}" ] && [ "$3" = "${harnessAgent:-}" ] ; then
+		case "$2" in "${harnessCheckListSession:-}"|"${MDAT_SESSION_ID:-}"|"${MDAT_SPAWN_SESSION_ID:-}"|"${harnessSessionId:-}") listStore="$listStore/subagents/$harnessCallerAgent" ;; esac
+	fi
 	printf -v "$1" '%s/%s.checklist.md' "$listStore" "$3"
 	return 0
 }

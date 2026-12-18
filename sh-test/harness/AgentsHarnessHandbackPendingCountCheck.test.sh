@@ -31,6 +31,9 @@ mkdir -p "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
+## A `timeout` of the rig's own: with none on PATH the harness takes its watchdog branch, which can leave a process behind the check.
+printf '#!/bin/sh\nshift\nexec "$@"\n' > "$rigTmp/bin/timeout"
+chmod +x "$rigTmp/bin/timeout"
 PATH="$rigTmp/bin:/usr/bin:/bin"
 export PATH
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
@@ -53,7 +56,7 @@ rigScene(){ ## scenario directory name
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
 	## The session's own record: its checklist is kept in the folder that holds it (AgentsHarnessBatch).
-	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\nreports-to: none\n---\n' "$rigCurrent" "$rigMember" \
+	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\n---\n' "$rigCurrent" "$rigMember" \
 		> "$rigScenarioDir/ws/.local/agents/spawned/child-folder/rig-child-id.spawn.md"
 	rigList="$rigScenarioDir/ws/.local/agents/spawned/child-folder/$rigMember.checklist.md"
 }
@@ -61,7 +64,7 @@ rigCall(){ ## the call's other JSON fields, each leading with its own comma
 	( cd "$rigScenarioDir/ws" && printf '{"outcome":"the work is done"%s}' "${1:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \
-		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
+		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_CALLER_WAITS=true \
 		bash "$rigHarness" --intern-tool PostHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
 rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }

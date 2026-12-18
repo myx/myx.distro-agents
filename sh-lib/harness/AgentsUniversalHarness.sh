@@ -185,6 +185,8 @@ harnessTier="normal"
 harnessAccessRoots=()
 harnessWriteAccessRoots=()
 harnessSessionId=""
+## The subagent a served call comes from (AgentsHarnessRunTool); cleared here, so no environment names one.
+harnessCallerAgent=""
 harnessAgent=""
 harnessAgentMissing=""
 harnessMcpServers=()

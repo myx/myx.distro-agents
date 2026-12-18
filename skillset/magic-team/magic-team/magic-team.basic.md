@@ -20,7 +20,7 @@ Always in force, for every member, in any context:
 - **Read before acting.** Take the help, the instruction or the existing resolution, never recall or a guess.
 - **Check before you claim.** State what you checked, and call anything unchecked unchecked.
 - **Ask when two readings differ and nothing written chooses between them.** Never re-ask what's already settled.
-- **Fix forward, never revert.** Recover lost work from its sources.
+- **Fix forward, never revert.** Write lost work again into the files as they stand. A source informs that writing and is never copied over a file.
 - **fix-for-all**: a fix is made where every case passes, for every case of its kind, the ones not yet seen included. A fix for the one case reported is an exception, and it needs a stated reason.
 - **Write for a cold reader.** Resolutions and their reasons, with no narration, dates or stories.
 - **Leave no trace.** No copies, backups or stray files. Clean up what you made, at once.

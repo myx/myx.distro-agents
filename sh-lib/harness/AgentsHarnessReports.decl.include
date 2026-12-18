@@ -247,6 +247,15 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		printf 'REFUSED: this handback says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was sent. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as `workspace: <name>`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:\n%s\n' "$toolApplyFaults"
 		return 0
 	fi
+	## A SUBAGENT SENDS NOTHING: no team address reaches the agent that started it, and its client returns its final answer there.
+	## Past the two gates and no further: no recheck, collected answer, deliverable, mark, park, dismissal, review move or NEXT: line.
+	if [ -n "${harnessCallerAgent:-}" ] ; then
+		AgentsHarnessCheckListCloseHandback || :
+		printf 'NOT SENT by design: you are a subagent. Return the report below to the agent that started you as your final answer, using your client’s own handback tool where it has one. Do not call PostHandback again, do not SendMessage it, do not idle-wait.\n\n%sOutcome: %s\n' "${toolTask:+Task: $toolTask$'\n\n'}" "$toolOutcome"
+		[ -z "$toolFindings" ] || printf '\nFindings: %s\n' "$toolFindings"
+		[ -z "$toolUnfinished" ] || printf '\nUnfinished: %s\n' "$toolUnfinished"
+		return 0
+	fi
 	## `handback-recheck: yes` in the routine refuses the handback until recheck_confirmed carries the sentinel named.
 	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel="" toolRecheckRefs="" toolRecheckRef
 	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \
@@ -409,6 +418,13 @@ AgentsHarnessToolReportFindings(){
 	local toolTo="$1" toolSubject="$2" toolFindings="$3" toolEvidence="$4" toolConfidence="$5" toolAddressTo="${7:-}" toolBody
 	if [ -z "$toolSubject" ] || [ -z "$toolFindings" ] ; then
 		printf 'ERROR: ReportFindings: both subject and findings are required, and one of them was empty. Nothing was sent.\n' ; return 0
+	fi
+	## As a subagent's handback: nothing is sent, and the findings go back with its final answer.
+	if [ -n "${harnessCallerAgent:-}" ] ; then
+		printf 'NOT SENT by design: you are a subagent. Return the findings below to the agent that started you as your final answer, using your client’s own handback tool where it has one. Do not call ReportFindings again, do not SendMessage them, do not idle-wait.\n\nSubject: %s\n\nFindings: %s\n' "$toolSubject" "$toolFindings"
+		[ -z "$toolEvidence" ] || printf '\nEvidence: %s\n' "$toolEvidence"
+		[ -z "$toolConfidence" ] || printf '\nConfidence: %s\n' "$toolConfidence"
+		return 0
 	fi
 	local routeTo="" routeAddress="" routePublic="" routeTold=""
 	if AgentsHarnessReportRoute "$toolTo" "$toolAddressTo" ; then

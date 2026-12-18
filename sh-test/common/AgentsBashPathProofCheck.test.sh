@@ -78,7 +78,7 @@ rigMemory="$rigHome/.claude/projects/rig/memory"
 
 echo "-- 1. every client hook, started as a client starts it, finds bash by the PATH and answers as before --"
 rigRecords="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsToolsClientToolPolicyHookRecords )" || rigRefuse "the client tool policy could not state its hook records"
-for rigHook in "$rigHere/client-hooks"/* ; do
+for rigHook in "$rigHere/client-hooks"/*.sh ; do
 	## installed as the installer installs it: a copy, mode 0755
 	cp -- "$rigHook" "$rigProj/.claude/hooks/${rigHook##*/}" && chmod 0755 "$rigProj/.claude/hooks/${rigHook##*/}" || rigRefuse "could not install ${rigHook##*/} into the rig"
 done
@@ -119,8 +119,8 @@ while IFS= read -r rigRecord ; do
 	fi
 	[ "$rigKey" != ".claude/hooks/deny-memory-md-read.sh" ] || rigNamedRun="$rigCount"
 done <<< "$rigRecords"
-rigAssert "control: the policy registers a hook for each event it names, and every script of sh-lib/client-hooks is one of them" \
-	"$( [ "$rigCount" -ge 8 ] && echo records ) $( printf '%s\n' $rigScripts | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "records $( cd "$rigHere/client-hooks" && ls | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "control: the policy registers a hook for each event it names, and every .sh of sh-lib/client-hooks is one of them" \
+	"$( [ "$rigCount" -ge 8 ] && echo records ) $( printf '%s\n' $rigScripts | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "records $( cd "$rigHere/client-hooks" && ls *.sh | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "each registered command, run as a client runs it, finds bash by the PATH: the stand-in is asked once, for that hook" "$rigAsked of $rigCount$rigTrouble" "$rigCount of $rigCount"
 rigAssert "and each answers, status and output, exactly as the same script does when the interpreter is given to it" "$rigSame of $rigCount" "$rigCount of $rigCount"
 rigAssert "the read guard of the memory store, the hook that was refused with status 126, runs and denies the read: status 0 and a deny decision" \
@@ -143,7 +143,7 @@ for rigEntry in "$rigHere"/* ; do
 	[ "${rigEntry##*/}" != client-hooks ] || continue
 	rigCopyTree "$rigEntry" "$rigLib/${rigEntry##*/}" || rigRefuse "could not copy ${rigEntry##*/} into the rig's sh-lib"
 done
-for rigHook in "$rigHere/client-hooks"/* ; do
+for rigHook in "$rigHere/client-hooks"/*.sh ; do
 	{ printf '%s\n' "$rigNoSuch" ; tail -n +2 "$rigHook" ; } > "$rigLib/client-hooks/${rigHook##*/}" && chmod 0755 "$rigLib/client-hooks/${rigHook##*/}" || rigRefuse "could not make the rig's copy of ${rigHook##*/}"
 done
 rigStarted "nosuch" "$( rigPayload Read "$rigMemory/MEMORY.md" )" "$rigLib/client-hooks/deny-memory-md-read.sh"

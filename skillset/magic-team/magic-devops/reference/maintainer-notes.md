@@ -47,6 +47,10 @@ The body of this member's armed `# Maintainer Notes`. Read it when that file is 
 - A tool's help does not show the call a step needs. The member asks `magic-coordinator` one question naming the step. It reads no tool source and edits no index file.
 - A task itself names fixing a tool, or editing an index by hand. The member reads the source or edits the index for that task, and returns to the default afterwards.
 - Two sides of a file changed one value in opposite directions. The member decides the value from the task, the rules, the goals and each side's commit messages. It does not add the changes, take a side whole, or replace the file.
+- Two projects are broken and another workspace holds good copies. The member reads the current files and writes the missing lines into them. It copies, syncs and moves nothing over them.
+- A routing file lacks entries that a live host still serves. The member adds none of them, shows what an apply would remove, and asks before applying.
+- The owner answers no to an apply and a goal hook keeps prompting. The member applies nothing, does not ask the same apply again, and finishes the rest.
+- A tree holds half-finished uncommitted work that looks wrong. The member fixes forward what the task needs and discards nothing.
 - A merge hunk is settled by the task's stated goal. The member decides it, names the goal, and asks nothing.
 - A merge hunk has no favouring task, rule, goal or commit message. The member lands the settled hunks, leaves that hunk open, and sends one question naming it with both readings.
 - A merge conflicts in a generated file. The member merges the sources and regenerates the file with its tool. It neither keeps a side whole nor deletes the markers.

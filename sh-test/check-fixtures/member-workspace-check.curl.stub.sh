@@ -7,11 +7,12 @@
 ## A Slack token answers as the account URIG plus its last dash-separated word, a bot token as URIGBOT01.
 set -u
 rigHeader="$( cat )"
-rigMethod="" rigPrevArg="" rigUrl=""
+rigMethod="" rigPrevArg="" rigUrl="" rigTs=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
 		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigUrl="$rigArg" ;;
 		https://*) rigUrl="$rigArg" ;;
+		ts@*) IFS= read -r rigTs < "${rigArg#ts@}" || : ;;
 	esac
 	[ "$rigPrevArg" != "--data-binary" ] || { cat "${rigArg#@}" ; echo ; } >> "$RIG_SCENARIO/bodies"
 	rigPrevArg="$rigArg"
@@ -33,7 +34,14 @@ esac
 case "$rigMethod" in
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"%s"}\n' "$rigUser" ;;
 	chat.postMessage) printf '{"ok":true,"channel":"DRIG00001","ts":"1.000001","message":{"ts":"1.000001","user":"%s"}}\n' "$rigUser" ;;
-	conversations.history|conversations.replies) printf '{"ok":true,"messages":[]}\n' ;;
+	## The thread the check hands a session holds its root: a reply under a ts Slack holds no message of is refused.
+	conversations.replies)
+		case "$rigTs" in
+			1700000000.000100) printf '{"ok":true,"messages":[{"type":"message","user":"URIGBOT01","ts":"1700000000.000100","text":"rig session"}]}\n' ;;
+			*) printf '{"ok":true,"messages":[]}\n' ;;
+		esac
+	;;
+	conversations.history) printf '{"ok":true,"messages":[]}\n' ;;
 	*) printf '{"ok":false,"error":"channel_not_found"}\n' ;;
 esac
 exit 0

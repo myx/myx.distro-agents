@@ -59,7 +59,7 @@ RIG_CURL_LOG="$rigScen/curl.log"
 export RIG_CURL_LOG
 : > "$RIG_CURL_LOG"
 ## The session's own record: its list is kept in the folder that holds it (AgentsHarnessBatch).
-printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\nreports-to: none\n---\n' "$rigThread" "$rigMember" \
+printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\n---\n' "$rigThread" "$rigMember" \
 	> "$rigWs/.local/agents/spawned/child-folder/rig-child-id.spawn.md"
 rigList="$rigWs/.local/agents/spawned/child-folder/$rigMember.checklist.md"
 
@@ -84,7 +84,7 @@ rigCall(){ ## the extra JSON fields
 	( cd "$rigWs" && printf '{"outcome":"the work is done"%s}' "${1:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
-		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigTmp/home" \
+		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigTmp/home" MDAT_SPAWN_CALLER_WAITS=true \
 		bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
 rigOut(){ cat "$rigScen/tool.out" 2>/dev/null ; }

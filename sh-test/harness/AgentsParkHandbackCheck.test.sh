@@ -52,7 +52,8 @@ case " $* " in
 			*"auth.test"*) printf '{"ok":true,"user_id":"URIGSELF1"}\n' ; exit 0 ;;
 			*"conversations.open"*) printf '{"ok":true,"channel":{"id":"DPARK0001"}}\n' ; exit 0 ;;
 			*"users.lookupByEmail"*|*"users.info"*) printf '{"ok":true,"user":{"id":"URIGSELF1"}}\n' ; exit 0 ;;
-			*"conversations.replies"*) printf '{"ok":true,"messages":[],"has_more":false}\n' ; exit 0 ;;
+			## the thread of the run's record holds its root: a reply under a ts Slack holds no message of is refused
+			*"conversations.replies"*) printf '{"ok":true,"messages":[{"type":"message","user":"URIGSELF1","ts":"1700000000.000800","text":"rig session"}],"has_more":false}\n' ; exit 0 ;;
 			*"conversations.history"*) printf '{"ok":true,"messages":[],"has_more":false}\n' ; exit 0 ;;
 			*"conversations.list"*) printf '{"ok":true,"channels":[],"response_metadata":{"next_cursor":""}}\n' ; exit 0 ;;
 		esac

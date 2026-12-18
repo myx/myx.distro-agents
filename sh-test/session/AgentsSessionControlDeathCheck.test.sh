@@ -16,7 +16,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionControlDeathCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data" ; rigSlack="$rigTmp/slack"
+rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigWs/.local/agents/team-data-root" ; rigSlack="$rigTmp/slack"
 rigSp="$rigWs/.local/agents/spawned" ; rigStores="$rigWs/.local/agents/sessions" ; rigPending="$rigWs/.local/agents/pending"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigSp" "$rigStores" "$rigHome" "$rigSkills" "$rigSlack"
 rigBoardStates "$rigData" running review
@@ -117,9 +117,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## A spawn record, put in place by the session store's own writer.
+## A launched run names its process: one with no run-process is a run that never launched, closed with nothing asked. A started record that
+## names none here is given the process of this check that has ended; a stand-in listed for the run replaces it (rigStand).
 rigRec(){ ## run id, which is its sandbox too; session id; member; status; more frontmatter lines (may be empty)
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: 2026-10-13 09:00 +0300\n%s---\n\n# Spawn session: %s\n' \
-		"$2" "$1" "$rigHost" "$3" "$4" "${5:-}" "$2" | rigOwnerSpawnPut "$1" || rigRefuse "the session store would not write the record of $1"
+	local recRun=""
+	case "$4:${5:-}" in *run-process:*) ;; spawn-started:*) recRun="run-process: $rigGoneShell"$'\n' ;; esac
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: 2026-10-13 09:00 +0300\n%s%s---\n\n# Spawn session: %s\n' \
+		"$2" "$1" "$rigHost" "$3" "$4" "$recRun" "${5:-}" "$2" | rigOwnerSpawnPut "$1" || rigRefuse "the session store would not write the record of $1"
 }
 rigClosed='resolved-at: 2026-10-13 09:30 +0300
 '
@@ -143,6 +147,9 @@ rigStand(){ ## run id (may be empty)
 	rigProcNote "$rigStandPid" ; rigStarted="$rigStarted $rigStandPid"
 	disown "$rigStandPid" 2> /dev/null || :
 	[ -z "${1:-}" ] || printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$rigStandPid" "$1" >> "$rigTmp/ps.list"
+	[ -n "${1:-}" ] && [ -f "$rigSp/$1/$1.spawn.md" ] || return 0
+	local standBegan="$( rigProcBegan "$rigStandPid" )"
+	LC_ALL=C sed "s/^run-process: .*/run-process: $standBegan/" "$rigSp/$1/$1.spawn.md" > "$rigTmp/stand.record" && rigOwnerSpawnPut "$1" < "$rigTmp/stand.record" || rigRefuse "the record of $1 could not be given its stand-in's process"
 }
 rigEnded(){ ## pid -- it is no process any more, collected by its starter or not
 	case "$( "$rigTmp/bin/ps.real" -o stat= -p "$1" 2> /dev/null )" in ''|*Z*) return 0 ;; esac
@@ -585,12 +592,12 @@ rigThreadEnd "$rigHang"
 rigAssert "a death the thread keeps and has not settled is held by it while it lives, for the advance pass to leave alone; one of a session with no thread alive is not, and none is once the thread has ended" \
 	"$rigHeld$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionControlDeath.decl.include' 'AgentsToolsSessionControlDeathHeld s-hang d-hang ; echo "rig-held=$?"' | LC_ALL=C grep '^rig-' | LC_ALL=C tr '\n' ' ' )" "rig-held=0 rig-settled=1 rig-held=1 "
 rigBodies="$( wc -l < "$rigSlack/bodies" | LC_ALL=C tr -d ' ' )"
-rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include' "AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/d-hang/d-hang.spawn.md' ; AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/d-ho/d-ho.spawn.md' missing" > /dev/null
+rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyNotices.decl.include' "AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/d-hang/d-hang.spawn.md' ; AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/d-ho/d-ho.spawn.md' missing" > /dev/null
 rigAssert "a death the thread told is told by no other closer: the record keeps that it was told, and the one function that tells an end says nothing more of that run" \
 	"$( [ -n "$( rigHeader d-hang death-told )" ] && [ -n "$( rigHeader d-ho death-told )" ] && echo marked ):$(( $( wc -l < "$rigSlack/bodies" | LC_ALL=C tr -d ' ' ) - rigBodies ))" "marked:0"
 rigRec d-other d-other keeper-rig spawn-ended-without-close "${rigClosed}${rigAsked}supervisor-process: $rigGoneShell
 "
-rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include' "AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/d-other/d-other.spawn.md' missing" > /dev/null
+rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyNotices.decl.include' "AgentsToolsSpawnProxyNoticesEndNotice '$rigSp/d-other/d-other.spawn.md' missing" > /dev/null
 rigAssert "control: a run no thread told is told by that function as before, as one that posted no handback" \
 	"$( rigPosts 'posted no handback' '`d-other`' | LC_ALL=C tr '\n' ';' )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;"
 rigAssert "no text the thread posts is written in its code: each is a block of the note template" \

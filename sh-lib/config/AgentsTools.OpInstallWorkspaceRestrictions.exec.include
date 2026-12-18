@@ -71,6 +71,7 @@
 		## Nothing is generated, substituted or templated: what the hook refuses and
 		## what it answers with is written out in that script, so a person opening it
 		## reads the policy rather than a `${...}` standing in for it.
+		## A hook whose reader is another language has it beside it as <name>.awk, installed by the same run: a hook runs with no MDLT_ORIGIN.
 		## Two scripts, because there are two kinds. The reroute hook is unconditional
 		## and payload-blind, one script for every rerouted tool, told which tool it is
 		## deciding by an argument on its own PreToolUse command line. The memory-MD
@@ -99,6 +100,10 @@
 			AgentsHarnessHooksLoadRecordSplit "$hookRecord" || continue
 			case $'\n'"$hookInstallNames" in *$'\n'"$agentsHookScript"$'\n'*) continue ;; esac
 			hookInstallNames="$hookInstallNames$agentsHookScript"$'\n'
+			## A script that names its reader needs it: listed whether the package holds it or not, so a missing one is refused below.
+			[ ! -f "$hookSrcDir/$agentsHookScript" ] || case "$( < "$hookSrcDir/$agentsHookScript" )" in
+				(*"/${agentsHookScript%.sh}.awk"*) hookInstallNames="$hookInstallNames${agentsHookScript%.sh}.awk"$'\n' ;;
+			esac
 		done <<< "$hookRecords"
 
 		while IFS= read -r hookInstallName ; do

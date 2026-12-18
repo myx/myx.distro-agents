@@ -156,7 +156,22 @@ AgentsToolsInternMcpRequestBatchServedNames(){
 ## One call of a batch as a request of its own: its result text on stdout, rc 1 where the reply marks an error.
 AgentsToolsInternMcpRequestBatchCall(){ ## tool name, arguments file, call number
 	local callWire="$2.wire" callCount callText="" callReply callRest callIsError callField="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$3" "$1" "$( < "$2" )" \
+	local callArgs="$( < "$2" )"
+	## The batch carries the client hook's caller_agent_id to each call: an inner call that names one is a model's own, and is refused.
+	case "$callArgs" in
+		*'"caller_agent_id"'*)
+			if [ -n "$( printf '%s' "$callArgs" | LC_ALL=C awk -v path=caller_agent_id -v optional=1 -f "$callField" 2> /dev/null )" ] ; then
+				printf 'ERROR: caller_agent_id is set by the client hook alone, and this call names it -- nothing was run.\n' ; return 1
+			fi
+		;;
+	esac
+	if [ -n "${mcpCallerAgent:-}" ] ; then
+		callArgs="${callArgs%"${callArgs##*[![:space:]]}"}"
+		callArgs="${callArgs%\}}"
+		case "$callArgs" in *[![:space:]{]*) callArgs="$callArgs," ;; esac
+		callArgs="$callArgs\"caller_agent_id\":\"$mcpCallerAgent\"}"
+	fi
+	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$3" "$1" "$callArgs" \
 		| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$mcpServerPid" "$(( AGENTS_MCP_REQ_SEQ * 1000000 + $3 ))" 3> "$callWire" > /dev/null 2>&1
 	## One awk reads the count, isError and the last text part or the error message.
 	callReply="$( LC_ALL=C awk -f "$callField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpBatchReply.awk" "$callWire" 2> /dev/null ; printf x )"
@@ -376,6 +391,9 @@ case "$1" in
 		AgentsToolsInternMcpRequestArgRead mcpRootSessionToken mcpReq_arg_token
 		## Its own name: mcpRootSessionMember is the member the session recorded, which the gate below decides for.
 		AgentsToolsInternMcpRequestArgRead mcpRootSessionMemberArg mcpReq_arg_member
+		## The subagent the call comes from, as the client hook names it: a batch hands it to each of its calls.
+		AgentsToolsInternMcpRequestArgRead mcpCallerAgent mcpReq_arg_caller_agent_id
+		case "$mcpCallerAgent" in *[!A-Za-z0-9_-]*) mcpCallerAgent='' ;; esac
 		## The tool arguments as the request's own bytes, and the progress token of a Wait or an ask.
 		AgentsToolsInternMcpRequestArgRead mcpToolArgs mcpReq_arguments_raw
 		mcpProgressToken="${mcpReq_progress_token:-}" ; mcpProgressToken="${mcpProgressToken%%$'\n'*}"

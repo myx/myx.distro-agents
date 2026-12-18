@@ -122,6 +122,18 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a notice says a dispatched agent delivered no report. The agent had filed its handback by a second route, into an inbox.
   - Wrong: send the same dispatch again, more than once, and judge the work from the re-runs.
   - Careful: read the inbox that route files to before any re-run. The report is there, and its refusal lines say why the first attempts failed.
+- **checked-in-a-richer-environment**
+  - Situation: a client runs a hook with its own environment. The maker's test and the reviewer's sample call run from a shell that has one more variable set.
+  - Wrong: call the installed hook working, because the sample call printed the expected output.
+  - Careful: run the check with the environment the real caller gives, variables removed. A missing input is a loud failure, never a silent exit.
+- **unfinished-work-cleared-to-start-clean**
+  - Situation: a tree holds uncommitted, half-finished changes toward a goal. Some of them look wrong or do not work yet.
+  - Wrong: rewrite the files, delete the parts that fail, or take the tree back to a clean state, then start the work again.
+  - Careful: read every uncommitted change and the goal it serves. Keep what moves toward the goal, fix the rest in place, and ask one question about a change that cannot be judged.
+- **entries-taken-from-a-divergent-copy**
+  - Situation: an unrelated repository holds an older routing file with entries the current one lacks. A running host still serves them.
+  - Wrong: copy the missing entries into the current file as lost ones, and apply it to the host after a "no".
+  - Careful: treat the absence as the owner's choice. Show what an apply would remove, ask one question, and change nothing until the answer is yes.
 - **host-fixed-in-place-of-its-source**
   - Situation: a host's setting is wrong. A shell on the host edits it in one line.
   - Wrong: edit the host, report it fixed, and leave the instance project as it was. The next deploy removes the edit.

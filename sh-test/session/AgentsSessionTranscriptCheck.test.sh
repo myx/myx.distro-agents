@@ -209,10 +209,10 @@ rigOut="$( MDAT_SPAWN_SESSION_ID= "$rigFn" --append-transcript --team-member mag
 rigAssert "the coordinator op runs as magic-coordinator only" "$( printf '%s\n' "$rigOut" | tail -1 ):$( rigHas "$rigT" '> not the coordinator' )" rc=1:0
 rigOut="$( MDAT_SPAWN_SESSION_ID= MDAT_SPAWN_AGENT=magic-tester "$rigFn" --append-transcript --team-member magic-coordinator "$rigSid" --message 'a member as the coordinator' 2>&1 ; echo "rc=$?" )"
 rigAssert "and from no member's session naming it" "$( printf '%s\n' "$rigOut" | tail -1 ):$( rigHas "$rigT" '> a member as the coordinator' )" rc=1:0
-rigOut="$( printf '%s' '{"note":"served note"}' | MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=magic-tester "$rigHarness" --intern-tool SessionTranscriptAppend 2>/dev/null )"
+rigOut="$( printf '%s' '{"note":"served note"}' | MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=magic-tester bash "$rigHarness" --intern-tool SessionTranscriptAppend 2>/dev/null )"
 rigAssert "the SessionTranscriptAppend tool appends through the served harness" "$rigOut" "OK: appended to ${rigT##*/}"
 rigAssert "with the member as speaker" "$( LC_ALL=C grep -A1 'NOTE by=magic-tester' "$rigT" | tail -1 )" '> served note'
-rigOut="$( printf '%s' '{"note":"x"}' | MDAT_SPAWN_SESSION_ID= MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=magic-tester "$rigHarness" --intern-tool SessionTranscriptAppend 2>/dev/null )"
+rigOut="$( printf '%s' '{"note":"x"}' | MDAT_SPAWN_SESSION_ID= MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=magic-tester bash "$rigHarness" --intern-tool SessionTranscriptAppend 2>/dev/null )"
 rigAssert "the tool refuses with ERROR where no session resolves" "$( printf '%s\n' "$rigOut" | grep -c '^ERROR: .*--append-transcript: no session resolves' )" 1
 
 echo "-- the MCP paths: execute, a served tool, a refusal; the daemon log --"
@@ -279,7 +279,7 @@ rigLoopT="$rigStore/audit/2026-10/session-loop.log"
 	HARNESS_ENDPOINT="https://transcript-check.invalid/v1/chat/completions" HARNESS_HOST=transcript-check.invalid \
 	HARNESS_WIRE=OpenAiChat HARNESS_CREDENTIAL_NAMES="none" HARNESS_MODEL_LIGHT=rig-light HARNESS_MODEL_MAIN=rig-main \
 	HARNESS_TOKEN_LIGHT=rig-not-a-credential HARNESS_TOKEN_MAIN=rig-not-a-credential \
-	"$rigHarness" --session-id "$rigLoopSid" --access-root "$rigLoop" RIG-TASK > "$rigLoop/out" 2> "$rigLoop/err"
+	bash "$rigHarness" --session-id "$rigLoopSid" --access-root "$rigLoop" RIG-TASK > "$rigLoop/out" 2> "$rigLoop/err"
 ) || :
 [ "$( cat "$rigLoop/round" )" = 3 ] || { sed 's/^/    /' "$rigLoop/err" >&2 ; rigRefuse "the harness did not run its three rounds" ; }
 rigAssert "the MODEL line names model, service and tier" "$( rigHas "$rigLoopT" 'MODEL model=rig-main service="transcript rig" host=transcript-check.invalid tier=normal' )" 1
@@ -360,7 +360,7 @@ rigLoopT2="$rigStore/audit/2026-10/session-loop-intent.log"
 	HARNESS_ENDPOINT="https://transcript-check.invalid/v1/chat/completions" HARNESS_HOST=transcript-check.invalid \
 	HARNESS_WIRE=OpenAiChat HARNESS_CREDENTIAL_NAMES="none" HARNESS_MODEL_LIGHT=rig-light HARNESS_MODEL_MAIN=rig-main \
 	HARNESS_TOKEN_LIGHT=rig-not-a-credential HARNESS_TOKEN_MAIN=rig-not-a-credential \
-	"$rigHarness" --session-id "$rigLoopSid2" --access-root "$rigLoop2" RIG-TASK > "$rigLoop2/out" 2> "$rigLoop2/err"
+	bash "$rigHarness" --session-id "$rigLoopSid2" --access-root "$rigLoop2" RIG-TASK > "$rigLoop2/out" 2> "$rigLoop2/err"
 ) || :
 [ "$( cat "$rigLoop2/round" )" = 2 ] || { sed 's/^/    /' "$rigLoop2/err" >&2 ; rigRefuse "the harness did not run its two description rounds" ; }
 rigAssert "the loop: a call without one carries the model's text" "$( LC_ALL=C grep -F " TOOL Read path=$rigLoop2/read.txt -> ok" "$rigLoopT2" | grep -c ' | "Model text before the calls."$' )" 1

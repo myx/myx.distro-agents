@@ -35,6 +35,9 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
+## The coordinator is a member of every team: a person-routed handback is addressed to it (AgentsHarnessReports.decl.include).
+mkdir -p "$rigTmp/skills/magic-coordinator"
+printf 'magic-coordinator\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
 ## The routines of the rig: a predecessor that hands over, its successor, a routine that hands over to none, a pair that hands over to each other, and a
 ## predecessor of a wave.
 rigRoutine(){ ## file name, hands-over-to (empty for none)

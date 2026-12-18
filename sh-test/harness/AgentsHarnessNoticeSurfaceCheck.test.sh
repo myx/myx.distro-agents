@@ -22,7 +22,7 @@ done
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessNoticeSurfaceCheck )" || exit 1
-trap 'rigControlThreadsEnd "$rigTmp" ; for rigClean in 1 2 3 4 5 ; do sleep 0.5 ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" 2> /dev/null ; [ -e "$rigTmp" ] || break ; done' EXIT
+trap 'exec 7>&- ; rigControlThreadsEnd "$rigTmp" ; for rigClean in 1 2 3 4 5 ; do sleep 0.5 ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" 2> /dev/null ; [ -e "$rigTmp" ] || break ; done' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 
 ## THE RIG ORIGIN: a COPY of the tree under test, and read-only links to the real siblings.
@@ -151,6 +151,11 @@ rigIndexField(){ ## chat file, block, field 1..6 -- that field of the block's in
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
 	awk -F'\t' -v wantBlock="$2" -v fieldNum="$3" '$1 == wantBlock { print $fieldNum ; foundBlock = 1 ; exit ; } END { if ( ! foundBlock ) { print "no-such-block" ; } ; }' "$1.index"
 }
+## Who a block has reached: a mark is an appended line beside the index, so the index is read resolved, never raw.
+rigMarkedTo(){ ## workspace, session, block -- the sixth field of that block's resolved index line
+	MMDAPP="$1" bash -c '. "$1" || exit 1 ; AgentsToolsSessionChatResolvedStream "$2"' rig "$rigPackage/sh-lib/session/AgentsTools.SessionChat.decl.include" "$2" 2> /dev/null \
+		| awk -F'\t' -v wantBlock="$3" '$1 == wantBlock { markedTo = $6 ; foundBlock = 1 ; } END { print ( foundBlock ) ? markedTo : "no-such-block" ; }'
+}
 rigNoticeCount(){ ## workspace, session -- index blocks recorded as notices on the printback channel
 	local rigNoticeIndex="$1/.local/agents/sessions/$2/session.chat.index"
 	[ -f "$rigNoticeIndex" ] || { printf 0 ; return 0 ; }
@@ -206,14 +211,27 @@ rigWorkspace(){ ## kind -- makes the workspace, its settings and its fake consol
 		'cat > "$RIG_SCENARIO/dispatch"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 	chmod +x "$rigWs/DistroAgentsConsole.sh"
 }
-rigMint(){ ## workspace, scenario -- mints one session; keeps rigSession, rigToken and rigChat
-	local rigMintText=""
+## The server that mints a session is that session's own process: it stays open while the session's runs do, as a native client's does, and its stdin is this check's descriptor 7.
+rigRootPid=""
+rigRootClose(){ ## -- the open root server is let end, and waited for
+	[ -n "$rigRootPid" ] || return 0
+	exec 7>&-
+	wait "$rigRootPid" 2> /dev/null || :
+	rigRootPid=""
+}
+rigMint(){ ## workspace, scenario -- mints one session, on a root server left open; keeps rigSession, rigToken and rigChat
+	local rigMintText="" rigFeed="$rigTmp/root-feed-${1##*/}"
+	rigRootClose
 	rigServerWire="$rigTmp/wire-mint-${1##*/}"
 	: > "$rigServerWire"
+	mkfifo "$rigFeed" || rigRefuse "cannot make the feed of the root server of ${1##*/}"
+	rigServer "$rigServerWire" "$1" "$2" < "$rigFeed" &
+	rigRootPid=$!
+	exec 7> "$rigFeed"
 	{
 		rigSend "$( rigInit )" 1
 		rigSend '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"RootSession","arguments":{"operation":"mint"}}}' 2
-	} | rigServer "$rigServerWire" "$1" "$2"
+	} >&7
 	rigStarted "$rigServerWire" "the mint server of ${1##*/}"
 	rigMintText="$( rigText "$( rigReply "$rigServerWire" 2 )" )"
 	rigSession="$( printf '%s\n' "$rigMintText" | sed -n 's/^SESSION: //p' | sed -n 1p )"
@@ -228,7 +246,7 @@ rigSpawn(){ ## workspace, scenario, session, `wait` or `detach` -- a real spawn 
 		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigSpawnScn" RIG_CHAT="$rigSpawnScn/chat" \
 		MDAT_SPAWN_SESSION_ID="$rigSpawnSession" MDAT_SPAWN_AGENT="$rigRootMember" \
 		bash "$rigRigTool" --intern-op-agent-spawn-proxy "$rigHelperMember" --from-stdin --dispatch-doc:none \
-			--context Agent --calling-member "$rigRootMember" $rigSpawnWait ) > "$rigSpawnOut" 2> "$rigSpawnOut.err" <<< "RIG-TASK bring $rigHelperMember into the $rigSpawnSession session"
+			--context Agent --calling-member "$rigRootMember" $rigSpawnWait ) 7>&- > "$rigSpawnOut" 2> "$rigSpawnOut.err" <<< "RIG-TASK bring $rigHelperMember into the $rigSpawnSession session"
 	rigSpawnRc=$?
 	## A detached spawn returns before its background run has started the console: the dispatch is the evidence that it ran, so it is waited for, bounded.
 	while [ ! -f "$rigSpawnScn/dispatch" ] && [ "$rigSpawnAt" -lt 200 ] ; do
@@ -237,6 +255,12 @@ rigSpawn(){ ## workspace, scenario, session, `wait` or `detach` -- a real spawn 
 	done
 	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the spawn was not exercised: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
 	rigSpawnSessionOut="$( sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
+	## A post into the tracking channel is queued and drained apart by a job of its own, which outlives the spawn call.
+	local rigSettleAt=0
+	while compgen -G "$rigSpawnWs/.local/agents/event-track-send/*/[0-9]*" > /dev/null && [ "$rigSettleAt" -lt 600 ] ; do
+		sleep 0.2
+		rigSettleAt=$(( rigSettleAt + 1 ))
+	done
 }
 rigServed(){ ## workspace, scenario, session, token, label, then the calls as id:marker pairs -- one server, in order
 	local rigServedWs="$1" rigServedScn="$2" rigServedSession="$3" rigServedToken="$4" rigServedLabel="$5"
@@ -276,9 +300,11 @@ rigAssert "no session thread was created (none's external side is the printback 
 rigAssert "no Slack post carries either notice line: the record is the chat file's" \
 	"$( rigPostCount "$rigScn" "$rigHelperMember joined" ):$( rigPostCount "$rigScn" 'posted no handback' )" "0:0"
 rigAssert "the notices are marked delivered to nobody yet" \
-	"$( rigIndexField "$rigChat" 1 6 ):$( rigIndexField "$rigChat" 2 6 )" "-:-"
+	"$( rigMarkedTo "$rigWs" "$rigSession" 1 ):$( rigMarkedTo "$rigWs" "$rigSession" 2 )" "-:-"
 
 echo "-- S2/S3: the next foreground call surfaces one line per notice, once --"
+## The root's process is replaced: the next server adopts the session.
+rigRootClose
 rigServed "$rigWs" "$rigScn" "$rigSession" "$rigToken" none 3 CALL-ONE 4 CALL-TWO
 rigFirstAnswer="$( rigReply "$rigServerWire" 3 )"
 rigSecondAnswer="$( rigReply "$rigServerWire" 4 )"
@@ -294,7 +320,7 @@ rigAssert "S3: the first call carries each notice line exactly once" \
 rigAssert "S3: the second call carries no notice line at all" \
 	"$( rigPartHas "$rigSecondAnswer" "$rigHelperMember joined" ):$( rigPartHas "$rigSecondAnswer" 'posted no handback' )" "0:0"
 rigAssert "S3: the chat index marks each notice as surfaced to the root member" \
-	"$( rigIndexField "$rigChat" 1 6 ):$( rigIndexField "$rigChat" 2 6 )" "$rigRootMember:$rigRootMember"
+	"$( rigMarkedTo "$rigWs" "$rigSession" 1 ):$( rigMarkedTo "$rigWs" "$rigSession" 2 )" "$rigRootMember:$rigRootMember"
 
 ## ============================== track and full: unchanged ==============================
 echo "-- track: the tooling thread, and no notice block --"

@@ -109,6 +109,26 @@ rigAssert "install: no file grant is written, Read, Edit or Write" "$( grep -c -
 rigAssert "install: the granted-call allow hook is wired, its script the package's" \
 	"$( rigVerify "" .claude/hooks/allow-granted-native-tool.sh "$rigTmp/fresh/.claude/settings.json" ) / $( cmp -s "$rigHere/client-hooks/allow-granted-native-tool.sh" "$rigTmp/fresh/.claude/hooks/allow-granted-native-tool.sh" && [ -x "$rigTmp/fresh/.claude/hooks/allow-granted-native-tool.sh" ] && printf same || printf differs )" \
 	"hooks.PreToolUse .claude/hooks/allow-granted-native-tool.sh: OK / same"
+## The client runs a hook with no MDLT_ORIGIN, and a workspace may run its tooling from source while its .local holds an older release.
+rigMarkRun(){ ## payload -- the installed hook, run as the client runs it
+	printf '%s' "$1" | env -u MDLT_ORIGIN -u MMDAPP HOME="$rigTmp/home" CLAUDE_PROJECT_DIR="$rigTmp/fresh" "$rigTmp/fresh/.claude/hooks/subagent-caller-mark.sh" 2> /dev/null
+}
+rigAssert "install: the subagent mark hook, run as the client runs it, adds the id of a subagent" \
+	"$( rigMarkRun '{"hook_event_name":"PreToolUse","agent_id":"agent-ab12","tool_input":{}}' )" \
+	'{"hookSpecificOutput":{"hookEventName":"PreToolUse","updatedInput":{"caller_agent_id":"agent-ab12"}}}'
+rigAssert "install: and leaves a call of the main session alone" "$( rigMarkRun '{"hook_event_name":"PreToolUse","tool_input":{}}' )" ""
+## A package that holds a hook and not the reader it names: the install is refused, never half made. A real copy, no link.
+mkdir -p "$rigTmp/origin/myx" || rigRefuse "no folder for the rig's copy of the package"
+for rigPackage in "$MDLT_ORIGIN"/myx/myx.distro-* ; do
+	rsync -rtL --exclude=.git "$rigPackage" "$rigTmp/origin/myx/" || rigRefuse "could not copy ${rigPackage##*/} into the rig"
+done
+rm -f "$rigTmp/origin/myx/myx.distro-agents/sh-lib/client-hooks/subagent-caller-mark.awk"
+mkdir -p "$rigTmp/noreader/.local" "$rigTmp/noreader/source" "$rigTmp/noreader/.claude"
+printf 'MDLT_CONSOLE_ORIGIN=%s\n' "$rigTmp/origin" > "$rigTmp/noreader/.local/MDLT.settings.env"
+printf '{}\n' > "$rigTmp/noreader/.claude/settings.json"
+rigNoReader=0
+( cd "$rigTmp/noreader" && env HOME="$rigTmp/home" MMDAPP="$rigTmp/noreader" MDLT_ORIGIN="$rigTmp/origin" bash "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --install-workspace-restrictions --workspace "$rigTmp/noreader" ) > "$rigTmp/noreader.log" 2>&1 || rigNoReader=1
+rigAssert "install: a package without a hook's reader is refused, the reader named" "$rigNoReader:$( grep -c 'subagent-caller-mark.awk' "$rigTmp/noreader.log" | awk '{ print ( $1 > 0 ) ; }' )" "1:1"
 rigFlat(){ ## settings -- the file with every space, tab and newline dropped
 	LC_ALL=C tr -d '\n\t ' < "$1"
 }

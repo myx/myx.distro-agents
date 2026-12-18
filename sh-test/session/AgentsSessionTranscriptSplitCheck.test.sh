@@ -22,7 +22,7 @@ Read:AgentsToolsSessionTranscriptRead AgentsToolsSessionTranscriptReadRunTail'
 
 echo "-- 1. each part defines its own functions --"
 while IFS=: read -r rigPart rigFns ; do
-	rigFile="$rigSession/AgentsTools.SessionTranscript$rigPart.include" ; rigIn="" ; rigOut=""
+	rigFile="$rigSession/AgentsTools.SessionTranscript$rigPart.decl.include" ; rigIn="" ; rigOut=""
 	for rigFn in $rigFns ; do
 		LC_ALL=C grep -q "^$rigFn()" "$rigFile" 2> /dev/null || rigIn="$rigIn $rigFn"
 		! LC_ALL=C grep -q "^$rigFn()" "$rigSession/AgentsTools.SessionTranscript.decl.include" || rigOut="$rigOut $rigFn"
@@ -34,7 +34,7 @@ done <<< "$rigParts"
 echo "-- 2. each part loads alone --"
 for rigPart in Life Loop Read ; do
 	rigAssert "the $rigPart part alone brings the transcript's own functions" \
-		"$( bash -c '. "$1" || exit 1 ; type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && echo there' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.include" 2> /dev/null )" there
+		"$( bash -c '. "$1" || exit 1 ; type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && echo there' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.decl.include" 2> /dev/null )" there
 done
 
 echo "-- 3. every caller loads the part it calls --"
@@ -42,9 +42,9 @@ rigBad=""
 while IFS=: read -r rigPart rigFns ; do
 	rigPattern="$( printf '%s' "$rigFns" | LC_ALL=C tr ' ' '|' )"
 	for rigFile in $( LC_ALL=C grep -rlE "(^|[^A-Za-z0-9_])($rigPattern)([^A-Za-z0-9_(]|\$)" "$rigPkg/sh-lib" "$rigPkg/sh-scripts" ) ; do
-		case "$rigFile" in "$rigSession/AgentsTools.SessionTranscript$rigPart.include") continue ;; esac
+		case "$rigFile" in "$rigSession/AgentsTools.SessionTranscript$rigPart.decl.include") continue ;; esac
 		LC_ALL=C grep -vE '^[[:space:]]*#' "$rigFile" | LC_ALL=C grep -qE "(^|[^A-Za-z0-9_])($rigPattern)([^A-Za-z0-9_(]|\$)" || continue
-		LC_ALL=C grep -q "AgentsTools.SessionTranscript$rigPart.include" "$rigFile" || rigBad="$rigBad ${rigFile#$rigPkg/}($rigPart)"
+		LC_ALL=C grep -q "AgentsTools.SessionTranscript$rigPart.decl.include" "$rigFile" || rigBad="$rigBad ${rigFile#$rigPkg/}($rigPart)"
 	done
 done <<< "$rigParts"
 rigAssert "callers that never load the part they call" "${rigBad:-none}" none

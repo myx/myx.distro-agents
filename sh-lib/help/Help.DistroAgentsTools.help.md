@@ -2964,6 +2964,11 @@
 			`settings.json`: a hook added there by anyone else
 			applies to native clients only.
 
+			`subagent-caller-mark.sh` (matcher `mcp__myx_distro__.*`,
+			native clients) names a subagent's call to the tooling,
+			and its reader `subagent-caller-mark.awk` is installed
+			beside it. A package without the reader is refused.
+
 			Idempotent: merges into existing files, a no-op run
 			reported as such. Installs three fixed hook scripts
 			(denying native-tool calls the team routes elsewhere;

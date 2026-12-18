@@ -206,18 +206,19 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 	esac
 	if [ -n "$taskDeclared" ] ; then
 		AgentsHarnessRun "$taskArgs"
-		## The client hook adds caller_agent_id to a call made inside a subagent. No tool declares it, and the call keeps that agent's own CheckList.
-		if [ -n "${harnessArgV_caller_agent_id:-}" ] ; then
+		## The client hook adds caller_agent_id to a served call made inside a subagent; our own loop has no hook, so a model's key is refused there.
+		## Kept as a shell variable, never exported: it ends with this process and no child of the call sees it.
+		if [ -n "${harnessArgV_caller_agent_id:-}" ] && [ -n "${harnessToolOnly:-}" ] ; then
 			case "$harnessArgV_caller_agent_id" in
 				*[!A-Za-z0-9_-]*) harnessResult="ERROR: $taskName: caller_agent_id is not a bare name of letters, digits, - and _. Nothing was done." ; return 0 ;;
 			esac
-			export MDAT_CALLER_AGENT_ID="$harnessArgV_caller_agent_id"
+			harnessCallerAgent="$harnessArgV_caller_agent_id"
 		fi
 		for taskPath in ${harnessArgPaths[@]+"${harnessArgPaths[@]}"} ; do
 			taskKey="${taskPath%%.*}"
 			case "$taskKey" in
 				''|*[$' \t\n']*) ;;
-				caller_agent_id) continue ;;
+				caller_agent_id) [ -z "${harnessToolOnly:-}" ] || continue ;;
 				*) case " $taskDeclared " in *" $taskKey "*) continue ;; esac ;;
 			esac
 			taskUnknown="$taskUnknown$taskKey"$'\n'
@@ -229,6 +230,27 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			[ "$taskUnknown" = "${taskUnknown%% *}" ] || harnessResult="$harnessResult Nor are: ${taskUnknown#* }."
 			harnessResult="$harnessResult Its parameters are: $taskDeclared. Nothing was done."
 			return 0
+		fi
+	fi
+	## A subagent shares its parent's session, so what waits on it or moves its routine is the parent's alone.
+	if [ -n "${harnessCallerAgent:-}" ] ; then
+		case "$taskName:${harnessArgV_operation:-}" in
+			ThisSession:idle-wait|ThisSession:routine-stack|ThisSession:routine-run-inline)
+				harnessResult="REFUSED: ThisSession: you are a subagent, and ${harnessArgV_operation} belongs to the run that started you. Return your report to it as your final answer. Nothing was done." ; return 0
+			;;
+		esac
+		if [ "$taskName" = Wait ] ; then
+			## Its own processes and files only: with none named, or any other source, the wait is on the session's messages.
+			local taskSource taskForeign="${harnessArgV_sources:-none}"
+			if [ -n "${harnessArgV_sources:-}" ] ; then
+				taskForeign=""
+				while IFS= read -r taskSource ; do
+					case "$taskSource" in ''|process:*|file:*) ;; *) taskForeign="$taskSource" ; break ;; esac
+				done <<< "${harnessArgV_sources// /$'\n'}"
+			fi
+			if [ -n "$taskForeign" ] ; then
+				harnessResult="REFUSED: Wait: you are a subagent, and messages of the session are read by the run that started you. A subagent waits on its own process: and file: sources alone. Nothing was done." ; return 0
+			fi
 		fi
 	fi
 	case "$taskName" in
