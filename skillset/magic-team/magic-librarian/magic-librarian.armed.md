@@ -28,6 +28,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - Member-addressed files
   - Keeper/partner references stay generic in shared files
   - A role-family enumeration widens only where the capability does
+  - Task understanding
   - Verbatim-intents and Verbatim-benchmarks convention
   - Idle-Tasks
 - Team-Member's (-specific) tooling
@@ -239,6 +240,10 @@ A shared skillset file, anything other than a `keeper-*`, `warden-*`, `partner-*
 ## A role-family enumeration widens only where the capability does
 
 Completing `keeper-*`/`partner-*` to the full family list is right for a statement about membership or file shape. It is wrong for one granting a capability: a `client-*` member is a representative, normally with no workspace or console. Check that each added family holds the capability before widening a list.
+
+## Task understanding
+
+Read `reference/task-understanding.md` before writing or changing a rule about reading a task, updating it, asking, or not losing work.
 
 ## Verbatim-intents and Verbatim-benchmarks convention
 
