@@ -34,6 +34,7 @@ Read this when operating the `myx.distro-*` tool family (source/deploy/system/re
 ## After a source change
 
 - Run the workspace task `🛫 Ingest Source Changes...`, which is `DistroSourcePrepare.fn.sh --ingest-distro-index-from-source`. It is the one step that picks up a source edit.
+- After a value change, run that ingest alone. Run no later build stage.
 - A value that still reads old afterwards goes to the workspace task `📥 Re-Build Source Index Snapshot (cached from source)...`, which is `BuildCachedFromSource.fn.sh`.
 - Never open, measure, edit or rebuild an index or cache file by any other route. The tools own them.
 - **A deletion never enters the change delta, so a deleted project's rows stay in the aggregate.** No rebuild from that delta removes them.
