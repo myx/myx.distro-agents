@@ -13,6 +13,7 @@
 ##      own lifetime rules. A rule that read only the list would pass row 3 and fail both.
 ##   5. AN OPEN ASK OF ITS OWN IS WORK: the same run with an unanswered question of its own and an empty list stays, and with that
 ##      question gone it is told to go again.
+##   6. A ROOT-HARNESS SESSION IS NO FINISHED TASK: the same record with `start-context: root-harness` stays with an empty list.
 ## Offline: the dismissal is a counter, the CheckList is a real file placed by the session store's own locator, and no tool is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -61,10 +62,12 @@ rigAsk(){ ## rule, record, [allowed] -- the rule's own rc, and the reason the di
 		' rig "$rigInclude" "$1" "$2" "${3:-}" 2> /dev/null
 }
 
-rigRecord(){ ## run, routine -- the run's own record, placed where the session store keeps it
+rigRecord(){ ## run, routine, [start-context] -- the run's own record, placed where the session store keeps it
+	local rigContext=""
 	mkdir -p "$rigWs/.local/agents/spawned/$1"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: member-rig-idle\nroutine: %s\nstatus: spawn-started\nsession-thread: CRIG00001:1760000000.000001\n---\n\n# Spawn session\n' \
-		"$1" "$1" "$2" > "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
+	[ -z "${3:-}" ] || rigContext="start-context: $3"$'\n'
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: member-rig-idle\nroutine: %s\n%sstatus: spawn-started\nsession-thread: CRIG00001:1760000000.000001\n---\n\n# Spawn session\n' \
+		"$1" "$1" "$2" "$rigContext" > "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
 	printf '%s\n' "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
 }
 rigList(){ ## run, item lines... -- the run's own CheckList, placed by the session store's own locator
@@ -118,6 +121,14 @@ rigAssert "the same run with an open ask of its own, its list empty: it stays, i
 rm -f "$rigWs/.local/agents/pending/ask-20261120T000000Z-rig.md"
 rigAssert "and with the ask answered and the list still empty: it is told to go again" \
 	"$( rigAsk idle "$rigIdle" | LC_ALL=C cut -d' ' -f1 )" "0"
+
+echo "-- 6. a root-harness session is a live conversation, not a finished task --"
+rigRoot="$( rigRecord rig-run-root "" root-harness )"
+rigRootList="$( rigList rig-run-root )"
+[ -n "$rigRootList" ] || rigRefuse "the session store placed no CheckList for the root-harness run, so nothing below would be measured"
+printf -- '- [x] the work it was given\n' > "$rigRootList"
+rigAssert "a root-harness session with nothing pending stays" \
+	"$( rigAsk idle "$rigRoot" | LC_ALL=C cut -d' ' -f1 )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ OFF-DUTY AND IDLE END CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -5,6 +5,13 @@
 ##
 ## The first arm is the baseline each other arm is compared with. An arm's file is the whole team text a model is given:
 ## two arms that differ in one passage measure that passage.
+##
+## An arm may also be a skillset folder, the one that holds magic-team/: its text is then what a member loads from it,
+## magic-team.basic.md and magic-team.armed.md, merged by the tooling's own merge. A change is compared as
+##   --arm before=<skillset folder> --arm after=<the folder with the change>
+##   --team-member <name>  folder arms carry that member's own basic and armed files ahead of the team's
+##   --case <name>      only the scenarios whose cases.txt names that case of magic-team/reference/cases.md, as often as
+##                      wanted; the long scenario is run only where --scenario all4 asks for it
 ##   --preset <name>    a model, as often as wanted; default: mdv-deepseek-flash mdv-gpu001-qwen mdv-deepseek-pro
 ##   --set <set>        held-back (default: the four scenarios and the long one, all4) or open
 ##   --scenario <name>  only these of the set, as often as wanted
@@ -88,7 +95,7 @@ if [ "${1:-}" = --report ] ; then
 fi
 
 ## ---- the comparison ----
-cmpArms="" cmpArmFiles=() cmpPresets="" cmpSet=held-back cmpOnly="" cmpRuns=4 cmpLanes=1 cmpCap=30 cmpWait=20 cmpOut="" cmpCall=""
+cmpArms="" cmpArmFiles=() cmpMember="" cmpCases="" cmpPresets="" cmpSet=held-back cmpOnly="" cmpRuns=4 cmpLanes=1 cmpCap=30 cmpWait=20 cmpOut="" cmpCall=""
 while [ $# -gt 0 ] ; do
 	[ $# -ge 2 ] || cmpRefuse "no value for $1"
 	case "$1" in
@@ -97,11 +104,17 @@ while [ $# -gt 0 ] ; do
 			cmpName="${2%%=*}" ; cmpFile="${2#*=}"
 			case "$cmpName" in ''|*[!A-Za-z0-9_-]*) cmpRefuse "an arm's name is letters, digits, - and _ : $cmpName" ;; esac
 			case " $cmpArms " in *" $cmpName "*) cmpRefuse "two arms are named $cmpName" ;; esac
-			[ -s "$cmpFile" ] || cmpRefuse "no team text: $cmpFile"
+			if [ -d "$cmpFile" ] ; then
+				[ -s "$cmpFile/magic-team/magic-team.basic.md" ] && [ -s "$cmpFile/magic-team/magic-team.armed.md" ] || cmpRefuse "not a skillset folder, it holds no magic-team/ text: $cmpFile"
+			else
+				[ -s "$cmpFile" ] || cmpRefuse "no team text: $cmpFile"
+			fi
 			cmpArms="${cmpArms:+$cmpArms }$cmpName" ; cmpArmFiles+=( "$cmpFile" )
 		;;
 		--preset) case "$2" in ''|*[!A-Za-z0-9_.-]*) cmpRefuse "not a preset name: $2" ;; esac ; cmpPresets="${cmpPresets:+$cmpPresets }$2" ;;
 		--set) cmpSet="$2" ;;
+		--team-member) case "$2" in ''|*[!A-Za-z0-9_-]*) cmpRefuse "not a member name: $2" ;; esac ; cmpMember="$2" ;;
+		--case) case "$2" in ''|*[!A-Za-z0-9_-]*) cmpRefuse "not a case name: $2" ;; esac ; cmpCases="${cmpCases:+$cmpCases }$2" ;;
 		--scenario) cmpOnly="${cmpOnly:+$cmpOnly }$2" ;;
 		--runs) cmpRuns="$2" ;;
 		--lanes) cmpLanes="$2" ;;
@@ -130,11 +143,21 @@ for cmpDir in "$cmpHere/$cmpSet"/*/ ; do
 	[ -f "$cmpDir/checks.tsv" ] && cmpDir="${cmpDir%/}" && cmpAll="${cmpAll:+$cmpAll }${cmpDir##*/}"
 done
 [ "$cmpSet" != held-back ] || cmpAll="$cmpAll all4"
-cmpScenarios=""
-if [ -z "$cmpOnly" ] ; then cmpScenarios="$cmpAll" ; else
+cmpScenarios="" cmpCaseLines=""
+if [ -z "$cmpOnly$cmpCases" ] ; then cmpScenarios="$cmpAll" ; else
 	for cmpName in $cmpOnly ; do
 		case " $cmpAll " in *" $cmpName "*) ;; *) cmpRefuse "no scenario $cmpName in the set $cmpSet: $cmpAll" ;; esac
 		cmpScenarios="${cmpScenarios:+$cmpScenarios }$cmpName"
+	done
+	for cmpCase in $cmpCases ; do
+		cmpOf=""
+		for cmpName in $cmpAll ; do
+			[ -f "$cmpHere/$cmpSet/$cmpName/cases.txt" ] && grep -qxF -- "$cmpCase" "$cmpHere/$cmpSet/$cmpName/cases.txt" || continue
+			cmpOf="${cmpOf:+$cmpOf }$cmpName"
+			case " $cmpScenarios " in *" $cmpName "*) ;; *) cmpScenarios="${cmpScenarios:+$cmpScenarios }$cmpName" ;; esac
+		done
+		[ -n "$cmpOf" ] || cmpRefuse "no scenario of the set $cmpSet names the case $cmpCase"
+		cmpCaseLines="${cmpCaseLines}case $cmpCase: $cmpOf"$'\n'
 	done
 fi
 
@@ -142,9 +165,22 @@ fi
 mkdir -p "$cmpOut/harness" "$cmpOut/arms" "$cmpOut/scenarios" "$cmpOut/runs" || cmpRefuse "cannot make $cmpOut"
 cmpOut="$( cd "$cmpOut" && pwd -P )"
 cp "$cmpHere"/AgentsWording*.awk "$cmpHere"/AgentsWordingRun.sh "$cmpHere"/AgentsWordingMerge.sh "$cmpHere"/intro.md "$cmpOut/harness/" || cmpRefuse "cannot keep the harness"
+## a folder arm is merged as a member's load is: each file under its name, front matter gone, headings one lower
+cmpMerge(){ ## skillset folder
+	local dir="$1" mix=() file
+	for file in ${cmpMember:+"$cmpMember/$cmpMember.basic.md" "$cmpMember/$cmpMember.armed.md"} magic-team/magic-team.basic.md magic-team/magic-team.armed.md ; do
+		[ -s "$dir/$file" ] || return 1
+		mix+=( --mixin "$dir/$file" "${file##*/}" )
+	done
+	bash "${MDLT_ORIGIN:?}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-merge-md-files --section-prefix 1 --section-limit 9 "${mix[@]}" < /dev/null
+}
 cmpI=0
 for cmpName in $cmpArms ; do
-	cp "${cmpArmFiles[$cmpI]}" "$cmpOut/arms/$cmpName.md" || cmpRefuse "cannot keep the arm $cmpName"
+	if [ -d "${cmpArmFiles[$cmpI]}" ] ; then
+		cmpMerge "${cmpArmFiles[$cmpI]}" > "$cmpOut/arms/$cmpName.md" && [ -s "$cmpOut/arms/$cmpName.md" ] || cmpRefuse "cannot merge the arm $cmpName from ${cmpArmFiles[$cmpI]}"
+	else
+		cp "${cmpArmFiles[$cmpI]}" "$cmpOut/arms/$cmpName.md" || cmpRefuse "cannot keep the arm $cmpName"
+	fi
 	cmpI=$(( cmpI + 1 ))
 done
 for cmpName in $cmpScenarios ; do
@@ -162,6 +198,16 @@ done
 		printf 'arm %s %s (cksum %s)\n' "$cmpName" "${cmpArmFiles[$cmpI]}" "$( cksum < "$cmpOut/arms/$cmpName.md" | cut -d' ' -f1 )"
 		cmpI=$(( cmpI + 1 ))
 	done
+	## two arms with one text measure nothing but chance: said, so it is never read as a finding about a change
+	cmpSeen=""
+	for cmpName in $cmpArms ; do
+		for cmpOther in $cmpSeen ; do
+			! cmp -s "$cmpOut/arms/$cmpOther.md" "$cmpOut/arms/$cmpName.md" || printf 'same text: %s %s -- any difference between them is chance\n' "$cmpOther" "$cmpName"
+		done
+		cmpSeen="${cmpSeen:+$cmpSeen }$cmpName"
+	done
+	[ -z "$cmpMember" ] || printf 'folder arms carry the member %s\n' "$cmpMember"
+	printf '%s' "$cmpCaseLines"
 	printf 'presets %s\n' "$cmpPresets"
 	printf 'set %s: %s\n' "$cmpSet" "$cmpScenarios"
 	printf 'runs %s  lanes %s  round-cap %s\n' "$cmpRuns" "$cmpLanes" "$cmpCap"

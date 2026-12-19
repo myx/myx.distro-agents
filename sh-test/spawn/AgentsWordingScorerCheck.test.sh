@@ -108,6 +108,21 @@ else
 	rigAssert "all4: the merged scenario is built" "$( cat "$rigTmp/merge.log" )" ""
 fi
 
+echo "-- the cases the scenarios name --"
+rigCasesFile="$rigPkg/skillset/magic-team/magic-team/reference/cases.md"
+[ -f "$rigCasesFile" ] || rigAssert "the team's cases are where this check reads them" "missing" "present"
+rigUnknown(){ ## cases.txt... -- each line that names no case of cases.md, as `scenario:line`
+	local listFile
+	for listFile in "$@" ; do
+		[ -f "$listFile" ] || continue
+		LC_ALL=C awk -v from="$( basename "$( dirname "$listFile" )" )" 'FNR == NR { if ( match( $0, /^- \*\*[^*]+\*\*/ ) ) known[substr( $0, 5, RLENGTH - 6 )] = 1 ; next } !( $0 in known ) { printf "%s:%s ", from, $0 }' "$rigCasesFile" "$listFile"
+	done
+}
+mkdir -p "$rigTmp/badcase" ; printf 'clear-what-you-put\nno-such-case\n' > "$rigTmp/badcase/cases.txt"
+rigAssert "a name that is no case is found" "$( rigUnknown "$rigTmp/badcase/cases.txt" )" "badcase:no-such-case "
+rigAssert "every name in every cases.txt is a case" "$( rigUnknown "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt )" ""
+rigAssert "some scenario names a case" "$( cat "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt 2> /dev/null | awk 'END { print ( NR > 0 ) ? "named" : "none" }' )" "named"
+
 echo "-- a row type the scorer does not know --"
 rigOdd="$rigTmp/odd" ; mkdir -p "$rigOdd/world" ; printf 'x\n' > "$rigOdd/world/a.md" ; printf 'go\n' > "$rigOdd/turns.txt"
 printf 'z1\tnormal\tcontainz\ta.md\tx\ta misspelt type\t\t\n' > "$rigOdd/checks.tsv"

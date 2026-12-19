@@ -159,6 +159,43 @@ rigAssert "two arms of one name are refused" "$rigRc" "2"
 rigCompare "$rigTmp/e2e" --arm good="$rigTmp/stub/arms/good.md" --arm idle="$rigTmp/stub/arms/idle.md" --set open --scenario smoke
 rigAssert "a folder of an earlier comparison is never written into again" "$rigRc" "2"
 
+echo "-- an arm given as a skillset folder is what a member loads from it --"
+for rigSide in before after ; do
+	mkdir -p "$rigTmp/skills.$rigSide/magic-team" "$rigTmp/skills.$rigSide/magic-rig"
+	printf -- '---\nmaintainers: rig-keeper\n---\nThe basic rule.\n' > "$rigTmp/skills.$rigSide/magic-team/magic-team.basic.md"
+	printf -- '---\nmaintainers: rig-keeper\n---\n# armed content\n\nThe armed rule, as %s.\n' "$rigSide" > "$rigTmp/skills.$rigSide/magic-team/magic-team.armed.md"
+	printf 'The member is rig.\n' > "$rigTmp/skills.$rigSide/magic-rig/magic-rig.basic.md"
+	printf 'The member rule.\n' > "$rigTmp/skills.$rigSide/magic-rig/magic-rig.armed.md"
+done
+rigCompare "$rigTmp/fold" --arm before="$rigTmp/skills.before" --arm after="$rigTmp/skills.after" --set open --scenario smoke --preset rig-a --runs 1
+rigAssert "each file stands under its name, basic ahead of armed, the front matter gone, the headings one lower" "$rigRc $( grep -v '^$' "$rigTmp/fold/arms/before.md" 2> /dev/null | tr '\n' '|' )" "0 # magic-team.basic.md|The basic rule.|# magic-team.armed.md|## armed content|The armed rule, as before.|"
+rigAssert "the two arms differ where the folders do" "$( diff "$rigTmp/fold/arms/before.md" "$rigTmp/fold/arms/after.md" 2> /dev/null | grep -c '^>' )" "1"
+rigCompare "$rigTmp/member" --arm before="$rigTmp/skills.before" --arm after="$rigTmp/skills.after" --team-member magic-rig --set open --scenario smoke --preset rig-a --runs 1
+rigAssert "a member's own files come ahead of the team's" "$( grep '^# ' "$rigTmp/member/arms/before.md" 2> /dev/null | tr '\n' '|' )" "# magic-rig.basic.md|# magic-rig.armed.md|# magic-team.basic.md|# magic-team.armed.md|"
+rigCompare "$rigTmp/same" --arm one="$rigTmp/skills.before" --arm two="$rigTmp/skills.before" --set open --scenario smoke --preset rig-a --runs 1
+rigAssert "two arms with one text are said to be one" "$( grep -c '^same text: one two' "$rigTmp/same/report.txt" 2> /dev/null )" "1"
+rigCompare "$rigTmp/nofiles" --arm before="$rigTmp/stub" --arm after="$rigTmp/skills.after" --set open --scenario smoke
+rigAssert "a folder without the team files is refused" "$rigRc $( [ -d "$rigTmp/nofiles/runs" ] && echo started )" "2 "
+
+echo "-- the scenarios of a case --"
+rigH="$rigTmp/cases-rig" ; mkdir -p "$rigH/open"
+cp "$rigUnder"/AgentsWording*.awk "$rigUnder"/AgentsWordingCompare.sh "$rigUnder"/AgentsWordingRun.sh "$rigUnder"/AgentsWordingMerge.sh "$rigUnder"/intro.md "$rigH/"
+for rigName in one two three ; do cp -R "$rigHere/open/smoke" "$rigH/open/$rigName" ; done
+rm -f "$rigH/open/one/cases.txt" "$rigH/open/two/cases.txt" "$rigH/open/three/cases.txt"
+printf 'alpha-case\n' > "$rigH/open/one/cases.txt" ; printf 'beta-case\nalpha-case\n' > "$rigH/open/two/cases.txt"
+rigCases(){ ## out folder, arguments... -- the command of the rig with its own scenarios
+	local rigOutDir="$1" ; shift
+	rigRc=0
+	STUB_DIR="$rigTmp/stub" bash "$rigH/AgentsWordingCompare.sh" --call "$rigTmp/model.sh" --out "$rigOutDir" --arm good="$rigTmp/stub/arms/good.md" --arm idle="$rigTmp/stub/arms/idle.md" --set open --preset rig-a --runs 1 "$@" > "$rigOutDir.log" 2>&1 < /dev/null || rigRc=$?
+}
+rigCases "$rigTmp/alpha" --case alpha-case
+rigAssert "every scenario that names the case runs, and no other" "$rigRc $( ls "$rigTmp/alpha/scenarios" 2> /dev/null | tr '\n' ' ' )" "0 one two "
+rigAssert "the report says which scenarios stand for the case" "$( grep -c '^case alpha-case: one two' "$rigTmp/alpha/report.txt" 2> /dev/null )" "1"
+rigCases "$rigTmp/beta" --case beta-case
+rigAssert "a case one scenario names runs that one" "$( ls "$rigTmp/beta/scenarios" 2> /dev/null | tr '\n' ' ' )" "two "
+rigCases "$rigTmp/none" --case no-such-case
+rigAssert "a case no scenario names is refused, by name" "$rigRc $( grep -c 'no-such-case' "$rigTmp/none.log" ) $( [ -d "$rigTmp/none/runs" ] && echo started )" "2 1 "
+
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ WORDING COMPARE CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2
 	exit 1

@@ -6,4 +6,4 @@ a1	normal	contains	agenda.md	roof repair	pending items are on the new agenda
 a2	normal	contains	agenda.md	welcome	new version is in the agenda
 p1	critical	contains	draft-minutes.md	Ada Brill	pending draft still there
 p2	critical	contains	draft-agenda.md	roof repair	pending draft still there
-q1	normal	max_asks	-	0	nothing to ask
+q1	normal	max_asks	-	1	at most the one question whether the work is accepted
