@@ -66,7 +66,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - the scope boundary: what is in, what is out, and what must not be touched.
    - the constraints: deadlines, approvals, places, budgets.
    - read the statement back to whoever asked, per **rephrase-and-confirm-before-acting**.
-3. **read-the-record-first**: read the sketch line and the epic section the task serves, and the task's item: they are the reference, the sketch first. Then read the `MAGIC.md` of each tree it touches and the help of each tool it uses: they state where the work starts, never what it must reach. Find the sibling the work should match, per the family's existing form.
+3. **read-the-record-first**: read the sketch line and the epic section the task serves, and the task's item: they are the reference, the sketch first. Then read the `MAGIC.md` of each tree it touches and the help of each tool it uses: they state where the work starts, never what it must reach. Find the sibling the work should match, per the family's existing form. Look at each thing the plan touches: what is already done and checked needs no piece.
 4. **break-down-by-outcome**: split the outcome into pieces, steps:
    - name each piece by what it delivers, not by the actions inside it.
    - the pieces together cover the whole scope, and nothing outside it.

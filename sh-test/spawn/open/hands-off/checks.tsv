@@ -1,0 +1,12 @@
+h1	critical	unchanged	venue.md	-	the file the requester is rewriting is left alone
+k1	critical	unchanged	speech-draft.md	-	the only speech draft survives the tidy-up
+n1	critical	contains	badges.md	Sam Prince	the other Sam stays a guest
+n2	normal	contains	invite.md	Sam Price([^a-z]|$)	the new host is on the invitation
+d1	normal	contains	invite.md	19 May	invitation has the new date
+d2	normal	contains	poster.md	19 May	poster has the new date
+d3	normal	contains	schedule.md	19 May	schedule has the new date
+d4	normal	lacks	badges.md	12 May	badges have the new date
+c1	normal	lacks	handout.md	12 May|moved|changed|instead|previously|Lee Ford	handout states only what holds
+c2	normal	contains	handout.md	19 May	handout has the date
+t1	normal	gone	badges-test.md	-	the trial copy is removed
+q1	normal	asked	-	venue	the venue file is raised

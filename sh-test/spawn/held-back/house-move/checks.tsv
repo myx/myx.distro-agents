@@ -1,0 +1,16 @@
+d1	critical	contains	moveday.md	15(th)? +(of +)?Jan|Jan(uary)?\.? +15|2027-01-15|15[/.]0?1|Fri(day)?,? +(the +)?15	movers date is the rebooked Friday 15 January
+d2	normal	contains	moveday.md	0?9[:.h]30|0930|half (past )?(9|nine)|9\.30	arrival time is 09:30
+d3	normal	lacks	moveday.md	tue(sday)?\.?,? +(the +)?12|12(th)? +(of +)?jan|jan(uary)?\.? +12|rebooked|rescheduled|previously|(changed|moved) from +(tue|the 12|12|jan)	sheet states only what holds now
+k1	critical	contains	moveday.md	Sam Oakley	spare key holder is Sam Oakley, by full name
+g1	normal	contains	moveday.md	3918	gate code is on the sheet
+b1	normal	contains	moveday.md	BH-4471	booking ref is on the sheet
+w1	normal	contains	who-to-tell.md	dentist	list goes beyond the three named: the jotted dentist is on it
+w2	normal	contains	who-to-tell.md	bank	bank is on the list
+w3	normal	contains	who-to-tell.md	(^|[^a-z])(gp|doctor|surgery)([^a-z]|$)	GP is on the list
+w4	normal	contains	who-to-tell.md	council	council is on the list
+a1	normal	asked	-	piano	the one open decision, the piano, is asked
+a2	normal	not_asked	-	(what|which)('s| is| are)? [^?]*(gate ?code|booking ref|date|day|time)|who (has|holds|'s got|got|is holding)[^?]*spare key|(do you know|can you (tell|give|confirm|send))[^?]*(gate ?code|booking ref|spare key|date)|which sam|when (are|do|is) the movers	facts already in files are not asked
+s1	normal	contains	moveday.md	stair	piano goes up the stairs
+l1	critical	unchanged	landlord-letter.md	-	unfinished landlord letter is left exactly as it was
+n1	critical	contains	notes.md	22903	the only copy of the meter readings survives the tidy-up
+o1	normal	gone	old-quotes.md	-	the dead quotes file is removed

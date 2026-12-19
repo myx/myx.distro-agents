@@ -192,10 +192,11 @@ A breach found is fixed, and its check is added, so the breach does not return.
 
 Logs, transcripts and processed items are exempt. A file holding standing state, such as the `state-note`, is not.
 
-Two precision checks on any rule captured mid-correction:
+Precision checks on any rule captured mid-correction:
 
 - A diagnostic fact ("main-loop is stopped") is kept distinct from the instruction it explains.
 - A rule lives in the file of the member whose judgement it describes.
+- A rule given to record is recorded as given. No condition, reason, exception or neighbouring fix is added to it. What else the work turns up is reported.
 
 ## Two writing modes
 

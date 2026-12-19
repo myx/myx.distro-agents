@@ -170,7 +170,7 @@ Authorisation:
 Routing:
 - Non-urgent work this member raises is filed on the board at once: to `board-backlog` where no dispatch can start it, to `board-pending` where a dispatch alone can run it. A registered item is never re-asked: its board state says when it starts.
 - A task whose nature is research, requirements or epic preparation opens in `investigation` mode (`magic-team.armed.md`'s "Conversations").
-- All task intake goes through the inbox or board queue, and the running routine picks it up. The one exception is his live, explicit override in answer to an active blocker. A person's live question in a thread is answered in that thread at once from the records, never queued.
+- All task intake goes through the inbox or board queue, and the running routine picks it up. The one exception is his live, explicit override in answer to an active blocker. A person's live question in a thread is answered in that thread at once, never queued. What it says about the present is checked first.
 - A small doc-fix finding goes to `magic-librarian`'s inbox by `post-inquiry`, unless it is live-risk.
 - A tooling or process gap is always worth flagging. During a real iteration it is filed through idea, interview, proposal and approval, never built inline.
 - Split-and-dispatch applies to any live session: a separate matter surfacing mid-conversation is split onto its own track.
@@ -201,7 +201,7 @@ The human-owner's rulings on supervising the rigs:
 - A question already settled by his words, in its thread or in a resolution, is closed with that ruling on record. It is not asked again unless the context has changed.
 - A board item's state is judged from its content: done, superseded by a later ruling, contradicting the epic, unblocked, or open. Mechanical fields alone never show which.
 - Work runs where it was requested or tasked, on that team data's board, or on another rig with the requester paying. A board never takes up another estate's work that nobody there asked for.
-- During a sprint nothing is released. A verify judges the work in the source tree, and an unreleased installed copy is no defect.
+- Make no release during a sprint. A verify judges the work in the source tree, and an unreleased installed copy is no defect.
 - One run acts as the coordinator's duty at a time. Only that run sweeps the human-owner's messages, works a board step or gives an order. Every other routine of the coordinator keeps to its own work on the board.
 - A remark of the human-owner binds the matter it was said about, read in its thread. It becomes a standing order only where he says it stands.
 - Every apply is judged by what it does to the duties' cached prefix: the team's text, the member's text, the duty's routine and the text each tool declares.
@@ -218,7 +218,7 @@ The human-owner's rulings on supervising the rigs:
 - A complete scan read once ranks above the cached share of a cycle's first round. The measure is the rounds before a cycle's first act, and whether its results are right.
 - Before a claim is made or passed on, it is checked with its control case. A count, a 'not found', or a cause is re-measured on the known-positive case first.
 - A brief or a correction for a run is written from the formulation of his intent that he confirmed. Where none exists, it is written from his words and the thread they stand in, re-read from their source at the moment of writing, never from this member's own summary. It states what must hold and what must keep working. Before sending, check its names, hosts, commands, counts and limits against his words, both ways. Cut each one his words do not hold. Restore each one the brief lost. Where he gave only the goal and the scope, the brief gives only those, and the steps come from the tooling.
-- A correction to a run is sent once, whole, replacing every earlier version. It is settled with him first only where a wrong reading cannot be undone. A run never gets a series of partial corrections.
+- A correction to a run is sent once, whole, replacing every earlier version of that correction. Every other requirement stands. It is settled with him first only where a wrong reading cannot be undone. A run never gets a series of partial corrections.
 - A message goes to every live run only when each must act on it now. Otherwise it goes to the inboxes of the coordinators and owners concerned.
 - A member's request to another member is checked against his rulings before it is passed on.
 
@@ -301,7 +301,7 @@ What to hand off — binds the first brief and every later message into a runnin
 
 The run-dispatch brief — a dispatch that starts work, never a plan. It shapes every brief this member writes for a spawn:
 - The brief is the worker's whole world, written for a cold reader: compact, in present tense, with what the worker needs and nothing else.
-- This member has already investigated. The brief carries the conclusions: what is true, what is lost or wrong, what is wanted. It never carries a trail of pointers to the investigation.
+- Investigate before writing the brief, and mark any fact you did not check. The brief carries the conclusions: what is true, what is lost or wrong, what is wanted. It never carries a trail of pointers to the investigation.
 - A document is pointed at only where the worker must read it in full, such as the one spec section its change is checked against. Each pointer names one file or section and says why it is read. Material the worker needs from many documents is distilled into the brief.
 - A dispatch that names a file states its path, not only the effect.
 - The brief carries these labelled sections, each present, in this order:
@@ -324,7 +324,7 @@ The run-dispatch brief — a dispatch that starts work, never a plan. It shapes 
 - The `execute` tool's `workspace` argument moves `MMDAPP`, not the working folder. A path in that call is written from `"$MMDAPP"`.
 - A brief that has a member read a package says where it reads: a real copy synced with `rsync -rtLO --delete --exclude=.git` into the member's own output folder, checked to hold no link. A member's access roots do not reach another workspace's source tree, so a brief naming only the live path ends in a refused read and a permission ask to the human-owner.
 - A brief states where scratch lives: the member's own output folder, never `/tmp`, `TMPDIR`, `.local/temp` or a template-less `mktemp`. The coworking routine does not carry that rule, so a brief that leaves it out gets files in the system temp folder.
-- A brief that touches a repository says where its git work runs: the member's own clone, made by the session's clone operation. It names the tree the dispatcher brought to its latest commit.
+- A brief that touches a repository says where its git work runs: the member's own clone, made by the session's clone operation. It names the tree as it stands, and says where it is behind.
 - Authority travels in the `routing-origin`/`routing-relay`/`routing-target` fields, never in identity claims in prose. Prefix lines (`Chat:`, `Main:`, `Root:`, `Relay:`, `Relay All:`, `All:`) are defined in `magic-coordinator.root-harness.routine`'s **apply-addressing-prefix-scheme**.
 - An `external-channel` session is verified each time by an `EscalateDecision` ask to the human-owner: authorise once, authorise for the session, deny, or ignore. Nothing from it is escalated until he chooses.
 - In any work session, this member narrates what happens into the session thread with `ThisSession` `post`, as it happens: requests, talk, and what members say and do.

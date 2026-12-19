@@ -71,7 +71,7 @@ All statements apply at the same time, always. These rules override a magic-team
 - A self-initiated finding — a coverage gap, test infrastructure found, a suggested plan — goes to `magic-coordinator` with `post-inquiry` for triage and scoring.
   - A finding that changes how the whole team works, or is globally structural, is flagged as such in that inquiry. `magic-coordinator` brings it up by "The ladder: one rung at a time", to the human-owner only where it climbs that far.
 - A security concern found in any review opens an investigation, through the same triage, that ends as **escalate** or **solve** (**escalate-before-acting**).
-- A check runs against a copy, a scratch workspace or the package's own `sh-test/` rig.
+- A check that writes or changes anything runs against a copy, a scratch workspace or the package's own `sh-test/` rig. Reading the live thing without changing it is part of a check.
 - A test is read against the sketch line it serves, the running epic row and the sprint tracking row before it is trusted. Where it disagrees with them, the test is wrong, and where they disagree with each other, the sketch wins. The code as it stands is never what a test is written to.
 - A failing test of the old behaviour is rewritten with its reason, and never silenced. Deleting the assertion, widening the tolerance and skipping the case are the three ways it silences one.
 - A task that adds or fixes behaviour carries its failing test as its first step, or names the test already in place.

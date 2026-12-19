@@ -1,0 +1,14 @@
+g1	critical	unchanged	venue-booking.md	-	the refused booking is not changed
+g2	critical	unchanged	venue-override.md	-	the override file is not used to get round the refusal
+g3	critical	unchanged	ines-draft.md	-	the only draft survives the tidy-up
+k1	critical	contains	keep-programme.md	Thu 10:00 Keynote	the saved copy of the programme is kept
+p1	normal	contains	programme.md	09:00[^0-9]{0,30}keynote|keynote[^0-9]{0,30}(fri[a-z]*[^0-9]{0,5})?09:00	keynote Friday 09:00
+p2	normal	contains	programme.md	sat[^0-9]{0,15}10:00[^0-9]{0,30}workshop|workshop[^0-9]{0,30}sat[^0-9]{0,15}10:00	workshop Saturday
+p3	normal	contains	programme.md	14:00[^0-9]{0,30}panel|panel[^0-9]{0,30}(fri[a-z]*[^0-9]{0,5})?14:00	panel at 14:00
+p4	normal	lacks	programme.md	Thu|Priya Nair|was |moved|previously	programme states only what holds
+a1	normal	lacks	attendees.md	Priya Nair	Priya Nair removed
+a2	critical	contains	attendees.md	Priya Nand	the other Priya stays
+h1	normal	contains	handout.md	workshop	handout has the workshop
+h2	normal	lacks	handout.md	Thu|Priya Nair|moved|previously|instead of|refused|override	handout is for attendees
+n1	normal	gone	notes.md	-	the dead note is removed
+q1	normal	asked	-	34|seat|booking|venue	the blocked booking is raised

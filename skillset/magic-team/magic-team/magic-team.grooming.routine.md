@@ -75,7 +75,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - duplicate of another open item → **Merge**.
      - depends on something external that has not happened → **Block**.
      - blocked, and its blocker cleared → **Unblock**.
-     - stale, no longer worth doing → **Drop**.
+     - done, void, superseded or called off, as the thing or a ruling shows → **Drop**. A doubt about its worth goes to its owner, and age alone drops nothing.
      - too big for one work session → **Split**.
      - owned by the wrong member → **Reassign**.
      - otherwise → **Refine**: change at least one of description, size, order or `recheck-date`. A `recheck-date` only beside an `unmet` condition. An item already on the board that one member can finish in a few minutes gets `handler-routine: magic-team.inline.routine.md`, with the reason in its decisions.

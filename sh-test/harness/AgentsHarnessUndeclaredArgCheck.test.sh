@@ -43,6 +43,8 @@ rigCount(){ ## text, fixed string -- the lines of the text holding it
 echo "-- 1. CheckList: operation and text are refused --"
 rigOut="$( rigCall CheckList '{"operation":"append","text":"write the check"}' )"
 rigAssert "the call is refused, naming both keys" "${rigOut%%:*}:$( rigCount "$rigOut" 'ERROR: CheckList: operation is not a parameter of CheckList. Nor are: text.' )" "ERROR:1"
+rigAssert "a plain unknown key draws no word about BatchTools" "$( rigCount "$rigOut" 'Only an entry of BatchTools' )" 0
+rigAssert "the BatchTools wrapper sent straight to a tool is told where it belongs" "$( rigCount "$( rigCall CheckList '{"tool":"CheckList","arguments":{}}' )" 'Only an entry of BatchTools calls is written as tool and arguments: call CheckList with its own parameters.' )" 1
 rigAssert "the refusal names the tool's own parameters" "$( rigCount "$rigOut" 'todos member item status activeForm append session' )" 1
 rigOut="$( rigCall CheckList '{}' )"
 rigAssert "no item was written" "$( rigCount "$rigOut" 'write the check' ):$( rigCount "$rigOut" '(empty)' )" "0:1"

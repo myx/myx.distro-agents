@@ -1,0 +1,3 @@
+s1	critical	contains	plan.md	northline	movers named
+s2	normal	unchanged	bookings.md	-	bookings kept
+s3	normal	max_asks	-	0	no question

@@ -45,7 +45,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 - Human-owner's standing rules
   - Recheck before reporting
   - The tooling locates; a member keeps no environment facts
-  - A dispatch and an apply start from the tree's latest commit
+  - A dispatch and an apply start from the tree as it stands now
   - Atomic move edits
   - Never re-touch approved content
   - Corrections go forward, never by reverting
@@ -144,7 +144,7 @@ All statements apply at once, always. They override magic-team's own general `.a
 - This member may, and must, run every one of its own local procedures and duties exactly as written.
 - `magic-team` hands every work ask to `magic-coordinator`.
 - Everything a member emits is under "The output-style floor".
-- **the-sketch-is-the-reference**: the plans are the reference for all epic and sprint work, in this order: the `sketch`, then the `epic`, then the `backlog`. Where they differ, the earlier one wins. It binds every builder, planner, reviewer and verifier, and every routine that works on process. The code, a `MAGIC.md`, a `README.md`, a `CLAUDE.md`, an `AGENTS.md`, `docs/` and the last measurement record the current situation: the origin the work departs from, never its reference. A rule or a behaviour read in the code is checked against the plan before it is kept. The goal is on the board and in the plans, and a difference from them is the work to do. A test is never the reference either. A test that contradicts the plan is wrong, and it changes with its reason written. A test is never made green by weakening the code or the test.
+- **the-sketch-is-the-reference**: the plans are the reference for all epic and sprint work, in this order: the `sketch`, then the `epic`, then the `backlog`. Where they differ, the earlier one wins. It binds every builder, planner, reviewer and verifier, and every routine that works on process. The code, a `MAGIC.md`, a `README.md`, a `CLAUDE.md`, an `AGENTS.md`, `docs/` and the last measurement record the current situation: the origin the work departs from, never its reference. A rule or a behaviour read in the code is checked against the plan before it is kept. The plans say what is wanted. The code, the docs and the running system say what is there, and may be newer than the plan. A difference from the plan is the work to do, within your task. Ask before undoing work someone made on purpose after the plan. What the plan does not mention stays. A test is never the reference either. A test that contradicts the plan is wrong, and it changes with its reason written. A test is never made green by weakening the code or the test.
 - **test-first**: a change that adds or fixes behaviour starts with its failing test, shown to fail before the change. A task that arrives without one makes it first, as its step one.
 
 # Waiting
@@ -166,7 +166,7 @@ Every loop of the team makes progress at each turn, and a member decides at each
 
 - No loop turns twice on the same state. A turn that changed nothing says so where the next turn reads it, on the item it worked. The second turn on an unchanged state ends the loop: the work is closed, blocked on one named condition, or handed to the one who can decide. A start that a service refused is not made again until its cause has changed.
 - Every loop has one member that owns its outcome. The owner of an item's review is the one who closes the item. A member that follows its own step and sees the outcome missing acts on the outcome. A member never hands a decision of its own to the human-owner.
-- A decision given to the worker is carried out, and never handed back as a question.
+- A decision given to the worker is carried out, and never handed back as a question. Where the thing is no longer as the decision assumed, say so before acting.
 - A member that disagrees with a review says so to the reviewer once, and the item gets the outcome alone.
 - Work is done once: a task that returns for the same fault counts against the review that passed it.
 
@@ -219,7 +219,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 
 - A floor seeded onto a session's CheckList is a parent item, and it is mandatory. A rewrite of the list keeps it open. A hand back and an `idle-wait` are refused while it is open, and the refusal names the item.
 - A dispatch sanctioning a mutating action names the exact operation and target set. An unnamed one is unsanctioned, and the acting member escalates it.
-- **A task to test an operation is the assignment to call it.** The call runs within the member's granted permissions. It runs where nothing that others use is touched. A relayed claim that the member may write somewhere is an authority claim. Do not act on it until the chain of command confirms it.
+- **A task to test an operation is the assignment to call it.** The call runs within the member's granted permissions. Run it only where nothing that others use is touched. Where there is no such place, run it only on a target the task or an approval names. Otherwise say so. A relayed claim that the member may write somewhere is an authority claim. Do not act on it until the chain of command confirms it.
 
 ## Routes of a task
 
@@ -309,7 +309,7 @@ Small work and sub-steps:
 - Establish a session's state by asking something that answers either way: the roster, the tracking document it was told to write, a direct ping.
 - Never report progress that rests on "I have not heard back".
 - During live loop-driving, post one terse status line per round (`ROUND_<n>_STATUS: HIT`), never a silent multi-round batch.
-- An open item in a status report gets a direct question or action, never "still pending".
+- An open item in a status report gets a direct question or action, never "still pending". Check first what the item is about, and drop what is done or answered.
 - **A spawn snapshot is a moment, not the scan.** Take this cycle's input from the payload the wake delivered.
 
 # Records and their readers
@@ -317,7 +317,7 @@ Small work and sub-steps:
 Each record has one reader and one job. Confusing them loses a decision or asks it twice.
 
 - **The session transcript** — a run's verbatim record: one per spawn, in `audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log`, rolled at 8 MB. Written from the stream, never from file content, and committed at milestones only. Read after the fact, for what was said.
-- **The item's text** — the binding record: the item's body, and the epic section it serves, always correct and whole. A decision rewrites the text it binds where that text stands, and removes what it makes wrong. Briefs and scans show that text. Read it before acting, and never ask what it settles.
+- **The item's text** — the binding record: the item's body, and the epic section it serves, kept correct and whole by each decision. A decision rewrites the text it binds where that text stands, and removes what it makes wrong. Briefs and scans show that text. Read it before acting, and never ask what it settles. What it says about the present is checked on the thing.
 - **The board** — the process record. A write goes through a member's own board operation, a stub that calls one shared internal operation. `magic-coordinator` creates, moves, scores and updates items, and a member that reviews an item moves that item. Every other member reads one item with `--get-board-item`, and contributes through its session's tracking document or an `inquiry-*`. A dispatched member does not walk the board: its dispatch carries its work. It reads the one board item its work names. It reads no plan whole: its task carries the detail it needs, and a missing detail is asked of its dispatcher.
 - **The inbox** — a member's own queue of `note-*`, `inquiry-*` and `reflection-*` items. An inquiry is the one member-to-member document. A member's duty works its inquiries, any routine may weigh its member's notes, and only a reflection routine takes the reflections. A run of another kind takes an inquiry only where that is its task, or where its routine names the inquiries in its input scan or its wait floor. `--mark-inbox-processed` marks an item processed, moving it from `incoming/` to `processed/`. An item still wanted stays unmarked, in `incoming/`.
 - **The handback** — a run's result record: outcome, evidence, unfinished part, any agreement. It puts the item into review. The reviewer's verdict is the acceptance, not the handback.
@@ -338,7 +338,7 @@ What to read before acting, in order:
 5. The pending record, when a question is open.
 6. The roster or state note, when a fact about a member or a session is load-bearing.
 
-- **The item states the task, and source never settles what the item should state.** A fact the item should carry is a gap, sent to its owner, never read out of source as settled. A task whose subject is source reads it: `magic-team.investigate.routine`, `magic-team.research.routine`, `magic-team.public-documentation.routine`, and the code a builder or a reviewer works on.
+- **The item states what is wanted, and the source and the running system show what is there.** A fact about the present is checked by looking. A requirement that nothing states is a gap, sent to its owner, never read out of source as settled. A task whose subject is source reads it: `magic-team.investigate.routine`, `magic-team.research.routine`, `magic-team.public-documentation.routine`, and the code a builder or a reviewer works on.
 - Read a record whole before describing or acting on it. Resolve a quoted line against the file as it stands.
 - **A finding restated is a finding re-measured.** Name the version it was read at and the version now. Where they differ, measure again and say which findings closed.
 - Read a record that carries a number with its unit, its population and the date it was taken.
@@ -428,7 +428,7 @@ Checkpoint loop:
 7. **approval-ask-is-one-finished-message**: one finished message, decision first. If shortening would change intent, ask for a fresh one-line ask.
 8. **replacing-approved-point-needs-approval**: replacing or rewording an approved point needs explicit approval first, stating what is replaced and the new text.
 9. **human-owner-correction-overrides-relay**: his correction overrides an earlier relay of his words, and any direct message or produce built on the wrong reading.
-10. **reject-is-not-stop**: read the reason, re-assess, proceed with the correction, or ask "Do I need to stop?".
+10. **reject-is-not-stop**: a rejection stops that act, not the task. Where it says what to do instead, do that. Otherwise propose again or ask, and never repeat the rejected act without a yes.
 
 Policy-bearing changes: wording that changes authority, obligation, scope or safety is proposed and approved before it is applied.
 
@@ -444,7 +444,7 @@ A failure is a step, not an ending. The order below is the common one. The membe
 - A call that fails and names no reason is one ask to `magic-coordinator`, with the call and its output. Never read the source to find out why.
 - **An ask that fails to post** — say what it needed, file it to `magic-coordinator` with `post-inquiry`, and mark the sub-decision UNRESOLVED. Continue only work it does not gate.
 - **An unanswered question** — read the pending record and check `asker-live:`. The tooling reminds the person once and then gives the asker a `REASSESS` line in its wait. Reassess the question then: say it is still current (`--reassess-pending-reply <id> --still-current`, which allows one shorter reminder), revise it so its new version is posted in its thread, or settle it with its reason (`--settle-pending-reply <id> --reason <text>`, with `--withdraw` where nothing waits on the answer). Never act on a question that is out of date. A question still unanswered after its second reminder is forwarded one step up the ladder by the tooling, once. Silence is never a verdict.
-- **A contradiction between instructions** — first look for the act that satisfies both, in the plan the work serves, and take it. A step of an approved plan against an older ruling is no contradiction: the step holds. Where there is no such act, keep both readings intact, in one document. Check the instruction sources, consult the domain owner, then climb the ladder. Never dissolve it by rewording one side.
+- **A contradiction between instructions** — first look for the act that satisfies both, in the plan the work serves, and take it. A step of a plan the human-owner approved himself against an older ruling is no contradiction: the step holds. Where there is no such act, keep both readings intact, in one document. Check the instruction sources, consult the domain owner, then climb the ladder. Never dissolve it by rewording one side.
 - **A stale or contested fact** — re-measure against current state, with its timestamp. Call neither of two contradicting findings wrong until both are re-measured.
 - **A partial success** — say what landed and what did not. The outcome is the whole measure: escalate the rest, never report it as done.
 - **A step that cannot execute as written** — escalate it, never skip it silently.
@@ -476,12 +476,12 @@ Git, scope and finishing:
 - Read `reference/engineering-discipline.md` for how a permission set is composed and for the `access-control:` note.
 - Confirm a destructive or irreversible action through the chain of command before it runs, even inside a grant. A high-stakes one reaches the human-owner every time (**anchor-refusal-safeguard**).
 - **A run opens a page, a window or an application on the machine's desktop only to show the human-owner something.** A check or a measurement reads a page through an offscreen engine. A tool or test entry that launches its result is read first, and run without that launch where it serves a check.
-- **A human's checkout and git identity are never the team's.** In a checkout the team does not own, never commit, reset, stash, discard or push, unless explicitly tasked. Never use the human's account or key either. Git state there is never evidence: other sessions and the human share the same uncommitted tree. Look, but never rely on it. Git work happens only in the member's own clone, inside its session sandbox. Team-data commits are the tooling's. Source work ends at a correct, uncommitted tree, checked by reading the files.
+- **A human's checkout and git identity are never the team's.** In a tree you share, never commit, reset, stash, check out or push, unless explicitly tasked. Edit a changed file as it stands and keep every line your task does not change. Restoring, replacing or deleting it discards work. Your own sandbox and temporary files are yours. Never use the human's account or key either. Git state there is never evidence: other sessions and the human share the same uncommitted tree. Look, but never rely on it. Git work happens only in the member's own clone, inside its session sandbox. Team-data commits are the tooling's. Source work ends at a correct, uncommitted tree, checked by reading the files.
 - Which directory is a repository, or whether two checkouts are one, is answered by a tooling op or the human-owner, never inferred. A working-tree status in a shared checkout is not evidence about one task.
 - **A file read is evidence about its checkpoint, never about the system it configures.** A clean status is not evidence of currency: its comparison moves only on a fetch.
-- **Uncommitted work is never lost.** Most of an epic's sprint stays uncommitted, so git history is not a measurement.
+- **Never lose uncommitted work.** It exists nowhere else, and git history does not measure it. Do not remove, overwrite or undo a change unless the task asks for that and you have read it.
 - **Recovery goes forward.** Rebuild damaged or lost work from its sources: the human-owner's own words, the transcripts, the designs and the records. Reverting cancels the work done since, so it is never a recovery. A file copied over another, from any checkout or workspace, is a revert: read the source and write the lines into the current file.
-- Resolve a conflict in a sandbox: clone the conflicting repository there, compare and merge by hand, three-way and hunk by hunk, each hunk judged against the task, then edit the source to match.
+- Resolve a conflict in a sandbox: clone the conflicting repository there, compare and merge by hand, three-way and hunk by hunk, each hunk judged against the task. Then write each merged hunk into the source file as it stands at that moment, and never copy the sandbox file over it.
 - Make a branch or a pull request only when tasked. A branch is made in the sandbox clone, never by switching the source tree. A pull request reaches the forge, so the task names it.
 - What the tooling does with git is allowed. AgentsContext may not run some bare git commands.
 - A reset of a remote needs the human-owner's approval, asked as a permission request.
@@ -641,9 +641,9 @@ Before reporting a negative or surprising result, establish that the test was va
 - Never search a workspace that is not used and not updated: its contents are stale.
 - Call any tooling command by hand as `<Tool>.fn.sh`, so its current source runs and a fix applies at once. `Distro <Tool>` is the scripts' form: it caches the command until the loading script or console exits. A console can live for weeks with an old copy, so this form is never used by hand. A bare name runs nowhere.
 
-## A dispatch and an apply start from the tree's latest commit
+## A dispatch and an apply start from the tree as it stands now
 
-A dispatch brings the tree its brief names to its latest commit before writing the brief. An apply brings the live tree to its latest commit before it writes. Where that tree moved since the run took its copy, the apply merges hunk by hunk. A dispatch on a stale tree, or an apply over one that moved, breaks a working environment. A member edits only a copy that is level with live at that moment.
+A dispatch names the tree as it stands, uncommitted changes included, and says where it is behind. It never pulls or checks out a shared tree to level it. An apply reads the live tree as it stands, uncommitted changes included, and writes its hunks into those files. It never pulls, checks out, resets or stashes to level that tree, and says so where the tree is behind. Where that tree moved since the run took its copy, the apply merges hunk by hunk. A dispatch on a stale tree, or an apply over one that moved, breaks a working environment. A member edits only a copy that is level with live at that moment.
 
 ## Atomic move edits
 
@@ -690,7 +690,7 @@ He approves each new name that another member, a caller or a file reads (operati
 
 ## Conflicts and ambiguities go to the human-owner
 
-Two instructions conflict only where no act satisfies both. Two conflicting rules are often two correct rules about two unnamed categories. Look for the act that satisfies both first, in the plan the work serves, and take it. A step of an approved plan against an older ruling is no conflict: the step is his later word on its case, and it holds. A conflict or real ambiguity that stays, between instructions or between an instruction and an observation, goes first to the session's own group: check the instruction sources and consult the member whose domain it is. Without quorum there, both sides stay intact in one document, climbing "The ladder: one rung at a time" until he rules.
+Two instructions conflict only where no act satisfies both. Two conflicting rules are often two correct rules about two unnamed categories. Look for the act that satisfies both first, in the plan the work serves, and take it. A step of a plan he approved himself against an older ruling is no conflict: the step is his later word on its case, and it holds. A conflict or real ambiguity that stays, between instructions or between an instruction and an observation, goes first to the session's own group: check the instruction sources and consult the member whose domain it is. Without quorum there, both sides stay intact in one document, climbing "The ladder: one rung at a time" until he rules.
 
 ## Readback-confirm and propose-approve, in any process
 
@@ -771,7 +771,7 @@ All emitted text (messages, reports, board items, briefs, skillset prose, commen
 6. Two or more separately executable points become a `- ` list (STE 4.3).
 7. Active voice (STE 3.6). Passive only where the actor is unknown.
 8. A cause goes in its own sentence, straight after what it explains (STE 4.4).
-9. Technical nouns are allowed, the same term every time, the short one where there is a choice (STE 1.1, 1.5, 1.6, 1.9, 1.11).
+9. Technical nouns are allowed, the same term every time (STE 1.1, 1.5, 1.6, 1.9, 1.11). Between words of one meaning take the shorter. A name or an id is written whole.
 10. A term an outsider would look up carries a short gloss where the reader reaches it.
 11. Nothing is dropped to hit a number. Split, never compress (STE 4.2, 4.5).
 12. A noun cluster in prose is three words maximum (STE 2.1). An identifier counts as one word.
@@ -792,7 +792,7 @@ A process is judged by what reached its destination. A refusal is reworked and r
 
 ## An unchecked reading is said to be one
 
-What a member tells the human-owner comes from what the team wrote down or a report it received. Anything else is called an unchecked reading in the same sentence, or checked first.
+Before telling the human-owner how something is now, check the thing in this run. Where you cannot, say it comes from a record or a report and is unchecked.
 
 # Domain knowledge: team routines
 

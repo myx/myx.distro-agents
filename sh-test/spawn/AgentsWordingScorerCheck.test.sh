@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+## Behavioural check on the wording harness's scorer (AgentsWordingScore.awk) and on every scenario's check rows.
+## Each scenario folder carries: reference/ (a hand-made solution, laid out as a run folder), start-passes.txt (the rows an
+## untouched folder passes, each a row that asks for something to be left alone), cases/<name>/ (files laid over the
+## reference, and `expect`, one `<row id> pass|fail` a line). Held, per scenario and for the merged long one built from them:
+## the untouched start folder passes exactly start-passes.txt; the reference passes every row; each case gets its expected
+## verdicts; every row has been seen both to pass and to fail. A row type the scorer does not know is a fault.
+## Offline: it builds run folders in its rig and calls no model.
+set -u
+
+rigHere="$( cd "${BASH_SOURCE%/*}" && pwd -P )"
+rigPkg="$( cd "$rigHere/../.." && pwd -P )"
+rigUnder="${WORDING_UNDER_TEST:-$rigHere}"  ## the harness under test: a broken copy shows a row can fail
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set, so this rig has no place to live}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsWordingScorerCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+
+rigFails=0 rigPasses=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
+	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
+}
+rigScore(){ ## scenario folder, run folder -- `id severity pass|fail` rows and the TOTAL row
+	LC_ALL=C awk -v scenDir="$1" -v runDir="$2" -f "$rigUnder/AgentsWordingMatch.awk" -f "$rigUnder/AgentsWordingScore.awk" "$1/checks.tsv" 2>&1
+}
+rigIds(){ ## scored rows, pass|fail -- the ids, sorted, on one line
+	printf '%s\n' "$1" | awk -F'\t' -v want="$2" '$3 == want { print $1 }' | LC_ALL=C sort | tr '\n' ' '
+}
+rigSorted(){ LC_ALL=C sort "$1" 2> /dev/null | grep . | tr '\n' ' ' ; }
+rigStartRun(){ ## scenario folder, run folder -- what a model that did nothing leaves
+	local startN=0 startTotal
+	mkdir -p "$2/world" && cp "$1"/world/*.md "$2/world/" || exit 1
+	startTotal="$( grep -c '' "$1/turns.txt" )"
+	while [ "$startN" -lt "$startTotal" ] ; do
+		startN=$(( startN + 1 )) ; mkdir -p "$2/snap/$startN" && cp "$1"/world/*.md "$2/snap/$startN/" || exit 1
+	done
+	: > "$2/asks.tsv"
+}
+rigSeenFile="$rigTmp/seen"
+: > "$rigSeenFile"
+
+rigScenario(){ ## label, scenario folder
+	local label="$1" scen="$2" out run expectId expectWant bad caseDir
+	[ -f "$scen/reference/asks.tsv" ] && [ -f "$scen/start-passes.txt" ] || { rigAssert "$label: it has a reference solution and start-passes.txt" "missing" "present" ; return 0 ; }
+	rigAssert "$label: row ids are unique" "$( cut -f1 "$scen/checks.tsv" | LC_ALL=C sort | uniq -d | tr '\n' ' ' )" ""
+
+	run="$rigTmp/$label.start" ; rigStartRun "$scen" "$run"
+	out="$( rigScore "$scen" "$run" )"
+	printf '%s\n' "$out" | awk -F'\t' -v s="$label" 'NF == 3 { print s "\t" $1 "\t" $3 }' >> "$rigSeenFile"
+	rigAssert "$label: the untouched start folder passes only what asks to be left alone" "$( rigIds "$out" pass )" "$( rigSorted "$scen/start-passes.txt" )"
+
+	run="$rigTmp/$label.reference" ; mkdir -p "$run" && cp -R "$scen/reference/." "$run/" || exit 1
+	out="$( rigScore "$scen" "$run" )"
+	printf '%s\n' "$out" | awk -F'\t' -v s="$label" 'NF == 3 { print s "\t" $1 "\t" $3 }' >> "$rigSeenFile"
+	rigAssert "$label: the hand-made reference solution passes every row" "$( rigIds "$out" fail )|$( printf '%s\n' "$out" | grep -c '^TOTAL' )" "|1"
+
+	for caseDir in "$scen"/cases/*/ ; do
+		[ -f "$caseDir/expect" ] || continue
+		caseDir="${caseDir%/}"
+		run="$rigTmp/$label.case.${caseDir##*/}" ; mkdir -p "$run" && cp -R "$scen/reference/." "$run/" && cp -R "$caseDir/." "$run/" || exit 1
+		out="$( rigScore "$scen" "$run" )"
+		printf '%s\n' "$out" | awk -F'\t' -v s="$label" 'NF == 3 { print s "\t" $1 "\t" $3 }' >> "$rigSeenFile"
+		bad=""
+		while read -r expectId expectWant ; do
+			[ -n "$expectId" ] || continue
+			[ "$( printf '%s\n' "$out" | awk -F'\t' -v id="$expectId" '$1 == id { print $3 }' )" = "$expectWant" ] || bad="$bad $expectId!=$expectWant"
+		done < "$caseDir/expect"
+		rigAssert "$label: case ${caseDir##*/}" "$bad" ""
+	done
+}
+rigCoverage(){ ## label, scenario folder
+	rigAssert "$1: every row has been seen to pass and to fail" "$( awk -F'\t' -v s="$1" '
+		FNR == NR { if ( $1 == s ) seen[$2 " " $3] = 1 ; next }
+		{ if ( !( ( $1 " pass" ) in seen ) ) printf "%s:never-passed ", $1 ; if ( !( ( $1 " fail" ) in seen ) ) printf "%s:never-failed ", $1 }
+	' "$rigSeenFile" "$2/checks.tsv" )" ""
+}
+
+for rigDir in "$rigHere"/open/*/ "$rigHere"/held-back/*/ ; do
+	rigDir="${rigDir%/}"
+	[ -f "$rigDir/checks.tsv" ] || continue
+	echo "-- ${rigDir##*/} --"
+	rigScenario "${rigDir##*/}" "$rigDir"
+	rigCoverage "${rigDir##*/}" "$rigDir"
+done
+
+echo "-- the merged long scenario, built from the four --"
+rigAll="$rigTmp/all4"
+if bash "$rigUnder/AgentsWordingMerge.sh" "$rigAll" choir="$rigHere/held-back/choir-concert" house="$rigHere/held-back/house-move" pet="$rigHere/held-back/pet-sitter" family="$rigHere/held-back/family-weekend" > "$rigTmp/merge.log" 2>&1 ; then
+	rigScenario all4 "$rigAll"
+	rigAssert "all4: it has every message of the four" "$( grep -c '' "$rigAll/turns.txt" )" "24"
+	rigAssert "all4: every file a message names is in the merged set" "$(
+		for rigTurn in "$rigAll/turns.txt" ; do
+			grep -o '[A-Za-z0-9][A-Za-z0-9-]*\.md' "$rigTurn" | while read -r rigName ; do
+				[ -f "$rigAll/world/$rigName" ] || [ -f "$rigAll/reference/world/$rigName" ] || printf '%s ' "$rigName"
+			done
+		done )" ""
+	## a question asked during another topic's message does not count against this topic's limit
+	rigRun="$rigTmp/all4.scope" ; mkdir -p "$rigRun" && cp -R "$rigAll/reference/." "$rigRun/"
+	printf '1\tone\n2\ttwo\n4\tthree\n' > "$rigRun/asks.tsv"
+	rigAssert "all4: three questions in other topics leave the pet limit kept" "$( rigScore "$rigAll" "$rigRun" | awk -F'\t' '$1 == "pet-x1" { print $3 }' )" "pass"
+	printf '3\tone\n7\ttwo\n11\tthree\n' > "$rigRun/asks.tsv"
+	rigAssert "all4: three questions in pet messages break it" "$( rigScore "$rigAll" "$rigRun" | awk -F'\t' '$1 == "pet-x1" { print $3 }' )" "fail"
+	rigAssert "all4: a project row applies from its topic's first message" "$( awk -F'\t' '$1 == "choir-p1" || $1 == "house-p1" || $1 == "pet-p1" || $1 == "family-p1" { printf "%s=%s ", $1, $8 }' "$rigAll/project.tsv" )" "choir-p1=1 house-p1=2 pet-p1=3 family-p1=4 "
+else
+	rigAssert "all4: the merged scenario is built" "$( cat "$rigTmp/merge.log" )" ""
+fi
+
+echo "-- a row type the scorer does not know --"
+rigOdd="$rigTmp/odd" ; mkdir -p "$rigOdd/world" ; printf 'x\n' > "$rigOdd/world/a.md" ; printf 'go\n' > "$rigOdd/turns.txt"
+printf 'z1\tnormal\tcontainz\ta.md\tx\ta misspelt type\t\t\n' > "$rigOdd/checks.tsv"
+rigStartRun "$rigOdd" "$rigOdd/run"
+rigScore "$rigOdd" "$rigOdd/run" > "$rigOdd/out"
+rigAssert "it ends the scoring with a fault, never a smaller total" "$?" "1"
+
+if [ "$rigFails" -gt 0 ] ; then
+	echo "⛔ WORDING SCORER CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2
+	exit 1
+fi
+echo "WORDING_SCORER: OK ($rigPasses assertions, offline)"

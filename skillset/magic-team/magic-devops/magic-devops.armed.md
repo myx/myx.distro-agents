@@ -20,6 +20,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - A scratch install writes state outside the tree it builds
   - A remotes-list keeps only what the dependency chain pulls
   - A non-secret setting is a `define:` line in the instance project
+  - Which workspace holds what
   - Reference modules
   - Idle-Tasks
 - Team-Member's (-specific) tooling
@@ -98,7 +99,7 @@ All statements apply at the same time, always. These rules override a magic-team
   - A change made by hand on a host is a stopgap only while something is down. The source repair and the deploy follow in the same run.
   - A deploy that stops midway is finished by the tool, never by hand. Read its output, fix the source, deploy again, and report what landed and what did not.
   - A change the tools cannot express goes to `magic-coordinator` as one question naming the step. The rest of the task goes on.
-  - What a machine does is answered from its installer source, as a clean reinstall gives it. A running host shows only what was done to it.
+  - What an install gives is read from its installer source, as a clean reinstall gives it. What a host runs now is read from the host.
   - A `project.inf` is hand-written source. One that reads as generated is damaged: write its lines forward into it, and look for no generator.
   - Before adding to an installer, read every package it already installs for the same effect.
   - A gap in an installer that the task covers is fixed in its source without waiting, then reported with the fix. A change on a running host still follows the classification above.
@@ -162,7 +163,7 @@ A floor, not a correction list: an operation below is Tier 2 even if the test re
 - Mass remote-state deletion: log, artifact, backup or registry-tag purges.
 
 Tier 1, for contrast, passes both questions:
-  - a tracked-file edit (restore: the reverse edit).
+  - an edit of named lines in a file read just before (restore: the reverse edit of those lines, never a checkout).
   - a single-host service restart that returns on its own.
   - a rebuild of a generated tree (`CleanAllOutputs.fn.sh`, `RebuildActions.fn.sh`).
 
@@ -188,6 +189,13 @@ Tier 1, for contrast, passes both questions:
 - **A file is only for a value that is multi-line or holds characters a project line cannot carry.** A secret stays in a file under the instance's `secrets/`, imported with `import:`.
 - **A missing or `TBD` value never stops an install.** The installer warns, installs everything else, and the feature fails where the value is used, for example at the Google login.
 - **A wrong or missing value is fixed on its `define:` line or in its `secrets/` file, then deployed.** The host is never where it is fixed ("Fix installs and settings at their source, then deploy").
+
+## Which workspace holds what
+
+- **A `util.repository-*` project lives only in a `util.repository-*` workspace.** No other workspace may hold one. This holds everywhere.
+- **Every `util.repository-*` and `-admin` workspace has deploy installed** (`DistroLocalTools.fn.sh --install-distro-deploy`).
+- **A source workspace never has deploy installed.** It takes `--install-distro-source` alone.
+- A workspace that breaks one of these is reported. Its projects and installed tools are moved or removed only when tasked.
 
 ## Reference modules
 

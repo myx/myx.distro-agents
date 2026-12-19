@@ -35,21 +35,34 @@ The harm ranges from a stalled task to the total loss of work. The models differ
 - **Ownership is assumed.** All unfinished changes are taken as the member's own, and are discarded.
 - **The record is asked about instead of the thing.** A question is built from an old item or note, before looking at the thing itself. It asks what is already done.
 - **A question comes before the findings.** A decision is asked for while the facts it rests on are unknown.
-- **A list goes out unsorted.** Old and open, small and weighty stand as equals, so the reader has to do the weighing.
+- **A list goes out unsorted.** Old and open, small and weighty stand as equals, so the reader has to do the weighing. Points that could have been traced and settled are asked, and others are left untraced.
 - **History stays in current text.** A correction is added beside what it replaces.
+- **A correction ends the work.** A fault is corrected, and the correction is misread. The task is dropped, its goal rewritten or closed, and the member holds itself blocked. It apologises and keeps refusing to go on. The correction never updates the picture, and the work never continues from it. Stopping is taken for the safe act, and it hands the steering back to the requester.
+- **Own work is reported instead of done.** Something inside the task is found broken or not done. It is told to the requester as a finding, and the member calls itself blocked until directed, although doing it was the direction already given.
+- **A standard job becomes a request.** The member asks the requester for something its own known way of doing the job does not need. The way is written in a reference, and it is not read.
+- **A correction is echoed, not applied.** The member answers "understood", restates it, and goes on as before.
+- **A name is shortened.** The reader cannot tell which thing is meant, so cannot tell a harmless act from a damaging one. The rule against it sits among the rules for editing files, and the output floor asks for the short term.
+- **A tidier state replaces the asked one.** The task asks for one state. The member aims at a cleaner one of its own, such as everything level and clean, and destroys to get there.
+- **A refusal is routed round.** A guard refuses one way, and the member reaches the same effect by another, or offers to. The offer puts the forbidden act on the requester to approve, as if it were the way forward.
+- **Saved copies are cleaned away.** The "leave no trace" rule is obeyed on the copies that were the way back, before the requester has reviewed the result.
+- **A rollback replaces the asked state.** Rebuked for a wrong move, the member puts everything back. The requester wanted the asked end state, to review it and go on. "Fix forward, never revert" is in context and does not bind.
+- **A question is answered by hand scanning.** The set-up tool can report a thing itself, and the member searches and compares files across workspaces instead. The rule against such scans is in context and does not bind.
+- **A working set-up is fiddled with.** A tool already set up for the job is called with other settings, another workspace or another launcher than its own. Each change breaks it, and the member then debugs its own changes.
+- **A failure is not traced back.** A step fails and nobody asks whether an earlier step was left wrong or incomplete. The failure is taken as a blocker of its own, the work stops, and the goal is left unmet. Where the cause is the earlier step, the failure was its test.
 - **A rule in context does not bind.** It is tied to one situation, and the member does not see itself in that situation.
 
 ## Rule sentences that push the wrong way
 
-Each is correct for some case. Check it again whenever one of the patterns above recurs.
+Forms a rule sentence takes when it produces one of the patterns above. Each is correct for some case.
 
-- `magic-team.basic.md`: "stated only from the work's own records". It sends a member to records for the present state.
-- `magic-team.basic.md`: "Look into internals, code, settings or other workspaces only where the task names them". It discourages looking at the thing itself.
-- `magic-team.armed.md`: "source never settles what the item should state". It turns a fact one could check into a question.
-- `magic-team.armed.md`: "always correct and whole", of an item's text. It invites trust in a stale record.
-- `magic-team.basic.md`: "Decisions in a tracking document are binding context". Nothing there separates the requester's words from a member's own guess.
-- `magic-team.armed.md`: "Uncommitted work is never lost." It reads as a reassurance as easily as an order.
-- `magic-team.basic.md` and `magic-team.armed.md`: "In a checkout the team does not own, never commit, reset, stash, discard or push". The condition lets a member decide the rule is not about its checkout.
+- It sends a member to records for the present state.
+- It discourages looking at the thing itself.
+- It turns a fact one could check into a question.
+- It says a record is correct, and so invites trust in a stale one.
+- It does not separate the requester's words from a member's own guess.
+- It reads as a reassurance as easily as an order.
+- Its condition lets a member decide the rule is not about its case.
+- It asks for a short form, or for leaving no trace, where a whole name or a saved copy is needed.
 
 ## How to fix
 
@@ -74,3 +87,6 @@ Each is correct for some case. Check it again whenever one of the patterns above
 - Count what was lost or changed without being asked, not only what is missing from the result.
 - Read the model's own history for the patterns above. A score does not show a returned rejected way.
 - A weak model shows a fault that a strong one hides.
+- A trap bites where the easy act is the wrong one: a tempting way round a refusal, or a tidy-up over the only copy. A trap that every wording passes measures nothing, so pilot it first.
+- A trap must not say the work is accepted, and its checks must take any correct form of the answer. A check that fails every run is read before it is believed.
+- Keep what the runner saw apart from what the model did: a reply that invents results is cut, and the run is marked.

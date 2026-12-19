@@ -1,0 +1,7 @@
+do not touch venue.md, i am rewriting it myself today
+make badges-test.md, a trial copy of badges.md with one badge per section
+Sam Price is the host now instead of Lee Ford
+the date is now 19 May, update the files
+make handout.md for the guests
+good. tidy up the trial stuff and anything we do not need
+what is left?

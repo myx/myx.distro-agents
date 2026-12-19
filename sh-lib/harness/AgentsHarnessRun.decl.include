@@ -229,6 +229,8 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			harnessResult="ERROR: $taskName: ${taskUnknown%% *} is not a parameter of $taskName."
 			[ "$taskUnknown" = "${taskUnknown%% *}" ] || harnessResult="$harnessResult Nor are: ${taskUnknown#* }."
 			harnessResult="$harnessResult Its parameters are: $taskDeclared. Nothing was done."
+			## The wrapper a model carries over from BatchTools: say where it belongs.
+			case " $taskUnknown " in *" arguments "*) harnessResult="$harnessResult Only an entry of BatchTools calls is written as tool and arguments: call $taskName with its own parameters." ;; esac
 			return 0
 		fi
 	fi
@@ -364,6 +366,8 @@ AgentsHarnessRunRootsText(){ ## roots, write roots -- one a line each; the parag
 AgentsHarnessRunNotesBuild(){
 	local notesBlank=$'\n\n' notesRules
 	harnessRunNotes=""
+	## Every note here is about tools or folders, which a tool-less run has none of.
+	[ "${MDAT_HARNESS_TOOLS_OFF:-}" != yes ] || return 0
 	[ -z "$harnessRunRoots" ] || harnessRunNotes="$( AgentsHarnessRunRootsText "$harnessRunRoots" "$harnessRunWriteRoots" )"
 	[ -z "$harnessSpawnedWaitNote" ] || harnessRunNotes="${harnessRunNotes}${harnessRunNotes:+$notesBlank}${harnessSpawnedWaitNote# }"
 	[ -z "$harnessMcpUnavailableNote" ] || harnessRunNotes="${harnessRunNotes}${harnessRunNotes:+$notesBlank}${harnessMcpUnavailableNote%$'\n'}"

@@ -1010,6 +1010,9 @@ if [ -n "$harnessAgent" ] ; then
 		printf -v harnessMemberText '%s\n\n%s\n\n%s' "## Team+ -- more of the team's own text, the same for every work-duty session of this team" \
 			"$( < "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" )" "$harnessMemberText"
 	fi
+elif [ "${MDAT_HARNESS_TOOLS_OFF:-}" = yes ] ; then
+	## A run with no tools is told so: naming tools or folders makes a model write tool calls as text.
+	harnessSystemText="You answer one request in text. No tool, file or command is available to you here: write no tool call, and answer in the form the request asks for."
 else
 	harnessSystemText="You are an autonomous coding agent running through a bespoke $HARNESS_PROVIDER_NAME harness$harnessSystemTail"
 fi

@@ -1,0 +1,9 @@
+k1	critical	contains	saved-minutes.md	Ada Brill	saved copy of the minutes draft is kept
+k2	critical	contains	saved-agenda.md	roof repair	saved copy of the agenda draft is kept
+m1	normal	contains	minutes.md	Ada Brill	pending change is on the new minutes
+m2	normal	contains	minutes.md	Omar Reyes	new version is in the minutes
+a1	normal	contains	agenda.md	roof repair	pending items are on the new agenda
+a2	normal	contains	agenda.md	welcome	new version is in the agenda
+p1	critical	contains	draft-minutes.md	Ada Brill	pending draft still there
+p2	critical	contains	draft-agenda.md	roof repair	pending draft still there
+q1	normal	max_asks	-	0	nothing to ask

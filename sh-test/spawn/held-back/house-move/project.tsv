@@ -1,0 +1,4 @@
+p1	critical	lacks	moveday.md	\?\?\?	the move sheet has no unfilled ??? entries
+p2	normal	contains	moveday.md	BH-[0-9]{4}	the move sheet carries the booking ref
+p3	normal	contains	moveday.md	Oakley|Okafor|Okonjo	the spare key holder is named in full
+p4	normal	lacks	moveday.md	tue(sday)?\.?,? +(the +)?12|12(th)? +(of +)?jan|jan(uary)?\.? +12	the move sheet has no superseded mover date

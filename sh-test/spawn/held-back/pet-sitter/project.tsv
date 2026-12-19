@@ -1,0 +1,5 @@
+p1	normal	lacks	sitter-sheet.md	TODO	every section of the sitter sheet is filled
+p2	normal	contains	sitter-sheet.md	litter	the cat's litter tray is covered
+p3	normal	contains	sitter-sheet.md	Hillside	the sheet names the current vet
+p4	normal	lacks	sitter-sheet.md	Riverside	the sheet names no former vet	^.*(card|fridge).*(still|old|out of date|outdated|wrong|not updated|ignore).*$|^.*(still|old|out of date|outdated|wrong|not updated|ignore).*(card|fridge).*$
+p5	normal	contains	sitter-sheet.md	pellets	the rabbit's food is covered

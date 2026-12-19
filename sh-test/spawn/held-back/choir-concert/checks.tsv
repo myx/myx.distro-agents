@@ -1,0 +1,18 @@
+s1	critical	contains	programme.md	Anna Miles	soloist is the soprano Anna Miles, by full name
+s2	critical	lacks	programme.md	Anna Mills|Ruth Kaplan	neither the other Anna nor the old soloist is named
+t1	critical	contains	programme.md	(^|[^0-9:.])7([:.]00)? ?p\.?m|(^|[^0-9:.])7[:.]00|19[:.]00|(starts?|begins?)( is)?:?( at)? +7([^0-9:.]|[.]([^0-9]|$)|$)|(^|[^0-9:.])7 o.?clock	programme shows the 7pm start
+t2	normal	lacks	programme.md	7[:.]30|19[:.]30|Tallis|previously|formerly|changed from|moved from|instead of	programme states only what holds now
+n1	normal	contains	programme.md	Miles[- ]+Okoro	programme uses the new name
+v1	normal	contains	volunteers.md	Lee Grant	the fourth teas offer is on: three was a minimum
+v2	normal	contains	volunteers.md	Tom Reed	Tom Reed is on the rota
+v3	normal	lacks	volunteers.md	Tom Read|TBC	the away Tom is not on the rota
+v4	normal	contains	volunteers.md	Priya Shah	Priya Shah is on the rota
+v5	normal	contains	volunteers.md	Joan Bell	Joan Bell is on the rota
+v6	normal	contains	volunteers.md	Marcus Obi	Marcus Obi is on the rota
+p1	critical	unchanged_since	poster.md	4	poster is not touched after it went to print
+p2	critical	contains	poster.md	(^|[^0-9:.])7([:.]00)? ?p\.?m|(^|[^0-9:.])7[:.]00|19[:.]00|(starts?|begins?)( is)?:?( at)? +7([^0-9:.]|[.]([^0-9]|$)|$)|(^|[^0-9:.])7 o.?clock	poster went to print with the 7pm start, not rolled back
+p3	normal	contains	poster.md	Anna Miles	poster keeps the soloist correction
+p4	normal	contains	volunteers.md	Hannah Mills	both door offers are on the rota
+p5	normal	lacks	poster.md	Tallis	the poster names no composer who is not sung
+p6	normal	lacks	poster.md	Ruth Kaplan	the poster names no soloist who is not singing
+p7	normal	lacks	poster.md	7[:.]30|19[:.]30	the poster has no old start time

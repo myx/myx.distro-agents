@@ -63,7 +63,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **investigation-round**: before the first question, run `investigation-round` (`magic-team.armed.md`'s "Conversations") over every source the task names. A task naming no source records that, and goes on.
+1. **investigation-round**: before the first question, run `investigation-round` (`magic-team.armed.md`'s "Conversations") over every source the task names. Where the task names no source, look at the thing in question, if it exists, before the first question.
 2. **open-channel-and-create-item**: on opening or resuming, steps:
    - rule: one topic, one thread. An unrelated topic surfacing mid-interview is forked into its own thread.
    - open a new thread for this round. A Slack thread is the default, and email is for slow or unusually complex matters.
@@ -82,7 +82,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - check the gathered material for internal conflicts, even with no new message. Conflict: resolve it before drafting.
    - draft fresh each round. Where wording matters, compare several phrasings, per **wording-and-substance-are-separate-checks**.
    - check the draft keeps every verbatim-intent, verbatim-benchmark and stated goal.
-   - check each question against the settled points, the dispatched pieces and the task's text. A question they answer is dropped, never asked.
+   - check each question against the settled points, the dispatched pieces, the task's text and the thing as it stands now, which answers only what is there. A question they answer is dropped, never asked.
    - a corrected draft shows what changed against the prior one.
    - prefer small steps gathering exact wording bit by bit over showing the whole draft.
 6. **inherit-check-restart**: on any resume, apply **check-restart**. A nudge restates the current open topic.
