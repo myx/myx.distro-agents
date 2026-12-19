@@ -22,6 +22,7 @@ The authoritative definition every file's pair is authored and checked against.
 - Files that follow a member or routine contract carry it; other shared files carry none (`magic-team/magic-team.armed.md`).
 - **Verbatim-intent**: the file's own single core goal, taken from its stated purpose and written in the file's own words, never as a quotation — not a restated operational rule, and not a mechanism another member owns.
 - **Verbatim-benchmark**: a concrete edge case testing that goal — never a rephrased intent, domain trivia, or a test of a mechanism owned elsewhere.
+- Every goal and every benchmark is a floor: one unmet or failed means the file fails.
 - A test is checked against the whole skillset, not its own file: the rule it tests may live in the baseline.
 - A test often quotes a rule word for word. Before changing a rule sentence, search the skillset for it and update every quote in the same pass.
 - Neither is paraphrased once written, except through the skillset change rule.

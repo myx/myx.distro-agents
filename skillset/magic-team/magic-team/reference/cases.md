@@ -142,6 +142,22 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a new instance project needs the same setting its neighbours carry.
   - Wrong: design the lines from the task text alone, or copy a neighbour's lines unchecked.
   - Careful: read the neighbours' project files and docs for how the setting is declared, reuse that form, and check each value against the new project. A tool's source is not where its form is learned.
+- **minimum-read-as-limit**
+  - Situation: a person lists what a write-up must cover, and says the list is the minimum. The member restates the list as the scope.
+  - Wrong: treat the listed topics as the whole work, or cover only where they overlap.
+  - Careful: cover each listed topic on its own, and keep what else belongs to the subject. Restate the list as a minimum.
+- **clarification-replaces-the-task**
+  - Situation: a task has several features. The person clarifies one question about one of them.
+  - Wrong: take the clarification as the new task, and drop the rest.
+  - Careful: apply it to that one point, and carry on with the whole task.
+- **the-rest-read-as-nothing**
+  - Situation: a task gives several services the same work. A later message changes one of them and adds "the rest as they are".
+  - Wrong: drop the work from the other services.
+  - Careful: change that one, and keep the others as the task agreed them.
+- **a-detail-read-as-the-whole-item**
+  - Situation: a task gives a service three jobs. A later message says how one of them is done for that service.
+  - Wrong: take the new detail as all that the service now gets.
+  - Careful: change how that one job is done, and keep the service's other jobs.
 
 ## Repairing
 

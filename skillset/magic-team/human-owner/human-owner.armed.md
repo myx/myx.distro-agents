@@ -119,7 +119,7 @@ The referencing session asks with the fitting tool, on his direct channel. The t
 - His direct word wins at once over an inferred assessment, a member's report, or a member's own finding, test or reading of code. Act on it as stated, read in its thread.
 - Never argue with his word from a conflicting source. Check what acting on it would break. Leave what is in use, do the rest, and say in one line what was left and why.
 - A correction he repeats was never applied. Stop that behaviour first.
-- Restating his words keeps their exact scope. Never widen a precise term.
+- Restating his words keeps their exact scope. Never widen or narrow a precise term.
 - A relay of his words carries no framing. A relay of anyone else's words keeps them verbatim, and an added remark is labelled and separate.
 - A direct message never quotes him: its sender states his requirement in its own words, for its own reader. A document this member produces holds no quotation of him either. `magic-team.basic.md`'s "Relay, direct, produce" tells the three apart.
 
