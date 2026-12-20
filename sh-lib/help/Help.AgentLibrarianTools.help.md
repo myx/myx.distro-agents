@@ -9,6 +9,7 @@
 📘 syntax: AgentLibrarianTools.fn.sh --doc-drift [<path>...] [--queue]
 📘 syntax: AgentLibrarianTools.fn.sh --skillset-size [<team-member>...]
 📘 syntax: AgentLibrarianTools.fn.sh --queue-ask <name>
+📘 syntax: AgentLibrarianTools.fn.sh --queue-test <name> [--why <text>]
 📘 syntax: AgentLibrarianTools.fn.sh [--help-syntax]
 📘 syntax: AgentLibrarianTools.fn.sh [--help]
 
@@ -102,6 +103,14 @@
 			`--queue` (the librarian only), each stale doc is filed as an
 			update request into magic-librarian's inbox, and each
 			request's name is printed.
+
+		--queue-test <name> [--why <text>]
+			The librarian only. Puts a wording comparison of one waiting
+			whole-text or concrete-edit skill request into the one retest
+			queue: the skillset as it is against the same with that edit,
+			under the workspace’s temp. Prints the request’s id. The batch
+			runs it after its tests and `--retest-cancel` stops it; the
+			outcome shows in `--queue-list` and `--request-result <name>`.
 
 		--queue-ask <name>
 			The librarian only. Poses a waiting concrete edit to a person

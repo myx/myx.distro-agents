@@ -8,6 +8,12 @@ retestStore="${HOME:-}/.agents/magic-team/retest-queue"
 AgentsToolsRetestQueueOneLine(){ ## text -- the text on one line
 	printf '%s' "$1" | LC_ALL=C tr '\n\r\t' '   '
 }
+## A request is a wording comparison where its `kind:` says wording; read with builtins, so a test request never parses the wording library.
+AgentsToolsRetestQueueWording(){ ## request file
+	local wordingKind=""
+	{ while IFS= read -r wordingKind ; do case "$wordingKind" in 'kind: '*) wordingKind="${wordingKind#kind: }" ; break ;; esac ; done ; } 2> /dev/null < "$1"
+	[ "$wordingKind" = wording ]
+}
 ## A request id: this moment in UTC, and eight letters of a uuid, or this shell's own pid and a random number where the machine has no uuidgen.
 AgentsToolsRetestQueueId(){ ## -- an id no request of this machine has
 	local idSuffix="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
@@ -363,7 +369,7 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 			for drainRequest in "$retestStore/running"/*.request ; do
 				[ -f "$drainRequest" ] || continue
 				[ "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }" "$drainRequest" 2> /dev/null )" = "$drainRoot" ] || continue
-				drainAsks="$( awk '/^test: ./ { testCount++ ; } /^file: ./ { hasFile = 1 ; } END { print testCount ? testCount : ( hasFile ? 999999 : 0 ) ; }' "$drainRequest" 2> /dev/null )"
+				drainAsks="$( awk '/^test: ./ { testCount++ ; } /^file: ./ { hasFile = 1 ; } /^kind: wording$/ { isWording = 1 ; } END { print testCount ? testCount : ( ( hasFile || isWording ) ? 999999 : 0 ) ; }' "$drainRequest" 2> /dev/null )"
 				printf '%s %s\n' "$drainAsks" "${drainRequest##*/}" >> "$drainWork/$drainNo.order"
 			done
 			LC_ALL=C sort -s -n -k1,1 "$drainWork/$drainNo.order" > "$drainWork/$drainNo.sorted"
@@ -371,6 +377,22 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 				[ -n "$drainName" ] || continue
 				drainRequest="$retestStore/running/$drainName"
 				[ -f "$drainRequest" ] || continue
+				## A wording comparison runs after every test request of its batch; a test request that waits for the same copy interrupts it and is adopted into the batch
+				if AgentsToolsRetestQueueWording "$drainRequest" ; then
+					type AgentsToolsWordingQueueRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
+					AgentsToolsWordingQueueRun "$drainOp" "$drainRequest" || drainFails=$(( drainFails + 1 ))
+					## Only an overtaken comparison breaks the round: its request is back in waiting. One that ran to its end costs no round.
+					if [ ! -f "$retestStore/waiting/$drainName" ] ; then
+						continue
+					fi
+					if [ "$drainRound" -lt 10 ] ; then
+						AgentsToolsWordingQueueAdopt "$drainRoot" || :
+						drainStopped=1
+						break
+					fi
+					drainCap=1
+					break
+				fi
 				if [ ! -f "$drainRoot/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] ; then
 					LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | sed 's/$/ the copy it was asked about is no longer there/' >> "$drainWork/$drainNo.outcome"
 					echo "# retest: about $( AgentsToolsRetestQueueCopyName "$drainRoot" ): no copy of the package with its test runner is at $drainRoot any more; nothing is run for it" >&2
@@ -427,6 +449,11 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 		done < "$drainWork/copies"
 		for drainRequest in "$retestStore/running"/*.request ; do
 			[ -f "$drainRequest" ] || continue
+			if AgentsToolsRetestQueueWording "$drainRequest" ; then
+				## A comparison still in running never ran: it goes back to waiting, never FAILED.
+				mv -f "$drainRequest" "$retestStore/waiting/" 2> /dev/null || :
+				continue
+			fi
 			AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
 		done
 	fi
@@ -485,7 +512,7 @@ AgentsToolsRetestQueueResult(){ ## operation, request id... -- where each reques
 		if [ -f "$retestStore/done/$resultId.result" ] ; then
 			resultFile="$retestStore/done/$resultId.result"
 			LC_ALL=C sed -n "s/^line: //p" "$resultFile" 2> /dev/null
-			sed -n -e 's/^\(passed\): /  \1 /p' -e 's/^\(failed\): /  \1 /p' -e 's/^\(not-run\): /  \1 /p' -e 's/^before: \([^ ]*\) \(.*\)$/  passed-before \1 at \2/p' -e 's/^\(file\): /  \1 /p' -e 's/^run: \(..*\)$/  run-folder \1/p' -e 's/^\(finished\): /  \1 /p' "$resultFile"
+			sed -n -e 's/^\(passed\): /  \1 /p' -e 's/^\(failed\): /  \1 /p' -e 's/^\(not-run\): /  \1 /p' -e 's/^before: \([^ ]*\) \(.*\)$/  passed-before \1 at \2/p' -e 's/^\(file\): /  \1 /p' -e 's/^run: \(..*\)$/  run-folder \1/p' -e 's/^\(finished\): /  \1 /p' -e 's/^\(verdict\): /  \1 /p' -e 's/^\(report\): /  \1 /p' -e 's/^\(update-request\): /  update-request /p' -e 's/^kind: wording$/  wording comparison/p' "$resultFile"
 		elif [ -f "$retestStore/running/$resultId.request" ] ; then
 			resultFile="$retestStore/running/$resultId.request"
 			printf 'RETEST %s RUNNING -- asked by %s about %s: it is in the batch being run -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }" "$resultFile" 2> /dev/null )"

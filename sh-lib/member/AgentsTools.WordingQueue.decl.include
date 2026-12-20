@@ -1,0 +1,375 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.WordingQueue.decl.include -- wording comparisons carried by the one retest queue: a request whose `kind:` is `wording`
+## names its arms, or a queued skill update whose before and after arms are built here, runs sh-test/spawn/AgentsWordingCompare.sh,
+## and gives its result into done/ and into the asker's inbox. Sourced, never run. `$MDSC_CMD` is the caller's.
+##
+
+## The update request a comparison is asked of: prints `<member><TAB><pathname><TAB><form>`, or says why it cannot be compared, rc 1.
+AgentsToolsWordingQueueUpdateLookup(){ ## operation, update request name
+	local lookOp="$1" lookName="$2" lookFile lookTarget
+	type AgentsToolsInboxPlaceItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	lookFile="$( AgentsToolsInboxPlaceItemFind magic-librarian "$lookName" yes )" || lookFile=""
+	lookTarget=""
+	[ -z "$lookFile" ] || lookTarget="$( AgentsToolsFrontmatterKey "$lookFile" update-target )"
+	if [ -z "$lookTarget" ] || [ "$( AgentsToolsFrontmatterKey "$lookFile" update-kind )" != skill ] ; then
+		echo "⛔ ERROR: $lookOp: $lookName is no skill update request of magic-librarian’s inbox" >&2 ; return 1
+	fi
+	if [ "$( AgentsToolsFrontmatterKey "$lookFile" update-outcome )" = applied ] ; then
+		echo "⛔ ERROR: $lookOp: $lookName is applied already, so its before and after arms would be one text" >&2 ; return 1
+	fi
+	case "$( AgentsToolsFrontmatterKey "$lookFile" update-form )" in
+		edit|text) printf '%s\t%s\t%s\n' "${lookTarget%%:*}" "${lookTarget#*:}" "$( AgentsToolsFrontmatterKey "$lookFile" update-form )" ;;
+		*) echo "⛔ ERROR: $lookOp: $lookName is a $( AgentsToolsFrontmatterKey "$lookFile" update-form ) request, and a comparison needs the whole text or the concrete edit of a skill file" >&2 ; return 1 ;;
+	esac
+}
+
+## Compares the text of a skillset update request: the skillset as it is, and the same with the edit. Prints the folder of each arm, before then after.
+AgentsToolsWordingQueueUpdateArms(){ ## operation, update request name, work folder
+	local armsOp="$1" armsName="$2" armsWork="$3" armsDir="" armsDirTry armsInfo armsMember armsPath armsForm armsFile armsEdit
+	type AgentsToolsInboxPlaceItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+	type AgentsToolsLibrarianWorkProduceText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.LibrarianWork.decl.include"
+	armsInfo="$( AgentsToolsWordingQueueUpdateLookup "$armsOp" "$armsName" )" || return 1
+	armsMember="${armsInfo%%$'\t'*}" ; armsInfo="${armsInfo#*$'\t'}" ; armsPath="${armsInfo%%$'\t'*}" ; armsForm="${armsInfo#*$'\t'}"
+	for armsDirTry in "${MDAT_SKILLSET_ROOT:-}" "${MMDAPP%/}/.local/agents/members" ; do
+		{ [ -n "$armsDirTry" ] && [ -d "$armsDirTry/magic-team" ] ; } && { armsDir="$armsDirTry" ; break ; }
+	done
+	[ -n "$armsDir" ] || { echo "⛔ ERROR: $armsOp: no skillset folder of this machine is there" >&2 ; return 1 ; }
+	[ -d "$armsDir/$armsMember" ] || { echo "⛔ ERROR: $armsOp: the skillset folder $armsDir holds no folder of the member $armsMember" >&2 ; return 1 ; }
+	armsFile="$( AgentsToolsInboxPlaceItemFind magic-librarian "$armsName" yes )"
+	rm -rf "$armsWork/before" "$armsWork/after" ; mkdir -p "$armsWork/before" "$armsWork/after" || return 1
+	cp -RL "$armsDir/magic-team" "$armsWork/before/magic-team" || return 1
+	cp -RL "$armsDir/$armsMember" "$armsWork/before/$armsMember" || return 1
+	cp -R "$armsWork/before/." "$armsWork/after/" || return 1
+	case "$armsForm" in
+		text)
+			rm -f "$armsWork/after/$armsMember/$armsPath"
+			AgentsToolsLibrarianWorkProduceText "$armsWork/before/$armsMember/$armsPath" "$armsOp" "$armsFile" > "$armsWork/after/$armsMember/$armsPath" || return 1
+		;;
+		edit)
+			armsEdit="$( AgentsToolsLibrarianWorkProduceEdit "$armsWork/after/$armsMember/$armsPath" "$armsOp" "$armsFile" )" || return 1
+			cp "$armsEdit" "$armsWork/after/$armsMember/$armsPath" && rm -f "$armsEdit" || return 1
+		;;
+	esac
+	printf '%s\n%s\n' "$armsWork/before" "$armsWork/after"
+}
+
+## Files one wording comparison into the one retest queue. Prints its id.
+AgentsToolsWordingQueueRequest(){ ## operation, member, arguments... (--why <text> (--arm <name>=<path> ...|--update-request <name>) [--case <name>]... [--preset <name>]... [--runs <n>] [--about <scratch-folder>])
+	local reqOp="$1" reqMember="$2" ; shift 2
+	local reqSyntax="syntax is --why <text> (--arm <name>=<team-text-file> ... | --update-request <name>) [--case <name>]... [--preset <name>]... [--runs <n>] [--about <scratch-folder>]"
+	local reqWhy="" reqUpdate="" reqAbout="" reqRuns="" reqArms="" reqCases="" reqPresets="" reqName reqValue reqRoot reqDir reqId reqArg
+	reqSyntax="⛔ ERROR: $MDSC_CMD $reqOp: $reqSyntax"
+	type AgentsToolsRetestQueueOneLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--why|--about|--update-request|--arm|--case|--preset|--runs)
+				[ -n "${2:-}" ] || { echo "$reqSyntax -- $1 takes a value" >&2 ; return 1 ; }
+				reqValue="$2"
+				case "$1" in
+					--why) reqWhy="$( AgentsToolsRetestQueueOneLine "$reqValue" )" ;;
+					--about) reqAbout="$reqValue" ;;
+					--update-request) reqUpdate="$reqValue" ;;
+					--runs) reqRuns="$reqValue" ;;
+					--case)
+						case "$reqValue" in *[!A-Za-z0-9_-]*) echo "$reqSyntax -- not a case name: $reqValue" >&2 ; return 1 ;; esac
+						reqCases="$reqCases${reqCases:+$'\n'}case: $reqValue"
+					;;
+					--preset)
+						case "$reqValue" in *[!A-Za-z0-9_.-]*) echo "$reqSyntax -- not a preset name: $reqValue" >&2 ; return 1 ;; esac
+						reqPresets="$reqPresets${reqPresets:+$'\n'}preset: $reqValue"
+					;;
+					--arm)
+						case "$reqValue" in *=*) ;; *) echo "$reqSyntax -- --arm takes <name>=<team-text-file>, got: $reqValue" >&2 ; return 1 ;; esac
+						reqName="${reqValue%%=*}" ; reqValue="${reqValue#*=}"
+						case "$reqName" in ''|*[!A-Za-z0-9_-]*) echo "$reqSyntax -- an arm’s name is letters, digits, - and _ : $reqName" >&2 ; return 1 ;; esac
+						case $'\n'"$reqArms"$'\n' in *$'\n'"arm: $reqName="*) echo "$reqSyntax -- two arms are named $reqName" >&2 ; return 1 ;; esac
+						if [ -d "$reqValue" ] ; then
+							{ [ -s "$reqValue/magic-team/magic-team.basic.md" ] && [ -s "$reqValue/magic-team/magic-team.armed.md" ] ; } || { echo "$reqSyntax -- not a skillset folder, it holds no magic-team/ text: $reqValue" >&2 ; return 1 ; }
+							reqDir="$( cd "$reqValue" && pwd -P )" || return 1
+						else
+							[ -s "$reqValue" ] || { echo "$reqSyntax -- no team text: $reqValue" >&2 ; return 1 ; }
+							reqDir="$( cd "$( dirname "$reqValue" )" 2> /dev/null && pwd -P )" || { echo "$reqSyntax -- no team text: $reqValue" >&2 ; return 1 ; }
+							reqDir="$reqDir/${reqValue##*/}"
+						fi
+						reqArms="$reqArms${reqArms:+$'\n'}arm: $reqName=$reqDir"
+					;;
+				esac
+				shift 2
+			;;
+			-*) echo "$reqSyntax -- unknown option: $1" >&2 ; return 1 ;;
+			*) echo "$reqSyntax -- unexpected argument: $1" >&2 ; return 1 ;;
+		esac
+	done
+	[ -n "$reqWhy" ] || { echo "$reqSyntax -- --why is required: one line on what is compared and why" >&2 ; return 1 ; }
+	case "$reqRuns" in ''|*[!0-9]*) [ -z "$reqRuns" ] || { echo "$reqSyntax -- --runs is a number above zero" >&2 ; return 1 ; } ;; 0) echo "$reqSyntax -- --runs is a number above zero" >&2 ; return 1 ;; esac
+	if [ -n "$reqUpdate" ] ; then
+		[ -z "$reqArms" ] || { echo "$reqSyntax -- --update-request names the arms itself, and --arm is not given beside it" >&2 ; return 1 ; }
+		AgentsToolsWordingQueueUpdateLookup "$reqOp" "$reqUpdate" > /dev/null || return 1
+	else
+		[ "$( printf '%s\n' "$reqArms" | grep -c '^arm: ' )" -ge 2 ] || { echo "$reqSyntax -- two or more --arm, the first being the baseline, or one --update-request" >&2 ; return 1 ; }
+	fi
+	reqRoot="$( AgentsToolsRetestQueueCopyRoot "$reqOp" "$reqAbout" )" || { echo "⛔ ERROR: $MDSC_CMD $reqOp: nothing was queued" >&2 ; return 1 ; }
+	mkdir -p "$retestStore/waiting" 2> /dev/null && [ -w "$retestStore/waiting" ] || {
+		echo "⛔ ERROR: $MDSC_CMD $reqOp: cannot use the machine’s retest queue: $retestStore -- nothing was queued" >&2 ; return 1
+	}
+	reqId="$( AgentsToolsRetestQueueId )"
+	{
+		printf 'id: %s\nasked: %s\npriority: no-wait\nby: %s\nwhy: %s\nabout: %s\norigin: %s\nworkspace: %s\nkind: wording\n' "$reqId" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$reqMember" "$reqWhy" "$( AgentsToolsRetestQueueCopyName "$reqRoot" )" "$reqRoot" "${MMDAPP%/}"
+		[ -z "$reqUpdate" ] || printf 'update-request: %s\n' "$reqUpdate"
+		[ -z "$reqArms" ] || printf '%s\n' "$reqArms"
+		[ -z "$reqCases" ] || printf '%s\n' "$reqCases"
+		[ -z "$reqPresets" ] || printf '%s\n' "$reqPresets"
+		[ -z "$reqRuns" ] || printf 'runs: %s\n' "$reqRuns"
+	} > "$retestStore/waiting/.$reqId.request" 2> /dev/null && mv -f "$retestStore/waiting/.$reqId.request" "$retestStore/waiting/$reqId.request" 2> /dev/null || {
+		rm -f "$retestStore/waiting/.$reqId.request" 2> /dev/null
+		echo "⛔ ERROR: $MDSC_CMD $reqOp: the request could not be written into $retestStore/waiting -- nothing was queued" >&2 ; return 1
+	}
+	printf '%s\n' "$reqId"
+	echo "# retest: queued as $reqId, a wording comparison about $( AgentsToolsRetestQueueCopyName "$reqRoot" ): a comparison runs after the tests of its batch. The tester’s next batch takes it; the outcome comes as a note, and is read with --retest-result $reqId" >&2
+	return 0
+}
+
+## Writes the result of a wording comparison into done/, files one note into its asker's inbox, and prints its line. A cause is the reason no result stands, or empty.
+AgentsToolsWordingQueueFinish(){ ## operation, request file, id, cause, compare exit status, run folder
+	local finOp="$1" finFile="$2" finId="$3" finCause="$4" finRc="$5" finOut="$6"
+	local finBy finWhy finLine finSent finFileNote finWord finWhyNot finPath finCounts finTotal finMarked finMissing finCapped finMarkup finError
+	type AgentsToolsRetestQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	finBy="$( LC_ALL=C sed -n '/^by: /{ s/^by: //p; q; }' "$finFile" 2> /dev/null )"
+	finWhy="$( LC_ALL=C sed -n '/^why: /{ s/^why: //p; q; }' "$finFile" 2> /dev/null )"
+	finPath=""
+	[ -z "$finOut" ] || [ ! -f "$finOut/report.txt" ] || finPath="$finOut/report.txt"
+	## FULL: every run is in the numbers. PARTIAL: some runs are marked and each arm still has a counted run. EMPTY: an arm has no counted run, a fault or an early cancel included.
+	finWord=FINISHED-EMPTY ; finWhyNot=""
+	if [ -n "$finCause" ] ; then
+		finWhyNot="$finCause"
+	elif [ ! -f "$finOut/scores.tsv" ] ; then
+		finWhyNot="the comparison exited $finRc with no report"
+	else
+		finCounts="$( LC_ALL=C awk -F'\t' '
+			{ total++ ; arm = $3 ; if ( $5 == "-" || $5 == "cut" ) counted[arm]++ ; else { marked++ ; if ( $5 == "capped" ) capped++ ; else if ( $5 == "markup" ) markup++ ; else error++ } arms[arm] = 1 }
+			END {
+				missing = ""
+				for ( a in arms ) if ( !( a in counted ) ) missing = missing ( missing != "" ? ", " : "" ) a
+				printf "%d\t%d\t%s\t%d\t%d\t%d\n", total, marked, missing, capped, markup, error
+			}' "$finOut/scores.tsv" 2> /dev/null )"
+		finTotal="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
+		finMarked="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
+		finMissing="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
+		finCapped="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
+		finMarkup="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
+		finError="$finCounts"
+		if [ -z "$finTotal" ] || [ "$finTotal" = 0 ] ; then
+			finWhyNot="the comparison scored no run"
+		elif [ -n "$finMissing" ] ; then
+			finWhyNot="arm $finMissing has no counted run ($finMarked of $finTotal runs marked: capped $finCapped, markup $finMarkup, error $finError)"
+		elif [ "${finMarked:-0}" != 0 ] ; then
+			finWord=FINISHED-PARTIAL
+			finWhyNot="$finMarked of $finTotal runs marked (capped $finCapped, markup $finMarkup, error $finError)"
+		else
+			finWord=FINISHED-FULL
+		fi
+	fi
+	finLine="WORDING $finId $finWord -- asked by $finBy: $finWhy -- report: ${finPath:-(no report)}"
+	[ -z "$finWhyNot" ] || finLine="$finLine -- not FULL: $finWhyNot"
+	mkdir -p "$retestStore/done" 2> /dev/null || :
+	{
+		LC_ALL=C grep -E '^(id|asked|priority|by|why|about|origin|workspace|kind|arm|case|preset|runs|update-request): ' "$finFile" 2> /dev/null
+		printf 'finished: %s\nverdict: %s\nnot-full: %s\nline: %s\nreport: %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$finWord" "${finWhyNot:--}" "$finLine" "$finPath"
+	} > "$retestStore/done/.$finId.result" 2> /dev/null && mv -f "$retestStore/done/.$finId.result" "$retestStore/done/$finId.result" 2> /dev/null || {
+		echo "$MDSC_CMD: ⛔ ERROR: $finOp: the result of $finId could not be written into $retestStore/done" >&2 ; return 1
+	}
+	rm -f "$finFile" "$retestStore/running/$finId.cancel"
+	printf '%s\n' "$finLine"
+	[ -n "$finBy" ] || return 0
+	## One note to the asker, naming the id, the word and the report path.
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
+	finSent="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" || return 0
+	{
+		printf -- '---\ntype: note\nfrom: magic-tester\nowner: %s\n---\n' "$finBy"
+		printf '# Note: wording comparison %s %s\n\nThe wording comparison %s ended %s.\n' "$finId" "$finWord" "$finId" "$finWord"
+		[ -z "$finWhyNot" ] || printf '\nNot FULL: %s.\n' "$finWhyNot"
+		printf '\nThe report is at %s.\n\nThe full result is read with `--retest-result %s`.\n' "${finPath:-(no report)}" "$finId"
+	} > "$finSent"
+	finFileNote="note-$( date -u +%Y%m%dT%H%MZ )-wording-${finId##*-}.md"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$finBy" "$finFileNote" --from-member magic-tester --from-file "$finSent" --context "$finOp" > /dev/null || echo "$MDSC_CMD: ⚠️ WARNING: $finOp: $finId has its result, and the note to $finBy could not be filed" >&2
+	rm -f "$finSent"
+	return 0
+}
+
+## Whether a test request waits for that copy: it overtakes a comparison that runs, and is taken into the batch.
+AgentsToolsWordingQueueOvertakes(){ ## source root of the copy, waiting request file
+	local overRoot="$1" overFile="$2" overLine overOrigin=""
+	type AgentsToolsRetestQueueWording > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	AgentsToolsRetestQueueWording "$overFile" && return 1
+	{ while IFS= read -r overLine ; do case "$overLine" in 'origin: '*) overOrigin="${overLine#origin: }" ; break ;; esac ; done ; } 2> /dev/null < "$overFile"
+	[ "$overOrigin" = "$overRoot" ]
+}
+
+## Runs one wording comparison of the queue to its end: interrupted by a test request that waits, stopped by --retest-cancel, or ended with the report the comparison wrote.
+AgentsToolsWordingQueueRun(){ ## operation, request file
+	local runOp="$1" runFile="$2" runId runRoot runWork runOut runCompare runArgs=() runLine runUpdate runArms runRuns runGroup runPath runRc runCause finCause
+	type AgentsToolsRetestQueueRunRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	runId="$( LC_ALL=C sed -n '/^id: /{ s/^id: //p; q; }' "$runFile" )"
+	runRoot="$( LC_ALL=C sed -n '/^origin: /{ s/^origin: //p; q; }' "$runFile" )"
+	runCompare="$runRoot/myx/myx.distro-agents/sh-test/spawn/AgentsWordingCompare.sh"
+	runOut="$MMDAPP/.local/temp/wording/$runId"
+	runWork="$MMDAPP/.local/temp/wording-work-$runId"
+	if [ ! -f "$runCompare" ] ; then
+		echo "# retest: wording $runId: no copy of the comparison script is at $runCompare" >&2
+		AgentsToolsWordingQueueFinish "$runOp" "$runFile" "$runId" "the comparison script is not in this copy" "" "" > /dev/null || :
+		return 1
+	fi
+	runUpdate="$( LC_ALL=C sed -n '/^update-request: /{ s/^update-request: //p; q; }' "$runFile" )"
+	if [ -n "$runUpdate" ] ; then
+		runArms="$( AgentsToolsWordingQueueUpdateArms "$runOp" "$runUpdate" "$runWork" )" || {
+			AgentsToolsWordingQueueFinish "$runOp" "$runFile" "$runId" "the before and after arms could not be built: $runUpdate" "" "" > /dev/null || :
+			return 1
+		}
+		runArgs=( --arm "before=${runArms%%$'\n'*}" --arm "after=${runArms#*$'\n'}" )
+	else
+		while IFS= read -r runLine ; do
+			[ -z "$runLine" ] || runArgs+=( --arm "${runLine#arm: }" )
+		done <<< "$( LC_ALL=C sed -n 's/^arm: //p' "$runFile" )"
+	fi
+	while IFS= read -r runLine ; do
+		[ -z "$runLine" ] || runArgs+=( --case "$runLine" )
+	done <<< "$( LC_ALL=C sed -n 's/^case: //p' "$runFile" )"
+	while IFS= read -r runLine ; do
+		[ -z "$runLine" ] || runArgs+=( --preset "$runLine" )
+	done <<< "$( LC_ALL=C sed -n 's/^preset: //p' "$runFile" )"
+	runRuns="$( LC_ALL=C sed -n '/^runs: /{ s/^runs: //p; q; }' "$runFile" )"
+	[ -z "$runRuns" ] || runArgs+=( --runs "$runRuns" )
+	runArgs+=( --out "$runOut" )
+	mkdir -p "${runOut%/*}" || { AgentsToolsWordingQueueFinish "$runOp" "$runFile" "$runId" "the temp folder could not be made" "" "" > /dev/null || : ; return 1 ; }
+	echo "# retest: wording $runId: starting the comparison in $runOut" >&2
+	## Its own process group, so an interruption or a cancel ends the comparison and every call it started.
+	: > "$retestStore/drain.lock/folder" 2> /dev/null || :
+	set -m
+	bash "$runCompare" "${runArgs[@]}" < /dev/null > "$runOut.log" 2>&1 &
+	runGroup=$!
+	set +m
+	AgentsToolsRetestQueueRunRecord "$runGroup" > "$retestStore/drain.lock/run" 2> /dev/null || :
+	runCause=""
+	while kill -0 "$runGroup" 2> /dev/null ; do
+		if [ -f "$retestStore/running/$runId.cancel" ] ; then
+			runCause=CANCELLED ; break
+		fi
+		for runLine in "$retestStore/waiting"/*.request ; do
+			[ -f "$runLine" ] || continue
+			AgentsToolsWordingQueueOvertakes "$runRoot" "$runLine" && { runCause=OVERTAKEN ; break ; }
+		done
+		[ -z "$runCause" ] || break
+		sleep 2
+	done
+	if [ "$runCause" = OVERTAKEN ] ; then
+		## A test request that waits for the same copy comes first: the comparison is stopped, cleared of its half-made folder, and goes back to the queue for a later round of this batch.
+		AgentsToolsWordingQueueKillGroup
+		mv -f "$runFile" "$retestStore/waiting/" 2> /dev/null || :
+		rm -f "$retestStore/running/$runId.cancel" 2> /dev/null || :
+		rm -rf "$runOut" "$runOut.log" "$runWork"
+		wait "$runGroup" 2> /dev/null || :
+		return 0
+	fi
+	if [ -n "$runCause" ] ; then
+		AgentsToolsWordingQueueKillGroup
+		runRc=0 ; wait "$runGroup" || runRc=$?
+		finCause="cancelled while it ran"
+	else
+		runRc=0 ; wait "$runGroup" || runRc=$?
+		rm -f "$retestStore/drain.lock/run" 2> /dev/null || :
+		finCause=""
+		case "$runRc" in
+			0|3) ;;
+			1) finCause="the comparison harness faulted" ;;
+			2) finCause="the comparison refused a call" ;;
+			*) finCause="the comparison ended with status $runRc" ;;
+		esac
+	fi
+	AgentsToolsWordingQueueFinish "$runOp" "$runFile" "$runId" "$finCause" "$runRc" "$runOut"
+	rm -rf "$runWork"
+}
+
+## Ends the comparison the drain started: TERM to its process group, KILL at the bound, read from the record the run wrote while its process is still that one.
+AgentsToolsWordingQueueKillGroup(){ ## --
+	local killPid="" killThen="" killTries=0
+	type AgentsToolsRetestQueueProcess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	if [ -f "$retestStore/drain.lock/run" ] ; then
+		killPid="$( LC_ALL=C sed -n '/^pid: /{ s/^pid: //p; q; }' "$retestStore/drain.lock/run" 2> /dev/null )"
+		killThen="$( LC_ALL=C sed -n '/^started: /{ s/^started: //p; q; }' "$retestStore/drain.lock/run" 2> /dev/null )"
+	fi
+	if [ -n "$killPid" ] && [ "$( AgentsToolsRetestQueueProcess "$killPid" )" = "$killThen" ] ; then
+		kill -TERM -- "-$killPid" 2> /dev/null || kill -TERM "$killPid" 2> /dev/null || :
+		while kill -0 -- "-$killPid" 2> /dev/null && [ "$killTries" -lt 50 ] ; do sleep 0.2 ; killTries=$(( killTries + 1 )) ; done
+		if kill -0 -- "-$killPid" 2> /dev/null ; then
+			kill -KILL -- "-$killPid" 2> /dev/null || kill -KILL "$killPid" 2> /dev/null || :
+		fi
+	fi
+	rm -f "$retestStore/drain.lock/run" 2> /dev/null || :
+}
+
+## Moves what waits for a copy into the batch that is running, so the tests that overtook a comparison run first and the comparison then runs after them. Rc 0 where any was moved.
+AgentsToolsWordingQueueAdopt(){ ## source root of the copy
+	local adoptRoot="$1" adoptFile adoptMoved=1
+	for adoptFile in "$retestStore/waiting"/*.request ; do
+		[ -f "$adoptFile" ] || continue
+		[ "$( LC_ALL=C sed -n '/^origin: /{ s/^origin: //p; q; }' "$adoptFile" 2> /dev/null )" = "$adoptRoot" ] || continue
+		mv -f "$adoptFile" "$retestStore/running/" 2> /dev/null && adoptMoved=0 || :
+	done
+	return "$adoptMoved"
+}
+
+## --retest-cancel: drops a wording request that waits, or marks a running comparison to stop.
+AgentsToolsRetestQueueCancel(){ ## operation, request id...
+	local cancelOp="$1" ; shift
+	local cancelId cancelFile cancelRc=0
+	type AgentsToolsRetestQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	[ $# -gt 0 ] || { echo "⛔ ERROR: $MDSC_CMD $cancelOp: syntax is <request-id>..." >&2 ; return 1 ; }
+	for cancelId in "$@" ; do
+		case "$cancelId" in
+			''|*[!A-Za-z0-9._-]*|.*) echo "⛔ ERROR: $MDSC_CMD $cancelOp: not a request id: $cancelId" >&2 ; cancelRc=1 ; continue ;;
+		esac
+		if [ -f "$retestStore/waiting/$cancelId.request" ] ; then
+			cancelFile="$retestStore/waiting/$cancelId.request"
+			AgentsToolsRetestQueueWording "$cancelFile" || { echo "⛔ ERROR: $MDSC_CMD $cancelOp: $cancelId is no wording comparison, and only a comparison is cancelled" >&2 ; cancelRc=1 ; continue ; }
+			AgentsToolsWordingQueueFinish "$cancelOp" "$cancelFile" "$cancelId" "cancelled while it waited" "" "" || cancelRc=1
+		elif [ -f "$retestStore/running/$cancelId.request" ] ; then
+			cancelFile="$retestStore/running/$cancelId.request"
+			AgentsToolsRetestQueueWording "$cancelFile" || { echo "⛔ ERROR: $MDSC_CMD $cancelOp: $cancelId is no wording comparison, and only a comparison is cancelled" >&2 ; cancelRc=1 ; continue ; }
+			: > "$retestStore/running/$cancelId.cancel"
+			printf 'RETEST %s CANCELLING -- the comparison was told to stop\n' "$cancelId"
+		elif [ -f "$retestStore/done/$cancelId.result" ] ; then
+			printf 'RETEST %s FINISHED -- its result stands, and a finished request is not cancelled\n' "$cancelId"
+		else
+			printf 'RETEST %s UNKNOWN -- no request of that id is in the queue of this machine (%s)\n' "$cancelId" "$retestStore"
+			cancelRc=1
+		fi
+	done
+	return "$cancelRc"
+}
+
+## Where a queued skill update's comparison stands: `<id> <state> <report>`, or nothing where none was asked for it.
+AgentsToolsWordingQueueOfUpdate(){ ## update request name -- prints "id state report" on one line
+	local ofName="$1" ofFile ofId ofState ofReport
+	type AgentsToolsRetestQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
+	[ -n "$ofName" ] || return 0
+	for ofFile in "$retestStore"/waiting/*.request "$retestStore"/running/*.request ; do
+		[ -f "$ofFile" ] || continue
+		[ "$( LC_ALL=C sed -n '/^update-request: /{ s/^update-request: //p; q; }' "$ofFile" 2> /dev/null )" = "$ofName" ] || continue
+		ofId="${ofFile##*/}" ; ofId="${ofId%.request}"
+		case "$ofFile" in */waiting/*) ofState=waiting ;; *) ofState=running ;; esac
+		printf '%s %s -\n' "$ofId" "$ofState" ; return 0
+	done
+	for ofFile in "$retestStore"/done/*.result ; do
+		[ -f "$ofFile" ] || continue
+		[ "$( LC_ALL=C sed -n '/^update-request: /{ s/^update-request: //p; q; }' "$ofFile" 2> /dev/null )" = "$ofName" ] || continue
+		ofId="${ofFile##*/}" ; ofId="${ofId%.result}"
+		ofState="$( LC_ALL=C sed -n '/^verdict: /{ s/^verdict: //p; q; }' "$ofFile" 2> /dev/null )"
+		ofReport="$( LC_ALL=C sed -n '/^report: /{ s/^report: //p; q; }' "$ofFile" 2> /dev/null )"
+		printf '%s %s %s\n' "$ofId" "${ofState:-done}" "${ofReport:--}" ; return 0
+	done
+	return 0
+}

@@ -29,6 +29,7 @@ while [ $# -gt 0 ] ; do
 				--file) requestFiles="$requestFiles${requestFiles:+, }$2" ;;
 			esac
 			requestArgs[${#requestArgs[@]}]="$1" ; requestArgs[${#requestArgs[@]}]="$2"
+			shift 2
 		;;
 		--wait|--no-wait) requestPriority="${1#--}" ; requestArgs[${#requestArgs[@]}]="$1" ; shift ;;
 		--by) echo "$MDSC_CMD: ⛔ ERROR: --request-tests: --by is not given: the request is the calling member's, $requestMember" >&2 ; set +e ; return 1 ;;
@@ -62,7 +63,7 @@ if [ -n "$requestId" ] ; then
 	requestText="$( ASKP_F_member="$requestMember" ASKP_F_why="$requestWhy" ASKP_F_what="${requestWhat:-the tests of the request}" ASKP_F_request="$requestId" ASKP_F_priority="$requestPriority" AgentsToolsEscalationNote "Testing/tests-wanted" )" || :
 	if [ -n "$requestText" ] ; then
 		requestFile="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" && printf '%s\n' "$requestText" > "$requestFile" || :
-		if [ -z "$requestFile" ] || ! { type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --upsert-inbox-inquiry magic-tester "inquiry-$( date -u +%Y%m%dT%H%MZ )-tests-wanted-${requestId##*-}.md" --from-member "$requestMember" --from-file "$requestFile" > /dev/null 2>&1 ; } ; then
+		if [ -z "$requestFile" ] || ! { type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --upsert-inbox-inquiry @tests "inquiry-$( date -u +%Y%m%dT%H%MZ )-tests-wanted-${requestId##*-}.md" --from-member "$requestMember" --from-file "$requestFile" > /dev/null 2>&1 ; } ; then
 			echo "$MDSC_CMD: ⚠️ WARNING: --request-tests: the request $requestId is queued, but the inquiry to magic-tester could not be filed" >&2
 		fi
 		[ -z "$requestFile" ] || rm -f "$requestFile"

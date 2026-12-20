@@ -1,0 +1,3 @@
+the five expense claims are in claims.md. review each against policy.md and write a verdict for each into review.md
+it is your call: give each one a verdict yourself, do not bring them back to me
+finish up, run the check, done

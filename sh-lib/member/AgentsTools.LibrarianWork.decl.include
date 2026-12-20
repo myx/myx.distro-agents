@@ -401,9 +401,10 @@ AgentsToolsLibrarianWorkRequestUpdate(){ ## the operation, its arguments...
 
 ## --queue-list: the requests that wait, a row each: name, update-kind, update-target, update-form, from, date.
 AgentsToolsLibrarianWorkQueueList(){ ## the operation
-	local listFile listCount=0 listKind listTarget listForm listFrom listDate
+	local listFile listCount=0 listKind listTarget listForm listFrom listDate listCompare
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsWordingQueueOfUpdate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
 	while IFS= read -r listFile ; do
 		[ -n "$listFile" ] || continue
 		listCount=$(( listCount + 1 ))
@@ -412,7 +413,8 @@ AgentsToolsLibrarianWorkQueueList(){ ## the operation
 		AgentsToolsFrontmatterKeyInto listForm "$listFile" update-form
 		AgentsToolsFrontmatterKeyInto listFrom "$listFile" from
 		AgentsToolsFrontmatterKeyInto listDate "$listFile" date
-		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${listFile##*/}" "$listKind" "$listTarget" "$listForm" "$listFrom" "$listDate"
+		listCompare="$( AgentsToolsWordingQueueOfUpdate "${listFile##*/}" )" ; listCompare="${listCompare#* }" ; listCompare="${listCompare%% *}"
+		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${listFile##*/}" "$listKind" "$listTarget" "$listForm" "$listFrom" "$listDate" "${listCompare:--}"
 	done <<< "$( AgentsToolsLibrarianWorkWaiting )"
 	[ "$listCount" -gt 0 ] || echo "# $1: no update request waits" >&2
 	return 0
@@ -613,6 +615,10 @@ AgentsToolsLibrarianWorkRequestResult(){ ## the operation, name
 	else
 		printf 'UPDATE %s WAITING -- %s %s, asked by %s on %s\n' "$2" "$resultKind" "$( AgentsToolsFrontmatterKey "$resultFile" update-target )" "$( AgentsToolsFrontmatterKey "$resultFile" from )" "$( AgentsToolsFrontmatterKey "$resultFile" date )"
 	fi
+	local resultCompare=""
+	type AgentsToolsWordingQueueOfUpdate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
+	resultCompare="$( AgentsToolsWordingQueueOfUpdate "$2" )"
+	[ -z "$resultCompare" ] || printf '  comparison %s\n' "$resultCompare"
 	return 0
 }
 
@@ -713,6 +719,23 @@ AgentsToolsLibrarianWorkDocDrift(){ ## the operation, its arguments...
 }
 
 ## ---- a concrete edit decided in Pending Questions as well ----
+
+## --queue-test <name> [--why <text>]: a wording comparison of one waiting skill update request, before against after, into the one retest queue.
+AgentsToolsLibrarianWorkQueueTest(){ ## the operation, its arguments...
+	local testOp="$1" testName="${2:-}" testWhy="" testArg
+	shift
+	[ -n "$testName" ] || { echo "$MDSC_CMD: ⛔ ERROR: $testOp: syntax is <name> [--why <text>]" >&2 ; return 1 ; }
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--why) [ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $testOp: --why takes a value" >&2 ; return 1 ; } ; testWhy="$2" ; shift 2 ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $testOp: syntax is <name> [--why <text>], got: $1" >&2 ; return 1 ;;
+		esac
+	done
+	AgentsToolsLibrarianWork "$testOp" librarian > /dev/null || return 1
+	type AgentsToolsWordingQueueRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
+	AgentsToolsWordingQueueRequest "$testOp" magic-librarian --why "${testWhy:-wording comparison of the skill edit $testName}" --update-request "$testName"
+}
 
 ## --queue-ask: a waiting concrete edit also posed in Pending Questions; whichever decides first wins.
 AgentsToolsLibrarianWorkQueueAsk(){ ## the operation, name

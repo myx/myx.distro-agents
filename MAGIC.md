@@ -767,6 +767,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 
 
+
+
 - `test-suite-lanes`: Every run queues machine-wide under `$HOME/.agents/magic-team/suite-queue` and takes a lane (`suite-lanes/max`, else `MDAT_SUITE_LANES`, else 3). A test with `## lane: alone` takes every lane. A hand-made `$MMDAPP/.local/temp/suite-run.lock` shuts every lane.
 - `test-queue-tickets`: A ticket carries `session=` and `since=`, never a pid. It is given up when its run has ended, after `MDAT_SUITE_QUEUE_HOLD_SECONDS`, or when its `beat` stalls past `MDAT_SUITE_QUEUE_STALL_SECONDS`. A check run by hand queues too, through `rigTempDir`.
 - `test-run-no-wait`: A run that must wait and has no `--wait` detaches itself, returns 75 and names its run folder (`progress.txt`, `summary.txt`). A stalled run ends with 124 and `stalled.txt`. `AgentsRunTestsNoWaitCheck` guards it.
@@ -806,6 +808,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `test-screen-terminal-stub`: `sh-test/check-fixtures/manager-screen.vt.stub.py` keeps the cells of a terminal, so a check sees what stays on a real terminal.
 - `test-live-held-duty`: `sh-test/live/AgentsDutyLiveCycle.sh --hold` sets the rig's hold, seeds an owner call in the Slack stand-in, and makes a second pass at the first idle wait. A right run starts on the call, shows it in its start scan, and ends by the pass's dismissal before the bound.
 - `test-tracking-posts-queued`: A reply into an event-track thread is queued in `.local/cache/comms/slack/<conversation>/outbox.messages.txt` for the comms reader, and the refusal, grant and denial posts are made by a job of their own after the call returned. A check waits for them and reads posts sent or queued.
+- `test-wording-queue`: a wording comparison is a request of the one retest queue with `kind: wording`: `AgentTestingTools.fn.sh --request-wording-comparison` files one (two or more `--arm`, or `--update-request <name>` for a skill update of magic-librarian's queue, queued by `AgentLibrarianTools.fn.sh --queue-test <name>`), and `--retest-cancel <id>` drops a waiting one or stops a running one. The drain runs the tests of its batch first and the comparison after them, through `sh-test/spawn/AgentsWordingCompare.sh`, and the comparison's result lands in `done/` with one note into the asker's inbox. A test request that waits for the same copy overtakes the running comparison, which goes back to the queue and runs after that test; a test request for another copy does not disturb it. A finished comparison reads FINISHED-FULL, FINISHED-PARTIAL or FINISHED-EMPTY, from the comparison's `scores.tsv`: FULL has every run counted, PARTIAL has marked runs and a counted run for each arm, and EMPTY has an arm with none, a fault or an early cancel included; its line says why it is not FULL. `--queue-list` and `--request-result` show a skill update's comparison state and report.
 
 ## 23. Knowledge and contacts
 

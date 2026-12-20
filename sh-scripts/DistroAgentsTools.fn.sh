@@ -245,7 +245,7 @@ DistroAgentsTools(){
 		## --tester-<operation> is DistroAgentsTesting.fn.sh --<operation>; a name outside the list is refused with it
 		--tester-*)
 			## One line, so every name in it is matched by the space-bounded test below.
-			local agentsTesterOperations="apply-tool retest-drain retest-queue retest-result run-all-nightly-regressions run-oldest-untested send-report skillset-validate-routine test-invalidate test-list test-register test-unregister test-update"
+			local agentsTesterOperations="apply-tool retest-cancel retest-drain retest-queue retest-result run-all-nightly-regressions run-oldest-untested send-report skillset-validate-routine test-invalidate test-list test-register test-unregister test-update"
 			local testerOperation="${1#--tester-}"
 			case " $agentsTesterOperations " in
 				*" $testerOperation "*) ;;

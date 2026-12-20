@@ -696,8 +696,8 @@ AgentsToolsPermissionSetCovers(){ ## member, tool, natural target, session id
 AgentsToolsPermissionDenyRefusal(){ ## member, tool, natural target, session id, record (optional)
 	local denyLayer denyTool="${2:-}" denyWhy denyId="" denySandbox
 	case "$denyTool" in ''|*[!A-Za-z0-9_]*) denyTool="this call" ;; esac
-	## CheckList has no gate: no permission row decides it. It refuses only at execution, where it has no place to write.
-	[ "$denyTool" != "CheckList" ] || return 1
+	## CheckList and BatchTools have no gate: no permission row decides them. CheckList refuses only at execution, where it has no place to write; each BatchTools call keeps the session's own rules.
+	case "$denyTool" in CheckList|BatchTools) return 1 ;; esac
 	if denyLayer="$( AgentsToolsPermissionRoutineDenies "${1:-}" "${2:-}" "${3:-}" "${4:-}" 2> /dev/null )" ; then
 		denyWhy="the access-control rows of its routine ${denyLayer#routine-deny }"
 	elif AgentsToolsPermissionStandingDenied "${1:-}" "${2:-}" "${3:-}" > /dev/null 2>&1 ; then

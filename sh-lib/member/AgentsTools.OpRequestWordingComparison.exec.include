@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpRequestWordingComparison.exec.include -- the --request-wording-comparison operation of AgentTestingTools.fn.sh: one
+## wording comparison of two team texts into the one retest queue, with its own arms, or over a skill update request of
+## magic-librarian’s queue. Sourced from its own arm, with the operation word in $1. Its id is the first line printed; the drain
+## runs it, and the outcome comes back as a note into the asker’s inbox.
+##
+
+shift
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+type AgentsToolsWordingQueueRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
+local requestMember requestRc=0
+requestMember="$( AgentsToolsActingMember )"
+if [ -z "$requestMember" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --request-wording-comparison: a comparison is asked for by a member, and this call comes from no member’s session" >&2
+	set +e ; return 1
+fi
+AgentsToolsWordingQueueRequest "--request-wording-comparison" "$requestMember" "$@" || requestRc=$?
+set +e ; return "$requestRc"

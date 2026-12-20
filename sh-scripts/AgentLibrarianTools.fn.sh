@@ -111,6 +111,12 @@ AgentLibrarianTools(){
 			return $?
 		;;
 
+		## <name> [--why <text>]: puts a wording comparison of one waiting skill update request into the retest queue, before against after. Prints its id.
+		--queue-test)
+			AgentsToolsLibrarianWorkQueueTest "$@"
+			return $?
+		;;
+
 		## <name>: the librarian poses a waiting concrete edit to a person in Pending Questions, as well as deciding it itself.
 		--queue-ask)
 			AgentsToolsLibrarianWorkQueueAsk "$@"

@@ -36,6 +36,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-schedule-loop.include.sh" || { echo "⛔ ERROR: the schedule rig fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 rigScheduleSetup 4
+## A failed start is ended by its session's control thread; at the production default this check waits five minutes for the start whose end it does not measure.
+printf 'SESSION_CONTROL_CLOSING_SECONDS=2\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 ## Monday 2026-10-19 in Etc/GMT-3: 13:00 (worktime), 18:00 (after it).
 rigMon13=1792404000
 rigAt "$rigMon13"
@@ -49,7 +51,7 @@ rigFinished rig-hist-${rigTag}hist keeper-rig-05 spawn-succeeded
 
 echo "-- the work-duty routine itself --"
 rigDutyFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.work-duty.routine.md"
-rigAssert "it is a standalone routine that declares the work-duty scan, never runs by itself, and ends its steps with --idle-wait" "$( grep -c -x -e 'requires-session-kind: standalone' -e 'input-scan-def: work-duty --session-id {{session-id}}' -e 'runs-at: none' "$rigDutyFile" ):$( grep -c -F -e '--idle-wait' "$rigDutyFile" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "3:named"
+rigAssert "it is a standalone routine that declares the work-duty scan, never runs by itself, and ends its steps with idle-wait" "$( grep -c -x -e 'requires-session-kind: standalone' -e 'input-scan-def: work-duty --session-id {{session-id}}' -e 'runs-at: none' "$rigDutyFile" ):$( grep -c -F -e 'idle-wait' "$rigDutyFile" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "3:named"
 rigAssert "and the routine contract is met: the validator has no row for it" "$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" --skillset-validate-routine "$rigDutyFile" 2>&1 < /dev/null | LC_ALL=C grep -c -E '^[^ ]+:[0-9]+: ' || : )" "0"
 
 echo "-- the autorun --"

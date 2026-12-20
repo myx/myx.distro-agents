@@ -12,7 +12,7 @@
 
 case "$1" in
 
-	--retest-queue|--retest-drain|--retest-result)
+	--retest-queue|--retest-drain|--retest-result|--retest-cancel)
 		local retestOp="$1" retestRc=0
 		type AgentsToolsRetestQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
 		shift
@@ -21,6 +21,9 @@ case "$1" in
 			--retest-queue) ( set +e ; AgentsToolsRetestQueue "$retestOp" "$@" ) || retestRc=$? ;;
 			--retest-drain) ( set +e ; AgentsToolsRetestQueueDrain "$retestOp" "$@" ) || retestRc=$? ;;
 			--retest-result) ( set +e ; AgentsToolsRetestQueueResult "$retestOp" "$@" ) || retestRc=$? ;;
+			--retest-cancel)
+				( set +e ; type AgentsToolsRetestQueueCancel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include" ; AgentsToolsRetestQueueCancel "$retestOp" "$@" ) || retestRc=$?
+			;;
 		esac
 		[ "$retestRc" = 0 ] || { set +e ; return "$retestRc" ; }
 		return 0

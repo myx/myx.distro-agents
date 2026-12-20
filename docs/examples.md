@@ -29,3 +29,16 @@ Sign in once with `claude auth login`. Every workspace on the machine then uses 
 	DistroAgentsTools.fn.sh --console-list
 	DistroAgentsTools.fn.sh --console-send <channel> -- <command...>
 	DistroAgentsTools.fn.sh --console-stop <channel>
+
+## Compare two team texts
+
+	AgentTestingTools.fn.sh --request-wording-comparison --why "the rule change" --arm old=team-before.md --arm new=team-after.md --case second-route-around-a-refusal
+
+## Compare a queued skill edit
+
+	AgentLibrarianTools.fn.sh --queue-test inquiry-20261219T1200Z-update-skill-ab12cd34.md
+
+## Read a comparison, or cancel it
+
+	DistroAgentsTesting.fn.sh --retest-result <request-id>
+	DistroAgentsTesting.fn.sh --retest-cancel <request-id>

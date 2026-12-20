@@ -172,6 +172,7 @@ agentsFrontPrefixed='--magic-advance-batch-outcome	DistroAgentsItems.fn.sh --adv
 --member-pending-reply-settle	DistroAgentsSession.fn.sh --settle-pending-reply
 --member-permission-list	DistroAgentsGrants.fn.sh --list-permissions
 --member-permission-pass	DistroAgentsGrants.fn.sh --pass-permission
+--member-retest-cancel	DistroAgentsTesting.fn.sh --retest-cancel
 --member-retest-drain	DistroAgentsTesting.fn.sh --retest-drain
 --member-retest-queue	DistroAgentsTesting.fn.sh --retest-queue
 --member-retest-result	DistroAgentsTesting.fn.sh --retest-result

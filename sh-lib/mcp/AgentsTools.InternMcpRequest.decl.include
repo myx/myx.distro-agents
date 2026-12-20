@@ -172,7 +172,7 @@ AgentsToolsInternMcpRequestBatchCall(){ ## tool name, arguments file, call numbe
 		callArgs="$callArgs\"caller_agent_id\":\"$mcpCallerAgent\"}"
 	fi
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$3" "$1" "$callArgs" \
-		| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$mcpServerPid" "$(( AGENTS_MCP_REQ_SEQ * 1000000 + $3 ))" 3> "$callWire" > /dev/null 2>&1
+		| MDAT_MCP_SCRATCH_ROOT="$mcpScratchRoot" "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$mcpServerPid" "$(( AGENTS_MCP_REQ_SEQ * 1000000 + $3 ))" 3> "$callWire" > /dev/null 2>&1
 	## One awk reads the count, isError and the last text part or the error message.
 	callReply="$( LC_ALL=C awk -f "$callField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpBatchReply.awk" "$callWire" 2> /dev/null ; printf x )"
 	callReply="${callReply%x}"
@@ -299,10 +299,11 @@ case "$1" in
 
 		set +e
 
-		## The server's scratch root, by the server's own rule: the session's output folder, else .local/temp.
+		## The server's scratch root: the one a batch hands in, else the session's output folder, else .local/temp.
 		mcpScratchBase="$MMDAPP/.local/temp"
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
-		mcpScratchRoot="$mcpScratchBase/agent-mcp.$mcpServerPid"
+		mcpScratchRoot="${MDAT_MCP_SCRATCH_ROOT:-$mcpScratchBase/agent-mcp.$mcpServerPid}"
+		unset MDAT_MCP_SCRATCH_ROOT
 
 		if [ ! -d "$mcpScratchRoot" ] ; then
 			printf '%s\n' "$MDSC_CMD: mcp-request: ⛔ ERROR: no server scratch root at $mcpScratchRoot -- this request has no server to answer through" >&2

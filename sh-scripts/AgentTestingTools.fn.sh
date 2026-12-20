@@ -60,6 +60,13 @@ AgentTestingTools(){
 			return $?
 		;;
 
+		## A wording comparison of two team texts, into the one retest queue and run by its drain: --why <text> and (--arm <name>=<team-text-file> ...|--update-request <name>),
+		## with [--case <name>]... [--preset <name>]... [--runs <n>] [--about <scratch-folder>]. Prints the request's id; the outcome comes as a note into the asker's inbox.
+		--request-wording-comparison)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpRequestWordingComparison.exec.include"
+			return $?
+		;;
+
 		*)
 			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 			set +e ; return 1

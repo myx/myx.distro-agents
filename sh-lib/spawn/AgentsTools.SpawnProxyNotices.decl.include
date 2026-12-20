@@ -109,6 +109,8 @@ AgentsToolsSpawnProxyNoticesEndNotice(){ ## the run's record, what its closer sa
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 	[ "$endSeen" = "died" ] || [ -z "$( AgentsToolsFrontmatterKey "$endRecord" death-told )" ] || return 0
+	## ONE END IS TOLD ONCE: a record whose end was already told is not told again.
+	[ -z "$( AgentsToolsFrontmatterKey "$endRecord" end-told )" ] || return 0
 	endRun="${endRecord##*/}" ; endRun="${endRun%.spawn.md}"
 	endMember="$( AgentsToolsFrontmatterKey "$endRecord" owner )"
 	[ -n "$endMember" ] || return 0
@@ -213,5 +215,9 @@ AgentsToolsSpawnProxyNoticesEndNotice(){ ## the run's record, what its closer sa
 	fi
 	AgentsToolsSpawnProxyNotices "$endTo" "$endMember" "$endTell" "$endLine" "" "$endRun" by "$endBy" at "$endAt" seconds "$endBound" unrequested "$endUnrequested" usage_limit "$endLimit"
 	agentsSpawnProxyEndNoticeSaid="failed" ; [ -z "$agentsSpawnProxyNoticePosted" ] || agentsSpawnProxyEndNoticeSaid="posted"
+	[ "$agentsSpawnProxyEndNoticeSaid" != "posted" ] || {
+		type AgentsToolsSessionControlDeathRecordMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.decl.include"
+		AgentsToolsSessionControlDeathRecordMark "$endRecord" end-told "$( date +"%Y-%m-%d %H:%M %z" )" || :
+	}
 	return 0
 }

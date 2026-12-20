@@ -10,12 +10,14 @@
 case "$1" in
 	'')
 echo "📘 syntax: AgentTestingTools.fn.sh --request-tests --why <text> [<test>...]" >&2
+echo "📘 syntax: AgentTestingTools.fn.sh --request-wording-comparison --why <text> (--arm <name>=<team-text-file> ... | --update-request <name>)" >&2
 echo "📘 syntax: AgentTestingTools.fn.sh [--help-syntax]" >&2
 echo "📘 syntax: AgentTestingTools.fn.sh [--help]" >&2
 		return 0
 	;;
 	--help-syntax)
 echo "📘 syntax: AgentTestingTools.fn.sh --request-tests --why <text> [--project <p>] [--file <changed-file>]... [--about <scratch-folder>] [--wait|--no-wait] [<test>...]" >&2
+echo "📘 syntax: AgentTestingTools.fn.sh --request-wording-comparison --why <text> (--arm <name>=<team-text-file> ... | --update-request <name>) [--case <name>]... [--preset <name>]... [--runs <n>] [--about <scratch-folder>]" >&2
 echo "📘 syntax: AgentTestingTools.fn.sh [--help-syntax]" >&2
 echo "📘 syntax: AgentTestingTools.fn.sh [--help]" >&2
 		return 0

@@ -53,6 +53,8 @@ rigAssert(){ ## what is asserted, got, want
 . "$rigPackage/sh-test/check-fixtures/rig-schedule-loop.include.sh" || rigRefuse "the schedule rig fixture is missing from the package"
 ## keeper-rig-01 holds the rig's autoruns; the cases use 02 to 10, and 11 is the member with nothing to work on.
 rigScheduleSetup 11
+## A failed start is ended by its session's control thread; at the production default this check waits five minutes for the start whose end it does not measure.
+printf 'SESSION_CONTROL_CLOSING_SECONDS=2\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 ## Monday 2026-10-19 in Etc/GMT-3: 13:00 (worktime) and 18:00 (after it).
 rigMon13=1792404000 ; rigMon18=1792422000
 rigIso(){ ## epoch -- the stamp of a milestone

@@ -43,7 +43,7 @@ rigReasons(){
 ## The list. One line a function: file under the package|function (empty for top-level code)|how many walks it holds|reason.
 rigList(){
 	printf '%s\n' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsAdvanceSpawnHousekeeping|5|@housekeeping' \
+		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsAdvanceSpawnHousekeeping|6|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsBoardHousekeeping|1|@housekeeping' \
 		'sh-lib/items/AgentsTools.ProcessedRetention.decl.include|AgentsToolsProcessedRetention|2|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include|AgentsToolsBoardActiveItemsRowsInto|1|@kept' \

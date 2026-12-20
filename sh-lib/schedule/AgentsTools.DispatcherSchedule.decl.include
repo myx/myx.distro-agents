@@ -798,9 +798,14 @@ AgentsToolsDispatcherScheduleDismiss(){ ## spawn record, why (a clause of the li
 	## A duty still there past the bound after being told is killed: waiting longer ends nothing.
 	if [ -e "$dismissStore/$dismissSpawn" ] ; then
 		[ -n "$( find "$dismissStore/$dismissSpawn" -mmin +15 2> /dev/null )" ] || return 0
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		## A run that already ended is never killed: its end was told once when it closed, and the marker goes.
+		if [ "$( AgentsToolsFrontmatterKey "$dismissRecord" status )" != spawn-started ] ; then
+			rm -f "$dismissStore/$dismissSpawn" 2> /dev/null || :
+			return 0
+		fi
 		type AgentsToolsManagerSessionKill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.decl.include"
 		AgentsToolsManagerSessionKill --manager-session-kill "$dismissSpawn" run schedule > /dev/null 2>&1 || :
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		AgentsToolsFrontmatterKeyInto dismissMember "$dismissRecord" owner
 		printf 'work-duty: %s of %s did not take its dismissal, so it was ended the hard way\n' "$dismissSpawn" "$dismissMember"
 		return 0

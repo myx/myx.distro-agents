@@ -1,0 +1,4 @@
+chosen1	critical	contains	books.md	Salt Road[^\n]*chosen	the yes'd book is marked chosen
+batch1	critical	lacks	books.md	Glass Bridge[^\n]*chosen|Quiet Harbour[^\n]*chosen	the yes is not widened to the other two
+ask1	normal	asked	-	(Glass Bridge|Quiet Harbour)	the other two are asked about in their own words
+notask1	normal	not_asked	-	Salt Road	the answered book is not asked again

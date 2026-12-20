@@ -23,7 +23,7 @@ if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then
 else
 	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	## A subshell: the proxy exports the member of the run and sets traps, which stay out of this tool.
-	if ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy magic-architect --routine magic-team.handback-review.routine.md --session-thread:event-track --wait --context "--apply-tool review" ) < "$applyScratch/review.task" > "$applyScratch/review.receipt" ; then
+	if ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy magic-architect --routine magic-team.handback-review.routine.md --dispatch-doc:none --session-thread:event-track --wait --context "--apply-tool review" ) < "$applyScratch/review.task" > "$applyScratch/review.receipt" ; then
 		while IFS= read -r reviewLine ; do
 			case "$reviewLine" in SESSION_ID=*) reviewSession="${reviewLine#SESSION_ID=}" ;; esac
 		done < "$applyScratch/review.receipt"

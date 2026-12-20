@@ -98,6 +98,8 @@ rigSuperLive(){ ## record
 	disown "$!" 2> /dev/null || :
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: spawn-started\nstarted-at: 2026-10-19 10:00 +0300\nagent-log-thread: CRIG00001:1760000000.0000\nsession-thread: CRIG00001:1760000000.0000\nroutine: %s\n---\n\n# Spawn session: %s\n' \
 		"$liveSession" "$liveId" "$rigHost" "$liveMember" "$rigRoutine" "$liveId" > "$1"
+	mkdir -p "$rigWs/.local/agents/schedule/supervision-session"
+	printf '%s\n' "$liveSession" > "$rigWs/.local/agents/schedule/supervision-session/magic-coordinator"
 	mkdir -p "$liveDir/wait"
 	printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z wait going idle\n' > "$liveDir/milestones"
 	printf '1 1 tool Wait\n' > "$liveDir/activity"
@@ -106,7 +108,11 @@ rigSuperLive(){ ## record
 	## real mtime is later than the rig's own instant, and the run would read as working.
 	touch -t 202610190959.00 "$liveDir/wait/state" 2> /dev/null || :
 }
-rigDismissedCount(){ grep -l -F DISMISSED "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
+rigDismissedCount(){ ## the supervisor's session chat: one DISMISSED block is one telling
+	local chatCount
+	chatCount="$( grep -c -x -F DISMISSED "$rigWs/.local/agents/sessions/$( rigHeader "$rigSuperRec" session-id )/session.chat" 2> /dev/null )" || :
+	printf '%s\n' "${chatCount:-0}"
+}
 
 echo "-- 1. the flag is one of the schedule's --"
 rigAssert "supervised is a flag of --current-flags, after learning" "$( rigFlagNames )" "worktime weekend holidays emergency overtime learning supervised "
@@ -153,10 +159,12 @@ rigAssert "the rig's console was started again for the coordinator" \
 	"$(( $( LC_ALL=C grep -c 'start [0-9]* magic-coordinator' "$rigDir/console.log" ) - rigConsoleBefore > 0 ? 1 : 0 ))" "1"
 
 echo "-- 6. a second iteration, the run still live, starts no second one --"
-rigSuperLive "$rigSuperRec"
+## The failed start of the first pass closes its record on the next one; after that, the live run is made for the check.
 rigOneRun on2 ; rigWaitStarts
+rigSuperLive "$rigSuperRec"
+rigOneRun on2b ; rigWaitStarts
 rigAssert "still one record, and no second start line" \
-	"$( rigSuperRecords ):$( rigSaid on2 'supervision: started' )" "1:0"
+	"$( rigSuperRecords ):$( rigSaid on2b 'supervision: started' )" "1:0"
 
 echo "-- 7. flag off again: it is told to go, once, at its idle point --"
 find "$rigWs" "$rigData" -path '*/board/review/*.md' -delete 2> /dev/null || :
@@ -177,7 +185,7 @@ rigDismissMarksBefore=0
 [ ! -d "$rigWs/.local/agents/schedule/dismissed" ] || rigDismissMarksBefore="$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 | grep -c . || : )"
 rigOneRun off4
 rigAssert "the loop says nothing of a dismissal that could not land" "$( rigSaid off4 'supervision: ' )" "0"
-rigAssert "and it posts none, so no mark stands either" "$( rigDismissedCount ):$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 2> /dev/null | grep -c . || : )" "$rigDismissedBefore:$rigDismissMarksBefore"
+rigAssert "and it tells none, so no mark stands either" "$( rigDismissedCount ):$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 2> /dev/null | grep -c . || : )" "$rigDismissedBefore:$rigDismissMarksBefore"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISED FLAG CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

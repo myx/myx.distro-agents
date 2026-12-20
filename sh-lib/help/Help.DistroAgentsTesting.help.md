@@ -2,6 +2,7 @@
 📘 syntax: DistroAgentsTesting.fn.sh --retest-queue [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]
 📘 syntax: DistroAgentsTesting.fn.sh --retest-drain [--rest [--about <scratch-folder>]]
 📘 syntax: DistroAgentsTesting.fn.sh --retest-result <request-id>...
+📘 syntax: DistroAgentsTesting.fn.sh --retest-cancel <request-id>...
 📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|review|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
 📘 syntax: DistroAgentsTesting.fn.sh --test-register [--team-member <team-member>] <test-id> --project <p> --script <path> [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
 📘 syntax: DistroAgentsTesting.fn.sh --test-register [--team-member <team-member>] --from-folder <dir> --project <p> [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
@@ -38,6 +39,13 @@
 		--retest-result <request-id>...
 			Where each request stands, a line each, and what a finished request's
 			tests came to.
+
+		--retest-cancel <request-id>...
+			Cancels a request of the one retest queue by its id. A wording
+			comparison that waits is answered FINISHED-EMPTY at once, and
+			told to its asker. One that runs is marked to stop and ends
+			FINISHED-EMPTY. A finished request keeps its result; a test
+			request is refused.
 
 		--send-report [--team-member <team-member>]
 			The testing report, as the coordinator reads it, posted where the report

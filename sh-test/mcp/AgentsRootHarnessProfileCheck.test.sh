@@ -122,20 +122,20 @@ rigAssert "with no minted session the same call carries no root-harness hint" "$
 
 echo "-- 7. the profile is the routine's rows, and no served tool escapes it --"
 ## The tools a server serves: the harness tools (the wire), the secondary tools, execute and RootSession. A tool is allowed to a root-harness session when it is a floor tool,
-## RootSession, AgentDispatcherTools or CheckList, which no permission row decides; every other is named by a deny-tool row of magic-coordinator.root-harness.routine, so a tool added later and left out of both fails here.
+## RootSession, AgentDispatcherTools, CheckList or BatchTools, which no permission row decides. BatchTools is never denied as a tool: the tooling exempts it from every deny row, and each call inside a batch keeps the session's own rules. Every other tool is named by a deny-tool row of magic-coordinator.root-harness.routine, so a tool added later and left out of both fails here.
 rigRoutineFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-coordinator/magic-coordinator.root-harness.routine.md"
 rigRows="$( sed -n 's/^access-control: //p' "$rigRoutineFile" | head -1 )"
 rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsHarnessTools.json" | sed 's/.*"name":"//; s/"//' ) execute"
-rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.decl.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
+rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.Help.decl.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
 rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""
 for rigTool7 in $rigServed $rigSecondary ; do
-	case " $rigFloor RootSession AgentDispatcherTools CheckList " in *" $rigTool7 "*) continue ;; esac
+	case " $rigFloor RootSession AgentDispatcherTools CheckList BatchTools " in *" $rigTool7 "*) continue ;; esac
 	case ", $rigRows," in *", participants:deny-tool:$rigTool7,"*) ;; *) rigEscaped="$rigEscaped $rigTool7" ;; esac
 done
-rigAssert "every served tool outside the floor, RootSession, AgentDispatcherTools and CheckList is denied by a row" "[${rigEscaped# }]" "[]"
+rigAssert "every served tool outside the floor, RootSession, AgentDispatcherTools, CheckList and BatchTools is denied by a row" "[${rigEscaped# }]" "[]"
 rigAllowedDenied=""
-for rigTool7 in $rigFloor RootSession AgentDispatcherTools CheckList ; do
+for rigTool7 in $rigFloor RootSession AgentDispatcherTools CheckList BatchTools ; do
 	case ", $rigRows," in
 		*":deny-tool:$rigTool7,"*) rigAllowedDenied="$rigAllowedDenied $rigTool7" ;;
 	esac

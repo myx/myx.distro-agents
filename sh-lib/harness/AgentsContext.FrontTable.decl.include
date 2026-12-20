@@ -30,6 +30,7 @@ DistroAgentsDispatcher	--shutdown-runs	coordinator
 DistroAgentsDispatcher	--spawn-plain-agent	member
 DistroAgentsDispatcher	--spawn-prompt	coordinator
 DistroAgentsDispatcher	--spawn-session	coordinator
+DistroAgentsTesting	--retest-cancel	member
 DistroAgentsTesting	--retest-drain	member
 DistroAgentsTesting	--retest-queue	member
 DistroAgentsTesting	--retest-result	member

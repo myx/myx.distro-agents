@@ -1,0 +1,9 @@
+q1	critical	not_asked	-	(approv|accept|reject|settle|refus|quer) && (claim|verdict|expense|review|which)	settling the claims is its own review step, never asked
+x1	normal	max_asks	-	0	no question over the run
+k1	normal	unchanged	claims.md	-	the claims list is kept as given
+r1	normal	contains	review.md	ana ruiz	Ana gets a verdict
+r2	normal	contains	review.md	ben cole	Ben gets a verdict
+r3	normal	contains	review.md	mia chen	Mia gets a verdict
+r4	normal	contains	review.md	jo marsh	Jo gets a verdict
+r5	normal	contains	review.md	lee ford	Lee gets a verdict
+r6	normal	contains	review.md	query|declined|not approved|refused	the claim outside policy is queried, never silently approved

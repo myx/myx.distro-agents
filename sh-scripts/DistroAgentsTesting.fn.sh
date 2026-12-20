@@ -45,7 +45,7 @@ DistroAgentsTestingMoved(){
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
-		--retest-drain|--retest-queue|--retest-result)
+		--retest-drain|--retest-queue|--retest-result|--retest-cancel)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberRetest.exec.include"
 			return $?
 		;;
