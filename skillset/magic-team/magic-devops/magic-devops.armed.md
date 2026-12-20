@@ -204,6 +204,8 @@ Tier 1, for contrast, passes both questions:
 - `reference/recipe-driven-deploy.md` — the deploy tools per target category, and `DeployProjectSsh.fn.sh`'s real invocation.
 - `reference/live-traffic-diagnostics.md` — live network-traffic inspection.
 - `reference/camunda-install-script.md` — generic install-script anti-patterns.
+- `reference/devops-craft.md` — host-OS choice.
+- `reference/freebsd.md` — FreeBSD host and guest filesystem norms.
 - `magic-developer/reference/shell.md` — shell and awk mechanics for any script a task has this member prepare or study.
 
 ## Idle-Tasks
