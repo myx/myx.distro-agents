@@ -9,6 +9,7 @@ Read this when operating the `myx.distro-*` tool family (source/deploy/system/re
 
 - After a source change
 - Running a deploy: what the prepare modes refresh
+- A failed fragment stops the deploy
 - How a machine gets its name, and the two-name pattern
 - A different, larger system — don't conflate with myx.common
 - `builders/` is an overloaded directory name — establish the convention before reasoning
@@ -50,6 +51,11 @@ A deploy ships two generated things: a `sync/` folder of files to upload, and an
 - **A stage handed over as a patch is a whole tree, and a sync deletes every file it omits.** `--prepare-sync` builds `sync/` with `rsync --delete`, and the upload runs `rsync --delete` into each target folder. One devops stage measured 2026-11-25 held 1000 files against live's 1442, `.git` excluded. Count both sides before laying a stage down.
 
 No prepare mode refreshes a resolved context variable. A source edit that changes one needs the ingest task above first, then a prepare.
+
+## A failed fragment stops the deploy
+
+- **A deploy stops at its first failed fragment.** Fragments run in order, so every later install step, including a later `vm/create`, never runs. Read the first `⛔ ERROR: deploy fragment failed: <fragment>` and repair its source; a missing guest or setting may be a consequence, not the cause. A hand-made result is not the repair.
+- **The deploy client's configured SSH identity is the identity.** Do not add an SSH-user override to a project as a workaround. A path the installer writes must be writable by that identity; a permission failure is fixed at its source.
 
 ## How a machine gets its name, and the two-name pattern
 
