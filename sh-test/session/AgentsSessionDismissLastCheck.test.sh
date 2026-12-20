@@ -90,15 +90,16 @@ rigDismissedJson(){ ## from, to
 rigRunNo=0
 ## A run of a session in the scene: its record, its live process, and its handback in review.
 rigRun(){ ## variable to set, session, member, start-context, parent-spawn-id, reports-to
-	local runId runItem
+	local runId runItem reviewStamp
 	rigRunNo=$(( rigRunNo + 1 ))
 	runId="rig-dismiss-run-$rigTag-$rigRunNo-$RANDOM"
 	runItem="dispatch-20261018T1000Z-rig-dismiss-$rigRunNo"
+	reviewStamp="$( LC_ALL=C date -u -r "$(( rigSince + 1 ))" +%Y-%m-%dT%H:%MZ 2> /dev/null || LC_ALL=C date -u -d "@$(( rigSince + 1 ))" +%Y-%m-%dT%H:%MZ )"
 	mkdir -p "$rigDir/ws/.local/agents/spawned/$2"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: %s\nstart-context: %s\nreports-to: %s\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: spawn-started\nstarted-at: 2026-10-18 10:%02d +0000\nsession-thread: %s\nspawns: %s\n---\n' \
 		"$2" "$runId" "$5" "$4" "$6" "$2" "$rigHost" "$3" "$rigRunNo" "$( rigThreadOf "$2" )" "$runItem" > "$rigDir/ws/.local/agents/spawned/$2/$runId.spawn.md"
-	printf -- '---\ntype: dispatch\nowner: %s\nstatus: dispatch-started\nspawn-id: %s\nreview-reason: handback\nreview-since-epoch: %s\n---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
-		"$3" "$runId" "$rigSince" "${runItem%.md}" | rigStoreItem "$rigDir/data" board review $runItem.md
+	printf -- '---\ntype: dispatch\nowner: %s\nstatus: dispatch-started\nspawn-id: %s\nreview-reason: handback\nreview-since-epoch: %s\n---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- %s magic-coordinator review: conventions: magic-librarian:rig-conventions\n- %s magic-coordinator review: code: magic-tester:rig-code\n' \
+		"$3" "$runId" "$rigSince" "${runItem%.md}" "$reviewStamp" "$reviewStamp" | rigStoreItem "$rigDir/data" board review $runItem.md
 	python3 -I -B -c 'import time; time.sleep(600)' -- --session-id "$runId" > /dev/null 2>&1 &
 	eval "${1}Pid=\$!"
 	rigRunPids="$rigRunPids $!" ; rigProcNote "$!" ; disown "$!" 2> /dev/null || :
@@ -198,9 +199,11 @@ echo "-- 3. a DISMISSED from its reports-to does not dismiss the executor while 
 rigAssert "the executor's Wait, the DISMISSED in its thread, is no dismissal" "$( rigWaits "$rigExec" keeper-myx "$rigRoutine" )" waits
 
 ## The dismissal held is given once the participant has ended.
-echo "-- 3b. once that participant has ended, the executor's next Wait is its dismissal --"
+echo "-- 3b. the participant has ended; its item still waits for the executor's verdict --"
 rigEnd "$rigPartPid"
-rigAssert "the participant has ended: the executor is dismissed"         "$( rigWaits "$rigExec" keeper-myx "$rigRoutine" )" dismissed
+rigAssert "the participant ended, its review item still pending: the executor waits" "$( rigWaits "$rigExec" keeper-myx "$rigRoutine" )" waits
+rm -f "$rigDir/data/board/review/$rigPartItem.md"
+rigAssert "that review is settled: the executor is dismissed"           "$( rigWaits "$rigExec" keeper-myx "$rigRoutine" )" dismissed
 
 echo "-- 3c. the coordinator brought into another executor's session is not dismissed while that executor runs --"
 rigScene joined-coordinator deliberate
@@ -210,7 +213,9 @@ rigRun rigJExec "$rigJoined" keeper-myx spawned none human-owner
 rigRun rigJCoord "$rigJoined" magic-coordinator joined "$rigJExec" keeper-myx
 rigAssert "its Wait, the DISMISSED from the executor in its thread, is no dismissal" "$( rigWaits "$rigJCoord" magic-coordinator "$rigJoined" )" waits
 rigEnd "$rigJExecPid"
-rigAssert "the executor has ended: the coordinator's next Wait is its dismissal" "$( rigWaits "$rigJCoord" magic-coordinator "$rigJoined" )" dismissed
+rigAssert "the executor ended, its review item still pending: the coordinator waits" "$( rigWaits "$rigJCoord" magic-coordinator "$rigJoined" )" waits
+rm -f "$rigDir/data/board/review/$rigJExecItem.md"
+rigAssert "that review is settled: the coordinator's next Wait is its dismissal" "$( rigWaits "$rigJCoord" magic-coordinator "$rigJoined" )" dismissed
 
 echo "-- 4. a member that is not the executor is dismissed when its reports-to dismisses it after the accept --"
 rigScene member deliberate
@@ -225,7 +230,9 @@ rigAssert "and the member's Wait, the DISMISSED in its thread, is its dismissal"
 echo "-- 5. once the others have ended, the last executor is dismissed at the limit, recorded once --"
 rigDir="$rigCoworkDir"
 rigEnd "$rigKeeperPid"
-rigAssert "the member has ended: the coordinator, the last one running, is dismissed" "$( rigWaits "$rigCoord" magic-coordinator "$rigSession" )" dismissed
+rigAssert "the member ended, its review item still pending: the coordinator waits" "$( rigWaits "$rigCoord" magic-coordinator "$rigSession" )" waits
+rm -f "$rigDir/data/board/review/$rigKeeperItem.md"
+rigAssert "that review is settled: the coordinator, the last one running, is dismissed" "$( rigWaits "$rigCoord" magic-coordinator "$rigSession" )" dismissed
 rigWaits "$rigCoord" magic-coordinator "$rigSession" > /dev/null
 rigAssert "one dismissal on its item, for two Waits"                      "$( rigDismissals "$rigCoordItem" )" 1
 rigAssert "its item stays in review"                                      "$( rigInReview "$rigCoordItem" )" review

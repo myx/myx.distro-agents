@@ -60,13 +60,13 @@ cp "$rigPackage/skillset/magic-team/magic-coordinator/$rigRoutine" "$rigSkills/m
 rigDispatchFlag(){ ## words...
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScn" \
+		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SCHEDULE_THREAD=off RIG_SCENARIO="$rigScn" \
 		bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" "$@" ) 2>&1 < /dev/null
 }
 rigReadSchedule(){ ## -- the console's own read of the schedule, in the rig
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScn" \
+		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SCHEDULE_THREAD=off RIG_SCENARIO="$rigScn" \
 		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --manager-schedule-read ) 2>&1 < /dev/null
 }
 rigFlagLine(){ ## flag -- its line of --current-flags
@@ -100,6 +100,7 @@ rigSuperLive(){ ## record
 		"$liveSession" "$liveId" "$rigHost" "$liveMember" "$rigRoutine" "$liveId" > "$1"
 	mkdir -p "$liveDir/wait"
 	printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z wait going idle\n' > "$liveDir/milestones"
+	printf '1 1 tool Wait\n' > "$liveDir/activity"
 	printf 'waiting\n' > "$liveDir/wait/state"
 	## The rig's clock is 13:00 that day, so the wait must be dated before the milestone that says it began: a file's
 	## real mtime is later than the rig's own instant, and the run would read as working.
@@ -126,8 +127,8 @@ echo "-- 3. the console's own view --"
 rigReadOff="$( rigReadSchedule )"
 rigDispatchFlag --override-flag supervised > /dev/null
 rigReadOn="$( rigReadSchedule )"
-rigAssert "a flag row for each flag, supervised the last of the seven" \
-	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' )" "worktime weekend holidays emergency overtime learning supervised "
+rigAssert "a flag row for each flag, in the console's order" \
+	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' )" "worktime weekend holidays holding emergency overtime learning supervised idle-tasks vacation "
 rigAssert "the row reads no with the flag off and yes with it on" \
 	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' ):$( printf '%s\n' "$rigReadOn" | awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' )" "no:yes"
 rigAssert "the grid holds it in the hours to come" \
@@ -158,6 +159,7 @@ rigAssert "still one record, and no second start line" \
 	"$( rigSuperRecords ):$( rigSaid on2 'supervision: started' )" "1:0"
 
 echo "-- 7. flag off again: it is told to go, once, at its idle point --"
+find "$rigWs" "$rigData" -path '*/board/review/*.md' -delete 2> /dev/null || :
 rigDispatchFlag --override-flag --no supervised > /dev/null
 rigOneRun off2
 rigAssert "the run is told to go, once" "$( rigSaid off2 'supervision: ' ):$( rigDismissedCount )" "1:1"
@@ -169,6 +171,7 @@ echo "-- 8. flag off while the run works: the dismissal does not land, and the l
 rm -f "$rigWs/.local/agents/schedule/dismissed/"*
 rigSupId="${rigSuperRec##*/}" ; rigSupId="${rigSupId%.spawn.md}"
 printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z tool going on\n' > "$rigStores/$rigSupId/milestones"
+printf '1 1 thinking\n' > "$rigStores/$rigSupId/activity"
 rigDismissedBefore="$( rigDismissedCount )"
 rigDismissMarksBefore=0
 [ ! -d "$rigWs/.local/agents/schedule/dismissed" ] || rigDismissMarksBefore="$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 | grep -c . || : )"

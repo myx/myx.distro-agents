@@ -434,7 +434,7 @@ AgentsHarnessToolWait(){
 			AgentsToolsSessionStoreSessionDismissHeldDrop "$MDAT_SPAWN_SESSION_ID"
 			AgentsHarnessDismissedKeep "${giveBy:-unknown}"
 			[ "$giveHandback" != "handback-given" ] || : > "$( AgentsHarnessWait ).handback" 2> /dev/null || :
-			printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: %s\n# held while other runs of this session ran, and given now that they have ended\n' "${giveBy:-unknown}"
+			printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: %s\n# held while other work that needs this run remained, and given now that it is done\n' "${giveBy:-unknown}"
 			AgentsHarnessDismissedNext
 			return 0
 		fi
@@ -483,7 +483,7 @@ AgentsHarnessToolWait(){
 		waitOwnKey="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 		if [ -n "$waitOwnKey" ] && [ -n "${MMDAPP:-}" ] ; then
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-			AgentsToolsSessionStoreSessionHasSpawnRecord "$waitOwnKey" && waitOwnRecord="yes"
+			AgentsToolsSessionStoreSessionRunRecordInto waitOwnRecord "$waitOwnKey" || :
 		fi
 	fi
 	if [ -n "$waitOwnRecord" ] ; then
@@ -647,7 +647,7 @@ AgentsHarnessToolWait(){
 		return 0
 	fi
 	cat "$harnessScratch/wait.out"
-	[ -z "$waitHeldOthers" ] || printf '# DISMISSED held: runs that need this run still run (%s): the dismissal is given at its first Wait once they have ended\n' "$waitHeldOthers"
+	[ -z "$waitHeldOthers" ] || printf '# DISMISSED held: work that needs this run remains (%s): the dismissal is given at its first Wait once that work is done\n' "$waitHeldOthers"
 	## One extra last line naming the next call, on the tool's own stateful wait only.
 	[ "$waitTool" = "true" ] || return 0
 	## An asked question's wait item that arrived is taken into its record here, as the asking call would.

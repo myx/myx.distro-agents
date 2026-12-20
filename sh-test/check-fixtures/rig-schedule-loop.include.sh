@@ -147,8 +147,13 @@ rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: 
 	printf '%s claude --verbose --session-id %s --agent %s the brief\n' "$!" "$liveSpawn" "$1" >> "$rigDir/ps.list"
 	disown "$!" 2> /dev/null || :
 	mkdir -p "$rigStores/$liveSpawn"
-	if [ "$2" = idle ] ; then printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z wait going idle\n' > "$rigStores/$liveSpawn/milestones"
-	else printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z message out\n' > "$rigStores/$liveSpawn/milestones" ; fi
+	if [ "$2" = idle ] ; then
+		printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z wait going idle\n' > "$rigStores/$liveSpawn/milestones"
+		printf '1 1 tool Wait\n' > "$rigStores/$liveSpawn/activity"
+	else
+		printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z message out\n' > "$rigStores/$liveSpawn/milestones"
+		printf '1 1 thinking\n' > "$rigStores/$liveSpawn/activity"
+	fi
 	rigLiveSpawn="$liveSpawn"
 }
 

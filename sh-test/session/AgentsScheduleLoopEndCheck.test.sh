@@ -92,6 +92,7 @@ rigOneRun end2
 rigOneRun end2b
 rigAssert "the runs already told are not told twice" "$( rigSaid end2 'is told to go' ):$( rigSaid end2b 'is told to go' ):$( grep -l -F DISMISSED "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "0:0:2"
 printf '2026-10-19T10:05:00Z wait going idle\n' >> "$rigStores/$rigSpawn03/milestones"
+printf '1 1 tool Wait\n' > "$rigStores/$rigSpawn03/activity"
 rm -f "$rigData/inboxes/keeper-rig-03/incoming/note-20261019T0900Z-rig-work.md"
 rigOneRun end3
 rigAssert "...nor at the idle point of the run that was at work" "$( rigSaid end3 'is told to go' ):$( grep -l -F DISMISSED "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "0:2"

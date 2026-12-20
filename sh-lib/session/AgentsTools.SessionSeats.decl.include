@@ -226,6 +226,12 @@ AgentsToolsSessionRunNamedBy(){ ## spawn record
 		namedId="${namedCandidate##*/}" ; namedId="${namedId%.spawn.md}"
 		[ "$namedId" != "$namedOwn" ] || continue
 		AgentsToolsSessionRecordLive "$namedCandidate" || continue
+		## A child session's run needs its parent session while it runs.
+		if [ "$( AgentsToolsFrontmatterKey "$namedCandidate" parent-session-id )" = "$namedSession" ] ; then
+			printf '%s\n' "$namedId"
+			namedFound=0
+			continue
+		fi
 		if ! AgentsToolsSessionAddressNames "$( AgentsToolsFrontmatterKey "$namedCandidate" "reports-to" )" "$namedSession" "$namedMember" "$namedExecutor" ; then
 			namedItem="$( AgentsToolsFrontmatterKey "$namedCandidate" spawns )"
 			[ -n "$namedItem" ] && namedItemPath="$( AgentsToolsItemDecisions "$namedItem" 2> /dev/null )" || continue
@@ -237,28 +243,65 @@ AgentsToolsSessionRunNamedBy(){ ## spawn record
 	return "$namedFound"
 }
 
-## Whether a dismissal of a run waits: it is its session's executor, or a run of magic-coordinator however
-## it came in, and another participant of that session still runs, or a live run needs it
-## (AgentsToolsSessionRunNamedBy). rc 0 it waits, those runs printed, one a line; rc 1 it does not.
-AgentsToolsSessionDismissHeld(){ ## spawn record
-	local heldOthers="" heldNamed=""
+## The review work of the run's session and child sessions whose reviewer this run is: one `review:<item>` a line, rc 0; rc 1 where none.
+AgentsToolsSessionReviewHeld(){ ## spawn record
+	local reviewOwn reviewSession="" reviewMember="" reviewExecutor="" reviewCandidate reviewId reviewItem reviewItemPath reviewReviewer reviewFound=1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	if AgentsToolsSessionRunExecutor "$1" || [ "$( AgentsToolsFrontmatterKey "$1" owner )" = magic-coordinator ] ; then
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
+	reviewOwn="${1##*/}" ; reviewOwn="${reviewOwn%.spawn.md}"
+	reviewSession="$( AgentsToolsFrontmatterKey "$1" session-id )"
+	reviewMember="$( AgentsToolsFrontmatterKey "$1" owner )"
+	AgentsToolsBareName "$reviewSession" "the session" AgentsToolsSessionReviewHeld 2> /dev/null && AgentsToolsBareName "$reviewMember" "the member" AgentsToolsSessionReviewHeld 2> /dev/null || return 1
+	! AgentsToolsSessionRunExecutor "$1" || reviewExecutor="executor"
+	for reviewCandidate in $( AgentsToolsSpawnedSessionRecords "$reviewSession" any ) ; do
+		reviewId="${reviewCandidate##*/}" ; reviewId="${reviewId%.spawn.md}"
+		[ "$reviewId" != "$reviewOwn" ] || continue
+		reviewItem="$( AgentsToolsFrontmatterKey "$reviewCandidate" spawns )"
+		[ -n "$reviewItem" ] || continue
+		reviewItemPath="$( AgentsToolsItemDecisions "$reviewItem" 2> /dev/null )" || continue
+		case "$reviewItemPath" in */review/*.md) ;; *) continue ;; esac
+		reviewReviewer="$( AgentsToolsItemReviewer "$reviewItemPath" 2> /dev/null )"
+		if [ -z "$reviewReviewer" ] ; then
+			[ "$reviewMember" = magic-coordinator ] || continue
+		else
+			AgentsToolsSessionAddressNames "$reviewReviewer" "$reviewSession" "$reviewMember" "$reviewExecutor" || continue
+		fi
+		printf 'review:%s\n' "${reviewItemPath##*/}"
+		reviewFound=0
+	done
+	return "$reviewFound"
+}
+
+## Whether a dismissal of a run waits: it is its session's executor, or a run of magic-coordinator however
+## it came in, and another participant of that session still runs, a live run needs it
+## (AgentsToolsSessionRunNamedBy), or an item in review needs its verdict from it. rc 0 it waits,
+## that work printed, one a line; rc 1 it does not.
+AgentsToolsSessionDismissHeld(){ ## spawn record
+	local heldOthers="" heldNamed="" heldReview="" heldMember="" heldExecutor=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	heldMember="$( AgentsToolsFrontmatterKey "$1" owner )"
+	! AgentsToolsSessionRunExecutor "$1" || heldExecutor="executor"
+	if [ -n "$heldExecutor" ] || [ "$heldMember" = magic-coordinator ] ; then
 		heldOthers="$( AgentsToolsSessionOthersRunning "$1" )" || :
 	fi
 	heldNamed="$( AgentsToolsSessionRunNamedBy "$1" )" || :
-	[ -n "$heldOthers$heldNamed" ] || return 1
-	printf '%s\n%s\n' "$heldOthers" "$heldNamed" | awk 'NF && !seen[$0]++'
+	heldReview="$( AgentsToolsSessionReviewHeld "$1" )" || :
+	[ -n "$heldOthers$heldNamed$heldReview" ] || return 1
+	printf '%s\n%s\n%s\n' "$heldOthers" "$heldNamed" "$heldReview" | awk 'NF && !seen[$0]++'
 }
 
 ## Whether the review-wait limit waits for a run: another participant of its session still runs,
-## or a live run needs it. rc 0 it waits, those runs printed, one a line; rc 1 it does not.
+## a live run needs it, or an item in review needs its verdict. rc 0 it waits, that work printed, one a line; rc 1 it does not.
 AgentsToolsSessionLimitHeld(){ ## spawn record
-	local limitOthers="" limitNamed=""
+	local limitOthers="" limitNamed="" limitReview=""
 	limitOthers="$( AgentsToolsSessionOthersRunning "$1" )" || :
 	limitNamed="$( AgentsToolsSessionRunNamedBy "$1" )" || :
-	[ -n "$limitOthers$limitNamed" ] || return 1
-	printf '%s\n%s\n' "$limitOthers" "$limitNamed" | awk 'NF && !seen[$0]++'
+	limitReview="$( AgentsToolsSessionReviewHeld "$1" )" || :
+	[ -n "$limitOthers$limitNamed$limitReview" ] || return 1
+	printf '%s\n%s\n%s\n' "$limitOthers" "$limitNamed" "$limitReview" | awk 'NF && !seen[$0]++'
 }
 
 ## A dismissal kept for a run until it may be given: who dismissed it, then `handback-given`

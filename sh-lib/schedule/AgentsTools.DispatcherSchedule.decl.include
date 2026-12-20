@@ -791,9 +791,9 @@ AgentsToolsDispatcherScheduleDemand(){ ## member
 	AgentsToolsDispatcherScheduleTagNews "$1"
 }
 
-## Tells a run to go with a DISMISSED block, once, at its idle point, and not while runs that need it live.
+## Tells a run to go with a DISMISSED block, once, at its idle point, and not while work that needs it remains.
 AgentsToolsDispatcherScheduleDismiss(){ ## spawn record, why (a clause of the line printed), [now: given to a run that works too]
-	local dismissRecord="$1" dismissWhy="${2:-it has no more duty}" dismissSpawn dismissMember dismissSession dismissBy dismissStore="$MMDAPP/.local/agents/schedule/dismissed"
+	local dismissRecord="$1" dismissWhy="${2:-it has no more duty}" dismissSpawn dismissMember dismissSession dismissBy dismissActivityAt="" dismissActivityWord="" dismissStore="$MMDAPP/.local/agents/schedule/dismissed"
 	dismissSpawn="${dismissRecord##*/}" ; dismissSpawn="${dismissSpawn%.spawn.md}"
 	## A duty still there past the bound after being told is killed: waiting longer ends nothing.
 	if [ -e "$dismissStore/$dismissSpawn" ] ; then
@@ -805,9 +805,15 @@ AgentsToolsDispatcherScheduleDismiss(){ ## spawn record, why (a clause of the li
 		printf 'work-duty: %s of %s did not take its dismissal, so it was ended the hard way\n' "$dismissSpawn" "$dismissMember"
 		return 0
 	fi
-	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	## `now` also tells a working run, which reads it at its next Wait, after the item in hand.
-	[ "${3:-}" = now ] || [ "$( AgentsToolsManagerRunActivity "$dismissSpawn" )" = "waiting" ] || return 0
+	if [ "${3:-}" != now ] ; then
+		AgentsToolsSessionStoreSessionActivityInto dismissActivityAt dismissActivityWord "$dismissSpawn" "" || return 0
+		case "$dismissActivityWord" in
+			'tool Wait'|'tool AskQuestion'|'tool AskUserQuestion'|'tool ConfirmReadback'|'tool EscalateDecision'|'tool RequestPermission'|'tool ProposeApprove'|idle) ;;
+			*) return 0 ;;
+		esac
+	fi
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 	AgentsToolsSessionDismissHeld "$dismissRecord" > /dev/null && return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -843,13 +849,13 @@ AgentsToolsDispatcherScheduleOffDutyEnd(){ ## the duty's spawn record, whether t
 	AgentsToolsDispatcherScheduleDismiss "$1" "the flags allow a work-duty now, so this off-duty run is ended"
 }
 
-## Dismisses a non-duty run whose CheckList holds nothing pending; the idle test is Dismiss's own.
+## Dismisses a non-duty, non-root-harness run whose own item is not in review and CheckList holds nothing pending; the idle test is Dismiss's own.
 AgentsToolsDispatcherScheduleIdleNoWorkEnd(){ ## the run's spawn record
-	local idleRecord="$1" idleSpawn idleList="" idleSession="" idleRoutine="" idleOwner="" idleFieldLine idleFirst
+	local idleRecord="$1" idleSpawn idleList="" idleSession="" idleRoutine="" idleOwner="" idleContext="" idleSpawns="" idleListFile="" idleFieldLine idleFirst
 	idleSpawn="${idleRecord##*/}" ; idleSpawn="${idleSpawn%.spawn.md}"
 	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+	## The record's frontmatter is read once and the five fields taken from it, never a re-read per field.
 	idleFirst=""
 	while IFS= read -r idleFieldLine || [ -n "$idleFieldLine" ] ; do
 		if [ -z "$idleFirst" ] ; then [ "$idleFieldLine" = "---" ] || break ; idleFirst=1 ; continue ; fi
@@ -858,16 +864,34 @@ AgentsToolsDispatcherScheduleIdleNoWorkEnd(){ ## the run's spawn record
 			'routine: '*) idleRoutine="${idleFieldLine#routine: }" ;;
 			'session-id: '*) idleSession="${idleFieldLine#session-id: }" ;;
 			'owner: '*) idleOwner="${idleFieldLine#owner: }" ;;
+			'start-context: '*) idleContext="${idleFieldLine#start-context: }" ;;
+			'spawns: '*) idleSpawns="${idleFieldLine#spawns: }" ;;
 		esac
 	done < "$idleRecord"
 	AgentsToolsDutyRoutine "$idleRoutine" && return 1
+	## A root-harness session waits for its next message; an empty list is no finished task.
+	[ "$idleContext" != root-harness ] || return 1
+	## An item in review is waiting for its verdict, not finished work.
+	if [ -n "$idleSpawns" ] ; then
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		if AgentsToolsBoardStatesItemInStates "$idleSpawns" review ; then
+			return 1
+		fi
+	fi
 	case "$idleSession" in ''|*[!A-Za-z0-9._-]*) idleSession="$idleSpawn" ;; esac
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
 	AgentsToolsPendingPathsKeys has "session-id: $idleSession" && return 1
 	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+	AgentsSessionChecklistFileInto idleListFile "$idleSpawn" "$idleOwner" || return 1
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	AgentsHarnessCheckListLock "$idleListFile" || return 1
 	AgentsSessionChecklistOpenInto idleList "$idleSpawn" "$idleOwner"
-	[ -z "$idleList" ] || return 1
+	if [ -n "$idleList" ] ; then
+		AgentsHarnessCheckListUnlock "$idleListFile"
+		return 1
+	fi
 	AgentsToolsDispatcherScheduleDismiss "$idleRecord" "its work is done: its list holds nothing pending and it waits"
+	AgentsHarnessCheckListUnlock "$idleListFile"
 }
 
 ## From the run's log, round 1 of its last leg: `read`, `nothing` cached, or `unknown` (a native CLI says none).
