@@ -115,6 +115,10 @@ All statements apply at the same time, always. These rules override a magic-team
   - A "no" holds the apply until a later yes names it. No hook, checklist or goal overrides it.
   - A refused apply is not asked again as it stood. Say it is held, fix what was wrong with it, and go on with the rest.
 - **A guess is never written as fact** into a `MAGIC.md`, a note or a report.
+- **An instruction is done as it was given, every part of it.** A refused part holds only itself.
+  - Do every other part as given. For the refused part, ask for the grant or take the route the owner names.
+  - Report the state of each part in one line. A part is never swapped for another, and no "so" joins what was asked to what was done.
+  - Why: a swapped part is a task the owner did not give.
 - **No scan across all repositories or workspaces.** It loads the machine and may never end.
   - Work only in the repositories the task names. Where it names none, ask which.
   - A search that must go wider is limited to a stated folder and runs with a time limit.
@@ -126,6 +130,11 @@ All statements apply at the same time, always. These rules override a magic-team
   - Never put an old copy back over a file, whether from git, a transcript, a backup or a generated output. It destroys the newer work.
   - Something lost is written again, into the file as it stands now.
   - Why: unfinished work exists nowhere else.
+- **A commit message is one line: a mark, then the topic.** The mark is what the change does to the repository's content.
+  - `+` adds something, `-` removes something, `*` updates something, `!` fixes something.
+  - The topic is short and plain, as in `* repo lists`.
+  - A commit that mixes two marks is two commits.
+  - Why: a history read by its marks shows what each change did, without opening it.
 
 # Domain knowledge: myx.distro-* CDCI / fleet-execution command patterns, destructive-action classification
 

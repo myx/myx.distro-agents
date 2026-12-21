@@ -6,15 +6,15 @@
 ## Sourced, never run. Functions only. Each function loads what it calls itself.
 ##
 
-## The record of one spawn by its own id, from the sandbox roots of this workspace: prints its path, or nothing.
-AgentsToolsRunRecords(){ ## spawn id
+## The record of one spawn by its own id, from the sandbox roots of this workspace: prints its path, or nothing. A later leg of
+## a joined session writes its run id into the record named by the session, so a caller that knows the session names it too.
+AgentsToolsRunRecords(){ ## spawn id, the session id of its run (optional)
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
-	local spawnRecord
+	local spawnRecord spawnNamed
 	case "${1:-}" in ''|-|*/*|.|..) return 0 ;; esac
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionRunRecordInto spawnRecord "$1" || :
-	for spawnRecord in ${spawnRecord:+"$spawnRecord"} ; do
-		[ -f "$spawnRecord" ] || continue
+	for spawnNamed in "$1" ${2:+"$2"} ; do
+		AgentsToolsSessionStoreSessionRunRecordInto spawnRecord "$spawnNamed" || continue
 		[ "$( AgentsToolsRegistriesHeader "$( AgentsToolsRegistriesFrontmatter "$spawnRecord" )" spawn-id )" = "$1" ] || continue
 		printf '%s\n' "$spawnRecord"
 		return 0

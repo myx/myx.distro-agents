@@ -9,7 +9,8 @@
 ##   4. A MESSAGE KEPT AS SEEN is handed over no more: its claim stands in the seen store, and the row is gone.
 ##   5. WITH NO TIER-ADMIN CONTACT the admin's row is gone, so the contacts decide and no account is named in the code.
 ##   6. THE OWN POINTER: the round moves no pointer or tag of the duty that runs when the schedule does not hold (handed, handed-from, tags, mentions, dms).
-## Red before the change: the probe does not exist, so every row of 1 to 5 is empty.
+##   7. A FRESH RIG, its identity cache empty, over the real identity directory: the owner's account comes from the settings and the member's own is resolved once.
+## Red before the change: the probe does not exist, so every row of 1 to 5 is empty; of 7, no row is handed over, the probe reading the two accounts from the cache alone.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -45,13 +46,18 @@ rigTree(){ ## the files under the rig workspace's .local, one a line, but the ma
 }
 
 ## One round of the probe: the Slack probe with the target the alias names, over the stand-in conversations. The admin ids are the contacts' stand-in.
-rigRound(){ ## the admin ids the contacts hold, space separated
+rigRound(){ ## the admin ids the contacts hold, space separated, `fresh` for the real identity directory
 	rm -f "$rigTmp/out"/*
-	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" bash -c '
+	env -i HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_FRESH="${2:-}" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" \
+		MDAT_WORKSPACE_MODE=team-rig MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" bash -c '
+		[ -z "$RIG_FRESH" ] || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MDSC_CMD=rig ; }
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include" || exit 3
 		## The gate of each file a stand-in below replaces: defined, so the probe’s guarded load leaves the stand-ins as they are.
-		AgentsToolsSlackIdentities(){ : ; } ; AgentsToolsContactsQuery(){ : ; } ; AgentsToolsCommsResolveTarget(){ : ; } ; AgentsToolsCoordinatorCommsSlack(){ : ; }
-		AgentsToolsSlackIdentitiesSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
+		AgentsToolsContactsQuery(){ : ; } ; AgentsToolsCommsResolveTarget(){ : ; } ; AgentsToolsCoordinatorCommsSlack(){ : ; }
+		if [ -z "$RIG_FRESH" ] ; then
+			AgentsToolsSlackIdentities(){ : ; } ; AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){ : ; }
+			AgentsToolsSlackIdentitiesSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
+		fi
 		AgentsToolsContactsQueryAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
 		AgentsToolsCommsResolveTargetAddress(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }
 		AgentsToolsCommsSlackConversationsRoster(){
@@ -89,6 +95,19 @@ rigRound ""
 rigAssert "the admin's row is gone" "$( rigTs )" "1 6 8"
 echo "-- 6. the own pointer: no file of the duty that runs when the schedule does not hold moved --"
 rigAssert "the schedule's and the cache's files are as they were" "$( rigTree )" "$rigBefore"
+echo "-- 7. a fresh rig: no identity is cached, the owner is set in the settings and the member has a token of its own --"
+mkdir -p "$rigTmp/bin" "$rigTmp/skills" "$rigWs/.local/.agents" || exit 1
+cp "$rigPkg/sh-test/check-fixtures/slack-mention-id-cache-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl is missing from the package"
+printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SLACK_USER_TOKEN=rig-user-token-COORD\n' > "$rigWs/.local/.agents/magic-coordinator.agent.env"
+printf '{"ok":true,"user":{"name":"rig","real_name":"Rig","profile":{"display_name":"Rig"}}}\n' > "$rigTmp/users-info.json"
+: > "$rigTmp/calls"
+[ ! -e "$rigWs/.local/agents/cache/slack-identities.cache" ] || rigRefuse "the identity cache is not empty before the fresh round"
+rigRound "URIGADMIN" fresh
+rigAssert "with an empty cache the owner and the admin are handed over" "$( rigTs )" "1 2 6 8"
+rigRound "URIGADMIN" fresh
+rigAssert "the next round hands over the same rows" "$( rigTs )" "1 2 6 8"
+rigAssert "two rounds made the member's two calls once, and none for the owner's account" "$( LC_ALL=C tr '\n' '|' < "$rigTmp/calls" )" "auth.test rig-user-token-COORD|users.info rig-user-token-COORD|"
 
 if [ "$rigFails" -ne 0 ] ; then
 	printf 'HOLDING CALLS PROBE: FAILED, %d of %d assertions red\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2

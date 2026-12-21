@@ -1,33 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on the tier floor of a hold (S16 stage 4 item 2, the urgent tier), for the two schedule steps that read a pending
-## item's `mark:` while `holding` is on: `AgentsToolsDispatcherScheduleStartPending` and `AgentsToolsDispatcherScheduleImportantEmergency`, both in
+## Behavioural check on what a hold does to the two schedule steps that read an item's `mark:`: a hold does no board work and starts no
+## session, and only `emergency` passes it. `AgentsToolsDispatcherScheduleStartPending` and `AgentsToolsDispatcherScheduleImportantEmergency`, both in
 ## sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include, reached from `AgentsToolsDispatcherScheduleLoop`. The real functions run over a rig of
 ## their own: the board and the inbox are written by their owners, the spawner, the pace, the items tool and the other steps of the pass
 ## are stubs, and the hold is answered through both doors the tooling reads it by, the `holding:` line of the flags and
 ## `AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING`, so a row measures the decision and not the door.
 ## HELD, each row beside the control that must come out the other way:
-##   1. A HELD PASS REACHES THE PENDING START. Under a hold, one pass of `AgentsToolsDispatcherScheduleLoop` starts an approved `board-pending` item
-##      marked `urgent`. Controls: the same held pass starts nothing for one marked `important`, and with no hold it starts that one.
-##   2. THE FLOOR IS READ AT THE ITEM'S MARK. Called under a hold, an item marked `urgent` and one marked `emergency` start; one marked
-##      `important` and one carrying no `mark:` do not start and are not moved out of pending. Controls: with no hold all four start.
-##   3. THE IMPORTANT-AND-EMERGENCY STEP TAKES `urgent` ALONGSIDE `emergency` UNDER A HOLD. An `urgent` item of magic-coordinator's
-##      incoming starts the advance routine and confirms no emergency of its own; an `emergency` item starts it and is confirmed; an
-##      `important` item starts nothing. Control: with no hold an `important` item starts the advance.
-## WHAT IT DOES NOT ASSERT: which of the two doors holds the function reads, and where in the pass the start is called. Both are the
-## build's own business, and the rig answers both doors alike.
-## A BASE-TREE DEFECT THIS CHECK EXPOSES. On the base tree `AgentsToolsDispatcherScheduleImportantEmergency` sets `markHold=no` before the
-## `[ -z "$markHold" ]` test that lets an important or urgent item through. `no` is not empty, so that test fails and no such item ever
-## sets `markImportant`, with or without a hold. The package's own AgentsImportantEmergencyCheck is red 4 of 12 on the base tree for the
-## same reason. Two rows below are that defect, on the no-hold side where item 2 of the dispatch asks for its control.
-## RED RECIPE, measured on the base tree at HEAD 06362850 (6 of 19 red) and green on a lane carrying the build (19 of 19):
-##   - "under a hold one pass of the loop starts an approved urgent item" red until `AgentsToolsDispatcherScheduleLoop`'s hold branch calls
-##     `AgentsToolsDispatcherScheduleStartPending`.
-##   - "under a hold an important item does not start, and stays in pending" and "under a hold an item carrying no mark does not start,
-##     and stays in pending" red until the start reads the hold at the item's own `mark:`.
-##   - "under a hold an urgent item of the coordinator's incoming starts the advance routine" red until
-##     `AgentsToolsDispatcherScheduleImportantEmergency` stops skipping `urgent` under a hold.
-##   - "CONTROL: with no hold an important item still starts the advance" and "and with no hold an urgent item starts the advance too" red
-##     until that function's `markHold` no longer blocks the unfettered case.
+##   1. A HELD PASS STARTS AN `emergency` PENDING ITEM ALONE, not an `urgent` or `important` one. Control: with no hold it starts that.
+##   2. ONLY `emergency` PASSES THE HOLD. An item marked `urgent` or `important`, or carrying no `mark:`, does not start and is not moved
+##      out of pending, and an inline item of a member with a live duty is not handed to that duty. Controls: with no hold each goes.
+##   3. UNDER A HOLD AN `emergency` ITEM ALONE STARTS THE ADVANCE, confirmed with the human-owner; an `urgent` or `important` item of
+##      magic-coordinator's incoming starts none. Controls: with no hold each mark starts the advance routine.
 ## Offline: nothing is spawned, posted or moved outside this rig's own tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -141,35 +124,54 @@ tierRunCall(){ ## the function to call -- its own output
 tierRunPass(){ tierRunCall AgentsToolsDispatcherScheduleStartPending ; }
 tierRunLoop(){ tierRunCall AgentsToolsDispatcherScheduleLoop ; }
 
-echo "-- 1. one held pass reaches the pending start, and reaches it at the item's mark --"
+echo "-- 1. a held pass starts an emergency pending item alone --"
+tierReset
+tierHold=yes
+tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: emergency'
+tierRunLoop
+tierAssert "under a hold one pass of the loop starts an approved emergency item" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierMoved )" "1:moved"
 tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: urgent'
 tierRunLoop
 tierAssert "CONTROL: the held pass ran a step of its own" "$( tierPasses )" "1"
-tierAssert "under a hold one pass of the loop starts an approved urgent item" "$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1"
+tierAssert "under a hold one pass of the loop starts no approved urgent item, and leaves it in pending" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierMoved )" "0:untouched"
 tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
 tierRunLoop
-tierAssert "an important item is not started by a held pass, so the row above is about the mark" "$( tierPasses ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:0"
+tierAssert "an important item is not started by a held pass" "$( tierPasses ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:0"
 tierReset
 tierHold=no
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
 tierRunLoop
 tierAssert "CONTROL: with no hold the same pass starts that item, so the row above is about the hold" "$( tierPasses ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:1"
 
-echo "-- 2. under a hold the start's floor is the item's own mark --"
+echo "-- 2. under a hold only emergency passes: nothing else starts or leaves pending --"
 tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: urgent'
 tierRunPass
-tierAssert "under a hold an urgent item starts, and is moved to running first" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierMoved )" "1:moved"
+tierAssert "under a hold an urgent item does not start, and stays in pending" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierMoved )" "0:untouched"
 tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: emergency'
 tierRunPass
-tierAssert "under a hold an emergency item starts" "$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1"
+tierAssert "under a hold an emergency item starts, and is moved to running" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierMoved )" "1:moved"
+tierInline(){ ## -- one approved inline item of a member with a live duty, marked urgent
+	printf '%s\n' '---' 'approved-by: human-owner' 'handler-routine: magic-team.inline.routine.md' 'owner: magic-developer' 'mark: urgent' '---' '' '# an item' | rigOwnerBoardPut pending task-20261203T0320Z-inline.md
+}
+tierReset
+tierHold=yes
+tierDutyMembers=magic-developer
+tierInline
+tierRunPass
+tierAssert "under a hold an inline item is not handed to a live duty, and stays in pending" "$( tierMoved )" "untouched"
+tierReset
+tierDutyMembers=magic-developer
+tierInline
+tierRunPass
+tierAssert "CONTROL: with no hold that inline item goes to the duty, so the row above is about the hold" "$( tierMoved )" "moved"
 tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
@@ -189,33 +191,27 @@ tierReset
 tierHold=no
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
 tierRunPass
-tierAssert "CONTROL: with no hold an important item starts, so row 6 is about the hold and not the mark" "$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1"
+tierAssert "CONTROL: with no hold an important item starts, so the held row is about the hold and not the mark" "$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1"
 tierReset
 tierHold=no
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: urgent'
 tierRunPass
-tierAssert "and an urgent item starts with no hold too, so the hold changes nothing for it" "$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1"
-tierReset
-tierHold=yes
-tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
-tierItem task-20261203T0320Z-b.md 'owner: magic-developer' 'mark: urgent'
-tierRunPass
-tierAssert "a held pass leaves the important item and starts the urgent one behind it, so the two marks are told apart in one pass" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierSpawnedOf pending.task-20261203T0320Z-b )" "0:1"
+tierAssert "and an urgent item starts with no hold" "$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1"
 
-echo "-- 3. under a hold the important-and-emergency step takes urgent alongside emergency --"
+echo "-- 3. under a hold the important-and-emergency step starts the advance for an emergency alone --"
 tierReset
 tierHold=yes
 tierWorktime=no
 tierMarked note-20261203T0320Z-urgent.md urgent
 tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
-tierAssert "under a hold an urgent item of the coordinator's incoming starts the advance routine" "$( tierSpawnedOf advance.magic-coordinator )" "1"
+tierAssert "under a hold an urgent item of the coordinator's incoming starts no advance routine" "$( tierSpawnedOf advance.magic-coordinator )" "0"
 tierAssert "and it is no emergency: nothing is confirmed for it" "$( tierConfirmedAny )" "0"
 tierReset
 tierHold=yes
 tierWorktime=no
 tierMarked note-20261203T0321Z-emergency.md emergency
 tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
-tierAssert "CONTROL: under a hold an emergency item starts the advance and is confirmed, so the two tiers differ by the confirmation" \
+tierAssert "under a hold an emergency item starts the advance, and is confirmed with the human-owner" \
 	"$( tierSpawnedOf advance.magic-coordinator ):$( tierConfirmed note-20261203T0321Z-emergency.md )" "1:1"
 tierReset
 tierHold=yes
@@ -234,7 +230,7 @@ tierHold=no
 tierWorktime=no
 tierMarked note-20261203T0324Z-urgent.md urgent
 tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
-tierAssert "and with no hold an urgent item starts the advance too, as it did before the build" "$( tierSpawnedOf advance.magic-coordinator )" "1"
+tierAssert "and with no hold an urgent item starts the advance too" "$( tierSpawnedOf advance.magic-coordinator )" "1"
 tierReset
 tierHold=yes
 tierWorktime=no

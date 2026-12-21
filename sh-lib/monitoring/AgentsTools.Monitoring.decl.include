@@ -149,7 +149,12 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 	AgentsToolsMonitoring health "$healthName" workspace-mode "${healthMode:-unknown}" "${healthModeSource:-}"
 	healthRoot="$( AgentsToolsTeamDataRoot "$healthWs" 2> /dev/null )" || :
 	if [ -n "$healthRoot" ] && [ -d "$healthRoot/.git" ] ; then
-		healthCount="$( git -C "$healthRoot" status --porcelain 2> /dev/null | grep -c '' )" || healthCount="?"
+		## `?` is for a git that failed: a clean tree counts 0.
+		healthCount="?"
+		if healthDetail="$( git -C "$healthRoot" status --porcelain 2> /dev/null )" ; then
+			healthCount=0
+			while IFS= read -r healthLine ; do [ -z "$healthLine" ] || healthCount=$(( healthCount + 1 )) ; done <<< "$healthDetail"
+		fi
 		healthDetail="$healthCount uncommitted"
 		healthLine="$( git -C "$healthRoot" rev-list --count 'HEAD..@{u}' 2> /dev/null )" && healthDetail="$healthDetail, $healthLine behind upstream"
 		healthLine="$( git -C "$healthRoot" rev-list --count '@{u}..HEAD' 2> /dev/null )" && healthDetail="$healthDetail, $healthLine ahead"

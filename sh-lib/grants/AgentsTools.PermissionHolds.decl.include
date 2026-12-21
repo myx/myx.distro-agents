@@ -196,33 +196,20 @@ AgentsToolsPermissionFloorRoots(){ ## workspace, member, read|write, session id 
 	return 0
 }
 
-## The origin's floor tools, read once a run, a failure too; empty is a failure. A named workspace is never kept.
+## The origin's floor tools, from the tooling under MDLT_ORIGIN and nowhere else; read once a run, a failure too; empty is a failure.
 agentsPermissionOriginFloorTools="" agentsPermissionOriginFloorRead=""
-AgentsToolsPermissionOriginFloorTools(){ ## workspace holding the origin (optional)
-	local originWs=""
-	if [ -n "${1:-}" ] ; then
-		originWs="${1%/}"
-	else
-		case "$agentsPermissionOriginFloorRead" in
-			1) return 0 ;;
-			0) return 1 ;;
-		esac
-		case "${MDLT_ORIGIN:-}" in
-			*/source) originWs="${MDLT_ORIGIN%/source}" ;;
-			*/.local) originWs="${MDLT_ORIGIN%/.local}" ;;
-		esac
-	fi
-	agentsPermissionOriginFloorTools=""
-	if [ -n "$originWs" ] ; then
-		type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
-		agentsPermissionOriginFloorTools="$( AgentsToolsDistroDoor "$originWs" 'magic-team:permissions:workspace:*:allow-tool:*' 2> /dev/null | awk '$1 == "myx/myx.distro-agents" && $2 != "" { fieldCount = split( $2, floorField, ":" ) ; floorList = floorList " " floorField[fieldCount] ; } END { if ( floorList != "" ) print floorList " " ; }' )"
-	fi
+AgentsToolsPermissionOriginFloorTools(){
+	case "$agentsPermissionOriginFloorRead" in
+		1) return 0 ;;
+		0) return 1 ;;
+	esac
+	agentsPermissionOriginFloorTools="$( awk '/^[[:space:]]*#/ { next ; } { for ( fieldAt = 1 ; fieldAt <= NF ; ++fieldAt ) if ( index( $fieldAt, "magic-team:permissions:workspace:*:allow-tool:*:" ) == 1 ) { fieldCount = split( $fieldAt, floorField, ":" ) ; floorList = floorList " " floorField[fieldCount] ; } ; } END { if ( floorList != "" ) print floorList " " ; }' "${MDLT_ORIGIN:-}/myx/myx.distro-agents/project.inf" 2> /dev/null )" || agentsPermissionOriginFloorTools=""
 	if [ -z "$agentsPermissionOriginFloorTools" ] ; then
-		[ -n "${1:-}" ] || agentsPermissionOriginFloorRead=0
-		echo "⛔ ERROR: the team floor tools were not read: the declares of ${originWs:-the tooling origin ${MDLT_ORIGIN:-unset}} hold no magic-team:permissions:workspace:*:allow-tool:*: row of myx/myx.distro-agents, so the floor grants nothing and every decision that needs it is refused. Run the workspace task \"Ingest Source Changes\". For a value that still reads old afterwards, run the workspace task \"Re-Build Source Index Snapshot (cached from source)\"." >&2
+		agentsPermissionOriginFloorRead=0
+		echo "⛔ ERROR: the team floor tools were not read: ${MDLT_ORIGIN:-the unset tooling origin}/myx/myx.distro-agents/project.inf holds no magic-team:permissions:workspace:*:allow-tool:*: row, so the floor grants nothing and every decision that needs it is refused. Install myx.distro-agents whole into that origin." >&2
 		return 1
 	fi
-	[ -n "${1:-}" ] || agentsPermissionOriginFloorRead=1
+	agentsPermissionOriginFloorRead=1
 	return 0
 }
 

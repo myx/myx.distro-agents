@@ -10,6 +10,7 @@ Read this when operating the `myx.distro-*` tool family (source/deploy/system/re
 - After a source change
 - Running a deploy: what the prepare modes refresh
 - A failed fragment stops the deploy
+- A Requires token is its Provides value
 - How a machine gets its name, and the two-name pattern
 - A different, larger system — don't conflate with myx.common
 - `builders/` is an overloaded directory name — establish the convention before reasoning
@@ -56,6 +57,11 @@ No prepare mode refreshes a resolved context variable. A source edit that change
 
 - **A deploy stops at its first failed fragment.** Fragments run in order, so every later install step, including a later `vm/create`, never runs. Read the first `⛔ ERROR: deploy fragment failed: <fragment>` and repair its source; a missing guest or setting may be a consequence, not the cause. A hand-made result is not the repair.
 - **The deploy client's configured SSH identity is the identity.** Do not add an SSH-user override to a project as a workaround. A path the installer writes must be writable by that identity; a permission failure is fixed at its source.
+
+## A Requires token is its Provides value
+
+- **Use the provider's declared alias, not its folder name.** A project's `Provides:` line is the token its consumers name; the folder may be named differently. Read both declarations before adding or changing a requirement.
+- **Do not invent a provider name to make a requirement resolve.** Find the provider that declares the alias, or report the missing provider. Re-ingest the source after changing a declaration.
 
 ## How a machine gets its name, and the two-name pattern
 

@@ -10,6 +10,8 @@
 ## the old reader, `awk -F= '$1 == who { c = $2 }'`, gives the id on
 ## every row shape and the file stays mode 600; the find-by-name function reads the cache and nothing else. A fake `curl`
 ## first on PATH answers auth.test and a stubbed users.info. Offline by construction; no real Slack call.
+## The id reader (AgentsToolsSlackIdentitiesSlackIdentityId) answers the human-owner from SLACK_CHANNEL_HUMAN_OWNER where the cache gives no id, and only then reads the
+## settings; so with an empty cache the reader of reactions (AgentsToolsSlackReactionSignals, sh-lib/slack/AgentsTools.SlackSenderMark.decl.include) still knows the owner.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -163,6 +165,48 @@ rigAssert "a row with too few columns never matches, even where a column holds t
 rigAssert "a partial name does not match"                                "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName magic ; cat "$rigTmp/fn.out" )" ""
 rigAssert "it reads the cache and nothing else: no Slack call was made"  "$( rigCalls )" ""
 rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( awk '/^AgentsToolsSlackIdentitiesCommsSlackMentionFindByName\(\)/ { inFn = 1 ; } inFn { lineCount++ ; } inFn && /^}/ { print lineCount ; exit ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.decl.include )" 3
+
+echo "-- 7. an empty cache: the owner's reaction is still the owner's --"
+rigReaction(){ ## reacting account -- the learn line its :+1: on the team's own post leaves, in a fresh workspace
+	rigWorld
+	mkdir -p "$rigWs/.local/agents" || exit 1
+	: > "$rigTmp/learned"
+	printf '2026-01-01\tmagic-coordinator\t-\t-\t-\t-\tts=1700000000.000100\trig-session\n' > "$rigWs/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"
+	rigSide=( RIG_REACTOR="$1" )
+	rigCall eval '
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.decl.include"
+		AgentsToolsScheduleFlags(){ : ; } ; AgentsToolsScheduleFlagsCurrentFlags(){ echo "learning: no" ; }
+		AgentsToolsSessionStore(){ : ; } ; AgentsToolsSessionStoreSessionKnown(){ : ; }
+		AgentsToolsPendingPaths(){ : ; } ; AgentsToolsPendingPathsKeys(){ : ; }
+		AgentsToolsContactsQuery(){ : ; } ; AgentsToolsContactsQuerySlackIndex(){ : ; }
+		AgentsSessionLearnAdd(){ printf "%s\n" "$2" >> "$RIG_SCENARIO/learned" ; }
+		AgentsToolsSlackReactionSignals "{\"ok\":true,\"messages\":[{\"bot_id\":\"BRIG\",\"ts\":\"1700000000.000100\",\"text\":\"done\",\"reactions\":[{\"name\":\"+1\",\"users\":[\"$RIG_REACTOR\"]}]}]}"
+	'
+	rigSide=()
+	cat "$rigTmp/learned"
+}
+rigAssert "the owner's reaction marks the session, as the owner's"    "$( rigReaction URIGOWNER )" "positive reaction :+1: by URIGOWNER (human-owner) on ts 1700000000.000100"
+rigAssert "control: a stranger's reaction marks nothing"              "$( rigReaction URIGSTRANGER )" ""
+
+echo "-- 8. the id reader: the owner with no cached id is answered from the settings --"
+rigWorld
+rigCall AgentsToolsSlackIdentitiesSlackIdentityId human-owner
+rigAssert "an empty cache: the settings' user id, and no Slack call"    "$( cat "$rigTmp/fn.out" ) calls=[$( rigCalls )]" "URIGOWNER calls=[]"
+rigWorld ; rigCacheWrite "keeper-myx=URIGKEEPER"
+rigCall AgentsToolsSlackIdentitiesSlackIdentityId human-owner
+rigAssert "a cache of other rows: the same"                             "$( cat "$rigTmp/fn.out" )" URIGOWNER
+rigWorld ; rigCacheWrite "human-owner=-"
+rigCall AgentsToolsSlackIdentitiesSlackIdentityId human-owner
+rigAssert "a human-owner=- row: the same"                               "$( cat "$rigTmp/fn.out" )" URIGOWNER
+rigWorld ; rigCacheWrite "human-owner=URIGCACHED" ; rm -f "$rigTmp/settings-read"
+rigCall eval 'AgentsToolsConfigOption(){ : > "$RIG_SCENARIO/settings-read" ; } ; AgentsToolsSlackIdentitiesSlackIdentityId human-owner'
+rigAssert "a cached row answers, and the settings are not read"         "$( cat "$rigTmp/fn.out" ) $( [ -e "$rigTmp/settings-read" ] && echo read || echo unread )" "URIGCACHED unread"
+rigWorld ; printf 'SLACK_CHANNEL_HUMAN_OWNER=DRIGOWNER\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+rigCall AgentsToolsSlackIdentitiesSlackIdentityId human-owner
+rigAssert "control: a conversation id in the settings is no account"    "$( cat "$rigTmp/fn.out" )" ""
+rigWorld
+rigCall AgentsToolsSlackIdentitiesSlackIdentityId keeper-myx
+rigAssert "control: a member with no row is not answered from them"     "$( cat "$rigTmp/fn.out" )" ""
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SLACK MENTION ID CACHE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

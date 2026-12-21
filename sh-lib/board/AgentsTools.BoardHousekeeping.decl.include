@@ -108,7 +108,11 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowSessionThread rowWorkspace rowLive rowState ; do
 		[ -n "$rowTracking" ] || continue
 		recordPath="$MMDAPP/.local/agents/spawned/$rowTracking/$rowSpawn.spawn.md"
-		[ -f "$recordPath" ] || continue
+		if [ ! -f "$recordPath" ] ; then
+			## A later leg of a joined session writes its run id into the record named by the session.
+			recordPath="$MMDAPP/.local/agents/spawned/$rowTracking/$rowSession.spawn.md"
+			[ -f "$recordPath" ] && [ "$( AgentsToolsFrontmatterKey "$recordPath" spawn-id )" = "$rowSpawn" ] || continue
+		fi
 		case "$rowLive" in
 			running) continue ;;
 			gone)
@@ -240,12 +244,16 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	done
 	## A wait folder no Wait has touched for 7 days is abandoned state, swept on this pass and never on a Wait round.
 	find "$MMDAPP/.local/agents/sessions" -maxdepth 2 -type d -name wait -mtime +7 -exec rm -rf {} + 2> /dev/null || :
+	## While holding, no review work: nothing is raised and no review item is moved.
+	local reviewHeld
+	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+	reviewHeld="$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$( date +%s )" )"
 	## A review item that has waited past the limit for a verdict is raised to its reviewer.
-	housekeepingLog="${housekeepingLog}$( AgentsToolsBoardHousekeeping "$2" )
+	[ -n "$reviewHeld" ] || housekeepingLog="${housekeepingLog}$( AgentsToolsBoardHousekeeping "$2" )
 "
 	## A review item whose named reviewer session has ended goes to the coordinator; a bare member name, `human-owner`, a live session and a missing review-by stay as they are. The rows of the pass are kept, so a second read of them would say the same thing.
 	for itemPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
-		[ -f "$itemPath" ] || continue
+		[ -z "$reviewHeld" ] && [ -f "$itemPath" ] || continue
 		itemName="${itemPath##*/}"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		reviewBy="$( AgentsToolsFrontmatterKey "$itemPath" review-by )"

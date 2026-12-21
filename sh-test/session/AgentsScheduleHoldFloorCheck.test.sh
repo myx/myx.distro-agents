@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on what a hold stops and what it leaves running (epic S22, the hold floor): a hold stops the start of new work and
-## never the review of handbacks, the release of finished sessions or the close of a dead run, and the coordinator's duty runs its board
-## group under a hold. `AgentsToolsDispatcherScheduleLoop` and `AgentsToolsDispatcherScheduleWorkDuty`, in AgentsTools.DispatcherSchedule.decl.include, run
+## Behavioural check on what a hold stops and what it leaves running (epic S22, the hold floor): a hold does no board work and starts
+## no session but an emergency's, and never stops the release of finished sessions, the close of a dead run or the coordinator's duty
+## on a call from comms. `AgentsToolsDispatcherScheduleLoop` and `AgentsToolsDispatcherScheduleWorkDuty`, in AgentsTools.DispatcherSchedule.decl.include, run
 ## for three passes over a rig, each row against its control with no hold:
-##   1. HOLDING IS HOLDING (the human-owner's rule): no autorun, no supervision, no retest drain and no duty. The pending start
-##      runs, and starts the items whose tier is `urgent` or `emergency` alone. The emergency step still runs on those two tiers.
+##   1. HOLDING IS HOLDING (the human-owner's rule): no autorun, no supervision, no retest drain and no duty. The pending start and
+##      the emergency step run and each reads the hold itself (AgentsScheduleTierHoldFloorCheck).
 ##   2. UNDER A HOLD ONLY HIS DIRECT MESSAGE WAKES THE COORDINATOR'S DUTY: the board's news starts nothing, and a message from
 ##      the human-owner in his direct conversation starts the coordinator's duty alone.
 ##   3. UNDER A HOLD A DEAD DUTY RECORD IS CLOSED, the finished runs are released, and every live duty is told to go,
@@ -186,9 +186,9 @@ rigPasses
 rigAssert "a message from the human-owner in his direct conversation starts the coordinator's duty alone" "$( rigStarts )" "magic-coordinator "
 rigDmNews=""
 rigAssert "no autorun routine is started" "$( rigCalls autorun )" 0
-rigAssert "the pending start runs under the hold, its own tier filter the guard" "$( rigCalls start-pending )" 3
+rigAssert "the pending start runs under the hold, its own hold test the guard" "$( rigCalls start-pending )" 3
 rigAssert "no supervision is started" "$( rigCalls supervision )" 0
-rigAssert "the emergency step still runs under the hold, its own tier filter the guard" "$( rigCalls emergency )" 3
+rigAssert "the emergency step still runs under the hold, its own hold test the guard" "$( rigCalls emergency )" 3
 rigAssert "no retest drain is started" "$( rigCalls retest )" 0
 rigAssert "the finished runs are released, in each of the three passes" "$( rigCalls idle-runs )" 3
 rigAssert "and what ended is reported, and the learning step runs" "$( rigCalls report ):$( rigCalls learn )" "3:3"

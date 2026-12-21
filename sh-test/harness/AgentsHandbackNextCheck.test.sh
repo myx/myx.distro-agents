@@ -268,6 +268,15 @@ rigAssert "two names give a row" "$( rigHandsRows rig-two.routine.md )" "1"
 rigAssert "a name that is no routine gives a row" "$( rigHandsRows rig-none.routine.md )" "1"
 rigAssert "a chain that comes back gives a row" "$( rigHandsRows rig-cyc-a.routine.md )" "1"
 
+echo "-- 10. a hold --"
+rigScene held rig-pred.routine.md
+printf 'MDAT_SCHEDULE_HOLDING=on\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+rigCall "Done.
+next-routine: rig-succ.routine.md $rigGood"
+rigWaitStarts 1
+rigAssert "under a hold a handback starts nothing, leaves no marker, and is said" "$( rigNone )" "0:0:2"
+rigAssert "the post names the manual start" "$( rigPostText 2 | grep -c -e 'Start it by hand' )" "1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HANDBACK NEXT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

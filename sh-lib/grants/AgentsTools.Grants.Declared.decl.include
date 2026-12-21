@@ -58,18 +58,14 @@ AgentsToolsTestingFolders(){ ## workspace root, op name for messages
 AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messages
 	local declWs="${1%/}" declOp="$2" declName declSelected="" declSelectStatus=0 declStatus=0 declTrusted=0
 	local declNamespace="" declWorkspace="" declFloor="" declDirectory="" declProject="" declTesting="" declScope declLines declLine declSel declRest
-	local declVerb declPerm declMember declGlob declRoot declOne declTag declTagRoot declPattern declLocal=""
+	local declVerb declPerm declMember declGlob declRoot declOne declTag declTagRoot declPattern declOrigin=""
 	declName="${declWs##*/}"
-	## The permissions directives of the packages installed under .local/myx, `<package folder> <rest>`: read through the distro door
-	## (AgentsToolsDistroDoor), never from the distro tooling's index or project.inf, which are the tooling's own. A read that
-	## fails is a fault, said, and no row may be dropped on its strength. Only the tooling package's rows are kept below.
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
-	if AgentsToolsGrants "$declWs/.local/myx" ; then
-		type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
-		declLocal="$( AgentsToolsDistroDoor "$declWs" 'magic-team:permissions:workspace' )" \
-			|| { echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: the distro tooling could not list the declares of $declWs" >&2 ; return 2 ; }
-		declLocal="$( printf '%s\n' "$declLocal" | awk -v pkg="$declWs/.local/myx/" 'NF { idCount = split( $1, id, "/" ) ; print pkg id[idCount] " " $2 ; }' )"
-		[ -z "$declLocal" ] || declLocal="$declLocal"$'\n'
+	## The tooling package's own rows, `myx/myx.distro-agents <rest>`, for a workspace that holds the package as source or installed:
+	## read from the tooling origin and nowhere else, the seat of the floor tools too. An empty read is a fault, and drops no row.
+	if [ -d "$declWs/source/myx/myx.distro-agents" ] || [ -d "$declWs/.local/myx/myx.distro-agents" ] ; then
+		declOrigin="$( awk 'BEGIN { rowPrefix = "magic-team:permissions:workspace:" ; } /^[[:space:]]*#/ { next ; } { for ( fieldAt = 1 ; fieldAt <= NF ; ++fieldAt ) if ( index( $fieldAt, rowPrefix ) == 1 ) print "myx/myx.distro-agents " substr( $fieldAt, length( rowPrefix ) + 1 ) ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/project.inf" )" && [ -n "$declOrigin" ] \
+			|| { echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: no magic-team:permissions:workspace: row was read from $MDLT_ORIGIN/myx/myx.distro-agents/project.inf" >&2 ; return 2 ; }
 	fi
 	if [ -d "$declWs/source" ] ; then
 		## Source, never --distro-path-auto: the grants are read off project.inf as it stands, and
@@ -92,9 +88,9 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 		declProject="$( MDSC_SELECT_PROJECTS="$declSelected" Distro ListDistroDeclares --select-from-env --unroll-filter-and-cut 'magic-team:permissions:project:' cat )" || declStatus=$?
 		declTesting="$( AgentsToolsGrantsDeclared "$declSelected" "$declOp" )" || declStatus=$?
 	fi
-	## The tooling package's rows, from source and .local alike, each once: a named member's are standing rows, appended last. Its
-	## member `*` rows are the team floor and no registry row, a deny or an unset row apart: the tools through AgentsToolsPermissionOriginFloorTools, the writes in the index.
-	declFloor="$( printf '%s\n%s\n' "$declWorkspace" "$declLocal" | awk '$1 ~ /(^|\/)myx\.distro-agents$/ && !floorSeen[$2]++ { split( $2, floorField, ":" ) ; if ( floorField[3] != "*" || floorField[2] ~ /^(deny|unset)-/ ) print ; }' )"
+	## The tooling package's rows, the origin's alone: a named member's are standing rows, appended last. Its member `*` rows are the
+	## team floor and no registry row, a deny or an unset row apart: the tools through AgentsToolsPermissionOriginFloorTools, the writes in the index.
+	declFloor="$( printf '%s\n' "$declOrigin" | awk 'NF && !floorSeen[$2]++ { split( $2, floorField, ":" ) ; if ( floorField[3] != "*" || floorField[2] ~ /^(deny|unset)-/ ) print ; }' )"
 	declWorkspace="$( printf '%s\n' "$declWorkspace" | awk '$1 !~ /(^|\/)myx\.distro-agents$/' )"$'\n'"$declFloor"
 	if [ "$declSelectStatus" != "0" ] ; then
 		echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: ListDistroProjects --select-all exited $declSelectStatus for workspace $declWs" >&2

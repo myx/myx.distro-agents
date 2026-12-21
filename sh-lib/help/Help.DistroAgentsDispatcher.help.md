@@ -138,9 +138,9 @@
 		--override-flag [--no] <flag> [<ttl>] [--days <n>] [--member <member>]
 			An override of a flag: emergency, with a TTL; overtime; holidays, with a
 			TTL or until cleared; holding, with a TTL or until cleared, under which
-			the schedule starts no new work and runs no duty (no routine, supervision, pending item or
+			the schedule does no board work and starts no session (no routine, supervision, pending item or
 			duty; a running member's duty is told to go), and still closes dead runs and ends finished
-			ones; only a message from the human-owner in his direct conversation starts
+			ones; only an `emergency` item passes, and only a call from comms starts
 			magic-coordinator's duty; or learning; or supervised, which while it is on
 			keeps one supervision session of this rig running; or idle-tasks, which
 			while it is on lets the daily routine assign one idle task to a member with

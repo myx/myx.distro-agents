@@ -199,7 +199,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 		## A run of this host: alive when measured, or holding what an earlier stop left in its store; never of another host or of a record that cannot be found.
 		case "$killLive" in running|gone) ;; *) continue ;; esac
 		killOutcomes[killAt]="no-process"
-		killRecord="$( AgentsToolsRunRecords "$killSpawn" < /dev/null )"
+		killRecord="$( AgentsToolsRunRecords "$killSpawn" "$killSession" < /dev/null )"
 		killFound="$( { [ "$killLive" != "running" ] || AgentsToolsRunProcesses "$killSpawn" "$killRecord" < /dev/null ; AgentsToolsRunLeftKept "$killSpawn" < /dev/null ; } | AgentsToolsManagerSessionKillPids )"
 		if [ -z "$killFound" ] ; then
 			## No process left: the run is closed, named once in control/closed of its session, and reads finished.
@@ -332,7 +332,7 @@ AgentsToolsManagerSessionKillFinish(){ ## the operation as it was called, the id
 		[ "$finishKind" = "run" ] || continue
 		[ -n "$finishWhole" ] || [ "$finishSpawn" = "$scopeRun" ] || continue
 		finishRecord="" ; finishFound=""
-		case "$finishSpawn" in ''|-) ;; *) finishRecord="$( AgentsToolsRunRecords "$finishSpawn" < /dev/null )" ;; esac
+		case "$finishSpawn" in ''|-) ;; *) finishRecord="$( AgentsToolsRunRecords "$finishSpawn" "$finishSession" < /dev/null )" ;; esac
 		## A run whose processes this call signalled has ended by that act: the list measure taken before the signal is not read again.
 		case "$killSeenEnded" in *" $finishSpawn "*) finishLive="gone" ;; esac
 		## A run with no spawn-id is the run of its own record, found by its session, closed as any other: it lives only if something runs as it.
@@ -363,7 +363,11 @@ AgentsToolsManagerSessionKillFinish(){ ## the operation as it was called, the id
 		esac
 		case "$finishSpawn" in ''|-) continue ;; esac
 		case "$finishIds" in *" $finishSpawn "*) ;; *) finishIds="$finishIds$finishSpawn " ;; esac
-		[ -n "$finishWhole" ] || continue
+		## A kill of one run closes its record only where this call found no process of it: a run it signalled is its shell's to close.
+		if [ -z "$finishWhole" ] ; then
+			[ "$finishLive" = gone ] || continue
+			case "$killSeenEnded" in *" $finishSpawn "*) continue ;; esac
+		fi
 		## A record that the signal of this call ended is closed by this call whatever status the list measured; a plan holds it by its run alone.
 		if [ -n "$finishPlan" ] ; then
 			[ -n "$finishRecord" ] || [ -n "$finishFound" ] || continue
@@ -462,6 +466,18 @@ AgentsToolsManagerSessionKillFinish(){ ## the operation as it was called, the id
 				finishOpen=$(( finishOpen + 1 ))
 			fi
 		done
+	fi
+	## A session with no control thread keeps the state word its thread last wrote: one pass of the control reads it again, in a
+	## process of its own as that pass demands. It refuses where a thread lives, which then writes the word itself.
+	if [ -z "$finishPlan" ] && [ -f "$MMDAPP/.local/agents/sessions/$finishSession/control/state" ] ; then
+		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-session-control --one --session-id "$finishSession" > /dev/null 2>&1 < /dev/null || :
+	fi
+	## The registry holds each row as it was before the signal: the store's stamp is moved and the registry built again.
+	if [ -z "$finishPlan" ] ; then
+		type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+		touch "$MMDAPP/.local/agents/spawned" 2> /dev/null || :
+		AgentsToolsRegistrySpawnedSessionsRebuild 2> /dev/null \
+			|| echo "⚠️ WARNING: $MDSC_CMD $finishOp: the session registries could not be rebuilt in $MMDAPP/.local/agents, so their rows read as before" >&2
 	fi
 	[ -n "$finishWhole" ] || return 0
 	## The state the session reads now, by the read of one session, after this.

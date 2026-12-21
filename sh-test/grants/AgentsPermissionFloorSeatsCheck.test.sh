@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 ## Behavioural check: the team's tool floor is declared once, in the tooling origin's project.inf, and read from there
-## alone. The seat is the `magic-team:permissions:workspace:*:allow-tool:*:<tool>` rows of the declares of the
-## workspace holding the tooling origin, read through the distro door by AgentsToolsPermissionOriginFloorTools.
+## alone. The seat is the `magic-team:permissions:workspace:*:allow-tool:*:<tool>` rows of
+## `$MDLT_ORIGIN/myx/myx.distro-agents/project.inf`, read by AgentsToolsPermissionOriginFloorTools.
 ##   1. the seat names exactly the tools the origin's project.inf declares;
-##   2. control: a workspace whose declares drop one tool is reported, by name;
-##   3. control: a workspace whose declares add one tool is reported, by name;
-##   4. the seat is read from the workspace's own source project, never from an installed copy of the
-##      package under its `.local`. What it no longer covers: a `.local` package's declares are not
-##      read at all, so an install whose declares differ from the source's is outside this check;
-##   5. a floor that reads empty fails the read, said, and a full one does not.
+##   2. control: an origin whose declares drop one tool is reported, by name;
+##   3. control: an origin whose declares add one tool is reported, by name;
+##   4. the seat is read from the origin alone: with a source origin, never from an installed copy under `.local`;
+##   5. a floor that reads empty fails the read, said, and a full one does not;
+##   6. with an installed origin, `<workspace>/.local`, the seat is the installed package's, whatever the workspace's own
+##      `source/` holds: a source without the tooling package takes nothing from the floor.
 ## Offline: every workspace here is a folder of this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -47,9 +47,9 @@ rigDeclaredSeat(){
 	sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' | LC_ALL=C sort -u
 }
 ## The origin seat as the code reads it, for a given workspace, one tool a line, sorted.
-rigOriginSeat(){ ## workspace holding the tooling origin
-	( export MMDAPP="$1"
-	  bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; AgentsToolsPermissionOriginFloorTools "$2" ; printf "%s" "$agentsPermissionOriginFloorTools"' _ "$rigOrigin" "$1" 2>/dev/null ) \
+rigOriginSeat(){ ## workspace holding the tooling origin, its origin folder (default source)
+	( export MMDAPP="$1" MDLT_ORIGIN="$1/${2:-source}"
+	  bash -c '. "$1" ; AgentsToolsPermissionOriginFloorTools ; printf "%s" "$agentsPermissionOriginFloorTools"' _ "$rigHoldsInclude" 2>/dev/null ) \
 		| LC_ALL=C tr -s ' ' '\n' | LC_ALL=C grep . | LC_ALL=C sort -u
 }
 ## What the seat read from a workspace names that the origin's project.inf does not, then what the project.inf names that
@@ -94,7 +94,7 @@ rigAdded="$( rigWorkspace added "$( rigDeclares "$rigOriginInf" | awk '{ print ;
 rigAssert "a tool the origin names and the code does not is reported" "$( rigDisagreement "$rigAdded" | head -1 )" "RigExtraFloorTool"
 rigAssert "and nothing is reported the other way" "$( rigDisagreement "$rigAdded" | tail -1 )" ""
 
-echo "-- 4. the seat is the workspace's own source project, never an installed copy under its .local --"
+echo "-- 4. with a source origin the installed copy under .local is not read --"
 mkdir -p "$rigOriginWs/.local/myx/myx.distro-agents" || rigRefuse "the installed copy's folder could not be made"
 printf 'Name: myx.distro-agents\n%s\n' "$( rigDeclares "$rigOriginInf" | awk '{ print ; } /allow-tool:[*]:Skill \\$/ { print "\tmagic-team:permissions:workspace:*:allow-tool:*:RigLocalOnlyTool \\" ; }' )" > "$rigOriginWs/.local/myx/myx.distro-agents/project.inf" || rigRefuse "the installed copy could not be written"
 rigAssert "a row only an installed copy holds is not a floor tool" "$( rigOriginSeat "$rigOriginWs" | grep -c 'RigLocalOnlyTool' )" "0"
@@ -103,11 +103,23 @@ echo "-- 5. a floor that reads empty fails the read, and a full one does not --"
 rigEmpty="$( rigWorkspace empty "$( rigDeclares "$rigOriginInf" | awk '!/allow-tool:[*]:/ { print ; }' )" )" || rigRefuse "the empty floor's workspace could not be made"
 rigRead(){ ## workspace -- "<the reader's rc>:<how many lines of stderr say the floor was not read>"
 	local readRc=0 readErr
-	readErr="$( export MMDAPP="$1" ; bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; AgentsToolsPermissionOriginFloorTools "$2"' _ "$rigOrigin" "$1" 2>&1 > /dev/null )" || readRc=$?
+	readErr="$( export MMDAPP="$1" MDLT_ORIGIN="$1/source" ; bash -c '. "$1" ; AgentsToolsPermissionOriginFloorTools' _ "$rigHoldsInclude" 2>&1 > /dev/null )" || readRc=$?
 	printf '%s:%s' "$readRc" "$( printf '%s\n' "$readErr" | grep -c 'team floor tools were not read' )"
 }
 rigAssert "a workspace whose declares name no floor tool: rc 1 and it says so" "$( rigRead "$rigEmpty" )" "1:1"
 rigAssert "control: the full floor: rc 0 and nothing said" "$( rigRead "$rigOriginWs" )" "0:0"
+
+echo "-- 6. an installed origin reads its own floor, whatever the workspace's source holds --"
+## The rig's shape: the tooling is installed under .local, and source/ holds projects without the tooling package.
+rigInstalled="$rigTmp/installed"
+mkdir -p "$rigInstalled/.local/myx/myx.distro-agents" "$rigInstalled/source/myx/rig.other" || rigRefuse "the installed rig could not be made"
+for rigPackageName in myx.distro-.local myx.distro-system myx.distro-source myx.distro-agents/sh-lib ; do
+	rigCopyTree "$rigOrigin/myx/$rigPackageName" "$rigInstalled/.local/myx/$rigPackageName" || rigRefuse "the rig's copy of $rigPackageName could not be made"
+done
+printf 'Name: myx.distro-agents\n%s\n' "$( rigDeclares "$rigOriginInf" )" > "$rigInstalled/.local/myx/myx.distro-agents/project.inf" || rigRefuse "the installed package's project.inf could not be written"
+printf 'Name: myx\n' > "$rigInstalled/source/myx/repository.inf"
+printf 'Name: rig.other\n' > "$rigInstalled/source/myx/rig.other/project.inf"
+rigAssert "the installed origin's floor is read in full" "$( rigOriginSeat "$rigInstalled" .local | grep -c . )" "$( rigDeclaredSeat < "$rigOriginInf" | grep -c . )"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION FLOOR SEATS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

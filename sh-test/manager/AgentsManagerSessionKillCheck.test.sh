@@ -752,6 +752,53 @@ rigRun "$rigOp" --session-id far-ns ; rigRc=$?
 rigAssert "the same record on another host is kept: no row, named nowhere, and its record still failed" \
 	"$rigRc $( rigRowsOf kill | awk 'END { print NR ; }' ) $( rigRowsOf close | awk 'END { print NR ; }' ) $( [ -s "$rigStores/far-ns/control/closed" ] && echo named || echo unnamed ) $( rigHeader "$rigSp/far-ns/far-ns.spawn.md" status )" "0 0 0 unnamed spawn-failed"
 
+echo "-- 22. a dead run given by its own id, or with --run, has its record closed --"
+rigRec sess-dead sess-dead sess-dead "$rigHost" magic-coordinator spawn-succeeded 80 "resolved-at: 2026-10-13 09:05 +0300"
+rigRec sess-dead dead-run sess-dead "$rigHost" magic-coordinator spawn-started 81 ""
+rigRec sess-deadown sess-deadown sess-deadown "$rigHost" magic-coordinator spawn-started 82 ""
+rigRun "$rigOp" --session-id dead-run --plan ; rigRc=$?
+rigAssert "the plan of a dead run's own id says its record would be closed, and writes nothing" \
+	"$rigRc $( rigRowsOf close | awk '{ print $1, $3, $5 ; }' ) $( rigHeader "$rigSp/sess-dead/dead-run.spawn.md" status )" "0 close dead-run would-close spawn-started"
+rigRun "$rigOp" --session-id dead-run ; rigRc=$?
+rigAssert "a dead run's own id: the run is closed, and so is its record" \
+	"$rigRc $( rigRowsOf close | awk '{ print $1, $3, $5 ; }' ) $( rigHeader "$rigSp/sess-dead/dead-run.spawn.md" status )" "0 close dead-run closed spawn-ended-without-close"
+rigRun "$rigOp" --session-id sess-deadown --run ; rigRc=$?
+rigAssert "and so for a session's own id given with --run" \
+	"$rigRc $( rigRowsOf close | awk '{ print $1, $3, $5 ; }' ) $( rigHeader "$rigSp/sess-deadown/sess-deadown.spawn.md" status )" "0 close sess-deadown closed spawn-ended-without-close"
+
+echo "-- 23. a killed session with no control thread does not stay recorded as running --"
+rigRec sess-state sess-state sess-state "$rigHost" magic-coordinator spawn-started 83 ""
+mkdir -p "$rigStores/sess-state/control"
+printf -- '---\nstate: running\nstate-at: 2026-10-13 09:06 +0300\nreason: rig\nseq: 1\n---\n' > "$rigStores/sess-state/control/state"
+rigRun "$rigOp" --session-id sess-state ; rigRc=$?
+rigAssert "its state is read again and says finished" \
+	"$rigRc $( rigHeader "$rigStores/sess-state/control/state" state )" "0 finished"
+rigAssert "and so does its row of the registry, as the kill left it, with the record's closed status" \
+	"$( awk '$8 == "sess-state" { print $6, $15 ; }' "$rigAgents/spawned-sessions.registry" )" "spawn-ended-without-close finished"
+
+## A later leg of a joined session writes the record named by the session, under a run id of its own.
+rigLeg(){ ## session id, run id of the leg
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nstart-context: joined\ntracking-name: %s\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nroutine: magic-coordinator.off-duty.routine.md\nstatus: spawn-started\nstarted-at: 2026-10-13 09:50 +0300\nreports-to: none\n---\n\n# Spawn session: %s\n' "$1" "$2" "$1" "$rigHost" "$1" \
+		| rigOwnerStore AgentsSpawnRecordWrite "$1" "$1" || rigRefuse "the session store did not write the record of $1"
+}
+
+echo "-- 24. a dead leg of a joined session, its record named by the session: closed as any run --"
+rigLeg sess-leg leg-run
+rigRun "$rigOp" --session-id sess-leg ; rigRc=$?
+rigAssert "the record of the leg is marked and closed, and the close row names the leg's run" \
+	"$rigRc $( rigRowsOf close | awk '{ print $1, $3, $5 ; }' ) $( rigHeader "$rigSp/sess-leg/sess-leg.spawn.md" status ) $( rigHeader "$rigSp/sess-leg/sess-leg.spawn.md" killed-by )" "0 close leg-run closed spawn-ended-without-close rig"
+
+echo "-- 25. the housekeeping pass closes such a leg too --"
+rigLeg sess-hk hk-run
+find "$rigSp/sess-hk" "$rigStores" -exec touch -t 202610130950 {} +
+( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" bash "$rigTool" --intern-mcp-execute <<'PASS'
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardHousekeeping.decl.include"
+AgentsToolsAdvanceSpawnHousekeeping 1 magic-coordinator no-threads
+PASS
+) > "$rigTmp/out" 2> "$rigTmp/err"
+rigAssert "a dead leg nobody killed is closed by the pass, as ended without close" \
+	"$( rigHeader "$rigSp/sess-hk/sess-hk.spawn.md" status )" "spawn-ended-without-close"
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION KILL CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

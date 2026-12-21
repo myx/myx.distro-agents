@@ -6,9 +6,9 @@
 ##   1. SETTING holding stores an override with no end, and the override answers `holding: yes`.
 ##   2. --current-flags lists it, `holding: yes` while it holds and `holding: no` after `--override-flag --no holding`.
 ##   3. A TTL SETS AN END, and the flags line carries the seconds left.
-##   4. WHILE IT HOLDS THE LOOP STARTS ONLY THE TIME-BOUND TIERS: no autorun, no supervision, and no pending item but an `urgent` or
-##      `emergency` one. The duty step still runs, for the review and the closes: what it starts is AgentsScheduleHoldFloorCheck's. The
-##      pending start is reached and reads the hold itself, and the emergency step runs and acts on those two tiers.
+##   4. WHILE IT HOLDS ONLY THE EMERGENCY TIER STARTS: no autorun and no supervision. The duty step still runs, for the closes and a
+##      call from comms: what it starts is AgentsScheduleHoldFloorCheck's. The pending start and the emergency step are reached and
+##      each reads the hold itself (AgentsScheduleTierHoldFloorCheck).
 ##   5. AND IT STILL REPORTS AND LEARNS: what ended is reported and the learning step still runs, and those change no running state.
 ##   6. CLEARED, THE LOOP STARTS AGAIN, so the flag is a hold and not a one-way switch.
 ## The settings reader is a stand-in over a key file of the rig's own, so no setting of any workspace is read or written here. Every step
@@ -145,10 +145,10 @@ echo "-- 4 and 5. while it holds the loop starts nothing, and still reports and 
 rigRun 'AgentsToolsScheduleOverride --override-flag holding > /dev/null ; AgentsToolsDispatcherScheduleLoop'
 rigAssert "the pass says in one line that it is holding" "$( rigSaid 'holding: no new work is started while holding is set' )" said
 rigAssert "no autorun was started" "$( rigLog autorun )" 0
-rigAssert "the duty step still runs, for the review and the closes" "$( rigLog duty )" 1
+rigAssert "the duty step still runs, for the closes and a call" "$( rigLog duty )" 1
 rigAssert "no supervision was started" "$( rigLog supervision )" 0
-rigAssert "the emergency step still runs, its own tier filter the guard" "$( rigLog emergency )" 1
-rigAssert "the pending start is reached under the hold, its own tier filter the guard" "$( rigLog start-pending )" 1
+rigAssert "the emergency step still runs, its own hold test the guard" "$( rigLog emergency )" 1
+rigAssert "the pending start is reached under the hold, its own hold test the guard" "$( rigLog start-pending )" 1
 rigAssert "what ended was still reported" "$( rigLog report )" 1
 rigAssert "and the learning step still ran" "$( rigLog learn )" 1
 

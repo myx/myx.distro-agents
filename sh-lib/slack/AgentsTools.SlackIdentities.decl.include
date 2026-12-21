@@ -9,7 +9,8 @@
 ## A row always holds `=`; the generation line never does, so a reader knows a row by that, not by its line number.
 ## It moves once, on first use, from its former place in .local's settings folder, which is .local's and never held a cache of ours.
 ##
-## AgentsToolsSlackIdentitiesSlackIdentityId <member>              the member's cached user id; nothing for none (no lookup)
+## AgentsToolsSlackIdentitiesSlackIdentityId <member>              the member's cached user id; nothing for none (no lookup); the human-owner with none cached
+##                                                                 is SLACK_CHANNEL_HUMAN_OWNER, where that is a user id
 ## AgentsToolsSlackIdentitiesSlackIdentityMember <id> [--not-owner] the member a user id is; nothing for an account of no member
 ## AgentsToolsSlackIdentitiesSlackIdentityTeamIds                   every member's user id, one a line
 ## AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto <var> [--not-owner] the team's own accounts, the members' ids and the tokens' own ids, each once, a space at each end and between; --not-owner leaves the human-owner's out
@@ -35,9 +36,13 @@ AgentsToolsSlackIdentitiesSlackIdentityRows(){
 	awk 'index( $0, "=" ) > 1' "$rowsFile"
 }
 AgentsToolsSlackIdentitiesSlackIdentityId(){ ## member
-	local rowsFile ; AgentsToolsSlackIdentities rowsFile
-	[ -s "$rowsFile" ] || return 0
-	awk -F= -v who="$1" 'index( $0, "=" ) > 1 && $1 == who && $2 != "-" && $2 != "" { print $2 ; exit ; }' "$rowsFile"
+	local rowsFile ownerId ; AgentsToolsSlackIdentities rowsFile
+	[ ! -s "$rowsFile" ] || ! awk -F= -v who="$1" 'index( $0, "=" ) > 1 && $1 == who && $2 != "-" && $2 != "" { print $2 ; idFound = 1 ; exit ; } END { exit ! idFound ; }' "$rowsFile" || return 0
+	[ "$1" = "human-owner" ] || return 0
+	## Each new lock cycle empties the cache, and the owner's account is in the settings.
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	ownerId="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null < /dev/null )" || :
+	case "$ownerId" in [UW][A-Z0-9]*) printf '%s\n' "$ownerId" ;; esac
 }
 AgentsToolsSlackIdentitiesSlackIdentityMember(){ ## user id, --not-owner to pass the human-owner by
 	local rowsFile ; AgentsToolsSlackIdentities rowsFile

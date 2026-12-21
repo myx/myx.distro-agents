@@ -417,8 +417,7 @@ rigHomeMain="$rigHome" rigHome="$rigTmp/home-rig"
 rigRig="$rigTmp/ws-rig" rigTestbedD="$rigTmp/ws-d-testbed"
 mkdir -p "$rigHome" "$rigRig/.local/agents" "$rigRig/.local/temp" "$rigRig/.local/myx/myx.distro-agents" "$rigTestbedD/.local"
 cp "$rigPackage/project.inf" "$rigRig/.local/myx/myx.distro-agents/project.inf" || rigRefuse "the package's project.inf could not be installed in the rig"
-## The floor is read through the .local declares index, never by globbing the project.inf files: the index holds the package's own rows and one more, and the
-## installed project.inf one that the index does not hold.
+## The package's rows are the tooling origin's alone: the rig's declares index holds one row more, and its installed project.inf another, and neither is read.
 mkdir -p "$rigRig/.local/system-index"
 awk '/^[[:space:]]+magic-team:/ { print "myx/myx.distro-agents " $1 ; }' "$rigPackage/project.inf" > "$rigRig/.local/system-index/distro-declares.txt"
 printf 'myx/myx.distro-agents magic-team:permissions:workspace:*:allow-tool:magic-tester:RigIndexOnlyTool\n' >> "$rigRig/.local/system-index/distro-declares.txt"
@@ -439,7 +438,7 @@ rigRun ws-rig --make-agents-indices
 rigAssert "control: an index newer than every package's project.inf: no such warning, and the registry the same" "$( grep -c -F -- 'is newer than' "$rigTmp/err" )" 0
 rigIndex="$( rigIndexOf "$rigRig" )"
 rigAssert "its permissions registry is written from .local/myx"   "$( grep -c '^magic-tester:ws-rig:workspace:' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" 9
-rigAssert "from the declares index: a row only the index holds is read, a row only the project.inf holds is not" "$( grep -c 'RigIndexOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : ):$( grep -c 'RigGlobOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" "1:0"
+rigAssert "the package's rows are the origin's alone: a row only the rig's index holds and one only its installed copy holds are not read" "$( grep -c 'RigIndexOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : ):$( grep -c 'RigGlobOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" "0:0"
 rigTesterRows=""
 for rigOne in "$rigRig" "$rigTestbedD" ; do
 	rigTesterRows="$rigTesterRows$( rigIdx magic-tester read "$rigOne/source/**/sh-test/**" )$( rigIdx magic-tester read "$rigOne/source/**/test/**" )$( rigIdx magic-tester read "$rigOne/source/**/tests/**" )$( rigIdx magic-tester read "$rigOne/.local/myx/**" ) "

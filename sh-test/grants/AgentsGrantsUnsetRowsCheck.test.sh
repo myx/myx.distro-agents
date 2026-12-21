@@ -36,16 +36,17 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## The rig: a workspace whose source holds the package's own project.inf with one unset row of `*` added, one member, and one
-## project that gives the member its standing rows and declares the unset rows the rows below stand under.
+## The rig: a workspace whose installed tooling is the origin of its runs, the package's project.inf there holding one unset row
+## of `*` more, one member, and one project that gives the member its standing rows and declares the unset rows below.
 rigHome="$rigTmp/home" rigSkills="$rigTmp/skills" rigData="$rigTmp/data" rigWs="$rigTmp/ws"
 mkdir -p "$rigHome" "$rigData" "$rigSkills/magic-developer"
 printf '# magic-developer\n' > "$rigSkills/magic-developer/magic-developer.basic.md"
 rigDistroWorkspace "$rigWs" myx || rigRefuse "the rig workspace could not be made"
-mkdir -p "$rigWs/source/myx/myx.distro-agents" "$rigWs/source/myx/rig-rows"
+mkdir -p "$rigWs/source/myx/rig-rows"
+rigOrigin="$rigWs/.local"
 awk '/deny-write:\*:\*\*\/\.git\// && !rowAdded { print "\tmagic-team:permissions:workspace:*:unset-read:*:source/pkg-closed/** \\" ; rowAdded = 1 ; } { print ; }' "$rigPackage/project.inf" \
-	> "$rigWs/source/myx/myx.distro-agents/project.inf" || rigRefuse "the package's project.inf could not be copied into the rig"
-[ "$( grep -c 'unset-read:\*:source/pkg-closed' "$rigWs/source/myx/myx.distro-agents/project.inf" )" = 1 ] || rigRefuse "the rig's unset row found no place in the package's project.inf"
+	> "$rigOrigin/myx/myx.distro-agents/project.inf" || rigRefuse "the package's project.inf could not be written into the rig's origin"
+[ "$( grep -c 'unset-read:\*:source/pkg-closed' "$rigOrigin/myx/myx.distro-agents/project.inf" )" = 1 ] || rigRefuse "the rig's unset row found no place in the package's project.inf"
 {
 	printf 'Name: rig-rows\n\nDeclares: \\\n'
 	for rigRow in 'allow-write:magic-developer:source/**' 'allow-write:magic-developer:.local/agents/spawned/**' 'deny-write:magic-developer:source/denied/**' \
@@ -56,8 +57,8 @@ awk '/deny-write:\*:\*\*\/\.git\// && !rowAdded { print "\tmagic-team:permission
 } > "$rigWs/source/myx/rig-rows/project.inf"
 
 rigRun(){ ## operation words... -- the tool in the rig workspace, over the rig's HOME and members; its output in $rigTmp/out
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigData" bash -c 'cd "$MMDAPP" && exec bash "$@"' rig "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" "$@" \
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigData" bash -c 'cd "$MMDAPP" && exec bash "$@"' rig "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" \
 		> "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigHolds(){ ## member, tool, target, session (optional) -- HOLDS or NOT-HOLDS, without the layer
@@ -70,8 +71,8 @@ rigHolds(){ ## member, tool, target, session (optional) -- HOLDS or NOT-HOLDS, w
 rigAsk(){ ## the function file, then the shell words that call it
 	local askFile="$1"
 	shift
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigData" \
-		bash -c 'cd "$MMDAPP" && . "$1" && shift && eval "$1"' rig "$rigPackage/sh-lib/grants/$askFile" "$*" > /dev/null 2>&1 < /dev/null
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigData" \
+		bash -c 'cd "$MMDAPP" && . "$1" && shift && eval "$1"' rig "$rigOrigin/myx/myx.distro-agents/sh-lib/grants/$askFile" "$*" > /dev/null 2>&1 < /dev/null
 	printf '%s' "$?"
 }
 

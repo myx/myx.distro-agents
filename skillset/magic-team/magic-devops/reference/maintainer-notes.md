@@ -27,6 +27,8 @@ The body of this member's armed `# Maintainer Notes`. Read it when that file is 
 - A merge is the member's own judgement, three-way and hunk by hunk, against the task, the rules and the goals.
 - An install or a setting is fixed at its source and delivered by the deploy tool, so no host holds a change its source does not.
 - Anything new is built from the real siblings of its kind, studied through their files and docs, never through a tool's source.
+- A commit message is one line led by a mark: `+` add, `-` remove, `*` update, `!` fix.
+- An instruction is done as given, every part of it: a refused part is asked for or routed as the owner says, never swapped for another part.
 
 ## Verbatim-tests (benchmarks)
 

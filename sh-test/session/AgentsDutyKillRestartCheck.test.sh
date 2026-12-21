@@ -125,6 +125,14 @@ rigAssert "a record of another host reads unknown, rc 2" "$( rigFn AgentsToolsLi
 rigAssert "neither is kept" "$( find "$rigWs/.local/agents/liveness" -mindepth 1 -maxdepth 1 \( -name '*rigduty02*' -o -name '*rigduty03*' \) 2> /dev/null | grep -c . || : )" "0"
 rigAssert "the stale close waits for the one and closes neither" "$( rigFn AgentsToolsDispatcherScheduleDutyStaleClose "$rigSp/rigduty02.spawn.md" | grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty02.spawn.md" ):$( rigFn AgentsToolsDispatcherScheduleDutyStaleClose "$rigSp/rigduty03.spawn.md" | grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty03.spawn.md" )" "1:spawn-started:1:spawn-started"
 
+## An off-duty run is a duty: the step's stale close looks at its record as at a work-duty's.
+rigOffRun="$( rigProcess )" rigOffShell="$( rigProcess )"
+rigRecord "$rigSp/rigduty07.spawn.md" rigduty07 magic-coordinator spawn-started "$rigHost" "$rigOffRun" "$rigOffShell" rigduty07
+sed 's/\.work-duty\.routine\.md$/.off-duty.routine.md/' "$rigSp/rigduty07.spawn.md" > "$rigSp/rigduty07.next" && mv -f "$rigSp/rigduty07.next" "$rigSp/rigduty07.spawn.md"
+rigKill "$rigOffRun" "$rigOffShell"
+rigFn AgentsToolsDispatcherScheduleWorkDuty > /dev/null
+rigAssert "the step closes an off-duty record whose run and shell are gone" "$( rigStatus "$rigSp/rigduty07.spawn.md" )" "spawn-failed"
+
 echo "-- 5. the loop's work-duty step --"
 rigRun4="$( rigProcess )" rigShell4="$( rigProcess )"
 rigRecord "$rigSp/rigduty04.spawn.md" rigduty04 magic-coordinator spawn-started "$rigHost" "$rigRun4" "$rigShell4" rigduty04

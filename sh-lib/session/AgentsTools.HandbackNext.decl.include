@@ -165,6 +165,12 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 		AgentsToolsHandbackNextRefuse "$nextWhy" "$nextManual"
 		return 0
 	fi
+	## While holding, nothing starts by itself: said with the manual start.
+	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+	if [ -n "$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$( date +%s )" )" ] ; then
+		AgentsToolsHandbackNextRefuse "the schedule holds, so nothing is started by itself." "$nextManual"
+		return 0
+	fi
 	## Once per successor and input, whoever hands back: taken before the spawn, kept where it started, given back where it was refused.
 	nextDir="$MMDAPP/.local/agents/handback-next"
 	mkdir -p "$nextDir" 2> /dev/null || return 0

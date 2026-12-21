@@ -18,6 +18,8 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 		probeAdmins="$( AgentsToolsContactsQueryAdminIds )" || return 2
 		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+		## The member's own account is resolved where the cache has no row yet; a cached row costs no Slack call.
+		( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$probeMember" ) > /dev/null 2>&1 < /dev/null || :
 		agentsWaitHoldingIds=" $( AgentsToolsSlackIdentitiesSlackIdentityId human-owner ) ${probeAdmins//$'\n'/ } " agentsWaitHoldingIdsAt="$probeNow"
 	fi
 	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"

@@ -243,6 +243,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 
 
+
 - `spawn-proxy-pipes-console`: The spawn proxy pipes its context into `DistroAgentsConsole.sh --cli-configured --non-interactive`. A start that does not wait is detached in its own process group and closes inherited descriptors (`4>&-`), or a waiting reader hangs.
 - `spawn-session-id`: `MDAT_SPAWN_SESSION_ID` is a lowercase uuid minted by the proxy and written to the item's `session-id`. It is the only join between dispatch record and hook reports.
 - `spawn-agent-inline`: For claude-native the console builds an inline `--agents` document from `MDAT_SPAWN_AGENT`. No standing agent file exists, so a member never exists twice.
@@ -283,7 +284,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `session-chat-stamps`: A post's ts and conversation are appended to `session.chat.stamps` as `<block> TAB <ts> TAB <conversation:thread> TAB <seen>`; `session.chat.index` keeps `-`. Read both fields through `AgentsToolsSessionChatResolve`, never the index file.
 - `session-ended-run-next-step`: A run that handed back has ended. A message to its session thread is stored and read by nobody; only `--return-review <item> --message <step>` restarts it. `--supervise-read <run>` shows `END outcome=...`.
 - `session-store-paths`: `AgentsTools.SessionStore.decl.include` is the one answer for session and spawn paths, built by `printf -v` with `...Into <variable>` forms so hot paths fork nothing. Other parts ask it and never build a path or read a session's files directly.
-- `session-run-record-lookup`: A run's record is `<spawn-id>.spawn.md` in `spawned/<run>/`, else in a session's folder. The folder name is not the id, and a file whose `spawn-id:` names another run is not its record. rc 1 with the variable empty where none exists.
+- `session-run-record-lookup`: A run’s record is `<spawn-id>.spawn.md` in `spawned/<run>/`, else in a session’s folder. The folder name is not the id, and a file whose `spawn-id:` names another run is not its record. A later leg of a joined session writes into `<session-id>.spawn.md`, so a lookup by its run id names the session too (`AgentsToolsRunRecords`). rc 1 with the variable empty where none exists.
 - `session-run-waiting-state`: A live run is `waiting` when the last `milestones` line is `wait going idle` and its wait/state is older or absent, or when it is `ask going idle`. Otherwise `working`; no file tells a tool call from thinking.
 - `spawn-record-write`: `AgentsSpawnRecordWrite <run|record path> [folder] [text]` takes the whole record on stdin and writes it in one rename, mode 644. Given a text, it replaces only while the record still holds that text. A path outside a `spawned/` store is refused; rc 1 leaves the record as it was. `AgentsSpawnRecordRemove <folder>` is the only removal.
 - `spawn-store-stamp`: The mtime of `spawned/` is the store's stamp, and only the two functions above move it. A reader compares by inequality only, treats an empty stamp as "walk", and keeps a key only where the stamp is older than a clock read first, because mtime has 1 s resolution. Housekeeping reports a record newer than the stamp as a missed write.
@@ -345,6 +346,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 
 
+
 - `main-loop-call-contract`: `--intern-main-loop (--run|--one)` takes no member argument; anything else prints syntax and exits 1. `--one` runs the iteration body once, with no sleep or backoff state. Everything the loop says goes to stderr.
 - `main-loop-readiness-gate`: Readiness is checked once, before the loop: `--intern-op-check-configs` probes the four `SLACK_CHANNEL_*` keys and `SPAWN_CLI_SERVICE`, and the exit of `AgentsMainLoopReadinessReport.awk` is the gate. A floor item probed but missing from the awk's `addItem` list lets the loop start and fail every iteration. `SPAWN_CLI_AUTHENTICATED` is reported and never gates.
 - `main-loop-iteration-order`: An iteration runs team-data sync (when `TEAM_DATA_GIT_REMOTE` is set), children index rebuild, board housekeeping (`AgentsToolsAdvanceSpawnHousekeeping`), pending-reply collect and remind, the control-thread check, the source collector, `--config-check`, then the schedule's steps. The loop starts no agent itself: the spawner starts what the schedule declares.
@@ -355,7 +357,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `work-duty-never-quits`: A duty is never ended to be restarted: the `--idle-wait` keepalive keeps the cache, and a plain reply makes the harness idle-wait and ask again. Only a dismissal ends it. `AgentsHarnessDutyNoQuitCheck` and `AgentsDutyCacheKeepCheck` hold it.
 - `work-duty-extended-prefix`: `cache-prefix: extended` adds the member's `reference/*.md`, merged by `--intern-merge-md-files` with `--section-limit 3`, after the armed content (`AgentsHarnessMemberPlusText`). The work-duty routine takes its rules from `magic-coordinator.advance.routine.md` through `includes:`; the rules stand there alone.
 - `schedule-pending-start`: `AgentsToolsDispatcherScheduleStartPending` leaves an item in `board-pending` at the spawn limit. Order is emergency, urgent, then the rest, oldest first, guarded by `AgentsStartPendingLimitCheck`.
-- `schedule-hold-scope`: `holding` stops new work only: dead duties are closed, finished runs are told to go, and magic-coordinator's duty starts while the board has news, guarded by `AgentsScheduleHoldFloorCheck`.
+- `schedule-hold-scope`: `holding` stops board work and every session start but two: an `emergency` item, and magic-coordinator’s duty on a call from comms. Dead runs are still closed and finished runs told to go. `AgentsScheduleHoldFloorCheck` and `AgentsScheduleTierHoldFloorCheck` guard it.
 - `duty-scan-inputs`: The work-duty scan lists open asks addressed to magic-coordinator from the `pending-replies` registry, and review items with `review-by: <member>.work-duty.routine` under a `# ready: <N>` line. `MDAT_SCAN_AT_START=1` makes the start scan read Slack with a one-second window.
 - `wait-collect-no-caller`: A `--wait-collect` ends at its own window and skips the caller-gone test of `--wait-for-input`: inside a thread `$PPID` is the process that started the thread, long gone.
 - `schedule-thread-service`: `--intern-schedule --run` serves the schedule steps and board dependencies on the on-demand thread, files in `.local/agents/schedule-thread/`; `--one` makes one pass. `MDAT_SCHEDULE_PASS_SECONDS` (180) spaces passes and `MDAT_SCHEDULE_IDLE_SECONDS` (600) ends it.
@@ -364,7 +366,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `schedule-thread-off`: `MDAT_SCHEDULE_THREAD=off` makes `--intern-main-loop` run `AgentsToolsDispatcherScheduleLoop` itself. `AgentsScheduleThreadCheck` guards the thread.
 - `schedule-emergency-floor-inquiry`: The emergency floor admits another member by a pending task marked `emergency` or `urgent`, or by an `inquiry-*` file with the exact line `from: magic-coordinator`. The kind is the filename prefix.
 - `schedule-start-failure-hold`: `AgentsToolsDispatcherScheduleStartFailed` counts in `starting/<key>.fails` and escalates at `MDAT_SCHEDULE_START_FAILS_ESCALATE`. `starting/<key>.escalated` is written only after the inquiry lands, and holds for `MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES`.
-- `schedule-hold-tiers`: The tier rank is `emergency` 0, `urgent` 1, `important` 2. Under `holding: yes` every live duty is dismissed at its idle wait, and none starts except the coordinator's on a direct message.
+- `schedule-hold-tiers`: The tier rank is `emergency` 0, `urgent` 1, `important` 2, and only `emergency` passes `holding`. Every live duty is dismissed at its idle wait. `AgentsToolsDispatcherScheduleSpawn` refuses every other start, by the `agentsScheduleHoldPass` its caller sets (`AgentsScheduleHoldSpawnGateCheck`).
 - `schedule-emergency-confirm`: `AgentsToolsDispatcherScheduleEmergencyConfirm` posts once per item, with marks under `.local/agents/schedule/emergency-confirm`.
 - `schedule-no-builder`: An `epic-build` or `investigate` item whose members are all `magic-coordinator` is skipped as `no-builder`.
 - `schedule-dispatch-mark`: A created dispatch item takes the `mark:` of the board item the spawn `tracks:`.

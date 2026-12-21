@@ -128,6 +128,14 @@ AgentsToolsDispatcherScheduleSpawn(){ ## key, the arguments of --spawn-session..
 	case "$spawnKey" in pending.?*) spawnStartItem="${spawnKey#pending.}.md" ;; esac
 	## Asked before any key state is read, so a refused start changes nothing.
 	AgentsToolsDispatcherScheduleStartingAllowed || return 1
+	## While holding, the coordinator's duty on a call and an emergency start: read here, so a hold set during a pass stops its later starts.
+	case "$spawnKey:${agentsScheduleHoldPass:-}" in
+		work-duty.magic-coordinator:call|pending.?*:emergency|advance.magic-coordinator:emergency) ;;
+		*)
+			type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+			[ -z "$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$( date +%s )" )" ] || return 1
+		;;
+	esac
 	case "$spawnKey" in
 		work-duty.?*)
 			spawnDutyFile="$MMDAPP/.local/agents/schedule/duty-session/${spawnKey#work-duty.}"
@@ -403,18 +411,17 @@ AgentsToolsDispatcherScheduleDutyRestartDue(){ ## member
 
 ## Closes an open record whose process and supervisor are both gone; unknown is never gone.
 AgentsToolsDispatcherScheduleDutyStaleClose(){ ## work-duty or spawn record
-	local staleRecord="$1" staleSpawn staleAt staleStatus="" staleProcess="" staleFieldLine staleFirst
+	local staleRecord="$1" staleSpawn staleAt staleStatus="" staleFieldLine staleFirst
 	[ -f "$staleRecord" ] || return 0
 	staleSpawn="${staleRecord##*/}" ; staleSpawn="${staleSpawn%.spawn.md}"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
-	staleStatus="" ; staleProcess="" ; staleFirst=""
+	## The status is taken from the record's frontmatter, read once.
+	staleStatus="" ; staleFirst=""
 	while IFS= read -r staleFieldLine || [ -n "$staleFieldLine" ] ; do
 		if [ -z "$staleFirst" ] ; then [ "$staleFieldLine" = "---" ] || break ; staleFirst=1 ; continue ; fi
 		[ "$staleFieldLine" != "---" ] || break
 		case "$staleFieldLine" in
 			'status: '*) staleStatus="${staleFieldLine#status: }" ;;
-			'run-process: '*) staleProcess="${staleFieldLine#run-process: }" ;;
 		esac
 	done < "$staleRecord"
 	[ "$staleStatus" = spawn-started ] || {
@@ -429,14 +436,7 @@ AgentsToolsDispatcherScheduleDutyStaleClose(){ ## work-duty or spawn record
 		kill "$staleSupervisor" 2> /dev/null || :
 		return 0
 	}
-	## No run-process means no console ever started, so there is nothing to wait for on any host.
-	if [ -z "$staleProcess" ] ; then
-		staleAt="$( date '+%Y-%m-%d %H:%M %z' 2> /dev/null )" || staleAt="an unknown time"
-		type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
-		printf 'work-duty: %s is open with no run-process at %s; closing it spawn-failed\n' "$staleSpawn" "$staleAt"
-		AgentsToolsSpawnProxyCloseSandbox "$staleRecord" failed unknown "no run-process at $staleAt"
-		return 0
-	fi
+	## A record with no run-process may be a live run: the line is added after the launch, and its write can fail without failing it.
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	case "$( AgentsToolsLivenessOf "$staleSpawn" "$staleRecord" )" in
 		alive) return 0 ;;
@@ -1035,7 +1035,8 @@ AgentsToolsDispatcherScheduleStartedDutyRecords(){
 	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	startedAll="$( AgentsToolsStartedRecordsSpawned )"
 	[ -n "$startedAll" ] || return 0
-	printf '%s\n' "$startedAll" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' 2> /dev/null || :
+	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
+	printf '%s\n' "$startedAll" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 grep -l -E "$( AgentsToolsDutyRoutineRecordPattern )" 2> /dev/null || :
 	return 0
 }
 
@@ -1241,7 +1242,7 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 				break
 			done
 		fi
-		if AgentsToolsDispatcherScheduleSpawn "work-duty.$dutyMember" --session-thread:event-track --routine "$dutyRoutine" ${dutyRequest:+--conversation "$dutyRequest"} "$dutyMember" ; then
+		if agentsScheduleHoldPass="${dutyHold:+call}" AgentsToolsDispatcherScheduleSpawn "work-duty.$dutyMember" --session-thread:event-track --routine "$dutyRoutine" ${dutyRequest:+--conversation "$dutyRequest"} "$dutyMember" ; then
 			{ [ -d "$MMDAPP/.local/agents/schedule/duty" ] || mkdir -p "$MMDAPP/.local/agents/schedule/duty" 2> /dev/null ; } && date +%s > "$MMDAPP/.local/agents/schedule/duty/$dutyMember"
 			## The held duty reads the held source alone, so the tag pointer of the duty that runs with no hold stays where it is.
 			[ -n "$dutyHold" ] || { AgentsToolsDispatcherScheduleTagCarry "$dutyMember" ; AgentsToolsDispatcherScheduleTagGive "$dutyMember" ; }
@@ -1258,9 +1259,9 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 
 ## --- important and emergency inputs ---
 
-## Marked items in the coordinator's incoming: confirms emergencies, and out of worktime starts the advance.
+## Marked items in the coordinator's incoming: confirms emergencies, and out of worktime starts the advance, while holding for an emergency alone.
 AgentsToolsDispatcherScheduleImportantEmergency(){
-	local markFlags markWork=no markHold="" markFile markMark markImportant="" markEmergencyItem=""
+	local markFlags markWork=no markHold="" markFile markMark markImportant="" markEmergency="" markEmergencyItem=""
 	local markEmergencyItems=()
 	AgentsToolsDispatcherScheduleStartsAllowed || return 0
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
@@ -1274,17 +1275,16 @@ AgentsToolsDispatcherScheduleImportantEmergency(){
 		[ -n "$markFile" ] || continue
 		case "${markFile##*/}" in note-*-state-and-lock.md) continue ;; esac
 		case "$markMark" in
-			important) [ -z "$markHold" ] || continue ; markImportant="yes" ;;
-			urgent) markImportant="yes" ;;
-			emergency) markImportant="yes" ; markEmergencyItems+=( "${markFile##*/}" ) ;;
+			important|urgent) markImportant="yes" ;;
+			emergency) markImportant="yes" ; markEmergency=emergency ; markEmergencyItems+=( "${markFile##*/}" ) ;;
 		esac
 	done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxMarkScan.awk" ${markFiles[@]+"${markFiles[@]}"} 2> /dev/null )"
 	[ -n "$markImportant" ] || return 0
 	for markEmergencyItem in ${markEmergencyItems[@]+"${markEmergencyItems[@]}"} ; do
 		AgentsToolsDispatcherScheduleEmergencyConfirm "$markEmergencyItem"
 	done
-	if [ "$markWork" = no ] ; then
-		if AgentsToolsDispatcherScheduleSpawn "advance.magic-coordinator" --routine "magic-team.advance.routine.md" magic-coordinator ; then
+	if [ "$markWork" = no ] && { [ -z "$markHold" ] || [ -n "$markEmergency" ] ; } ; then
+		if agentsScheduleHoldPass="$markEmergency" AgentsToolsDispatcherScheduleSpawn "advance.magic-coordinator" --routine "magic-team.advance.routine.md" magic-coordinator ; then
 			printf 'important-emergency: started the advance routine of magic-coordinator\n'
 		fi
 	fi
@@ -1731,6 +1731,8 @@ AgentsToolsDispatcherScheduleStartPending(){
 				*) case "${pendLine#*: }" in *-slack-*) pendSlack=yes ;; esac ;;
 			esac
 		done < "$pendFile"
+		## While holding, only an emergency item is worked: nothing of another is read on or written.
+		[ -z "$pendHold" ] || [ "$pendMark" = emergency ] || continue
 		[ -n "$pendGo" ] || pendGo="$( AgentsToolsBoardItemHandlerEpicGo "$pendFile" )"
 		[ -n "$pendGo" ] || { AgentsToolsDispatcherScheduleSkipSay "$pendName" no-approval "start-pending: $pendName is not started: it carries no approval (approved-by, its own or its epic's), so nothing starts it until it is approved" "$pendNow" ; continue ; }
 		## The blocker's rows are read, never its status, so every row kind holds.
@@ -1827,7 +1829,6 @@ AgentsToolsDispatcherScheduleStartPending(){
 		## Only emergency passes the pace; urgent merely queues first.
 		[ -z "$pendHeld" ] || case "$pendMark" in emergency) ;; *) pendHeld=said ; continue ;; esac
 		[ "$pendOpen" = yes ] || case "$pendMark" in urgent|emergency) ;; *) continue ;; esac
-		[ -z "$pendHold" ] || case "$pendMark" in urgent|emergency) ;; *) continue ;; esac
 		## A pass that already started something leaves the rest to the next, urgent and emergency aside.
 		[ -z "${agentsSchedulePassStarted:-}" ] || case "$pendMark" in urgent|emergency) ;; *) continue ;; esac
 		case "$pendMark" in
@@ -1888,7 +1889,7 @@ AgentsToolsDispatcherScheduleStartPending(){
 		esac
 		## The members are split on purpose: each is one argument of the spawner.
 		# shellcheck disable=SC2086
-		if AgentsToolsDispatcherScheduleSpawn "pending.${pendName%.md}" --routine "$pendRoutine" \
+		if agentsScheduleHoldPass="$pendMark" AgentsToolsDispatcherScheduleSpawn "pending.${pendName%.md}" --routine "$pendRoutine" \
 			--description "Board item $pendName, approved, started from board-pending by the schedule: run its next iteration by $pendRoutine. The item is in board-running, its start recorded by the schedule." \
 			${pendRequest:+--conversation "$pendRequest"} \
 			--tracked-item "$pendName" \
@@ -1973,7 +1974,7 @@ AgentsToolsDispatcherScheduleLoop(){ ## [variable name: filled with each step's 
 	local loopAt loopHold="" loopTimes="" loopDutyTimes=""
 	loopAt="$SECONDS" ; AgentsToolsDispatcherScheduleSpawnReport ; loopTimes="spawn-report $(( SECONDS - loopAt ))s"
 	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
-	[ -z "$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner’s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
+	[ -z "$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the emergency tier; no duty runs, and only a call from comms starts the coordinator duty; the dead and finished runs are still ended\n' ; }
 	## A hold that ended by its own time leaves its marker behind: the pass takes it away.
 	[ -n "$loopHold" ] || [ ! -e "$MMDAPP/.local/agents/schedule/holding" ] || rm -f "$MMDAPP/.local/agents/schedule/holding"
 	## A hold set before its moment was kept gets this pass's moment: a call counts from now on.

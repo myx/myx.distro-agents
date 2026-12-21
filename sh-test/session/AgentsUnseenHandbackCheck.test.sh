@@ -83,6 +83,31 @@ rigItem dispatch-20261102T0030Z-person human-owner "$(( rigNow - 600 ))"
 rigOut3="$( rigScan )"
 rigAssert "it is raised to magic-coordinator"          "$( printf '%s' "$rigOut3" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-person.md waited .* told to magic-coordinator' )" 1
 
+echo "-- 4. while the schedule holds, the pass does no review work --"
+rigAdvance(){ ## the whole housekeeping pass, as the main loop runs it, with no stale hours left
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+		RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" MDAT_SPAWN_AGENT=magic-coordinator \
+		bash -c '. "$1" ; AgentsToolsAdvanceSpawnHousekeeping 0 magic-coordinator no-threads' rig "$rigHouse" > "$rigTmp/advance.out" 2>&1
+}
+## The pass scans nothing where no spawn store exists.
+mkdir -p "$rigWs/.local/agents/spawned"
+rigHeldStem=dispatch-20261102T0030Z-held
+rigHeldMark(){ [ -f "$rigData/board/review/.unseen-$rigHeldStem.md" ] && printf marked || printf unmarked ; }
+rigHeldReviewer(){ sed -n 's/^review-by: //p' "$rigData/board/review/$rigHeldStem.md" ; }
+rigItem "$rigHeldStem" rig-gone-session "$(( rigNow - 600 ))"
+## An old file: the reviewer of an item written this moment is left alone.
+touch -t 202601010000 "$rigData/board/review/$rigHeldStem.md"
+printf 'MDAT_SCHEDULE_HOLDING=on\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
+: > "$rigTmp/curl.log"
+rigAdvance
+rigAssert "under a hold no review-unseen mark is written" "$( rigHeldMark )" unmarked
+rigAssert "and no review item is moved to another reviewer" "$( rigHeldReviewer )" rig-gone-session
+grep -v '^MDAT_SCHEDULE_HOLDING=' "$rigWs/.local/.agents/magic-team.agent.env" > "$rigTmp/agent.env" && cp "$rigTmp/agent.env" "$rigWs/.local/.agents/magic-team.agent.env"
+rigAdvance
+rigAssert "CONTROL: with the hold lifted the same pass marks the item" "$( rigHeldMark )" marked
+rigAssert "CONTROL: and gives it to the coordinator"      "$( rigHeldReviewer )" magic-coordinator
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ UNSEEN HANDBACK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
 fi

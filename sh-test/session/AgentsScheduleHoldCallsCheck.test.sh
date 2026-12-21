@@ -114,7 +114,7 @@ AgentsToolsDispatcherScheduleDismiss(){ return 0 ; }
 AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
 AgentsToolsDispatcherScheduleDutyBlockedDetach(){ return 1 ; }
 AgentsToolsTeamRegistryDirectoryText(){ local rigM ; for rigM in keeper-rig-one magic-coordinator ; do printf '%s\t%s/%s\n' "$rigM" "$RIG_MEMBERS" "$rigM" ; done ; }
-AgentsToolsDispatcherScheduleSpawn(){ printf 'start\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf 'start\t%s\t%s\n' "$1" "${agentsScheduleHoldPass:-no}" >> "$RIG_CALLS" ; return 0 ; }
 AgentsToolsDispatcherScheduleStartedDutyRecords(){ : ; }
 AgentsToolsDispatcherScheduleDutyStaleClose(){ : ; }
 AgentsToolsDispatcherScheduleDutyLifetime(){ : ; }
@@ -190,6 +190,7 @@ rigAssert "the look leaves no file behind" "$( ls "$rigWs/.local/agents/schedule
 rigHeld=yes
 rigPass
 rigAssert "an unhandled message in the held source starts the coordinator's duty alone" "$( rigStarts )" "magic-coordinator "
+rigAssert "that start is marked as a call's, which the spawner's hold gate passes" "$( rigCalls "$( printf 'start\twork-duty.magic-coordinator\tcall' )" )" "1"
 rigAssert "the pointer of the duty that runs when the schedule does not hold stays where it was" "$( rigPointer handed ):$( rigPointer handed-from )" "$rigHandedBefore:none"
 rigTagNews="" rigHeld=""
 
@@ -198,6 +199,7 @@ rigHold off
 rigPass
 rigAssert "the coordinator's duty starts on its inbox work, one start a pass" "$( rigStarts )" "magic-coordinator "
 rigAssert "the held source is not read" "$( rigCalls probe )" "0"
+rigAssert "a start with no hold is marked as no call's" "$( rigCalls "$( printf 'start\twork-duty.magic-coordinator\tcall' )" )" "0"
 rigAssert "the start moves the duty's pointer to the newest tag" "$( rigPointer handed )" "1767000002.000000"
 
 if [ "$rigFailCount" -ne 0 ] ; then
