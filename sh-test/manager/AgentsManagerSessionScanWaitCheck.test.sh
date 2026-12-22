@@ -73,6 +73,8 @@ rigRun "$rigDispatcher" --active-sessions --scope all
 rigAssert "the dispatcher's active-sessions list names it as starting" "$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "starting"
 rigRun "$rigDispatcher" --all-sessions --scope all
 rigAssert "the dispatcher's all-sessions list names it as starting" "$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "starting"
+rigRun "$rigDispatcher" --waiting-sessions --scope all
+rigAssert "the dispatcher's waiting-sessions list names it as starting" "$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "starting"
 
 echo "-- 2. an expired wait is not a live session, and its file is cleaned up --"
 rigMark "$rigMember" "$rigSession" "$rigSpawn" "$rigRoutine" "$(( $( date +%s ) - 5 ))" "$rigStarted" > /dev/null || rigRefuse "the expired wait could not be written"

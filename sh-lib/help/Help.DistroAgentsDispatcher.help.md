@@ -104,7 +104,8 @@
 		--waiting-sessions [--kind standalone|coworking|ad-hoc] [--scope this-session|own|member <team-member>|all]
 			The sessions of this workspace with their runs: the rows the manager's
 			session list prints, with `--active-sessions` those not finished and
-			with `--waiting-sessions` those that wait. The kind keeps one kind of
+			with `--waiting-sessions` those that wait; a session whose start waits
+			on its input scan is among them. The kind keeps one kind of
 			session, read from the routine its run records; the scope narrows whose.
 
 		--list-session-runs
