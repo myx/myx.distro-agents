@@ -57,6 +57,8 @@ rigMark(){ ## member, session id, spawn id, routine path, until epoch, started t
 }
 
 echo "-- 1. an input-scan wait is a session, listed as starting and with no run --"
+rigRun "$rigTool" --manager-session-list
+rigAssert "control: without a wait the session is not listed" "$( rigRows session "$rigSession" | grep -c . || : )" "0"
 rigWaitPath="$( rigMark "$rigMember" "$rigSession" "$rigSpawn" "$rigRoutine" "$(( $( date +%s ) + 300 ))" "$rigStarted" )" || rigWaitPath=""
 rigAssert "the wait leaves a waiting-session file" "$( [ -f "$rigWaitPath" ] && echo file || echo none )" "file"
 rigRun "$rigTool" --manager-session-list --active

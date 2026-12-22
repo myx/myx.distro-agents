@@ -2,7 +2,7 @@
 ##
 ## AgentsManagerSessionRows.awk -- the rows of --manager-session-list: the measured rows of
 ## the spawned-sessions registry grouped into coworking sessions, each session with its
-## runs, and one row of counters. Called by AgentsTools.ManagerSession.exec.include with three
+## runs, and one row of counters. Called by AgentsTools.ManagerSession.exec.include with four
 ## inputs, in this order: the store's facts of the runs and sessions given (AgentsToolsSessionStoreSessionRunFacts
 ## tokens usage-limit chapter), the pending-replies registry file, then the measured rows
 ## (measuredDated of AgentsToolsRegistryMeasureRows: eleven stored columns, live, state,
