@@ -41,7 +41,7 @@ rigPartState(){ ## check text, feature, part -- the part's state, or `refused` w
 rigFirst="$( printf '%s\n' 'lancedb: installed' 'platform: macOS arm64' 'size: 12 MB' 'query: ok' )"
 rigLast="$( printf '%s\n' 'platform: macOS arm64' 'home: /rig/lancedb' 'size: 12 MB' 'lancedb: installed' 'query: ok' )"
 rigNone="$( printf '%s\n' 'platform: macOS arm64' 'home: /rig/lancedb' 'size: 12 MB' 'query: ok' )"
-rigParts="$( printf '%s\n' 'local-ai: broken' 'part.chat-a.part: chat' 'part.chat-a.state: installed' 'part.stt-a.part: stt' 'part.stt-a.state: not installed' )"
+rigParts="$( printf '%s\n' 'local-ai: broken' 'engine.chat.state: running' 'engine.stt.state: absent' 'part.chat-a.part: chat' 'part.chat-a.state: installed' 'part.stt-a.part: stt' 'part.stt-a.state: not installed' )"
 
 echo "-- 1. the state line first --"
 rigAssert "an installed feature whose state line comes first, and the lines after it as the detail with whitespace read _" \
@@ -65,6 +65,8 @@ rigAssert "each part's own state, by its own line, whatever the feature's line s
 	"$( rigPartState "$rigParts" setup.feature-local-ai chat-a ) $( rigPartState "$rigParts" setup.feature-local-ai stt-a )" "installed not-installed"
 rigAssert "a part the check does not name is turned away, and the feature's own state is not offered in its place" \
 	"$( rigPartState "$rigParts" setup.feature-local-ai nothing ) $( rigPartState "$rigFirst" setup.feature-lancedb lancedb )" "refused installed"
+rigAssert "an engine is a part by its own engine.<kind>.state: running is installed, absent is not-installed" \
+	"$( rigPartState "$rigParts" setup.feature-local-ai chat-engine ) $( rigPartState "$rigParts" setup.feature-local-ai stt-engine )" "installed not-installed"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER FEATURE STATE LINE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -873,3 +873,23 @@ Maintainer notes for this package: what matters when you change the code, and th
 - **The model's refusals hold here too.** A deny row in `project.inf` wins over every allow but an approved session or task set. A routine's deny row wins over every layer below it, the session grants included. A read-only place is written by nobody. A session's own `input/` and `output/` are exempt from every deny row.
 - **A member at the console acts as no member, and is refused nothing.** Where `AgentsToolsActingMember` answers empty, the gate returns 1 and the apply goes on.
 - **A refused path prints two lines.** One reads `GRANT REFUSED: <path> -- <member> holds no grant for it`. The other is `REFUSAL-ID: <id>`, whose `--intern-op-permission-route` names a party that can answer it. Where recording the refusal fails, the line reads `REFUSAL-ID: none` and says why, so nobody escalates by an id that does not exist.
+
+## Modes outside a team rig
+
+- The mode between `just-agents` and `team-rig` is `rig-client`. Today it acts as `just-agents`, and it gains the behaviour below.
+- It keeps no team data of its own. It spawns plain agents and local sessions.
+- The rig URL and a private token are an option of `rig-client`. Its other credentials stay optional.
+- The token gives interaction with the rig. Team data and process flow go both ways through it.
+- The client reaches the rig’s URL by WebSocket or API, and gets a duplex API. The rig holds the remote credentials.
+- A `rig-client` may show the board and more, taken from the rig. It may post to the board or run tasks from its own local VSCode.
+- A token may also allow starting rig consoles, as `myx.distro-remote` does. That is not decided.
+- A `team-rig` creates the tokens and lists its rig-clients.
+- A remote rig may ask a `rig-client` to spawn locally. That spawn uses the rig’s AI API tokens and the local harness.
+- Slack is read in every mode. The comms threads and a simplified ingest run as service threads outside a team rig.
+- Session control, the children index, the knowledge index, the sweeps and comms are separate service threads. Each starts lazily, on demand.
+- Which of them start depends on the mode: all in `team-rig`, some in `rig-client` and `just-agents`. The list for each mode is open.
+- None of them depends on the schedule thread, so a workspace that is no team rig needs no schedule thread.
+- Only a `team-rig` keeps team data. Only it runs the team schedule, the board dependencies, the release candidate and the main loop.
+- Schedule and board are team-only. In `just-agents` the console shows them disabled, and the content pane says what each is and when it works.
+- Many config options are optional outside a `team-rig`. A missing one there is no fault.
+- The VSCode panel for these modes is not built yet. It comes later, and it shows usable data and commands, not only agents.

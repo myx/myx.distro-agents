@@ -132,7 +132,7 @@ keys ESC
 keys ALT-g m
 get chosen
 RIGSCRIPT
-rigAssert "with no team data the root list holds the eleven roots and no Team Data, and Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines" "$( rigVal root.rows ) $( rigHolds root 'Team Data' ) $( rigVal none )" "11 0 .. activity launch team routines schedule"
+rigAssert "with no team data the root list holds the eleven roots and no Team Data, and Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines" "$( rigVal root.rows ) $( rigHolds root 'Team Data' ) $( rigVal none )" "11 0 .. activity launch team routines"
 rigAssert "the numbers follow the list as it is shown: 4 is Locations (Places) and 9 Configuration" "$( rigVal five.path ) $( rigVal nine.path )" "places configuration"
 rigAssert "the menu Go names Team Members and Team Data with no number, and the roots with theirs" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Team Members  *[0-9]* ' -e 'Team Data  *[0-9]* ' -e 'Locations (Places)  *[0-9]* ' -e 'Manuals (Help)  *[0-9]* ' | sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Team Members|Team Data|Locations (Places) 4|Manuals (Help)|"
 rigAssert "chosen there it does nothing and says why in the status line" "$( rigVal chosen.path ) $( rigVal chosen.notice )" "configuration Team Data: no team data is configured for this workspace"

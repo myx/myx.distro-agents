@@ -99,7 +99,7 @@ rigInput(){ ## the standard input of the apply, a line each, its tabs and its en
 	LC_ALL=C sed -n l "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || :
 }
 rigOthers(){ ## how many starts were neither a read of the folder, the list of the locations or of the sessions, the count of the asks, nor the form of the wizard and its apply
-	grep -c -v -e '^--manager-preset-list' -e '^--manager-preset-tiers' -e '^--manager-wizard-read cli-service' -e '^--manager-wizard-apply ' -e '^--manager-place-list' -e '^--manager-session-list' -e '^--read-pending-reply ' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-preset-list' -e '^--manager-preset-tiers' -e '^--manager-wizard-read cli-service' -e '^--manager-wizard-apply ' -e '^--manager-place-list' -e '^--manager-session-list' -e '^--manager-session-active-list' -e '^--read-pending-reply ' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- e on a preset opens its wizard on that preset: the name prefilled, its service not asked, its own values in the form --"

@@ -5,8 +5,8 @@
 ## Held: each result line of a check is one row, with the heading above it, its key, a label of its words, its
 ## state as the check said it, its reason in the check's own words, a continued line joined, and its remedy as the
 ## command the check names, blanks kept; a check that printed no result line and a check that does not end are each
-## one `skipped` row, the others still answer, and what did not end is ended; --local leaves out the two domains
-## whose check asks outside the machine, which are then not started at all; a domain is run alone by its name; one
+## one `skipped` row, the others still answer, and what did not end is ended; the domains whose check asks
+## outside the machine are run like the rest; a domain is run alone by its name; one
 ## row sums them. A word that is no domain is refused, and so is a call from inside a member's session. The arm
 ## decides nothing: the include holds no check of its own. And the help pair. Offline.
 set -u
@@ -72,14 +72,14 @@ sleep 1
 rigAssert "the check that did not end was ended with what it started: nothing of it runs on" "$( pgrep -f "$rigTmp/rig-sleep" | grep -c . || : ) $( grep -c -e '--owner-setup-' "$rigTmp/stand-in.calls" )" "0 6"
 rigAssert "each check was asked as the owner asks it, read-only: the domain's own operation with --check and nothing else" "$( LC_ALL=C sort -u "$rigTmp/stand-in.calls" | LC_ALL=C tr '\n' '/' )" "--owner-setup-claude --check/--owner-setup-copilot --check/--owner-setup-grok --check/--owner-setup-scaleway --check/--owner-setup-slack --check/--owner-setup-storage --check/"
 
-echo "-- 2. --local, a domain by its name, and what is refused --"
+echo "-- 2. the domains that ask outside the machine, a domain by its name, and what is refused --"
 : > "$rigTmp/stand-in.calls"
-rigRun "$rigOp" --local --seconds 2 claude slack storage
-rigAssert "--local leaves out the domains whose check asks outside the machine: each is a skipped row and is not started; the others are run" "$rigRc $( rigRows claude )$( rigRows slack ) $( LC_ALL=C tr '\n' '/' < "$rigTmp/stand-in.calls" )" "0 check|claude|-|-|Claude_Check|skipped|left_out:_its_check_asks_outside_this_machine|-/check|slack|-|-|Slack_Check|skipped|left_out:_its_check_asks_outside_this_machine|-/ --owner-setup-storage --check/"
-rigAssert "the domains named are run alone, and summed: a warning keeps its reason" "$( rigRows storage ) $( awk -F'\t' '$1 == "summary" { print $2, $3, $4, $5, $6 ; }' "$rigTmp/out" )" "check|storage|-|TEAM_DATA_DIRECTORY|Team_Data_Directory|ok|-|-/check|storage|-|TEAM_DATA_GIT_REMOTE|Team_Data_Git_Remote|warn|no_remote_is_set|-/ 4 1 1 0 2"
+rigRun "$rigOp" --seconds 2 claude slack storage
+rigAssert "the domains whose check asks outside the machine are run: neither is skipped, and both checks are started" "$rigRc $( printf '%s\n' "$rigTmp/out" | awk -F'\t' '$1 == "check" && ($2 == "claude" || $2 == "slack") { if ($6 == "skipped") skipped++ ; else checked++ ; } END { print (checked > 0 && skipped == 0) ; }' ) $( grep -c -x -F -- '--owner-setup-claude --check' "$rigTmp/stand-in.calls" ) $( grep -c -x -F -- '--owner-setup-slack --check' "$rigTmp/stand-in.calls" )" "0 1 1 1"
+rigAssert "the domains named are run alone, and summed: a warning keeps its reason" "$( rigRows storage ) $( awk -F'\t' '$1 == "summary" { print $2, $3, $4, $5, $6 ; }' "$rigTmp/out" )" "check|storage|-|TEAM_DATA_DIRECTORY|Team_Data_Directory|ok|-|-/check|storage|-|TEAM_DATA_GIT_REMOTE|Team_Data_Git_Remote|warn|no_remote_is_set|-/ 5 3 2 0 0"
 : > "$rigTmp/stand-in.calls"
 rigRun "$rigOp" storage nonesuch
-rigAssert "a word that is no domain is refused, rc 1, nothing printed, nothing run, in one line that lists the domains and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $(( $( wc -c < "$rigTmp/stand-in.calls" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigOp [--local] [--seconds <n>] [<domain>...], and the word given is none of its domains -- nothing was run. Its domains: claude, copilot, grok, scaleway, slack, storage" )" "1 0 0 1"
+rigAssert "a word that is no domain is refused, rc 1, nothing printed, nothing run, in one line that lists the domains and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $(( $( wc -c < "$rigTmp/stand-in.calls" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigOp [--seconds <n>] [<domain>...], and the word given is none of its domains -- nothing was run. Its domains: claude, copilot, grok, scaleway, slack, storage" )" "1 0 0 1"
 rigRun "$rigOp" --seconds 0
 rigAssert "a bound that is no number above nought is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --seconds takes a whole number above nought of up to four digits -- nothing was run" )" "1 0 1"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" ) ; rigRun "$rigOp" storage ; rigPre=()
@@ -93,8 +93,8 @@ echo "-- 3. it decides nothing, and the help pair --"
 rigInclude="$rigHere/manager/AgentsTools.ManagerCheck.decl.include"
 rigAssert "the include makes no check of its own: it names the owner's operation with --check, and prints no state but skipped" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -F -e '"--owner-setup-$runName" --check' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -E -e '(ok|warn|fail)\\t' || : ) $( grep -c -E -e '(curl|ssh |slack-call)' "$rigInclude" || : )" "1 0 0"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
-rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--local] [--seconds <n>] [<domain>...]"
-rigEntry(){ awk -v head="$( printf '\t\t%s [--local] [--seconds <n>] [<domain>...]' "$rigOp" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd" ; }
+rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--seconds <n>] [<domain>...]"
+rigEntry(){ awk -v head="$( printf '\t\t%s [--seconds <n>] [<domain>...]' "$rigOp" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd" ; }
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and the entry gives the two row forms, which the rows printed have" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.exec.include" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( rigEntry | sed -n -e 's/^[[:space:]]*`\(check <.*>\)`$/\1/p' -e 's/^[[:space:]]*`\(summary <.*>\)`$/\1/p' | LC_ALL=C tr '\n' '|' )" "1 1 check <domain> <section> <key> <label> <state> <reason> <remedy>|summary <checks> <ok> <warn> <fail> <skipped> <seconds>|"
 
 if [ "$rigFails" -ne 0 ] ; then

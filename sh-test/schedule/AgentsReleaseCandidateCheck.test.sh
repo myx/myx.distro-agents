@@ -127,7 +127,7 @@ rigAssert "a dead holder's lock is given up" "$( [ -d "$rigDir/release-run.lock"
 
 echo "-- 5. release-now --"
 rigRelease(){ ## words: the apply tool's release-now, called as the console calls it
-	env MMDAPP="$rigWs" bash -c '. "$1" ; shift ; AgentsToolsApplyTool release-now "$@"' _ "$rigPkg/sh-scripts/DistroAgentsTesting.fn.sh" "$@" 2>&1
+	env MMDAPP="$rigWs" bash -c '. "$1" ; shift ; AgentsToolsApplyTool release-now "$@"' _ "$rigPkg/sh-lib/schedule/AgentsTools.ApplyTool.decl.include" "$@" 2>&1
 }
 rm -rf "$rigDir" ; mkdir -p "$rigDir" ; : > "$rigDir/changed-files.txt"
 rigGot="$( rigRelease )" ; rigRc=$?
@@ -213,13 +213,16 @@ IFS= read -r -d '' rigDutyStubs <<'EOF' || :
 . "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.decl.include"
 AgentsToolsDispatcherScheduleStartedDutyRecords(){ printf '%s\n' "$rigRecord" ; }
 AgentsToolsFrontmatterKey(){ printf 'spawn-started' ; }
+AgentsToolsFrontmatterKeyInto(){ printf -v "$1" '%s' spawn-started ; }
+AgentsToolsDispatcherSchedule(){ : ; }
+AgentsToolsRunProcesses(){ : ; }
 AgentsToolsLivenessOf(){ if [ -e "$rigDown" ] ; then printf 'gone' ; else printf 'alive' ; fi ; }
 AgentsToolsDispatcherScheduleDismiss(){ printf 'dismiss %s %s\n' "${1##*/}" "$3" >> "$rigLog" ; : > "$rigDown" ; }
 sleep(){ printf 'sleep %s\n' "$1" >> "$rigLog" ; }
 EOF
 rigShell "$rigDutyStubs"'
 AgentsToolsReleaseCandidateDutiesStopInto rigTold ; printf "rc %s told %s\n" "$?" "$( printf "%s" "$rigTold" | LC_ALL=C tr "\n" "," )" >> "$rigLog"'
-rigAssert "a live duty is told to go at once, its spawn id kept, and waited for" "$( rigEvents )" "dismiss dutyA.spawn.md now | sleep 20 | rc 0 told dutyA,"
+rigAssert "a live duty is told to go at once, its spawn id kept, and waited for" "$( rigEvents )" "dismiss dutyA.spawn.md now | sleep 20 | rc 0 told dutyA"
 mkdir -p "$rigWs/.local/agents/schedule/dismissed" ; : > "$rigWs/.local/agents/schedule/dismissed/dutyA" ; : > "$rigWs/.local/agents/schedule/dismissed/dutyB"
 rigShell "$rigDutyStubs"'
 AgentsToolsReleaseCandidateDutiesStart "dutyA"$'"'"'\n'"'"'"dutyC"'

@@ -3,7 +3,7 @@
 ## The gate, the schedule's start (AgentsToolsScheduleThreadAsk) and the schedule's pass (AgentsToolsScheduleThreadPass) in rigs of their own, the thread start and every step of a pass held as recorded stand-ins:
 ##   1. control: a team rig with MDAT_RIG_HOST set to this host's name is active: the gate says so, the start starts a thread and the pass runs its steps
 ##   2. no MDAT_RIG_HOST, an empty one, or one naming another host: passive, so the start starts nothing and says why, and the pass runs no step, keeps nothing and says why
-##   3. a workspace that is no team rig is unaffected, with no setting
+##   3. a workspace that is no team rig starts its thread, keeps the general steps and runs no rig-only step
 ##   4. a passive rig answers an explicit call: --current-flags ends 0
 ## Red before the change: no gate stood, so a passive rig started its thread and ran its pass as an active one.
 ## Offline: a rig workspace of this check's own for each case; no thread is started and no step runs.
@@ -53,6 +53,7 @@ rigAssert "the gate says active" "$( rigRun active team-rig 'AgentsToolsTeamData
 rigAssert "the start starts a thread" "$( rigRun active team-rig "$rigAsk" ) $( LC_ALL=C grep -cx AgentsToolsOnDemandThread "$rigCalls" )" "started 1 1"
 rigAssert "the pass runs its loop once" "$( rigRun active team-rig 'AgentsToolsScheduleThreadPass' > /dev/null ; LC_ALL=C grep -cx AgentsToolsDispatcherScheduleLoop "$rigCalls" )" 1
 rigAssert "and its sweeps after it" "$( [ "$( rigSteps )" -ge 8 ] && echo many )" many
+rigAssert "it runs the four rig-only steps once each" "$( rigRun active team-rig 'AgentsToolsScheduleThreadPass > /dev/null' ; for rigStep in AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadReleaseKeep ; do LC_ALL=C grep -cx "$rigStep" "$rigCalls" ; done | tr '\n' ' ' )" "1 1 1 1 "
 
 echo "-- 2. passive: no setting, an empty one, another host --"
 rigMake unset ""
@@ -64,9 +65,10 @@ for rigCase in unset empty other ; do
 	rigAssert "$rigCase: the pass runs no step, keeps nothing and says why" "$( rigRun "$rigCase" team-rig 'AgentsToolsScheduleThreadPass ; echo "rc=$? keep=$agentsScheduleThreadKeep"' | tr '\n' '/' ) $( rigSteps )" "$rigPassWant/rc=0 keep=no/ 0"
 done
 
-echo "-- 3. a workspace that is no team rig is unaffected --"
+echo "-- 3. a workspace that is no team rig runs no rig-only step --"
 rigMake plain ""
 rigAssert "just agents with no setting: the gate says active, and the start starts" "$( rigRun plain just-agents 'AgentsToolsTeamDataGateActive && echo active || echo passive' ) $( rigRun plain just-agents "$rigAsk" ) $( rigSteps )" "active started 1 1"
+rigAssert "just agents: the pass runs none of the four rig-only steps and keeps the three general ones" "$( rigRun plain just-agents 'AgentsToolsScheduleThreadPass > /dev/null' ; for rigStep in AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadReleaseKeep AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep ; do LC_ALL=C grep -cx "$rigStep" "$rigCalls" ; done | tr '\n' ' ' )" "0 0 0 0 1 1 1 "
 
 echo "-- 4. a passive rig answers an explicit call --"
 rigExplicitRc=0

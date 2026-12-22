@@ -4,7 +4,7 @@
 ## AgentsTools.OpManagerFeaturePart.exec.include -- the operation `--manager-feature-part`, sourced by AgentsTools.ManagerFeature.decl.include with the operation's arguments.
 ## One part installed, updated or uninstalled: the needs and the space first, as rows, and then, only with --yes, the work, which is the feature's own fragment.
 		local partOp="$1" partAction="${2:-}" partFeature="${3:-}" partPart="${4:-}" partYes="" partForce="" partDir partCheck partState partTool partTokens partPlan="" partNeed=""
-		local partDownload="-" partReclaim="-" partFree="-" partRamNeed="-" partRam="-" partBlocked="no" partWhy="-" partRc=0 partFragment partEach partHome
+		local partDownload="-" partReclaim="-" partFree="-" partRamNeed="-" partRam="-" partBlocked="no" partWhy="-" partRc=0 partFragment partEach partHome partEngine=""
 		local partSyntax="(install|update|uninstall) <feature> <part> [--yes] [--force]"
 		if [ $# -lt 4 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $partOp: syntax is $partSyntax, got $(( $# - 1 )) argument(s) -- nothing was done" >&2
@@ -27,6 +27,7 @@
 		partDir="$( AgentsToolsManagerFeatureDir "$partFeature" )"
 		partCheck="$( AgentsToolsManagerFeatureCheck "$partFeature" )" || :
 		partState="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeaturePartState "$partFeature" "$partPart" )" || { AgentsToolsManagerFeatureRefuse "$partOp" "$partFeature has no part $partPart" ; set +e ; return 1 ; }
+		case "$partPart" in stt-engine|chat-engine) partEngine="${partPart%-engine}" ;; esac
 		case "$partAction:$partState" in
 			*:unsupported) AgentsToolsManagerFeatureRefuse "$partOp" "$partPart of $partFeature is not supported on this machine" ; set +e ; return 1 ;;
 			install:installed|install:broken) AgentsToolsManagerFeatureRefuse "$partOp" "$partPart of $partFeature is $partState already; an update installs it again" ; set +e ; return 1 ;;
@@ -38,25 +39,33 @@
 			setup.feature-local-ai)
 				partTool="$partDir/data/local-ai/mdci-local-ai"
 				[ -f "$partTool" ] || { AgentsToolsManagerFeatureRefuse "$partOp" "the command of the feature is not here ($partTool)" ; set +e ; return 1 ; }
-				case "$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.part" )" in
-					stt) partTokens="stt-engine $partPart" ;;
-					*) partTokens="chat-engine $partPart" ;;
-				esac
+				if [ -n "$partEngine" ] ; then
+					partTokens="$partPart"
+				else
+					case "$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.part" )" in
+						stt) partTokens="stt-engine $partPart" ;;
+						*) partTokens="chat-engine $partPart" ;;
+					esac
+				fi
 				[ -z "$partForce" ] || partTokens="--force $partTokens"
 				case "$partAction" in
 					install) partPlan="$( sh "$partTool" install --dry-run --parse $partTokens 2> /dev/null < /dev/null )" || { AgentsToolsManagerFeatureRefuse "$partOp" "the plan of the install could not be made" ; set +e ; return 1 ; } ;;
 					uninstall) partPlan="$( sh "$partTool" uninstall --dry-run --parse "$partPart" 2> /dev/null < /dev/null )" || { AgentsToolsManagerFeatureRefuse "$partOp" "the plan of the uninstall could not be made" ; set +e ; return 1 ; } ;;
 					update)
-						## an update fetches the model again: what it takes is the file once more, and what it frees first is the file it has
-						partDownload="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.expected_bytes" )" || partDownload=0
-						partReclaim="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.disk_bytes" )" || partReclaim=0
-						partFree="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue host.free_bytes )" || partFree=0
-						partPlan="$( printf 'plan.download_bytes: %s\nplan.reclaim_bytes: %s\nplan.free_bytes: %s\nplan.ram_bytes: %s\nplan.ram_need_bytes: %s\nplan.model: %s %s\n' "$partDownload" "$partReclaim" "$partFree" \
-							"$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue host.ram_bytes )" "$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.memory_bytes" )" "$partPart" "$partDownload" )"
-						if [ "$partFree" -le "$(( partDownload - partReclaim ))" ] ; then
-							partPlan="$partPlan"$'\nplan.blocked: yes\nplan.why: not enough free space'
+						if [ -n "$partEngine" ] ; then
+							partPlan="$( sh "$partTool" install --dry-run --parse $partTokens 2> /dev/null < /dev/null )" || { AgentsToolsManagerFeatureRefuse "$partOp" "the plan of the update could not be made" ; set +e ; return 1 ; }
 						else
-							partPlan="$partPlan"$'\nplan.blocked: no'
+							## an update fetches the model again: what it takes is the file once more, and what it frees first is the file it has
+							partDownload="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.expected_bytes" )" || partDownload=0
+							partReclaim="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.disk_bytes" )" || partReclaim=0
+							partFree="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue host.free_bytes )" || partFree=0
+							partPlan="$( printf 'plan.download_bytes: %s\nplan.reclaim_bytes: %s\nplan.free_bytes: %s\nplan.ram_bytes: %s\nplan.ram_need_bytes: %s\nplan.model: %s %s\n' "$partDownload" "$partReclaim" "$partFree" \
+								"$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue host.ram_bytes )" "$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue "part.$partPart.memory_bytes" )" "$partPart" "$partDownload" )"
+							if [ "$partFree" -le "$(( partDownload - partReclaim ))" ] ; then
+								partPlan="$partPlan"$'\nplan.blocked: yes\nplan.why: not enough free space'
+							else
+								partPlan="$partPlan"$'\nplan.blocked: no'
+							fi
 						fi
 					;;
 				esac

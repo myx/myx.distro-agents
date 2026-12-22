@@ -3,7 +3,7 @@
 ## member's own incoming at once -- its mailbox, its Trello notifications, its tags and mentions, its DMs and its session chat --
 ## whatever their TTLs, one line a source, against a fake imaplib and a fake curl in a rig tree of this check's own. Held:
 ##   1. THE TTL TABLE holds the cache TTLs T2 names: the session chat short (chat 15), the mail five minutes (mail 300), the tags and
-##      mentions at the live Wait floor (tagged 15) with the schedule's one minute elsewhere, Trello 120, a scan 300
+##      mentions at the live Wait floor (tagged 15) with the schedule's one minute elsewhere, Trello 300, a scan 300
 ##   2. A SYNC collects the mailbox and the Trello of the member into its inbox, force, in one call, and says one line a source:
 ##      the tags force-read through the schedule's reader (one line, none in the rig), the DMs force-read through the schedule's
 ##      reader of the member's direct conversations (one line, none: the member holds no Slack token), and the session chat said as
@@ -69,7 +69,7 @@ rigIncoming="$rigData/inboxes/rig-member/incoming"
 
 echo "-- 1. the one TTL table --"
 rigTtl="$( bash -c '. "$1/sh-lib/member/AgentsTools.SourceTtl.decl.include" && for s in chat:s mail:rig-member trello:rig-member tagged:x scan:work-duty ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$rigPackage" 2> /dev/null )"
-rigAssert "chat 15, mail 180, trello 120, tagged 15, scan 300" "$rigTtl" "chat=15 mail=180 trello=120 tagged=15 scan=300 "
+rigAssert "chat 15, mail 180, trello 300, tagged 15, scan 300" "$rigTtl" "chat=15 mail=180 trello=300 tagged=15 scan=300 "
 
 echo "-- 2. a sync refills the member's incoming at once --"
 rigMailbox "201 unseen" "202 unseen"

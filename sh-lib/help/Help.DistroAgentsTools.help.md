@@ -162,7 +162,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --make-harness-indices [<name>...]
 📘 syntax: DistroAgentsTools.fn.sh --make-console-command [--quiet]
 📘 syntax: DistroAgentsTools.fn.sh --make-console-script
-📘 syntax: DistroAgentsTools.fn.sh --manager-check-run [--local] [--seconds <n>] [<domain>...]
+📘 syntax: DistroAgentsTools.fn.sh --manager-check-run [--seconds <n>] [<domain>...]
 📘 syntax: DistroAgentsTools.fn.sh --manager-command-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<subject>...]
 📘 syntax: DistroAgentsTools.fn.sh --manager-config-set <key> <value>
@@ -3276,7 +3276,7 @@
 			it says why in one line. Exit: the screen's own status. Exit
 			1, nothing started, for any other word.
 
-		--manager-check-run [--local] [--seconds <n>] [<domain>...]
+		--manager-check-run [--seconds <n>] [<domain>...]
 			One of the console's own operations (see Notes). Shows what
 			the check of the setup says: it runs the owner's read-only
 			diagnosis, `--owner-setup-<domain> --check`, for each domain
@@ -3287,11 +3287,9 @@
 			Not for a tick: a check takes seconds. All are started at
 			once and waited for together, for <n> seconds at most, 60
 			where none is given; one that has not ended by then is ended
-			and reads `skipped`, and the others still answer. `--local`
-			leaves out the domains whose check asks outside this
-			machine, `claude` (it asks the CLI whether it is signed in)
-			and `slack` (it asks Slack for the workspace of the token):
-			each reads `skipped`. Prints rows of TAB-separated fields on
+			and reads `skipped`, and the others still answer. The sign-in
+			check of `claude` and the token check of `slack` are included.
+			Prints rows of TAB-separated fields on
 			stdout, an absent value `-`, a value's whitespace `_`:
 			`check <domain> <section> <key> <label> <state> <reason> <remedy>`
 			`summary <checks> <ok> <warn> <fail> <skipped> <seconds>`
@@ -3817,14 +3815,17 @@
 			is what its own check fragment (`host/install/*.check.txt`) says, run as it
 			is, never a copy of its logic: `setup.feature-local-ai` prints a `key: value`
 			report for it (`MDCI_CHECK_PARSE=1`; its human report is unchanged), and
-			`setup.feature-lancedb` prints one by itself. A part of local AI is a model of
-			its `models.tsv`; LanceDB has one part, itself, `lancedb`. It changes nothing.
+			`setup.feature-lancedb` prints one by itself. A part of local AI is one of its
+			engines, `stt-engine` or `chat-engine`, or a model of its `models.tsv`; LanceDB
+			has one part, itself, `lancedb`. It changes nothing.
 			Prints one row each on stdout, TAB-separated, features first and each
 			followed by its parts:
 			`<feature|part> <feature> <part> <state> <disk-bytes> <memory-bytes> <running> <install> <update> <uninstall> <detail>`
 			<part> is `-` on a feature row. <state> is `installed`, `not-installed`,
 			`broken` (a model of the wrong size, a file with no verified marker or a marker
 			with no file; LanceDB not working) or `unsupported` (this machine is not covered).
+			An engine's check reports `absent`, `stopped` or `running`: absent reads
+			not-installed; stopped and running both read installed.
 			<disk-bytes> is what is on disk, and <memory-bytes> what a part takes in
 			memory when it runs, an estimate (a chat model its file and a sixth, a speech
 			model its file), of a feature the memory of its parts that run. <running> is

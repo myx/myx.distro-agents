@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-## Check on the `undefined-call` class of AgentsSolidContracts.py beside this check: a call to a package function runs
-## only where its defining file is loaded on the call's own path. A load in a branch covers the calls in that branch
-## alone, never a call after its `fi`, never a call in its sibling branch.
+## Check on the `undefined-call` and `guard-name` classes of AgentsSolidContracts.py beside this check: a call to a package
+## function runs only where its defining file is loaded on the call's own path. A load in a branch covers the calls in that
+## branch alone, never a call after its `fi`, never a call in its sibling branch. A guarded load names the gate of its file,
+## the file's main function named as the file, or a function its guarded code calls, and nothing else.
 ## The class is held on a constructed package, so the result is about the detector and never about the live tree.
 ## Held:
 ##   1. control: the scan reads a constructed package of code files
@@ -12,7 +13,11 @@
 
 ##   6. an awk program's `if ( … ) { … }` is no branch: the call after it in the same function is no row
 ##   7. a call to a name no file defines is a row, whatever the branch state
-## Red on the package before the fix: rows 2, 3 and 7 missing; the same fixture under the fixed scan gives all seven.
+##   8. a guard that names the gate of its file is no row, whichever function the guarded code calls
+##   9. a guard that names a function the guarded code calls is no row
+##  10. a guard that names a function of its file that is neither the gate nor called is a row
+## Red on the detector before the undefined-call fix: rows 2, 3 and 7 missing. Red on the detector before the gate rule: assertion 8 fails
+## with a guard-name row at the gate guard. The same fixture under the fixed detector passes all ten.
 ## Usage: AgentsSolidUndefinedCall.test.sh [<package root>]   (default: the package at $MDLT_ORIGIN). Offline: it writes
 ## nothing but its own rig.
 set -u
@@ -86,6 +91,36 @@ AgentsFixtureNowhereCaller(){ ## -- a call to a name no file of the package defi
 	AgentsFixtureDefinedNowhere "x"
 }
 FIX
+## A file with a gate named as the file, a function its callers call, and a function nobody calls, and three callers that guard its load.
+cat > "$rigPkg/sh-lib/fixture/AgentsFixture.Gated.decl.include" <<'FIX'
+AgentsFixtureGated(){ ## -- the gate: the file's main function, named as the file
+	echo "gate"
+}
+AgentsFixtureGatedWork(){ ## -- the function the callers call
+	echo "$1"
+}
+AgentsFixtureGatedSpare(){ ## -- a function of the file that nothing here calls
+	echo "spare"
+}
+FIX
+cat > "$rigPkg/sh-lib/fixture/gate-guard-caller.include" <<'FIX'
+AgentsFixtureGateGuardCaller(){ ## -- the guard names the gate, the code calls another function
+	type AgentsFixtureGated > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/fixture/AgentsFixture.Gated.decl.include"
+	AgentsFixtureGatedWork "by-gate"
+}
+FIX
+cat > "$rigPkg/sh-lib/fixture/called-guard-caller.include" <<'FIX'
+AgentsFixtureCalledGuardCaller(){ ## -- the guard names the function the code calls
+	type AgentsFixtureGatedWork > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/fixture/AgentsFixture.Gated.decl.include"
+	AgentsFixtureGatedWork "by-call"
+}
+FIX
+cat > "$rigPkg/sh-lib/fixture/spare-guard-caller.include" <<'FIX'
+AgentsFixtureSpareGuardCaller(){ ## -- the guard names a function that is neither the gate nor called
+	type AgentsFixtureGatedSpare > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/fixture/AgentsFixture.Gated.decl.include"
+	AgentsFixtureGatedWork "by-spare"
+}
+FIX
 
 rigRows="$( cd "$rigPkg" && python3 -I "$rigDetector" "$rigPkg" )" || rigRefuse "the detector failed on $rigPkg"
 rigPassCount=0
@@ -97,8 +132,8 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigRowsAt(){ ## file:line -- the details of the undefined-call rows at that site, joined by `; `
-	awk -F'\t' -v rowAt="$1" '$1 == "undefined-call" && $2 == rowAt { printf "%s%s", rowSep, $3 ; rowSep = "; " ; }' <<< "$rigRows"
+rigRowsAt(){ ## file:line, class -- the details of the rows of that class (default undefined-call) at that site, joined by `; `
+	awk -F'\t' -v rowAt="$1" -v rowClass="${2:-undefined-call}" '$1 == rowClass && $2 == rowAt { printf "%s%s", rowSep, $3 ; rowSep = "; " ; }' <<< "$rigRows"
 }
 
 echo "-- 1. control: the scan reads a constructed package --"
@@ -127,6 +162,17 @@ rigAssert "one row, at the call below the block, and none inside the block after
 echo "-- 7. a call to a name no file defines is a row --"
 rigAssert "the undefined name is reported" \
 	"[$( rigRowsAt sh-lib/fixture/nowhere-caller.include:2 )]" "[AgentsFixtureDefinedNowhere is defined nowhere]"
+
+echo "-- 8. a guard that names the gate of its file is no row --"
+rigAssert "no guard-name row at the gate guard" "[$( rigRowsAt sh-lib/fixture/gate-guard-caller.include:2 guard-name )]" "[]"
+
+echo "-- 9. a guard that names a function the guarded code calls is no row --"
+rigAssert "no guard-name row at the guard of the called function" "[$( rigRowsAt sh-lib/fixture/called-guard-caller.include:2 guard-name )]" "[]"
+
+echo "-- 10. a guard that names a function that is neither the gate nor called is a row --"
+rigAssert "the spare guard is reported, naming the function the code calls" \
+	"[$( rigRowsAt sh-lib/fixture/spare-guard-caller.include:2 guard-name )]" \
+	"[AgentsFixtureGatedSpare guards a load whose code calls AgentsFixtureGatedWork of sh-lib/fixture/AgentsFixture.Gated.decl.include]"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SOLID UNDEFINED-CALL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

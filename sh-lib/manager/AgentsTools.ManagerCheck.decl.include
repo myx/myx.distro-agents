@@ -36,11 +36,6 @@
 ## The domains the owner setup has, in the order their rows are printed.
 agentsManagerCheckDomains="claude copilot grok scaleway slack storage"
 
-## The domains whose check asks outside this machine, which `--local` leaves out: `claude`
-## asks the CLI of the workspace whether it is signed in, `slack` asks Slack for the
-## workspace of the team's token.
-agentsManagerCheckReaching="claude slack"
-
 ## The words of a key that stand whole in capitals in the label of a check.
 agentsManagerCheckCapitals="API CLI ID MCP URL"
 
@@ -77,13 +72,12 @@ case "$1" in
 	## Runs the check of every domain, or of those named, and prints one row a result line,
 	## then one row that sums them. Its form is the help entry's.
 	--manager-check-run)
-		local runOp="$1" runLocal="" runSeconds="$agentsManagerCheckSeconds" runWanted="" runName runKnown runFound runFolder runPids="" runPid runWaited=0 runAlive runRows runBegan="$SECONDS"
+		local runOp="$1" runSeconds="$agentsManagerCheckSeconds" runWanted="" runName runKnown runFound runFolder runPids="" runPid runWaited=0 runAlive runRows runBegan="$SECONDS"
 		local runMonitor runKept endName endPid endBegan endFound endKept="" endLeft
 		local runTool="${MDAT_MANAGER_CHECK_TOOL:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh}"
 		shift
 		while [ $# -gt 0 ] ; do
 			case "$1" in
-				--local) runLocal="yes" ; shift ;;
 				--seconds)
 					case "${2:-}" in ''|*[!0-9]*|0*|?????*)
 						echo "⛔ ERROR: $MDSC_CMD $runOp: --seconds takes a whole number above nought of up to four digits -- nothing was run" >&2
@@ -95,7 +89,7 @@ case "$1" in
 					runFound=""
 					for runKnown in $agentsManagerCheckDomains ; do [ "$runKnown" != "$1" ] || runFound="yes" ; done
 					if [ -z "$runFound" ] ; then
-						echo "⛔ ERROR: $MDSC_CMD $runOp: syntax is $runOp [--local] [--seconds <n>] [<domain>...], and the word given is none of its domains -- nothing was run. Its domains: ${agentsManagerCheckDomains// /, }" >&2
+						echo "⛔ ERROR: $MDSC_CMD $runOp: syntax is $runOp [--seconds <n>] [<domain>...], and the word given is none of its domains -- nothing was run. Its domains: ${agentsManagerCheckDomains// /, }" >&2
 						set +e ; return 1
 					fi
 					runWanted="$runWanted $1" ; shift
@@ -119,7 +113,6 @@ case "$1" in
 		set -m
 		for runName in $agentsManagerCheckDomains ; do
 			case " $runWanted " in *" $runName "*) ;; *) continue ;; esac
-			if [ -n "$runLocal" ] ; then case " $agentsManagerCheckReaching " in *" $runName "*) continue ;; esac ; fi
 			type DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
 			DistroAgentsTools "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
 			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1

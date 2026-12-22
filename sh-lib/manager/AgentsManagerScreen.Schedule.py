@@ -287,7 +287,8 @@ registerPlugin({
     "name": "schedule",
     "apps": ("agents",),
     "mount": "magic-team",
-    "root": {"id": "schedule", "label": "Schedule", "go": "Sche~d~ule", "group": "team"},
+    "root": {"id": "schedule", "label": "Schedule", "go": "Sche~d~ule", "group": "team",
+             "when": {"shown": "teamDataHere", "says": "the team’s hours and its routines that start by themselves exist only in a team rig"}},
     "focus": {"schedule": "scheduleFocus"},
     "summaries": {"schedule": {"lines": "scheduleSummary"}},
     "reads": {

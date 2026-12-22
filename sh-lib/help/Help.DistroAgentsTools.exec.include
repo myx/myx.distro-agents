@@ -208,7 +208,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --make-harness-indices [<name>...]" >
 echo "📘 syntax: DistroAgentsTools.fn.sh --make-console-command [--quiet]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --make-console-script" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --make-workspace-integrations [--quiet]" >&2
-echo "📘 syntax: DistroAgentsTools.fn.sh --manager-check-run [--local] [--seconds <n>] [<domain>...]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-check-run [--seconds <n>] [<domain>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<subject>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-set <key> <value>" >&2

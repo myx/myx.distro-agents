@@ -97,6 +97,10 @@ def followResult(state, result):
     state.noticeOf = None
     state.notice = "%s: %s" % (follow["label"], said)
     readNow(state)
+    ## a followed operation can change what the list it ran from says
+    shown = listReadOf(state.path)
+    if shown is not None:
+        state.forced.add(shown[0])
 
 
 ## Stop is asked about first, in the dialog itself: its buttons are then Stop it and Go on.

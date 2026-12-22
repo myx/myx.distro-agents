@@ -3,7 +3,7 @@
 ## `Optional Features` works them, run rather than read. The rig is an origin of links to the real one with mdci-packages-myx replaced by two stand-in features
 ## (setup.feature-local-ai and setup.feature-lancedb: their check, install and uninstall fragments and the command of local AI), which answer from canned files and log what
 ## they were called with. A rig workspace, HOME and env -i for every call. Nothing is installed, downloaded or served. Held:
-##   1. the list: a row for each feature and each part of local AI (its models), eleven fields each, the state, the bytes on disk, the memory, whether it runs, and the three commands that apply to
+##   1. the list: a row for each feature and each part of local AI (its engines and models), eleven fields each, the state, the bytes on disk, the memory, whether it runs, and the three commands that apply to
 ##      the state; the feature is read from its own check fragment, run with the workspace, the origin and MDCI_FILES_PATH, in its key: value form; a check that prints nothing is a broken
 ##      feature; a feature that does not cover this machine is unsupported and has no command
 ##   2. a part's plan first: its needs and the space as rows, and with no --yes nothing is called but the plan; a plan that is blocked ends 1 and nothing is called; an action the state does not
@@ -72,11 +72,13 @@ rigMake "$rigAi/data/local-ai/mdci-local-ai" '#!/bin/sh' 'echo "TOOL $*" >> "$RI
 	'transcribe) [ ! -f "$RIG_STATE/stt.fail" ] || exit 1 ; printf "%s" "{\"text\":\" hello world\"}" ;;' 'esac' 'exit 0'
 
 printf '%s\n' 'local-ai: broken' 'host.os: FreeBSD' 'host.ram_bytes: 17179869184' 'host.free_bytes: 900000000000' 'host.profile: shared-cpu' 'disk_bytes: 5000' \
+	'engine.stt.state: running' 'engine.stt.path: /rig/bin/whisper-server' \
+	'engine.chat.state: running' 'engine.chat.path: /rig/bin/ollama' \
 	'part.chat-a.part: chat' 'part.chat-a.state: installed' 'part.chat-a.disk_bytes: 100' 'part.chat-a.expected_bytes: 100' 'part.chat-a.memory_bytes: 116' 'part.chat-a.running: yes' \
 	'part.chat-b.part: chat' 'part.chat-b.state: broken' 'part.chat-b.why: the file size differs from the manifest' 'part.chat-b.disk_bytes: 150' 'part.chat-b.expected_bytes: 200' 'part.chat-b.memory_bytes: 233' 'part.chat-b.running: no' \
 	'part.stt-a.part: stt' 'part.stt-a.state: not installed' 'part.stt-a.disk_bytes: 0' 'part.stt-a.expected_bytes: 50' 'part.stt-a.memory_bytes: 50' 'part.stt-a.running: no' \
 	'part.stt-b.part: stt' 'part.stt-b.state: installed' 'part.stt-b.disk_bytes: 60' 'part.stt-b.expected_bytes: 60' 'part.stt-b.memory_bytes: 60' 'part.stt-b.running: yes' > "$rigState/ai.check.canned"
-printf '%s\n' 'lancedb: installed' 'platform: macOS arm64' 'home: /rig/lancedb' 'size: 12 MB' 'versions: lancedb=0.40.0 model2vec=0.10.0 dim=256' 'query: ok' > "$rigState/db.check.canned"
+printf '%s\n' 'lancedb: installed' 'platform: macOS arm64' "home: $rigTmp/lancedb" 'size: 12 MB' 'versions: lancedb=0.40.0 model2vec=0.10.0 dim=256' 'query: ok' > "$rigState/db.check.canned"
 rigReset(){ ## -- the canned state of the features again, with no call logged and no plan
 	rm -f "$rigState"/* ; : > "$rigState/calls"
 	cp "$rigTmp/ai.check.canned" "$rigState/ai.check" ; cp "$rigTmp/db.check.canned" "$rigState/db.check"
@@ -116,9 +118,13 @@ rigCmd="DistroAgentsTools.fn.sh --manager-feature-part"
 
 echo "-- 1. the list --"
 rigRun "" --manager-feature-list
-rigAssert "the features and the parts: the lancedb feature, the local AI feature, and a row for each of the four models, each of eleven fields" "$rigRc $( awk -F'\t' '{ print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0 feature:11 feature:11 part:11 part:11 part:11 part:11 "
+rigAssert "the features and the parts: the lancedb feature, the local AI feature, a row for each of its two engines and four models, each of eleven fields" "$rigRc $( awk -F'\t' '{ print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0 feature:11 feature:11 part:11 part:11 part:11 part:11 part:11 part:11 "
 rigAssert "local AI, from its check: broken as its first line says, the bytes on disk, the memory of the parts that run (116 and 60), running, and no command of its own" "$( rigRow feature "$rigAi_" 2-11 | LC_ALL=C cut -d' ' -f1-8 )" "setup.feature-local-ai - broken 5000 176 yes - -"
 rigAssert "its detail is the host and the profile, whitespace read _" "$( rigRow feature "$rigAi_" 11 )" "host.os=FreeBSD;_host.profile=shared-cpu"
+rigAssert "the engines stand in the feature's rows, before its models" "$( LC_ALL=C awk -F'\t' '$1 == "part" && $2 == "setup.feature-local-ai" { print $3 }' "$rigTmp/out" | LC_ALL=C sed -n '1,2p' | LC_ALL=C tr '\n' ' ' )" "stt-engine chat-engine "
+rigAssert "each running engine has its own row, its state, no model size or memory, that it runs, and its update and uninstall commands" \
+	"$( rigRow part chat-engine 4-10 )" "installed - - yes - $rigCmd update $rigAi_ chat-engine $rigCmd uninstall $rigAi_ chat-engine"
+rigAssert "its detail names the engine and the path its check reported" "$( rigRow part chat-engine 11 )" "part=engine;_path=/rig/bin/ollama"
 ## S7.25: the local console's own tool answers the same list, through the same include, so its `Optional Features` is not empty.
 rigLocalTool="$rigOrigin/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh"
 cp "$rigTmp/out" "$rigTmp/out.agents" ; cp "$rigState/calls" "$rigTmp/calls.agents"
@@ -154,6 +160,31 @@ rigRun "" --manager-feature-list
 rigAssert "a feature that does not cover the machine is unsupported, with no command; a check that prints nothing is a broken feature that says so" "$( rigRow feature "$rigDb_" 4-10 | LC_ALL=C cut -d' ' -f1 ) | $( rigRow feature "$rigDb_" 8-10 ) | $( rigRow feature "$rigAi_" 4 ) $( rigRow feature "$rigAi_" 11 ) $( grep -c '^part' "$rigTmp/out" || : )" "unsupported | - - - | broken the_check_printed_nothing 0"
 rigRun "" --manager-feature-list extra
 rigAssert "an argument is refused in one line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErr 'syntax is --manager-feature-list, got 1 argument(s)' )" "1 0 1"
+sed -e 's/^engine.chat.state: running/engine.chat.state: stopped/' -e 's/^engine.stt.state: running/engine.stt.state: absent/' "$rigTmp/ai.check.canned" > "$rigState/ai.check"
+rigRun "" --manager-feature-list
+rigAssert "a stopped engine is installed but not running; an absent engine is not installed and offers its install" \
+	"$( rigRow part chat-engine 4-7 ) / $( rigRow part stt-engine 4-8 )" "installed - - no / not-installed - - no $rigCmd install $rigAi_ stt-engine"
+rigReset
+sed 's/^engine.chat.state: running/engine.chat.state: absent/' "$rigTmp/ai.check.canned" > "$rigState/ai.check"
+cp "$rigTmp/ai.check.canned" "$rigState/ai.after-install"
+printf '%s\n' 'plan.action: install' 'plan.package: ollama' 'plan.download_bytes: 0' 'plan.free_bytes: 900000000000' 'plan.ram_bytes: 17179869184' 'plan.ram_need_bytes: 0' 'plan.blocked: no' > "$rigState/plan.install"
+rigRun "" --manager-feature-part install "$rigAi_" chat-engine --yes
+rigAssert "an absent engine is installed on its own: its plan names no model, the fragment gets the engine alone, and its row is installed afterwards" \
+	"$rigRc | $( rigNoCalls | LC_ALL=C sed "s|$rigOrigin|ORIGIN|g" ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" \
+	"0 | TOOL install --dry-run --parse chat-engine|INSTALL ai PARTS=chat-engine FILES=ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data| | done install setup.feature-local-ai chat-engine installed"
+rigReset
+sed 's/^engine.chat.state: running/engine.chat.state: absent/' "$rigTmp/ai.check.canned" > "$rigState/ai.after-uninstall"
+rigRun "" --manager-feature-part uninstall "$rigAi_" chat-engine --yes
+rigAssert "a running engine is uninstalled as the engine alone, and its row is not installed afterwards" \
+	"$rigRc | $( rigNoCalls | LC_ALL=C sed "s|$rigOrigin|ORIGIN|g" ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" \
+	"0 | TOOL uninstall --dry-run --parse chat-engine|UNINSTALL ai REMOVE=chat-engine FILES=ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data| | done uninstall setup.feature-local-ai chat-engine not-installed"
+rigReset
+cp "$rigTmp/ai.check.canned" "$rigState/ai.after-install"
+printf '%s\n' 'plan.action: install' 'plan.present: engine chat' 'plan.download_bytes: 0' 'plan.free_bytes: 900000000000' 'plan.ram_bytes: 17179869184' 'plan.ram_need_bytes: 0' 'plan.blocked: no' > "$rigState/plan.install"
+rigRun "" --manager-feature-part update "$rigAi_" chat-engine --yes
+rigAssert "a running engine is updated by its own uninstall and install, and its row is installed afterwards" \
+	"$rigRc | $( rigNoCalls | LC_ALL=C sed "s|$rigOrigin|ORIGIN|g" ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" \
+	"0 | TOOL install --dry-run --parse chat-engine|UNINSTALL ai REMOVE=chat-engine FILES=ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data|INSTALL ai PARTS=chat-engine FILES=ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data| | done update setup.feature-local-ai chat-engine installed"
 
 echo "-- 2. the plan first --"
 rigReset
@@ -210,14 +241,14 @@ rigRun "" --manager-feature-part install "$rigAi_" stt-a --yes
 rigPre=()
 rigAssert "a fragment that fails and leaves the part as it was: exit 1, the state and the fragment's own status said" "$rigRc | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' ) | $( rigErr 'ended with the part not-installed (the fragment ended 7)' )" "1 | done install setup.feature-local-ai stt-a not-installed | 1"
 rigReset
-printf 'lancedb: not installed\nplatform: macOS arm64\nhome: /rig/lancedb\n' > "$rigState/db.check"
+printf 'lancedb: not installed\nplatform: macOS arm64\nhome: %s\n' "$rigTmp/lancedb" > "$rigState/db.check"
 cp "$rigTmp/db.check.canned" "$rigState/db.after-install"
 rigRun "" --manager-feature-part install "$rigDb_" lancedb --yes
 rigAssert "LanceDB: its install fragment, with the workspace and the origin, and nothing for local AI; the plan names no download it does not know; installed after" "$rigRc | $( rigNoCalls | LC_ALL=C sed -e "s|$rigOrigin|ORIGIN|g" -e "s|$rigWs|WS|g" ) | $( rigRow plan lancedb 5-6 ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "0 | INSTALL db WS=WS ORIGIN=ORIGIN| | - - | done install setup.feature-lancedb lancedb installed"
 rigAssert "the space it reports is a number: that of the nearest folder that is there" "$( rigRow plan lancedb 7 | awk '{ print ( $1 > 0 ) ? "n" : "x" ; }' )" "n"
 cp "$rigTmp/db.check.canned" "$rigState/db.check"
 : > "$rigState/calls"
-printf 'lancedb: not installed\nplatform: macOS arm64\nhome: /rig/lancedb\n' > "$rigState/db.after-uninstall"
+printf 'lancedb: not installed\nplatform: macOS arm64\nhome: %s\n' "$rigTmp/lancedb" > "$rigState/db.after-uninstall"
 rigRun "" --manager-feature-part uninstall "$rigDb_" lancedb --yes
 rigAssert "LanceDB uninstall: the plan frees its 12 MB, the fragment of the uninstall is called, and it is not installed after" "$rigRc $( rigRow plan lancedb 6 ) $( rigNoCalls | LC_ALL=C sed -e "s|$rigWs|WS|g" ) $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C cut -f5 )" "0 12582912 UNINSTALL db WS=WS| not-installed"
 cp "$rigTmp/db.check.canned" "$rigState/db.check"

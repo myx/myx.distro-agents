@@ -48,6 +48,8 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow part "$rigAi" stt-whisper-small-q5_1 installed 190085487 190085487 yes - "$rigCmd update $rigAi stt-whisper-small-q5_1" "$rigCmd uninstall $rigAi stt-whisper-small-q5_1" part=stt
 	rigRow part "$rigAi" qwen3-4b-q4_k_m installed 2497280256 2913493632 yes - "$rigCmd update $rigAi qwen3-4b-q4_k_m" "$rigCmd uninstall $rigAi qwen3-4b-q4_k_m" part=chat
 	rigRow part "$rigAi" qwen3-8b-q4_k_m not-installed 0 5865747402 no "$rigCmd install $rigAi qwen3-8b-q4_k_m" - - part=chat
+	rigRow part "$rigAi" stt-engine installed - - yes - "$rigCmd update $rigAi stt-engine" "$rigCmd uninstall $rigAi stt-engine" part=engine
+	rigRow part "$rigAi" chat-engine installed - - yes - "$rigCmd update $rigAi chat-engine" "$rigCmd uninstall $rigAi chat-engine" part=engine
 } > "$rigF/rows.--manager-feature-list"
 {
 	rigRow plan install "$rigAi" qwen3-8b-q4_k_m 5027783488 - 234767114240 5865747402 17179869184 no -
@@ -120,7 +122,7 @@ rowids ids
 show s
 RIGSCRIPT
 rigAssert "the list is asked once of the operation of the features, and of nothing else of theirs" "$( rigCalled --manager-feature-list ) $( grep -c -F -e 'feature-part' -e 'feature-ask' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
-rigAssert "each feature, its parts and the commands the tooling gave: in the order of the operation" "$( rigVal ids )" ".. $rigLance $rigLance:install $rigAi $rigAi/stt-whisper-small-q5_1 $rigAi/stt-whisper-small-q5_1:update $rigAi/stt-whisper-small-q5_1:uninstall $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall $rigAi/qwen3-8b-q4_k_m $rigAi/qwen3-8b-q4_k_m:install"
+rigAssert "each feature, its parts and the commands the tooling gave: in the order of the operation" "$( rigVal ids )" ".. $rigLance $rigLance:install $rigAi $rigAi/stt-whisper-small-q5_1 $rigAi/stt-whisper-small-q5_1:update $rigAi/stt-whisper-small-q5_1:uninstall $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall $rigAi/qwen3-8b-q4_k_m $rigAi/qwen3-8b-q4_k_m:install $rigAi/stt-engine $rigAi/stt-engine:update $rigAi/stt-engine:uninstall $rigAi/chat-engine $rigAi/chat-engine:update $rigAi/chat-engine:uninstall"
 rigAssert "the folder as a table: the state, the size on disk and the memory of the parts, as the operation gave them" "$( rigHolds s 'qwen3-4b-q4_k_m         installed      2.3G    2.7G    yes' ) $( rigHolds s 'setup.feature-lancedb   not installed  -       -       -' ) $( rigHolds s 'qwen3-8b-q4_k_m         not installed  0B      5.5G    no' )" "1 1 1"
 
 echo "-- 2. a command asks the plan first, and runs nothing until Run --"
@@ -249,7 +251,7 @@ get in
 rowids ids
 RIGSCRIPT
 rigAssert "This Machine holds the row of Local AI" "$( rigVal folder | LC_ALL=C tr ' ' '\n' | grep -c -x local-ai )" "1"
-rigAssert "the parts of the local AI alone, each with its commands, and under an installed part its uses" "$( rigVal ids )" ".. $rigAi $rigAi/stt-whisper-small-q5_1 $rigAi/stt-whisper-small-q5_1:update $rigAi/stt-whisper-small-q5_1:uninstall $rigAi/stt-whisper-small-q5_1:voice $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall $rigAi/qwen3-4b-q4_k_m:ask $rigAi/qwen3-4b-q4_k_m:preset $rigAi/qwen3-8b-q4_k_m $rigAi/qwen3-8b-q4_k_m:install"
+rigAssert "the parts of the local AI alone, each with its commands, and under an installed part its uses" "$( rigVal ids )" ".. $rigAi $rigAi/stt-whisper-small-q5_1 $rigAi/stt-whisper-small-q5_1:update $rigAi/stt-whisper-small-q5_1:uninstall $rigAi/stt-whisper-small-q5_1:voice $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall $rigAi/qwen3-4b-q4_k_m:ask $rigAi/qwen3-4b-q4_k_m:preset $rigAi/qwen3-8b-q4_k_m $rigAi/qwen3-8b-q4_k_m:install $rigAi/stt-engine $rigAi/stt-engine:update $rigAi/stt-engine:uninstall $rigAi/chat-engine $rigAi/chat-engine:update $rigAi/chat-engine:uninstall"
 rigCase ask
 rigScript <<RIGSCRIPT
 at @machine local-ai

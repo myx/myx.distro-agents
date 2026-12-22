@@ -114,7 +114,7 @@ rigAssert "three calls with no force read the mailbox once" "$( rigReads mail )"
 echo "-- A3. a failure keeps the last success time and sets the time of the try --"
 rigFresh trello ; rigMode trello ok
 rigCollect trello rig-a3
-rigAge trello rig-a3 200
+rigAge trello rig-a3 400
 rigOldChecked="$( rigKey trello rig-a3 checked-at )"
 rigMode trello down
 rigCollect trello rig-a3
@@ -125,7 +125,7 @@ rigAssert "the time of the try is the time of the call" "$( [ "$( rigNum trello 
 echo "-- A4. a source past its gap is read, and a forced call is read at once --"
 rigFresh trello ; rigMode trello down
 rigCollect trello rig-a4
-rigAge trello rig-a4 200
+rigAge trello rig-a4 400
 rigCollect trello rig-a4
 rigAssert "a failed source whose gap has passed is read again" "$( rigReads trello )" "2"
 rigCollect trello rig-a4 yes

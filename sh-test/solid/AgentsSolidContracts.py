@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 ## AgentsSolidContracts.py -- the breaches of an internal contract in myx.distro-agents, one row each: `<class>\t<file>:<line>\t<detail>`, for AgentsSolidBreachScan.sh to prioritise. Usage: AgentsSolidContracts.py <package root>
-## Classes: unreached (a call whose function's file is not loaded on the path to the call), silent-load (a package load that discards its stderr or falls back silently), optional-call (a call made only if the function happens to be loaded), load-missing (a literal load that no file answers), guarded-op (a dispatcher arm that sources its file behind a guard), dual-use (a library that runs a command at load, or a file sourced with a dummy word), duplicate-def, dead (a function named nowhere else), guard-target (a guarded load whose file does not define the guarded function), guard-name (a guarded load whose function the guarded code does not call), undefined-call (a call to a family function defined nowhere, or whose file is not loaded on the call's own branch).
+## Classes: unreached (a call whose function's file is not loaded on the path to the call), silent-load (a package load that discards its stderr or falls back silently), optional-call (a call made only if the function happens to be loaded), load-missing (a literal load that no file answers), guarded-op (a dispatcher arm that sources its file behind a guard), dual-use (a library that runs a command at load, or a file sourced with a dummy word), duplicate-def, dead (a function named nowhere else), guard-target (a guarded load whose file does not define the guarded function), guard-name (a guarded load whose function is neither the gate of the loaded file nor called by the guarded code), undefined-call (a call to a family function defined nowhere, or whose file is not loaded on the call's own branch).
 ## Left out on purpose: the universal harness's served-mode stubs, the two wire implementations that share one interface, the client hooks, a define-once guard, a self-replacing lazy stub, and the entry scripts' bootstrap AgentsContext.
 import collections, glob, os, re, sys
 
@@ -274,7 +274,9 @@ for codePath in codeFiles:
                 scanIdx += 1
             guardedText = lineText[matchObj.end():] + '\n' + ('' if lineText.rstrip().endswith(';;') else '\n'.join(bodyLines))
         callList = {defItem for defItem in fileDefs[guardTarget] if re.search(r'(?<![A-Za-z0-9_])' + re.escape(defItem) + r'(?![A-Za-z0-9_])', guardedText)}
-        if callList and fnName not in callList and not re.search(r'(?<![A-Za-z0-9_])' + re.escape(fnName) + r'(?![A-Za-z0-9_])', guardedText):
+        ## The gate of a file is its main function, named as the file: the file's name without its dots and its `.decl.include` or `.exec.include` tail.
+        gateName = re.sub(r'\.(decl|exec)\.include$', '', os.path.basename(guardTarget)).replace('.', '')
+        if callList and fnName != gateName and fnName not in callList and not re.search(r'(?<![A-Za-z0-9_])' + re.escape(fnName) + r'(?![A-Za-z0-9_])', guardedText):
             addRow('guard-name', codePath, lineIdx + 1, f'{fnName} guards a load whose code calls {sorted(callList)[0]} of {guardTarget}')
 # --- a guard on an op arm: the arm's result is the sourced file's, so the file must run every time
 for codePath in codeFiles:

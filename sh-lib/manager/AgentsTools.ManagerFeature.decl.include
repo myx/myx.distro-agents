@@ -17,8 +17,9 @@
 ## the tooling's, and the console renders and computes nothing of it: the state of each part, the sizes, what an action needs and
 ## whether the space and the memory allow it.
 ##
-## A part of setup.feature-local-ai is a row of its models.tsv (a model, which a chat or speech engine serves); setup.feature-lancedb has
-## one part, itself, named lancedb. A free prompt, a speech test and a `local` preset ask what the feature installed and nothing else.
+## A part of setup.feature-local-ai is an engine (`chat-engine`, `stt-engine`) or a model of its models.tsv (a model, which a chat or speech
+## engine serves); setup.feature-lancedb has one part, itself, named lancedb. A free prompt, a speech test and a `local` preset ask what
+## the feature installed and nothing else.
 ##
 
 ## AN INSTALLABLE DECLARES ITSELF: a package that is a feature of the console says so in its own project.inf,
@@ -102,7 +103,13 @@ AgentsToolsManagerFeatureRows(){ ## feature
 			if ( first == "" && ( value == "installed" || value == "not installed" || value == "broken" || value == "not supported here" ) ) { first = value ; next ; }
 			values[key] = value
 			if ( key ~ /^part\..*\.part$/ ) { id = substr( key, 6, length( key ) - 10 ) ; ids[++count] = id ; }
-			if ( key ~ /^engine\.[a-z]+\.state$/ ) { detail = detail ( detail == "" ? "" : "; " ) substr( key, 1, length( key ) - 6 ) "=" value ; next ; }
+			if ( key ~ /^engine\.[a-z]+\.state$/ ) {
+				engineName = substr( key, 8, length( key ) - 13 )
+				if ( !( engineName in engineStates ) ) { engineIds[++engineCount] = engineName ; }
+				engineStates[engineName] = value
+				next
+			}
+			if ( key ~ /^engine\.[a-z]+\.path$/ ) { enginePaths[substr( key, 8, length( key ) - 12 )] = value ; next ; }
 			if ( key ~ /^detail/ || key == "profile" || key == "platform" || key == "home" || key == "versions" || key == "model" || key == "why" || key == "query" || key == "host.profile" || key == "host.os" ) { detail = detail ( detail == "" ? "" : "; " ) key "=" value ; }
 		}
 		END {
@@ -117,9 +124,16 @@ AgentsToolsManagerFeatureRows(){ ## feature
 				for ( n = 1 ; n <= count ; n++ ) { if ( values["part." ids[n] ".running"] == "yes" ) { running = "yes" ; memory += values["part." ids[n] ".memory_bytes"] ; } ; }
 				if ( running == "no" ) { memory = "-" ; }
 				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\n", feature, state, disk, memory, running, field( detail )
+				for ( n = 1 ; n <= engineCount ; n++ ) {
+					engineName = engineIds[n]
+					engineState = ( engineStates[engineName] == "running" || engineStates[engineName] == "stopped" ) ? "installed" : ( engineStates[engineName] == "absent" ? "not-installed" : "broken" )
+					engineDetail = "part=engine"
+					if ( enginePaths[engineName] != "" && enginePaths[engineName] != "none" ) { engineDetail = engineDetail "; path=" enginePaths[engineName] }
+					printf "part\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n", feature, engineName "-engine", engineState, ( engineStates[engineName] == "running" ? "yes" : "no" ), commands( engineState, engineName "-engine" ), field( engineDetail )
+				}
 				for ( n = 1 ; n <= count ; n++ ) {
 					id = ids[n] ; pstate = norm( values["part." id ".state"] )
-					pdetail = "part=" values["part." id ".part"] ( ( "part." id ".why" ) in values ? "; why=" values["part." id ".why"] : "" ) ( values["engine." values["part." id ".part"] ".state"] == "" ? "" : "; engine=" values["engine." values["part." id ".part"] ".state"] )
+					pdetail = "part=" values["part." id ".part"] ( ( "part." id ".why" ) in values ? "; why=" values["part." id ".why"] : "" )
 					printf "part\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", feature, id, pstate, values["part." id ".disk_bytes"], values["part." id ".memory_bytes"], values["part." id ".running"], commands( pstate, id ), field( pdetail )
 				}
 			} else {
@@ -146,9 +160,14 @@ AgentsToolsManagerFeaturePartState(){ ## feature, part
 			if ( first == "" && ( value == "installed" || value == "not installed" || value == "broken" || value == "not supported here" ) ) { first = value ; next ; }
 			if ( key ~ /^part\..*\.part$/ ) { parts[substr( key, 6, length( key ) - 10 )] = value ; anyparts = 1 ; }
 			if ( key == "part." part ".state" ) { found = norm( value ) ; }
+			if ( key ~ /^engine\.[a-z]+\.state$/ ) {
+				engineName = substr( key, 8, length( key ) - 13 )
+				if ( part == engineName "-engine" ) { found = ( value == "running" || value == "stopped" ) ? "installed" : ( value == "absent" ? "not-installed" : "broken" ) ; }
+			}
 		}
 		END {
-			if ( anyparts ) { if ( found == "" ) { exit 1 ; } print found ; exit 0 ; }
+			if ( found != "" ) { print found ; exit 0 ; }
+			if ( anyparts ) { exit 1 ; }
 			one = feature ; sub( /^setup\.feature-/, "", one )
 			if ( part != one || lines == 0 ) { exit 1 ; }
 			print norm( first )
