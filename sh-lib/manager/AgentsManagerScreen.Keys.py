@@ -295,8 +295,8 @@ def runCommand(state, command, layout, key=None):
         ## a Markdown text or the help has a mode of its own (TEXT_MODE_FIRST)
         with shownLevel(state):
             text = markdownShown(state, selectedRow(state))
-        if text and does[1]:
-            state.textMode = does[1]
+        if text:
+            state.textMode = does[1] or ("raw" if state.textMode == "summary" else "summary")
         else:
             names = [name for name, mode in VIEW_MODES]
             setViewMode(state, does[1] or names[(names.index(state.viewMode) + 1) % len(names)])
@@ -349,4 +349,3 @@ def runCommand(state, command, layout, key=None):
         state.noticeOf = None
         with shownLevel(state, not command.get("only")):
             state.notice = handler(state, selectedRow(state)) or ""
-

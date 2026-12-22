@@ -53,7 +53,7 @@
 ##
 
 ## Whether a session of that state is active: one that is not finished, and with which
-## something can still be done from this host. `running`, and `busy`, every live run of it waiting on a busy provider. `waiting`: no live process and a run
+## something can still be done from this host. `running`, and `busy`, every live run of it waiting on a busy provider. `ready`: every live run of it is waiting in Wait for input. `waiting`: no live process and a run
 ## of it waiting on an answer, which can be answered or dismissed, or every live run of it in a
 ## wait on a person, which is what it is doing. `unclosed`, no live process
 ## and a record still open: the record can be closed, the run started again. `awaiting-review`, every run of it ended or handed back and one
@@ -68,7 +68,7 @@ function recentlyEnded(sessionKey) {
 }
 
 function activeState(stateWord) {
-	return ( stateWord == "running" || stateWord == "busy" || stateWord == "starting" || stateWord == "waiting" || stateWord == "paused" || stateWord == "awaiting-review" || stateWord == "unclosed" ) ;
+	return ( stateWord == "running" || stateWord == "busy" || stateWord == "starting" || stateWord == "waiting" || stateWord == "ready" || stateWord == "paused" || stateWord == "awaiting-review" || stateWord == "unclosed" ) ;
 }
 
 ## The usage-limit flag of one run, from the store's facts: the `usage-limit` fact, the one wording
@@ -96,7 +96,7 @@ BEGIN {
 	OFS = "\t" ;
 	## The states a run is in, as the registry derives them, in the order a tally names them: those of a live run first.
 ## `paused` sits among the live ones: a run a pause holds is alive and held, never busy and never ended.
-	stateTotal = split("thinking tool idling busy starting waiting paused parked unclosed failed finished", stateOrder, " ") ;
+	stateTotal = split("thinking tool idling busy starting waiting ready paused parked unclosed failed finished", stateOrder, " ") ;
 	controlTotal = split(ENVIRON["MDAT_MANAGER_CONTROL"], controlLines, "\n") ;
 	for (controlAt = 1 ; controlAt <= controlTotal ; controlAt++) {
 		if (split(controlLines[controlAt], controlWords, " ") >= 2) controlOf[controlWords[1]] = controlWords[2] ;
@@ -145,7 +145,7 @@ NF != 16 && NF != 18 && NF != 19 { next ; }
 		## A RUN WAITING ON A BUSY PROVIDER IS COUNTED APART TOO, and the counters row gains no column for it: that
 		## row's seven fields are pinned by every console fixture, and the run's own word names the pause.
 		else if ($13 == "busy") { runActivity[runTotal] = "busy" ; sessionLiveBusy[sessionKey]++ ; }
-		else if ($13 == "waiting" || $13 == "idling") { runActivity[runTotal] = "waiting" ; agentsWaiting++ ; sessionLiveWaiting[sessionKey]++ ; }
+		else if ($13 == "waiting" || $13 == "idling" || $13 == "ready") { runActivity[runTotal] = "waiting" ; agentsWaiting++ ; sessionLiveWaiting[sessionKey]++ ; if ($13 == "ready") sessionLiveReady[sessionKey]++ ; }
 		else { runActivity[runTotal] = "working" ; agentsWorking++ ; }
 	}
 	## A RUN THAT IS STILL HERE IS RUNNING, whatever its record says: a `spawn-failed` mark written before the run started
@@ -157,7 +157,7 @@ NF != 16 && NF != 18 && NF != 19 { next ; }
 	## $13 already tells them apart, so this reads the derived word, never the raw status again.
 	else if (runStateWord == "finished") sessionEnded[sessionKey] = 1 ;
 	if ($12 == "remote" && runStateWord == "unclosed") sessionForeign[sessionKey] = 1 ;
-	if ((runStateWord == "unclosed" && $12 != "remote") || runStateWord == "waiting") sessionOpen[sessionKey] = 1 ;
+	if ((runStateWord == "unclosed" && $12 != "remote") || runStateWord == "waiting" || runStateWord == "ready") sessionOpen[sessionKey] = 1 ;
 	if (runStateWord == "parked") sessionAwaiting[sessionKey] = 1 ;
 	if (runStateWord == "starting") sessionStarting[sessionKey] = 1 ;
 	## AN ASK STILL WAITING IS THE SESSION'S OWN, whether its run still stands or not: it is counted by
@@ -203,6 +203,7 @@ END {
 		if (sessionKey in sessionLive) {
 			if (sessionLivePaused[sessionKey] == sessionLiveCount[sessionKey]) sessionState[sessionKey] = "paused" ;
 			else if (sessionLiveBusy[sessionKey] == sessionLiveCount[sessionKey]) sessionState[sessionKey] = "busy" ;
+			else if (sessionLiveReady[sessionKey] == sessionLiveCount[sessionKey]) sessionState[sessionKey] = "ready" ;
 			else sessionState[sessionKey] = ( sessionLiveWaiting[sessionKey] == sessionLiveCount[sessionKey] ) ? "waiting" : "running" ;
 		}
 		else if (sessionKey in sessionStarting) sessionState[sessionKey] = "starting" ;

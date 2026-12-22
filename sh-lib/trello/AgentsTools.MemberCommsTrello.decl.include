@@ -57,7 +57,7 @@ AgentsToolsMemberCommsTrello(){ ## <team-member>
 	local trelloHeader=""
 	printf -v trelloHeader 'Authorization: OAuth oauth_consumer_key="%s", oauth_token="%s"' "$trelloKey" "$trelloToken"
 	local trelloRc=0
-	curl -sS --connect-timeout 10 --max-time 120 --fail-with-body -H @- \
+	curl -sS --connect-timeout 10 --max-time 120 --fail-with-body -w '%{stderr}TRELLO_HTTP_STATUS=%{http_code}\n' -H @- \
 		"https://api.trello.com/1/members/me/notifications?read_filter=unread" <<< "$trelloHeader" || trelloRc=$?
 	if [ "$trelloRc" -ne 0 ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --trello-check: Trello members/me/notifications?read_filter=unread failed as $memberName (curl rc=$trelloRc) -- the unread notification list is UNKNOWN, not empty, and an HTTP error status counts as a failure here; curl's own error is on the line above" >&2

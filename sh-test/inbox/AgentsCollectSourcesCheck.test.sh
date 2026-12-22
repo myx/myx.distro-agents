@@ -71,6 +71,10 @@ rigRun(){ ## options of the operation -- output in $rigTmp/out and $rigTmp/err, 
 rigKey(){ ## state name (<kind>.<member>), key -- the value of a key of a source's state
 	awk -v wantKey="$2" '$1 == wantKey { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$rigTmp/ws/.local/agents/collect/$1.state" 2> /dev/null
 }
+rigAgeState(){ ## state name (<kind>.<member>), seconds -- the last success and the last try of a source moved back from the rig's clock, by the owner's writer
+	local ageStamp=$(( $( < "$rigTmp/now.epoch" ) - $2 ))
+	MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigTmp/ws" bash -c '. "$1/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include" && AgentsToolsCollectStateSet "$2" "$3" checked-at "$4" tried-at "$4"' rig-age "$MDLT_ORIGIN" "${1%%.*}" "${1#*.}" "$ageStamp"
+}
 
 echo "-- the one TTL table --"
 rigAssert "mail 180, trello 120, tagged 15, scan 300, chat 15" "$( bash -c '. "$1"/sh-lib/*/AgentsTools.SourceTtl.decl.include && for s in mail:rig-member trello:rig-member tagged:x scan:work-duty chat:s ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$MDLT_ORIGIN/myx/myx.distro-agents" )" "mail=180 trello=120 tagged=15 scan=300 chat=15 "
@@ -122,11 +126,12 @@ rigMailbox "401 unseen"
 rm -f "$rigTmp/ws/.local/agents/collect/mail.rig-member.state"
 rigRun --member rig-member --kind mail ; rigRc=$?
 rigAssert "is said, with the status of a partial run" "$rigRc:$( grep -c -E -- '^collect: mail:rig-member: failed -- ' "$rigTmp/out" 2> /dev/null || : )" "3:1"
-rigAssert "leaves the source due, and the failure kept" "$( rigKey mail.rig-member result ):$( rigKey mail.rig-member checked-at )" "failed:0"
+rigAssert "keeps the failure and the last success time" "$( rigKey mail.rig-member result ):$( rigKey mail.rig-member checked-at )" "failed:0"
 rigAssert "no secret is said" "$( grep -r -l -F -e "$rigSecret" "$rigTmp/out" "$rigTmp/err" "$rigTmp/ws/.local/agents/collect" 2> /dev/null | wc -l | LC_ALL=C tr -d '[:space:]' )" "0"
 rm -f "$rigTmp/fix/login-fails"
+rigAgeState mail.rig-member 200
 rigRun --member rig-member --kind mail ; rigRc=$?
-rigAssert "the next call tries again at once and collects" "$rigRc:$( grep -c -E -- '^collect: mail:rig-member: 1 new$' "$rigTmp/out" 2> /dev/null || : )" "0:1"
+rigAssert "the next call tries again once the source has aged past its gap and collects" "$rigRc:$( grep -c -E -- '^collect: mail:rig-member: 1 new$' "$rigTmp/out" 2> /dev/null || : )" "0:1"
 
 echo "-- Trello --"
 printf '%s' '[{"id":"n2","type":"commentCard","date":"2026-10-06T11:00:00.000Z","unread":true,"memberCreator":{"username":"alice"},"data":{"text":"second","card":{"name":"Card B"},"board":{"name":"Board X"}}},{"id":"n1","type":"addedToCard","date":"2026-10-06T09:05:00.000Z","unread":true,"memberCreator":{"username":"bob"},"data":{"card":{"name":"Card A"},"board":{"name":"Board X"}}}]' > "$rigTmp/fix/trello.json"

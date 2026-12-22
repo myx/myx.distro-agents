@@ -84,7 +84,7 @@ rigAssert "and it names that session's run" "$( rigDataRows "$rigLive" | awk '{ 
 echo "-- 3. that row is the measured thirteen columns, not the stored seventeen --"
 rigAssert "the live row carries thirteen columns" "$( rigDataRows "$rigLive" | awk 'NF { print NF ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "13 "
 rigAssert "its twelfth column answers a live word and its thirteenth a state word" \
-	"$( rigDataRows "$rigLive" | awk '$12 ~ /^(running|gone|remote|unknown)$/ && $13 ~ /^(thinking|tool|waiting|idling|busy|paused|parked|failed|finished|unclosed|starting)$/ { print "shaped" ; }' )" "shaped"
+	"$( rigDataRows "$rigLive" | awk '$12 ~ /^(running|gone|remote|unknown)$/ && $13 ~ /^(thinking|tool|waiting|ready|idling|busy|paused|parked|failed|finished|unclosed|starting)$/ { print "shaped" ; }' )" "shaped"
 rigAssert "a settled run reads finished there, as the prune reads it" "$( rigDataRows "$rigLive" | awk '{ print $13 ; }' )" "finished"
 
 echo "-- 4. the session the live list does not name is in no live row --"

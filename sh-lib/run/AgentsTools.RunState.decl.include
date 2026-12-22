@@ -29,7 +29,8 @@ AgentsToolsRunActivity(){ ## spawn id, live word
 	case "$actRound:$actAt" in *[!0-9:]*|:*) printf 'thinking\n' ; return 0 ;; esac
 	case "$actWord" in
 		thinking) printf 'thinking\n' ;;
-		"tool Wait"|"tool AskQuestion"|"tool ConfirmReadback"|"tool EscalateDecision"|"tool RequestPermission"|"tool ProposeApprove") printf 'waiting\n' ;;
+		"tool Wait") printf 'ready\n' ;;
+		"tool AskQuestion"|"tool ConfirmReadback"|"tool EscalateDecision"|"tool RequestPermission"|"tool ProposeApprove") printf 'waiting\n' ;;
 		idle) printf 'idling\n' ;;
 		busy) printf 'busy\n' ;;
 		tool\ *) printf 'tool\n' ;;

@@ -258,6 +258,14 @@ keys DOWN
 wait view 10
 get first
 show first
+keys v
+turn
+get cycled
+show cycled
+keys v
+turn
+get cycledback
+show cycledback
 keys g
 turn
 get raw
@@ -268,6 +276,8 @@ show cut
 RIGSCRIPT
 rigAssert "the raw log of a session leaves a Markdown text rendered: a text has a mode of its own, rendered first" \
 	"$( rigVal first.viewMode ) $( rigVal first.textMode ) $( rigHolds first 'task-a.md [markdown] [wrap]' ) $( rigHolds first '│Task A ' )" "raw summary 1 1"
+rigAssert "v cycles a Markdown text to raw, leaving the session mode alone; v again renders it again" \
+	"$( rigVal cycled.textMode ) $( rigVal cycled.viewMode ) $( rigHolds cycled 'task-a.md [raw] [wrap]' ) $( rigVal cycledback.textMode ) $( rigVal cycledback.viewMode ) $( rigHolds cycledback 'task-a.md [markdown] [wrap]' )" "raw raw 1 summary raw 1"
 rigAssert "g shows that text raw, and leaves the mode of a session as it was" "$( rigVal raw.textMode ) $( rigVal raw.viewMode ) $( rigHolds raw 'task-a.md [raw] [wrap]' ) $( rigHolds raw '│# Task A' )" "raw raw 1 1"
 rigAssert "raw, a line longer than the window is broken at its words, none of it cut, the rest set in under it" \
 	"$( rigHolds raw '│RAWSTART one two' ) $( rigHolds raw 'RAWEND' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep 'RAWSTART' | grep -c -F '…' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep -c -E '│  [a-z-]+ .*RAWEND' )" "1 1 0 1"

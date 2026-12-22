@@ -123,6 +123,10 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 			--select-all|--select-sequence|--select-none|--select-changed|--select-required|--select-affected|--select-required-projects|--select-affected-projects)
 				knowSelector+=( "$1" ) ; shift
 			;;
+			--select-from-env)
+				if [ -z "${MDSC_SELECT_PROJECTS:-}" ] ; then echo "$knowOp: ⛔ ERROR: $1: no projects selected!" >&2 ; return 1 ; fi
+				knowSelector+=( "$1" ) ; shift
+			;;
 			--select-*|--filter-*|--remove-*)
 				if [ -z "${2:-}" ] ; then echo "$knowOp: ⛔ ERROR: $1 takes a filter -- nothing was read" >&2 ; return 1 ; fi
 				knowSelector+=( "$1" "$2" ) ; shift 2

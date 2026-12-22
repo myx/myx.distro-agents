@@ -73,8 +73,9 @@ rigIncoming="$rigData/inboxes/rig-member/incoming"
 rigState="$rigWs/.local/agents/collect"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigSkills"
-rigAge(){ ## state name, seconds -- the check time of a source moved back
-	awk -v old="$(( $(date +%s) - $2 ))" '$1 == "checked-at" { print "checked-at " old ; next ; } { print ; }' "$rigState/$1.state" > "$rigState/$1.state.new" && mv "$rigState/$1.state.new" "$rigState/$1.state"
+rigAge(){ ## state name, seconds -- the check time and the try time of a source moved back, by the owner's writer
+	local ageStamp=$(( $( date +%s ) - $2 ))
+	MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" bash -c '. "$1/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include" && AgentsToolsCollectStateSet "$2" "$3" checked-at "$4" tried-at "$4"' rig-age "$MDLT_ORIGIN" "${1%%.*}" "${1#*.}" "$ageStamp"
 }
 
 echo "-- 1. the email section, from the notes --"
@@ -112,9 +113,9 @@ rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "a failed session is not scanned, said, never an empty source" "$( rigCount "$rigTmp/out" '^sources-scanned: 0 of 1$' ):$( rigCount "$rigTmp/out" 'NOTE:\*\* no scan was made -- the IMAP session' ):$( rigCount "$rigTmp/out" '^## email-message ' ):$( [ "$rigRc" != 0 ] && echo partial )" "1:1:0:partial"
 rigAssert "and says why on its error output, without the password" "$( rigCount "$rigTmp/err" 'collect: mail:rig-member: failed' ):$( grep -l -F "$rigSecret" "$rigTmp/err" 2> /dev/null | wc -l | LC_ALL=C tr -d '[:space:]' )" "1:0"
 rm -f "$rigFix/login-fails"
+rigAge mail.rig-member 200
 rigScan rig-member --do-email --no-trello --no-inbox-notes
-rigAssert "the next scan tries again at once" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' )" "0:1"
-
+rigAssert "the next scan tries again once the source has aged past its gap" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' )" "0:1"
 echo "-- 4. a mailbox past a pass's reach --"
 rigMailbox ; for rigUid in $(seq 501 570) ; do printf '%s unseen\n' "$rigUid" >> "$rigFix/mailbox" ; done
 rigAge mail.rig-member 3600

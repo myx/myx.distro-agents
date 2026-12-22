@@ -35,7 +35,7 @@ function closedNames( sessionId, runId,   closedFile, closedLine, closedFields, 
 	}
 	return index( closedRuns[sessionId], " " runId " " ) > 0 ;
 }
-## WHAT A LIVE RUN IS DOING, from its own mark: `thinking`, `tool`, `waiting`, `idling` or `busy`.
+## WHAT A LIVE RUN IS DOING, from its own mark: `thinking`, `tool`, `waiting`, `ready`, `idling` or `busy`.
 ## A run whose mark is missing or unreadable is thinking, never a stale word.
 function activityOf( rowSpawn,   actPath, actLine, actWord ) {
 	if ( rowSpawn == "" || rowSpawn == "-" || rowSpawn ~ /\// ) return "thinking" ;
@@ -45,7 +45,8 @@ function activityOf( rowSpawn,   actPath, actLine, actWord ) {
 	close( actPath ) ;
 	actWord = actLine ;
 	sub( /^[^ ]* [^ ]* /, "", actWord ) ;
-	if ( actWord ~ /^tool (Wait|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)$/ ) return "waiting" ;
+	if ( actWord == "tool Wait" ) return "ready" ;
+	if ( actWord ~ /^tool (AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)$/ ) return "waiting" ;
 	if ( actWord == "idle" ) return "idling" ;
 	if ( actWord == "busy" ) return "busy" ;
 	if ( actWord ~ /^tool / ) return "tool" ;

@@ -440,8 +440,8 @@ A failure is a step, not an ending. The order below is the common one. The membe
 - **A denied permission** — a deny is a verdict: report that part denied and open, never work around it. A deny on record comes back as the verdict, and is not asked again. A grant covers the operation and route it names, nothing wider.
 - **A read that a service refuses as not visible** — made once, then told once to the one who can act.
 - **A missing or blocked operation** — escalate it.
-- **A documented mechanism that fails** — escalate it as a fault, and go on by the tool's next own route where one covers the same act. Never hunt the filesystem for alternatives, or reach for a connector as a shortcut.
-- A call that fails and names no reason is one ask to `magic-coordinator`, with the call and its output. Never read the source to find out why.
+- **A documented mechanism that fails in its documented form** — escalate it as a fault. Go on by the tool's next own route where one covers the same act. Never hunt the filesystem for alternatives, copy by hand in its place or reach for a connector as a shortcut.
+- A call that fails and names no reason is read against its reference first, then one ask to `magic-coordinator`, with the call and output. Never read the source to find out why.
 - **An ask that fails to post** — say what it needed, file it to `magic-coordinator` with `post-inquiry`, and mark the sub-decision UNRESOLVED. Continue only work it does not gate.
 - **An unanswered question** — read the pending record and check `asker-live:`. The tooling reminds the person once and then gives the asker a `REASSESS` line in its wait. Reassess the question then: say it is still current (`--reassess-pending-reply <id> --still-current`, which allows one shorter reminder), revise it so its new version is posted in its thread, or settle it with its reason (`--settle-pending-reply <id> --reason <text>`, with `--withdraw` where nothing waits on the answer). Never act on a question that is out of date. A question still unanswered after its second reminder is forwarded one step up the ladder by the tooling, once. Silence is never a verdict.
 - **A contradiction between instructions** — first look for the act that satisfies both, in the plan the work serves, and take it. A step of a plan the human-owner approved himself against an older ruling is no contradiction: the step holds. Where there is no such act, keep both readings intact, in one document. Check the instruction sources, consult the domain owner, then climb the ladder. Never dissolve it by rewording one side.
@@ -784,7 +784,7 @@ Never raise whether an installed or local tooling copy is stale, or whether a sy
 
 ## Knowledge first, and again after a failed or denied operation
 
-Search the knowledge for the tool and way before the first act, and again before building a workaround for a failure: it usually names them.
+Search the knowledge for the tool and way before the first act, and again after a failed call, before a workaround or an ask.
 
 ## The outcome is the whole measure
 

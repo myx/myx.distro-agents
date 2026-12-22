@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.DutyNote.decl.include -- the one writer of the `# Magic-Team duty note` section of a
+## duty instruction file: one section, first in the file, holding the text of
+## sh-lib/templates/claude-md.duty-note.section.format.md. Function-only.
+##
+
+## Makes the file hold exactly one `# Magic-Team duty note` section, first, holding the template's
+## text. Prints CHANGED or UNCHANGED, rc 0. rc 1 with one ⛔ ERROR line on stderr where the template
+## cannot be read, or the file cannot be written.
+AgentsToolsDutyNote(){ ## file
+	local noteFile="${1:-}" noteText="" noteFolder="" noteIn="" noteTemp=""
+	[ -n "$noteFile" ] || { echo "⛔ ERROR: AgentsToolsDutyNote: no file named" >&2 ; return 1 ; }
+	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
+	[ -f "$( AgentsToolsToolingTemplate claude-md.duty-note.section.format.md )" ] || {
+		echo "⛔ ERROR: AgentsToolsDutyNote: the duty note template could not be read: sh-lib/templates/claude-md.duty-note.section.format.md" >&2
+		return 1
+	}
+	if ! noteText="$( AgentsToolsToolingTemplateFill claude-md.duty-note.section.format.md config/AgentsDutyNoteSectionFill.awk )" || [ -z "$noteText" ] ; then
+		echo "⛔ ERROR: AgentsToolsDutyNote: the duty note template could not be read: sh-lib/templates/claude-md.duty-note.section.format.md" >&2
+		return 1
+	fi
+	case "$noteFile" in */*) noteFolder="${noteFile%/*}" ;; *) noteFolder="" ;; esac
+	if [ -n "$noteFolder" ] && [ ! -d "$noteFolder" ] ; then
+		mkdir -p -- "$noteFolder" 2> /dev/null || { echo "⛔ ERROR: AgentsToolsDutyNote: the file folder could not be made: $noteFolder" >&2 ; return 1 ; }
+	fi
+	noteIn="$noteFile" ; [ -f "$noteFile" ] || noteIn="/dev/null"
+	noteTemp="$( mktemp "$noteFile.XXXXXX" 2> /dev/null )" || { echo "⛔ ERROR: AgentsToolsDutyNote: a temporary file beside the file could not be made: $noteFile" >&2 ; return 1 ; }
+	if ! STR_DUTY_NOTE="$noteText" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsDutyNoteEnsure.awk" "$noteIn" > "$noteTemp" ; then
+		rm -f -- "$noteTemp" 2> /dev/null || :
+		echo "⛔ ERROR: AgentsToolsDutyNote: the file could not be rewritten: $noteFile" >&2
+		return 1
+	fi
+	if [ -f "$noteFile" ] && cmp -s "$noteTemp" "$noteFile" ; then
+		rm -f -- "$noteTemp" 2> /dev/null || :
+		printf 'UNCHANGED\n'
+		return 0
+	fi
+	chmod 644 "$noteTemp" 2> /dev/null || :
+	if ! mv -f "$noteTemp" "$noteFile" 2> /dev/null ; then
+		rm -f -- "$noteTemp" 2> /dev/null || :
+		echo "⛔ ERROR: AgentsToolsDutyNote: the file could not be written: $noteFile" >&2
+		return 1
+	fi
+	printf 'CHANGED\n'
+	return 0
+}

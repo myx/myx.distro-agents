@@ -16,7 +16,8 @@
 ##
 ## The join is a start of magic-coordinator through the spawn proxy (--intern-op-agent-spawn-proxy) with --session-id:
 ## the member joins the session it is named for and does not start one. Offered for every session of this host, whatever
-## the list reads of it: finished (every participant has finished), waiting (a question of it is open), unclosed (a run
+## the list reads of it: finished (every participant has finished), waiting (a question of it is open), ready (every live
+## run waits in Wait for input), unclosed (a run
 ## still open, and no process that carries it: stuck), running (a stuck run keeps its process) and failed (every run of it
 ## died on its start); refused for one of another host.
 ## Its task is a block of the tooling-note template (`Tasks`, sh-lib/templates/tooling-note.post.format.md), never a text here.
@@ -195,9 +196,9 @@ case "$1" in
 		case "$joinState" in
 			## Any session on this host: one that reads running may be a stuck one, since a stuck run keeps its process. A coordinator run that still holds its seat in it
 			## is the proxy's to refuse, in its own words.
-			finished|waiting|unclosed|running|starting|failed) ;;
+			finished|waiting|ready|unclosed|running|starting|failed) ;;
 			*)
-				echo "⛔ ERROR: $MDSC_CMD $joinOp: session $scopeSession reads ${joinState:-unknown}, which is none of finished, running, starting, waiting, unclosed and failed, the states it is offered for -- nothing was started" >&2
+				echo "⛔ ERROR: $MDSC_CMD $joinOp: session $scopeSession reads ${joinState:-unknown}, which is none of finished, running, starting, waiting, ready, unclosed and failed, the states it is offered for -- nothing was started" >&2
 				set +e ; return 1
 			;;
 		esac

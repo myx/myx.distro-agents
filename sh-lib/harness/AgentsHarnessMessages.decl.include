@@ -293,8 +293,8 @@ AgentsHarnessToolListAgents(){
 		*) printf 'ERROR: view must be agents or sessions, got: %s\n' "$toolView" ; return 0 ;;
 	esac
 	case "$toolState" in
-		''|running|thinking|tool|waiting|idling|busy|paused|parked|unclosed|failed|finished) ;;
-		*) printf 'ERROR: state must be running, thinking, tool, waiting, idling, busy, paused, parked, unclosed, failed or finished, got: %s. running is every run with a process here, and the waiting ones too.\n' "$toolState" ; return 0 ;;
+		''|running|thinking|tool|waiting|ready|idling|busy|paused|parked|unclosed|failed|finished) ;;
+		*) printf 'ERROR: state must be running, thinking, tool, waiting, ready, idling, busy, paused, parked, unclosed, failed or finished, got: %s. running is every run with a process here, and the waiting ones too.\n' "$toolState" ; return 0 ;;
 	esac
 	## under a failed row its reason: the death found, else the first line of the run's refusal marker
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"

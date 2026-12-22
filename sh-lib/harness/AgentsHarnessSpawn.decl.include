@@ -264,7 +264,7 @@ AgentsHarnessWindowedRead(){ ## path, byte offset, byte limit
 	head -c "$readEnd" "$readPath" | tail -c +$(( readStart + 1 ))
 }
 
-## The newest run of a session no dispatch item names: `run`, `state`, `how`, `log` lines, an `error` line, or nothing.
+## The newest run of a session no dispatch item names: `run`, `live`, `state`, `how`, `log` lines, an `error` line, or nothing.
 AgentsHarnessRegistryRunLog(){ ## handle
 	local registryInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 	local registryRun registrySpawn logPath
@@ -283,6 +283,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 				rowCount++
 				rowSession[rowCount] = $2
 				rowSpawn[rowCount] = $8
+				rowLive[rowCount] = $12
 				rowState[rowCount] = $13
 				rowStarted[rowCount] = $14
 				if ($2 == ENVIRON["MDAT_HARNESS_WANT_ID"] || $8 == ENVIRON["MDAT_HARNESS_WANT_ID"]) { wantSession = $2 ; }
@@ -295,7 +296,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 					if (pickIdx > 0 && rowStarted[rowIdx] < pickStart) { continue ; }
 					pickIdx = rowIdx ; pickStart = rowStarted[rowIdx] ;
 				}
-				printf "run %s\nstate %s\nhow the spawned-sessions registry (session %s, its newest run %s of %s)\n", rowSpawn[pickIdx], rowState[pickIdx], wantSession, rowSpawn[pickIdx], runCount
+				printf "run %s\nlive %s\nstate %s\nhow the spawned-sessions registry (session %s, its newest run %s of %s)\n", rowSpawn[pickIdx], rowLive[pickIdx], rowState[pickIdx], wantSession, rowSpawn[pickIdx], runCount
 			}
 		'
 	} 2>&1 )" || { printf 'error the spawned-sessions registry could not be read for this handle\n' ; return 0 ; }
@@ -321,7 +322,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 	case "$toolHandle" in process-*) AgentsHarnessToolBash "" "" "" "" "$toolHandle" "" "$toolOffset" "$toolLimit" "" ; return 0 ;; esac
 	local itemPath itemName itemStatus sessionId receiptId logPath="" logHow="" logCandidate auditRoot=""
-	local liveNow="unknown" logTotal registryRun registryState registryLine
+	local liveNow="unknown" logTotal registryRun registryState registryLive registryLine
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		printf 'ERROR: MDAT_DATA_ROOT is not set in this process, so the dispatch records naming a helper session cannot be located. Nothing was read, and no output is implied to be absent.\n' ; return 0
 	fi
@@ -364,6 +365,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 			while IFS= read -r registryLine ; do
 				case "$registryLine" in
 					'log '*) logPath="${registryLine#log }" ;;
+					'live '*) registryLive="${registryLine#live }" ;;
 					'state '*) registryState="${registryLine#state }" ;;
 					'how '*) logHow="${registryLine#how }" ;;
 				esac
@@ -376,9 +378,15 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 				esac
 			fi
 			case "$registryState" in
-				running|starting) liveNow=yes ;;
-				finished|waiting|unclosed) liveNow=no ;;
-				*) liveNow=unknown ;;
+				starting) liveNow=yes ;;
+				finished) liveNow=no ;;
+				*)
+					case "$registryLive" in
+						running) liveNow=yes ;;
+						gone|remote) liveNow=no ;;
+						*) case "$registryState" in waiting|unclosed) liveNow=no ;; *) liveNow=unknown ;; esac ;;
+					esac
+				;;
 			esac
 		else
 			itemName="${itemPath##*/}"

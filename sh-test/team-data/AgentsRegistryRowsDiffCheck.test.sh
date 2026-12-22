@@ -92,7 +92,7 @@ rigBoardItem(){ ## `<state> <item name>`, body text
 ## The whole render, old against new, for every view and filter shape: identical bytes, stderr included.
 rigRenderCompare(){ ## label, workspace, data root, a session id to filter on
 	local renderArgs renderOld renderNew renderOldSecs renderNewSecs renderView renderSession renderState renderTotalOld=0 renderTotalNew=0 renderBad=""
-	for renderArgs in "||" "agents||" "sessions||" "agents|$4|" "sessions|$4|" "agents||running" "agents||waiting" "agents||unclosed" "agents||finished" "sessions||running" "sessions||unclosed" "sessions||waiting" ; do
+	for renderArgs in "||" "agents||" "sessions||" "agents|$4|" "sessions|$4|" "agents||running" "agents||waiting" "agents||ready" "agents||unclosed" "agents||finished" "sessions||running" "sessions||unclosed" "sessions||waiting" "sessions||ready" ; do
 		renderView="${renderArgs%%|*}" ; renderState="${renderArgs##*|}"
 		renderSession="${renderArgs#*|}" ; renderSession="${renderSession%|*}"
 		renderOld="$rigTmp/render.old" ; renderNew="$rigTmp/render.new"
@@ -102,7 +102,7 @@ rigRenderCompare(){ ## label, workspace, data root, a session id to filter on
 		cmp -s "$renderOld" "$renderNew" && cmp -s "$renderOld.err" "$renderNew.err" \
 			|| renderBad="$renderBad [$renderArgs] $( diff "$renderOld" "$renderNew" | sed -n '1,6p' | tr '\n' ' ' )"
 	done
-	rigAssert "$1: spawned-sessions render byte-identical in 12 view/filter shapes (old ${renderTotalOld}s, new ${renderTotalNew}s)" "${renderBad:-same}" same
+	rigAssert "$1: spawned-sessions render byte-identical in 14 view/filter shapes (old ${renderTotalOld}s, new ${renderTotalNew}s)" "${renderBad:-same}" same
 }
 rigRender(){ ## function, workspace, data root ("" for unset), output file, view, session filter, state filter
 	(

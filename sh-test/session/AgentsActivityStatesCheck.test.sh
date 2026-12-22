@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on S27.4: the registry and `ListAgents` show one word each, in two columns.
-## The process column reads running, gone, remote or unknown. The state column reads thinking, tool, waiting,
+## The process column reads running, gone, remote or unknown. The state column reads thinking, tool, waiting, ready,
 ## idling, parked, finished, failed or unclosed. A record whose process is gone is closed.
 ## Red before: a live run read `running` whatever it was doing, then `in-tool`, `awaiting-review` and `unknown-foreign`.
 ## Offline: the workspace, its board and its spawn records are this rig's own temp tree. No socket.
@@ -72,7 +72,7 @@ sleep 2
 rigOut="$( rigView )"
 rigAssert "a run thinking reads thinking"                "$( rigStateOf "$rigOut" "rig-think-$$" )" "thinking"
 rigAssert "a run inside a tool reads tool"              "$( rigStateOf "$rigOut" "rig-tool-$$" )" "tool"
-rigAssert "a run inside Wait on a named source reads waiting" "$( rigStateOf "$rigOut" "rig-wait-$$" )" "waiting"
+rigAssert "a run inside Wait on a named source reads ready" "$( rigStateOf "$rigOut" "rig-wait-$$" )" "ready"
 rigAssert "a run inside an ask reads waiting"           "$( rigStateOf "$rigOut" "rig-ask-$$" )" "waiting"
 rigAssert "a run in a wait on its floor alone reads idling" "$( rigStateOf "$rigOut" "rig-idle-$$" )" "idling"
 rigAssert "a run waiting on a busy provider reads busy, not thinking (S6.21)" "$( rigStateOf "$rigOut" "rig-busy-$$" )" "busy"

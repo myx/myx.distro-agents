@@ -25,7 +25,7 @@ END {
 		sid = order[i]
 		# running keeps the sessions with a run that has a process here, and the ones with a waiting row too -- a waiting agent is still in flight.
 		if ( filterState == "running" ) {
-			if ( !( sid in runningSeen ) && !( (sid SUBSEP "waiting") in stateCount ) ) { continue ; }
+			if ( !( sid in runningSeen ) && !( (sid SUBSEP "waiting") in stateCount ) && !( (sid SUBSEP "ready") in stateCount ) ) { continue ; }
 		} else if ( filterState != "" && !( (sid SUBSEP filterState) in stateCount ) ) { continue ; }
 		printedTotal++
 		tally = ""

@@ -163,6 +163,7 @@ AgentsToolsSessionLivePrune(){
 		case "$pruneId" in ''|*/*|-|.|..|*[[:space:]]*) continue ;; esac
 		[ -e "$pruneBlock" ] || continue
 		pruneAt="$( LC_ALL=C date -r "${MMDAPP:-/nonexistent}/.local/agents/sessions/$pruneId/control/state" +%s 2> /dev/null )" || :
+		[ -n "$pruneAt" ] || pruneAt="$( LC_ALL=C date -r "$pruneBlock" +%s 2> /dev/null )" || :
 		case "$pruneAt" in ''|*[!0-9]*) pruneAt=0 ;; esac
 		[ "$pruneAt" -eq 0 ] || [ "$pruneAt" -lt "$pruneCut" ] || continue
 		prunePid="" pruneStart=""

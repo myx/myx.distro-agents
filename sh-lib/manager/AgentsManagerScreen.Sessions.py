@@ -54,7 +54,7 @@ def parseSessionRows(text):
                        "usageLimit": fields[12] if len(fields) >= 13 else "-",
                        "refused": fields[13] if len(fields) >= 14 else "-",
                        "chapter": unspaced(fields[14]) if len(fields) >= 15 else "",
-                       "phase": fields[15] if len(fields) >= 16 else ("active" if fields[3] in ("running", "busy", "starting", "waiting", "paused", "awaiting-review", "unknown-foreign") else "closed")}
+                       "phase": fields[15] if len(fields) >= 16 else ("active" if fields[3] in ("running", "busy", "starting", "waiting", "ready", "paused", "awaiting-review", "unknown-foreign") else "closed")}
             session["stored"], session["storedAt"], session["control"] = fields[8:11] if len(fields) >= 11 else ("-", "-", "-")
             row = newRow(fields[1], titledLabel(session["name"] or fields[1], session["chapter"]), "record", True, fields)
             row["session"] = session
@@ -1190,7 +1190,7 @@ def activityParticipants(tree, level):
 def activityTree():
     tree = {"rows": {"activity": tuple((name, label, "sessions", True) for name, label, function in ACTIVITY_SESSION_LISTS)
                      + tuple((name, label, "agents", True) for name, label, function in ACTIVITY_AGENT_LISTS)},
-            "summaries": {"activity": {"lines": "activitySummary", "counted": ("running", "waiting", "unclosed")}},
+            "summaries": {"activity": {"lines": "activitySummary", "counted": ("running", "waiting", "ready", "unclosed")}},
             "focus": {}, "derived": {},
             "reads": {
                 ## Live blocks only, never a closed session's store.
@@ -1238,6 +1238,7 @@ ACTIVITY_STATE_OF = "activity:state"
 ## What each session state means, for the Activity root pane.
 SESSION_STATE_WORDS = (
     ("starting", "the tooling is starting it and its agent has not run yet"),
+    ("ready", "it is started and waiting for watched input to continue"),
     ("running", "an agent is working in it now"),
     ("busy", "a live agent is waiting on a busy provider"),
     ("waiting", "it is waiting on a person or an answer"),
@@ -1256,15 +1257,14 @@ def activitySummary(state, path, row, form):
     held = [one for one in state.rows.get(SESSIONS_OF) or () if one.get("session") and one["session"]["phase"] == "active"]
     agents = [run for one in held for run in one["session"]["runs"]]
     running = len([run for run in agents if run.get("live") == "running"])
-    waiting = len([run for run in agents if run["state"] == "waiting"])
+    waiting = len([run for run in agents if run["state"] in ("waiting", "ready")])
     looks = [[None, None] for one in rows]
     if held or running or waiting:
-        rows += [["", ""],
-                 ["STATE", ""],
+        rows += [["STATE", ""],
                  ["Open sessions", "%d" % len(held)],
                  ["Agents", "%d running, %d waiting" % (running, waiting)],
                  ["Newest session", held[0]["label"] if held else "-"]]
-        looks += [[None, None], [BOLD, None], [None, None], [None, None], [None, None]]
+        looks += [[BOLD, None], [None, None], [None, None], [None, None]]
     lines = tableSummaryLines(state, ("FOLDER", "WHAT"), rows, ("key", "text"), looks=looks)
     lines += headingLines("Session states")
     lines += factLines([(word, what, stateLook(word)) for word, what in SESSION_STATE_WORDS], state.viewWidth - 1)
@@ -1322,7 +1322,8 @@ registerPlugin({
         activityActs(name="resume", keys=("r",), menu=("session", 3), label="~R~esume", after="colours", **{"for": "a session or an agent", "does": ("action", "resume")}),
         activityActs(name="stop", keys=("s",), menu=("session", 3), label="~S~top", after="colours", **{"for": "a session or an agent", "does": ("action", "stop")}),
         activityActs(name="restart", keys=("R",), menu=("session", 3), label="Res~t~art", after="colours", **{"for": "a session or an agent", "does": ("action", "restart")}),
-        activityMode(name="mode", keys=("v",), menu=("view", 4), label="Ne~x~t mode of the left window", after="colours", **{"for": "a transcript", "does": ("mode", "")}),
+        activityMode(name="mode", keys=("v",), menu=("view", 4), label="Ne~x~t mode of the left window", after="colours",
+                     **{"for": "a transcript or a Markdown text", "with": (("markdown", "on"), ("markdown", "help")), "does": ("mode", "")}),
         ## the summary and the raw mode are those of a Markdown text too: the places of the Markdown view are added to theirs
         activityMode(name="mode-summary", keys=("b",), menu=("view", 4), label="Su~m~mary", status="Summary", after="colours",
                      **{"for": "a transcript or a Markdown text", "with": (("markdown", "on"), ("markdown", "help")), "does": ("mode", "summary")}),

@@ -157,8 +157,8 @@ echo "-- 1. the whole list: every session with its runs, then the counters --"
 rigOthersBefore="$( rigOthers )"
 rigRun "$rigOp"
 rigWant="$( {
-	printf 'session\tsess-run2\t-\trunning\t2026-10-13_10:00_+0300\t-\t3\tthinking=1,waiting=2\n'
-	printf 'run\tsess-run2\tsess-run2\tmagic-coordinator\tspawn-started\trunning\twaiting\t2026-10-13_10:00_+0300\t-\t%s\trigws\twaiting\n' "$rigHost"
+	printf 'session\tsess-run2\t-\trunning\t2026-10-13_10:00_+0300\t-\t3\tthinking=1,waiting=1,ready=1\n'
+	printf 'run\tsess-run2\tsess-run2\tmagic-coordinator\tspawn-started\trunning\tready\t2026-10-13_10:00_+0300\t-\t%s\trigws\twaiting\n' "$rigHost"
 	printf 'run\tsess-run2\trun-e\tmagic-tester\tspawn-started\trunning\tthinking\t2026-10-13_10:01_+0300\t-\t%s\trigws\tworking\n' "$rigHost"
 	printf 'run\tsess-run2\trun-d\tkeeper-rig\tspawn-started\trunning\twaiting\t2026-10-13_10:02_+0300\t-\t%s\trigws\twaiting\n' "$rigHost"
 	printf 'session\tsess-run\tdaily_of_Monday\trunning\t2026-10-13_09:00_+0300\t-\t3\tthinking=1,tool=1,finished=1\n'
@@ -200,7 +200,7 @@ rigAssert "every row has the fields of its kind: 16 of a session, 12 of a run, 8
 
 echo "-- 2. the counters --"
 rigAssert "the counter of running sessions agrees with the rows: two read running and three finished" "$( rigRows counters | awk '{ print $2 ; }' ) $( rigRows session | awk '$4 == "running" { n++ ; } END { print n + 0 ; }' ) $( rigRows session | awk '$4 == "finished" { n++ ; } END { print n + 0 ; }' )" "2 2 3"
-rigAssert "a live run that sits in a Wait counts as waiting and not as working: its activity word is a Wait" "$( rigRowOf run sess-run2 | awk '{ print $7, $NF ; }' )" "waiting waiting"
+rigAssert "a live run that sits in a Wait reads ready, and its activity counts as waiting: its activity word is a Wait" "$( rigRowOf run sess-run2 | awk '{ print $7, $NF ; }' )" "ready waiting"
 rigAssert "a live run inside a tool counts as working, whatever its last milestone says: it says a wait going idle, and is not read" "$( rigRowOf run run-c | awk '{ print $7, $NF ; }' )" "tool working"
 rigAssert "a live run with no activity word counts as working, thinking" "$( [ -e "$rigStores/sess-run/activity" ] && echo has-activity || echo no-activity ) $( rigRowOf run sess-run | awk '{ print $7, $NF ; }' )" "no-activity thinking working"
 rigAssert "a live run inside an ask counts as waiting, though its last milestone is another line, and one that thinks counts as working" "$( rigRowOf run run-d | awk '{ print $7, $NF ; }' ) $( rigRowOf run run-e | awk '{ print $7, $NF ; }' )" "waiting waiting thinking working"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on S27.4 (console side) and S25.14 (title and chapter): the rows the console's session list prints
-## show each run's state as the registry derives it, apart: thinking, tool, waiting, parked, finished. Held:
+## show each run's state as the registry derives it, apart: thinking, tool, waiting, ready, parked, finished. Held:
 ##   1. a run's state is the registry's word, and its activity is derived from that word alone: a run that thinks reads
-##      working whatever its milestones last said, a run inside a Wait or an ask reads waiting, a run awaiting review
+##      working whatever its milestones last said, a run inside a Wait reads ready, an ask reads waiting, a run awaiting review
 ##      or ended has none (a milestone file is never the console's second opinion)
 ##   2. the tally of a session names every state its runs are in, thinking, tool and parked among them
 ##   3. a session whose runs have all ended or handed back, one of them parked, reads awaiting-review, never finished;
@@ -79,6 +79,8 @@ rigRun sess-A ask-A spawn-started "tool AskQuestion" "Rig_work" ; rigAlive ask-A
 rigRun sess-A park-A spawn-succeeded "" "Rig_work" ; rigPark park-A
 rigRun sess-A done-A spawn-succeeded "" "Rig_work"
 mkdir -p "$rigStores/sess-A" ; printf 'Writing the dispatch\n' > "$rigStores/sess-A/chapter"
+## sess-E, `Ready`: its only run is live and sits in Wait for input.
+rigRun sess-E wait-E spawn-started "tool Wait" "Ready" ; rigAlive wait-E
 ## sess-B, `Parked only`: every run of it has ended or handed back, one of them parked.
 rigRun sess-B park-B spawn-succeeded "" "Parked_only" ; rigPark park-B
 rigRun sess-B done-B spawn-succeeded "" "Parked_only"
@@ -89,29 +91,31 @@ rigRun sess-D park-D spawn-succeeded "" "Handed_back" ; rigPark park-D
 sleep 2
 rigOut="$( rigCall AgentsToolsManagerSessionRows --manager-session-list )"
 rigCount="$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "session" { n++ ; } END { print n + 0 ; }' )"
-rigAssert "the list reads the four sessions of the rig" "$rigCount" "4"
+rigAssert "the list reads the five sessions of the rig" "$rigCount" "5"
 
 echo "-- 1. a run's activity comes from the registry's state word, never from a milestone --"
 rigAssert "a thinking run reads thinking, and working: its stale milestone saying it went into a Wait is not asked"  "$( rigField "$rigOut" run think-A 7 ) $( rigField "$rigOut" run think-A 12 )" "thinking working"
 rigAssert "a run inside a tool reads tool and working" "$( rigField "$rigOut" run tool-A 7 ) $( rigField "$rigOut" run tool-A 12 )" "tool working"
-rigAssert "a run inside a Wait reads waiting, with no milestone to say so" "$( rigField "$rigOut" run wait-A 7 ) $( rigField "$rigOut" run wait-A 12 )" "waiting waiting"
+rigAssert "a run inside a Wait reads ready, with no milestone to say so" "$( rigField "$rigOut" run wait-A 7 ) $( rigField "$rigOut" run wait-A 12 )" "ready waiting"
 rigAssert "a run that handed back and left reads parked, with no activity" "$( rigField "$rigOut" run park-A 7 ) $( rigField "$rigOut" run park-A 12 )" "parked -"
 rigAssert "a run that ended reads finished, with no activity" "$( rigField "$rigOut" run done-A 7 ) $( rigField "$rigOut" run done-A 12 )" "finished -"
 
 echo "-- 2. the tally of a session names every state its runs are in --"
-rigAssert "sess-A: thinking, tool, waiting (two), parked and finished, in that order" "$( rigField "$rigOut" session sess-A 8 )" "thinking=1,tool=1,waiting=2,parked=1,finished=1"
+rigAssert "sess-A: thinking, tool, waiting, ready, parked and finished, in that order" "$( rigField "$rigOut" session sess-A 8 )" "thinking=1,tool=1,waiting=1,ready=1,parked=1,finished=1"
 
 echo "-- 3. the state of a session whose runs hand back --"
 rigAssert "sess-A, with runs at work, reads running" "$( rigField "$rigOut" session sess-A 4 )" "running"
 rigAssert "sess-B, its runs ended or parked, reads awaiting-review and not finished" "$( rigField "$rigOut" session sess-B 4 )" "awaiting-review"
 rigAssert "sess-D, its only run handed back, reads awaiting-review" "$( rigField "$rigOut" session sess-D 4 )" "awaiting-review"
 rigAssert "sess-C, every run ended, reads finished" "$( rigField "$rigOut" session sess-C 4 )" "finished"
+rigAssert "sess-E, every live run waits in Wait, reads ready" "$( rigField "$rigOut" session sess-E 4 )" "ready"
+rigAssert "sess-E, ready, stays active" "$( rigField "$rigOut" session sess-E 16 )" "active"
 rigActive="$( rigCall AgentsToolsManagerSessionRows --manager-session-active active | awk -F'\t' '$1 == "session" { printf "%s ", $2 ; }' )"
-rigAssert "the active list keeps the sessions awaiting review and leaves the finished one out" "$( printf '%s\n' $rigActive | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "sess-A sess-B sess-D "
+rigAssert "the active list keeps the sessions awaiting review and ready, and leaves the finished one out" "$( printf '%s\n' $rigActive | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "sess-A sess-B sess-D sess-E "
 
 echo "-- 4. the counters row counts the agents that work and that wait --"
-rigAssert "two agents work (thinking, in-tool) and two wait (a Wait, an ask); a run awaiting review is neither" \
-	"$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "counters" { print $4 " " $5 ; }' )" "2 2"
+rigAssert "two agents work (thinking, in-tool) and three wait (two Waits, an ask); a run awaiting review is neither" \
+	"$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "counters" { print $4 " " $5 ; }' )" "2 3"
 
 echo "-- 5. the title and the chapter --"
 rigAssert "the title a session's records carry is its name" "$( rigField "$rigOut" session sess-A 3 ) | $( rigField "$rigOut" session sess-B 3 )" "Rig_work | Parked_only"

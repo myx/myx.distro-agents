@@ -26,5 +26,5 @@ $1 == "run" && $6 == "running" { if (!( $4 in memberLive )) { memberLive[$4] = 1
 $1 == "counters" { countersSeen = 1 ; sessionsPaused = $3 ; agentsWorking = $4 ; agentsWaiting = $5 ; next ; }
 END {
 	if (!countersSeen) { print "none" ; exit ; }
-	printf "read %d %d %d %d %d %d %d %d %.0f %.0f %d %d %d %d %d %d %d %s\n", sessionStates["running"], sessionStates["waiting"], sessionStates["unclosed"], sessionsPaused, agentsWorking, agentsWaiting, controlAlive, controlGone, tokensRunning, tokensToday, tokensPartial, membersLive, runningSessions, todaySessions, usageLimited, refusedSessions + 0, refusedTotal + 0, ( usageLimit == "" ? "-" : usageLimit ) ;
+	printf "read %d %d %d %d %d %d %d %d %.0f %.0f %d %d %d %d %d %d %d %s\n", sessionStates["running"], sessionStates["waiting"] + sessionStates["ready"], sessionStates["unclosed"], sessionsPaused, agentsWorking, agentsWaiting, controlAlive, controlGone, tokensRunning, tokensToday, tokensPartial, membersLive, runningSessions, todaySessions, usageLimited, refusedSessions + 0, refusedTotal + 0, ( usageLimit == "" ? "-" : usageLimit ) ;
 }

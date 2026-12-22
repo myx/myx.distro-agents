@@ -149,6 +149,25 @@ if rigDistroPath > /dev/null && rigDistroWorkspace "$rigDws" rig && rigDistroPro
 	rigAssert "a selector: that project's docs, and the workspace's and its repository's still, not another project's" "$( cat "$rigTmp/one.rc" ):$( rigHolds one '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds one '# source/rig/rig.beta/README.md' ):$( rigHolds one '# source/rig/util.workspace-rig/README.md' ):$( rigHolds one '# source/rig/util.repository-rig/README.md' )" "0:yes:no:yes:yes"
 	rigDocs req --select-one-project rig/rig.alpha --select-required --add-source-docs --query-keyword RIGDOCWORD
 	rigAssert "--select-required, as ListDistroProjects reads it: the selected project's required project's docs are searched, only with it" "$( cat "$rigTmp/req.rc" ):$( rigHolds req '# source/rig/rig.beta/README.md' ):$( rigHolds req '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds one '# source/rig/rig.beta/README.md' )" "0:yes:yes:no"
+	rigDocsEnv(){ ## result name, MDSC_SELECT_PROJECTS value, words... -- as rigDocs, with the selection variable in the clean environment
+		local docsEnvName="$1" docsEnvSelect="$2" docsEnvRc=0
+		shift 2
+		( cd "$rigDws" && env -i HOME="$rigTmp/home" PATH="$( rigDistroPath )" MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+			MDSC_SELECT_PROJECTS="$docsEnvSelect" \
+			python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 300 -- bash "$rigKnowledge" "$@" ) > "$rigTmp/$docsEnvName.out" 2> "$rigTmp/$docsEnvName.err" < /dev/null || docsEnvRc=$?
+		printf '%s' "$docsEnvRc" > "$rigTmp/$docsEnvName.rc"
+	}
+	rigDocsEnv envsel rig/rig.alpha --select-from-env --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "--select-from-env with MDSC_SELECT_PROJECTS set: that project's docs, the workspace's and its repository's, not another project's" "$( cat "$rigTmp/envsel.rc" ):$( rigHolds envsel '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds envsel '# source/rig/rig.beta/README.md' ):$( rigHolds envsel '# source/rig/util.workspace-rig/README.md' ):$( rigHolds envsel '# source/rig/util.repository-rig/README.md' )" "0:yes:no:yes:yes"
+	rigAssert "--select-from-env eats no word after it: the source added answers" "$( rigHolds envsel '# source/rig/rig.alpha/docs/guide.md' )" "yes"
+	rigDocsEnv envnone "" --select-from-env --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "--select-from-env with MDSC_SELECT_PROJECTS empty: rc 1, the refusal on stderr, nothing on stdout" "$( cat "$rigTmp/envnone.rc" ):$( LC_ALL=C grep -c . "$rigTmp/envnone.out" || : ):$( grep -c -F -e 'no projects selected!' "$rigTmp/envnone.err" || : )" "1:0:1"
+	rigEnvsrcRc=0
+	( cd "$rigDws" && env -i HOME="$rigTmp/home" PATH="$( rigDistroPath )" MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+		MDAT_DATA_ROOT="$rigData" MDSC_SELECT_PROJECTS="rig/rig.alpha" \
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 300 -- bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.Knowledge.decl.include" ; AgentsToolsKnowledgeRun md "$@"' -- --select-from-env --add-source-docs --query-keyword RIGDOCWORD ) > "$rigTmp/envsrc.out" 2> "$rigTmp/envsrc.err" < /dev/null || rigEnvsrcRc=$?
+	printf '%s' "$rigEnvsrcRc" > "$rigTmp/envsrc.rc"
+	rigAssert "the same call from a shell that has sourced the Knowledge include answers the same" "$( cat "$rigTmp/envsrc.rc" ):$( cmp -s "$rigTmp/envsrc.out" "$rigTmp/envsel.out" && printf same || printf differs )" "0:same"
 else
 	rigAssert "a rig distro workspace could be made (myx.common on PATH, the fixture)" "no" "yes"
 fi

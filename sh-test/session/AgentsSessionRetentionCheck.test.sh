@@ -47,6 +47,8 @@ rigSession old-dead 999998 "Sat_Jan_01_00:00:00_2022"
 ## The old folders are old on their own clocks; the third is a dead thread's, but written now.
 touch -t 202001010000 "$rigStore/.local/agents/sessions/old-dead" "$rigStore/.local/agents/sessions/live-thread"
 printf 'live-thread\ndead-thread\nold-dead\n' > "$rigStore/.local/agents/live-sessions"
+mkdir -p "$rigStore/.local/agents/live" || exit 1
+printf 'seq: 0\nowner: -\n' > "$rigStore/.local/agents/live/starting-block.rows"
 
 echo "-- 1. the live list names threads that are still there --"
 rigLive="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsSessionStorePathsToolsSessionLiveIds' rig "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
@@ -63,6 +65,7 @@ echo "-- 4. the live list is pruned of a line that names no thread --"
 rigPruned="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionLivePrune' rig "$rigHere/session/AgentsTools.SessionStore.Write.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
 rigAssert "the two dead lines are removed, and it says how many" "$rigPruned" "2"
 rigAssert "the list holds the live thread alone"  "$( LC_ALL=C sort "$rigStore/.local/agents/live-sessions" | tr '\n' ' ' )" "live-thread "
+rigAssert "a starting block with no state yet stays" "$( [ -e "$rigStore/.local/agents/live/starting-block.rows" ] && echo here || echo gone )" "here"
 
 echo "-- control: a store with no live list answers nothing --"
 : > "$rigStore/.local/agents/live-sessions"

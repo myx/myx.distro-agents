@@ -23,7 +23,7 @@ AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
 		setPairs="${setPairs}$1"$'\t'"$2"$'\n'
 		shift 2
 	done
-	printf -v setPath '%s/%s.%s.state\n' "$MMDAPP/.local/agents/collect" "$setKind" "$setMember" ; setDir="${setPath%/*}"
+	printf -v setPath '%s/%s.%s.state' "$MMDAPP/.local/agents/collect" "$setKind" "$setMember" ; setDir="${setPath%/*}"
 	mkdir -p "$setDir" || return 1
 	setTmp="$( mktemp "$setDir/.state.XXXXXX" )" || return 1
 	{ [ ! -f "$setPath" ] || cat "$setPath" ; } | SET_PAIRS="$setPairs" LC_ALL=C awk '
@@ -242,12 +242,19 @@ AgentsToolsCollectMail(){ ## member, since
 
 ## TRELLO. Sets the same. rc 0 collected, 1 failed. Reads only the unread notifications of the member; nothing is marked read.
 AgentsToolsCollectTrello(){ ## member
-	local trMember="$1" trWork trJson trRc=0 trKnown trId trName trDate trItemRc
+	local trMember="$1" trWork trJson trRc=0 trStatus trKnown trId trName trDate trItemRc
 	agentsCollectNew=0 ; agentsCollectWhy=""
 	type AgentsToolsMemberCommsTrello > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include"
 	trWork="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-collect-trello.XXXXXX" )" || { agentsCollectWhy="no working folder could be made" ; return 1 ; }
 	trJson="$( AgentsToolsMemberCommsTrello "$trMember" 2> "$trWork/err" )" || trRc=$?
 	if [ "$trRc" -ne 0 ] ; then
+		trStatus="$( sed -n 's/^TRELLO_HTTP_STATUS=//p' "$trWork/err" 2> /dev/null | tail -n 1 )"
+		if [ "$trRc" -eq 22 ] && { [ "$trStatus" = "401" ] || [ "$trStatus" = "403" ] ; } ; then
+			agentsCollectAuth="bad"
+			agentsCollectWhy="Trello refused the credential (HTTP $trStatus), so the member's TRELLO_KEY or TRELLO_TOKEN is expired or wrong"
+			rm -rf "$trWork"
+			return 1
+		fi
 		agentsCollectWhy="the unread notifications could not be read (rc $trRc)"
 		rm -rf "$trWork"
 		return 1
@@ -301,9 +308,9 @@ AgentsToolsCollectSinceOf(){ ## member
 
 ## One source if due, under its lock. rc 0 collected, fresh or busy; 3 failed; 4 not configured; 5 not ours.
 AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or empty), configured (yes: the caller has just checked)
-	local oneKind="$1" oneMember="$2" oneForce="${3:-no}" oneSince="${4:-}" oneKnown="${5:-no}" oneSource oneConfRc=0 oneTtl oneChecked oneNow oneLockPath oneRc=0
+	local oneKind="$1" oneMember="$2" oneForce="${3:-no}" oneSince="${4:-}" oneKnown="${5:-no}" oneSource oneConfRc=0 oneTtl oneChecked oneTried oneLast oneRetryAt oneWait oneNow oneLockPath oneRc=0 onePrevAuth onePrevWait onePrevResult
 	oneSource="$oneKind:$oneMember"
-	agentsCollectLine="" ; agentsCollectNew=0 ; agentsCollectWhy=""
+	agentsCollectLine="" ; agentsCollectNew=0 ; agentsCollectWhy="" ; agentsCollectAuth=""
 	[ "$oneKnown" = "yes" ] || AgentsToolsCollectConfigured "$oneKind" "$oneMember" || oneConfRc=$?
 	case "$oneConfRc" in
 		4) agentsCollectLine="collect: $oneSource: not configured" ; return 4 ;;
@@ -318,11 +325,24 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 	oneTtl="$( AgentsToolsSourceTtlOf "$oneKind:$oneMember" )"
 	oneChecked="$( AgentsToolsCollect "$oneKind" "$oneMember" checked-at )"
 	case "$oneChecked" in ''|*[!0-9]*) oneChecked=0 ;; esac
+	oneTried="$( AgentsToolsCollect "$oneKind" "$oneMember" tried-at )"
+	case "$oneTried" in ''|*[!0-9]*) oneTried=0 ;; esac
 	oneNow="$( date +%s )"
-	if [ "$oneForce" != "yes" ] && [ "$oneTtl" -gt 0 ] && [ $(( oneNow - oneChecked )) -lt "$oneTtl" ] ; then
-		agentsCollectLine="collect: $oneSource: fresh (checked $(( oneNow - oneChecked ))s ago, ttl ${oneTtl}s)"
-		AgentsToolsLocalLockGive "$oneLockPath"
-		return 0
+	if [ "$oneForce" != "yes" ] ; then
+		oneLast=$oneChecked ; [ "$oneTried" -gt "$oneLast" ] && oneLast=$oneTried
+		if [ "$oneTtl" -gt 0 ] && [ $(( oneNow - oneLast )) -lt "$oneTtl" ] ; then
+			agentsCollectLine="collect: $oneSource: fresh (checked $(( oneNow - oneLast ))s ago, ttl ${oneTtl}s)"
+			AgentsToolsLocalLockGive "$oneLockPath"
+			return 0
+		fi
+		oneRetryAt="$( AgentsToolsCollect "$oneKind" "$oneMember" retry-at )"
+		case "$oneRetryAt" in ''|*[!0-9]*) ;; *)
+			if [ "$oneNow" -lt "$oneRetryAt" ] ; then
+				agentsCollectLine="collect: $oneSource: fresh (credential refused, next try in $(( oneRetryAt - oneNow ))s)"
+				AgentsToolsLocalLockGive "$oneLockPath"
+				return 0
+			fi ;;
+		 esac
 	fi
 	case "$oneKind" in
 		mail) AgentsToolsCollectMail "$oneMember" "$oneSince" || oneRc=$? ;;
@@ -331,12 +351,30 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 	esac
 	[ "$agentsCollectDefer" = "yes" ] || AgentsToolsCollectCommit "source collection of $oneSource" no
 	if [ "$oneRc" -ne 0 ] ; then
-		AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$oneChecked" result failed why "$agentsCollectWhy" failed-at "$( date +%s )" || :
+		if [ "$agentsCollectAuth" = "bad" ] ; then
+			onePrevAuth="$( AgentsToolsCollect "$oneKind" "$oneMember" auth )"
+			onePrevWait="$( AgentsToolsCollect "$oneKind" "$oneMember" wait )"
+			onePrevResult="$( AgentsToolsCollect "$oneKind" "$oneMember" result )"
+			oneWait=600
+			if [ "$onePrevAuth" = "bad" ] ; then
+				case "$onePrevWait" in ''|*[!0-9]*) ;; *) oneWait=$(( onePrevWait * 2 )) ;; esac
+				[ "$oneWait" -le 21600 ] || oneWait=21600
+			fi
+			oneRetryAt=$(( $( date +%s ) + oneWait ))
+			AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$oneChecked" tried-at "$( date +%s )" result failed why "$agentsCollectWhy" failed-at "$( date +%s )" auth bad wait "$oneWait" retry-at "$oneRetryAt" || :
+			if [ "$onePrevAuth" = "bad" ] && [ "$onePrevResult" = "failed" ] ; then
+				agentsCollectLine="collect: $oneSource: fresh (credential still refused, next try in ${oneWait}s)"
+				AgentsToolsLocalLockGive "$oneLockPath"
+				return 0
+			fi
+		else
+			AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$oneChecked" tried-at "$( date +%s )" result failed why "$agentsCollectWhy" failed-at "$( date +%s )" || :
+		fi
 		agentsCollectLine="collect: $oneSource: failed -- $agentsCollectWhy"
 		AgentsToolsLocalLockGive "$oneLockPath"
 		return 3
 	fi
-	AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$( date +%s )" result ok why "" failed-at "" || :
+	AgentsToolsCollectStateSet "$oneKind" "$oneMember" checked-at "$( date +%s )" tried-at "$( date +%s )" result ok why "" failed-at "" auth "" wait "" retry-at "" || :
 	agentsCollectLine="collect: $oneSource: $agentsCollectNew new"
 	AgentsToolsLocalLockGive "$oneLockPath"
 	return 0
@@ -377,7 +415,9 @@ AgentsToolsCollectSources(){
 
 ## rc 0: failed in the last ten minutes, so the thread leaves it to the scans.
 AgentsToolsCollectBackoff(){ ## kind, member
-	local backAt
+	local backAt retryAt
+	retryAt="$( AgentsToolsCollect "$1" "$2" retry-at )"
+	case "$retryAt" in ''|*[!0-9]*) ;; *) [ "$( date +%s )" -lt "$retryAt" ] && return 0 ;; esac
 	[ "$( AgentsToolsCollect "$1" "$2" result )" = "failed" ] || return 1
 	backAt="$( AgentsToolsCollect "$1" "$2" failed-at )"
 	case "$backAt" in ''|*[!0-9]*) return 1 ;; esac

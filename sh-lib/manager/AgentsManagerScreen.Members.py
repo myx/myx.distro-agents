@@ -399,7 +399,7 @@ registerPlugin({
         "team": {"lines": "membersSummary"},
         "team/*/permissions": {"lines": "grantsSummary"},
         "team/*/files": {"lines": "filesSummary"},
-        "team/*/sessions": {"lines": "sessionsSummary", "counted": ("running", "waiting", "unclosed")},
+        "team/*/sessions": {"lines": "sessionsSummary", "counted": ("running", "waiting", "ready", "unclosed")},
         "team/*/settings": {"lines": "memberSettingsSummary"},
         "team/*/help": {"lines": "helpSummary", "chapters": "help"},
     }),

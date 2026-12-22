@@ -3708,7 +3708,7 @@
 			applies on this host: its label, as <label>, and how many
 			panels it holds.
 			`sessions`, Sessions And Agents: the sessions that read
-			`running`, `waiting` and `unclosed`, and those paused, the
+			`running`, `waiting`, `ready` and `unclosed`, and those paused, the
 			agents working and waiting, as `--manager-session-list`
 			counts them, by its own code; the control threads that are
 			`alive` and `gone`; `deaths-unanswered`, the sessions
@@ -4822,8 +4822,9 @@
 			row with no session id is a session under its tracking name.
 			A session's <state> is what its runs' own states add up to:
 			`running` while a run of it has a live process and not every
-			live one waits on a person; `waiting` while every live one
-			does; else `unknown-foreign` with an open record of another
+			live one waits; `waiting` while every live one waits on a
+			person; `ready` while every live one is waiting in Wait
+			for input; else `unknown-foreign` with an open record of another
 			host, else `unclosed` with any open record, else
 			`awaiting-review` where a run of it handed back and is parked,
 			waiting for its verdict, else `failed`
@@ -4837,8 +4838,8 @@
 			run closed, for a `finished` or a `failed` session only. <state-tally> names each
 			state the runs of the session are in, as `ListAgents` derives
 			it, in the order `thinking`, `tool`, `idling`, `starting`,
-			`waiting`, `parked`, `unclosed`,
-			`failed`, `finished`: `thinking=1,waiting=1,finished=2`. <session-state> and <session-state-at>
+			`waiting`, `ready`, `parked`, `unclosed`,
+			`failed`, `finished`: `thinking=1,ready=1,finished=2`. <session-state> and <session-state-at>
 			are the state the control thread of the session stored for it
 			and when:
 			`-` for a session that has none. That state stands beside
@@ -4864,16 +4865,16 @@
 			store of the session at each call, with `-` where there is none.
 			<phase> is the one rule of an active session, which the console's
 			lists take as it is: `active` for a <state> of `running`, `busy`,
-			`starting`, `waiting`, `paused`, `awaiting-review` or
+			`starting`, `waiting`, `ready`, `paused`, `awaiting-review` or
 			`unclosed`; `ended` for a `finished` or `failed` session whose
 			last run closed in this minute or the one before, by the
 			registry's minute; else `closed`.
 			A run's <live> is what `ListAgents` shows: `running`, `gone`, `remote` or `unknown`. Its <state> too,
 			but for a run that died on its start: that one reads `failed`.
-			A live run's <state> is what it is doing: `thinking`, `tool`, `idling`
-			or `waiting`, or `paused` while a pause holds it, and a run that handed back and left reads
+			A live run's <state> is what it is doing: `thinking`, `tool`, `idling`,
+			`waiting` or `ready`, or `paused` while a pause holds it, and a run that handed back and left reads
 			`parked`. <activity> of a live run is `waiting` where
-			its <state> is `waiting` or `idling`, `paused` where a pause holds it, inside a `Wait` call or an ask that
+			its <state> is `waiting`, `ready` or `idling`, `paused` where a pause holds it, inside a `Wait` call or an ask that
 			waits on a person, and `working` otherwise: it is read from
 			<state> and from no other file. `--active` keeps
 			every session whose <phase> is `active` or `ended`, each with all its runs, as without it. It leaves
@@ -7552,7 +7553,7 @@
 		--active-sessions [--kind standalone|coworking|ad-hoc] [--scope this-session|own|member <team-member>|all]
 			TeamDispatcher's operation (DistroAgentsDispatcher.fn.sh). The rows of
 			`--all-sessions` for the sessions that are not finished and can be acted on from
-			this host (running, waiting or unclosed), as `--manager-session-list --active`
+			this host (running, waiting, ready or unclosed), as `--manager-session-list --active`
 			prints them; `--kind` and `--scope` as there.
 
 		--waiting-sessions [--kind standalone|coworking|ad-hoc] [--scope this-session|own|member <team-member>|all]

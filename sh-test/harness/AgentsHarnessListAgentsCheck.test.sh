@@ -70,7 +70,7 @@ rigRecord rig-remote rig-sess-remote rig-elsewhere
 ## A board item the old lister would have read; the registry lister must not need it.
 rigOwnerData="$rigWs/data" rigOwnerBoardWrite running "dispatch-rig-board-only.md" -- '---\nstatus: dispatch-started\n---\n'
 
-## A waiting row: a live run in its Wait (its process here, its activity mark `tool Wait`, S27.4), with an open ask against
+## A ready row: a live run in its Wait (its process here, its activity mark `tool Wait`, S27.4), with an open ask against
 ## its session. Waiting is a live run's activity: a started record with no process is no waiting run.
 ## and a finished row (status written by AgentsToolsSpawnProxyCloseSandbox on close),
 ## for the running/waiting/finished state filter proof below.
@@ -113,28 +113,28 @@ rigAssert "this host's record with its process is running" "$( rigRow "$rigTmp/l
 rigAssert "another host's record is remote"            "$( rigRow "$rigTmp/l1" rig-remote )" remote
 rigAssert "a board item alone is not a listed session" "$( rigRow "$rigTmp/l1" dispatch-rig-board-only.md )" no-row
 
-echo "-- state filter: running keeps waiting, waiting and finished stay exact --"
+echo "-- state filter: running keeps ready, ready and finished stay exact --"
 rigListBody='{"state":"running"}'
 rigList "$rigTmp/lRunning" MMDAPP="$rigWs"
-rigListBody='{"state":"waiting"}'
+rigListBody='{"state":"ready"}'
 rigList "$rigTmp/lWaiting" MMDAPP="$rigWs"
 rigListBody='{"state":"finished"}'
 rigList "$rigTmp/lFinished" MMDAPP="$rigWs"
 rigListBody=""
 rigAssert "running keeps the row with a process: it reads thinking" "$( rigState "$rigTmp/lRunning" rig-local )" thinking
-rigAssert "running also keeps the waiting row"             "$( rigState "$rigTmp/lRunning" rig-waiting )" waiting
+rigAssert "running also keeps the ready row"               "$( rigState "$rigTmp/lRunning" rig-waiting )" ready
 rigAssert "running drops the finished row"                 "$( rigState "$rigTmp/lRunning" rig-finished )" no-row
-rigAssert "waiting keeps only the waiting row"             "$( rigState "$rigTmp/lWaiting" rig-waiting )" waiting
-rigAssert "waiting drops the running row"                  "$( rigState "$rigTmp/lWaiting" rig-local )" no-row
+rigAssert "ready keeps only the ready row"                 "$( rigState "$rigTmp/lWaiting" rig-waiting )" ready
+rigAssert "ready drops the running row"                    "$( rigState "$rigTmp/lWaiting" rig-local )" no-row
 rigAssert "finished keeps only the finished row"           "$( rigState "$rigTmp/lFinished" rig-finished )" finished
 rigAssert "finished drops the running row"                 "$( rigState "$rigTmp/lFinished" rig-local )" no-row
 
-echo "-- sessions view: same three, running keeps the waiting session too --"
+echo "-- sessions view: same three, running keeps the ready session too --"
 rigListBody='{"view":"sessions"}'
 rigList "$rigTmp/sAll" MMDAPP="$rigWs"
 rigListBody='{"view":"sessions","state":"running"}'
 rigList "$rigTmp/sRunning" MMDAPP="$rigWs"
-rigListBody='{"view":"sessions","state":"waiting"}'
+rigListBody='{"view":"sessions","state":"ready"}'
 rigList "$rigTmp/sWaiting" MMDAPP="$rigWs"
 rigListBody='{"view":"sessions","state":"finished"}'
 rigList "$rigTmp/sFinished" MMDAPP="$rigWs"
@@ -145,8 +145,8 @@ rigAssert "sessions view lists the finished session"       "$( rigHasSession "$r
 rigAssert "sessions running keeps the running session"     "$( rigHasSession "$rigTmp/sRunning" "$rigSession" )" yes
 rigAssert "sessions running also keeps the waiting one"    "$( rigHasSession "$rigTmp/sRunning" rig-sess-waiting )" yes
 rigAssert "sessions running drops the finished session"    "$( rigHasSession "$rigTmp/sRunning" rig-sess-finished )" no
-rigAssert "sessions waiting keeps only the waiting one"    "$( rigHasSession "$rigTmp/sWaiting" rig-sess-waiting )" yes
-rigAssert "sessions waiting drops the running session"     "$( rigHasSession "$rigTmp/sWaiting" "$rigSession" )" no
+rigAssert "sessions ready keeps only the ready one"        "$( rigHasSession "$rigTmp/sWaiting" rig-sess-waiting )" yes
+rigAssert "sessions ready drops the running session"       "$( rigHasSession "$rigTmp/sWaiting" "$rigSession" )" no
 rigAssert "sessions finished keeps only the finished one"  "$( rigHasSession "$rigTmp/sFinished" rig-sess-finished )" yes
 rigAssert "sessions finished drops the running session"    "$( rigHasSession "$rigTmp/sFinished" "$rigSession" )" no
 
