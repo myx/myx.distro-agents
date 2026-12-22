@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## Installs the duty note section into every file of one scope: user-home makes $HOME/.claude/CLAUDE.md
+## hold it, workspace makes the CLAUDE.md and AGENTS.md of each util.repository-* project hold it.
+## Prints `CHANGED <file>` or `UNCHANGED <file>` a file, rc 0; rc 1 where the gate refuses a file.
+AgentsToolsDutyNoteInstall(){ ## scope, workspace
+	type AgentsToolsDutyNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.DutyNote.decl.include" || return 1
+	local noteScope="${1:-}" noteWorkspace="${2:-}" noteList="" noteFolder noteFile noteResult noteStatus=0
+	case "$noteScope" in
+		user-home)
+			[ -n "${HOME:-}" ] || { echo "⛔ ERROR: AgentsToolsDutyNoteInstall: HOME is not set" >&2 ; return 1 ; }
+			noteList="$HOME/.claude/CLAUDE.md"$'\n'
+		;;
+		workspace)
+			for noteFolder in "$noteWorkspace"/source/*/util.repository-* ; do
+				[ ! -d "$noteFolder" ] || noteList="$noteList$noteFolder/CLAUDE.md"$'\n'"$noteFolder/AGENTS.md"$'\n'
+			done
+		;;
+		*)
+			echo "⛔ ERROR: AgentsToolsDutyNoteInstall: scope must be user-home or workspace: $noteScope" >&2
+			return 1
+		;;
+	esac
+	while IFS= read -r noteFile ; do
+		[ -n "$noteFile" ] || continue
+		if noteResult="$( AgentsToolsDutyNote "$noteFile" )" ; then
+			printf '%s %s\n' "$noteResult" "$noteFile"
+		else
+			noteStatus=1
+		fi
+	done <<< "$noteList"
+	return "$noteStatus"
+}

@@ -71,6 +71,13 @@
 								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope user-home --workspace "$workspace" || installStatus=1
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope workspace --workspace "$workspace" || installStatus=1
 			fi
+			type AgentsToolsDutyNoteInstall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.DutyNoteInstall.decl.include"
+			if [ -n "$scope" ] ; then
+				AgentsToolsDutyNoteInstall "$scope" "$workspace" >&2 || echo "🙋 WARNING: $MDSC_CMD --install-workspace-integrations: duty note install failed on scope $scope, kept going" >&2
+			else
+				AgentsToolsDutyNoteInstall user-home "$workspace" >&2 || echo "🙋 WARNING: $MDSC_CMD --install-workspace-integrations: duty note install failed on scope user-home, kept going" >&2
+				AgentsToolsDutyNoteInstall workspace "$workspace" >&2 || echo "🙋 WARNING: $MDSC_CMD --install-workspace-integrations: duty note install failed on scope workspace, kept going" >&2
+			fi
 			if [ "$ownsPrescan" = "true" ] ; then
 				unset MDSC_SKILLSET_PRESCAN MDSC_SKILLSET_MEMBERNAMES MDSC_SKILLSET_MEMBERSOURCES MDSC_SKILLSET_DISCOVERY_TRUSTED MDSC_SKILLSET_DISCOVERY_ERROR
 			fi

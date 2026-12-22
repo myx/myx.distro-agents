@@ -382,7 +382,7 @@ ACTION_REFUSALS["cliconfigure"] = lambda viewState, rowItem: ""
 
 registerPlugin({
     "name": "clipresets",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "mount": "configuration",
     "root": {"id": "clipresets", "label": "CLI Presets and Tiers"},
     "summaries": {"clipresets": {"lines": "cliPresetsSummary"}},
@@ -400,7 +400,7 @@ registerPlugin({
 
 registerPlugin({
     "name": "presets",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "mount": "clipresets",
     "root": {"id": "presets", "label": "CLI Service Presets"},
     "focus": {"presets/*": "scopeKeyFocus"},
@@ -427,7 +427,7 @@ registerPlugin({
 
 registerPlugin({
     "name": "tiers",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "mount": "clipresets",
     "root": {"id": "tiers", "label": "Member Tier Assignments"},
     "focus": {"tiers/*": "tierSlotFocus"},

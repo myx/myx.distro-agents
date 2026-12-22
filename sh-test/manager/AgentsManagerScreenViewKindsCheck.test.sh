@@ -5,7 +5,7 @@
 ## one does. The content pane, left, shows a table (a header and its rows) or a dashboard-like panel set; Markdown, including tables; a variable or
 ## parameter (name, value, description, and more optional, as in settings); or a sequential list of supported blocks in one panel view. The content
 ## pane, menu and key bindings update on the selector pane plugin's focus handler. Held:
-##   1. the five kinds are registered: table, panels, markdown, parameter, sequence
+##   1. the six kinds are registered: table, panels, markdown, parameter, sequence, chart
 ##   2. a plugin's focus handler gives the content pane what a selected row shows, a spec of a kind: the table as a header and its rows, the panels as
 ##      boxes of figures, the Markdown rendered with its table, the parameter as its name, value, description and the rest it has, the sequence as its
 ##      blocks one after another in their order; another row, another content; a row the handler knows nothing of shows nothing of the plugin
@@ -101,6 +101,7 @@ SPECS = {
     "s": {"kind": "sequence", "blocks": [
         {"kind": "parameter", "name": "beta", "value": "8", "description": "Second."},
         {"kind": "table", "heads": ("COL",), "rows": [["row-in-sequence"]]}]},
+    "c": {"kind": "chart", "title": "Three Bars", "axis": "Mon..Wed", "names": ["one", "two", "three"], "values": [1, 4, 2], "height": 4},
 }
 
 
@@ -164,6 +165,10 @@ def contents():
     at = [number for number, line in enumerate(lines) if "beta = 8" in line]
     blank = [number for number, line in enumerate(lines) if "COL" in line]
     say("seqApart", "yes" if at and blank and blank[0] - at[0] >= 3 else "no")
+    lines = [line for line in screen.viewKindLines(state, SPECS["c"]) if line]
+    say("chartTitle", lines[0] if lines else "")
+    say("chartBars", " ".join(" ".join(line.split()) for line in lines if "\u2588" in line))
+    say("chartAxis", " ".join(" ".join(line.split()) for line in lines if "one" in line or "two" in line or "three" in line))
 
 
 attempt("contents", contents)
@@ -219,7 +224,7 @@ rigErr(){ ## probe name -- the error a probe step ended with, or `none`
 }
 
 echo "-- 1. the kinds --"
-rigAssert "the five view kinds are registered" "$( rigVal kinds )" "markdown panels parameter sequence table"
+rigAssert "the six view kinds are registered" "$( rigVal kinds )" "chart markdown panels parameter sequence table"
 rigAssert "the plugin of the rig registers with its focus handler" "$( rigErr register ) / $( rigErr contents )" "none / none"
 
 echo "-- 2. the content a focus handler gives --"
@@ -228,6 +233,7 @@ rigAssert "panels: a box with its label and its figure" "$( rigVal panelsBox )" 
 rigAssert "a Markdown text: rendered, its heading no longer marked, its table drawn" "$( rigVal markdownRendered ) / $( rigVal markdownTable )" "yes / yes"
 rigAssert "a parameter: its name and its value as the head, its description, and the rest it holds" "$( rigVal paramHead ) / $( rigVal paramWords ) / $( rigVal paramMore )" "alpha = seven / yes / key ALPHA_KEY saved in a file"
 rigAssert "a sequence: its blocks one after another, in their order, set apart" "$( rigVal seqOrder ) / $( rigVal seqApart )" "yes / yes"
+rigAssert "a chart: its title, its bars and its short axis" "$( rigVal chartTitle ) / $( rigVal chartBars ) / $( rigVal chartAxis )" "Three Bars -- Mon..Wed / ██ ██ ██ ██ ██ ██ ██ / one two three"
 rigAssert "a row the handler gives nothing for shows nothing" "$( rigVal count.x )" "0"
 
 echo "-- 3. the menu and the keys follow the focus --"

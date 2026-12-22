@@ -33,11 +33,7 @@ rigFiles="$rigTmp/files"
 mkdir -p "$rigFiles" || rigRefuse "cannot make the rig folder"
 rigSection=""
 if [ -f "$rigTemplate" ] ; then
-rigSection="$( LC_ALL=C awk '
-	/^## section$/ { got = 1 ; next }
-	got && /^```/ { if ( inFence ) exit ; inFence = 1 ; next }
-	got && inFence { print }
-' "$rigTemplate" )"
+rigSection="$( awk -f "$rigPackage/sh-test/config/AgentsDutyNoteSectionText.awk" "$rigTemplate" )"
 fi
 [ ! -f "$rigInclude" ] || . "$rigInclude" || rigRefuse "the duty note include could not be loaded: $rigInclude"
 

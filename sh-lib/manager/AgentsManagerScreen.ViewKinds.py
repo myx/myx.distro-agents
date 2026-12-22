@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.ViewKinds.py -- the kinds of view the left window shows: table, panels, Markdown, parameter and sequence.
+## AgentsManagerScreen.ViewKinds.py -- the kinds of view the left window shows: table, panels, Markdown, parameter, sequence and chart.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself. The part is plain text of the screen.
 ##
@@ -12,6 +12,8 @@
 ##   markdown   a text of Markdown rendered, tables included, which are catMarkdown's: "text" (markdownLines)
 ##   parameter  one variable or parameter: "name", "value", "description", and "more", the pairs (head, text) that follow, as in a setting
 ##   sequence   a list of blocks, each a spec of a kind, one after another in one view, a blank line between them: "blocks"
+##   chart      a vertical bar chart: "title", "names" (the columns), "values" (their amounts), optional "labels", "axis",
+##              "height" and "legend"; narrow columns and short labels, the legend below the bars (chartKindLines)
 
 VIEW_KINDS = {}
 
@@ -92,3 +94,52 @@ def sequenceKindLines(state, spec):
             lines.append("")
         lines.extend(viewKindLines(state, block))
     return lines
+
+
+## A vertical bar chart fitted to the left pane: one narrow column for each name, its amount as a bar from the baseline.
+## The axis stays short: a name fits its column or it is numbered and named in a legend below the bars, as in the tokens chart.
+@viewKind("chart")
+def chartKindLines(state, spec):
+    chartNames = [str(name) for name in spec.get("names", ())]
+    chartValues = [max(0, int(value)) for value in spec.get("values", ())]
+    if not chartNames or len(chartNames) != len(chartValues):
+        return [looked("chart: the names and values do not match", LEVEL_BAD)]
+    chartCount = len(chartNames)
+    chartGap = 1 if chartCount > 1 else 0
+    if getattr(state, "wrap", True):
+        chartColumn = min(6, max(2, (max(20, state.viewWidth) - chartGap * (chartCount - 1)) // chartCount))
+    else:
+        chartColumn = 10
+    chartHeight = max(1, min(12, int(spec.get("height", 6))))
+    chartTop = max(chartValues)
+    chartBar = "\u2588" * min(2, chartColumn)
+    chartPad = " " * ((chartColumn - len(chartBar)) // 2)
+    chartOut = []
+    if spec.get("title"):
+        chartOut.append(looked(spec["title"] + (" -- %s" % spec["axis"] if spec.get("axis") else ""), BOLD))
+    for chartLevel in range(chartHeight, 0, -1):
+        chartCells = []
+        for chartValue in chartValues:
+            chartEighths = (chartValue * chartHeight * 8 + chartTop // 2) // chartTop if chartValue and chartTop else 0
+            chartFull = chartEighths // 8
+            chartRest = chartEighths % 8
+            if chartLevel <= chartFull:
+                chartCells.append(chartPad + chartBar + " " * (chartColumn - len(chartBar) - len(chartPad)))
+            elif chartLevel == chartFull + 1 and chartRest:
+                chartCells.append(chartPad + " \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"[chartRest] * len(chartBar) + " " * (chartColumn - len(chartBar) - len(chartPad)))
+            else:
+                chartCells.append(" " * chartColumn)
+        chartOut.append(looked((" " * chartGap).join(chartCells).rstrip(), BOLD))
+    chartOut.append(looked((" " * chartGap).join("-" * chartColumn for _ in chartNames).rstrip(), DIM))
+    chartLabels = [str(name) for name in spec.get("labels", chartNames)]
+    chartFitting = all(len(chartLabel) <= chartColumn for chartLabel in chartLabels)
+    if chartFitting:
+        chartOut.append(looked((" " * chartGap).join(chartLabel.center(chartColumn) for chartLabel in chartLabels).rstrip(), DIM))
+    else:
+        chartOut.append(looked((" " * chartGap).join(str(number).center(chartColumn) for number in range(1, chartCount + 1)).rstrip(), DIM))
+    chartLegend = list(spec.get("legend", ()))
+    if not chartFitting:
+        chartLegend.extend("%d %s" % (number, chartLabel) for number, chartLabel in enumerate(chartLabels, 1))
+    if chartLegend:
+        chartOut.extend(looked(chartLine, DIM) for chartLine in chartLegend)
+    return chartOut
