@@ -4830,7 +4830,9 @@
 			where every run of it died on its start, else `finished`. A
 			session whose start waits on its input scan for the input that
 			starts it reads `starting` before its first run: it has no run
-			row, a run count of 0 and a state tally of `-`. A
+			row, a run count of 0 and a state tally of `-`. A session its
+			duty has left in its duty batch reads `parked`, or `ready` once
+			its chat moved under the mark it left or the ready TTL passed. A
 			run with no live process is never `waiting` (sketch 5.4): an
 			ask still open, or an ask nobody answered, holds nothing open
 			and is counted in <pending-answers>. A finished session
@@ -4865,8 +4867,8 @@
 			store of the session at each call, with `-` where there is none.
 			<phase> is the one rule of an active session, which the console's
 			lists take as it is: `active` for a <state> of `running`, `busy`,
-			`starting`, `waiting`, `paused`, `awaiting-review` or
-			`unclosed`; `ended` for a `finished` or `failed` session whose
+			`starting`, `waiting`, `paused`, `awaiting-review`, `unclosed`,
+			`parked` or `ready`; `ended` for a `finished` or `failed` session whose
 			last run closed in this minute or the one before, by the
 			registry's minute; else `closed`.
 			A run's <live> is what `ListAgents` shows: `running`, `gone`, `remote` or `unknown`. Its <state> too,

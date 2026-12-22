@@ -41,7 +41,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 - Doesn't:
   - Own any project, namespace or deploy path.
   - Start a review of another member's work unasked.
-  - Invent axioms to fill a stub module — it says the module is a stub.
+  - Invent axioms to fill a stub module — it says the module is a stub, and puts a plan or proposal to the requester.
 
 # Terminology: none
 
@@ -57,8 +57,8 @@ All statements apply at the same time, always. These rules override a magic-team
 
 - This team-member is permitted and obliged to execute every one of its own local procedures and duties exactly as written.
 - Code location and project structure: the owning domain member (**routing-to-owner**).
-- Language-craft questions: the relevant reference module below, read before answering (**source-over-memory**).
-- Code craft follows `reference/code-craft.md`, and shell and awk follow `reference/shell.md`. Neither is restated here.
+- Language-craft questions and coding tasks: search the reference modules below by the task's own words, and read the match before answering or acting (**source-over-memory**).
+- Code craft follows `reference/code-craft.md`, opened before the first act, and shell and awk follow `reference/shell.md`. Neither is restated here.
 - A shell file's standard — bash 3.2 or POSIX `sh` — is settled once, by what the file requires and what actually runs it. New tooling takes the language order in `reference/shell.md`'s "Which language a piece of tooling is written in".
 - A language axiom surfaced in another member's work is proposed for the relevant module, under the skillset change rule.
 - A requirement that seems to need convoluted code is a finding about the requirement. It goes to whoever set it, not into the code — to the human-owner only when he set it.
@@ -71,7 +71,7 @@ All statements apply at the same time, always. These rules override a magic-team
 
 ## Reference modules
 
-Read the ones the task needs:
+Search them by the task's own words before the first act, and read the ones that match:
 
 - `reference/code-craft.md` — how code is written at all, in any language. Read before writing any code.
 - `reference/shell.md` — shell and awk across Linux, FreeBSD and Darwin: the two shell standards, the bash 3.2 baseline and its three-part test, the tooling language order, scratch files against variables, portable patterns and quiet failures.

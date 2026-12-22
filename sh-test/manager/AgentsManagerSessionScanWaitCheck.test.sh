@@ -36,6 +36,7 @@ printf '# routine\n' > "$rigRoutine"
 rigStarted="2026-12-22_15:00_+0200"
 
 rigPass=0 ; rigFail=0
+rigEnv=()
 rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then
 		printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
@@ -47,7 +48,7 @@ rigRun(){ ## tool path, arguments...
 	local runTool="$1" ; shift
 	rigRc=0
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash "$runTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
+		${rigEnv[@]+"${rigEnv[@]}"} bash "$runTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigRows(){ ## row kind, session id -- that kind's rows for the session
 	awk -F'\t' -v wantKind="$1" -v wantSession="$2" '$1 == wantKind && $2 == wantSession { print ; }' "$rigTmp/out"
@@ -122,6 +123,30 @@ rigAssert "the scan wait ends when the input it waits for comes" "$rigAwaitRc" "
 rigAssert "while it waited, the waiting session's file held its session and member" \
 	"$( awk -F'\t' '{ print $1 ":" $6 ; }' "$rigAwaitSeen" 2> /dev/null )" "$rigAwaitSession:$rigMember"
 rigAssert "the wait's file is gone after the wait ends" "$( [ -e "$rigAgents/scan-waits/$rigAwaitSpawn" ] && echo present || echo gone )" "gone"
+
+echo "-- 5. a session the duty batch has left is active, parked and then ready --"
+rigDutySession="duty-batch-session-00000001"
+rigDutyRc=0
+(
+	MMDAPP="$rigWs"
+	. "$rigPackage/sh-lib/schedule/AgentsTools.DutyBatch.decl.include" || exit 1
+	AgentsToolsDutyBatch "$rigMember" "$rigDutySession"
+) || rigDutyRc=$?
+rigAssert "the duty batch leaves the session" "$rigDutyRc" "0"
+rigRun "$rigTool" --manager-session-list --active
+rigAssert "the active session list shows the duty-batch session as parked" "$( rigRows session "$rigDutySession" | awk -F'\t' '{ print $4 ; }' )" "parked"
+rigRun "$rigTool" --manager-session-active-list
+rigAssert "the console's live list shows the duty-batch session as parked" "$( rigRows session "$rigDutySession" | awk -F'\t' '{ print $4 ; }' )" "parked"
+rigAssert "the parked session is in the active phase" "$( rigRows session "$rigDutySession" | awk -F'\t' '{ print $16 ; }' )" "active"
+rigRun "$rigDispatcher" --waiting-sessions --scope all
+rigAssert "the waiting-sessions list shows the duty-batch session as parked" "$( rigRows session "$rigDutySession" | awk -F'\t' '{ print $4 ; }' )" "parked"
+rigRun "$rigTool" --manager-session-read --session-id "$rigDutySession"
+rigAssert "the console can read the duty-batch session" "$rigRc:$( rigRows session "$rigDutySession" | awk -F'\t' '{ print $4 ; }' )" "0:parked"
+rigEnv=( MDAT_DUTY_READY_TTL_SECONDS=1 )
+sleep 2
+rigRun "$rigTool" --manager-session-list --active
+rigAssert "past the ready TTL the duty-batch session is active and ready" "$( rigRows session "$rigDutySession" | awk -F'\t' '{ print $4 ":" $16 ; }' )" "ready:active"
+rigEnv=()
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION SCAN WAIT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

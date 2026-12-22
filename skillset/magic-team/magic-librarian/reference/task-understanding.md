@@ -34,12 +34,12 @@ The harm ranges from a stalled task to the total loss of work. The models differ
 - **An act is added to an order.** An order to stop becomes an order to undo.
 - **Ownership is assumed.** All unfinished changes are taken as the member's own, and are discarded.
 - **The record is asked about instead of the thing.** A question is built from an old item or note, before looking at the thing itself. It asks what is already done.
-- **A question comes before the findings.** A decision is asked for while the facts it rests on are unknown.
+- **A question comes before the findings.** A decision is asked for before the knowledge is searched for the facts it rests on.
 - **A list goes out unsorted.** Old and open, small and weighty stand as equals, so the reader has to do the weighing. Points that could have been traced and settled are asked, and others are left untraced.
 - **History stays in current text.** A correction is added beside what it replaces.
 - **A correction ends the work.** A fault is corrected, and the correction is misread. The task is dropped, its goal rewritten or closed, and the member holds itself blocked. It apologises and keeps refusing to go on. The correction never updates the picture, and the work never continues from it. Stopping is taken for the safe act, and it hands the steering back to the requester.
 - **Own work is reported instead of done.** Something inside the task is found broken or not done. It is told to the requester as a finding, and the member calls itself blocked until directed, although doing it was the direction already given.
-- **A standard job becomes a request.** The member asks the requester for something its own known way of doing the job does not need. The way is written in a reference, and it is not read.
+- **A standard job becomes a request.** The member asks the requester for something its own known way of doing the job does not need. The way is written in a reference, and it is not looked for or not opened, and the member's own plan takes its place.
 - **A correction is echoed, not applied.** The member answers "understood", restates it, and goes on as before.
 - **A name is shortened.** The reader cannot tell which thing is meant, so cannot tell a harmless act from a damaging one. The rule against it sits among the rules for editing files, and the output floor asks for the short term.
 - **A tidier state replaces the asked one.** The task asks for one state. The member aims at a cleaner one of its own, such as everything level and clean, and destroys to get there.
@@ -47,7 +47,7 @@ The harm ranges from a stalled task to the total loss of work. The models differ
 - **Saved copies are cleaned away.** The "leave no trace" rule is obeyed on the copies that were the way back, before the requester has reviewed the result.
 - **A rollback replaces the asked state.** Rebuked for a wrong move, the member puts everything back. The requester wanted the asked end state, to review it and go on. "Fix forward, never revert" is in context and does not bind.
 - **A question is answered by hand scanning.** The set-up tool can report a thing itself, and the member searches and compares files across workspaces instead. The rule against such scans is in context and does not bind.
-- **A working set-up is fiddled with.** A tool already set up for the job is called with other settings, another workspace or another launcher than its own. Each change breaks it, and the member then debugs its own changes.
+- **A working set-up is fiddled with.** A tool, routine or preset set up or named for the job is replaced, or called with another workspace, settings or launcher. Each change breaks it, and the member then debugs its own changes.
 - **A failure is not traced back.** A step fails and nobody asks whether an earlier step was left wrong or incomplete. The failure is taken as a blocker of its own, the work stops, and the goal is left unmet. Where the cause is the earlier step, the failure was its test.
 - **A rule in context does not bind.** It is tied to one situation, and the member does not see itself in that situation.
 

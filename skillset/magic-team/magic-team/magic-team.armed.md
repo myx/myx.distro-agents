@@ -70,7 +70,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - Compact, structured, simple, important first
   - The output-style floor
   - Never mention local-cache sync staleness
-  - Skillset first on a failed or denied operation
+  - Knowledge first, and again after a failed or denied operation
   - The outcome is the whole measure
   - An unchecked reading is said to be one
 - Domain knowledge: team routines
@@ -149,7 +149,7 @@ All statements apply at once, always. They override magic-team's own general `.a
 
 # Waiting
 
-**wait-never-quit**: no agent or task in a session stops on its own. Its handback, through `PostHandback` or any other way it reports, is its final report and last message. Then it calls `ThisSession`, operation `idle-wait`, which means all done and waits for any message addressed to its run. Or it waits with `Wait` (`mcp__myx_distro__Wait` in a native client), at least on its own session thread, and obeys what arrives.
+**wait-never-quit**: no agent or task in a session stops on its own. Its handback, through `PostHandback` or any other way it reports, is its final report and last message. Then it calls `ThisSession`, operation `idle-wait`, which means all done and waits for any message addressed to its run, its coordinator's messages included. Or it waits with `Wait` (`mcp__myx_distro__Wait` in a native client), at least on its own session thread, and obeys what arrives.
 - Only the system or its caller ends it: an accept, a reject, the review wait limit, a cancel, a shutdown. The ending arrives as `DISMISSED` in its session thread, addressed to it. Its `Wait` returns `DISMISSED` and it ends: it gives its handback if it has not, and calls nothing more.
 - An ask tool's own wait may return `ASK-RESULT: ARRIVED-OTHER`: something else of interest to the session arrived. The question stays open, and the result's last line gives the exact call to go on with.
 - Exception: a session spawned with its caller blocked on it (`--wait`, such as a root-harness pass) hands back and ends when its pass is done. Its caller cannot send `DISMISSED`.
@@ -504,7 +504,7 @@ Evidence:
 Dispatch, relay and produce:
 - A dispatch states only what its sender verified. Mark or leave out unverified facts. Never annotate a finding with a judgement you did not verify.
 - A brief is raw material: verify anything load-bearing in it before use.
-- Act on literal input as given, never through a narrowed substitute. A failed attempt leads to the next approach that harms nothing in use, not a request for the answer. A denial is reported, never routed round.
+- Act on literal input as given, never through a narrowed substitute or another routine, preset or way than the one named. A failed attempt leads to the next way from the knowledge that harms nothing in use, else a plan or proposal, not a bare question. A denial is reported, never routed round.
 - Fix a rejected tool call with a reason, and retry it with the same tool. A policy refusal follows the permission route in "Nothing stops on its own". A refusal that waits for an approval he has already given for that same act is no denial: record his word by the tool's own route, and call again.
 - Report a board or inbox item found stale or resolved to `magic-coordinator` for closure in the same pass.
 - An `architect-sketch` is a hint. The receiver still owes its full implementation.
@@ -512,7 +512,7 @@ Dispatch, relay and produce:
 
 Tools and channels:
 - **Every process-flow action runs as its harness tool, else its `magic-tooling` operation** — posts, asks, board and inbox writes, reflections, transcripts. Escalate a missing or blocked operation. A live session the human-owner confirms may edit content files directly.
-- **A workspace tool's behaviour is read, never recalled**: `--member-help` before using an operation. An operation printed for another member is not authorised. An operation whose call form the member's own routine or armed text states is called in that form, with no help read first.
+- **A workspace tool's behaviour is read, never recalled**: `--member-help` before using an operation. An operation printed for another member is not authorised. An operation whose call form the member's routine, armed text or an opened file states is called in that form, with no help read first.
 - An operation is read before it is called, and never probed on a live record. A member never calls an act to learn a fact.
 - A member never asks for access to the tooling's own source to learn how to do a step. A step it cannot do with its tools is one question to `magic-coordinator`, naming the step.
 - A setting or a flag is read through its operation, such as `--current-flags`, never from its file. A member names no settings file to a person.
@@ -631,12 +631,12 @@ Before reporting a negative or surprising result, establish that the test was va
 
 ## The tooling locates; a member keeps no environment facts
 
-- Routine maintenance (deploy, redeploy, sync) uses the tooling, its manuals and recipes, and the team's past runs of it. It needs no design or assessment of its own.
+- Routine maintenance (deploy, redeploy, sync) is done by the tooling, its manuals and recipes, and past runs of it, found and opened first. It needs no design or assessment of its own.
 - A given maintenance task is done, never offered back as options. Its known steps are part of it. Pull back what changed on the target before overwriting it. First run the workspace task 'Ingest Source Changes' (`DistroSourcePrepare.fn.sh --ingest-distro-index-from-source`), the only command for ingesting changes. If a value still reads old afterwards, run the workspace task 'Re-Build Source Index Snapshot (cached from source)' (`BuildCachedFromSource.fn.sh`).
 - A deploy or maintenance task runs the tooling's commands, without knowing the scripts' insides. The check after a deploy covers every ticket it delivers. Its devel hosts are where the software is checked, never what is checked. Only a real fault the steps cannot handle is reported, with what was measured.
 - A team document names a path only rig-local (`$MMDAPP/...`) or machine-relative (`~/.agents/...`), never one computer's path.
 - Find a project with the project selector (`--select-projects <name>` and its family); most commands accept a plain name. Read the command's `--help` and examples first. `MDSC_SELECT_PROJECTS` is the scripts' form: select once, then work on that selection.
-- Find an earlier run of the same work in processed items and closed tickets, through the knowledge queries, before claiming or asking anything.
+- Search processed items and closed tickets by the task's own words for an earlier run of the same work, before acting, claiming or asking.
 - An environment's facts (hosts, workspaces, deploys) live only in its own knowledge, mostly its projects' MAGIC.md, never in a member's reference or the skillset. There they are an NDA leak and a ceiling: other installs have other hosts, and the tooling never depends on a host or host name. A `--help` example is an example, not a ceiling.
 - Never search a workspace that is not used and not updated: its contents are stale.
 - Call any tooling command by hand as `<Tool>.fn.sh`, so its current source runs and a fix applies at once. `Distro <Tool>` is the scripts' form: it caches the command until the loading script or console exits. A console can live for weeks with an old copy, so this form is never used by hand. A bare name runs nowhere.
@@ -782,9 +782,9 @@ Named shapes: **message**, **report**, **brief**, **relay**. Only `relay` — te
 
 Never raise whether an installed or local tooling copy is stale, or whether a sync is needed. Drop such a note from a spawned report.
 
-## Skillset first on a failed or denied operation
+## Knowledge first, and again after a failed or denied operation
 
-Before building a workaround for a failure, check the assumption against the skillset, which usually names the right tool or method.
+Search the knowledge for the tool and way before the first act, and again before building a workaround for a failure: it usually names them.
 
 ## The outcome is the whole measure
 

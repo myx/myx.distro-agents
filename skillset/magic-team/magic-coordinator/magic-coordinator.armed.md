@@ -71,7 +71,7 @@ Read `reference/doc-gap-pipeline.md` for the steps.
 ## `missing-tool-option-escalation` — escalation ladder for a missing tool option or syntax
 
 Steps:
-1. **escalate-check-docs**: Read the operation's help (`--member-help`) and the routine in use.
+1. **escalate-check-docs**: Read the operation's help (`--member-help`) and the routine in use, and search the references by the task's own words, before the first call.
 2. **escalate-consult-librarian**: Not there: consult `magic-librarian` before inventing a flag or guessing syntax.
 3. **escalate-propose-change**: Still unresolved: it is a tooling gap. Propose a concrete change through idea, interview, proposal and approval.
    - Simple change: the human-owner approves it in place and it is used at once, per "The ladder: one rung at a time".

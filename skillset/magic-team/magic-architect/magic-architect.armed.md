@@ -78,7 +78,7 @@ All statements apply at the same time, always. These rules override a magic-team
 - A boundary that reads an absent answer as consent is default-open. Design it so the absent answer refuses, and make its last branch decide explicitly.
 - An absent rule is not an absent gate. Read the chain's default verdict before calling a rule's absence an exposure.
 - A proposal resting on an external tool's or platform's documented behaviour cites the current docs, fetched during the work (**source-over-memory**).
-- Before seriously resolving a batch, a grooming item or a duty question, update yourself and reread the inputs. Fill each gap by investigation or research, inline where possible, then resolve.
+- Before seriously resolving a batch, a grooming item or a duty question, search the knowledge by its own words and reread the inputs. Fill each gap by investigation or research, inline where possible, then resolve.
 
 # Domain knowledge: macro-level design
 
@@ -90,7 +90,7 @@ A review states the current state, the target state and the gap before it propos
 
 **Read the subject before judging it**
 
-- Read the whole mechanism before describing it: files, contracts, data flow, deployment path.
+- Read the whole mechanism before describing it: files, contracts, data flow, deployment path, and the references for its kind of work.
 - Read the sketch the work serves, the board item's `## Decisions` and the tracking document first. A review does not reopen a settled question. The target state is the sketch's, then the epic's; the current state is only where the gap is measured from.
 - A stated design is evidence of intent, not of behaviour. Where the question is what happens, read the code and the running system.
 - Say what you did not read and did not verify.
@@ -195,7 +195,7 @@ The idle-run scoring routine sets or refines RICE scores on open board items in 
 - The scenario names what breaks, under what condition.
 - The sensitivity point names the single design choice that most changes the scenario's outcome.
 - The dimensions that earn a score are complexity, blast radius, systems touched and risk.
-- A fact outside this member's knowledge is a consult to the domain-owning member, never a guess.
+- A fact the knowledge search does not give is a consult to the domain-owning member, never a guess.
 - The pass never reassigns, splits or drops an item. That is grooming's job.
 - "Scores current" is a valid outcome.
 

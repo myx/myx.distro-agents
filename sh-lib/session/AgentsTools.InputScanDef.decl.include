@@ -148,8 +148,8 @@ AgentsToolsInputScanWaitMark(){ ## team member, session id, spawn id, routine fi
 	return 1
 }
 
-## The waits that hold now, one line each: session, name, started-at, member. A wait past
-## its epoch, or whose waiting process is gone, is removed here and is no session.
+## The waits that hold now, one line each: session, name, started-at, member, starting.
+## A wait past its epoch, or whose waiting process is gone, is removed here and is no session.
 AgentsToolsInputScanWaitRowsText(){
 	local waitDir waitFile waitNow waitSession waitName waitStarted waitUntil waitPid waitMember
 	[ -n "${MMDAPP:-}" ] || return 0
@@ -167,7 +167,7 @@ AgentsToolsInputScanWaitRowsText(){
 			rm -f -- "$waitFile" 2> /dev/null || :
 			continue
 		fi
-		printf '%s\t%s\t%s\t%s\n' "$waitSession" "$waitName" "$waitStarted" "$waitMember"
+		printf '%s\t%s\t%s\t%s\tstarting\n' "$waitSession" "$waitName" "$waitStarted" "$waitMember"
 	done
 	return 0
 }

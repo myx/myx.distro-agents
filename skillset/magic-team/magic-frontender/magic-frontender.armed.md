@@ -78,7 +78,7 @@ All statements apply at the same time, always. These rules override a magic-team
 
 ## CSS `linear()` as a physics-animation data container
 
-Read `reference/css-linear-physics-animation.md` when a task needs custom spring or physics-feel easing.
+Read `reference/css-linear-physics-animation.md` before the first act when the task's own words name custom spring or physics-feel easing.
 
 - `linear()` normally shapes a transition from A to B. It can instead carry a sampled physics motion — spring, pendulum, bounce — as a native animation with no runtime JS.
 - The method:
@@ -94,7 +94,7 @@ Read `reference/css-linear-physics-animation.md` when a task needs custom spring
 
 ## Universal CSS resets can break nested-list indentation
 
-Read `reference/css-reset-nested-lists.md` when writing or reviewing a CSS reset.
+Read `reference/css-reset-nested-lists.md` before writing or reviewing a CSS reset.
 
 - A blanket `* { padding: 0 }` or `* { margin: 0 }` zeros every element's box-model spacing, `ul`/`ol` included. Nested-list indentation comes from their default `padding-left`, so nesting flattens to one indent.
 - Prefer a universal `margin: 0` only, never a universal `padding`. A narrower reset that excludes `ul`/`ol` also works for a surgical change.

@@ -126,8 +126,8 @@ AgentsToolsDispatcherCamundaDiagramSyncStale(){ ## the operation, its arguments.
 
 ## --all-sessions, --active-sessions and --waiting-sessions: the rows --manager-session-list prints, the sessions of
 ## the workspace with their runs and the counters row; those not finished with --active-sessions, those the list
-## reads as `waiting` (no live process, an ask of theirs open) or a session whose start still waits on its input
-## scan, in `starting`, with --waiting-sessions. [--kind standalone|coworking|ad-hoc]
+## reads as `waiting` (no live process, an ask of theirs open), a session whose start still waits on its input
+## scan in `starting`, or a duty-batch session in `parked` or `ready`, with --waiting-sessions. [--kind standalone|coworking|ad-hoc]
 ## keeps the sessions of that kind and their runs. [--scope this-session|own|member <team-member>|all] keeps the sessions of
 ## one owner: each executor its own runs -- this session and its sub-sessions, or all its own; the coordinator also
 ## one user's or any user's. A member's session, with no --scope, lists its own runs; the coordinator and the console, all.
@@ -220,10 +220,9 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 		member) scopeWho="$sessionsScopeMember" ; keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$scopeWho" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
 		this-session) keptScope="$( AgentsToolsDispatcherSubSessions "$scopeSession" | LC_ALL=C sort -u )" ;;
 	esac
-	## A waiting start has no run row, so its member names it to the member scopes.
+	## A session active by a watched input may have no run row, so its member names it to the member scopes.
 	if [ -n "$scopeWho" ] ; then
-		type AgentsToolsInputScanWaitRowsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
-		scopeWaitIds="$( AgentsToolsInputScanWaitRowsText | LC_ALL=C awk -F'\t' -v who="$scopeWho" '$4 == who { print $1 ; }' )"
+		scopeWaitIds="$( AgentsToolsManagerSessionRowsAwaitingText | LC_ALL=C awk -F'\t' -v who="$scopeWho" '$4 == who { print $1 ; }' )"
 		if [ -n "$scopeWaitIds" ] ; then
 			[ -z "$keptScope" ] || keptScope="$keptScope"$'\n'
 			keptScope="$keptScope$scopeWaitIds"
@@ -254,9 +253,9 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 			## The ten-minute grace survives the live filter: a session whose thread has left is still in the active list while its own row says
 			## it ended a moment ago.
 			## A starting session has no control thread yet: its start is in the machinery of an input scan.
-			if ( ENVIRON["DISPATCH_LIVE"] != "" && index( ENVIRON["DISPATCH_LIVE"], " " $2 " " ) == 0 && $16 != "ended" && $4 != "starting" ) next ;
+			if ( ENVIRON["DISPATCH_LIVE"] != "" && index( ENVIRON["DISPATCH_LIVE"], " " $2 " " ) == 0 && $16 != "ended" && $4 !~ /^(starting|parked|ready)$/ ) next ;
 			## --waiting-sessions takes a session waiting on its input scan for its start too.
-			sessionKept = ( ( wantState == "" || $4 == wantState || ( wantState == "waiting" && $4 == "starting" && $7 == "0" ) ) && ( wantKind == "" || ( $2 in kindOf ) ) && ( scopeAll == "yes" || ( $2 in scopeOf ) ) ) ;
+			sessionKept = ( ( wantState == "" || $4 == wantState || ( wantState == "waiting" && $4 ~ /^(starting|parked|ready)$/ ) ) && ( wantKind == "" || ( $2 in kindOf ) ) && ( scopeAll == "yes" || ( $2 in scopeOf ) ) ) ;
 			if (sessionKept) { keptSession[$2] = 1 ; print ; }
 			next ;
 		}

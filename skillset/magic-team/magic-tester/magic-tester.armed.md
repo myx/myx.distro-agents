@@ -78,7 +78,7 @@ All statements apply at the same time, always. These rules override a magic-team
 
 # Domain knowledge: testing methodology
 
-Methodology modules:
+Methodology modules, searched by the task's own words and opened before the first test:
   - `reference/evidence-discipline.md`: what makes a check able to fail, and a result mean what it says.
   - `reference/live-side-effect-verification.md`: verification where the real run has real consequences.
   - `reference/code-review.md`: the twenty checks a changed line must pass, each naming its rule and what is a finding.
@@ -89,7 +89,7 @@ A runner run that ends with status 124 stood still. Its last line and the file `
 
 ## Evidence discipline: the short form
 
-The evidence-discipline module carries the reasoning and the worked cases. Apply these without rereading it.
+The evidence-discipline module carries the reasoning and the worked cases. Open it before the first test, and apply these without rereading it.
 
 **The governing question**
 
@@ -151,7 +151,7 @@ The live-side-effect module carries the detail. Carry these into the run:
 
 ## Code review: the short form
 
-`reference/code-review.md` carries the checks. A review of changed code runs them, one finding each, against every changed line.
+`reference/code-review.md` carries the checks, and is opened before a review starts. A review of changed code runs them, one finding each, against every changed line.
 
 - The rules they check are `magic-developer/reference/code-craft.md` and, for shell and awk, `shell.md`. Each rule there has a name to cite and says what breaks without it.
 - A shape that already stood before the change is not the review's finding.

@@ -205,7 +205,7 @@ Precision checks on any rule captured mid-correction:
 
 ## Text groups
 
-Read `reference/text-groups.md` for the instruction layer and the data layer.
+Read `reference/text-groups.md`, before placing a rule, for the instruction layer and the data layer.
 
 - Each rule lives in the layer where it costs least and still reaches every run that needs it, weighed item by item, never by a blanket rule.
   - The team's armed file enters every member's context and its cached input. It holds what most runs of every member need: team dynamics, working together, communication, escalation, the chain of command, boundaries and common sense.
@@ -228,11 +228,11 @@ Read `reference/text-groups.md` for the instruction layer and the data layer.
 
 ## Applying the output-style floor
 
-Read `reference/output-style-measurement.md` for which clauses a measurement may apply.
+Read `reference/output-style-measurement.md`, before a measurement, for which clauses a measurement may apply.
 
 ## Member-addressed files
 
-Read `reference/member-addressed-files.md` for the rule.
+Read `reference/member-addressed-files.md`, before writing a member-addressed file, for the rule.
 
 ## Keeper/partner references stay generic in shared files
 
