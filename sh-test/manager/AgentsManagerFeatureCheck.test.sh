@@ -78,7 +78,7 @@ printf '%s\n' 'local-ai: broken' 'host.os: FreeBSD' 'host.ram_bytes: 17179869184
 	'part.chat-b.part: chat' 'part.chat-b.state: broken' 'part.chat-b.why: the file size differs from the manifest' 'part.chat-b.disk_bytes: 150' 'part.chat-b.expected_bytes: 200' 'part.chat-b.memory_bytes: 233' 'part.chat-b.running: no' \
 	'part.stt-a.part: stt' 'part.stt-a.state: not installed' 'part.stt-a.disk_bytes: 0' 'part.stt-a.expected_bytes: 50' 'part.stt-a.memory_bytes: 50' 'part.stt-a.running: no' \
 	'part.stt-b.part: stt' 'part.stt-b.state: installed' 'part.stt-b.disk_bytes: 60' 'part.stt-b.expected_bytes: 60' 'part.stt-b.memory_bytes: 60' 'part.stt-b.running: yes' > "$rigState/ai.check.canned"
-printf '%s\n' 'lancedb: installed' 'platform: macOS arm64' "home: $rigTmp/lancedb" 'size: 12 MB' 'versions: lancedb=0.40.0 model2vec=0.10.0 dim=256' 'query: ok' > "$rigState/db.check.canned"
+printf '%s\n' 'lancedb: installed' 'platform: macOS arm64' 'home: /rig/lancedb' 'size: 12 MB' 'versions: lancedb=0.40.0 model2vec=0.10.0 dim=256' 'query: ok' > "$rigState/db.check.canned"
 rigReset(){ ## -- the canned state of the features again, with no call logged and no plan
 	rm -f "$rigState"/* ; : > "$rigState/calls"
 	cp "$rigTmp/ai.check.canned" "$rigState/ai.check" ; cp "$rigTmp/db.check.canned" "$rigState/db.check"
@@ -241,14 +241,14 @@ rigRun "" --manager-feature-part install "$rigAi_" stt-a --yes
 rigPre=()
 rigAssert "a fragment that fails and leaves the part as it was: exit 1, the state and the fragment's own status said" "$rigRc | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' ) | $( rigErr 'ended with the part not-installed (the fragment ended 7)' )" "1 | done install setup.feature-local-ai stt-a not-installed | 1"
 rigReset
-printf 'lancedb: not installed\nplatform: macOS arm64\nhome: %s\n' "$rigTmp/lancedb" > "$rigState/db.check"
+printf 'lancedb: not installed\nplatform: macOS arm64\nhome: /rig/lancedb\n' > "$rigState/db.check"
 cp "$rigTmp/db.check.canned" "$rigState/db.after-install"
 rigRun "" --manager-feature-part install "$rigDb_" lancedb --yes
 rigAssert "LanceDB: its install fragment, with the workspace and the origin, and nothing for local AI; the plan names no download it does not know; installed after" "$rigRc | $( rigNoCalls | LC_ALL=C sed -e "s|$rigOrigin|ORIGIN|g" -e "s|$rigWs|WS|g" ) | $( rigRow plan lancedb 5-6 ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "0 | INSTALL db WS=WS ORIGIN=ORIGIN| | - - | done install setup.feature-lancedb lancedb installed"
 rigAssert "the space it reports is a number: that of the nearest folder that is there" "$( rigRow plan lancedb 7 | awk '{ print ( $1 > 0 ) ? "n" : "x" ; }' )" "n"
 cp "$rigTmp/db.check.canned" "$rigState/db.check"
 : > "$rigState/calls"
-printf 'lancedb: not installed\nplatform: macOS arm64\nhome: %s\n' "$rigTmp/lancedb" > "$rigState/db.after-uninstall"
+printf 'lancedb: not installed\nplatform: macOS arm64\nhome: /rig/lancedb\n' > "$rigState/db.after-uninstall"
 rigRun "" --manager-feature-part uninstall "$rigDb_" lancedb --yes
 rigAssert "LanceDB uninstall: the plan frees its 12 MB, the fragment of the uninstall is called, and it is not installed after" "$rigRc $( rigRow plan lancedb 6 ) $( rigNoCalls | LC_ALL=C sed -e "s|$rigWs|WS|g" ) $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C cut -f5 )" "0 12582912 UNINSTALL db WS=WS| not-installed"
 cp "$rigTmp/db.check.canned" "$rigState/db.check"
