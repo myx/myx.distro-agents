@@ -955,6 +955,51 @@ case "$1" in
 			set +e ; return 1
 		fi
 
+		## The session is in the registry before its input scan, lock or sandbox: the
+		## record is the one the run later writes whole, and start-state makes it starting.
+		local sandboxName="$trackingName"
+		[ -n "$sandboxName" ] || [ -z "$sessionOfCaller" ] || sandboxName="$MDAT_SPAWN_SESSION_ID"
+		[ -n "$sandboxName" ] || sandboxName="$sessionId"
+		local sandboxStore="" sandboxRoot=""
+		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+		AgentsToolsSessionStorePathsSpawnedStoreDirInto sandboxStore "$MMDAPP" || { set +e ; return 1 ; }
+		sandboxRoot="$sandboxStore/$sandboxName"
+		local spawnStartRecord="$sandboxRoot/$MDAT_SPAWN_SESSION_ID.spawn.md" spawnStartComment="" spawnStartLabel=""
+		[ ! -d "$spawnStartRecord" ] || spawnStartRecord="$spawnStartRecord/$MDAT_SPAWN_SESSION_ID.spawn.md"
+		spawnStartLabel="${routineRecorded##*/}" ; spawnStartLabel="${spawnStartLabel%.routine.md}"
+		spawnStartLabel="${spawnStartLabel#"$callerName".}" ; spawnStartLabel="${spawnStartLabel#magic-team.}"
+		[ -n "$spawnStartLabel" ] || spawnStartLabel="starting"
+		printf -v spawnStartComment '%s, %s (%s)' "$callerName" "$spawnStartLabel" "${sessionId:0:8}"
+		spawnStartComment="${spawnStartComment// /_}"
+		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+		{
+			printf '%s\n' '---'
+			printf 'session-id: %s\n' "$sessionId"
+			printf 'spawn-id: %s\n' "${spawnRunId:-$MDAT_SPAWN_SESSION_ID}"
+			printf 'parent-spawn-id: %s\n' "${parentSessionId:-none}"
+			printf 'start-context: %s\n' "$startContext"
+			[ -z "$parentSession" ] || printf 'parent-session-id: %s\n' "$parentSession"
+			[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
+			[ -z "$spawnForMember" ] || printf 'for-member: %s\n' "$spawnForMember"
+			printf 'tracking-name: %s\n' "$sandboxName"
+			printf 'host: %s\n' "$( hostname -s 2>/dev/null || echo unknown )"
+			printf 'workspace: %s\n' "${MMDAPP##*/}"
+			printf 'owner: %s\n' "$callerName"
+			[ -z "$routineRecorded" ] || printf 'routine: %s\n' "$routineRecorded"
+			printf 'status: %s\n' "spawn-starting"
+			printf 'start-state: %s\n' "starting"
+			printf 'started-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
+			printf 'session-comment: %s\n' "$spawnStartComment"
+			printf '%s\n' '---'
+			printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
+		} | AgentsSpawnRecordWrite "$spawnStartRecord" || {
+			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: can't write the session's starting record: $spawnStartRecord" >&2
+			set +e ; return 1
+		}
+		## An abandoned start leaves no record; a whole one keeps its place.
+		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
+		AgentsToolsTempFiles "$spawnStartRecord"
+
 		AgentsToolsSpawnStartStepsMark prepare
 		## A scan wait comes before lock and anything made: a start nothing came to is none.
 		agentsInputScanGiven=""
@@ -1094,13 +1139,6 @@ case "$1" in
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyDispatchReuse.exec.include"
 		fi
 
-		local sandboxName="$trackingName"
-		[ -n "$sandboxName" ] || [ -z "$sessionOfCaller" ] || sandboxName="$MDAT_SPAWN_SESSION_ID"
-		[ -n "$sandboxName" ] || sandboxName="$sessionId"
-		local sandboxStore="" sandboxRoot=""
-		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-		AgentsToolsSessionStorePathsSpawnedStoreDirInto sandboxStore "$MMDAPP" || { set +e ; return 1 ; }
-		sandboxRoot="$sandboxStore/$sandboxName"
 		## One input folder per run, named by run id, since co-spawns share the sandbox.
 		local sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"
 		if [ -d "$sandboxRoot" ] ; then
@@ -1379,6 +1417,7 @@ case "$1" in
 			fi
 			[ -z "$prefixRoutineRecorded" ] || printf 'prefix-routine: %s\n' "$prefixRoutineRecorded"
 			printf 'status: %s\n' "spawn-started"
+			printf 'start-state: %s\n' "starting"
 			printf 'started-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
 			## The day-first mark: this run's first magic-team post is the greeting.
 			[ -z "${MDAT_SPAWN_DAY_FIRST:-}" ] || printf 'day-first: %s\n' "$MDAT_SPAWN_DAY_FIRST"
@@ -1400,6 +1439,10 @@ case "$1" in
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 			set +e ; return 1
 		}
+		local spawnClaimAt
+		for (( spawnClaimAt = 0 ; spawnClaimAt < ${#agentsTempClaimed[@]} ; spawnClaimAt++ )) ; do
+			[ "${agentsTempClaimed[$spawnClaimAt]}" != "$spawnStartRecord" ] || agentsTempClaimed[$spawnClaimAt]=""
+		done
 		## The seat is taken at start; a live holder since the check leaves this run without it.
 		AgentsToolsSessionSeatTake "$sessionId" "$callerName" "$sandboxTracking" > /dev/null 2>&1 || :
 		## The parent has a new seat to review, so its permission files are written again here, once.

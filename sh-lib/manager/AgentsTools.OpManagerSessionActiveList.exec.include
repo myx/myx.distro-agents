@@ -3,9 +3,9 @@
 
 
 ## AgentsTools.OpManagerSessionActiveList.exec.include -- the operation `--manager-session-active-list`, sourced by
-## AgentsTools.ManagerSession.exec.include with the operation's arguments. The sessions whose thread runs now, each with its runs,
-## then one row of counters: the same rows `--manager-session-list` prints, and built from the live blocks alone. It opens no
-## closed session's folder, record or store, so its cost is what is live and never what the workspace holds.
+## AgentsTools.ManagerSession.exec.include with the operation's arguments. The active sessions, each with its runs, then one
+## row of counters: the same rows `--manager-session-list --active` prints, from the registry, so a record with start-state
+## starting is there before any live block exists.
 		local listOp="$1"
 		shift
 		while [ $# -gt 0 ] ; do

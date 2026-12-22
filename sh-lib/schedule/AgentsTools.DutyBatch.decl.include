@@ -34,42 +34,6 @@ AgentsToolsDutyBatchStateInto(){ ## variable, member, session
 	return 0
 }
 
-## The sessions the duty batch holds, one line each: session, name, started-at, member,
-## state. A session reads `ready` when the ready TTL has passed or its chat moved under
-## the mark the batch keeps, and `parked` otherwise.
-AgentsToolsDutyBatchRowsText(){
-	local batchDir rowsList rowsMember rowsSession rowsMark rowsAt rowsNow rowsState rowsName
-	local batchTtl="${MDAT_DUTY_READY_TTL_SECONDS:-900}"
-	[ -n "${MMDAPP:-}" ] || return 0
-	batchDir="$MMDAPP/.local/agents/schedule/duty-batch"
-	[ -d "$batchDir" ] || return 0
-	case "$batchTtl" in ''|*[!0-9]*) batchTtl=900 ;; esac
-	rowsNow="$( date +%s )" || return 0
-	for rowsList in "$batchDir"/*.list ; do
-		[ -f "$rowsList" ] || continue
-		rowsMember="${rowsList##*/}" ; rowsMember="${rowsMember%.list}"
-		[ -n "$rowsMember" ] || continue
-		while IFS= read -r rowsSession || [ -n "$rowsSession" ] ; do
-			case "$rowsSession" in ''|.|..|*/*|*[[:space:]]*) continue ;; esac
-			rowsMark="$batchDir/$rowsMember/$rowsSession"
-			[ -f "$rowsMark" ] || continue
-			IFS= read -r rowsAt < "$rowsMark" || :
-			case "$rowsAt" in ''|*[!0-9]*) continue ;; esac
-			rowsState="parked"
-			if [ $(( rowsNow - rowsAt )) -ge "$batchTtl" ] ; then
-				rowsState="ready"
-			else
-				type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 0
-				AgentsToolsSessionChatUnchangedSince "$rowsSession" "$rowsMark" || rowsState="ready"
-			fi
-			rowsName="$rowsMember, duty (${rowsSession:0:8})"
-			rowsName="${rowsName// /_}"
-			printf '%s\t%s\t%s\t%s\t%s\n' "$rowsSession" "$rowsName" "-" "$rowsMember" "$rowsState"
-		done < "$rowsList"
-	done
-	return 0
-}
-
 ## The oldest ready session other than the one given, into the named variable: rc 1, empty, where none is ready.
 AgentsToolsDutyBatchReadyPickInto(){ ## variable, member, the session to leave out
 	local pickOne pickBest="" pickBestAt="" pickAt="" pickNow="" pickTtl="${MDAT_DUTY_READY_TTL_SECONDS:-900}"

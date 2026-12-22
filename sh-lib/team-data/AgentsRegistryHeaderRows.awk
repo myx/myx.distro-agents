@@ -137,6 +137,11 @@ registryRows == "spawned" && entryKind == "S" {
 	if ( registryColumns >= 14 ) printf " %s %s %s", registryHeader("started-at"), registryHeader("resolved-at"), registryHeader("session-comment") ;
 	if ( registryColumns >= 16 ) {
 		recordSession = registryHeader("session-id") ;
+		recordStartState = registryHeader("start-state") ;
+		if ( recordSession != "-" && ! ( recordSession in stateWordOf ) && recordStartState ~ /^[a-z][a-z0-9-]*$/ ) {
+			stateWordOf[recordSession] = recordStartState ;
+			stateDateOf[recordSession] = registryHeader("started-at") ;
+		}
 		if ( recordSession != "-" && ( recordSession in stateWordOf ) ) printf " %s %s", stateWordOf[recordSession], stateDateOf[recordSession] ;
 		else printf " - -" ;
 	}

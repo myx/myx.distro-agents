@@ -2,7 +2,7 @@
 ##
 ## AgentsManagerSessionRows.awk -- the rows of --manager-session-list: the measured rows of
 ## the spawned-sessions registry grouped into coworking sessions, each session with its
-## runs, and one row of counters. Called by AgentsTools.ManagerSession.exec.include with four
+## runs, and one row of counters. Called by AgentsTools.ManagerSession.exec.include with three
 ## inputs, in this order: the store's facts of the runs and sessions given (AgentsToolsSessionStoreSessionRunFacts
 ## tokens usage-limit chapter), the pending-replies registry file, then the measured rows
 ## (measuredDated of AgentsToolsRegistryMeasureRows: eleven stored columns, live, state,
@@ -18,9 +18,6 @@
 ## session has too (tokensTakeRun, AgentsManagerSessionTokens.awk, loaded with -f before this file),
 ## and so are the usage-limit flag of a run and the chapter of a session. The
 ## minutes of a date are dateMinutes of AgentsManagerDateMinutes.awk, loaded with -f before this file too.
-## The fourth input names sessions active by a watched input, a line each: session, name,
-## started-at, member and state (AgentsToolsManagerSessionRowsAwaitingText). A start waiting
-## on its input scan reads `starting`; a duty-batch session reads `parked` or `ready`.
 ##
 ## A session is the rows that carry one session-id; a row with none (an empty sandbox, a
 ## record with no header) is a session of its own under its tracking name. Nothing here
@@ -62,10 +59,7 @@
 ## and a record still open: the record can be closed, the run started again. `awaiting-review`, every run of it ended or handed back and one
 ## parked: its handback waits for a verdict. Not `finished`, and not `failed`, every run of it died on its start: a failed session is ended;
 ## and not `unknown-foreign`, which is another host's: nothing can be done with it from here. `starting`, a run the main
-## loop is still starting (its start marker has no result yet), whose process is not seen yet;
-## or a session whose start still waits on its input scan for the input that starts it.
-## `parked` or `ready`: a session its duty has left in its duty batch, until its watched
-## input brings it back.
+## loop is still starting (its start marker has no result yet), whose process is not seen yet.
 ## A SESSION THAT ENDED IN THE LAST MINUTE STAYS IN THE ACTIVE LIST, finished or failed, so a run that dies between two
 ## refreshes is seen. Its row is marked as ended, with its age, and the counters leave it out.
 function recentlyEnded(sessionKey) {
@@ -74,7 +68,7 @@ function recentlyEnded(sessionKey) {
 }
 
 function activeState(stateWord) {
-	return ( stateWord == "running" || stateWord == "busy" || stateWord == "starting" || stateWord == "waiting" || stateWord == "paused" || stateWord == "awaiting-review" || stateWord == "unclosed" || stateWord == "parked" || stateWord == "ready" ) ;
+	return ( stateWord == "running" || stateWord == "busy" || stateWord == "starting" || stateWord == "waiting" || stateWord == "paused" || stateWord == "awaiting-review" || stateWord == "unclosed" ) ;
 }
 
 ## The usage-limit flag of one run, from the store's facts: the `usage-limit` fact, the one wording
@@ -117,34 +111,6 @@ FILENAME == ARGV[1] { storeFactTake($0) ; next ; }
 
 FILENAME == ARGV[2] {
 	if ($2 == "ask" && $5 == "reply-pending") { pendingAnswers++ ; openAsker[$3] = 1 ; }
-	next ;
-}
-
-## Sessions active by a watched input: a start waiting on its input scan, or a session its
-## duty left in the duty batch. A name and start already seen from a run win over their own.
-FILENAME == ARGV[4] {
-	if ($0 == "") next ;
-	waitCount = split($0, waitFields, "\t") ;
-	if (waitCount < 5 || waitFields[1] == "" || waitFields[3] == "") next ;
-	if (waitFields[5] != "starting" && waitFields[5] != "parked" && waitFields[5] != "ready") next ;
-	waitSession = waitFields[1] ;
-	if (!(waitSession in sessionPlace)) {
-		sessionPlace[waitSession] = ++sessionTotal ;
-		sessionOf[sessionTotal] = waitSession ;
-		sessionName[waitSession] = "-" ;
-		sessionStart[waitSession] = -1 ;
-		sessionEnd[waitSession] = -1 ;
-		sessionStored[waitSession] = "-" ;
-		sessionStoredAt[waitSession] = "-" ;
-		sessionRuns[waitSession] = 0 ;
-	}
-	if (sessionName[waitSession] == "-") sessionName[waitSession] = waitFields[2] ;
-	if (sessionStart[waitSession] < 0) {
-		sessionStart[waitSession] = dateMinutes(waitFields[3]) ;
-		sessionStartText[waitSession] = waitFields[3] ;
-	}
-	sessionWaitState[waitSession] = waitFields[5] ;
-	sessionById[waitSession] = 1 ;
 	next ;
 }
 
@@ -239,7 +205,6 @@ END {
 			else if (sessionLiveBusy[sessionKey] == sessionLiveCount[sessionKey]) sessionState[sessionKey] = "busy" ;
 			else sessionState[sessionKey] = ( sessionLiveWaiting[sessionKey] == sessionLiveCount[sessionKey] ) ? "waiting" : "running" ;
 		}
-		else if (sessionKey in sessionWaitState) sessionState[sessionKey] = sessionWaitState[sessionKey] ;
 		else if (sessionKey in sessionStarting) sessionState[sessionKey] = "starting" ;
 		else if ((sessionKey, "waiting") in sessionStates) sessionState[sessionKey] = "waiting" ;
 		else if (sessionKey in sessionOpen && sessionKey in sessionAsked) sessionState[sessionKey] = "waiting" ;
@@ -257,7 +222,6 @@ END {
 		for (stateAt = 1 ; stateAt <= stateTotal ; stateAt++) {
 			if ((sessionKey, stateOrder[stateAt]) in sessionStates) stateTally = stateTally ( stateTally == "" ? "" : "," ) stateOrder[stateAt] "=" sessionStates[sessionKey, stateOrder[stateAt]] ;
 		}
-		if (stateTally == "") stateTally = "-" ;
 		## The date of a state is on record for a session that ended alone: when its last run closed.
 		## Then, at the end of the row, what its control thread stored and whether that thread lives;
 		## its tokens; the usage-limit flag of its runs, `-` where none was refused; its refused count, its chapter, and, last, its phase.

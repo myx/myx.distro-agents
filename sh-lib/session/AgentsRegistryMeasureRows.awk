@@ -111,6 +111,7 @@ function derivedOf( rowStatus, rowLive, rowSession, rowSpawn ) {
 	## A run a pause holds reads `paused` whatever its activity word says.
 	if ( rowLive == "running" && pausedOf( rowSpawn, rowSession ) ) { return "paused" ; }
 	if ( rowLive != "running" && rowStatus == "spawn-failed" && killedOf( trackingName, rowSpawn, sessionId ) ) { return "finished" ; }
+	if ( rowStatus == "spawn-starting" ) { return "starting" ; }
 	if ( rowStatus == "spawn-failed" || rowStatus == "spawn-succeeded" ) {
 		if ( rowLive == "running" ) return activityOf( rowSpawn ) ;
 		if ( deadNames( rowSession, rowSpawn ) ) return "failed" ;
@@ -191,6 +192,7 @@ BEGIN {
 			if ( startingRoutine != "" && startingRoutine !~ /[.]work-duty[.]routine[.]md$/ && index( startingKeys, " " startingRoutine " " ) > 0 ) { derivedState = "starting" ; }
 		}
 	}
+	if ( derivedState == "unclosed" && stateWord == "starting" ) { derivedState = "starting" ; }
 	if ( filterSession != "" && sessionId != filterSession ) next ;
 	if ( storedColumns == "16" ) { statedColumns = " " ( ( stateWord == "" ) ? "-" : stateWord ) " " ( ( stateAt == "" ) ? "-" : stateAt ) ; }
 	else if ( storedColumns == "17" ) { statedColumns = " " ( ( stateWord == "" ) ? "-" : stateWord ) " " ( ( stateAt == "" ) ? "-" : stateAt ) " " ( ( refusedCount == "" ) ? "-" : refusedCount ) ; }

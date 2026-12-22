@@ -117,11 +117,21 @@ rigAssert "the start waited its ten seconds and ended: nothing was spawned (no b
 rigAssert "one line says so, naming the scan and the seconds" "$( grep -c -F 'nothing came on the member-work-session scan of magic-team.rigwaitshort.routine.md within 10 seconds: no agent was started' "$rigTmp/spawn.out" )" "1"
 
 echo "-- 2. empty, then input at 4 seconds: one spawn, and the report holds both --"
+( rigListTries=0
+  while [ "$rigListTries" -lt 80 ] ; do
+	rigStartFile="$( grep -l -x -F 'status: spawn-starting' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2>/dev/null | sed -n 1p )"
+	if [ -n "$rigStartFile" ] ; then cp "$rigStartFile" "$rigTmp/starting-record.md" ; break ; fi
+	rigListTries=$(( rigListTries + 1 )) ; sleep 0.1
+  done
+) &
+rigStartingLater=$!
 ( sleep 4 ; rigItem alpha ; rigItem beta ) &
 rigLater=$!
 rigTimed rigwaitlong
 wait "$rigLater" 2> /dev/null
+wait "$rigStartingLater" 2> /dev/null
 rigAssert "one spawn, started when the input came and not when the sixty seconds were out" "$( [ "$rigTook" -ge 3 ] && [ "$rigTook" -le 40 ] && echo early || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | grep -c . ):$( rigRecords )" "early:1:1"
+rigAssert "the session is recorded as starting while its input scan waits" "$( grep -c -x -F 'status: spawn-starting' "$rigTmp/starting-record.md" 2>/dev/null ):$( grep -c -x -F 'start-state: starting' "$rigTmp/starting-record.md" 2>/dev/null )" "1:1"
 rigAssert "the report the start was given holds both items that came together (read by the live run)" "$( grep -c 'alpha' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' ):$( grep -c 'beta' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' )" "yes:yes"
 rigAssert "and says nothing was waited on again: the spawn made no second scan folder" "$( find "$rigWs/.local/agents/scratch" -maxdepth 1 -name 'scan-wait.*' 2> /dev/null | grep -c . || : )" "0"
 
@@ -141,6 +151,39 @@ rigItem delta
 ## is input not yet handled, so it arrives at once, with or without a floor.
 rigAssert "an item standing in the inbox when the Wait starts is unhandled input: it arrives at once" "$( rigWaitOp --wait-source inbox:keeper-rig --wait-timeout 2 | LC_ALL=C cut -c1-21 )" "WAIT-RESULT: RECEIVED"
 rigAssert "with the floor of the line (a little earlier than the item) the item is an arrival: RECEIVED at once" "$( rigWaitOp --wait-source inbox:keeper-rig --wait-since-utime "$(( $( date +%s ) - 30 ))" --wait-timeout 2 )" "WAIT-RESULT: RECEIVED"
+
+echo "-- 5. a record whose start is not yet live is active and starting --"
+rigProbe="rig-start-state-0001"
+rigProbeRecord="$rigWs/.local/agents/spawned/$rigProbe/$rigProbe.spawn.md"
+{
+	printf -- '---\n'
+	printf 'session-id: %s\nspawn-id: %s\nhost: %s\nworkspace: ws\nowner: keeper-rig\nstatus: spawn-started\nstart-state: starting\nstarted-at: 2026-12-22 16:00 +0200\nsession-comment: keeper-rig,_start-state_probe\n---\n' \
+		"$rigProbe" "$rigProbe" "$( hostname -s 2> /dev/null )"
+} | env MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
+	AgentsSpawnRecordWrite "$1"
+' _ "$rigProbeRecord" || rigRefuse "the start-state probe record could not be written"
+env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SCHEDULE_THREAD=off bash "$rigTool" --manager-session-list --active > "$rigTmp/start-state-list.out" 2> "$rigTmp/start-state-list.err"
+rigAssert "the manager session list reads the record's start-state as starting" \
+	"$( awk -F'\t' -v want="$rigProbe" '$1 == "session" && $2 == want { print $4 ":" $16 ; }' "$rigTmp/start-state-list.out" 2>/dev/null )" "starting:active"
+env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SCHEDULE_THREAD=off bash "$rigTool" --manager-session-active-list > "$rigTmp/start-state-active.out" 2> "$rigTmp/start-state-active.err"
+rigAssert "the console's active list shows it too" \
+	"$( awk -F'\t' -v want="$rigProbe" '$1 == "session" && $2 == want { print $4 ":" $16 ; }' "$rigTmp/start-state-active.out" 2>/dev/null )" "starting:active"
+
+echo "-- 6. a normal session without an input-scan wait is also recorded as starting --"
+rigRoutine rigplain ''
+( rigPlainTries=0
+  while [ "$rigPlainTries" -lt 80 ] ; do
+	rigPlainFile="$( grep -l -x -F 'status: spawn-starting' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2>/dev/null | sed -n 1p )"
+	if [ -n "$rigPlainFile" ] ; then cp "$rigPlainFile" "$rigTmp/plain-starting-record.md" ; break ; fi
+	rigPlainTries=$(( rigPlainTries + 1 )) ; sleep 0.1
+  done ) &
+rigPlainWatcher=$!
+rigTimed rigplain
+wait "$rigPlainWatcher" 2> /dev/null
+rigAssert "the plain session has a starting record while its agent is not yet started" "$( grep -c -x -F 'status: spawn-starting' "$rigTmp/plain-starting-record.md" 2>/dev/null ):$( grep -c -x -F 'start-state: starting' "$rigTmp/plain-starting-record.md" 2>/dev/null )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INPUT SCAN WAIT OPTION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
