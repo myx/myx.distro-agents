@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionProjects.decl.include -- the one gate of the project selector words a session records in its own folder: one line of
+## words per append, read back whole. Functions only, never run.
+##
+
+## The selector words one session registered, in the order written: one line per call that appended, nothing expanded and no id resolved.
+## rc 1 and nothing printed for a bad session name, a session with no folder, and a session with no registration.
+AgentsToolsSessionProjects(){ ## session
+	local projPath="" projLine=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto projPath "${MMDAPP:-}" "${1:-}" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePathsSessionProjectsRecordInto projPath "$projPath" || return 1
+	[ -f "$projPath" ] || return 1
+	while IFS= read -r projLine ; do
+		printf '%s\n' "$projLine"
+	done < "$projPath"
+}
+
+## Appends one line that holds the words as given: the old lines and the new line into a temp beside the file, then renamed over it, so a
+## write cut short never reads as half a registration. A line of `--filter-` or `--remove-` words narrows. rc 1 for no words, a bad session
+## name and a session with no folder.
+AgentsToolsSessionProjectsAppend(){ ## session, words...
+	local projPath="" projTemp=""
+	[ "$#" -ge 2 ] || return 1
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto projPath "${MMDAPP:-}" "$1" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePathsSessionProjectsRecordInto projPath "$projPath" || return 1
+	[ -d "${projPath%/*}" ] || return 1
+	projTemp="$( mktemp "$projPath.XXXXXX" 2> /dev/null )" || return 1
+	if { [ ! -f "$projPath" ] || cat "$projPath" > "$projTemp" ; } 2> /dev/null && printf '%s\n' "${*:2}" >> "$projTemp" 2> /dev/null && mv -f "$projTemp" "$projPath" 2> /dev/null ; then
+		return 0
+	fi
+	rm -f -- "$projTemp" 2> /dev/null || :
+	return 1
+}
+
+## The project ids the words a session registered select: one id a line, each once, in first-seen order. A bad session name returns 1.
+## A session with no registration prints nothing and returns 0; a facility failure returns the facility's own status.
+AgentsToolsSessionProjectsRebuilt(){ ## session
+	local projWords=""
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	projWords="$( AgentsToolsSessionProjects "$1" )" || return 0
+	projWords="${projWords//$'\n'/ }"
+	[ -n "$projWords" ] || return 0
+	(
+		set +e ; set -f
+		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
+		AgentsContext --distro-from-source || { echo "⛔ ERROR: AgentsToolsSessionProjectsRebuilt: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
+		Require ListDistroProjects || :
+		Distro ListDistroProjects $projWords < /dev/null | awk '!seen[$0]++'
+		projStatus="${PIPESTATUS[0]}"
+		[ "$projStatus" = 0 ] || exit "$projStatus"
+	)
+}
