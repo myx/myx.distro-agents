@@ -126,7 +126,7 @@ def consolesFocus(state, row):
 
 registerPlugin({
     "name": "consoles",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "root": {"id": "consoles", "label": "Consoles", "go": "Co~n~soles", "group": "places"},
     "focus": {"consoles": "consolesFocus"},
     "summaries": {

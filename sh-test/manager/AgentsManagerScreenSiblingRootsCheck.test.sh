@@ -90,6 +90,24 @@ rowids ids
 RIGSCRIPT
 rigAssert "Configuration of the agents app holds the checker and the keys ahead of Installed Subsystems" "$( rigIds ids .. checker keys subsystems )" ".. checker keys subsystems "
 
+echo "-- 5. Local AI under This Machine in the local app --"
+rigCase local-ai
+rigScript local <<'RIGSCRIPT'
+at @machine
+rowids ids
+RIGSCRIPT
+rigAssert "Local AI stands under This Machine in the local app" "$( rigIds ids .. local-ai )" ".. local-ai "
+
+echo "-- 6. Consoles in every sibling console app --"
+for rigSiblingApp in local source deploy remote ; do
+	rigCase "consoles-$rigSiblingApp"
+	rigScript "$rigSiblingApp" <<'RIGSCRIPT'
+at @consoles
+rowids ids
+RIGSCRIPT
+	rigAssert "Consoles is a root of the $rigSiblingApp app" "$( rigIds ids .. )" ".. "
+done
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN SIBLING ROOTS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	exit 1
