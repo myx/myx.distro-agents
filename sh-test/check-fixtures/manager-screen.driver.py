@@ -117,6 +117,15 @@ class TextSurface:
             for cell in range(max(0, column), min(self.columns, column + count)):
                 self.looks[line][cell] = look
 
+    ## A shadow keeps the ground look of the cell it lands on, and the shadow look is drawn over it.
+    def putShadow(self, line, column, text, look):
+        if not hasattr(self, "shadowGround"):
+            self.shadowGround = {}
+        for offset, character in enumerate(text):
+            if 0 <= line < self.lines and 0 <= column + offset < self.columns:
+                self.shadowGround[(line, column + offset)] = self.looks[line][column + offset]
+        self.put(line, column, text, look)
+
     def cursor(self, line, column):
         self.cursorAt = None if line is None else (line, column)
 
@@ -308,6 +317,13 @@ def scriptRun(module):
             ("dialogHolds", " / ".join(
                 "%s: %s" % paragraph if isinstance(paragraph, tuple) else paragraph
                 for control in (state.dialog["controls"] if state.dialog else ()) for paragraph in control["lines"])),
+            ("dialogOptions", " / ".join(
+                "%s=%s" % (control["name"], ",".join(option[0] for option in control.get("options", ())))
+                for control in (state.dialog["controls"] if state.dialog else ()) if control.get("options"))),
+            ("dialogOptionWords", " / ".join(
+                "%s=%s" % (control["name"], ",".join(option[1] for option in control.get("options", ())))
+                for control in (state.dialog["controls"] if state.dialog else ()) if control.get("options"))),
+            ("dialogControls", ",".join(control["name"] for control in (state.dialog["controls"] if state.dialog else ()))),
             ("dialogSays", state.dialog["says"] if state.dialog else ""),
             ("dialogBox", ",".join(str(value) for value in state.dialog["plan"]["box"]) if state.dialog and state.dialog["plan"] else ""),
             ("waiting", len(state.waiting)),

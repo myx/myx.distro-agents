@@ -124,6 +124,7 @@ turn
 get s1
 RIGSCRIPT
 rigAssert "c on the CLI services reads the form of the wizard once, by the operation, and opens the service form of a new preset: the name field first, empty" "$( printf '%s\n' "$rigOut" | sed -n "s/^row.selected=//p" | sed -n 1p ) / $( grep -c -x -F -- '--manager-wizard-read cli-service' "$MANAGER_SCREEN_RIG/calls" || : ) / $( printf '%s\n' "$rigOut" | sed -n "s/^s1.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^s1.dialog=//p" | sed -n 1p )" "presets / 1 / Configure CLI Service: a new preset / wizard:cli-service:0:name|"
+rigAssert "the service page lists the supported service types and no user preset" "$( printf '%s\n' "$rigOut" | sed -n "s/^s1.dialogOptions=//p" | sed -n 1p )" "service=claude,copilot,grok,gemini,scaleway,universal,deepseek,claude-native,copilot-native,grok-native / effort=,low,default,normal,high,hard / cache= / images=,on,off"
 rigCase cli2
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -181,6 +182,7 @@ get endpoint
 RIGSCRIPT
 rigAssert "n offers the three forms apart; choosing the universal one opens its form, the name field first" "$( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^chooser.dialogHolds=//p" | sed -n 1p | grep -c -F 'universal preset' ) / $( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "New preset / 1 / Configure CLI Service: a new preset / wizard:cli-service-universal:0:name"
 rigAssert "the next field of the universal form is the endpoint URL: the service URL the preset is reached at" "$( printf '%s\n' "$rigOut" | sed -n "s/^endpoint.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "wizard:cli-service-universal:0:endpoint"
+rigAssert "the universal page lists every universal harness setting" "$( printf '%s\n' "$rigOut" | sed -n "s/^uni.dialogControls=//p" | sed -n 1p )" "about,name,endpoint,model,effort,cache,images,context"
 rigCase cli4
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -198,6 +200,7 @@ turn
 get esc
 RIGSCRIPT
 rigAssert "choosing the extending form opens it: a name and the preset it extends, and no service and no credential" "$( printf '%s\n' "$rigOut" | sed -n "s/^ext.dialogTitle=//p" | sed -n 1p ) / $( printf '%s\n' "$rigOut" | sed -n "s/^ext.dialog=//p" | sed -n 1p | LC_ALL=C cut -d: -f1-2 )" "Configure CLI Service: a new preset / wizard:cli-service-extend"
+rigAssert "the extending page has no a new one choice" "$( printf '%s\n' "$rigOut" | sed -n "s/^ext.dialogOptionWords=//p" | sed -n 1p | LC_ALL=C grep -c -i -F 'a new one' || : )" "0"
 rigAssert "Esc leaves the wizard: no dialog is left, nothing is applied" "[$( printf '%s\n' "$rigOut" | sed -n "s/^esc.dialog=//p" | sed -n 1p )] $( grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 rigCase cli5
 rigScript <<RIGSCRIPT

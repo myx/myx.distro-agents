@@ -543,7 +543,7 @@ PENDING_READS = {
 ## the root list; its copy with --count is read on the period for the row's number
 registerPlugin({
     "name": "pending",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "root": {"id": "pending", "label": "Pending Questions", "go": "~P~ending Questions", "group": "watch"},
     "focus": {"pending": "pendingFocus"},
     "counted": {"pending": "pendingCount"},

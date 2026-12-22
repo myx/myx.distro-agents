@@ -98,6 +98,15 @@ rowids ids
 RIGSCRIPT
 rigAssert "Local AI stands under This Machine in the local app" "$( rigIds ids .. local-ai )" ".. local-ai "
 
+echo "-- 5a. Pending Questions is a root of every console app --"
+for rigSiblingApp in local source deploy remote ; do
+	rigCase "pending-$rigSiblingApp"
+	rigScript "$rigSiblingApp" <<'RIGSCRIPT'
+rowids ids
+RIGSCRIPT
+	rigAssert "Pending Questions is a root of the $rigSiblingApp app" "$( rigIds ids pending )" "pending "
+done
+
 echo "-- 6. Consoles in every sibling console app --"
 for rigSiblingApp in local source deploy remote ; do
 	rigCase "consoles-$rigSiblingApp"

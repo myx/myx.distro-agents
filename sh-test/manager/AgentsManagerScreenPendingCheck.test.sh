@@ -605,6 +605,36 @@ rigAssert "Enter answers: the dialog closes, and the operation is called once, w
 rigAssert "its success stands in the status line"                     "[$( rigVal done.notice )] [$( rigVal done.dialog )]" "[answered: drop, as user-rig] []"
 rigAssert "and the list is read again after it"                       "$( sed -n '/^--manager-pending-reply-answer /,$p' "$MANAGER_SCREEN_RIG/calls" | grep -c -x -F -- "$rigRead" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/read/' )" "read"
 
+echo "-- an answer dialog whose question is long scrolls its text, and holds both the list and the field --"
+rigLongQuestion="LONG_QUESTION_BEGIN This question explains at length why the two runs cannot both be kept, what each run changed, and why the second one is still waiting. The first paragraph runs on with enough detail that a narrow dialog must break it across several lines. LONG_QUESTION_MIDDLE The second paragraph repeats the point for the scroll: the answer list and the words field both remain in the dialog while the question moves."
+for rigLongCopy in 1 2 ; do
+	rigLongQuestion="$rigLongQuestion $rigLongQuestion"
+done
+rigLongQuestion="$rigLongQuestion LONG_QUESTION_END"
+LC_ALL=C awk -v longQuestion="$rigLongQuestion" 'BEGIN { changed = 0 ; } !changed && /^question: Fix B is approved as correct and urgent/ { print "question: " longQuestion ; changed = 1 ; next ; } { print ; }' "$rigTmp/three.asks" > "$rigTmp/long.asks"
+rigCase longquestion long.asks rows
+rigActs "$rigAskDecision" drop "be sure"
+rigScriptActs <<'RIGSCRIPT'
+size 80 24
+turn
+keys 2
+wait list 30
+keys DOWN DOWN DOWN
+wait acts 30
+wait view 30
+turn
+keys ENTER
+turn
+get dlg
+box before
+keys PGDN PGDN PGDN PGDN PGDN
+turn
+get after
+box after
+RIGSCRIPT
+rigAssert "the answer dialog with a list and a field holds its text before scrolling" "$( rigBoxHolds before '║   LONG_QUESTION_BEGIN' ) $( rigBoxHolds before 'LONG_QUESTION_END' )" "1 0"
+rigAssert "PgDn scrolls the question text, which reaches its end while the dialog still holds the answer list and words field" "$( rigBoxHolds after 'LONG_QUESTION_END' ) [$( rigVal after.dialog )] $( rigVal dlg.dialogTitle )" "1 [answer:answers|1] Answer the decision of keeper-myx"
+
 echo "-- y on a plain question: its words are the answer, an empty one is refused inside; o shows its link --"
 rigCase plain three.asks rows
 rigActs "$rigAskPlain" "use it" -
