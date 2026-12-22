@@ -275,6 +275,9 @@ rigAssert "Sessions: the Activity root is the table every root draws, its subsec
 rigAssert "Sessions: what is alive stands in the same table under STATE: the open sessions, the agents running and waiting, and the newest" \
 	"$( rigHas sessions 'STATE' ) $( rigHas sessions 'Open sessions' ) $( rigHas sessions 'Agents' ) $( rigHas sessions 'running' ) $( rigHas sessions 'Newest session' )" \
 	"1 1 1 1 1"
+rigAssert "Sessions: the session states are explained under the folder table, starting before the agent runs" \
+	"$( rigHas sessions 'Session states' ) $( rigHas sessions 'its agent has not run yet' ) $( rigHas sessions 'awaiting-review' ) $( rigHas sessions 'its runs have ended' )" \
+	"1 1 1 1"
 rigAssert "Sessions: the table is all the root shows -- no count of rows above it, and no title claiming rows" \
 	"$( rigHas sessions 'more' ) $( rigTitle sessions | grep -c -E 'rows\]' )" \
 	"0 0"

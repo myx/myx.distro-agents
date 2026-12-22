@@ -160,9 +160,12 @@ AgentsToolsManagerSessionRowsStoreRows(){ ## stored rows text, the operation as 
 	AgentsToolsManagerSessionRowsRender "$measuredDated" "$storePending" "$storeActive" "" "$storeKept" "$storeControl"
 }
 
-## The active sessions read the registry, so a session with a starting record and no live block yet is listed.
+## Active sessions from the live blocks alone: no closed session's folder, record or store is opened.
 AgentsToolsManagerSessionRowsActiveRows(){ ## the operation as it was called, "active" or empty
-	AgentsToolsManagerSessionRows --manager-session-list active
+	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
+	local activeRows
+	activeRows="$( AgentsToolsSessionLiveBlockText )" || :
+	AgentsToolsManagerSessionRowsStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )"
 }
 
 ## Closed sessions, one page of the append-only index with a runs block per row: nothing grows with the store.

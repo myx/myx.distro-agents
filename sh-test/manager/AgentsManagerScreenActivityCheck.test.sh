@@ -188,7 +188,7 @@ rigAssert "Active Sessions are those that are not closed: the running one, the w
 rigAssert "Closed Sessions are the finished ones" "$( rigVal closed )" ".. $rigS3"
 rigAssert "Top Tokens are the sessions whose tokens are known, the ones that ate most first; the one with no figure is left out, one counted with a + keeps its number" \
 	"$( rigVal top )" ".. $rigS3 $rigS1 $rigS2 $rigS5"
-rigAssert "one read of the list of the sessions makes them all" "$( rigCalled --manager-session-list )" "1"
+rigAssert "one read of the list of the sessions makes them all" "$( rigCalled --manager-session-active-list )" "1"
 rigAssert "a session shows by its name and its state, with its tokens at the end" "[$( rigVal r1 )][$( rigVal r2 )][$( rigVal r3 )][$( rigVal r4 )]" \
 	"[ daily of Monday  running   1.5M ►][ 22222222-0000-4… waiting   40K+ ►][ far away unknown-foreign      - ►][ keeper-app 555… unclosed    500 ►]"
 rigAssert "the left pane shows the table of that list: its sessions only" "[$( rigVal head )]" "[ SESSION              STATE     AGE AGENTS TOKENS MEMBERS]"

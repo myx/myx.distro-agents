@@ -82,7 +82,7 @@ rigCalls(){ ## how many times the stand-in was started. The list of the location
 	grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigListCalls(){ ## how many times the one list of the sessions was asked for: the question this case is about, not every call it made
-	grep -c -x -F -- '--manager-session-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- '--manager-session-active-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigCall(){ ## number -- the arguments of that start, the list of the locations, which every start of the screen reads and `a` reads again, not counted
 	LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -n "${1}p"
@@ -121,7 +121,7 @@ cells crow3 4 85 119
 looks cl
 RIGSCRIPT
 ## Each list is read on the page that shows it, not once for every section.
-rigAssert "the live list is read once, and the closed lists read the closed window of the same store"  "[$( rigCall 1 )] $( rigCalls )" "[--manager-session-list] 2"
+rigAssert "the live list is read once, and the closed lists read the closed window of the same store"  "[$( rigCall 1 )] $( rigCalls )" "[--manager-session-active-list] 2"
 rigAssert "Active Sessions holds the sessions that are not closed, the row that goes up first, in the order of the operation" "[$( rigVal row1 )] $( rigVal a.rows )" "[>..] 5"
 rigAssert "a session with a name shows its name, with its spaces, and its state" "[$( rigVal row2 )]" "[ daily of Monday         running ►]"
 rigAssert "one without a name shows the id of its session"           "[$( rigVal row3 )]" "[ 22222222-0000-4000-800… waiting ►]"

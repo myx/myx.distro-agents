@@ -1009,12 +1009,20 @@ def launchFocus(state, row):
 
 ## ---- the lists of `Activity`: made from the rows of the sessions the list read gave ----
 
-## Live sessions, another host's `unknown-foreign` ones included.
+## Live sessions, a just-ended session in its linger and another host's `unknown-foreign` ones included.
 def activeSessionRows(state, path):
     held = state.rows.get(SESSIONS_OF)
     if held is None:
         return None
-    return [one for one in held if one["session"]["phase"] == "active" or one["session"]["state"] == "unknown-foreign"]
+    rows = []
+    for one in held:
+        if one["session"]["phase"] not in ("active", "ended") and one["session"]["state"] != "unknown-foreign":
+            continue
+        if one["session"]["phase"] == "ended":
+            age = ageText(registryEpoch(one["session"]["stateAt"]), nowEpoch())
+            one = dict(one, look=DIM, tail="ended just now" if age in ("", "0m") else "ended %s ago" % age)
+        rows.append(one)
+    return rows
 
 
 ## The sessions that are closed: every one the list gave a phase other than `active`.
@@ -1227,6 +1235,20 @@ def activityTree():
 ## Where the one line the root's pane prints stands: what `--manager-session-summary` answered, kept as the numbers of that page.
 ACTIVITY_STATE_OF = "activity:state"
 
+## What each session state means, for the Activity root pane.
+SESSION_STATE_WORDS = (
+    ("starting", "the tooling is starting it and its agent has not run yet"),
+    ("running", "an agent is working in it now"),
+    ("busy", "a live agent is waiting on a busy provider"),
+    ("waiting", "it is waiting on a person or an answer"),
+    ("paused", "a pause is holding it"),
+    ("awaiting-review", "a run handed back and waits for its verdict"),
+    ("unclosed", "a run has an open record but no live process"),
+    ("unknown-foreign", "another host has its open record"),
+    ("failed", "every run of it died on its start"),
+    ("finished", "its runs have ended"),
+)
+
 
 ## The root's summary: its subsections, then what is alive now; history is not counted.
 def activitySummary(state, path, row, form):
@@ -1243,7 +1265,10 @@ def activitySummary(state, path, row, form):
                  ["Agents", "%d running, %d waiting" % (running, waiting)],
                  ["Newest session", held[0]["label"] if held else "-"]]
         looks += [[None, None], [BOLD, None], [None, None], [None, None], [None, None]]
-    return tableSummaryLines(state, ("FOLDER", "WHAT"), rows, ("key", "text"), looks=looks)
+    lines = tableSummaryLines(state, ("FOLDER", "WHAT"), rows, ("key", "text"), looks=looks)
+    lines += headingLines("Session states")
+    lines += factLines([(word, what, stateLook(word)) for word, what in SESSION_STATE_WORDS], state.viewWidth - 1)
+    return lines
 
 
 ## The levels of the `activity-state` read: the one line `--manager-session-summary` printed, as the numbers the root's pane prints.

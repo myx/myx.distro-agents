@@ -73,14 +73,43 @@ AgentsToolsSessionLiveBlockWrite(){ ## session id, seq
 	return 0
 }
 
+## One session's live block before its control state exists: seq 0, its rows from the record the tracking name and spawn id name.
+AgentsToolsSessionLiveBlockStartWrite(){ ## session id, tracking name, spawn id
+	local swId="${1:-}" swTracking="${2:-}" swSpawn="${3:-}" swDir swPath swRecord swTemp
+	case "$swId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$swTracking" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$swSpawn" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	AgentsToolsSessionStores swDir "$MMDAPP" || return 1
+	swPath="$swDir/$swId.rows"
+	[ ! -e "$swPath" ] || return 1
+	swRecord="$MMDAPP/.local/agents/spawned/$swTracking/$swSpawn.spawn.md"
+	[ ! -d "$swRecord" ] || swRecord="$swRecord/$swSpawn.spawn.md"
+	[ -f "$swRecord" ] || return 1
+	mkdir -p "$swDir" 2> /dev/null || return 1
+	swTemp="$( mktemp "$swPath.XXXXXX" 2> /dev/null )" || return 1
+	{
+		printf 'seq: 0\nowner: -\n'
+		{
+			printf 'D%s\n' "$swId"
+			printf 'S%s\n' "$swRecord"
+		} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
+	} > "$swTemp" 2> /dev/null \
+		&& chmod 644 "$swTemp" 2> /dev/null \
+		&& mv -f "$swTemp" "$swPath" 2> /dev/null \
+		|| { rm -f "$swTemp" 2> /dev/null ; return 1 ; }
+	printf '%s\n' "$swPath"
+	return 0
+}
+
 ## The live blocks, as one registry text: `<id><TAB><alive|gone|none><TAB><pid>` a block for the control column of every list,
 ## and the block's own rows after it. The folder's own listing is the answer, and no store is walked for it. A block whose
 ## `seq:` is not its session's is `stale`, and its rows are left out: its owner rewrites it at its next state write, and until
 ## then it is no fact. A block whose thread is gone is still listed with its rows, so a crashed thread is read and never
-## hidden. A finished session is no live one: its block is removed, never listed. The process list is read once for every
-## block, never once a block.
+## hidden. A block of a just-finished session stands in its minute of recent ending; an older finished block is removed. The
+## process list is read once for every block, never once a block.
 AgentsToolsSessionLiveBlockText(){
-	local liveDir liveFile liveId liveLine liveNumber liveWord livePid liveState liveEnded liveOut="" liveOwners="" liveNow="" liveTab=$'\t' liveCount=0 liveIndex=0
+	local liveDir liveFile liveId liveLine liveNumber liveWord livePid liveState liveEnded liveEndedAt="" liveClock="" liveOut="" liveOwners="" liveNow="" liveTab=$'\t' liveCount=0 liveIndex=0
 	local liveIds=() liveSeqs=() liveHeads=() liveBodies=()
 	AgentsToolsSessionStores liveDir "${MMDAPP:-}" || return 0
 	[ -d "$liveDir" ] || return 0
@@ -117,17 +146,25 @@ AgentsToolsSessionLiveBlockText(){
 		esac
 		case "$livePid" in ''|*[!0-9]*) livePid="-" ;; esac
 		liveState="" liveEnded=""
-		while IFS= read -r liveLine || [ -n "$liveLine" ] ; do
-			case "$liveLine" in
-				"state: finished") liveEnded=1 ;;
-				"seq: "*) liveState="${liveLine#seq: }" ; break ;;
-			esac
-		done < "$MMDAPP/.local/agents/sessions/$liveId/control/state" 2> /dev/null
-		## A finished session has no live block: the closed index holds it, and a block its close left behind is removed here.
+		if [ -f "$MMDAPP/.local/agents/sessions/$liveId/control/state" ] ; then
+			while IFS= read -r liveLine || [ -n "$liveLine" ] ; do
+				case "$liveLine" in
+					"state: finished") liveEnded=1 ;;
+					"seq: "*) liveState="${liveLine#seq: }" ; break ;;
+				esac
+			done < "$MMDAPP/.local/agents/sessions/$liveId/control/state" 2> /dev/null
+		fi
+		## A seq-0 block is a start before its session's control state exists; its rows stand as written.
+		if [ -z "$liveState" ] && [ "${liveSeqs[liveIndex]}" = 0 ] ; then liveState="0" ; fi
+		## A just-finished session stays in the active list for its minute; an older finished block is removed here.
 		if [ -n "$liveEnded" ] ; then
-			rm -f -- "$liveDir/$liveId.rows" 2> /dev/null || :
-			liveIndex=$(( liveIndex + 1 ))
-			continue
+			if [ -z "$liveClock" ] ; then liveClock="$( date +%s )" || : ; fi
+			liveEndedAt="$( date -r "$MMDAPP/.local/agents/sessions/$liveId/control/state" +%s 2> /dev/null )" || :
+			if [ -z "$liveEndedAt" ] || [ $(( liveClock - liveEndedAt )) -ge 60 ] ; then
+				rm -f -- "$liveDir/$liveId.rows" 2> /dev/null || :
+				liveIndex=$(( liveIndex + 1 ))
+				continue
+			fi
 		fi
 		## A block its owner has not caught up is rebuilt here, by the same writer that owns it, at the token its state carries
 		## now: the reader never takes a stale block as fact, and never drops a live session from a list for want of a row.

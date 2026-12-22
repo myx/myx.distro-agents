@@ -323,12 +323,12 @@ LIST_WIDE = {"from": 34, "cells": 6}
 LIST_PAD = 1
 ## How a state shows where the left pane sets one out (stateLook), by the words the operations print: the look of what is well, of what to look at, of what is bad, and dim for what is over; a word not named is drawn as the text around it. STATE_RANKS orders those looks, the worst last, and gives a text the look of its worst word.
 STATE_LOOKS = {
-    "running": LEVEL_OK, "working": LEVEL_OK, "thinking": LEVEL_OK, "tool": LEVEL_OK, "idling": LEVEL_OK, "alive": LEVEL_OK, "present": LEVEL_OK, "ok": LEVEL_OK, "startable": LEVEL_OK,
+    "running": LEVEL_OK, "starting": LEVEL_OK, "working": LEVEL_OK, "thinking": LEVEL_OK, "tool": LEVEL_OK, "idling": LEVEL_OK, "alive": LEVEL_OK, "present": LEVEL_OK, "ok": LEVEL_OK, "startable": LEVEL_OK,
     "set": LEVEL_OK, "secret-set": LEVEL_OK, "succeeded": LEVEL_OK,
     "waiting": LEVEL_WARN, "parked": LEVEL_WARN, "unclosed": LEVEL_WARN, "paused": LEVEL_WARN, "busy": LEVEL_WARN, "warn": LEVEL_WARN, "missing": LEVEL_WARN,
     "secret-missing": LEVEL_WARN, "members": LEVEL_WARN, "not-in-registry": LEVEL_WARN,
     "fail": LEVEL_BAD, "failed": LEVEL_BAD, "gone": LEVEL_BAD, "broken": LEVEL_BAD, "not-startable": LEVEL_BAD,
     "session-ended": LEVEL_BAD, "not-present": LEVEL_BAD, "x": LEVEL_BAD,
-    "finished": DIM, "skipped": DIM, "never": DIM,
+    "finished": DIM, "ended": DIM, "skipped": DIM, "never": DIM,
 }
 STATE_RANKS = (DIM, LEVEL_OK, LEVEL_WARN, LEVEL_BAD)

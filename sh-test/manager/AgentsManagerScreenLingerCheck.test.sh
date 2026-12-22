@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on where a session that has ended stands (activeSessionRows and closedSessionRows in
 ## sh-lib/manager/AgentsManagerScreen.Sessions.py), run rather than read, through the driver and the stand-in dispatcher. Held:
-##   1. Active Sessions holds the live sessions alone: one the list gives the phase `ended` or `closed` is not there.
-##   2. Both stand in Closed Sessions, each with its state as it is.
+##   1. A session finished in its linger still stands in Active Sessions, and its row says `ended just now` where its state stood.
+##   2. One finished earlier stands in Closed Sessions alone, with its state as it is.
 ##   3. A running session's row is as it was: its state at its tail.
 ## Offline: no operation of the real tooling is called. The clock is the driver's `wall`.
 set -u
@@ -79,14 +79,15 @@ rigListRow(){ ## what a row shows as, its tail -- that row of the list as it is 
 	## right edge, not selected: the widths the table fits to those 34 cells, frozen from a run of this screen
 	case "$1:$2" in
 		"daily of Monday:running") printf ' daily of Monday  running      - ►' ;;
+		"just ended:ended just now") printf ' just end… ended just now      - ►' ;;
 		"just ended:finished") printf ' just ended      finished      - ►' ;;
 		"long ended:finished") printf ' long ended      finished      - ►' ;;
 		*) printf ' %-*s %s - ►' "$(( 15 - ${#2} ))" "$1" "$2" ;;
 	esac
 }
-rigAssert "Active Sessions holds the running one alone, under the row that goes up" "$( rigVal a.rows )" "2"
+rigAssert "Active Sessions holds the running one and the one that has just ended, two rows under the row that goes up" "$( rigVal a.rows )" "3"
 rigAssert "the running session's row is as it was"                        "[$( rigVal row3 )]" "[$( rigListRow "daily of Monday" "running" )]"
-rigAssert "the session that has just ended is not among them"            "[$( rigVal row4 )]" "[]"
+rigAssert "the session that has just ended says so where its state stood" "[$( rigVal row4 )]" "[$( rigListRow "just ended" "ended just now" )]"
 rigAssert "nor the one that ended ten minutes ago"                       "[$( rigVal row5 )]" "[]"
 rigAssert "Closed Sessions holds both ended ones, each with its state"   "$( rigVal c.rows ) [$( rigVal row6 )][$( rigVal row7 )]" "3 [$( rigListRow "just ended" "finished" )][$( rigListRow "long ended" "finished" )]"
 
