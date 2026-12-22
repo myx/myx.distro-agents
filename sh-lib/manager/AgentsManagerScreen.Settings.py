@@ -547,7 +547,7 @@ def settingsFocus(state, row):
 ## The `lines` places of the digest changed by these forms wherever listed, also in `Team Members`.
 registerPlugin({
     "name": "settings",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "root": {"id": "settings", "label": "Settings", "go": "S~e~ttings", "group": "setup"},
     "registries": {"lines": "place"},
     "focus": {"settings/*": "settingsFocus"},

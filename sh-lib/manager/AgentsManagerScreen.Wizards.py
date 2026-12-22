@@ -554,7 +554,7 @@ def gitFocus(state, row):
 
 registerPlugin({
     "name": "git",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "mount": "configuration",
     "root": {"id": "git", "label": "Git Settings"},
     "focus": {"git": "gitFocus"},
@@ -662,7 +662,7 @@ def harnessApplyProtocol(state, held):
 ## One folder, since one read gives all three settings; mounted after `Git Settings`, ahead of the folders of `.local` (Plugins.py).
 registerPlugin({
     "name": "harness",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "mount": "configuration",
     "root": {"id": "harness", "label": "Configure Harness"},
     "focus": {"harness": "harnessFocus"},
@@ -783,7 +783,7 @@ ACTION_REFUSALS["keytrustdelete"] = lambda state, row: "this is not a key we tru
 
 registerPlugin({
     "name": "wizards",
-    "apps": ("agents",),
+    "apps": ("agents", "local", "source", "deploy", "remote"),
     "integrates": {"configuration": {"wizards": (
         {"name": "harness-retries", "title": "Configure Harness: retries", "read": ["--manager-harness-read"], "parse": "parseHarnessSettings",
          "steps": ("harnessStepRetries",), "apply": "harnessApplyRetries"},

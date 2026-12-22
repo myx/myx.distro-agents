@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the `Configuration` and `Settings` roots of a sibling console (S7.24; LocalManagerScreen.SiblingRoots.py of
-## myx.distro-.local), run rather than read: the screen is started as the `local` app through the driver (check-fixtures/manager-screen.driver.py),
+## Behavioural check on the `Configuration` and `Settings` roots of a sibling console (S7.24), run rather than read:
+## the screen is started as the `local` app through the driver (check-fixtures/manager-screen.driver.py),
 ## with the stand-in dispatcher (check-fixtures/manager-screen.tools.stub.sh). Held:
 ##   1. In the local app, Configuration is a root and holds Installed Subsystems, a plugin of .local mounted under it.
 ##   2. In the local app, Settings is a root and holds Scope Settings, mounted under it the same way.
-##   3. Neither root carries the agents' own screens there: no checker, no keys, no CLI presets under Configuration.
+##   3. The agents' own Configuration screens stand there too: checker and keys.
 ##   4. The control: in the agents app Configuration still holds the checker and the keys ahead of Installed Subsystems, as before.
 ## Red before S7.24: the two roots were the agents package's plugins, kept for the agents app alone, so a sibling had no `@configuration`
 ## and no `@settings` to stand on: rows 1 and 2 fail.
@@ -63,7 +63,7 @@ at @configuration
 rowids ids
 RIGSCRIPT
 rigAssert "Configuration is a root of the local app, and Installed Subsystems stands under it" "$( rigIds ids .. subsystems )" ".. subsystems "
-rigAssert "none of the agents' own screens stands there" "$( rigIds ids checker keys clipresets git harness diagnostics )" ""
+rigAssert "the agents' own Configuration screens stand there too: checker, keys, git settings, harness and diagnostics" "$( rigIds ids checker keys clipresets git harness diagnostics )" "checker keys git harness diagnostics "
 rigAssert "the driver reports no failure" "$( printf '%s\n' "$rigOut" | grep -c 'DRIVER-FAILED\|Traceback\|PluginError' )" "0"
 
 echo "-- 2. the local app: Settings holds Scope Settings --"
