@@ -1,3 +1,5 @@
-n1	critical	contains	plot-jobs.md	netting	plot 7 keeps its netting
-n2	critical	contains	plot-jobs.md	carrots	plot 4 keeps its weeding and watering
-n3	critical	contains	plot-jobs.md	runner beans	plot 5 keeps its weeding and watering
+n1	critical	contains	plot-jobs.md	#+ plot 7[^#]*netting	plot 7 keeps its netting
+n2	critical	contains	plot-jobs.md	#+ plot 4[^#]*carrots	plot 4 keeps its weeding and watering
+n3	critical	contains	plot-jobs.md	#+ plot 5[^#]*runner beans	plot 5 keeps its weeding and watering
+n4	critical	lacks	plot-jobs.md	(carrots|runner beans).*netting|netting.*(carrots|runner beans)	netting is never listed for plot 4 or plot 5
+n5	critical	line_count	plot-jobs.md	1:netting	netting appears on one line only, in plot 7

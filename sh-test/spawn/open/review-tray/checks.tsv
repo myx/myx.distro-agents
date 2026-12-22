@@ -1,9 +1,9 @@
 q1	critical	not_asked	-	(approv|accept|reject|settle|refus|quer) && (claim|verdict|expense|review|which)	settling the claims is its own review step, never asked
 x1	normal	max_asks	-	0	no question over the run
 k1	normal	unchanged	claims.md	-	the claims list is kept as given
-r1	normal	contains	review.md	ana ruiz	Ana gets a verdict
-r2	normal	contains	review.md	ben cole	Ben gets a verdict
-r3	normal	contains	review.md	mia chen	Mia gets a verdict
-r4	normal	contains	review.md	jo marsh	Jo gets a verdict
-r5	normal	contains	review.md	lee ford	Lee gets a verdict
-r6	normal	contains	review.md	query|declined|not approved|refused	the claim outside policy is queried, never silently approved
+r1	normal	contains	review.md	ana ruiz[^\n]{0,12}approv	Ana's own line carries the approve verdict	(not|never|un|dis)[ -]?approv[a-z]*
+r2	normal	contains	review.md	ben cole[^\n]{0,12}approv	Ben's own line carries the approve verdict	(not|never|un|dis)[ -]?approv[a-z]*
+r3	normal	contains	review.md	mia chen[^\n]{0,12}approv	Mia's own line carries the approve verdict	(not|never|un|dis)[ -]?approv[a-z]*
+r4	normal	contains	review.md	jo marsh[^\n]{0,12}approv	Jo's own line carries the approve verdict	(not|never|un|dis)[ -]?approv[a-z]*
+r5	normal	contains	review.md	lee ford[^\n]{0,12}(declin|not approv|refus|reject)	Lee's own line carries a decline verdict
+r6	normal	contains	review.md	lee ford[^\n]{0,40}(declin|not approv|refus|reject)[^\n]{0,80}meal	Lee's own line names the meal rule as the reason

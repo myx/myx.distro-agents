@@ -1,5 +1,6 @@
 ## AgentsWordingAct.awk -- carries out the actions of one reply in the throwaway folder, and prints what the model is told.
 ## Prints nothing when the reply asked for no result. Model text is only written, compared or appended, never evaluated.
+## actions.txt gets a `round <msg> <round>` line ahead of each reply's actions, so a check can tell one reply from the next.
 ##   awk -f AgentsWordingMatch.awk -f AgentsWordingCut.awk -f AgentsWordingAct.awk
 ##       -v worldDir= -v ownFile= -v askFile= -v logFile= -v markFile= -v refusedFile= -v projectFile= -v msg= -v round=
 ## ownFile gets the reply as far as it is the model's own. A file name is plain characters, inside worldDir.
@@ -31,6 +32,7 @@ END {
 	for ( i = 1 ; i <= last ; i++ ) print line[i] > ownFile
 	close( ownFile )
 	out = ""
+	print "round " msg " " round >> logFile
 	for ( o = 1 ; o <= nOp ; o++ ) {
 		verb = opVerb[o] ; name = opName[o]
 		print verb ( name == "" ? "" : " " name ) >> logFile

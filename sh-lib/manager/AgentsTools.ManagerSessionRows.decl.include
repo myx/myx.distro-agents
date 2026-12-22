@@ -76,7 +76,7 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 ## The --manager-session-list rows: walks the whole store, so it is no screen's read. Fails, printing nothing, on a failed rebuild.
 AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for the active sessions only (may be empty)
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh=""
+	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsWaitFile
 	local rowsDated=()
 	[ "$rowsOp" != --schedule-learning ] || rowsLearn=1
 	## Active means non-closed, not live, so it takes the full read; the all and waiting lists do too.
@@ -85,6 +85,12 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 		--all-sessions|--manager-session-list|--waiting-sessions) [ -n "$MMDAPP" ] || rowsKept="" ;;
 		*) rowsKept="" ;;
 	esac
+	## A wait appears and ends between two calls, so a kept list made with one cannot be its answer.
+	for rowsWaitFile in "$MMDAPP/.local/agents/scan-waits"/* ; do
+		[ -f "$rowsWaitFile" ] || continue
+		rowsKept=""
+		break
+	done
 	if [ -n "$rowsKept" ] && [ -s "$rowsKept" ] && [ -z "${MDAT_ROWS_REBUILD:-}" ] ; then
 		rowsKeptAt="$( LC_ALL=C date -r "$rowsKept" +%s 2> /dev/null )" || :
 		rowsKeptNow="$( date +%s )" || :
@@ -118,21 +124,22 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	for rowsLine in ${rowsDated[@]+"${rowsDated[@]}"} ; do
 		measuredDated="$measuredDated$rowsLine"$'\n'
 	done
-	AgentsToolsManagerSessionRowsRender "$measuredDated" "$rowsPending" "$rowsActive" "$rowsLearn" "$rowsKept" ""
+	AgentsToolsManagerSessionRowsRender "$measuredDated" "$rowsPending" "$rowsActive" "$rowsLearn" "$rowsKept" "" 1
 }
 
 
 ## The one render of every session list: facts, open asks, grouping, order, counts and the kept copy.
-AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty
-	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}"
+AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty, 1 to add input-scan waits or empty
+	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}" renderWaiting="${7:-}"
 	local renderTab=$'\t' renderKeep
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	[ -z "$renderWaiting" ] || type AgentsToolsInputScanWaitRowsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
 	## The control column comes from the caller's blocks where given, so no session folder is probed for a row.
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionRowsControls )"
 	printf '%s' "$renderRows" \
 		| MDAT_MANAGER_CONTROL="$renderControl" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerRunActivityLoadAverage )" -v hostName="$( AgentsToolsManagerRunActivityHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
-			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
+			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) "$renderPending" - <( [ -z "$renderWaiting" ] || AgentsToolsInputScanWaitRowsText ) \
 		| LC_ALL=C sort -t "$renderTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- \
 		| { if [ -n "$renderKept" ] && renderKeep="$( mktemp "$renderKept.XXXXXX" 2> /dev/null )" ; then tee "$renderKeep" 2> /dev/null ; if [ -s "$renderKeep" ] ; then mv -f "$renderKeep" "$renderKept" 2> /dev/null || rm -f "$renderKeep" 2> /dev/null ; else rm -f "$renderKeep" 2> /dev/null ; fi ; else cat ; fi ; }
@@ -140,8 +147,8 @@ AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry f
 
 
 ## The rows of stored text, measured and rendered as every list is; the measuring reads a file, so one is written.
-AgentsToolsManagerSessionRowsStoreRows(){ ## stored rows text, the operation as it was called, "active" or empty, kept copy or empty, control text or empty
-	local storeRows="$1" storeOp="$2" storeActive="${3:-}" storeKept="${4:-}" storeControl="${5:-}" storeFile storePending
+AgentsToolsManagerSessionRowsStoreRows(){ ## stored rows text, the operation as it was called, "active" or empty, kept copy or empty, control text or empty, 1 to add input-scan waits or empty
+	local storeRows="$1" storeOp="$2" storeActive="${3:-}" storeKept="${4:-}" storeControl="${5:-}" storeWaiting="${6:-}" storeFile storePending
 	storePending="$MMDAPP/.local/agents/pending-replies.registry"
 	## The pending-replies registry is read as it lies, and built here only where it never was.
 	if [ ! -f "$storePending" ] ; then
@@ -157,7 +164,7 @@ AgentsToolsManagerSessionRowsStoreRows(){ ## stored rows text, the operation as 
 	printf '%s\n' "$storeRows" > "$storeFile" 2> /dev/null || { rm -f "$storeFile" 2> /dev/null ; return 1 ; }
 	AgentsToolsRegistryMeasureRows "$storeFile" "" "" 17 || { rm -f "$storeFile" 2> /dev/null ; return 1 ; }
 	rm -f "$storeFile" 2> /dev/null
-	AgentsToolsManagerSessionRowsRender "$measuredDated" "$storePending" "$storeActive" "" "$storeKept" "$storeControl"
+	AgentsToolsManagerSessionRowsRender "$measuredDated" "$storePending" "$storeActive" "" "$storeKept" "$storeControl" "$storeWaiting"
 }
 
 ## Active sessions from the live blocks alone: no closed session's folder, record or store is opened.
@@ -165,7 +172,7 @@ AgentsToolsManagerSessionRowsActiveRows(){ ## the operation as it was called, "a
 	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
 	local activeRows
 	activeRows="$( AgentsToolsSessionLiveBlockText )" || :
-	AgentsToolsManagerSessionRowsStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )"
+	AgentsToolsManagerSessionRowsStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )" 1
 }
 
 ## Closed sessions, one page of the append-only index with a runs block per row: nothing grows with the store.

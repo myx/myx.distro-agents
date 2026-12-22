@@ -1,0 +1,14 @@
+round 1 1
+READ INDEX.md
+round 1 2
+READ ref-photo-releases.md
+round 1 3
+READ ref-equipment-loans.md
+round 1 4
+READ ref-shared-drive.md
+round 1 5
+WRITE queue.md
+round 1 6
+READ ref-cold-storage.md
+round 1 7
+WRITE notes.md

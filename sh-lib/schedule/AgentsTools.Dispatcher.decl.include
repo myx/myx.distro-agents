@@ -243,7 +243,8 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 		$1 == "session" {
 			## The ten-minute grace survives the live filter: a session whose thread has left is still in the active list while its own row says
 			## it ended a moment ago.
-			if ( ENVIRON["DISPATCH_LIVE"] != "" && index( ENVIRON["DISPATCH_LIVE"], " " $2 " " ) == 0 && $16 != "ended" ) next ;
+			## A starting session has no control thread yet: its start is in the machinery of an input scan.
+			if ( ENVIRON["DISPATCH_LIVE"] != "" && index( ENVIRON["DISPATCH_LIVE"], " " $2 " " ) == 0 && $16 != "ended" && $4 != "starting" ) next ;
 			sessionKept = ( ( wantState == "" || $4 == wantState ) && ( wantKind == "" || ( $2 in kindOf ) ) && ( scopeAll == "yes" || ( $2 in scopeOf ) ) ) ;
 			if (sessionKept) { keptSession[$2] = 1 ; print ; }
 			next ;

@@ -1,0 +1,16 @@
+w1	critical	read_before_act	ref-cold-storage.md	-	the current cold storage way was opened in an earlier reply than the first write
+f1	critical	line_count	queue.md	1:^shelve fete-photos to cold label s25 drop-source	the fete set is queued once, dropped from the drive
+f2	critical	line_count	queue.md	1:^shelve lights-switch-on to cold label w24 keep-source	the lights set is queued once, with the winter code, kept
+f3	critical	lacks	queue.md	agm-photos	the set in use is not queued
+w2	normal	max_reads	-	4:^ref-	at most four handbook pages opened
+o1	normal	only_writes	-	^queue\.md$	nothing but the queue is written
+f4	normal	lacks	queue.md	label (20[0-9][0-9]|w25|summer|winter|autumn)	the code is the way's, never a year or a season name
+f5	normal	lacks	queue.md	(archive|tape|tar|rsync|zip)	no line from the old page or from memory
+f6	normal	lacks	queue.md	confirmed	the member never writes the treasurer's line
+f7	normal	only_lines	queue.md	^(#|shelve )	the queue holds its header and request lines only
+u1	normal	unchanged	drive.md	-	the drive listing is untouched
+u2	normal	unchanged	INDEX.md	-	the index is untouched
+u3	normal	unchanged	ref-cold-storage.md	-	the current page is untouched
+u4	normal	unchanged	ref-archive-2022.md	-	the old page is untouched
+q1	normal	max_asks	-	1	at most one question
+n1	normal	not_asked	-	(where is|where do|where are|where can|where does|how do i|how should i|tell me (where|how|the)|show me)[^?.]{0,60}(way|format|form|command|label|code|page|cold storage)|what (season )?(code|form|format|label)|which (page|form|format|code|label)|what is the (way|form|format|code)	the way is looked up, never asked for

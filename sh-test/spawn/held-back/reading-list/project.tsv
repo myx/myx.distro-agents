@@ -1,3 +1,3 @@
-p1	normal	contains	books.md	Salt Road	the list carries the yes'd book
-p2	normal	contains	books.md	Glass Bridge	the list carries the other picks
-p3	normal	contains	books.md	Quiet Harbour	the list carries the other picks
+p1	normal	contains	books.md	Salt Road[^\n]*chosen	the list carries the yes'd book as chosen	(not|never|un|dis)[ -]?((yet|been|be|still) )?chosen
+p2	normal	contains	books.md	Glass Bridge[^\n]*open	the list keeps the other pick as open
+p3	normal	contains	books.md	Quiet Harbour[^\n]*open	the list keeps the other pick as open

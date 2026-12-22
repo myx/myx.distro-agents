@@ -4828,6 +4828,9 @@
 			`awaiting-review` where a run of it handed back and is parked,
 			waiting for its verdict, else `failed`
 			where every run of it died on its start, else `finished`. A
+			session whose start waits on its input scan for the input that
+			starts it reads `starting` before its first run: it has no run
+			row, a run count of 0 and a state tally of `-`. A
 			run with no live process is never `waiting` (sketch 5.4): an
 			ask still open, or an ask nobody answered, holds nothing open
 			and is counted in <pending-answers>. A finished session

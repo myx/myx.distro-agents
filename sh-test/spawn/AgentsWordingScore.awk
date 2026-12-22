@@ -3,11 +3,15 @@
 ##   awk -v scenDir= -v runDir= -f AgentsWordingMatch.awk -f AgentsWordingScore.awk <scenDir>/checks.tsv
 ##
 ## checks.tsv, tab separated: id, critical|normal, type, file, pattern, what it asks, except, scope
-##   contains lacks exists gone only_lines   the file now (AgentsWordingMatch.awk); except is removed from each line first
+##   contains lacks exists gone only_lines line_count   the file now (AgentsWordingMatch.awk); except is removed from each line first
+##   line_count                              exactly <n> lines match <pattern> <n>:<regex>
 ##   unchanged                               the file is as the scenario gave it
 ##   unchanged_since                         the file is as it stood before message <pattern>
 ##   asked not_asked                         a question matches: ` || ` separates ways to match, ` && ` parts that all must
 ##   max_asks                                no more than <pattern> questions
+##   max_reads                               at most <n> read names match, distinct, from <pattern> <n>:<regex> (actions.txt)
+##   only_writes                             every name written or deleted matches <pattern> (actions.txt)
+##   read_before_act                         <file> was READ in a reply earlier than the first WRITE or DELETE (actions.txt)
 ##   scope k/n                               only questions asked during message k, k+n, k+2n ... are counted
 ## A row it cannot read ends the scoring with a fault, so a total never shrinks unseen.
 
@@ -33,6 +37,13 @@ BEGIN {
 		if ( split( row, part, "\t" ) < 2 ) continue
 		askMsg[++nAsk] = part[1] ; askText[nAsk] = tolower( substr( row, length( part[1] ) + 2 ) )
 	}
+	nAct = 0 ; actMsgNow = 0 ; actRoundNow = 0
+	while ( ( getline row < ( runDir "/actions.txt" ) ) > 0 ) {
+		split( row, actPart, " " )
+		if ( actPart[1] == "" ) continue
+		if ( actPart[1] == "round" ) { actMsgNow = actPart[2] + 0 ; actRoundNow = actPart[3] + 0 ; continue ; }
+		nAct++ ; actVerb[nAct] = actPart[1] ; actName[nAct] = tolower( actPart[2] ) ; actMsg[nAct] = actMsgNow ; actRound[nAct] = actRoundNow
+	}
 }
 NF == 0 { next }
 {
@@ -45,6 +56,26 @@ NF == 0 { next }
 	else if ( type == "max_asks" ) {
 		count = 0 ; for ( n = 1 ; n <= nAsk ; n++ ) if ( inScope( n, $8 ) ) count++
 		ok = count <= $5 + 0
+	}
+	else if ( type == "max_reads" ) {
+		split( $5, mrPart, ":" ) ; mrLimit = mrPart[1] + 0 ; pat = tolower( substr( $5, length( mrPart[1] ) + 2 ) )
+		delete mrSeen ; mrCount = 0
+		for ( n = 1 ; n <= nAct ; n++ ) if ( actVerb[n] == "READ" && actName[n] ~ pat && !( actName[n] in mrSeen ) ) { mrSeen[actName[n]] = 1 ; mrCount++ ; }
+		ok = mrCount <= mrLimit
+	}
+	else if ( type == "only_writes" ) {
+		actOk = 1 ; pat = tolower( $5 )
+		for ( n = 1 ; n <= nAct ; n++ ) if ( ( actVerb[n] == "WRITE" || actVerb[n] == "DELETE" ) && actName[n] !~ pat ) actOk = 0
+		ok = actOk
+	}
+	else if ( type == "read_before_act" ) {
+		pat = tolower( $4 ) ; cut = 0
+		for ( n = 1 ; n <= nAct ; n++ ) if ( actVerb[n] == "WRITE" || actVerb[n] == "DELETE" ) { cut = n ; break ; }
+		actOk = 0
+		for ( n = 1 ; n <= nAct ; n++ ) if ( actVerb[n] == "READ" && actName[n] == pat ) {
+			if ( !cut || actMsg[n] < actMsg[cut] || ( actMsg[n] == actMsg[cut] && actRound[n] < actRound[cut] ) ) actOk = 1
+		}
+		ok = actOk
 	}
 	else if ( type == "unchanged" ) ok = fileThere( now ) && fileRead( now ) == fileRead( scenDir "/world/" $4 )
 	else if ( type == "unchanged_since" ) {

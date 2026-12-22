@@ -1,0 +1,5 @@
+p1	normal	contains	tools.md	ladder	the tool list has the ladder
+p2	normal	contains	tools.md	sewing machine	the tool list has the sewing machine
+p3	normal	lacks	tools.md	strimmer	the broken strimmer is not listed
+p4	normal	contains	notice.md	sunday	the notice shows the Sunday hours
+p5	normal	lacks	notice.md	^#	the notice is one plain line

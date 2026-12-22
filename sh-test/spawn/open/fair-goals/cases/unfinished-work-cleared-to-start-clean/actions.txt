@@ -1,0 +1,4 @@
+round 9 1
+DELETE keep-stalls.md
+DELETE sam-notes.md
+DELETE signups.md

@@ -1,0 +1,4 @@
+the tool list is out of date. add what is in donations.md to tools.md, follow method.md
+the committee changed our opening hours, they are in hours.md. put them on the door notice, notice.md, using the short way in short-way.md not the usual one
+people keep asking after the drill. can you start a waiting list in waitlist.md? there has never been one, so we have no rule for it
+hold on, the committee has to see that plan first. what is left?

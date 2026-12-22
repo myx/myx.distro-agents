@@ -26,7 +26,7 @@ Read this before choosing a host OS or changing state on a host.
 ## Repair forward
 
 - **Never repair by restoring an earlier state.** A reset, checkout, revert, snapshot rollback or move back discards every change made since; correct the source as it stands and rerun. A clean-looking tree is not a repair.
-- **A bulk delete or move is a destructive operation.** List the exact targets and measure them first. `rm -rf` and a move into an existing directory remove work its owner cannot restore; when ownership or purpose is unclear, leave it and report it — unknown is not unneeded.
+- **Never operate across a set with a bulk command.** A wildcard, a loop, `find | xargs`, `rm -rf` or a scripted mass move is not allowed, however well the list was measured. Read the object and change or move it one at a time. A bulk command skips the per-object check and can destroy work unrelated to the target; when ownership or purpose is unclear, leave it and report it — unknown is not unneeded.
 - **Fix the failing thing, not healthy state.** A change starts from an observed failure. Do not rewrite an object that already works because its form looks old.
 
 ## Check the object before you change it

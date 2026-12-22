@@ -244,6 +244,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - A dispatch that starts work carries the sections `goal:`, `work:`, `facts:`, `tests:`, `floors:`, `boundary:` and `handback:`, defined in `magic-coordinator.armed.md`'s "The run-dispatch brief". Its floors are seeded onto the session's CheckList before the session starts.
 - State the scope boundary prominently: what is reference only, what is the edit target, what must not be touched.
 - Resolve every "this workspace" or "the current one" to a stated name or path, or to the command that resolves it.
+- A request to run something on a team or workspace names who pays for it, not where it runs.
 - Name volatile state, such as live hosts or fleet status, as the command the spawn runs, never pasted.
 - A fact presented as checked was checked. A change to earlier instructions is flagged as one. Framing stays plain and neutral, never urgent.
 - A mechanism the brief describes was read in full first.

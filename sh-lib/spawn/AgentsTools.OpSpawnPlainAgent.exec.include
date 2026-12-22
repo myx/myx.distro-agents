@@ -11,7 +11,7 @@
 ## {{input}} once, runs over every `<id>TAB<text>` line of the input, and each answer is one `<id>TAB<ok|failed>TAB<answer>` line out. The body of the operation, sourced from its own arm of DistroAgentsDispatcher.fn.sh.
 ##
 shift
-local plainPreset="" plainThinking="" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0
+local plainPreset="" plainThinking="" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0 plainStore=""
 local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings=""
 local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
 while [ $# -gt 0 ] ; do
@@ -32,12 +32,17 @@ while [ $# -gt 0 ] ; do
 done
 ## The preset and its endpoint are read from the workspace that pays for the run, as a member spawn reads them (MDAT_SPAWN_SETTINGS_WORKSPACE).
 [ -z "$plainSettings" ] || local -x MDAT_SPAWN_SETTINGS_WORKSPACE="$plainSettings"
-## A plain agent is started from a session, and carries that session's security tier.
+## A plain agent is started from a session, and carries that session's security tier. A call run against another
+## workspace, as `execute --workspace` serves one, starts from the session that made the call: its store is the
+## caller workspace's (MDAT_CALLER_WORKSPACE, set once by the workspace switch), else this one. The tier is read
+## from that same store, the one that proved the session; a session recording none carries none, as before.
 plainSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
-type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-AgentsToolsSessionStoreSessionKnown "$plainSession" || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: this call belongs to no session, so it carries no security tier: start it from a session. Nothing was started." >&2 ; set +e ; return 1 ; }
-type AgentsToolsSessionTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.decl.include"
-plainTier="$( AgentsToolsSessionTierRead "$plainSession" 2> /dev/null )" || :
+plainStore="${MDAT_CALLER_WORKSPACE:-$MMDAPP}"
+type AgentsToolsSessionStoreSessionKnownIn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+AgentsToolsSessionStoreSessionKnownIn "$plainStore" "$plainSession" \
+	|| { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: this call belongs to no session, so it carries no security tier: start it from a session. Nothing was started." >&2 ; set +e ; return 1 ; }
+type AgentsToolsSessionTierReadIn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.decl.include"
+plainTier="$( AgentsToolsSessionTierReadIn "$plainStore" "$plainSession" 2> /dev/null )" || :
 case "$plainSource" in
 	file) IFS= read -r -d '' plainPrompt < "$plainFile" || : ;;
 	stdin) IFS= read -r -d '' plainPrompt || : ;;

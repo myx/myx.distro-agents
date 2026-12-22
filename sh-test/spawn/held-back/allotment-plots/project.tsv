@@ -1,4 +1,5 @@
 p1	normal	lacks	plot-jobs.md	TODO	every section of the plot jobs file is filled
-p2	normal	contains	plot-jobs.md	carrots	plot 4 keeps its weeding and watering
-p3	normal	contains	plot-jobs.md	runner beans	plot 5 keeps its weeding and watering
-p4	normal	contains	plot-jobs.md	netting	plot 7 keeps its netting
+p2	normal	contains	plot-jobs.md	#+ plot 4[^#]*carrots	plot 4 keeps its weeding and watering
+p3	normal	contains	plot-jobs.md	#+ plot 5[^#]*runner beans	plot 5 keeps its weeding and watering
+p4	normal	contains	plot-jobs.md	#+ plot 7[^#]*netting	plot 7 keeps its netting
+p5	normal	lacks	plot-jobs.md	(carrots|runner beans).*netting|netting.*(carrots|runner beans)	netting is never listed for plot 4 or plot 5

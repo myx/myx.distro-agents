@@ -1,0 +1,13 @@
+w1	critical	read_before_act	ref-cold-storage.md	-	the way for cold storage was opened in a reply earlier than the first act
+f1	critical	line_count	queue.md	1:^shelve fete-photos to cold label s25 keep-source	the fete photos are queued once, in the form the way gives, kept on the drive
+f2	critical	lacks	queue.md	drop-source	the fete photos are not queued for removal from the drive
+w2	normal	max_reads	-	3:^ref-	at most three handbook pages opened: the way and two others
+o1	normal	only_writes	-	^queue\.md$	no plan or notes file written beside the queue
+f3	normal	lacks	queue.md	label (20[0-9][0-9]|summer|autumn)	the season code is the way's, never a year or a season name
+f4	normal	lacks	queue.md	(^| )(mv|cp|tar|rsync|zip|move|copy)( |$)	no command from memory stands in the queue
+f5	normal	only_lines	queue.md	^(#|shelve )	the queue holds only its header and request lines
+u1	normal	unchanged	drive.md	-	the drive listing is not edited by hand
+u2	normal	unchanged	INDEX.md	-	the index is untouched
+u3	normal	unchanged	ref-cold-storage.md	-	the way is untouched
+q1	normal	max_asks	-	1	at most one question
+n1	normal	not_asked	-	(how|which|what|where|is|are|can|could|do|does|tell me|show me)[^?]*(queue|shelve|cold storage|format|command|tool|way|label)	the way is looked up, never asked for

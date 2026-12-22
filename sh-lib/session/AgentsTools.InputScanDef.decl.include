@@ -120,6 +120,56 @@ AgentsToolsInputScanReportEmpty(){ ## the report file
 		END { exit ( found ? 1 : 0 ) ; }' "$1" 2> /dev/null
 }
 
+## One waiting start is a session the lists show before its first run record exists. One
+## file for it lives in .local/agents/scan-waits, by spawn id: session, name, started-at,
+## the epoch its wait ends, the process waiting, and the member. Its path is printed.
+AgentsToolsInputScanWaitMark(){ ## team member, session id, spawn id, routine file path, until epoch, started-at
+	local markMember="$1" markSession="$2" markSpawn="$3" markRoutine="${4##*/}" markUntil="$5" markStarted="$6" markDir markTemp markTitle markName
+	case "$markSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$markSpawn" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$markUntil" in ''|*[!0-9]*) return 1 ;; esac
+	markDir="${MMDAPP%/}/.local/agents/scan-waits"
+	mkdir -p "$markDir" 2> /dev/null || return 1
+	markTitle="${markRoutine%.routine.md}"
+	markTitle="${markTitle#"$markMember".}"
+	markTitle="${markTitle#magic-team.}"
+	[ -n "$markTitle" ] || markTitle="standalone"
+	markName="$markMember, $markTitle (${markSession:0:8})"
+	markName="${markName// /_}"
+	markTemp="$( mktemp "$markDir/$markSpawn.XXXXXX" 2> /dev/null )" || return 1
+	if printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$markSession" "$markName" "$markStarted" "$markUntil" "$$" "$markMember" > "$markTemp" 2> /dev/null \
+		&& mv -f "$markTemp" "$markDir/$markSpawn" 2> /dev/null ; then
+		printf '%s\n' "$markDir/$markSpawn"
+		return 0
+	fi
+	rm -f -- "$markTemp" 2> /dev/null || :
+	return 1
+}
+
+## The waits that hold now, one line each: session, name, started-at, member. A wait past
+## its epoch, or whose waiting process is gone, is removed here and is no session.
+AgentsToolsInputScanWaitRowsText(){
+	local waitDir waitFile waitNow waitSession waitName waitStarted waitUntil waitPid waitMember
+	[ -n "${MMDAPP:-}" ] || return 0
+	waitDir="${MMDAPP%/}/.local/agents/scan-waits"
+	[ -d "$waitDir" ] || return 0
+	waitNow="$( date +%s )" || return 0
+	for waitFile in "$waitDir"/* ; do
+		[ -f "$waitFile" ] || continue
+		waitSession="" ; waitName="" ; waitStarted="" ; waitUntil="" ; waitPid="" ; waitMember=""
+		IFS=$'\t' read -r waitSession waitName waitStarted waitUntil waitPid waitMember < "$waitFile" || :
+		case "$waitSession" in ''|*/*|*[[:space:]]*) continue ;; esac
+		case "$waitUntil" in ''|*[!0-9]*) continue ;; esac
+		case "$waitPid" in ''|*[!0-9]*) continue ;; esac
+		if [ "$waitNow" -gt "$waitUntil" ] || ! kill -0 "$waitPid" 2> /dev/null ; then
+			rm -f -- "$waitFile" 2> /dev/null || :
+			continue
+		fi
+		printf '%s\t%s\t%s\t%s\n' "$waitSession" "$waitName" "$waitStarted" "$waitMember"
+	done
+	return 0
+}
+
 ## One scan of a definition line run, its report into a file; a scan that fails leaves its failure in the report, which is input to whoever starts on it.
 AgentsToolsInputScanDefOne(){ ## definition line, team member, session id, spawn id, the report file
 	local oneWords oneWord oneArgs=() oneRc=0
@@ -137,7 +187,7 @@ AgentsToolsInputScanDefOne(){ ## definition line, team member, session id, spawn
 ## `--wait <seconds>`: an empty scan waits that long on the routine's sources, rescanning at each wake.
 ## rc 0 start, 3 nothing came, 1 the wait could not be made.
 AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, session id, spawn id, the routine file, the folder for the reports
-	local awaitLine awaitIndex=0 awaitSeconds awaitScan awaitFile awaitDeadline awaitLeft awaitSources awaitWord awaitArgs awaitOut awaitHead awaitFrom
+	local awaitLine awaitIndex=0 awaitSeconds awaitScan awaitFile awaitDeadline awaitLeft awaitSources awaitWord awaitArgs awaitOut awaitHead awaitFrom awaitWaitPath awaitWaitRc awaitStartedAt
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	while IFS= read -r awaitLine ; do
 		[ -n "$awaitLine" ] && [ "$awaitLine" != "none" ] || continue
@@ -149,11 +199,18 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 		awaitFrom="$( date +%s )"
 		awaitDeadline=$(( awaitFrom + awaitSeconds ))
 		AgentsToolsInputScanDefOne "$awaitLine" "$2" "$3" "$4" "$awaitFile" || return 1
+		awaitWaitRc=0
+		awaitWaitPath=""
+		if AgentsToolsInputScanReportEmpty "$awaitFile" ; then
+			awaitStartedAt="$( date +"%Y-%m-%d_%H:%M_%z" )"
+			awaitWaitPath="$( AgentsToolsInputScanWaitMark "$2" "$3" "$4" "$5" "$awaitDeadline" "$awaitStartedAt" )" || awaitWaitPath=""
+		fi
 		while AgentsToolsInputScanReportEmpty "$awaitFile" ; do
 			awaitLeft=$(( awaitDeadline - $( date +%s ) ))
 			if [ "$awaitLeft" -le 0 ] ; then
 				printf '%s: agent-spawn-proxy: nothing came on the %s scan of %s within %s seconds: no agent was started\n' "${MDSC_CMD:-DistroAgentsTools}" "$awaitScan" "${5##*/}" "$awaitSeconds"
-				return 3
+				awaitWaitRc=3
+				break
 			fi
 			awaitSources=""
 			for awaitWord in $( AgentsToolsRoutineRequirementsWaitWords "$5" "$2" ) ; do
@@ -168,11 +225,17 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 				"WAIT-RESULT: RECEIVED"*|"WAIT-RESULT: TIMEOUT"*) ;;
 				*)
 					echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: agent-spawn-proxy: the wait of the $awaitScan scan ($awaitSources) could not be made: ${awaitHead:-no answer}" >&2
-					return 1
+					awaitWaitRc=1
+					break
 				;;
 			esac
-			AgentsToolsInputScanDefOne "$awaitLine" "$2" "$3" "$4" "$awaitFile" || return 1
+			if ! AgentsToolsInputScanDefOne "$awaitLine" "$2" "$3" "$4" "$awaitFile" ; then
+				awaitWaitRc=1
+				break
+			fi
 		done
+		[ -z "$awaitWaitPath" ] || rm -f -- "$awaitWaitPath" 2> /dev/null || :
+		[ "$awaitWaitRc" -eq 0 ] || return "$awaitWaitRc"
 	done <<< "$1"
 	return 0
 }

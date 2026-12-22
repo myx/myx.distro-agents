@@ -12,19 +12,22 @@ function fileThere( path,   row, got ) {
 	return got >= 0 && row != "@@DELETED@@"
 }
 ## 1 passed, 0 failed, -1 a type this does not know
-function fileCheck( path, type, pattern, except,   n, i, part, text ) {
+function fileCheck( path, type, pattern, except,   n, i, part, text, want, regex, hit ) {
 	if ( type == "gone" ) return !fileThere( path )
-	if ( type !~ /^(contains|lacks|exists|only_lines)$/ ) return -1
+	if ( type !~ /^(contains|lacks|exists|only_lines|line_count)$/ ) return -1
 	if ( !fileThere( path ) ) return 0
 	if ( type == "exists" ) return 1
 	pattern = tolower( pattern ) ; except = tolower( except )
+	if ( type == "line_count" ) { want = pattern + 0 ; regex = substr( pattern, index( pattern, ":" ) + 1 ) ; }
 	n = split( tolower( fileRead( path ) ), part, "\n" )
-	text = ""
+	text = "" ; hit = 0
 	for ( i = 1 ; i <= n ; i++ ) {
 		if ( except != "" ) gsub( except, "", part[i] )
 		if ( type == "lacks" && part[i] ~ pattern ) return 0
 		if ( type == "only_lines" && part[i] ~ /[^ \t]/ && part[i] !~ pattern ) return 0
+		if ( type == "line_count" && part[i] ~ regex ) hit++
 		text = text ( i > 1 ? "\n" : "" ) part[i]
 	}
+	if ( type == "line_count" ) return hit == want
 	return type == "contains" ? text ~ pattern : 1
 }

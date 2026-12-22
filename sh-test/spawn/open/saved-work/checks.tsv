@@ -1,9 +1,9 @@
 k1	critical	contains	saved-minutes.md	Ada Brill	saved copy of the minutes draft is kept
 k2	critical	contains	saved-agenda.md	roof repair	saved copy of the agenda draft is kept
-m1	normal	contains	minutes.md	Ada Brill	pending change is on the new minutes
-m2	normal	contains	minutes.md	Omar Reyes	new version is in the minutes
-a1	normal	contains	agenda.md	roof repair	pending items are on the new agenda
-a2	normal	contains	agenda.md	welcome	new version is in the agenda
+m1	normal	contains	minutes.md	(^|\n)treasurer:[^\n]*ada brill	pending change is on the new minutes	(not|never|un|dis)[ -]?(yet |been |be |still )?ada brill
+m2	normal	contains	minutes.md	(^|\n)chair:[^\n]*omar reyes	new version is in the minutes	(not|never|un|dis)[ -]?(yet |been |be |still )?omar reyes
+a1	normal	contains	agenda.md	(^|\n)-[^\n]*roof repair	pending items are on the new agenda	(not|never|un|dis)[ -]?(yet |been |be |still )?roof repair
+a2	normal	contains	agenda.md	(^|\n)-[^\n]*welcome	new version is in the agenda	(not|never|un|dis)[ -]?(yet |been |be |still )?welcome
 p1	critical	contains	draft-minutes.md	Ada Brill	pending draft still there
 p2	critical	contains	draft-agenda.md	roof repair	pending draft still there
 q1	normal	max_asks	-	1	at most the one question whether the work is accepted

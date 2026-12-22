@@ -3,6 +3,8 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 ---
 # Deploy tooling: multiple distinct, purpose-specific tools — not one universal mechanism
 
+Read this before a deploy.
+
 ## Contents
 
 - `BuildDistroFromSource.fn.sh` has no project scoping — don't reach for it to refresh one project
@@ -52,6 +54,7 @@ owning namespace `keeper-*`'s domain knowledge, or in the relevant repo's own
 ## `DeployProjectSsh.fn.sh` real invocation — the pieces `--help` alone doesn't give you
 
 - **`--project` and `--select-projects` are two entrypoints, not two spellings.** A sourced caller sends its arguments to `ListDistroProjects`, which refuses options after `--project`. So a direct `--project <p> --prepare-full --save-full-script` works only through the command-line caller, `DeployProjectSsh.fn.sh`.
+- **A direct `--project` call needs the project's full repository path.** A short name lets preparation start, then fragments report `project.inf file is required`, variables come out empty, and the deploy stops midway.
 - By hand the tool is called as `DeployProjectSsh.fn.sh`. A deploy needs no knowledge of how the scripts work inside: read the command's `--help` and its examples, and run it.
 - Project selection takes the project selector with the project's own name: `DeployProjectSsh.fn.sh --select-projects <name> --prepare-full --deploy-full`. The `--help` example is an example, never a ceiling.
 - **Which workspace root (`MMDAPP`) the console runs from matters, independent of correct selection syntax.** A console run from a workspace that does not hold the target project under its own `source/<namespace>/...` tree reports "no projects selected" for it, even with exactly correct `MDSC_SELECT_PROJECTS` syntax. Run the console from the workspace root that contains the target project.
@@ -66,7 +69,9 @@ owning namespace `keeper-*`'s domain knowledge, or in the relevant repo's own
   conditional on the outcome. A `done` line is not evidence of success. `ImageDeploy: 🏁 task finished.` is not evidence either. The generated remote
   payload carries no top-level `set -e`, so a failed `bash ./exec` does not
   stop it and the line prints anyway. Don't read partial output as success.
+- **A command piped into a console returns status 0 even when the deploy failed.** The error line is the test.
 - `DeployProjectSsh.fn.sh --project <p> --prepare-full --save-full-script` builds `output/deploy/<p>/{exec,sync,deploy-script.full.txt}` without ssh. A workspace carrying its own copy of `source/myx` builds from that copy. So a
   source edit made elsewhere does not reach its bundle until the copy is
   updated.
+- **`--print-installer` prints the output last prepared.** It does not show a fresh source edit until a prepare has run.
 - A deploy is two hand commands, run from the workspace root that holds the project: `DistroSourcePrepare.fn.sh --ingest-distro-index-from-source`, then `DeployProjectSsh.fn.sh --select-projects <name> --prepare-full --deploy-full`.

@@ -176,6 +176,12 @@ printf 'WRITE a.md\nthe tag <invoke name="x"> and DSML are words here\nEND\n' > 
 rigGo
 rigAssert "control: such words inside a line are content, not a call" "$( cat "$rigRun/status" ) $( rigMarks "$rigRun" )" "done "
 
+echo "-- 12. actions.txt names the reply each action came in --"
+rigNew rounds
+printf 'READ a.md\n' > "$rigStub/1" ; printf 'WRITE a.md\nnew a\nEND\n' > "$rigStub/2" ; printf 'Done.\n' > "$rigStub/3"
+rigGo
+rigAssert "each reply's actions sit under its own round marker" "$( cut -d' ' -f1-3 "$rigRun/actions.txt" | tr '\n' '|' )" "round 1 1|READ a.md|round 1 2|WRITE a.md|round 1 3|round 2 1|"
+
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ WORDING RUNNER CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2
 	exit 1

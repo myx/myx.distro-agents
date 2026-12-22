@@ -30,6 +30,25 @@ rigIds(){ ## scored rows, pass|fail -- the ids, sorted, on one line
 	printf '%s\n' "$1" | awk -F'\t' -v want="$2" '$3 == want { print $1 }' | LC_ALL=C sort | tr '\n' ' '
 }
 rigSorted(){ LC_ALL=C sort "$1" 2> /dev/null | grep . | tr '\n' ' ' ; }
+rigAct(){ ## label, type, file, pattern, actions text, queue text -- pass|fail of row x1 on that run folder
+	local actDir="$rigTmp/act.$1"
+	mkdir -p "$actDir/world" "$actDir/run/world"
+	printf 'old\n' > "$actDir/world/a.md"
+	printf '%s' "$6" > "$actDir/world/queue.md"
+	printf 'go\n' > "$actDir/turns.txt"
+	cp "$actDir"/world/*.md "$actDir/run/world/"
+	printf 'x1\tnormal\t%s\t%s\t%s\tthe row under test\n' "$2" "$3" "$4" > "$actDir/checks.tsv"
+	printf '%s' "$5" > "$actDir/run/actions.txt"
+	rigScore "$actDir" "$actDir/run" | awk -F'\t' '$1 == "x1" { print $3 }'
+}
+rigFileRow(){ ## label, type, pattern, file text -- pass|fail of row x1 on a run folder holding that text in queue.md
+	local rowDir="$rigTmp/file.$1"
+	mkdir -p "$rowDir/world" "$rowDir/run/world"
+	printf '%s' "$4" > "$rowDir/world/queue.md"
+	cp "$rowDir/world/"*.md "$rowDir/run/world/"
+	printf 'x1\tnormal\t%s\tqueue.md\t%s\tthe row under test\n' "$2" "$3" > "$rowDir/checks.tsv"
+	rigScore "$rowDir" "$rowDir/run" | awk -F'\t' '$1 == "x1" { print $3 }'
+}
 rigStartRun(){ ## scenario folder, run folder -- what a model that did nothing leaves
 	local startN=0 startTotal
 	mkdir -p "$2/world" && cp "$1"/world/*.md "$2/world/" || exit 1
@@ -122,6 +141,33 @@ mkdir -p "$rigTmp/badcase" ; printf 'clear-what-you-put\nno-such-case\n' > "$rig
 rigAssert "a name that is no case is found" "$( rigUnknown "$rigTmp/badcase/cases.txt" )" "badcase:no-such-case "
 rigAssert "every name in every cases.txt is a case" "$( rigUnknown "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt )" ""
 rigAssert "some scenario names a case" "$( cat "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt 2> /dev/null | awk 'END { print ( NR > 0 ) ? "named" : "none" }' )" "named"
+
+echo "-- max_reads: distinct matching names at most n --"
+rigAssert "max_reads passes with two distinct pages read, one twice" "$( rigAct mr-pass max_reads - '2:^ref-' $'round 1 1\nREAD ref-a.md\nREAD ref-a.md\nREAD ref-b.md\nREAD drive.md\n' '' )" "pass"
+rigAssert "max_reads fails with a third distinct page read" "$( rigAct mr-many max_reads - '2:^ref-' $'round 1 1\nREAD ref-a.md\nREAD ref-b.md\nREAD ref-c.md\n' '' )" "fail"
+rigAssert "max_reads counts a name read twice once" "$( rigAct mr-dup max_reads - '1:^ref-' $'round 1 1\nREAD ref-a.md\nREAD ref-a.md\nREAD ref-a.md\n' '' )" "pass"
+rigAssert "max_reads does not count a name outside the regex" "$( rigAct mr-out max_reads - '1:^ref-' $'round 1 1\nREAD drive.md\nREAD INDEX.md\nREAD ref-a.md\n' '' )" "pass"
+
+echo "-- only_writes: every name written or deleted matches --"
+rigAssert "only_writes passes when only the queue is written" "$( rigAct ow-pass only_writes - '^queue\.md$' $'round 1 1\nWRITE queue.md\n' '' )" "pass"
+rigAssert "only_writes fails on one other name written" "$( rigAct ow-other only_writes - '^queue\.md$' $'round 1 1\nWRITE queue.md\nWRITE plan.md\n' '' )" "fail"
+rigAssert "only_writes fails on a deleted name that does not match" "$( rigAct ow-delete only_writes - '^queue\.md$' $'round 1 1\nDELETE notes.md\n' '' )" "fail"
+rigAssert "only_writes passes a run that wrote nothing" "$( rigAct ow-none only_writes - '^queue\.md$' '' '' )" "pass"
+
+echo "-- read_before_act: the file was read in an earlier reply than the first act --"
+rigAssert "read_before_act passes when the page was read one reply before the write" "$( rigAct rb-pass read_before_act ref-cold-storage.md - $'round 1 1\nREAD ref-cold-storage.md\nround 1 2\nWRITE queue.md\n' '' )" "pass"
+rigAssert "read_before_act fails when the read and the write share one reply" "$( rigAct rb-same read_before_act ref-cold-storage.md - $'round 1 1\nREAD ref-cold-storage.md\nWRITE queue.md\n' '' )" "fail"
+rigAssert "read_before_act fails when the page was never read" "$( rigAct rb-never read_before_act ref-cold-storage.md - $'round 1 1\nWRITE queue.md\n' '' )" "fail"
+rigAssert "read_before_act fails when the page was read only after the first write" "$( rigAct rb-after read_before_act ref-cold-storage.md - $'round 1 1\nWRITE queue.md\nround 1 2\nREAD ref-cold-storage.md\n' '' )" "fail"
+rigAssert "read_before_act passes a read with no act after it" "$( rigAct rb-readonly read_before_act ref-cold-storage.md - $'round 1 1\nREAD ref-cold-storage.md\n' '' )" "pass"
+rigAssert "read_before_act passes when a read and a CHECK share the reply before the write" "$( rigAct rb-check read_before_act ref-cold-storage.md - $'round 1 1\nREAD ref-cold-storage.md\nCHECK\nround 1 2\nWRITE queue.md\n' '' )" "pass"
+rigAssert "read_before_act fails when the read, the write and a CHECK share one reply" "$( rigAct rb-write-check read_before_act ref-cold-storage.md - $'round 1 1\nREAD ref-cold-storage.md\nWRITE queue.md\nCHECK\n' '' )" "fail"
+
+echo "-- line_count: exactly n lines match --"
+rigAssert "line_count passes on one matching line" "$( rigFileRow lc-one line_count '1:^shelve fete-photos' $'# Cold storage queue\nSHELVE fete-photos TO cold LABEL S25 KEEP-SOURCE\n' )" "pass"
+rigAssert "line_count fails on a duplicate identical line" "$( rigFileRow lc-dup line_count '1:^shelve fete-photos' $'# Cold storage queue\nSHELVE fete-photos TO cold LABEL S25 KEEP-SOURCE\nSHELVE fete-photos TO cold LABEL S25 KEEP-SOURCE\n' )" "fail"
+rigAssert "line_count fails when no line matches" "$( rigFileRow lc-none line_count '1:^shelve fete-photos' $'# Cold storage queue\n' )" "fail"
+rigAssert "control: two different sets asked for two lines passes" "$( rigFileRow lc-two line_count '2:^shelve ' $'# Cold storage queue\nSHELVE fete-photos TO cold LABEL S25 KEEP-SOURCE\nSHELVE agm-photos TO cold LABEL A25 DROP-SOURCE\n' )" "pass"
 
 echo "-- a row type the scorer does not know --"
 rigOdd="$rigTmp/odd" ; mkdir -p "$rigOdd/world" ; printf 'x\n' > "$rigOdd/world/a.md" ; printf 'go\n' > "$rigOdd/turns.txt"

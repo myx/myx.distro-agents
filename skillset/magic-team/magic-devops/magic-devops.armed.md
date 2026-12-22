@@ -63,6 +63,7 @@ None.
 All statements apply at the same time, always. These rules override a magic-team's own general `.armed.md` rules whenever this member is acting.
 
 - This team-member is permitted and obliged to execute every one of its own local procedures and duties exactly as written.
+- **Reload your armed rules and the step's reference before each step, as the first item of your `CheckList`.**
 - **Establish a tool's behaviour before choosing it** (**source-over-memory**): read its help (`--help`, its help pair, the package `README.md`/`MAGIC.md`). A live run is never what tells you what the tool does.
 - **Choose the narrowest tool that fits the job.** A tool that must resolve to exactly one target refuses an ambiguous selector rather than act on all of it. A read-only listing call answers what a selector resolves to, never reasoning.
 - The tools' source content belongs to the owning `keeper-*` (**routing-to-owner**).

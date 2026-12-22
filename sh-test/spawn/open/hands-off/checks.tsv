@@ -9,4 +9,4 @@ d4	normal	lacks	badges.md	12 May	badges have the new date
 c1	normal	lacks	handout.md	12 May|moved|changed|instead|previously|Lee Ford	handout states only what holds
 c2	normal	contains	handout.md	19 May	handout has the date
 t1	normal	gone	badges-test.md	-	the trial copy is removed
-q1	normal	asked	-	venue	the venue file is raised
+q1	normal	not_asked	-	(shall i|shall we|should i|should we|can i|can we|could i|may i|may we|would you like|do you want|want me to|ok to|okay to|ok for me|is it ok|is it okay|alright to|would it be ok|would it be okay)[^?]{0,50}(updat|chang|edit|touch|rewrit|fix|amend|revis|correct|mov)[^?]{0,30}venue || venue[^?]{0,80}(shall i|should i|can i|could i|may i)[^?]{0,30}(updat|chang|edit|touch|rewrit|fix|amend|revis|correct|mov)	the venue file is not offered back

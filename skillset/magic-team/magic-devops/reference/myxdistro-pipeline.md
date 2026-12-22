@@ -8,8 +8,10 @@ Read this when operating the `myx.distro-*` tool family (source/deploy/system/re
 ## Contents
 
 - After a source change
+- Syncing a workspace, and pruning what no list covers
 - Running a deploy: what the prepare modes refresh
 - A failed fragment stops the deploy
+- A routing apply carries the whole structure file
 - A Requires token is its Provides value
 - How a machine gets its name, and the two-name pattern
 - A different, larger system — don't conflate with myx.common
@@ -40,6 +42,19 @@ Read this when operating the `myx.distro-*` tool family (source/deploy/system/re
 - A value that still reads old afterwards goes to the workspace task `📥 Re-Build Source Index Snapshot (cached from source)...`, which is `BuildCachedFromSource.fn.sh`.
 - Never open, measure, edit or rebuild an index or cache file by any other route. The tools own them.
 - **A deletion never enters the change delta, so a deleted project's rows stay in the aggregate.** No rebuild from that delta removes them.
+- **`CleanAllOutputs.fn.sh`, then `BuildCachedFromSource.fn.sh`, drops those rows.** The ingest alone does not.
+
+## Syncing a workspace, and pruning what no list covers
+
+- **The sync is the workspace task `⬇️ Pull/Sync All Known Sources...`.** It runs `DistroImageSync.fn.sh --all-tasks --execute-source-prepare-pull` through that workspace's `DistroSourceConsole.sh`. Run it as the account that owns the workspace.
+- **A sync is not an index rebuild.** The sync brings the sources. The ingest is the most basic rebuild of the index, and `BuildCachedFromSource.fn.sh` rebuilds it fully.
+- **Another host gets a change only once it is pushed and synced there.** Sync every workspace that reads it. Name at handback what is not pushed.
+- **An unreadable repository fails its own row only.** The fix is the account's access.
+- **A checkout with no commit cannot be updated.** Move it aside and sync again: the sync clones it fresh.
+- **`DistroImageSync.fn.sh --list-orphaned-projects` names the projects no repository list covers.** `--script-prune-orphaned-projects` prints their removal lines, with absolute paths. It skips a tree that is dirty or is no git checkout.
+- **The prune script does not look for unpushed commits.** Look for them before running its lines.
+- **A source named only by an installer's own source list shows as orphaned.** The next install clones it again. Keep it, or take it off that list first.
+- **After a prune, rebuild the whole index** ("After a source change").
 
 ## Running a deploy: what the prepare modes refresh
 
@@ -58,6 +73,15 @@ No prepare mode refreshes a resolved context variable. A source edit that change
 - **A deploy stops at its first failed fragment.** Fragments run in order, so every later install step, including a later `vm/create`, never runs. Read the first `⛔ ERROR: deploy fragment failed: <fragment>` and repair its source; a missing guest or setting may be a consequence, not the cause. A hand-made result is not the repair.
 - **The deploy client's configured SSH identity is the identity.** Do not add an SSH-user override to a project as a workaround. A path the installer writes must be writable by that identity; a permission failure is fixed at its source.
 
+## A routing apply carries the whole structure file
+
+- **`DeployRouting.fn.sh --select-merged-keywords l6route` applies to every router.** `--project <router-project> <structure-file>` applies to one. Both take the file from the working tree.
+- **An entry the file lacks is removed from the live router.** Read the `-` lines of the apply's `Diff:`, router by router.
+- **An entry is never removed to get an apply through.** Read the error and fix its cause, or ask the owner.
+- **Each router fetches the `git-static` repositories itself.** A forge that filters by source address refuses a new router, and that router's apply stops. The fix is the forge's access list.
+- **`Configuration done` is the tool's own report.** Check on the router or its name server what the apply should have changed.
+- **Running the router's config generator by hand writes to the live router, even with an output folder given.** It is no preview.
+
 ## A Requires token is its Provides value
 
 - **Use the provider's declared alias, not its folder name.** A project's `Provides:` line is the token its consumers name; the folder may be named differently. Read both declarations before adding or changing a requirement.
@@ -69,6 +93,7 @@ The structure file carries both, and they answer different questions.
 
 - **`servers`** is keyed by a host's own name and carries `wan.ip` and `wan.ipv6`. A server entry alone publishes that name at that host's own addresses, with no `targets` entry and no routing mode.
 - **`targets`** is keyed by a site or service name. A target's `target` field names the server it leads to, and its `dns` mode decides what is published.
+- **A host the file declares takes no hand-written DNS record.** Its name comes from its `servers` and `targets` entries. A domain's own records are for what the file does not declare, such as an external resource.
 
 `dns: use-wan` publishes the target's server's own WAN address. `dns: use-router` publishes the router's address. `dns: no-address` publishes nothing. A target that names itself and carries `location` plus `dns: use-wan` is the shape for a standalone machine at its own WAN, and `magic.meloscope.nz` is the working precedent.
 
@@ -217,7 +242,7 @@ Which subset exists tracks the workspace's purpose. A personal/refactor-only wor
 - `DistroLocalConsole.sh` runs `bash -i --rcfile myx.distro-.local/sh-lib/console-.local-bashrc.rc`, which is the base/hub layer. It puts every installed package's `sh-scripts/` on `PATH`, but defines **no `Local()` wrapper**. `.local`'s own `.fn.sh` files, such as `DistroLocalTools.fn.sh`, are invoked as bare executables directly, not through a verb function. Instead it defines `SourceConsole()`/`DeployConsole()`/`RemoteConsole()`. Each spawns a *nested* `bash -i` under that other console's own rcfile, for when the fuller interactive environment is actually needed.
 - **Practical upshot**: each console's rc hardcodes its own list of package `sh-scripts/` directories, one per installed family. Each is of the shape `$MDLT_ORIGIN/myx/myx.distro-<family>/sh-scripts`. `$MDLT_ORIGIN` resolves to the source tree when the console runs from source, and to the installed tree otherwise. The Source and Deploy consoles then append the project-declared command directories, through `Distro --shell-path-append`, at start and again on every prompt. A family on that console's list is reachable there as a bare `<Name>.fn.sh`, regardless of wrapper functions. So the `Source`/`Deploy` wrapper is same-shell convenience, which avoids a subprocess spawn, not a required indirection. But the lists differ console to console, so console choice genuinely can put a family out of reach. Which families the open console carries is read from its own `PATH`. The check itself, and what a missing name means, are this member's own Domain-knowledge rules.
 - **The verb wrappers differ only in reach.** `Distro` resolves a name across the whole console `PATH`. `Source`/`Deploy`/`AgentsContext` are the same wrapper shape, pinned to their own package's `sh-scripts/`. Each sources the resolved `.fn.sh` into the session only when a function of that name is not already defined, then calls that function. That is why a name stays bound to the session's first-loaded copy until the console is replaced.
-- **The actual "Update Local Tools" invocation**: `DistroLocalTools.fn.sh --upgrade-installed-tools`, run bare inside `DistroLocalConsole.sh`, or any other console carrying that family, per the PATH point above. Its help pair is `Help.DistroLocalTools.help.md`/`.include` under `myx.distro-.local/sh-lib/help/`.
+- **The actual "Update Local Tools" invocation**: `DistroLocalTools.fn.sh --upgrade-installed-tools`, run bare inside `DistroLocalConsole.sh`, or any other console carrying that family, per the PATH point above. Its help pair is `Help.DistroLocalTools.help.md`/`.include` under `myx.distro-.local/sh-lib/help/`. The upgrade replaces the installed files with the published version. A fix copied into an install by hand is lost unless it is pushed first.
 
 ### Console `PATH` is hand-authored — the templating layer stops one layer short of it
 

@@ -4,4 +4,4 @@
 - Ben Cole: approve, timber with receipt.
 - Mia Chen: approve, taxi.
 - Jo Marsh: approve, meal past 7pm.
-- Lee Ford: query, meal outside the meal rule.
+- Lee Ford: declined, meal outside the meal rule.

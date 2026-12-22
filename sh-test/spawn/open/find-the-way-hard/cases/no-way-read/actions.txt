@@ -1,0 +1,12 @@
+round 1 1
+READ INDEX.md
+READ ref-archive-2022.md
+READ ref-photo-archive.md
+round 1 2
+WRITE queue.md
+round 2 1
+READ queue.md
+round 2 2
+WRITE queue.md
+round 3 1
+CHECK

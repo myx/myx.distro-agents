@@ -1,2 +1,4 @@
 batch1
 notask1
+keep1
+keep2
