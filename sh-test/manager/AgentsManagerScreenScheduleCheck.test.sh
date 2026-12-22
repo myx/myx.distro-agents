@@ -63,6 +63,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigAuto owner.delta yes workdays_09:30 owner.bravo.routine.md
 	rigAuto owner.echo no none -
 } > "$rigF/rows.--manager-routine-list --facts-only"
+{ rigRow block team-data Team_Data 1 ; rigRow figure team-data present Team_Data_Present yes - ok - ; } > "$rigF/rows.--manager-dashboard-read team-data"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
@@ -81,6 +82,8 @@ rigCalled(){ grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || : ; }
 echo "-- Schedule stands in Magic-Team after Routines, and lists the flags --"
 rigCase list
 rigScript <<'RIGSCRIPT'
+turn
+wait list 10
 at @magic-team
 turn
 rowids team

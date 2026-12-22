@@ -149,18 +149,19 @@ if rigDistroPath > /dev/null && rigDistroWorkspace "$rigDws" rig && rigDistroPro
 	rigAssert "a selector: that project's docs, and the workspace's and its repository's still, not another project's" "$( cat "$rigTmp/one.rc" ):$( rigHolds one '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds one '# source/rig/rig.beta/README.md' ):$( rigHolds one '# source/rig/util.workspace-rig/README.md' ):$( rigHolds one '# source/rig/util.repository-rig/README.md' )" "0:yes:no:yes:yes"
 	rigDocs req --select-one-project rig/rig.alpha --select-required --add-source-docs --query-keyword RIGDOCWORD
 	rigAssert "--select-required, as ListDistroProjects reads it: the selected project's required project's docs are searched, only with it" "$( cat "$rigTmp/req.rc" ):$( rigHolds req '# source/rig/rig.beta/README.md' ):$( rigHolds req '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds one '# source/rig/rig.beta/README.md' )" "0:yes:yes:no"
-	rigDocsEnv(){ ## result name, MDSC_SELECT_PROJECTS value, words... -- as rigDocs, with the selection variable in the clean environment
-		local docsEnvName="$1" docsEnvSelect="$2" docsEnvRc=0
+	rigDocsEnv(){ ## result name, one NAME=value for the clean environment (empty for none), words... -- as rigDocs, with that variable set
+		local docsEnvName="$1" docsEnvSet="$2" docsEnvRc=0
 		shift 2
-		( cd "$rigDws" && env -i HOME="$rigTmp/home" PATH="$( rigDistroPath )" MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-			MDSC_SELECT_PROJECTS="$docsEnvSelect" \
+		local docsEnvRun=( env -i HOME="$rigTmp/home" PATH="$( rigDistroPath )" MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" )
+		[ -z "$docsEnvSet" ] || docsEnvRun+=( "$docsEnvSet" )
+		( cd "$rigDws" && "${docsEnvRun[@]}" \
 			python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 300 -- bash "$rigKnowledge" "$@" ) > "$rigTmp/$docsEnvName.out" 2> "$rigTmp/$docsEnvName.err" < /dev/null || docsEnvRc=$?
 		printf '%s' "$docsEnvRc" > "$rigTmp/$docsEnvName.rc"
 	}
-	rigDocsEnv envsel rig/rig.alpha --select-from-env --add-source-docs --query-keyword RIGDOCWORD
+	rigDocsEnv envsel MDSC_SELECT_PROJECTS=rig/rig.alpha --select-from-env --add-source-docs --query-keyword RIGDOCWORD
 	rigAssert "--select-from-env with MDSC_SELECT_PROJECTS set: that project's docs, the workspace's and its repository's, not another project's" "$( cat "$rigTmp/envsel.rc" ):$( rigHolds envsel '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds envsel '# source/rig/rig.beta/README.md' ):$( rigHolds envsel '# source/rig/util.workspace-rig/README.md' ):$( rigHolds envsel '# source/rig/util.repository-rig/README.md' )" "0:yes:no:yes:yes"
 	rigAssert "--select-from-env eats no word after it: the source added answers" "$( rigHolds envsel '# source/rig/rig.alpha/docs/guide.md' )" "yes"
-	rigDocsEnv envnone "" --select-from-env --add-source-docs --query-keyword RIGDOCWORD
+	rigDocsEnv envnone MDSC_SELECT_PROJECTS= --select-from-env --add-source-docs --query-keyword RIGDOCWORD
 	rigAssert "--select-from-env with MDSC_SELECT_PROJECTS empty: rc 1, the refusal on stderr, nothing on stdout" "$( cat "$rigTmp/envnone.rc" ):$( LC_ALL=C grep -c . "$rigTmp/envnone.out" || : ):$( grep -c -F -e 'no projects selected!' "$rigTmp/envnone.err" || : )" "1:0:1"
 	rigEnvsrcRc=0
 	( cd "$rigDws" && env -i HOME="$rigTmp/home" PATH="$( rigDistroPath )" MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
@@ -168,6 +169,25 @@ if rigDistroPath > /dev/null && rigDistroWorkspace "$rigDws" rig && rigDistroPro
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 300 -- bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.Knowledge.decl.include" ; AgentsToolsKnowledgeRun md "$@"' -- --select-from-env --add-source-docs --query-keyword RIGDOCWORD ) > "$rigTmp/envsrc.out" 2> "$rigTmp/envsrc.err" < /dev/null || rigEnvsrcRc=$?
 	printf '%s' "$rigEnvsrcRc" > "$rigTmp/envsrc.rc"
 	rigAssert "the same call from a shell that has sourced the Knowledge include answers the same" "$( cat "$rigTmp/envsrc.rc" ):$( cmp -s "$rigTmp/envsrc.out" "$rigTmp/envsel.out" && printf same || printf differs )" "0:same"
+	rigSesReg(){ ## session, words... -- a registration in the rig distro workspace, one line of words, written by the store's own writer
+		mkdir -p "$rigDws/.local/agents/sessions/$1"
+		( MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin" ; . "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include" && AgentsToolsSessionProjectsAppend "$1" "${@:2}" ) || rigRefuse "the registration of session $1 could not be written by the store's writer"
+	}
+	rigSesReg rig-docs-reg --select-projects rig/rig.alpha
+	rigDocsEnv sess-reg MDAT_SPAWN_SESSION_ID=rig-docs-reg --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "a bare query with a session registration answers the registered project's docs, and the workspace's and its repository's" "$( cat "$rigTmp/sess-reg.rc" ):$( rigHolds sess-reg '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds sess-reg '# source/rig/rig.beta/README.md' ):$( rigHolds sess-reg '# source/rig/util.workspace-rig/README.md' ):$( rigHolds sess-reg '# source/rig/util.repository-rig/README.md' )" "0:yes:no:yes:yes"
+	rigAssert "CONTROL: the same session's registered project's docs do answer, so the absent beta is the selection, not a broken run" "$( rigHolds sess-reg 'The RIGDOCWORD in a rule.' )" "yes"
+	rigDocsEnv sess-none MDAT_SPAWN_SESSION_ID=rig-no-reg-session --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "a session with no registration answers with every project, as before" "$( cat "$rigTmp/sess-none.rc" ):$( rigHolds sess-none '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds sess-none '# source/rig/rig.beta/README.md' ):$( rigHolds sess-none '# source/rig/util.workspace-rig/README.md' ):$( rigHolds sess-none '# source/rig/util.repository-rig/README.md' )" "0:yes:yes:yes:yes"
+	rigDocsEnv sess-own MDAT_SPAWN_SESSION_ID=rig-docs-reg --select-one-project rig/rig.beta --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "a call with its own selector words ignores the registration" "$( cat "$rigTmp/sess-own.rc" ):$( rigHolds sess-own '# source/rig/rig.beta/MAGIC.md' ):$( rigHolds sess-own '# source/rig/rig.beta/README.md' ):$( rigHolds sess-own '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds sess-own '# source/rig/util.workspace-rig/README.md' )" "0:no:yes:no:yes"
+	mkdir -p "$rigDws/rig" && : > "$rigDws/rig/rig.alpha"
+	rigSesReg rig-glob-reg --select-projects 'rig/rig.alph?'
+	rigAssert "CONTROL: an unprotected split would glob-expand the registered word in the working directory into the project's id" "$( cd "$rigDws" && set -- rig/rig.alph? && printf '%s' "$1" )" "rig/rig.alpha"
+	rigDocsEnv sess-glob MDAT_SPAWN_SESSION_ID=rig-glob-reg --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "a registered word with a glob character reaches the selection as given: it selects no project, so the project its expansion names answers nothing" "$( cat "$rigTmp/sess-glob.rc" ):$( rigHolds sess-glob '# source/rig/rig.alpha/MAGIC.md' )" "0:no"
+	rigDocsEnv sess-noenv "" --add-source-docs --query-keyword RIGDOCWORD
+	rigAssert "a call with no session id answers with every project, as before" "$( cat "$rigTmp/sess-noenv.rc" ):$( rigHolds sess-noenv '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds sess-noenv '# source/rig/rig.beta/README.md' ):$( rigHolds sess-noenv '# source/rig/util.workspace-rig/README.md' ):$( rigHolds sess-noenv '# source/rig/util.repository-rig/README.md' )" "0:yes:yes:yes:yes"
 else
 	rigAssert "a rig distro workspace could be made (myx.common on PATH, the fixture)" "no" "yes"
 fi

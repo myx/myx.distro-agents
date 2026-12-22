@@ -213,7 +213,7 @@ get end
 RIGSCRIPT
 rigMagicRows="$( printf '%s\n' "$rigOut" | sed -n 's/^X|│ \([^│║]*[^ │║]\) *│║.*/\1/p' )"
 rigAssert "Magic-Team: no section it holds has a dash in its WHAT column" "$( printf '%s\n' "$rigMagicRows" | grep -c -E '^(Activity|Launchpad|Team Members|Routines|Schedule) +-$' || : )" "0"
-rigAssert "and Launchpad, Routines and Schedule each say what they hold" "$( printf '%s\n' "$rigMagicRows" | LC_ALL=C grep -c -E '^(Launchpad|Routines|Schedule) +[a-z]' || : )" "3"
+rigAssert "and Launchpad and Routines each say what they hold" "$( printf '%s\n' "$rigMagicRows" | LC_ALL=C grep -c -E '^(Launchpad|Routines) +[a-z]' || : )" "2"
 rigAssert "the sessions: the table of the root, its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigLeft S )" | LC_ALL=C cut -d/ -f1 | sed -e 's/  */ /g' -e 's/ *$//' )" " FOLDER WHAT"
 rigAssert "the asks: every ask as a table, nothing above it, with how long it waits, its kind, who asks whom and the question" "$( rigLeft Q )" "    AGE KIND  FROM         TO               QUESTION /  ❓ 10m ques… keeper-myx   human-owner      Which of the two layouts stays? /  ❓ 2h  ques… keeper-appc  magic-           Who owns the template of the report? /                            coordinator /     3d  appr… magic-devops human-owner      May the old volume be removed now that /                                             the copy is proven on the second host?"
 rigAssert "the members: their table alone, numbered, and no line of a summary" "$( rigLeft T )" "$( printf ' %s  %-17s  %-7s  %-8s  %-6s  %s / ' '#' MEMBER RUN STATUS KIND WHERE 1 magic-coordinator running active lead - 2 keeper-myx - active keeper - 3 human-owner - ref-only human - 4 far-member - active keeper - | sed 's| / $||' )"

@@ -170,9 +170,29 @@ def contents():
     say("chartTitle", lines[0] if lines else "")
     say("chartBars", " ".join(" ".join(line.split()) for line in lines if "\u2588" in line))
     say("chartAxis", " ".join(" ".join(line.split()) for line in lines if "one" in line or "two" in line or "three" in line))
+    say("chartStretched", "yes" if max(len(line) for line in lines if "\u2588" in line) > state.viewWidth // 2 else "no")
 
 
 attempt("contents", contents)
+
+def stackedChart():
+    stackedLines = screen.viewKindLines(session()[0], {
+        "kind": "chart", "title": "Two Kinds", "names": ["one", "two"], "height": 2,
+        "series": [{"name": "in", "glyph": "\u2588", "look": screen.LEVEL_OK, "values": [2, 1]},
+                   {"name": "out", "glyph": "\u2591", "look": screen.LEVEL_BAD, "values": [0, 1]}]})
+    stackedBars, stackedLooks = [], set()
+    for stackedLine in stackedLines[1:]:
+        if stackedLine.strip().startswith("---"):
+            break
+        if stackedLine.strip():
+            stackedBars.append(" ".join(stackedLine.split()))
+            stackedLooks.update(stackedLook for _, _, stackedLook in getattr(stackedLine, "looks", ()))
+    say("stackBars", " ".join(stackedBars))
+    say("stackLegend", " ".join(next((line for line in stackedLines if " in " in line), "").split()))
+    say("stackLooks", len(stackedLooks))
+
+
+attempt("stacked", stackedChart)
 
 
 def follows():
@@ -235,6 +255,8 @@ rigAssert "a Markdown text: rendered, its heading no longer marked, its table dr
 rigAssert "a parameter: its name and its value as the head, its description, and the rest it holds" "$( rigVal paramHead ) / $( rigVal paramWords ) / $( rigVal paramMore )" "alpha = seven / yes / key ALPHA_KEY saved in a file"
 rigAssert "a sequence: its blocks one after another, in their order, set apart" "$( rigVal seqOrder ) / $( rigVal seqApart )" "yes / yes"
 rigAssert "a chart: its title, its bars and its short axis" "$( rigVal chartTitle ) / $( rigVal chartBars ) / $( rigVal chartAxis )" "Three Bars -- Mon..Wed / ██ ██ ██ ██ ██ ██ ██ / one two three"
+rigAssert "a chart spreads past the six-cell column cap, narrower bars in wider columns" "$( rigVal chartStretched )" "yes"
+rigAssert "a chart of series stacks their glyphs and names them in a legend, each in its own look" "$( rigVal stackBars ) / $( rigVal stackLegend ) / $( rigVal stackLooks )" "██ ██ ██ ░░ / █ in ░ out / 2"
 rigAssert "a row the handler gives nothing for shows nothing" "$( rigVal count.x )" "0"
 
 echo "-- 3. the menu and the keys follow the focus --"

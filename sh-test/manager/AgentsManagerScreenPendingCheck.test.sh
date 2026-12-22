@@ -742,8 +742,8 @@ cells zeroIn 3 85 119
 RIGSCRIPT
 rigAssert "before the count has come the row has none, at the root" "[$( rigVal unreadRoot )]" "[$( rigRowOf 'Pending Questions' )]"
 ## Pending Questions stands in the root alone, so the count shows there and Magic-Team (Agents) has no row of it.
-rigAssert "with two that wait the row shows [2] at the root; Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines, and no Pending Questions of its own" "[$( rigVal twoRoot )] [$( rigVal twoIn )] [$( rigVal twoInRows )]" "[$( rigRowOf 'Pending Questions [2]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines schedule]"
-rigAssert "when the count is read again it follows at the root: none that wait, [0]; Magic-Team (Agents) has no row of it to carry the number" "[$( rigVal zeroRoot )] [$( rigVal zeroIn )] [$( rigVal zeroInRows )]" "[$( rigRowOf 'Pending Questions [0]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines schedule]"
+rigAssert "with two that wait the row shows [2] at the root; Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines, and no Pending Questions of its own" "[$( rigVal twoRoot )] [$( rigVal twoIn )] [$( rigVal twoInRows )]" "[$( rigRowOf 'Pending Questions [2]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines]"
+rigAssert "when the count is read again it follows at the root: none that wait, [0]; Magic-Team (Agents) has no row of it to carry the number" "[$( rigVal zeroRoot )] [$( rigVal zeroIn )] [$( rigVal zeroInRows )]" "[$( rigRowOf 'Pending Questions [0]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines]"
 rigAssert "the count is the operation of the list with --count, asked twice in all, and the list itself not at all" "$( grep -c -x -F -- "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" ) $( grep -c -x -F -- "$rigRead" "$MANAGER_SCREEN_RIG/calls" || : )" "2 0"
 rigCase countbad no.asks rows
 printf 'not a number\n' > "$MANAGER_SCREEN_RIG/rows.$rigRead --count"

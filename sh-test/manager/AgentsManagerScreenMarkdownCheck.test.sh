@@ -285,6 +285,28 @@ rigAssert "raw, a line broken keeps its own runs of blanks in each piece, broken
 	"$( rigHolds raw '│SPACED  aa   bb    cc  dd   ee    ff' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep -c -E '│  [a-z]{2}  {1,3}[a-z]{2}  {1,3}[a-z]{2}' ) $( rigHolds raw 'END2' )" "1 1 1"
 rigAssert "with the lines cut, the long line stands whole, cut at the window" "$( rigHolds cut 'RAWSTART one two' ) $( rigHolds cut 'RAWEND' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^cut|' | LC_ALL=C grep 'RAWSTART' | grep -c -F '…' ) $( rigHolds cut 'task-a.md [raw] [cut]' )" "1 0 1 1"
 
+echo "-- 4. a vault document is rendered as Markdown too --"
+rigCase vault
+printf 'store\tvault\tpresent\t1\t0\nfolder\tvault\trunning\t1\n' > "$MANAGER_SCREEN_RIG/rows.--manager-team-data-read vault"
+printf 'item\tvault\trunning\tvault-note.md\t80\t-\n' > "$MANAGER_SCREEN_RIG/rows.--manager-team-data-read vault running"
+printf -- '---\ntitle: V\n---\n# Vault Note\n\n- a vault item\n' > "$MANAGER_SCREEN_RIG/rows.--manager-team-data-read vault running vault-note.md"
+rigScript <<'RIGSCRIPT'
+turn
+wait list 10
+at @teamdata vault
+turn
+wait list 10
+keys DOWN
+wait focus 10
+keys ENTER
+wait list 10
+keys DOWN
+wait view 10
+get vaultitem
+show vaultitem
+RIGSCRIPT
+rigAssert "a vault document is rendered: its front matter, its heading and its list" "$( rigVal vaultitem.selected ) $( rigHolds vaultitem '│title: V' ) $( rigHolds vaultitem '│Vault Note ' ) $( rigHolds vaultitem '│➤ a vault item' ) $( rigHolds vaultitem 'vault-note.md [markdown] [wrap]' )" "vault-note.md 1 1 1 1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN MARKDOWN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

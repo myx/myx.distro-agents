@@ -3,18 +3,34 @@
 
 ##
 ## AgentsTools.Knowledge.decl.include -- TeamKnowledge's query (DistroAgentsKnowledge.fn.sh): the sections of the team's texts that answer a query, as snippets with their sources. Sourced for its functions only.
-## THE STORES the query reads, each added by an option and nothing else read: --add-source-docs (MAGIC.md, README.md and docs/**.md of the projects selected, of each one's repository util.repository-*, and of the workspace's util.workspace-*, with the MAGIC.LanceDB store beside each MAGIC.md, the store off, uninstalled or absent meaning the text alone), --add-board-items, --add-vault-items (any text file of the team data root's vault/) and --add-inbox-items (the acting member's own inbox, incoming/ and processed/; the console reads every member's). THE SELECTOR of the projects is the ListDistroProjects one (--select-*, --filter-*, --remove-*), read from the workspace's source, none given being every project of the workspace; it only decides whose docs --add-source-docs reads.
+## THE STORES the query reads, each added by an option and nothing else read: --add-source-docs (MAGIC.md, README.md and docs/**.md of the projects selected, of each one's repository util.repository-*, and of the workspace's util.workspace-*, with the MAGIC.LanceDB store beside each MAGIC.md, the store off, uninstalled or absent meaning the text alone), --add-board-items, --add-vault-items (any text file of the team data root's vault/) and --add-inbox-items (the acting member's own inbox, incoming/ and processed/; the console reads every member's). THE SELECTOR of the projects is the ListDistroProjects one (--select-*, --filter-*, --remove-*), read from the workspace's source, none given being the registered selector words of the calling session, and every project of the workspace for a session with none; it only decides whose docs --add-source-docs reads.
 ## THE QUERY starts with AND: --query-keyword, --query-pattern and --query-glob (each given once or more), and --query-open-and ... --query-close, --query-open-or ... --query-close for a group; it is answered by the section (AgentsKnowledgeScan.awk), a term holding of it when a line of the section answers it. THE RESULT is markdown by default, each source that answers a section of its own named by the source (the path below the workspace or the team data root) holding the sections that answer, merged by the one nesting engine (--intern-merge-md-files, AgentsTools.InternMergeMdFiles.decl.include); under `--mdat-output-format json`, before the operation word, it is JSON: {"entries":[{"source":..,"store":..,"section":..,"snippet":..}]}.
 ##
 
-## The ids of the projects a selector selects, one a line; none given, every project of the workspace. Read from the workspace's source, in a subshell of its own.
+## The ids of the projects a selector selects, one a line; none given, the session's registered selector words, and a session with no
+## registration every project of the workspace. Read from the workspace's source, in a subshell of its own.
 AgentsToolsKnowledge(){ ## ListDistroProjects selector words...
 	(
 		set +e
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
 		AgentsContext --distro-from-source || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsKnowledge}: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
 		Require ListDistroProjects || :
-		[ $# -gt 0 ] || set -- --select-all
+		if [ $# -gt 0 ] ; then
+			:
+		elif [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+			set -- --select-all
+		else
+			## Each registration line holds several words, split into separate arguments as given and never globbed, as AgentsToolsSessionProjectsRebuilt does.
+			local knowProjWords="" knowProjDefault=()
+			type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include" || exit 1
+			set -f
+			while IFS= read -r knowProjWords ; do
+				knowProjDefault+=( $knowProjWords )
+			done < <( AgentsToolsSessionProjects "${MDAT_SPAWN_SESSION_ID}" )
+			set +f
+			[ ${#knowProjDefault[@]} -gt 0 ] || knowProjDefault=( --select-all )
+			set -- "${knowProjDefault[@]}"
+		fi
 		Distro ListDistroProjects "$@" < /dev/null
 	)
 }
