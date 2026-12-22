@@ -4920,7 +4920,10 @@
 			member that joined the session since is in the next read.
 			What a record of the session says, its status among it, is
 			read from the record at every call. Which runs are alive is
-			measured in the same call. It writes nothing else. Prints
+			measured in the same call. A session whose start still waits
+			on its input scan has no run record: its `session` row reads
+			`starting`, followed by its `dispatch` (`no-record`), `control`
+			and `tokens` rows, and no run row. It writes nothing else. Prints
 			rows of TAB-separated fields on stdout, the first naming the
 			row. An absent value reads `-`.
 			`session <session-id> <name> <state> <started-at> <state-at> <run-count> <state-tally> <session-state> <session-state-at> <control-thread> <tokens> <usage-limit> <refused> <chapter> <phase>`

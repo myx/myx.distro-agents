@@ -77,6 +77,10 @@ rigRun "$rigDispatcher" --all-sessions --scope all
 rigAssert "the dispatcher's all-sessions list names it as starting" "$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "starting"
 rigRun "$rigDispatcher" --waiting-sessions --scope all
 rigAssert "the dispatcher's waiting-sessions list names it as starting" "$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "starting"
+rigRun "$rigDispatcher" --active-sessions --scope member "$rigMember"
+rigAssert "the member scope names its waiting start" "$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "starting"
+rigRun "$rigTool" --manager-session-read --session-id "$rigSession"
+rigAssert "the console can read the waiting session" "$rigRc:$( rigRows session "$rigSession" | awk -F'\t' '{ print $4 ; }' )" "0:starting"
 
 echo "-- 2. an expired wait is not a live session, and its file is cleaned up --"
 rigMark "$rigMember" "$rigSession" "$rigSpawn" "$rigRoutine" "$(( $( date +%s ) - 5 ))" "$rigStarted" > /dev/null || rigRefuse "the expired wait could not be written"
@@ -92,7 +96,7 @@ rigAssert "no row is listed after the wait's file is cleared" "$( rigRows sessio
 
 echo "-- 4. the scan wait itself records its waiting session, and clears it when the wait ends --"
 rigAwaitSession="scan-wait-await-00000001" ; rigAwaitSpawn="scan-wait-await-spawn-00000001"
-rigAwaitDir="$rigTmp/await-reports" ; rigAwaitSeen="$rigTmp/await.seen"
+rigAwaitDir="$rigTmp/await-reports" ; rigAwaitSeen="$rigTmp/await.seen" ; rigAwaitReceived="$rigTmp/await.received"
 mkdir -p "$rigAwaitDir"
 rigAwaitRc=0
 (
@@ -101,14 +105,20 @@ rigAwaitRc=0
 	AgentsToolsRoutineRequirementsWaitWords(){ printf '%s\n' "inbox:$rigMember" ; }
 	DistroAgentsTools(){
 		case "$1" in
-			--intern-op-member-work-session-input-scan) printf '# nothing\n' ;;
-			--wait-for-input) cat "$MMDAPP/.local/agents/scan-waits"/* > "$rigAwaitSeen" 2> /dev/null ; sleep 0.2 ; printf 'WAIT-RESULT: TIMEOUT\n' ;;
+			--intern-op-member-work-session-input-scan)
+				if [ -f "$rigAwaitReceived" ] ; then printf 'input came\n' ; else printf '# nothing\n' ; fi
+			;;
+			--wait-for-input)
+				cat "$MMDAPP/.local/agents/scan-waits"/* > "$rigAwaitSeen" 2> /dev/null
+				: > "$rigAwaitReceived"
+				printf 'WAIT-RESULT: RECEIVED\n'
+			;;
 			*) return 1 ;;
 		esac
 	}
-	AgentsToolsInputScanDefAwait "member-work-session --wait 1" "$rigMember" "$rigAwaitSession" "$rigAwaitSpawn" "$rigRoutine" "$rigAwaitDir"
+	AgentsToolsInputScanDefAwait "member-work-session --wait 30" "$rigMember" "$rigAwaitSession" "$rigAwaitSpawn" "$rigRoutine" "$rigAwaitDir"
 ) > "$rigTmp/await.out" 2>&1 || rigAwaitRc=$?
-rigAssert "the scan wait ends as nothing came" "$rigAwaitRc" "3"
+rigAssert "the scan wait ends when the input it waits for comes" "$rigAwaitRc" "0"
 rigAssert "while it waited, the waiting session's file held its session and member" \
 	"$( awk -F'\t' '{ print $1 ":" $6 ; }' "$rigAwaitSeen" 2> /dev/null )" "$rigAwaitSession:$rigMember"
 rigAssert "the wait's file is gone after the wait ends" "$( [ -e "$rigAgents/scan-waits/$rigAwaitSpawn" ] && echo present || echo gone )" "gone"

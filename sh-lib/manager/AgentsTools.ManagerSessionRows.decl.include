@@ -76,7 +76,7 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 ## The --manager-session-list rows: walks the whole store, so it is no screen's read. Fails, printing nothing, on a failed rebuild.
 AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for the active sessions only (may be empty)
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsWaitFile
+	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsWaitIds
 	local rowsDated=()
 	[ "$rowsOp" != --schedule-learning ] || rowsLearn=1
 	## Active means non-closed, not live, so it takes the full read; the all and waiting lists do too.
@@ -86,11 +86,11 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 		*) rowsKept="" ;;
 	esac
 	## A wait appears and ends between two calls, so a kept list made with one cannot be its answer.
-	for rowsWaitFile in "$MMDAPP/.local/agents/scan-waits"/* ; do
-		[ -f "$rowsWaitFile" ] || continue
-		rowsKept=""
-		break
-	done
+	if [ -n "$rowsKept" ] ; then
+		type AgentsToolsInputScanWaitRowsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+		rowsWaitIds="$( AgentsToolsInputScanWaitRowsText )"
+		[ -z "$rowsWaitIds" ] || rowsKept=""
+	fi
 	if [ -n "$rowsKept" ] && [ -s "$rowsKept" ] && [ -z "${MDAT_ROWS_REBUILD:-}" ] ; then
 		rowsKeptAt="$( LC_ALL=C date -r "$rowsKept" +%s 2> /dev/null )" || :
 		rowsKeptNow="$( date +%s )" || :
@@ -227,7 +227,7 @@ AgentsToolsManagerSessionRowsScope(){ ## the operation as it was called, the id,
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	local scopeOp="$1" scopeId="$2" scopeOwn="${3:-}" scopeNot="${4:-nothing is shown}" scopeNow="${5:-}" scopeFile scopePending scopeStore scopePicked="" scopeRows="" scopeAge="" scopeFresh=""
-	local scopeLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" scopeIds scopeReread
+	local scopeLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" scopeIds scopeReread scopeWaitingPick
 	local scopeTracking scopeSkip scopeSpawn scopeRest scopeTemp scopeState="" scopeTab=$'\t' scopeNl=$'\n'
 	local measuredDated=""
 	scopeSession="" ; scopeRun="" ; scopeMeasured="" ; scopeListed="" ; scopeControl=""
@@ -268,6 +268,18 @@ AgentsToolsManagerSessionRowsScope(){ ## the operation as it was called, the id,
 	if [ "$scopeFresh" = "failed" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD $scopeOp: the session registries could not be rebuilt in ${scopeFile%/*} -- $scopeNot" >&2
 		return 1
+	fi
+	## A waiting start has no record to find by name. Its wait file gives its one session row;
+	## there is no run to show for it.
+	if [ -z "$scopePicked" ] && [ -z "$scopeOwn" ] ; then
+		type AgentsToolsInputScanWaitRowsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+		scopeWaitingPick="$( AgentsToolsInputScanWaitRowsText | LC_ALL=C awk -F'\t' -v wantId="$scopeId" '$1 == wantId { print ; exit ; }' )"
+		if [ -n "$scopeWaitingPick" ] ; then
+			scopeSession="$scopeId" ; scopeRun="" ; scopeMeasured=""
+			scopeControl="$( AgentsToolsManagerSessionRowsControls "$scopeId" )"
+			scopeListed="$( AgentsToolsManagerSessionRowsRender "" "$scopePending" "" "" "" "$scopeControl" 1 | LC_ALL=C awk -F'\t' -v wantId="$scopeId" '$1 == "session" && $2 == wantId { print ; }' )"
+			return 0
+		fi
 	fi
 	if [ -z "$scopePicked" ] ; then
 		if [ -n "$scopeOwn" ] ; then scopeRest="the own id of a run" ; else scopeRest="the id of a session or the own id of a run" ; fi

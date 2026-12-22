@@ -115,6 +115,8 @@ AgentsToolsInputScanReportEmpty(){ ## the report file
 		/^cap: / { next ; }
 		/^\*\*NOTE:\*\* no new / { next ; }
 		/^Nothing new/ { next ; }
+		## The zero board count is the empty scope line; any counted line is input.
+		/^0 open board items of / { next ; }
 		/^[0-9]+\.[0-9]+ \| [^|]*\|\[fyi: / { next ; }
 		{ found = 1 ; exit ; }
 		END { exit ( found ? 1 : 0 ) ; }' "$1" 2> /dev/null

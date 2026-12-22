@@ -133,7 +133,7 @@ AgentsToolsDispatcherCamundaDiagramSyncStale(){ ## the operation, its arguments.
 ## one user's or any user's. A member's session, with no --scope, lists its own runs; the coordinator and the console, all.
 AgentsToolsDispatcherSessions(){ ## the operation as it was called, its arguments...
 	local sessionsOp="$1" sessionsKind="" sessionsWaiting="" sessionsActive="" sessionsRows sessionsKept="" sessionsLive=""
-	local sessionsScope="" sessionsScopeMember="" keptKind="" keptScope="" scopeAll="" scopeActing scopeCoordinator scopeSession
+	local sessionsScope="" sessionsScopeMember="" keptKind="" keptScope="" scopeAll="" scopeActing scopeCoordinator scopeSession scopeWho="" scopeWaitIds=""
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -216,10 +216,19 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 	fi
 	case "$sessionsScope" in
 		all) scopeAll=yes ;;
-		own) keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$scopeActing" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
-		member) keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$sessionsScopeMember" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
+		own) scopeWho="$scopeActing" ; keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$scopeWho" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
+		member) scopeWho="$sessionsScopeMember" ; keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$scopeWho" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
 		this-session) keptScope="$( AgentsToolsDispatcherSubSessions "$scopeSession" | LC_ALL=C sort -u )" ;;
 	esac
+	## A waiting start has no run row, so its member names it to the member scopes.
+	if [ -n "$scopeWho" ] ; then
+		type AgentsToolsInputScanWaitRowsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+		scopeWaitIds="$( AgentsToolsInputScanWaitRowsText | LC_ALL=C awk -F'\t' -v who="$scopeWho" '$4 == who { print $1 ; }' )"
+		if [ -n "$scopeWaitIds" ] ; then
+			[ -z "$keptScope" ] || keptScope="$keptScope"$'\n'
+			keptScope="$keptScope$scopeWaitIds"
+		fi
+	fi
 	sessionsKept="$keptKind"
 	## Dead sessions are not the default view: the active list is the sessions a thread holds now, and the whole store is asked for by name.
 	sessionsLive=""
