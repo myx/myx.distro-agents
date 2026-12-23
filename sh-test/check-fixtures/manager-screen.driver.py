@@ -300,6 +300,7 @@ def scriptRun(module):
             ("layout", "none" if layout is None else "ok"),
             ("path", "/".join(state.path)),
             ("rows", len(rows)),
+            ("disabled", " ".join(row["id"] for row in rows if row.get("disabled"))),
             ("selected", selected["id"] if selected else ""),
             ("selectedLabel", selected["label"] if selected else ""),
             ("index", cursor["index"]), ("top", cursor["top"]),

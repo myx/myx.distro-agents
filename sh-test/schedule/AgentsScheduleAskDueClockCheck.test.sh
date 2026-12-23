@@ -29,6 +29,7 @@ rigShell(){ ## script: run with the schedule include loaded, the wanted answer h
 		. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
 		AgentsToolsScheduleThread(){ agentsScheduleThreadKeep=no ; return 0 ; }
 		AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$rigForks" ; return 0 ; }
+		AgentsToolsOnDemandThread(){ printf "thread\n" >> "$rigForks" ; return 0 ; }
 		date(){ printf "date\n" >> "$rigForks" ; command date "$@" ; }
 		'"$1" 2> /dev/null
 }
@@ -38,7 +39,8 @@ echo "-- 1. a hundred asks given the caller's epoch: no date --"
 rm -f "$rigStamp"
 rigShell 'i=0 ; while [ $i -lt 100 ] ; do AgentsToolsScheduleThreadAskDue "" '"$rigNow"' ; i=$(( i + 1 )) ; done'
 rigAssert "date started by a hundred asks" "$( LC_ALL=C grep -cx date "$rigForks" )" 0
-rigAssert "no thread was asked for, as none is wanted" "$( LC_ALL=C grep -cx ask "$rigForks" )" 0
+rigAssert "no schedule thread was asked for, as none is wanted" "$( LC_ALL=C grep -cx ask "$rigForks" )" 0
+rigAssert "the four service threads were asked for once, by the first of them" "$( LC_ALL=C grep -cx thread "$rigForks" )" 4
 
 echo "-- 2. the first ask keeps the caller's epoch --"
 rigAssert "the moment kept" "$( cat "$rigStamp" 2> /dev/null )" "$rigNow"

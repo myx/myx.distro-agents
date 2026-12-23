@@ -357,9 +357,8 @@ def applyResult(state, result):
     wantedNow = dict((wantedKey, words) for kind, wantedKey, words in wantedReads(state))
     if key.partition(":")[0] in VIEW_PARTS and key not in wantedNow:
         return
-    ## An answer asked in these words is taken even where the selection has since moved on.
-    startedWords = (state.started.get(key) or {}).get("words")
-    if key in wantedNow and wantedNow[key] != result["words"] and result["words"] != startedWords:
+    ## A list answer asked in other words than it wants now is stale: drop it and ask again.
+    if key in wantedNow and wantedNow[key] != result["words"]:
         state.forced.add(key)
         return
     if key.startswith("plan:"):

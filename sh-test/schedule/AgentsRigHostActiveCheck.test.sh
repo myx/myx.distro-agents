@@ -3,7 +3,8 @@
 ## The gate, the schedule's start (AgentsToolsScheduleThreadAsk) and the schedule's pass (AgentsToolsScheduleThreadPass) in rigs of their own, the thread start and every step of a pass held as recorded stand-ins:
 ##   1. control: a team rig with MDAT_RIG_HOST set to this host's name is active: the gate says so, the start starts a thread and the pass runs its steps
 ##   2. no MDAT_RIG_HOST, an empty one, or one naming another host: passive, so the start starts nothing and says why, and the pass runs no step, keeps nothing and says why
-##   3. a workspace that is no team rig starts its thread, keeps the general steps and runs no rig-only step
+##   3. a workspace that is no team rig starts no schedule thread and runs no rig-only step
+##   4. the general steps are the service threads' own: a look of the ask starts the four, in every mode, and no pass runs a general step
 ##   4. a passive rig answers an explicit call: --current-flags ends 0
 ## Red before the change: no gate stood, so a passive rig started its thread and ran its pass as an active one.
 ## Offline: a rig workspace of this check's own for each case; no thread is started and no step runs.
@@ -32,7 +33,7 @@ rigRun(){ ## workspace name, mode, script
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/$1" MDLT_ORIGIN="${rigPkg%/myx/myx.distro-agents}" MDAT_WORKSPACE_MODE="$2" rigPkg="$rigPkg" rigCalls="$rigCalls" bash -c '
 		. "$rigPkg/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include" || exit 1
 		. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
-		for rigStep in AgentsToolsOnDemandThread AgentsToolsDispatcherSchedule AgentsToolsCleanupSweep AgentsToolsSessionStoreWrite AgentsToolsProcessedRetention AgentsToolsHandbackStamp AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep AgentsToolsScheduleThreadReleaseKeep AgentsToolsCleanupSweepDetached AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStampRunDetached AgentsToolsScheduleServiceDetached ; do
+		for rigStep in AgentsToolsOnDemandThread AgentsToolsDispatcherSchedule AgentsToolsCleanupSweep AgentsToolsSessionStoreWrite AgentsToolsProcessedRetention AgentsToolsHandbackStamp AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep AgentsToolsScheduleThreadReleaseKeep AgentsToolsCleanupSweepDetached AgentsToolsSpawnedRetentionRunDetached AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStampRunDetached ; do
 			eval "$rigStep(){ printf \"%s\\n\" $rigStep >> \"\$rigCalls\" ; return 0 ; }"
 		done
 		AgentsToolsOnDemandThread(){ printf "AgentsToolsOnDemandThread\n" >> "$rigCalls" ; printf "started 1\n" ; }
@@ -52,7 +53,7 @@ rigMake active "MDAT_RIG_HOST=$rigHost"
 rigAssert "the gate says active" "$( rigRun active team-rig 'AgentsToolsTeamDataGateActive && echo active || echo passive' )" active
 rigAssert "the start starts a thread" "$( rigRun active team-rig "$rigAsk" ) $( LC_ALL=C grep -cx AgentsToolsOnDemandThread "$rigCalls" )" "started 1 1"
 rigAssert "the pass runs its loop once" "$( rigRun active team-rig 'AgentsToolsScheduleThreadPass' > /dev/null ; LC_ALL=C grep -cx AgentsToolsDispatcherScheduleLoop "$rigCalls" )" 1
-rigAssert "and its sweeps after it" "$( [ "$( rigSteps )" -ge 8 ] && echo many )" many
+rigAssert "and its other five rig-only steps after it" "$( [ "$( rigSteps )" -ge 6 ] && echo many )" many
 rigAssert "it runs the six rig-only steps once each" "$( rigRun active team-rig 'AgentsToolsScheduleThreadPass > /dev/null' ; for rigStep in AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadReleaseKeep AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStampRunDetached ; do LC_ALL=C grep -cx "$rigStep" "$rigCalls" ; done | tr '\n' ' ' )" "1 1 1 1 1 1 "
 
 echo "-- 2. passive: no setting, an empty one, another host --"
@@ -68,8 +69,10 @@ done
 echo "-- 3. a workspace that is no team rig runs no rig-only step --"
 rigMake plain ""
 rigAssert "just agents with no setting: the gate says active, and the ask starts no thread and says it is off" "$( rigRun plain just-agents 'AgentsToolsTeamDataGateActive && echo active || echo passive' ) $( rigRun plain just-agents "$rigAsk" ) $( rigSteps )" "active off - this workspace is no team rig 0"
-rigAssert "just agents: a look of the ask runs the service steps once and starts no thread" "$( rigRun plain just-agents 'AgentsToolsScheduleThreadAskDue' > /dev/null ; LC_ALL=C grep -cx AgentsToolsScheduleServiceDetached "$rigCalls" ) $( LC_ALL=C grep -cx AgentsToolsOnDemandThread "$rigCalls" || : )" "1 0"
-rigAssert "just agents: the pass runs none of the six rig-only steps and keeps the five general ones" "$( rigRun plain just-agents 'AgentsToolsScheduleThreadPass > /dev/null' ; for rigStep in AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadReleaseKeep AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStampRunDetached AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep AgentsToolsCleanupSweepDetached AgentsToolsSpawnedRetentionRunDetached ; do LC_ALL=C grep -cx "$rigStep" "$rigCalls" ; done | tr '\n' ' ' )" "0 0 0 0 0 0 1 1 1 1 1 "
+rigAssert "just agents: a look of the ask starts the four service threads and no schedule thread" "$( rigRun plain just-agents 'AgentsToolsScheduleThreadAskDue' > /dev/null ; LC_ALL=C grep -cx AgentsToolsOnDemandThread "$rigCalls" || : )" 4
+rigAssert "a team rig on its rig host: a look of the ask starts the four service threads too" "$( rigRun active team-rig 'AgentsToolsScheduleThreadAskDue' > /dev/null ; LC_ALL=C grep -cx AgentsToolsOnDemandThread "$rigCalls" || : )" 4
+rigAssert "just agents: the pass runs none of the six rig-only steps and none of the five general ones" "$( rigRun plain just-agents 'AgentsToolsScheduleThreadPass > /dev/null' ; for rigStep in AgentsToolsDispatcherScheduleLoop AgentsToolsDispatcherScheduleStaleHoldsSweep AgentsToolsBoardDependencies AgentsToolsScheduleThreadReleaseKeep AgentsToolsProcessedRetentionRunDetached AgentsToolsHandbackStampRunDetached AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep AgentsToolsCleanupSweepDetached AgentsToolsSpawnedRetentionRunDetached ; do LC_ALL=C grep -cx "$rigStep" "$rigCalls" ; done | tr '\n' ' ' )" "0 0 0 0 0 0 0 0 0 0 0 "
+rigAssert "a team rig: its pass runs none of the five general ones either" "$( rigRun active team-rig 'AgentsToolsScheduleThreadPass > /dev/null' ; for rigStep in AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadKnowledgeKeep AgentsToolsScheduleThreadControlKeep AgentsToolsCleanupSweepDetached AgentsToolsSpawnedRetentionRunDetached ; do LC_ALL=C grep -cx "$rigStep" "$rigCalls" ; done | tr '\n' ' ' )" "0 0 0 0 0 "
 
 echo "-- 4. a passive rig answers an explicit call --"
 rigExplicitRc=0

@@ -885,11 +885,16 @@ Maintainer notes for this package: what matters when you change the code, and th
 - A token may also allow starting rig consoles, as `myx.distro-remote` does. That is not decided.
 - A `team-rig` creates the tokens and lists its rig-clients.
 - A remote rig may ask a `rig-client` to spawn locally. That spawn uses the rig’s AI API tokens and the local harness.
-- Slack is read in every mode. The comms threads and a simplified ingest run as service threads outside a team rig.
-- Session control, the children index, the knowledge index, the sweeps and comms are separate service threads. Each starts lazily, on demand.
-- Which of them start depends on the mode: all in `team-rig`, some in `rig-client` and `just-agents`. The list for each mode is open.
-- None of them depends on the schedule thread, so a workspace that is no team rig needs no schedule thread.
+- Slack is read in every mode, and the comms machinery is the same in all of them. The mode only switches parts of it off.
+  - `team-rig`: the proactive reader starts, the sweep ingests the recent sources, and the hand-over into member inboxes runs. Only a team rig hands anything into an inbox.
+  - `rig-client`: the reader starts and pulls only the channels read in the last five minutes. No recent source is swept.
+  - `just-agents`: no reader runs. A read asks the comms service and ingests in line, and the TTLs of the cache apply as everywhere.
+- The children index, the knowledge index, session control and the sweeps are four service threads: `--intern-service <kind> --run`, each with a folder of its own, `.local/agents/service-thread-<kind>/`.
+  - `AgentsToolsScheduleThreadAskDue` asks them in every mode. A live one is left as it is, and each ends by itself once idle.
+  - None of them depends on the schedule thread, so a workspace that is no team rig needs no schedule thread.
+  - Which of them start in which mode is open. Today all four start in every mode.
 - Only a `team-rig` keeps team data. Only it runs the team schedule, the board dependencies, the release candidate and the main loop.
-- Schedule and board are team-only. In `just-agents` the console shows them disabled, and the content pane says what each is and when it works.
+- Schedule and board are team-only. Outside a team rig the console shows them dimmed, and the content pane says what each is and when it works.
+- `--config-check` runs in every mode. Outside a team rig the team Slack channels are optional and the Slack token is skipped.
 - Many config options are optional outside a `team-rig`. A missing one there is no fault.
 - The VSCode panel for these modes is not built yet. It comes later, and it shows usable data and commands, not only agents.

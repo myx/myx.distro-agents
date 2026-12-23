@@ -94,19 +94,12 @@ rigPassOut="$( env -i HOME="$rigHome" PATH="$rigTmpBin:/usr/bin:/bin" MMDAPP="$r
 	MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig \
 	MDAT_SCHEDULE_THREAD=off RIG_KEPT="$rigTmp/kept" \
 	bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
-		## Every other step of the pass is a stand-in, so the one measured is the control keep.
-		AgentsToolsDispatcherScheduleLoop(){ return 0 ; }
-		AgentsToolsBoardDependencies(){ return 0 ; }
-		AgentsToolsScheduleThreadChildrenKeep(){ return 0 ; }
-		AgentsToolsScheduleThreadKnowledgeKeep(){ return 0 ; }
-		AgentsToolsCleanupSweepDetached(){ return 0 ; }
-		AgentsToolsScheduleThread(){ agentsScheduleThreadKeep=no ; return 0 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ServiceThread.decl.include" || exit 90
+		## The step is a stand-in, so the one measured is the control keep.
 		AgentsToolsScheduleThreadControlKeep(){ printf "kept\n" >> "$RIG_KEPT" ; return 0 ; }
-		agentsScheduleThreadGap=0
-		AgentsToolsScheduleThreadPass
+		AgentsToolsServiceThread control
 	' rig 2>&1 )"
-rigAssert "one pass reaches the control keep" "$( grep -c '^kept$' "$rigTmp/kept" 2> /dev/null | head -1 )" 1
+rigAssert "one pass of the control service thread reaches the control keep" "$( grep -c '^kept$' "$rigTmp/kept" 2> /dev/null | head -1 )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE CONTROL KEEP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

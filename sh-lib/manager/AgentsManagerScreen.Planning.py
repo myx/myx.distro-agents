@@ -49,8 +49,8 @@ ROW_FORMS["epics"] = {"parse": epicSectionLevels}
 PLANNING_BOARD_STATES = ("running", "review", "blocked", "pending", "backlog", "parked", "retained", "processed", "archived")
 
 
-## The planning documents under the root and the Epics and sprints subsection: live only at the root, every one not
-## closed under the subsection. None until the two typed reads have answered; the epic-list read stays a second view.
+## The planning documents under the root, Epics and sprints, and Planning documents: live only at the root and every
+## one not closed under a kind's subsection. None until the typed reads answer; the epic list stays a second view.
 def planningRows(state, path):
     blueprintRows = state.rows.get(pluginLevel("planning"))
     planRows = state.rows.get(pluginLevel("planning", "plans"))
@@ -59,6 +59,8 @@ def planningRows(state, path):
     rows = blueprintRows + planRows
     if path and path[-1] == "epics":
         return [item for item in rows if item["planning"]["status"] != "closed"]
+    if path and path[-1] == "plans":
+        return [item for item in planRows if item["planning"]["status"] != "closed"]
     return [item for item in rows if item["planning"]["status"] in ("preparing", "running", "done")]
 
 
@@ -94,10 +96,10 @@ registerPlugin({
     "mount": "magic-team",
     "root": {"id": "planning", "label": "Planning and Progress", "go": "Planning and Pr~o~gress", "group": "team",
              "when": {"shown": "teamDataHere", "says": "no team data is configured for this workspace"}},
-    "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True),)},
-    "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}},
-    "derived": {"planning": "planningRows", "planning/epics": "planningRows"},
-    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item")}},
+    "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True), ("plans", "Planning documents", "planning-section", True))},
+    "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}, "planning/plans": {"lines": "planningSummary"}},
+    "derived": {"planning": "planningRows", "planning/epics": "planningRows", "planning/plans": "planningRows"},
+    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item")}},
     "reads": {
         ## The live list, one read for each planning type; their rows feed both this root and its epics subsection.
         "list:planning": {"operation": ["--vault-item-list", "epic-blueprint"], "rows": "planning-items", "kind": "planning-blueprint",
@@ -105,8 +107,9 @@ registerPlugin({
         "list:planning/plans": {"operation": ["--vault-item-list", "planning"], "rows": "planning-items", "kind": "planning-plans"},
         "list:planning/epics": {"operation": ["--epic-list"], "rows": "epics", "kind": "epics",
                                "also": ("list:planning", "list:planning/plans")},
-        ## One document whole for the selected row: the root and its Epics and sprints subsection have their own place.
+        ## One document whole for the selected row: the root and each kind's subsection have their own place.
         "view:planning:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/epics:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
+        "view:planning/plans:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
     },
 })

@@ -58,7 +58,7 @@ cp -R "$rigFixDir/knowledge-store-model2vec.stub/model2vec" "$rigTmp/pylib/model
 ## The environment every call of this rig runs in, as arguments of env.
 rigEnvList=( HOME="$rigHome" PATH="$( rigDistroPath ):$rigPythonDir:/usr/bin:/bin" MMDAPP="$rigDws" MDLT_ORIGIN="$rigOrigin"
 	MDLT_OPTION="--run-from-path $rigOrigin" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills"
-	MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_SESSION_ID=rig-index-keep MDAT_KNOWLEDGE_STORE=on
+	MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_SESSION_ID=rig-index-keep MDAT_KNOWLEDGE_STORE=on MDAT_SCHEDULE_KNOWLEDGE_INDEX_MIN_SECONDS=0
 	RIG_LANCEDB_STUB="$rigTmp/pylib" )
 rigPass(){ ## result name, the bound in seconds, extra environment as NAME=value... -- one schedule pass
 	local passName="$1" passEvery="$2" passRc=0

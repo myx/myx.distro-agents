@@ -181,10 +181,10 @@ rigFed="$( awk '/AgentsToolsRegistryRenderSpawnedSessions agents/ { sub( /^[ \t]
 rigAssert "its render call names the live view in the fourth argument, measured at each pass, leaving the state filter empty" "$rigFed" 'measureText="$( AgentsToolsRegistryRenderSpawnedSessions agents "" "" live )"'
 rigAssert "the prune is fed that measured text, and its class's days from the one resolver" "$( grep -c 'AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20' ${rigCaller:+"$rigCaller"} 2> /dev/null )" "1"
 
-echo "-- 7. the schedule declares a daily caller, and it invokes both prunes --"
-rigSchedule="$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
-rigAssert "the schedule thread's pass is found" "$( [ -f "$rigSchedule" ] && printf found )" "found"
-rigAssert "the pass calls the daily caller" "$( grep -c '^[[:space:]]*AgentsToolsSpawnedRetentionRunDetached$' "$rigSchedule" 2> /dev/null )" "1"
+echo "-- 7. the sweeps service thread declares a daily caller, and it invokes both prunes --"
+rigSchedule="$rigPackage/sh-lib/schedule/AgentsTools.ServiceThread.decl.include"
+rigAssert "the service thread's pass is found" "$( [ -f "$rigSchedule" ] && printf found )" "found"
+rigAssert "the sweeps pass calls the daily caller" "$( grep -c '^[[:space:]]*AgentsToolsSpawnedRetentionRunDetached$' "$rigSchedule" 2> /dev/null )" "1"
 rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" 2> /dev/null )"
 rigAssert "the caller runs the session folders' prune" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsSessionStorePrune' )" "1"
 rigAssert "the caller runs the spawn folders' prune, over the registry rows" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsSpawnedRetentionPrune' )" "1"

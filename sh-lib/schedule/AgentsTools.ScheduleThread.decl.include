@@ -59,7 +59,7 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 		return 0
 	fi
 	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
-	local dueNow dueAsked dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
+	local dueNow dueAsked dueKind dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
 	[ "${1:-}" != view ] || dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-view.stamp"
 	dueNow="${2:-}"
@@ -68,7 +68,12 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 	case "$dueAsked" in ''|*[!0-9]*) dueAsked=0 ;; esac
 	[ $(( dueNow - dueAsked )) -ge 60 ] || return 0
 	{ printf '%s\n' "$dueNow" > "$dueStamp" ; } 2> /dev/null || :
-	AgentsToolsTeamDataGateOpen || { AgentsToolsScheduleServiceDetached ; return 0 ; }
+	## The general steps are service threads of their own, asked in every mode: a live one is left as it is.
+	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+	for dueKind in children knowledge control sweeps ; do
+		AgentsToolsOnDemandThread "$MMDAPP/.local/agents/service-thread-$dueKind" --intern-service "$dueKind" --run > /dev/null 2>&1 || :
+	done
+	AgentsToolsTeamDataGateOpen || return 0
 	## A live thread needs no ask: only a dead one is looked into. The lock is written with no newline, so read answers 1 with the holder in the variable.
 	{ IFS= read -r dueLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$dueLock" ] ; } 2> /dev/null || dueLock=""
 	if [ -n "$dueLock" ] ; then
@@ -139,16 +144,7 @@ AgentsToolsScheduleThreadPass(){
 			type AgentsToolsBoardDependencies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
 			passAt="$SECONDS" ; AgentsToolsBoardDependencies ; passTimes="$passTimes, dependencies $(( SECONDS - passAt ))s"
 		fi
-		passAt="$SECONDS" ; AgentsToolsScheduleThreadChildrenKeep ; passTimes="${passTimes:+$passTimes, }children $(( SECONDS - passAt ))s"
-		passAt="$SECONDS" ; AgentsToolsScheduleThreadKnowledgeKeep ; passTimes="$passTimes, knowledge $(( SECONDS - passAt ))s"
-		passAt="$SECONDS" ; AgentsToolsScheduleThreadControlKeep ; passTimes="$passTimes, controls $(( SECONDS - passAt ))s"
 		if [ "$passRig" = yes ] ; then passAt="$SECONDS" ; AgentsToolsScheduleThreadReleaseKeep ; passTimes="$passTimes, release $(( SECONDS - passAt ))s" ; fi
-		## The cleanup sweep, once an hour by its own stamp, detached so no call path pays for it.
-		type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.decl.include"
-		AgentsToolsCleanupSweepDetached
-		## The agent stores' prunes, once a day by their own stamp, detached as the sweep is.
-		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
-		AgentsToolsSpawnedRetentionRunDetached
 		if [ "$passRig" = yes ] ; then
 			## The processed stores' retention, once an hour, detached as the sweep is.
 			type AgentsToolsProcessedRetention > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ProcessedRetention.decl.include"
@@ -157,7 +153,7 @@ AgentsToolsScheduleThreadPass(){
 			type AgentsToolsHandbackStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.decl.include"
 			AgentsToolsHandbackStampRunDetached
 		fi
-		passAt="$SECONDS" ; AgentsToolsScheduleThread ; passTimes="$passTimes, wanted $(( SECONDS - passAt ))s"
+		passAt="$SECONDS" ; AgentsToolsScheduleThread ; passTimes="${passTimes:+$passTimes, }wanted $(( SECONDS - passAt ))s"
 		## A pass over its gap is said, with each step's seconds, so a slow pass reads apart from a dead thread.
 		[ $(( SECONDS - agentsScheduleThreadLastPass )) -lt "$agentsScheduleThreadGap" ] || printf 'pass: took %ss, over the %ss gap between passes: the next begins at once -- %s\n' "$(( SECONDS - agentsScheduleThreadLastPass ))" "$agentsScheduleThreadGap" "$passTimes"
 		## The last pass's times are kept in the thread's folder, one line written over, for a pass under its gap.
@@ -327,19 +323,3 @@ AgentsToolsScheduleThreadAsk(){
 	return 0
 }
 
-## The general steps of the schedule pass, for a workspace that is no team rig. They run detached and once, and none of them depends on the schedule thread.
-AgentsToolsScheduleServiceDetached(){
-	(
-		trap '' HUP
-		set +e
-		AgentsToolsScheduleThreadChildrenKeep
-		AgentsToolsScheduleThreadKnowledgeKeep
-		AgentsToolsScheduleThreadControlKeep > /dev/null
-		type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.decl.include"
-		AgentsToolsCleanupSweepDetached
-		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
-		AgentsToolsSpawnedRetentionRunDetached
-	) > /dev/null 2>&1 < /dev/null &
-	disown "$!" 2> /dev/null || :
-	return 0
-}

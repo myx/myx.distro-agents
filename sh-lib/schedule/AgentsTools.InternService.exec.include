@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.InternService.exec.include -- the operation `--intern-service <kind> --one`: one pass of one general step of the schedule pass. Sourced from DistroAgentsTools.fn.sh's `--intern-service` arm.
+## AgentsTools.InternService.exec.include -- the operation `--intern-service <kind> --one|--run`: a general step of the schedule pass, once or as a service thread of its own on the shared
+## on-demand thread. Sourced from DistroAgentsTools.fn.sh's `--intern-service` arm. A thread ends by itself once no ask came for MDAT_SCHEDULE_IDLE_SECONDS (600), and on TERM.
 case "$1" in
 
 	--intern-service)
 		shift
 		case "${1:-}:${2:-}" in
-			children:--one|knowledge:--one|control:--one|sweeps:--one) ;;
+			children:--one|knowledge:--one|control:--one|sweeps:--one|children:--run|knowledge:--run|control:--run|sweeps:--run) ;;
 			*)
-				printf '%s\n' "$MDSC_CMD --intern-service <kind> --one -- one pass of a general step of the schedule pass, as a service thread of its own. Kinds: children, knowledge, control, sweeps." >&2
+				printf '%s\n' "$MDSC_CMD --intern-service <kind> --one|--run -- a general step of the schedule pass, once or as a service thread of its own. Kinds: children, knowledge, control, sweeps." >&2
 				[ -z "${1:-}" ] || printf '%s\n' "⛔ ERROR: $MDSC_CMD --intern-service: invalid kind or mode: $*" >&2
 				set +e ; return 1
 			;;
@@ -20,8 +21,64 @@ case "$1" in
 		}
 		type AgentsToolsServiceThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ServiceThread.decl.include" || { set +e ; return 1 ; }
 		set +e +u
-		AgentsToolsServiceThread "$1"
-		return $?
+		if [ "$2" = "--one" ] ; then
+			AgentsToolsServiceThread "$1"
+			return $?
+		fi
+
+		## IT RUNS AS NO MEMBER: each name that carries a member's session is emptied here, for this operation and what it starts.
+		local serviceDrop
+		for serviceDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
+			[ -z "${!serviceDrop+set}" ] || local -x "$serviceDrop="
+		done
+		case "${MDAT_SKILLSET_ROOT:-}" in
+			*/.local/agents/members|*/.local/agents/members/|*/.local/agents/members/.) local -x MDAT_SKILLSET_ROOT="${MMDAPP%/}/.local/agents/members" ;;
+		esac
+		type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
+		local -x MDAT_DATA_ROOT="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" 2> /dev/null )"
+		[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
+		local -x MDAT_DATA_ROOT_OF="${MMDAPP%/}"
+
+		## The claim is taken before the log is opened, so a second start refuses on its own stderr: the claim is this process's own `<pid> <start>`, and the serve takes the same lock and gives it back.
+		local serviceDir="$MMDAPP/.local/agents/service-thread-$1" serviceIdle="${MDAT_SCHEDULE_IDLE_SECONDS:-600}" serviceMe="" serviceSaid="" serviceTook=0 serviceServeRc=0
+		case "$serviceIdle" in ''|*[!0-9]*|0) serviceIdle=600 ;; esac
+		mkdir -p "$serviceDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-service: $serviceDir could not be made -- nothing was started" >&2 ; return 1 ; }
+		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include" || { set +e ; return 1 ; }
+		serviceMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+		serviceMe="$( printf '%s\n' "$serviceMe" | AgentsToolsRunProcessesBegan )" || :
+		[ -n "$serviceMe" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-service: this process cannot read when it began, so it cannot claim the $1 thread of ${MMDAPP%/} -- nothing was started" >&2 ; set +e ; return 1 ; }
+		serviceSaid="$( AgentsToolsThreadLockTake "$serviceDir/thread.lock" "$serviceMe" )" ; serviceTook=$?
+		case "$serviceTook" in
+			0) ;;
+			1)
+				echo "⛔ ERROR: $MDSC_CMD --intern-service: a $1 thread already runs for ${MMDAPP%/}, as pid ${serviceSaid%% *} -- a second one is not started" >&2
+				set +e ; return 1
+			;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --intern-service: the lock at $serviceDir/thread.lock could not be taken -- nothing was started" >&2
+				set +e ; return 1
+			;;
+		esac
+		exec < /dev/null >> "$serviceDir/thread.log" 2>&1
+		case "$MMDAPP:$MDLT_ORIGIN" in /*:/*) cd / 2> /dev/null ;; esac
+		agentsServiceKind="$1" agentsServicePeriod="${MDAT_SCHEDULE_PASS_SECONDS:-180}"
+		case "$agentsServicePeriod" in ''|*[!0-9]*|0) agentsServicePeriod=180 ;; esac
+		agentsServiceLast=$(( SECONDS - agentsServicePeriod ))
+		## A change to any tooling file this thread sources ends it between two passes, to start on current code (AgentsToolsOnDemandThreadServe).
+		agentsOnDemandCodeFiles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.awk $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.py $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.sh $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/*.sh"
+		agentsOnDemandLeft=""
+		type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+		AgentsToolsOnDemandThreadServe "$serviceDir" "$serviceIdle" AgentsToolsServiceThreadTick AgentsToolsServiceThreadTick no || serviceServeRc=$?
+		## A thread that ended because its own code changed runs again on the current code in its own process: it takes its lock back and re-execs itself.
+		case "${agentsOnDemandLeft:-}" in
+			"its code changed"*)
+				AgentsToolsThreadLockTake "$serviceDir/thread.lock" "$serviceMe" > /dev/null || return $serviceServeRc
+				printf '%s the thread, pid %s, runs again on the current code\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "${serviceMe%% *}"
+				exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-service "$1" --run
+			;;
+		esac
+		return $serviceServeRc
 	;;
 
 	*)

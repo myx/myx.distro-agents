@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on when the root `Team Data` of the manager screen (sh-lib/manager/LocalManagerScreen.py) stands in the list, run rather than
+## Behavioural check on whether the team-data roots stand enabled in the manager screen list (sh-lib/manager/LocalManagerScreen.py), run rather than
 ## read. The screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), started where the real
 ## screen starts (Manuals, never the Dashboard), and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh).
-## Held: the root stands there at the start, with no visit to the Dashboard, where the workspace is a team rig whose team data is there, as the block of
-## the team data of `--manager-dashboard-read` says (its `mode` figure, the gate's one reader, and its `present` figure, the context's root); it does
-## not stand where the workspace is just agents (its mode, though the folder of the team data is there), nor where it is a team rig and the team data
-## is not. It is decided again whenever anything may have changed it: at a refresh (u), and when a command ends, as a wizard or an edit of the settings
-## does, so a workspace set to a team rig shows it with no restart, and one cleared hides it. Offline: no operation of the real tooling is called.
+## Held: with no visit to the Dashboard, Team Data stands enabled in Magic-Team (Agents) where the workspace is a team rig whose team data is there, as
+## the block of the team data of `--manager-dashboard-read` says (its `mode` figure, the gate's one reader, and its `present` figure, the context's
+## root); where the workspace is just agents (its mode, though the folder of the team data is there), or the team data is not, it stands disabled
+## beside Contacts, Products, Planning and Schedule. It is decided again whenever anything may have changed it: at a refresh (u), and when a command
+## ends, as a wizard or an edit of the settings does, so a workspace set to a team rig enables it with no restart, and one cleared disables it.
+## Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -83,16 +84,18 @@ wait here 10
 at @magic-team
 turn
 rowids agents
+get agents
 RIGSCRIPT
-rigAssert "a workspace that is just agents does not show it, though the folder of the team data is there" "$( rigVal agents )" ".. activity launch team routines schedule"
+rigAssert "a workspace that is just agents disables the team-data roots, though the folder of the team data is there" "$( rigVal agents ) / $( rigVal agents.disabled )" ".. activity launch team teamdata contacts products routines planning schedule / teamdata contacts products planning schedule"
 rigCase nodata team-rig no
 rigScript <<'RIGSCRIPT'
 wait here 10
 at @magic-team
 turn
 rowids nodata
+get nodata
 RIGSCRIPT
-rigAssert "a team rig whose team data is not there does not show it" "$( rigVal nodata )" ".. activity launch team routines schedule"
+rigAssert "a team rig whose team data is not there disables the team-data roots" "$( rigVal nodata ) / $( rigVal nodata.disabled )" ".. activity launch team teamdata contacts products routines planning schedule / teamdata contacts products planning schedule"
 
 echo "-- 2. decided again: a refresh, and the end of a command --"
 rigDashboard just-agents yes > "$rigTmp/dash.agents"
@@ -104,16 +107,19 @@ wait here 10
 at @magic-team
 turn
 rowids before
+get before
 copy $rigTmp/dash.rig $MANAGER_SCREEN_RIG/rows.--manager-dashboard-read
 keys u
 wait here 10
 rowids after
+get after
 copy $rigTmp/dash.agents $MANAGER_SCREEN_RIG/rows.--manager-dashboard-read
 keys u
 wait here 10
 rowids cleared
+get cleared
 RIGSCRIPT
-rigAssert "a workspace set to a team rig after the screen started shows Team Data at the refresh, with no restart, and cleared of it hides it at the next" "$( rigVal before ) / $( rigVal after ) / $( rigVal cleared )" ".. activity launch team routines schedule / .. activity launch team teamdata contacts products routines planning schedule / .. activity launch team routines schedule"
+rigAssert "a workspace set to a team rig after the screen started enables the team-data roots at the refresh, with no restart, and cleared of it disables them at the next" "$( rigVal before ) / $( rigVal after ) / $( rigVal cleared ) / $( rigVal before.disabled ) / $( rigVal after.disabled ) / $( rigVal cleared.disabled )" ".. activity launch team teamdata contacts products routines planning schedule / .. activity launch team teamdata contacts products routines planning schedule / .. activity launch team teamdata contacts products routines planning schedule / teamdata contacts products planning schedule /  / teamdata contacts products planning schedule"
 ## the end of a command: the one that Team Data runs writes what a wizard writes, the settings, here the answer of the tooling
 rigCase run team-rig yes
 printf 'script purge.sh\n' > "$MANAGER_SCREEN_RIG/mode.--owner-cleanup-purge"
@@ -140,8 +146,9 @@ turn
 at @magic-team
 turn
 rowids end
+get end
 RIGSCRIPT
-rigAssert "it runs a command of Team Data, which sets the workspace to just agents as it ends: the dialog is OK alone, and when it is closed the root is gone" "$( rigVal inside.path ) $( rigVal ended.dialog ) / $( rigVal end )" "magic-team/teamdata/operations output:ok| / .. activity launch team routines schedule"
+rigAssert "it runs a command of Team Data, which sets the workspace to just agents as it ends: the dialog is OK alone, and when it is closed the team-data roots are disabled" "$( rigVal inside.path ) $( rigVal ended.dialog ) / $( rigVal end ) / $( rigVal end.disabled )" "magic-team/teamdata/operations output:ok| / .. activity launch team teamdata contacts products routines planning schedule / teamdata contacts products planning schedule"
 rigAssert "the end of the command asked for the block again, once more than the start and no refresh did" "$( rigReads )" "2"
 
 if [ "$rigFailCount" -ne 0 ] ; then

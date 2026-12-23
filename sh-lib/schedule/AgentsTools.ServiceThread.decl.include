@@ -3,6 +3,13 @@
 
 ## AgentsTools.ServiceThread.decl.include -- the general steps of the schedule pass, one kind a service thread: children, knowledge, control and sweeps.
 
+## The thread's tick, every second: a pass of its kind once its period has gone. The kind and the period are the thread's own (agentsServiceKind, agentsServicePeriod, agentsServiceLast).
+AgentsToolsServiceThreadTick(){
+	[ $(( SECONDS - agentsServiceLast )) -ge "$agentsServicePeriod" ] || return 0
+	agentsServiceLast="$SECONDS"
+	AgentsToolsServiceThread "$agentsServiceKind"
+}
+
 ## One pass of one kind: rc 1 for a kind it does not know.
 AgentsToolsServiceThread(){ ## kind
 	case "$1" in
