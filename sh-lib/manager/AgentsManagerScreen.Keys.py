@@ -260,6 +260,9 @@ def runCommand(state, command, layout, key=None):
         shownList = listReadOf(state.path)
         if shownList is not None and not (READS.get(shownList[0]) or {}).get("demand"):
             state.forced.add(shownList[0])
+        for focusKind, focusKey, focusWords in focusReads(state):
+            if not (READS.get(focusKey) or {}).get("demand"):
+                state.forced.add(focusKey)
     elif does[0] == "filter":
         state.activeOnly = not state.activeOnly
         readNow(state)

@@ -488,7 +488,7 @@ AgentsToolsSessionStoreSessionFoldersFind(){ ## workspace, leaf name inside each
 	local findWs="${1%/}" findOne findId
 	case "$findWs" in ''|/) return 0 ;; esac
 	[ -f "$findWs/.local/agents/spawned-sessions.registry" ] || return 0
-	while IFS=$'\t' read -r _ findId _ _ _ _ _ ; do
+	while read -r _ findId _ _ _ _ _ ; do
 		findOne="$findWs/.local/agents/sessions/$findId"
 		[ -z "${2:-}" ] || [ -e "$findOne/$2" ] || continue
 		printf '%s\n' "$findOne"

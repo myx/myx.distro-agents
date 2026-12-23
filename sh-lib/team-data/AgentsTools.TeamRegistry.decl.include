@@ -140,6 +140,7 @@ AgentsToolsTeamRegistryIndexText(){ ## workspace
 AgentsToolsTeamRegistryDirectoryText(){
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	local directoryRoot="" directoryShared directoryHomes directoryEntry directoryFolder
+	local directoryMember directoryWorkspace directoryKind directoryRelative directoryRest
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	AgentsToolsMemberWorkspaceRoot directoryRoot "${MMDAPP:-}"
 	directoryShared="${HOME:-}/.agents/magic-team/members.registry"
@@ -149,8 +150,10 @@ AgentsToolsTeamRegistryDirectoryText(){
 	awk -F'\t' '
 		FILENAME == ARGV[1] { if ( $1 != "" && !( $1 in seen ) ) { seen[$1] = 1 ; print $1 "\t" $2 ; } next ; }
 		FILENAME == ARGV[2] { if ( NF >= 2 ) home[$1] = $2 ; next ; }
-		NF < 5 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || ( $1 in seen ) { next ; }
-		!( $1 in other ) { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in home ) && home[$1] == $2 ) ; otherOrder[++otherCount] = $1 ; next ; }
+		NF < 6 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || ( $1 in seen ) { next ; }
+		!( $1 in other ) { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in home ) && home[$1] == $2 ) ; otherPresent[$1] = ( $6 == "present" ) ; otherOrder[++otherCount] = $1 ; next ; }
+		$6 != "present" { next ; }
+		!otherPresent[$1] { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in home ) && home[$1] == $2 ) ; otherPresent[$1] = 1 ; next ; }
 		otherHome[$1] { next ; }
 		( $1 in home ) && home[$1] == $2 { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = 1 ; next ; }
 		otherKind[$1] != "source-symlink" && $3 == "source-symlink" { other[$1] = $5 ; otherKind[$1] = $3 ; }
@@ -162,15 +165,14 @@ AgentsToolsTeamRegistryDirectoryText(){
 			printf '%s\t%s\n' "${directoryEntry##*/}" "$directoryEntry"
 		done
 	) "$directoryHomes" <(
-		## A ROW COUNTS ONLY WHERE ITS FOLDER IS ON THIS MACHINE: a workspace moved or a volume unmounted leaves its rows in the shared
-		## registry, and the first row of a member may be one of them while a later row is real. A builtin test a row, no process.
-		## Inside this substitution a case pattern opens with its own paren, and no comment holds a quote mark.
-		while IFS= read -r directoryEntry || [ -n "$directoryEntry" ] ; do
-			case "$directoryEntry" in (*$'\t'*$'\t'*$'\t'*$'\t'*) ;; (*) continue ;; esac
-			## The folder is the fifth field: the first four are taken off, and anything after a fifth tab with them.
-			directoryFolder="${directoryEntry#*$'\t'}" ; directoryFolder="${directoryFolder#*$'\t'}" ; directoryFolder="${directoryFolder#*$'\t'}" ; directoryFolder="${directoryFolder#*$'\t'}"
-			[ -d "${directoryFolder%%$'\t'*}" ] || continue
-			printf '%s\n' "$directoryEntry"
+		## A present-row outranks a missing one, while a missing name stays visible for the list.
+		while IFS=$'\t' read -r directoryMember directoryWorkspace directoryKind directoryRelative directoryFolder directoryRest || [ -n "$directoryMember" ] ; do
+			[ -n "$directoryFolder" ] && [ -n "$directoryMember" ] && [ "$directoryMember" != "trash" ] && [ "$directoryKind" != "rules-symlink" ] || continue
+			if [ -d "$directoryFolder" ] ; then
+				printf '%s\t%s\t%s\t%s\t%s\tpresent\n' "$directoryMember" "$directoryWorkspace" "$directoryKind" "$directoryRelative" "$directoryFolder"
+			else
+				printf '%s\t%s\t%s\t%s\t%s\tabsent\n' "$directoryMember" "$directoryWorkspace" "$directoryKind" "$directoryRelative" "$directoryFolder"
+			fi
 		done < "$directoryShared"
 	)
 }

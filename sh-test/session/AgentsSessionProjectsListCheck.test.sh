@@ -47,7 +47,7 @@ printf 'rig\n' > "$rigSkills/magic-team/magic-team.basic.md" ; printf 'rig\n' > 
 
 ## The registrations are built with the appender of AgentsTools.SessionProjects, in this shell, into the rig workspace.
 export MMDAPP="$rigWs"
-type AgentsToolsSessionProjectsAppend > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionProjects.decl.include"
+type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionProjects.decl.include"
 
 ## The stub of the selector facility, as a file the call's own bash sources before the tool file runs: env -i strips the shell's
 ## functions, and the tool file's guarded loads then find the stubs by name and load nothing from disk. The log holds one line per

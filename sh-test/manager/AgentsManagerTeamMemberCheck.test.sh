@@ -366,7 +366,7 @@ rigWant="$( {
 	printf 'info\tskillset-path\tmyx/pkg/skillset/keeper-rig\n'
 	printf 'bullet\tDescription\tkeeper_of_the_rig_—_keeps_what_the_rig_holds.\n'
 	printf 'bullet\tName\tRig_Keeper.\n'
-	printf 'bullet\tAlias\t`rigkeep`.\n'
+	printf 'bullet\tAlias\trigkeep.\n'
 	printf 'bullet\tUnicode_character\t🔧\n'
 	rigSessionRows sess-live run-k1
 	rigSessionRows sess-done run-k2
@@ -506,8 +506,8 @@ rigCode(){ ## file -- its lines that are no comment
 }
 rigAssert "the family's include has one arm for the subject, which sources the subject's own include" "$( grep -c -x -e '	--manager-team-member-\*)' "$rigHere"/*/AgentsTools.Manager.exec.include || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include"' "$rigHere"/*/AgentsTools.Manager.exec.include || : )" "1 1"
 rigAssert "where a member of another workspace is set up is the tooling's own answer for an invited member, asked in one place; its name is the machine's own directory's, read by the list, the read and the files; and the machine's members index is read, a member brought and the resolver called by no code of this include" "$( rigCode "$rigInclude" | grep -c -e 'AgentsToolsMemberWorkspaceInvitedWorkspace "' || : ) $( rigCode "$rigInclude" | grep -c -e '"\$( AgentsToolsTeamRegistryDirectoryText )"' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -v -e '^[[:space:]]*echo ' | grep -c -e '\.agents/magic-team/members\.registry' -e 'awk -F.*HOME' -e 'AgentsToolsMemberWorkspaceSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' || : )" "1 3 0"
-rigAssert "the sessions are read through the session list, and the store of the sessions and the process list are read by no code of this include" "$( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --manager-session-list' || : ) $( rigCode "$rigInclude" | grep -c -e 'spawned' -e 'ps -' -e 'RunWords' -e 'MeasureRows' || : )" "1 0"
-rigAssert "the grants are read through the permission list and the settings through the digest, whose rule on secrets is the one of the family: no code of this include opens a scope, asks the setting reader or asks the catalogue" "$( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --list-permissions --member' || : ) $( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --manager-config-digest .*scopes' || : ) $( rigCode "$rigInclude" | grep -c -e 'agent\.env' -e 'config-option' -e 'LocalTools' -e 'AgentsToolsOwnerSetupOptionSpec' || : )" "1 1 0"
+rigAssert "the sessions are read through the session list, and the store of the sessions and the process list are read by no code of this include" "$( rigCode "$rigInclude" | grep -c -e 'AgentsTools.Manager.exec.include" --manager-session-list' || : ) $( rigCode "$rigInclude" | grep -c -e 'spawned' -e 'ps -' -e 'RunWords' -e 'MeasureRows' || : )" "1 0"
+rigAssert "the grants are read through the permission list and the settings through the digest, whose rule on secrets is the one of the family: no code of this include opens a scope, asks the setting reader or asks the catalogue" "$( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --list-permissions --member' || : ) $( rigCode "$rigInclude" | grep -c -e '--manager-config-digest .*scopes' || : ) $( rigCode "$rigInclude" | grep -c -e 'agent\.env' -e 'config-option' -e 'LocalTools' -e 'AgentsToolsOwnerSetupOptionSpec' || : )" "1 1 0"
 
 echo "-- 10. the help pair --"
 rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.exec.include )"

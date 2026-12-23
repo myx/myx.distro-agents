@@ -11,7 +11,7 @@ if [ $# -gt 0 ] ; then
 	echo "$MDSC_CMD: ⛔ ERROR: --get-session-projects: syntax is no words. Nothing was done." >&2
 	set +e ; return 1
 fi
-type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 local projMember=""
 AgentsToolsActingMemberInto projMember
 if [ -z "$projMember" ] ; then
@@ -24,5 +24,5 @@ if [ -z "$projSession" ] ; then
 	echo "$MDSC_CMD: ⛔ ERROR: --get-session-projects: the call belongs to no session -- the operation is locked to the session it is called from. Nothing was done." >&2
 	set +e ; return 1
 fi
-type AgentsToolsSessionProjectsRebuilt > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
 AgentsToolsSessionProjectsRebuilt "$projSession"
