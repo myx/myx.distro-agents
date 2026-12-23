@@ -52,6 +52,10 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpGetVaultItem.exec.include"
 	;;
 
+	--vault-item-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpVaultItemList.exec.include"
+	;;
+
 	## The vault write, the sibling of the read above. A stub: it checks the two names, and
 	## --intern-op-vault-item-write does the writing (AgentsTools.InternOpVaultAudit.exec.include).
 	## The typed siblings, one for each vault contract, write only a name of that contract's type word, and check the item against it:

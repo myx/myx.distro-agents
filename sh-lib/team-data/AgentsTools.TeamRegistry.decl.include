@@ -134,9 +134,10 @@ AgentsToolsTeamRegistryIndexText(){ ## workspace
 ## first, from the member set root MDAT_SKILLSET_ROOT names, then, for every name not already
 ## listed, another workspace's row from the shared registry -- the member's home
 ## (member-homes.registry, AgentsTools.MemberHomes.decl.include), else the row whose kind is
-## source-symlink (the workspace holding that member's source), else the first, of the rows whose folder is on this machine. Read at the
-## point of use by a reader that names members of other workspaces (routing, a spawn, the
-## client sweeps); never written into a workspace. Each name once.
+## source-symlink (the workspace holding that member's source), else the first with a folder,
+## else the first row. Read at the point of use by a reader that names members of other
+## workspaces (routing, a spawn, the client sweeps); never written into a workspace. Each
+## name once.
 AgentsToolsTeamRegistryDirectoryText(){
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	local directoryRoot="" directoryShared directoryHomes directoryEntry directoryFolder

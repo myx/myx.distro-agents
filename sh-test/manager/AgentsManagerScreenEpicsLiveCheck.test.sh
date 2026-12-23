@@ -75,7 +75,7 @@ rigLiveWhere where
 {
 	printf 'turn\nturn\nturn\n'
 	printf 'root magic-team\nturn\nget ROOT\n'
-	printf 'at @epics\nwait list 120\nturn\nget LIST\n'
+	printf 'at @epics\nwait epics 120\nturn\nget LIST\n'
 	printf 'select epic-blueprint-20261002T0000Z-rig-two.md\nwait view 120\nturn\nget VIEW\nshow PANE\n'
 } | rigLiveDrive
 

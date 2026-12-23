@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpVaultItemList.exec.include -- the operation `--vault-item-list`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
+## One row per vault document of a registered type word: name, type, status, done, total, point count, then the main points.
+		shift
+		local listMember="${1:-}" listTypeWord="${2:-}" listTypes listKnown listWords listVaultFolder listFile listBase
+		local listFiles=() listSelected=()
+		shift 2 || :
+		if [ -z "$listMember" ] || [ -z "$listTypeWord" ] || [ $# -gt 0 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --vault-item-list: syntax is <type-word>" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$listMember" "<team-member>" vault-item-list || { set +e ; return 1 ; }
+		type AgentsToolsDocValidateVaultTypes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+		listTypes="$( AgentsToolsDocValidateVaultTypes )"
+		listKnown="$( printf '%s\n' "$listTypes" | LC_ALL=C cut -f1 )"
+		listWords="$( printf '%s\n' "$listTypes" | LC_ALL=C awk -F'\t' '{ printf "%s%s", ( NR > 1 ? ", " : "" ), $1 }' )"
+		case $'\n'"$listKnown"$'\n' in
+			*$'\n'"$listTypeWord"$'\n'*) ;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --vault-item-list: no registered vault type word: $listTypeWord; registered: $listWords" >&2
+				set +e ; return 1
+			;;
+		esac
+		type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
+		AgentsToolsVaultFolderInto listVaultFolder || {
+			echo "⛔ ERROR: $MDSC_CMD --vault-item-list: MDAT_DATA_ROOT is not set" >&2
+			set +e ; return 1
+		}
+		AgentsToolsVaultFilesInto listFiles "${listTypeWord}-"
+		for listFile in ${listFiles[@]+"${listFiles[@]}"} ; do
+			[ "${listFile%/*}" = "$listVaultFolder" ] || continue
+			listBase="${listFile##*/}"
+			case "$listBase" in "$listTypeWord"-*.md) ;; *) continue ;; esac
+			listSelected+=( "$listFile" )
+		done
+		[ "${#listSelected[@]}" -eq 0 ] || LC_ALL=C awk -v typeWord="$listTypeWord" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsVaultItemList.awk" "${listSelected[@]}"
+		return 0

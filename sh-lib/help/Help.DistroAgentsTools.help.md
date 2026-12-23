@@ -137,6 +137,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
 📘 syntax: DistroAgentsItems.fn.sh --get-audit-item [--team-member <team-member>] <document-name> [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --get-vault-item [--team-member <team-member>] <item-name> [--start-line <N> --end-line <N>]
+📘 syntax: DistroAgentsItems.fn.sh --vault-item-list [--team-member <team-member>] <type-word>
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-item [--team-member <team-member>] <item-name> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-investigation-report [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-decision-record [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
@@ -2710,6 +2711,17 @@
 			`<item-name>`; path-like names are rejected. Any bare name is
 			accepted -- vault document types are open. Fails loud if
 			missing. `--start-line`/`--end-line` must be a complete pair.
+
+		--vault-item-list [--team-member <team-member>] <type-word>
+			Lists the vault documents of one registered type word. A refused word names all
+			six registered words. One TAB-separated row per document: `<name> <type> <status>
+			<done> <total> <point-count> [<point>...]`. <status> is the document's status, or
+			`unknown` where it has none. For `epic-blueprint`, <done> is its `## Done` lines,
+			<total> adds its open numbered items, and each point is one feature with open items
+			as `<id> - <title> (<n> open)`. For `planning`, <done> is its `## Done` lines,
+			<total> adds its open `Q<n>` questions, and each point is one such question. For
+			`tracking`, <done> and <total> are `-`, and each point is one step of `## Next`.
+			Other types carry no points. <point-count> is the number of points that follow.
 
 		--get-board-item [--team-member <team-member>] <item-name> [--board-state <state>]... [--start-line <N> --end-line <N>]
 			Read-only read of one board item by bare `<item-name>`

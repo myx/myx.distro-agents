@@ -31,6 +31,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]
 📘 syntax: DistroAgentsItems.fn.sh --get-audit-item [--team-member <team-member>] <document-name> [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --get-vault-item [--team-member <team-member>] <item-name> [--start-line <N> --end-line <N>]
+📘 syntax: DistroAgentsItems.fn.sh --vault-item-list [--team-member <team-member>] <type-word>
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-item [--team-member <team-member>] <item-name> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-investigation-report [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-decision-record [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
@@ -148,6 +149,17 @@
 			Prints one vault item, or the lines of it named. A vault item is a file with an
 			extension, since the vault holds many kinds of file: a name given with none is the
 			Markdown document of that name, `.md`, here and on every vault write.
+
+		--vault-item-list <type-word>
+			Lists the vault documents of one registered type word. A refused word names all
+			six registered words. One TAB-separated row per document: `<name> <type> <status>
+			<done> <total> <point-count> [<point>...]`. <status> is the document's status, or
+			`unknown` where it has none. For `epic-blueprint`, <done> is its `## Done` lines,
+			<total> adds its open numbered items, and each point is one feature with open items
+			as `<id> - <title> (<n> open)`. For `planning`, <done> is its `## Done` lines,
+			<total> adds its open `Q<n>` questions, and each point is one such question. For
+			`tracking`, <done> and <total> are `-`, and each point is one step of `## Next`.
+			Other types carry no points. <point-count> is the number of points that follow.
 
 		--upsert-vault-item <item-name> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
 			Writes a vault document, creating it or overwriting it whole. It refuses a name that

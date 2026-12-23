@@ -1,0 +1,145 @@
+#!/usr/bin/env awk
+
+## Rows of --vault-item-list: name, type, status, done, total, point count, then the points.
+## A type with no closure form has - in done and total.
+
+BEGIN { FS = "\t"; OFS = "\t" }
+
+function flushFeature() {
+	if (featureId != "" && featureOpen > 0) {
+		openCount += featureOpen
+		points[++pointCount] = featureId " - " featureTitle " (" featureOpen " open)"
+	}
+	featureId = ""
+	featureTitle = ""
+	featureOpen = 0
+}
+
+function emitRow() {
+	if (typeWord == "epic-blueprint")
+		flushFeature()
+	if (typeWord == "planning") {
+		openCount = 0
+		for (qIndex = 1 ; qIndex <= qCount ; qIndex++)
+			if (!(questionId[qIndex] in doneIds)) {
+				openCount++
+				points[++pointCount] = questionText[qIndex]
+			}
+	}
+	if (typeWord == "epic-blueprint" || typeWord == "planning")
+		printf "%s\t%s\t%s\t%d\t%d\t%d", docName, typeWord, docStatus, doneCount, doneCount + openCount, pointCount
+	else
+		printf "%s\t%s\t%s\t-\t-\t%d", docName, typeWord, docStatus, pointCount
+	for (pointIndex = 1 ; pointIndex <= pointCount ; pointIndex++)
+		printf "\t%s", points[pointIndex]
+	printf "\n"
+}
+
+FNR == 1 {
+	if (filesSeen > 0)
+		emitRow()
+	filesSeen++
+	for (pointIndex in points) delete points[pointIndex]
+	for (qIndex in questionId) delete questionId[qIndex]
+	for (qIndex in questionText) delete questionText[qIndex]
+	for (doneId in doneIds) delete doneIds[doneId]
+	doneCount = 0
+	openCount = 0
+	pointCount = 0
+	qCount = 0
+	featureId = ""
+	featureTitle = ""
+	featureOpen = 0
+	inQuestions = 0
+	inDone = 0
+	inNext = 0
+	docName = FILENAME
+	sub(/^.*\//, "", docName)
+	docStatus = "unknown"
+	inFront = ($0 == "---")
+	if (inFront)
+		next
+}
+
+{
+	if (inFront) {
+		if ($0 == "---") {
+			inFront = 0
+			next
+		}
+		if ($0 ~ /^status:/) {
+			docStatus = $0
+			sub(/^status:[ \t]*/, "", docStatus)
+			sub(/[ \t\r]+$/, "", docStatus)
+			if (docStatus == "")
+				docStatus = "unknown"
+		}
+		next
+	}
+	if (typeWord == "epic-blueprint") {
+		if ($0 ~ /^## /) {
+			flushFeature()
+			inDone = ($0 ~ /^## Done[ \t]*$/)
+			if (!inDone && $0 ~ /^## S[0-9]+ - /) {
+				featureHeading = substr($0, 4)
+				featureMark = index(featureHeading, " - ")
+				featureId = substr(featureHeading, 1, featureMark - 1)
+				featureTitle = substr(featureHeading, featureMark + 3)
+				sub(/[ \t]+$/, "", featureTitle)
+			}
+			next
+		}
+		if (inDone) {
+			if ($0 ~ /^- /)
+				doneCount++
+			next
+		}
+		if (featureId != "" && $0 ~ /^[0-9]+\. /)
+			featureOpen++
+		next
+	}
+	if (typeWord == "planning") {
+		if ($0 ~ /^## /) {
+			inQuestions = ($0 ~ /^## Questions[ \t]*$/)
+			inDone = ($0 ~ /^## Done[ \t]*$/)
+			next
+		}
+		if (inQuestions) {
+			if ($0 ~ /^- Q[0-9]/) {
+				questionText[++qCount] = substr($0, 3)
+				questionId[qCount] = substr($0, 4)
+				sub(/[^0-9].*$/, "", questionId[qCount])
+				questionId[qCount] = "Q" questionId[qCount]
+			}
+			next
+		}
+		if (inDone) {
+			if ($0 ~ /^- /)
+				doneCount++
+			if ($0 ~ /^- Q[0-9]/) {
+				doneId = substr($0, 4)
+				sub(/[^0-9].*$/, "", doneId)
+				doneIds["Q" doneId] = 1
+			}
+			next
+		}
+		next
+	}
+	if (typeWord == "tracking") {
+		if ($0 ~ /^## /) {
+			inNext = ($0 ~ /^## Next[ \t]*$/)
+			next
+		}
+		if (inNext && $0 ~ /^[0-9]+\. /) {
+			pointText = $0
+			sub(/^[0-9]+\.[ \t]*/, "", pointText)
+			points[++pointCount] = pointText
+		}
+		next
+	}
+}
+
+END {
+	if (filesSeen > 0)
+		emitRow()
+}

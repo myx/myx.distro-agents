@@ -50,6 +50,7 @@ DistroAgentsItems	--get-inbox-item	member
 DistroAgentsItems	--list-inbox-items	member
 DistroAgentsItems	--get-my-board-items	member
 DistroAgentsItems	--get-vault-item	member
+DistroAgentsItems	--vault-item-list	member
 DistroAgentsItems	--grooming-create-backlog	coordinator
 DistroAgentsItems	--grooming-create-blocked	coordinator
 DistroAgentsItems	--grooming-create-pending	coordinator
@@ -283,4 +284,3 @@ AgentsContextFrontTableRoute(){ ## arguments...
 	type "$routeFile" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$routeFile.fn.sh"
 	"$routeFile" "$@"
 }
-

@@ -349,6 +349,7 @@ echo "📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-note [--team-member <m
 echo "📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --get-audit-item [--team-member <team-member>] <document-name> [--start-line <N> --end-line <N>]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --get-vault-item [--team-member <team-member>] <item-name> [--start-line <N> --end-line <N>]" >&2
+echo "📘 syntax: DistroAgentsItems.fn.sh --vault-item-list [--team-member <team-member>] <type-word>" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-epic-blueprint [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-planning [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-tracking [--team-member <team-member>] <item-name> [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]" >&2

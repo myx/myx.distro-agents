@@ -115,6 +115,9 @@ def runChild(surface, state):
     state.noticeOf = None
     state.notice = childSays(child, status)
     readNow(state)
+    shownList = listReadOf(state.path)
+    if shownList is not None:
+        state.forced.add(shownList[0])
 
 
 ## What the left pane shows of the thing to start that is selected.
