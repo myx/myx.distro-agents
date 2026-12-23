@@ -107,7 +107,7 @@ rigAssert "on the row that goes up the left window shows the folder itself: ever
 	"[ Consoles [wrap]][ CONSOLE GROUP COMMAND]"
 rigAssert "the menu Console is in the bar in this view"              "[$( LC_ALL=C sed -n "/^bar=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^upStatus=/{s///p;q;}" <<< "$rigOut" )]" "[ ≡  Go  Console  View  Help] [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort]"
 rigAssert "Left goes back to the root, onto its row, and 5 goes there from anywhere" "[$( LC_ALL=C sed -n "/^root.path=/{s///p;q;}" <<< "$rigOut" )] $( LC_ALL=C sed -n "/^root.selected=/{s///p;q;}" <<< "$rigOut" ) [$( LC_ALL=C sed -n "/^six.path=/{s///p;q;}" <<< "$rigOut" )]" "[] consoles [consoles]"
-rigAssert "the Go menu holds it with its key"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^g|" | grep -c -F -- '│ Consoles                 5 │' || : )" 1
+rigAssert "the Go menu holds it with its key"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^g|" | grep -c -F -- '│ Consoles                   5 │' || : )" 1
 
 echo "-- the left window shows the selected console --"
 rigCase shown

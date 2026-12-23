@@ -4,6 +4,7 @@
 ## Behavioural check on the split of the manager screen into parts (S7.4, sketch 14.1): every
 ## AgentsManagerScreen.*.py and LocalManagerScreen.*.py file is named by its package's
 ## screen-parts.list, every listed part exists, and no non-loaded .keep copy sits in the manager folder.
+## The screen engine is .local's, and the source, deploy and remote packages name their own lists.
 ## The main LocalManagerScreen.py and the separate help viewer LocalManagerHelpViewer.py are not parts.
 ## Offline: reads the source tree's own lists only; no operation is called.
 set -u
@@ -58,6 +59,19 @@ while IFS= read -r rigPart ; do
 done < <( rigListed "$rigLocal/config/screen-parts.list" )
 rigAssert "every listed local part exists" "$rigMissing" "0"
 rigAssert "no non-loaded .keep copy sits in either manager folder" "$( find "$rigAgents/manager" "$rigLocal/manager" -maxdepth 1 -name '*.keep' -print | wc -l | tr -d ' ' )" "0"
+
+rigEngineBad=0
+for rigOne in Plugins Looks Styles Windows Cells List Pane ViewTable Draw Dialogs Keys Terminal ; do
+	rigListed "$rigLocal/config/screen-parts.list" | LC_ALL=C grep -xF "LocalManagerScreen.$rigOne.py" > /dev/null || rigEngineBad=$(( rigEngineBad + 1 ))
+	rigListed "$rigAgents/config/screen-parts.list" | LC_ALL=C grep -xF "AgentsManagerScreen.$rigOne.py" > /dev/null && rigEngineBad=$(( rigEngineBad + 1 ))
+done
+rigAssert "the screen engine is .local's: each of its parts is named there and none is named by the agents list" "$rigEngineBad" "0"
+
+rigSiblingMissing=0
+for rigSibling in source deploy remote ; do
+	[ -f "$MDLT_ORIGIN/myx/myx.distro-$rigSibling/sh-lib/config/screen-parts.list" ] || rigSiblingMissing=$(( rigSiblingMissing + 1 ))
+done
+rigAssert "each of the three sibling console packages declares its screen-parts.list" "$rigSiblingMissing" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PARTS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

@@ -100,7 +100,7 @@ def checkParts():
         registeredPaths.append("%s:%s" % (itemName, partText.count('"name": "%s"' % itemName) == 1 and "registerPlugin(" in partText))
     sayValue("ownParts", " ".join(registeredPaths))
     rootsText = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Roots.py"), encoding="utf-8").read()
-    windowsText = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Windows.py"), encoding="utf-8").read()
+    windowsText = open(os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.Windows.py"), encoding="utf-8").read()
     sayValue("noTables", " ".join(tableWord for tableWord in ("SECTIONS = (", "FIXED_ROWS = {", "SUMMARIES = {", "READS = {", "MARKDOWN_ON = (", "MARKDOWN_HELP = (", "GO_MORE = (")
                               if tableWord in rootsText or tableWord in windowsText) or "none")
 

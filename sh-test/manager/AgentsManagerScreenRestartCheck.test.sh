@@ -73,7 +73,7 @@ rigWords(){ ## the arguments of every restart call, each between brackets, a cal
 	LC_ALL=C grep -F -- '[--manager-session-restart]' "$MANAGER_SCREEN_RIG/words" || :
 }
 rigElse(){ ## how many starts were neither the list, nor a restart, nor the list of the locations
-	grep -c -v -e '^--manager-session-list' -e '^--manager-session-restart' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-active-list' -e '^--manager-session-restart' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. R restarts the selected session, and asks nothing first --"
@@ -93,7 +93,7 @@ rigAssert "R opens no line to type in: the restart is asked of the tooling at on
 rigAssert "the operation is called once, with the id of that session and nothing more" "[$( rigWords )] $( rigElse )" "[[--manager-session-restart][--session-id][$rigS1]] 0"
 rigAssert "the notice says the row in words: the outcome, the member and the run" "[$( rigVal answered.notice )]" "[restart: resumed: magic-coordinator 11111111]"
 rigAssert "the same stands at the head of the left pane, its detail under it" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 | LC_ALL=C cut -c1-60 )]" "[ the restart, answered 02:30:00:][   resumed: magic-coordinator 11111111][     dispatch-20261012T165700Z-daily-1: restarted magic-coor]"
-rigAssert "then the list is read again" "$( grep -c -- '^--manager-session-list' "$MANAGER_SCREEN_RIG/calls" )" 2
+rigAssert "then the list is read again" "$( grep -c -- '^--manager-session-active-list' "$MANAGER_SCREEN_RIG/calls" )" 2
 
 echo "-- 2. R on an agent asks the restart of that run alone, and a live answer is said as it is --"
 rigCase agent

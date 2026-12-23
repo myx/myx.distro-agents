@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the width of text in the manager screen (: "in previous versions we solved EMOJI and width completely"): every text path of
-## the left window measures a line with the one function of the screen (textCells, AgentsManagerScreen.Cells.py), so an emoji never makes a line wider than its
+## the left window measures a line with the one function of the screen (textCells, LocalManagerScreen.Cells.py), so an emoji never makes a line wider than its
 ## pane and never breaks the border or the pane at its right. The block `as posted:` of a pending question holds the post as it was sent: keycap digits (a digit,
 ## U+FE0F, U+20E3), 📋 and ❓, an emoji joined by U+200D, a flag. Held:
 ##   1. every line the pane holds is at most as wide as the pane, by the function of the screen and by the stand-in terminal's own count

@@ -31,7 +31,7 @@ AgentsToolsContextShow(){ ## operation, arguments...
 	for showName in $( { for showName in ${!MDAT_*} ${!MDLT_*} ; do printf '%s\n' "$showName" ; done ; } | LC_ALL=C sort -u ) ; do
 		showValue="${!showName}"
 		case "$showName" in
-			*TOKEN*|*KEY*|*PASSWORD*|*PASSWD*|*SECRET*|*CREDENTIAL*) showValue="$( AgentsToolsCredentialDisplay "$showValue" )" ;;
+			*TOKEN*|*KEY*|*PASSWORD*|*PASSWD*|*SECRET*|*CREDENTIAL*) showValue="$( AgentsToolsCredentialDisplayFor "$showName" "$showValue" )" ;;
 		esac
 		showValue="${showValue//$'\n'/\\n}"
 		printf '%s: %s\n' "$showName" "$showValue"

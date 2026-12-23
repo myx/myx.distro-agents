@@ -88,7 +88,7 @@ at @configuration
 rowids ids
 RIGSCRIPT
 rigAssert "Configuration holds Installed Subsystems among the rows it always holds, behind the checker and the keys" "$( rigVal ids | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -x -e .. -e checker -e keys -e subsystems | LC_ALL=C tr '\n' ' ' )" ".. checker keys subsystems "
-rigAssert "the python of the folder is a part of .local, which the screen names among the parts it loads from there" "$( [ -f "$rigPart" ] && echo part ) $( grep -c -F 'LocalManagerScreen.Subsystems.py' "$rigScreen" )" "part 1"
+rigAssert "the python of the folder is a part of .local, which the screen names among the parts it loads from there" "$( [ -f "$rigPart" ] && echo part ) $( grep -c -F 'LocalManagerScreen.Subsystems.py' "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/config/screen-parts.list" )" "part 1"
 
 rigCase nopart
 rigRealScreen="$rigScreen"
@@ -97,9 +97,8 @@ rigRealScreen="$rigScreen"
 mkdir -p "$rigTmp/tree/myx/myx.distro-agents/sh-lib/manager" "$rigTmp/tree/myx/myx.distro-agents/sh-lib/config" \
 	"$rigTmp/tree/myx/myx.distro-.local/sh-lib/manager" "$rigTmp/tree/myx/myx.distro-.local/sh-lib/config"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/"*.py "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/"*.awk "$rigTmp/tree/myx/myx.distro-agents/sh-lib/manager/" 2> /dev/null
-## The agents list anchors a part of its own after the one left out; an anchor naming an absent part is refused by name, so a tree with
-## no such part names it nowhere: the anchor comes off, and that part loads in its list's own order.
-sed -e 's/ LocalManagerScreen\.Subsystems\.py / /' -e 's/ LocalManagerScreen\.Subsystems\.py$//' -e 's/ after$//' -e 's/ before$//' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/screen-parts.list" > "$rigTmp/tree/myx/myx.distro-agents/sh-lib/config/screen-parts.list"
+## The .local list names the part left out; the rig's own lists name it nowhere and it loads in its list's own order.
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/screen-parts.list" "$rigTmp/tree/myx/myx.distro-agents/sh-lib/config/screen-parts.list"
 for rigLocalFile in "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/"*.py "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/"*.awk ; do
 	[ -f "$rigLocalFile" ] || continue
 	[ "${rigLocalFile##*/}" != "LocalManagerScreen.Subsystems.py" ] || continue

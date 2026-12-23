@@ -6,7 +6,7 @@ set -u
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigSettings="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.decl.include"
-rigStyles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScreen.Styles.py"
+rigStyles="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.Styles.py"
 ## The interface settings are .local's own: their declaration, the label rows and the other names stand in its manager include, which the digest expands.
 rigInterfaceInclude="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
 rigRead="--manager-config-digest"

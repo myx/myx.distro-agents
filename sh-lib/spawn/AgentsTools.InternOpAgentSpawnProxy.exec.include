@@ -1641,7 +1641,7 @@ case "$1" in
 			type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
 			scheduleSaid="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
 			case "$scheduleSaid" in
-				"started "*|"alive "*|"ending "*|off|waiting) ;;
+				"started "*|"alive "*|"ending "*|off|"off - "*|waiting) ;;
 				*) echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the schedule's service thread could not be started: ${scheduleSaid#failed - } -- the run goes on without it, and the next start asks again" >&2 ;;
 			esac
 			type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"

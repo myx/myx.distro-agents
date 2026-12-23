@@ -129,7 +129,7 @@ rigCalled(){ ## the arguments of a start -- how many times the stand-in was star
 	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigOthers(){ ## how many starts were neither the list of the sessions, nor the read of the dashboard the screen starts on, nor the digest asked for whole. The list of the locations, which every start of the screen reads, is not counted.
-	grep -c -v -x -e '--manager-session-list' -e '--manager-dashboard-read' -e '--manager-dashboard-read machine disk' -e '--manager-config-digest --full' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -x -e '--manager-session-active-list' -e '--manager-dashboard-read' -e '--manager-dashboard-read machine disk' -e '--manager-config-digest --full' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- Configuration lists the subjects of its lines, and one read of the digest fills both roots --"

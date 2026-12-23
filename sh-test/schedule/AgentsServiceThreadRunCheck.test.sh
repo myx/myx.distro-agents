@@ -6,6 +6,7 @@
 ##      MDAT_SCHEDULE_IDLE_SECONDS.
 ##   2. A SECOND START OF THE SAME KIND REFUSES on its own stderr, rc 1, and adds no refusal to the serving thread's log.
 ##   3. A START OF ANOTHER KIND IS NO SECOND ONE: each kind has a folder of its own, and both serve at once.
+##   4. TWO ASKS AT ONCE START ONE THREAD, as the shared start does it: the log says one serves, and it ends once on idle.
 ## Offline: a rig of this check's own, and the real operation over it. No spawner, git or network is reached.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -83,6 +84,25 @@ while [ "$rigLeft" -gt 0 ] ; do
 	sleep 0.1 ; rigLeft=$(( rigLeft - 1 ))
 done
 rigAssert "neither is left running" "$( kill -0 "$rigFirstPid" 2> /dev/null && printf first ; kill -0 "$rigOtherPid" 2> /dev/null && printf other ; printf end )" end
+
+echo "-- 4. two asks at once start one thread --"
+## One ask the way a periodic place makes it: the shared start of the thread, for the sweeps kind.
+rigAskService(){ ## the file this ask's own output goes to
+	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDAT_SCHEDULE_IDLE_SECONDS=6 \
+		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/store" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || exit 90 ; AgentsToolsOnDemandThread "$MMDAPP/.local/agents/service-thread-sweeps" --intern-service sweeps --run' ) > "$1" 2>&1
+}
+rigAskService "$rigTmp/ask-a.log" &
+rigAskA="$!"
+rigAskService "$rigTmp/ask-b.log" &
+rigAskB="$!"
+wait "$rigAskA" "$rigAskB"
+rigServeWait sweeps > /dev/null
+sleep 3
+rigAssert "the log says it serves once, and its lock names a live process" "$( grep -c -F 'the thread runs as pid' "$rigWs/.local/agents/service-thread-sweeps/thread.log" 2> /dev/null || : ):$( kill -0 "$( awk '{ print $1 ; exit ; }' "$rigWs/.local/agents/service-thread-sweeps/thread.lock" 2> /dev/null )" 2> /dev/null && printf live || printf gone )" "1:live"
+rigLeft=300
+while [ "$rigLeft" -gt 0 ] && ! grep -q -F 'no request came for' "$rigWs/.local/agents/service-thread-sweeps/thread.log" 2> /dev/null ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "it ends once on idle: one end line, and still one serve line" "$( grep -c -F 'no request came for' "$rigWs/.local/agents/service-thread-sweeps/thread.log" 2> /dev/null || : ):$( grep -c -F 'the thread runs as pid' "$rigWs/.local/agents/service-thread-sweeps/thread.log" 2> /dev/null || : )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SERVICE THREAD RUN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

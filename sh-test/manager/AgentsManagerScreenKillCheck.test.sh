@@ -127,7 +127,7 @@ rigPlans(){ ## how many times the plan of a kill was read
 	grep -c -- '^--manager-session-kill .* --plan$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigOthers(){ ## how many starts were neither the list of the sessions nor the kill. The list of the locations, which every start of the screen reads, is not counted.
-	grep -c -v -e '^--manager-session-list' -e '^--manager-session-kill' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-active-list' -e '^--manager-session-closed-list' -e '^--manager-session-kill' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the kill key asks first, and says exactly what will be killed --"
@@ -224,7 +224,7 @@ rigAssert "the notice counts what the operation answered"       "[$( rigVal answ
 rigAssert "the left pane shows the answer for each run: ended, killed, was not running" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )]" \
 	"[ the kill, answered 02:30:00:][   magic-coordinator  ended][   magic-tester       killed: it took KILL][   keeper-myx         was not running]"
 rigAssert "and one that was not signalled, with why"                 "[$( rigPane a 7 )][$( rigPane a 8 )] $( rigVal answered.answer )" "[   magic-developer    not signalled: it has no id of its own][] 5"
-rigAssert "then the list is read again"                              "$( rigCalled --manager-session-list )" 2
+rigAssert "then the list is read again"                              "$( rigCalled --manager-session-active-list )" 2
 rigAssert "and shows the session as it is now: finished, it is no longer among the Active Sessions, the answer of the kill staying with the item it was asked on" "$( rigVal after.selected ) $( rigVal after.rows ) [$( rigVal afterRow )] $( rigPaneHolds z 'the kill, answered' ) $( rigPaneHolds z 'No sessions.' )" ".. 1 [] 0 1"
 rigAssert "it stands among the Closed Sessions, finished, and has nothing to kill any more: the pane names no kill key" "$( rigVal closed.selected ) [$( rigVal closedRow )] [$( rigPane cz 4 )] [$( rigVal closedKeys )]" "$rigSessionDaily [>daily of Monday        finished ►] [  state    finished] []"
 
@@ -449,7 +449,7 @@ rigAssert "the word whole and Enter: the kill of that session is asked, once, by
 rigAssert "the notice gives the row that sums it: ended, dismissed, closed, and the state" "[$( rigVal answered.notice )]" "[kill: 0 ended, 1 dismissed, 1 closed: the session reads finished]"
 rigAssert "the left pane sets out each row of the answer"           "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )][$( rigPane a 7 )][$( rigPane a 8 )]" \
 	"[ the kill, answered 02:30:00:][   keeper-myx         was not running][   magic-coordinator  was not running][   question $rigQuestionStale of magic-coordinator: dismissed][   record of keeper-myx: closed][   the session reads finished]"
-rigAssert "then the list is read again, and the session, finished, leaves the Active Sessions, and takes no kill any more among the Closed Sessions" "$( rigCalled --manager-session-list ) $( rigVal after.selected ) $( rigVal closed.selected ) [$( rigVal closedKeys )]" "2 .. $rigSessionStale []"
+rigAssert "then the list is read again, and the session, finished, leaves the Active Sessions, and takes no kill any more among the Closed Sessions" "$( rigCalled --manager-session-active-list ) $( rigVal after.selected ) $( rigVal closed.selected ) [$( rigVal closedKeys )]" "2 .. $rigSessionStale []"
 
 echo "-- the first press asks the kill, whatever became of the plan meanwhile: a plan that changed asks for no second word --"
 rigCase changed
@@ -517,7 +517,7 @@ get after
 RIGSCRIPT
 rigAssert "what the operation wrote stands in a box, whole" "[$( rigVal failed.dialogTitle )] [$( rigVal failed.dialogHolds )]" "[The kill failed] [operation: $rigKillSession / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "and in the left pane, which says that the kill failed"    "[$( rigPane f 3 )][$( rigPane f 4 )][$( rigPane f 5 )]" "[ the kill failed, answered 02:30:00:][ rig-tools: ⛔ ERROR: the rig said fail][]"
-rigAssert "the list is read again all the same, and the session is as it was" "$( rigCalled --manager-session-list ) $( rigVal after.selected ) [$( rigVal after.failed )]" "2 $rigSessionDaily []"
+rigAssert "the list is read again all the same, and the session is as it was" "$( rigCalled --manager-session-active-list ) $( rigVal after.selected ) [$( rigVal after.failed )]" "2 $rigSessionDaily []"
 rigCase stuck
 cp "$MANAGER_SCREEN_RIG/stuck.rows" "$MANAGER_SCREEN_RIG/rows.$rigKillSession"
 echo fail-rows > "$MANAGER_SCREEN_RIG/mode.$rigKillSession"
@@ -582,7 +582,7 @@ turn
 get back
 show b
 RIGSCRIPT
-rigAssert "the selection moves on while the kill runs"               "$( rigVal moved.selected ) $( rigVal moved.reading )" "$rigSessionLone action:kill:$rigSessionDaily"
+rigAssert "the selection moves on while the kill runs"               "$( rigVal moved.selected ) $( rigVal moved.reading )" "$rigSessionLone action:kill:$rigSessionDaily,list:magic-team/activity/closed-sessions"
 rigAssert "its answer still stands in the notice"               "[$( rigVal answered.notice )]" "[kill: 1 ended, 1 killed, 1 was not running, 1 not signalled]"
 rigAssert "and not in the pane of the item that is selected now, nor later in the first one's" "$( rigVal answered.answer ) $( rigPaneHolds m 'the kill' ) $( rigVal back.selected ) $( rigPaneHolds b 'the kill' )" "0 0 $rigSessionDaily 0"
 
@@ -625,12 +625,12 @@ RIGSCRIPT
 rigAssert "the screen ends while the kill it started still runs"     "$( rigVal asked.reading ) $( rigEnded "$rigKillSession" 0 )" "action:kill:$rigSessionDaily 0"
 rigAssert "the kill runs on to its own end"                          "$( rigEnded "$rigKillSession" 100 )" 1
 rigCase cut
-echo "sleep 1" > "$MANAGER_SCREEN_RIG/mode.--manager-session-list"
+echo "sleep 1" > "$MANAGER_SCREEN_RIG/mode.--manager-session-active-list"
 rigScript <<'RIGSCRIPT'
 keys ENTER
 get asked
 RIGSCRIPT
-rigAssert "a read that runs when the screen ends is ended with it"   "$( rigVal asked.reading | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -x 'list:magic-team/activity' ) $( rigEnded --manager-session-list 20 )" "list:magic-team/activity 0"
+rigAssert "a read that runs when the screen ends is ended with it"   "$( rigVal asked.reading | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -x 'list:magic-team/activity' ) $( rigEnded --manager-session-active-list 20 )" "list:magic-team/activity 0"
 
 echo "-- a plan whose pids change is no matter: the first press asks the kill --"
 rigCase morepids

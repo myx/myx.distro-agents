@@ -72,7 +72,7 @@ rigWords(){ ## the arguments of every stop call, each between brackets, a call a
 	LC_ALL=C grep -F -- '[--manager-session-stop]' "$MANAGER_SCREEN_RIG/words" || :
 }
 rigElse(){ ## how many starts were neither the list, nor a stop, nor the list of the locations
-	grep -c -v -e '^--manager-session-list' -e '^--manager-session-stop' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-active-list' -e '^--manager-session-stop' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. s stops the selected session, and asks nothing first --"
@@ -92,7 +92,7 @@ rigAssert "s opens no line to type in: the stop is asked of the tooling at once"
 rigAssert "the operation is called once, with the id of that session and nothing more" "[$( rigWords )] $( rigElse )" "[[--manager-session-stop][--session-id][$rigS1]] 0"
 rigAssert "the notice says each run in words" "[$( rigVal answered.notice )]" "[stop: dismissed: magic-coordinator 11111111; dismissed: magic-tester a2a2a2a2]"
 rigAssert "the same stands at the head of the left pane" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )]" "[ the stop, answered 02:30:00:][   dismissed: magic-coordinator 11111111][   dismissed: magic-tester a2a2a2a2]"
-rigAssert "then the list is read again" "$( grep -c -- '^--manager-session-list' "$MANAGER_SCREEN_RIG/calls" )" 2
+rigAssert "then the list is read again" "$( grep -c -- '^--manager-session-active-list' "$MANAGER_SCREEN_RIG/calls" )" 2
 
 echo "-- 2. s on an agent stops that run alone --"
 rigCase agent

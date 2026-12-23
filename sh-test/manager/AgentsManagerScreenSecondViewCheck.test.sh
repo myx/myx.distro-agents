@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the pane of an item looked at a second time (sh-lib/manager/AgentsManagerScreen.Pane.py, followSelection, and
+## Behavioural check on the pane of an item looked at a second time (sh-lib/manager/LocalManagerScreen.Pane.py, followSelection, and
 ## AgentsManagerScreen.Reads.py, startDueReads). The screen's own code runs through the stand-in terminal of the driver.
 ## Held: a pane made new for an item the screen has already shown holds all of the item's facts, as the first look did, and not the
 ## row's own few. A pane made new holds nothing of its item, so each read it stands on is due again: its answer, already given and

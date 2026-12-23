@@ -69,6 +69,7 @@ def attempt(name, function):
 
 def session(columns=100, lines=24):
     state = screen.ManagerState("")
+    state.drivenByRig = True
     surface = driver.TextSurface(columns, lines)
 
     def turn(*keys):

@@ -79,7 +79,7 @@ rigWords(){ ## the operation -- the arguments of every such call, each between b
 	LC_ALL=C grep -F -- "[$1]" "$MANAGER_SCREEN_RIG/words" || :
 }
 rigElse(){ ## how many starts were neither the list of the sessions, nor a pause, nor a resume, nor the list of the locations
-	grep -c -v -e '^--manager-session-list' -e '^--manager-session-pause' -e '^--manager-session-resume' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-active-list' -e '^--manager-session-pause' -e '^--manager-session-resume' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. p pauses the selected session, and asks nothing first --"
@@ -100,7 +100,7 @@ rigAssert "the operation is called once, with the id of that session and nothing
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( [ -e "$MANAGER_SCREEN_RIG/stdin.--manager-session-pause" ] && printf input || printf none ) $( rigElse )" "none 0"
 rigAssert "the notice says the row in words" "[$( rigVal answered.notice )]" "[pause: paused: the session 11111111]"
 rigAssert "the same stands at the head of the left pane" "[$( rigPane a 3 )][$( rigPane a 4 )]" "[ the pause, answered 02:30:00:][   paused: the session 11111111]"
-rigAssert "then the list is read again" "$( rigCalls --manager-session-list )" 2
+rigAssert "then the list is read again" "$( rigCalls --manager-session-active-list )" 2
 
 echo "-- 2. r resumes it the same way, and says what the pause held --"
 rigCase resume

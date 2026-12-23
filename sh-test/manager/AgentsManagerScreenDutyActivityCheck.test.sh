@@ -54,7 +54,7 @@ rigR1=eeeeeeee-0000-4000-8000-00000000000e
 rigR2=ffffffff-0000-4000-8000-00000000000f
 rigLimit='stopped on the provider usage limit: reopens 2026-12-04 15:00 UTC'
 rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-rigSessionRow(){ rigRow session "$rigS1" duty_of_keeper-ae3 running 2026-12-04_18:00_+0000 - 2 running=2 - - alive 1500000 "$rigLimit" - - - active ; }
+rigSessionRow(){ rigRow session "$rigS1" duty_of_keeper-ae3 running 2026-12-04_18:00_+0000 - 2 running=2 - - alive 1500000 "$rigLimit" - - active ; }
 rigRunR1(){ rigRow run "$rigS1" "$rigR1" keeper-ae3 spawn-started running waiting 2026-12-04_18:00_+0000 - rig-host ws-rig waiting ; }
 rigRunR2(){ rigRow run "$rigS1" "$rigR2" keeper-ndm spawn-started running tool 2026-12-04_18:05_+0000 - rig-host ws-rig working ; }
 rigStoreR1(){ rigRow store "$rigR1" store deepseek-v4 1200 4200000 310000 52000 - - 2026-12-04T18:00:00Z 'wait going idle' 'slack:C0RIG:1791000000.000100:conversation' - "/rig/sessions/$rigR1/session.log" - 'tool Wait' 41 1796407200 1796407200 1796396400 ; }
@@ -63,7 +63,7 @@ rigEventR1(){ rigRow event "$rigR1" '2026-12-04T19:30:00Z TOOL Glob g=*.md -> ok
 {
 	rigSessionRow ; rigRunR1 ; rigRunR2
 	rigRow counters 1 0 1 1 0 0.42
-} > "$rigF/rows.--manager-session-list"
+} > "$rigF/rows.--manager-session-active-list"
 {
 	rigSessionRow
 	rigRow dispatch "$rigS1" record magic-coordinator magic-team.work-duty.routine.md - C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The duty of keeper-ae3.'

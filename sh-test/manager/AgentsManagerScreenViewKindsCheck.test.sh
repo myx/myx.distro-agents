@@ -216,7 +216,7 @@ attempt("follows", follows)
 def own():
     names = [plugin["name"] for plugin in screen.PLUGIN_RECORDS if plugin.get("focus")]
     say("focused", " ".join(sorted(name for name in names if name != "rigkinds")))
-    pane = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Pane.py"), encoding="utf-8").read()
+    pane = open(os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.Pane.py"), encoding="utf-8").read()
     start = pane.index("def localView(")
     chooser = pane[start:pane.index("\n\n\n", start)]
     calls = [word for word in ("sessionLines(", "runLines(", "askLines(", "routineLines(", "memberLines(", "settingLines(", "groupLines(", "checkLines(",

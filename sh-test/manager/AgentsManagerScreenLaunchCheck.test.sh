@@ -101,7 +101,7 @@ rigStartWords(){ ## number -- the arguments of that start of the operation that 
 	LC_ALL=C grep -F -- '[--spawn-session]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C sed -n "${1}p"
 }
 rigOthers(){ ## how many starts were none of the operations this screen may call here (the slots of a routine are asked before its form): the list of the team is read while a dialog that offers members is open. The list of the locations, which every start of the screen reads, is not counted.
-	grep -c -v -e '^--manager-session-list' -e '^--manager-routine-list --facts-only$' -e '^--spawn-session' -e '^--manager-routine-slots ' -e '^--manager-team-member-list$' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-active-list' -e '^--manager-routine-list --facts-only$' -e '^--spawn-session' -e '^--manager-routine-slots ' -e '^--manager-team-member-list$' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigType(){ ## text -- the keys that type it, one a character
 	local typeText="$1" typeKeys="" typeChar
@@ -251,7 +251,7 @@ rigAssert "the bottom line is the command line: it carries actions, never the me
 rigAssert "the left pane shows what the operation printed: the session, its name, the routine, the members" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )][$( rigPane a 7 )]" \
 	"[ the start, answered 02:30:00:][ session   $rigNew][ name      daily][ routine   $rigDaily][ members   magic-coordinator, magic-librarian]"
 rigAssert "and what it noted, then the routine as before" "[$( rigPane a 8 )][$( rigPane a 9 )][$( rigPane a 10 )]" "[ note      spawn-session: added magic-librarian: the rig says so][][ magic-coordinator.daily.routine — the daily meeting]"
-rigAssert "the list is read again, and the new session is among its rows" "$( rigCalled --manager-session-list ) $( rigVal up.path ) [$( rigVal upRow3 )][$( rigVal upRow4 )]" "2 magic-team/activity/active-sessions [ daily                   running ►][ keeper-myx 11111111     running ►]"
+rigAssert "the list is read again, and the new session is among its rows" "$( rigCalled --manager-session-active-list ) $( rigVal up.path ) [$( rigVal upRow3 )][$( rigVal upRow4 )]" "2 magic-team/activity/active-sessions [ daily                   running ►][ keeper-myx 11111111     running ►]"
 
 echo "-- a name typed over the default is the one passed --"
 rigCase name
@@ -366,7 +366,7 @@ get up
 RIGSCRIPT
 rigAssert "what the operation wrote stands in a box, whole" "[$( rigVal failed.dialogTitle )] [$( rigVal failed.dialogHolds )]" "[The start failed] [operation: --spawn-session --routine $rigDaily --session-name-or-comment daily / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "and in the left pane, which says that the start failed"   "[$( rigPane f 3 )][$( rigPane f 4 )][$( rigPane f 5 )]" "[ the start failed, answered 02:30:00:][ rig-tools: ⛔ ERROR: the rig said fail][]"
-rigAssert "the list is read again, and holds no new session"         "$( rigCalled --manager-session-list ) $( rigVal up.path ) $( rigVal up.rows )" "2 magic-team/activity/active-sessions 2"
+rigAssert "the list is read again, and holds no new session"         "$( rigCalled --manager-session-active-list ) $( rigVal up.path ) $( rigVal up.rows )" "2 magic-team/activity/active-sessions 2"
 
 echo "-- a routine that any member executes: its members are chosen in a dialog, and ONE session is started with them --"
 rigMembersCase(){ ## name -- a fresh rig in which the list says of the discussion that it needs members, and the team has three members that can be started, one that is never started and one whose workspace is not here

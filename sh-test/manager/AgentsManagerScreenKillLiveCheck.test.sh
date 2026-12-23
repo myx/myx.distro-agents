@@ -9,7 +9,7 @@
 ## Held (epic 20261102-refactorings, S7.18; audit S7.16 item 9): `k` on a running session opens the kill dialog; Enter
 ## with the word field empty leaves that dialog open and tells the person the word typed is not `yes`, in the dialog or in
 ## the status line; and no kill reaches the dispatcher. Today the default button of a dialog whose required input is
-## absent is its Cancel (AgentsManagerScreen.Dialogs.py:120-125), so Enter presses Cancel: the dialog closes, nothing is
+## absent is its Cancel (LocalManagerScreen.Dialogs.py:120-125), so Enter presses Cancel: the dialog closes, nothing is
 ## said, and the person cannot tell a refusal from a key that did nothing.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

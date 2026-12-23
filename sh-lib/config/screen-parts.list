@@ -3,17 +3,9 @@
 ## namespace of the screen, so the screen stays one module whatever its files are. A row may place a part of another
 ## package `before` or `after` itself. A comment starts with `#`.
 
-AgentsManagerScreen.Looks.py
-AgentsManagerScreen.Plugins.py
-AgentsManagerScreen.Roots.py
-AgentsManagerScreen.Styles.py
-AgentsManagerScreen.Windows.py
+AgentsManagerScreen.Roots.py before LocalManagerScreen.Plugins.py LocalManagerScreen.Looks.py LocalManagerScreen.Styles.py LocalManagerScreen.Windows.py LocalManagerScreen.Cells.py LocalManagerScreen.List.py LocalManagerScreen.Pane.py LocalManagerScreen.ViewTable.py LocalManagerScreen.Draw.py LocalManagerScreen.Dialogs.py LocalManagerScreen.Keys.py LocalManagerScreen.Terminal.py
 AgentsManagerScreen.State.py
-AgentsManagerScreen.Cells.py
 AgentsManagerScreen.Layout.py
-AgentsManagerScreen.List.py
-AgentsManagerScreen.Pane.py
-AgentsManagerScreen.ViewTable.py
 AgentsManagerScreen.ViewFeed.py
 AgentsManagerScreen.ViewMarkdown.py
 AgentsManagerScreen.ViewKinds.py
@@ -36,13 +28,9 @@ AgentsManagerScreen.Configuration.py
 AgentsManagerScreen.CliPresets.py
 AgentsManagerScreen.Wizards.py
 AgentsManagerScreen.Manuals.py
-AgentsManagerScreen.Dialogs.py
 AgentsManagerScreen.Actions.py
 AgentsManagerScreen.Output.py
-AgentsManagerScreen.Keys.py
 AgentsManagerScreen.Mouse.py
 AgentsManagerScreen.Menus.py
 AgentsManagerScreen.Reads.py
 AgentsManagerScreen.Glance.py
-AgentsManagerScreen.Draw.py
-AgentsManagerScreen.Terminal.py after LocalManagerScreen.Subsystems.py LocalManagerScreen.Scopes.py LocalManagerScreen.Features.py
