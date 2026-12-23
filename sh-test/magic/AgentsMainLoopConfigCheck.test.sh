@@ -51,7 +51,7 @@ rigScenario(){ ## name
 	chmod +x "$rigDir/ws/DistroAgentsConsole.sh" "$rigDir/bin/curl"
 }
 rigEnv(){ ## words... -- the one way this rig runs tooling: a clean environment, and a child that checks where it is about to work before it starts
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	env -i MDAT_WORKSPACE_MODE="${rigMode:-team-rig}" HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigDir/ws" MDAT_DATA_ROOT="$rigDir/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigDir/home/.claude/skills" \
 		RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
@@ -147,6 +147,15 @@ rigProcGroupSignal TERM "$rigLoopPid"
 rigWaitFor 10 eval '! kill -0 "$rigStoppedPid" 2> /dev/null'
 rigAssert "one interrupt ends the loop: nothing of it is left running" "$( kill -0 "$rigStoppedPid" 2> /dev/null && printf alive || printf gone )" "gone"
 rigLoopStop
+
+echo "-- 5. a just-agents workspace: the team-only keys are absent, and the check passes --"
+rigScenario agents
+printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
+rigMode=just-agents
+rigEnv --config-check > "$rigDir/agents.out" 2>&1 < /dev/null
+rigOneRc=$?
+rigMode=
+rigAssert "the configuration check of a just-agents workspace with no Slack key, no Slack token and no team data directory passes: rc 0, no FAIL line, and no refusal for want of team data" "$rigOneRc:$( grep -c -F ': FAIL' "$rigDir/agents.out" || : ):$( grep -c -F 'keeps no team data' "$rigDir/agents.out" || : )" "0:0:0"
 
 rigAssert "no request left for a real host" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | grep -v -c 'slack.com/api/' || : )" "0"
 

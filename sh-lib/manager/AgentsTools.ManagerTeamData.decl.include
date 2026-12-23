@@ -189,6 +189,12 @@ case "$1" in
 			if [ "$readStore" = "inboxes" ] ; then
 				## an inbox counts the items its list shows; in a subshell, which keeps the rows of the store's own
 				readCount="$( AgentsToolsManagerTeamData "$readName" "$readProcessed" ; awk '$0 != "" { rowCount++ } END { print rowCount + 0 }' <<< "$itemRows" || : )"
+			elif [ "$readStore" = "board" ] ; then
+				## A board item is a Markdown file directly in the state folder, never a dot file.
+				for readDir in "$readPath/$readName"/*.md ; do
+					case "${readDir##*/}" in .*) continue ;; esac
+					[ -f "$readDir" ] && readCount=$(( readCount + 1 ))
+				done
 			else
 				for readDir in "$readPath/$readName"/* ; do
 					[ -f "$readDir" ] && readCount=$(( readCount + 1 ))

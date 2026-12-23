@@ -95,7 +95,9 @@ rigOps=""
 rigAssert "the list stands in AgentsTools.TeamDataGate.decl.include, and holds the primitives every item passes" \
 	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--intern-op-board-upsert-move-edit' -e '--intern-op-member-inbox-upsert' -e '--intern-op-board-rename' -e '--intern-op-board-trash' -e '--intern-op-item-rename' -e '--intern-op-inbox-to-processed' -e '--intern-team-data-final-gc-deletion' || : )" 7
 rigAssert "and the families of the board's own machinery" \
-	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--move-to-\*' -e '--create-running' -e '--grooming-\*' -e '--sweep-state-\*' -e '--config-check' -e '--spawn-prompt' -e '--send-report' -e '--state-note-\*' -e '--intern-op-state-note-upsert' -e '--advance-\*' -e '--daily-\*' -e '--retro-\*' -e '--commit-pending' -e '--intern-main-loop' || : )" 14
+	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--move-to-\*' -e '--create-running' -e '--grooming-\*' -e '--sweep-state-\*' -e '--spawn-prompt' -e '--send-report' -e '--state-note-\*' -e '--intern-op-state-note-upsert' -e '--advance-\*' -e '--daily-\*' -e '--retro-\*' -e '--commit-pending' -e '--intern-main-loop' || : )" 13
+rigAssert "and not the configuration check, which a workspace of any mode runs" \
+	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--config-check' || : )" 0
 rigAssert "and the writers of a transcript and of the record of a published artifact" \
 	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--append-transcript' -e '--intern-op-append-session-transcript' -e '--intern-artifact-\*' || : )" 3
 rigMode=just-agents rigModeEnv=""

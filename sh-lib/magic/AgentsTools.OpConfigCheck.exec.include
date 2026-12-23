@@ -18,9 +18,13 @@
 			--expect-secret TRELLO_TOKEN \
 			--context --config-check
 		local configRc=$?
+		type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		## The Slack channels of the team are required in a team rig and optional anywhere else.
+		local configTeamKind="--required"
+		AgentsToolsTeamDataGateOpen || configTeamKind="--optional"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.exec.include" --intern-op-check-configs magic-team \
-			--required "SLACK_CHANNEL_MAGIC_TEAM:<channel-id>" \
-			--required "SLACK_CHANNEL_HUMAN_OWNER:<user-id>" \
+			"$configTeamKind" "SLACK_CHANNEL_MAGIC_TEAM:<channel-id>" \
+			"$configTeamKind" "SLACK_CHANNEL_HUMAN_OWNER:<user-id>" \
 			--optional "SLACK_CHANNEL_EVENT_TRACK:<channel-id>" \
 			--optional "SLACK_CHANNEL_EVENT_ALERT:<channel-id>" \
 			--expect-id-kind SLACK_CHANNEL_EVENT_TRACK:channel \
@@ -89,9 +93,14 @@
 			&& [ -z "$( AgentsToolsConfigOption magic-coordinator --select SLACK_BOT_TOKEN 2>/dev/null )" ] \
 			&& [ -z "$( AgentsToolsConfigOption magic-team --select SLACK_BOT_TOKEN 2>/dev/null )" ]
 		then
-			echo "SLACK_TOKEN: FAIL"
-			echo "  fail: no SLACK_USER_TOKEN or SLACK_BOT_TOKEN for magic-coordinator, and no SLACK_BOT_TOKEN for magic-team, so the team cannot post to Slack"
-			configRc=1
+			if AgentsToolsTeamDataGateOpen ; then
+				echo "SLACK_TOKEN: FAIL"
+				echo "  fail: no SLACK_USER_TOKEN or SLACK_BOT_TOKEN for magic-coordinator, and no SLACK_BOT_TOKEN for magic-team, so the team cannot post to Slack"
+				configRc=1
+			else
+				echo "SLACK_TOKEN: SKIP"
+				echo "  note: this workspace is no team rig, so no Slack token is needed"
+			fi
 		else
 			echo "SLACK_TOKEN: OK"
 		fi

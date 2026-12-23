@@ -327,6 +327,7 @@ AgentsToolsScheduleThreadAsk(){
 	return 0
 }
 
+## The general steps of the schedule pass, for a workspace that is no team rig. They run detached and once, and none of them depends on the schedule thread.
 AgentsToolsScheduleServiceDetached(){
 	(
 		trap '' HUP

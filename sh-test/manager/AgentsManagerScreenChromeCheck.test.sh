@@ -152,8 +152,8 @@ keys ESC ALT-x
 get out
 RIGSCRIPT
 rigAssert "F10 opens the first menu, its bar on its first item"     "$( rigVal m.menu )" "go:dashboard"
-rigAssert "the pull-down is a frame with its items, their keys at the right, and a line between two groups" "$( rigHas m '┌───' ) $( rigHas m '│ Pending Questions        2 │' ) $( rigHas m '│ Exit                    ^X │' ) $( rigHas m '│ Open                 ENTER │' ) $( rigHas m '│ Up one level           BSP │' ) $( rigHas m '├───' ) $( rigHas m '└───' )" "1 1 1 1 1 2 2"
-rigAssert "the item the bar is on stands in the look of the bar, another has its hot letter in a look of its own, and the pull-down has a shadow" "$( rigRole mr 3 4 9 ) $( rigRole mr 4 4 9 ) $( rigRole mr 4 34 35 )" "moOooo mmhmmm ww"
+rigAssert "the pull-down is a frame with its items, their keys at the right, and a line between two groups" "$( rigHas m '┌───' ) $( rigHas m '│ Pending Questions          2 │' ) $( rigHas m '│ Exit                      ^X │' ) $( rigHas m '│ Open                   ENTER │' ) $( rigHas m '│ Up one level             BSP │' ) $( rigHas m '├───' ) $( rigHas m '└───' )" "1 1 1 1 1 2 2"
+rigAssert "the item the bar is on stands in the look of the bar, another has its hot letter in a look of its own, and the pull-down has a shadow" "$( rigRole mr 3 4 9 ) $( rigRole mr 4 4 9 ) $( rigRole mr 4 36 37 )" "moOooo mmhmmm ww"
 rigAssert "the status line names the keys of a menu"                 "$( rigLine m 40 | sed -e 's/  *$//' )" " ENTER Choose  ESC Close  ←/→ Menus  UP/DN Items"
 rigAssert "Down moves the bar"                                       "$( rigVal m2.menu )" "go:activity"
 rigAssert "Right opens the menu beside it"                           "$( rigVal s.menu )" "session:kill"
@@ -193,9 +193,9 @@ show hang
 roles hangr
 cells hangTop 1 3 31
 RIGSCRIPT
-rigAssert "Magic menu: no edge row between the bar and the first item, which stands on the line under the bar between its sides, its shadow beside it" "$( rigVal style.refused )[$( rigVal hangTop )] $( rigRole hangr 2 4 6 ) $( rigHas hang '▛' )" "[  Dashboard (Monitor)   1  ▁] moO 0"
+rigAssert "Magic menu: no edge row between the bar and the first item, which stands on the line under the bar between its sides, its shadow beside it" "$( rigVal style.refused )[$( rigVal hangTop )] $( rigRole hangr 2 4 6 ) $( rigHas hang '▛' )" "[  Dashboard (Monitor)     1] moO 0"
 rigAssert "and its bottom a thin line, the shadow half a line under it (the lines over and under the windows hold such a line too)" "$( rigHas hang "$( rigRepeat ▁ 27 )" ) $( rigHas hang "$( rigRepeat ▄ 27 )" )" "3 1"
-rigAssert "Magic menu: its shadow at its right starts beside its second item; beside its first stays what lies there" "$( [ "$( rigRole hangr 2 31 31 )" = z ] && echo shadow || echo under ) $( rigRole hangr 3 31 31 )" "under z"
+rigAssert "Magic menu: its shadow at its right starts beside its second item; beside its first stays what lies there" "$( [ "$( rigRole hangr 2 33 33 )" = z ] && echo shadow || echo under ) $( rigRole hangr 3 33 33 )" "under z"
 rigRun <<'RIGSCRIPT'
 keys F10
 cells tvTop 1 3 7
@@ -421,7 +421,7 @@ keys ESC
 keys CTRL-x
 get tvOut
 RIGSCRIPT
-rigAssert "the status line of Turbo Vision names Ctrl-X as the exit, and so does the item of its menu" "$( rigVal tvStatus | grep -c -F '^X Exit' ) $( rigVal tvStatus | grep -c -F 'Alt-' ) $( printf '%s\n' "$rigOut" | grep -c -F '│ Exit                    ^X │' )" "1 0 1"
+rigAssert "the status line of Turbo Vision names Ctrl-X as the exit, and so does the item of its menu" "$( rigVal tvStatus | grep -c -F '^X Exit' ) $( rigVal tvStatus | grep -c -F 'Alt-' ) $( printf '%s\n' "$rigOut" | grep -c -F '│ Exit                      ^X │' )" "1 0 1"
 rigAssert "Ctrl-X ends the screen in Turbo Vision"                    "$( rigVal tvOut.quit )" "yes"
 for rigStyle in bw magic ; do
 	rigScript <<RIGSCRIPT

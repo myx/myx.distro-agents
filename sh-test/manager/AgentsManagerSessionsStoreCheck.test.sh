@@ -33,7 +33,7 @@ rigDeclaredOp(){ ## the screen file, the read key -- the operation the declarati
 	LC_ALL=C grep -F "\"$2\":" "$rigPkg/sh-lib/manager/$1" 2> /dev/null | awk -F'"' '{ print $6 ; exit ; }'
 }
 rigOpActive="$( rigDeclaredOp AgentsManagerScreen.Sessions.py list:activity )"
-rigOpEpic="$( rigDeclaredOp AgentsManagerScreen.Epics.py list:epics )"
+rigOpEpic="$( rigDeclaredOp AgentsManagerScreen.Planning.py list:planning/epics )"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

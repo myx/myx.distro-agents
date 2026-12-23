@@ -197,6 +197,9 @@ def panOf(state, room):
 def localView(state, row):
     if row is None:
         return None
+    ## A disabled entry shows what it is and when it works, in place of a content it has none of.
+    if row.get("disabled"):
+        return [row["label"], ""] + wrapToCells(row["disabled"], max(10, state.viewWidth - 1)) + ["", "It works only where the team data is configured: in a team rig."]
     summary = folderSummary(state, row)
     if summary is not None:
         return summary

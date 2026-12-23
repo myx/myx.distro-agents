@@ -491,7 +491,7 @@ class OperationReader:
         ## The team data root is named for the operations that read the vault: without it they find no data.
         childEnv = dict(os.environ)
         ## Only for those: set for every call it moves the store the session list reads.
-        vaultOp = any(word in ("epic-list", "epic-read", "vault-item-list", "vault-item-read", "teamdata-read", "board-item-list") for word in words)
+        vaultOp = any(word in ("epic-list", "epic-read", "vault-item-list", "vault-item-read", "get-vault-item", "teamdata-read", "board-item-list") for word in words)
         if vaultOp and not childEnv.get("MDAT_DATA_ROOT"):
             dataRoot = self.workspace or os.environ.get("MMDAPP", "")
             if dataRoot:

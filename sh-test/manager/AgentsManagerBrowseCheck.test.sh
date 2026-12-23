@@ -86,8 +86,8 @@ rigBefore="$( rigSums )"
 
 echo "-- 1. a store: its row, its folders, the items in it itself --"
 rigRun "$rigData" board
-rigAssert "the board: present, its folders in the order of its states, the others after them, each with its items" "$rigRc $( rigOut )" \
-	"0 store board present 4 0|folder board running 3|folder board review 1|folder board backlog 0|folder board odd-state 1|"
+rigAssert "the board: present, its folders in the order of its states, the others after them, each with its Markdown board items" "$rigRc $( rigOut )" \
+	"0 store board present 4 0|folder board running 2|folder board review 1|folder board backlog 0|folder board odd-state 1|"
 rigRun "$rigData" audit
 rigAssert "the audit: the newest month first, then the items in the audit itself" "$rigRc $( rigOut )" \
 	"0 store audit present 2 1|folder audit 2026-10 2|folder audit 2026-09 1|item audit - declaration-20260928T0000Z-output-style.md 5 20260928T0000 - - - -|"

@@ -62,15 +62,30 @@ def countedText(row):
     return " [%d]" % row["count"] if "count" in row else ""
 
 
+## A root that works only in a team rig stays in the list, dimmed, with the reason it does not work here.
+def rootRow(state, path, sectionId, sectionLabel):
+    when = SECTIONS_WHEN.get(sectionId)
+    if when is not None and not globals()[when["shown"]](state):
+        row = newRow(sectionId, sectionLabel, "section", True)
+        row["disabled"] = when["says"]
+        row["look"] = DIM
+        return row
+    return countedRow(state, path, newRow(sectionId, sectionLabel, "section", True))
+
+
 ## The rows of a level: the root holds the sections; below it the first row goes up, then
 ## come the rows the level always holds, then the rows its operation gave.
 def levelRowsAt(state, path):
     if not path:
-        return [countedRow(state, path, newRow(sectionId, sectionLabel, "section", True)) for sectionId, sectionLabel in SECTIONS if SECTIONS_WHEN.get(sectionId) is None or globals()[SECTIONS_WHEN[sectionId]["shown"]](state)]
+        return [rootRow(state, path, sectionId, sectionLabel) for sectionId, sectionLabel in SECTIONS]
     rows = [newRow(ROW_UP, ROW_UP, "up")]
-    for fixed in fixedRowsShown(state, path):
+    for fixed in fixedRowsHeld(state, path):
         rowId, label, kind, dive = fixed[:4]
-        rows.append(countedRow(state, path, newRow(rowId, label, kind, dive)))
+        says = pathHidden(state, list(path) + [rowId])
+        if says:
+            rows.append(dict(newRow(rowId, label, kind, dive), disabled=says, look=DIM))
+        else:
+            rows.append(countedRow(state, path, newRow(rowId, label, kind, dive)))
     listed = listedRows(state, path) or ()
     if state.activeOnly and levelKey(path) in state.activeOf:
         ## the filter shows what the operation gave when it was last asked for the active
@@ -93,9 +108,14 @@ def listedRows(state, path):
 
 ## The rows a level always holds, but a root that stands only where what it shows is there and is not there now; and a row that has a fifth word, the name of a
 ## function (state, path), only where that says it stands in the level shown.
-def fixedRowsShown(state, path):
+## The rows a level always holds, whether or not they work here now. A disabled one stays in the list.
+def fixedRowsHeld(state, path):
     return [fixed for fixed in FIXED_ROWS.get(levelPattern(path), ())
-            if (len(fixed) < 5 or globals()[fixed[4]](state, list(path))) and not pathHidden(state, list(path) + [fixed[0]])]
+            if len(fixed) < 5 or globals()[fixed[4]](state, list(path))]
+
+
+def fixedRowsShown(state, path):
+    return [fixed for fixed in fixedRowsHeld(state, path) if not pathHidden(state, list(path) + [fixed[0]])]
 
 
 ## The listed rows of a level in the order the user chose: by name where the level is one of ALPHABETICAL
@@ -121,7 +141,7 @@ def spacersAt(state, rows):
         groupOf = dict((sectionId, number) for number, group in enumerate(SECTION_GROUPS) for sectionId in group)
         return frozenset(position for position in range(1, len(rows))
                          if groupOf.get(rows[position]["id"]) != groupOf.get(rows[position - 1]["id"]))
-    fixed = len(fixedRowsShown(state, state.path))
+    fixed = len(fixedRowsHeld(state, state.path))
     apart = set((1 + fixed,)) if fixed and len(rows) > 1 + fixed else set()
     ## and under a root that asks for one (SPACED_AFTER), where another row follows it
     apart.update(position for position in range(1, len(rows)) if rows[position - 1]["id"] in SPACED_AFTER and rows[position - 1]["kind"] == "section")

@@ -5558,6 +5558,8 @@
 			`store <store> <state> <folders> <items>`
 			`folder <store> <folder> <items>`
 			`item <store> <folder> <name> <bytes> <stamp> <type> <status> <owner> <date>`
+			A board folder's `<items>` counts board items: the `.md` files
+			directly in it whose names do not begin with a dot.
 			<state> is `present` or `absent`, and an absent store has no
 			other row. <stamp> is the `<YYYYMMDD>T<HHMM>` of the item's
 			name where it has one: those items come first, the newest

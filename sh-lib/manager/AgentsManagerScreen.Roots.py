@@ -79,7 +79,7 @@ FOLDER_WORDS = {
     "team": "each member of the team, its permissions, files, sessions, settings and help",
     "teamdata": "the board, the audit and the vault of the team data, and its operations",
     "contacts": "the people and organisations the team deals with, the tier each stands at and how each is reached",
-    "epics": "the epic items of the team's vault: the planning record of its process flow, each with its sections",
+    "planning": "the planning documents of the team's vault: how much each has done and the main points of its next work",
 }
 ## What each of those is given the words typed beside it with, where any were typed.
 CALL_WORDS = {"answer": "--text", "reject": "--text", "dismiss": "--reason"}

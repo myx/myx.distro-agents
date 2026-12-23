@@ -24,7 +24,6 @@ agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
 --create-running
 --grooming-*
 --sweep-state-*
---config-check
 --spawn-prompt
 --send-report
 --state-note-*

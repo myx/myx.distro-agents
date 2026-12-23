@@ -6,6 +6,10 @@
 ## clone that lands in one, and the run that issues one is stopped before the write lands
 ## (the human-owner's ruling of 26 November: running git over the source is intentional damage).
 ##
+## SCOPE: the guard is only for git that an agent passes to `execute` as a command, in its arguments or
+## on its stdin, and for the ad-hoc scripts the agent passes there. A tooling operation (Update Local Tools, Pull, Sync, any script of
+## the tooling origin) passes no such git: the guard never judges it, and a refusal of one is a defect of the guard.
+##
 ## A SOURCE TREE is a tree no run destroys with git: the workspace's source, the tooling origin's myx, the installed
 ## .local/myx, and the source of each workspace beside this one -- none of them inside a sandbox tree. Everything else is
 ## not a source tree, so the tooling's own git paths run unchanged: they act on the team-data store, and a check acts on
@@ -27,7 +31,8 @@
 ##
 ## Two layers hold it. The text of a served Bash call is read before anything runs, so a plain `git reset` is refused and
 ## named. The `git` a run's shell executes is a guard, first on PATH, so a wrapper whose text hides the word -- a shell
-## function from another file, an alias, a script -- still meets the guard at the write itself, `git -C <path>` included.
+## function from another file, an alias, a script an agent passed -- still meets the guard at the write itself, `git -C <path>`
+## included. That layer judges only a git an agent's call started, and never one a tooling operation started.
 ##
 ## Held by sh-test/harness/AgentsBashGitWriteGuardCheck.test.sh.
 ##

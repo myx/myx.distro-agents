@@ -93,7 +93,7 @@ rigAskLeg(){ ## lock stamp, file made newer (empty for none), its stamp -- a sta
 	( . "$rigThreadLock" && AgentsToolsThreadLockTake "$rigDir/thread.lock" "$( rigProcBegan "$rigPid" )" ) > /dev/null || rigRefuse "the lock of the stand-in could not be taken by the owner"
 	touch -t "$1" "$rigDir/thread.lock"
 	[ -z "$2" ] || touch -t "$3" "$2"
-	( cd "$rigWs" && env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" RIG_SCHEDULE_THREAD="$rigScheduleThread" \
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig agentsRigHostKept=yes agentsRigHostKeptFor="$rigWs" PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" RIG_SCHEDULE_THREAD="$rigScheduleThread" \
 		bash -c '. "$RIG_SCHEDULE_THREAD" || exit 90 ; AgentsToolsScheduleThreadAsk' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
 }
 rigAskLeg 209901010000 "" ""
