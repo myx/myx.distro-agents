@@ -18,7 +18,7 @@
 			--expect-secret TRELLO_TOKEN \
 			--context --config-check
 		local configRc=$?
-		type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		## The Slack channels of the team are required in a team rig and optional anywhere else.
 		local configTeamKind="--required"
 		AgentsToolsTeamDataGateOpen || configTeamKind="--optional"

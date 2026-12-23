@@ -533,6 +533,12 @@ DistroAgentsTools(){
 			return $?
 		;;
 
+		## the general steps of the schedule pass as service threads; no agent calls it
+		--intern-service)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternService.exec.include"
+			return $?
+		;;
+
 		## Registered places: their registration and the tooling's resolvers.
 		--intern-directory-*)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include"

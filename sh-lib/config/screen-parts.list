@@ -24,6 +24,7 @@ AgentsManagerScreen.MagicTeam.py
 AgentsManagerScreen.Members.py
 AgentsManagerScreen.TeamData.py
 AgentsManagerScreen.Contacts.py
+AgentsManagerScreen.Products.py
 AgentsManagerScreen.Routines.py
 AgentsManagerScreen.Planning.py
 AgentsManagerScreen.Schedule.py

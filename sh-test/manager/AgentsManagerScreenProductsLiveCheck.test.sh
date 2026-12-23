@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+## Behavioural check on the Products root of the console's Magic Team block: its place beside Planning and Progress,
+## its empty state, and the unchanged control that Planning and Progress still stands at its own root.
+## Offline: a rig workspace and team-data store of this check's own, the real dispatcher, and no session of this machine.
+set -u
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsManagerScreenProductsLiveCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+export TZ=UTC
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.live-rig.include.sh" || exit 1
+rigLiveSetup
+trap 'rigLiveEnd ; rm -rf -- "$rigTmp"' EXIT
+
+rigPassCount=0
+rigFailCount=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then
+		printf '  PASS  %s\n' "$1" ; rigPassCount=$(( rigPassCount + 1 ))
+	else
+		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
+	fi
+}
+
+rigLiveWhere products
+{
+	printf 'turn\nwait list 10\nroot magic-team\nturn\n'
+	printf 'at magic-team\nturn\nrowids KIDS\nget TEAM\n'
+	printf 'at @planning\nturn\nget CONTROL\n'
+	printf 'at @products\nturn\nget PRODUCTS\nshow PRODUCTS\n'
+} | rigLiveDrive
+
+rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line
+	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/screen-products.out" | sed -n 1p
+}
+
+rigAssert "Products stands beside Planning and Progress, after Contacts and before Routines" \
+	"$( rigIds KIDS )" ".. activity launch team teamdata contacts products routines planning schedule"
+rigAssert "the Products page is the root magic-team/products, carrying the label Products" \
+	"$( rigLiveVal PRODUCTS path products ) $( rigLiveVal PRODUCTS title products )" "magic-team/products Products [wrap]"
+rigAssert "the Products root has one sentence, no document rows, and says that no product source is registered" \
+	"$( rigLiveVal PRODUCTS viewLines products ) $( rigLiveVal PRODUCTS rows products ) $( rigLiveHolds products 'No product source is registered.' )" "1 1 yes"
+rigAssert "control, already passing before this piece: Planning and Progress still stands at its own root" \
+	"$( rigLiveVal CONTROL path products )" "magic-team/planning"
+
+if [ "$rigFailCount" -ne 0 ] ; then
+	echo "⛔ MANAGER SCREEN PRODUCTS LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
+fi
+printf 'MANAGER_SCREEN_PRODUCTS_LIVE: OK (%d assertions, the real dispatcher)\n' "$rigPassCount"

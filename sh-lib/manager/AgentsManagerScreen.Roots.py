@@ -79,6 +79,7 @@ FOLDER_WORDS = {
     "team": "each member of the team, its permissions, files, sessions, settings and help",
     "teamdata": "the board, the audit and the vault of the team data, and its operations",
     "contacts": "the people and organisations the team deals with, the tier each stands at and how each is reached",
+    "products": "the products of the team: their stakeholders, scopes, roles, access tiers, repositories, spaces and descriptions",
     "planning": "the planning documents of the team's vault: how much each has done and the main points of its next work",
 }
 ## What each of those is given the words typed beside it with, where any were typed.

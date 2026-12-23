@@ -63,24 +63,18 @@ AgentsToolsCommsCacheMonthInto(){ ## variable, epoch
 	printf -v "$1" '%04d%02d' "$monthYear" "$monthNum"
 }
 
-## How long a channel counts as read lately, in seconds: five minutes in a rig client, an hour anywhere else.
-AgentsToolsCommsCacheActiveWindowInto(){ ## variable
-	local windowMode=""
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-	windowMode="$( AgentsToolsTeamDataGateMode 2> /dev/null )" || :
-	case "$windowMode" in
-		rig-client*) printf -v "$1" '%s' 300 ;;
-		*) printf -v "$1" '%s' 3600 ;;
-	esac
-}
-
 ## A read marks its channel of interest, `<epoch> <ttl>`, at most once in the window of a channel read lately, sooner for a shorter TTL (MAGIC.md).
 AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optional)
-	local interestName="${1##*/}" interestAt="" interestMark interestWas="" interestWasTtl="" interestTtl="${3:-}" interestWindow=""
-	AgentsToolsCommsCacheActiveWindowInto interestWindow
+	local interestName="${1##*/}" interestAt="" interestMark interestWas="" interestWasTtl="" interestTtl="${3:-}" interestWindow=3600
 	case "$interestTtl" in ''|*[!0-9]*) interestTtl="" ;; esac
 	## The rig's own pull is no reader: it never keeps a channel of interest.
 	[ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] && [ -n "${MMDAPP:-}" ] || return 0
+	if [ -z "${agentsCommsRigMode+set}" ] ; then
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		agentsCommsRigMode="$( AgentsToolsTeamDataGateMode 2> /dev/null )" || :
+	fi
+	## A channel counts as read lately for five minutes in a rig client and for an hour anywhere else.
+	case "$agentsCommsRigMode" in rig-client*) interestWindow=300 ;; esac
 	case "${agentsCommsInterestSeen:-} " in
 		*" $interestName:"*)
 			interestAt="${agentsCommsInterestSeen##* $interestName:}" ; interestAt="${interestAt%% *}"
@@ -104,10 +98,6 @@ AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optiona
 		{ [ -d "${interestMark%/*}" ] || mkdir -p "${interestMark%/*}" ; } 2> /dev/null && printf '%s %s\n' "$2" "${interestTtl:-$interestWasTtl}" > "$interestMark" 2> /dev/null || :
 	fi
 	## On a team rig and in a rig client the reader that pulls what is read lately is started here where it is not running.
-	if [ -z "${agentsCommsRigMode+set}" ] ; then
-		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-		agentsCommsRigMode="$( AgentsToolsTeamDataGateMode 2> /dev/null )" || :
-	fi
 	case "$agentsCommsRigMode" in
 		team-rig*|rig-client*)
 			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
@@ -451,15 +441,22 @@ AgentsToolsCommsCacheSlackFile(){ ## member, cache folder, message ts, file id, 
 ## The rig's pull: each channel read in the last 61 minutes and past its TTL; hourly cleanup at 36 hours.
 AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one call may pull, none or 0 for no bound)
 	local watchMarks="$MMDAPP/.local/cache/comms/.interest" watchServiceDir watchEntryDir watchService watchEntry watchEntryMark watchMark watchName watchDir watchHow watchTarget watchMember watchBot watchFloor watchQuiet watchBase watchMarkAt watchMarkTtl watchTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}"
-	local watchMost="${2:-0}" watchDone=0 watchAll=() watchStart=0 watchStep=0 watchLast="" watchCursor="" watchFailed="" watchFailedAt="" watchWindow=""
+	local watchMost="${2:-0}" watchDone=0 watchAll=() watchStart=0 watchStep=0 watchLast="" watchCursor="" watchFailed="" watchFailedAt="" watchWindow=3600
 	case "$watchMost" in ''|*[!0-9]*) watchMost=0 ;; esac
 	case "$watchTtl" in ''|*[!0-9]*) watchTtl=15 ;; esac
-	AgentsToolsCommsCacheActiveWindowInto watchWindow
-	## Sources are ingested and handed over before the marks' guard: a rig with no mark still owes them. A workspace that is no team rig pulls only the channels read lately.
-	if AgentsToolsTeamDataGateOpen ; then
-		type AgentsToolsCommsIngestPass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.decl.include"
-		AgentsToolsCommsIngestPassSweepPass "$watchMost" "$1" || :
+	if [ -z "${agentsCommsRigMode+set}" ] ; then
+		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		agentsCommsRigMode="$( AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 	fi
+	## A rig client pulls only the channels read in the last five minutes, and sweeps no recent source.
+	case "$agentsCommsRigMode" in rig-client*) watchWindow=300 ;; esac
+	## Sources are ingested and handed over before the marks' guard: a rig with no mark still owes them.
+	case "$agentsCommsRigMode" in
+		team-rig*)
+			type AgentsToolsCommsIngestPass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.decl.include"
+			AgentsToolsCommsIngestPassSweepPass "$watchMost" "$1" || :
+		;;
+	esac
 	[ -n "${MMDAPP:-}" ] && [ -d "$watchMarks" ] || return 0
 	if [ $(( $1 - ${agentsCommsInterestCleanAt:-0} )) -ge 3600 ] ; then
 		agentsCommsInterestCleanAt="$1"

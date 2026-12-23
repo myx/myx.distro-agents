@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternService.exec.include -- the operation `--intern-service <kind> --one`: one pass of one general step of the schedule pass. Sourced from DistroAgentsTools.fn.sh's `--intern-service` arm.
+case "$1" in
+
+	--intern-service)
+		shift
+		case "${1:-}:${2:-}" in
+			children:--one|knowledge:--one|control:--one|sweeps:--one) ;;
+			*)
+				printf '%s\n' "$MDSC_CMD --intern-service <kind> --one -- one pass of a general step of the schedule pass, as a service thread of its own. Kinds: children, knowledge, control, sweeps." >&2
+				[ -z "${1:-}" ] || printf '%s\n' "⛔ ERROR: $MDSC_CMD --intern-service: invalid kind or mode: $*" >&2
+				set +e ; return 1
+			;;
+		esac
+		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || {
+			echo "⛔ ERROR: $MDSC_CMD --intern-service: MDAT_DATA_ROOT or MMDAPP is not set" >&2
+			set +e ; return 1
+		}
+		type AgentsToolsServiceThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ServiceThread.decl.include" || { set +e ; return 1 ; }
+		set +e +u
+		AgentsToolsServiceThread "$1"
+		return $?
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+
+esac

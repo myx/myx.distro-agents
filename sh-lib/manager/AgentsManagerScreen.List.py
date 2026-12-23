@@ -62,22 +62,11 @@ def countedText(row):
     return " [%d]" % row["count"] if "count" in row else ""
 
 
-## A root that works only in a team rig stays in the list, dimmed, with the reason it does not work here.
-def rootRow(state, path, sectionId, sectionLabel):
-    when = SECTIONS_WHEN.get(sectionId)
-    if when is not None and not globals()[when["shown"]](state):
-        row = newRow(sectionId, sectionLabel, "section", True)
-        row["disabled"] = when["says"]
-        row["look"] = DIM
-        return row
-    return countedRow(state, path, newRow(sectionId, sectionLabel, "section", True))
-
-
 ## The rows of a level: the root holds the sections; below it the first row goes up, then
 ## come the rows the level always holds, then the rows its operation gave.
 def levelRowsAt(state, path):
     if not path:
-        return [rootRow(state, path, sectionId, sectionLabel) for sectionId, sectionLabel in SECTIONS]
+        return [countedRow(state, path, newRow(sectionId, sectionLabel, "section", True)) for sectionId, sectionLabel in SECTIONS if SECTIONS_WHEN.get(sectionId) is None or globals()[SECTIONS_WHEN[sectionId]["shown"]](state)]
     rows = [newRow(ROW_UP, ROW_UP, "up")]
     for fixed in fixedRowsHeld(state, path):
         rowId, label, kind, dive = fixed[:4]
@@ -106,14 +95,14 @@ def listedRows(state, path):
     return globals()[derived](state, path) if derived else state.rows.get(levelKey(path))
 
 
-## The rows a level always holds, but a root that stands only where what it shows is there and is not there now; and a row that has a fifth word, the name of a
-## function (state, path), only where that says it stands in the level shown.
-## The rows a level always holds, whether or not they work here now. A disabled one stays in the list.
+## The rows a level always holds, whether or not they work here now, and a row that has a fifth word, the name of a function (state, path), only where that says it
+## stands in the level shown. A row that does not work here is disabled and stays in the list.
 def fixedRowsHeld(state, path):
     return [fixed for fixed in FIXED_ROWS.get(levelPattern(path), ())
             if len(fixed) < 5 or globals()[fixed[4]](state, list(path))]
 
 
+## The rows a level always holds that work here now.
 def fixedRowsShown(state, path):
     return [fixed for fixed in fixedRowsHeld(state, path) if not pathHidden(state, list(path) + [fixed[0]])]
 
