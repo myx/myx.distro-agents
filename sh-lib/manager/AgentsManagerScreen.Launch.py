@@ -192,7 +192,6 @@ DIALOGS["routine-slots-wait"] = {"title": "Start the routine", "reads": ("full:{
                                  "controls": ({"name": "about", "kind": "text"},),
                                  "buttons": (("cancel", "Cancel"),)}
 readingDialogs("routine-slots-wait")
-SLOT_CHOOSE_FIRST = ("", "choose one")
 
 
 ## What `--manager-routine-slots` printed, as slots in the order given: {"side", "entry", "how", "members"}. A line of another name, and one too short, is left out.

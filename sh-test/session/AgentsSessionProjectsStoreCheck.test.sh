@@ -11,7 +11,7 @@
 ##   5. the write is whole or not at all: one file, and no temporary left beside it
 ##   6. a session with no registration reads as nothing, rc 1 -- absence is an answer, never a list of words
 ##   7. the file holds the words as given, and no project id
-## Red before the include lands: case 1 fails with the functions absent, and 2 to 7 fail with it.
+## Red before the include lands: the cases fail with the functions absent or wrong.
 ## Offline: it writes only its own rig, and reads the package at the origin.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -101,10 +101,26 @@ rigSession rig-no-registration
 rigCall AgentsToolsSessionProjects rig-no-registration
 rigAssert "a session with no registration prints nothing" "$rigOut" ""
 rigAssert "and says so with rc 1, so no caller takes a silence for a list of words" "$rigRc" 1
+rigSession rig-empty-record
+## The owner's appender always writes one line, so the empty record file is cut here by hand.
+: > "$rigSessions/rig-empty-record/$rigProjectName"
+rigCall AgentsToolsSessionProjects rig-empty-record
+rigAssert "an empty record file prints nothing rather than a list of words" "$rigOut" ""
+rigAssert "and reads as rc 1, as the header states for no registration" "$rigRc" 1
+
+echo "-- 6b. a last line with no newline is still read, and an append keeps it on its own line --"
+rigSession rig-unterminated
+## The owner's appender ends every line with a newline, so the last line without one is cut here by hand.
+printf '%s' '--select-projects alpha' > "$rigSessions/rig-unterminated/$rigProjectName"
+rigCall AgentsToolsSessionProjects rig-unterminated
+rigAssert "a last line with no newline is read back" "$rigOut" "--select-projects alpha"
+rigCall AgentsToolsSessionProjectsAppend rig-unterminated --select-projects beta
+rigAssert "an append onto it puts the new words on a line of their own" "$( cat "$rigSessions/rig-unterminated/$rigProjectName" )" "--select-projects alpha
+--select-projects beta"
 
 echo "-- 7. the file holds the words as given, and no project id --"
 rigSession rig-as-given
-rigCall AgentsToolsSessionProjectsAppend rig-as-given --select-projects myx.distro-agents --filter-select-project util.*
+rigCall AgentsToolsSessionProjectsAppend rig-as-given --select-projects myx.distro-agents --filter-select-project 'util.*'
 rigCall AgentsToolsSessionProjects rig-as-given
 rigAssert "the words stand as they were given, with no id resolved into them" "$rigOut" "--select-projects myx.distro-agents --filter-select-project util.*"
 rigAssert "and the record holds the same words as the one line of that one append" "$( [ -f "$rigSessions/rig-as-given/$rigProjectName" ] && cat "$rigSessions/rig-as-given/$rigProjectName" || printf none )" "--select-projects myx.distro-agents --filter-select-project util.*"

@@ -95,11 +95,11 @@ def checkParts():
     registeredPaths = []
     for itemName, partName in sorted(ownedParts.items()):
         ## the Dashboard and the locations are the local tools': their parts stand in their package beside this one
-        partFile = os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.%s.py" % partName) if itemName in ("dashboard", "places") else os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.%s.py" % partName)
+        partFile = os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.%s.py" % partName) if itemName in ("dashboard", "places", "settings", "pending", "consoles") else os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.%s.py" % partName)
         partText = open(partFile, encoding="utf-8").read()
         registeredPaths.append("%s:%s" % (itemName, partText.count('"name": "%s"' % itemName) == 1 and "registerPlugin(" in partText))
     sayValue("ownParts", " ".join(registeredPaths))
-    rootsText = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Roots.py"), encoding="utf-8").read()
+    rootsText = open(os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.Roots.py"), encoding="utf-8").read()
     windowsText = open(os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.Windows.py"), encoding="utf-8").read()
     sayValue("noTables", " ".join(tableWord for tableWord in ("SECTIONS = (", "FIXED_ROWS = {", "SUMMARIES = {", "READS = {", "MARKDOWN_ON = (", "MARKDOWN_HELP = (", "GO_MORE = (")
                               if tableWord in rootsText or tableWord in windowsText) or "none")

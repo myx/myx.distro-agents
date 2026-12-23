@@ -52,7 +52,7 @@ A lesson whose resolution produces a change elsewhere.
 - `literal` — exactly the text shown after it.
 - `member` — one team member name, or `human-owner`.
 - `date-time` — `YYYY-MM-DD HH:MM ±HHMM`, numeric offset, never a zone abbreviation (Terminology `date-time`).
-- `channel-id` — `slack:<channel>`, `slack:<channel>:<ts>` or `email:<…>`.
+- `channel-id` — `slack:<channel>`, `slack:<channel>:<ts>`, `email:<…>`, or `rig:<client-id>` and `rig:<client-id>:<session-id>` for a document a rig client wrote (the client id is a contact id and the slug of its workspace label).
 - `item-names` — bare item names, no folder, no `.md`, comma-separated, no brackets.
 - `enum` — one of the values listed after it.
 - `text` — free text on one line.

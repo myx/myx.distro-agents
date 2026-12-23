@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ContactsProducts.decl.include -- the product record of the Contacts store, `contacts/products/<id>.md`, beside the persons, the organisations and the rig clients. A product is a keyword with
+## a home: its id, name and summary, its Confluence space keys, Jira project keys, links and documents (vault item names). It lists no project: a project says it belongs to a product in its own `project.inf`,
+## `Declares: magic-team:product:<id>`. The tier of a contact for a product is a scope tier of the contact, whose scope is the product id. Recorded, changed and read here. Sourced, never run. Functions only.
+## Loaded by DistroAgentsContacts.fn.sh.
+##
+
+## The record's fields, as the functions below read and write them. The lists are comma-separated.
+prdId="" prdName="" prdSummary="" prdConfluence="" prdJira="" prdLinks="" prdDocs="" prdBy="" prdAt="" prdExtra="" prdLog=""
+
+## The record as text, from the variables above, to stdout.
+AgentsToolsContactsProductsText(){
+	printf '%s\n' '---' 'type: product' "product-id: $prdId" "name: $prdName"
+	[ -z "$prdSummary" ] || printf 'summary: %s\n' "$prdSummary"
+	[ -z "$prdConfluence" ] || printf 'confluence-space-key: %s\n' "$prdConfluence"
+	[ -z "$prdJira" ] || printf 'jira-project-key: %s\n' "$prdJira"
+	[ -z "$prdLinks" ] || printf 'links: %s\n' "$prdLinks"
+	[ -z "$prdDocs" ] || printf 'docs: %s\n' "$prdDocs"
+	printf '%s\n' "added-by: $prdBy" "added-at: $prdAt"
+	[ -z "$prdExtra" ] || printf '%s' "$prdExtra"
+	printf '%s\n' '---' "# Product: $prdId" '' '## Log' ''
+	[ -z "$prdLog" ] || printf '%s' "$prdLog"
+}
+
+## A record read into the variables above; the front matter lines it does not know stay in prdExtra. rc 1 for no file.
+AgentsToolsContactsProductsRead(){ ## file
+	local readLine readState="" readKey readValue
+	prdId="" prdName="" prdSummary="" prdConfluence="" prdJira="" prdLinks="" prdDocs="" prdBy="" prdAt="" prdExtra="" prdLog=""
+	[ -f "$1" ] || return 1
+	while IFS= read -r readLine || [ -n "$readLine" ] ; do
+		case "$readState:$readLine" in
+			':---') readState=front ; continue ;;
+			front:---) readState=body ; continue ;;
+			front:*)
+				readKey="${readLine%%: *}" ; readValue="${readLine#*: }"
+				[ "$readKey" != "$readLine" ] || continue
+				case "$readKey" in
+					type) ;;
+					product-id) prdId="$readValue" ;;
+					name) prdName="$readValue" ;;
+					summary) prdSummary="$readValue" ;;
+					confluence-space-key) prdConfluence="$readValue" ;;
+					jira-project-key) prdJira="$readValue" ;;
+					links) prdLinks="$readValue" ;;
+					docs) prdDocs="$readValue" ;;
+					added-by) prdBy="$readValue" ;;
+					added-at) prdAt="$readValue" ;;
+					*) prdExtra="$prdExtra$readLine"$'\n' ;;
+				esac
+			;;
+			body:'## Log') readState=log ;;
+			log:'- '*) prdLog="$prdLog$readLine"$'\n' ;;
+		esac
+	done < "$1"
+	return 0
+}
+
+## Whether a value fits the kind of a list field: rc 0 where it does.
+AgentsToolsContactsProductsValueOk(){ ## kind, value
+	case "$1:$2" in
+		confluence:''|confluence:*[!A-Za-z0-9]*) return 1 ;;
+		jira:''|jira:[!A-Z]*|jira:*[!A-Z0-9_]*) return 1 ;;
+		link:http://?*|link:https://?*) case "$2" in *[[:space:],]*) return 1 ;; esac ;;
+		link:*) return 1 ;;
+		doc:''|doc:[!A-Za-z0-9]*|doc:*[!A-Za-z0-9._-]*|doc:*..*) return 1 ;;
+	esac
+	[ "${#2}" -le 300 ]
+}
+
+## --collect-product --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault item name>]...
+## Records a product, or changes the fields of one that is recorded: a field that is given replaces the field, a list that is given with its options replaces the list, and what is not given stays. A new product
+## needs a name. Only the human-owner records one.
+AgentsToolsContactsProducts(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	local colOp="$1" colId="" colName="" colSummary="" colConf="" colJira="" colLinks="" colDocs="" colGotName="" colGotSummary="" colGotConf="" colGotJira="" colGotLinks="" colGotDocs="" colValue colFile colWho colAt colChanged="" colNew=""
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--id|--name|--summary|--confluence|--jira|--link|--doc)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 takes a value" >&2 ; return 1 ; }
+				colValue="$( AgentsToolsContactsRecordOneLine "$2" )"
+				case "$1" in
+					--id) colId="$colValue" ;;
+					--name) colName="$colValue" colGotName=yes ;;
+					--summary) colSummary="$colValue" colGotSummary=yes ;;
+					--confluence) AgentsToolsContactsProductsValueOk confluence "$colValue" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --confluence is a Confluence space key, letters and digits: $colValue" >&2 ; return 1 ; } ; colConf="$colConf${colConf:+,}$colValue" colGotConf=yes ;;
+					--jira) AgentsToolsContactsProductsValueOk jira "$colValue" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --jira is a Jira project key, capitals, digits and underscore, a capital first: $colValue" >&2 ; return 1 ; } ; colJira="$colJira${colJira:+,}$colValue" colGotJira=yes ;;
+					--link) AgentsToolsContactsProductsValueOk link "$colValue" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --link is an http or https URL with no blank and no comma, at most 300 characters: $colValue" >&2 ; return 1 ; } ; colLinks="$colLinks${colLinks:+,}$colValue" colGotLinks=yes ;;
+					--doc) AgentsToolsContactsProductsValueOk doc "$colValue" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --doc is the name of a vault item, letters, digits, dot, underscore and hyphen: $colValue" >&2 ; return 1 ; } ; colDocs="$colDocs${colDocs:+,}$colValue" colGotDocs=yes ;;
+				esac
+				shift 2
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: unknown option: $1 -- syntax is --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <name>]..." >&2 ; return 1 ;;
+		esac
+	done
+	AgentsToolsContactsRecordSlug "$colId" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --id is the product’s id, lowercase letters, digits and hyphens (at most 64): ${colId:-<nothing>}" >&2 ; return 1 ; }
+	[ "${#colName}" -le 80 ] && [ "${#colSummary}" -le 300 ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --name is at most 80 characters and --summary at most 300" >&2 ; return 1 ; }
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: recording a product is the human-owner’s: nothing was written" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$colOp" || return 1
+	colFile="$contactsRoot/products/$colId.md"
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	colWho="$( AgentsToolsActingMember )" ; colWho="${colWho:-user-$( AgentsToolsConsoleAccount )}" colAt="$( date '+%Y-%m-%d %H:%M %z' )"
+	AgentsToolsContactsRecordLock "$colOp" || return 1
+	if [ -f "$colFile" ] ; then
+		AgentsToolsContactsProductsRead "$colFile"
+	else
+		colNew=yes
+		[ -n "$colGotName" ] && [ -n "$colName" ] || { AgentsToolsContactsRecordUnlock ; echo "$MDSC_CMD: ⛔ ERROR: $colOp: a new product needs --name -- nothing was written" >&2 ; return 1 ; }
+		prdId="$colId" prdName="" prdSummary="" prdConfluence="" prdJira="" prdLinks="" prdDocs="" prdExtra="" prdLog=""
+		prdBy="$colWho" prdAt="$colAt"
+	fi
+	[ -z "$colGotName" ] || { [ "$prdName" = "$colName" ] || colChanged="$colChanged name" ; prdName="$colName" ; }
+	[ -z "$colGotSummary" ] || { [ "$prdSummary" = "$colSummary" ] || colChanged="$colChanged summary" ; prdSummary="$colSummary" ; }
+	[ -z "$colGotConf" ] || { [ "$prdConfluence" = "$colConf" ] || colChanged="$colChanged confluence-space-key" ; prdConfluence="$colConf" ; }
+	[ -z "$colGotJira" ] || { [ "$prdJira" = "$colJira" ] || colChanged="$colChanged jira-project-key" ; prdJira="$colJira" ; }
+	[ -z "$colGotLinks" ] || { [ "$prdLinks" = "$colLinks" ] || colChanged="$colChanged links" ; prdLinks="$colLinks" ; }
+	[ -z "$colGotDocs" ] || { [ "$prdDocs" = "$colDocs" ] || colChanged="$colChanged docs" ; prdDocs="$colDocs" ; }
+	if [ -n "$colNew" ] ; then
+		prdLog="- $colAt -- $colWho -- recorded: $prdName"$'\n'
+	elif [ -n "$colChanged" ] ; then
+		prdLog="$prdLog- $colAt -- $colWho -- changed:$colChanged"$'\n'
+	else
+		AgentsToolsContactsRecordUnlock
+		printf 'PRODUCT: %s unchanged\n' "$prdId"
+		return 0
+	fi
+	AgentsToolsContactsRecordWriteFile "$colOp" "$colFile" AgentsToolsContactsProductsText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	AgentsToolsContactsRecordUnlock
+	if [ -n "$colNew" ] ; then printf 'PRODUCT: %s created\n' "$prdId" ; else printf 'PRODUCT: %s changed\n' "$prdId" ; fi
+}
+
+## The row of a product read into the variables above: `product <id> <name> <summary> <confluence keys> <jira keys> <links> <docs>`, a TAB between the fields, their blanks written `_` and an empty one `-`.
+AgentsToolsContactsProductsRow(){
+	local rowField rowOut="product"
+	for rowField in "$prdId" "$prdName" "$prdSummary" "$prdConfluence" "$prdJira" "$prdLinks" "$prdDocs" ; do
+		rowField="${rowField//[[:space:]]/_}"
+		rowOut="$rowOut	${rowField:--}"
+	done
+	printf '%s\n' "$rowOut"
+}
+
+## --find-product <id>: the row of that product; rc 1 with none.
+AgentsToolsContactsProductsFind(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	[ $# -eq 2 ] && AgentsToolsContactsRecordSlug "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <product-id>, lowercase letters, digits and hyphens" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$1" || return 1
+	AgentsToolsContactsProductsRead "$contactsRoot/products/$2.md" || { echo "# $1: no product $2 is recorded -- record one with --collect-product" >&2 ; return 1 ; }
+	AgentsToolsContactsProductsRow
+}
+
+## --all-products: a row a product, by id.
+AgentsToolsContactsProductsAll(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	local allFile allAny=""
+	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: takes no argument" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$1" || return 1
+	for allFile in "$contactsRoot/products"/*.md ; do
+		[ -f "$allFile" ] || continue
+		AgentsToolsContactsProductsRead "$allFile" || continue
+		AgentsToolsContactsProductsRow
+		allAny=yes
+	done
+	[ -n "$allAny" ] || echo "# $1: no product is recorded" >&2
+	return 0
+}

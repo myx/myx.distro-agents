@@ -26,10 +26,6 @@ def parsePermissionList(text):
     return parseGrants("\n".join(lines))
 
 
-## The words in the end of a grant that name its session: `until session <id> ends`, and `... and session <id> runs` for one held while a board item is open.
-GRANT_SESSION = re.compile(r"session (\S+) (?:ends|runs)")
-
-
 ## A grant as it is shown: one of a session shows, where it ends, the status of its session (active by the phase the list gave it, else finished) found among the sessions the list read gave; any other grant is as it was read.
 def grantShown(state, grant):
     ## A GRANT OF A SESSION CARRIES ITS SESSION'S STATE FROM THE READ THAT PRINTED IT, where that read named the session.
@@ -216,59 +212,12 @@ def parseMemberRows(readKey, level, text):
     return {level: rows}
 
 
-## What `--manager-team-member-read` printed of one member: its own `member` row, `info` rows, the `bullet` rows of its basic.md, each `session` row with the member's own `run` rows in it, `grant` rows and `setting` rows.
-def parseMemberRead(text):
-    info = {"name": "", "info": [], "bullets": [], "sessions": [], "grants": [], "settings": []}
-    for line in text.split("\n"):
-        fields = line.split("\t")
-        if fields[0] == "member" and len(fields) >= 11:
-            info["name"] = fields[1]
-        elif fields[0] == "info" and len(fields) >= 3:
-            ## its description is prose; a path and a name stand as they are written
-            info["info"].append((fields[1], unspaced(fields[2]) if fields[1] == "description" else absent(fields[2])))
-        elif fields[0] == "bullet" and len(fields) >= 3:
-            info["bullets"].append((unspaced(fields[1]), unspaced(fields[2])))
-        elif fields[0] == "session" and len(fields) >= 8:
-            info["sessions"].append({"id": fields[1], "name": unspaced(fields[2]), "state": fields[3], "started": fields[4],
-                                     "stateAt": fields[5], "count": fields[6], "tally": fields[7], "runs": []})
-        elif fields[0] == "run" and len(fields) >= 12 and info["sessions"]:
-            info["sessions"][-1]["runs"].append({"session": fields[1], "spawn": fields[2], "member": fields[3],
-                                                 "status": fields[4], "live": fields[5], "state": fields[6],
-                                                 "started": fields[7], "resolved": fields[8], "host": fields[9],
-                                                 "workspace": fields[10], "activity": fields[11]})
-        elif fields[0] == "grant" and len(fields) >= 7:
-            info["grants"].append({"kind": fields[1], "access": absent(fields[2]), "target": absent(fields[3]),
-                                   "place": absent(fields[4]), "origin": absent(fields[5]).replace("_by_", " by "),
-                                   "ends": unspaced(fields[6])})
-        elif fields[0] == "setting" and len(fields) >= 5:
-            info["settings"].append({"key": fields[1], "state": fields[2], "value": absent(fields[3]),
-                                     "workspace": absent(fields[4])})
-    sessionStates = dict((held["id"], held["state"]) for held in info["sessions"])
-    for grant in info["grants"]:
-        named = GRANT_SESSION.search(grant["ends"]) if grant["kind"] == "session" else None
-        grant["sessionState"] = None if named is None or named.group(1) not in sessionStates else ("finished" if sessionStates[named.group(1)] == "finished" else "active")
-    return info
-
-
 ## One line of a list in the left pane, set in by two cells where it fits; longer than the pane it is broken between its words and goes on under itself, set in further.
 def hangLines(text, width):
     if textWidth(text) <= width - 3:
         return ["  " + text]
     parts = wrapToCells(text, max(10, width - 7))
     return ["  " + parts[0]] + ["      " + part for part in parts[1:]]
-
-
-## What a setting reads as: its value where it is set and no secret, and for a secret only whether it is configured, never anything of its value.
-def settingWords(settingState, value):
-    if settingState == "secret-set":
-        return "configured"
-    if settingState == "secret-missing":
-        return "not configured"
-    if settingState == "missing":
-        return "missing" if not value else "%s (missing)" % value
-    if settingState == "set":
-        return value or "set"
-    return settingState + (" " + value if value else "")
 
 
 ## The selected member for the left pane, its basic information alone: from its row of the list its mark and names, kind, status, whether a run of it is alive, the workspace it is set up in, and whether `n` starts it or why not; once the read of that one member has come (info), what it is for and its information, the bullets of its basic.md.
@@ -321,21 +270,6 @@ def askStart(state, row):
     if member is None or memberRefusal(member):
         return ""
     return openPrompt(state, member["name"], "Start the member %s" % member["name"])
-
-
-## What `--manager-spawn-member` printed: one `spawn` row with the id of the new session, the member, the name of the session as its record keeps it and the dispatch item the start made; given back as the lines for the left pane and one line for the bottom line.
-def spawnAnswer(text, width):
-    for line in text.splitlines():
-        fields = line.split("\t")
-        if fields[0] == "spawn" and len(fields) >= 5:
-            lines = fieldLines([
-                ("session", fields[1]),
-                ("member", fields[2]),
-                ("name", unspaced(fields[3]) or "none: it shows by its id"),
-                ("item", unspaced(fields[4])),
-            ], width)
-            return lines, "started: %s, session %s" % (fields[2], fields[1])
-    return [], "the start answered no session id"
 
 
 ACTION_HANDLERS["start"] = askStart

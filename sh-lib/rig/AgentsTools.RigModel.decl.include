@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigModel.decl.include -- the rig’s end of the model proxy: one HTTP request for a model provider, the frame `http` of a rig client, made with the rig’s own credential, and its answer streamed back as frames
+## (`head`, a `chunk` for each line, `end`, which comes after the cost of the request is kept). The proxy knows no model. A provider is a row of rig-model-providers.list. The client’s own credential is never sent on, the rig’s is put in through a curl config file so it
+## stands on no command line, and what a request cost is one row in `.local/agents/rig-usage/<contact-id>.tsv`. The gate row is `http`, family `model-proxy`, scope the provider, tier-owner. Sourced, never run.
+## Functions only.
+##
+
+## One field of a frame, decoded; nothing where it has none.
+AgentsToolsRigModelField(){ ## frame line, path
+	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+}
+
+## One refusal frame: the code, and the detail where there is one.
+AgentsToolsRigModelDeny(){ ## code, [detail]
+	printf '{"op":"denied","code":"%s"%s}\n' "$1" "${2:+,\"detail\":\"$2\"}"
+}
+
+
+## The tokens a contact has had from the rig today (UTC), input and output together.
+AgentsToolsRigModelTodayTokens(){ ## contact id
+	local todayFile="${MMDAPP:-/nonexistent}/.local/agents/rig-usage/$1.tsv"
+	[ -f "$todayFile" ] || { echo 0 ; return 0 ; }
+	LC_ALL=C awk -F'\t' -v from="$(( $( date -u +%s ) / 86400 * 86400 ))" 'NF >= 10 && $1 >= from { sum += $9 + $10 } END { print sum + 0 }' "$todayFile"
+}
+
+## The usage of the rig, a row for each contact, client, provider and UTC day, the human-owner’s to read: `--rig-client-usage [--contact <id>] [--day <YYYY-MM-DD>]`.
+AgentsToolsRigModelUsage(){ ## the operation, its arguments
+	local useOp="$1" useContact="" useDay="" useDir="${MMDAPP:-/nonexistent}/.local/agents/rig-usage" useFile useId
+	shift
+	type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-usage: the usage of the rig is the human-owner’s to read" >&2 ; return 1 ; }
+	while [ $# -gt 0 ] ; do
+		case "$1:${2:-}" in
+			--contact:?*) useContact="$2" ; shift 2 ;;
+			--day:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) useDay="$2" ; shift 2 ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-usage: syntax is [--contact <id>] [--day <YYYY-MM-DD>]" >&2 ; return 1 ;;
+		esac
+	done
+	case "$useContact" in *[!a-z0-9-]*) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-usage: a contact id is lowercase letters, digits and hyphens" >&2 ; return 1 ;; esac
+	[ -d "$useDir" ] || return 0
+	for useFile in "$useDir"/*.tsv ; do
+		[ -f "$useFile" ] || continue
+		useId="${useFile##*/}" useId="${useId%.tsv}"
+		[ -z "$useContact" ] || [ "$useContact" = "$useId" ] || continue
+		LC_ALL=C awk -v contact="$useId" -v only="$useDay" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigUsageSum.awk" "$useFile"
+	done | LC_ALL=C sort
+}
+
+## The answer to one `http` frame, on standard output: a `denied` frame, or the frames of the provider’s answer, the last of them `end`. The caller has seen to the session.
+AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, frame line
+	local modContact="$1" modClient="$2" modWorkspace="$4" modFrame="$5" modProv modMeth modPath modBody modRow modBase modAuth modScheme modKey modPrefix modAllow modGate modCred modWork modCount modIndex=0 modLine modName modValue
+	local modCap modArgs=() modUsage modRcFile modStart modIn modOut modBytes modStatus modUsageDir modSeconds="${MDAT_RIG_MODEL_SECONDS:-600}" modRc
+	modProv="$( AgentsToolsRigModelField "$modFrame" provider )" modMeth="$( AgentsToolsRigModelField "$modFrame" method )" modPath="$( AgentsToolsRigModelField "$modFrame" path )"
+	case "$modProv" in ''|*[!a-z0-9-]*) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
+	modRow="$( LC_ALL=C awk -F'\t' -v prov="$modProv" '/^#/ || NF == 0 { next ; } $1 == prov { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-model-providers.list" )"
+	[ -n "$modRow" ] || { AgentsToolsRigModelDeny not-listed ; return 0 ; }
+	IFS=$'\t' read -r modBase modAuth modScheme modKey modPrefix modAllow <<< "$modRow"
+	case "$modMeth" in GET|POST) ;; *) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
+	case "$modPath" in "$modPrefix"*) ;; *) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
+	case "$modPath" in *[!A-Za-z0-9._~/?=\&%:+,-]*|*..*) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
+	[ "${#modPath}" -le 500 ] || { AgentsToolsRigModelDeny not-listed ; return 0 ; }
+	modGate="$( AgentsToolsRigApiGate "$modContact" http "$modWorkspace" "$modProv" )" || { AgentsToolsRigApiGateDeniedFrame "$modGate" ; return 0 ; }
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	modCap="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_MODEL_DAILY_TOKENS 2> /dev/null )" || modCap=""
+	case "$modCap" in ''|0|none|*[!0-9]*) ;; *) [ "$( AgentsToolsRigModelTodayTokens "$modContact" )" -lt "$modCap" ] || { AgentsToolsRigModelDeny limit "$modCap" ; return 0 ; } ;; esac
+	modCred="$( AgentsToolsConfigOption magic-team --select "$modKey" 2> /dev/null )" || :
+	case "$modCred" in ''|*[!A-Za-z0-9._~+/=-]*) AgentsToolsRigModelDeny unavailable ; return 0 ;; esac
+	modWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-model.XXXXXX" )" || { AgentsToolsRigModelDeny unavailable ; return 0 ; }
+	chmod 700 "$modWork"
+	if [ "$modScheme" = "-" ] ; then printf 'header = "%s: %s"\n' "$modAuth" "$modCred" > "$modWork/config" ; else printf 'header = "%s: %s %s"\n' "$modAuth" "$modScheme" "$modCred" > "$modWork/config" ; fi
+	modCount="$( AgentsToolsRigModelField "$modFrame" h.__count )"
+	case "$modCount" in ''|*[!0-9]*) modCount=0 ;; esac
+	[ "$modCount" -le 40 ] || modCount=40
+	while [ "$modIndex" -lt "$modCount" ] ; do
+		modLine="$( AgentsToolsRigModelField "$modFrame" "h.$modIndex" )" ; modIndex=$(( modIndex + 1 ))
+		case "$modLine" in *": "*) ;; *) continue ;; esac
+		modName="$( printf '%s' "${modLine%%: *}" | LC_ALL=C tr 'A-Z' 'a-z' )" modValue="${modLine#*: }"
+		case "$modName" in ''|*[!a-z0-9-]*) continue ;; esac
+		case ",$modAllow," in *",$modName,"*) ;; *) continue ;; esac
+		case "$modValue" in *[$'\r\n']*|*'"'*) continue ;; esac
+		modArgs+=( -H "$modName: $modValue" )
+	done
+	modBody="$( AgentsToolsRigModelField "$modFrame" body )"
+	if [ "$modMeth" = "POST" ] ; then printf '%s' "$modBody" > "$modWork/body" ; modArgs+=( --data-binary "@$modWork/body" ) ; fi
+	modRcFile="$modWork/rc" modUsage="$modWork/usage" modStart="$( date +%s )"
+	( curl -sS -N --http1.1 --max-time "$modSeconds" -X "$modMeth" -D "$modWork/headers" -K "$modWork/config" ${modArgs[@]+"${modArgs[@]}"} "$modBase$modPath" 2> "$modWork/curl.err" ; printf '%s\n' "$?" > "$modRcFile" ) \
+		| LC_ALL=C awk -v hdrfile="$modWork/headers" -v usagefile="$modUsage" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelFrames.awk"
+	read -r modIn modOut modBytes modStatus < "$modUsage" 2> /dev/null || { modIn=0 modOut=0 modBytes=0 modStatus=0 ; }
+	modUsageDir="${MMDAPP:-/nonexistent}/.local/agents/rig-usage"
+	mkdir -p "$modUsageDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$modStart" "$modClient" "$modProv" "$modMeth" "$modPath" "${modStatus:-0}" "${#modBody}" "${modBytes:-0}" "${modIn:-0}" "${modOut:-0}" >> "$modUsageDir/$modContact.tsv"
+	read -r modRc < "$modRcFile" 2> /dev/null || modRc=1
+	printf '{"op":"end","rc":%s}\n' "$modRc"
+	rm -rf "$modWork"
+}

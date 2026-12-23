@@ -3,9 +3,7 @@
 ## namespace of the screen, so the screen stays one module whatever its files are. A row may place a part of another
 ## package `before` or `after` itself. A comment starts with `#`.
 
-AgentsManagerScreen.Roots.py before LocalManagerScreen.Plugins.py LocalManagerScreen.Looks.py LocalManagerScreen.Styles.py LocalManagerScreen.Windows.py LocalManagerScreen.State.py LocalManagerScreen.Layout.py LocalManagerScreen.Cells.py LocalManagerScreen.List.py LocalManagerScreen.Pane.py LocalManagerScreen.ViewTable.py LocalManagerScreen.ViewFeed.py LocalManagerScreen.ViewMarkdown.py LocalManagerScreen.ViewKinds.py LocalManagerScreen.Draw.py LocalManagerScreen.Dialogs.py LocalManagerScreen.Keys.py LocalManagerScreen.Terminal.py LocalManagerScreen.Reads.py LocalManagerScreen.Actions.py LocalManagerScreen.Mouse.py LocalManagerScreen.Menus.py
-AgentsManagerScreen.Pending.py before LocalManagerScreen.Dashboard.py
-AgentsManagerScreen.Sessions.py
+AgentsManagerScreen.Sessions.py before LocalManagerScreen.Plugins.py LocalManagerScreen.Looks.py LocalManagerScreen.Styles.py LocalManagerScreen.Windows.py LocalManagerScreen.State.py LocalManagerScreen.Layout.py LocalManagerScreen.Cells.py LocalManagerScreen.List.py LocalManagerScreen.Pane.py LocalManagerScreen.ViewTable.py LocalManagerScreen.ViewFeed.py LocalManagerScreen.ViewMarkdown.py LocalManagerScreen.ViewKinds.py LocalManagerScreen.Draw.py LocalManagerScreen.Dialogs.py LocalManagerScreen.Output.py LocalManagerScreen.Keys.py LocalManagerScreen.Terminal.py LocalManagerScreen.Reads.py LocalManagerScreen.Actions.py LocalManagerScreen.Mouse.py LocalManagerScreen.Menus.py LocalManagerScreen.Roots.py LocalManagerScreen.Dashboard.py LocalManagerScreen.Pending.py
 AgentsManagerScreen.Launch.py
 AgentsManagerScreen.MagicTeam.py
 AgentsManagerScreen.Members.py
@@ -16,12 +14,8 @@ AgentsManagerScreen.Routines.py
 AgentsManagerScreen.Planning.py
 AgentsManagerScreen.Schedule.py
 AgentsManagerScreen.Tokens.py before LocalManagerScreen.Places.py
-AgentsManagerScreen.Consoles.py
-AgentsManagerScreen.Settings.py before LocalManagerScreen.Workspace.py LocalManagerScreen.Machine.py
-AgentsManagerScreen.Talk.py
+AgentsManagerScreen.Talk.py before LocalManagerScreen.Consoles.py LocalManagerScreen.Workspace.py LocalManagerScreen.Machine.py LocalManagerScreen.Settings.py
 AgentsManagerScreen.Configuration.py
 AgentsManagerScreen.CliPresets.py
 AgentsManagerScreen.Wizards.py
 AgentsManagerScreen.Manuals.py
-AgentsManagerScreen.Output.py
-AgentsManagerScreen.Glance.py

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigItemProjects.decl.include -- the CDCI source projects a board item names. The item names them with the frontmatter keys `mdsc-select-projects` (a simple list of project ids)
+## and `mdsc-project-selector` (one project selector of the distro, as ListDistroProjects takes it). Sourced, never run. Functions only.
+##
+
+## Whether a text is the id of a source project of the distro, `<namespace>/<repository>/<project>` or fewer parts: parts of letters, digits, dot, underscore and hyphen, none empty, none starting with a
+## dot or hyphen, no two dots in a row. rc 0 where it is.
+AgentsToolsRigItemProjectIdOk(){ ## id
+	case "$1" in ''|*[!A-Za-z0-9._/-]*|-*|.*|/*|*/|*//*|*/-*|*/.*|*..*) return 1 ;; esac
+	[ "${#1}" -le 256 ]
+}
+
+## The projects of an item file into the array: the list of `mdsc-select-projects`, then what the distro lists for the selector of `mdsc-project-selector`, each once. rc 0 where they were read
+## (the array may be empty), rc 1 where an entry is no project id, a selector word is not one the selector family holds, or the distro cannot answer: the array is then empty and the distro is not
+## asked about a selector that failed its words.
+AgentsToolsRigItemProjectsInto(){ ## array variable, item file
+	local projVar="$1" projList="" projSelector="" projLine projId projWord projWords=() projIds=() projFound projAll=() projSeen=" " projWant="option" projAnswer
+	case "$projVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	eval "$projVar=()"
+	while IFS= read -r projLine ; do
+		projLine="${projLine%$'\r'}"
+		case "$projLine" in
+			mdsc-select-projects:*) projList="${projLine#*:}" ;;
+			mdsc-project-selector:*) projSelector="${projLine#*:}" ;;
+		esac
+	done <<< "$( LC_ALL=C awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } { print ; }' "$2" )"
+	projList="${projList#"${projList%%[![:space:]]*}"}" ; projList="${projList%"${projList##*[![:space:]]}"}"
+	if [ -n "$projList" ] ; then
+		IFS=, read -r -a projIds <<< "$projList"
+		for projId in "${projIds[@]}" ; do
+			AgentsToolsRigItemProjectIdOk "$projId" || return 1
+			case "$projSeen" in *" $projId "*) ;; *) projSeen="$projSeen$projId " ; projAll+=( "$projId" ) ;; esac
+		done
+	fi
+	read -r -a projWords <<< "$projSelector"
+	if [ "${#projWords[@]}" -gt 0 ] ; then
+		for projWord in "${projWords[@]}" ; do
+			if [ "$projWant" = "value" ] ; then
+				case "$projWord" in -*|*[!A-Za-z0-9._/*:@,=+-]*) return 1 ;; esac
+				projWant="option"
+				continue
+			fi
+			case "$projWord" in
+				--select-all|--select-sequence|--select-changed|--select-none) ;;
+				--select-projects|--select-declares|--select-provides|--select-merged-provides|--select-keywords|--select-merged-keywords|--select-one-project) projWant="value" ;;
+				--filter-projects|--filter-declares|--filter-provides|--filter-merged-provides|--filter-keywords|--filter-merged-keywords|--filter-one-project) projWant="value" ;;
+				--remove-projects|--remove-declares|--remove-provides|--remove-merged-provides|--remove-keywords|--remove-merged-keywords|--remove-one-project) projWant="value" ;;
+				*) return 1 ;;
+			esac
+		done
+		[ "$projWant" = "option" ] || return 1
+		type AgentsToolsDistroDoorSelect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+		projAnswer="$( AgentsToolsDistroDoorSelect "${MMDAPP:-/nonexistent}" "${projWords[@]}" 2> /dev/null )" || return 1
+		while IFS= read -r projFound ; do
+			[ -n "$projFound" ] || continue
+			AgentsToolsRigItemProjectIdOk "$projFound" || return 1
+			case "$projSeen" in *" $projFound "*) ;; *) projSeen="$projSeen$projFound " ; projAll+=( "$projFound" ) ;; esac
+		done <<< "$projAnswer"
+	fi
+	[ "${#projAll[@]}" -eq 0 ] || eval "$projVar=( \"\${projAll[@]}\" )"
+}
+

@@ -204,3 +204,39 @@ AgentsToolsContactsRigClientsRecord(){ ## the operation, client id
 	[ -f "$contactsRoot/rig-clients/$2.md" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: no rig client $2 is recorded -- find one with --all-rig-clients" >&2 ; return 1 ; }
 	cat "$contactsRoot/rig-clients/$2.md"
 }
+
+## --rig-client-authorized-keys --rig-name <name> [--fingerprint <fingerprint>]: the lines of an `authorized_keys` file, or the answer of an `AuthorizedKeysCommand` (sshd gives it the fingerprint), for each rig client
+## that is not revoked, or the one whose key has that fingerprint: `restrict,command="<command>" <public key>`. `restrict` takes away the terminal and every forwarding. The command starts the rig’s helper for the
+## rig name in a clean environment, so it names the workspace and the tooling. The state and the key are read from the record, not the index. Nothing is printed for a key that is revoked or unknown, and the rc is 0.
+AgentsToolsContactsRigClientsAuthorizedKeys(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	local akOp="$1" akName="" akPrint="" akRows akClient akCommand
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1:${2:-}" in
+			--rig-name:?*) akName="$2" ; shift 2 ;;
+			--fingerprint:?*) akPrint="$2" ; shift 2 ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $akOp: syntax is --rig-name <name> [--fingerprint <fingerprint>]" >&2 ; return 1 ;;
+		esac
+	done
+	case "$akName" in
+		''|-*|*[!A-Za-z0-9.-]*) echo "$MDSC_CMD: ⛔ ERROR: $akOp: the rig name is letters, digits, dot and hyphen, and does not start with a hyphen: $akName" >&2 ; return 1 ;;
+	esac
+	case "$akPrint" in
+		*[!A-Za-z0-9+/=:-]*) echo "$MDSC_CMD: ⛔ ERROR: $akOp: the fingerprint is a SHA256 fingerprint: $akPrint" >&2 ; return 1 ;;
+	esac
+	case "${MMDAPP:-}:${MDLT_ORIGIN:-}" in
+		*[!A-Za-z0-9._/:-]*|:*|*:) echo "$MDSC_CMD: ⛔ ERROR: $akOp: the workspace and tooling paths are letters, digits, dot, underscore, hyphen and slash: a forced command carries no more" >&2 ; return 1 ;;
+	esac
+	AgentsToolsContactsRecord "$akOp" || return 1
+	akCommand="env MMDAPP=$MMDAPP MDLT_ORIGIN=$MDLT_ORIGIN bash $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh --intern-rig-gateway --stdio --rig-name $akName"
+	akRows="$( AgentsToolsContactsRigClientsRows )" || { echo "$MDSC_CMD: ⛔ ERROR: $akOp: the index of the rig clients can be neither read nor made -- nothing is answered" >&2 ; return 1 ; }
+	while IFS=$'\t' read -r _ akClient _ _ _ ; do
+		[ -n "$akClient" ] || continue
+		AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$akClient.md" || continue
+		[ "$rclState" = "active" ] || continue
+		[ -z "$akPrint" ] || [ "$rclPrint" = "$akPrint" ] || continue
+		printf 'restrict,command="%s" %s\n' "$akCommand" "$rclKey"
+	done <<< "$akRows"
+	return 0
+}

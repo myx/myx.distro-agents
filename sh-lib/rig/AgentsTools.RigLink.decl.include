@@ -3,7 +3,8 @@
 
 ##
 ## AgentsTools.RigLink.decl.include -- the client’s end of a connection: it starts the carrier (a command that moves lines to the rig’s helper, `ssh` for the SSH carrier), proves itself with its key,
-## and syncs a subject into the cache `.local/cache/rig-client/`. What a rig sends is not trusted: a frame is written only where its key names a board item of the cache. Sourced, never run.
+## and then one handler runs: a board call, which the rig runs as its own operation for the session and answers with what it gave (the way the listed board reads of rig-client mode go), or the sync of the
+## board into the cache `.local/cache/rig-client/`, a read-only offline view. What a rig sends is not trusted: a sync frame is written only where its key names a board item of the cache. Sourced, never run.
 ## Functions only.
 ##
 
@@ -12,61 +13,165 @@ AgentsToolsRigLinkField(){ ## frame line, path
 	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
 }
 
-## The board synced: `SYNCED board <changed> <gone>` rc 0, or `REFUSED <code> [<detail>]` rc 1. The carrier is the words after the subject, run with its standard input and output joined to the link; the
-## rig name is the one the proof signs. A revoked client loses its cache.
-AgentsToolsRigLinkSync(){ ## rig name, subject, carrier command words...
-	local linkName="$1" linkSubject="$2" linkCache="${MMDAPP:-/nonexistent}/.local/cache/rig-client" linkKey="${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" linkWork linkState
+## The sentence for a refusal: what failed and what to do, from its code and its detail.
+AgentsToolsRigLinkExplain(){ ## code, detail
+	case "$1" in
+		unreachable) printf 'the team rig could not be reached: %s. Check MDAT_RIG_URL and the network.' "${2:-the carrier ended}" ;;
+		not-found) printf 'the team rig has no such message in the mailbox of this workspace.' ;;
+		unreadable) printf 'the team rig could not read the projects this item names, so it does not give it. Ask its administrator.' ;;
+		timeout) printf 'the team rig did not answer in %s seconds. Try again, or ask its administrator whether it is up.' "${2:-30}" ;;
+		key) printf 'this workspace has no rig client key. Make it with DistroAgentsTools.fn.sh --manager-keys-generate rig-client, then ask the rig administrator to register it.' ;;
+		refused) printf 'the team rig does not know this workspace’s key. Ask its administrator to register the key.' ;;
+		revoked) printf 'the team rig has revoked this workspace’s key. Ask its administrator for access.' ;;
+		tier) printf 'your tier on the team rig is too low for this call: it needs %s. Ask its administrator.' "${2##* }" ;;
+		limit) printf 'the team rig has given you its daily limit of %s tokens for today. Try again tomorrow, or ask its administrator.' "${2:-the set}" ;;
+		grant) printf 'this call needs a grant on the team rig: %s. Ask its administrator.' "${2:-none named}" ;;
+		*) printf 'the team rig refused the call (%s%s).' "$1" "${2:+ $2}" ;;
+	esac
+}
+
+## A refusal said on the descriptor the caller chose (`agentsRigLinkRefuseFd`, default 1): the line `REFUSED <code> [<detail>]`, and where the caller set `agentsRigLinkExplain` the sentence of AgentsToolsRigLinkExplain after it.
+AgentsToolsRigLinkSay(){ ## the words of the refusal
+	printf 'REFUSED%s\n' "${*:+ $*}" >&"${agentsRigLinkRefuseFd:-1}"
+	[ -z "${agentsRigLinkExplain:-}" ] || printf '%s: ⛔ ERROR: %s\n' "${MDSC_CMD:-rig-link}" "$( AgentsToolsRigLinkExplain "$1" "${*:2}" )" >&"${agentsRigLinkRefuseFd:-1}"
+}
+
+## A refusal, said, and the connection ended with the return code the caller chose (`agentsRigLinkRefuseRc`, default 1). Runs only inside the connection’s own process.
+AgentsToolsRigLinkRefuse(){ ## the words of the refusal
+	AgentsToolsRigLinkSay "$@"
+	exit "${agentsRigLinkRefuseRc:-1}"
+}
+
+## The next frame of the rig into `talkLine` of the caller, waiting the seconds the setting MDAT_RIG_LINK_SECONDS names (30 where it is not a whole number above 0). Where none comes the connection ends with a
+## refusal: `timeout` where the rig said nothing, `unreachable` where the carrier ended, with its first line of words as the detail.
+AgentsToolsRigLinkRead(){
+	local readRc=0 readSeconds="${MDAT_RIG_LINK_SECONDS:-30}" readStart="$SECONDS"
+	case "$readSeconds" in ''|0|*[!0-9]*) readSeconds=30 ;; esac
+	IFS= read -r -t "$readSeconds" -u 4 talkLine || readRc=$?
+	[ "$readRc" != 0 ] || return 0
+	## Bash 3.2 gives rc 1 for a timeout as it does for the end of the stream, so the time that went tells them apart.
+	[ "$readRc" -le 128 ] && [ $(( SECONDS - readStart )) -lt "$readSeconds" ] || AgentsToolsRigLinkRefuse timeout "$readSeconds"
+	AgentsToolsRigLinkRefuse unreachable "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$linkWork/carrier.err" 2> /dev/null )"
+}
+
+## A connection: the carrier is the words after the handler, run with its standard input and output joined to the link. The client proves itself with its key, and once the rig says `ready` the handler runs
+## in the same process, with the link on descriptor 3 (to the rig) and descriptor 4 (from the rig). The rig name is the one the proof signs. A revoked client loses its cache.
+AgentsToolsRigLinkOpen(){ ## rig name, handler function, carrier command words...
+	local linkName="$1" linkHandler="$2" linkCache="${MMDAPP:-/nonexistent}/.local/cache/rig-client" linkKey="${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" linkWork
 	shift 2
-	[ "$linkSubject" = "board" ] && [ $# -gt 0 ] || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: syntax is <rig name> board <carrier command>..." >&2 ; return 1 ; }
-	[ -f "$linkKey" ] && [ -f "$linkKey.pub" ] || { echo "REFUSED key" ; return 1 ; }
+	[ $# -gt 0 ] || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: syntax is <rig name> <handler> <carrier command>..." >&2 ; return 1 ; }
+	[ -f "$linkKey" ] && [ -f "$linkKey.pub" ] || { AgentsToolsRigLinkSay key ; return "${agentsRigLinkRefuseRc:-1}" ; }
 	type AgentsToolsRigProofSign > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include"
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-	linkWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-link.XXXXXX" 2> /dev/null )" || { echo "REFUSED work" ; return 1 ; }
+	linkWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-link.XXXXXX" 2> /dev/null )" || { AgentsToolsRigLinkSay work ; return "${agentsRigLinkRefuseRc:-1}" ; }
 	(
-		local talkPid talkLine talkOp talkSession talkNonce talkPrint talkSignature talkManifest talkTag talkKey talkGone talkRefused talkChanged=0 talkNumGone=0 talkNumRefused=0 talkIn="$linkCache/board.manifest"
-		trap 'exec 3>&- 4<&- ; [ -z "${talkPid:-}" ] || { kill "$talkPid" 2> /dev/null || : ; wait "$talkPid" 2> /dev/null || : ; } ; rm -rf "$linkWork"' EXIT
+		local talkLine talkSession talkNonce talkPrint talkSignature
+		## The end trap reads plain variables of this process: bash 3.2 runs it after the locals of the functions it left are gone.
+		agentsRigLinkCarrierPid="" agentsRigLinkWorkDir="$linkWork"
+		trap '' PIPE
+		trap 'exec 3>&- 4<&- ; [ -z "$agentsRigLinkCarrierPid" ] || { kill "$agentsRigLinkCarrierPid" 2> /dev/null || : ; wait "$agentsRigLinkCarrierPid" 2> /dev/null || : ; } ; rm -rf "$agentsRigLinkWorkDir"' EXIT
 		mkfifo "$linkWork/to" "$linkWork/from" || exit 1
-		"$@" < "$linkWork/to" > "$linkWork/from" 2> /dev/null &
-		talkPid=$!
+		"$@" < "$linkWork/to" > "$linkWork/from" 2> "$linkWork/carrier.err" &
+		agentsRigLinkCarrierPid=$!
 		exec 3> "$linkWork/to" 4< "$linkWork/from"
 		talkPrint="$( ssh-keygen -l -f "$linkKey.pub" 2> /dev/null | awk '{ print $2 ; exit ; }' )" || :
 		printf '{"op":"hello","version":1,"fingerprint":"%s"}\n' "$talkPrint" >&3
-		IFS= read -r -t 30 -u 4 talkLine || { echo "REFUSED timeout" ; exit 1 ; }
-		[ "$( AgentsToolsRigLinkField "$talkLine" op )" = "challenge" ] || { echo "REFUSED refused" ; exit 1 ; }
+		AgentsToolsRigLinkRead
+		[ "$( AgentsToolsRigLinkField "$talkLine" op )" = "challenge" ] || AgentsToolsRigLinkRefuse refused
 		talkSession="$( AgentsToolsRigLinkField "$talkLine" session )" ; talkNonce="$( AgentsToolsRigLinkField "$talkLine" nonce )"
-		talkSignature="$( AgentsToolsRigProofSign "$talkSession" "$talkNonce" "$linkName" )" || { echo "REFUSED sign" ; exit 1 ; }
+		talkSignature="$( AgentsToolsRigProofSign "$talkSession" "$talkNonce" "$linkName" )" || AgentsToolsRigLinkRefuse sign
 		printf '{"op":"prove","signature":"%s"}\n' "$( printf '%s' "$talkSignature" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" >&3
-		IFS= read -r -t 30 -u 4 talkLine || { echo "REFUSED timeout" ; exit 1 ; }
+		AgentsToolsRigLinkRead
 		case "$( AgentsToolsRigLinkField "$talkLine" op )" in
 			ready) ;;
-			revoked) rm -rf "$linkCache/board" "$linkCache/board.manifest" ; echo "REFUSED revoked" ; exit 1 ;;
-			*) echo "REFUSED refused" ; exit 1 ;;
+			revoked) rm -rf "$linkCache/board" "$linkCache/board.manifest" ; AgentsToolsRigLinkRefuse revoked ;;
+			*) AgentsToolsRigLinkRefuse refused ;;
 		esac
-		[ -f "$talkIn" ] || { talkIn="$linkWork/manifest.empty" ; printf '# manifest\n' > "$talkIn" ; } || exit 1
-		talkManifest="$( awk '$1 != "#" { printf "%s%s:%s", sep, $1, $2 ; sep = " " ; }' "$talkIn" )"
-		printf '{"op":"sync","subject":"board","manifest":"%s"}\n' "$talkManifest" >&3
-		: > "$linkWork/frames"
-		while IFS= read -r -t 30 -u 4 talkLine ; do
-			talkOp="$( AgentsToolsRigLinkField "$talkLine" op )"
-			case "$talkOp" in
-				synced) break ;;
-				denied) echo "REFUSED $( AgentsToolsRigLinkField "$talkLine" code ) $( AgentsToolsRigLinkField "$talkLine" detail )" ; exit 1 ;;
-				*) printf '%s\n' "$talkLine" >> "$linkWork/frames" ;;
-			esac
-		done
-		[ "$talkOp" = "synced" ] || { echo "REFUSED timeout" ; exit 1 ; }
-		printf '%s\n' '{"op":"bye"}' >&3
-		for linkState in $agentsBoardStates ; do mkdir -p "$linkCache/board/$linkState" || exit 1 ; done
-		while IFS=$'\t' read -r talkTag talkKey talkGone talkRefused ; do
-			case "$talkTag" in
-				GONE) rm -f "$linkCache/board/$talkKey" ;;
-				SUMMARY) talkChanged="$talkKey" talkNumGone="$talkGone" talkNumRefused="$talkRefused" ;;
-			esac
-		done <<< "$( LC_ALL=C awk -v cache="$linkCache/board" -v states="$agentsBoardStates" -v manifestOut="$linkWork/manifest.new" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigCacheApply.awk" "$talkIn" "$linkWork/frames" )"
-		mv -f "$linkWork/manifest.new" "$linkCache/board.manifest" || exit 1
-		[ "$talkNumRefused" = 0 ] || echo "${MDSC_CMD:-rig-link}: $talkNumRefused item frame refused: its key is no board item of the cache" >&2
-		printf 'SYNCED board %s %s\n' "$talkChanged" "$talkNumGone"
+		"$linkHandler"
 	)
+}
+
+## The handler of a board call: it sends the frame `call` with the call word (`agentsRigCallWord`) and the operation and arguments (the array `agentsRigCallArgs`), and gives what the rig’s own operation
+## gave: its standard output on standard output, its standard error on standard error, and its return code. A refusal is said by AgentsToolsRigLinkRefuse. Runs only inside a connection.
+AgentsToolsRigLinkHandleCall(){
+	local talkArg talkJson="" talkMember=""
+	[ -z "${agentsRigCallMember:-}" ] || talkMember=",\"member\":\"$( AgentsToolsRigLinkEscape "$agentsRigCallMember" )\""
+	[ "${#agentsRigCallArgs[@]}" -gt 0 ] || AgentsToolsRigLinkRefuse call
+	for talkArg in "${agentsRigCallArgs[@]:1}" ; do
+		talkJson="$talkJson${talkJson:+,}\"$( printf '%s' "$talkArg" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )\""
+	done
+	printf '{"op":"call","call":"%s","operation":"%s","args":[%s]%s}\n' "$agentsRigCallWord" "${agentsRigCallArgs[0]}" "$talkJson" "$talkMember" >&3
+	AgentsToolsRigLinkHandleReply
+}
+
+## The reply to a frame the client sent, read and given: a `result` frame gives the return code, standard output and standard error of the rig’s own operation, a `denied` frame is a refusal said by
+## AgentsToolsRigLinkRefuse. Runs only inside a connection, after the frame went.
+AgentsToolsRigLinkHandleReply(){
+	local talkLine talkText talkRc talkDetail
+	AgentsToolsRigLinkRead
+	case "$( AgentsToolsRigLinkField "$talkLine" op )" in
+		result) ;;
+		denied)
+			talkDetail="$( AgentsToolsRigLinkField "$talkLine" detail )"
+			AgentsToolsRigLinkRefuse "$( AgentsToolsRigLinkField "$talkLine" code )" ${talkDetail:+"$talkDetail"}
+		;;
+		*) AgentsToolsRigLinkRefuse refused ;;
+	esac
+	printf '%s\n' '{"op":"bye"}' >&3
+	talkRc="$( AgentsToolsRigLinkField "$talkLine" rc )"
+	talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v path=out -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+	printf '%s' "${talkText%XX}"
+	talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v path=err -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+	printf '%s' "${talkText%XX}" >&2
+	exit "${talkRc:-1}"
+}
+
+## A board call through a carrier: the call word, then the carrier command words; the operation and its arguments are in the array `agentsRigCallArgs`, the operation first. Standard output and standard error
+## The member the call acts as, where it names one, is in `agentsRigCallMember`. Standard output and standard error are the rig’s own operation’s, and so is the return code. A refusal is `REFUSED <code> [<detail>]` on standard error with the return code 125.
+AgentsToolsRigLinkCall(){ ## rig name, call word, carrier command words...
+	local callName="$1" agentsRigCallWord="$2" agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125
+	shift 2
+	AgentsToolsRigLinkOpen "$callName" AgentsToolsRigLinkHandleCall "$@"
+}
+
+## The handler of the board sync: it sends the manifest of the cache and applies the frames the rig answers with. Runs only inside a connection.
+AgentsToolsRigLinkHandleSync(){
+	local talkLine talkOp talkManifest talkTag talkKey talkGone talkRefused talkChanged=0 talkNumGone=0 talkNumRefused=0 talkIn="$linkCache/board.manifest" linkState talkDetail
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	[ -f "$talkIn" ] || { talkIn="$linkWork/manifest.empty" ; printf '# manifest\n' > "$talkIn" ; } || exit 1
+	talkManifest="$( awk '$1 != "#" { printf "%s%s:%s", sep, $1, $2 ; sep = " " ; }' "$talkIn" )"
+	printf '{"op":"sync","subject":"board","manifest":"%s"}\n' "$talkManifest" >&3
+	: > "$linkWork/frames"
+	while IFS= read -r -t "${MDAT_RIG_LINK_SECONDS:-30}" -u 4 talkLine ; do
+		talkOp="$( AgentsToolsRigLinkField "$talkLine" op )"
+		case "$talkOp" in
+			synced) break ;;
+			denied)
+				talkDetail="$( AgentsToolsRigLinkField "$talkLine" detail )"
+				AgentsToolsRigLinkRefuse "$( AgentsToolsRigLinkField "$talkLine" code )" ${talkDetail:+"$talkDetail"}
+			;;
+			*) printf '%s\n' "$talkLine" >> "$linkWork/frames" ;;
+		esac
+	done
+	[ "$talkOp" = "synced" ] || AgentsToolsRigLinkRefuse timeout
+	printf '%s\n' '{"op":"bye"}' >&3
+	for linkState in $agentsBoardStates ; do mkdir -p "$linkCache/board/$linkState" || exit 1 ; done
+	while IFS=$'\t' read -r talkTag talkKey talkGone talkRefused ; do
+		case "$talkTag" in
+			GONE) rm -f "$linkCache/board/$talkKey" ;;
+			SUMMARY) talkChanged="$talkKey" talkNumGone="$talkGone" talkNumRefused="$talkRefused" ;;
+		esac
+	done <<< "$( LC_ALL=C awk -v cache="$linkCache/board" -v states="$agentsBoardStates" -v manifestOut="$linkWork/manifest.new" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigCacheApply.awk" "$talkIn" "$linkWork/frames" )"
+	mv -f "$linkWork/manifest.new" "$linkCache/board.manifest" || exit 1
+	[ "$talkNumRefused" = 0 ] || echo "${MDSC_CMD:-rig-link}: $talkNumRefused item frame refused: its key is no board item of the cache" >&2
+	printf 'SYNCED board %s %s\n' "$talkChanged" "$talkNumGone"
+}
+
+## The board synced into the cache: `SYNCED board <changed> <gone>` rc 0, or `REFUSED <code> [<detail>]` rc 1. The carrier is the words after the subject.
+AgentsToolsRigLinkSync(){ ## rig name, subject, carrier command words...
+	local syncName="$1" syncSubject="$2"
+	shift 2
+	[ "$syncSubject" = "board" ] && [ $# -gt 0 ] || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: syntax is <rig name> board <carrier command>..." >&2 ; return 1 ; }
+	AgentsToolsRigLinkOpen "$syncName" AgentsToolsRigLinkHandleSync "$@"
 }
 
 ## The words of the carrier a URL names, into the named array. `ssh://[user@]host[:port]` is a stream with no terminal and no prompt, the client’s own key and only it, the host key checked, and no remote
@@ -108,4 +213,116 @@ AgentsToolsRigLinkSyncUrl(){ ## subject
 	AgentsToolsRigLinkCarrierInto urlWords "$urlValue" || urlRc=$?
 	[ "$urlRc" = 0 ] || { echo "REFUSED carrier" ; return "$urlRc" ; }
 	AgentsToolsRigLinkSync "${urlWords[$(( ${#urlWords[@]} - 1 ))]##*@}" "$1" "${urlWords[@]}"
+}
+
+## A board call through the carrier the setting MDAT_RIG_URL names: the call word, then the operation and its arguments. The rig name the proof signs is the host of the URL. What the call gives is as
+## AgentsToolsRigLinkCall gives it; a URL that is not set, or names a carrier that is refused or not built, says so and returns 1, or the carrier’s own code.
+AgentsToolsRigLinkCallUrl(){ ## call word, operation, arguments...
+	local urlWord="$1" urlWords=() agentsRigCallArgs=()
+	shift
+	agentsRigCallArgs=( "$@" )
+	AgentsToolsRigLinkUrlWordsInto urlWords || return $?
+	AgentsToolsRigLinkCall "${urlWords[$(( ${#urlWords[@]} - 1 ))]##*@}" "$urlWord" "${urlWords[@]}"
+}
+
+## The carrier the setting MDAT_RIG_URL names, into the named array: rc 0, or 1 and a sentence where the URL is not set, or the code of AgentsToolsRigLinkCarrierInto where it is refused or not built.
+AgentsToolsRigLinkUrlWordsInto(){ ## array variable
+	local urlValue urlRc=0
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	urlValue="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_URL 2> /dev/null )" || :
+	[ -n "$urlValue" ] || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: this workspace works through its team rig, and MDAT_RIG_URL is not set: set it to ssh://[user@]host[:port], the team rig’s URL" >&2 ; return 1 ; }
+	AgentsToolsRigLinkCarrierInto "$1" "$urlValue" || urlRc=$?
+	return "$urlRc"
+}
+
+## Text as the body of a JSON string, without its quotes.
+AgentsToolsRigLinkEscape(){ ## text
+	printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
+}
+
+## The handler of a relayed write: it sends the frame `post` with the five fields of the array `agentsRigPost` (the kind, the member it goes to, the item’s name, its title and its body)
+## and the member the call acts as, where `agentsRigCallMember` names one, and gives the reply as AgentsToolsRigLinkHandleReply does. Runs only inside a connection.
+AgentsToolsRigLinkHandlePost(){
+	local talkMember=""
+	[ -z "${agentsRigCallMember:-}" ] || talkMember=",\"member\":\"$( AgentsToolsRigLinkEscape "$agentsRigCallMember" )\""
+	[ "${#agentsRigPost[@]}" -eq 5 ] || AgentsToolsRigLinkRefuse post
+	printf '{"op":"post","kind":"%s","to":"%s","name":"%s","matter":"%s","body":"%s"%s}\n' "$( AgentsToolsRigLinkEscape "${agentsRigPost[0]}" )" "$( AgentsToolsRigLinkEscape "${agentsRigPost[1]}" )" \
+		"$( AgentsToolsRigLinkEscape "${agentsRigPost[2]}" )" "$( AgentsToolsRigLinkEscape "${agentsRigPost[3]}" )" "$( AgentsToolsRigLinkEscape "${agentsRigPost[4]}" )" "$talkMember" >&3
+	AgentsToolsRigLinkHandleReply
+}
+
+## A relayed write through the carrier the setting MDAT_RIG_URL names: the kind, the member it goes to, the item’s name, its title and its body. What it gives is what AgentsToolsRigLinkCall gives:
+## the rig’s own writer’s output and return code, or `REFUSED <code> [<detail>]` on standard error with the return code 125.
+AgentsToolsRigLinkPostUrl(){ ## kind, member, item name, title, body
+	local urlWords=() agentsRigPost=( "$@" ) agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125
+	AgentsToolsRigLinkUrlWordsInto urlWords || return $?
+	AgentsToolsRigLinkOpen "${urlWords[$(( ${#urlWords[@]} - 1 ))]##*@}" AgentsToolsRigLinkHandlePost "${urlWords[@]}"
+}
+
+## The handler of a read of the mailbox: it sends the frame `mail` with the word (`list`, `fetch` or `ack`) and the message id of the array `agentsRigMail`, and gives the reply as AgentsToolsRigLinkHandleReply does.
+## Runs only inside a connection.
+AgentsToolsRigLinkHandleMail(){
+	[ "${#agentsRigMail[@]}" -ge 1 ] || AgentsToolsRigLinkRefuse mail
+	printf '{"op":"mail","do":"%s","id":"%s"}\n' "$( AgentsToolsRigLinkEscape "${agentsRigMail[0]}" )" "$( AgentsToolsRigLinkEscape "${agentsRigMail[1]:-}" )" >&3
+	AgentsToolsRigLinkHandleReply
+}
+
+## The mailbox of this client on the rig the setting MDAT_RIG_URL names: `list`, `fetch <message id>` or `ack <message id>`. What it gives is what AgentsToolsRigLinkCall gives: the text of the answer, or
+## `REFUSED <code> [<detail>]` on standard error with the return code 125.
+AgentsToolsRigLinkMailUrl(){ ## do, [message id]
+	local urlWords=() agentsRigMail=( "$@" ) agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125 agentsRigLinkExplain=yes
+	AgentsToolsRigLinkUrlWordsInto urlWords || return $?
+	AgentsToolsRigLinkOpen "${urlWords[$(( ${#urlWords[@]} - 1 ))]##*@}" AgentsToolsRigLinkHandleMail "${urlWords[@]}"
+}
+
+## The handler of one HTTP request for a model provider: it sends the frame `http` (the provider, the method, the path, the header lines of a file and the body of a file, the array `agentsRigHttp`) and gives the answer as it
+## streams: `STATUS <code>`, a line `H <header>` for each header, an empty line, and then the body, a line a frame as the rig sends them. A refusal comes before any of it, said by AgentsToolsRigLinkRefuse. The return code
+## is the rig’s curl’s. It waits as long as the setting MDAT_RIG_MODEL_SECONDS (600) for each frame. Runs only inside a connection.
+AgentsToolsRigLinkHandleHttp(){
+	local talkLine talkOp talkText talkRc="" talkHeads="" talkHeadLine talkBody talkSeconds="${MDAT_RIG_MODEL_SECONDS:-600}"
+	case "$talkSeconds" in ''|0|*[!0-9]*) talkSeconds=600 ;; esac
+	[ "${#agentsRigHttp[@]}" -eq 5 ] || AgentsToolsRigLinkRefuse http
+	if [ -n "${agentsRigHttp[3]}" ] ; then
+		while IFS= read -r talkHeadLine || [ -n "$talkHeadLine" ] ; do
+			talkHeadLine="${talkHeadLine%$'\r'}"
+			[ -z "$talkHeadLine" ] || talkHeads="$talkHeads${talkHeads:+,}\"$( AgentsToolsRigLinkEscape "$talkHeadLine" )\""
+		done < "${agentsRigHttp[3]}"
+	fi
+	talkBody=""
+	[ -z "${agentsRigHttp[4]}" ] || talkBody="$( cat "${agentsRigHttp[4]}" )"
+	printf '{"op":"http","provider":"%s","method":"%s","path":"%s","h":[%s],"body":"%s"}\n' "$( AgentsToolsRigLinkEscape "${agentsRigHttp[0]}" )" "$( AgentsToolsRigLinkEscape "${agentsRigHttp[1]}" )" \
+		"$( AgentsToolsRigLinkEscape "${agentsRigHttp[2]}" )" "$talkHeads" "$( AgentsToolsRigLinkEscape "$talkBody" )" >&3
+	while IFS= read -r -t "$talkSeconds" -u 4 talkLine ; do
+		talkOp="$( AgentsToolsRigLinkField "$talkLine" op )"
+		case "$talkOp" in
+			head)
+				printf 'STATUS %s\n' "$( AgentsToolsRigLinkField "$talkLine" status )"
+				talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v path=headers -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+				talkText="${talkText%X}"
+				while IFS= read -r talkHeadLine ; do [ -z "$talkHeadLine" ] || printf 'H %s\n' "$talkHeadLine" ; done <<< "$talkText"
+				printf '\n'
+			;;
+			chunk)
+				talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v path=data -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+				printf '%s' "${talkText%X}"
+			;;
+			end) talkRc="$( AgentsToolsRigLinkField "$talkLine" rc )" ; break ;;
+			denied)
+				talkText="$( AgentsToolsRigLinkField "$talkLine" detail )"
+				AgentsToolsRigLinkRefuse "$( AgentsToolsRigLinkField "$talkLine" code )" ${talkText:+"$talkText"}
+			;;
+			*) AgentsToolsRigLinkRefuse refused ;;
+		esac
+	done
+	[ -n "$talkRc" ] || AgentsToolsRigLinkRefuse timeout "$talkSeconds"
+	printf '%s\n' '{"op":"bye"}' >&3
+	exit "${talkRc:-1}"
+}
+
+## One HTTP request for a model provider through the carrier the setting MDAT_RIG_URL names: the provider, the method, the path, a file of header lines (or none) and a file of body (or none). What it gives is
+## AgentsToolsRigLinkHandleHttp’s: the head and the body as they stream, or `REFUSED <code> [<detail>]` on standard error with the return code 125.
+AgentsToolsRigLinkHttpUrl(){ ## provider, method, path, header file, body file
+	local urlWords=() agentsRigHttp=( "$@" ) agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125 agentsRigLinkExplain=yes
+	AgentsToolsRigLinkUrlWordsInto urlWords || return $?
+	AgentsToolsRigLinkOpen "${urlWords[$(( ${#urlWords[@]} - 1 ))]##*@}" AgentsToolsRigLinkHandleHttp "${urlWords[@]}"
 }

@@ -72,3 +72,18 @@ AgentsDistroProjectsUnder(){ ## variable, source tree of a workspace
 	)" || return 1
 	printf -v "$1" '%s' "$underList"
 }
+
+## AgentsToolsDistroDoorSelect <workspace> <selector words...>: the project ids a project selector of the distro gives for that workspace, a line each, as ListDistroProjects prints the selected set. The workspace’s own input
+## spec is used, as for AgentsToolsDistroDoor. rc is the tool’s; nothing is printed on a failure.
+AgentsToolsDistroDoorSelect(){ ## workspace, selector words...
+	local doorWs="${1%/}" doorSpec="--distro-from-distro"
+	shift
+	[ ! -d "$doorWs/source" ] || doorSpec="--distro-from-source"
+	(
+		export MMDAPP="$doorWs"
+		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContext "$doorSpec" > /dev/null || exit 2
+		Require ListDistroProjects > /dev/null 2>&1 || :
+		Distro ListDistroProjects "$@" --print-selected
+	)
+}

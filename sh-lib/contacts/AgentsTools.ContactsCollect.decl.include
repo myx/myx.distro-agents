@@ -97,6 +97,10 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 						case "${2%%=*}" in '*'|'<all>'|'<any>') colTier="${2#*=}" ; shift 2 ; continue ;; esac
 						AgentsToolsContactsRecordSlug "${2%%=*}" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: the scope of --scope-tier is lowercase letters, digits and hyphens (at most 64): ${2%%=*}" >&2 ; return 1 ; }
 						[ -n "$( AgentsToolsContactsTiers "${2#*=}" )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: the tier of --scope-tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: ${2#*=}" >&2 ; return 1 ; }
+						## The scope is a product id. Where the store records any product, a new scope must name one; what is stored already stays.
+						if [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$( find "$MDAT_DATA_ROOT/contacts/products" -maxdepth 1 -name '*.md' -type f 2> /dev/null | head -1 )" ] && [ ! -f "$MDAT_DATA_ROOT/contacts/products/${2%%=*}.md" ] ; then
+							echo "$MDSC_CMD: ⛔ ERROR: $colOp: the scope ${2%%=*} of --scope-tier is no recorded product -- record it first: --collect-product --id ${2%%=*} --name <text> -- nothing was written" >&2 ; return 1
+						fi
 						colScopeTier="${colScopeTier:+$colScopeTier,}${2%%=*}=$( AgentsToolsContactsTiers "${2#*=}" )"
 					;;
 					--slack) AgentsToolsContactsCoordinatesCoordinateCheck slack-id "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colSlack="$( AgentsToolsContactsRecordListAdd "$colSlack" "$2" )" ;;

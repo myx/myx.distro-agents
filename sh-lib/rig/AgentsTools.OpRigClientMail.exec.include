@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpRigClientMail.exec.include -- the operation `--rig-client-mail [<message-id>|--ack <message-id>]`: the replies of the team to this workspace, which a rig client reads from the mailbox the rig keeps for it.
+## With no word it lists the messages not acknowledged, a row `<id> TAB <member> TAB <time> TAB <first line>`; with an id it prints the message whole; with `--ack` it marks one read. Only a workspace in rig-client mode has one.
+## Sourced from DistroAgentsTools.fn.sh’s `--rig-client-mail` arm.
+case "$1" in
+
+	--rig-client-mail)
+		shift
+		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		read -r rigMailMode rigMailSource <<< "$( AgentsToolsTeamDataGateMode )"
+		[ "$rigMailMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-client-mail: this workspace is no rig client (its mode is ${rigMailMode:-just-agents}), so it has no mailbox on a rig -- nothing was asked" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsRigLinkMailUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+		set +e
+		case "$#:${1:-}" in
+			0:) AgentsToolsRigLinkMailUrl list ;;
+			2:--ack) AgentsToolsRigLinkMailUrl ack "$2" ;;
+			1:*) case "$1" in -*) echo "⛔ ERROR: $MDSC_CMD --rig-client-mail: syntax is [<message-id>|--ack <message-id>]" >&2 ; return 1 ;; esac ; AgentsToolsRigLinkMailUrl fetch "$1" ;;
+			*) echo "⛔ ERROR: $MDSC_CMD --rig-client-mail: syntax is [<message-id>|--ack <message-id>]" >&2 ; return 1 ;;
+		esac
+		return $?
+	;;
+
+esac

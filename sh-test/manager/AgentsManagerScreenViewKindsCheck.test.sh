@@ -223,7 +223,7 @@ def own():
                                "serverKeyLines(", "keyGroupLines(", "startLines(", "blocksView(", "cleanupLines(", "placeLines(", "placeCommandLines(", "grantLines(",
                                "grantKindLines(") if word in chooser]
     say("chooserCalls", " ".join(calls) or "none")
-    settings = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Settings.py"), encoding="utf-8").read()
+    settings = open(os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.Settings.py"), encoding="utf-8").read()
     body = settings[settings.index("def settingLines("):]
     body = body[:body.index("\n\n\n")]
     say("settingIsParameter", "yes" if "parameterLines(" in body else "no")

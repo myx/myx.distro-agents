@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpRigModelCall.exec.include -- the operation `--rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]`: one HTTP request for a model provider, made by the team rig with its own
+## credential, through the link. It gives `STATUS <code>`, a line `H <header>` for each header, an empty line, and then the body as it streams. Only a workspace in rig-client mode has a rig to ask.
+## Sourced from DistroAgentsTools.fn.sh’s `--rig-model-call` arm.
+case "$1" in
+
+	--rig-model-call)
+		shift
+		rigModelSyntax="⛔ ERROR: $MDSC_CMD --rig-model-call: syntax is <provider> <method> <path> [--header-file <file>] [--body-file <file>]"
+		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		read -r rigModelMode rigModelSource <<< "$( AgentsToolsTeamDataGateMode )"
+		[ "$rigModelMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-model-call: this operation is for a workspace in rig-client mode, and the mode of this one is ${rigModelMode:-just-agents}, so it has no rig to ask -- nothing was asked" >&2 ; set +e ; return 1 ; }
+		[ $# -ge 3 ] || { echo "$rigModelSyntax" >&2 ; set +e ; return 1 ; }
+		rigModelProvider="$1" rigModelMethod="$2" rigModelPath="$3" rigModelHeaders="" rigModelBody=""
+		shift 3
+		while [ $# -gt 0 ] ; do
+			case "$1:${2:-}" in
+				--header-file:?*) rigModelHeaders="$2" ; shift 2 ;;
+				--body-file:?*) rigModelBody="$2" ; shift 2 ;;
+				*) echo "$rigModelSyntax" >&2 ; set +e ; return 1 ;;
+			esac
+		done
+		case "$rigModelProvider" in ''|*[!a-z0-9-]*) echo "$rigModelSyntax: the provider is lowercase letters, digits and hyphens" >&2 ; set +e ; return 1 ;; esac
+		case "$rigModelMethod" in ''|*[!A-Za-z]*) echo "$rigModelSyntax: the method is one word of letters" >&2 ; set +e ; return 1 ;; esac
+		case "$rigModelPath" in /*) ;; *) echo "$rigModelSyntax: the path starts with a slash" >&2 ; set +e ; return 1 ;; esac
+		[ -z "$rigModelHeaders" ] || [ -f "$rigModelHeaders" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-model-call: the header file is not there: $rigModelHeaders -- nothing was asked" >&2 ; set +e ; return 1 ; }
+		[ -z "$rigModelBody" ] || [ -f "$rigModelBody" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-model-call: the body file is not there: $rigModelBody -- nothing was asked" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsRigLinkHttpUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+		set +e
+		AgentsToolsRigLinkHttpUrl "$rigModelProvider" "$rigModelMethod" "$rigModelPath" "$rigModelHeaders" "$rigModelBody"
+		return $?
+	;;
+
+esac

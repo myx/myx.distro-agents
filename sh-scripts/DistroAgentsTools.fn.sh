@@ -545,6 +545,24 @@ DistroAgentsTools(){
 			return $?
 		;;
 
+		## the replies of the team to this rig client, read from the mailbox the rig keeps for it
+		--rig-client-mail)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigClientMail.exec.include"
+			return $?
+		;;
+
+		## one HTTP request for a model provider, made by the team rig with its own credential, through the link
+		--rig-model-call)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigModelCall.exec.include"
+			return $?
+		;;
+
+		## the local listener of the model proxy: a harness points its provider’s base URL at it
+		--rig-model-proxy)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigModelProxy.exec.include"
+			return $?
+		;;
+
 		## Registered places: their registration and the tooling's resolvers.
 		--intern-directory-*)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include"

@@ -211,6 +211,9 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --make-workspace-integrations [--quie
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-check-run [--seconds <n>] [<domain>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<subject>...]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-client-mail [<message-id>|--ack <message-id>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-proxy [--port <n>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-set <key> <value>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-console-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-dashboard-read [--group <group>] [<block>...]" >&2
@@ -471,6 +474,11 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --revoke-rig-client [--team-member
 echo "📘 syntax: DistroAgentsContacts.fn.sh --find-rig-client [--team-member <team-member>] <fingerprint-or-client-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --all-rig-clients [--team-member <team-member>] [--contact <id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-record [--team-member <team-member>] <client-id>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-authorized-keys [--team-member <team-member>] --rig-name <name> [--fingerprint <fingerprint>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-usage [--team-member <team-member>] [--contact <id>] [--day <YYYY-MM-DD>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-product [--team-member <team-member>] --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault-item-name>]..." >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --find-product [--team-member <team-member>] <product-id>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --all-products [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-access [--team-member <team-member>] <id> [--tool <tool> --target <target>] [--session-id <id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --escalate-contact [--team-member <team-member>] <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --allow-contact [--team-member <team-member>] <id> --session-id <id> --refusal-id <id> --kind session|contact" >&2

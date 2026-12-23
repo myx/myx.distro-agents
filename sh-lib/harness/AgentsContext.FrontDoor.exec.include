@@ -75,6 +75,14 @@ if [ "$frontAudience" = coordinator ] ; then
 	AgentsToolsCallerCheck "${1#--}" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }
 fi
 
+## THE RIG ROUTE: in rig-client mode the operations of rig-board-calls.list are made on the team rig through the link, and never on this workspace’s own team data. Rc 9 is "not routed": the call goes on.
+if [ "$MDSC_CMD" = "DistroAgentsItems" ] ; then
+	type AgentsToolsRigRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigRoute.decl.include"
+	AgentsToolsRigRoute "$@" || frontRc=$?
+	if [ "$frontRc" != 9 ] ; then set +e ; frontDone=yes ; return 0 ; fi
+	frontRc=0
+fi
+
 ## THE JUST-AGENTS GATE (F13.1): a workspace whose mode is no team rig keeps no team data, and refuses the operations that create or change it
 ## (the list is in AgentsTools.TeamDataGate.decl.include).
 type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"

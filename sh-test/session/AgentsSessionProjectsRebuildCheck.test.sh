@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on `AgentsToolsSessionProjectsRebuilt`: the project ids the selector words a session registered rebuild to,
 ## run against a rig workspace with one session folder per case. The real selector facility is not run: the check defines
-## `AgentsContext`, `Require` and `Distro` as stubs in its own shell. The eight cases stand at their own `-- N. ... --` lines below.
+## `AgentsContext`, `Require` and `Distro` as stubs in its own shell. The cases stand at their own `-- N. ... --` lines below; their count is left out because it changes with each case.
 ## Red before the function lands: every case fails, because `AgentsToolsSessionProjectsRebuilt` is absent.
 ## Offline: it writes only its own rig, and reads the package at the origin.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE

@@ -1,0 +1,16 @@
+## The operations of DistroAgentsItems a rig client may call through the link, declared once: a row an operation, six fields with a TAB between them. Read by AgentsToolsRigBoardCall and AgentsToolsRigRoute.
+##   operation       the operation, as the local caller writes it
+##   names           how many item or member names the call takes, in front of or between its options
+##   options         the options the call may carry, `<option>=<kind>` separated by commas. The kind is `name` (one name), `number`, `state` (one lowercase word), `text` (one word of letters, digits, dot, underscore
+##                   and hyphen) or `flag` (no value). `-` for none
+##   member option   the option the rig puts in front of the call to name the member it acts as, or `-` where the call takes no such option
+##   call word       the word of the call frame, which names the gate row `call:<word>` of rig-api-ops.list
+##   scope           `item` where the call reads one item by its name: the rig reads it at the products of the projects the item names, where the item is there. `-` for a listing, which is read at the team
+## The member is the one the call names, where the gate lets the contact act as it, else the one the setting MDAT_RIG_CALL_MEMBER names, else magic-coordinator. No option of a call names the acting member: a call that carries `--team-member` is refused.
+--get-board-item	1	--board-state=state,--start-line=number,--end-line=number	--team-member	board-read	item
+--get-my-board-items	1	-	-	board-read	-
+--list-inbox-items	0	--type=state,--of=name,--include-processed=flag,--grep=text	--team-member	inbox-read	-
+--get-inbox-item	1	--include-processed=flag,--start-line=number,--end-line=number	--team-member	inbox-read	item
+--vault-item-list	1	-	--team-member	vault-read	-
+--get-vault-item	1	--start-line=number,--end-line=number	--team-member	vault-read	item
+--get-audit-item	1	--start-line=number,--end-line=number	--team-member	audit-read	item

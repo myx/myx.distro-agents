@@ -80,3 +80,10 @@ AgentsToolsRigApiGateHolds(){ ## contact id, target
 	agentsRigGateDepth=$(( agentsRigGateDepth - 1 ))
 	return "$holdRc"
 }
+
+## The `denied` frame of one refusing answer of AgentsToolsRigApiGate: its first word is the code, and what follows is the detail, where there is any.
+AgentsToolsRigApiGateDeniedFrame(){ ## the answer
+	local deniedDetail=""
+	case "$1" in *" "*) deniedDetail="${1#* }" ; deniedDetail="${deniedDetail# }" ;; esac
+	printf '{"op":"denied","code":"%s"%s}\n' "${1%% *}" "${deniedDetail:+,\"detail\":\"$deniedDetail\"}"
+}

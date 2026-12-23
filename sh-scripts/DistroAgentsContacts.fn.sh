@@ -9,6 +9,8 @@
 ##   --find-contact, --all-contacts, --all-organisations, --contact-record   read them
 ##   --contacted-by, --reach-contact   the two scenarios: being contacted by a contact, and reaching one
 ##   --collect-rig-client, --revoke-rig-client, --find-rig-client, --all-rig-clients, --rig-client-record   the keys of rig-client workspaces a contact holds
+##   --collect-product, --find-product, --all-products   the products of the team: a keyword with a home, which projects attach to in their project.inf
+##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
 ##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
@@ -224,6 +226,41 @@ DistroAgentsContacts(){
 		--rig-client-record)
 			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 			AgentsToolsContactsRigClientsRecord "$@"
+			return $?
+		;;
+
+		## --rig-name <name> [--fingerprint <fingerprint>]: the authorized_keys lines of the rig clients that are not revoked.
+		--rig-client-authorized-keys)
+			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+			AgentsToolsContactsRigClientsAuthorizedKeys "$@"
+			return $?
+		;;
+
+		## [--contact <id>] [--day <YYYY-MM-DD>]: what the model proxy has cost, a row for each contact, client, provider and UTC day; the human-owner’s to read.
+		--rig-client-usage)
+			type AgentsToolsRigModelUsage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigModel.decl.include"
+			AgentsToolsRigModelUsage "$@"
+			return $?
+		;;
+
+		## --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <name>]...: a product recorded or changed, the human-owner’s alone.
+		--collect-product)
+			type AgentsToolsContactsProducts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
+			AgentsToolsContactsProducts "$@"
+			return $?
+		;;
+
+		## <id>: the row of that product; rc 1 with none.
+		--find-product)
+			type AgentsToolsContactsProductsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
+			AgentsToolsContactsProductsFind "$@"
+			return $?
+		;;
+
+		## Every product, a row each.
+		--all-products)
+			type AgentsToolsContactsProductsAll > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
+			AgentsToolsContactsProductsAll "$@"
 			return $?
 		;;
 

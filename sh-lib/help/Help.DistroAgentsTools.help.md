@@ -6489,14 +6489,15 @@
 			<entry> is <name>:<relative>`, a hint recorded with the
 			grant. A write in a read-only place is refused before
 			anything is asked, naming the route to take instead.
-			An entry `<tool>[,<tool>...]:project:<selector words>`,
-			or `project:<selector words>` with no tool named, asks
-			Read, Grep and Glob, names projects by the selector words
-			of ListDistroProjects (`--select-projects <project id>`
-			and its siblings), and becomes one entry
+			An entry `<tool>[,<tool>...]:project:<selector words>`
+			asks those tools, as one entry
 			`<tool>:<workspace>/source/<project id>/**` for each
-			project the words select. The words are kept on the record
-			as `project: <words>`. Words selecting no project are a
+			project the words select. An entry
+			`project:<selector words>` with no tool named asks
+			Read, Grep and Glob. The words are those of
+			ListDistroProjects (`--select-projects <project id>`
+			and its siblings), and are kept on the record as
+			`project: <words>`. Words selecting no project are a
 			CORRECTION (rc 6) that names them, and nothing is asked.
 			Only magic-coordinator, or the console, may call it.
 

@@ -39,9 +39,10 @@
 			it asks him once, in his own conversation, naming the contact and the
 			tier it proposes, and prints `ASKED <contact> <tier> <ask>`. His word is
 			what the record takes, and the action his answer runs is that same call.
-			`--scope-tier <scope>=<tier>` gives the contact a tier for one project,
-			product or team scope, as `rmm2=tier-client`, and is repeated for more
-			scopes. It is the human-owner's to set, as `--tier` is: a member's call
+			`--scope-tier <scope>=<tier>` gives the contact a tier for one product, as `rmm2=tier-client`, and is
+			repeated for more scopes. Where any product is recorded, a new scope must name one (`--collect-product`);
+			a scope stored before stays. The whole team is `*`.
+			It is the human-owner's to set, as `--tier` is: a member's call
 			(one scope a call) writes nothing, asks him once for that scope and prints
 			`ASKED <contact> <scope>=<tier> <ask>`; his word, used once, is the scope's
 			tier. A contact of an
@@ -102,6 +103,29 @@
 			Rows `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace> <tier> <scope-tiers>`,
 			the last two the contact's: the one a fingerprint or a client id names, rc 1 with
 			none, or every one, or the record whole.
+
+		--rig-client-authorized-keys --rig-name <name> [--fingerprint <fingerprint>]
+			The lines of an `authorized_keys` file, or the answer of an `AuthorizedKeysCommand`
+			(`%f` is the fingerprint), for the rig clients that are not revoked: `restrict,command="..."`
+			and the client's public key. The command starts the rig's helper for the rig name. Nothing is
+			printed for a key that is revoked or unknown.
+
+		--rig-client-usage [--contact <id>] [--day <YYYY-MM-DD>]
+			What the model proxy has cost, a row for each contact, client, provider and UTC day: `usage`, the contact,
+			the client, the provider, the day, the requests, the input tokens and the output tokens. The human-owner
+			reads it. The setting `MDAT_RIG_MODEL_DAILY_TOKENS` caps the tokens a contact may have each day.
+
+		--collect-product --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault-item-name>]...
+			A product recorded, or changed: `contacts/products/<id>.md`. A product is a keyword with a home: its name and
+			summary, its Confluence space keys, Jira project keys, links and documents. It lists no project. A project
+			belongs to it by `Declares: magic-team:product:<id>` in its `project.inf`. A contact's tier for it is a
+			`--scope-tier <id>=<tier>`. A field that is given replaces the field and the rest stay. A new product needs
+			`--name`. The human-owner's alone.
+
+		--find-product <product-id>
+		--all-products
+			Rows `product <id> <name> <summary> <confluence keys> <jira keys> <links> <docs>`, a TAB between the fields,
+			their blanks written `_` and an empty one `-`: the one product, rc 1 with none, or every one.
 
 ##  Examples:
 

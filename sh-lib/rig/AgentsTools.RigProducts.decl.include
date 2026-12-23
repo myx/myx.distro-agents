@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigProducts.decl.include -- the products a CDCI project belongs to, and the gate of an item by them. A project says it in its own `project.inf`: `Declares: magic-team:product:<id>`. The rig reads that through the distro door
+## (AgentsToolsDistroDoor) each time it asks, and keeps nothing, since a gate that trusts a kept table grants on stale data. Sourced, never run. Functions only.
+##
+
+## The rows `<project id> <product id>` of a workspace, each once, sorted. The id is read whole: the text after `magic-team:product:` up to the next colon, in the form of a product id, so `rmm2` is never `rmm20`. A token with
+## `--` in front is an opt-out and gives no row, since the door selects by an anchored prefix. rc 1, and no row, where the door cannot read the workspace.
+AgentsToolsRigProductRows(){ ## workspace
+	local rowsAll rowsRc=0
+	[ -d "${1:-/nonexistent}" ] || return 1
+	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+	rowsAll="$( AgentsToolsDistroDoor "$1" magic-team:product: 2> /dev/null )" || rowsRc=$?
+	[ "$rowsRc" = 0 ] || return 1
+	[ -z "$rowsAll" ] || printf '%s\n' "$rowsAll" | LC_ALL=C awk '{ id = $2 ; sub( /:.*/, "", id ) ; if ( NF >= 2 && id ~ /^[a-z0-9][a-z0-9-]*$/ ) print $1 " " id ; }' | LC_ALL=C sort -u
+}
+
+## The products of one project: the ids, a line each. rc 0 with none where the project declares none, rc 1 where the door cannot read the workspace.
+AgentsToolsRigProductsOf(){ ## workspace, project id
+	local ofRows
+	ofRows="$( AgentsToolsRigProductRows "$1" )" || return 1
+	[ -z "$ofRows" ] || printf '%s\n' "$ofRows" | LC_ALL=C awk -v project="$2" '$1 == project { print $2 ; }'
+	return 0
+}
+
+## Whether a contact may make a call on an item: `allow <family>` rc 0, or the first refusing code of the rig API gate rc 1, or `unreadable` where the projects of the item, or the products of a project, cannot be read.
+## For each project the item names, the contact’s tier at ONE product of that project is enough (AgentsToolsRigApiGate with the product as the scope), or a grant that covers it. A project in no product, and an item that names
+## no project, are read at the team. The workspace is read through the distro door at the path of this one, and the gate names it by its basename.
+AgentsToolsRigItemGate(){ ## contact id, operation, workspace name, item file
+	local gateProjects=() gateProject gateRows gateProducts gateProduct gateAnswer="" gateFirst="" gateOk
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
+	type AgentsToolsRigItemProjectsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigItemProjects.decl.include"
+	AgentsToolsRigItemProjectsInto gateProjects "$4" || { echo "unreadable" ; return 1 ; }
+	if [ "${#gateProjects[@]}" -eq 0 ] ; then
+		AgentsToolsRigApiGate "$1" "$2" "$3" ""
+		return $?
+	fi
+	gateRows="$( AgentsToolsRigProductRows "${MMDAPP:-/nonexistent}" )" || { echo "unreadable" ; return 1 ; }
+	for gateProject in "${gateProjects[@]}" ; do
+		gateProducts="$( printf '%s\n' "$gateRows" | LC_ALL=C awk -v project="$gateProject" '$1 == project { print $2 ; }' )"
+		gateOk="" gateFirst=""
+		if [ -z "$gateProducts" ] ; then
+			gateAnswer="$( AgentsToolsRigApiGate "$1" "$2" "$3" "" )" && gateOk=yes || gateFirst="$gateAnswer"
+		else
+			while IFS= read -r gateProduct ; do
+				gateAnswer="$( AgentsToolsRigApiGate "$1" "$2" "$3" "$gateProduct" )" && { gateOk=yes ; break ; }
+				[ -n "$gateFirst" ] || gateFirst="$gateAnswer"
+			done <<< "$gateProducts"
+		fi
+		[ -n "$gateOk" ] || { printf '%s\n' "$gateFirst" ; return 1 ; }
+	done
+	printf '%s\n' "$gateAnswer"
+}

@@ -58,6 +58,16 @@
 		of every operation (or of one operation, or of those that a prefix ending in "-"
 		begins), and --help prints this manual.
 
+		In the mode `rig-client` the reads `--get-board-item`, `--get-my-board-items`, `--list-inbox-items`,
+		`--get-inbox-item`, `--vault-item-list`, `--get-vault-item` and `--get-audit-item` are made on the team rig named by
+		`MDAT_RIG_URL`, through the link, and not on this workspace's own team data. The rig answers as the
+		member the call names where the contact may act as it, else as its own reading member. A refusal
+		is `REFUSED <code>` on standard error with return code 125, and a sentence says what to do. The write
+		`--upsert-inbox-inquiry <member> <item-filename> --from-file <path>` is relayed the same way: the file's title and
+		body are sent, and the rig writes the inquiry itself, as the member the call acts as, with the channel id
+		`rig:<client-id>`. The write `--grooming-create-backlog <item-filename> --owner-header-value <value> --upsert-from-stdin`
+		is relayed too: the rig writes the task into the backlog, owned by the contact the key proved.
+
 		The body of a write, in every operation below that takes one, comes in one of these forms:
 		- `--upsert-from-stdin` or `--from-file <path>`: the whole item, frontmatter and
 		  body, which replaces the stored one.

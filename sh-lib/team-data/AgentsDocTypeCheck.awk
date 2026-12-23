@@ -73,12 +73,17 @@ function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, 
 		return (misfit == "" ? "" : "is not bare item names, comma-separated, no folder, no .md, no brackets") ;
 	}
 	if (formWord == "flag") return (valueIn == "true" ? "" : "is not the word true") ;
-	if (formWord == "channel-id") return (valueIn ~ /^(slack:[^: ]+(:[^: ]+)?|email:.+|telegram:.+)$/ ? "" : "is not slack:<channel>, slack:<channel>:<ts>, email:<..> or telegram:<..>") ;
+	if (formWord == "channel-id") return (valueIn ~ /^(slack:[^: ]+(:[^: ]+)?|email:.+|telegram:.+|rig:[a-z0-9][a-z0-9-]*(:[A-Za-z0-9._-]+)?)$/ ? "" : "is not slack:<channel>, slack:<channel>:<ts>, email:<..>, telegram:<..> or rig:<client-id>[:<session-id>]") ;
 	if (formWord == "session-id") return (valueIn ~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ ? "" : "is not one session id") ;
 	if (formWord == "members") {
 		misfit = listMisfit(valueIn, "^[A-Za-z][A-Za-z0-9._-]*$") ;
 		faultDetail = misfit ;
 		return (misfit == "" ? "" : "is not comma-separated member names") ;
+	}
+	if (formWord == "project-ids") {
+		misfit = listMisfit(valueIn, "^[A-Za-z0-9][A-Za-z0-9._/-]*$") ;
+		faultDetail = misfit ;
+		return (misfit == "" ? "" : "is not comma-separated project ids, no space, no empty entry") ;
 	}
 	if (formWord == "reviewer") return (valueIn ~ /^[A-Za-z0-9][A-Za-z0-9._:-]*$/ ? "" : "is not a reviewer (a member, a session, <session-id>:<member>, a routine, none)") ;
 	if (formWord == "approval-ref") return (valueIn ~ /^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?Z\)$/ ? "" : "is not <member> (<session-id>, <iso-utc>)") ;

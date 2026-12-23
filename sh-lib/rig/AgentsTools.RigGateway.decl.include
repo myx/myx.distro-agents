@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.RigGateway.decl.include -- the rig’s end of a connection on a stream: one JSON object a line on stdin, one a line on stdout, nothing else on stdout. The carrier moves the
-## lines; this is the core every carrier shares. The frames: hello, challenge, prove, ready (or refused, revoked), then sync and bye. A call is checked at each frame: the session is live
+## lines; this is the core every carrier shares. The frames: hello, challenge, prove, ready (or refused, revoked), then call (a board call, AgentsTools.RigBoardCall.decl.include), post (a relayed write, AgentsTools.RigPost.decl.include), mail (the replies of the team, AgentsTools.RigMail.decl.include), http (the model proxy, AgentsTools.RigModel.decl.include), sync and bye. A call is checked at each frame: the session is live
 ## (AgentsToolsRigSessionRequest) and the contact may make it (AgentsToolsRigApiGate). Sourced, never run. Functions only.
 ##
 
@@ -52,6 +52,26 @@ AgentsToolsRigGateway(){ ## rig name
 		gwWord="$( AgentsToolsRigGatewayField "$gwLine" op )"
 		[ "$gwWord" != "bye" ] || break
 		gwGate="$( AgentsToolsRigSessionRequest "$gwSession" )" || { printf '{"op":"denied","code":"%s"}\n' "$gwGate" ; break ; }
+		if [ "$gwWord" = "call" ] ; then
+			type AgentsToolsRigBoardCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigBoardCall.decl.include"
+			AgentsToolsRigBoardCall "$gwContact" "$gwSession" "$gwWorkspace" "$gwLine"
+			continue
+		fi
+		if [ "$gwWord" = "post" ] ; then
+			type AgentsToolsRigPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPost.decl.include"
+			AgentsToolsRigPost "$gwContact" "$gwClient" "$gwSession" "$gwWorkspace" "$gwLine"
+			continue
+		fi
+		if [ "$gwWord" = "http" ] ; then
+			type AgentsToolsRigModelCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigModel.decl.include"
+			AgentsToolsRigModelCall "$gwContact" "$gwClient" "$gwSession" "$gwWorkspace" "$gwLine"
+			continue
+		fi
+		if [ "$gwWord" = "mail" ] ; then
+			type AgentsToolsRigMail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigMail.decl.include"
+			AgentsToolsRigMail "$gwContact" "$gwClient" "$gwWorkspace" "$gwLine"
+			continue
+		fi
 		case "$gwWord:$( AgentsToolsRigGatewayField "$gwLine" subject )" in
 			sync:board) ;;
 			*) printf '%s\n' '{"op":"denied","code":"not-listed"}' ; continue ;;

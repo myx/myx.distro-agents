@@ -22,6 +22,8 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 					if [ -f "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/rig-client.session" ] ; then
 						type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
 						AgentsToolsRigSessionRead "$MDAT_SESSION_ID" && actingName="$rssIdentity"
+						## The rig runs a call of a rig client as a member of its own, after its gate allowed it (AgentsToolsRigBoardCall): the child it starts carries the name.
+						[ -z "$actingName" ] || [ -z "${MDAT_RIG_ACTS_AS:-}" ] || actingName="$MDAT_RIG_ACTS_AS"
 					fi
 				;;
 			esac

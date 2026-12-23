@@ -6,14 +6,6 @@
 
 ## ---- the sessions and their agents ----
 
-## A date as the registry holds it (2026-10-12_16:57_+0300), in seconds, or None.
-def registryEpoch(value):
-    try:
-        return datetime.datetime.strptime(value, "%Y-%m-%d_%H:%M_%z").timestamp()
-    except ValueError:
-        return None
-
-
 ## A date of the registry for the left pane, with how long ago it was.
 def registryDate(value):
     age = ageText(registryEpoch(value), nowEpoch())
@@ -448,13 +440,6 @@ def killRefusal(state, row):
     return "this session is finished" if target["kind"] == "session" else "this agent is not alive"
 
 
-## The rows of `--manager-session-kill`, plan and kill alike: field names after the row name.
-KILL_ROWS = {
-    "kill": ("session", "spawn", "member", "outcome", "status", "pids", "item"),
-    "dismiss": ("session", "question", "asker", "outcome"),
-    "close": ("session", "spawn", "member", "outcome", "item"),
-    "finish": ("session", "ended", "dismissed", "closed", "state"),
-}
 ## Outcome words of a `kill` row, shown and counted under; an unlisted one shows as printed.
 KILL_OUTCOMES = {
     "ended": ("ended", "ended"),
@@ -482,17 +467,6 @@ CLOSE_OUTCOMES = {
 KILL_LIVES = ("would-end",)
 ## How many rows of one sort the confirmation of a kill sets out, before it counts the rest.
 KILL_SHOWN = 6
-
-
-## Kill output as rows by name; other and short lines are dropped.
-def parseKillRows(text):
-    rows = dict((name, []) for name in KILL_ROWS)
-    for line in text.splitlines():
-        fields = line.split("\t")
-        names = KILL_ROWS.get(fields[0])
-        if names and len(fields) > len(names):
-            rows[fields[0]].append(dict(zip(names, fields[1:])))
-    return rows
 
 
 ## A count as the operation gives it, with its word, in the plural where it is not one.
@@ -929,27 +903,6 @@ def submitPrompt(state, dialog, button):
 DIALOG_HANDLERS["routine"] = submitRoutine
 DIALOG_HANDLERS["prompt"] = submitPrompt
 DIALOG_FILLS["prompt"] = fillPrompt
-
-
-## `--spawn-session` output as pane lines and one bottom line.
-def startAnswer(text, name, width):
-    told = {}
-    notes = []
-    for line in text.splitlines():
-        field, equals, value = line.partition("=")
-        if equals and field in ("SESSION_ID", "ROUTINE", "MEMBERS"):
-            told[field] = value.strip()
-        elif line.strip():
-            notes.append(line.strip())
-    lines = fieldLines([
-        ("session", told.get("SESSION_ID", "")),
-        ("name", (name or "none: it shows by its id") if told.get("SESSION_ID") else ""),
-        ("routine", told.get("ROUTINE", "")),
-        ("members", ", ".join(told.get("MEMBERS", "").split())),
-    ] + [("note", note) for note in notes], width)
-    if told.get("SESSION_ID"):
-        return lines, "started: session %s%s" % (told["SESSION_ID"], ", members " + ", ".join(told["MEMBERS"].split()) if told.get("MEMBERS") else "")
-    return lines, "the start answered no session id"
 
 
 ACTION_HANDLERS["kill"] = askKill

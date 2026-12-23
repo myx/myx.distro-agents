@@ -6,7 +6,7 @@
 ## Functions only, sourced, never run.
 ##
 
-## Send one answer to the channel its communication-channel-id names, as the member: email to the email driver, with the
+## Send one answer to the channel its communication-channel-id names, as the member: `rig:<client-id>` into the mailbox of that rig client (AgentsToolsRigMailDeliver), email to the email driver, with the
 ## thread's own address and message id, and the answer's first line as the subject; telegram to the Telegram driver, whose
 ## own parse gives it the chat. Prints the driver's own output; rc 0 sent, rc 1 refused, a service this file has no driver
 ## for, or an answer that is empty.
@@ -31,6 +31,10 @@ AgentsToolsCommsAnswerSend(){ ## channel-id, member -- the answer on stdin
 			## A mail carries a subject and an answer carries none of its own: the answer's first line is its subject.
 			read -r answerSubject <<< "$answerText"
 			printf '%s' "$answerText" | AgentsToolsCommsEmailSend "$answerMember" "$answerAddress" "$answerSubject" "$answerReplyTo"
+		;;
+		rig)
+			type AgentsToolsRigMailDeliver > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigMail.decl.include"
+			printf '%s' "$answerText" | AgentsToolsRigMailDeliver "$answerId" "$answerMember"
 		;;
 		telegram)
 			type AgentsToolsCommsTelegram > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTelegram.decl.include"

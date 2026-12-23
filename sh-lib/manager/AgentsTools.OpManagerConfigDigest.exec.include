@@ -46,6 +46,19 @@
 						else
 							AgentsToolsManagerSettingsLine workspace mode full-team-rig missing no
 						fi
+						## A rig client says the URL of its team rig and the key it proves itself with, the fingerprint and the public key line (its blanks written `_`), which is what the rig’s administrator registers.
+						if [ "${modeValue:-}" = "rig-client" ] ; then
+							rigUrlValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_URL ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+							if [ -n "$rigUrlValue" ] ; then AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_URL set "$rigUrlValue" ; else AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_URL missing "" ; fi
+							if [ -f "${MMDAPP%/}/.local/agents/rig-client/key.pub" ] ; then
+								rigKeyPrint="$( ssh-keygen -l -f "${MMDAPP%/}/.local/agents/rig-client/key.pub" 2> /dev/null | awk '{ print $2 ; exit ; }' )" || :
+								AgentsToolsManagerSettingsLine workspace mode rig-client-key set "$rigKeyPrint"
+								AgentsToolsManagerSettingsLine workspace mode rig-client-public-key set "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "${MMDAPP%/}/.local/agents/rig-client/key.pub" )"
+							else
+								AgentsToolsManagerSettingsLine workspace mode rig-client-key missing ""
+								AgentsToolsManagerSettingsLine workspace mode rig-client-public-key missing ""
+							fi
+						fi
 						## A team rig says whether this host is its rig host: active here, or passive.
 						if [ "${modeValue:-}" = "team-rig" ] ; then
 							type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"

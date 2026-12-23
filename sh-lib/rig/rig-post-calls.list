@@ -1,0 +1,6 @@
+## The writes a rig client may relay to the rig, declared once: a row an operation of DistroAgentsItems, two fields with a TAB between them. Read by AgentsToolsRigRoute.
+##   operation   the operation, as the local caller writes it, in the form `<member> <item-filename> --from-file <path>` (the file holds the title and the body)
+##   kind        the kind of the frame `post`, which names the gate row `command:post` of rig-api-ops.list and the writer the rig uses
+## The rig writes the item itself, as the member the call acts as, and stamps its channel id. The client sends the title and the body only.
+--upsert-inbox-inquiry	inquiry
+--grooming-create-backlog	task

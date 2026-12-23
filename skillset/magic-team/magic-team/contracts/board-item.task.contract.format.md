@@ -44,6 +44,8 @@ Concrete, ready-to-execute work.
 | `supersedes` | optional | member | `item-names` | Items this one replaces. |
 | `superseded-by` | optional | member | `item-names` | Items that replace this one. |
 | `epic` | optional | member | `word` | The epic blueprint the item belongs to, by its vault name. With no `approved-by` of its own, the item takes that blueprint's go. |
+| `mdsc-select-projects` | optional | member | `project-ids` | The projects the item works on, a simple list: the same as the project selector with `--select-on` for each. |
+| `mdsc-project-selector` | optional | member | `text` | The projects the item works on, as one project selector of the distro, written as its options. Read with `mdsc-select-projects` together. With neither key, the item belongs to the whole team. |
 | `approved-by` | optional | member | `approval-ref` | Who gave the go, with the session and the time. Written with `approved-at`. |
 | `approved-at` | optional | member | `date-time` | When the go was given. Written with `approved-by`. |
 | `communication-channel-id` | optional | either | `channel-id` | The one external message the item traces to. A Slack message is `slack:<channel>:<thread root ts>`. `slack:<channel>` names a place and no thread. The tooling writes it at ingest, and a promoted item carries it unchanged. |
@@ -85,7 +87,7 @@ Concrete, ready-to-execute work.
 - `owner-name` — a `member`, or a non-acting owner such as an external contact.
 - `item-names` — bare item names, no folder, no `.md`, comma-separated, no brackets.
 - `approval-ref` — `<member> (<session-id>, <iso-utc>)`.
-- `channel-id` — `slack:<channel>`, `slack:<channel>:<ts>` or `email:<…>`.
+- `channel-id` — `slack:<channel>`, `slack:<channel>:<ts>`, `email:<…>`, or `rig:<client-id>` and `rig:<client-id>:<session-id>` for a document a rig client wrote (the client id is a contact id and the slug of its workspace label).
 - `text` — free text on one line.
 - `session-id` — one session id.
 - `members` — comma-separated `member` names.
@@ -96,6 +98,7 @@ Concrete, ready-to-execute work.
 - `audit-path` — a path under the audit store, as the audit reader names it.
 - `epoch-seconds` — whole seconds since the epoch.
 - `routine` — a routine's file name without `.md`, such as `magic-team.research.routine`.
+- `project-ids` — comma-separated project ids of the distro, each as the distro writes it (`<namespace>/<repository>/<project>`), no spaces, no empty entry.
 
 ## Body
 

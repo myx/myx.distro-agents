@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigRoute.decl.include -- the route of a call to the team rig: in rig-client mode, an operation of DistroAgentsItems that rig-board-calls.list names, or a write that rig-post-calls.list names, is made on the rig through the link, and
+## never on this workspace’s own team data. Asked by the front door of the tool file for each call of that tool. Sourced, never run. Functions only.
+##
+
+## The route of a relayed write: rc 9 where the operation is not on rig-post-calls.list or the mode is not rig-client, else the return code of the write on the rig. The words are `<member> <item-filename> --from-file <path>`,
+## and the file holds the title and the body: the client’s own front matter is not sent. The rig writes as its own member: nothing the caller names says who writes.
+AgentsToolsRigRoutePost(){ ## operation, words...
+	local postOp="$1" postRowOp postKind="" postRowKind postMode postSource postMatter postBody postTo="-" postName postSrc postTitle postTemp="" agentsRigLinkExplain=yes agentsRigCallMember=""
+	while IFS=$'\t' read -r postRowOp postRowKind ; do
+		case "$postRowOp" in ''|'#'*) continue ;; esac
+		[ "$postRowOp" != "$postOp" ] || { postKind="$postRowKind" ; break ; }
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-post-calls.list"
+	[ -n "$postKind" ] || return 9
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r postMode postSource <<< "$( AgentsToolsTeamDataGateMode )"
+	[ "$postMode" = "rig-client" ] || return 9
+	shift
+	case "$postKind" in
+		inquiry)
+			if [ $# -ne 4 ] || [ "$3" != "--from-file" ] || [ ! -f "$4" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: ${postOp#--}: in rig-client mode this is sent as <member> <item-filename> --from-file <path>, a file that holds the title and the body -- nothing was sent" >&2
+				return 1
+			fi
+			postTo="$1" postName="$2" postSrc="$4" postTitle="Inquiry"
+			[ -z "${MDAT_SPAWN_AGENT:-}" ] || agentsRigCallMember="$MDAT_SPAWN_AGENT"
+		;;
+		task)
+			## The front door puts the member the caller acts as in front of an operation of the coordinator: the rig writes a task as magic-coordinator whoever asks, so it is dropped.
+			[ $# -ne 5 ] || shift
+			if [ $# -ne 4 ] || [ "$2" != "--owner-header-value" ] || [ "$4" != "--upsert-from-stdin" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: ${postOp#--}: in rig-client mode this is sent as <item-filename> --owner-header-value <value> --upsert-from-stdin, the title and the body on the standard input -- nothing was sent" >&2
+				return 1
+			fi
+			postName="$1" postTitle="Task"
+			postTemp="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/rig-route.XXXXXX" )" || return 1
+			cat > "$postTemp"
+			postSrc="$postTemp"
+		;;
+		*) return 9 ;;
+	esac
+	postMatter="$( LC_ALL=C awk -v kind="$postTitle" 'BEGIN { prefix = "# " kind ": " ; } NR == 1 && $0 == "---" { fm = 1 ; next ; } fm && $0 == "---" { fm = 0 ; next ; } fm { next ; } index( $0, prefix ) == 1 { print substr( $0, length( prefix ) + 1 ) ; exit ; }' "$postSrc" )"
+	postBody="$( LC_ALL=C awk -v kind="$postTitle" 'BEGIN { prefix = "# " kind ": " ; } NR == 1 && $0 == "---" { fm = 1 ; next ; } fm && $0 == "---" { fm = 0 ; next ; } fm { next ; } !titled && index( $0, prefix ) == 1 { titled = 1 ; next ; } titled { if ( !begun && $0 == "" ) { next ; } begun = 1 ; print ; }' "$postSrc" )"
+	[ -z "$postTemp" ] || rm -f "$postTemp"
+	type AgentsToolsRigLinkPostUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+	AgentsToolsRigLinkPostUrl "$postKind" "$postTo" "$postName" "$postMatter" "$postBody"
+}
+
+## The route of one call: rc 9 where it is not routed (the call goes on as it was), else the return code of the call on the rig. The front door has put the member the local caller acts as in front of the
+## words, where the operation takes one. The route sends it to the rig as the member the call acts as, unless it is the name the console answers as (`user-<account>`): the rig then answers as its own member. A contact acts as a member only by permission, which the rig checks.
+## A word `--team-member` and its value are dropped wherever they stand.
+AgentsToolsRigRoute(){ ## operation, words...
+	local routeOp="$1" routeRowOp routeMember="" routeWord="" routeListed="" routeMode routeSource routeArgs=() agentsRigLinkExplain=yes agentsRigCallMember=""
+	while IFS=$'\t' read -r routeRowOp _ _ routeMember routeWord _ ; do
+		case "$routeRowOp" in ''|'#'*) continue ;; esac
+		[ "$routeRowOp" != "$routeOp" ] || { routeListed="yes" ; break ; }
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-board-calls.list"
+	if [ -z "$routeListed" ] ; then
+		AgentsToolsRigRoutePost "$@"
+		return $?
+	fi
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r routeMode routeSource <<< "$( AgentsToolsTeamDataGateMode )"
+	[ "$routeMode" = "rig-client" ] || return 9
+	shift
+	## The front door puts the member the local caller acts as in front of the words, where the operation takes one. The rig answers every call as its own member, so it is dropped.
+	if [ "$routeMember" != "-" ] && [ $# -gt 0 ] ; then
+		case "$1" in user-*) ;; *) agentsRigCallMember="$1" ;; esac
+		shift
+	fi
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--team-member) shift ; [ $# -eq 0 ] || shift ;;
+			*) routeArgs+=( "$1" ) ; shift ;;
+		esac
+	done
+	type AgentsToolsRigLinkCallUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+	AgentsToolsRigLinkCallUrl "$routeWord" "$routeOp" ${routeArgs[@]+"${routeArgs[@]}"}
+}

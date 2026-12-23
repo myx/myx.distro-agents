@@ -49,17 +49,6 @@ def routineVerdictLook(word):
     return LEVEL_OK if word == "yes" else LEVEL_BAD if word == "no" else None
 
 
-## What `--manager-routine-frontmatter` printed of a routine, its `---` block as `fm<TAB>key<TAB>value` rows: the pairs, in
-## their order. It reads nothing itself: the rows come from the operation.
-def parseRoutineFrontmatter(text):
-    front = []
-    for line in text.split("\n"):
-        fields = line.split("\t")
-        if fields[0] == "fm" and len(fields) >= 3:
-            front.append((fields[1], fields[2] or "-"))
-    return front
-
-
 ## The routines of a level as one table, whole in the left window: the name, the executors, the kind of
 ## its session, its state in its colour, when it last ran, and whether it runs by itself.
 def routinesStateSummary(state, path, row, form):
@@ -98,22 +87,9 @@ def routineVerdictOf(state, routine):
 
 
 ## The command that launches a routine: the spawner's start path with this routine's own selector,
-## the one `Launchpad` runs (`AgentsManagerScreen.Roots.py`: "launch": --spawn-session --routine <id>).
+## the one `Launchpad` runs (`LocalManagerScreen.Roots.py`: "launch": --spawn-session --routine <id>).
 def routineLaunch(routine):
     return "DistroAgentsDispatcher.fn.sh --spawn-session --routine %s" % routine["selector"]
-
-
-## What `--routine-stats` printed, as the rows of the runs the routines have: a dict by a routine's selector, each its one `routine` row, TAB-separated
-## (runs, succeeded, failed, running, when it last ran, how that ended, when it last succeeded, its tokens and its members). The `run history` action
-## reads every routine's rows (the manager's `--manager-stats-routines`, the Dispatcher's `--routine-stats` with no name, which never fails) and shows
-## the one row of the routine selected, so a routine with no run reads the same `no run` line as one that has, and no read fails for it.
-def parseRoutineHistory(text):
-    held = {}
-    for line in text.splitlines():
-        fields = line.split("\t")
-        if fields[0] == "routine" and len(fields) > 1:
-            held[fields[1]] = fields
-    return held
 
 
 ## The run history of the routine selected, as facts: what the Dispatcher says of its runs. A routine that has no run says so, in its place.

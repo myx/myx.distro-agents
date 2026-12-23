@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigBoardCall.decl.include -- the rig’s end of one board call of a rig client: the frame `call`, checked against the gate and the list of board calls (rig-board-calls.list), run as the
+## session of the contact, and answered with a `result` frame. The client holds nothing of it. Sourced, never run. Functions only.
+##
+
+## One field of a frame, decoded; nothing where it has none.
+AgentsToolsRigBoardCallField(){ ## frame line, path
+	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+}
+
+## One refusal frame: the code, and the detail where there is one.
+AgentsToolsRigBoardCallDeny(){ ## code, [detail]
+	printf '{"op":"denied","code":"%s"%s}\n' "$1" "${2:+,\"detail\":\"$2\"}"
+}
+
+## Whether a value fits its kind: rc 0 where it does.
+AgentsToolsRigBoardCallKindOk(){ ## kind, value
+	case "$1:$2" in
+		name:''|name:*[!A-Za-z0-9._-]*|name:[.-]*|text:''|text:*[!A-Za-z0-9._-]*|number:''|number:*[!0-9]*|state:''|state:*[!a-z]*) return 1 ;;
+		number:*) [ "${#2}" -le 6 ] ; return ;;
+		text:*) [ "${#2}" -le 64 ] ; return ;;
+		name:*|state:*) return 0 ;;
+	esac
+	return 1
+}
+
+## The file of one item of a store of the rig by its name, for the call word of its read: the board, the inboxes, the vault or the audit store. Nothing where the name is no item there.
+AgentsToolsRigBoardCallItemFile(){ ## call word, item name
+	local fileStore=""
+	case "$1" in
+		board-read) fileStore="board" ;;
+		inbox-read) fileStore="inboxes" ;;
+		vault-read) fileStore="vault" ;;
+		audit-read) fileStore="audit" ;;
+		*) return 0 ;;
+	esac
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/$fileStore" ] || return 0
+	find "$MDAT_DATA_ROOT/$fileStore" -type f -name "$2" 2> /dev/null | LC_ALL=C sort | head -1
+}
+
+## The answer to one `call` frame, on standard output: a `result` frame with the return code of the rig’s own operation, its standard output and its standard error, or a `denied` frame.
+## The caller has already seen to the session. The operation and every word of it must be on the list, and the contact must pass the gate.
+AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
+	local callContact="$1" callSession="$2" callWorkspace="$3" callFrame="$4" callOp callRow callNames callOptions callMemberOpt callWord callScope callItem callFile callMember callCount callIndex=0 callArg callWant="" callGiven=0 callEntry callGate callRc=0 callOut callErr
+	local callArgs=() callEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
+	callOp="$( AgentsToolsRigBoardCallField "$callFrame" operation )"
+	callRow="$( LC_ALL=C awk -F'\t' -v op="$callOp" '/^#/ || NF == 0 { next ; } $1 == op { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-board-calls.list" )"
+	[ -n "$callRow" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+	IFS=$'\t' read -r callNames callOptions callMemberOpt callWord callScope <<< "$callRow"
+	[ "$( AgentsToolsRigBoardCallField "$callFrame" call )" = "$callWord" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+	[ "$callMemberOpt" != "-" ] || callMemberOpt=""
+	callCount="$( AgentsToolsRigBoardCallField "$callFrame" args.__count )"
+	case "$callCount" in ''|*[!0-9]*) AgentsToolsRigBoardCallDeny not-listed ; return 0 ;; esac
+	[ "$callCount" -le 12 ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+	while [ "$callIndex" -lt "$callCount" ] ; do
+		callArg="$( AgentsToolsRigBoardCallField "$callFrame" "args.$callIndex" )"
+		callIndex=$(( callIndex + 1 ))
+		if [ -n "$callWant" ] ; then
+			AgentsToolsRigBoardCallKindOk "$callWant" "$callArg" || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+			callWant=""
+		else
+			case "$callArg" in
+				--*)
+					callEntry=""
+					case ",$callOptions," in *",$callArg="*) callEntry="${callOptions#*"$callArg="}" ; callEntry="${callEntry%%,*}" ;; esac
+					[ -n "$callEntry" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+					case "$callEntry" in flag) ;; *) callWant="$callEntry" ;; esac
+				;;
+				*)
+					AgentsToolsRigBoardCallKindOk name "$callArg" || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+					callGiven=$(( callGiven + 1 ))
+					[ -n "$callItem" ] || callItem="$callArg"
+				;;
+			esac
+		fi
+		callArgs+=( "$callArg" )
+	done
+	{ [ -z "$callWant" ] && [ "$callGiven" = "$callNames" ] ; } || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+	## The gate. A read of one item is read at the products of the projects the item names, where the item is there. A listing, and an item that is not there, are read at the team.
+	callFile=""
+	[ "$callScope" != "item" ] || callFile="$( AgentsToolsRigBoardCallItemFile "$callWord" "$callItem" )"
+	if [ -n "$callFile" ] ; then
+		type AgentsToolsRigItemGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProducts.decl.include"
+		callGate="$( AgentsToolsRigItemGate "$callContact" "call:$callWord" "$callWorkspace" "$callFile" )" || {
+			AgentsToolsRigApiGateDeniedFrame "$callGate" ; return 0
+		}
+	else
+		callGate="$( AgentsToolsRigApiGate "$callContact" "call:$callWord" "$callWorkspace" "" )" || {
+			AgentsToolsRigApiGateDeniedFrame "$callGate" ; return 0
+		}
+	fi
+	callMember="$( AgentsToolsRigBoardCallField "$callFrame" member )"
+	if [ -n "$callMember" ] ; then
+		case "$callMember" in [!A-Za-z]*|*[!A-Za-z0-9._-]*) AgentsToolsRigBoardCallDeny not-listed ; return 0 ;; esac
+		callGate="$( AgentsToolsRigApiGate "$callContact" act-as "$callWorkspace" "$callMember" )" || {
+			AgentsToolsRigApiGateDeniedFrame "$callGate" ; return 0
+		}
+	else
+		callMember="${MDAT_RIG_CALL_MEMBER:-magic-coordinator}"
+	fi
+	callOut="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/rig-call.XXXXXX" )" || { AgentsToolsRigBoardCallDeny unavailable ; return 0 ; }
+	callErr="$callOut.err"
+	env MDAT_SESSION_ID="$callSession" ${callMemberOpt:+MDAT_RIG_ACTS_AS="$callMember"} bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" "$callOp" ${callMemberOpt:+"$callMemberOpt" "$callMember"} "${callArgs[@]}" > "$callOut" 2> "$callErr" < /dev/null || callRc=$?
+	printf '{"op":"result","rc":%s,"out":"%s","err":"%s"}\n' "$callRc" "$( { cat "$callOut" ; printf X ; } | LC_ALL=C awk -f "$callEscape" )" "$( { cat "$callErr" ; printf X ; } | LC_ALL=C awk -f "$callEscape" )"
+	rm -f "$callOut" "$callErr"
+}

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigMail.decl.include -- the reply of the team to a contact who asked through a rig client. A member answers an item whose channel id is `rig:<client-id>[:<session-id>]` with the one answer send
+## of the team (AgentsToolsCommsAnswerSend), whose driver for the service `rig` is AgentsToolsRigMailDeliver: the answer is one message in the mailbox of that client on the rig, `.local/agents/rig-mail/<client-id>/
+## <message-id>.md`, and an acknowledged one moves to `read/`. The client reads its own mailbox, and no other, through the link (the frame `mail`, AgentsToolsRigMail). Sourced, never run. Functions only.
+##
+
+## Whether a text is a message id of a mailbox, `<YYYYMMDDTHHMMSSZ>-<number>`: rc 0 where it is.
+AgentsToolsRigMailIdOk(){ ## text
+	case "$1" in
+		[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z-[0-9]*) case "${1##*-}" in *[!0-9]*) return 1 ;; esac ; return 0 ;;
+	esac
+	return 1
+}
+
+## One answer delivered: the channel id and the member, the answer on standard input. The client must be recorded and not revoked. Prints `RIG-MAIL: <client-id> <message-id>`; rc 1, said, with nothing written for a client
+## that is not recorded or is revoked, a channel id with no client, and an empty answer.
+AgentsToolsRigMailDeliver(){ ## channel id, member
+	local mailChannel="$1" mailMember="$2" mailClient mailText mailStamp mailDir mailSeq=0 mailId mailFile
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsRigClientsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+	mailText="$( cat )"
+	[ -n "$mailText" ] || { echo "⛔ ERROR: ${MDSC_CMD:-rig-mail}: the answer for $mailChannel is empty. Nothing was sent." >&2 ; return 1 ; }
+	case "$mailChannel" in rig:?*) ;; *) echo "⛔ ERROR: ${MDSC_CMD:-rig-mail}: the channel $mailChannel is no rig:<client-id>. Nothing was sent." >&2 ; return 1 ;; esac
+	mailClient="${mailChannel#rig:}" ; mailClient="${mailClient%%:*}"
+	AgentsToolsContactsRecordSlug "$mailClient" || { echo "⛔ ERROR: ${MDSC_CMD:-rig-mail}: the channel $mailChannel names no client id. Nothing was sent." >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "rig-mail" || return 1
+	AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$mailClient.md" && [ "$rclState" = "active" ] || { echo "⛔ ERROR: ${MDSC_CMD:-rig-mail}: the rig client $mailClient is not recorded or is revoked. Nothing was sent." >&2 ; return 1 ; }
+	mailDir="${MMDAPP:-/nonexistent}/.local/agents/rig-mail/$mailClient"
+	mkdir -p "$mailDir" || return 1
+	mailStamp="$( date -u +%Y%m%dT%H%M%SZ )"
+	while : ; do
+		mailSeq=$(( mailSeq + 1 )) ; mailId="$mailStamp-$mailSeq" mailFile="$mailDir/$mailId.md"
+		[ ! -e "$mailFile" ] && [ ! -e "$mailDir/read/$mailId.md" ] && break
+	done
+	{ printf '%s\n' '---' "from: $mailMember" "at: $( date -u +%Y-%m-%dT%H:%M:%SZ )" "channel: $mailChannel" '---' ; printf '%s\n' "$mailText" ; } > "$mailFile.new" && mv "$mailFile.new" "$mailFile" || return 1
+	printf 'RIG-MAIL: %s %s\n' "$mailClient" "$mailId"
+}
+
+## The answer to one `mail` frame of the client, on standard output: a `result` frame with the text of the answer, or a `denied` frame. `do` is `list` (a row `<id> TAB <member> TAB <time> TAB <first line>` for each message not
+## acknowledged, oldest first), `fetch` (one message whole) or `ack` (the message moved to `read/`). The mailbox is the one of the client the key proved, and no other.
+AgentsToolsRigMail(){ ## contact id, client id, workspace, frame line
+	local mailContact="$1" mailClient="$2" mailWorkspace="$3" mailFrame="$4" mailDo mailMsg mailGate mailOut="" mailRc=0 mailDir mailFile
+	local mailEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
+	mailGate="$( AgentsToolsRigApiGate "$mailContact" mail "$mailWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$mailGate" ; return 0 ; }
+	mailDo="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=do -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
+	mailMsg="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=id -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
+	mailDir="${MMDAPP:-/nonexistent}/.local/agents/rig-mail/$mailClient"
+	case "$mailDo" in
+		list)
+			for mailFile in "$mailDir"/*.md ; do
+				[ -f "$mailFile" ] || continue
+				mailOut="$mailOut$( LC_ALL=C awk -v id="${mailFile##*/}" 'BEGIN { sub( /\.md$/, "", id ) ; } NR == 1 { next ; } /^---$/ { body = 1 ; next ; } !body && /^from: / { from = substr( $0, 7 ) ; } !body && /^at: / { at = substr( $0, 5 ) ; } body && first == "" { first = $0 ; } END { gsub( /[ \t]/, "_", first ) ; printf "%s\t%s\t%s\t%s\n", id, from, at, first ; }' "$mailFile" )"$'\n'
+			done
+		;;
+		fetch|ack)
+			{ AgentsToolsRigMailIdOk "$mailMsg" && [ -f "$mailDir/$mailMsg.md" ] ; } || { printf '%s\n' '{"op":"denied","code":"not-found"}' ; return 0 ; }
+			if [ "$mailDo" = fetch ] ; then mailOut="$( LC_ALL=C awk 'NR == 1 { next ; } /^---$/ && !body { body = 1 ; next ; } body { print ; }' "$mailDir/$mailMsg.md" )"$'\n'
+			else mkdir -p "$mailDir/read" && mv "$mailDir/$mailMsg.md" "$mailDir/read/$mailMsg.md" || mailRc=1 ; fi
+		;;
+		*) printf '%s\n' '{"op":"denied","code":"not-listed"}' ; return 0 ;;
+	esac
+	printf '{"op":"result","rc":%s,"out":"%s","err":""}\n' "$mailRc" "$( { printf '%s' "$mailOut" ; printf X ; } | LC_ALL=C awk -f "$mailEscape" )"
+}

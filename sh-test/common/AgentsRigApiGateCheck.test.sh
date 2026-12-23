@@ -81,7 +81,7 @@ rigAssert "tier-client reads a document subject: allow" "$( rigGate cleo sync:do
 rigAssert "tier-client does not read the board: tier" "$( rigGate cleo sync:board ws1 rmm2 )" "1|tier rmm2 tier-admin"
 rigAssert "a scope tier of admin for the project reads the board there" "$( rigGate boss sync:board ws1 rmm2 )" "0|allow read-board"
 rigAssert "and not in another project, where the record’s own tier-client stands" "$( rigGate boss sync:board ws1 other )" "1|tier other tier-admin"
-rigAssert "tier-owner posts: allow, by the relay family" "$( rigGate chief command:post ws1 rmm2 )" "0|allow relay"
+rigAssert "tier-owner posts: allow, by the inbox-write family" "$( rigGate chief command:post ws1 rmm2 )" "0|allow inbox-write"
 
 echo "-- 5. a grant --"
 rigAllow cleo rig 'read-board/ws1/rmm2/**' human-owner

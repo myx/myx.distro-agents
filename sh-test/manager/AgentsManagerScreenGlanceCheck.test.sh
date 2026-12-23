@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the glance list of the manager screen (sh-lib/manager/AgentsManagerScreen.Glance.py), run rather than read (F11.12). The list of the
+## Behavioural check on the glance list of the manager screen (sh-lib/manager/LocalManagerScreen.Glance.py), run rather than read (F11.12). The list of the
 ## right window already draws each row as its identity, its state at its end and, where it carries one, its number in a narrow column; the glance adds what it
 ## still needed: a `/` filter that narrows the rows already read, and a key that opens the full table of the level. Held: `/` opens a line on the last line of
 ## the list window, what is typed narrows the listed rows by what the glance shows of them (identity, state, number), Enter keeps the filter, Esc clears it, and
