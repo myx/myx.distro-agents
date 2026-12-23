@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigApiGate.decl.include -- whether a contact may make a call of the rig API: the operation list (rig-api-ops.list), the tier of the contact for
+## the project, and the grants to the contact, tool `rig`, target <family>/<workspace>/<project>/**. Sourced, never run. Functions only.
+##
+
+## The rank of a contact tier word, 0 to 4; a word that is none, or nothing, is 0.
+AgentsToolsRigApiGateRank(){ ## tier word
+	case "$1" in
+		tier-contact) printf '1' ;;
+		tier-client) printf '2' ;;
+		tier-admin) printf '3' ;;
+		tier-owner) printf '4' ;;
+		*) printf '0' ;;
+	esac
+}
+
+## Whether the contact is allowed the family in the workspace and project: not denied, then a grant that covers it, then the tier of the contact for the project.
+## rc 0 allowed, rc 1 not.
+AgentsToolsRigApiGateAllows(){ ## contact id, family, minimum tier, workspace, project
+	local allowTarget="$2/$4/$5" allowTier
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	! AgentsToolsPermissionStandingDenied "contact:$1" rig "$allowTarget" > /dev/null 2>&1 || return 1
+	AgentsToolsPermissionContactAllows "contact:$1" rig "$allowTarget" > /dev/null && return 0
+	[ "$3" != "grant-only" ] || return 1
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecordPersonRead "$MDAT_DATA_ROOT/contacts/persons/$1.md" || return 1
+	allowTier="$( AgentsToolsContactsTiersTierFor "$5" )"
+	[ "$( AgentsToolsRigApiGateRank "${allowTier:-tier-moot}" )" -ge "$( AgentsToolsRigApiGateRank "$3" )" ]
+}
+
+## --- a call of a contact: `allow <family>` rc 0, or one code rc 1: unauthenticated, not-listed, `tier <project> <minimum tier>` or `grant <family>`.
+AgentsToolsRigApiGate(){ ## contact id, operation, workspace, project, [verb group]
+	local gateRowOp gateFamily gateKind gateMin gateFound=""
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	[ -n "$1" ] && AgentsToolsPermissionContactRecord "contact:$1" > /dev/null || { echo "unauthenticated" ; return 1 ; }
+	while IFS=$'\t' read -r gateRowOp gateFamily gateKind gateMin ; do
+		case "$gateRowOp" in ''|'#'*) continue ;; esac
+		[ "$gateRowOp" = "$2" ] || continue
+		gateFound="yes" ; break
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-api-ops.list"
+	[ -n "$gateFound" ] || { echo "not-listed" ; return 1 ; }
+	case "$gateFamily" in
+		*'<verb-group>')
+			case "${5:-}" in ''|-*|*[!a-z0-9-]*) echo "not-listed" ; return 1 ;; esac
+			gateFamily="${gateFamily%<verb-group>}$5"
+		;;
+		-) echo "allow" ; return 0 ;;
+	esac
+	if AgentsToolsRigApiGateAllows "$1" "$gateFamily" "$gateMin" "$3" "$4" ; then
+		echo "allow $gateFamily"
+		return 0
+	fi
+	if [ "$gateMin" = "grant-only" ] ; then echo "grant $gateFamily" ; else echo "tier $4 $gateMin" ; fi
+	return 1
+}
+
+## Whether a contact holds a call the permission model asks about, tool `rig`, the target <family>/<workspace>/<project>[/**]: the contact signs a grant for what it
+## holds itself. rc 0 holds, rc 1 not. A chain of contacts that sign for each other ends at the fourth link.
+agentsRigGateDepth=0
+AgentsToolsRigApiGateHolds(){ ## contact id, target
+	local holdFamily="${2%%/*}" holdRest="${2#*/}" holdWorkspace holdProject holdRowOp holdRowFamily holdKind holdMin="" holdRc=0
+	[ "$holdRest" != "$2" ] || return 1
+	holdWorkspace="${holdRest%%/*}" holdProject="${holdRest#*/}" ; holdProject="${holdProject%/\*\*}"
+	[ "$holdProject" != "$holdRest" ] || holdProject=""
+	[ "$agentsRigGateDepth" -lt 4 ] || return 1
+	while IFS=$'\t' read -r holdRowOp holdRowFamily holdKind holdMin ; do
+		case "$holdRowOp" in ''|'#'*) continue ;; esac
+		case "$holdRowFamily" in
+			*'<verb-group>') case "$holdFamily" in "${holdRowFamily%<verb-group>}"?*) break ;; esac ;;
+			"$holdFamily") break ;;
+		esac
+		holdMin=""
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-api-ops.list"
+	[ -n "$holdMin" ] || return 1
+	agentsRigGateDepth=$(( agentsRigGateDepth + 1 ))
+	AgentsToolsRigApiGateAllows "$1" "$holdFamily" "$holdMin" "$holdWorkspace" "$holdProject" || holdRc=1
+	agentsRigGateDepth=$(( agentsRigGateDepth - 1 ))
+	return "$holdRc"
+}

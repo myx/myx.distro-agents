@@ -1,0 +1,21 @@
+## The operations of the rig API, declared once: a row an operation, four fields with a TAB between them. Read by AgentsToolsRigApiGate.
+##   operation       the wire operation, `sync:<subject>` and `command:<kind>` with the thing they take after the colon
+##   family          the word a grant names: the tool word `rig` and the target <family>/<workspace>/<project>/**; `<verb-group>` is the verb group
+##                   the call carries, so one console family stands for each group; `-` for an operation no scope bounds
+##   kind            read, write, console, spawn or session
+##   minimum tier    the lowest contact tier of the project that allows the call by itself, or `grant-only`: only a grant allows it
+## A grant adds to what a tier allows, and a deny row of the permission model wins over both.
+bye	-	session	tier-moot
+sync:board	read-board	read	tier-admin
+sync:states	read-states	read	tier-admin
+sync:tasks	read-tasks	read	tier-admin
+sync:knowledge	read-knowledge	read	tier-admin
+sync:documents	read-documents	read	tier-client
+command:post	relay	write	tier-admin
+command:task	relay	write	tier-admin
+command:console	console-<verb-group>	console	grant-only
+command:spawn	spawn-in-rig	spawn	grant-only
+offer	spawn	spawn	grant-only
+grant	spawn	spawn	grant-only
+stop	spawn	spawn	grant-only
+state	spawn	spawn	grant-only

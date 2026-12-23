@@ -7,30 +7,14 @@
 ## THE QUERY starts with AND: --query-keyword, --query-pattern and --query-glob (each given once or more), and --query-open-and ... --query-close, --query-open-or ... --query-close for a group; it is answered by the section (AgentsKnowledgeScan.awk), a term holding of it when a line of the section answers it. THE RESULT is markdown by default, each source that answers a section of its own named by the source (the path below the workspace or the team data root) holding the sections that answer, merged by the one nesting engine (--intern-merge-md-files, AgentsTools.InternMergeMdFiles.decl.include); under `--mdat-output-format json`, before the operation word, it is JSON: {"entries":[{"source":..,"store":..,"section":..,"snippet":..}]}.
 ##
 
-## The ids of the projects a selector selects, one a line; none given, the session's registered selector words, and a session with no
-## registration every project of the workspace. Read from the workspace's source, in a subshell of its own.
+## The ids of the projects a selector selects, one a line; none given, every project of the workspace. Read from the workspace's source, in a subshell of its own.
 AgentsToolsKnowledge(){ ## ListDistroProjects selector words...
 	(
 		set +e
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
 		AgentsContext --distro-from-source || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsKnowledge}: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
 		Require ListDistroProjects || :
-		if [ $# -gt 0 ] ; then
-			:
-		elif [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
-			set -- --select-all
-		else
-			## Each registration line holds several words, split into separate arguments as given and never globbed, as AgentsToolsSessionProjectsRebuilt does.
-			local knowProjWords="" knowProjDefault=()
-			type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include" || exit 1
-			set -f
-			while IFS= read -r knowProjWords ; do
-				knowProjDefault+=( $knowProjWords )
-			done < <( AgentsToolsSessionProjects "${MDAT_SPAWN_SESSION_ID}" )
-			set +f
-			[ ${#knowProjDefault[@]} -gt 0 ] || knowProjDefault=( --select-all )
-			set -- "${knowProjDefault[@]}"
-		fi
+		[ $# -gt 0 ] || set -- --select-all
 		Distro ListDistroProjects "$@" < /dev/null
 	)
 }
@@ -163,6 +147,25 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 	esac
 	local knowFiles knowRows knowGroups knowArgs=() knowPath knowRef knowPre knowCaps knowCaption knowUnread="" knowScanRc=0
 	local knowStoreMap="" knowStoreList="" knowStoreScratch="" knowStoreDir knowStoreRef knowStoreCount=0 knowStoreOut
+	if [ ${#knowSelector[@]} -eq 0 ] ; then
+		case "$knowSources" in
+			*" --add-source-docs"*)
+				## The default selector words come from the session registration: the calling session's words, as AgentsToolsActingSession names it, and every project for a session with none.
+				local knowProjWords="" knowProjSession=""
+				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
+				knowProjSession="$( AgentsToolsActingSession )"
+				if [ -n "$knowProjSession" ] ; then
+					type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include" || return 1
+					## Each registration line holds several words, split into separate arguments as given and never globbed, as AgentsToolsSessionProjectsRebuilt does.
+					set -f
+					while IFS= read -r knowProjWords ; do
+						knowSelector+=( $knowProjWords )
+					done < <( AgentsToolsSessionProjects "$knowProjSession" )
+					set +f
+				fi
+			;;
+		esac
+	fi
 	knowFiles="$( AgentsToolsKnowledgeFiles $knowSources -- ${knowSelector[@]+"${knowSelector[@]}"} )" || return 1
 	if [ -z "$knowFiles" ] ; then
 		[ "$knowFormat" != json ] || printf '{"entries":[\n\n]}\n'

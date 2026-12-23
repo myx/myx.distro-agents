@@ -61,7 +61,7 @@ rigAssert "every listed local part exists" "$rigMissing" "0"
 rigAssert "no non-loaded .keep copy sits in either manager folder" "$( find "$rigAgents/manager" "$rigLocal/manager" -maxdepth 1 -name '*.keep' -print | wc -l | tr -d ' ' )" "0"
 
 rigEngineBad=0
-for rigOne in Plugins Looks Styles Windows State Layout Cells List Pane ViewTable ViewFeed ViewMarkdown ViewKinds Draw Dialogs Keys Terminal Reads CliForms ; do
+for rigOne in Plugins Looks Styles Windows State Layout Cells List Pane ViewTable ViewFeed ViewMarkdown ViewKinds Draw Dialogs Keys Terminal Reads Actions Mouse Menus CliForms ; do
 	rigListed "$rigLocal/config/screen-parts.list" | LC_ALL=C grep -xF "LocalManagerScreen.$rigOne.py" > /dev/null || rigEngineBad=$(( rigEngineBad + 1 ))
 	rigListed "$rigAgents/config/screen-parts.list" | LC_ALL=C grep -xF "AgentsManagerScreen.$rigOne.py" > /dev/null && rigEngineBad=$(( rigEngineBad + 1 ))
 done

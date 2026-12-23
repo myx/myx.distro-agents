@@ -11,7 +11,7 @@
 agentsPermissionFileTools=" Read Edit Write Execute Grep Glob "
 agentsPermissionReadTools=" Read Grep Glob "
 ## The tools an entry may name, listed here alone: a tool a gate comes to ask about is one more word.
-agentsPermissionEntryTools=" Read Grep Glob Edit Write MultiEdit NotebookEdit Execute Bash WebFetch WebSearch Agent Artifact cred spend "
+agentsPermissionEntryTools=" Read Grep Glob Edit Write MultiEdit NotebookEdit Execute Bash WebFetch WebSearch Agent Artifact cred spend rig "
 ## How many calls asked alone are answered for one session and task before the rest goes as one Permission set.
 agentsPermissionSingleAsks=1
 
@@ -91,6 +91,7 @@ AgentsToolsPermissionContactAllowsList(){ ## contact:<id>
 		listBy="${listRest%%:*}" ; listTime="${listRest#*:}"
 		[ -n "$listTool" ] && [ -n "$listTarget" ] && [ -n "$listBy" ] || continue
 		AgentsToolsPermissionUnescapeInto listTarget "$listTarget"
+		AgentsToolsPermissionUnescapeInto listBy "$listBy"
 		printf '%s\t%s\t%s\t%s\n' "$listTool" "$listTarget" "$listBy" "$listTime"
 	done
 }
@@ -805,6 +806,15 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 		printf 'human-owner'
 		return 0
 	fi
+	## A contact signs a grant of the rig API for what its own tier and grants reach there.
+	case "$holdMember:$holdTool" in
+		contact:?*:rig)
+			type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
+			AgentsToolsRigApiGateHolds "${holdMember#contact:}" "$holdTarget" || return 1
+			printf 'contact %s' "${holdMember#contact:}"
+			return 0
+		;;
+	esac
 	## The session's own sandbox, input/ and output/, is exempt from every deny row.
 	if [ -n "$holdSession" ] && [ -n "${MMDAPP:-}" ] && [ -n "$holdTarget" ] ; then
 		while IFS= read -r holdRoot ; do

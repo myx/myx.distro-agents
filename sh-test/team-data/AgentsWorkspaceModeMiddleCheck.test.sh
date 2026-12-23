@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the settings of the `rig-client` mode: a rig URL, asked by the configuration check (`--config-check`) in that mode and in no other. A client proves itself by a key
+## Behavioural check on the settings of the `rig-client` mode: a rig URL and the key of the workspace, asked by the configuration check (`--config-check`) in that mode and in no other. A client proves itself by a key
 ## pair and holds no token, so no token is asked or known. Held:
 ##   1. in `rig-client` mode with no URL set, the check fails and names the URL once, and names no token
 ##   2. in `just-agents` mode and in `team-rig` mode with no URL set, the check names no URL
@@ -9,6 +9,8 @@
 ##   4. a URL with no carrier scheme, or with clear text (`http://` or `ws://`) off loopback, is named as a fault, and one on loopback is not
 ##   5. the option catalogue knows the URL and not a token
 ##   6. the URL is no setting of a system whose settings a workspace may borrow from another: a Slack key is (the control), the URL is not
+##   7. in `rig-client` mode with no key of the workspace, or with its private or its public file alone, the check fails, names the key once and says which operation makes it; with the key
+##      made by that operation it passes; in the other two modes no key is named
 ## Offline: a rig of this check's own, a `curl` that refuses to run, no network. Every call is an `env -i` child that refuses to run outside this rig's tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -28,6 +30,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## A workspace of its own: the tier of the agent CLI set, so nothing but the keys under test can fail the check; the settings the caller adds follow.
+PATH=/usr/bin:/bin command -v ssh-keygen > /dev/null 2>&1 || { echo "⛔ ERROR: this machine has no ssh-keygen -- refusing to report a result" >&2 ; exit 1 ; }
 rigWorkspace(){ ## name, the settings lines to add (optional)
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/data" "$rigDir/bin" "$rigDir/home/.claude/skills/magic-coordinator" "$rigDir/home/.claude/skills/magic-team"
@@ -48,6 +51,15 @@ rigCheck(){ ## mode
 			cd "$MMDAPP" && bash "$RIG_FN" --config-check' < /dev/null 2>&1
 	printf 'rc=%s\n' "$?"
 }
+## The key of the workspace in rigDir, made by the key operation of the tooling, as an owner makes it.
+rigGenerate(){
+	env -i MDAT_WORKSPACE_MODE=rig-client HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		MMDAPP="$rigDir/ws" MDAT_DATA_ROOT="$rigDir/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+		MDAT_SKILLSET_ROOT="$rigDir/home/.claude/skills" RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
+		bash -c '
+			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree: $MMDAPP" >&2 ; exit 99 ;; esac
+			cd "$MMDAPP" && bash "$RIG_FN" --manager-keys-generate rig-client' < /dev/null > /dev/null 2>&1
+}
 rigNamed(){ ## output, the key -- how many lines name that key as failed
 	printf '%s\n' "$1" | grep -c -E "^$2: FAIL" || :
 }
@@ -65,6 +77,7 @@ rigAssert "team-rig: no URL is named, and a missing team key is (the control: th
 
 echo "-- 3. a rig client with a URL --"
 rigWorkspace https 'MDAT_RIG_URL=https://rig.invalid'
+rigGenerate
 rigOut="$( rigCheck rig-client )"
 rigAssert "https: no URL is named, and the check passes" "$( printf '%s\n' "$rigOut" | tail -n 1 ):$( rigNamed "$rigOut" MDAT_RIG_URL )" "rc=0:0"
 rigWorkspace wss 'MDAT_RIG_URL=wss://rig.invalid'
@@ -96,6 +109,23 @@ rigSystemOf(){ ## key
 	( MDLT_ORIGIN="$MDLT_ORIGIN" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include" && AgentsToolsMemberWorkspaceSettingsSettingSystemOf "$1" ) 2> /dev/null
 }
 rigAssert "a Slack key belongs to a system (the control), and the URL does not" "$( rigSystemOf SLACK_USER_TOKEN ):$( rigSystemOf MDAT_RIG_URL ):" "SLACK_::"
+
+echo "-- 7. the key of the workspace --"
+rigWorkspace nokey 'MDAT_RIG_URL=https://rig.invalid'
+rigOut="$( rigCheck rig-client )"
+rigAssert "a URL and no key: the check fails, names the key once, says which operation makes it, and names no URL" "$( printf '%s\n' "$rigOut" | tail -n 1 ):$( rigNamed "$rigOut" RIG_CLIENT_KEY ):$( printf '%s\n' "$rigOut" | grep -c -F -- '--manager-keys-generate rig-client' || : ):$( rigNamed "$rigOut" MDAT_RIG_URL )" "rc=1:1:1:0"
+rigGenerate
+rigOut="$( rigCheck rig-client )"
+rigAssert "the key made by that operation: the check passes and names no key (control: the same workspace failed a step before)" "$( printf '%s\n' "$rigOut" | tail -n 1 ):$( rigNamed "$rigOut" RIG_CLIENT_KEY )" "rc=0:0"
+rm -f "$rigDir/ws/.local/agents/rig-client/key.pub"
+rigOut="$( rigCheck rig-client )"
+rigAssert "a private file alone is no key: named" "$( rigNamed "$rigOut" RIG_CLIENT_KEY )" 1
+rigGenerate
+rm -f "$rigDir/ws/.local/agents/rig-client/key"
+rigOut="$( rigCheck rig-client )"
+rigAssert "a public file alone is no key: named" "$( rigNamed "$rigOut" RIG_CLIENT_KEY )" 1
+rigWorkspace nokey-other 'MDAT_RIG_URL=https://rig.invalid'
+rigAssert "no key is named in just-agents mode or in team-rig mode, where none stands" "$( rigNamed "$( rigCheck just-agents )" RIG_CLIENT_KEY ):$( rigNamed "$( rigCheck team-rig )" RIG_CLIENT_KEY )" "0:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORKSPACE MODE MIDDLE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

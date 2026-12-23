@@ -7952,10 +7952,12 @@
 		--all-rig-clients [--contact <id>]
 		--rig-client-record <client-id>
 			Contacts' operations (DistroAgentsContacts.fn.sh), read-only. TAB-separated rows
-			`rig-client <client-id> <contact-id> <state> <fingerprint> <workspace>`: `--find-rig-client`
-			the one a fingerprint or a client id names, rc 1 with none; `--all-rig-clients` every
-			one, or those of one contact. `--rig-client-record`: the record, whole; rc 1 for a
-			client not recorded.
+			`rig-client <client-id> <contact-id> <state> <fingerprint> <workspace> <tier> <scope-tiers>`,
+			the last two those of the contact, `-` with none: `--find-rig-client` the one a
+			fingerprint or a client id names, rc 1 with none; `--all-rig-clients` every one, or
+			those of one contact. Both read the kept index `.local/agents/rig-clients.kept`, which
+			a lookup checks against the record it names, and refuse where the index can be neither
+			read nor made. `--rig-client-record`: the record, whole; rc 1 for a client not recorded.
 
 		--skillset-validate-routine <routine-file|--from-stdin>
 			DistroAgentsTesting.fn.sh's operation. Checks a routine file against

@@ -8,7 +8,7 @@
 ##   2. a contact holds any number: a second key under another label reads back beside the first
 ##   3. refused, with nothing written: the same fingerprint again, the same client id with another key, a line that is no one ssh-ed25519
 ##      key, a key given as a word of the call, a contact that is not recorded
-##   4. --find-rig-client by fingerprint and by client id answers one row, and rc 1 with none; --all-rig-clients, one row a client, narrowed by
+##   4. --find-rig-client by fingerprint and by client id answers one row, with the tier and the scope tiers of the contact, and rc 1 with none; --all-rig-clients, one row a client, narrowed by
 ##      --contact; --rig-client-record prints the record whole
 ##   5. --revoke-rig-client sets `state: revoked`, keeps the record, logs it, and says `unchanged` the second time; a client that is not recorded
 ##      is refused
@@ -101,7 +101,7 @@ rigAssert "a contact that is not recorded is refused, and says to record it firs
 
 echo "-- 4. reads --"
 rigRun --find-rig-client "$rigPrintA"
-rigAssert "by fingerprint: one row, the client, its contact, its state, the fingerprint and the label" "$rigRc $( rigFlat "$rigTmp/out" )" "0 rig-client ada-laptop-2 ada active $rigPrintA Laptop 2/"
+rigAssert "by fingerprint: one row, the client, its contact, its state, the fingerprint, the label, and the tier and scope tiers of the contact, `-` with none" "$rigRc $( rigFlat "$rigTmp/out" )" "0 rig-client ada-laptop-2 ada active $rigPrintA Laptop 2 - -/"
 rigRun --find-rig-client ada-desktop
 rigAssert "by client id: one row" "$rigRc $( rigFlat "$rigTmp/out" | LC_ALL=C cut -d ' ' -f 1-3 )" "0 rig-client ada-desktop ada"
 rigRun --find-rig-client "SHA256:not-a-registered-fingerprint"

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigProof.decl.include -- the proof a rig client gives once on each connection: the rig makes a challenge for the session, the client signs the text of its session, the nonce,
+## its key and the rig name with ssh-keygen -Y in the namespace rig-client-auth, and the rig verifies it against the key of the client registered for that fingerprint.
+## Sourced, never run. Functions only. The answers the rig gives: `ok <client-id> <contact-id>`, `revoked` (a valid proof of a revoked client), and `refused` for every other cause alike.
+##
+
+## The text a proof signs: its five lines.
+AgentsToolsRigProofText(){ ## session id, nonce, fingerprint, rig name
+	printf 'rig-client-auth 1\n%s\n%s\n%s\n%s\n' "$1" "$2" "$3" "$4"
+}
+
+## The rig: a fresh nonce of 32 random bytes for a session, kept for that session, and printed with the moment it expires: `<nonce> <epoch>`.
+## It lives MDAT_RIG_CHALLENGE_SECONDS (60), and a later challenge of the session replaces it.
+AgentsToolsRigProofChallenge(){ ## session id
+	local chaDir="${MMDAPP:-/nonexistent}/.local/agents/rig-challenges" chaEvery="${MDAT_RIG_CHALLENGE_SECONDS:-60}" chaNonce chaExpires
+	case "$1" in ''|-*|*[!a-z0-9-]*) echo "${MDSC_CMD:-rig-proof}: ⛔ ERROR: the session id is lowercase letters, digits and hyphens" >&2 ; return 1 ;; esac
+	case "$chaEvery" in ''|*[!0-9]*) chaEvery=60 ;; esac
+	chaNonce="$( LC_ALL=C od -An -tx1 -N32 /dev/urandom | LC_ALL=C tr -d ' \n' )"
+	[ "${#chaNonce}" -eq 64 ] || { echo "${MDSC_CMD:-rig-proof}: ⛔ ERROR: no random bytes were read" >&2 ; return 1 ; }
+	chaExpires=$(( $( date +%s ) + chaEvery ))
+	[ -d "$chaDir" ] || { mkdir -p "$chaDir" && chmod 700 "$chaDir" ; } || return 1
+	( umask 077 && printf '%s %s\n' "$chaNonce" "$chaExpires" > "$chaDir/$1.nonce" ) || return 1
+	printf '%s %s\n' "$chaNonce" "$chaExpires"
+}
+
+## The client: the signature of the text of its session, the nonce, its own key and the rig name, armoured, on stdout and nothing else. rc 1, nothing printed, with no key.
+## The private key is only given to ssh-keygen, never read here and never printed.
+AgentsToolsRigProofSign(){ ## session id, nonce, rig name
+	local signKey="${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" signPrint
+	case "$1:$2:$3" in *[!A-Za-z0-9.:_-]*) return 1 ;; esac
+	[ -n "$1" ] && [ -n "$2" ] && [ -n "$3" ] || return 1
+	[ -f "$signKey" ] && [ -f "$signKey.pub" ] || { echo "${MDSC_CMD:-rig-proof}: ⛔ ERROR: this workspace has no key -- make it with --manager-keys-generate rig-client" >&2 ; return 1 ; }
+	signPrint="$( ssh-keygen -l -f "$signKey.pub" 2> /dev/null | awk '{ print $2 ; exit ; }' )" || :
+	[ -n "$signPrint" ] || return 1
+	AgentsToolsRigProofText "$1" "$2" "$signPrint" "$3" | ssh-keygen -Y sign -f "$signKey" -n rig-client-auth 2> /dev/null
+}
+
+## The rig: the signature on stdin against the challenge of the session and the key registered for the fingerprint. The nonce is spent by the first try, whatever follows.
+AgentsToolsRigProofVerify(){ ## session id, nonce, rig name, the fingerprint the client names
+	local verDir="${MMDAPP:-/nonexistent}/.local/agents/rig-challenges" verNonce verExpires verRow verKind verId verContact verState verRest verSignature verWork verRc=0
+	type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord rig-proof || { echo "refused" ; return 1 ; }
+	verSignature="$( < /dev/stdin )" || :
+	case "$1:$2:$3:$4" in *[!A-Za-z0-9.:_/+=-]*) echo "refused" ; return 1 ;; esac
+	case "$1" in ''|-*|*[!a-z0-9-]*) echo "refused" ; return 1 ;; esac
+	[ -n "$2" ] && [ -n "$3" ] && [ "${#verSignature}" -gt 0 ] && [ "${#verSignature}" -le 4096 ] && [ "${4#SHA256:}" != "$4" ] || { echo "refused" ; return 1 ; }
+	IFS=' ' read -r verNonce verExpires < "$verDir/$1.nonce" 2> /dev/null || { echo "refused" ; return 1 ; }
+	rm -f "$verDir/$1.nonce"
+	[ "$verNonce" = "$2" ] && [ "${verExpires:-0}" -ge "$( date +%s )" ] || { echo "refused" ; return 1 ; }
+	verRow="$( AgentsToolsContactsRigClientsFind rig-proof "$4" 2> /dev/null )" || { echo "refused" ; return 1 ; }
+	IFS=$'\t' read -r verKind verId verContact verState verRest <<< "$verRow"
+	AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$verId.md" || { echo "refused" ; return 1 ; }
+	verWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-proof.XXXXXX" 2> /dev/null )" || { echo "refused" ; return 1 ; }
+	printf '%s\n' "$verSignature" > "$verWork/signature"
+	printf 'rig-client namespaces="rig-client-auth" %s\n' "$rclKey" > "$verWork/allowed"
+	AgentsToolsRigProofText "$1" "$2" "$4" "$3" | ssh-keygen -Y verify -f "$verWork/allowed" -I rig-client -n rig-client-auth -s "$verWork/signature" > /dev/null 2>&1 || verRc=1
+	rm -rf "$verWork"
+	[ "$verRc" = 0 ] || { echo "refused" ; return 1 ; }
+	[ "$verState" = "active" ] || { echo "revoked" ; return 1 ; }
+	printf 'ok %s %s\n' "$verId" "$verContact"
+}

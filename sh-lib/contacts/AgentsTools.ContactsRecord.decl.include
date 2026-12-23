@@ -128,6 +128,8 @@ AgentsToolsContactsRecordWriteFile(){ ## operation, target file, function that p
 		echo "$MDSC_CMD: ⛔ ERROR: $1: $2 could not be written -- nothing was written" >&2
 		return 1
 	fi
+	## The kept indexes of the store read it again at their next use (AgentsToolsContactsIndexKeep).
+	: > "${MMDAPP:-/nonexistent}/.local/agents/contacts-index.wanted" 2> /dev/null || :
 	## THE RECORD IS COMMITTED, as every board and inbox write is (AgentsToolsTeamDataCommitPaths): a record left uncommitted in the store
 	## was lost to the store's own sync, and a lookup then found nobody.
 	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"

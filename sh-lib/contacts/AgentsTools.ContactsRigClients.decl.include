@@ -150,33 +150,50 @@ AgentsToolsContactsRigClientsRevoke(){ ## the operation, its arguments...
 	printf 'RIG-CLIENT: %s revoked\n' "$revId"
 }
 
-## --find-rig-client <fingerprint-or-client-id>: the rows that value names, `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace>`; rc 1 with none.
+## The rows of the kept index of the rig clients, `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace> <tier> <scope-tiers>`, the tier and the
+## scope tiers those of the contact. rc 1 where the index can be neither read nor made.
+AgentsToolsContactsRigClientsRows(){
+	type AgentsToolsContactsIndexKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsIndexKeep.decl.include"
+	AgentsToolsContactsIndexKeep "${MMDAPP:-/nonexistent}/.local/agents/rig-clients.kept" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientIndex.awk" \
+		"kind,client-id,contact-id,state,fingerprint,workspace,tier,scope-tiers" "$contactsPersons" "$contactsRoot/rig-clients"
+}
+
+## --find-rig-client <fingerprint-or-client-id>: the row that value names, from the kept index and checked against the record it names; rc 1 with none.
+## A row that differs from its record rebuilds the index once, and a second difference refuses.
 AgentsToolsContactsRigClientsFind(){ ## the operation, its arguments...
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	local findRows findFiles
+	local findRows findRow findId findTruth findTry
 	[ $# -eq 2 ] && [ -n "$2" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <fingerprint-or-client-id>" >&2 ; return 1 ; }
 	case "$2" in *[!A-Za-z0-9+/=:-]*) echo "$MDSC_CMD: ⛔ ERROR: $1: the value is a SHA256 fingerprint or a client id" >&2 ; return 1 ;; esac
 	AgentsToolsContactsRecord "$1" || return 1
-	findFiles=( "$contactsRoot/rig-clients"/*.md )
-	[ -f "${findFiles[0]}" ] || { echo "# $1: no rig client is recorded" >&2 ; return 1 ; }
-	findRows="$( RCL_VALUE="$2" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientRows.awk" "${findFiles[@]}" )"
-	[ -n "$findRows" ] || { echo "# $1: no rig client has the fingerprint or the id $2" >&2 ; return 1 ; }
-	printf '%s\n' "$findRows"
+	for findTry in 1 2 ; do
+		findRows="$( AgentsToolsContactsRigClientsRows )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the index of the rig clients can be neither read nor made -- nothing is answered" >&2 ; return 1 ; }
+		findRow="$( printf '%s\n' "$findRows" | RCL_VALUE="$2" awk -F'\t' '$2 == ENVIRON["RCL_VALUE"] || $5 == ENVIRON["RCL_VALUE"] { print ; exit ; }' )"
+		[ -n "$findRow" ] || { echo "# $1: no rig client has the fingerprint or the id $2" >&2 ; return 1 ; }
+		findId="${findRow#*$'\t'}" ; findId="${findId%%$'\t'*}"
+		findTruth="$( RCL_VALUE="$findId" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientRows.awk" "$contactsRoot/rig-clients/$findId.md" 2> /dev/null )" || :
+		case "$findRow" in
+			"$findTruth"$'\t'*) printf '%s\n' "$findRow" ; return 0 ;;
+		esac
+		: > "${MMDAPP:-/nonexistent}/.local/agents/contacts-index.wanted" 2> /dev/null || :
+	done
+	echo "$MDSC_CMD: ⛔ ERROR: $1: the index of the rig clients and the record of $findId differ, after a rebuild too -- nothing is answered" >&2
+	return 1
 }
 
 ## --all-rig-clients [--contact <id>]: every rig client, a row each as --find-rig-client prints it, by client id.
 AgentsToolsContactsRigClientsAll(){ ## the operation, its arguments...
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	local allContact="" allFiles
+	local allContact="" allRows
 	case "$#:${2:-}" in
 		1:) ;;
 		3:--contact) allContact="$3" ;;
 		*) echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is [--contact <id>]" >&2 ; return 1 ;;
 	esac
 	AgentsToolsContactsRecord "$1" || return 1
-	allFiles=( "$contactsRoot/rig-clients"/*.md )
-	[ -f "${allFiles[0]}" ] || { echo "# $1: no rig client is recorded" >&2 ; return 0 ; }
-	RCL_CONTACT="$allContact" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientRows.awk" "${allFiles[@]}" | LC_ALL=C sort -t $'\t' -k2,2
+	allRows="$( AgentsToolsContactsRigClientsRows )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the index of the rig clients can be neither read nor made -- nothing is answered" >&2 ; return 1 ; }
+	[ -n "$allRows" ] || { echo "# $1: no rig client is recorded" >&2 ; return 0 ; }
+	printf '%s\n' "$allRows" | RCL_CONTACT="$allContact" awk -F'\t' 'ENVIRON["RCL_CONTACT"] == "" || $3 == ENVIRON["RCL_CONTACT"]' | LC_ALL=C sort -t $'\t' -k2,2
 }
 
 ## --rig-client-record <client-id>: the record, whole.

@@ -99,9 +99,9 @@
 		--find-rig-client <fingerprint-or-client-id>
 		--all-rig-clients [--contact <id>]
 		--rig-client-record <client-id>
-			Rows `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace>`: the one
-			a fingerprint or a client id names, rc 1 with none, or every one, or the
-			record whole.
+			Rows `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace> <tier> <scope-tiers>`,
+			the last two the contact's: the one a fingerprint or a client id names, rc 1 with
+			none, or every one, or the record whole.
 
 ##  Examples:
 

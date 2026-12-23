@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigGateway.decl.include -- the rig’s end of a connection on a stream: one JSON object a line on stdin, one a line on stdout, nothing else on stdout. The carrier moves the
+## lines; this is the core every carrier shares. The frames: hello, challenge, prove, ready (or refused, revoked), then sync and bye. A call is checked at each frame: the session is live
+## (AgentsToolsRigSessionRequest) and the contact may make it (AgentsToolsRigApiGate). Sourced, never run. Functions only.
+##
+
+## One field of a frame, decoded; nothing where it has none.
+AgentsToolsRigGatewayField(){ ## frame line, path
+	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+}
+
+## The rig end of one connection, until the client says bye or the stream ends. rc 0 where it ran as asked, 1 where the first frame was no hello.
+AgentsToolsRigGateway(){ ## rig name
+	local gwName="$1" gwLine gwSession gwChallenge gwNonce gwExpires gwFingerprint gwSignature gwAnswer gwWord gwClient gwContact gwIdentity gwGate gwCode gwDetail gwWorkspace="${MMDAPP##*/}"
+	local gwManifest gwToken gwItems=()
+	type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
+	type AgentsToolsRigProofVerify > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include"
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
+	IFS= read -r gwLine || return 1
+	[ "$( AgentsToolsRigGatewayField "$gwLine" op )" = "hello" ] || { printf '%s\n' '{"op":"denied","code":"not-listed"}' ; return 1 ; }
+	gwFingerprint="$( AgentsToolsRigGatewayField "$gwLine" fingerprint )"
+	gwSession="$( AgentsToolsRigSession ssh )" || return 1
+	gwChallenge="$( AgentsToolsRigProofChallenge "$gwSession" )" || return 1
+	read -r gwNonce gwExpires <<< "$gwChallenge"
+	printf '{"op":"challenge","session":"%s","nonce":"%s","expires":%s}\n' "$gwSession" "$gwNonce" "$gwExpires"
+	IFS= read -r gwLine || { AgentsToolsRigSessionClose "$gwSession" eof || : ; return 0 ; }
+	gwSignature=""
+	[ "$( AgentsToolsRigGatewayField "$gwLine" op )" != "prove" ] || gwSignature="$( AgentsToolsRigGatewayField "$gwLine" signature )"
+	gwAnswer="$( AgentsToolsRigProofVerify "$gwSession" "$gwNonce" "$gwName" "$gwFingerprint" <<< "$gwSignature" )" || :
+	case "$gwAnswer" in
+		ok\ *)
+			read -r gwWord gwClient gwContact <<< "$gwAnswer"
+			gwIdentity="$( AgentsToolsRigSessionAuthenticate "$gwSession" "$gwClient" )" || gwIdentity=""
+			case "$gwIdentity" in ok\ *) gwIdentity="${gwIdentity#ok }" ;; *) printf '%s\n' '{"op":"refused"}' ; AgentsToolsRigSessionClose "$gwSession" refused || : ; return 0 ;; esac
+		;;
+		revoked)
+			printf '%s\n' '{"op":"revoked"}'
+			AgentsToolsRigSessionClose "$gwSession" revoked || :
+			return 0
+		;;
+		*)
+			printf '%s\n' '{"op":"refused"}'
+			AgentsToolsRigSessionClose "$gwSession" refused || :
+			return 0
+		;;
+	esac
+	printf '{"op":"ready","client":"%s","contact":"%s","identity":"%s"}\n' "$gwClient" "$gwContact" "$gwIdentity"
+	while IFS= read -r gwLine ; do
+		gwWord="$( AgentsToolsRigGatewayField "$gwLine" op )"
+		[ "$gwWord" != "bye" ] || break
+		gwGate="$( AgentsToolsRigSessionRequest "$gwSession" )" || { printf '{"op":"denied","code":"%s"}\n' "$gwGate" ; break ; }
+		case "$gwWord:$( AgentsToolsRigGatewayField "$gwLine" subject )" in
+			sync:board) ;;
+			*) printf '%s\n' '{"op":"denied","code":"not-listed"}' ; continue ;;
+		esac
+		gwGate="$( AgentsToolsRigApiGate "$gwContact" sync:board "$gwWorkspace" "" )" || {
+			gwCode="${gwGate%% *}" ; gwDetail="${gwGate#* }" ; gwDetail="${gwDetail# }"
+			printf '{"op":"denied","code":"%s","detail":"%s"}\n' "$gwCode" "$gwDetail"
+			continue
+		}
+		type AgentsToolsBoardStatesItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		AgentsToolsBoardStatesItemsInto gwItems ""
+		gwManifest="$( AgentsToolsRigGatewayField "$gwLine" manifest )"
+		{
+			while IFS= read -r gwToken ; do
+				[ -z "$gwToken" ] || printf 'M\t%s\t%s\n' "${gwToken%%:*}" "${gwToken#*:}"
+			done <<< "${gwManifest// /$'\n'}"
+			[ "${#gwItems[@]}" -eq 0 ] || printf '%s\0' "${gwItems[@]}" | xargs -0 cksum
+		} | LC_ALL=C awk -v root="$MDAT_DATA_ROOT/board/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigBoardFrames.awk"
+		printf '%s\n' '{"op":"synced","subject":"board"}'
+	done
+	AgentsToolsRigSessionClose "$gwSession" bye || :
+	return 0
+}

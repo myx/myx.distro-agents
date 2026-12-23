@@ -539,6 +539,12 @@ DistroAgentsTools(){
 			return $?
 		;;
 
+		## the rig’s end of a connection on a stream, run by a carrier; no agent calls it
+		--intern-rig-gateway)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigGateway.exec.include"
+			return $?
+		;;
+
 		## Registered places: their registration and the tooling's resolvers.
 		--intern-directory-*)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include"

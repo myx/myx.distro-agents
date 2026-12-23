@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigSession.decl.include -- the session a rig client’s connection is: a folder of the sessions store with the record `rig-client.session`. It starts `connected`, with an
+## identity that holds nothing; the proof (AgentsTools.RigProof.decl.include) makes it `authenticated` as `contact:<id>`; it ends `closed`. One live session a client:
+## .local/agents/rig-clients/<client-id>.live names it. Sourced, never run. Functions only.
+##
+
+## The record, read into these: the carrier, the state (connected, authenticated or closed), the identity, the times, the client, its contact and its fingerprint, and why it closed.
+rssCarrier="" rssState="" rssIdentity="" rssOpened="" rssAuthed="" rssClient="" rssContact="" rssPrint="" rssClosedAt="" rssClosedWhy=""
+AgentsToolsRigSessionRead(){ ## session id -- rc 1 for none
+	local readPath readLine readKey readValue
+	rssCarrier="" rssState="" rssIdentity="" rssOpened="" rssAuthed="" rssClient="" rssContact="" rssPrint="" rssClosedAt="" rssClosedWhy=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionPartInto readPath "${MMDAPP:-}" "$1" rig-client.session || return 1
+	[ -f "$readPath" ] || return 1
+	while IFS= read -r readLine || [ -n "$readLine" ] ; do
+		readKey="${readLine%%: *}" ; readValue="${readLine#*: }"
+		case "$readKey" in
+			carrier) rssCarrier="$readValue" ;;
+			state) rssState="$readValue" ;;
+			identity) rssIdentity="$readValue" ;;
+			opened-at) rssOpened="$readValue" ;;
+			authenticated-at) rssAuthed="$readValue" ;;
+			client-id) rssClient="$readValue" ;;
+			contact-id) rssContact="$readValue" ;;
+			fingerprint) rssPrint="$readValue" ;;
+			closed-at) rssClosedAt="$readValue" ;;
+			closed-reason) rssClosedWhy="$readValue" ;;
+		esac
+	done < "$readPath"
+	[ -n "$rssIdentity" ]
+}
+
+## The record written whole from the variables above, beside itself and renamed over it.
+AgentsToolsRigSessionWrite(){ ## session id
+	local writePath writeTemp
+	AgentsToolsSessionStoreSessionPartInto writePath "${MMDAPP:-}" "$1" rig-client.session || return 1
+	writeTemp="$( mktemp "$writePath.XXXXXX" 2> /dev/null )" || return 1
+	{
+		printf 'carrier: %s\nstate: %s\nidentity: %s\nopened-at: %s\n' "$rssCarrier" "$rssState" "$rssIdentity" "$rssOpened"
+		[ -z "$rssAuthed" ] || printf 'authenticated-at: %s\nclient-id: %s\ncontact-id: %s\nfingerprint: %s\n' "$rssAuthed" "$rssClient" "$rssContact" "$rssPrint"
+		[ -z "$rssClosedAt" ] || printf 'closed-at: %s\nclosed-reason: %s\n' "$rssClosedAt" "$rssClosedWhy"
+	} > "$writeTemp" && chmod 644 "$writeTemp" && mv -f "$writeTemp" "$writePath" || { rm -f "$writeTemp" ; return 1 ; }
+}
+
+## A new connection: a new session, its id on stdout. Its carrier is ssh, https or wss.
+AgentsToolsRigSession(){ ## carrier
+	local openId openFolder
+	case "$1" in ssh|https|wss) ;; *) echo "${MDSC_CMD:-rig-session}: ⛔ ERROR: the carrier is ssh, https or wss" >&2 ; return 1 ;; esac
+	openId="$( uuidgen | LC_ALL=C tr 'A-Z' 'a-z' )"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionFolderInto openFolder "${MMDAPP:-}" "$openId" && mkdir -p "$openFolder" || return 1
+	rssCarrier="$1" rssState="connected" rssIdentity="rig-client-unauthenticated" rssOpened="$( date -u +%Y-%m-%dT%H:%M:%SZ )" rssAuthed="" rssClient="" rssContact="" rssPrint="" rssClosedAt="" rssClosedWhy=""
+	AgentsToolsRigSessionWrite "$openId" || return 1
+	printf '%s\n' "$openId"
+}
+
+## The session ended: its record `closed` with the reason, its end mark written as a root session’s is, and its store touched so what joins it is read again.
+AgentsToolsRigSessionClose(){ ## session id, reason
+	local closeFolder closeStamp
+	AgentsToolsRigSessionRead "$1" || return 1
+	[ "$rssState" != "closed" ] || return 0
+	closeStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+	rssState="closed" rssIdentity="rig-client-closed" rssClosedAt="$closeStamp" rssClosedWhy="$2"
+	AgentsToolsRigSessionWrite "$1" || return 1
+	AgentsToolsSessionStoreSessionFolderInto closeFolder "${MMDAPP:-}" "$1" || return 1
+	printf 'ended-at: %s\nreason: %s\n' "$closeStamp" "$2" > "$closeFolder/ended" || return 1
+	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+	AgentsToolsGrantsStoreTouch "$1" || :
+	[ ! -f "${MMDAPP:-/nonexistent}/.local/agents/rig-clients/$rssClient.live" ] || [ "$( < "$MMDAPP/.local/agents/rig-clients/$rssClient.live" )" != "$1" ] || rm -f "$MMDAPP/.local/agents/rig-clients/$rssClient.live"
+}
+
+## The proof was accepted for a client: the session `authenticated` as its contact, and any live session of that client superseded. Answers `ok <identity>`, else `refused` or `revoked`.
+AgentsToolsRigSessionAuthenticate(){ ## session id, client id
+	local authLive authContact authPrint authLiveFile="${MMDAPP:-/nonexistent}/.local/agents/rig-clients/$2.live"
+	type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsRigSessionRead "$1" && [ "$rssState" = "connected" ] || { echo "refused" ; return 1 ; }
+	AgentsToolsContactsRecordSlug "$2" && AgentsToolsContactsRecord rig-session || { echo "refused" ; return 1 ; }
+	AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$2.md" || { echo "refused" ; return 1 ; }
+	[ "$rclState" = "active" ] || { echo "revoked" ; return 1 ; }
+	authContact="$rclContact" authPrint="$rclPrint"
+	if [ -f "$authLiveFile" ] ; then
+		IFS= read -r authLive < "$authLiveFile" || :
+		[ -z "$authLive" ] || [ "$authLive" = "$1" ] || AgentsToolsRigSessionClose "$authLive" superseded || :
+	fi
+	AgentsToolsRigSessionRead "$1" || return 1
+	rssState="authenticated" rssIdentity="contact:$authContact" rssAuthed="$( date -u +%Y-%m-%dT%H:%M:%SZ )" rssClient="$2" rssContact="$authContact" rssPrint="$authPrint"
+	AgentsToolsRigSessionWrite "$1" || return 1
+	{ [ -d "${authLiveFile%/*}" ] || mkdir -p "${authLiveFile%/*}" ; } && printf '%s\n' "$1" > "$authLiveFile" || return 1
+	printf 'ok %s\n' "$rssIdentity"
+}
+
+## A call of the session: `ok <identity>`, else the code that ends it. A session that is not authenticated is `unauthenticated`; one the client replaced is `superseded`; one whose client is
+## revoked is `revoked`, found where a write to the contacts store since the last call moved its stamp, and closed.
+AgentsToolsRigSessionRequest(){ ## session id
+	local reqLive="" reqPath reqWanted="${MMDAPP:-/nonexistent}/.local/agents/contacts-index.wanted"
+	AgentsToolsRigSessionRead "$1" || { echo "unauthenticated" ; return 1 ; }
+	case "$rssState" in
+		authenticated) ;;
+		closed) case "$rssClosedWhy" in revoked|superseded) echo "$rssClosedWhy" ;; *) echo "unauthenticated" ;; esac ; return 1 ;;
+		*) echo "unauthenticated" ; return 1 ;;
+	esac
+	[ ! -f "${MMDAPP:-/nonexistent}/.local/agents/rig-clients/$rssClient.live" ] || IFS= read -r reqLive < "$MMDAPP/.local/agents/rig-clients/$rssClient.live" || :
+	[ "$reqLive" = "$1" ] || { AgentsToolsRigSessionClose "$1" superseded || : ; echo "superseded" ; return 1 ; }
+	AgentsToolsSessionStoreSessionPartInto reqPath "${MMDAPP:-}" "$1" rig-client.session || return 1
+	if [ -f "$reqWanted" ] && [ ! "$reqPath" -nt "$reqWanted" ] ; then
+		type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+		AgentsToolsContactsRecord rig-session || return 1
+		AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$rssClient.md" || { AgentsToolsRigSessionClose "$1" revoked || : ; echo "revoked" ; return 1 ; }
+		if [ "$rclState" != "active" ] ; then
+			AgentsToolsRigSessionClose "$1" revoked || :
+			echo "revoked"
+			return 1
+		fi
+		AgentsToolsRigSessionRead "$1" && AgentsToolsRigSessionWrite "$1" || return 1
+	fi
+	printf 'ok %s\n' "$rssIdentity"
+}

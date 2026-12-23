@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ContactsIndexKeep.decl.include -- the kept indexes of the contacts store: one function keeps each of them, the Slack index and the rig-client index alike.
+## Sourced, never run. Functions only.
+##
+
+## The rows of one kept index, on stdout, the stamp line left out. The kept file is used while it is newer than the `wanted` stamp that every write of the
+## store touches (AgentsToolsContactsRecordWriteFile) and newer than each folder it was read from, and younger than MDAT_CONTACTS_INDEX_SECONDS (900, 0 off), which
+## catches an edit made in place. Otherwise it is rebuilt: written beside itself and renamed over it, and only where nothing was written meanwhile. rc 1, with the rows
+## from the build on stdout, where the kept file cannot be written.
+AgentsToolsContactsIndexKeep(){ ## kept file, awk file, fields text, the folders the awk reads...
+	local keepFile="$1" keepAwk="$2" keepFields="$3" keepEvery="${MDAT_CONTACTS_INDEX_SECONDS:-900}" keepWanted="${MMDAPP:-/nonexistent}/.local/agents/contacts-index.wanted"
+	local keepStale="" keepFirst="" keepStamp keepFolder keepPath keepList="" keepTemp keepInputs=()
+	shift 3
+	case "$keepEvery" in ''|*[!0-9]*) keepEvery=900 ;; esac
+	if [ -f "$keepFile" ] && [ -r "$keepFile" ] ; then
+		[ ! -f "$keepWanted" ] || [ "$keepFile" -nt "$keepWanted" ] || keepStale=yes
+		for keepFolder in "$@" ; do
+			[ ! -d "$keepFolder" ] || [ "$keepFile" -nt "$keepFolder" ] || keepStale=yes
+		done
+		if [ -z "$keepStale" ] && [ "$keepEvery" != 0 ] ; then
+			IFS= read -r keepFirst < "$keepFile" || :
+			keepStamp="${keepFirst#stamp:}" ; keepStamp="${keepStamp%% *}"
+			case "$keepStamp" in
+				''|*[!0-9]*) keepStale=yes ;;
+				*) [ "$keepStamp" -gt "$(( $( date +%s ) - keepEvery ))" ] || keepStale=yes ;;
+			esac
+		fi
+		if [ -z "$keepStale" ] ; then
+			awk 'NR > 1 && $0 != ""' "$keepFile"
+			return 0
+		fi
+	fi
+	for keepFolder in "$@" ; do
+		for keepPath in "$keepFolder"/*.md ; do
+			[ ! -f "$keepPath" ] || keepInputs+=( "$keepPath" )
+		done
+	done
+	[ "${#keepInputs[@]}" -eq 0 ] || keepList="$( LC_ALL=C awk -f "$keepAwk" "${keepInputs[@]}" 2> /dev/null )" || :
+	keepTemp="$( mktemp "$keepFile.XXXXXX" 2> /dev/null )" || { [ -z "$keepList" ] || printf '%s\n' "$keepList" ; return 1 ; }
+	{ printf 'stamp:%s fields:%s\n' "$( date +%s )" "$keepFields" ; [ -z "$keepList" ] || printf '%s\n' "$keepList" ; } > "$keepTemp" 2> /dev/null \
+		|| { rm -f "$keepTemp" ; [ -z "$keepList" ] || printf '%s\n' "$keepList" ; return 1 ; }
+	keepStale=""
+	[ ! -f "$keepWanted" ] || [ "$keepTemp" -nt "$keepWanted" ] || keepStale=yes
+	for keepFolder in "$@" ; do
+		[ ! -d "$keepFolder" ] || [ "$keepTemp" -nt "$keepFolder" ] || keepStale=yes
+	done
+	if [ -n "$keepStale" ] ; then
+		rm -f "$keepTemp"
+	elif ! mv -f "$keepTemp" "$keepFile" 2> /dev/null ; then
+		rm -f "$keepTemp"
+		[ -z "$keepList" ] || printf '%s\n' "$keepList"
+		return 1
+	fi
+	[ -z "$keepList" ] || printf '%s\n' "$keepList"
+	return 0
+}

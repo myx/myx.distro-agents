@@ -6,9 +6,9 @@
 ## clone that lands in one, and the run that issues one is stopped before the write lands
 ## (the human-owner's ruling of 26 November: running git over the source is intentional damage).
 ##
-## SCOPE: the guard is only for git that an agent passes to `execute` as a command, in its arguments or
-## on its stdin, and for the ad-hoc scripts the agent passes there. A tooling operation (Update Local Tools, Pull, Sync, any script of
-## the tooling origin) passes no such git: the guard never judges it, and a refusal of one is a defect of the guard.
+## SCOPE: the git-write-guard entry in MAGIC.md carries the full scope. It judges only a git that writes over live source.
+## It judges no read-only git, and no git that writes outside a source tree. A read-only git works over a source tree. Such a write
+## outside a source tree needs the caller's Write and git permission. A git that writes into a session scratchpad works with no extra step.
 ##
 ## A SOURCE TREE is a tree no run destroys with git: the workspace's source, the tooling origin's myx, the installed
 ## .local/myx, and the source of each workspace beside this one -- none of them inside a sandbox tree. Everything else is

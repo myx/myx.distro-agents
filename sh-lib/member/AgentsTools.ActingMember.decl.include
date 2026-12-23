@@ -14,6 +14,18 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 	## which its own store names. Empty otherwise: a human at the console.
 	AgentsToolsActingMemberInto(){ ## variable
 		local actingName="${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" actingRecord actingStore actingRoutine
+		## A session a rig client’s connection is acts as the identity its record names, a word before the proof and `contact:<id>` after: never empty, which would read as a human at the console.
+		if [ -z "$actingName" ] && [ -n "${MMDAPP:-}" ] ; then
+			case "${MDAT_SESSION_ID:-}" in
+				''|*/*|.|..) ;;
+				*)
+					if [ -f "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/rig-client.session" ] ; then
+						type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
+						AgentsToolsRigSessionRead "$MDAT_SESSION_ID" && actingName="$rssIdentity"
+					fi
+				;;
+			esac
+		fi
 		if [ -z "$actingName" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] ; then
 			case "$MDAT_SPAWN_SESSION_ID" in
 				*/*|.|..) ;;

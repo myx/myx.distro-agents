@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigLink.decl.include -- the client’s end of a connection: it starts the carrier (a command that moves lines to the rig’s helper, `ssh` for the SSH carrier), proves itself with its key,
+## and syncs a subject into the cache `.local/cache/rig-client/`. What a rig sends is not trusted: a frame is written only where its key names a board item of the cache. Sourced, never run.
+## Functions only.
+##
+
+## One field of a frame, decoded; nothing where it has none.
+AgentsToolsRigLinkField(){ ## frame line, path
+	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+}
+
+## The board synced: `SYNCED board <changed> <gone>` rc 0, or `REFUSED <code> [<detail>]` rc 1. The carrier is the words after the subject, run with its standard input and output joined to the link; the
+## rig name is the one the proof signs. A revoked client loses its cache.
+AgentsToolsRigLinkSync(){ ## rig name, subject, carrier command words...
+	local linkName="$1" linkSubject="$2" linkCache="${MMDAPP:-/nonexistent}/.local/cache/rig-client" linkKey="${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" linkWork linkState
+	shift 2
+	[ "$linkSubject" = "board" ] && [ $# -gt 0 ] || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: syntax is <rig name> board <carrier command>..." >&2 ; return 1 ; }
+	[ -f "$linkKey" ] && [ -f "$linkKey.pub" ] || { echo "REFUSED key" ; return 1 ; }
+	type AgentsToolsRigProofSign > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include"
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	linkWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-link.XXXXXX" 2> /dev/null )" || { echo "REFUSED work" ; return 1 ; }
+	(
+		local talkPid talkLine talkOp talkSession talkNonce talkPrint talkSignature talkManifest talkTag talkKey talkGone talkRefused talkChanged=0 talkNumGone=0 talkNumRefused=0 talkIn="$linkCache/board.manifest"
+		trap 'exec 3>&- 4<&- ; [ -z "${talkPid:-}" ] || { kill "$talkPid" 2> /dev/null || : ; wait "$talkPid" 2> /dev/null || : ; } ; rm -rf "$linkWork"' EXIT
+		mkfifo "$linkWork/to" "$linkWork/from" || exit 1
+		"$@" < "$linkWork/to" > "$linkWork/from" 2> /dev/null &
+		talkPid=$!
+		exec 3> "$linkWork/to" 4< "$linkWork/from"
+		talkPrint="$( ssh-keygen -l -f "$linkKey.pub" 2> /dev/null | awk '{ print $2 ; exit ; }' )" || :
+		printf '{"op":"hello","version":1,"fingerprint":"%s"}\n' "$talkPrint" >&3
+		IFS= read -r -t 30 -u 4 talkLine || { echo "REFUSED timeout" ; exit 1 ; }
+		[ "$( AgentsToolsRigLinkField "$talkLine" op )" = "challenge" ] || { echo "REFUSED refused" ; exit 1 ; }
+		talkSession="$( AgentsToolsRigLinkField "$talkLine" session )" ; talkNonce="$( AgentsToolsRigLinkField "$talkLine" nonce )"
+		talkSignature="$( AgentsToolsRigProofSign "$talkSession" "$talkNonce" "$linkName" )" || { echo "REFUSED sign" ; exit 1 ; }
+		printf '{"op":"prove","signature":"%s"}\n' "$( printf '%s' "$talkSignature" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" >&3
+		IFS= read -r -t 30 -u 4 talkLine || { echo "REFUSED timeout" ; exit 1 ; }
+		case "$( AgentsToolsRigLinkField "$talkLine" op )" in
+			ready) ;;
+			revoked) rm -rf "$linkCache/board" "$linkCache/board.manifest" ; echo "REFUSED revoked" ; exit 1 ;;
+			*) echo "REFUSED refused" ; exit 1 ;;
+		esac
+		[ -f "$talkIn" ] || { talkIn="$linkWork/manifest.empty" ; printf '# manifest\n' > "$talkIn" ; } || exit 1
+		talkManifest="$( awk '$1 != "#" { printf "%s%s:%s", sep, $1, $2 ; sep = " " ; }' "$talkIn" )"
+		printf '{"op":"sync","subject":"board","manifest":"%s"}\n' "$talkManifest" >&3
+		: > "$linkWork/frames"
+		while IFS= read -r -t 30 -u 4 talkLine ; do
+			talkOp="$( AgentsToolsRigLinkField "$talkLine" op )"
+			case "$talkOp" in
+				synced) break ;;
+				denied) echo "REFUSED $( AgentsToolsRigLinkField "$talkLine" code ) $( AgentsToolsRigLinkField "$talkLine" detail )" ; exit 1 ;;
+				*) printf '%s\n' "$talkLine" >> "$linkWork/frames" ;;
+			esac
+		done
+		[ "$talkOp" = "synced" ] || { echo "REFUSED timeout" ; exit 1 ; }
+		printf '%s\n' '{"op":"bye"}' >&3
+		for linkState in $agentsBoardStates ; do mkdir -p "$linkCache/board/$linkState" || exit 1 ; done
+		while IFS=$'\t' read -r talkTag talkKey talkGone talkRefused ; do
+			case "$talkTag" in
+				GONE) rm -f "$linkCache/board/$talkKey" ;;
+				SUMMARY) talkChanged="$talkKey" talkNumGone="$talkGone" talkNumRefused="$talkRefused" ;;
+			esac
+		done <<< "$( LC_ALL=C awk -v cache="$linkCache/board" -v states="$agentsBoardStates" -v manifestOut="$linkWork/manifest.new" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigCacheApply.awk" "$talkIn" "$linkWork/frames" )"
+		mv -f "$linkWork/manifest.new" "$linkCache/board.manifest" || exit 1
+		[ "$talkNumRefused" = 0 ] || echo "${MDSC_CMD:-rig-link}: $talkNumRefused item frame refused: its key is no board item of the cache" >&2
+		printf 'SYNCED board %s %s\n' "$talkChanged" "$talkNumGone"
+	)
+}
+
+## The words of the carrier a URL names, into the named array. `ssh://[user@]host[:port]` is a stream with no terminal and no prompt, the client’s own key and only it, the host key checked, and no remote
+## command: the forced command of the rig’s account starts the helper. A user or host that starts with a hyphen, or holds any other character than letters, digits, dot, hyphen and underscore, is refused: it
+## could be read as an option. rc 0 with the words, rc 1 and none for a URL that is refused, rc 2 and none for a carrier that is not built.
+AgentsToolsRigLinkCarrierInto(){ ## array variable, url
+	local carVar="$1" carUrl="$2" carRest carUser="" carHost carPort="" carWords=()
+	case "$carVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	eval "$carVar=()"
+	case "$carUrl" in
+		ssh://*) ;;
+		https://*|wss://*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier is not built yet" >&2 ; return 2 ;;
+		http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier is not built yet" >&2 ; return 2 ;;
+		*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the URL names no carrier, or sends its traffic in clear text off loopback: use https://host, wss://host or ssh://[user@]host[:port]" >&2 ; return 1 ;;
+	esac
+	carRest="${carUrl#ssh://}"
+	case "$carRest" in */*|*\?*|*\#*|*[[:space:]]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ssh URL is ssh://[user@]host[:port], no more" >&2 ; return 1 ;; esac
+	case "$carRest" in *@*) carUser="${carRest%%@*}" ; carRest="${carRest#*@}" ;; esac
+	case "$carRest" in *:*) carPort="${carRest##*:}" ; carHost="${carRest%:*}" ;; *) carHost="$carRest" ;; esac
+	case "$carUser" in -*|*[!A-Za-z0-9._-]*|*@*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the user of the ssh URL is letters, digits, dot, hyphen and underscore, and does not start with a hyphen" >&2 ; return 1 ;; esac
+	case "$carHost" in ''|-*|*[!A-Za-z0-9.-]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the host of the ssh URL is letters, digits, dot and hyphen, and does not start with a hyphen" >&2 ; return 1 ;; esac
+	case "$carPort" in
+		'') ;;
+		*[!0-9]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the port of the ssh URL is a number" >&2 ; return 1 ;;
+		*) [ "$carPort" -ge 1 ] && [ "$carPort" -le 65535 ] || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the port of the ssh URL is 1 to 65535" >&2 ; return 1 ; } ;;
+	esac
+	carWords=( ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i "${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" )
+	[ -z "$carPort" ] || carWords+=( -p "$carPort" )
+	carWords+=( "${carUser:+$carUser@}$carHost" )
+	eval "$carVar=( \"\${carWords[@]}\" )"
+}
+
+## A subject synced through the carrier the setting MDAT_RIG_URL names. The rig name the proof signs is the host of the URL.
+AgentsToolsRigLinkSyncUrl(){ ## subject
+	local urlValue urlWords=() urlRc=0
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	urlValue="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_URL 2> /dev/null )" || :
+	[ -n "$urlValue" ] || { echo "REFUSED url" ; return 1 ; }
+	AgentsToolsRigLinkCarrierInto urlWords "$urlValue" || urlRc=$?
+	[ "$urlRc" = 0 ] || { echo "REFUSED carrier" ; return "$urlRc" ; }
+	AgentsToolsRigLinkSync "${urlWords[$(( ${#urlWords[@]} - 1 ))]##*@}" "$1" "${urlWords[@]}"
+}

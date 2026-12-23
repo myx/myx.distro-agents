@@ -6,16 +6,6 @@
 
 ## ---- the sessions and their agents ----
 
-## A registry value back as written text: `_` stood for whitespace, `-` for absent.
-def unspaced(value):
-    return "" if value == "-" else value.replace("_", " ")
-
-
-## A registry name, key or path: its own `_` stays, and `-` is absent.
-def absent(value):
-    return "" if value == "-" else value
-
-
 ## A date as the registry holds it (2026-10-12_16:57_+0300), in seconds, or None.
 def registryEpoch(value):
     try:
@@ -1112,35 +1102,6 @@ def participantRows(state, path):
 ## The items of a participant folder; the check list id ends `.md` so markdownShown renders it.
 PARTICIPANT_ITEMS = (("checklist.md", "CheckList", "checklist", False), ("transcript", "Transcript", "transcript", False),
                      ("permissions", "Permissions", "grants", True))
-
-
-## The path of the folder of the participant that the level at that path is or lies in (its `Permissions`), or None.
-def participantFolderOf(state, path):
-    pattern = levelPattern(path)
-    ## below a session of a list of sessions or of a member, and in each list of agents
-    folders = [pluginLevel("activity", name + "/*/*") for name, label, function in ACTIVITY_SESSION_LISTS]
-    folders += [pluginLevel("activity", name + "/*") for name, label, function in ACTIVITY_AGENT_LISTS]
-    folders.append(pluginLevel("team", memberFolderLevel("member-sessions", "*/*")))
-    folders = [level for level in folders if level]
-    if pattern in folders:
-        return list(path)
-    if pattern.endswith("/permissions") and pattern[:-len("/permissions")] in folders:
-        return list(path[:-1])
-    return None
-
-
-## The run of the participant whose folder is at that path: its row is in the list above it. None where there is none.
-def participantRunAt(state, folder):
-    folder = participantFolderOf(state, folder)
-    for one in (listedRows(state, folder[:-1]) if folder else None) or ():
-        if one["id"] == folder[-1] and one.get("run"):
-            return one["run"]
-    return None
-
-
-def participantValues(state, path):
-    run = participantRunAt(state, path)
-    return {"session": run["session"], "member": run["member"], "run": run["spawn"]} if run else {}
 
 
 ## ---- the plugin: `Activity` ----

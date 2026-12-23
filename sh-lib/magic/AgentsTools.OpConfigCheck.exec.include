@@ -74,6 +74,14 @@
 						configRc=1
 					;;
 				esac
+				if [ -f "$MMDAPP/.local/agents/rig-client/key" ] && [ -f "$MMDAPP/.local/agents/rig-client/key.pub" ] ; then
+					echo "RIG_CLIENT_KEY: OK"
+				else
+					echo "RIG_CLIENT_KEY: FAIL"
+					echo "  fail: this workspace has no key, and the rig knows a workspace by its key"
+					echo "  fix:  DistroAgentsTools.fn.sh --manager-keys-generate rig-client"
+					configRc=1
+				fi
 			;;
 		esac
 		## The reflection setting, and the halves it names: one WARN naming the keys a chosen
