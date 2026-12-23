@@ -31,7 +31,7 @@ rigSp="$rigWs/.local/agents/spawned"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigSp" "$rigWs/.local/agents/sessions" "$rigHome" "$rigSkills" "$rigData/audit"
 rigBoardStates "$rigData" running
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
-printf 'SESSION_CONTROL_TICK_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SESSION_CONTROL_TICK_SECONDS=1\nMDAT_RIG_HOST=%s\n' "$( hostname )" > "$rigWs/.local/.agents/magic-team.agent.env"
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 

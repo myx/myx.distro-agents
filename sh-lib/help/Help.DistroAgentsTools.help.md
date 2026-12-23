@@ -273,7 +273,7 @@
 📘 syntax: DistroAgentsQuestions.fn.sh --readback-escalation [--team-member <team-member>] <request-id> <option word> [text]
 📘 syntax: DistroAgentsQuestions.fn.sh --forward-escalation [--team-member <team-member>] <request-id>
 📘 syntax: DistroAgentsGrants.fn.sh --pass-permission [--team-member <team-member>] --to <member> --tool <tool> --target <target> --kind once|session|task [--task <item>] [--session-id <id>]
-📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
+📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
 📘 syntax: DistroAgentsGrants.fn.sh --list-permissions [--team-member <team-member>] [--member <member>] [--session-id <id>]
 📘 syntax: DistroAgentsGrants.fn.sh --revoke-permission <ref> [--session-id <id>]
 📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]
@@ -6416,7 +6416,7 @@
 			it: how a keeper invited into a session widens the access
 			of the others there.
 
-		--request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
+		--request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
 			Asks for a task's or session's permission set at spawn or
 			brief time. One --entry may name several tools for one
 			target, a comma list before the colon
@@ -6470,13 +6470,24 @@
 			<entry> is <name>:<relative>`, a hint recorded with the
 			grant. A write in a read-only place is refused before
 			anything is asked, naming the route to take instead.
+			An entry `<tool>[,<tool>...]:project:<selector words>`,
+			or `project:<selector words>` with no tool named, asks
+			Read, Grep and Glob, names projects by the selector words
+			of ListDistroProjects (`--select-projects <project id>`
+			and its siblings), and becomes one entry
+			`<tool>:<workspace>/source/<project id>/**` for each
+			project the words select. The words are kept on the record
+			as `project: <words>`. Words selecting no project are a
+			CORRECTION (rc 6) that names them, and nothing is asked.
 			Only magic-coordinator, or the console, may call it.
 
 			A member asks the same for itself with RequestPermission
 			and `entries`, starting from a refused call (the harness
 			runs the permission-set ask): one entry a place,
-			`Tool[,Tool...]:<place>`, and an entry `purpose: <text>`
-			for the entries before it. That set is for the asking
+			`Tool[,Tool...]:<place>`, an entry
+			`<tool>[,<tool>...]:project:<selector words>` for projects,
+			and an entry `purpose: <text>` for the entries before it.
+			That set is for the asking
 			member alone. Its entries must cover the refused call, or
 			nothing is asked and the call comes back as a CORRECTION.
 			It is for the task where `task_ref` names a board item,

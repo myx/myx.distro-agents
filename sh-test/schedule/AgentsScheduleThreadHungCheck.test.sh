@@ -34,7 +34,7 @@ rigHold(){ ## a new stand-in holder, a grandchild so its end is not this shell's
 	: > "$rigAsks"
 }
 rigLook(){ ## the look's second
-	env -u MDAT_SCHEDULE_THREAD MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigAsks="$rigAsks" bash -c '
+	env -u MDAT_SCHEDULE_THREAD MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigAsks="$rigAsks" bash -c '
 		. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
 		AgentsToolsScheduleThread(){ agentsScheduleThreadKeep=yes ; return 0 ; }
 		AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$rigAsks" ; return 0 ; }

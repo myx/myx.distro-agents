@@ -12,7 +12,8 @@
 		## --purpose <text> follows the entries of the place it is for, and is the purpose of every entry since the --purpose before it.
 		local setSince="" setPurposeOf="" setPurposeText setSinceOne
 		## One --entry may name several tools for one target (`Read,Grep,Glob:<target>`): expanded here into one-tool entries, so no record, grant or post holds a list.
-		local setEntryTools setEntryRest setEntryTool
+		## A project entry (`<tool>:project:<selector words>`, or `project:<selector words>` for the read floor) expands here into one path entry for each project its words select.
+		local setEntryTools setEntryRest setEntryTool setProjectEntry="" setProjectWords="" setProjectTools="" setProjectId="" setProjectIdOne="" setProjects="" setProjectRc=0 setProjectArgv=()
 		## A member's own set names no item: only who asks stands ahead of its options.
 		local setRefusal="" setTaskRef="" setReason="" setRefusedTool="" setRefusedTarget="" setOpenAsk=""
 		if [ -n "$setOwn" ] ; then
@@ -24,8 +25,17 @@
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--entry)
-					setEntryTools="${2:-}" ; setEntryRest=""
-					case "$setEntryTools" in *:*) setEntryRest=":${setEntryTools#*:}" ; setEntryTools="${setEntryTools%%:*}" ;; esac
+					setEntryTools="${2:-}" ; setEntryRest="" ; setProjectEntry="" ; setProjectWords="" ; setProjectTools=""
+					case "$setEntryTools" in
+						project:*)
+							setProjectEntry=1 ; setProjectWords="${setEntryTools#project:}" ; setEntryTools="Read,Grep,Glob"
+						;;
+						*:project:*)
+							setProjectEntry=1 ; setProjectWords="${setEntryTools#*:project:}" ; setEntryTools="${setEntryTools%%:project:*}"
+						;;
+						*:*) setEntryRest=":${setEntryTools#*:}" ; setEntryTools="${setEntryTools%%:*}" ;;
+					esac
+					setProjectWords="${setProjectWords#"${setProjectWords%%[![:space:]]*}"}"
 					setEntryTools="$setEntryTools,"
 					while [ -n "$setEntryTools" ] ; do
 						setEntryTool="${setEntryTools%%,*}" ; setEntryTools="${setEntryTools#*,}"
@@ -36,8 +46,40 @@
 							echo "CORRECTION: $MDSC_CMD: nothing was asked. The entry '${2:-}' names a tool the permission model does not know: '${setEntryTool}'. An entry names one of these, or several of them before the colon, separated by commas, with no space and none left empty: ${setKnownTools// /, }; or a tool of an MCP server by its own name, mcp__<server>__<tool>. There is no word for every tool: name each one. Correct the entry and run the request again." >&2
 							set +e ; return 6
 						}
-						setEntries="${setEntries}${setEntryTool}${setEntryRest}"$'\n' ; setSince="${setSince}${setEntryTool}${setEntryRest}"$'\n'
+						if [ -n "$setProjectEntry" ] ; then
+							setProjectTools="${setProjectTools}${setEntryTool}"$'\n'
+						else
+							setEntries="${setEntries}${setEntryTool}${setEntryRest}"$'\n' ; setSince="${setSince}${setEntryTool}${setEntryRest}"$'\n'
+						fi
 					done
+					if [ -n "$setProjectEntry" ] ; then
+						if [ -n "$setProjectWords" ] ; then
+							type AgentsToolsKnowledge > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.Knowledge.decl.include"
+							setProjectArgv=()
+							read -r -a setProjectArgv <<< "$setProjectWords"
+							setProjectRc=0
+							setProjectId="$( AgentsToolsKnowledge ${setProjectArgv[@]+"${setProjectArgv[@]}"} )" || setProjectRc=$?
+							if [ "$setProjectRc" -ne 0 ] ; then
+								echo "$MDSC_CMD: ⛔ ERROR: nothing was asked. The project selection of the entry '${2:-}' failed with status $setProjectRc, its own error is above; words that match no project are another answer, and this is not it." >&2
+								set +e ; return 1
+							fi
+							setProjectId="$( printf '%s\n' "$setProjectId" | awk 'NF && !seen[$0]++' )"
+						else
+							setProjectId=""
+						fi
+						if [ -z "$setProjectId" ] ; then
+							echo "CORRECTION: $MDSC_CMD: nothing was asked. The entry '${2:-}' selects no project of this workspace with its selector words: '${setProjectWords}'. Give the selector words as ListDistroProjects takes them (--select-projects <project id> and its siblings), selecting at least one project, and run the request again." >&2
+							set +e ; return 6
+						fi
+						setProjects="${setProjects}${setProjectWords}"$'\n'
+						while IFS= read -r setProjectIdOne ; do
+							[ -n "$setProjectIdOne" ] || continue
+							while IFS= read -r setEntryTool ; do
+								[ -n "$setEntryTool" ] || continue
+								setEntries="${setEntries}${setEntryTool}:${MMDAPP%/}/source/${setProjectIdOne}/**"$'\n' ; setSince="${setSince}${setEntryTool}:${MMDAPP%/}/source/${setProjectIdOne}/**"$'\n'
+							done <<< "$setProjectTools"
+						done <<< "$setProjectId"
+					fi
 					shift 2
 				;;
 				--escalate) setEscalate=1 ; shift ;;
@@ -343,6 +385,7 @@
 			printf 'session-id: %s\n' "$setSession"
 			printf 'participants: %s\n' "${setParticipants//$'\n'/ }"
 			printf '%s' "$setExtra" | awk 'NF { print "entry: " $0 ; }'
+			printf '%s' "$setProjects" | awk 'NF { print "project: " $0 ; }'
 			printf '%s' "$setPlaces" | awk 'NF { print "place: " $0 ; }'
 			## What the asker said each place's access is for: its exact target, a TAB, the text.
 			printf '%s' "$setPurposes" | awk 'NF { print "purpose: " $0 ; }'

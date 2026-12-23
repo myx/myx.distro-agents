@@ -337,7 +337,7 @@ turn
 get done
 RIGSCRIPT
 rigAssert "Enter on the row Run Config Checker asks for the run, as the key does: once, with the same words" "[$( rigVal asked.notice )] $( rigVal asked.reading | grep -c -F 'list:configuration/checker' ) [$( rigVal twice.notice )]" "[Run Config Checker: asked of the tooling, it takes up to a minute] 1 [Run Config Checker: it is running]"
-rigAssert "the folder left while they run: its row says that they run, the folder entered again says it and its list is populating as it is, and nothing starts the run anew" "$( rigVal left.path | sed 's/^$/-/' ) [$( rigVal left.selectedLabel )] $( rigScreenHolds left 'They are running now' ) $( rigVal back.path ) $( rigScreenHolds back 'They are running now' ) $( rigScreenHolds back 'Populating' ) $( rigCalled --manager-check-run )" "configuration [Config Checker] 1 configuration/checker 1 1 1"
+rigAssert "the folder left while they run: its row says that they run, the folder entered again says it and its list is being read, and nothing starts the run anew" "$( rigVal left.path | sed 's/^$/-/' ) [$( rigVal left.selectedLabel )] $( rigScreenHolds left 'They are running now' ) $( rigVal back.path ) $( rigScreenHolds back 'They are running now' ) $( rigVal back.reading | grep -c -F 'list:configuration/checker' ) $( rigCalled --manager-check-run )" "configuration [Config Checker] 1 configuration/checker 1 1 1"
 rigAssert "the run that went on answered: the checks stand in the folder, still by the one run" "$( rigVal done.rows ) $( rigCalled --manager-check-run )" "6 1"
 
 echo "-- Server Keys, as the list names its two groups now: ours, of several kinds, and the keys we trust --"

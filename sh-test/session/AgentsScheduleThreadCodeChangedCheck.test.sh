@@ -33,6 +33,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 rigDir="$rigWs/.local/agents/schedule-thread"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions" "$rigHome" "$rigSkills" "$rigData/audit"
+printf 'MDAT_RIG_HOST=%s\n' "$( hostname )" > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The rig is the rig host: the ask is made only on the host a team rig runs its process flow on.
 rigRigHostSet "$rigWs"
 rigBoardStates "$rigData" running
@@ -99,7 +100,7 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 		: > "$rigFake/myx/myx.distro-agents/sh-lib/$legFile"
 		if [ "${legFile##*/}" = "$legNewer" ] ; then touch -t 202201010000 "$rigFake/myx/myx.distro-agents/sh-lib/$legFile" ; else touch -t 202001010000 "$rigFake/myx/myx.distro-agents/sh-lib/$legFile" ; fi
 	done
-	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigHome" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FAKE="$rigFake" \
+	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigHome" MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FAKE="$rigFake" \
 		bash -c '
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			## What the ask loads at its call is loaded from the real tree first: the stand-in origin holds only the three files whose times it compares.

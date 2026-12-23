@@ -27,7 +27,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --list-presets [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --board-queue [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
-📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
+📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
 📘 syntax: AgentDispatcherTools.fn.sh --spawn-run [--select-workspace <place-name>] (--routine <selector>|--routine-default) [<DistroAgentsDispatcher.fn.sh --spawn-session options>]
 📘 syntax: AgentDispatcherTools.fn.sh --supervise-scan [--workspace <path>]... [--since <epoch>]
 📘 syntax: AgentDispatcherTools.fn.sh --supervise-epics [--workspace <path>] [--member <name>]
@@ -95,9 +95,12 @@
 			The coordinator's read of the team: the runs (active, waiting, or all),
 			the worktime flags now, and the board's counts with the active items.
 
-		--request-permission-set <item> (--entry <tool[,tool...]:target>... [--purpose <text>])...
+		--request-permission-set <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])...
 			Asks the human-owner for one permission set covering a whole task or session: one
-			post for every place and tool it needs, answered once.
+			post for every place and tool it needs, answered once. A project entry names
+			projects by the selector words of ListDistroProjects and asks one entry
+			`<tool>:<workspace>/source/<project id>/**` for each project they select; with
+			no tool named it asks Read, Grep and Glob. The words are kept as `project: <words>`.
 
 		--spawn-run [--select-workspace <place-name>] (--routine <selector>|--routine-default) [<--spawn-session options>]
 			One session spawned, handed whole to DistroAgentsDispatcher.fn.sh

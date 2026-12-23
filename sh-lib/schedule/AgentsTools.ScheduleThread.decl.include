@@ -68,6 +68,7 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 	case "$dueAsked" in ''|*[!0-9]*) dueAsked=0 ;; esac
 	[ $(( dueNow - dueAsked )) -ge 60 ] || return 0
 	{ printf '%s\n' "$dueNow" > "$dueStamp" ; } 2> /dev/null || :
+	AgentsToolsTeamDataGateOpen || { AgentsToolsScheduleServiceDetached ; return 0 ; }
 	## A live thread needs no ask: only a dead one is looked into. The lock is written with no newline, so read answers 1 with the holder in the variable.
 	{ IFS= read -r dueLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$dueLock" ] ; } 2> /dev/null || dueLock=""
 	if [ -n "$dueLock" ] ; then
@@ -148,12 +149,14 @@ AgentsToolsScheduleThreadPass(){
 		## The agent stores' prunes, once a day by their own stamp, detached as the sweep is.
 		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
 		AgentsToolsSpawnedRetentionRunDetached
-		## The processed stores' retention, once an hour, detached as the sweep is.
-		type AgentsToolsProcessedRetention > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ProcessedRetention.decl.include"
-		AgentsToolsProcessedRetentionRunDetached
-		## The handed-back mark on its item, once an hour, detached as the sweeps are.
-		type AgentsToolsHandbackStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.decl.include"
-		AgentsToolsHandbackStampRunDetached
+		if [ "$passRig" = yes ] ; then
+			## The processed stores' retention, once an hour, detached as the sweep is.
+			type AgentsToolsProcessedRetention > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ProcessedRetention.decl.include"
+			AgentsToolsProcessedRetentionRunDetached
+			## The handed-back mark on its item, once an hour, detached as the sweeps are.
+			type AgentsToolsHandbackStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.decl.include"
+			AgentsToolsHandbackStampRunDetached
+		fi
 		passAt="$SECONDS" ; AgentsToolsScheduleThread ; passTimes="$passTimes, wanted $(( SECONDS - passAt ))s"
 		## A pass over its gap is said, with each step's seconds, so a slow pass reads apart from a dead thread.
 		[ $(( SECONDS - agentsScheduleThreadLastPass )) -lt "$agentsScheduleThreadGap" ] || printf 'pass: took %ss, over the %ss gap between passes: the next begins at once -- %s\n' "$(( SECONDS - agentsScheduleThreadLastPass ))" "$agentsScheduleThreadGap" "$passTimes"
@@ -292,6 +295,7 @@ AgentsToolsScheduleThreadAsk(){
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || { printf 'off\n' ; return 0 ; }
 	[ -n "${MMDAPP:-}" ] || { printf 'failed - %s\n' "no workspace is selected" ; return 1 ; }
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	AgentsToolsTeamDataGateOpen || { printf 'off - this workspace is no team rig\n' ; return 0 ; }
 	AgentsToolsTeamDataGateActive || { printf 'passive - this host is not the rig host (MDAT_RIG_HOST)\n' ; return 0 ; }
 	[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || { printf 'passive - the daemon is disabled on this host (mdci-daemon-disabled.flag)\n' ; return 0 ; }
 	askDir="$MMDAPP/.local/agents/schedule-thread"
@@ -320,5 +324,21 @@ AgentsToolsScheduleThreadAsk(){
 	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
 	askSaid="$( AgentsToolsOnDemandThread "$askDir" --intern-schedule --run )" || { printf '%s\n' "$askSaid" ; return 1 ; }
 	printf '%s\n' "$askSaid"
+	return 0
+}
+
+AgentsToolsScheduleServiceDetached(){
+	(
+		trap '' HUP
+		set +e
+		AgentsToolsScheduleThreadChildrenKeep
+		AgentsToolsScheduleThreadKnowledgeKeep
+		AgentsToolsScheduleThreadControlKeep > /dev/null
+		type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.decl.include"
+		AgentsToolsCleanupSweepDetached
+		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+		AgentsToolsSpawnedRetentionRunDetached
+	) > /dev/null 2>&1 < /dev/null &
+	disown "$!" 2> /dev/null || :
 	return 0
 }

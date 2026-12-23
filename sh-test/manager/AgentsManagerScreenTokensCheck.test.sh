@@ -241,6 +241,58 @@ get downed
 RIGSCRIPT
 rigAssert "the hour chart is wider than the pane, so it PANS: viewLeft is not 0 after RIGHT" "$( rigVal tall.viewWidth | awk '$1 > 0 { print 1 ; }' ):$( rigVal downed.viewLeft | awk '{ print ( $1 > 0 ) ; }' )" "1:1"
 
+echo "-- numbered bars for forty-eight long presets fit the pane and keep a readable legend below --"
+rigCase wide
+awk 'BEGIN { for (entryIndex = 1; entryIndex <= 48; entryIndex++) printf "tokens\tpreset-%02d-long-name-%02d\t1\t%d\t0\t0\t0\t%d\t%d\n", entryIndex, entryIndex, entryIndex + 1000, 100, 100 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by preset --share"
+rigScript <<'RIGSCRIPT'
+at dashboard tokens preset
+turn
+wait list 10
+wait view 10
+get wide
+show wide
+RIGSCRIPT
+rigAssert "all forty-eight numbered bars stand in the pane" "$( rigHolds wide '46  48' )" "1"
+rigAssert "the legend below gives a full preset name its value and its share on one styled entry" "$( rigHolds wide '1 preset-01-long-name-01  1001  100%' )" "1"
+rigAssert "the legend uses several columns where the pane has room" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep -c -E '1 preset-01.* 2 preset-02' )" "1"
+
+echo "-- dates are numbered on the axis and named in full in the legend --"
+rigCase days48
+awk 'BEGIN { for (entryIndex = 1; entryIndex <= 48; entryIndex++) { entryMonth = int((entryIndex - 1) / 28) + 1 ; entryDay = (entryIndex - 1) % 28 + 1 ; printf "tokens\t2026-%02d-%02d\t1\t%d\t0\t0\t0\t%d\t%d\n", entryMonth, entryDay, entryIndex + 1000, 100, 100 ; } }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
+cp "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share" "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day"
+rigScript <<'RIGSCRIPT'
+at dashboard tokens day
+turn
+wait list 10
+wait view 10
+get days
+show days
+RIGSCRIPT
+rigAssert "the day axis is numbered instead of showing ambiguous day-of-month labels" "$( rigHolds days '46  48' )" "1"
+rigAssert "the legend names each full date with its value and share" "$( rigHolds days '1 2026-01-01  1001  100%' )" "1"
+rigScript <<'RIGSCRIPT'
+at dashboard tokens trendview
+turn
+wait list 10
+wait view 10
+get daytrend
+show daytrend
+RIGSCRIPT
+rigAssert "the trend axis numbers its dates instead of showing day-of-month" "$( rigHolds daytrend '46  48' )" "1"
+rigAssert "the trend legend names each full date with its value and share" "$( rigHolds daytrend '1 2026-01-01  1001  100%' )" "1"
+
+echo "-- every bar is numbered and every legend stays below, even when the names fit --"
+rigCase hour24
+rigScript <<'RIGSCRIPT'
+at dashboard tokens hour
+turn
+wait list 10
+wait view 10
+get hourwide
+show hourwide
+RIGSCRIPT
+rigAssert "the hour bars are numbered 1 to 24 and the legend names every hour" "$( rigHolds hourwide '1 00   100  0%' ) $( rigHolds hourwide '24 23' )" "1 1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN TOKENS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

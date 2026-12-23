@@ -25,7 +25,7 @@ rigRigHostSet "$rigTmp/ws" || exit 1
 rigForks="$rigTmp/forks"
 rigShell(){ ## script: run with the schedule include loaded, the wanted answer held at no, date counted
 	: > "$rigForks"
-	env -u MDAT_SCHEDULE_THREAD MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigForks="$rigForks" bash -c '
+	env -u MDAT_SCHEDULE_THREAD MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigForks="$rigForks" bash -c '
 		. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
 		AgentsToolsScheduleThread(){ agentsScheduleThreadKeep=no ; return 0 ; }
 		AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$rigForks" ; return 0 ; }

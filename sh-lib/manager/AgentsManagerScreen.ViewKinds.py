@@ -12,11 +12,19 @@
 ##   markdown   a text of Markdown rendered, tables included, which are catMarkdown's: "text" (markdownLines)
 ##   parameter  one variable or parameter: "name", "value", "description", and "more", the pairs (head, text) that follow, as in a setting
 ##   sequence   a list of blocks, each a spec of a kind, one after another in one view, a blank line between them: "blocks"
-##   chart      a vertical bar chart: "title", "names" (the columns), "values" (their amounts), optional "labels", "axis",
-##              "height", "legend" and "series" (stacked amounts, each with "name", "glyph", "look" and "values");
-##              narrow columns and short labels, the legend below the bars (chartKindLines)
+##   chart      a numbered vertical bar chart: "title", "names" (the columns), "values" (their amounts), optional
+##              "valueLabels", "shareLabels", "axis", "height" and "series" (stacked amounts, each with "name", "glyph",
+##              "look" and "values"); "chart" names a producer in CHART_PRODUCERS, columns by default.
 
 VIEW_KINDS = {}
+CHART_PRODUCERS = {}
+
+
+def chartProducer(chartType):
+    def register(function):
+        CHART_PRODUCERS[chartType] = function
+        return function
+    return register
 
 
 def viewKind(name):
@@ -99,22 +107,25 @@ def sequenceKindLines(state, spec):
 
 ## A vertical bar chart fitted to the left pane: one narrow column for each name, its amount as a bar from the baseline.
 ## The axis stays short: a name fits its column or it is numbered and named in a legend below the bars, as in the tokens chart.
-@viewKind("chart")
-def chartKindLines(state, spec):
+@chartProducer("columns")
+def chartColumnsProducer(state, spec):
     chartNames = [str(name) for name in spec.get("names", ())]
     chartSeries = spec.get("series", ())
-    if chartSeries:
-        if any(len(chartSeriesItem.get("values", ())) != len(chartNames) for chartSeriesItem in chartSeries):
-            return [looked("chart: the series and names do not match", LEVEL_BAD)]
+    chartValues = [max(0, int(value)) for value in spec.get("values", ())]
+    if not chartValues and chartSeries:
         chartValues = [sum(max(0, int(chartSeriesItem["values"][chartIndex])) for chartSeriesItem in chartSeries) for chartIndex in range(len(chartNames))]
-    else:
-        chartValues = [max(0, int(value)) for value in spec.get("values", ())]
     if not chartNames or len(chartNames) != len(chartValues):
         return [looked("chart: the names and values do not match", LEVEL_BAD)]
+    if chartSeries and any(len(chartSeriesItem.get("values", ())) != len(chartNames) for chartSeriesItem in chartSeries):
+        return [looked("chart: the series and names do not match", LEVEL_BAD)]
     chartCount = len(chartNames)
     chartGap = 1 if chartCount > 1 else 0
+    chartRoom = max(20, state.viewWidth)
     if getattr(state, "wrap", True):
-        chartColumn = max(2, (max(20, state.viewWidth) - chartGap * (chartCount - 1)) // chartCount)
+        chartColumn = max(2, (chartRoom - chartGap * (chartCount - 1)) // chartCount)
+        if chartColumn * chartCount + chartGap * (chartCount - 1) > chartRoom:
+            chartGap = 0
+            chartColumn = max(1, chartRoom // chartCount)
     else:
         chartColumn = 10
     chartHeight = max(1, min(12, int(spec.get("height", 6))))
@@ -143,8 +154,11 @@ def chartKindLines(state, spec):
                         chartPosition -= 1
             chartGlyphs.append(chartColumnGlyphs)
     chartOut = []
+    chartAxis = spec.get("axis")
+    if chartAxis is None and len(chartNames) > 1:
+        chartAxis = "%s .. %s" % (str(chartNames[0])[:24], str(chartNames[-1])[:24])
     if spec.get("title"):
-        chartOut.append(looked(spec["title"] + (" -- %s" % spec["axis"] if spec.get("axis") else ""), BOLD))
+        chartOut.append(looked(spec["title"] + (" -- %s" % chartAxis if chartAxis else ""), BOLD))
     chartLooks = dict((chartSeriesItem.get("glyph", "\u2588"), chartSeriesItem.get("look", BOLD)) for chartSeriesItem in chartSeries) if chartSeries else {}
     for chartLevel in range(chartHeight, 0, -1):
         if chartGlyphs is not None:
@@ -167,27 +181,68 @@ def chartKindLines(state, spec):
                 if chartLevel <= chartFull:
                     chartCells.append(chartPad + chartBar + " " * (chartColumn - len(chartBar) - len(chartPad)))
                 elif chartLevel == chartFull + 1 and chartRest:
-                    chartCells.append(chartPad + " \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"[chartRest] * len(chartBar) + " " * (chartColumn - len(chartBar) - len(chartPad)))
+                    chartCells.append(chartPad + " ▁▂▃▄▅▆▇█"[chartRest] * len(chartBar) + " " * (chartColumn - len(chartBar) - len(chartPad)))
                 else:
                     chartCells.append(" " * chartColumn)
             chartOut.append(looked((" " * chartGap).join(chartCells).rstrip(), BOLD))
     chartOut.append(looked((" " * chartGap).join("-" * chartColumn for _ in chartNames).rstrip(), DIM))
-    chartLabels = [str(name) for name in spec.get("labels", chartNames)]
-    chartFitting = all(len(chartLabel) <= chartColumn for chartLabel in chartLabels)
-    if chartFitting:
-        chartOut.append(looked((" " * chartGap).join(chartLabel.center(chartColumn) for chartLabel in chartLabels).rstrip(), DIM))
+    def chartCentred(chartText):
+        chartText = str(chartText)
+        return chartText.center(chartColumn) if len(chartText) <= chartColumn else chartText[:chartColumn]
+    chartTickStep = 1
+    while chartColumn * chartTickStep < len(str(chartCount)) + 1:
+        chartTickStep *= 2
+    chartTickCells = [" " * chartColumn for _ in chartNames]
+    for chartIndex in range((chartCount - 1) % chartTickStep, chartCount, chartTickStep):
+        chartTickCells[chartIndex] = chartCentred(chartIndex + 1)
+    chartOut.append(looked((" " * chartGap).join(chartTickCells).rstrip(), DIM))
+    chartOut.append("")
+    chartNumberWidth = len(str(chartCount))
+    chartNameWidth = max(len(str(chartName)) for chartName in chartNames)
+    chartValueLabels = spec.get("valueLabels", ())
+    chartShareLabels = spec.get("shareLabels", ())
+    chartValueWidth = max(len(str(chartValueLabel)) for chartValueLabel in chartValueLabels) if chartValueLabels else 0
+    chartShareWidth = max(len(str(chartShareLabel)) for chartShareLabel in chartShareLabels) if chartShareLabels else 0
+    chartLegendEntries = []
+    for chartIndex, chartName in enumerate(chartNames):
+        chartEntry = "%*d %-*s" % (chartNumberWidth, chartIndex + 1, chartNameWidth, chartName)
+        chartEntrySpans = [(0, chartNumberWidth, BOLD)]
+        chartSpanAt = chartNumberWidth + 1 + chartNameWidth
+        if chartValueLabels:
+            chartEntry += "  %*s" % (chartValueWidth, chartValueLabels[chartIndex])
+            chartSpanAt += 2 + chartValueWidth
+        if chartShareLabels:
+            chartEntry += "  %*s" % (chartShareWidth, chartShareLabels[chartIndex])
+            chartEntrySpans.append((chartSpanAt + 2, chartShareWidth, DIM if chartShareLabels[chartIndex] == "0%" else LEVEL_OK))
+        chartLegendEntries.append(lookedAt(chartEntry, chartEntrySpans))
+    chartLegendWidth = max(len(chartLegendEntry) for chartLegendEntry in chartLegendEntries)
+    chartLegendGap = 4
+    chartLegendColumns = max(1, (chartRoom + chartLegendGap) // (chartLegendWidth + chartLegendGap)) if chartLegendWidth <= chartRoom else 1
+    if chartLegendColumns > 1:
+        for chartStart in range(0, chartCount, chartLegendColumns):
+            chartLegendLine, chartLegendSpans, chartLegendAt = "", [], 0
+            for chartLegendEntry in chartLegendEntries[chartStart:chartStart + chartLegendColumns]:
+                chartLegendSpans.extend((chartLegendAt + chartSpanStart, chartSpanLength, chartSpanLook) for chartSpanStart, chartSpanLength, chartSpanLook in chartLegendEntry.looks)
+                chartLegendLine += str(chartLegendEntry).ljust(chartLegendWidth + chartLegendGap)
+                chartLegendAt += chartLegendWidth + chartLegendGap
+            chartOut.append(lookedAt(chartLegendLine.rstrip(), chartLegendSpans))
     else:
-        chartOut.append(looked((" " * chartGap).join(str(number).center(chartColumn) for number in range(1, chartCount + 1)).rstrip(), DIM))
-    chartLegend = list(spec.get("legend", ()))
-    if chartSeries and not chartLegend:
-        chartLegendText, chartLegendSpans = "", []
+        for chartLegendEntry in chartLegendEntries:
+            if len(chartLegendEntry) <= chartRoom:
+                chartOut.append(chartLegendEntry)
+            else:
+                chartOut.extend(looked(chartLine, DIM) for chartLine in wrapToCells(chartLegendEntry, chartRoom))
+    if chartSeries:
+        chartKindText, chartKindSpans = "", []
         for chartSeriesItem in chartSeries:
             chartGlyph = chartSeriesItem.get("glyph", "\u2588")
-            chartLegendSpans.append((len(chartLegendText), len(chartGlyph), chartSeriesItem.get("look", BOLD)))
-            chartLegendText += "%s %s  " % (chartGlyph, chartSeriesItem.get("name", ""))
-        chartLegend.append(lookedAt(chartLegendText.rstrip(), chartLegendSpans))
-    if not chartFitting:
-        chartLegend.extend("%d %s" % (number, chartLabel) for number, chartLabel in enumerate(chartLabels, 1))
-    if chartLegend:
-        chartOut.extend(chartLine if isinstance(chartLine, Looked) else looked(chartLine, DIM) for chartLine in chartLegend)
+            chartKindSpans.append((len(chartKindText), len(chartGlyph), chartSeriesItem.get("look", BOLD)))
+            chartKindText += "%s %s  " % (chartGlyph, chartSeriesItem.get("name", ""))
+        chartOut.append("")
+        chartOut.append(lookedAt(chartKindText.rstrip(), chartKindSpans))
     return chartOut
+
+
+@viewKind("chart")
+def chartKindLines(state, spec):
+    return CHART_PRODUCERS[spec.get("chart", "columns")](state, spec)

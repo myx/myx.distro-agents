@@ -24,7 +24,8 @@ rigTmp="$( rigTempDir AgentsScheduleThreadPassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
-mkdir -p "$rigTmp/ws/.local/agents/schedule-thread" || exit 1
+mkdir -p "$rigTmp/ws/.local/agents/schedule-thread" "$rigTmp/ws/.local/.agents" || exit 1
+printf 'MDAT_RIG_HOST=%s\n' "$( hostname )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 
 rigPassCount=0
 rigFailCount=0
@@ -111,7 +112,7 @@ rigAssert "with learning and supervised on and no duty flag, the pass answers 0"
 ## reader) asks for it by AgentsToolsScheduleThreadAskDue, once a minute, and asks for it only where it is wanted.
 rigAskDue(){ ## the member with overtime (may be empty), seconds to the next worktime (may be empty) -- how many asks two calls made, and what the first left in the keep
 	local asked=""
-	asked="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_ASKS="$rigTmp/asks" RIG_OVER="$1" RIG_TO="$2" MMDAPP="$rigTmp/ws" \
+	asked="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_ASKS="$rigTmp/asks" RIG_OVER="$1" RIG_TO="$2" MMDAPP="$rigTmp/ws" \
 		bash -c '
 			## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
 			AgentsToolsScheduleFlags(){ : ; }

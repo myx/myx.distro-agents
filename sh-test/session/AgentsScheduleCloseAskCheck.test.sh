@@ -37,6 +37,7 @@ rigAssert(){ ## what is asserted, got, want
 
 rigWs="$rigTmp/ws" rigHome="$rigTmp/home" rigTmpBin="$rigTmp/bin"
 mkdir -p "$rigWs/.local/agents/schedule-thread" "$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigHome" "$rigTmpBin" "$rigTmp/data"
+printf 'MDAT_RIG_HOST=%s\n' "$( hostname )" > "$rigWs/.local/.agents/magic-team.agent.env"
 rigRecord="$rigTmp/data/spawned/rig-session/rig-run.md"
 mkdir -p "${rigRecord%/*}" ; printf -- '---\nstatus: spawn-started\nowner: rig-member\nsession-id: rig-session\nspawn-id: rig-run\n---\n' > "$rigRecord"
 
