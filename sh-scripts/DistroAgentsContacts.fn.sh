@@ -8,6 +8,7 @@
 ##   --collect-contact, --collect-organisation   record or fill a contact, or an organisation
 ##   --find-contact, --all-contacts, --all-organisations, --contact-record   read them
 ##   --contacted-by, --reach-contact   the two scenarios: being contacted by a contact, and reaching one
+##   --collect-rig-client, --revoke-rig-client, --find-rig-client, --all-rig-clients, --rig-client-record   the keys of rig-client workspaces a contact holds
 ##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
@@ -188,6 +189,41 @@ DistroAgentsContacts(){
 		--allow-contact)
 			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
 			AgentsToolsContactsAccessllow "$@"
+			return $?
+		;;
+
+		## --contact <id> --workspace <text> [--access <text>] [--note <text>], the one public key line on the standard input: a rig-client key registered, the human-owner’s alone.
+		--collect-rig-client)
+			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+			AgentsToolsContactsRigClients "$@"
+			return $?
+		;;
+
+		## <client-id> [--note <text>]: a rig client revoked, its record kept; the human-owner’s alone.
+		--revoke-rig-client)
+			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+			AgentsToolsContactsRigClientsRevoke "$@"
+			return $?
+		;;
+
+		## <fingerprint-or-client-id>: the rig clients that value names; rows, rc 1 with none.
+		--find-rig-client)
+			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+			AgentsToolsContactsRigClientsFind "$@"
+			return $?
+		;;
+
+		## [--contact <id>]: every rig client, a row each.
+		--all-rig-clients)
+			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+			AgentsToolsContactsRigClientsAll "$@"
+			return $?
+		;;
+
+		## <client-id>: the record, whole.
+		--rig-client-record)
+			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+			AgentsToolsContactsRigClientsRecord "$@"
 			return $?
 		;;
 

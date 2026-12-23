@@ -86,6 +86,23 @@
 			A member gives the contact what the member holds: a stub over grant-open,
 			signed by the member, for one session or for the contact.
 
+		--collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>]
+			The key a rig-client workspace proves itself with, registered for a contact:
+			the one `ssh-ed25519` public key line on the standard input, never a word of
+			the call. The record `contacts/rig-clients/<client-id>.md` holds its fingerprint,
+			the key, `state: active`, the access in words and a log. A contact holds any
+			number. The human-owner's alone.
+
+		--revoke-rig-client <client-id> [--note <text>]
+			A rig client revoked, its record kept. The human-owner's alone.
+
+		--find-rig-client <fingerprint-or-client-id>
+		--all-rig-clients [--contact <id>]
+		--rig-client-record <client-id>
+			Rows `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace>`: the one
+			a fingerprint or a client id names, rc 1 with none, or every one, or the
+			record whole.
+
 ##  Examples:
 
 		# Record a contact once, then find it by an address it answered from

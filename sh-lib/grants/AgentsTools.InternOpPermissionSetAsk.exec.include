@@ -13,7 +13,7 @@
 		local setSince="" setPurposeOf="" setPurposeText setSinceOne
 		## One --entry may name several tools for one target (`Read,Grep,Glob:<target>`): expanded here into one-tool entries, so no record, grant or post holds a list.
 		## A project entry (`<tool>:project:<selector words>`, or `project:<selector words>` for the read floor) expands here into one path entry for each project its words select.
-		local setEntryTools setEntryRest setEntryTool setProjectEntry="" setProjectWords="" setProjectTools="" setProjectId="" setProjectIdOne="" setProjects="" setProjectRc=0 setProjectArgv=()
+		local setEntryTools setEntryRest setEntryTool setProjectEntry="" setProjectWords="" setProjectTools="" setProjectId="" setProjectIdList=() setProjectToolList=() setProjectIdOne="" setProjects="" setProjectRc=0 setProjectArgv=()
 		## A member's own set names no item: only who asks stands ahead of its options.
 		local setRefusal="" setTaskRef="" setReason="" setRefusedTool="" setRefusedTarget="" setOpenAsk=""
 		if [ -n "$setOwn" ] ; then
@@ -72,13 +72,21 @@
 							set +e ; return 6
 						fi
 						setProjects="${setProjects}${setProjectWords}"$'\n'
+						setProjectIdList=()
 						while IFS= read -r setProjectIdOne ; do
 							[ -n "$setProjectIdOne" ] || continue
-							while IFS= read -r setEntryTool ; do
-								[ -n "$setEntryTool" ] || continue
-								setEntries="${setEntries}${setEntryTool}:${MMDAPP%/}/source/${setProjectIdOne}/**"$'\n' ; setSince="${setSince}${setEntryTool}:${MMDAPP%/}/source/${setProjectIdOne}/**"$'\n'
-							done <<< "$setProjectTools"
+							setProjectIdList+=( "$setProjectIdOne" )
 						done <<< "$setProjectId"
+						setProjectToolList=()
+						while IFS= read -r setEntryTool ; do
+							[ -n "$setEntryTool" ] || continue
+							setProjectToolList+=( "$setEntryTool" )
+						done <<< "$setProjectTools"
+						for setProjectIdOne in "${setProjectIdList[@]}" ; do
+							for setEntryTool in "${setProjectToolList[@]}" ; do
+								setEntries="${setEntries}${setEntryTool}:${MMDAPP%/}/source/${setProjectIdOne}/**"$'\n' ; setSince="${setSince}${setEntryTool}:${MMDAPP%/}/source/${setProjectIdOne}/**"$'\n'
+							done
+						done
 					fi
 					shift 2
 				;;

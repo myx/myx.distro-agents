@@ -4017,7 +4017,11 @@
 			keys: `outgoing`, the first that is there of `client.key`,
 			`id_ecdsa`, `id_ed25519`, `id_rsa` and `client.rsa` in the
 			ssh home of the one who runs the tools, as their own ssh
-			takes it; an ssh home a command names itself is not listed. <fingerprint> is that of the public
+			takes it; an ssh home a command names itself is not listed. Or,
+			in rig-client mode only, `add-to-rig`, the key this workspace
+			proves itself with to its team rig, which the administrator of
+			that rig registers: `rig-client`, in `.local/agents/rig-client`
+			of the workspace, never in the ssh home. <fingerprint> is that of the public
 			file, as ssh-keygen gives it, and <short> the key itself in
 			short, its first twelve and its last eight letters. <state>
 			is `present`, or `absent` where no public key can be read at
@@ -4028,7 +4032,8 @@
 			for one of `trust-on-connect` the line of a known hosts file,
 			the name of this host, the type and the key; for one of
 			`add-to-authorized-keys` the public key line as it goes into
-			an authorized keys file, with nothing added.
+			an authorized keys file, with nothing added; for one of
+			`add-to-rig` the public key line as its file has it.
 			The keys of `trusted` are the lines of this account's own
 			authorized keys file (`.ssh/authorized_keys` in the home of the
 			one who runs the tools) that hold a public key, in the order
@@ -7927,6 +7932,30 @@
 			record). The human-owner's allow is not this: it is the answer to the refusal's
 			permission request. Refused, rc 1, for a refusal that is not recorded for that
 			contact, a kind that is neither, and a call from no member's session.
+
+		--collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>] < <public key line>
+			Contacts' operation (DistroAgentsContacts.fn.sh). Registers the key a rig-client
+			workspace proves itself with, as `contacts/rig-clients/<client-id>.md`: the client id is
+			the contact's id and the slug of the workspace label. The one `ssh-ed25519` public key line
+			is read from the standard input, never from a word of the call. The record holds the
+			fingerprint, the key without its comment, `state: active`, the access in words and a
+			log. A contact holds any number of keys. Refused, nothing written, for a key held
+			already, a client id recorded already, a contact not recorded, and any caller but the
+			human-owner. Prints `RIG-CLIENT: <client-id> created`.
+
+		--revoke-rig-client <client-id> [--note <text>]
+			Contacts' operation (DistroAgentsContacts.fn.sh), the human-owner's alone. Sets
+			`state: revoked` and keeps the record. Prints `RIG-CLIENT: <client-id>
+			revoked`, or `unchanged` for one revoked already.
+
+		--find-rig-client <fingerprint-or-client-id>
+		--all-rig-clients [--contact <id>]
+		--rig-client-record <client-id>
+			Contacts' operations (DistroAgentsContacts.fn.sh), read-only. TAB-separated rows
+			`rig-client <client-id> <contact-id> <state> <fingerprint> <workspace>`: `--find-rig-client`
+			the one a fingerprint or a client id names, rc 1 with none; `--all-rig-clients` every
+			one, or those of one contact. `--rig-client-record`: the record, whole; rc 1 for a
+			client not recorded.
 
 		--skillset-validate-routine <routine-file|--from-stdin>
 			DistroAgentsTesting.fn.sh's operation. Checks a routine file against

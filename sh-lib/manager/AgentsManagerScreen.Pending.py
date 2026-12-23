@@ -36,11 +36,6 @@ ASK_FIELDS_SET_OUT = ("status", "owner", "kind", "question-tag", "channel", "que
                       "address-to", "session-id", "item", "asked-at", "asker-live", "question")
 
 
-## The time now, in seconds: what an age is counted from.
-def nowEpoch():
-    return time.time()
-
-
 ## When an ask was asked, in seconds, from its `asked-at:` (2026-10-01 14:01 +0300), or None.
 def askedEpoch(values):
     try:

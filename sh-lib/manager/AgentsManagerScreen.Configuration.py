@@ -481,7 +481,7 @@ def askCheckoutRun(state, row):
 ACTION_HANDLERS["checkoutrun"] = askCheckoutRun
 
 
-## Registered after the parts of `.local`, so that its folder stands after the others the Configuration holds (loadParts).
+## Handed to PLUGIN_LATE, so that its folder stands after the others the Configuration holds (loadParts).
 def registerDiagnostics():
     registerPlugin({
         "name": "diagnostics",
@@ -507,6 +507,9 @@ def registerDiagnostics():
              "does": ("action", "checkoutrun")},
         ),
     })
+
+
+PLUGIN_LATE.append(registerDiagnostics)
 
 
 ## The `checks`, `keys` and `commands` reads are registered with the list, so the list asks the read's form rather than naming a parser.

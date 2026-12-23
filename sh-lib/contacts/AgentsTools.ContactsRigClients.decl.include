@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ContactsRigClients.decl.include -- the rig side of a rig-client key: a record a workspace installation, `contacts/rig-clients/<client-id>.md`, beside
+## the persons and the organisations. Registered, revoked and read here. Sourced, never run. Functions only. Loaded by DistroAgentsContacts.fn.sh.
+##
+
+## The record's fields, as the functions below read and write them.
+rclId="" rclContact="" rclWorkspace="" rclPrint="" rclKey="" rclState="" rclAccess="" rclBy="" rclAt="" rclNote="" rclExtra="" rclLog=""
+
+## The record as text, from the variables above, to stdout.
+AgentsToolsContactsRigClientsText(){
+	printf '%s\n' '---' 'type: rig-client' "client-id: $rclId" "contact-id: $rclContact" "workspace: $rclWorkspace" "fingerprint: $rclPrint" "public-key: $rclKey" "state: $rclState"
+	[ -z "$rclAccess" ] || printf 'access: %s\n' "$rclAccess"
+	printf '%s\n' "added-by: $rclBy" "added-at: $rclAt"
+	[ -z "$rclNote" ] || printf 'note: %s\n' "$rclNote"
+	[ -z "$rclExtra" ] || printf '%s' "$rclExtra"
+	printf '%s\n' '---' "# Rig client: $rclId" '' '## Log' ''
+	[ -z "$rclLog" ] || printf '%s' "$rclLog"
+}
+
+## A record read into the variables above; the front matter lines it does not know stay in rclExtra. rc 1 for no file.
+AgentsToolsContactsRigClientsRead(){ ## file
+	local readLine readState="" readKey readValue
+	rclId="" rclContact="" rclWorkspace="" rclPrint="" rclKey="" rclState="" rclAccess="" rclBy="" rclAt="" rclNote="" rclExtra="" rclLog=""
+	[ -f "$1" ] || return 1
+	while IFS= read -r readLine || [ -n "$readLine" ] ; do
+		case "$readState:$readLine" in
+			':---') readState=front ; continue ;;
+			front:---) readState=body ; continue ;;
+			front:*)
+				readKey="${readLine%%: *}" ; readValue="${readLine#*: }"
+				[ "$readKey" != "$readLine" ] || continue
+				case "$readKey" in
+					type) ;;
+					client-id) rclId="$readValue" ;;
+					contact-id) rclContact="$readValue" ;;
+					workspace) rclWorkspace="$readValue" ;;
+					fingerprint) rclPrint="$readValue" ;;
+					public-key) rclKey="$readValue" ;;
+					state) rclState="$readValue" ;;
+					access) rclAccess="$readValue" ;;
+					added-by) rclBy="$readValue" ;;
+					added-at) rclAt="$readValue" ;;
+					note) rclNote="$readValue" ;;
+					*) rclExtra="$rclExtra$readLine"$'\n' ;;
+				esac
+			;;
+			body:'## Log') readState=log ;;
+			log:'- '*) rclLog="$rclLog$readLine"$'\n' ;;
+		esac
+	done < "$1"
+	return 0
+}
+
+## --collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>], the one public key line on the standard input.
+## Registers a key: the client id is the contact’s id and the label’s slug. Only the human-owner registers one.
+AgentsToolsContactsRigClients(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	local regOp="$1" regContact="" regWorkspace="" regAccess="" regNote="" regSlug regBy regDir regFile regFiles
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--contact|--workspace|--access|--note)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: $1 takes a value" >&2 ; return 1 ; }
+				case "$1" in
+					--contact) regContact="$2" ;;
+					--workspace) regWorkspace="$( AgentsToolsContactsRecordOneLine "$2" )" ;;
+					--access) regAccess="$( AgentsToolsContactsRecordOneLine "$2" )" ;;
+					--note) regNote="$( AgentsToolsContactsRecordOneLine "$2" )" ;;
+				esac
+				shift 2
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $regOp: unknown option: $1 -- syntax is --contact <id> --workspace <text> [--access <text>] [--note <text>], and the one public key line on the standard input" >&2 ; return 1 ;;
+		esac
+	done
+	AgentsToolsContactsRecordSlug "$regContact" || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: --contact is the contact’s id, lowercase letters, digits and hyphens (at most 64): ${regContact:-<nothing>}" >&2 ; return 1 ; }
+	[ -n "$regWorkspace" ] && [ "${#regWorkspace}" -le 80 ] && [ "${#regAccess}" -le 300 ] && [ "${#regNote}" -le 300 ] \
+		|| { echo "$MDSC_CMD: ⛔ ERROR: $regOp: --workspace is needed, at most 80 characters, and --access and --note at most 300" >&2 ; return 1 ; }
+	regSlug="$( printf '%s' "$regWorkspace" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -cs 'a-z0-9' '-' )" ; regSlug="${regSlug#-}" ; regSlug="${regSlug%-}"
+	AgentsToolsContactsRecordSlug "$regContact-$regSlug" && [ -n "$regSlug" ] || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: --workspace gives no client id with the contact’s id: it needs letters or digits, and the id is at most 64 characters" >&2 ; return 1 ; }
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: registering a rig client is the human-owner’s: nothing was written" >&2 ; return 1 ; }
+	type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
+	AgentsToolsPublicKeysTrustedLine || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: the standard input is not exactly one public key line -- nothing was written" >&2 ; return 1 ; }
+	[ "$keysType" = "ssh-ed25519" ] || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: the key is not an ssh-ed25519 key -- nothing was written" >&2 ; return 1 ; }
+	rclPrint="$( AgentsToolsPublicKeysTrustedFinger "$keysType" "$keysText" )"
+	case "$rclPrint" in SHA256:*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $regOp: ssh-keygen gave no fingerprint of the key -- nothing was written" >&2 ; return 1 ;; esac
+	AgentsToolsContactsRecord "$regOp" || return 1
+	[ -f "$contactsPersons/$regContact.md" ] || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: the contact $regContact is not recorded -- record it first: --collect-contact --id $regContact --name <text> -- nothing was written" >&2 ; return 1 ; }
+	regDir="$contactsRoot/rig-clients" regFile="$contactsRoot/rig-clients/$regContact-$regSlug.md"
+	AgentsToolsContactsRecordLock "$regOp" || return 1
+	regFiles=( "$regDir"/*.md )
+	if [ -e "$regFile" ] ; then
+		AgentsToolsContactsRecordUnlock
+		echo "$MDSC_CMD: ⛔ ERROR: $regOp: the client $regContact-$regSlug is recorded already: revoke it, or give another --workspace -- nothing was written" >&2
+		return 1
+	fi
+	if [ -f "${regFiles[0]}" ] && [ -n "$( RCL_VALUE="$rclPrint" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientRows.awk" "${regFiles[@]}" )" ] ; then
+		AgentsToolsContactsRecordUnlock
+		echo "$MDSC_CMD: ⛔ ERROR: $regOp: a client holds this key already -- nothing was written" >&2
+		return 1
+	fi
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	regBy="$( AgentsToolsActingMember )"
+	rclId="$regContact-$regSlug" rclContact="$regContact" rclWorkspace="$regWorkspace" rclKey="$keysType $keysText" rclState="active" rclAccess="$regAccess" rclNote="$regNote" rclExtra=""
+	rclBy="${regBy:-user-$( AgentsToolsConsoleAccount )}" rclAt="$( date '+%Y-%m-%d %H:%M %z' )"
+	rclLog="- $rclAt -- $rclBy -- registered: $regWorkspace of $regContact, $rclPrint"$'\n'
+	[ -z "$regNote" ] || rclLog="$rclLog- $rclAt -- $rclBy -- note: $regNote"$'\n'
+	AgentsToolsContactsRecordWriteFile "$regOp" "$regFile" AgentsToolsContactsRigClientsText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	AgentsToolsContactsRecordUnlock
+	printf 'RIG-CLIENT: %s created\n' "$rclId"
+}
+
+## --revoke-rig-client <client-id> [--note <text>]: the record kept, its state `revoked`. Only the human-owner revokes one.
+AgentsToolsContactsRigClientsRevoke(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	local revOp="$1" revId="" revNote="" revBy revFile
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--note)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: --note takes a value" >&2 ; return 1 ; }
+				revNote="$( AgentsToolsContactsRecordOneLine "$2" )" ; shift 2
+			;;
+			-*|*[!a-z0-9-]*) echo "$MDSC_CMD: ⛔ ERROR: $revOp: syntax is <client-id> [--note <text>], and the client id is lowercase letters, digits and hyphens" >&2 ; return 1 ;;
+			*) [ -z "$revId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: syntax is <client-id> [--note <text>]" >&2 ; return 1 ; } ; revId="$1" ; shift ;;
+		esac
+	done
+	AgentsToolsContactsRecordSlug "$revId" && [ "${#revNote}" -le 300 ] || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: syntax is <client-id> [--note <text>], the note at most 300 characters" >&2 ; return 1 ; }
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: revoking a rig client is the human-owner’s: nothing was changed" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$revOp" || return 1
+	revFile="$contactsRoot/rig-clients/$revId.md"
+	[ -f "$revFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: $revOp: no rig client $revId is recorded -- find one with --all-rig-clients" >&2 ; return 1 ; }
+	AgentsToolsContactsRecordLock "$revOp" || return 1
+	AgentsToolsContactsRigClientsRead "$revFile"
+	if [ "$rclState" = "revoked" ] ; then
+		AgentsToolsContactsRecordUnlock
+		printf 'RIG-CLIENT: %s unchanged\n' "$revId"
+		return 0
+	fi
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	revBy="$( AgentsToolsActingMember )" ; revBy="${revBy:-user-$( AgentsToolsConsoleAccount )}"
+	rclState="revoked"
+	rclLog="$rclLog- $( date '+%Y-%m-%d %H:%M %z' ) -- $revBy -- revoked${revNote:+: $revNote}"$'\n'
+	AgentsToolsContactsRecordWriteFile "$revOp" "$revFile" AgentsToolsContactsRigClientsText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	AgentsToolsContactsRecordUnlock
+	printf 'RIG-CLIENT: %s revoked\n' "$revId"
+}
+
+## --find-rig-client <fingerprint-or-client-id>: the rows that value names, `rig-client <client-id> <contact-id> <state> <fingerprint> <workspace>`; rc 1 with none.
+AgentsToolsContactsRigClientsFind(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	local findRows findFiles
+	[ $# -eq 2 ] && [ -n "$2" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <fingerprint-or-client-id>" >&2 ; return 1 ; }
+	case "$2" in *[!A-Za-z0-9+/=:-]*) echo "$MDSC_CMD: ⛔ ERROR: $1: the value is a SHA256 fingerprint or a client id" >&2 ; return 1 ;; esac
+	AgentsToolsContactsRecord "$1" || return 1
+	findFiles=( "$contactsRoot/rig-clients"/*.md )
+	[ -f "${findFiles[0]}" ] || { echo "# $1: no rig client is recorded" >&2 ; return 1 ; }
+	findRows="$( RCL_VALUE="$2" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientRows.awk" "${findFiles[@]}" )"
+	[ -n "$findRows" ] || { echo "# $1: no rig client has the fingerprint or the id $2" >&2 ; return 1 ; }
+	printf '%s\n' "$findRows"
+}
+
+## --all-rig-clients [--contact <id>]: every rig client, a row each as --find-rig-client prints it, by client id.
+AgentsToolsContactsRigClientsAll(){ ## the operation, its arguments...
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	local allContact="" allFiles
+	case "$#:${2:-}" in
+		1:) ;;
+		3:--contact) allContact="$3" ;;
+		*) echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is [--contact <id>]" >&2 ; return 1 ;;
+	esac
+	AgentsToolsContactsRecord "$1" || return 1
+	allFiles=( "$contactsRoot/rig-clients"/*.md )
+	[ -f "${allFiles[0]}" ] || { echo "# $1: no rig client is recorded" >&2 ; return 0 ; }
+	RCL_CONTACT="$allContact" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientRows.awk" "${allFiles[@]}" | LC_ALL=C sort -t $'\t' -k2,2
+}
+
+## --rig-client-record <client-id>: the record, whole.
+AgentsToolsContactsRigClientsRecord(){ ## the operation, client id
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	[ $# -eq 2 ] && AgentsToolsContactsRecordSlug "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <client-id>, lowercase letters, digits and hyphens" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$1" || return 1
+	[ -f "$contactsRoot/rig-clients/$2.md" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: no rig client $2 is recorded -- find one with --all-rig-clients" >&2 ; return 1 ; }
+	cat "$contactsRoot/rig-clients/$2.md"
+}

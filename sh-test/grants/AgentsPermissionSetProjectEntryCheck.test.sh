@@ -9,6 +9,7 @@
 ##   3. a set with a path entry and a project entry asks once, and keeps the words in a `project: <words>` line
 ##   4. an entry with no tool named asks the floor read tools Read, Grep and Glob
 ##   5. the entry is in `--help-syntax --request-permission-set` and in the RequestPermission declaration
+## Red recipe: on the base, the words after `project:` are taken as a path, so the request fails with rc 1 and asks nothing.
 ## Offline: a rig workspace and data root, a fake curl and a ps of the rig's own runs first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -90,23 +91,15 @@ RIG_CURL_LOG="$rigTmp/curl.log"
 export RIG_CURL_LOG
 : > "$RIG_CURL_LOG"
 
-## One team operation as RIG_OP_AGENT in session RIG_OP_SESSION; out and err kept.
-RIG_OP_AGENT=""
-RIG_OP_SESSION=""
-rigOp(){
-	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
-		${RIG_OP_SESSION:+MDAT_SPAWN_SESSION_ID="$RIG_OP_SESSION"} ${RIG_OP_AGENT:+MDAT_SPAWN_AGENT="$RIG_OP_AGENT"} \
-		HOME="$rigTmp/home" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" \
-		bash "$rigTools" "$@" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err"
-}
-## One set request as the coordinator, whatever comes of it: its rc as rigRc, the asked set as rigSetFile.
+## One set request as the coordinator in session rig-set, whatever comes of it: its rc as rigRc, the asked set as rigSetFile.
 rigRc=0
 rigSetFile=""
 rigSetTry(){ ## item, request options...
-	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-set
 	rigRc=0
-	rigOp --request-permission-set --team-member magic-coordinator "$@" || rigRc=$?
-	RIG_OP_AGENT="" RIG_OP_SESSION=""
+	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
+		MDAT_SPAWN_SESSION_ID=rig-set MDAT_SPAWN_AGENT=magic-coordinator \
+		HOME="$rigTmp/home" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" \
+		bash "$rigTools" --request-permission-set --team-member magic-coordinator "$@" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err" || rigRc=$?
 	rigSetFile="$rigWs/.local/agents/pending/$( sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" ).set"
 }
 rigPendingCount(){ ls "$rigWs/.local/agents/pending" 2> /dev/null | grep -c . ; }
@@ -127,7 +120,7 @@ rigWantedEntries(){ ## tool, ids on stdin -> the entries those ids give, sorted
 	done | LC_ALL=C sort
 }
 rigRecordEntries(){ ## set file -> its non-empty entry lines, sorted
-	LC_ALL=C sed -n 's/^entry: //p' "$1" | LC_ALL=C sort
+	sed -n 's/^entry: //p' "$1" | LC_ALL=C sort
 }
 
 echo "-- 1. a project entry resolves to the same project ids and paths as the direct selector run --"
@@ -146,7 +139,7 @@ echo "-- 2. words that select no project are refused, naming the words --"
 rigPostsBefore="$( rigCalls chat.postMessage )"
 rigPendingBefore="$( rigPendingCount )"
 rigSetTry dispatch-rig-set --entry 'Read:project:--select-projects rig/nope' --scope task --session-id rig-set "${rigSetThree[@]}"
-rigAssert "rc 6, nothing posted or recorded, and the first word on stderr is CORRECTION" \
+rigAssert "rc 6, nothing posted or recorded, and one CORRECTION line on stderr" \
 	"$rigRc:$( rigCalls chat.postMessage ):$(( $( rigPendingCount ) - rigPendingBefore )):$( grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:$rigPostsBefore:0:1"
 rigAssert "the CORRECTION names the words" "$( rigHas "$rigTmp/op.err" '--select-projects rig/nope' )" "yes"
 rigSetTry dispatch-rig-set --entry 'Read:project:--no-such-selector-word' --scope task --session-id rig-set "${rigSetThree[@]}"

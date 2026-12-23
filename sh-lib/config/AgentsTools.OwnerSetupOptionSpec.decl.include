@@ -172,9 +172,6 @@ AgentsToolsOwnerSetupOptionSpec(){
 		MDAT_RIG_URL)
 			printf '%s\n' 'magic-team|<url>|plain|the rig this workspace works through, in the mode rig-client: https://host, wss://host or ssh://[user@]host[:port]. The scheme names the carrier. http:// and ws:// are for loopback only.'
 		;;
-		MDAT_RIG_TOKEN)
-			printf '%s\n' 'magic-team|<client-id>.<secret>|secret|the private token of this client at the rig, as the owner of the rig printed it once. The client id before the dot has at least 20 characters. It never goes in a URL, on a command line or in an environment variable.'
-		;;
 		## The credentials of the outside systems a member's own scope holds, which no owner-setup
 		## domain declares: scope `-`, none of them being the scope of one place (Systems skips an
 		## entry with it). They are here to be marked secret: they print only as F11.8 says.

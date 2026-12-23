@@ -274,8 +274,8 @@ for codePath in codeFiles:
                 scanIdx += 1
             guardedText = lineText[matchObj.end():] + '\n' + ('' if lineText.rstrip().endswith(';;') else '\n'.join(bodyLines))
         callList = {defItem for defItem in fileDefs[guardTarget] if re.search(r'(?<![A-Za-z0-9_])' + re.escape(defItem) + r'(?![A-Za-z0-9_])', guardedText)}
-        ## The gate of a file is its main function, named as the file: the file's name without its dots and its `.decl.include` or `.exec.include` tail.
-        gateName = re.sub(r'\.(decl|exec)\.include$', '', os.path.basename(guardTarget)).replace('.', '')
+        ## The gate of a file is its main function, named as the file: the file's name without its dots and its `.decl.include`, `.exec.include` or `.fn.sh` tail.
+        gateName = re.sub(r'\.(decl|exec)\.include$|\.fn\.sh$', '', os.path.basename(guardTarget)).replace('.', '')
         if callList and fnName != gateName and fnName not in callList and not re.search(r'(?<![A-Za-z0-9_])' + re.escape(fnName) + r'(?![A-Za-z0-9_])', guardedText):
             addRow('guard-name', codePath, lineIdx + 1, f'{fnName} guards a load whose code calls {sorted(callList)[0]} of {guardTarget}')
 # --- a guard on an op arm: the arm's result is the sourced file's, so the file must run every time

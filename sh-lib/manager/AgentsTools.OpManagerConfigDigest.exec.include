@@ -102,7 +102,7 @@
 									## The key's own line: a credential in its one form, in full a URL password masked alone.
 									sysState="set" ; sysShown="$sysValue"
 									if AgentsToolsManagerSettings "$sysKey" ; then
-										sysState="secret-set" ; sysShown="$( AgentsToolsCredentialDisplayFor "$sysKey" "$sysValue" )"
+										sysState="secret-set" ; sysShown="$( AgentsToolsCredentialDisplay "$sysValue" )"
 									elif [ -n "$digestFull" ] && sysShown="$( AgentsToolsCredentialUrlShown "$sysValue" )" ; then
 										sysState="secret-set"
 									else
@@ -164,7 +164,7 @@
 								## A credential as set or not, in its one form; in full a URL password under any other key masked alone.
 								if AgentsToolsManagerSettings "$scopesKey" ; then
 									if [ -n "$scopesValue" ] ; then
-										AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-set "$( AgentsToolsCredentialDisplayFor "$scopesKey" "$scopesValue" )"
+										AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-set "$( AgentsToolsCredentialDisplay "$scopesValue" )"
 									else
 										AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-missing ""
 									fi

@@ -824,6 +824,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `knowledge-index-build`: `AgentsToolsKnowledgeIndexBuild` is safe to repeat: it keeps unchanged rows, embeds changed ones and deletes gone ones, under its own lock. The stamp's first line is the digest of the sorted file list, so a move or removal forces a build. Index paths are spelled only in `AgentsTools.KnowledgeIndexPlace.decl.include`.
 - `knowledge-magic-section-upsert`: `--magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)` replaces or appends one section of level 2 to 6 and prints `MAGIC-SECTION: updated <heading> in <path>` or `added`. It refuses a body heading at or above the section's level, and a file behind its upstream with no local change. It makes no fetch.
 - `contacts-store-format`: `contacts/persons/<id>.md` and `contacts/organisations/<id>.md` in the team data root are written whole by `AgentsTools.Contacts.exec.include` and read by `AgentsContactsIndex.awk`. Slack fields are `<team>:<value>`, since an id is unique within one Slack workspace only. Access is never stored here: it is read from the permission model (`allows:` and grants to `contact:<id>`).
+- `contacts-rig-clients`: `contacts/rig-clients/<client-id>.md` holds one installation of a workspace: its contact, label, `SHA256` fingerprint, public key, `state:` `active` or `revoked`, access in words and a log. The client id is the contact’s id and the slug of the label. A contact holds any number. The public key line comes from the standard input only, one `ssh-ed25519` line, and a fingerprint or a client id is held once. Registering and revoking are the human-owner’s alone. A record is revoked, never deleted. `AgentsContactsRigClientCheck` guards it.
 - `contacts-one-record-per-person`: Recording a contact is an upsert under a per-account lock. The same e-mail, or the same name holding no Slack account yet, is the same person. An organisation contact is recorded where the e-mail domain is an organisation's `domain:` or the person is a full workspace member.
 - `contacts-tier-answer-spent`: An answer of the human-owner that set a tier is marked used on its request, so a later run asks afresh.
 
@@ -878,12 +879,13 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 - The mode between `just-agents` and `team-rig` is `rig-client`. Today it acts as `just-agents`, and it gains the behaviour below.
 - It keeps no team data of its own. It spawns plain agents and local sessions.
-- The rig URL and a private token are an option of `rig-client`. Its other credentials stay optional.
-- The token gives interaction with the rig. Team data and process flow go both ways through it.
-- The client reaches the rig’s URL by WebSocket or API, and gets a duplex API. The rig holds the remote credentials.
+- The rig URL, `MDAT_RIG_URL`, is the option of `rig-client`. Its scheme names the carrier: `https://`, `wss://` or `ssh://`. Clear text is allowed on loopback only. Its other credentials stay optional.
+- A key pair identifies the workspace to the rig. The tooling makes it in `.local/agents/rig-client/`, and the private key never leaves the machine. `--manager-keys-list` shows it in `rig-client` mode only, as the key `rig-client` of the group `add-to-rig`.
+- The rig’s administrator registers the public key for a contact. The contact’s tiers and grants say what the workspace may do. Team data and process flow go both ways through that connection.
+- The client reaches the rig through the carrier its URL names, and gets a duplex API. The rig holds the remote credentials.
 - A `rig-client` may show the board and more, taken from the rig. It may post to the board or run tasks from its own local VSCode.
-- A token may also allow starting rig consoles, as `myx.distro-remote` does. That is not decided.
-- A `team-rig` creates the tokens and lists its rig-clients.
+- A grant may also allow starting rig consoles, scoped by workspace, project or product, and role. `myx.distro-remote` is out of this work.
+- A `team-rig` registers the keys of its rig-clients as records, `--collect-rig-client` and `--revoke-rig-client`, and lists them, `--all-rig-clients`.
 - A remote rig may ask a `rig-client` to spawn locally. That spawn uses the rig’s AI API tokens and the local harness.
 - Slack is read in every mode, and the comms machinery is the same in all of them. The mode only switches parts of it off.
   - `team-rig`: the proactive reader starts, the sweep ingests the recent sources, and the hand-over into member inboxes runs. Only a team rig hands anything into an inbox.

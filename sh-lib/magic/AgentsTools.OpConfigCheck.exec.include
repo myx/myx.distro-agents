@@ -57,38 +57,23 @@
 			--expect-secret SLACK_BOT_TOKEN \
 			--resolve-slack-workspace-into SLACK_WORKSPACE_DOMAIN \
 			--context --config-check 
-		## A rig client works through a rig: it needs the rig’s URL and its private token.
-		local configRigMode="" configRigUrl="" configRigToken=""
+		## A rig client works through a rig: it needs the rig’s URL. It proves itself by a key pair, so it holds no token.
+		local configRigMode="" configRigUrl=""
 		configRigMode="$( AgentsToolsTeamDataGateMode 2> /dev/null )" || :
 		case "$configRigMode" in
 			rig-client*)
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.exec.include" --intern-op-check-configs magic-team \
 					--required "MDAT_RIG_URL:<url>" \
-					--required "MDAT_RIG_TOKEN:<token>" \
-					--expect-secret MDAT_RIG_TOKEN \
 					--context --config-check || configRc=1
 				configRigUrl="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_URL 2> /dev/null )" || :
 				case "$configRigUrl" in
 					''|https://*|wss://*|ssh://*|http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*) ;;
 					*)
 						echo "MDAT_RIG_URL: FAIL"
-						echo "  fail: the URL names no carrier or sends the token in clear text: use https://host, wss://host or ssh://[user@]host[:port], and http:// or ws:// on loopback only"
+						echo "  fail: the URL names no carrier or sends its traffic in clear text: use https://host, wss://host or ssh://[user@]host[:port], and http:// or ws:// on loopback only"
 						configRc=1
 					;;
 				esac
-				## The token is `<client id>.<secret>` with a client id of 20 characters or more, so the one display form of a credential never reaches the secret. It is never printed here.
-				configRigToken="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_TOKEN 2> /dev/null )" || :
-				case "$configRigToken" in
-					'') ;;
-					*[!A-Za-z0-9._-]*) configRigToken="bad" ;;
-					[!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.][!.]*.?*) configRigToken="" ;;
-					*) configRigToken="bad" ;;
-				esac
-				if [ "$configRigToken" = "bad" ] ; then
-					echo "MDAT_RIG_TOKEN: FAIL"
-					echo "  fail: the token is <client id>.<secret>, with a client id of at least 20 characters and only letters, digits, dot, underscore and hyphen"
-					configRc=1
-				fi
 			;;
 		esac
 		## The reflection setting, and the halves it names: one WARN naming the keys a chosen

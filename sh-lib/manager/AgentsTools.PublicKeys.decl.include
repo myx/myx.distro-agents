@@ -16,13 +16,15 @@
 ##       else the generated default; and that default beside it where it is another key;
 ##   trust-on-connect   the ssh host keys of this server, which whoever connects to it
 ##       checks and accepts: /etc/ssh/ssh_host_*_key.pub.
-## And a third kind, which that command does not print, found as the family's own outgoing
+## And two kinds, which that command does not print. The first, found as the family's own outgoing
 ## ssh finds its identity (myx.distro-deploy/sh-lib/lib.distro-image.include, what
 ## DistroSshConnect is given): in the ssh home of the one who runs the tools, ~/.ssh where a
 ## command names no other, the first that is there of client.key, id_ecdsa, id_ed25519,
 ## id_rsa, client.rsa:
 ##   add-to-authorized-keys   the key the deploy and remote tools of this workspace connect
 ##       out with, which the owner of a target puts into its authorized keys.
+## The second, in rig-client mode only: add-to-rig, the key this workspace proves itself with to its team rig,
+## in its own .local/agents/rig-client folder and none of the account’s ssh home. Its administrator registers it.
 ## An ssh home a command names itself (--ssh-home, a folder of the workspace's source) is not
 ## known here: only the default one is listed.
 ## That command is not run here: where a public file is missing it derives the key from the
@@ -108,6 +110,11 @@ AgentsToolsPublicKeysDeclared(){
 	else
 		printf '%s\n' "outgoing|Our Key For Targets' Authorized Keys|add-to-authorized-keys|the key the deploy and remote tools of this workspace connect out with, as the user who runs them, to a target that lists it in its authorized keys|$declaredHome/id_ed25519.pub|no identity of the tools stands in $declaredHome: none of client.key, id_ecdsa, id_ed25519, id_rsa, client.rsa"
 	fi
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	AgentsToolsTeamDataGateMode > /dev/null
+	case "$agentsWorkspaceModeKept" in
+		rig-client\ *) printf '%s\n' "rig-client|Rig Client Key For The Team Rig|add-to-rig|the key this workspace proves itself with to its team rig, which the administrator of that rig registers|$MMDAPP/.local/agents/rig-client/key.pub" ;;
+	esac
 	return 0
 }
 
@@ -116,7 +123,7 @@ AgentsToolsPublicKeysDeclared(){
 ## keys, which are only listed. The three kinds above stay what the keys of `ours` are, for the paste and for what may be made.
 AgentsToolsPublicKeysListed(){ ## kind of a declared key
 	case "$1" in
-		add-to-git|trust-on-connect|add-to-authorized-keys) printf '%s\n' "ours" ;;
+		add-to-git|trust-on-connect|add-to-authorized-keys|add-to-rig) printf '%s\n' "ours" ;;
 		*) printf '%s\n' "$1" ;;
 	esac
 }
@@ -227,7 +234,7 @@ AgentsToolsPublicKeysMine(){ ## operation, key
 	while IFS='|' read -r mineKey mineLabel mineGroup mineFor mineFile mineRest ; do
 		[ "$mineKey" = "$2" ] || continue
 		case "$mineGroup" in
-			add-to-git|add-to-authorized-keys) ;;
+			add-to-git|add-to-authorized-keys|add-to-rig) ;;
 			*) echo "⛔ ERROR: $MDSC_CMD $1: the key '$2' is a host key of this server, the system's, and is never made, replaced or removed here -- nothing was done" >&2 ; return 1 ;;
 		esac
 		keysPublic="$mineFile" ; keysPrivate="${mineFile%.pub}" ; keysGroup="$mineGroup"
@@ -239,15 +246,19 @@ AgentsToolsPublicKeysMine(){ ## operation, key
 
 ## A key made: its private file and its public file, beside each other, in a folder of the account's own (mode 700 where it is made
 ## here). Made under a name of its own first, and put in place by a rename, so that a key it replaces stays whole until the new one is.
+## Its comment is <account>@<host>, and for the rig-client key (group add-to-rig, set by AgentsToolsPublicKeysMine) the word rig-client alone.
 ## rc 1, with the reason, where ssh-keygen is not there or does not make it.
 AgentsToolsPublicKeysMake(){ ## operation, private file
-	local makeDir makeAccount makeTemp
+	local makeDir makeComment makeTemp
 	command -v ssh-keygen > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD $1: ssh-keygen is not on the PATH -- nothing was done" >&2 ; return 1 ; }
 	makeDir="${2%/*}"
 	[ -d "$makeDir" ] || { mkdir -p "$makeDir" && chmod 700 "$makeDir" ; } || { echo "⛔ ERROR: $MDSC_CMD $1: the folder of the key could not be made -- nothing was done" >&2 ; return 1 ; }
-	makeAccount="$( id -un 2> /dev/null )" || :
+	case "${keysGroup:-}" in
+		add-to-rig) makeComment="rig-client" ;;
+		*) makeComment="$( id -un 2> /dev/null || echo key )@$( hostname 2> /dev/null || echo localhost )" ;;
+	esac
 	makeTemp="$( mktemp -d "$2.new.XXXXXX" 2> /dev/null )" || { echo "⛔ ERROR: $MDSC_CMD $1: a folder for the new key could not be made beside it -- nothing was changed" >&2 ; return 1 ; }
-	if ! ssh-keygen -q -t ed25519 -N '' -C "${makeAccount:-key}@$( hostname 2> /dev/null || echo localhost )" -f "$makeTemp/key" > /dev/null 2>&1 ; then
+	if ! ssh-keygen -q -t ed25519 -N '' -C "$makeComment" -f "$makeTemp/key" > /dev/null 2>&1 ; then
 		rm -rf -- "$makeTemp"
 		echo "⛔ ERROR: $MDSC_CMD $1: ssh-keygen did not make the key -- nothing was changed" >&2
 		return 1
