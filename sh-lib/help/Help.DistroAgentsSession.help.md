@@ -12,6 +12,7 @@
 📘 syntax: DistroAgentsSession.fn.sh --wait-session-channel [--team-member <team-member>] [--to-@me] [--to-@here] [--to-@any] [--wait-timeout <seconds>]
 📘 syntax: DistroAgentsSession.fn.sh --get-dispatch-text [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --get-uninvited-participants [--team-member <team-member>]
+📘 syntax: DistroAgentsSession.fn.sh --get-session-projects [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]
 📘 syntax: DistroAgentsSession.fn.sh --state-line [--team-member <team-member>] <text...>
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-push [--team-member <team-member>] [<name>]
@@ -155,6 +156,14 @@
 			it is; for a name taken by anything else it is refused. A tree that is no
 			source tree is refused: git runs there as it is. A real remote is reached
 			only by the member adding it, under a permission set.
+
+		--get-session-projects
+			The project ids this call's session registered, one a line, in first-seen
+			order. The session's registered selector words are read whole from its own
+			folder and rebuilt through the project selector. A session with no
+			registration prints nothing and returns 0. Refused, nothing printed, from
+			a call of no member's session or no session, and with any word after the
+			operation.
 
 		--set-session-topic <text...>
 			The title of the session, what it is about: the title in lists and

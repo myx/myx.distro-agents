@@ -429,7 +429,7 @@ rigAssert "a row with nothing to read of it needs no rest"           "$( rigVal 
 rigAssert "the selection comes onto an agent: nothing of it is read yet, a quarter of a second is left" "$( rigVal moved.selected ) [$( rigVal moved.reading )] $( rigVal moved.restLeft )" "$rigS1 [] 0.25"
 rigAssert "after a fifth of a second still nothing, and the screen waits for a key no longer than the rest lasts" "[$( rigVal early.reading )] $( rigVal early.restLeft ) $( rigVal early.keyWait )" "[] 0.05 0.055"
 rigAssert "the selection moves on before the rest is over: the next item rests from then" "$( rigVal passed.selected ) [$( rigVal passed.reading )] $( rigVal passed.restLeft )" "$rigR2 [] 0.05"
-rigAssert "once it has rested, its facts are read"                   "$( rigVal rested.reading ) $( rigVal rested.restLeft ) $( rigVal rested.keyWait )" "view:magic-team/activity/active-sessions/$rigS1|record:$rigR2 0.00 0.200"
+rigAssert "once it has rested, its facts are read"                   "$( rigVal rested.reading ) $( rigVal rested.restLeft ) $( rigVal rested.keyWait )" "view:magic-team/activity/active-sessions/$rigS1|record:$rigR2 0.00 0.125"
 rigAssert "the agent the selection ran over was never read"          "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-read --session-id $rigR2 --run" )" "0 1"
 rigCase fro
 rigScript <<RIGSCRIPT
@@ -450,7 +450,7 @@ rigAssert "a selection that goes to and fro between two agents starts nothing wh
 rigAssert "where it comes to rest, that item is read"                "$( rigVal again.reading )" "view:magic-team/activity/active-sessions/$rigS1|record:$rigR2"
 rigAssert "that one alone, once, for all those keys"                 "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-read --session-id $rigR2 --run" ) $( rigCalled "--manager-session-read --session-id $rigR3 --run" ) $( rigCalls )" "0 1 0 2"
 
-echo "-- an item selected again is read again, whenever it was last read --"
+echo "-- an item selected again takes the answer it already gave within the period --"
 rigCase again
 rigScript <<RIGSCRIPT
 mode log
@@ -478,7 +478,7 @@ RIGSCRIPT
 rigAssert "a Transcript is selected and read, then the folder after it"  "$( rigVal first.selected ) $( rigVal first.viewLines ) $( rigVal away.selected )" "transcript 3 permissions"
 rigAssert "the first is selected again, within the period of its read: its pane is new and empty" "$( rigVal back.selected ) $( rigVal back.viewLines )" "transcript 0"
 rigAssert "it is read again at once, and shows its lines"            "$( rigVal read.viewLines ) $( rigPaneHolds r 'wait going idle' ) $( rigPaneHolds r 'lines     the feed, from its transcript' )" "3 1 1"
-rigAssert "each of its two reads was made twice, and no more while it stays selected inside the period" "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-transcript-read --session-id $rigS1 --run" ) [$( rigVal later.reading )]" "2 2 []"
+rigAssert "each read was asked once: the shared answer fills the pane again, and no more while it stays selected inside the period" "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-transcript-read --session-id $rigS1 --run" ) [$( rigVal later.reading )]" "1 1 []"
 
 echo "-- a wider session row and a control row change nothing else the pane shows --"
 ## the wider forms: three more fields on each `session` row, and one `control` row after each `dispatch` row

@@ -290,7 +290,7 @@ def startDueReads(state, reader, now):
         ## A list is asked again when its period passes; an item's read may share an answer to the same words.
         shared = state.answersByWords.get(tuple(words))
         ## A shared answer serves only while fresh: it serves a repeated ask, never a refresh.
-        if due and key.startswith(("view:", "feed:", "acts:", "fact:")) and shared is not None and not aged:
+        if due and key not in state.forced and key.startswith(("view:", "feed:", "acts:", "fact:")) and shared is not None and not aged:
             if key not in state.answered:
                 applyResult(state, dict(shared, key=key))
             continue
@@ -619,4 +619,3 @@ class OperationReader:
                 if kept is not None:
                     kept.close()
         self.running = {}
-

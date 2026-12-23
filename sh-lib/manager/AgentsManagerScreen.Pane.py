@@ -284,4 +284,3 @@ def viewHead(state, row):
     if logShown(state, row):
         lines.extend(fieldLines([("lines", sourceText(state, row))], state.viewWidth))
     return lines
-

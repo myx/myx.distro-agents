@@ -172,7 +172,7 @@ rigAssert "the words reach the tool file, from no member's session: refused ther
 
 echo "-- 7. state-line, offered on this one tool --"
 rigScene state-line
-rigAssert "the operation is declared, with its words" "$( grep -c -F -- '"idle-wait","state-line"]' "$rigWire" ):$( grep -c -F -- 'operation state-line appends message' "$rigWire" )" "1:1"
+rigAssert "the operation is declared, with its words" "$( grep -c -F -- '"idle-wait","state-line"' "$rigWire" ):$( grep -c -F -- 'operation state-line appends message' "$rigWire" )" "1:1"
 rigCall s-1 '{"operation":"state-line"}' session
 rigAssert "a line with no words is refused before anything runs" "$rigRc:$( rigOutHolds 'message is required' ):$( rigOutHolds 'Nothing was written' )" "1:1:1"
 rigCall s-2 '{"operation":"state-line","message":"RIG-A\nRIG-B"}' session
@@ -198,6 +198,12 @@ rigAssert "a clone through the tool: the last line is its path, and it is a clon
 rigAssert "and it is listed in the manifest of the sandbox" "$( awk -F '\t' '{ print $1 ; }' "$rigTmp/sandbox/output/copies.manifest" 2> /dev/null )" viatool
 rigCall g-4 '{"operation":"session-git-clone","source_tree":"'"$rigTmp"'/srcroot/pkg.rig","clone_name":"a/b"}' clone
 rigAssert "a name that is not one path segment: refused through the tool, nothing made" "$rigRc:$( rigOutHolds 'the clone name' ):$( [ -e "$rigTmp/sandbox/output/a" ] && printf made || printf none )" "1:1:none"
+
+echo "-- 9. get-session-projects, offered on this one tool --"
+rigScene projects
+rigAssert "the operation is declared, and takes no parameter" "$( grep -c -F -- '"idle-wait","state-line","get-session-projects"]' "$rigWire" ):$( grep -c -F -- 'operation get-session-projects lists' "$rigWire" )" "1:1"
+rigCall p-1 '{"operation":"get-session-projects"}' nomember
+rigAssert "from no member's session: refused at the tool file, and the operation is known" "$rigRc:$( rigOutHolds 'no member' ):$( rigOutHolds 'unknown operation' )" "1:1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ THIS SESSION TOOL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

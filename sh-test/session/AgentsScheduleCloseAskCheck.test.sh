@@ -37,7 +37,6 @@ rigAssert(){ ## what is asserted, got, want
 
 rigWs="$rigTmp/ws" rigHome="$rigTmp/home" rigTmpBin="$rigTmp/bin"
 mkdir -p "$rigWs/.local/agents/schedule-thread" "$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigHome" "$rigTmpBin" "$rigTmp/data"
-printf 'MDAT_RIG_HOST=%s\n' "$( hostname )" > "$rigWs/.local/.agents/magic-team.agent.env"
 rigRecord="$rigTmp/data/spawned/rig-session/rig-run.md"
 mkdir -p "${rigRecord%/*}" ; printf -- '---\nstatus: spawn-started\nowner: rig-member\nsession-id: rig-session\nspawn-id: rig-run\n---\n' > "$rigRecord"
 
@@ -71,6 +70,7 @@ rigCall(){ ## -- how many asks the close made
 			## The rig is the rig host: the schedule thread runs its process flow here.
 			AgentsToolsTeamDataGate(){ : ; }
 			AgentsToolsTeamDataGateActive(){ return 0 ; }
+			AgentsToolsTeamDataGateOpen(){ return 0 ; }
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; return 0 ; }
 			AgentsToolsSpawnProxyCloseSandbox "$RIG_RECORD" ended 0 "rig end" > /dev/null 2>&1
 		' rig > /dev/null 2>&1

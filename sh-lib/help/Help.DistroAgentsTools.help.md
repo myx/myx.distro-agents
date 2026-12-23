@@ -7483,6 +7483,15 @@
 			same name, ThisSession, takes it as the operation `session-git-clone` with the
 			parameters `source_tree` and `clone_name`.
 
+		--get-session-projects
+			ThisSession's operation (DistroAgentsSession.fn.sh). The project ids this call's
+			session registered, one a line, in first-seen order. The session's registered
+			selector words are read whole from its own folder and rebuilt through the
+			project selector. A session with no registration prints nothing and returns 0.
+			Refused, nothing printed, from a call of no member's session or no session, and
+			with any word after the operation. The tool of the same name, ThisSession, takes
+			it as the operation `get-session-projects` with no parameter.
+
 		--set-session-topic <text> [--escalate-wait [--timeout <seconds>]|--escalate-enqueue]
 			ThisSession's operation (DistroAgentsSession.fn.sh). Sets the topic of the
 			calling session, what it is about: the title in lists and statuses (the

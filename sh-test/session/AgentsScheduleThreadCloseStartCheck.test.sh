@@ -80,7 +80,7 @@ rigClose(){ ## on|off, run -- the real close of that run's record, in a process 
 	[ "$1" != off ] || closeOff="MDAT_SCHEDULE_THREAD=off"
 	( cd "$rigWs" && env -i ${closeOff:+"$closeOff"} MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" || exit 90
 			AgentsToolsSpawnProxyCloseSandbox "$1" succeeded 0 "the rig ended it"
 		' rig "$rigSp/$2/$2.spawn.md" ) > "$rigTmp/close.out" 2> "$rigTmp/close.err" < /dev/null
 }

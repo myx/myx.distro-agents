@@ -159,7 +159,7 @@ rigCallsIn(){ ## file, text -- the same in a copy of the calls
 }
 rigAsksCount="--read-pending-reply --team-member magic-coordinator --any-owner --count"
 rigFolderCalls(){ ## how many starts were of the lists that only a folder asks for: not of those that are read whatever is shown
-	grep -c -v -e '^--manager-dashboard-read$' -e '^--manager-place-list$' -e '^--manager-session-list' -e "^$rigAsksCount\$" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-dashboard-read$' -e '^--manager-place-list$' -e '^--manager-session-list' -e '^--manager-session-active-list' -e "^$rigAsksCount\$" "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the roots: the selection on each loads it and shows its summary, with no Enter --"

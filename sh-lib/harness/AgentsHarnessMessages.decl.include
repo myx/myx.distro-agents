@@ -448,8 +448,11 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 			toolArgs=( --session-git-clone "$toolSource" )
 			[ -z "$toolCloneName" ] || toolArgs+=( "$toolCloneName" )
 		;;
+		get-session-projects)
+			toolArgs=( --get-session-projects )
+		;;
 		*)
-			printf 'ERROR: ThisSession: unknown operation: %s -- the operations are post, which posts to your own session thread, routine-run-inline, routine-stack, which makes one of the routine stack’s moves, get-uninvited-participants, which reads the participants with no run yet, set-session-topic and set-session-chapter, which set the session title and what it does now, idle-wait, which says this run is all done and waits for any message addressed to it, state-line, which adds one dated line to the state note of your routine, and session-git-clone, which makes your own git clone of a source tree in the output folder of your sandbox. Nothing was done.\n' "${toolOp:-<none>}" ; return 0
+			printf 'ERROR: ThisSession: unknown operation: %s -- the operations are post, which posts to your own session thread, routine-run-inline, routine-stack, which makes one of the routine stack’s moves, get-uninvited-participants, which reads the participants with no run yet, set-session-topic and set-session-chapter, which set the session title and what it does now, idle-wait, which says this run is all done and waits for any message addressed to it, state-line, which adds one dated line to the state note of your routine, and session-git-clone, which makes your own git clone of a source tree in the output folder of your sandbox, and get-session-projects, which lists the projects this session registered, one project id a line. Nothing was done.\n' "${toolOp:-<none>}" ; return 0
 		;;
 	esac
 	## the operation acts as this call's member and session, taken as no argument; the chair's words are the executor's

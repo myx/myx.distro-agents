@@ -118,6 +118,10 @@ turn
 get d
 rowids day
 show d
+keys v
+turn
+get aftercycle
+show aftercycle
 at dashboard tokens preset
 turn
 wait list 10
@@ -148,6 +152,7 @@ rigAssert "the second view is that one chart STACKED by token kind: its columns 
 rigAssert "the stacked chart has a short legend below it, one line saying which glyph is which kind of token, and the plain chart has none" "$( rigHolds st '█ in  ▓ cache read  ▒ cache write  ░ out' ) $( rigHolds ch '█ in  ▓ cache read' )" "1 0"
 rigAssert "a row shows its runs, and the view as a table: the keys, the runs and the tokens short for the eye, summed, and no total of its own (the screen sums nothing)" \
 	"$( rigHolds d '2026-10-19  6     3K  6.0M' ) $( rigHolds d 'summed over its runs' ) $( rigHolds d ' all ' )" "1 1 0"
+rigAssert "after the table, v cycles back to the plain chart" "$( rigHolds aftercycle 'Distribution of the tokens (in)' ) $( rigHolds aftercycle '2026-10-19  6     3K  6.0M' )" "1 0"
 
 echo "-- s turns the sums into the average of a run, and back --"
 rigScript <<'RIGSCRIPT'

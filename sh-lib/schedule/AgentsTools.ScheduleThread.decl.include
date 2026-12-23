@@ -128,7 +128,7 @@ AgentsToolsScheduleThreadPass(){
 		## Each step's seconds, so a pass over its gap says where its time went: the loop's own steps, then this thread's.
 		## The schedule loop, its holds, the board’s dependencies and the release candidate belong to a team rig: any other workspace runs the general steps only.
 		local passAt passTimes="" passLoopTimes="" passRig=no
-		[ "${agentsWorkspaceModeKept%% *}" != team-rig ] || passRig=yes
+		! AgentsToolsTeamDataGateOpen || passRig=yes
 		if [ "$passRig" = yes ] ; then
 			type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 			passAt="$SECONDS" ; AgentsToolsDispatcherScheduleLoop passLoopTimes

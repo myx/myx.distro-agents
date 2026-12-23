@@ -305,6 +305,7 @@ turn
 turn
 waitrows 4 5
 keys DOWN DOWN
+advance 0.3
 waitinfo 5
 turn
 border t1 1 0 84

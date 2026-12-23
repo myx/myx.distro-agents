@@ -1,24 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the project ids a session's registered selector words rebuild to, run rather than read,
-## against a rig workspace built here: one session folder per case, and the function the design gives the
-## store -- `AgentsToolsSessionProjectsRebuilt`, beside the reader and appender of step 2A1, which build the
-## registration.
-## The real selector facility is not run: the check defines `AgentsContext`, `Require` and `Distro` as
-## functions in its own shell, and the real facility's probe against them is a separate step.
-## Held, one case per statement:
-##   1. control: a registration of one line `--select-projects rig/rig.alpha` rebuilds to the id
-##      `rig/rig.alpha` with rc 0, and the stub's log holds one call with those words
-##   2. two lines, a select and a remove, rebuild to the list the stub's words leave, and the log holds
-##      one call with the three selections and the remove, in the order written
-##   3. a registration that selects the same project twice prints its id once: the stub prints it twice,
-##      the function prints it once
-##   4. a line `--select-required` adds the required project, and without that line it is not added and
-##      the log holds no `--select-required`
-##   5. a session with no registration prints nothing, returns 0, and the stub's log stays empty
-##   6. a registration of `--fail` returns 7, the status of the stub
-##   7. a session name that is empty, holds a slash or holds a space returns 1 and prints nothing
-##   8. the registration file is the same before and after the rebuild, and holds the words as given
-##      with no project id resolved into them
+## Behavioural check on `AgentsToolsSessionProjectsRebuilt`: the project ids the selector words a session registered rebuild to,
+## run against a rig workspace with one session folder per case. The real selector facility is not run: the check defines
+## `AgentsContext`, `Require` and `Distro` as stubs in its own shell. The eight cases stand at their own `-- N. ... --` lines below.
 ## Red before the function lands: every case fails, because `AgentsToolsSessionProjectsRebuilt` is absent.
 ## Offline: it writes only its own rig, and reads the package at the origin.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE

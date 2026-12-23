@@ -3,7 +3,7 @@
 ##
 ## DistroAgentsSession.fn.sh -- ThisSession: what a running session asks of its own session.
 ## A subsystem interface: results are read from it. So far: --get-routine-text, --routine-run-inline and --update-routine-state, and the
-## session channel's: --get-session-channel-id, --post-session-channel, --get-session-thread, --wait-session-channel and --get-dispatch-text; and the standing directives, --standing-directives, --directive-set and --directive-end; and --session-git-clone. A tool of its own: its session operations are
+## session channel's: --get-session-channel-id, --post-session-channel, --get-session-thread, --wait-session-channel and --get-dispatch-text; and the standing directives, --standing-directives, --directive-set and --directive-end; --session-git-clone and --get-session-projects. A tool of its own: its session operations are
 ## locked to the session of the call, and none of them is a name that belongs to another tool.
 ##
 ## From DistroAgentsTools.fn.sh: --append-transcript, --settle-pending-reply, --wait-for-input (sh-lib/harness/AgentsContext.FrontTable.decl.include).
@@ -261,6 +261,12 @@ DistroAgentsSession(){
 		## The member's git clone of a source tree, in the output folder of its sandbox: <source-tree> [<clone-name>]. Its path is printed.
 		--session-git-clone)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpSessionGitClone.exec.include"
+			return $?
+		;;
+
+		## The project ids this call's session registered, one a line: no words.
+		--get-session-projects)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpGetSessionProjects.exec.include"
 			return $?
 		;;
 
