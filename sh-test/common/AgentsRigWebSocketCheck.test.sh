@@ -17,7 +17,7 @@ rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this mac
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigWebSocketCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'kill "$rigServicePid" 2> /dev/null ; rigHoldersEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'kill "$rigServicePid" "${rigService2Pid:-}" 2> /dev/null ; rigHoldersEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
@@ -105,12 +105,16 @@ import AgentsRigWebSocket as WebSocketLib
 
 port = int(sys.argv[2])
 
-def rawGet(requestText):
-    rawSocket = socket.create_connection(("127.0.0.1", port), timeout=10)
+def rawGet(requestText, wantedPort=None):
+    rawSocket = socket.create_connection(("127.0.0.1", wantedPort or port), timeout=10)
     rawSocket.sendall(requestText.encode("ascii"))
     return rawSocket.recv(200).decode("latin-1").split("\r\n")[0]
 
 print("plain", rawGet("GET /rig/link HTTP/1.1\r\nHost: x\r\n\r\n"))
+upgradeLines = "GET /rig/link HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\nSec-WebSocket-Version: 13\r\n"
+print("origin", rawGet(upgradeLines + "Origin: https://evil.example\r\n\r\n"))
+print("noorigin", rawGet(upgradeLines + "\r\n"))
+print("origin-allowed", rawGet(upgradeLines + "Origin: https://pwa.example\r\n\r\n", int(sys.argv[3])))
 print("path", rawGet("GET /elsewhere HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\nSec-WebSocket-Version: 13\r\n\r\n"))
 
 ## an unmasked frame to the server ends the connection
@@ -136,7 +140,19 @@ answerText = pieceConnection.receiveMessage()
 print("pieces", json.loads(answerText)["frameOp"])
 pieceConnection.close()
 WSC_PY
-python3 "$rigTmp/wscheck.py" "$rigHere/rig" "$rigPort" > "$rigTmp/wscheck.out" 2>&1
+( cd "$rigTmp/rig/ws" && exec env -i MDAT_WORKSPACE_MODE=team-rig MDAT_RIG_CALL_MEMBER=keeper-x RIG_TMP="$rigTmp" HOME="$rigTmp/rig/home" PATH="$rigTmp/rbin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/rig/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/rig/data" bash "$rigTools" --intern-rig-websocket --listen 127.0.0.1:0 --rig-name 127.0.0.1 --allow-origin https://pwa.example ) > "$rigTmp/service2.out" 2> "$rigTmp/service2.err" &
+rigService2Pid=$!
+rigPort2=""
+for rigTry in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ; do
+	rigPort2="$( sed -n 's/^LISTENING //p' "$rigTmp/service2.out" 2> /dev/null )"
+	[ -z "$rigPort2" ] || break
+	sleep 0.5
+done
+[ -n "$rigPort2" ] || rigRefuse "the second service did not listen: $( cat "$rigTmp/service2.err" )"
+python3 "$rigTmp/wscheck.py" "$rigHere/rig" "$rigPort" "$rigPort2" > "$rigTmp/wscheck.out" 2>&1
+rigAssert "a request that carries an Origin (a browser’s) is refused with 403 unless the service names that origin" "$( sed -n 's/^origin //p' "$rigTmp/wscheck.out" | cut -d' ' -f2 ) $( sed -n 's/^origin-allowed //p' "$rigTmp/wscheck.out" | cut -d' ' -f2 )" "403 101"
+rigAssert "one with no Origin, as a client of ours makes it, is upgraded as before" "$( sed -n 's/^noorigin //p' "$rigTmp/wscheck.out" | cut -d' ' -f2 )" "101"
 rigAssert "a request with no upgrade: 426" "$( sed -n 's/^plain //p' "$rigTmp/wscheck.out" | cut -d' ' -f2 )" "426"
 rigAssert "another path: 404" "$( sed -n 's/^path //p' "$rigTmp/wscheck.out" | cut -d' ' -f2 )" "404"
 rigAssert "an unmasked frame to the service ends the connection" "$( sed -n 's/^unmasked //p' "$rigTmp/wscheck.out" )" "closed"

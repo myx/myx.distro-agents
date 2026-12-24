@@ -39,6 +39,7 @@ rigHas(){ ## text, words -- yes where the text holds them
 }
 
 rigLiveSession rig-live-1
+rigLiveKidOne="$( ps -A -o pid=,ppid= | LC_ALL=C awk -v liveRoot="${rigLiveProcs[0]}" '$2 == liveRoot { print $1 ; exit }' )"
 rigLiveWhere kill
 
 {
@@ -57,6 +58,7 @@ rigLiveWhere kill
 ## the form must say what it did. Held from the coordinator's 2026-11-02 note: the owner typed `yes` and the kill still did
 ## nothing, so this side is watched as well as the empty word's.
 rigLiveSession rig-live-2
+rigLiveKidTwo="$( ps -A -o pid=,ppid= | LC_ALL=C awk -v liveRoot="${rigLiveProcs[1]}" '$2 == liveRoot { print $1 ; exit }' )"
 rigLiveWhere typed
 {
 	printf 'at @activity active-sessions\n'
@@ -90,6 +92,13 @@ rigAssert "and the form says what it did" \
 	"$( rigHas "$( rigLiveVal TYPED notice typed )" "the session reads finished" )" "yes"
 rigAssert "and the session is gone from the running ones" \
 	"$( rigHas "$( rigLiveVal TYPEDROWS TYPEDROWS typed )" "rig-live-2" )" "no"
+rigAssert "the first stand-in started a child it must clean up" \
+	"$( ps -p "$rigLiveKidOne" -o state= 2> /dev/null | LC_ALL=C awk '$1 !~ /^Z/ { print "yes" ; exit }' )" "yes"
+rigLiveEnd
+rigAssert "ending the live rig also ends the first stand-in's child" \
+	"$( ps -p "$rigLiveKidOne" -o state= 2> /dev/null | LC_ALL=C awk '$1 !~ /^Z/ { print "yes" ; exit }' )" ""
+rigAssert "ending the live rig also ends the second stand-in's child" \
+	"$( ps -p "$rigLiveKidTwo" -o state= 2> /dev/null | LC_ALL=C awk '$1 !~ /^Z/ { print "yes" ; exit }' )" ""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN KILL LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

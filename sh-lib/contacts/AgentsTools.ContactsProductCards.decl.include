@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ContactsProductCards.decl.include -- the product cards a Confluence search finds, kept as a cache file, `$MMDAPP/.local/agents/products-cards.tsv`, a row a page: id, title, page id, modified, url. The
+## search is the setting MDAT_PRODUCT_CARDS_CQL. It runs once for each refresh, through DistroAgentsAtlassian.fn.sh, in the workspace whose Atlassian identity can read the space. Pages and filters read the
+## cache and touch no network. A card is a hint of a product: it records nothing in the Contacts store. Sourced, never run. Functions only. Loaded by DistroAgentsContacts.fn.sh.
+##
+
+## The cache file of this workspace.
+AgentsToolsContactsProductCardsFile(){
+	printf '%s' "${MMDAPP:?}/.local/agents/products-cards.tsv"
+}
+
+## --product-cards-refresh: the search of the setting MDAT_PRODUCT_CARDS_CQL, once, becomes the cache. rc 1, and the cache as it was, where the setting is empty, the search fails or it returns no page.
+AgentsToolsContactsProductCardsRefresh(){ ## the operation
+	local refOp="$1" refCql refRows refCache refNew refErr refRc=0
+	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $refOp: takes no argument" >&2 ; return 1 ; }
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	refCql="$( AgentsToolsConfigOption magic-team --select MDAT_PRODUCT_CARDS_CQL 2> /dev/null || : )"
+	[ -n "$refCql" ] || { echo "$MDSC_CMD: ⛔ ERROR: $refOp: the setting MDAT_PRODUCT_CARDS_CQL is empty -- it holds the Confluence search (CQL) that finds the product cards" >&2 ; return 1 ; }
+	refCache="$( AgentsToolsContactsProductCardsFile )"
+	mkdir -p "${refCache%/*}" "${MMDAPP:?}/.local/temp" || return 1
+	refErr="$( mktemp "$MMDAPP/.local/temp/product-cards.XXXXXX" )" || return 1
+	refRows="$( DistroAgentsAtlassian.fn.sh --confluence-page-search "$refCql" --limit 100 2> "$refErr" )" || refRc=$?
+	if [ "$refRc" -ne 0 ] ; then
+		cat "$refErr" >&2 ; rm -f -- "$refErr"
+		echo "$MDSC_CMD: ⛔ ERROR: $refOp: the search ended $refRc -- the cache is as it was" >&2
+		return 1
+	fi
+	rm -f -- "$refErr"
+	refRows="$( printf '%s\n' "$refRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCards.awk" | LC_ALL=C sort -t "$( printf '\t' )" -k1,1 )"
+	[ -n "$refRows" ] || { echo "$MDSC_CMD: ⛔ ERROR: $refOp: the search returned no page -- the cache is as it was" >&2 ; return 1 ; }
+	refNew="$refCache.new.$$"
+	printf '%s\n' "$refRows" > "$refNew" && mv -f -- "$refNew" "$refCache" || { rm -f -- "$refNew" ; return 1 ; }
+	printf 'PRODUCT-CARDS: %s pages\n' "$( printf '%s\n' "$refRows" | awk 'END { print NR ; }' )"
+}
+
+## --product-cards: the cache, a row a page. rc 1 with none.
+AgentsToolsContactsProductCardsRead(){ ## the operation
+	local readCache
+	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: takes no argument" >&2 ; return 1 ; }
+	readCache="$( AgentsToolsContactsProductCardsFile )"
+	[ -s "$readCache" ] || { echo "# $1: no product cards are kept -- make them with --product-cards-refresh" >&2 ; return 1 ; }
+	cat -- "$readCache"
+}

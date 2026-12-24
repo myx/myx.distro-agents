@@ -214,7 +214,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<su
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-client-mail [<message-id>|--ack <message-id>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-link start|stop|status" >&2
-echo "📘 syntax: DistroAgentsTools.fn.sh --rig-flow say <kind>|pump [--wait <seconds>]|run [--wait <seconds>]|stop|decide <offer id> accept|<refusal code>|offers|status" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-flow say <kind>|pump [--wait <seconds>]|run [--wait <seconds>]|stop|report|decide <offer id> accept|<refusal code>|offers|status" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-run [--as <member>] <tool> <operation> [words...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-proxy [--port <n>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-set <key> <value>" >&2
@@ -481,11 +481,18 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-authorized-keys [--te
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-usage [--team-member <team-member>] [--contact <id>] [--day <YYYY-MM-DD>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer [--team-member <team-member>] --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offers [--team-member <team-member>] [--client <id>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-sessions [--team-member <team-member>] [--client <id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer-record [--team-member <team-member>] <offer-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer-stop [--team-member <team-member>] <offer-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-product [--team-member <team-member>] --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault-item-name>]..." >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --find-product [--team-member <team-member>] <product-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --all-products [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-cards-refresh [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-cards [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]..." >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-backfill [--team-member <team-member>] [--apply]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-access [--team-member <team-member>] <id> [--tool <tool> --target <target>] [--session-id <id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --escalate-contact [--team-member <team-member>] <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --allow-contact [--team-member <team-member>] <id> --session-id <id> --refusal-id <id> --kind session|contact" >&2

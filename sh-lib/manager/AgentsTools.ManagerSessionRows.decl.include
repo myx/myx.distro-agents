@@ -82,7 +82,7 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	## Active means non-closed, not live, so it takes the full read; the all and waiting lists do too.
 	local rowsKept="$MMDAPP/.local/agents/manager-sessions.ready.${rowsOp#--}${rowsActive:+.active}" rowsKeptAt rowsKeptNow
 	case "$rowsOp" in
-		--all-sessions|--manager-session-list|--waiting-sessions) [ -n "$MMDAPP" ] || rowsKept="" ;;
+		--all-sessions|--active-sessions|--manager-session-list|--waiting-sessions) [ -n "$MMDAPP" ] || rowsKept="" ;;
 		*) rowsKept="" ;;
 	esac
 	if [ -n "$rowsKept" ] && [ -s "$rowsKept" ] && [ -z "${MDAT_ROWS_REBUILD:-}" ] ; then

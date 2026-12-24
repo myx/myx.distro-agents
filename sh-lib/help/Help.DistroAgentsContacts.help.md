@@ -126,6 +126,12 @@
 			The offers, a row each: the offer id, the client id, the state (`offered`, `accepted`, `granted`, `refused`, `running`,
 			`failed`, `ended` or `expired`), the agent kind and the place.
 
+		--rig-client-sessions [--client <id>]
+			The sessions of the rig's clients, a row each, `<remote|local> <session id> <client id> <state> <member> <started at>`, the remote ones
+			first, then the local, each by id. A remote one is an offer the rig made (its id the offer id, its state the state of the offer); a local
+			one is a session the client announced of its own (`--rig-flow say session`), as it announced it last. The announcement carries no task and
+			no brief. The human-owner reads it.
+
 		--rig-client-offer-record <offer-id>
 			One offer whole: its fields, then a `state:` line for each state of its log with the time, and, where the agent
 			handed back, `handback:` and its text. The human-owner reads it.
@@ -146,6 +152,46 @@
 		--all-products
 			Rows `product <id> <name> <summary> <confluence keys> <jira keys> <links> <docs>`, a TAB between the fields,
 			their blanks written `_` and an empty one `-`: the one product, rc 1 with none, or every one.
+
+		--product-cards-refresh
+			The Confluence search of the setting `MDAT_PRODUCT_CARDS_CQL`, run once through `DistroAgentsAtlassian.fn.sh`
+			and kept as the cache `.local/agents/products-cards.tsv`. Run it in the workspace whose Atlassian identity
+			can read the space. rc 1, and the cache as it was, where the setting is empty, the search fails or it finds no page.
+			Prints `PRODUCT-CARDS: <n> pages`.
+
+		--contact-holders <tier> [--item <file>] [<scope word>...]
+			The contacts that hold at least that tier (tier-contact, tier-client, tier-admin or tier-owner) at the team or
+			at any of the scopes: a row `HOLDER: <contact id> <its highest tier there> <team or the scope word>`, a TAB
+			between, by contact id. A scope word is a project id, a product id, a service or a namespace, as the
+			`scope-tiers` of a contact names it. Any number of contacts hold at any scope. With `--item` the scope words of
+			the board item are added: its projects and the products those declare. It reads only.
+
+		--product-map
+			The product map of the team data, TAB rows: `store products present <count> <count no record has>`,
+			`noproduct <count of projects that name no product>`, a `product` row each (id, name, summary, Confluence keys,
+			Jira keys, projects, recorded or unrecorded, access, card page id), then `projprod <project> <product>` and
+			`prodcontact <product> <contact> <tier>`. Built for each call from the records, the persons, the projects of the
+			workspace and the cache of cards. It calls no network.
+
+		--product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...
+			The board items of the team data with their products and projects, filtered through the product map in one pass
+			over the item files: `ITEM: <state>`, the item name, its products, its projects and `yes` where it names a
+			project selector, which the filter does not expand, a TAB between. `--product` keeps one product. `--contact`
+			keeps the items of the products that contact holds at the tier (tier-client by default) or higher. Both together
+			are the two levels, contact then product: the product must be one the contact holds. `--board-state` is repeated
+			and defaults to backlog, running, pending, review, blocked and parked. `--by-text` reads the text of each item
+			too: a product whose id or name stands in it as a word (case ignored) is a mention, shown in a sixth field and
+			counted by the filters. It reads only.
+
+		--product-backfill [--apply]
+			The products that a project names, a contact holds a tier for or a card describes, and that no record holds.
+			Without `--apply`: a row `PROPOSAL: <id> <name> <sources>` each, nothing written. With `--apply`, the human-owner’s
+			alone: each recorded with its name and nothing more, a record that is there never touched, so a second run records
+			nothing. Prints `PRODUCT-BACKFILL: <count> proposed` or `<count> recorded`.
+
+		--product-cards
+			The cache, a row a page, a TAB between the fields: the product id made from the title, the title, the page
+			id, the last change, the URL. It calls no network. rc 1 with no cache.
 
 ##  Examples:
 

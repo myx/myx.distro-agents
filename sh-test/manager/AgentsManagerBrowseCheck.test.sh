@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the two read-only browse operations of the console's own family --manager-*, run rather
 ## than read, against a rig workspace built here: --manager-team-data-read <store> [<folder> [<item>]], the items
-## of the team data's board, audit and vault, and --manager-team-member-files <team-member> [<file>], the files of
+## of the team data's board, audit and vault, and --manager-team-member-files <target-member> [<file>], the files of
 ## one member's skillset folder.
 ## Held: a store prints its row, then its folders, the board's in the order of its states and the others after
 ## them, the audit's newest month first, each with how many items it holds, then the items that lie in the store
@@ -151,7 +151,7 @@ rigAssert "from inside a member's session both are refused, rc 1, nothing on std
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigBad=""
-for rigSyntax in "$rigData <store> [<folder> [<item>]] [--include-processed]" "$rigFiles <team-member> [<file>]" ; do
+for rigSyntax in "$rigData <store> [<folder> [<item>]] [--include-processed]" "$rigFiles <target-member> [<file>]" ; do
 	rigLine="📘 syntax: DistroAgentsTools.fn.sh $rigSyntax"
 	[ "$( grep -c -x -F -- "echo \"$rigLine\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigLine" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s' "$rigSyntax" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigBad="$rigBad [$rigSyntax]"
 done

@@ -10,8 +10,12 @@
 ##   --contacted-by, --reach-contact   the two scenarios: being contacted by a contact, and reaching one
 ##   --collect-rig-client, --revoke-rig-client, --find-rig-client, --all-rig-clients, --rig-client-record   the keys of rig-client workspaces a contact holds
 ##   --collect-product, --find-product, --all-products   the products of the team: a keyword with a home, which projects attach to in their project.inf
+##   --product-cards-refresh, --product-cards   the product cards a Confluence search finds, kept as a cache file, and read from it
+##   --contact-holders   every contact that holds a tier at the team, a project, a product, a service or a namespace
+##   --product-items   the board items through the product map, filtered by product and by the products a contact holds
+##   --product-map, --product-backfill   the map of products, projects, contacts and cards; the products that have no record yet, proposed or recorded
 ##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
-##   --rig-client-offer, --rig-client-offers, --rig-client-offer-record, --rig-client-offer-stop   a session offered to a rig client, the offers made, one whole, and a stop
+##   --rig-client-offer, --rig-client-offers, --rig-client-offer-record, --rig-client-offer-stop, --rig-client-sessions   a session offered to a rig client, the offers made, one whole, a stop, and the sessions of the clients
 ##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
@@ -251,6 +255,13 @@ DistroAgentsContacts(){
 			return $?
 		;;
 
+		## [--client <id>]: the sessions of the rig’s clients, a row each: the ones the rig started (its offers) and the ones a client announced of its own.
+		--rig-client-sessions)
+			type AgentsToolsRigFlowSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+			AgentsToolsRigFlowSessions "$@"
+			return $?
+		;;
+
 		## <offer id>: one offer whole, its fields, its states and the text of its handback; the human-owner’s to read.
 		--rig-client-offer-record)
 			type AgentsToolsRigFlowOfferRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
@@ -290,6 +301,48 @@ DistroAgentsContacts(){
 		--all-products)
 			type AgentsToolsContactsProductsAll > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
 			AgentsToolsContactsProductsAll "$@"
+			return $?
+		;;
+
+		## The search of the setting MDAT_PRODUCT_CARDS_CQL, once, kept as the cache of product cards, a row a page.
+		--product-cards-refresh)
+			type AgentsToolsContactsProductCardsRefresh > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductCards.decl.include"
+			AgentsToolsContactsProductCardsRefresh "$@"
+			return $?
+		;;
+
+		## <tier> [--item <file>] [<scope word>...]: the contacts that hold at least that tier at the team or at any of the scopes, a row each.
+		--contact-holders)
+			type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
+			AgentsToolsContactsHolders "$@"
+			return $?
+		;;
+
+		## [--product <id>] [--contact <id> [--tier <tier>]] [--board-state <state>]...: the board items with their products and projects, filtered through the product map in one pass.
+		--product-items)
+			type AgentsToolsContactsProductItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+			AgentsToolsContactsProductItems "$@"
+			return $?
+		;;
+
+		## The product map, TAB rows: the store, the projects in no product, a row a product, then the pairs project and product, product and contact.
+		--product-map)
+			type AgentsToolsContactsProductMapRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+			AgentsToolsContactsProductMapRead "$@"
+			return $?
+		;;
+
+		## [--apply]: the products named by a project, a contact or a card that no record holds, proposed; with --apply, recorded by the human-owner.
+		--product-backfill)
+			type AgentsToolsContactsProductBackfill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+			AgentsToolsContactsProductBackfill "$@"
+			return $?
+		;;
+
+		## The cache of product cards, a row a page: id, title, page id, modified, url; rc 1 with none.
+		--product-cards)
+			type AgentsToolsContactsProductCardsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductCards.decl.include"
+			AgentsToolsContactsProductCardsRead "$@"
 			return $?
 		;;
 

@@ -29,12 +29,14 @@ AgentsToolsManagerTeamMemberSessions(){ ## the operation as it was called
 
 ## Where a member is set up (here, elsewhere, not-present, or unknown) into placedSetUp, Root, Workspace, Folder.
 AgentsToolsManagerTeamMemberPlace(){ ## member, the members of this workspace's registry between newlines, the machine's directory of members
-	local placeText placeWorkspace placeDir
+	local placeText placeWorkspace placeDir placeRoot
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	placedSetUp="" ; placedRoot="" ; placedWorkspace="" ; placedFolder=""
 	case "$2" in *$'\n'"$1"$'\n'*) placedSetUp="here" ;; esac
 	placeDir="$( AgentsToolsTeamRegistryDirectory "$1" )" || :
-	case "$placeDir" in "${MMDAPP%/}/"*) placedSetUp="here" ;; esac
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot placeRoot "${MMDAPP:-}"
+	case "$placeDir" in "${placeRoot%/}/"*) placedSetUp="here" ;; esac
 	if [ "$placedSetUp" = "here" ] ; then
 		placedRoot="${placeDir%/*}" ; placedWorkspace="${MMDAPP%/}"
 		return 0

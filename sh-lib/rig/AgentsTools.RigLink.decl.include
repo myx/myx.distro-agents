@@ -169,7 +169,8 @@ AgentsToolsRigLinkSync(){ ## rig name, subject, carrier command words...
 	AgentsToolsRigLinkOpen "$syncName" AgentsToolsRigLinkHandleSync "$@"
 }
 
-## The carrier words a URL names, into the named array. `ssh://[user@]host[:port]` runs `ssh` with no terminal, the client’s own key and the host key checked.
+## The carrier words a URL names, into the named array. `ssh://[user@]host[:port]` runs `ssh` with no terminal, the client’s own key and the host key checked. `local://<place name>` runs the gateway of a workspace
+## on this computer, found by its place name (AgentsRigLocalCarrier.sh).
 ## A user or host that could read as an option is refused. rc 0 with the words, 1 for a refused URL, 2 for a carrier not built.
 AgentsToolsRigLinkCarrierInto(){ ## array variable, url
 	local carVar="$1" carUrl="$2" carRest carUser="" carHost carPort="" carWords=()
@@ -177,6 +178,14 @@ AgentsToolsRigLinkCarrierInto(){ ## array variable, url
 	eval "$carVar=()"
 	case "$carUrl" in
 		ssh://*) ;;
+		local://*)
+			## The words end with the place name, which is the rig name the proof signs, as the words of the SSH carrier end with their host.
+			carHost="${carUrl#local://}"
+			case "$carHost" in ''|-*|*[!A-Za-z0-9.-]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the local URL is local://<place name>, letters, digits, dot and hyphen, not starting with a hyphen, no more" >&2 ; return 1 ;; esac
+			carWords=( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigLocalCarrier.sh" "$carHost" )
+			eval "$carVar=( \"\${carWords[@]}\" )"
+			return 0
+		;;
 		wss://*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*|https://*|http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*)
 			## The words end with the host, which is the rig name the proof signs, as the words of the SSH carrier end with theirs.
 			carRest="${carUrl#*://}" ; carRest="${carRest%%/*}"

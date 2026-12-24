@@ -50,7 +50,9 @@ rigSourced(){ ## include -- sourced in a function, as the assembler sources a fr
 }
 rigFragment(){ ## origin, package, prefix -- the fragment of that package, in its sh-lib/config/ where it has that folder, else in its sh-lib/
 	local rigName="$1/myx/myx.distro-$2/sh-lib"
-	[ -f "$rigName/config/$3.Make.VSCodeTasksFragment.include" ] && printf '%s\n' "$rigName/config/$3.Make.VSCodeTasksFragment.include" || printf '%s\n' "$rigName/$3.Make.VSCodeTasksFragment.include"
+	[ ! -f "$rigName/config/$3.Make.VSCodeTasksFragment.exec.include" ] || { printf '%s\n' "$rigName/config/$3.Make.VSCodeTasksFragment.exec.include" ; return 0 ; }
+	[ ! -f "$rigName/config/$3.Make.VSCodeTasksFragment.include" ] || { printf '%s\n' "$rigName/config/$3.Make.VSCodeTasksFragment.include" ; return 0 ; }
+	printf '%s\n' "$rigName/$3.Make.VSCodeTasksFragment.include"
 }
 rigTasks(){ ## origin, package, prefix -- what that package's fragment gives the tasks array for the root /rig/ws-golden, as the assembler takes it: from inside a $( ), its last newlines gone
 	( MMDAPP=/rig/ws-golden ; MDLT_ORIGIN="$1" ; printf '%s\n' "$( rigSourced "$( rigFragment "$1" "$2" "$3" )" )" )

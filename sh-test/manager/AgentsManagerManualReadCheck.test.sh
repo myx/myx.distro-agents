@@ -8,8 +8,8 @@
 ## `user` the README.md, `maintainer` the MAGIC.md, in the order ListDistroProjects --select-all gives the projects (the
 ## build sequence), a project without the file left out; with a project of that list, that file as it is; a kind that is
 ## neither, no kind, a project that is none of the list, one that has no file of the kind, a path in place of a project
-## and a second project are refused, rc 1, nothing on stdout, in one line; it only reads: every file of the rig is as it
-## was; and the help pair: its syntax echo, its syntax line and its entry, once each. Offline.
+## and a second project are refused, rc 1, nothing on stdout, in one line; it only reads: every file of the rig but its
+## derived caches is as it was; and the help pair: its syntax echo, its syntax line and its entry, once each. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -47,8 +47,8 @@ rigRun(){ ## words... -- the call from the rig workspace; rc in rigRc, stdout in
 rigRefused(){ ## -- rc, what stdout held in bytes, and whether stderr names an error
 	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-manual-read:' "$rigTmp/err" || : )"
 }
-rigTree(){ ## -- every file of the rig, each with the sum of its bytes, as one sum
-	( cd "$rigTmp" && find ws home -type f ! -path 'ws/.local/system-index/*' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
+rigTree(){ ## -- every file of the rig but the derived system and common-options caches, each with its byte sum
+	( cd "$rigTmp" && find ws home -type f ! -path 'ws/.local/system-index/*' ! -path 'ws/.local/agents/common-options/index' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
 }
 rigTreeBefore="$( rigTree )"
 rigTab="$( printf '\t' )"
@@ -89,7 +89,7 @@ rigRun $rigOp user ../../home/x
 rigAssert "a path in place of a project" "$( rigRefused )" "1 0 1"
 rigRun $rigOp user rigrepo/aa-app rigrepo/zz-base
 rigAssert "a second project" "$( rigRefused )" "1 0 1"
-rigAssert "it only reads: no file of the rig was written, made or removed, but the system index, the tooling's cache of the rig's own source tree that the first call builds" "$( rigTree )" "$rigTreeBefore"
+rigAssert "it only reads: no file of the rig was written, made or removed, but the system index and common-options cache the tooling derives" "$( rigTree )" "$rigTreeBefore"
 
 echo "-- the help pair --"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"

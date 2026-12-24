@@ -271,16 +271,8 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $1: no product $productsWant in this team data" >&2
 			set +e ; return 1
 		fi
-		local productsFiles=( "$productsRoot/"*.md )
-		[ -f "${productsFiles[0]}" ] || { printf 'store\tproducts\tpresent\t0\t0\n' ; return 0 ; }
-		LC_ALL=C awk 'function emit() { if ( id != "" ) { count++ ; rows[count] = "product\t" id "\t" ( nm != "" ? nm : id ) "\t" ( sm != "" ? sm : "-" ) "\t" ( cf != "" ? cf : "-" ) "\t" ( jr != "" ? jr : "-" ) ; } id = "" ; nm = "" ; sm = "" ; cf = "" ; jr = "" ; }
-			FNR == 1 { emit() ; hdr = 0 ; }
-			/^---$/ { hdr++ ; next ; }
-			hdr != 1 { next ; }
-			{ gsub( /\t/, " " ) ; }
-			/^product-id: / { id = substr( $0, 13 ) ; } /^name: / { nm = substr( $0, 7 ) ; } /^summary: / { sm = substr( $0, 10 ) ; }
-			/^confluence-space-key: / { cf = substr( $0, 23 ) ; } /^jira-project-key: / { jr = substr( $0, 19 ) ; }
-			END { emit() ; printf "store\tproducts\tpresent\t%d\t0\n", count + 0 ; for ( at = 1 ; at <= count ; at++ ) print rows[at] ; }' "${productsFiles[@]}"
+		type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+		AgentsToolsContactsProductMap rows
 		return 0
 	;;
 

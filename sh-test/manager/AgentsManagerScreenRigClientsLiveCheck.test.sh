@@ -54,6 +54,12 @@ printf -- '---\ntype: rig-client\nclient-id: boss-laptop\ncontact-id: boss\nstat
 printf -- '---\ntype: rig-client\nclient-id: ada-desk\ncontact-id: ada\nstate: revoked\nfingerprint: SHA256:adaprint\nworkspace: Desk\n---\n# Rig client ada-desk\n' > "$rigStore/contacts/rig-clients/ada-desk.md"
 printf -- '---\ntype: product\nproduct-id: meloscope\nname: Meloscope\nsummary: The product\nconfluence-space-key: MEL\njira-project-key: MELP\n---\n# Product: meloscope\n' > "$rigStore/contacts/products/meloscope.md"
 printf -- '---\ntype: product\nproduct-id: farm\nname: Farm\n---\n# Product: farm\n' > "$rigStore/contacts/products/farm.md"
+mkdir -p "$rigTmp/bin" "$rigWs/source/myx/proj.one" "$rigWs/source/myx/proj.two"
+rigCommon="$( command -v myx.common )" || rigRefuse "myx.common is not on the path of this check"
+printf '#!/bin/sh\nexec "%s" "$@"\n' "$rigCommon" > "$rigTmp/bin/myx.common" ; chmod +x "$rigTmp/bin/myx.common"
+printf 'Name: myx\n' > "$rigWs/source/myx/repository.inf"
+printf 'Name: myx/proj.one\nDeclares: magic-team:product:meloscope\n' > "$rigWs/source/myx/proj.one/project.inf"
+printf 'Name: myx/proj.two\nKeywords: nothing\n' > "$rigWs/source/myx/proj.two/project.inf"
 rigDrive rcrows rigclients
 rigAssert "a row a client, by its id, after the way up" "$( rigIds rcrows IDS )" ".. ada-desk boss-laptop"
 rigAssert "the table gives the id, the contact, the label, the state, the fingerprint and the tiers of each" \
@@ -61,9 +67,12 @@ rigAssert "the table gives the id, the contact, the label, the state, the finger
 rigAssert "a revoked client reads revoked" "$( rigLiveHolds rcrows 'revoked' )" "yes"
 rigAssert "the page asked the operation of the real dispatcher once" "$( rigLiveCalls '^--manager-team-data-rig-clients$' rcrows )" "1"
 rigDrive prrows products
-rigAssert "a row a product, by its id, after the way up" "$( rigIds prrows IDS )" ".. farm meloscope"
+rigAssert "a row a product, by its id, after the way up: the recorded ones, and rmm2 that only a contact holds a tier for" "$( rigIds prrows IDS )" ".. farm meloscope rmm2"
 rigAssert "the table gives the name, the id, the summary and the keys" \
 	"$( rigLiveHolds prrows 'Meloscope' ) $( rigLiveHolds prrows 'The product' ) $( rigLiveHolds prrows 'MEL' ) $( rigLiveHolds prrows 'MELP' )" "yes yes yes yes"
+rigAssert "rmm2, held by a contact and recorded nowhere, reads not recorded with its access; meloscope shows the project that names it" \
+	"$( rigLiveHolds prrows 'rmm2' ) $( rigLiveHolds prrows 'not recorded' ) $( rigLiveHolds prrows 'ada=tier-client' ) $( rigLiveHolds prrows 'myx/proj.one' )" "yes yes yes yes"
+rigAssert "the page says how many projects name no product" "$( rigLiveHolds prrows '1 projects name no product.' )" "yes"
 rigAssert "the page asked the operation of the real dispatcher once" "$( rigLiveCalls '^--manager-team-data-products$' prrows )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

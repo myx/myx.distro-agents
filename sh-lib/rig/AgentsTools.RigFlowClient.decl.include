@@ -118,10 +118,11 @@ AgentsToolsRigFlowClientAnswer(){ ## offer id, accept or a refusal code
 }
 
 ## The offers of the rig, taken in order from `in`. Each is kept as .local/agents/rig-client/flow/offers/<offer id>.md (its fields and its time) with its state in .status. A kind or place this client does not have is refused
-## with its code; an offer that matches a word of the setting MDAT_RIG_OFFER_ALLOW (`<agent kind>/<place name>`, with `*`) is accepted; any other waits for the human-owner (`--rig-flow decide`), and is said on standard error. One past its time
+## with its code; an offer that matches a word of the setting MDAT_RIG_OFFER_ALLOW (`<agent kind>/<place name>`, with `*`) is accepted; any other waits for the human-owner (`--rig-flow decide`), and is said on standard error and, where the
+## setting MDAT_RIG_OFFER_NOTIFY names a command, given to that command on its standard input, once. One past its time
 ## is `expired` and gets no answer. rc 3 where an answer was kept, so a round sends it at once, else 0.
 AgentsToolsRigFlowClientOffers(){ ## no arguments
-	local offDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" offSeen=0 offFile offNumber offEntry offState offBody offId offKind offPlace offLimit offWait offAllow offAllowed=() offRc=0
+	local offDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" offSeen=0 offFile offNumber offEntry offState offAsk offNotify=() offBody offId offKind offPlace offLimit offWait offAllow offAllowed=() offRc=0
 	type AgentsToolsRigFlowBodyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	[ ! -f "$offDir/offers.seen" ] || IFS= read -r offSeen < "$offDir/offers.seen" || offSeen=0
@@ -151,7 +152,12 @@ AgentsToolsRigFlowClientOffers(){ ## no arguments
 				case "$offKind/$offPlace" in $offAllow) AgentsToolsRigFlowClientAnswer "$offId" accept && offRc=3 ; break ;; esac
 			done
 			AgentsToolsRigFlowClientLineInto offState "$offDir/offers/$offId.status"
-			[ "$offState" != asked ] || printf 'ASK rig offer %s: start a %s in %s for %ss? Answer with: DistroAgentsTools.fn.sh --rig-flow decide %s accept|<reason>\n' "$offId" "$offKind" "$offPlace" "$offLimit" "$offId" >&2
+			if [ "$offState" = asked ] ; then
+				printf -v offAsk 'ASK rig offer %s: start a %s in %s for %ss? Answer with: DistroAgentsTools.fn.sh --rig-flow decide %s accept|<reason>' "$offId" "$offKind" "$offPlace" "$offLimit" "$offId"
+				printf '%s\n' "$offAsk" >&2
+				read -r -a offNotify <<< "$( AgentsToolsConfigOption magic-team --select MDAT_RIG_OFFER_NOTIFY 2> /dev/null || : )"
+				[ "${#offNotify[@]}" -eq 0 ] || printf '%s\n' "$offAsk" | "${offNotify[@]}" > /dev/null 2>&1 || :
+			fi
 		fi
 	done
 	return "$offRc"
@@ -176,9 +182,10 @@ AgentsToolsRigFlowClientDecide(){ ## offer id, accept or a refusal code
 	AgentsToolsRigFlowClientAnswer "$1" "$2"
 }
 
-## A round and what it brings: the messages up and down (AgentsToolsRigFlowClientPump), the offers taken (AgentsToolsRigFlowClientOffers), the agents started for the grants (AgentsToolsRigFlowClientStart), and a second round with no wait where an answer was kept.
+## A round and what it brings: the sessions to announce kept (AgentsToolsRigFlowClientReport), the messages up and down (AgentsToolsRigFlowClientPump), the offers taken (AgentsToolsRigFlowClientOffers), the agents started for the grants (AgentsToolsRigFlowClientStart), and a second round with no wait where an answer was kept.
 AgentsToolsRigFlowClientRound(){ ## wait seconds
 	local roundRc=0
+	AgentsToolsRigFlowClientReport || return $?
 	AgentsToolsRigFlowClientPump "$1" || return $?
 	AgentsToolsRigFlowClientOffers || roundRc=$?
 	AgentsToolsRigFlowClientStart || return $?
@@ -274,4 +281,33 @@ AgentsToolsRigFlowClientStart(){ ## no arguments
 			rm -f "$runOut" "$runOut.err" "$startDir/offers/$startId.pid"
 		) > /dev/null 2>&1 < /dev/null &
 	done
+}
+
+## With the setting MDAT_RIG_REPORT_SESSIONS=yes: the spawn records of this workspace that changed since the last report are kept as one `session` message each (`sessionId`, `status` running, ended or failed, `member`,
+## `startedAt`), for the next round to send. Nothing of a record’s description or comment goes, and a one-off plain agent is never announced. The first report has no earlier one, and announces the sessions that run now
+## and none of the history. Without the setting nothing is read and nothing kept. The stamp of the report is made before the records are read, so a record that changes meanwhile is read again next time.
+AgentsToolsRigFlowClientReport(){ ## no arguments
+	local reportDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" reportStamp reportFiles=() reportFile reportRow reportId reportState reportMember reportStarted reportFirst=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	[ "$( AgentsToolsConfigOption magic-team --select MDAT_RIG_REPORT_SESSIONS 2> /dev/null || : )" = yes ] || return 0
+	mkdir -p "$reportDir" || return 1
+	reportStamp="$( mktemp "$reportDir/reported.XXXXXX" )" || return 1
+	[ -f "$reportDir/reported.stamp" ] || reportFirst=yes
+	while IFS= read -r reportFile ; do
+		[ -z "$reportFile" ] || reportFiles+=( "$reportFile" )
+	done < <( if [ -n "$reportFirst" ] ; then find "${MMDAPP:-/nonexistent}/.local/agents/spawned" -maxdepth 2 -name '*.spawn.md' 2> /dev/null ; else find "${MMDAPP:-/nonexistent}/.local/agents/spawned" -maxdepth 2 -name '*.spawn.md' -newer "$reportDir/reported.stamp" 2> /dev/null ; fi )
+	if [ "${#reportFiles[@]}" -gt 0 ] ; then
+		while IFS=$'\t' read -r reportId reportState reportMember reportStarted ; do
+			[ -n "$reportId" ] || continue
+			[ -z "$reportFirst" ] || [ "$reportState" = running ] || continue
+			AgentsToolsRigFlowClientSay session <<< "$( printf 'sessionId: %s\nstatus: %s\nmember: %s\nstartedAt: %s' "$reportId" "$reportState" "$reportMember" "$reportStarted" )" > /dev/null || { rm -f "$reportStamp" ; return 1 ; }
+		done < <( LC_ALL=C awk -F': ' '
+			function flush() { if ( id != "" && member != "plain-agent" && ( status == "spawn-started" || status == "spawn-succeeded" || status == "spawn-failed" || status == "spawn-ended-without-close" ) ) printf "%s\t%s\t%s\t%s\n", id, ( status == "spawn-started" ? "running" : ( status == "spawn-succeeded" ? "ended" : "failed" ) ), ( member != "" ? member : "-" ), ( started != "" ? started : "-" ) ; id = "" ; member = "" ; status = "" ; started = "" ; }
+			FNR == 1 { flush() ; front = 0 ; }
+			$0 == "---" { front++ ; next ; }
+			front != 1 { next ; }
+			$1 == "session-id" { id = $2 ; } $1 == "owner" { member = $2 ; } $1 == "status" { status = $2 ; } $1 == "started-at" { started = $2 ; gsub( / /, "_", started ) ; }
+			END { flush() ; }' "${reportFiles[@]}" )
+	fi
+	mv -f "$reportStamp" "$reportDir/reported.stamp"
 }

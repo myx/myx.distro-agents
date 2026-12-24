@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ContactsProductMap.decl.include -- the product map of the team data: which products there are, which projects name them, which contacts hold a tier for them and which cards describe them. One map is built for
+## each call from the product records, the persons, the projects of the workspace (`Declares: magic-team:product:<id>` in their `project.inf`, read through the distro door) and the cache of product cards. It keeps
+## nothing and calls no network. The Products page of the console, the backfill and the filters read this one map. Sourced, never run. Functions only. Loaded by DistroAgentsContacts.fn.sh.
+##
+
+## The map as TAB rows on stdout: `rows` gives the rows of the Products page, `map` gives them and the rows `projprod` and `prodcontact` after (AgentsContactsProductMap.awk). rc 1, and no row, where the team data has no contacts store.
+AgentsToolsContactsProductMap(){ ## mode: rows or map
+	local mapRoot="${MDAT_DATA_ROOT:-}" mapProducts mapPeople mapCards=() mapRows="" mapAll="" mapWant=""
+	[ -d "$mapRoot/contacts" ] || return 1
+	mapProducts=( "$mapRoot/contacts/products/"*.md ) mapPeople=( "$mapRoot/contacts/persons/"*.md )
+	[ -f "${mapProducts[0]}" ] || mapProducts=()
+	[ -f "${mapPeople[0]}" ] || mapPeople=()
+	[ ! -s "${MMDAPP:-/nonexistent}/.local/agents/products-cards.tsv" ] || mapCards=( "$MMDAPP/.local/agents/products-cards.tsv" )
+	type AgentsToolsRigProductRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProducts.decl.include"
+	mapRows="$( AgentsToolsRigProductRows "${MMDAPP:-/nonexistent}" 2> /dev/null )" || mapRows=""
+	if [ -d "${MMDAPP:-/nonexistent}/source" ] ; then
+		type AgentsDistroProjectsUnder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+		AgentsDistroProjectsUnder mapAll "$MMDAPP/source" 2> /dev/null || mapAll=""
+	fi
+	[ "${1:-}" != map ] || mapWant=yes
+	LC_ALL=C awk -v map="$mapWant" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductMap.awk" <( printf '%s\n' "$mapRows" ) <( printf '%s\n' "$mapAll" ) \
+		${mapCards[@]+"${mapCards[@]}"} ${mapProducts[@]+"${mapProducts[@]}"} ${mapPeople[@]+"${mapPeople[@]}"}
+}
+
+## The scope words of a board item, once each, a line each: the words of its `projects:` and `products:` lines, the source projects it names with `mdsc-select-projects` and `mdsc-project-selector`, and the products those
+## projects declare. A contact’s tier for a scope is read against these words (the decision gate), and the rig gate reads the same projects. Nothing for a file that is not there or names no scope. rc 0.
+AgentsToolsContactsProductItemScopes(){ ## item file
+	local scopeProjects=() scopeProject scopeRows="" scopeWords=""
+	[ -f "${1:-}" ] || return 0
+	scopeWords="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsScopeWords.awk" "$1" | LC_ALL=C tr -s ' ' '\n' )"
+	type AgentsToolsRigItemProjectsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigItemProjects.decl.include"
+	if AgentsToolsRigItemProjectsInto scopeProjects "$1" && [ "${#scopeProjects[@]}" -gt 0 ] ; then
+		type AgentsToolsRigProductRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProducts.decl.include"
+		scopeRows="$( AgentsToolsRigProductRows "${MMDAPP:-/nonexistent}" 2> /dev/null )" || scopeRows=""
+		scopeWords="$scopeWords"$'\n'"$( printf '%s\n' "${scopeProjects[@]}" )"
+		for scopeProject in "${scopeProjects[@]}" ; do
+			[ -z "$scopeRows" ] || scopeWords="$scopeWords"$'\n'"$( printf '%s\n' "$scopeRows" | LC_ALL=C awk -v project="$scopeProject" '$1 == project { print $2 ; }' )"
+		done
+	fi
+	printf '%s\n' "$scopeWords" | LC_ALL=C awk 'NF && !( $0 in seen ) { seen[$0] = 1 ; print ; }'
+}
+
+## --product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...: the board items of the team data through the product map, a row `ITEM:` each (AgentsContactsProductItems.awk), in ONE
+## pass over the item files. With --contact, the items of the products that contact holds at the tier (tier-client by default) or higher, with --product also, one of them. The states default to the active ones (backlog,
+## running, pending, review, blocked, parked). A project selector is not expanded: the row says `yes`. With --by-text the text of an item is read too and a sixth field names the products it mentions as a word. rc 1, and nothing on stdout, for an option that is none.
+AgentsToolsContactsProductItems(){ ## the operation, options...
+	local itemsOp="$1" itemsProduct="" itemsContact="" itemsTier="tier-client" itemsText="" itemsStates=() itemsState itemsFiles=() itemsFound
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--product)
+				case "${2:-}" in ''|-*|*[!a-z0-9-]*) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: --product is a product id, lowercase letters, digits and hyphens: ${2:-<nothing>}" >&2 ; return 1 ;; esac
+				itemsProduct="$2" ; shift 2
+			;;
+			--contact)
+				case "${2:-}" in ''|-*|*[!a-z0-9-]*) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: --contact is a contact id, lowercase letters, digits and hyphens: ${2:-<nothing>}" >&2 ; return 1 ;; esac
+				itemsContact="$2" ; shift 2
+			;;
+			--tier)
+				case "${2:-}" in tier-contact|tier-client|tier-admin|tier-owner) itemsTier="$2" ; shift 2 ;; *) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: --tier is tier-contact, tier-client, tier-admin or tier-owner: ${2:-<nothing>}" >&2 ; return 1 ;; esac
+			;;
+			--by-text) itemsText=yes ; shift ;;
+			--board-state)
+				case "${2:-}" in backlog|running|pending|review|blocked|parked|processed|archived|retained) itemsStates+=( "$2" ) ; shift 2 ;; *) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: --board-state is a state of the board: ${2:-<nothing>}" >&2 ; return 1 ;; esac
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: syntax is [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...: $1" >&2 ; return 1 ;;
+		esac
+	done
+	[ "${#itemsStates[@]}" -gt 0 ] || itemsStates=( backlog running pending review blocked parked )
+	[ -d "${MDAT_DATA_ROOT:-/nonexistent}/board" ] || { echo "$MDSC_CMD: ⛔ ERROR: $itemsOp: this workspace has no team data with a board" >&2 ; return 1 ; }
+	for itemsState in "${itemsStates[@]}" ; do
+		itemsFound=( "$MDAT_DATA_ROOT/board/$itemsState/"*.md )
+		[ -f "${itemsFound[0]}" ] && itemsFiles+=( "${itemsFound[@]}" )
+	done
+	[ "${#itemsFiles[@]}" -gt 0 ] || return 0
+	LC_ALL=C awk -v product="$itemsProduct" -v contact="$itemsContact" -v tier="$itemsTier" -v bytext="$itemsText" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" \
+		<( AgentsToolsContactsProductMap map 2> /dev/null ) "${itemsFiles[@]}"
+}
+
+## --product-map: the whole map, TAB rows, `store`, `noproduct`, a `product` row each, then `projprod` and `prodcontact` rows.
+AgentsToolsContactsProductMapRead(){ ## the operation
+	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: takes no argument" >&2 ; return 1 ; }
+	AgentsToolsContactsProductMap map || { echo "$MDSC_CMD: ⛔ ERROR: $1: this workspace has no team data with a contacts store" >&2 ; return 1 ; }
+}
+
+## --product-backfill [--apply]: the products that a project names, a contact holds a tier for or a card describes, and that no record holds. Without --apply a row `PROPOSAL` each: the id, the name (the title of its card, else
+## the id) and the sources (project, contact, card), a TAB between. With --apply the human-owner records each by --collect-product, with its name and nothing more: a record that is there is never touched, so a second run
+## has nothing to record. Prints `PRODUCT-BACKFILL: <count> proposed` or `<count> recorded`.
+AgentsToolsContactsProductBackfill(){ ## the operation, [--apply]
+	local bfOp="$1" bfApply="" bfRows bfKind bfId bfName bfSummary bfConf bfJira bfProjects bfState bfAccess bfCard bfSources bfCount=0
+	shift
+	case "${1:-}" in
+		'') ;;
+		--apply) bfApply=yes ; shift ;;
+	esac
+	[ $# -eq 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: syntax is [--apply]" >&2 ; return 1 ; }
+	type AgentsToolsContactsProducts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
+	if [ -n "$bfApply" ] ; then
+		type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+		AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: recording a product is the human-owner’s: nothing was written" >&2 ; return 1 ; }
+	fi
+	bfRows="$( AgentsToolsContactsProductMap rows )" || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: this workspace has no team data with a contacts store" >&2 ; return 1 ; }
+	while IFS=$'\t' read -r bfKind bfId bfName bfSummary bfConf bfJira bfProjects bfState bfAccess bfCard ; do
+		[ "$bfKind" = product ] && [ "$bfState" = unrecorded ] || continue
+		bfName="$( printf '%s' "$bfName" | cut -c1-80 )"
+		bfSources=""
+		[ "$bfProjects" = - ] || bfSources="project"
+		[ "$bfAccess" = - ] || bfSources="$bfSources${bfSources:+,}contact"
+		[ "$bfCard" = - ] || bfSources="$bfSources${bfSources:+,}card"
+		if [ -n "$bfApply" ] ; then
+			AgentsToolsContactsProducts "$bfOp" --id "$bfId" --name "$bfName" > /dev/null || return 1
+			printf 'RECORDED: %s\t%s\t%s\n' "$bfId" "$bfName" "$bfSources"
+		else
+			printf 'PROPOSAL: %s\t%s\t%s\n' "$bfId" "$bfName" "$bfSources"
+		fi
+		bfCount=$(( bfCount + 1 ))
+	done <<< "$bfRows"
+	printf 'PRODUCT-BACKFILL: %s %s\n' "$bfCount" "$( [ -n "$bfApply" ] && echo recorded || echo proposed )"
+}

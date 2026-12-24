@@ -14,6 +14,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ]|| rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
+rigCommon="$( command -v myx.common )" || rigRefuse "myx.common is not on the path of this check"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh"|| exit 1
 rigTmp="$( rigTempDir AgentsManagerTeamDataRigClientsCheck )"|| exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )"|| exit 1
@@ -37,6 +38,11 @@ rigClient boss-laptop boss active "SHA256:bossprint" "Laptop"
 rigClient ada-desk ada revoked "SHA256:adaprint" "Desk"
 rigProduct meloscope "Meloscope" "The product" "MEL" "MELP"
 rigProduct farm "Farm" "" "" ""
+mkdir -p "$rigWs/source/myx/proj.one" "$rigWs/source/myx/proj.two" "$rigWs/source/myx/proj.three"
+printf 'Name: myx\n' > "$rigWs/source/myx/repository.inf"
+printf 'Name: myx/proj.one\nDeclares: \\\n\tmagic-team:product:meloscope \\\n\tmagic-team:product:ghost\n' > "$rigWs/source/myx/proj.one/project.inf"
+printf 'Name: myx/proj.two\nDeclares: magic-team:product:meloscope\n' > "$rigWs/source/myx/proj.two/project.inf"
+printf 'Name: myx/proj.three\nKeywords: nothing\n' > "$rigWs/source/myx/proj.three/project.inf"
 
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
@@ -49,7 +55,7 @@ rigAssert(){ ## what is asserted, got, want
 rigRun(){ ## data root, words... -- one dispatcher call from the rig workspace; rc in rigRc, stdout in out, stderr in err
 	local runData="$1" ; shift
 	rigRc=0
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$runData" \
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="${rigCommon%/*}:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$runData" \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null|| rigRc=$?
 }
 rigOut(){ ## -- the last stdout, TAB written as a space, a line a `|`
@@ -74,7 +80,12 @@ rigAssert "an id no record has: refused in one line, nothing on stdout" "$rigRc 
 
 echo "-- 2. the products --"
 rigRun "$rigStore" --manager-team-data-products
-rigAssert "the store row, then a row a product in the order of the ids" "$rigRc $( rigOut )" "0 store products present 2 0|product farm Farm - - -|product meloscope Meloscope The product MEL MELP|"
+rigAssert "the store row (with those no record has), the count of projects in no product, then a row a product by id: the projects that name it, and unrecorded where only a project names it or a contact holds a tier for it, with the access of the contacts" "$rigRc $( rigOut )" "0 store products present 4 2|noproduct 1|product farm Farm - - - - recorded - -|product ghost ghost - - - myx/proj.one unrecorded - -|product meloscope Meloscope The product MEL MELP myx/proj.one,myx/proj.two recorded - -|product rmm2 rmm2 - - - - unrecorded ada=tier-client -|"
+mkdir -p "$rigWs/.local/agents"
+printf 'meloscope\tMeloscope\t111\t2026-12-01T10:00:00.000Z\t/wiki/m\nnew-card\tNew Card\t222\t2026-12-02T10:00:00.000Z\t/wiki/n\n' > "$rigWs/.local/agents/products-cards.tsv"
+rigRun "$rigStore" --manager-team-data-products
+rigAssert "a cache of product cards adds the product a card names, with the title of the card for its name and unrecorded, and the page id of the card in the last field of a product it names too" "$rigRc $( rigOut )" "0 store products present 5 3|noproduct 1|product farm Farm - - - - recorded - -|product ghost ghost - - - myx/proj.one unrecorded - -|product meloscope Meloscope The product MEL MELP myx/proj.one,myx/proj.two recorded - 111|product new-card New Card - - - - unrecorded - 222|product rmm2 rmm2 - - - - unrecorded ada=tier-client -|"
+rm -f "$rigWs/.local/agents/products-cards.tsv"
 rigRun "$rigStore" --manager-team-data-products meloscope
 rigAssert "with an id: the record whole" "$rigRc $( grep -c -x 'name: Meloscope' "$rigTmp/out" ) $( grep -c -x 'jira-project-key: MELP' "$rigTmp/out" )" "0 1 1"
 rigRun "$rigBare" --manager-team-data-products

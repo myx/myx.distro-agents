@@ -1,31 +1,42 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.InternRigWebSocket.exec.include -- the operation `--intern-rig-websocket --listen <host:port|unix:/path> --rig-name <name> [--path <path>]`: the WebSocket carrier of the rig (AgentsRigWebSocketService.py), run by the service
-## of the rig host behind its web server, which passes the upgrade on and ends TLS. It listens on the loopback or a unix socket only. Each connection is one `--intern-rig-gateway`. The path is /rig/link by default.
+## AgentsTools.InternRigWebSocket.exec.include -- the operation `--intern-rig-websocket --listen <host:port|unix:/path> --rig-name <name> [--path <path>] [--allow-origin <origin>]...`: the WebSocket carrier of the rig
+## (AgentsRigWebSocketService.py), run by the service of the rig host behind its web server, which passes the upgrade on and ends TLS. It listens on the loopback or a unix socket only. Each connection is one
+## `--intern-rig-gateway`. The path is /rig/link by default. A request that carries an `Origin` header, as a browser’s does, is refused unless an `--allow-origin` names that origin (`https://host[:port]`).
 ## Sourced from the `--intern-rig-websocket` arm of DistroAgentsTools.fn.sh. Stays in the foreground until it is ended.
 case "$1" in
 
 	--intern-rig-websocket)
 		shift
-		rigSocketPath="/rig/link"
+		rigSocketPath="/rig/link" rigSocketOrigins=()
+		rigSocketSyntax="syntax is --listen <host:port|unix:/path> --rig-name <name> [--path <path>] [--allow-origin <origin>]..."
 		[ "${1:-}" = "--listen" ] && [ -n "${2:-}" ] && [ "${3:-}" = "--rig-name" ] && [ -n "${4:-}" ] || {
-			echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: syntax is --listen <host:port|unix:/path> --rig-name <name> [--path <path>]" >&2
+			echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: $rigSocketSyntax" >&2
 			set +e ; return 1
 		}
-		case "${5:-}:${6:-}" in
-			:) ;;
-			--path:/*) rigSocketPath="$6" ;;
-			*) echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: syntax is --listen <host:port|unix:/path> --rig-name <name> [--path <path>]" >&2 ; set +e ; return 1 ;;
-		esac
-		case "$4" in *[!A-Za-z0-9.:_-]*) echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: the rig name is letters, digits, dot, colon, hyphen and underscore" >&2 ; set +e ; return 1 ;; esac
+		rigSocketListen="$2" rigSocketName="$4"
+		shift 4
+		while [ $# -gt 0 ] ; do
+			case "$1:${2:-}" in
+				--path:/*) rigSocketPath="$2" ;;
+				--allow-origin:http://?*|--allow-origin:https://?*)
+					case "$2" in *[[:space:]]*) echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: an origin is https://host[:port], no more" >&2 ; set +e ; return 1 ;; esac
+					case "${2#*://}" in */*|*\?*|*\#*) echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: an origin is https://host[:port], no more" >&2 ; set +e ; return 1 ;; esac
+					rigSocketOrigins+=( --allow-origin "$2" )
+				;;
+				*) echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: $rigSocketSyntax" >&2 ; set +e ; return 1 ;;
+			esac
+			shift 2
+		done
+		case "$rigSocketName" in *[!A-Za-z0-9.:_-]*) echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: the rig name is letters, digits, dot, colon, hyphen and underscore" >&2 ; set +e ; return 1 ;; esac
 		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: MDAT_DATA_ROOT or MMDAPP is not set" >&2
 			set +e ; return 1
 		}
 		command -v python3 > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD --intern-rig-websocket: python3 is not on the path" >&2 ; set +e ; return 1 ; }
 		set +e +u
-		exec python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigWebSocketService.py" --listen "$2" --path "$rigSocketPath" --tools "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --rig-name "$4"
+		exec python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigWebSocketService.py" --listen "$rigSocketListen" --path "$rigSocketPath" --tools "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --rig-name "$rigSocketName" ${rigSocketOrigins[@]+"${rigSocketOrigins[@]}"}
 	;;
 
 esac

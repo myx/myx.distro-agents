@@ -25,6 +25,7 @@ MAX_LINKS = 64
 argParser = argparse.ArgumentParser()
 for optionName in ("--listen", "--path", "--tools", "--rig-name"):
     argParser.add_argument(optionName, required=True)
+argParser.add_argument("--allow-origin", action="append", default=[])
 parsedArgs = argParser.parse_args()
 
 
@@ -38,7 +39,7 @@ def serveConnection(clientSocket):
         return
     try:
         clientSocket.settimeout(HANDSHAKE_SECONDS)
-        webSocket = AgentsRigWebSocket.acceptServer(clientSocket, parsedArgs.path)
+        webSocket = AgentsRigWebSocket.acceptServer(clientSocket, parsedArgs.path, parsedArgs.allow_origin)
         if webSocket is None:
             clientSocket.close()
             return

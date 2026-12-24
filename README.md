@@ -37,6 +37,7 @@ extra step. See [Installation](docs/installation.md#getting-started).
 
 - [Installation](docs/installation.md) — requirements, install, upgrade and uninstall.
 - [Configuration](docs/configuration.md) — settings, profile options and configuration commands.
+- [The team rig behind a web server](docs/rig-carriers.md) — the three carriers of a rig client, the services on the rig host and a reverse proxy in front.
 - [Use](docs/use.md) — getting started, common tasks and selecting what to act on.
 - [Commands](docs/commands.md) — the command reference.
 - [Formats](docs/formats.md) — file formats, directives, stages and folder layout.

@@ -3376,9 +3376,9 @@
 			item, an inbox item, an audit item or a contact are refused,
 			no team-data store is cloned, and a session it starts keeps
 			no tracking item; the list of them is the tooling's own),
-			`rig-client` (it will
-			dispatch to a remote rig; not built yet, it acts as
-			`just-agents`) or
+			`rig-client` (it works
+			through a remote team rig over a key-proved link, the carrier named by the scheme
+			of `MDAT_RIG_URL`: `ssh://`, `wss://`, `https://` or `local://<place name>`) or
 			`team-rig` (a rig itself: the team data is used and maintained
 			here), as the installer of the workspace set it in the
 			settings of the team, and `just-agents` where nothing sets it
@@ -7855,7 +7855,8 @@
 			written. Prints `CONTACT: <id> created|updated|unchanged`. A call from no member's
 			session names the member that holds the contact with `--reached-by`. `--tier` is
 			the human-owner's alone, his own member name or the console account mapped to
-			him: `partner` or `recorded`, and a value that is neither is refused. The record
+			him: `tier-moot`, `tier-contact`, `tier-client`, `tier-admin` or `tier-owner`, and a value that is none of
+			them is refused. The record
 			is written whole, by a rename, and nothing is written for a call that adds
 			nothing. A contact's access is not recorded in it: the permission model holds it.
 

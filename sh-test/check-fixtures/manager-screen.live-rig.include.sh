@@ -23,7 +23,7 @@
 ##                                  process the registry finds by `--session-id <id>` (the audit's own recipe, S7.16)
 ##   rigLiveSkill <member> <name>   a skillset file of the rig's own member folder, `<name>` its file name
 ##   rigLivePreset <name> <body>    a preset of the scratch workspace: `.local/.agents/preset-<name>.agent.env`
-##   rigLiveEnd                     ends the processes it started
+##   rigLiveEnd                     ends the processes it started and their children
 ##
 
 ## What the checks run, all of it from the origin they run in.
@@ -37,7 +37,7 @@ rigLiveProcs=()
 rigLiveEnd(){
 	local endPid
 	for endPid in ${rigLiveProcs[@]+"${rigLiveProcs[@]}"} ; do
-		rigProcSignal TERM "$endPid" 2> /dev/null || :
+		rigProcSignalWithChildren TERM "$endPid" 2> /dev/null || :
 		wait "$endPid" 2> /dev/null || :
 	done
 	rigLiveProcs=()

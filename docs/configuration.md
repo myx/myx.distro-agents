@@ -40,7 +40,7 @@ A workspace holds its mode, `MDAT_WORKSPACE_MODE`, among its settings. A mode is
 
 - `just-agents` — work on this computer alone, with no team data. The operations that write a board, inbox, audit or contact item are refused, and no team-data store is cloned.
 - `team-rig` — a rig: the team data is used and maintained here.
-- `rig-client` — dispatch to a remote rig. Not built yet, and it acts as `just-agents`.
+- `rig-client` — the workspace works through a remote team rig over a key-proved link. The carrier is named by the scheme of `MDAT_RIG_URL` (`ssh://`, `wss://`, `https://` or `local://<place name>`, see `docs/rig-carriers.md`).
 
 A rig's installer writes the mode into the workspace settings. Where nothing sets it, the mode is `just-agents`, and a setting stands ahead of a value given in the environment.
 

@@ -425,7 +425,8 @@ AgentsToolsItemDecisionsDecisionPartyDecides(){ ## party, written contact:<id> f
 	AgentsToolsContactsRecordSlug "${1#contact:}" 2> /dev/null || return 1
 	AgentsToolsContactsRecord decision-readback 2> /dev/null || return 1
 	AgentsToolsContactsRecordPersonRead "$contactsPersons/${1#contact:}.md" || return 1
-	for pdScope in "" $( [ ! -f "${2:-}" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsScopeWords.awk" "$2" ) ; do
+	type AgentsToolsContactsProductItemScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+	for pdScope in "" $( AgentsToolsContactsProductItemScopes "${2:-}" ) ; do
 		case "$( AgentsToolsContactsTiersTierFor "$pdScope" )" in tier-admin|tier-owner) return 0 ;; esac
 	done
 	return 1

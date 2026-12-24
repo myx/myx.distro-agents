@@ -64,7 +64,7 @@
 ## refreshes is seen. Its row is marked as ended, with its age, and the counters leave it out.
 function recentlyEnded(sessionKey) {
 	if (nowMinutes == "") { nowMinutes = ENVIRON["MDAT_MANAGER_NOW_MINUTES"] ; if (nowMinutes == "") { srand() ; nowMinutes = int(srand() / 60) ; } ; }
-	return ( ( sessionState[sessionKey] == "finished" || sessionState[sessionKey] == "failed" ) && sessionEnd[sessionKey] >= 0 && nowMinutes - sessionEnd[sessionKey] <= 1 ) ;
+	return ( ( sessionState[sessionKey] == "finished" || sessionState[sessionKey] == "failed" ) && sessionEnd[sessionKey] >= 0 && nowMinutes >= sessionEnd[sessionKey] && nowMinutes - sessionEnd[sessionKey] <= 1 ) ;
 }
 
 function activeState(stateWord) {

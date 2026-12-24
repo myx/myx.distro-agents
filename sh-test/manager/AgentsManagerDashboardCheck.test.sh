@@ -187,7 +187,7 @@ rigBlocks(){ ## file (the last output where not given) -- the blocks printed, in
 	awk -F'\t' '$1 == "block" { printf "%s%s", ( saidCount++ ? " " : "" ), $2 ; }' "${1:-$rigTmp/out}"
 }
 rigTree(){ ## -- every file of the rig's workspaces, homes and member set but the temp folders, each with the sum of its bytes, and every folder
-	( cd "$rigTmp" && { find ws-here ws-bare home home-bare skills -type f ! -path '*/.local/temp/*' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here ws-bare home home-bare skills -type d ! -path '*/.local/temp' 2> /dev/null | LC_ALL=C sort ; } ) | cksum
+	( cd "$rigTmp" && { find ws-here ws-bare home home-bare skills -type f ! -path '*/.local/temp/*' ! -path '*/.local/agents/common-options/index' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here ws-bare home home-bare skills -type d ! -path '*/.local/temp' ! -path '*/.local/agents/common-options' ! -path 'ws-bare/.local/agents' 2> /dev/null | LC_ALL=C sort ; } ) | cksum
 }
 rigTreeBefore="$( rigTree )"
 

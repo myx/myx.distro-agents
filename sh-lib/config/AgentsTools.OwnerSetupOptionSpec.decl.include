@@ -175,6 +175,15 @@ AgentsToolsOwnerSetupOptionSpec(){
 		MDAT_RIG_OFFER_ALLOW)
 			printf '%s\n' 'magic-team|<kind/place>...|plain|the offers of the team rig that a rig client accepts without asking, as words `<agent kind>/<place name>` with `*` for any characters. An offer that matches none waits for the human-owner (`--rig-flow decide`). Empty: every offer waits.'
 		;;
+		MDAT_RIG_REPORT_SESSIONS)
+			printf '%s\n' 'magic-team|yes|plain|where yes, a rig client tells its team rig which sessions run in this workspace: the id, the state (running, ended or failed), the member and the start of each, and nothing of their task or comment. Empty or anything else: nothing is told.'
+		;;
+		MDAT_RIG_OFFER_NOTIFY)
+			printf '%s\n' 'magic-team|<command>|plain|a command (its words split on spaces, run as given) that a rig client starts for each offer of the team rig that waits for the human-owner, the question on its standard input: a notifier, a script that posts a message. Empty: the question is said on standard error only.'
+		;;
+		MDAT_PRODUCT_CARDS_CQL)
+			printf '%s\n' 'magic-team|<cql>|plain|the Confluence search (CQL) that finds the product cards of the team, run once by --product-cards-refresh and kept as a cache that the Products page reads. Empty: no card is searched.'
+		;;
 		MDAT_RIG_OFFER_PRESET)
 			printf '%s\n' 'magic-team|<preset>|plain|the preset of the agents that the team rig starts on this rig client: its PRESET_ENDPOINT_URL is the local model proxy (--rig-model-proxy). Empty: an offer is refused with harness-missing.'
 		;;

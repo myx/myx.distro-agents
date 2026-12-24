@@ -29,7 +29,7 @@ AgentsToolsRigFlowSend(){ ## contact id, client id, workspace, frame line
 	sendGate="$( AgentsToolsRigApiGate "$1" flow "$3" "" )" || { AgentsToolsRigApiGateDeniedFrame "$sendGate" ; return 0 ; }
 	sendNumber="$( AgentsToolsRigGatewayField "$4" sequenceNumber )" sendKind="$( AgentsToolsRigGatewayField "$4" messageKind )"
 	case "$sendKind:$sendNumber" in
-		answer:[1-9]*|state:[1-9]*|handback:[1-9]*) case "$sendNumber" in *[!0-9]*) sendNumber="" ;; esac ; [ "${#sendNumber}" -le 10 ] || sendNumber="" ;;
+		answer:[1-9]*|state:[1-9]*|handback:[1-9]*|session:[1-9]*) case "$sendNumber" in *[!0-9]*) sendNumber="" ;; esac ; [ "${#sendNumber}" -le 10 ] || sendNumber="" ;;
 		*) sendNumber="" ;;
 	esac
 	[ -n "$sendNumber" ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
@@ -43,6 +43,18 @@ AgentsToolsRigFlowSend(){ ## contact id, client id, workspace, frame line
 		mkdir -p "$sendDir/in" && sendTemp="$( mktemp "$sendDir/in/.XXXXXX" )" || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
 		printf '%s\n%s\n' "$sendKind" "$sendBody" > "$sendTemp" && mv -f "$sendTemp" "$sendDir/in/$( printf '%010d' "$sendNumber" )" || { rm -f "$sendTemp" ; printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
 		## What the message does to an offer is done between the entry and the cursor, and is the same where it is done again: an answer counts for an offer only while it is `offered`, so a message that arrives twice has one effect.
+		## A session the client announces of its own is kept in the registry of the rig, one file for each id, the later announcement replacing the earlier. Nothing of the brief or the task goes in it, and an id or a status that is none is kept nowhere.
+		if [ "$sendKind" = session ] ; then
+			sendOffer="$( AgentsToolsRigFlowBodyField "$sendBody" sessionId )" sendStatus="$( AgentsToolsRigFlowBodyField "$sendBody" status )" sendDecision="$( AgentsToolsRigFlowBodyField "$sendBody" member ) $( AgentsToolsRigFlowBodyField "$sendBody" startedAt )"
+			case "$sendOffer:$sendStatus:$sendDecision" in *[!A-Za-z0-9._:+\ -]*|:*|*::*) sendOffer="" ;; esac
+			case "$sendOffer" in .*|*..*) sendOffer="" ;; esac
+			[ "${#sendOffer}" -le 64 ] || sendOffer=""
+			case "$sendStatus" in running|ended|failed|idle) ;; *) sendOffer="" ;; esac
+			if [ -n "$sendOffer" ] ; then
+				mkdir -p "$sendDir/sessions" && sendTemp="$( mktemp "$sendDir/sessions/.XXXXXX" )" && printf 'session-id: %s\nstatus: %s\nmember: %s\nstarted-at: %s\nreported-at: %s\n' "$sendOffer" "$sendStatus" "$( AgentsToolsRigFlowBodyField "$sendBody" member )" "$( AgentsToolsRigFlowBodyField "$sendBody" startedAt )" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$sendTemp" && mv -f "$sendTemp" "$sendDir/sessions/$sendOffer.md" || :
+			fi
+			sendOffer=""
+		fi
 		sendOffer="$( AgentsToolsRigFlowBodyField "$sendBody" offerId )" || sendOffer=""
 		case "$sendOffer" in offer-*) case "$sendOffer" in *[!A-Za-z0-9-]*) sendOffer="" ;; esac ;; *) sendOffer="" ;; esac
 		if [ -n "$sendOffer" ] && [ -f "$sendDir/offers/$sendOffer.md" ] ; then
@@ -228,4 +240,23 @@ AgentsToolsRigFlowOfferStop(){ ## the operation, the offer id
 	AgentsToolsRigFlowAppend "${stopFile%/offers/*}/out" stop <<< "offerId: $2" > /dev/null || return 1
 	printf '%s stopping\n' "$( date +%s )" >> "${stopFile%.md}.log"
 	printf 'RIG-STOP: %s\n' "$2"
+}
+
+## [--client <id>]: the sessions of the rig’s clients, a row each: `<remote|local> <session id> <client id> <state> <member> <started at>`, the remote ones first, then the local, each by id. A remote one is an offer of the rig, its id the offer id and
+## its state the state of the offer, its member and start `-`. A local one is a session the client announced of its own (the message kind `session`), as it announced it last.
+AgentsToolsRigFlowSessions(){ ## the operation, the options
+	local listClient="" listFile listBody listLast listState
+	shift
+	case "${1:-}:${2:-}" in :) ;; --client:?*) listClient="$2" ; [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-sessions: syntax is [--client <id>]" >&2 ; return 1 ; } ;; *) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-sessions: syntax is [--client <id>]" >&2 ; return 1 ;; esac
+	for listFile in "$agentsRigFlowRoot"/${listClient:-*}/offers/offer-*.md ; do
+		[ -f "$listFile" ] || continue
+		listBody="$( < "$listFile" )" listLast="$( tail -n 1 "${listFile%.md}.log" )" listState="${listLast#* }" listState="${listState%% *}"
+		printf 'remote\t%s\t%s\t%s\t-\t-\n' "$( AgentsToolsRigFlowBodyField "$listBody" offer-id )" "$( AgentsToolsRigFlowBodyField "$listBody" client )" "$listState"
+	done | LC_ALL=C sort -t "$( printf '\t' )" -k2,2
+	for listFile in "$agentsRigFlowRoot"/${listClient:-*}/sessions/*.md ; do
+		[ -f "$listFile" ] || continue
+		listBody="$( < "$listFile" )"
+		listLast="${listFile%/sessions/*}" listLast="${listLast##*/}"
+		printf 'local\t%s\t%s\t%s\t%s\t%s\n' "$( AgentsToolsRigFlowBodyField "$listBody" session-id )" "$listLast" "$( AgentsToolsRigFlowBodyField "$listBody" status )" "$( AgentsToolsRigFlowBodyField "$listBody" member )" "$( AgentsToolsRigFlowBodyField "$listBody" started-at )"
+	done | LC_ALL=C sort -t "$( printf '\t' )" -k2,2
 }

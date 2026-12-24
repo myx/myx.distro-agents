@@ -1,0 +1,45 @@
+# The team rig behind a web server
+
+[Back to the README](../README.md)
+
+Audience: the person who runs the host of a team rig, and the owner who sets up a rig client.
+
+A rig client reaches its team rig over one of four carriers, named by the scheme of `MDAT_RIG_URL`. All four carry the same frames and the same key proof.
+
+| URL | Carrier | What runs on the rig host |
+|---|---|---|
+| `ssh://[user@]host[:port]` | SSH on standard input and output | the SSH account’s forced command, `DistroAgentsTools.fn.sh --intern-rig-gateway --stdio --rig-name <name>` |
+| `local://<place name>` | a rig workspace on the same computer, found by its place name | nothing to start: the client’s carrier starts the gateway of that workspace with the tooling installed in it (`AgentsRigLocalCarrier.sh`) |
+| `wss://host[:port]/path` (`ws://` on the loopback only) | WebSocket | `DistroAgentsTools.fn.sh --intern-rig-websocket --listen 127.0.0.1:<port> --rig-name <name> [--path /rig/link] [--allow-origin <origin>]...` |
+| `https://host[:port]/path` (`http://` on the loopback only) | POST of frames and a long poll | `DistroAgentsTools.fn.sh --intern-rig-https --listen 127.0.0.1:<port> --rig-name <name> [--path /rig/exchange]` |
+
+The rig name is the host of the URL, or the place name of a `local://` URL. It is what the client’s key proof signs, so the service and the URL must agree.
+
+A `local://` URL names a place of the client’s own registry (the installer registers the places of a computer). The place must be a workspace with its tooling installed in its `.local`. The rig’s own tooling finds its team data, and the client’s environment does not reach it. The key proof is the same as over any carrier: a key of the client must be registered in that rig by the human-owner.
+
+## What the services do and do not decide
+
+The two services listen on the loopback (the WebSocket service also on a unix socket) and never on a public address. They do not end TLS and decide nothing about who the caller is: the proof is in the frames, and a connection that is not `ready` within 60 seconds is ended. Put a web server in front for TLS and for the public address.
+
+## A reverse proxy in front
+
+Pass the path to the loopback port and keep these:
+
+- **WebSocket.** The upgrade must pass: `proxy_http_version 1.1`, `proxy_set_header Upgrade $http_upgrade`, `proxy_set_header Connection "upgrade"`. The idle timeout of the proxy must be above 120 seconds, since the service ends a link that is silent for that long and each end pings every 25 to 30 seconds. Do not buffer.
+- **HTTPS.** A poll waits up to 25 seconds, so the read timeout of the proxy must be above 30 seconds. Turn request and response buffering off, and allow bodies of 16 MiB.
+- A browser sends an `Origin` header and a client of ours sends none. The WebSocket service refuses a request that has one (403) unless `--allow-origin` names it, so only the web pages you name can open a link.
+
+An example for nginx, with the service on port 8765:
+
+	location /rig/link {
+		proxy_pass http://127.0.0.1:8765;
+		proxy_http_version 1.1;
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection "upgrade";
+		proxy_read_timeout 300s;
+		proxy_buffering off;
+	}
+
+## What is not checked
+
+A real web server and TLS in front of either service have not been run. The checks (`AgentsRigWebSocketCheck`, `AgentsRigHttpsCheck`) drive the services on the loopback.

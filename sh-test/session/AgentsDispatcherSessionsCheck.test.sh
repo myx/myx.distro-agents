@@ -91,7 +91,7 @@ rigCall(){ ## result name, script, words... -- one call from the rig workspace; 
 	local callName="$1" callScript="$2"
 	shift 2
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" TZ=Etc/GMT-3 MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-		MDAT_SKILLSET_ROOT="$rigSkills" ${rigAs:+MDAT_SPAWN_AGENT="$rigAs"} ${rigNow:+MDAT_MANAGER_NOW_MINUTES="$rigNow"} bash "$callScript" "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null
+		MDAT_SKILLSET_ROOT="$rigSkills" ${rigAs:+MDAT_SPAWN_AGENT="$rigAs"} ${rigNow:+MDAT_MANAGER_NOW_MINUTES="$rigNow" MDAT_ROWS_REBUILD=1} bash "$callScript" "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null
 	printf '%s' "$?" > "$rigTmp/$callName.rc"
 }
 rigAs="" rigNow=""
@@ -117,7 +117,7 @@ rigAssert "--all-sessions: the same rows, the same exit" "$( [ -f "$rigTmp/all.o
 rigCall active "$rigDispatcher" --active-sessions
 rigAssert "--active-sessions: the same rows as --manager-session-list --active" "$( [ -f "$rigTmp/active.out" ] && rigSame active listActive )" "same"
 rigAssert "the function of the rows is named in the Dispatcher's include and in the manager's, and the Dispatcher builds no row of its own" \
-	"$( grep -l 'AgentsToolsManagerSessionRows ' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.decl.include" "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'AgentsManagerSessionRows.awk' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.decl.include" 2> /dev/null || :)" "2:0"
+	"$( grep -l -E 'AgentsToolsManagerSessionRows[ (]' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.decl.include" "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'AgentsManagerSessionRows.awk' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.decl.include" 2> /dev/null || :)" "2:0"
 
 echo "-- 2. --waiting-sessions --"
 rigCall waiting "$rigDispatcher" --waiting-sessions
@@ -133,7 +133,8 @@ rigCall kindAdhoc "$rigDispatcher" --all-sessions --kind ad-hoc
 rigAssert "--kind ad-hoc keeps the run with no routine"                                          "$( rigSessions kindAdhoc )" "rig-s-adhoc=waiting "
 rigCall kindActive "$rigDispatcher" --active-sessions --kind standalone
 rigAssert "--kind goes with --active-sessions: the active ones of that kind, a failed one ended"    "$( rigSessions kindActive )" "rig-rc-d=unclosed rig-s-solo=unclosed "
-## rig-rc-b failed at 2026-10-19_12:00_+0300, the registry's minute 29873340: one minute on, it still stands, ended
+## rig-rc-b failed at 2026-10-19_12:00_+0300, the registry's minute 29873340: one minute on, it still stands, ended.
+## The check clock jumps without waiting for the kept rows to age: rebuild them for the call.
 rigNow=29873341 ; rigCall kindEnded "$rigDispatcher" --active-sessions --kind standalone ; rigNow=""
 rigAssert "a failed session that ended a minute ago still stands among the active ones, its phase ended, the others active" \
 	"$( awk -F'\t' '$1 == "session" { printf "%s=%s:%s ", $2, $4, $NF ; }' "$rigTmp/kindEnded.out" )" "rig-rc-d=unclosed:active rig-rc-b=failed:ended rig-s-solo=unclosed:active "

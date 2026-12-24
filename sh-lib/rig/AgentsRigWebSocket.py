@@ -200,14 +200,17 @@ def connectClient(socketUrl, timeoutSeconds=30):
     return WebSocketConnection(wrappedSocket, True)
 
 
-def acceptServer(wrappedSocket, wantedPath):
-    ## the upgrade of one request read from the socket: the connection, or None after an HTTP refusal was written
+def acceptServer(wrappedSocket, wantedPath, allowedOrigins=()):
+    ## the upgrade of one request read from the socket: the connection, or None after an HTTP refusal was written. A request that carries an Origin, as a browser's does, is refused (403) unless it is one of allowedOrigins
     try:
         headLines = readHead(wrappedSocket)
         requestParts = headLines[0].split(" ")
         headers = headerMap(headLines)
         if len(requestParts) < 3 or requestParts[0] != "GET" or requestParts[1].split("?")[0] != wantedPath:
             wrappedSocket.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            return None
+        if "origin" in headers and headers["origin"] not in allowedOrigins:
+            wrappedSocket.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             return None
         if headers.get("upgrade", "").lower() != "websocket" or "upgrade" not in headers.get("connection", "").lower() or headers.get("sec-websocket-version", "") != "13" or not headers.get("sec-websocket-key", ""):
             wrappedSocket.sendall(b"HTTP/1.1 426 Upgrade Required\r\nSec-WebSocket-Version: 13\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
