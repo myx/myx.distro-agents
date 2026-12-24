@@ -74,6 +74,13 @@
 						configRc=1
 					;;
 				esac
+				## Clear text on the loopback is allowed, and is said so: a WARN never gates this call.
+				type AgentsToolsRigLinkCarrierClass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+				if [ "$( AgentsToolsRigLinkCarrierClass "$configRigUrl" 2> /dev/null )" = clear-text ] ; then
+					echo "MDAT_RIG_URL: WARN"
+					echo "  warn: $( AgentsToolsRigLinkClearTextSentence )"
+					echo "  fix:  use https://host, wss://host or ssh://[user@]host[:port], or keep the forward encrypted"
+				fi
 				if [ -f "$MMDAPP/.local/agents/rig-client/key" ] && [ -f "$MMDAPP/.local/agents/rig-client/key.pub" ] ; then
 					echo "RIG_CLIENT_KEY: OK"
 				else

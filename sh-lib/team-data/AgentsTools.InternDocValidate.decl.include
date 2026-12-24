@@ -91,6 +91,10 @@ case "$1" in
 		case "$validateKind" in
 			document) validateRows="$( AgentsToolsDocValidateRuleSetsSelfCheck "$validateFile" "$validateShown" "$validateDoc" )" || validateRows="$validateShown:1: validator: the rule set itself failed" ;;
 			epic) validateRows="$( AgentsToolsDocValidateRuleSetsEpic "$validateFile" "$validateShown" "$validateDoc" )" || validateRows="$validateShown:1: validator: the rule set itself failed" ;;
+			confluence-item.*)
+				type AgentsToolsDocValidatePage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidatePage.decl.include"
+				validateRows="$( AgentsToolsDocValidatePage "$validateFile" "$validateShown" "$validateKind" )" || validateRows="$validateShown:1: validator: the rule set itself failed"
+			;;
 			*-item.*) validateRows="$( AgentsToolsDocValidateType "$validateFile" "$validateShown" "$validateKind" check )" || validateRows="$validateShown:1: validator: the rule set itself failed" ;;
 			*) validateRows="$( AgentsToolsDocValidateRuleSetsRoutine "$validateFile" "$validateShown" )" || validateRows="$validateShown:1: validator: the rule set itself failed" ;;
 		esac

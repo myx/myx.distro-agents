@@ -90,18 +90,18 @@ rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 mkdir -p "$rigWs/.local/.agents"
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$rigAcct" > "$rigWs/.local/.agents/magic-team.agent.env"
 rigAs=keeper-x
-rigRun "$rigTmp/t1" --collect-contact --id alice-one --tier partner
+rigRun "$rigTmp/t1" --collect-contact --id alice-one --tier tier-client
 rigAssert "a member's session writes no tier: it asks him, and this rig can post no ask, so it is refused and the record is unchanged" "$rigRc $( grep -c '^tier: ' "$rigPerson/alice-one.md" )" "1 1"
 rigAs=""
-rigRun "$rigTmp/t2" --collect-contact --id alice-one --tier partner --reached-by keeper-x
-rigAssert "the console account mapped to him sets partner, read as tier-client: a field of its own, in its place, and the log says what changed" "$rigRc $( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( awk '/^tier: / { tierAt = NR ; } /^reached-by: / { byAt = NR ; } END { print ( tierAt && byAt && tierAt < byAt ) ? "before-reached-by" : "misplaced" ; }' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier' "$rigPerson/alice-one.md" )" "0 tier-client before-reached-by 1"
+rigRun "$rigTmp/t2" --collect-contact --id alice-one --tier tier-client --reached-by keeper-x
+rigAssert "the console account mapped to him sets tier-client: a field of its own, in its place, and the log says what changed" "$rigRc $( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( awk '/^tier: / { tierAt = NR ; } /^reached-by: / { byAt = NR ; } END { print ( tierAt && byAt && tierAt < byAt ) ? "before-reached-by" : "misplaced" ; }' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier' "$rigPerson/alice-one.md" )" "0 tier-client before-reached-by 1"
 rigRun "$rigTmp/t3" --collect-contact --id alice-one --tier gold --reached-by keeper-x
 rigAssert "a word that is none of the four: refused, naming them, and the record keeps its own" "$rigRc $( rigHas 'tier-moot, tier-contact, tier-client, tier-admin and tier-owner: gold' "$rigTmp/t3.err" ) $( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" )" "1 1 tier-client"
-rigRun "$rigTmp/t3b" --collect-contact --id alice-one --tier ingest --reached-by keeper-x
-rigAssert "ingest is a tier of the record too, the lowest of the four" "$( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-client)' "$rigPerson/alice-one.md" )" "tier-moot 1"
-rigRun "$rigTmp/t4" --collect-contact --id alice-one --tier recorded --correct --reached-by keeper-x
+rigRun "$rigTmp/t3b" --collect-contact --id alice-one --tier tier-moot --reached-by keeper-x
+rigAssert "tier-moot is a tier of the record too, the lowest" "$( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-client)' "$rigPerson/alice-one.md" )" "tier-moot 1"
+rigRun "$rigTmp/t4" --collect-contact --id alice-one --tier tier-admin --correct --reached-by keeper-x
 rigAssert "a later set replaces it, and the log says which it was" "$( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-moot)' "$rigPerson/alice-one.md" )" "tier-admin 1"
-rigRun "$rigTmp/t5" --collect-contact --id alice-one --tier recorded --reached-by keeper-x
+rigRun "$rigTmp/t5" --collect-contact --id alice-one --tier tier-admin --reached-by keeper-x
 rigAssert "given the value it holds: unchanged, nothing written" "$( LC_ALL=C sed -n 1p "$rigTmp/t5.out" ) $( grep -c '^tier: ' "$rigPerson/alice-one.md" )" "CONTACT: alice-one unchanged 1"
 
 echo "-- 4. what is refused --"

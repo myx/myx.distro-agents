@@ -9,7 +9,7 @@
 		shift || :
 		local pendingTo="" pendingSession="" pendingBlockedOn=""
 		local pendingStore="" pendingRequestOf="" pendingRequester="" pendingRequesterRun="" pendingRequestMode="" pendingRequestWhat=""
-		local pendingKind="" pendingAddressTo="" pendingChannel="" pendingQuestionTs="" pendingThreadTs="" pendingAddressees="" pendingAsking="" pendingRefusal="" pendingOptions="" pendingTag="" pendingKey="" pendingIdentity="" pendingItem="" pendingTaskRef="" pendingReason="" pendingSelect="" pendingFields="" pendingRevisionTs="" pendingLevel=""
+		local pendingKind="" pendingAddressTo="" pendingChannel="" pendingQuestionTs="" pendingThreadTs="" pendingAddressees="" pendingAsking="" pendingRefusal="" pendingOptions="" pendingTag="" pendingKey="" pendingIdentity="" pendingItem="" pendingTaskRef="" pendingReason="" pendingSelect="" pendingFields="" pendingRevisionTs="" pendingLevel="" pendingScope=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				## A typed question's own facts, kept so an answer can be classified and applied later.
@@ -30,6 +30,8 @@
 				--revision-ts) pendingRevisionTs="${2:-}" ; shift 2 ;;
 				## The level an ask to the human-owner names, kept so asks are counted by level.
 				--level) pendingLevel="${2:-}" ; shift 2 ;;
+				## The scope a tier ask is for, empty for the team; the word alone. Read by the tier ask's own open check.
+				--request-scope) pendingScope="${2:-}" ; shift 2 ;;
 				## Its tag within a thread several questions share, and the key a duplicate is found by.
 				--question-tag) pendingTag="${2:-}" ; shift 2 ;;
 				--question-key) pendingKey="${2:-}" ; shift 2 ;;
@@ -145,6 +147,7 @@
 			[ -z "$pendingRequesterRun" ] || printf 'requester-run: %s\n' "${pendingRequesterRun//$'\n'/ }"
 			[ -z "$pendingRequestMode" ] || printf 'request-mode: %s\n' "${pendingRequestMode//$'\n'/ }"
 			[ -z "$pendingRequestWhat" ] || printf 'request-what: %s\n' "${pendingRequestWhat//$'\n'/ }"
+			[ -z "$pendingScope" ] || printf 'request-scope: %s\n' "${pendingScope//$'\n'/ }"
 			printf 'asked-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
 			printf '%s\n' "---"
 			printf '\n# Question asked\n\n'

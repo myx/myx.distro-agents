@@ -63,6 +63,9 @@ rigGenerate(){
 rigNamed(){ ## output, the key -- how many lines name that key as failed
 	printf '%s\n' "$1" | grep -c -E "^$2: FAIL" || :
 }
+rigWarned(){ ## output, the key -- how many lines name that key as a warning
+	printf '%s\n' "$1" | grep -c -E "^$2: WARN" || :
+}
 
 echo "-- 1. a rig client with no URL --"
 rigWorkspace nokeys
@@ -97,6 +100,17 @@ rigAssert "clear text off loopback is a fault of the URL" "$( rigNamed "$rigOut"
 rigWorkspace loop 'MDAT_RIG_URL=http://127.0.0.1:8080'
 rigOut="$( rigCheck rig-client )"
 rigAssert "clear text on loopback is not" "$( rigNamed "$rigOut" MDAT_RIG_URL )" 0
+rigGenerate
+rigOut="$( rigCheck rig-client )"
+rigAssert "clear text on loopback is a warning, once, that says so, and the check still passes" "$( rigWarned "$rigOut" MDAT_RIG_URL ):$( printf '%s\n' "$rigOut" | grep -c 'clear text' ):$( printf '%s\n' "$rigOut" | tail -n 1 )" "1:1:rc=0"
+rigWorkspace wsloop 'MDAT_RIG_URL=ws://localhost:8081/rig/link'
+rigOut="$( rigCheck rig-client )"
+rigAssert "ws:// on loopback is a warning too" "$( rigWarned "$rigOut" MDAT_RIG_URL )" 1
+for rigSafe in https wss ssh ; do
+	rigWorkspace "safe-$rigSafe" "MDAT_RIG_URL=$rigSafe://rig.invalid"
+	rigOut="$( rigCheck rig-client )"
+	rigAssert "$rigSafe: no warning about the carrier" "$( rigWarned "$rigOut" MDAT_RIG_URL )" 0
+done
 
 echo "-- 5. the option catalogue --"
 rigSpec(){ ## key -- the catalogue's line of a key, or nothing

@@ -39,7 +39,7 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace (`r
 	( cd "${rigRoot:-$rigWs}" && env -i MDAT_WORKSPACE_MODE="${rigMode:-team-rig}" HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="${rigRoot:-$rigWs}" MDLT_ORIGIN="${rigOrigin:-$MDLT_ORIGIN}" MDLT_OPTION="--run-from-path ${rigOrigin:-$MDLT_ORIGIN}" MDAT_SKILLSET_ROOT="$rigSkills" ${rigPre[@]+"${rigPre[@]}"} \
 		bash "${rigOrigin:-$MDLT_ORIGIN}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
-rigTree(){ ( cd "$rigTmp" && { find ws-here home skills -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here home skills -type d 2> /dev/null | LC_ALL=C sort ; } ) | cksum ; }
+rigTree(){ ( cd "$rigTmp" && { find ws-here home skills -type f ! -path '*/common-options/index' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here home skills -type d ! -path '*/common-options' 2> /dev/null | LC_ALL=C sort ; } ) | cksum ; }
 rigTreeBefore="$( rigTree )"
 
 echo "-- 1. the rows --"
@@ -75,7 +75,7 @@ for rigOne in "team-rig team-rig yes" "just-agents just-agents no" "rig-client r
 done
 rigAssert "a team rig keeps team data; Just Agents, a rig client and a value that is none of the three (which reads Just Agents) keep none" "${rigBad:- all as the mode reader says}" " all as the mode reader says"
 
-rigAssert "every read so far wrote nothing: the tree of the rig is as it was before the first" "$( rigTree )" "$rigTreeBefore"
+rigAssert "every read so far wrote nothing but the derived common-options cache: the tree of the rig is as it was before the first" "$( rigTree )" "$rigTreeBefore"
 
 echo "-- 4. a block that wrote nothing --"
 rm -rf "$rigWs/.local/agents/members" ; : > "$rigShared/members.registry"

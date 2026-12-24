@@ -12,7 +12,7 @@
 ##   --collect-product, --find-product, --all-products   the products of the team: a keyword with a home, which projects attach to in their project.inf
 ##   --product-cards-refresh, --product-cards, --product-card-read, --product-card-declares   the product cards a Confluence search finds, kept as a cache file, read from it, one card read whole, and the project lines the cards propose
 ##   --contact-holders   every contact that holds a tier at the team, a project, a product, a service or a namespace
-##   --product-items   the board items through the product map, filtered by product and by the products a contact holds
+##   --product-items, --product-sessions, --product-inbox   the board items, the sessions and the inbox items that record a scope, through the product map, filtered by product and by the products a contact holds
 ##   --product-map, --product-backfill   the map of products, projects, contacts and cards; the products that have no record yet, proposed or recorded
 ##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
 ##   --rig-client-offer, --rig-client-offers, --rig-client-offer-record, --rig-client-offer-stop, --rig-client-sessions   a session offered to a rig client, the offers made, one whole, a stop, and the sessions of the clients
@@ -322,6 +322,20 @@ DistroAgentsContacts(){
 		--product-items)
 			type AgentsToolsContactsProductItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
 			AgentsToolsContactsProductItems "$@"
+			return $?
+		;;
+
+		## [--product <id>] [--contact <id> [--tier <tier>]]: the sessions that record a scope, through the product map, in one pass over their spawn records.
+		--product-sessions)
+			type AgentsToolsContactsProductSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+			AgentsToolsContactsProductSessions "$@"
+			return $?
+		;;
+
+		## [--product <id>] [--contact <id> [--tier <tier>]] [--include-processed]: the inbox items of every member that record a scope, through the product map, in one pass.
+		--product-inbox)
+			type AgentsToolsContactsProductInbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+			AgentsToolsContactsProductInbox "$@"
 			return $?
 		;;
 

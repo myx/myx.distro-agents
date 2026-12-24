@@ -84,7 +84,7 @@ AgentsHarnessSendProse(){ ## values...
 
 ## sends by the team's send operation, the text on stdin: the credential stays there, no shell quoting touches the text
 AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broadcast (true: a thread reply also shown in the conversation), no inbox (true: a team member with no Slack DM is refused, since an inbox cannot be waited on), next (reply|handback: a NEXT: line naming the Wait that follows a sent message)
-	local toolTarget="$1" toolMessage="$2" toolAsBot="$3" toolAddressTo="$4" toolBroadcast="${5:-}" toolNoInbox="${6:-}" toolInboxOnly="" toolNext="${7:-}" toolAgain="${9:-}" sendRc=0 toolShown="" toolSession toolInbox
+	local toolTarget="$1" toolMessage="$2" toolAsBot="$3" toolAddressTo="$4" toolBroadcast="${5:-}" toolNoInbox="${6:-}" toolInboxOnly="" toolNext="${7:-}" toolAgain="${9:-}" toolHandback="" sendRc=0 toolShown="" toolSession toolInbox
 	if [ -z "$harnessAgent" ] ; then
 		printf 'ERROR: this harness was started without --agent, so it has no team identity to send under, and one is never guessed here. Nothing was sent. Report this rather than working around it.%s\n' "${harnessAgentMissing:+ ($harnessAgentMissing)}" ; return 0
 	fi
@@ -148,6 +148,8 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	[ "${harnessSendTold:-}" != "true" ] || set -- "$@" --told
 	[ "$toolBroadcast" != "true" ] || set -- "$@" --reply-broadcast
 	[ "$toolAgain" != "true" ] || set -- "$@" --again
+	## A handback keeps the address its route gave it, never the author of the thread it replies in.
+	[ "$toolNext" != "handback" ] || toolHandback="true"
 	## output to a file, not a capture: the operation forks curl
 
 	rm -f "$harnessScratch/send.delivered"
@@ -160,9 +162,9 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		printf 'ERROR: --slack-send-message: NO-SLACK-DM: a member reaches a member by its live session or its inbox, never by the DM, which is the human-owner’s own channel\n' > "$harnessScratch/send.out"
 	elif [ "${harnessSendProse+set}" = "set" ] ; then
 		printf '%s' "$harnessSendProse" > "$harnessScratch/send.prose"
-		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" MDAT_SEND_PROSE_FILE="$harnessScratch/send.prose" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
+		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" MDAT_SEND_HANDBACK="$toolHandback" MDAT_SEND_PROSE_FILE="$harnessScratch/send.prose" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
 	else
-		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
+		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" MDAT_SEND_HANDBACK="$toolHandback" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
 	fi
 	## no Slack DM: the inbox carries a hand-off, never a question that waits
 	if [ "$sendRc" != "0" ] && grep -q -E 'ERROR: .*--slack-send-message: NO-SLACK-DM: ' "$harnessScratch/send.out" ; then

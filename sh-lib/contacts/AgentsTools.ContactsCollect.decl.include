@@ -101,7 +101,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 						if [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$( find "$MDAT_DATA_ROOT/contacts/products" -maxdepth 1 -name '*.md' -type f 2> /dev/null | head -1 )" ] && [ ! -f "$MDAT_DATA_ROOT/contacts/products/${2%%=*}.md" ] ; then
 							echo "$MDSC_CMD: ⛔ ERROR: $colOp: the scope ${2%%=*} of --scope-tier is no recorded product -- record it first: --collect-product --id ${2%%=*} --name <text> -- nothing was written" >&2 ; return 1
 						fi
-						colScopeTier="${colScopeTier:+$colScopeTier,}${2%%=*}=$( AgentsToolsContactsTiers "${2#*=}" )"
+						colScopeTier="${colScopeTier:+$colScopeTier,}${2%%=*}=${2#*=}"
 					;;
 					--slack) AgentsToolsContactsCoordinatesCoordinateCheck slack-id "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colSlack="$( AgentsToolsContactsRecordListAdd "$colSlack" "$2" )" ;;
 					--slack-handle) AgentsToolsContactsCoordinatesCoordinateCheck slack-handle "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colHandle="$( AgentsToolsContactsRecordListAdd "$colHandle" "$2" )" ;;
@@ -131,8 +131,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			colTierBy="user-$( AgentsToolsConsoleAccount )"
 		fi
 		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-		colTier="$( AgentsToolsContactsTiers "$colTier" )"
-		if ! AgentsToolsPermissionIsHumanOwner "$colTierBy" ; then
+		if ! AgentsToolsPermissionIsHumanOwner "$colTierBy" && ! AgentsToolsContactsTiersActorOwns "" ; then
 			## A member's call writes a tier only where he has answered one ask about this contact and no tier has been set from that answer yet:
 			## the word he chose is the tier that is written, whatever word the caller proposed. Anything else asks him and writes nothing. The whole
 			## call is refused, so no other field of it is written either. That is said once, here, whatever the ask did. THE ANSWER IS MARKED AS USED
@@ -143,23 +142,34 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 				echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --tier is the human-owner's to set, so a call carrying it writes no field of its own -- send the rest in a call without --tier" >&2
 				return 1
 			}
-			colTier="$( AgentsToolsContactsTiers "$colTierAnswered" || printf '%s' "$colTierAnswered" )"
+			colTier="$colTierAnswered"
 		fi
 	fi
 	if [ -n "$colScopeTier" ] ; then
 		AgentsToolsContactsRecord "$colOp" || return 1
-		if ! AgentsToolsContactsTiersCallerIsOwner ; then
+		## The human-owner writes a scope tier. So does a contact that owns every scope the call names, in its authenticated rig-client session: any number of contacts own scopes, each only its own.
+		local colScopeAllowed="" colScopeEntry
+		if AgentsToolsContactsTiersCallerIsOwner ; then
+			colScopeAllowed=yes
+		else
+			colScopeAllowed=yes
+			while IFS= read -r colScopeEntry ; do
+				[ -n "$colScopeEntry" ] || continue
+				AgentsToolsContactsTiersActorOwns "${colScopeEntry%%=*}" || { colScopeAllowed="" ; break ; }
+			done <<< "${colScopeTier//,/$'\n'}"
+		fi
+		if [ -z "$colScopeAllowed" ] ; then
 			## A member's scope tier is asked of him as a record tier is, one scope a call: his answer, once given and not yet used, is the tier written,
 			## whatever the member proposed. Anything else asks him and writes nothing, the whole call refused.
-			local colScopeName="${colScopeTier%%=*}" colScopeAnswered="" colAskSaid=""
+			local colScopeName="${colScopeTier%%=*}" colScopeAnswered=""
 			case "$colScopeTier" in *,*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: a member asks one --scope-tier at a time" >&2 ; return 1 ;; esac
 			colScopeAnswered="$( AgentsToolsContactsTiersTierAnswerWord "$colId" "$colScopeName" )" || {
-				colAskSaid="$( AgentsToolsContactsTiersTierAsk "$colOp" "$colId" "${colScopeTier#*=}" "$colScopeName" 2>&1 )" || :
+				## The ask prints `ASKED` on standard output, as the --tier path does: the line is the answer a caller reads, so it is not folded into the error.
+				AgentsToolsContactsTiersTierAsk "$colOp" "$colId" "${colScopeTier#*=}" "$colScopeName" || :
 				echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --scope-tier is the human-owner's to set, as --tier is -- send the rest in a call without it" >&2
-				[ -z "$colAskSaid" ] || printf '%s\n' "$colAskSaid" >&2
 				return 1
 			}
-			colScopeTier="$colScopeName=$( AgentsToolsContactsTiers "$colScopeAnswered" || printf '%s' "$colScopeAnswered" )"
+			colScopeTier="$colScopeName=$colScopeAnswered"
 		fi
 	fi
 	[ -z "$colOrg" ] || AgentsToolsContactsRecordSlug "$colOrg" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --organisation is an organisation's id: $colOrg" >&2 ; return 1 ; }

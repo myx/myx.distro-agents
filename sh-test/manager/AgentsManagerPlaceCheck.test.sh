@@ -94,7 +94,7 @@ rigRefused(){ ## the one line of the refusal -- the last call: its rc, the bytes
 	printf '%s %s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigWhole "$rigTmp/err" "$1" )" "$( rigTroubles )"
 }
 rigTree(){ ## -- every file of the rig's workspaces and home, each with the sum of its bytes, and every folder, as one sum
-	( cd "$rigTmp" && { find ws-here ws-far home skills docs far-docs "my notes" -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here ws-far home skills -type d 2> /dev/null | LC_ALL=C sort ; ls -d ws-lost gone 2>&1 ; } ) | cksum
+	( cd "$rigTmp" && { find ws-here ws-far home skills docs far-docs "my notes" -type f ! -path '*/common-options/index' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here ws-far home skills -type d ! -path '*/common-options' 2> /dev/null | LC_ALL=C sort ; ls -d ws-lost gone 2>&1 ; } ) | cksum
 }
 rigPlace(){ ## key -- the row of that place in the last output, its TABs written as blanks
 	awk -F'\t' -v wantKey="$1" '$1 == "place" && $2 == wantKey { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
@@ -121,7 +121,7 @@ mv "$rigWs/.local/agents/spawned-sessions.registry" "$rigTmp/sessions.kept"
 rigRun "$rigList"
 rigAssert "where the registry of sessions is not there no count is given, and it is not built: every workspace reads -" "$rigRc $( awk -F'\t' '$4 == "workspace" { printf "%s=%s ", $2, $9 ; }' "$rigTmp/out" ) $( [ -e "$rigWs/.local/agents/spawned-sessions.registry" ] && echo built || echo not-built )" "0 ws-far=- ws-here=- ws-lost=-  not-built"
 mv "$rigTmp/sessions.kept" "$rigWs/.local/agents/spawned-sessions.registry"
-rigAssert "control: the registry of sessions names the session second and the workspace eleventh of its columns, as the tooling's own render of it says" "$( sed -n 's/^.*columns: \(tracking-name session-id .* workspace\) live state.$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" | awk '{ print $2, $11, NF ; }' )" "session-id workspace 11"
+rigAssert "control: the registry of sessions names the session second and the workspace eleventh of its columns, as the tooling's own render of it says" "$( sed -n 's/^.*columns: \(tracking-name session-id .* workspace\) live state.$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" | awk '{ print $2, $11, NF ; }' )" "session-id workspace 11"
 
 echo "-- 2. the read of one place --"
 rigRun "$rigRead" ws-here
@@ -180,7 +180,7 @@ rigRun "$rigList" docs
 rigAssert "the list takes no word" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigList: syntax is $rigList, got 1 argument(s) -- nothing is shown" )" "1 0 1 1"
 
 echo "-- 4. both only read, and reach no other host --"
-rigAssert "no call so far wrote, made or removed a file or a folder of the rig: its workspaces, their registries, the registry of sessions, the home" "$( rigTree )" "$rigTreeBefore"
+rigAssert "no call so far wrote, made or removed a file or a folder of the rig beyond the derived common-options cache: its workspaces, their registries, the registry of sessions, the home" "$( rigTree )" "$rigTreeBefore"
 rigAssert "no call started anything that reaches another host" "$( [ -s "$rigTmp/remote.calls" ] && echo requested || echo 0 )" "0"
 rigInclude="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"
 rigAssert "the places are read by their own reader, the merged list, and the include opens no registry of places itself and names no writer of one" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -e 'LocalToolsPlacesMergedText "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -e 'directories\.registry' -e 'LocalToolsPlacesLocalUpdate' -e 'LocalToolsPlacesSharedUpdate' -e 'LocalToolsPlacesOwner' || : )" "1 0"

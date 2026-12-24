@@ -107,17 +107,29 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 			if [ "${harnessAgent:-}" = "magic-coordinator" ] ; then
 				routeTo="$harnessCurrentName"
 			else
-				## The run's own thread takes the report; with none, the coordinator's duty-session thread, never a direct conversation of the human-owner's.
+				## The run's own thread takes the report; with none, the starter session's thread, addressed to its member, else magic-coordinator by name, never the duty pointer.
 				routeTo="$harnessCurrentName"
-				if [ -z "$routeOwn" ] ; then
-					local routeDuty="" routeThread=""
-					IFS= read -r routeDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
-					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-					case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsToolsSessionStore "$routeDuty" )" || : ;; esac
-					case "$routeThread" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeThread" ;; *) routeTo="magic-coordinator" ;; esac
-				fi
-				## Addressed to the coordinator, whatever address the run gave: the addressee is the tooling's, never the run's.
 				routeAddress="magic-coordinator"
+				if [ -z "$routeOwn" ] ; then
+					local routeSpawner="" routeSpawnerMember="" routeParentSession=""
+					type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+					routeSpawner="$( AgentsToolsFrontmatterKey "$routeRecord" parent-thread 2> /dev/null )" || routeSpawner=""
+					if [ -z "$routeSpawner" ] ; then
+						routeParentSession="$( AgentsToolsFrontmatterKey "$routeRecord" parent-session-id 2> /dev/null )" || routeParentSession=""
+						case "$routeParentSession" in ''|*/*|.|..) ;; *) type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; routeSpawner="$( AgentsToolsSessionStore "$routeParentSession" 2> /dev/null )" || routeSpawner="" ;; esac
+					fi
+					## A spawner thread that is this run's own request thread, and one the request-thread check refuses, is never the target.
+					if [ -n "$routeSpawner" ] && [ -n "$routeRequest" ] && [ "$routeSpawner" = "$routeRequest" ] && ! AgentsHarnessRequestThreadTakes "$routeRequest" > /dev/null 2>&1 ; then
+						routeSpawner=""
+					fi
+					case "$routeSpawner" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeSpawner" ;; *) routeTo="magic-coordinator" ;; esac
+					if [ "$routeTo" != "magic-coordinator" ] ; then
+						routeSpawnerMember="$( AgentsToolsFrontmatterKey "$routeRecord" parent-member 2> /dev/null )" || routeSpawnerMember=""
+						[ "$( AgentsToolsRunRouteKind "$routeSpawnerMember" 2> /dev/null )" = member ] && [ "$routeSpawnerMember" != "${harnessAgent:-}" ] && routeAddress="$routeSpawnerMember" || routeAddress="magic-coordinator"
+					else
+						routeAddress="magic-coordinator"
+					fi
+				fi
 			fi
 		;;
 		*)

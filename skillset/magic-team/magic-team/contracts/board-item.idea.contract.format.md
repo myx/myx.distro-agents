@@ -46,6 +46,7 @@ A raw suggestion, below a proposal's bar.
 | `epic` | optional | member | `word` | The epic blueprint the item belongs to, by its vault name. With no `approved-by` of its own, the item takes that blueprint's go. |
 | `mdsc-select-projects` | optional | member | `project-ids` | The projects the item works on, a simple list: the same as the project selector with `--select-on` for each. |
 | `mdsc-project-selector` | optional | member | `text` | The projects the item works on, as one project selector of the distro, written as its options. Read with `mdsc-select-projects` together. With neither key, the item belongs to the whole team. |
+| `item-products` | optional | member | `product-ids` | The products an item belongs to where no project carries them, such as a management-level product with no source project. Read it with the products its projects declare. |
 | `approved-by` | optional | member | `approval-ref` | Who gave the go, with the session and the time. Written with `approved-at`. |
 | `approved-at` | optional | member | `date-time` | When the go was given. Written with `approved-by`. |
 | `communication-channel-id` | optional | either | `channel-id` | The one external message the item traces to. A Slack message is `slack:<channel>:<thread root ts>`. `slack:<channel>` names a place and no thread. The tooling writes it at ingest, and a promoted item carries it unchanged. |
@@ -97,6 +98,7 @@ A raw suggestion, below a proposal's bar.
 - `audit-path` — a path under the audit store, as the audit reader names it.
 - `epoch-seconds` — whole seconds since the epoch.
 - `project-ids` — comma-separated project ids of the distro, each as the distro writes it (`<namespace>/<repository>/<project>`), no spaces, no empty entry.
+- `product-ids` — comma-separated product ids, lowercase letters, digits and hyphens, no spaces, no empty entry.
 
 ## Body
 

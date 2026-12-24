@@ -1,46 +1,48 @@
-## The two tables of a product card, from a Confluence page in storage format. Takes the page on stdin, in any line shape.
-## Prints a row for each table row under the heading "Repositories" (`CARD-REPOSITORY: <repository>	<what it holds>`) and under the heading "Whom to ask" (`CARD-ASK: <question>	<whom to ask>`), in page order.
-## A header row (`<th>`), a table under another heading and text outside a table give no row. Tags are cut and the entities &nbsp; &lt; &gt; &quot; &#39; &amp; are read. Where a row has one cell, the second is `-`.
-## Ends 1 at the end where the page had neither heading, so the caller can say it is no card.
-function plain( cell ) {
-	gsub( /<[^>]*>/, "", cell ) ;
-	gsub( /&nbsp;/, " ", cell ) ;
-	gsub( /&lt;/, "<", cell ) ;
-	gsub( /&gt;/, ">", cell ) ;
-	gsub( /&quot;/, "\"", cell ) ;
-	gsub( /&#39;/, "'", cell ) ;
-	gsub( /&amp;/, "\\&", cell ) ;
-	gsub( /[ \t\r]+/, " ", cell ) ;
-	sub( /^ /, "", cell ) ;
-	sub( / $/, "", cell ) ;
-	return cell ;
+## The data tables of a product card, from a Confluence page in storage format. Takes the page on stdin, in any line shape, and the variable `fieldMap`: one entry for each table read as data, `<heading>=<row label>`, a semicolon
+## between (the contract’s `field` column: `Repositories=CARD-REPOSITORY;Whom to ask=CARD-ASK`).
+## Prints a row for each body row of a table under such a heading, `<row label>: <first cell>`, a TAB, `<second cell>`, in page order. A header row (`<th>`), a table under another heading and text outside a table give no row.
+## Tags are cut and the entities &nbsp; &lt; &gt; &quot; &#39; &amp; are read. Where a row has one cell, the second is `-`. Ends 1 where the page held none of the headings, so the caller can say it is no card.
+function plainText( cellText ) {
+	gsub( /<[^>]*>/, "", cellText ) ;
+	gsub( /&nbsp;/, " ", cellText ) ;
+	gsub( /&lt;/, "<", cellText ) ;
+	gsub( /&gt;/, ">", cellText ) ;
+	gsub( /&quot;/, "\"", cellText ) ;
+	gsub( /&#39;/, "'", cellText ) ;
+	gsub( /&amp;/, "\\&", cellText ) ;
+	gsub( /[ \t\r]+/, " ", cellText ) ;
+	sub( /^ /, "", cellText ) ;
+	sub( / $/, "", cellText ) ;
+	return cellText ;
 }
-BEGIN { FS = "\n" ; RS = "\001" ; section = "" ; seen = 0 ; }
+BEGIN {
+	RS = "\001" ;
+	mapCount = split( fieldMap, mapEntry, ";" ) ;
+	for ( mapAt = 1 ; mapAt <= mapCount ; mapAt++ ) rowLabel[ substr( mapEntry[ mapAt ], 1, index( mapEntry[ mapAt ], "=" ) - 1 ) ] = substr( mapEntry[ mapAt ], index( mapEntry[ mapAt ], "=" ) + 1 ) ;
+}
 {
-	page = $0 ;
-	gsub( /\r/, "", page ) ;
-	gsub( /<h[1-6][ >]/, "\n&", page ) ;
-	gsub( /<tr[ >]/, "\n&", page ) ;
-	rows = split( page, line, "\n" ) ;
-	for ( at = 1 ; at <= rows ; at++ ) {
-		one = line[ at ] ;
-		if ( one ~ /^<h[1-6][ >]/ ) {
-			sub( /<\/h[1-6]>.*$/, "", one ) ;
-			section = plain( one ) ;
-			if ( section == "Repositories" || section == "Whom to ask" ) seen = 1 ;
+	pageText = $0 ;
+	gsub( /\r/, "", pageText ) ;
+	gsub( /<h[1-6][ >]/, "\n&", pageText ) ;
+	gsub( /<tr[ >]/, "\n&", pageText ) ;
+	lineCount = split( pageText, lineList, "\n" ) ;
+	for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) {
+		oneLine = lineList[ lineAt ] ;
+		if ( oneLine ~ /^<h[1-6][ >]/ ) {
+			sub( /<\/h[1-6]>.*$/, "", oneLine ) ;
+			sectionName = plainText( oneLine ) ;
+			if ( sectionName in rowLabel ) pageHasField = 1 ;
 			continue ;
 		}
-		if ( one !~ /^<tr[ >]/ ) continue ;
-		if ( section != "Repositories" && section != "Whom to ask" ) continue ;
-		if ( one ~ /<th[ >]/ ) continue ;
-		sub( /<\/tr>.*$/, "", one ) ;
-		gsub( /<\/td>/, "\001", one ) ;
-		cells = split( one, cell, "\001" ) ;
-		first = plain( cell[ 1 ] ) ;
-		second = cells >= 2 ? plain( cell[ 2 ] ) : "" ;
-		if ( first == "" ) continue ;
-		if ( second == "" ) second = "-" ;
-		printf "%s\t%s\n", ( section == "Repositories" ? "CARD-REPOSITORY: " : "CARD-ASK: " ) first, second ;
+		if ( oneLine !~ /^<tr[ >]/ || ! ( sectionName in rowLabel ) || oneLine ~ /<th[ >]/ ) continue ;
+		sub( /<\/tr>.*$/, "", oneLine ) ;
+		gsub( /<\/td>/, "\001", oneLine ) ;
+		cellCount = split( oneLine, cellList, "\001" ) ;
+		firstCell = plainText( cellList[ 1 ] ) ;
+		secondCell = cellCount >= 2 ? plainText( cellList[ 2 ] ) : "" ;
+		if ( firstCell == "" ) continue ;
+		if ( secondCell == "" ) secondCell = "-" ;
+		printf "%s: %s\t%s\n", rowLabel[ sectionName ], firstCell, secondCell ;
 	}
 }
-END { exit seen ? 0 : 1 ; }
+END { exit pageHasField ? 0 : 1 ; }

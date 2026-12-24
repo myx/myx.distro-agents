@@ -70,7 +70,9 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - check Trello board coverage.
    - check Google Drive and Sheets for files modified since the last grooming, with `--google-file-find`.
    - add the approved items needing the human-owner's own hands (app configuration, scope grants) to the open human-action batch item, creating one if none is open. Send the batch to him with `SendMessage` during this pass: at **review-with-the-user** if he is live, else once this step ends.
-3. **triage-per-item**: give every open item, old or new, one recorded triage verb or an explicit skip reason. Time-box each item. Steps:
+3. **build-product-map**: run `--product-map`, and name each product that has no record, no card and no contact. Write nothing.
+4. **triage-per-item**: give every open item, old or new, one recorded triage verb or an explicit skip reason. Time-box each item. Steps:
+   - **product-conditions**: read the start and park conditions of each item's products from the map. Set `condition` and `recheck-date` from them. The coordinator writes both.
    - decide each item by this tree, first match wins:
      - duplicate of another open item → **Merge**.
      - depends on something external that has not happened → **Block**.
@@ -116,15 +118,16 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - **Archived** — even waiting is not worth it: `--grooming-to-archived`.
    - recheck every `board-parked` item: its trigger arrived → `--grooming-to-pending` or `--grooming-to-backlog`; never coming → `--grooming-to-archived`.
    - **recheck-and-exit** every `board-retained` item whose `recheck-date` is due or unset: still referenced → renew `recheck-date` (`--grooming-to-retained --from-state:retained`); no longer referenced → `board-processed`.
-4. **assess-finished-unresolved**: assess every item carrying `processed-at` and no `resolved-at`. Write its decided outcome into the item with a same-state `--grooming-to-<state>` call. No outcome decidable: say why; it stays visible next pass.
-5. **rescore-backlog-rice**: score per `rice-scoring`, one pass over `board-backlog`, `board-pending`, `board-running`, `board-blocked` and `board-parked`, steps:
+5. **backfill-item-products**: per item, propose `mdsc-select-projects` and `item-products` from the map and from `--product-items --by-text`. The coordinator writes them with the grooming board call.
+6. **assess-finished-unresolved**: assess every item carrying `processed-at` and no `resolved-at`. Write its decided outcome into the item with a same-state `--grooming-to-<state>` call. No outcome decidable: say why; it stays visible next pass.
+7. **rescore-backlog-rice**: score per `rice-scoring`, one pass over `board-backlog`, `board-pending`, `board-running`, `board-blocked` and `board-parked`, steps:
    - give every item triaged this pass that has no score its first one.
    - re-score the 10 open items with the oldest scores, oldest first.
-6. **reprioritize-across-members**: order the triaged, scored set, steps:
+8. **reprioritize-across-members**: order the triaged, scored set, steps:
    - apply the important-vs-eager distinction, informed by the scores, never decided by them.
    - read the recorded `blocked-by:` edges and surface them, never recompute them here. Name any circle among them, and the part that breaks it.
    - among items close in priority, prefer the one nearest to approval: the smallest remaining gap and the likeliest clean approval, whatever its size.
-7. **review-with-the-user**: present the reprioritised backlog to the human-owner as a conversation: what the team commits to, not each sub-task inside it. He reorders, pushes back or approves before it is final.
+9. **review-with-the-user**: present the reprioritised backlog to the human-owner as a conversation: what the team commits to, not each sub-task inside it. He reorders, pushes back or approves before it is final.
 
 # Closure steps
 
@@ -225,6 +228,8 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--roster-upsert [--from-file <path>|--edit-patch-from-stdin]` (`AgentDispatcherTools`)
 - `SendMessage` (`to`, `address_to`, `message`): one message to any target. `DistroAgentsSlack` `--slack-send-message` for `--text-group`, `--update-ts`, `--identity-bot` or a file.
 - `--google-file-find [--team-member <team-member>] (<search-term> [--full-text] [--include-trashed]|<drive-query> --raw-query) [--limit <n>]` (`DistroAgentsGoogle`)
+- `--product-map` (`DistroAgentsContacts`)
+- `--product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...` (`DistroAgentsContacts`)
 - `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes

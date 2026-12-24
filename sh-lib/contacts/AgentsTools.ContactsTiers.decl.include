@@ -11,15 +11,8 @@
 ## project), admin (the almost-top step of the escalation ladder, several may answer for a quorum) and owner (the top step: asked last, only when every lower step cannot settle a matter, and its answer overrides any other answer or quorum at once).
 agentsContactTiers=" tier-moot tier-contact tier-client tier-admin tier-owner "
 
-## Four words the record is set by, each including the tiers below it: ingest is the lowest, then basic, partner and recorded. Prints the
-## word of the ladder for either vocabulary, else nothing, rc 1.
+## Prints the word when it is one of the five tier words, else nothing, rc 1. The retired words ingest, basic, partner and recorded are no tier: they are refused.
 AgentsToolsContactsTiers(){ ## word
-	case "$1" in
-		ingest) printf '%s' "tier-moot" ; return 0 ;;
-		basic) printf '%s' "tier-contact" ; return 0 ;;
-		partner) printf '%s' "tier-client" ; return 0 ;;
-		recorded) printf '%s' "tier-admin" ; return 0 ;;
-	esac
 	case "$agentsContactTiers" in
 		*" $1 "*) printf '%s' "$1" ; return 0 ;;
 	esac
@@ -40,6 +33,22 @@ AgentsToolsContactsTiersCallerIsOwner(){
 	fi
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	AgentsToolsPermissionIsHumanOwner "$ownerBy"
+}
+
+## Whether the caller owns a scope (empty: the team). The caller is the contact that the rig-client session of the call names after the key proof (`sessions/<id>/rig-client.session`, state authenticated, identity
+## `contact:<id>`), read from the record the rig wrote and never from a name, a label or a variable the caller supplies. It owns the scope where it holds tier-owner there by the one rule of AgentsContactsHolders.awk.
+## rc 1 for a call that is in no authenticated rig-client session, and for a contact that is not recorded.
+AgentsToolsContactsTiersActorOwns(){ ## scope
+	local ownFile
+	case "${MDAT_SESSION_ID:-}" in ''|*/*|.|..) return 1 ;; esac
+	type AgentsToolsRigSessionRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
+	AgentsToolsRigSessionRead "$MDAT_SESSION_ID" && [ "$rssState" = authenticated ] || return 1
+	case "$rssIdentity" in contact:?*) ;; *) return 1 ;; esac
+	type AgentsToolsContactsRecordSlug > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecordSlug "${rssIdentity#contact:}" || return 1
+	ownFile="${MDAT_DATA_ROOT:-/nonexistent}/contacts/persons/${rssIdentity#contact:}.md"
+	[ -f "$ownFile" ] || return 1
+	[ -n "$( LC_ALL=C awk -v tierNeeded=tier-owner -v scopeWords="${1:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsHolders.awk" "$ownFile" )" ]
 }
 
 ## The tier a record stands at for a scope: the scope's own entry of `scope-tiers` (`<scope>=<tier>,...`) where there is one, else the record's tier,
@@ -64,6 +73,7 @@ AgentsToolsContactsTiersTierAskOpen(){ ## contact id, [scope]
 		type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 		[ "$( AgentsToolsAuthority "$openFile" status )" = reply-pending ] || continue
 		[ "$( AgentsToolsAuthority "$openFile" request-of )" = "$1" ] || continue
+		[ "$( AgentsToolsAuthority "$openFile" request-scope )" = "${2:-}" ] || continue
 		[ "$( AgentsToolsAuthority "$openFile" request-what )" = "$openWhat" ] || continue
 		basename "$openFile" .md ; return 0
 	done
@@ -115,7 +125,7 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 	askPending="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$askBy" --store questions --to "$askChannel" \
 		--session-id "${askRun:-none}" --kind decision --address-to human-owner --channel "$askChannel" --question-ts "$askTs" --thread-ts "${askThread:-$askTs}" \
 		--addressees "${askAddressees:-human-owner}" ${askAsking:+--asking-accounts " $askAsking"} --ask-identity bot --select one --options "$askOptions" \
-		--request-of "$askId" --requester "$askBy" --requester-run "$askRun" --request-mode enqueue --request-what "$askWhat" \
+		--request-of "$askId" --requester "$askBy" --requester-run "$askRun" --request-mode enqueue --request-what "$askWhat" ${askScope:+--request-scope "$askScope"} \
 		--fields "$askFields" --context "$askOp" )" || askPending=""
 	if [ -z "$askPending" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId was posted but not recorded, so his answer would set nothing" >&2

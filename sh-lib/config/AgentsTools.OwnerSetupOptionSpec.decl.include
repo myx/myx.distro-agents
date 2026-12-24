@@ -170,7 +170,7 @@ AgentsToolsOwnerSetupOptionSpec(){
 			printf '%s\n' 'magic-team|<xoxb-token>|secret|api.slack.com/apps, your app, OAuth and Permissions, Bot User OAuth Token.'
 		;;
 		MDAT_RIG_URL)
-			printf '%s\n' 'magic-team|<url>|plain|the rig this workspace works through, in the mode rig-client: https://host, wss://host or ssh://[user@]host[:port]. The scheme names the carrier. http:// and ws:// are for loopback only.'
+			printf '%s\n' 'magic-team|<url>|plain|the rig this workspace works through, in the mode rig-client: https://host, wss://host or ssh://[user@]host[:port]. The scheme names the carrier. http:// and ws:// are for loopback only, and the link status and the configuration check warn that they are clear text.'
 		;;
 		MDAT_RIG_OFFER_ALLOW)
 			printf '%s\n' 'magic-team|<kind/place>...|plain|the offers of the team rig that a rig client accepts without asking, as words `<agent kind>/<place name>` with `*` for any characters. An offer that matches none waits for the human-owner (`--rig-flow decide`). Empty: every offer waits.'

@@ -45,32 +45,31 @@ AgentsToolsContactsProductCardsRead(){ ## the operation
 	cat -- "$readCache"
 }
 
-## --product-card-read <product id> [--projects]: the card of that product, read once from Confluence (its page id is in the cache), as the row `CARD: <id> <page id> <title>`, a row `CARD-REPOSITORY:` for each repository
-## the card lists and a row `CARD-ASK:` for each question it answers. With `--projects`, a row `CARD-PROJECT: <repository> <project id>` follows for each source project of this workspace whose last name segment is that
-## repository, or `CARD-PROJECT: <repository> -` where there is none. rc 1 for no cache, no card of that id, a failing read, a page with neither table, or a project list that cannot be read.
+## --product-card-read <product id> [--projects]: the card of that product, read once from Confluence (its page id is in the cache). The page is checked against the contract `confluence-item.product-card` first: a fault is a row on
+## standard error, nothing is printed and rc 1. Then the row `CARD: <id> <page id> <title>` and, for each table the contract names as data (its `field` column), a row for each body row: `CARD-REPOSITORY:` a repository, `CARD-ASK:`
+## a question. With `--projects`, a row `CARD-PROJECT: <repository> <project id>` follows for each source project of this workspace whose last name segment is that repository, or `CARD-PROJECT: <repository> -` where there is none.
+## rc 1 also for no cache, no card of that id, a failing read and a project list that cannot be read.
 AgentsToolsContactsProductCardRead(){ ## the operation, product id, optional --projects
-	local cardOp="$1" cardId="${2:-}" cardCache cardRow cardTitle cardPage cardBody cardRows cardProjects="" cardLinks=""
+	local cardOp="$1" cardId="${2:-}" cardCache cardRow cardPage cardBody cardFaults cardRows cardProjects=""
 	[ $# -ge 2 ] && [ $# -le 3 ] && [ -n "$cardId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: takes one product id and may take --projects" >&2 ; return 1 ; }
-	case "${3:-}" in ''|--projects) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $cardOp: unknown word '$3' -- only --projects follows the product id" >&2 ; return 1 ;; esac
+	case "${3:-}" in ''|--projects) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $cardOp: unknown word $3 -- only --projects follows the product id" >&2 ; return 1 ;; esac
 	cardCache="$( AgentsToolsContactsProductCardsFile )"
 	[ -s "$cardCache" ] || { echo "# $cardOp: no product cards are kept -- make them with --product-cards-refresh" >&2 ; return 1 ; }
-	cardRow="$( LC_ALL=C awk -F '\t' -v want="$cardId" '$1 == want { print $2 "\t" $3 ; exit }' "$cardCache" )"
-	[ -n "$cardRow" ] || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: no card is kept for the product '$cardId' -- --product-cards lists them" >&2 ; return 1 ; }
-	cardTitle="${cardRow%%$'\t'*}" cardPage="${cardRow#*$'\t'}"
+	cardRow="$( LC_ALL=C awk -F '\t' -v wantId="$cardId" '$1 == wantId { print $2 "\t" $3 ; exit ; }' "$cardCache" )"
+	[ -n "$cardRow" ] || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: no card is kept for the product $cardId -- --product-cards lists them" >&2 ; return 1 ; }
+	cardPage="${cardRow#*$'\t'}"
 	cardBody="$( DistroAgentsAtlassian.fn.sh --confluence-page-read "$cardPage" --format storage )" || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: the read of page $cardPage failed" >&2 ; return 1 ; }
-	cardRows="$( printf '%s\n' "$cardBody" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCardRead.awk" )" \
-		|| { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: page $cardPage holds neither a Repositories nor a Whom to ask table -- it is no card" >&2 ; return 1 ; }
+	type AgentsToolsDocValidatePage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidatePage.decl.include"
+	cardFaults="$( printf '%s\n' "$cardBody" | AgentsToolsDocValidatePage /dev/stdin "page $cardPage" confluence-item.product-card )" || { printf '%s\n' "$cardFaults" >&2 ; return 1 ; }
+	[ -z "$cardFaults" ] || { printf '%s\n' "$cardFaults" >&2 ; echo "$MDSC_CMD: ⛔ ERROR: $cardOp: page $cardPage does not meet the contract confluence-item.product-card, so it is no card" >&2 ; return 1 ; }
+	type AgentsToolsDocValidateContractFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+	cardRows="$( printf '%s\n' "$cardBody" | LC_ALL=C awk -v fieldMap="$( LC_ALL=C awk -v listMode=fields -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractSections.awk" "$( AgentsToolsDocValidateContractFile confluence-item.product-card )" )" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCardRead.awk" )" || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: page $cardPage holds no data table the contract names" >&2 ; return 1 ; }
 	if [ "${3:-}" = "--projects" ] ; then
 		type AgentsDistroProjectsUnder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
 		AgentsDistroProjectsUnder cardProjects "${MMDAPP:?}/source" || { echo "$MDSC_CMD: ⛔ ERROR: $cardOp: the projects of $MMDAPP/source could not be listed" >&2 ; return 1 ; }
-		cardLinks="$( { printf '%s\n#--\n' "$cardProjects" ; printf '%s\n' "$cardRows" ; } | LC_ALL=C awk -F '\t' '
-			/^#--$/ { seen = 1 ; next }
-			! seen { last = $0 ; sub( /^.*\//, "", last ) ; if ( last != "" ) { found[ last ]++ ; project[ last, found[ last ] ] = $0 } ; next }
-			/^CARD-REPOSITORY: / { repo = $1 ; sub( /^CARD-REPOSITORY: /, "", repo )
-				if ( ! ( repo in found ) ) print "CARD-PROJECT: " repo " -"
-				else for ( at = 1 ; at <= found[ repo ] ; at++ ) print "CARD-PROJECT: " repo " " project[ repo, at ] }' )"
 	fi
-	printf 'CARD: %s %s %s\n' "$cardId" "$cardPage" "$cardTitle"
-	[ -z "$cardRows" ] || printf '%s\n' "$cardRows"
-	[ -z "$cardLinks" ] || printf '%s\n' "$cardLinks"
+	printf 'CARD: %s %s %s\n' "$cardId" "$cardPage" "${cardRow%%$'\t'*}"
+	printf '%s\n' "$cardRows"
+	[ "${3:-}" != "--projects" ] || { printf '%s\n#--\n' "$cardProjects" ; printf '%s\n' "$cardRows" ; } | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCardProjects.awk"
 }

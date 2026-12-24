@@ -100,7 +100,6 @@ AgentsToolsMemberHomesCopies(){
 ## and no content is. One find and one stat(1) run for all the folders. Prints nothing where
 ## date -r FILE reads each mtime the same way on all three platforms, so no stat flavour is probed.
 AgentsToolsMemberHomesChanged(){ ## folder...
-	shift
 	find "$@" 2> /dev/null | while IFS= read -r changedPath ; do printf '%s %s\n' "$( date -r "$changedPath" +%s 2> /dev/null )" "$changedPath" ; done
 }
 

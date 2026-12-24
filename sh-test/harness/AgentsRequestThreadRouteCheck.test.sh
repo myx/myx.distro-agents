@@ -2,7 +2,7 @@
 ## Behavioural check on where a run answers the person whose message it started for. It runs the real functions.
 ## They are the report route, ReportFindings, AgentsHarnessAsk and the no-target send (AgentsHarnessToolSendMessageRun). Held:
 ##   1. A handback goes into the run's own channel thread, addressed to the coordinator. Its person must be the human-owner or hold tier-client or above.
-##      A direct conversation's thread counts only as the request itself. A run with no thread of its own keeps the coordinator duty thread.
+##      A direct conversation's thread counts only as the request itself. A run with no thread of its own goes to magic-coordinator by name.
 ##   2. ReportFindings, the real report function, posts exactly once, to the route the same rule gives.
 ##   3. A question with no target is asked in the request thread, addressed to that person, under the same rule. Any other keeps the owner route.
 ##   4. A send with no target goes where the member was last asked, if that is younger than three owed periods, else into the request thread.
@@ -112,7 +112,7 @@ rigSession(){ ## name, session thread
 	printf '%s\n' "$2" > "$rigSessions/$1/session.thread"
 	printf -- '---\nsession-id: %s\nspawn-id: run-%s\nowner: magic-tester\nreports-to: human-owner\nstatus: spawn-started\n---\n\n# rig\n' "$1" "$1" > "$rigSpawned/run-$1/run-$1.spawn.md"
 }
-## The coordinator's duty session, whose thread is the place of a report that may not go into a person's thread.
+## The coordinator's duty session: a thread the duty pointer names, which is never the target of a report that has no thread of its own.
 rigSession rig-duty CRIGDUTY01:1700000000.000300
 printf 'rig-duty\n' > "$rigWs/.local/agents/schedule/duty-session/magic-coordinator"
 ## Who wrote the root of the request thread, and what the contact store holds of them.
@@ -161,9 +161,9 @@ rigAssert "the same request thread routed again is served from the cache: the sa
 rigRoute rig-direct "$rigDirectThread"
 rigAssert "the owner's direct thread that is the request: the report goes there too" "$( rigTo )" "session-current|magic-coordinator"
 rigRoute rig-direct "DRIGDIR01:1700000000.000999"
-rigAssert "a direct thread that is not the request is still refused: the report keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "a direct thread that is not the request is still refused: the report goes to magic-coordinator by name" "$( rigTo )" "magic-coordinator|magic-coordinator"
 rigRoute rig-direct ""
-rigAssert "a run with no request thread: a direct thread keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "a run with no request thread: a direct thread goes to magic-coordinator by name" "$( rigTo )" "magic-coordinator|magic-coordinator"
 rigRoute rig-chan "$rigOwnerThread $rigDirectThread"
 rigAssert "two conversation threads are no request: the report goes to the run's own channel thread, and no root is read" "$( rigTo ):$( rigGateReads )" "session-current|magic-coordinator:0"
 rigAuthor UCLIENT0001
@@ -180,17 +180,17 @@ rigRoute rig-chan "$rigOwnerThread"
 rigAssert "a contact at tier-owner wrote the root: the report goes into that thread" "$( rigTo )" "session-current|magic-coordinator"
 rigAuthor UPLAIN00001
 rigRoute rig-chan "$rigOwnerThread"
-rigAssert "a contact at tier-contact wrote the root: the report keeps the coordinator duty thread, and the route says so" \
-	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | grep -c 'keep their usual place' )" "CRIGDUTY01:1700000000.000300|magic-coordinator:1"
+rigAssert "a contact at tier-contact wrote the root: the report goes to magic-coordinator by name, and the route says so" \
+	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | grep -c 'keep their usual place' )" "magic-coordinator|magic-coordinator:1"
 rigAuthor USTRANGER01
 rigRoute rig-chan "$rigOwnerThread"
-rigAssert "an account no record holds wrote the root: the report keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "an account no record holds wrote the root: the report goes to magic-coordinator by name" "$( rigTo )" "magic-coordinator|magic-coordinator"
 rigRoute rig-direct "$rigDirectThread"
-rigAssert "the same stranger in a direct thread: the report keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "the same stranger in a direct thread: the report goes to magic-coordinator by name" "$( rigTo )" "magic-coordinator|magic-coordinator"
 rigAuthor error:channel_not_found
 rigRoute rig-chan "$rigOwnerThread"
-rigAssert "a root that cannot be read: the report keeps the coordinator duty thread, and the route says why" \
-	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | grep -c 'could not be read' )" "CRIGDUTY01:1700000000.000300|magic-coordinator:1"
+rigAssert "a root that cannot be read: the report goes to magic-coordinator by name, and the route says why" \
+	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | grep -c 'could not be read' )" "magic-coordinator|magic-coordinator:1"
 
 echo "-- 2. ReportFindings, the real report function, posts once, to the same route --"
 rigReport(){ ## session, request threads
@@ -202,7 +202,7 @@ rigReport rig-chan "$rigOwnerThread"
 rigAssert "control: the owner's request thread: exactly one post, to the run's own thread, addressed to the coordinator" "$( rigSentLines ):$( rigSentFirst )" "1:session-current|magic-coordinator"
 rigAuthor USTRANGER01
 rigReport rig-chan "$rigOwnerThread"
-rigAssert "a stranger's request thread: exactly one post, to the coordinator duty thread" "$( rigSentLines ):$( rigSentFirst )" "1:CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "a stranger's request thread: exactly one post, to magic-coordinator by name" "$( rigSentLines ):$( rigSentFirst )" "1:magic-coordinator|magic-coordinator"
 
 echo "-- 3. a question with no target is asked in the request thread, of the person who wrote it --"
 rigAsk(){ ## session, request threads
@@ -252,7 +252,7 @@ rigAuthor URIGOWNER
 rigRoute rig-chan ""
 rigAssert "a run whose own thread is a channel thread and which has no request thread: the report goes to its own thread, addressed to the coordinator" "$( rigTo )" "session-current|magic-coordinator"
 rigRoute rig-direct ""
-rigAssert "control: a direct own thread that is no request keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "control: a direct own thread that is no request goes to magic-coordinator by name" "$( rigTo )" "magic-coordinator|magic-coordinator"
 
 if [ "$rigFail" -ne 0 ] ; then echo "⛔ REQUEST THREAD ROUTE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1 ; fi
 printf 'REQUEST_THREAD_ROUTE: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

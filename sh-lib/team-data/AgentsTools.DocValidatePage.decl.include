@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.DocValidatePage.decl.include -- a page in Confluence storage format against the sections table of its contract (a `confluence-item.<type>` kind). Sourced, never run. Functions only.
+##
+
+## AgentsToolsDocValidatePage <page file> <name to show> <kind>: the faults of the page, a row `<name>:1: <rule>: <text>` each, in the order of the contract; nothing for a page that meets it. rc 1 where the kind has no
+## contract or its contract has no sections table. The rules are in AgentsPageContractCheck.awk.
+AgentsToolsDocValidatePage(){ ## page file, name to show, kind
+	local pageContract pageSpec
+	type AgentsToolsDocValidateContractFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+	pageContract="$( AgentsToolsDocValidateContractFile "$3" )" || { echo "$2:1: validator: the kind $3 has no contract" ; return 1 ; }
+	pageSpec="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractSections.awk" "$pageContract" )"
+	[ -n "$pageSpec" ] || { echo "$2:1: validator: the contract of $3 has no sections table" ; return 1 ; }
+	LC_ALL=C awk -v sectionSpec="$pageSpec" -v shownName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractCheck.awk" "$1"
+}

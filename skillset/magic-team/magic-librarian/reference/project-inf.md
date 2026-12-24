@@ -166,6 +166,11 @@ Both families are plain `Provides:`/`Declares:` tokens with no key of their own.
   `magic-team:permissions:<namespace|workspace|directory|project>:<selector>:<allow-read|allow-write|allow-tool>:<member>[:<glob>]`
   grants. Their selectors and defaults are in `--help`, under `--owner-workspace-upsert` and
   `--make-harness-indices`. Any of them with `--` glued in front is an inert reference line.
+- **A product is declared as `Declares: magic-team:product:<id>`.** The `<id>` is the product id, lowercase
+  letters, digits and hyphens. It ties the declaring project's product to the team's product map. The
+  line belongs in a `project.inf`, a source edit for the owner. `--product-card-declares` reads each cached
+  card once and proposes one such line per source project that a card lists by repository and that does not
+  declare that card's product, as `PROPOSAL-DECLARE: <project> <product id> <repository>`. It writes nothing.
 
 ## Fragment file conventions
 

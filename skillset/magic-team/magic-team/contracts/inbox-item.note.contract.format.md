@@ -46,6 +46,9 @@ Context or coordination.
 | `standing` | optional | member | `enum yes, no` | `yes` marks a standing note: while it is unprocessed it is in force, shown by `AgentDispatcherTools` `--standing-directives` and given to every spawn in its brief. `no` or absent is an ordinary note. Set with `--upsert-inbox-note --standing yes|no`. |
 | `supersedes` | optional | member | `item-names` | Items this one replaces. |
 | `superseded-by` | optional | member | `item-names` | Items that replace this one. |
+| `mdsc-select-projects` | optional | member | `project-ids` | The projects the item works on, a simple list: the same as the project selector with `--select-on` for each. |
+| `mdsc-project-selector` | optional | member | `text` | The projects the item works on, as one project selector of the distro, written as its options. Read with `mdsc-select-projects` together. With neither key, the item belongs to the whole team. |
+| `item-products` | optional | member | `product-ids` | The products an item belongs to where no project carries them, such as a management-level product with no source project. Read it with the products its projects declare. |
 | `processed-at` | optional | tooling | `date-time` | Stamped by `--mark-inbox-processed`. It decides the item's folder and is the retention clock. |
 
 ## Value forms
@@ -57,6 +60,8 @@ Context or coordination.
 - `item-names` — bare item names, no folder, no `.md`, comma-separated, no brackets.
 - `enum` — one of the values listed after it.
 - `text` — free text on one line.
+- `project-ids` — comma-separated project ids of the distro, each as the distro writes it (`<namespace>/<repository>/<project>`), no spaces, no empty entry.
+- `product-ids` — comma-separated product ids, lowercase letters, digits and hyphens, no spaces, no empty entry.
 
 ## Body
 

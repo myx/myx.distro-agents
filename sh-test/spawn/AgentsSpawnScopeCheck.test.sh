@@ -57,6 +57,17 @@ echo "-- 3. the record is read like the item --"
 rigAssert "the words of the record equal the words of the item" "$( rigIn "AgentsToolsContactsProductItemScopes '$rigTmp/record.spawn.md'" | LC_ALL=C sort | tr '\n' ' ' )" "$( rigIn "AgentsToolsContactsProductItemScopes '$rigData/board/running/task-a.md'" | LC_ALL=C sort | tr '\n' ' ' )"
 rigAssert "and they are the project, its product and the key’s products" "$( rigIn "AgentsToolsContactsProductItemScopes '$rigTmp/record.spawn.md'" | LC_ALL=C sort | tr '\n' ' ' )" "camunda farm myx/proj.one ndls "
 
+echo "-- 4. the kept index of the records that carry a scope --"
+mkdir -p "$rigWs/.local/agents/spawned/trk"
+printf '%s\n' '---' 'session-id: s9' '---' > "$rigWs/.local/agents/spawned/trk/sp-9.spawn.md"
+rigAssert "the index file is in the agents folder of the workspace" "$( rigIn "AgentsToolsSpawnScopeIndexFile" )" "$rigWs/.local/agents/session-scopes.index"
+rigIn "AgentsToolsSpawnScopeIndexAdd '$rigWs/.local/agents/spawned/trk/sp-9.spawn.md'" > /dev/null
+rigIn "AgentsToolsSpawnScopeIndexAdd '$rigWs/.local/agents/spawned/trk/sp-9.spawn.md'" > /dev/null
+rigIn "AgentsToolsSpawnScopeIndexAdd '$rigWs/.local/agents/spawned/trk/sp-none.spawn.md'" > /dev/null
+rigIn "AgentsToolsSpawnScopeIndexAdd '$rigTmp/elsewhere/sp-9.spawn.md'" > /dev/null
+rigAssert "a record adds its path, relative to the workspace, each time asked; a record that is not there adds none" "$( cat "$rigWs/.local/agents/session-scopes.index" )" ".local/agents/spawned/trk/sp-9.spawn.md
+.local/agents/spawned/trk/sp-9.spawn.md"
+
 echo
 echo "PASS=$rigPasses FAIL=$rigFails"
 [ "$rigFails" = 0 ]

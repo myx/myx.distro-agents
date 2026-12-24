@@ -231,10 +231,11 @@ case "$1" in
 		## A BODY THAT OPENS WITH A REQUIRED HEADER AND NO `---` IS WRAPPED IN ONE, before any header work. Stamping the
 		## tooling block above such a body leaves the item holding two frontmatter blocks, which its reader cannot parse.
 		## Only a leading run of `name: value` lines is wrapped, up to the first line that is not one, and only when the
-		## FIRST line is one of the five keys this writer stamps below -- so a body opening with ordinary prose, even
+		## FIRST line is one of the five keys this writer stamps below or one of the three scope keys of the board items
+		## (`mdsc-select-projects`, `mdsc-project-selector`, `item-products`) -- so a body opening with ordinary prose, even
 		## prose that reads `note: ...`, is left exactly as it is. The caller's own keys then satisfy the defaults.
 		bodyContent="$( printf '%s\n' "$bodyContent" | awk '
-			BEGIN { hdrKey = "^(type|from|date|owner|document-contract):" ; inHdr = 0 ; done = 0 ; }
+			BEGIN { hdrKey = "^(type|from|date|owner|document-contract|mdsc-select-projects|mdsc-project-selector|item-products):" ; inHdr = 0 ; done = 0 ; }
 			NR == 1 && $0 !~ hdrKey { done = 1 ; }
 			done { print ; next ; }
 			inHdr == 0 { print "---" ; inHdr = 1 ; }

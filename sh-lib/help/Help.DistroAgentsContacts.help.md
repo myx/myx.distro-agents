@@ -31,18 +31,20 @@
 			A contact recorded, or filled where it is recorded already. The calling
 			member is added to who holds it. A coordinate is dropped with
 			`--drop`, and `--correct` says the record was wrong rather than merely
-			incomplete. `--tier` is the human-owner's alone: `tier-moot`,
+			incomplete. `--tier` is the human-owner's, and the team owner's: a contact in its authenticated rig-client session
+			that holds `tier-owner` for the team writes it too. The words are `tier-moot`,
 			`tier-contact`, `tier-client`, `tier-admin` or `tier-owner`, lowest first,
-			each including the tiers below it. The old words `ingest`, `basic`,
-			`partner` and `recorded` are read as `tier-moot`, `tier-contact`,
-			`tier-client` and `tier-admin`. A value that is none of them is refused. A member's `--tier` call writes nothing:
+			each including the tiers below it. A value that is none of them is refused,
+			the retired words `ingest`, `basic`, `partner` and `recorded` included. A member's `--tier` call writes nothing:
 			it asks him once, in his own conversation, naming the contact and the
 			tier it proposes, and prints `ASKED <contact> <tier> <ask>`. His word is
 			what the record takes, and the action his answer runs is that same call.
 			`--scope-tier <scope>=<tier>` gives the contact a tier for one product, as `rmm2=tier-client`, and is
 			repeated for more scopes. Where any product is recorded, a new scope must name one (`--collect-product`);
 			a scope stored before stays. The whole team is `*`.
-			It is the human-owner's to set, as `--tier` is: a member's call
+			It is the human-owner's to set, and the owner's of that scope: a contact in its authenticated rig-client session
+			that holds `tier-owner` for that scope writes it, any number of contacts, each inside its own scope (its own entry
+			for the scope decides, else its team tier). Any other member's call
 			(one scope a call) writes nothing, asks him once for that scope and prints
 			`ASKED <contact> <scope>=<tier> <ask>`; his word, used once, is the scope's
 			tier. A contact of an
@@ -163,7 +165,9 @@
 			The contacts that hold at least that tier (tier-contact, tier-client, tier-admin or tier-owner) at the team or
 			at any of the scopes: a row `HOLDER: <contact id> <its highest tier there> <team or the scope word>`, a TAB
 			between, by contact id. A scope word is a project id, a product id, a service or a namespace, as the
-			`scope-tiers` of a contact names it. Any number of contacts hold at any scope. With `--item` the scope words of
+			`scope-tiers` of a contact names it. Any number of contacts hold at any scope. The one rule: a contact stands, for
+			a scope word, at its own entry for that word, even where that is lower than its team tier, else at its team tier,
+			else at tier-contact where it belongs to an organisation and has no tier. With `--item` the scope words of
 			the board item are added: its projects and the products those declare. It reads only.
 
 		--product-map
@@ -189,6 +193,21 @@
 			alone: each recorded with its name and nothing more, a record that is there never touched, so a second run records
 			nothing. Prints `PRODUCT-BACKFILL: <count> proposed` or `<count> recorded`.
 
+		--product-sessions [--product <id>] [--contact <id> [--tier <tier>]]
+			The sessions that record a scope, through the product map, in one pass over their spawn records. A session records the
+			scope lines of the board item it works on (`mdsc-select-projects`, `mdsc-project-selector`, `item-products`, and the
+			earlier `projects` and `products`). A row `SESSION: <status>` TAB `<session id>` TAB `<products or ->` TAB `<projects
+			or ->` TAB `<yes where it names a project selector, which is not expanded, else no>`, once for a session of several
+			runs. A session with no scope has no row. The records are the ones a kept index names, which a spawn adds its
+			record to when the record carries a scope, so a session started before the index has no row. The filters are
+			those of `--product-items`.
+
+		--product-inbox [--product <id>] [--contact <id> [--tier <tier>]] [--include-processed]
+			The inbox items of every member that carry a scope line, through the product map, in one pass. A row `INBOX:
+			<incoming|processed>` TAB `<member>/<item>` TAB `<products or ->` TAB `<projects or ->` TAB `<yes|no>`. The processed
+			items are read only with `--include-processed`. An inbox item gets the keys when its body opens with them, as it
+			does with `type` and `from`. The filters are those of `--product-items`.
+
 		--product-card-declares
 			The `Declares: magic-team:product:<id>` lines that the cards propose. Each card of the cache is read once. A row
 			`PROPOSAL-DECLARE: <project> <product id> <repository>` for each source project that a card lists by repository and
@@ -201,12 +220,15 @@
 			id, the last change, the URL. It calls no network. rc 1 with no cache.
 
 		--product-card-read <product id> [--projects]
-			One card, read once from Confluence through `DistroAgentsAtlassian.fn.sh` (its page id is in the cache). Prints a
-			row `CARD: <id> <page id> <title>`, a row `CARD-REPOSITORY: <repository>` TAB `<what it holds>` for each line of the
-			card’s Repositories table, and a row `CARD-ASK: <question>` TAB `<whom to ask>` for each line of its Whom to ask
-			table, in page order. With `--projects`, a row `CARD-PROJECT: <repository> <project id>` follows for each source project
-			of this workspace whose last name segment is that repository, or `<repository> -` where there is none. rc 1 with no
-			cache, no card of that id, a failing read, a page with neither table or a project list that cannot be read.
+			One card, read once from Confluence through `DistroAgentsAtlassian.fn.sh` (its page id is in the cache). The page is
+			checked against its contract, `confluence-item.product-card`, first: each fault is a row on standard error, nothing is
+			printed and rc 1. Then a row `CARD: <id> <page id> <title>` and, for each table the contract names as data, a row for
+			each body row, in page order: `CARD-REPOSITORY: <repository>` TAB `<what it holds>` for the Repositories table and
+			`CARD-ASK: <question>` TAB `<whom to ask>` for the Whom to ask table. With `--projects`, a row `CARD-PROJECT:
+			<repository> <project id>` follows for each source project of this workspace whose last name segment is that
+			repository, or `<repository> -` where there is none. rc 1 with no cache, no card of that id, a failing read or a
+			project list that cannot be read. A page is checked before it is saved with
+			`DistroAgentsTools.fn.sh --intern-doc-validate confluence-item.product-card --from-stdin`.
 
 ##  Examples:
 

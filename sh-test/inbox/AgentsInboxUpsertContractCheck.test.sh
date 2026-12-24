@@ -136,6 +136,21 @@ printf -- '---\ntype: note\nfrom: magic-coordinator\nowner: magic-coordinator\ns
 rigPut note-20261118T2113Z-rig-put-old.md "$rigTmp/put-old.md"
 rigAssert "control: a stored note that lacks keys stays writable" "$rigRc:$( grep -c -F 'Old, updated.' "$rigOld" )" "0:1"
 
+echo "-- 7. the scope keys of the board items in a body --"
+printf 'item-products: farm\nmdsc-select-projects: myx/proj.one\n\nA note with a scope.\n' > "$rigTmp/scope-first.md"
+rigOp --upsert-inbox-note --team-member magic-coordinator note-20261118T2114Z-rig-scope-first.md --from-file "$rigTmp/scope-first.md"
+rigScopeFirst="$rigData/inboxes/magic-coordinator/incoming/note-20261118T2114Z-rig-scope-first.md"
+rigAssert "a body that opens with scope keys: they become frontmatter beside the stamped keys, the text stays the body" \
+	"$rigRc:$( rigField "$rigScopeFirst" item-products ):$( rigField "$rigScopeFirst" mdsc-select-projects ):$( rigField "$rigScopeFirst" type ):$( rigField "$rigScopeFirst" owner ):$( grep -c -F 'A note with a scope.' "$rigScopeFirst" )" "0:farm:myx/proj.one:note:magic-coordinator:1"
+printf 'type: note\nitem-products: camunda,ndls\n\nA typed body with a scope.\n' > "$rigTmp/scope-typed.md"
+rigOp --upsert-inbox-note --team-member magic-coordinator note-20261118T2115Z-rig-scope-typed.md --from-file "$rigTmp/scope-typed.md"
+rigScopeTyped="$rigData/inboxes/magic-coordinator/incoming/note-20261118T2115Z-rig-scope-typed.md"
+rigAssert "a body with a type line and a scope key: both are frontmatter" "$rigRc:$( rigField "$rigScopeTyped" type ):$( rigField "$rigScopeTyped" item-products )" "0:note:camunda,ndls"
+printf 'A note: item-products: farm in prose.\n\nText.\n' > "$rigTmp/scope-prose.md"
+rigOp --upsert-inbox-note --team-member magic-coordinator note-20261118T2116Z-rig-scope-prose.md --from-file "$rigTmp/scope-prose.md"
+rigScopeProse="$rigData/inboxes/magic-coordinator/incoming/note-20261118T2116Z-rig-scope-prose.md"
+rigAssert "prose that only mentions a key is left as prose: no such key in the frontmatter" "$rigRc:$( rigField "$rigScopeProse" item-products ):$( grep -c -F 'item-products: farm in prose.' "$rigScopeProse" )" "0::1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX UPSERT CONTRACT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

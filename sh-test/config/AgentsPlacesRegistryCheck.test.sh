@@ -14,7 +14,8 @@ done
 rigMyxCommon="$( command -v myx.common 2>/dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsPlacesRegistryCheck )" || exit 1
+mkdir -p "$MMDAPP/.local/temp" || exit 1
+rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsPlacesRegistryCheck.XXXXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
@@ -125,8 +126,10 @@ rigAssert "a rewrite drops a directive gone from its project, in both registries
 	"$( rigLocal ws-two | grep -c temp-only ) $( rigShared | grep -c temp-only ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-main$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-three$' )" "0 0 6 2"
 rigAssert "no lock is left behind" "$( find "$rigTmp" "$rigHome" -name '*.lock' -type d 2>/dev/null | grep -c . )" 0
 mkdir -p "$rigHome/.agents/magic-team/directories.registry.lock"
+printf '%s\n' "$$" > "$rigHome/.agents/magic-team/directories.registry.lock/pid"
 cp "$rigHome/.agents/magic-team/directories.registry" "$rigTmp/shared.before"
 rigRun ws-three --intern-directory-register
+rm -f "$rigHome/.agents/magic-team/directories.registry.lock/pid"
 rmdir "$rigHome/.agents/magic-team/directories.registry.lock"
 rigAssert "a held lock on the machine registry: refused, rc 1, named, the file untouched" \
 	"$rigRc $( rigN "$rigTmp/err" 'is busy, lock not acquired after 10 attempts' ) $( cmp -s "$rigTmp/shared.before" "$rigHome/.agents/magic-team/directories.registry" && printf untouched || printf changed )" "1 1 untouched"
@@ -146,12 +149,12 @@ rigAssert "a local row wins the bare name, the other is name@workspace, and no w
 echo "-- 4. registration, the earlier list, and the readers --"
 rigWsArm="$( awk '/^\t--make-workspace-integrations\)/ { armOn = 1 ; } armOn { print ; } armOn && /^\t;;/ { exit ; }' "$rigHere/config/AgentsTools.Make.exec.include" )"
 rigAssert "every update registers the workspace: --make-workspace-integrations runs the registration, then the member homes after the part of the install that writes the member registry" \
-	"$( printf '%s\n' "$rigWsArm" | awk '/DistroAgentsTools --intern-directory-register / { registerAt = NR ; } /DistroAgentsTools --install-workspace-integrations / && ! installAt { installAt = NR ; } /DistroAgentsTools --intern-member-home-register / { homeAt = NR ; } END { print ( registerAt > 0 && registerAt < installAt && installAt < homeAt ) ? "ordered" : "not ordered" ; }' )" ordered
+	"$( printf '%s\n' "$rigWsArm" | awk '/--intern-directory-register / { registerAt = NR ; } /--install-workspace-integrations / && ! installAt { installAt = NR ; } /--intern-member-home-register / { homeAt = NR ; } END { print ( registerAt > 0 && registerAt < installAt && installAt < homeAt ) ? "ordered" : "not ordered" ; }' )" ordered
 ## The row counts the operations that register a workspace. The install reads the registry file to place a path in a rig (AgentsToolsInstallRigWorkspacePlace), and reading it registers nothing, so the file name is not what the row looks for.
 rigAssert "the member install registers no workspace" "$( grep -c -e '--owner-workspace-upsert' -e '--intern-directory-register' "$rigHere/config/AgentsTools.Install.decl.include" )" 0
 rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" )"' "$rigHere/grants/AgentsTools.Grants.decl.include" )" 1
 rigRoots(){ ## workspace name -- LocalToolsPlacesWorkspaceRoots from there under rigRunHome
-	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP"' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
+	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP"' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
 }
 rigAssert "the known workspace roots: this one first, then the workspace rows, then the pointer roots" "$( rigRoots ws-main )" "T/ws-main T/ws-side T/ws-three T/ws-two "
 ## The earlier list, under a HOME of its own: trailing slash, comment, relative line, the importing workspace, an unnamed workspace.
@@ -176,7 +179,7 @@ rigRow(){ ## member, workspace name, kind, directory -- one machine member row
 }
 rigResolve(){ ## workspace name, member -- the resolver from there: what it printed, then its rc
 	local resolveOut resolveRc=0
-	resolveOut="$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDSC_CMD=RigCmd bash -c '. "$1/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceResolve "$2" --rig-op' rig "$rigHere/member" "$2" 2>&1 )" || resolveRc=$?
+	resolveOut="$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd bash -c '. "$1/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceResolve "$2" --rig-op' rig "$rigHere/member" "$2" 2>&1 )" || resolveRc=$?
 	printf '%s rc=%s' "$( printf '%s' "$resolveOut" | rigCut )" "$resolveRc"
 }
 mkdir -p "${rigReg%/*}" "$rigTmp/copies/main-rig" "$rigTmp/copies/far-rig"
@@ -278,7 +281,7 @@ rigCopy ws-two .local keeper-loctie "one text" 202001010000
 rigCopy ws-two .local keeper-locdiff "one text" 202001010000
 rigCopy ws-three .local keeper-locdiff "another text" 202101010000
 rigDirectory(){ ## member -- AgentsToolsTeamRegistryDirectory from ws-main
-	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/ws-main" MDAT_SKILLSET_ROOT="$rigTmp/ws-main/.local/agents/members" bash -c '. "$1/AgentsTools.TeamRegistry.decl.include" ; AgentsToolsTeamRegistryDirectory "$2"' rig "$rigHere/team-data" "$1" | rigCut
+	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/ws-main" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/ws-main/.local/agents/members" bash -c '. "$1/AgentsTools.TeamRegistry.decl.include" ; AgentsToolsTeamRegistryDirectory "$2"' rig "$rigHere/team-data" "$1" | rigCut
 }
 rigAssert "control: before any home, the first source link answers" "$( rigResolve ws-main keeper-home ) $( rigDirectory keeper-home )" "T/ws-two rc=0 T/copies/home-two"
 rigRowsBefore="$( LC_ALL=C grep -c . "$rigReg" )"
@@ -290,11 +293,11 @@ rigHomeOf(){ ## member -- its home's workspace basename
 rigAssert "control: the home registration ran, rc 0" "$rigRc" 0
 rigAssert "the most complete declaration wins between two workspaces with agents" "$( rigHomeOf keeper-home )" ws-three
 rigAssert "with no declaration, a source link wins" "$( rigHomeOf keeper-tie )" ws-three
-rigAssert "agents installed wins over a fuller declaration in a workspace without agents" "$( rigHomeOf keeper-inst )" ws-two
+rigAssert "a workspace without agents is not read: its declared member gets no home row" "$( rigHomeOf keeper-inst )" ""
 rigAssert "one short warning for a member whose copies differ: the locations and the copy chosen" \
 	"$( LC_ALL=C grep 'member keeper-home has copies' "$rigTmp/err" | rigCut )" "🙋 WARNING: member keeper-home has copies in T/ws-two, T/ws-three -- its home is the copy in T/ws-three: T/copies/home-three"
 rigAssert "and none for one copy registered twice" "$( rigN "$rigTmp/err" 'member keeper-same has copies' )" 0
-rigAssert "the machine registry keeps every row, the declared ones added" "$( LC_ALL=C grep -c . "$rigReg" )" "$(( rigRowsBefore + 2 ))"
+rigAssert "the machine registry keeps every row and adds none for a workspace without agents" "$( LC_ALL=C grep -c . "$rigReg" )" "$rigRowsBefore"
 rigAssert "the resolver follows the home" "$( rigResolve ws-main keeper-home )" "T/ws-three rc=0"
 rigAssert "and so does the member directory" "$( rigDirectory keeper-home )" "T/copies/home-three"
 rigAssert "one source copy and copies under workspaces' .local, of whatever content: nothing is said, and the home is chosen as before" \
@@ -310,17 +313,16 @@ rigAssert "no source copy and copies under .local of two contents: nothing is sa
 rigHomesKept="$( LC_ALL=C grep -e '^keeper-srcloc' -e '^keeper-loc' "$rigHomes" )"
 
 echo "-- 8. a workspace without agents --"
-rigAssert "its declared members are registered under its own root, as source-declared" \
-	"$( awk -F'\t' '$3 == "source-declared" { print $1 ":" $2 ":" $4 ":" $5 ; }' "$rigReg" | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
-	"keeper-inst:T/ws-side:rig/rig-proj/skillset/keeper-inst:T/ws-side/source/rig/rig-proj/skillset/keeper-inst keeper-side:T/ws-side:rig/rig-proj/skillset/keeper-side:T/ws-side/source/rig/rig-proj/skillset/keeper-side "
-rigAssert "said once for that workspace" "$( rigN "$rigTmp/err" "$rigTmp/ws-side has no agents installed: 2 declared member(s) registered" )" 1
+rigAssert "a workspace without agents is not read: it makes no source-declared member rows" \
+	"$( awk -F'\t' '$3 == "source-declared" { print $1 ":" $2 ":" $4 ":" $5 ; }' "$rigReg" | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" ""
+rigAssert "nothing is said about a workspace without agents" "$( rigN "$rigTmp/err" "$rigTmp/ws-side has no agents installed: 2 declared member(s) registered" )" 0
 rigAssert "nothing is installed there" "$( ls -A "$rigTmp/ws-side" "$rigTmp/ws-side/.local" 2>/dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" 0
 rigAssert "control: the same listing of a workspace with agents finds one" "$( [ "$( ls -A "$rigTmp/ws-two" "$rigTmp/ws-two/.local" 2>/dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" -gt 0 ] && printf found )" found
 rigAssert "the resolver does not switch to it: the member runs where it is asked" "$( rigResolve ws-main keeper-side )" " rc=0"
-rigAssert "the member directory still finds it" "$( rigDirectory keeper-side )" "T/ws-side/source/rig/rig-proj/skillset/keeper-side"
+rigAssert "a workspace without agents is not read: the member directory does not find its declared member" "$( rigDirectory keeper-side )" ""
 mkdir -p "$rigTmp/ws-side/.local/agents" ; : > "$rigTmp/ws-side/.local/agents/members.registry"
 rigRun ws-main --intern-member-home-register
-rigAssert "once it has agents installed its own install registers it, and the declared rows go" "$rigRc $( awk -F'\t' '$3 == "source-declared"' "$rigReg" | grep -c . )" "0 0"
+rigAssert "a workspace's own members registry does not make a source-declared row" "$rigRc $( awk -F'\t' '$3 == "source-declared"' "$rigReg" | grep -c . )" "0 0"
 rigAssert "a second run names the same homes for the members with copies under .local, and still says nothing of them" \
 	"$( LC_ALL=C grep -e '^keeper-srcloc' -e '^keeper-loc' "$rigHomes" ) $( grep -c -e 'member keeper-srcloc has copies' -e 'member keeper-locsame has copies' -e 'member keeper-loctie has copies' -e 'member keeper-locdiff has copies' "$rigTmp/err" )" "$rigHomesKept 0"
 

@@ -464,7 +464,7 @@ echo "📘 syntax: DistroAgentsDispatcher.fn.sh --run-stats [--team-member <team
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --run-history [--team-member <team-member>] [--member <m>] [--routine <r>] [--since <YYYY-MM-DD>] [--limit <n>]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --routine-stats [--team-member <team-member>] [<routine>]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --token-stats [--team-member <team-member>] --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2
-echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no] [--tier partner|recorded] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-organisation [--team-member <team-member>] --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --find-contact [--team-member <team-member>] <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --all-contacts [--team-member <team-member>] [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2
@@ -491,6 +491,8 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --product-cards-refresh [--team-me
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-cards [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-card-read [--team-member <team-member>] <product-id> [--projects]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-card-declares [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]..." >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]" >&2

@@ -146,6 +146,7 @@ rigAssert "the run reads the task's row, as its owner and only participant" \
 rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$( cat "$rigTmp/last-spawn" ).spawn.md" 2> /dev/null | head -1 )"
 rigAssert "the spawn record carries the scope lines of the item it works on, and none of its other lines" \
 	"$( rigHeader "$rigRecord" spawned-by ):$( rigHeader "$rigRecord" item-products ):$( rigHeader "$rigRecord" products ):$( rigHeader "$rigRecord" status )" "task-20261015T0000Z-rig-alpha:camunda,ndls:rmm2:$( rigHeader "$rigRecord" status )"
+rigAssert "the record is named in the kept index of the records that carry a scope, once" "$( grep -c -F -x ".local/agents/spawned/${rigRecord#*/.local/agents/spawned/}" "$rigWs/.local/agents/session-scopes.index" 2> /dev/null || : )" "1"
 rigAssert "a record of an item with a scope line is not one with the line absent" "$( [ \"$( rigHeader \"$rigRecord\" item-products )\" != - ] && echo present || echo absent )" "present"
 
 echo "-- a tracked name that resolves to no board item: the spawn refuses, and starts nothing --"

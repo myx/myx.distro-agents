@@ -47,10 +47,23 @@ cat > "$rigTmp/page-4873060385.html" <<'RIG_PAGE'
 <ul>
 <li><strong>Generates licences.</strong> A run asks for a batch.</li>
 </ul>
+<h2>Who it is for</h2>
+<ul>
+<li>The factory.</li>
+</ul>
 <h2>The parts</h2>
 <table><tbody>
 <tr><th>Part</th><th>What it is</th></tr>
 <tr><td>NDLS service</td><td>The server itself</td></tr>
+</tbody></table>
+<h2>Who builds and maintains it</h2>
+<p>Not established.</p>
+<h2>State</h2>
+<p>Active.</p>
+<h2>Where it runs</h2>
+<table><tbody>
+<tr><th>Where</th><th>What runs there</th></tr>
+<tr><td>DEV</td><td>ndls001</td></tr>
 </tbody></table>
 <h2>Repositories</h2>
 <table><tbody>

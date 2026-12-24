@@ -59,7 +59,23 @@ echo "-- 2. a product --"
 rigAs bash "$rigTool" --contact-holders tier-admin farm
 rigAssert "its scope admin and the team holders; a lower scope entry is left out" "$rigRc $( rigOut )" "0 HOLDER: ada tier-admin farm|HOLDER: boss tier-owner team|HOLDER: cy tier-admin team|"
 rigAs bash "$rigTool" --contact-holders tier-client farm
-rigAssert "at tier-client: a client at scope counts, a contact entry that is lower does not, and a team client with a lower scope entry still holds by its team tier" "$rigRc $( rigOut )" "0 HOLDER: ada tier-admin farm|HOLDER: bob tier-client farm|HOLDER: boss tier-owner team|HOLDER: cy tier-admin team|HOLDER: eve tier-client team|"
+rigAssert "at tier-client: a client at scope counts, and a contact whose own entry for the scope is lower does not hold there, whatever its team tier" "$rigRc $( rigOut )" "0 HOLDER: ada tier-admin farm|HOLDER: bob tier-client farm|HOLDER: boss tier-owner team|HOLDER: cy tier-admin team|"
+
+echo "-- 2b. the one rule: the entry of the scope decides, and the team tier is the default --"
+## Two more contacts for this part only: a team owner with a lower entry for one scope, and a member of an organisation with no tier of its own, who stands at tier-contact as the tier reader says.
+rigPerson gus tier-owner "farm=tier-contact"
+printf -- '---\ntype: contact\ncontact-id: fay\ndisplay-name: fay\norganisation: acme\n---\n# fay\n' > "$rigData/contacts/persons/fay.md"
+rigAs bash "$rigTool" --contact-holders tier-owner farm
+rigAssert "a team owner whose entry for the scope is lower is no owner of that scope" "$rigRc $( rigOut )" "0 HOLDER: boss tier-owner team|"
+rigAs bash "$rigTool" --contact-holders tier-owner
+rigAssert "and is an owner of the team" "$rigRc $( rigOut )" "0 HOLDER: boss tier-owner team|HOLDER: gus tier-owner team|"
+rigAs bash "$rigTool" --contact-holders tier-owner other-scope
+rigAssert "a scope that has no entry takes the team tier" "$rigRc $( rigOut )" "0 HOLDER: boss tier-owner team|HOLDER: gus tier-owner team|"
+rigAs bash "$rigTool" --contact-holders tier-contact
+rigAssert "a member of an organisation with no tier of its own holds tier-contact" "$rigRc $( grep -c '^HOLDER: fay	tier-contact	team' "$rigTmp/out" )" "0 1"
+rigAs bash "$rigTool" --contact-holders tier-client
+rigAssert "and no more" "$rigRc $( grep -c '^HOLDER: fay' "$rigTmp/out" )" "0 0"
+rm -f "$rigData/contacts/persons/gus.md" "$rigData/contacts/persons/fay.md"
 
 echo "-- 3. a project and an item --"
 rigAs bash "$rigTool" --contact-holders tier-admin myx/proj.one

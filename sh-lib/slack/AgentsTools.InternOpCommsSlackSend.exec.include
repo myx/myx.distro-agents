@@ -88,6 +88,26 @@ case "$1" in
 				fi
 			;;
 		esac
+		## The coordinator duty session's thread into the variable given, only while a coordinator run is alive in it; empty when none.
+		AgentsToolsSlackDutyThreadInto(){ ## out variable
+			[ -z "${1:-}" ] || printf -v "$1" '%s' ""
+			local dutyThread="" dutyId="" dutyRecord="" dutySpawn="" dutyOwner="" dutyStatus="" dutyAgentless=""
+			IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
+			case "$dutyId" in ''|*/*|.|..) return 0 ;; esac
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			dutyThread="$( AgentsToolsSessionStore "$dutyId" 2> /dev/null )" || dutyThread=""
+			case "$dutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) return 0 ;; esac
+			AgentsToolsSessionStoreSessionRunRecordInto dutyRecord "$dutyId" || return 0
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+			AgentsToolsFrontmatterKeyInto dutyOwner "$dutyRecord" owner
+			AgentsToolsFrontmatterKeyInto dutyStatus "$dutyRecord" status
+			AgentsToolsFrontmatterKeyInto dutyAgentless "$dutyRecord" agent-less
+			[ "$dutyOwner" = magic-coordinator ] && [ "$dutyStatus" = spawn-started ] && [ "$dutyAgentless" != true ] || return 0
+			dutySpawn="${dutyRecord##*/}" ; dutySpawn="${dutySpawn%.spawn.md}"
+			type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+			[ "$( AgentsToolsLivenessOf "$dutySpawn" "$dutyRecord" 2> /dev/null )" = alive ] || return 0
+			printf -v "$1" '%s' "$dutyThread"
+		}
 		if [ "$sendTarget" = "magic-team" ] ; then
 			local dutyTold=""
 			case " $* " in *" --told "*) dutyTold="argv" ;; esac
@@ -98,17 +118,19 @@ case "$1" in
 			fi
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 				## A console member posts to the channel; a run is rerouted to its session or the duty thread, never the channel root.
-				local runDuty="" runDutyThread=""
-				IFS= read -r runDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
-				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-				case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsToolsSessionStore "$runDuty" )" || : ;; esac
-				case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
-				local runWhere=""
+				local runDutyThread="" runWhere=""
 				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-				for runWhere in session-current session-parent $runDutyThread human-owner ; do
+				for runWhere in session-current session-parent ; do
 					AgentsToolsCommsResolveTargetAddress "$runWhere" "$memberName" > /dev/null 2>&1 && break
 					runWhere=""
 				done
+				if [ -z "$runWhere" ] ; then
+					AgentsToolsSlackDutyThreadInto runDutyThread
+					for runWhere in $runDutyThread human-owner ; do
+						AgentsToolsCommsResolveTargetAddress "$runWhere" "$memberName" > /dev/null 2>&1 && break
+						runWhere=""
+					done
+				fi
 				if [ -n "$runWhere" ] ; then
 					sendTarget="$runWhere"
 					case " $* " in *" --address-to "*) ;; *) set -- "$@" --address-to magic-coordinator ;; esac
@@ -120,17 +142,19 @@ case "$1" in
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 		if { [ "$sendTarget" = "session-current" ] || [ "$sendTarget" = "session-parent" ] ; } && ! AgentsToolsCommsResolveTargetAddress "$sendTarget" "$memberName" > /dev/null 2>&1 ; then
 			## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
-			local runDuty="" runDutyThread=""
-			IFS= read -r runDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-			case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsToolsSessionStore "$runDuty" )" || : ;; esac
-			case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
-			local runFallback=""
+			local runDutyThread="" runFallback=""
 			[ "$sendTarget" != session-current ] || runFallback=session-parent
-			for runFallback in $runFallback $runDutyThread human-owner ; do
+			for runFallback in $runFallback ; do
 				AgentsToolsCommsResolveTargetAddress "$runFallback" "$memberName" > /dev/null 2>&1 && break
 				runFallback=""
 			done
+			if [ -z "$runFallback" ] ; then
+				AgentsToolsSlackDutyThreadInto runDutyThread
+				for runFallback in $runDutyThread human-owner ; do
+					AgentsToolsCommsResolveTargetAddress "$runFallback" "$memberName" > /dev/null 2>&1 && break
+					runFallback=""
+				done
+			fi
 			if [ -n "$runFallback" ] ; then
 				sendTarget="$runFallback"
 				case " $* " in *" --address-to "*) ;; *) set -- "$@" --address-to magic-coordinator ;; esac
@@ -611,7 +635,8 @@ case "$1" in
 			fi
 		;; esac
 		[ -z "${addressToList// /}" ] || [ "$replyAuthor" != "$outsideOwner" ] || replyAuthor=""
-		if [ -n "$replyAuthor" ] ; then
+		## A handback is addressed where its route sent it, never to a thread's author: the one post exempt from the reply-author rule.
+		if [ -n "$replyAuthor" ] && { [ "${MDAT_SEND_HANDBACK:-}" != "true" ] || [ -z "${addressToList// /}" ] ; } ; then
 			[ -z "${addressToList// /}" ] || [ "${addressToList// /}" = "$replyAuthor" ] || echo "# $MDSC_CMD --slack-send-message: this reply answers $replyAuthor's message ($sendChannel:$threadTs), so it is addressed to $replyAuthor, not to${addressToList}." >&2
 			addressToList=" $replyAuthor"
 			if [ "$replyAuthor" != "$outsideOwner" ] ; then

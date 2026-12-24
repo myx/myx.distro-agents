@@ -45,6 +45,9 @@ A question or hand-off that needs an answer. The one member-to-member document.
 | `mark` | optional | member | `enum important, urgent, emergency` | Marks the item for the main loop (T3): an `important` or `urgent` item is spawned for, an `emergency` one is confirmed with the owner and sets the emergency flag. |
 | `supersedes` | optional | member | `item-names` | Items this one replaces. |
 | `superseded-by` | optional | member | `item-names` | Items that replace this one. |
+| `mdsc-select-projects` | optional | member | `project-ids` | The projects the item works on, a simple list: the same as the project selector with `--select-on` for each. |
+| `mdsc-project-selector` | optional | member | `text` | The projects the item works on, as one project selector of the distro, written as its options. Read with `mdsc-select-projects` together. With neither key, the item belongs to the whole team. |
+| `item-products` | optional | member | `product-ids` | The products an item belongs to where no project carries them, such as a management-level product with no source project. Read it with the products its projects declare. |
 | `processed-at` | optional | tooling | `date-time` | Stamped by `--mark-inbox-processed`. It decides the item's folder and is the retention clock. |
 | `update-kind` | optional | member | `text` | `document`, `knowledge` or `skill`. Set by `--request-update` (`AgentLibrarianTools.fn.sh`): an inquiry to `magic-librarian` that carries it is a request of the librarian's update queue. |
 | `update-target` | optional | member | `text` | With `update-kind`: the path of the document, the topic of the knowledge, or `<team-member>:<pathname>` of the skill file the update is about. |
@@ -65,6 +68,8 @@ A question or hand-off that needs an answer. The one member-to-member document.
 - `item-names` — bare item names, no folder, no `.md`, comma-separated, no brackets.
 - `enum` — one of the values listed after it.
 - `text` — free text on one line.
+- `project-ids` — comma-separated project ids of the distro, each as the distro writes it (`<namespace>/<repository>/<project>`), no spaces, no empty entry.
+- `product-ids` — comma-separated product ids, lowercase letters, digits and hyphens, no spaces, no empty entry.
 
 ## Body
 

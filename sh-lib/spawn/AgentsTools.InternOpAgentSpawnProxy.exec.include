@@ -894,7 +894,8 @@ case "$1" in
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the work-duty of $callerName is in session $dutyRecordedId already, and one instance is all a member has -- nothing was started" >&2
 				set +e ; return 1
 			fi
-			if [ -z "$dutyRecordedId" ] ; then
+			## A duty started for one Slack message (a request thread) is a call: it does not set the kept-duty pointer.
+			if [ -z "$requestThread" ] ; then
 				{ { [ -d "${dutyKeptFile%/*}" ] || mkdir -p "${dutyKeptFile%/*}" ; } && dutyKeptTemp="$( mktemp "$dutyKeptFile.XXXXXX" )" && printf '%s\n' "$sessionId" > "$dutyKeptTemp" && mv -f "$dutyKeptTemp" "$dutyKeptFile" ; } 2> /dev/null \
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the work-duty session $sessionId of $callerName could not be recorded" >&2
 			fi
@@ -1369,6 +1370,8 @@ case "$1" in
 		## The store’s own writer moves its stamp; this block is a subshell, so nothing it sets is kept.
 		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
 		type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
+		local spawnScopeLines=""
+		[ -z "$trackedItemName" ] || spawnScopeLines="$( AgentsToolsSpawnScopeLines "${trackedItemName%.md}" )"
 		{
 			printf '%s\n' "---"
 			printf 'session-id: %s\n' "$sessionId"
@@ -1441,7 +1444,7 @@ case "$1" in
 			[ -z "$dispatchItemName" ] || printf 'spawns: %s\n' "${dispatchItemName%.md}"
 			[ -z "$trackedItemName" ] || printf 'spawned-by: %s\n' "${trackedItemName%.md}"
 			## The scope of the item is the scope of the session: the same lines, so a session is listed by project and product as the item is.
-			: 			[ -z "$trackedItemName" ] || AgentsToolsSpawnScopeLines "${trackedItemName%.md}"
+			[ -z "$spawnScopeLines" ] || printf '%s\n' "$spawnScopeLines"
 			printf '%s\n' "---"
 			printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
 		} | AgentsSpawnRecordWrite "$sandboxTracking" || {
@@ -1450,6 +1453,8 @@ case "$1" in
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 			set +e ; return 1
 		}
+		## A record that carries a scope is named in the kept index, which `--product-sessions` reads.
+		[ -z "$spawnScopeLines" ] || AgentsToolsSpawnScopeIndexAdd "$sandboxTracking" || :
 		local spawnClaimAt
 		for (( spawnClaimAt = 0 ; spawnClaimAt < ${#agentsTempClaimed[@]} ; spawnClaimAt++ )) ; do
 			[ "${agentsTempClaimed[$spawnClaimAt]}" != "$spawnStartRecord" ] || agentsTempClaimed[$spawnClaimAt]=""

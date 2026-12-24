@@ -1,37 +1,51 @@
-## The holders of a scope. Takes the person records, as many as given, and the variables `tier` (the lowest tier that holds) and `words` (scope words, blank between, none for the team alone). A contact holds where its
-## tier for the team, or its tier for any of the words (its `scope-tiers: <word>=<tier>,...` entry), is at least `tier`. Any number of contacts hold. Prints a row for each, `<contact id> <its highest tier there> <team or the word>`,
-## a TAB between, in the order of the files. A record that has no contact id gives none.
-function rank( tierWord ) {
+## The holders of a scope. Takes the person records, as many as given, and the variables `tierNeeded` (the lowest tier that holds) and `scopeWords` (scope words, blank between, none for the team alone). The one rule, the same as
+## AgentsToolsContactsTiersTierFor: the tier a contact stands at for a scope word is its own entry for that word (`scope-tiers: <word>=<tier>,...`), even where that is lower than its team tier, else its team tier (`tier:`),
+## else tier-contact for a member of an organisation, else none. A contact holds where it stands at least at `tierNeeded` for the team (no word given) or for any of the words. Any number of contacts hold.
+## Prints a row for each, `<contact id> <its highest tier there> <team or the word>`, a TAB between, in the order of the files. A record that has no contact id gives none.
+function rankOf( tierWord ) {
 	if ( tierWord == "tier-contact" ) return 2 ;
 	if ( tierWord == "tier-client" ) return 3 ;
 	if ( tierWord == "tier-admin" ) return 4 ;
 	if ( tierWord == "tier-owner" ) return 5 ;
 	return 1 ;
 }
-function flush(   best, bestTier, bestVia, at, entries, entry, scope, entryTier, wordAt) {
-	if ( who != "" ) {
-		best = rank( tierOf ) ; bestTier = tierOf ; bestVia = "team" ;
-		entries = split( scopes, entry, "," ) ;
-		for ( at = 1 ; at <= entries ; at++ ) {
-			if ( index( entry[at], "=" ) < 2 ) continue ;
-			scope = substr( entry[at], 1, index( entry[at], "=" ) - 1 ) ;
-			entryTier = substr( entry[at], index( entry[at], "=" ) + 1 ) ;
-			if ( ! ( scope in wanted ) ) continue ;
-			if ( rank( entryTier ) > best ) { best = rank( entryTier ) ; bestTier = entryTier ; bestVia = scope ; }
-		}
-		if ( best >= need ) printf "%s\t%s\t%s\n", who, bestTier, bestVia ;
+## The record's own entry for one scope word, or nothing.
+function entryFor( wordWanted,   entryAt, entryCount, entryList, foundTier ) {
+	foundTier = "" ;
+	entryCount = split( scopeEntries, entryList, "," ) ;
+	for ( entryAt = 1 ; entryAt <= entryCount ; entryAt++ ) {
+		if ( index( entryList[ entryAt ], "=" ) < 2 ) continue ;
+		if ( substr( entryList[ entryAt ], 1, index( entryList[ entryAt ], "=" ) - 1 ) == wordWanted ) foundTier = substr( entryList[ entryAt ], index( entryList[ entryAt ], "=" ) + 1 ) ;
 	}
-	who = "" ; tierOf = "" ; scopes = "" ;
+	return foundTier ;
+}
+function flushPerson(   baseTier, bestRank, bestTier, bestVia, wordAt, gotTier, viaWord ) {
+	if ( contactId != "" ) {
+		baseTier = personTier ;
+		if ( baseTier == "" && personOrg != "" ) baseTier = "tier-contact" ;
+		bestRank = 0 ; bestTier = "" ; bestVia = "team" ;
+		if ( wordCount == 0 ) {
+			if ( baseTier != "" ) { bestRank = rankOf( baseTier ) ; bestTier = baseTier ; }
+		} else {
+			for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) {
+				gotTier = entryFor( wordList[ wordAt ] ) ; viaWord = wordList[ wordAt ] ;
+				if ( gotTier == "" ) { gotTier = baseTier ; viaWord = "team" ; }
+				if ( gotTier != "" && rankOf( gotTier ) > bestRank ) { bestRank = rankOf( gotTier ) ; bestTier = gotTier ; bestVia = viaWord ; }
+			}
+		}
+		if ( bestTier != "" && bestRank >= rankNeeded ) printf "%s\t%s\t%s\n", contactId, bestTier, bestVia ;
+	}
+	contactId = "" ; personTier = "" ; scopeEntries = "" ; personOrg = "" ;
 }
 BEGIN {
-	need = rank( tier ) ;
-	wordCount = split( words, wordList, " " ) ;
-	for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) wanted[ wordList[wordAt] ] = 1 ;
+	rankNeeded = rankOf( tierNeeded ) ;
+	wordCount = split( scopeWords, wordList, " " ) ;
 }
-FNR == 1 { flush() ; front = 0 ; }
-$0 == "---" { front++ ; next ; }
-front != 1 { next ; }
-/^contact-id: / { who = substr( $0, 13 ) ; }
-/^tier: / { tierOf = substr( $0, 7 ) ; }
-/^scope-tiers: / { scopes = substr( $0, 14 ) ; }
-END { flush() ; }
+FNR == 1 { flushPerson() ; frontCount = 0 ; }
+$0 == "---" { frontCount++ ; next ; }
+frontCount != 1 { next ; }
+/^contact-id: / { contactId = substr( $0, 13 ) ; }
+/^tier: / { personTier = substr( $0, 7 ) ; }
+/^scope-tiers: / { scopeEntries = substr( $0, 14 ) ; }
+/^organisation: / { personOrg = substr( $0, 15 ) ; }
+END { flushPerson() ; }

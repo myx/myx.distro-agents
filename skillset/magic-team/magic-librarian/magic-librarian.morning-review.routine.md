@@ -66,6 +66,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - step: check the skillset files the scan lists as changed for accreted dated narration, per "Skillset content hygiene". Plain hygiene that keeps every meaning is fixed with `--skillset-upsert`. A change of meaning is proposed to that file's `maintainers:`.
 3. **check-cross-file-consistency**: Check status claims in one file against the current content of another. Start from the skillset files the scan lists as changed.
    - step: take that list one file per round, in the scan's order. A file both checks examine is one round, since they walk the same list.
+   - **product-reference-drift**: name the items that cite a product or a project that no longer exists, and the cards whose page changed since the cache. Findings only; write nothing.
 
 # Closure steps
 
@@ -110,6 +111,10 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `AgentLibrarianTools.fn.sh --queue-list`
 - `AgentLibrarianTools.fn.sh --queue-take`
 - `AgentLibrarianTools.fn.sh --queue-done <name> (--apply|--refuse <reason>|--result <text>)`
+- `DistroAgentsContacts.fn.sh --product-map`
+- `DistroAgentsContacts.fn.sh --product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...`
+- `DistroAgentsContacts.fn.sh --product-cards`
+- `DistroAgentsContacts.fn.sh --product-card-read <product id> [--projects]`
 
 # Maintainer Notes
 

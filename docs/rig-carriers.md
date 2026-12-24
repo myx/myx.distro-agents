@@ -17,6 +17,18 @@ The rig name is the host of the URL, or the place name of a `local://` URL. It i
 
 A `local://` URL names a place of the client’s own registry (the installer registers the places of a computer). The place must be a workspace with its tooling installed in its `.local`. The rig’s own tooling finds its team data, and the client’s environment does not reach it. The key proof is the same as over any carrier: a key of the client must be registered in that rig by the human-owner.
 
+## The class of a carrier
+
+The rig treats every carrier alike after the key proof: no right depends on the carrier. A person still reads which carrier a link uses, so the tooling labels it.
+
+| Class | URLs | Shown |
+| --- | --- | --- |
+| `encrypted` | `https://`, `wss://`, `ssh://` | nothing |
+| `local` | `local://<place name>` | nothing |
+| `clear-text` | `http://` and `ws://` on the loopback, which is how a forwarded port looks | a warning in `--rig-link status` and in `--config-check` |
+
+Clear text off the loopback is refused. On the loopback it is safe only where the forwarded port is itself encrypted, as an ssh forward is. `AgentsRigCarrierClassCheck` also guards that the class is read by those two places and by no code that decides a right.
+
 ## What the services do and do not decide
 
 The two services listen on the loopback (the WebSocket service also on a unix socket) and never on a public address. They do not end TLS and decide nothing about who the caller is: the proof is in the frames, and a connection that is not `ready` within 60 seconds is ended. Put a web server in front for TLS and for the public address.

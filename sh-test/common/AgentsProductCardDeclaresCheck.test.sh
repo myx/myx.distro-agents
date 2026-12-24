@@ -39,7 +39,10 @@ chmod +x "$rigTmp/bin/DistroAgentsAtlassian.fn.sh"
 rigPage(){ ## page id, repositories...
 	local pageId="$1" repo
 	shift
-	{ printf '<h2>Repositories</h2><table><tbody><tr><th>Repository</th><th>What it holds</th></tr>\n'
+	{ printf '<h2>What it does</h2><p>It does things.</p><h2>Who it is for</h2><p>People.</p><h2>The parts</h2><table><tbody><tr><th>Part</th><th>What it is</th></tr><tr><td>One</td><td>Thing</td></tr></tbody></table>\n'
+	  printf '<h2>Who builds and maintains it</h2><p>Not established.</p><h2>State</h2><p>Active.</p><h2>Where it runs</h2><table><tbody><tr><th>Stage</th><th>What runs there</th></tr><tr><td>DEV</td><td>host</td></tr></tbody></table>\n'
+	  printf '<h2>Whom to ask</h2><table><tbody><tr><th>Question</th><th>Ask</th></tr><tr><td>A question</td><td>An answer</td></tr></tbody></table>\n'
+	  printf '<h2>Repositories</h2><table><tbody><tr><th>Repository</th><th>What it holds</th></tr>\n'
 	  for repo in "$@" ; do printf '<tr><td>%s</td><td>Something</td></tr>\n' "$repo" ; done
 	  printf '</tbody></table>\n'
 	} > "$rigTmp/page-$pageId.html"
