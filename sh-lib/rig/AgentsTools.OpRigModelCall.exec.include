@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpRigModelCall.exec.include -- the operation `--rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]`: one HTTP request for a model provider, made by the team rig with its own
-## credential, through the link. It gives `STATUS <code>`, a line `H <header>` for each header, an empty line, and then the body as it streams. Only a workspace in rig-client mode has a rig to ask.
-## Sourced from DistroAgentsTools.fn.sh’s `--rig-model-call` arm.
+## AgentsTools.OpRigModelCall.exec.include -- the operation `--rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]`:
+## one HTTP request for a model provider, made by the team rig with its own credential, through the link. It gives `STATUS <code>`, `H <header>` lines, an empty line, then the body as it streams.
+## Only a workspace in rig-client mode has a rig. Sourced from the `--rig-model-call` arm of DistroAgentsTools.fn.sh.
 case "$1" in
 
 	--rig-model-call)

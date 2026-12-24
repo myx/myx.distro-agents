@@ -85,5 +85,5 @@ AgentsToolsRigApiGateHolds(){ ## contact id, target
 AgentsToolsRigApiGateDeniedFrame(){ ## the answer
 	local deniedDetail=""
 	case "$1" in *" "*) deniedDetail="${1#* }" ; deniedDetail="${deniedDetail# }" ;; esac
-	printf '{"op":"denied","code":"%s"%s}\n' "${1%% *}" "${deniedDetail:+,\"detail\":\"$deniedDetail\"}"
+	printf '{"frameOp":"denied","refuseCode":"%s"%s}\n' "${1%% *}" "${deniedDetail:+,\"refuseDetail\":\"$deniedDetail\"}"
 }

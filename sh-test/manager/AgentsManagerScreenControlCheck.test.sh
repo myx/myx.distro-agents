@@ -140,7 +140,7 @@ cells row4 4 85 119
 cells row5 5 85 119
 show u
 at @activity closed-sessions
-turn
+wait closed-sessions 30
 get c
 cells row6 3 85 119
 cells row7 4 85 119

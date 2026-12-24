@@ -20,7 +20,7 @@ rigPackage="${rigHere%/sh-lib}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/spawn/AgentsTools.SpawnSandbox.decl.include" ] || rigRefuse "the spawn sandbox include is not in the package"
+[ -f "$rigHere/spawn/AgentsTools.SpawnProxyClose.decl.include" ] || rigRefuse "the spawn proxy close include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternRigRecheck.exec.include -- the operation `--intern-rig-recheck <session id> <contact id> <workspace> <op word> <provider>`: whether a request that is still running may go on.
+## It gives rc 0, or rc 1 and the refusal code on standard output: the session is no longer live (`revoked`, `superseded`, `unauthenticated`), or the gate no longer allows the request (`tier`, `grant`, `not-listed`).
+## Run by AgentsRigMux.py for the streams it holds. Sourced from the `--intern-rig-recheck` arm of DistroAgentsTools.fn.sh.
+case "$1" in
+
+	--intern-rig-recheck)
+		shift
+		[ $# -eq 5 ] || { echo "⛔ ERROR: $MDSC_CMD --intern-rig-recheck: syntax is <session id> <contact id> <workspace> <op word> <provider>" >&2 ; set +e ; return 1 ; }
+		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-rig-recheck: MDAT_DATA_ROOT or MMDAPP is not set" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsRigSessionRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include" || { set +e ; return 1 ; }
+		type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include" || { set +e ; return 1 ; }
+		set +e +u
+		rigRecheckAnswer="$( AgentsToolsRigSessionRequest "$1" )" || { printf '%s\n' "$rigRecheckAnswer" ; return 1 ; }
+		rigRecheckAnswer="$( AgentsToolsRigApiGate "$2" "$4" "$3" "$5" )" || { printf '%s\n' "${rigRecheckAnswer%% *}" ; return 1 ; }
+		return 0
+	;;
+
+esac

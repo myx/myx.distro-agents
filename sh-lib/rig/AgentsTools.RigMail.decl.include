@@ -45,8 +45,8 @@ AgentsToolsRigMail(){ ## contact id, client id, workspace, frame line
 	local mailContact="$1" mailClient="$2" mailWorkspace="$3" mailFrame="$4" mailDo mailMsg mailGate mailOut="" mailRc=0 mailDir mailFile
 	local mailEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 	mailGate="$( AgentsToolsRigApiGate "$mailContact" mail "$mailWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$mailGate" ; return 0 ; }
-	mailDo="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=do -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
-	mailMsg="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=id -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
+	mailDo="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=mailAction -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
+	mailMsg="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=messageId -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
 	mailDir="${MMDAPP:-/nonexistent}/.local/agents/rig-mail/$mailClient"
 	case "$mailDo" in
 		list)
@@ -56,11 +56,11 @@ AgentsToolsRigMail(){ ## contact id, client id, workspace, frame line
 			done
 		;;
 		fetch|ack)
-			{ AgentsToolsRigMailIdOk "$mailMsg" && [ -f "$mailDir/$mailMsg.md" ] ; } || { printf '%s\n' '{"op":"denied","code":"not-found"}' ; return 0 ; }
+			{ AgentsToolsRigMailIdOk "$mailMsg" && [ -f "$mailDir/$mailMsg.md" ] ; } || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-found"}' ; return 0 ; }
 			if [ "$mailDo" = fetch ] ; then mailOut="$( LC_ALL=C awk 'NR == 1 { next ; } /^---$/ && !body { body = 1 ; next ; } body { print ; }' "$mailDir/$mailMsg.md" )"$'\n'
 			else mkdir -p "$mailDir/read" && mv "$mailDir/$mailMsg.md" "$mailDir/read/$mailMsg.md" || mailRc=1 ; fi
 		;;
-		*) printf '%s\n' '{"op":"denied","code":"not-listed"}' ; return 0 ;;
+		*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;;
 	esac
-	printf '{"op":"result","rc":%s,"out":"%s","err":""}\n' "$mailRc" "$( { printf '%s' "$mailOut" ; printf X ; } | LC_ALL=C awk -f "$mailEscape" )"
+	printf '{"frameOp":"result","returnCode":%s,"outputText":"%s","errorText":""}\n' "$mailRc" "$( { printf '%s' "$mailOut" ; printf X ; } | LC_ALL=C awk -f "$mailEscape" )"
 }

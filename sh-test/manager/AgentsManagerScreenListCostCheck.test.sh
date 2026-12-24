@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on what the manager screen asks of the tooling while nobody touches it: no two
-## `--manager-session-list` passes may run at once, with one screen open and with two. The screen's
+## `--manager-session-active-list` passes may run at once, with one screen open and with two. The screen's
 ## own code (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver
 ## (check-fixtures/manager-screen.driver.py) and the stand-in for the dispatcher
 ## (check-fixtures/manager-screen.tools.stub.sh), which records every start in the rig's `calls` file.
@@ -64,7 +64,7 @@ mkdir -p "$rigF"
 	rigRow session 11111111-0000-4000-8000-000000000001 daily_of_Monday running 2026-10-12_16:57_+0300 - 1 running=1 - - - '' - - - active
 	rigRow run 11111111-0000-4000-8000-000000000001 a1a1a1a1-0000-4000-8000-0000000000a1 magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
 	rigRow counters 1 1 1 0 0 0 0.42
-} > "$rigF/rows.--manager-session-list"
+} > "$rigF/rows.--manager-session-active-list"
 echo rows > "$rigF/mode"
 
 rigCase(){ ## name
@@ -95,7 +95,7 @@ quietTurns(){
 ## started them and whichever screen they belong to.
 rigOverlaps(){
 	awk '
-		$0 ~ /--manager-session-list$/ {
+		$0 ~ /--manager-session-active-list$/ {
 			if ( $1 == "START" ) { if ( open ) { print "open since " openAt " ; another at " $2 ; bad = 1 } ; open = 1 ; openAt = $2 }
 			else if ( $1 == "END" ) { open = 0 }
 		}
@@ -104,7 +104,7 @@ rigOverlaps(){
 }
 rigPassSpans(){ ## every pass' span, oldest first, as `<start>..<end>`, for the reader of a failure
 	awk '
-		$0 ~ /--manager-session-list$/ { if ( $1 == "START" ) { start = $2 } else { printf "%s..%s ", start, $2 } }
+		$0 ~ /--manager-session-active-list$/ { if ( $1 == "START" ) { start = $2 } else { printf "%s..%s ", start, $2 } }
 		END { printf "\n" }
 	' "$MANAGER_SCREEN_RIG/stamps"
 }
@@ -116,7 +116,7 @@ at @activity
 turn
 wait sessions 5
 RIGSCRIPT
-rigBaseline="$( rigCalled '--manager-session-list' )"
+rigBaseline="$( rigCalled '--manager-session-active-list' )"
 rigAssert "one pass for the first read" "$rigBaseline" "1"
 
 echo "-- 2. one screen left quiet for 60 s: no two of its passes overlap --"
@@ -127,7 +127,7 @@ turn
 wait sessions 5
 $( quietTurns )
 RIGSCRIPT
-rigQuiet="$( rigCalled '--manager-session-list' )"
+rigQuiet="$( rigCalled '--manager-session-active-list' )"
 rigAssert "the quiet screen still reads the list, so this case is not vacuous" "$(( rigQuiet >= rigBaseline ))" "1"
 rigAssert "no two list passes overlap, with one screen open" "$( rigOverlaps )" "none"
 printf '        passes: %s\n' "$( rigPassSpans )"
@@ -141,7 +141,7 @@ for rigWhich in a b ; do
 	"$rigPython" -I -B "$rigDriver" "$rigScreen" script < "$rigTmp/script.$rigWhich" > "$MANAGER_SCREEN_RIG/driver.$rigWhich.out" 2>&1 &
 done
 wait
-rigTwo="$( rigCalled '--manager-session-list' )"
+rigTwo="$( rigCalled '--manager-session-active-list' )"
 rigAssert "both screens read the list, so this case is not vacuous" "$(( rigTwo > rigBaseline ))" "1"
 rigAssert "no two list passes overlap, with two screens open" "$( rigOverlaps )" "none"
 printf '        passes: %s\n' "$( rigPassSpans )"

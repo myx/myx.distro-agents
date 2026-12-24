@@ -5,7 +5,12 @@
 ##   2. a session with no registration prints nothing and returns 0
 ##   3. a registration of --select-projects rig/rig.alpha, made with the append of AgentsTools.SessionProjects, prints that project id
 ##   4. a call from no member's session is refused, nothing printed
+##   4b. a call from no session is refused, nothing printed
 ##   5. two lines, a select and a remove, rebuild to the list the remove leaves, and one call carries the three words in the order written
+##   6. a registration whose facility fails returns the facility's status, nothing printed
+##   7. a run joined to another session reads the joined session's registration, not its own
+##   8. a session id that is not one bare name is refused, nothing printed
+## Guards: sh-lib/session/AgentsTools.OpGetSessionProjects.exec.include, the arm of DistroAgentsSession.fn.sh that sources it.
 ## The selector facility is not run for real: AgentsContext, Require and Distro stand as stub functions in a file the call's own bash
 ## sources before the tool file runs, so its guarded loads find them and load nothing. The real facility's probe is a separate step.
 ## Offline: every path under one temp tree, and the package is read at the origin this run resolves.
@@ -49,49 +54,23 @@ printf 'rig\n' > "$rigSkills/magic-team/magic-team.basic.md" ; printf 'rig\n' > 
 export MMDAPP="$rigWs"
 type AgentsToolsSessionProjects > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionProjects.decl.include"
 
-## The stub of the selector facility, as a file the call's own bash sources before the tool file runs: env -i strips the shell's
-## functions, and the tool file's guarded loads then find the stubs by name and load nothing from disk. The log holds one line per
-## call, its arguments space-joined. The stub reads the words after ListDistroProjects over two fixed ids: a select appends each id
-## holding the word and keeps a repeat, a remove drops every entry holding the word, and --fail prints nothing and returns 7.
+## The stub of the selector facility is a fixture beside this package's other stubs, which the call's own bash sources before the
+## tool file runs: env -i strips the shell's functions, and the tool file's guarded loads then find the stubs by name and load
+## nothing from disk. The log holds one line per call, its arguments space-joined.
+rigStubs="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/session-projects-selector.include.sh"
+[ -f "$rigStubs" ] || rigRefuse "the selector stub fixture is missing from the package: $rigStubs"
 rigLog="$rigTmp/stub-calls.log" ; : > "$rigLog"
 rigIdAlpha="rig/rig.alpha" ; rigIdBeta="rig/rig.beta"
-cat > "$rigTmp/facility-stubs.sh" <<'RIGSTUBS' || rigRefuse "could not write the stub file"
-AgentsContext() { return 0 ; }
-Require() { return 0 ; }
-Distro() {
-	printf '%s\n' "$*" >> "$RIG_STUB_LOG"
-	[ "${1:-}" = ListDistroProjects ] || return 0
-	shift
-	local rigStubList="" rigStubWord="" rigStubId=""
-	while [ "$#" -gt 0 ] ; do
-		rigStubWord="$1" ; shift
-		case "$rigStubWord" in
-			--select-projects)
-				[ "$#" -gt 0 ] || return 7
-				for rigStubId in "$RIG_STUB_ALPHA" "$RIG_STUB_BETA" ; do
-					case "$rigStubId" in *"$1"*) rigStubList="${rigStubList}${rigStubList:+$'\n'}$rigStubId" ;; esac
-				done
-				shift ;;
-			--remove-projects)
-				[ "$#" -gt 0 ] || return 7
-				rigStubList="$( printf '%s\n' "$rigStubList" | LC_ALL=C grep -vxF -- "$1" || : )"
-				shift ;;
-			--fail) return 7 ;;
-		esac
-	done
-	printf '%s\n' "$rigStubList"
-}
-RIGSTUBS
 
 rigOut="" rigErr="" rigRc=""
 ## One call of the operation, as a member's shell makes it: a clean env, its bash sourcing the stub file and then the tool file in
 ## the same shell, so the tool file's guarded loads find the stubs by name.
 rigOp(){ ## operation word, then its arguments
 	( cd "$rigTmp" && env -i HOME="$rigHome" PATH="$rigPath" \
-		RIG_STUBS="$rigTmp/facility-stubs.sh" RIG_SESSION_FN="$rigSession" \
+		RIG_STUBS="$rigStubs" RIG_SESSION_FN="$rigSession" \
 		RIG_STUB_LOG="$rigLog" RIG_STUB_ALPHA="$rigIdAlpha" RIG_STUB_BETA="$rigIdBeta" \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT="${rigMember-rig-a}" MDAT_SPAWN_SESSION_ID="${rigSpawnId-$rigId}" \
+		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT="${rigMember-rig-a}" MDAT_SPAWN_SESSION_ID="${rigSpawnId-$rigId}" MDAT_SESSION_ID="${rigJoinedId:-}" \
 		bash -c '. "$RIG_STUBS" ; . "$RIG_SESSION_FN" "$@"' "$rigSession" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null )
 	rigRc=$?
 	rigOut="$( < "$rigTmp/out" )" ; rigErr="$( < "$rigTmp/err" )"
@@ -120,6 +99,10 @@ echo "-- 4. from no member's session --"
 rigMember="" ; rigOp --get-session-projects ; unset rigMember
 rigAssert "refused, and nothing printed" "$rigRc:[$rigOut]:$( rigIn "$rigErr" "a call from no member's session" )" "1:[]:yes"
 
+echo "-- 4b. from no session --"
+rigSpawnId="" ; rigOp --get-session-projects ; unset rigSpawnId
+rigAssert "refused, and nothing printed" "$rigRc:[$rigOut]:$( rigIn "$rigErr" "the call belongs to no session" )" "1:[]:yes"
+
 echo "-- 5. two lines, a select and a remove, rebuild to the list the remove leaves --"
 rigId5="rig-proj-5"
 mkdir -p "$rigWs/.local/agents/sessions/$rigId5" || rigRefuse "could not make the fifth rig session folder"
@@ -129,6 +112,27 @@ AgentsToolsSessionProjectsAppend "$rigId5" --remove-projects "$rigIdAlpha"
 rigSpawnId="$rigId5" ; rigOp --get-session-projects ; unset rigSpawnId
 rigAssert "the project the remove leaves is the one line printed" "$rigRc:$rigOut" "0:$rigIdBeta"
 rigAssert "and one call carries the three words, in the order written" "$( cat "$rigLog" )" "ListDistroProjects --select-projects $rigIdAlpha --select-projects $rigIdBeta --remove-projects $rigIdAlpha"
+
+echo "-- 6. a registration whose facility fails --"
+rigId6="rig-proj-6"
+mkdir -p "$rigWs/.local/agents/sessions/$rigId6" || rigRefuse "could not make the sixth rig session folder"
+AgentsToolsSessionProjectsAppend "$rigId6" --fail
+rigSpawnId="$rigId6" ; rigOp --get-session-projects ; unset rigSpawnId
+rigAssert "the facility's status 7 reaches the caller, and nothing is printed" "$rigRc:[$rigOut]" "7:[]"
+
+echo "-- 7. a run joined to another session --"
+rigId7="rig-proj-7" ; rigId8="rig-proj-8"
+mkdir -p "$rigWs/.local/agents/sessions/$rigId7" "$rigWs/.local/agents/sessions/$rigId8" || rigRefuse "could not make the seventh and eighth rig session folders"
+AgentsToolsSessionProjectsAppend "$rigId7" --select-projects "$rigIdAlpha"
+AgentsToolsSessionProjectsAppend "$rigId8" --select-projects "$rigIdBeta"
+rigJoinedId="$rigId7" ; rigSpawnId="$rigId8" ; rigOp --get-session-projects ; unset rigSpawnId rigJoinedId
+rigAssert "the joined session's registration is the one printed, not the run's own" "$rigRc:$rigOut" "0:$rigIdAlpha"
+rigSpawnId="$rigId7" ; rigOp --get-session-projects ; unset rigSpawnId
+rigAssert "control: a run with no joined session reads its own registration" "$rigRc:$rigOut" "0:$rigIdAlpha"
+
+echo "-- 8. a session id that is not one bare name --"
+rigJoinedId="a/b" ; rigOp --get-session-projects ; unset rigJoinedId
+rigAssert "refused, and nothing printed" "$rigRc:[$rigOut]:$( rigIn "$rigErr" "the call belongs to no session" )" "1:[]:yes"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION PROJECTS LIST CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

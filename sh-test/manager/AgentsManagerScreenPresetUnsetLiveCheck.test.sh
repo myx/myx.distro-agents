@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## S7.27 — `d` on a preset key whose value is unset says the key holds nothing, and calls nothing.
+## S7.27 — `d` on a preset's scope key whose value is unset says the key holds nothing, and calls nothing.
 ## Run, not read, against the REAL dispatcher: the screen's own code through the stand-in terminal of the driver, with the
 ## real DistroAgentsTools.fn.sh in a scratch workspace of this rig (check-fixtures/manager-screen.live-rig.include.sh),
-## holding one preset of its own, so `--manager-scope-read` prints the key rows the screen shows.
+## holding one preset of its own, so `--manager-scope-read` prints the key rows the screen shows in Scope Settings.
 ##
 ## Held (epic 20261102-refactorings, S7.27; audit S7.16 item 10): the screen offers `d` on the rows whose state reads
 ## `missing` too, and the operation refuses a key the scope does not hold by design
@@ -41,7 +41,7 @@ rigScope="agents:preset-rig"
 ## action and measure that instead, so what is asserted below is the frame `d` itself left.
 rigLiveWhere unset
 {
-	printf 'at configuration clipresets presets %s\n' "$rigScope"
+	printf 'at settings scopes %s\n' "$rigScope"
 	printf 'wait list 120\nturn 3\n'
 	printf 'select PRESET_MODEL_OR_MACRO\nturn 2\n'
 	printf 'get ROW\n'
@@ -54,7 +54,7 @@ rigLiveWhere unset
 ## called" would be a finding about the probe.
 rigLiveWhere held
 {
-	printf 'at configuration clipresets presets %s\n' "$rigScope"
+	printf 'at settings scopes %s\n' "$rigScope"
 	printf 'wait list 120\nturn 3\n'
 	printf 'select PRESET_CLI_SERVICE\nturn 2\n'
 	printf 'keys d\n'

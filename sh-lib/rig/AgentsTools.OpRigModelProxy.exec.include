@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpRigModelProxy.exec.include -- the operation `--rig-model-proxy [--port <n>]`: the local listener of the model proxy (AgentsRigModelProxy.py), on the loopback only. A harness points the base URL of its
-## provider at `http://127.0.0.1:<port>/<provider>` and puts the token of the listener, `.local/agents/rig-client/proxy.token`, in the credential header it already sends. It runs until it is ended.
-## Only a workspace in rig-client mode has a rig to reach. Sourced from DistroAgentsTools.fn.sh’s `--rig-model-proxy` arm.
+## AgentsTools.OpRigModelProxy.exec.include -- the operation `--rig-model-proxy [--port <n>]`: the loopback listener of the model proxy, held by the resident link holder for as long as this process runs.
+## A harness sends to `http://127.0.0.1:<port>/<provider>`, with the token in .local/agents/rig-client/proxy.token as its key. Only a workspace in rig-client mode has a rig.
+## Sourced from the `--rig-model-proxy` arm of DistroAgentsTools.fn.sh.
 case "$1" in
 
 	--rig-model-proxy)
@@ -17,18 +17,21 @@ case "$1" in
 			2:--port) case "$2" in ''|*[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --rig-model-proxy: --port is a number from 0 to 65535" >&2 ; set +e ; return 1 ;; esac ; rigProxyPort="$2" ;;
 			*) echo "⛔ ERROR: $MDSC_CMD --rig-model-proxy: syntax is [--port <n>]" >&2 ; set +e ; return 1 ;;
 		esac
-		rigProxyPython="$( command -v python3 )" || { echo "⛔ ERROR: $MDSC_CMD --rig-model-proxy: python3 is not on the path, and the listener is written for it -- nothing was started" >&2 ; set +e ; return 1 ; }
 		rigProxyDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client"
 		rigProxyTokenFile="$rigProxyDir/proxy.token"
-		mkdir -p "$rigProxyDir" "${MMDAPP:-/nonexistent}/.local/temp" || { set +e ; return 1 ; }
+		mkdir -p "$rigProxyDir" || { set +e ; return 1 ; }
 		if [ ! -s "$rigProxyTokenFile" ] ; then
-			( umask 077 ; od -An -N24 -tx1 /dev/urandom | tr -d ' \n' > "$rigProxyTokenFile.new" ; printf '\n' >> "$rigProxyTokenFile.new" ; mv "$rigProxyTokenFile.new" "$rigProxyTokenFile" ) || { echo "⛔ ERROR: $MDSC_CMD --rig-model-proxy: the token could not be made" >&2 ; set +e ; return 1 ; }
+			( umask 077 ; rigProxyNew="$( mktemp "$rigProxyTokenFile.XXXXXX" )" && od -An -N24 -tx1 /dev/urandom | tr -d ' \n' > "$rigProxyNew" && printf '\n' >> "$rigProxyNew" && mv "$rigProxyNew" "$rigProxyTokenFile" ) || { echo "⛔ ERROR: $MDSC_CMD --rig-model-proxy: the token could not be made" >&2 ; set +e ; return 1 ; }
 		fi
 		chmod 600 "$rigProxyTokenFile"
-		rigProxyToken="$( head -1 "$rigProxyTokenFile" )"
+		IFS= read -r rigProxyToken < "$rigProxyTokenFile" || :
 		echo "# $MDSC_CMD --rig-model-proxy: the token of the listener is in $rigProxyTokenFile" >&2
+		type AgentsToolsRigLinkChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+		rigProxyWords=() agentsRigListen=( "$rigProxyPort" "$rigProxyToken" ) agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125 agentsRigLinkExplain=yes
+		AgentsToolsRigLinkUrlWordsInto rigProxyWords || { set +e ; return 1 ; }
 		set +e
-		exec "$rigProxyPython" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelProxy.py" --port "$rigProxyPort" --token "$rigProxyToken" --tools "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --scratch "${MMDAPP:-/nonexistent}/.local/temp"
+		AgentsToolsRigLinkChannel AgentsToolsRigLinkHandleListen "${rigProxyWords[@]}"
+		return $?
 	;;
 
 esac

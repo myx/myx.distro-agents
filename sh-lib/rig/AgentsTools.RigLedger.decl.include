@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigLedger.decl.include -- the rig’s ledger of commands: a command frame with an id is run once for a client, and a repeated id gets the stored answer.
+## The answer is kept in .local/agents/rig-ledger/<client-id>/<id> for MDAT_RIG_FLOW_SECONDS (a day by default). Sourced, never run. Functions only.
+##
+
+## The answer to one command of a client: the stored frames where the id was run, else the frames of the command words, tagged with the id. They are kept once they end with a `result` or `denied` frame, whether or not the client is still there to read them.
+AgentsToolsRigLedgerRun(){ ## client id, id, command words...
+	local ledDir="${MMDAPP:-/nonexistent}/.local/agents/rig-ledger/$1" ledId="$2" ledStatus ledLast
+	shift 2
+	[ ! -f "$ledDir/$ledId" ] || { cat "$ledDir/$ledId" ; return 0 ; }
+	mkdir -p "$ledDir" || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
+	"$@" | LC_ALL=C awk -v id="$ledId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk" > "$ledDir/$ledId.part"
+	ledStatus="${PIPESTATUS[1]}"
+	IFS= read -r ledLast <<< "$( tail -n 1 "$ledDir/$ledId.part" )" || :
+	cat "$ledDir/$ledId.part"
+	case "$ledStatus:$ledLast" in
+		0:'{"frameOp":"result"'*|0:'{"frameOp":"denied"'*) mv "$ledDir/$ledId.part" "$ledDir/$ledId" ;;
+		*) rm -f "$ledDir/$ledId.part" ;;
+	esac
+}

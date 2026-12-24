@@ -21,7 +21,7 @@ rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; 
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigSshCarrierCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigHoldersEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
@@ -83,9 +83,9 @@ rigFlat(){ LC_ALL=C tr '\n' ' ' < "$1" ; }
 
 echo "-- 1. the words --"
 rigWords "ssh://rig-client@rig.example:24022"
-rigAssert "with a user and a port" "$rigRc $( rigFlat "$rigTmp/out" )" "0 ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $rigKey -p 24022 rig-client@rig.example "
+rigAssert "with a user and a port" "$rigRc $( rigFlat "$rigTmp/out" )" "0 ssh -T -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $rigKey -p 24022 rig-client@rig.example "
 rigWords "ssh://rig.example"
-rigAssert "with neither: no port word, no user" "$rigRc $( rigFlat "$rigTmp/out" )" "0 ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $rigKey rig.example "
+rigAssert "with neither: no port word, no user" "$rigRc $( rigFlat "$rigTmp/out" )" "0 ssh -T -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $rigKey rig.example "
 
 echo "-- 2. nothing turns the check off --"
 rigWords "ssh://rig-client@rig.example:24022"
@@ -113,9 +113,10 @@ rigPath="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 rigAs client rig-client bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include" && AgentsToolsRigLinkSyncUrl board'
 rigAssert "the board is synced" "$rigRc $( cat "$rigTmp/out" )" "0 SYNCED board 1 0"
 rigAssert "the item is in the cache as the rig has it" "$( cmp -s "$rigTmp/rig/data/board/running/task-20261006T0900Z-one.md" "$rigTmp/client/ws/.local/cache/rig-client/board/running/task-20261006T0900Z-one.md" && echo same )" "same"
-rigAssert "the stand-in was called with the words of the carrier" "$( rigFlat "$rigTmp/ssh.args" )" "-T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $rigKey -p 24022 rig-client@rig.example "
+rigAssert "the stand-in was called with the words of the carrier" "$( rigFlat "$rigTmp/ssh.args" )" "-T -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $rigKey -p 24022 rig-client@rig.example "
 rigRigName=other.example ; rigCarrier
 rm -rf "$rigTmp/client/ws/.local/cache"
+rigAs client rig-client bash "$rigTools" --rig-link stop
 rigAs client rig-client bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include" && AgentsToolsRigLinkSyncUrl board'
 rigAssert "a rig that answers to another name than the host of the URL refuses the proof, and nothing is cached" "$rigRc $( cat "$rigTmp/out" ) $( [ -e "$rigTmp/client/ws/.local/cache/rig-client/board" ] && echo cached || echo none )" "1 REFUSED refused none"
 rigPath="/usr/bin:/bin:/usr/sbin:/sbin"

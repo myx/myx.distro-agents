@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on where a run answers the person whose message it started for. It runs the real functions.
 ## They are the report route, ReportFindings, AgentsHarnessAsk and the no-target send (AgentsHarnessToolSendMessageRun). Held:
-##   1. A handback goes into the request thread where the run's own thread is that thread. Its person must be the human-owner or hold tier-client or above.
-##      A direct conversation's thread counts only as the request itself. Any other person keeps the coordinator duty thread.
+##   1. A handback goes into the run's own channel thread, addressed to the coordinator. Its person must be the human-owner or hold tier-client or above.
+##      A direct conversation's thread counts only as the request itself. A run with no thread of its own keeps the coordinator duty thread.
 ##   2. ReportFindings, the real report function, posts exactly once, to the route the same rule gives.
 ##   3. A question with no target is asked in the request thread, addressed to that person, under the same rule. Any other keeps the owner route.
 ##   4. A send with no target goes where the member was last asked, if that is younger than three owed periods, else into the request thread.
@@ -165,7 +165,7 @@ rigAssert "a direct thread that is not the request is still refused: the report 
 rigRoute rig-direct ""
 rigAssert "a run with no request thread: a direct thread keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
 rigRoute rig-chan "$rigOwnerThread $rigDirectThread"
-rigAssert "two conversation threads are no request: the report keeps the coordinator duty thread, and no root is read" "$( rigTo ):$( rigGateReads )" "CRIGDUTY01:1700000000.000300|magic-coordinator:0"
+rigAssert "two conversation threads are no request: the report goes to the run's own channel thread, and no root is read" "$( rigTo ):$( rigGateReads )" "session-current|magic-coordinator:0"
 rigAuthor UCLIENT0001
 rigRoute rig-chan "$rigOwnerThread"
 rigAssert "a contact at tier-client wrote the root: the report goes into that thread" "$( rigTo )" "session-current|magic-coordinator"
@@ -246,6 +246,13 @@ printf '%s\tslack:DRIGOWED02:1700000000.000500\tUPERSON1\ta question\n' "$(( $( 
 rigSend CRIGREQ01:1700000000.000100
 rigAssert "a reply owed for a day is stale: exactly one post, in the thread the run was started for" "$( rigSendCount ):$( rigSendTarget )" "1:CRIGREQ01:1700000000.000100"
 rigAssert "no function was missing from the send rig beyond the two stubbed helpers" "$( LC_ALL=C grep 'not found' "$rigTmp/send.out" | head -3 | LC_ALL=C cut -c1-200 | LC_ALL=C tr '\n' '|' || : )" ""
+
+echo "-- 5. a run with its own channel thread and no request thread reports there, never into the coordinator duty thread --"
+rigAuthor URIGOWNER
+rigRoute rig-chan ""
+rigAssert "a run whose own thread is a channel thread and which has no request thread: the report goes to its own thread, addressed to the coordinator" "$( rigTo )" "session-current|magic-coordinator"
+rigRoute rig-direct ""
+rigAssert "control: a direct own thread that is no request keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
 
 if [ "$rigFail" -ne 0 ] ; then echo "⛔ REQUEST THREAD ROUTE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1 ; fi
 printf 'REQUEST_THREAD_ROUTE: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

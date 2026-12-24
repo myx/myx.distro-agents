@@ -13,7 +13,7 @@ AgentsToolsRigBoardCallField(){ ## frame line, path
 
 ## One refusal frame: the code, and the detail where there is one.
 AgentsToolsRigBoardCallDeny(){ ## code, [detail]
-	printf '{"op":"denied","code":"%s"%s}\n' "$1" "${2:+,\"detail\":\"$2\"}"
+	printf '{"frameOp":"denied","refuseCode":"%s"%s}\n' "$1" "${2:+,\"refuseDetail\":\"$2\"}"
 }
 
 ## Whether a value fits its kind: rc 0 where it does.
@@ -46,17 +46,17 @@ AgentsToolsRigBoardCallItemFile(){ ## call word, item name
 AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
 	local callContact="$1" callSession="$2" callWorkspace="$3" callFrame="$4" callOp callRow callNames callOptions callMemberOpt callWord callScope callItem callFile callMember callCount callIndex=0 callArg callWant="" callGiven=0 callEntry callGate callRc=0 callOut callErr
 	local callArgs=() callEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
-	callOp="$( AgentsToolsRigBoardCallField "$callFrame" operation )"
+	callOp="$( AgentsToolsRigBoardCallField "$callFrame" operationName )"
 	callRow="$( LC_ALL=C awk -F'\t' -v op="$callOp" '/^#/ || NF == 0 { next ; } $1 == op { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-board-calls.list" )"
 	[ -n "$callRow" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
 	IFS=$'\t' read -r callNames callOptions callMemberOpt callWord callScope <<< "$callRow"
-	[ "$( AgentsToolsRigBoardCallField "$callFrame" call )" = "$callWord" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
+	[ "$( AgentsToolsRigBoardCallField "$callFrame" callWord )" = "$callWord" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
 	[ "$callMemberOpt" != "-" ] || callMemberOpt=""
-	callCount="$( AgentsToolsRigBoardCallField "$callFrame" args.__count )"
+	callCount="$( AgentsToolsRigBoardCallField "$callFrame" callArgs.__count )"
 	case "$callCount" in ''|*[!0-9]*) AgentsToolsRigBoardCallDeny not-listed ; return 0 ;; esac
 	[ "$callCount" -le 12 ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
 	while [ "$callIndex" -lt "$callCount" ] ; do
-		callArg="$( AgentsToolsRigBoardCallField "$callFrame" "args.$callIndex" )"
+		callArg="$( AgentsToolsRigBoardCallField "$callFrame" "callArgs.$callIndex" )"
 		callIndex=$(( callIndex + 1 ))
 		if [ -n "$callWant" ] ; then
 			AgentsToolsRigBoardCallKindOk "$callWant" "$callArg" || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
@@ -92,7 +92,7 @@ AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
 			AgentsToolsRigApiGateDeniedFrame "$callGate" ; return 0
 		}
 	fi
-	callMember="$( AgentsToolsRigBoardCallField "$callFrame" member )"
+	callMember="$( AgentsToolsRigBoardCallField "$callFrame" actingMember )"
 	if [ -n "$callMember" ] ; then
 		case "$callMember" in [!A-Za-z]*|*[!A-Za-z0-9._-]*) AgentsToolsRigBoardCallDeny not-listed ; return 0 ;; esac
 		callGate="$( AgentsToolsRigApiGate "$callContact" act-as "$callWorkspace" "$callMember" )" || {
@@ -104,6 +104,6 @@ AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
 	callOut="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/rig-call.XXXXXX" )" || { AgentsToolsRigBoardCallDeny unavailable ; return 0 ; }
 	callErr="$callOut.err"
 	env MDAT_SESSION_ID="$callSession" ${callMemberOpt:+MDAT_RIG_ACTS_AS="$callMember"} bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" "$callOp" ${callMemberOpt:+"$callMemberOpt" "$callMember"} "${callArgs[@]}" > "$callOut" 2> "$callErr" < /dev/null || callRc=$?
-	printf '{"op":"result","rc":%s,"out":"%s","err":"%s"}\n' "$callRc" "$( { cat "$callOut" ; printf X ; } | LC_ALL=C awk -f "$callEscape" )" "$( { cat "$callErr" ; printf X ; } | LC_ALL=C awk -f "$callEscape" )"
+	printf '{"frameOp":"result","returnCode":%s,"outputText":"%s","errorText":"%s"}\n' "$callRc" "$( { cat "$callOut" ; printf X ; } | LC_ALL=C awk -f "$callEscape" )" "$( { cat "$callErr" ; printf X ; } | LC_ALL=C awk -f "$callEscape" )"
 	rm -f "$callOut" "$callErr"
 }

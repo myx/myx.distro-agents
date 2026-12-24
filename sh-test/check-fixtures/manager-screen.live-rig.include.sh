@@ -19,8 +19,8 @@
 ##   rigLiveVal <tag> [<name>]      a value the screen printed, `<tag>.<name>=`
 ##   rigLiveCalls <pattern>         how many lines of the call log match, as grep -E reads them
 ##   rigLiveRows <tag>              the ids of the rows at the level the screen is at, as `<tag>=<id> <id>...`
-##   rigLiveSession <id> [<member>] a session of the scratch workspace: a spawn record, and one process the registry
-##                                  finds by `--session-id <id>` (the audit's own recipe, S7.16)
+##   rigLiveSession <id> [<member>] a session of the scratch workspace: its state, spawn record, live block, and one
+##                                  process the registry finds by `--session-id <id>` (the audit's own recipe, S7.16)
 ##   rigLiveSkill <member> <name>   a skillset file of the rig's own member folder, `<name>` its file name
 ##   rigLivePreset <name> <body>    a preset of the scratch workspace: `.local/.agents/preset-<name>.agent.env`
 ##   rigLiveEnd                     ends the processes it started
@@ -112,32 +112,30 @@ rigLiveOp(){ ## the dispatcher itself, in the rig, as the console operator calls
 		bash "$rigFn" "$@" ) 2>&1
 }
 rigLiveSession(){ ## id, member
-	local liveId="$1" liveMember="${2:-magic-tester}" liveDir="$rigWs/.local/agents/spawned/$1" livePid
-	mkdir -p "$liveDir" || rigRefuse "the spawn record folder could not be made: $liveDir"
-	cat > "$liveDir/$liveId.spawn.md" <<EOF || rigRefuse "the spawn record could not be written"
----
-session-id: $liveId
-spawn-id: $liveId
-tracking-name: $liveId
-host: $( hostname -s 2>/dev/null )
-workspace: ws-live-rig
-owner: $liveMember
-status: spawn-started
-started-at: $( date '+%Y-%m-%d %H:%M %z' )
-reports-to: magic-coordinator
-session-comment: $liveId
----
-
-# Spawn session: $liveId
-EOF
+	local liveId="$1" liveMember="${2:-magic-tester}" liveSession="$rigWs/.local/agents/sessions/$1" liveNow livePid
+	local MMDAPP="$rigWs"
+	mkdir -p "$rigWs/.local/agents/spawned/$1" "$liveSession/control" || rigRefuse "the session and spawn record folders could not be made: $liveId"
+	liveNow="$( date '+%Y-%m-%d %H:%M %z' )"
+	printf 'state: running\nstate-at: %s\nreason: the rig says so\nseq: 1\n' "$liveNow" > "$liveSession/control/state" \
+		|| rigRefuse "the session state could not be written: $liveId"
+	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
+	{
+		printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nworkspace: ws-live-rig\nowner: %s\nstatus: spawn-started\nstarted-at: %s\nreports-to: magic-coordinator\nsession-comment: %s\n---\n\n# Spawn session: %s\n' \
+			"$liveId" "$liveId" "$liveId" "$( hostname -s 2>/dev/null )" "$liveMember" "$liveNow" "$liveId" "$liveId"
+	} | AgentsSpawnRecordWrite "$liveId" "$liveId" || rigRefuse "the spawn record could not be written: $liveId"
 	## a command line that carries `--session-id <id>`: `bash -c 'sleep N'` alone execs the sleep and loses it, so `; :` keeps bash
 
 	bash -c 'sleep 600; :' "$liveId" --session-id "$liveId" > /dev/null 2>&1 &
 	livePid=$!
 	rigProcNote "$livePid"
 	rigLiveProcs+=( "$livePid" )
+	printf '%s\n' "$livePid" > "$liveSession/control/pid" || rigRefuse "the session pid could not be written: $liveId"
 	sleep 1
 	[ "$( ps -o pid= -p "$livePid" 2> /dev/null | tr -d ' ' )" = "$livePid" ] || rigRefuse "the stand-in session did not start: $liveId"
+	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
+	AgentsToolsSpawnedSessionRecords "$liveId" own > /dev/null || rigRefuse "the session records list could not be made: $liveId"
+	type AgentsToolsSessionLiveBlockWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+	AgentsToolsSessionLiveBlockWrite "$liveId" 1 || rigRefuse "the live block could not be written: $liveId"
 }
 rigLiveSkill(){ ## member, file name
 	mkdir -p "$rigHome/skills/$1" || rigRefuse "the member folder could not be made: $rigHome/skills/$1"

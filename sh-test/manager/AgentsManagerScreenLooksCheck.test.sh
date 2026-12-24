@@ -3,10 +3,10 @@
 ## screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and
 ## where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh), which
 ## prints rows in the forms the operations print, at once, after a wait, or fails, as the case says.
-## Held: a window that waits for its first rows says `Populating <its name>...` in a pale look, the list under its
-## fixed rows and the left window on its first line, and no more once the rows have come; a list that was read and
-## holds nothing, and one whose read failed, do not say it; the log of an item says it under its head until its
-## lines have come; a screen with no reader waits for nothing. The frame of the window without the keys is drawn in
+## Held: a window that waits for its first rows shows the big spinner in the centre of the left window, and the list
+## holds only its fixed rows; no word of filling stays once the rows have come; a list that was read and holds nothing,
+## and one whose read failed, do not say it waits; the log of an item is marked as being read until its lines have come;
+## a screen with no reader waits for nothing. The frame of the window without the keys is drawn in
 ## a paler palette entry than the one with them, and behind a dialog both are, the double line staying where it
 ## was. A session whose list row ends with the total of its tokens shows it short in a narrow column after its
 ## state, the figures one under another, where a row has 34 cells, and not in a narrower list; a row without that
@@ -84,18 +84,19 @@ rigLook(){ ## tag, line of the screen counted from 0, from, to -- the letters of
 }
 
 echo "-- a window that waits for its first rows says so, in a pale look --"
-rigCase waits rows --manager-session-list 'sleep 1'
+rigCase waits rows --manager-session-active-list 'sleep 1'
 rigScript <<'RIGSCRIPT'
 turn
 at @activity active-sessions
 turn
 turn
 get w
-cells wView 2 1 83
+show ws
+cells wSpinnerTop 19 37 46
+cells wSpinnerBottom 21 37 46
 cells wList1 2 85 119
 cells wList2 3 85 119
 cells wList3 4 85 119
-roles wr
 wait sessions 30
 get r
 show rs
@@ -103,8 +104,8 @@ cells rList3 3 85 119
 RIGSCRIPT
 rigAssert "the sessions are being read, and none has come yet"       "$( rigVal w.path ) $( rigVal w.reading ) $( rigVal w.rows )" "magic-team/activity/active-sessions list:magic-team/activity 1"
 rigAssert "no word of filling stands under the row that goes up: the root holds ready information only"     "[$( rigVal wList1 )][$( rigVal wList2 )][$( rigVal wList3 )]" "[>..][][]"
-rigAssert "and the left window shows the table of the root on its first line, not a word of filling" "$( printf '%s' "$( rigVal wView )" | sed 's/  */ /g' )" " FOLDER WHAT"
-rigAssert "nothing of filling follows the row that goes up" "$( rigHolds wr 'Populating' )" "0"
+rigAssert "and the left window waits in its centre with the big spinner, not the table of the root" "$( rigVal wSpinnerTop )/$( rigVal wSpinnerBottom )/$( rigHolds ws 'FOLDER WHAT' )" "┌───────┐/└───────┘/0"
+rigAssert "nothing of filling follows the row that goes up" "$( rigHolds ws 'Populating' )" "0"
 rigAssert "once the rows have come neither says it"                  "$( rigVal r.rows ) $( rigHolds rs 'Populating' ) [$( rigVal rList3 | LC_ALL=C cut -c1-16 )]" "2 0 [ daily of Monday]"
 
 echo "-- read and empty, and a failed read, keep their own words --"
@@ -221,7 +222,7 @@ wait sessions 30
 get k
 cells k1 3 85 119
 at @activity closed-sessions
-turn
+wait closed-sessions 30
 cells k2 3 85 119
 cells k3 4 85 119
 cells k4 5 85 119

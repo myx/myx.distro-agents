@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the client of the model proxy, run rather than read: `DistroAgentsTools.fn.sh --rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]` sends one HTTP request for a model
-## provider through the link, as a rig client, and gives the answer as it streams: a head (`STATUS <code>`, then a line `H <header>` for each header), an empty line, and then the raw body. Over a stand-in `ssh`
-## that runs the rig’s helper and a stand-in `curl` that stays in the rig; no network. Held:
-##   1. the owner’s request: the head says 200 and the content type, the body is the provider’s own, byte for byte, and the call ends 0
-##   2. the headers and the body of the call are those of the files, and the rig’s credential is the only one the provider gets
-##   3. refused as every call of the link is, with 125, the code on standard error and a sentence that says what to do: a contact below the owner (`tier`), a provider that is not listed (`not-listed`)
-##   4. a workspace that is no rig client says so and asks nothing; a call with no provider, a method that is no word, or a file that is not there is refused before the link is made
+## AgentsRigModelClientCheck -- `--rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]`, run, not read: one request through the link as a rig client, over a stand-in `ssh` and `curl`.
+## Held: head and body come back as the provider gave them; the headers and body sent are those of the files; a refusal is code 125 with a sentence; a workspace that is no rig client asks nothing; a large body and a long stream stay in time.
 ## Offline; only the rig’s own trees are written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -20,7 +15,7 @@ rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this mac
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigModelClientCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigHoldersEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
@@ -77,6 +72,7 @@ done
 [ -z "$data" ] || cat "${data#@}" > "$RIG_TMP/curl.body"
 printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nx-request-id: abc\r\n\r\n' > "$hdr"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n'
+[ ! -f "$RIG_TMP/lines" ] || awk -v n="$( cat "$RIG_TMP/lines" )" 'BEGIN { for ( i = 0 ; i < n ; i++ ) print "data: line " i }'
 RIG_CURL
 chmod +x "$rigTmp/rbin/curl"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' > "$rigTmp/canned"
@@ -101,6 +97,22 @@ rigAssert "the hop headers are not in the head, and an ordinary one is" "$( grep
 echo "-- 2. what the provider got --"
 rigAssert "the body of the file, the headers of the file the row allows, and not the client’s own credential" "$( cat "$rigTmp/curl.body" ) $( grep -c -i -x 'anthropic-version: 2023-06-01' "$rigTmp/curl.argv" ) $( grep -c 'CLIENT-SECRET' "$rigTmp/curl.argv" )" '{"model":"m","stream":true} 1 0'
 rigAssert "the rig’s own credential, through the config file" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" )" "1"
+
+echo "-- 2b. a large body --"
+awk 'BEGIN { printf "{\042p\042:\042" ; for ( i = 0 ; i < 20000 ; i++ ) printf "ab\134\042cd\134\134ef\tgh \303\251 0123456789 " ; printf "\042}" }' > "$rigTmp/big.json"
+rigStart="$( date +%s )"
+rigAs client-boss rig-client bash "$rigTools" --rig-model-call anthropic POST /v1/messages --header-file "$rigTmp/headers.txt" --body-file "$rigTmp/big.json"
+rigTook=$(( $( date +%s ) - rigStart ))
+rigAssert "a body of 600 KB reaches the provider byte for byte, and in under 15 seconds" "$rigRc $( cmp -s "$rigTmp/curl.body" "$rigTmp/big.json" && echo same || echo different ) $( [ "$rigTook" -lt 15 ] && echo fast || echo "slow:$rigTook" )" "0 same fast"
+
+echo "-- 2c. a long stream --"
+printf 1500 > "$rigTmp/lines"
+{ cat "$rigTmp/canned" ; awk 'BEGIN { for ( i = 0 ; i < 1500 ; i++ ) print "data: line " i }' ; } > "$rigTmp/long.expected"
+rigStart="$( date +%s )"
+rigAs client-boss rig-client bash "$rigTools" --rig-model-call anthropic POST /v1/messages --header-file "$rigTmp/headers.txt" --body-file "$rigTmp/body.json"
+rigTook=$(( $( date +%s ) - rigStart ))
+rigAssert "1500 lines of a stream arrive whole, in order, and in under 10 seconds" "$rigRc $( awk 'body { print ; } /^$/ && !body { body = 1 ; }' "$rigTmp/out" | cmp -s - "$rigTmp/long.expected" && echo same || echo different ) $( [ "$rigTook" -lt 10 ] && echo fast || echo "slow:$rigTook" )" "0 same fast"
+rm -f "$rigTmp/lines"
 
 echo "-- 3. refused --"
 rigBefore="$( rigCalls )"

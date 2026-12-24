@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on `CLI Presets and Tiers` of the Configuration of the manager screen (sh-lib/manager/AgentsManagerScreen.CliPresets.py), run through the stand-in terminal of the driver and a stand-in
-## for the dispatcher that prints the fixture. Held: the feature stands in the Configuration with its folders `CLI Service Presets` and `Member Tier Assignments`; presets are listed by name with what each extends; Enter on a choice
-## offers its list and saves through --manager-scope-set (scope and name as words, value on standard input alone); the CLI service of an extending preset is locked; `n` makes a preset through the wizard; `e` and Enter edit
+## for the dispatcher that prints the fixture. Held: the feature stands in the Configuration with its folders `CLI Service Presets` and `Member Tier Assignments`; presets are listed by name with what each extends; a preset opens no
+## raw-variable level there (those belong to Scope Settings in the Settings root); `n` makes a preset through the wizard; `e` and Enter edit
 ## a preset (a name changed there renames it, its users following); the tiers list the team and the members, and Enter on a tier of the team offers the presets. Offline.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
@@ -107,46 +107,18 @@ rigAssert "Settings holds Scope Settings first and no presets or tiers: those ar
 rigAssert "Presets lists the presets by their scope ids" "$( printf '%s\n' "$rigOut" | sed -n "s/^rows=//p" | sed -n 1p )" ".. agents:preset-rig-base agents:preset-rig-ext"
 rigAssert "the folder selected shows them as one table: the preset, what it extends, its CLI service, its model, its effort, and by whom it is used" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^p|" | grep -c -F -- 'PRESET' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^p|" | grep -c -F -- 'rig-ext   rig-base' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^p|" | grep -c -F -- 'claude' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^p|" | grep -c -F -- 'magic-team' || : )" "1 1 3 1"
 
-echo "-- a variable by its kind --"
-rigCase kinds
+echo "-- the raw preset variables are not in the Configuration --"
+rigCase raw
 rigScript <<'RIGSCRIPT'
 turn
 at @clipresets presets agents:preset-rig-ext
 turn
 wait list 10
 rowids keys
-keys DOWN DOWN
-wait focus 10
-turn
-keys ENTER
-turn
-get locked
-keys DOWN
-wait focus 10
-turn
-keys ENTER
-turn
-get choice
-show choice
-keys DOWN SPACE
-turn
-get picked
-keys ENTER
-turn
-wait action 30
-turn 2
-keys DOWN
-wait focus 10
-turn
-keys ENTER
-turn
-get number
+get raw
 RIGSCRIPT
-rigAssert "the variables the preset holds and those it does not, in the order of the operation" "$( printf '%s\n' "$rigOut" | sed -n "s/^keys=//p" | sed -n 1p )" ".. PRESET_EXTEND PRESET_CLI_SERVICE PRESET_EFFORT PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE"
-rigAssert "the CLI service of a preset that extends is locked: no form opens, and the status line says why" "[$( printf '%s\n' "$rigOut" | sed -n "s/^locked.dialog=//p" | sed -n 1p )] $( printf '%s\n' "$rigOut" | sed -n "s/^locked.notice=//p" | sed -n 1p | LC_ALL=C cut -c1-80 )" "[] PRESET_CLI_SERVICE cannot be edited: it extends a preset: the CLI service is the"
-rigAssert "the effort, a parameter the preset did not hold, opens a form of a choice, titled by it, with its list" "$( printf '%s\n' "$rigOut" | sed -n "s/^choice.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 ) $( printf '%s\n' "$rigOut" | sed -n "s/^choice.dialogTitle=//p" | sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^choice|" | grep -c -F -- 'default' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^choice|" | grep -c -F -- 'high' || : )" "setting:choice PRESET_EFFORT 1 1"
-rigAssert "its OK saves in that scope by --manager-scope-set, the scope and the name as words and the value alone on the standard input" "$( LC_ALL=C grep -c -x -F -- '[--manager-scope-set][agents:preset-rig-ext][PRESET_EFFORT]' "$MANAGER_SCREEN_RIG/words" || : ) $( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null )" "1 default"
-rigAssert "a whole number is asked as a number, in its range" "$( printf '%s\n' "$rigOut" | sed -n "s/^number.dialog=//p" | sed -n 1p | LC_ALL=C cut -d'|' -f1 ) $( printf '%s\n' "$rigOut" | sed -n "s/^number.dialogTitle=//p" | sed -n 1p )" "setting-number:number PRESET_CONTEXT_MAX_SIZE"
+rigAssert "the CLI Presets folder opens no raw-variable level for a preset" "$( printf '%s\n' "$rigOut" | sed -n "s/^keys=//p" | sed -n 1p )" ".."
+rigAssert "a preset's raw variables are read only by Scope Settings" "$( printf '%s\n' "$rigOut" | sed -n "s/^raw.path=//p" | sed -n 1p ) / $( grep -c -x -F -- '--manager-scope-read agents:preset-rig-ext' "$MANAGER_SCREEN_RIG/calls" || : )" "configuration/clipresets/presets/agents:preset-rig-ext / 0"
 
 echo "-- a preset made --"
 rigCase made

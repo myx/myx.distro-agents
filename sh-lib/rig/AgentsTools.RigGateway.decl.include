@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.RigGateway.decl.include -- the rig’s end of a connection on a stream: one JSON object a line on stdin, one a line on stdout, nothing else on stdout. The carrier moves the
-## lines; this is the core every carrier shares. The frames: hello, challenge, prove, ready (or refused, revoked), then call (a board call, AgentsTools.RigBoardCall.decl.include), post (a relayed write, AgentsTools.RigPost.decl.include), mail (the replies of the team, AgentsTools.RigMail.decl.include), http (the model proxy, AgentsTools.RigModel.decl.include), sync and bye. A call is checked at each frame: the session is live
+## lines; this is the core every carrier shares. A client that sends `multiplexMode` in its hello has its frames run at once, by AgentsRigMux.py. The frames: hello, challenge, prove, ready (or refused, revoked), then call (a board call, AgentsTools.RigBoardCall.decl.include), post (a relayed write, AgentsTools.RigPost.decl.include), mail (the replies of the team, AgentsTools.RigMail.decl.include), http (the model proxy, AgentsTools.RigModel.decl.include), sync and bye. A call is checked at each frame: the session is live
 ## (AgentsToolsRigSessionRequest) and the contact may make it (AgentsToolsRigApiGate). Sourced, never run. Functions only.
 ##
 
@@ -12,86 +12,101 @@ AgentsToolsRigGatewayField(){ ## frame line, path
 	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
 }
 
+## The answer to one frame of a live session, on standard output: the handler of its op, or a `denied` frame.
+AgentsToolsRigGatewayOp(){ ## op word, contact id, client id, session id, workspace, frame line
+	local opWord="$1" opContact="$2" opClient="$3" opSession="$4" opWorkspace="$5" opLine="$6" opGate opCode opDetail opManifest opToken opItems=()
+	case "$opWord" in
+		call) type AgentsToolsRigBoardCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigBoardCall.decl.include" ; AgentsToolsRigBoardCall "$opContact" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
+		post) type AgentsToolsRigPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPost.decl.include" ; AgentsToolsRigPost "$opContact" "$opClient" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
+		http) type AgentsToolsRigModelCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigModel.decl.include" ; AgentsToolsRigModelCall "$opContact" "$opClient" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
+		mail) type AgentsToolsRigMail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigMail.decl.include" ; AgentsToolsRigMail "$opContact" "$opClient" "$opWorkspace" "$opLine" ; return 0 ;;
+	esac
+	case "$opWord:$( AgentsToolsRigGatewayField "$opLine" syncSubject )" in
+		sync:board) ;;
+		*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;;
+	esac
+	opGate="$( AgentsToolsRigApiGate "$opContact" sync:board "$opWorkspace" "" )" || {
+		opCode="${opGate%% *}" ; opDetail="${opGate#* }" ; opDetail="${opDetail# }"
+		printf '{"frameOp":"denied","refuseCode":"%s","refuseDetail":"%s"}\n' "$opCode" "$opDetail"
+		return 0
+	}
+	type AgentsToolsBoardStatesItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	AgentsToolsBoardStatesItemsInto opItems ""
+	opManifest="$( AgentsToolsRigGatewayField "$opLine" manifestText )"
+	{
+		while IFS= read -r opToken ; do
+			[ -z "$opToken" ] || printf 'M\t%s\t%s\n' "${opToken%%:*}" "${opToken#*:}"
+		done <<< "${opManifest// /$'\n'}"
+		[ "${#opItems[@]}" -eq 0 ] || printf '%s\0' "${opItems[@]}" | xargs -0 cksum
+	} | LC_ALL=C awk -v root="$MDAT_DATA_ROOT/board/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigBoardFrames.awk"
+	printf '%s\n' '{"frameOp":"synced","syncSubject":"board"}'
+}
+
+## One frame of a live session, answered on standard output: the session is checked, the request id is read, and the handler runs once for an id that is a command. rc 1 where the session has ended, with its `denied` frame written, else 0.
+AgentsToolsRigGatewayFrame(){ ## session id, contact id, client id, workspace, op word, frame line
+	local frSession="$1" frContact="$2" frClient="$3" frWorkspace="$4" frWord="$5" frLine="$6" frGate frId=""
+	frGate="$( AgentsToolsRigSessionRequest "$frSession" )" || { printf '{"frameOp":"denied","refuseCode":"%s"}\n' "$frGate" ; return 1 ; }
+	case "$frLine" in *'"requestId":'*) frId="$( AgentsToolsRigGatewayField "$frLine" requestId )" ;; esac
+	case "$frId" in *[!A-Za-z0-9._-]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+	[ "${#frId}" -le 64 ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
+	if [ -z "$frId" ] ; then
+		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"
+	elif [ "$frWord" = "http" ] || [ "$frWord" = "sync" ] ; then
+		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine" | LC_ALL=C awk -v id="$frId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk"
+	else
+		type AgentsToolsRigLedgerRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLedger.decl.include"
+		AgentsToolsRigLedgerRun "$frClient" "$frId" AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"
+	fi
+}
+
 ## The rig end of one connection, until the client says bye or the stream ends. rc 0 where it ran as asked, 1 where the first frame was no hello.
 AgentsToolsRigGateway(){ ## rig name
-	local gwName="$1" gwLine gwSession gwChallenge gwNonce gwExpires gwFingerprint gwSignature gwAnswer gwWord gwClient gwContact gwIdentity gwGate gwCode gwDetail gwWorkspace="${MMDAPP##*/}"
-	local gwManifest gwToken gwItems=()
+	local gwName="$1" gwLine gwSession gwChallenge gwNonce gwExpires gwFingerprint gwSignature gwAnswer gwWord gwClient gwContact gwIdentity gwGate gwWorkspace="${MMDAPP##*/}"
+	local gwMux=""
 	type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
 	type AgentsToolsRigProofVerify > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include"
 	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	IFS= read -r gwLine || return 1
-	[ "$( AgentsToolsRigGatewayField "$gwLine" op )" = "hello" ] || { printf '%s\n' '{"op":"denied","code":"not-listed"}' ; return 1 ; }
-	gwFingerprint="$( AgentsToolsRigGatewayField "$gwLine" fingerprint )"
+	[ "$( AgentsToolsRigGatewayField "$gwLine" frameOp )" = "hello" ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 1 ; }
+	gwFingerprint="$( AgentsToolsRigGatewayField "$gwLine" keyFingerprint )"
+	case "$gwLine" in *'"multiplexMode":1'*) gwMux=1 ;; esac
+	[ -z "$gwMux" ] || command -v python3 > /dev/null 2>&1 || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 1 ; }
 	gwSession="$( AgentsToolsRigSession ssh )" || return 1
 	gwChallenge="$( AgentsToolsRigProofChallenge "$gwSession" )" || return 1
 	read -r gwNonce gwExpires <<< "$gwChallenge"
-	printf '{"op":"challenge","session":"%s","nonce":"%s","expires":%s}\n' "$gwSession" "$gwNonce" "$gwExpires"
+	printf '{"frameOp":"challenge","sessionId":"%s","proofNonce":"%s","expiresAt":%s}\n' "$gwSession" "$gwNonce" "$gwExpires"
 	IFS= read -r gwLine || { AgentsToolsRigSessionClose "$gwSession" eof || : ; return 0 ; }
 	gwSignature=""
-	[ "$( AgentsToolsRigGatewayField "$gwLine" op )" != "prove" ] || gwSignature="$( AgentsToolsRigGatewayField "$gwLine" signature )"
+	[ "$( AgentsToolsRigGatewayField "$gwLine" frameOp )" != "prove" ] || gwSignature="$( AgentsToolsRigGatewayField "$gwLine" proofSignature )"
 	gwAnswer="$( AgentsToolsRigProofVerify "$gwSession" "$gwNonce" "$gwName" "$gwFingerprint" <<< "$gwSignature" )" || :
 	case "$gwAnswer" in
 		ok\ *)
 			read -r gwWord gwClient gwContact <<< "$gwAnswer"
 			gwIdentity="$( AgentsToolsRigSessionAuthenticate "$gwSession" "$gwClient" )" || gwIdentity=""
-			case "$gwIdentity" in ok\ *) gwIdentity="${gwIdentity#ok }" ;; *) printf '%s\n' '{"op":"refused"}' ; AgentsToolsRigSessionClose "$gwSession" refused || : ; return 0 ;; esac
+			case "$gwIdentity" in ok\ *) gwIdentity="${gwIdentity#ok }" ;; *) printf '%s\n' '{"frameOp":"refused"}' ; AgentsToolsRigSessionClose "$gwSession" refused || : ; return 0 ;; esac
 		;;
 		revoked)
-			printf '%s\n' '{"op":"revoked"}'
+			printf '%s\n' '{"frameOp":"revoked"}'
 			AgentsToolsRigSessionClose "$gwSession" revoked || :
 			return 0
 		;;
 		*)
-			printf '%s\n' '{"op":"refused"}'
+			printf '%s\n' '{"frameOp":"refused"}'
 			AgentsToolsRigSessionClose "$gwSession" refused || :
 			return 0
 		;;
 	esac
-	printf '{"op":"ready","client":"%s","contact":"%s","identity":"%s"}\n' "$gwClient" "$gwContact" "$gwIdentity"
-	while IFS= read -r gwLine ; do
-		gwWord="$( AgentsToolsRigGatewayField "$gwLine" op )"
-		[ "$gwWord" != "bye" ] || break
-		gwGate="$( AgentsToolsRigSessionRequest "$gwSession" )" || { printf '{"op":"denied","code":"%s"}\n' "$gwGate" ; break ; }
-		if [ "$gwWord" = "call" ] ; then
-			type AgentsToolsRigBoardCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigBoardCall.decl.include"
-			AgentsToolsRigBoardCall "$gwContact" "$gwSession" "$gwWorkspace" "$gwLine"
-			continue
-		fi
-		if [ "$gwWord" = "post" ] ; then
-			type AgentsToolsRigPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPost.decl.include"
-			AgentsToolsRigPost "$gwContact" "$gwClient" "$gwSession" "$gwWorkspace" "$gwLine"
-			continue
-		fi
-		if [ "$gwWord" = "http" ] ; then
-			type AgentsToolsRigModelCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigModel.decl.include"
-			AgentsToolsRigModelCall "$gwContact" "$gwClient" "$gwSession" "$gwWorkspace" "$gwLine"
-			continue
-		fi
-		if [ "$gwWord" = "mail" ] ; then
-			type AgentsToolsRigMail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigMail.decl.include"
-			AgentsToolsRigMail "$gwContact" "$gwClient" "$gwWorkspace" "$gwLine"
-			continue
-		fi
-		case "$gwWord:$( AgentsToolsRigGatewayField "$gwLine" subject )" in
-			sync:board) ;;
-			*) printf '%s\n' '{"op":"denied","code":"not-listed"}' ; continue ;;
-		esac
-		gwGate="$( AgentsToolsRigApiGate "$gwContact" sync:board "$gwWorkspace" "" )" || {
-			gwCode="${gwGate%% *}" ; gwDetail="${gwGate#* }" ; gwDetail="${gwDetail# }"
-			printf '{"op":"denied","code":"%s","detail":"%s"}\n' "$gwCode" "$gwDetail"
-			continue
-		}
-		type AgentsToolsBoardStatesItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-		AgentsToolsBoardStatesItemsInto gwItems ""
-		gwManifest="$( AgentsToolsRigGatewayField "$gwLine" manifest )"
-		{
-			while IFS= read -r gwToken ; do
-				[ -z "$gwToken" ] || printf 'M\t%s\t%s\n' "${gwToken%%:*}" "${gwToken#*:}"
-			done <<< "${gwManifest// /$'\n'}"
-			[ "${#gwItems[@]}" -eq 0 ] || printf '%s\0' "${gwItems[@]}" | xargs -0 cksum
-		} | LC_ALL=C awk -v root="$MDAT_DATA_ROOT/board/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigBoardFrames.awk"
-		printf '%s\n' '{"op":"synced","subject":"board"}'
-	done
+	printf '{"frameOp":"ready","clientId":"%s","contactId":"%s","actingIdentity":"%s"%s}\n' "$gwClient" "$gwContact" "$gwIdentity" "${gwMux:+,\"multiplexMode\":1}"
+	[ ! -d "${MMDAPP:-/nonexistent}/.local/agents/rig-ledger" ] || find "${MMDAPP:-/nonexistent}/.local/agents/rig-ledger" -type f -mmin +"$(( ${MDAT_RIG_FLOW_SECONDS:-86400} / 60 + 1 ))" -delete
+	if [ -n "$gwMux" ] ; then
+		python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigMux.py" --tools "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --session "$gwSession" --contact "$gwContact" --client "$gwClient" --workspace "$gwWorkspace" || :
+	else
+		while IFS= read -r gwLine ; do
+			gwWord="$( AgentsToolsRigGatewayField "$gwLine" frameOp )"
+			[ "$gwWord" != "bye" ] || break
+			AgentsToolsRigGatewayFrame "$gwSession" "$gwContact" "$gwClient" "$gwWorkspace" "$gwWord" "$gwLine" || break
+		done
+	fi
 	AgentsToolsRigSessionClose "$gwSession" bye || :
 	return 0
 }

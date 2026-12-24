@@ -107,16 +107,15 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 			if [ "${harnessAgent:-}" = "magic-coordinator" ] ; then
 				routeTo="$harnessCurrentName"
 			else
-				## Into the coordinator's duty-session thread, where it reads its runs' reports, never a direct conversation of the human-owner's.
-				local routeDuty="" routeThread=""
-				IFS= read -r routeDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
-				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-				case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsToolsSessionStore "$routeDuty" )" || : ;; esac
-				case "$routeThread" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeThread" ;; *) routeTo="magic-coordinator" ;; esac
-				## A duty thread in a direct conversation is his: the run's own channel thread takes the report, addressed to the coordinator.
-				case "$routeTo" in [CG][A-Z0-9]*:*) ;; *) [ -z "$routeOwn" ] || routeTo="$harnessCurrentName" ;; esac
-				## A run started for a person's message reports in that message's thread, where its own thread is that one.
-				[ -z "$routeRequest" ] || [ "$routeOwn" != "$routeRequest" ] || routeTo="$harnessCurrentName"
+				## The run's own thread takes the report; with none, the coordinator's duty-session thread, never a direct conversation of the human-owner's.
+				routeTo="$harnessCurrentName"
+				if [ -z "$routeOwn" ] ; then
+					local routeDuty="" routeThread=""
+					IFS= read -r routeDuty 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
+					type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+					case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsToolsSessionStore "$routeDuty" )" || : ;; esac
+					case "$routeThread" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeThread" ;; *) routeTo="magic-coordinator" ;; esac
+				fi
 				## Addressed to the coordinator, whatever address the run gave: the addressee is the tooling's, never the run's.
 				routeAddress="magic-coordinator"
 			fi

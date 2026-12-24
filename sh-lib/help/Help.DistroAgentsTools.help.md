@@ -6506,7 +6506,9 @@
 			runs the permission-set ask): one entry a place,
 			`Tool[,Tool...]:<place>`, an entry
 			`<tool>[,<tool>...]:project:<selector words>` for projects,
-			and an entry `purpose: <text>` for the entries before it.
+			or `project:<selector words>` with no tool named for
+			Read, Grep and Glob, and an entry `purpose: <text>` for
+			the entries before it.
 			That set is for the asking
 			member alone. Its entries must cover the refused call, or
 			nothing is asked and the call comes back as a CORRECTION.

@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the rig side of the model proxy, run rather than read: a rig client sends one HTTP request for a model provider through the link (the frame `http`), and the rig makes it with its own credential and
-## streams the answer back as frames: `head` (the status and the headers), a `chunk` for each line of the body as it comes, and `end`. The proxy knows no model: a provider is a row of `rig-model-providers.list` (its base
-## URL, how it takes a credential, the path it may be asked for and the headers a client may send). Over a stand-in `ssh` that runs the rig’s helper and a stand-in `curl` that stays in the rig; no network. Held:
-##   1. the owner’s request is made as the row says: the URL of the provider, the method, the headers the row allows and none other, the body as sent; the credential the client sent is dropped and the rig’s own is put
-##      in, through a curl config file, so it is on no command line; the head says the status, and the chunks join to the body of the provider
-##   2. one usage row for the contact, with the client, the provider, the method, the path, the status, the sizes and the tokens the provider said (the last input and output counts it sent)
-##   3. refused with the code in a `denied` frame, and nothing asked of the provider: a contact below the owner with no grant (`tier anthropic tier-owner`), a provider that is not listed, a path outside the row’s prefix, a path
-##      that climbs, a method that is not GET or POST, a provider the rig holds no credential for (`unavailable`); with a grant for the provider a contact below the owner is allowed
+## AgentsRigModelCallCheck -- the rig side of the model proxy, run, not read: a rig client’s `http` frame is answered as `head`, `chunk` and `end` frames, over a stand-in `ssh` and `curl`.
+## Held: the request is made as the provider row says, with the rig’s own credential; one usage row is kept; a refusal is a `denied` frame with the provider not asked; a streaming POST gets the usage option once.
 ## Offline; only the rig’s own trees are written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -80,7 +74,7 @@ done
 [ -z "$cfg" ] || cat "$cfg" > "$RIG_TMP/curl.config"
 [ -z "$data" ] || cat "${data#@}" > "$RIG_TMP/curl.body"
 printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n' > "$hdr"
-printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n'
+if [ -f "$RIG_TMP/answer" ] ; then cat "$RIG_TMP/answer" ; else printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' ; fi
 RIG_CURL
 chmod +x "$rigTmp/rbin/curl"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' > "$rigTmp/canned"
@@ -95,26 +89,26 @@ chmod +x "$rigTmp/bin/ssh"
 rigField(){ printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" || : ; }
 rigRaw(){ ## client side, frame text -- the link run with the frame sent as it stands, every frame the rig answers with, one a line, in frames.out; ends at `end` or `denied`
 	local rawSide="$1" ; printf '%s' "$2" > "$rigTmp/frame.txt" ; rigAs "$rawSide" rig-client bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
-		RawHandler(){ local rawLine ; printf "%s\n" "$( cat "$RIG_TMP/frame.txt" )" >&3 ; while IFS= read -r -t 20 -u 4 rawLine ; do printf "%s\n" "$rawLine" ; case "$rawLine" in "{\"op\":\"end\""*|"{\"op\":\"denied\""*) break ;; esac ; done ; printf "{\"op\":\"bye\"}\n" >&3 ; }
+		RawHandler(){ local rawLine ; printf "%s\n" "$( cat "$RIG_TMP/frame.txt" )" >&3 ; while IFS= read -r -t 20 -u 4 rawLine ; do printf "%s\n" "$rawLine" ; case "$rawLine" in "{\"frameOp\":\"end\""*|"{\"frameOp\":\"denied\""*) break ;; esac ; done ; printf "{\"frameOp\":\"bye\"}\n" >&3 ; }
 		AgentsToolsRigLinkOpen rig.example RawHandler "$RIG_TMP/carrier.sh"'
 	cp "$rigTmp/out" "$rigTmp/frames.out"
 }
 rigFrame(){ ## provider, method, path, body, the header lines... -- the text of an `http` frame
 	local frProv="$1" frMeth="$2" frPath="$3" frBody="$4" frHeads="" frH ; shift 4
 	for frH in "$@" ; do frHeads="$frHeads${frHeads:+,}\"$frH\"" ; done
-	printf '{"op":"http","provider":"%s","method":"%s","path":"%s","h":[%s],"body":"%s"}' "$frProv" "$frMeth" "$frPath" "$frHeads" "$frBody"
+	printf '{"frameOp":"http","providerName":"%s","httpMethod":"%s","requestPath":"%s","headerLines":[%s],"bodyText":"%s"}' "$frProv" "$frMeth" "$frPath" "$frHeads" "$frBody"
 }
 rigCalls(){ [ -f "$rigTmp/curl.calls" ] && awk 'END { print NR ; }' "$rigTmp/curl.calls" || echo 0 ; }
 rigBodyText='{\"model\":\"m\",\"stream\":true}'
 
 echo "-- 1. the owner’s request --"
 rigRaw client-boss "$( rigFrame anthropic POST /v1/messages "$rigBodyText" 'content-type: application/json' 'accept: text/event-stream' 'x-api-key: CLIENT-SECRET' 'anthropic-version: 2023-06-01' 'x-evil: 1' )"
-rigHead="$( grep -m 1 '"op":"head"' "$rigTmp/frames.out" )"
-rigEnd="$( grep -m 1 '"op":"end"' "$rigTmp/frames.out" )"
-rigAssert "the head says 200 and the content type; the end says 0" "$( rigField "$rigHead" status ) $( rigField "$rigHead" headers | grep -c -i 'content-type: text/event-stream' ) $( rigField "$rigEnd" rc )" "200 1 0"
+rigHead="$( grep -m 1 '"frameOp":"head"' "$rigTmp/frames.out" )"
+rigEnd="$( grep -m 1 '"frameOp":"end"' "$rigTmp/frames.out" )"
+rigAssert "the head says 200 and the content type; the end says 0" "$( rigField "$rigHead" httpStatus ) $( rigField "$rigHead" headerText | grep -c -i 'content-type: text/event-stream' ) $( rigField "$rigEnd" returnCode )" "200 1 0"
 rigJoined=""
 while IFS= read -r rigLine ; do
-	case "$rigLine" in '{"op":"chunk"'*) rigPiece="$( printf '%s' "$rigLine" | LC_ALL=C awk -v path=data -v sentinel=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" ; rigJoined="$rigJoined${rigPiece%X}" ;; esac
+	case "$rigLine" in '{"frameOp":"chunk"'*) rigPiece="$( printf '%s' "$rigLine" | LC_ALL=C awk -v path=chunkData -v sentinel=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" ; rigJoined="$rigJoined${rigPiece%X}" ;; esac
 done < "$rigTmp/frames.out"
 rigAssert "the chunks join to the body of the provider" "$( [ "${rigJoined}X" = "$( cat "$rigTmp/canned"; printf X )" ] && echo same || echo different ) $( printf '%s' "$rigJoined" | grep -c 'input_tokens' )" "same 1"
 rigAssert "the URL, the method and the body as sent" "$( grep -c -x 'https://api.anthropic.com/v1/messages' "$rigTmp/curl.argv" ) $( grep -c -x 'POST' "$rigTmp/curl.argv" ) $( cat "$rigTmp/curl.body" )" "1 1 {\"model\":\"m\",\"stream\":true}"
@@ -129,20 +123,33 @@ rigAssert "one row: the client, the provider, the method, the path, the status, 
 echo "-- 3. refused --"
 rigBefore="$( rigCalls )"
 rigRaw client-ada "$( rigFrame anthropic POST /v1/messages "$rigBodyText" 'content-type: application/json' )"
-rigAssert "a contact at tier-admin with no grant: tier, the provider and the minimum" "$( rigField "$( head -1 "$rigTmp/frames.out" )" code ) $( rigField "$( head -1 "$rigTmp/frames.out" )" detail )" "tier anthropic tier-owner"
+rigAssert "a contact at tier-admin with no grant: tier, the provider and the minimum" "$( rigField "$( head -1 "$rigTmp/frames.out" )" refuseCode ) $( rigField "$( head -1 "$rigTmp/frames.out" )" refuseDetail )" "tier anthropic tier-owner"
 rigRaw client-boss "$( rigFrame nosuch POST /v1/messages "$rigBodyText" 'content-type: application/json' )"
-rigAssert "a provider that is not listed: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" code )" "not-listed"
+rigAssert "a provider that is not listed: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" refuseCode )" "not-listed"
 rigRaw client-boss "$( rigFrame anthropic POST /etc/passwd "$rigBodyText" 'content-type: application/json' )"
-rigAssert "a path outside the prefix of the row: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" code )" "not-listed"
+rigAssert "a path outside the prefix of the row: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" refuseCode )" "not-listed"
 rigRaw client-boss "$( rigFrame anthropic POST /v1/../../x "$rigBodyText" 'content-type: application/json' )"
-rigAssert "a path that climbs: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" code )" "not-listed"
+rigAssert "a path that climbs: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" refuseCode )" "not-listed"
 rigRaw client-boss "$( rigFrame anthropic DELETE /v1/messages "" 'content-type: application/json' )"
-rigAssert "a method that is not GET or POST: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" code )" "not-listed"
+rigAssert "a method that is not GET or POST: not-listed" "$( rigField "$( head -1 "$rigTmp/frames.out" )" refuseCode )" "not-listed"
 rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions "$rigBodyText" 'content-type: application/json' )"
-rigAssert "a provider the rig holds no credential for: unavailable" "$( rigField "$( head -1 "$rigTmp/frames.out" )" code )" "unavailable"
+rigAssert "a provider the rig holds no credential for: unavailable" "$( rigField "$( head -1 "$rigTmp/frames.out" )" refuseCode )" "unavailable"
 rigAssert "the provider was asked by none of them" "$( rigCalls )" "$rigBefore"
 rigRaw client-dan "$( rigFrame anthropic POST /v1/messages "$rigBodyText" 'content-type: application/json' )"
-rigAssert "with a grant for the provider a contact at tier-admin is allowed: the end says 0, and the provider was asked once more" "$( rigField "$( grep -m 1 '"op":"end"' "$rigTmp/frames.out" )" rc ) $(( $( rigCalls ) - rigBefore ))" "0 1"
+rigAssert "with a grant for the provider a contact at tier-admin is allowed: the end says 0, and the provider was asked once more" "$( rigField "$( grep -m 1 '"frameOp":"end"' "$rigTmp/frames.out" )" returnCode ) $(( $( rigCalls ) - rigBefore ))" "0 1"
+
+echo "-- 4. a streaming request to a provider that reports tokens on request --"
+printf 'OPENAI_API_KEY=sk-rig-openai\n' >> "$rigTmp/rig/ws/.local/.agents/magic-team.agent.env"
+printf 'data: {"choices":[{"delta":{"itemContent":"hi"}}],"usage":null}\n\ndata: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":9}}\n\ndata: [DONE]\n\n' > "$rigTmp/answer"
+rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\",\"stream\":true}' 'content-type: application/json' )"
+rigAssert "a streaming body with no stream_options goes on with include_usage, once" "$( grep -c -F '"stream_options":{"include_usage":true}' "$rigTmp/curl.body" ) $( grep -c -F 'stream_options' "$rigTmp/curl.body" )" "1 1"
+rigAssert "the usage row of that request counts the tokens the stream reported" "$( awk -F'\t' '$3 == "openai" { print $9 " " $10 }' "$rigUsage" )" "7 9"
+rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\",\"stream\":false}' 'content-type: application/json' )"
+rigAssert "a body that does not stream is sent as it is" "$( cat "$rigTmp/curl.body" )" '{"model":"m","stream":false}'
+rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\",\"stream\":true,\"stream_options\":{\"include_usage\":false}}' 'content-type: application/json' )"
+rigAssert "a body that has its own stream_options is sent as it is" "$( cat "$rigTmp/curl.body" )" '{"model":"m","stream":true,"stream_options":{"include_usage":false}}'
+rigRaw client-boss "$( rigFrame openai GET /v1/models '' )"
+rigAssert "a request with no body is sent with none" "$( rigField "$( grep -m 1 '"frameOp":"end"' "$rigTmp/frames.out" )" returnCode )" "0"
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"
 [ "$rigFails" -eq 0 ]

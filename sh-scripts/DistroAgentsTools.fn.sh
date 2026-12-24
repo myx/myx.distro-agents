@@ -545,6 +545,30 @@ DistroAgentsTools(){
 			return $?
 		;;
 
+		## one frame of a live session of the rig, run by the multiplexer; no agent calls it
+		--intern-rig-handler)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigHandler.exec.include"
+			return $?
+		;;
+
+		## the signature of the key proof of this rig client, for the resident holder; no agent calls it
+		--intern-rig-sign)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigSign.exec.include"
+			return $?
+		;;
+
+		## [start|stop|status]: the resident holder of the link of this rig client
+		--rig-link)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigLink.exec.include"
+			return $?
+		;;
+
+		## whether a request of a live session of the rig may go on, for the multiplexer; no agent calls it
+		--intern-rig-recheck)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigRecheck.exec.include"
+			return $?
+		;;
+
 		## the replies of the team to this rig client, read from the mailbox the rig keeps for it
 		--rig-client-mail)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigClientMail.exec.include"

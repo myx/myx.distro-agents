@@ -1,14 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the local listener of the model proxy, run rather than read: `DistroAgentsTools.fn.sh --rig-model-proxy [--port <n>]` listens on the loopback only, and a harness points the base URL of its model
-## provider at it (`http://127.0.0.1:<port>/<provider>`). Each request goes through the link to the rig, which makes it with its own credential, and the answer streams back as it comes. The proxy knows no model: it carries
-## an HTTP request, so a harness of any provider the rig lists can use it. The credential a harness puts in its own header is the token of the listener, kept in `.local/agents/rig-client/proxy.token`, and it never leaves
-## the machine. Over a stand-in `ssh` that runs the rig’s helper and a stand-in `curl` that stays in the rig; no network but the loopback. Held:
-##   1. the listener says the port it holds and where its token is, and the token file is for its owner alone
-##   2. a request with the token reaches the provider through the rig: the status, the headers and the body come back as the provider gave them, and the rig’s credential, not the token, is the one the provider sees
-##   3. refused with nothing asked of the rig: no token or a wrong one (401), a Host header that is not the loopback (403), a method that is neither GET nor POST (405), a path with no provider (404)
-##   4. refused by the rig and said as HTTP: a provider the rig does not list is 403, with the code in the body
-##   5. the listener ends when it is told to, and takes nothing with it that it left running
-## Offline; only the rig’s own trees are written.
+## AgentsRigModelProxyCheck -- `--rig-model-proxy [--port <n>]`, run, not read: the local listener on the loopback, over a stand-in `ssh` and `curl`.
+## Held: it says its port and keeps a token file for its owner alone; a request with the token reaches the provider and comes back byte for byte; any other is refused with nothing asked of the rig; a cut stream is left unfinished; the listener ends clean.
+## Offline; only the rig’s own trees and the loopback are used.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -25,7 +18,7 @@ rigCurl="$( command -v curl )" || rigRefuse "this machine has no curl"
 rigTmp="$( rigTempDir AgentsRigModelProxyCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigListenPid=""
-trap '[ -z "$rigListenPid" ] || { kill "$rigListenPid" 2> /dev/null || : ; wait "$rigListenPid" 2> /dev/null || : ; } ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigHoldersEnd "$rigTmp" ; [ -z "$rigListenPid" ] || { kill "$rigListenPid" 2> /dev/null || : ; wait "$rigListenPid" 2> /dev/null || : ; } ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
@@ -66,17 +59,20 @@ cat > "$rigTmp/rbin/curl" <<'RIG_CURL'
 #!/usr/bin/env bash
 printf 'called\n' >> "$RIG_TMP/curl.calls"
 printf '%s\n' "$@" > "$RIG_TMP/curl.argv"
-hdr="" cfg=""
+hdr="" cfg="" data=""
 while [ $# -gt 0 ] ; do
 	case "$1" in
 		-D) hdr="$2" ; shift 2 ;;
 		-K) cfg="$2" ; shift 2 ;;
+		--data-binary) data="$2" ; shift 2 ;;
 		*) shift ;;
 	esac
 done
 [ -z "$cfg" ] || cat "$cfg" > "$RIG_TMP/curl.config"
+[ -z "$data" ] || cat "${data#@}" > "$RIG_TMP/curl.body"
 printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nx-request-id: abc\r\n\r\n' > "$hdr"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n'
+[ ! -f "$RIG_TMP/curl.fail" ] || exit 18
 RIG_CURL
 chmod +x "$rigTmp/rbin/curl"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' > "$rigTmp/canned"
@@ -113,6 +109,12 @@ echo "-- 2. a request with the token --"
 rigAssert "the status, the content type and the body are the provider’s, byte for byte" "$( head -1 "$rigTmp/h2" | awk '{ print $2 }' ) $( tr -d '\r' < "$rigTmp/h2" | grep -c -i -x 'content-type: text/event-stream' ) $( cmp -s "$rigTmp/b2" "$rigTmp/canned" && echo same || echo different )" "200 1 same"
 rigAssert "the provider saw the rig’s credential and none of the listener’s token" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" ) $( grep -c "$rigKey" "$rigTmp/curl.argv" "$rigTmp/curl.config" | awk -F: '{ n += $2 } END { print n }' )" "1 0"
 
+echo "-- 2b. a body of 5 MB --"
+awk 'BEGIN { printf "{\"model\":\"m\",\"pad\":\"" ; for ( n = 0 ; n < 500000 ; n++ ) printf "abcdefghij" ; printf "\"}" ; }' > "$rigTmp/b5"
+rigBigStart=$SECONDS
+"$rigCurl" -sS -o /dev/null -H "x-api-key: $rigKey" -X POST --data-binary "@$rigTmp/b5" "$rigBase/anthropic/v1/messages"
+rigAssert "a body of 5 MB reaches the provider byte for byte, in under 6 seconds" "$( cmp -s "$rigTmp/b5" "$rigTmp/curl.body" && echo same ) $(( SECONDS - rigBigStart < 6 ))" "same 1"
+
 echo "-- 3. refused with nothing asked of the rig --"
 rigBefore="$( rigCalls )"
 rigStatus(){ "$rigCurl" -sS -o "$rigTmp/b3" -w '%{http_code}' "$@" 2> /dev/null ; }
@@ -126,8 +128,15 @@ rigAssert "the rig was asked by none of them" "$( rigCalls )" "$rigBefore"
 echo "-- 4. refused by the rig, said as HTTP --"
 rigAssert "a provider the rig does not list: 403, with the code in the body" "$( rigStatus -H "x-api-key: $rigKey" -X POST --data-binary '{}' "$rigBase/nosuch/v1/messages" ) $( [ "$( grep -c 'not-listed' "$rigTmp/b3" )" -ge 1 ] && echo found )" "403 found"
 
+echo "-- 4b. a provider that breaks the stream --"
+: > "$rigTmp/curl.fail"
+"$rigCurl" -sS -N -D "$rigTmp/h4" -H "x-api-key: $rigKey" -X POST --data-binary '{}' "$rigBase/anthropic/v1/messages" > "$rigTmp/b4" 2> "$rigTmp/e4" ; rigBroken=$?
+rm -f "$rigTmp/curl.fail"
+rigAssert "a stream cut short is not given as whole: the harness sees an error, not a clean end" "$( [ "$rigBroken" -ne 0 ] && echo broken || echo clean )" "broken"
+
 echo "-- 5. the end --"
 kill "$rigListenPid" 2> /dev/null ; wait "$rigListenPid" 2> /dev/null ; rigListenPid=""
+rigAs client-boss rig-client bash "$rigTools" --rig-link stop
 rigAssert "nothing is left that was started under the workspace of the client" "$( ps -ax -o command= | grep -F "$rigTmp/client-boss" | grep -v -F grep | awk 'END { print NR }' )" "0"
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"

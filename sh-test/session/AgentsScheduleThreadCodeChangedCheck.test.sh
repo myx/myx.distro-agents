@@ -107,8 +107,8 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include" || exit 90
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || exit 90
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || exit 90
-			## The rig host is this host, as the gate would read it from the settings the stand-in origin does not carry.
-			agentsRigHostKept=yes agentsRigHostKeptFor="$MMDAPP"
+			## The rig host is this host: the gate stand-in answers yes, since the stand-in origin carries no settings to read it from.
+			AgentsToolsTeamDataGateActive(){ return 0 ; }
 			MDLT_ORIGIN="$RIG_FAKE"
 			AgentsToolsScheduleThreadAsk
 		' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null

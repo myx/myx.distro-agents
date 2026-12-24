@@ -122,13 +122,13 @@ echo "-- 5. a rig that is not trusted --"
 cat > "$rigTmp/fake-rig.sh" <<'RIG_FAKE'
 #!/usr/bin/env bash
 IFS= read -r hello
-printf '%s\n' '{"op":"challenge","session":"s1","nonce":"00","expires":9999999999}'
+printf '%s\n' '{"frameOp":"challenge","sessionId":"s1","proofNonce":"00","expiresAt":9999999999}'
 IFS= read -r prove
-printf '%s\n' '{"op":"ready","client":"x","contact":"x","identity":"contact:x"}'
+printf '%s\n' '{"frameOp":"ready","clientId":"x","contactId":"x","actingIdentity":"contact:x"}'
 IFS= read -r sync
-printf '%s\n' '{"op":"item","key":"../../evil.md","stamp":"1-1","content":"evil\n"}'
-printf '%s\n' '{"op":"item","key":"running/task-ok.md","stamp":"2-2","content":"fine\n"}'
-printf '%s\n' '{"op":"synced","subject":"board"}'
+printf '%s\n' '{"frameOp":"item","itemKey":"../../evil.md","itemStamp":"1-1","itemContent":"evil\n"}'
+printf '%s\n' '{"frameOp":"item","itemKey":"running/task-ok.md","itemStamp":"2-2","itemContent":"fine\n"}'
+printf '%s\n' '{"frameOp":"synced","syncSubject":"board"}'
 IFS= read -r bye
 RIG_FAKE
 chmod +x "$rigTmp/fake-rig.sh"
@@ -144,7 +144,7 @@ exec bash "$rigTmp/carrier.sh" < <( tee "$rigTmp/sent.log" )
 RIG_TEE
 chmod +x "$rigTmp/tee-carrier.sh"
 rigLink client-b board "$rigTmp/tee-carrier.sh"
-rigAssert "the control: the log of what was sent exists and holds the proof frame" "$( grep -c -F '"op":"prove"' "$rigTmp/sent.log" 2> /dev/null || : )" "1"
+rigAssert "the control: the log of what was sent exists and holds the proof frame" "$( grep -c -F '"frameOp":"prove"' "$rigTmp/sent.log" 2> /dev/null || : )" "1"
 rigAssert "it holds no line of the private key" "$( grep -c -F -e 'PRIVATE KEY' -e "$rigSecond" "$rigTmp/sent.log" 2> /dev/null || : )" "0"
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPasses" "$rigFails"

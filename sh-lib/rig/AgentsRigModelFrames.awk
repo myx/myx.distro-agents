@@ -1,57 +1,51 @@
-## The frames of one answer of a provider, from its body on standard input and its headers in a file: `head` (the status and the headers), and a `chunk` for each line of the body at once as it comes.
-## Needs LC_ALL=C and -v hdrfile=<the file curl wrote the headers to> -v usagefile=<where the usage line goes>. It gives no `end`: the caller gives it, after it has kept what the request cost.
-## The usage line is `<input tokens> <output tokens> <bytes of the body> <status>`: the last `input_tokens` or `prompt_tokens` and the last `output_tokens` or `completion_tokens` the body said, since a stream says its
-## running totals.
-function escape(text,   out, rest, at, mark) {
-	out = "" ; rest = text
-	while ( match( rest, specials ) ) {
-		at = RSTART ; mark = substr( rest, at, 1 )
-		out = out substr( rest, 1, at - 1 ) ( mark == "\\" ? "\\\\" : ( mark == "\"" ? "\\\"" : control[mark] ) )
-		rest = substr( rest, at + 1 )
-	}
-	return out rest
-}
-function head(   line, status, headers, name) {
-	if ( sentHead ) { return ; }
-	sentHead = 1 ; status = 0 ; headers = ""
-	while ( ( getline line < hdrfile ) > 0 ) {
-		sub( /\r$/, "", line )
-		if ( line ~ /^HTTP\/[0-9.]+ [0-9]+/ ) { split( line, parts, " " ) ; status = parts[2] ; headers = "" ; continue ; }
-		if ( line == "" ) { continue ; }
-		name = tolower( substr( line, 1, index( line, ":" ) - 1 ) )
-		if ( name == "transfer-encoding" || name == "connection" || name == "keep-alive" || name == "content-length" ) { continue ; }
-		headers = headers line "\n"
+## AgentsRigModelFrames.awk -- a provider answer as frames: its body on standard input, its headers in a file. A `head` frame, then a `chunk` frame for each body line at once.
+## Needs LC_ALL=C, -f AgentsRigJsonEmit.awk first, -v hdrfile=<curl header file> and -v usagefile=<file for the usage line>. It writes no `end`.
+## The usage line is `<input tokens> <output tokens> <body bytes> <status>`: the last count of each, cache tokens in the input.
+function frameHead(   headLine, headStatus, headList, headName, headPart) {
+	if ( headSent ) { return ; }
+	headSent = 1 ; headStatus = 0 ; headList = ""
+	while ( ( getline headLine < hdrfile ) > 0 ) {
+		sub( /\r$/, "", headLine )
+		if ( headLine ~ /^HTTP\/[0-9.]+ [0-9]+/ ) { split( headLine, headPart, " " ) ; headStatus = headPart[2] ; headList = "" ; continue ; }
+		if ( headLine == "" ) { continue ; }
+		headName = tolower( substr( headLine, 1, index( headLine, ":" ) - 1 ) )
+		if ( headName == "transfer-encoding" || headName == "connection" || headName == "keep-alive" || headName == "content-length" ) { continue ; }
+		headList = headList headLine "\n"
 	}
 	close( hdrfile )
-	httpStatus = status
-	printf "{\"op\":\"head\",\"status\":%d,\"headers\":\"%s\"}\n", status, escape( headers )
+	httpStatus = headStatus
+	printf "{\"frameOp\":\"head\",\"httpStatus\":%d,\"headerText\":\"", headStatus ; emitText( headList ) ; printf "\"}\n"
 	fflush()
 }
-function tokens(line, pattern,   value, rest) {
-	rest = line
-	while ( match( rest, pattern ) ) {
-		value = substr( rest, RSTART, RLENGTH ) ; sub( /.*:[ \t]*/, "", value )
-		found = value
-		rest = substr( rest, RSTART + RLENGTH )
+function frameLast( lineText, linePattern,   lastValue, restText ) {
+	restText = lineText ; lastValue = ""
+	while ( match( restText, linePattern ) ) {
+		lastValue = substr( restText, RSTART, RLENGTH ) ; sub( /.*:[ \t]*/, "", lastValue )
+		restText = substr( restText, RSTART + RLENGTH )
 	}
+	return lastValue
+}
+function frameUsage() {
+	printf "%d %d %d %d\n", inTokens + cacheWrite + cacheRead, outTokens, bodyBytes, httpStatus > usagefile
+	close( usagefile )
 }
 BEGIN {
-	specials = "[\\\\\"" sprintf( "%c", 1 ) "-" sprintf( "%c", 31 ) "]"
-	for ( code = 1 ; code <= 31 ; code++ ) { control[sprintf( "%c", code )] = sprintf( "\\u%04x", code ) ; }
-	control["\t"] = "\\t" ; control["\r"] = "\\r"
-	inTokens = 0 ; outTokens = 0 ; bytes = 0 ; sentHead = 0 ; httpStatus = 0
+	inTokens = 0 ; cacheWrite = 0 ; cacheRead = 0 ; outTokens = 0 ; bodyBytes = 0 ; headSent = 0 ; httpStatus = 0
 }
 {
-	head()
-	bytes += length( $0 ) + 1
-	found = "" ; tokens( $0, "\"(input_tokens|prompt_tokens)\"[ \t]*:[ \t]*[0-9]+" ) ; if ( found != "" ) { inTokens = found + 0 ; }
-	found = "" ; tokens( $0, "\"(output_tokens|completion_tokens)\"[ \t]*:[ \t]*[0-9]+" ) ; if ( found != "" ) { outTokens = found + 0 ; }
-	printf "{\"op\":\"chunk\",\"data\":\"%s\\n\"}\n", escape( $0 )
+	frameHead()
+	bodyBytes += length( $0 ) + 1
+	lineValue = frameLast( $0, "\"(input_tokens|prompt_tokens)\"[ \t]*:[ \t]*[0-9]+" ) ; if ( lineValue != "" ) { inTokens = lineValue + 0 ; }
+	lineValue = frameLast( $0, "\"cache_creation_input_tokens\"[ \t]*:[ \t]*[0-9]+" ) ; if ( lineValue != "" ) { cacheWrite = lineValue + 0 ; }
+	lineValue = frameLast( $0, "\"cache_read_input_tokens\"[ \t]*:[ \t]*[0-9]+" ) ; if ( lineValue != "" ) { cacheRead = lineValue + 0 ; }
+	lineValue = frameLast( $0, "\"(output_tokens|completion_tokens)\"[ \t]*:[ \t]*[0-9]+" ) ; if ( lineValue != "" ) { outTokens = lineValue + 0 ; }
+	printf "{\"frameOp\":\"chunk\",\"chunkData\":\"" ; emitText( $0 ) ; printf "\\n\"}\n"
 	fflush()
+	tokenKey = inTokens "," cacheWrite "," cacheRead "," outTokens
+	if ( tokenKey != tokenKept ) { frameUsage() ; tokenKept = tokenKey ; }
 }
 END {
-	head()
-	printf "%d %d %d %d\n", inTokens, outTokens, bytes, httpStatus > usagefile
-	close( usagefile )
+	frameHead()
+	frameUsage()
 	fflush()
 }

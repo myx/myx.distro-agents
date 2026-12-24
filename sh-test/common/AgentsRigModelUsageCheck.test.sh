@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on what the model proxy costs, run rather than read: every request through the rig is one row of the usage of its contact, `DistroAgentsContacts.fn.sh --rig-client-usage [--contact <id>] [--day <YYYY-MM-DD>]`
-## adds the rows up, and a daily cap of tokens for a contact (the setting MDAT_RIG_MODEL_DAILY_TOKENS of the team, 0 or none for no cap) refuses the next request once the day’s tokens have reached it. Over a stand-in
-## `ssh` that runs the rig’s helper and a stand-in `curl` that stays in the rig; no network. Held:
-##   1. two requests of one client are one row of the sum: its requests, and its input and output tokens as the provider said them; the rows are by contact, client, provider and day
-##   2. a contact’s own request through another contact’s name is not possible: the sum of one contact holds none of another’s, and `--contact` narrows to one
-##   3. with a cap, a request while the day’s tokens are under it is made, and the one after they reach it is refused with `limit`, the provider not asked
-##   4. only the human-owner reads the usage of the rig
+## AgentsRigModelUsageCheck -- the cost of the model proxy, run, not read: `--rig-client-usage` adds a contact’s rows by client, provider and UTC day, and MDAT_RIG_MODEL_DAILY_TOKENS caps a contact’s day.
+## Held: rows sum with cache tokens counted; `--contact` narrows; a request under the cap is made and the one after it is refused with `limit`; only the human-owner reads the usage.
 ## Offline; only the rig’s own trees are written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -20,7 +15,7 @@ rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this mac
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigModelUsageCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigHoldersEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
@@ -46,8 +41,8 @@ rigAs(){ ## side, mode, words... -- one call as a clean child of that side, on t
 }
 rigSide rig
 printf 'ANTHROPIC_API_KEY=sk-rig-secret\n' >> "$rigTmp/rig/ws/.local/.agents/magic-team.agent.env"
-for rigClient in boss chief ; do rigSide "client-$rigClient" "ssh://rig-client@rig.example" ; done
-for rigClient in boss chief ; do
+for rigClient in boss chief ada ; do rigSide "client-$rigClient" "ssh://rig-client@rig.example" ; done
+for rigClient in boss chief ada ; do
 	rigAs "client-$rigClient" rig-client bash "$rigTools" --manager-keys-generate rig-client
 	[ "$rigRc" = 0 ] || rigRefuse "the key of client $rigClient could not be made: $( cat "$rigTmp/err" )"
 	rigAs rig team-rig bash "$rigTool" --collect-contact --id "$rigClient" --name "Person $rigClient" --email "$rigClient@example.org" --tier tier-owner --reached-by keeper-x
@@ -67,6 +62,7 @@ while [ $# -gt 0 ] ; do
 	esac
 done
 printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n' > "$hdr"
+[ ! -f "$RIG_TMP/cache" ] || { printf 'data: {"type":"message_start","message":{"usage":{"input_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":1}}}\n\ndata: {"type":"message_delta","usage":{"output_tokens":5}}\n\n' ; exit 0 ; }
 printf 'data: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n'
 RIG_CURL
 chmod +x "$rigTmp/rbin/curl"
@@ -97,6 +93,13 @@ rigAs rig team-rig bash "$rigTool" --rig-client-usage --contact chief
 rigAssert "only chief" "$rigRc $( awk -F'\t' '{ print $2 }' "$rigTmp/out" | sort -u | tr '\n' ' ' )" "0 chief "
 rigAs rig team-rig bash "$rigTool" --rig-client-usage --day 2001-01-01
 rigAssert "a day with no request: no row, and 0" "$rigRc $( wc -c < "$rigTmp/out" | tr -d ' ' )" "0 0"
+
+echo "-- 2b. the tokens of the cache --"
+: > "$rigTmp/cache"
+rigAsk ada
+rm -f "$rigTmp/cache"
+rigAs rig team-rig bash "$rigTool" --rig-client-usage --contact ada
+rigAssert "the input tokens are those of the cache read and written and the ones that were not: 1110, and 5 out" "$rigRc $( awk -F'\t' '{ print $6 " " $7 " " $8 }' "$rigTmp/out" )" "0 1 1110 5"
 
 echo "-- 3. the daily cap --"
 printf 'MDAT_RIG_MODEL_DAILY_TOKENS=50\n' >> "$rigTmp/rig/ws/.local/.agents/magic-team.agent.env"

@@ -1,4 +1,4 @@
-## The model providers a rig client may reach through the rig, declared once: a row a provider, seven fields with a TAB between them. Read by AgentsToolsRigModelCall. The proxy knows no model: it carries an HTTP request.
+## The model providers a rig client may reach through the rig, declared once: a row a provider, eight fields with a TAB between them. Read by AgentsToolsRigModelCall. The proxy knows no model: it carries an HTTP request.
 ##   provider        the word the client names, lowercase letters, digits and hyphens; also the scope of the gate row `http` (`model-proxy/<workspace>/<provider>`)
 ##   base URL        where the rig sends the request, https
 ##   auth header     the header the provider takes its credential in
@@ -6,5 +6,6 @@
 ##   credential      the setting of the team (scope magic-team) that holds the rig’s own credential for the provider; the client’s own is never sent on
 ##   path prefix     the path a client may ask for starts with it
 ##   headers         the headers a client may send, separated by commas; any other is dropped
-anthropic	https://api.anthropic.com	x-api-key	-	ANTHROPIC_API_KEY	/v1/	content-type,accept,anthropic-version,anthropic-beta,user-agent
-openai	https://api.openai.com	authorization	Bearer	OPENAI_API_KEY	/v1/	content-type,accept,user-agent,openai-organization
+##   usage option    `-`, or the members the rig puts first in the JSON body of a streaming POST that has no `stream_options`, so the provider reports tokens in the stream
+anthropic	https://api.anthropic.com	x-api-key	-	ANTHROPIC_API_KEY	/v1/	content-type,accept,anthropic-version,anthropic-beta,user-agent	-
+openai	https://api.openai.com	authorization	Bearer	OPENAI_API_KEY	/v1/	content-type,accept,user-agent,openai-organization	"stream_options":{"include_usage":true}

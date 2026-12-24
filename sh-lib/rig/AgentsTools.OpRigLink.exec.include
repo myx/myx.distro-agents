@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpRigLink.exec.include -- the operation `--rig-link start|stop|status`: the resident holder of the link of a rig client (AgentsRigLinkHolder.py). It holds one carrier and one key proof, and every request of the workspace goes over it.
+## `start` runs it where none runs and waits until it holds a connection, `stop` ends it, `status` says its state. Only a workspace in rig-client mode has a rig. Sourced from the `--rig-link` arm of DistroAgentsTools.fn.sh.
+case "$1" in
+
+	--rig-link)
+		shift
+		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		read -r rigLinkMode rigLinkSource <<< "$( AgentsToolsTeamDataGateMode )"
+		[ "$rigLinkMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-link: this operation is for a workspace in rig-client mode, and the mode of this one is ${rigLinkMode:-just-agents}, so it has no rig -- nothing was done" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsRigLinkHolderStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+		set +e
+		case "${1:-}" in
+			start) rigLinkWords=() ; AgentsToolsRigLinkUrlWordsInto rigLinkWords || return $? ; AgentsToolsRigLinkHolderStart "${rigLinkWords[@]}" ; return $? ;;
+			stop) AgentsToolsRigLinkHolderStop ; return $? ;;
+			status) AgentsToolsRigLinkHolderStatus ; return $? ;;
+			*) echo "⛔ ERROR: $MDSC_CMD --rig-link: syntax is start|stop|status" >&2 ; return 1 ;;
+		esac
+	;;
+
+esac

@@ -385,17 +385,11 @@ registerPlugin({
     "apps": ("agents", "local", "source", "deploy", "remote"),
     "mount": "clipresets",
     "root": {"id": "presets", "label": "CLI Service Presets"},
-    "focus": {"presets/*": "scopeKeyFocus"},
-    "summaries": {"presets": {"lines": "presetsSummary"}, "presets/*": {"lines": "scopeKeysSummary"}},
+    "summaries": {"presets": {"lines": "presetsSummary"}},
     "reads": {
         "list:presets": {"operation": ["--manager-preset-list"], "rows": "presets", "once": True, "also": ("list:@tiers",)},
-        "list:presets/*": {"operation": ["--manager-scope-read", "{level}"], "rows": "scope-keys", "once": True},
     },
     "commands": (
-        {"name": "presetsedit", "keys": ("ENTER",), "menu": ("view", 3), "label": "~E~dit the variable", "status": "Edit", "window": "list",
-         "views": ("presets/*",), "for": "a variable", "on": ("presets/*:scope-key",), "only": True, "enters": True, "says": "edit", "does": ("action", "scopeedit"), "calls": ("scope-set",)},
-        {"name": "presetsunset", "keys": ("d",), "menu": ("view", 3), "label": "~D~elete the variable", "status": "Delete", "window": "list",
-         "views": ("presets/*",), "for": "a variable", "on": ("presets/*:scope-key",), "only": True, "says": "delete", "does": ("action", "scopeunset"), "calls": ("scope-unset",)},
         {"name": "presetnew", "keys": ("n",), "menu": ("view", 3), "label": "~N~ew preset", "status": "New", "window": "list",
          "views": ("presets",), "for": "a preset", "on": ("presets:preset", "presets:up"), "only": True, "says": "new", "does": ("action", "presetnew")},
         {"name": "presetconfigure", "keys": ("e",), "menu": ("view", 3), "label": "~E~dit the preset", "status": "Edit", "window": "list",

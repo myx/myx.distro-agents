@@ -88,9 +88,9 @@ rigAssert "no rig name: refused" "$rigRc $( wc -c < "$rigTmp/out" | tr -d ' ' )"
 echo "-- 4. the command, as sshd runs it --"
 rigAs rig team-rig bash "$rigTool" --rig-client-authorized-keys --rig-name rig.example
 rigCommand="$( sed -n 1p "$rigTmp/out" | sed -e 's/^restrict,command="//' -e 's/" ssh-.*$//' )"
-printf '{"op":"hello","version":1,"fingerprint":"%s"}\n' "$rigPrintA" > "$rigTmp/hello"
+printf '{"frameOp":"hello","protocolVersion":1,"keyFingerprint":"%s"}\n' "$rigPrintA" > "$rigTmp/hello"
 ( cd / && env -i HOME="$rigTmp/rig/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" /bin/sh -c "$rigCommand" < "$rigTmp/hello" > "$rigTmp/said" 2> "$rigTmp/said.err" )
-rigAssert "run with a clean environment through sh -c, it answers the hello with a challenge" "$( head -c 40 "$rigTmp/said" | grep -c -F '{"op":"challenge","session":"' )" "1"
+rigAssert "run with a clean environment through sh -c, it answers the hello with a challenge" "$( head -c 40 "$rigTmp/said" | grep -c -F '{"frameOp":"challenge","sessionId":"' )" "1"
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"
 [ "$rigFails" -eq 0 ]

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternRigHandler.exec.include -- the operation `--intern-rig-handler <session id> <contact id> <client id> <workspace>`: one frame of a live session read from standard input, answered on standard output.
+## Run by AgentsRigMux.py for each request frame. Sourced from the `--intern-rig-handler` arm of DistroAgentsTools.fn.sh.
+case "$1" in
+
+	--intern-rig-handler)
+		shift
+		[ $# -eq 4 ] || {
+			echo "⛔ ERROR: $MDSC_CMD --intern-rig-handler: syntax is <session id> <contact id> <client id> <workspace>" >&2
+			set +e ; return 1
+		}
+		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || {
+			echo "⛔ ERROR: $MDSC_CMD --intern-rig-handler: MDAT_DATA_ROOT or MMDAPP is not set" >&2
+			set +e ; return 1
+		}
+		type AgentsToolsRigGatewayFrame > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigGateway.decl.include" || { set +e ; return 1 ; }
+		type AgentsToolsRigSessionRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include" || { set +e ; return 1 ; }
+		type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include" || { set +e ; return 1 ; }
+		set +e +u
+		IFS= read -r rigHandlerLine || return 1
+		AgentsToolsRigGatewayFrame "$1" "$2" "$3" "$4" "$( AgentsToolsRigGatewayField "$rigHandlerLine" frameOp )" "$rigHandlerLine"
+		return 0
+	;;
+
+esac

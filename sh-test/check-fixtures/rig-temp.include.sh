@@ -324,6 +324,19 @@ rigTempRemove(){ ## folder
 	return 0
 }
 
+## The resident link holders of the workspaces under a rig folder, ended and waited for: a check calls it where it ends, so the runner finds no process of its own left.
+rigHoldersEnd(){ ## rig folder
+	local endFile endPid endWait
+	for endFile in "$1"/*/ws/.local/agents/rig-client/link/holder.pid ; do
+		[ -f "$endFile" ] || continue
+		IFS= read -r endPid < "$endFile" || continue
+		kill "$endPid" 2> /dev/null || continue
+		endWait=0
+		while kill -0 "$endPid" 2> /dev/null && [ "$endWait" -lt 50 ] ; do sleep 0.1 ; endWait=$(( endWait + 1 )) ; done
+	done
+	sleep 0.3
+}
+
 ## rig-copy.include.sh holds rigCopyTree, the one way a check puts a tree in the rig folder: a real copy, never a link into the origin.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || return 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || return 1

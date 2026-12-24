@@ -16,18 +16,18 @@ AgentsToolsRigPostField(){ ## frame line, path
 
 ## One refusal frame: the code, and the detail where there is one.
 AgentsToolsRigPostDeny(){ ## code, [detail]
-	printf '{"op":"denied","code":"%s"%s}\n' "$1" "${2:+,\"detail\":\"$2\"}"
+	printf '{"frameOp":"denied","refuseCode":"%s"%s}\n' "$1" "${2:+,\"refuseDetail\":\"$2\"}"
 }
 
 ## The answer to one `post` frame, on standard output: a `result` frame with the return code, standard output and standard error of the rig’s own writer, or a `denied` frame. The caller has seen to the session.
 AgentsToolsRigPost(){ ## contact id, client id, session id, workspace, frame line
 	local postContact="$1" postClient="$2" postSession="$3" postWorkspace="$4" postFrame="$5" postKind postGateOp postTo postName postMatter postBody postMember postGate postFile postErr postRc=0
 	local postEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" postRoot="${MMDAPP:-/nonexistent}/.local/temp"
-	postKind="$( AgentsToolsRigPostField "$postFrame" kind )"
+	postKind="$( AgentsToolsRigPostField "$postFrame" postKind )"
 	case "$postKind" in inquiry) postGateOp="command:post" ;; task) postGateOp="command:task" ;; *) AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
 	postGate="$( AgentsToolsRigApiGate "$postContact" "$postGateOp" "$postWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$postGate" ; return 0 ; }
-	postTo="$( AgentsToolsRigPostField "$postFrame" to )" postName="$( AgentsToolsRigPostField "$postFrame" name )"
-	postMatter="$( AgentsToolsRigPostField "$postFrame" matter )" postBody="$( AgentsToolsRigPostField "$postFrame" body )"
+	postTo="$( AgentsToolsRigPostField "$postFrame" toMember )" postName="$( AgentsToolsRigPostField "$postFrame" itemName )"
+	postMatter="$( AgentsToolsRigPostField "$postFrame" itemTitle )" postBody="$( AgentsToolsRigPostField "$postFrame" bodyText )"
 	case "${postName%.md}" in ''|*[!A-Za-z0-9._-]*|*..*|[.-]*) AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
 	case "$postName" in "$postKind"-*.md) ;; *) AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
 	case "$postMatter" in ''|*[$'\n\r']*) AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
@@ -37,7 +37,7 @@ AgentsToolsRigPost(){ ## contact id, client id, session id, workspace, frame lin
 	case "$postKind" in
 		inquiry)
 			case "$postTo" in ''|[!A-Za-z]*|*[!A-Za-z0-9._-]*) rm -f "$postFile" ; AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
-			postMember="$( AgentsToolsRigPostField "$postFrame" member )"
+			postMember="$( AgentsToolsRigPostField "$postFrame" actingMember )"
 			if [ -n "$postMember" ] ; then
 				case "$postMember" in [!A-Za-z]*|*[!A-Za-z0-9._-]*) rm -f "$postFile" ; AgentsToolsRigPostDeny not-listed ; return 0 ;; esac
 				postGate="$( AgentsToolsRigApiGate "$postContact" act-as "$postWorkspace" "$postMember" )" || { rm -f "$postFile" ; AgentsToolsRigApiGateDeniedFrame "$postGate" ; return 0 ; }
@@ -52,6 +52,6 @@ AgentsToolsRigPost(){ ## contact id, client id, session id, workspace, frame lin
 			env MDAT_SESSION_ID="$postSession" MDAT_RIG_ACTS_AS="magic-coordinator" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --grooming-create-backlog "$postName" --owner-header-value "$postContact" --upsert-from-stdin "--header:upsert:communication-channel-id:rig:$postClient" > "$postFile.out" 2> "$postErr" < "$postFile" || postRc=$?
 		;;
 	esac
-	printf '{"op":"result","rc":%s,"out":"%s","err":"%s"}\n' "$postRc" "$( { cat "$postFile.out" ; printf X ; } | LC_ALL=C awk -f "$postEscape" )" "$( { cat "$postErr" ; printf X ; } | LC_ALL=C awk -f "$postEscape" )"
+	printf '{"frameOp":"result","returnCode":%s,"outputText":"%s","errorText":"%s"}\n' "$postRc" "$( { cat "$postFile.out" ; printf X ; } | LC_ALL=C awk -f "$postEscape" )" "$( { cat "$postErr" ; printf X ; } | LC_ALL=C awk -f "$postEscape" )"
 	rm -f "$postFile" "$postFile.out" "$postErr"
 }
