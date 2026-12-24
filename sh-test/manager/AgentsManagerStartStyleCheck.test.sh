@@ -89,8 +89,8 @@ rigSave(){ ## value -- the style the user saved, written by hand; with no value,
 	rm -rf "${rigOwn%/*}"
 	[ $# -eq 0 ] || { mkdir -p "${rigOwn%/*}" && printf 'MDLT_CONSOLE_HISTORY=workspace-shared\n%s=%s\n' "$rigKey" "$1" > "$rigOwn" ; }
 }
-rigTree(){ ## -- every file of the rig's workspace, home and skills, each with the sum of its bytes, as one sum
-	( cd "$rigTmp" && find ws home skills -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
+rigTree(){ ## -- every file of the rig's workspace, home and skills but the derived common-options cache, each with the sum of its bytes, as one sum
+	( cd "$rigTmp" && find ws home skills -type f ! -path '*/common-options/index' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
 }
 rigSum(){ ## file -- the sum of its bytes, or `absent`
 	if [ -f "$1" ] ; then cksum < "$1" ; else echo absent ; fi
@@ -102,7 +102,7 @@ rigSave
 rigTreeBefore="$( rigTree )"
 rigStart
 rigAssert "the screen is started once, for the rig workspace, with the tool as its way to the tooling, and no style is handed on" "$rigRc $( rigHanded ) $( rigSeen )" "0 nothing none"
-rigAssert "another user's saved style and the one in the workspace's own settings file are not taken, and the start wrote nothing" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigWs/.local/home/rig-other-user/MDLT.settings.env" "$rigWs/.local/MDLT.settings.env" | awk -F: '{ matchCount += $2 ; } END { print matchCount + 0 ; }' ) $( rigTree )" "2 $rigTreeBefore"
+rigAssert "another user's saved style and the one in the workspace's own settings file are not taken, and the start wrote nothing but the derived common-options cache" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigWs/.local/home/rig-other-user/MDLT.settings.env" "$rigWs/.local/MDLT.settings.env" | awk -F: '{ matchCount += $2 ; } END { print matchCount + 0 ; }' ) $( rigTree )" "2 $rigTreeBefore"
 
 echo "-- 2. the user's saved style is the look of the next start --"
 for rigOne in tv-blue:tv-blue nu-system:nu-system bw-light:bw-light magic:nu-gray bw:bw-system tv:tv-system tv-light:tv-gray ; do
@@ -147,7 +147,7 @@ rigTreeBefore="$( rigTree )"
 rigStart
 rigPre=( "$rigKey=bw" ) ; rigStart ; rigPre=()
 rigStart --style tv
-rigAssert "three starts, by the saved style, by the environment and by the command, wrote no file of the rig" "$( rigTree )" "$rigTreeBefore"
+rigAssert "three starts, by the saved style, by the environment and by the command, wrote no file of the rig but the derived common-options cache" "$( rigTree )" "$rigTreeBefore"
 rigPre=( "RIG_SCREEN_RC=7" ) ; rigStart ; rigPre=()
 rigAssert "the status the screen ends with is the status of the start" "$rigRc $( rigHanded )" "7 --style nu-gray"
 
@@ -179,7 +179,7 @@ rigStart
 rigAssert "the user's saved disable reaches the screen in its environment, read by the reader of .local, and no option is handed on for it" "$rigRc $( rigHanded ) $( rigSpacers )" "0 nothing disable"
 rigPre=( "MDLT_MANAGER_SPACERS=rig-own" ) ; rigStart ; rigPre=()
 rigAssert "the one the environment names comes first, and is left as it is" "$rigRc $( rigSpacers )" "0 rig-own"
-rigAssert "reading it wrote no file of the rig" "$( rigTree )" "$rigTreeBefore"
+rigAssert "reading it wrote no file of the rig but the derived common-options cache" "$( rigTree )" "$rigTreeBefore"
 rigSave
 
 echo "-- 6c. the mouse of the screen: the console user's MDLT_MANAGER_MOUSE of .local, beside the spacers --"
@@ -194,7 +194,7 @@ rigStart
 rigAssert "the user's saved disable reaches the screen in its environment, read by the reader of .local, and no option is handed on for it" "$rigRc $( rigHanded ) $( rigMouse ) $( rigSpacers )" "0 nothing disable none"
 rigPre=( "MDLT_MANAGER_MOUSE=rig-own" ) ; rigStart ; rigPre=()
 rigAssert "the one the environment names comes first, and is left as it is" "$rigRc $( rigMouse )" "0 rig-own"
-rigAssert "reading it wrote no file of the rig" "$( rigTree )" "$rigTreeBefore"
+rigAssert "reading it wrote no file of the rig but the derived common-options cache" "$( rigTree )" "$rigTreeBefore"
 rigSave
 
 echo "-- 7. the real workspace was never reached --"

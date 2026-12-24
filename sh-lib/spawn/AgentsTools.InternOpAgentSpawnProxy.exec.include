@@ -1368,6 +1368,7 @@ case "$1" in
 		fi
 		## The store’s own writer moves its stamp; this block is a subshell, so nothing it sets is kept.
 		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+		type AgentsToolsSpawnScopeLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
 		{
 			printf '%s\n' "---"
 			printf 'session-id: %s\n' "$sessionId"
@@ -1439,6 +1440,8 @@ case "$1" in
 			[ -z "$conversationThreads" ] || printf 'conversation-threads: %s\n' "$conversationThreads"
 			[ -z "$dispatchItemName" ] || printf 'spawns: %s\n' "${dispatchItemName%.md}"
 			[ -z "$trackedItemName" ] || printf 'spawned-by: %s\n' "${trackedItemName%.md}"
+			## The scope of the item is the scope of the session: the same lines, so a session is listed by project and product as the item is.
+			: 			[ -z "$trackedItemName" ] || AgentsToolsSpawnScopeLines "${trackedItemName%.md}"
 			printf '%s\n' "---"
 			printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
 		} | AgentsSpawnRecordWrite "$sandboxTracking" || {

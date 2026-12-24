@@ -51,6 +51,9 @@ rigItem backlog task-seven 'status: free'
 printf '%s\n' '# Check RMM2 and the Farm today' >> "$rigData/board/backlog/task-seven.md"
 rigItem backlog task-eight 'status: free'
 printf '%s\n' '# A farmhouse and rmm20, not products' >> "$rigData/board/backlog/task-eight.md"
+mkdir -p "$rigData/board/archived"
+rigItem archived task-nine 'item-products: rmm2,newprod'
+rigItem archived task-ten 'mdsc-select-projects: myx/proj.one' 'item-products: farm'
 rigAs(){ ## words... -- one call as a clean child of the workspace: stdout in out, stderr in err
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="${rigCommon%/*}:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" RIG_TMP="$rigTmp" \
@@ -97,6 +100,14 @@ rigAs bash "$rigTool" --product-items --by-text --product farm
 rigAssert "a product filter keeps an item that names the product in its text" "$rigRc $( rigNames )" "0 task-one task-seven task-six "
 rigAs bash "$rigTool" --product-items --product farm
 rigAssert "without --by-text the text is not read" "$rigRc $( rigNames )" "0 task-one task-six "
+
+echo "-- 4b. the key item-products --"
+rigAs bash "$rigTool" --product-items --board-state archived
+rigAssert "its products are the item’s products beside those of its project, once each" "$rigRc $( rigOut )" "0 ITEM: archived task-nine newprod,rmm2 - no|ITEM: archived task-ten farm myx/proj.one no|"
+rigAs bash "$rigTool" --product-items --board-state archived --product rmm2
+rigAssert "a product filter finds the item that names it by the key" "$rigRc $( rigNames )" "0 task-nine "
+rigAs bash "$rigTool" --product-items --board-state archived --contact bob
+rigAssert "a contact finds the item of a product it holds by the key" "$rigRc $( rigNames )" "0 task-nine "
 
 echo "-- 5. only a read --"
 rigAssert "no file was made, changed or removed" "$( rigSums )" "$rigBefore"

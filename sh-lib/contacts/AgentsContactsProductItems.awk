@@ -2,7 +2,7 @@
 ## product map (`product <id> <name> ...`, `projprod <project> <product>` and `prodcontact <product> <contact> <tier>`, the first file, a pipe) and then the item files, as many as given. The variables:
 ## `product` (keep one product), `contact` and `tier` (keep the products the contact holds at that tier or higher), `bytext` (yes: read the text too). Prints a row for each item kept,
 ## `ITEM: <state>` TAB `<item name>` TAB `<products, comma separated, or ->` TAB `<projects, comma separated, or ->` TAB `<yes where it names a project selector, which is not expanded, else no>`.
-## An item names projects with `mdsc-select-projects` (a list) and the old `projects:` line, and products with the old `products:` line. The products of a project are the map’s. The state is the folder of the file.
+## An item names projects with `mdsc-select-projects` (a list) and the old `projects:` line, and products with the old `products:` line and the key `item-products`. The products of a project are the map’s. The state is the folder of the file.
 ## With `-v bytext=yes` the text of an item after its front matter is read too: a product whose id, or whose name, stands in it as a word (case ignored, a letter or digit on either side makes it no word) is a mention.
 ## The row gets a sixth field with the mentions, or `-`, and the filters count a mention as the product. The names come from the `product` rows of the map.
 function rank( word ) {
@@ -94,6 +94,6 @@ front >= 2 && bytext == "yes" {
 }
 front != 1 { next ; }
 /^(projects|mdsc-select-projects): / { line = $0 ; sub( /^[a-z-]+: /, "", line ) ; projects = wordsInto( line, projects ) ; }
-/^products: / { line = $0 ; sub( /^products: /, "", line ) ; products = wordsInto( line, products ) ; }
+/^(products|item-products): / { line = $0 ; sub( /^[a-z-]+: /, "", line ) ; products = wordsInto( line, products ) ; }
 /^mdsc-project-selector: / { line = $0 ; sub( /^mdsc-project-selector: */, "", line ) ; if ( line != "" ) selector = 1 ; }
 END { flush() ; }

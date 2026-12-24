@@ -60,6 +60,7 @@ rigTask(){ ## item name, owner, participants (may be empty), path the row admits
 	{
 		printf -- '---\ntype: task\nowner: %s\n' "$2"
 		[ -z "$3" ] || printf 'participants: %s\n' "$3"
+		[ -z "${5:-}" ] || printf '%b\n' "$5"
 		printf 'access-control: participants:allow-write:%s:human-owner:20261015T0000Z\n' "$4"
 		printf -- '---\n\n# Rig task\n'
 	} | rigOwnerBoardPut running "$1.md"
@@ -133,7 +134,7 @@ rigAssert "and nothing in its output says it tracks no item" \
 	"$( grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" 0
 
 echo "-- a file brief with a tracked name: tracks: is written, and the run reads that item's rows --"
-rigTask task-20261015T0000Z-rig-alpha keeper-myx "" "$rigWs/WORK/alpha.txt"
+rigTask task-20261015T0000Z-rig-alpha keeper-myx "" "$rigWs/WORK/alpha.txt" 'item-products: camunda,ndls\nproducts: rmm2\nstatus: free'
 printf 'rig-seed\n' > "$rigWs/WORK/alpha.txt"
 rigSpawn keeper-myx --tracked-item task-20261015T0000Z-rig-alpha
 rigTracked="$rigItem"
@@ -141,6 +142,11 @@ rigAssert "it started, and its dispatch tracks the item it was given" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigTracked" )" tracks )" "1:task-20261015T0000Z-rig-alpha"
 rigAssert "the run reads the task's row, as its owner and only participant" \
 	"$( rigGrantRead keeper-myx "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/alpha.txt" )" "planned $rigTracked"
+## The scope of the item is the scope of the session: its record carries the item’s scope lines, and only those.
+rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$( cat "$rigTmp/last-spawn" ).spawn.md" 2> /dev/null | head -1 )"
+rigAssert "the spawn record carries the scope lines of the item it works on, and none of its other lines" \
+	"$( rigHeader "$rigRecord" spawned-by ):$( rigHeader "$rigRecord" item-products ):$( rigHeader "$rigRecord" products ):$( rigHeader "$rigRecord" status )" "task-20261015T0000Z-rig-alpha:camunda,ndls:rmm2:$( rigHeader "$rigRecord" status )"
+rigAssert "a record of an item with a scope line is not one with the line absent" "$( [ \"$( rigHeader \"$rigRecord\" item-products )\" != - ] && echo present || echo absent )" "present"
 
 echo "-- a tracked name that resolves to no board item: the spawn refuses, and starts nothing --"
 rigSpawn keeper-myx --tracked-item task-20261015T0000Z-rig-no-such-item

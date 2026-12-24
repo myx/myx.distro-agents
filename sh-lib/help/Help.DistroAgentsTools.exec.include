@@ -489,6 +489,8 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --find-product [--team-member <tea
 echo "📘 syntax: DistroAgentsContacts.fn.sh --all-products [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-cards-refresh [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-cards [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-card-read [--team-member <team-member>] <product-id> [--projects]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --product-card-declares [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]..." >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]" >&2

@@ -436,7 +436,7 @@ Policy-bearing changes: wording that changes authority, obligation, scope or saf
 
 A failure is a step, not an ending. The order below is the common one. The member's own file carries its domain-specific path.
 
-- **A refused call with a `REFUSAL-ID:`** — fix it if the refusal names a reason. Else ask once for the access, as one Permission set. Escalate a refusal still met, with its `REFUSAL-ID:` and the reason. Never work around a policy refusal.
+- **A refused call with a `REFUSAL-ID:`** — fix it if the refusal names a reason. Else ask once for the access, as one Permission set. Escalate a refusal still met, with its `REFUSAL-ID:` and the reason. Never work around a policy refusal, and never reach the same thing by another tool, command or route. A refused read or write of a path, a state file or an own-state file stays refused until the grant for it lands.
 - **A denied permission** — a deny is a verdict: report that part denied and open, never work around it. A deny on record comes back as the verdict, and is not asked again. A grant covers the operation and route it names, nothing wider.
 - **A read that a service refuses as not visible** — made once, then told once to the one who can act.
 - **A missing or blocked operation** — escalate it.
@@ -532,7 +532,7 @@ Tools and channels:
 
 # Duties: three kinds, plus reflection
 
-- **A member's work queue is its `CheckList`.** List a task of several steps there, one item per step, one in progress at a time, each completed as its step lands. A one-step task needs no list. Write the CheckList from the routine's full text, inherited Opening steps included, before the first Opening step. Tick each step as it runs.
+- **A member's work queue is its `CheckList`, read and written only through the `CheckList` tool.** List a task of several steps there, one item per step, one in progress at a time, each completed as its step lands. A one-step task needs no list. Write the CheckList from the routine's full text, inherited Opening steps included, before the first Opening step. Tick each step as it runs.
 - **Assigned work** — board items and direct dispatches. The default.
 - **Idle-task work** — only the idle-run routine the daily routine assigned by name. The daily assigns one only while the schedule's `idle-tasks` flag is on, and only to a member with no active, unblocked todos. A member never picks one for itself, and a duty never runs one: a drained duty waits. Work it in small steps: find, investigate, propose. Never self-approve into action.
 - **Activity-scoped duties** — obligations during one activity, such as a review or a testing round. A concern opens an investigation subtask that ends as **escalate** or **solve**.

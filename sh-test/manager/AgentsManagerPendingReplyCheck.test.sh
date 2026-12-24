@@ -32,6 +32,7 @@ done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerPendingReplyCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -395,8 +396,14 @@ rigToolAsk "Which host does the rig report go to?"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer "Use the Staging host, not prod"
 rigAssert "control: the plain question the session asked is answered from the console" "$rigOpRc:$( rigField "$rigFile" status )" "0:reply-received"
 rigToolCall 40 Wait "{\"sources\":\"ask:$rigPend\",\"timeout\":5}"
+rigReplyBare < "$rigTmp/tool.out" > "$rigTmp/tool.reply"
+awk -v wantHeader="# --- pending reply $rigPend, as the asking call would take it ---" '
+	$0 == wantHeader { inside = 1 ; print ; next }
+	inside && /^# --- pending reply / { exit }
+	inside { print }
+' "$rigTmp/tool.reply" > "$rigTmp/tool.answer"
 rigAssert "its Wait returns the answer as received, with the words that were given and who gave them" \
-	"$( rigHas "$rigTmp/tool.out" 'ASK-RESULT: RECEIVED' ):$( grep -c -x -F 'VERDICT: Use the Staging host, not prod' "$rigTmp/tool.out" ):$( grep -c -x -F "ANSWERED-BY: $rigMember" "$rigTmp/tool.out" )" "yes:1:1"
+	"$( rigHas "$rigTmp/tool.answer" 'ASK-RESULT: RECEIVED' ):$( grep -c -x -F 'VERDICT: Use the Staging host, not prod' "$rigTmp/tool.answer" ):$( grep -c -x -F "ANSWERED-BY: $rigMember" "$rigTmp/tool.answer" )" "yes:1:1"
 rigToolAsk "May the rig keep its second report?"
 rigOp --manager-pending-reply-dismiss --id "$rigPend" --reason "asked twice"
 rigAssert "control: the question the session asked is dismissed from the console" "$rigOpRc:$( rigField "$rigFile" status )" "0:withdrawn"

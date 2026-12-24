@@ -189,9 +189,24 @@
 			alone: each recorded with its name and nothing more, a record that is there never touched, so a second run records
 			nothing. Prints `PRODUCT-BACKFILL: <count> proposed` or `<count> recorded`.
 
+		--product-card-declares
+			The `Declares: magic-team:product:<id>` lines that the cards propose. Each card of the cache is read once. A row
+			`PROPOSAL-DECLARE: <project> <product id> <repository>` for each source project that a card lists by repository and
+			that does not declare that card’s product, in cache order, then repository order, then project order. It writes
+			nothing: the line belongs in a `project.inf`, a source edit for the owner. The last row is `PRODUCT-CARD-DECLARES:
+			<count> proposed, <count> cards failed`. rc 1 with no cache or where a card could not be read.
+
 		--product-cards
 			The cache, a row a page, a TAB between the fields: the product id made from the title, the title, the page
 			id, the last change, the URL. It calls no network. rc 1 with no cache.
+
+		--product-card-read <product id> [--projects]
+			One card, read once from Confluence through `DistroAgentsAtlassian.fn.sh` (its page id is in the cache). Prints a
+			row `CARD: <id> <page id> <title>`, a row `CARD-REPOSITORY: <repository>` TAB `<what it holds>` for each line of the
+			card’s Repositories table, and a row `CARD-ASK: <question>` TAB `<whom to ask>` for each line of its Whom to ask
+			table, in page order. With `--projects`, a row `CARD-PROJECT: <repository> <project id>` follows for each source project
+			of this workspace whose last name segment is that repository, or `<repository> -` where there is none. rc 1 with no
+			cache, no card of that id, a failing read, a page with neither table or a project list that cannot be read.
 
 ##  Examples:
 

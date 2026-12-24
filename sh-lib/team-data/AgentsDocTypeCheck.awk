@@ -85,6 +85,11 @@ function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, 
 		faultDetail = misfit ;
 		return (misfit == "" ? "" : "is not comma-separated project ids, no space, no empty entry") ;
 	}
+	if (formWord == "product-ids") {
+		misfit = listMisfit(valueIn, "^[a-z0-9][a-z0-9-]*$") ;
+		faultDetail = misfit ;
+		return (misfit == "" ? "" : "is not comma-separated product ids, lowercase letters, digits and hyphens, no space, no empty entry") ;
+	}
 	if (formWord == "reviewer") return (valueIn ~ /^[A-Za-z0-9][A-Za-z0-9._:-]*$/ ? "" : "is not a reviewer (a member, a session, <session-id>:<member>, a routine, none)") ;
 	if (formWord == "approval-ref") return (valueIn ~ /^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?Z\)$/ ? "" : "is not <member> (<session-id>, <iso-utc>)") ;
 	if (formWord == "item-access-rows") {

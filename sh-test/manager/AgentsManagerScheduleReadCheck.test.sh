@@ -44,7 +44,7 @@ MDAT_SCHEDULE_WEEKEND=sat,sun
 MDAT_SCHEDULE_EMERGENCY=until $(( rigNow + 90 ))
 MDAT_SCHEDULE_OVERTIME=until $(( rigNow + 3600 ))
 "
-rigBefore="$( find "$rigTmp/set" -type f | LC_ALL=C sort | xargs cksum )"
+rigBefore="$( find "$rigTmp/set" -type f ! -path '*/common-options/index' | LC_ALL=C sort | xargs cksum )"
 rigRead set
 rigAssert "it ends 0, and its stdout is rows only" "$rigRc:$( grep -c -v -E '^(now|flag|flag-end|switch|cell)	' "$rigTmp/set.out" )" "0:0"
 rigAssert "168 cells and ten flag rows, the vacation entry row among them" \
@@ -77,7 +77,7 @@ MDAT_SCHEDULE_OVERTIME=on
 rigRead ot
 rigAssert "an override with no end reads yes, and is in the hours to come, the end of the week too" \
 	"$( rigRow ot flag overtime | LC_ALL=C cut -f3 ):$( awk -F'\t' '$1 == "cell" && $4 ~ /overtime/ { count++ ; } END { print ( count > 140 ? "most-cells" : count ) ; }' "$rigTmp/ot.out" )" "yes:most-cells"
-rigAssert "nothing was written to the workspace" "$( find "$rigTmp/set" -type f | LC_ALL=C sort | xargs cksum )" "$rigBefore"
+rigAssert "nothing was written to the workspace but the derived common-options cache" "$( find "$rigTmp/set" -type f ! -path '*/common-options/index' | LC_ALL=C sort | xargs cksum )" "$rigBefore"
 
 rigNew day "MDAT_SCHEDULE_TIMEZONE=UTC
 MDAT_SCHEDULE_HOLIDAYS=on

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SpawnScope.decl.include -- the scope a session records. A session that works on a board item carries the scope lines of that item in its spawn record, with the item’s own keys, so the item scope resolver
+## (AgentsToolsContactsProductItemScopes) reads the record as it reads the item, and a session can be listed by project and product. Sourced, never run. Functions only.
+##
+
+## AgentsToolsSpawnScopeLines <item name>: the scope lines of the board item, as the item has them, the first line of each key: `mdsc-select-projects`, `mdsc-project-selector`, `item-products` and the earlier `projects` and `products`.
+## Nothing, and rc 0, for a name with a slash, a name no state folder holds, and an item that names no scope: a session of such an item has no scope to record.
+AgentsToolsSpawnScopeLines(){ ## item name, with or without .md
+	local scopePath=""
+	case "${1:-}" in ''|*/*) return 0 ;; esac
+	type AgentsToolsBoardStatesItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	AgentsToolsBoardStatesItemInto scopePath "$1" && [ -f "$scopePath" ] || return 0
+	LC_ALL=C awk '
+		NR == 1 { if ( $0 != "---" ) exit ; front = 1 ; next }
+		front && $0 == "---" { exit }
+		front && /^(mdsc-select-projects|mdsc-project-selector|item-products|projects|products): / { key = $0 ; sub( /:.*$/, "", key ) ; if ( ! ( key in seen ) ) { seen[ key ] = 1 ; print } }
+	' "$scopePath"
+}

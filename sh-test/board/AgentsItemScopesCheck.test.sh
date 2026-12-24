@@ -39,6 +39,8 @@ rigItem item-one 'mdsc-select-projects: myx/proj.one'
 rigItem item-two 'mdsc-select-projects: myx/proj.two'
 rigItem item-old 'products: rmm2' 'projects: myx/proj.two'
 rigItem item-none 'status: free'
+rigItem item-key 'item-products: camunda,ndls'
+rigItem item-keys 'mdsc-select-projects: myx/proj.one' 'item-products: camunda'
 rigIn(){ ## shell words -- run them in a clean child with the item functions loaded
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="${rigCommon%/*}:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" RIG_ORIGIN="$rigPackage" \
 		bash -c '. "$RIG_ORIGIN/sh-lib/board/AgentsTools.ItemDecisions.decl.include" ; . "$RIG_ORIGIN/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include" ; eval "$1"' rig "$1" ) 2> /dev/null < /dev/null
@@ -51,8 +53,12 @@ rigAssert "a project and the product it declares" "$( rigScopes item-one )" "far
 rigAssert "a project that declares no product gives the project alone" "$( rigScopes item-two )" "myx/proj.two "
 rigAssert "the old lines give their words, and the project is read as well" "$( rigScopes item-old )" "myx/proj.two rmm2 "
 rigAssert "no scope key gives none" "$( rigScopes item-none )" ""
+rigAssert "the key item-products gives its products, split at the comma" "$( rigScopes item-key )" "camunda ndls "
+rigAssert "the key item-products is read beside a project and its declared product" "$( rigScopes item-keys )" "camunda farm myx/proj.one "
 
 echo "-- 2. the decision gate --"
+rigPerson rig-camunda tier-client "camunda=tier-admin"
+rigAssert "a tier-admin of a product named by item-products decides that item, and not another" "$( rigDecides rig-camunda item-key ) $( rigDecides rig-camunda item-two )" "decides goes-up"
 rigAssert "a tier-admin of the product decides an item that names a project of it, and not another" "$( rigDecides rig-prod item-one ) $( rigDecides rig-prod item-two ) $( rigDecides rig-prod item-none )" "decides goes-up goes-up"
 rigAssert "a tier-admin of the project decides it, and not another" "$( rigDecides rig-proj item-one ) $( rigDecides rig-proj item-two )" "decides goes-up"
 rigAssert "a plain contact decides neither" "$( rigDecides rig-guest item-one ) $( rigDecides rig-guest item-two )" "goes-up goes-up"

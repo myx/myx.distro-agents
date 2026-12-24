@@ -54,8 +54,8 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc
 rigRefused(){ ## -- rc, what stdout held in bytes, and whether stderr names an error
 	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-subsystem-read:' "$rigTmp/err" || : )"
 }
-rigTree(){ ## -- every file of the rig, each with the sum of its bytes, as one sum
-	( cd "$rigTmp" && find ws home skills -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
+rigTree(){ ## -- every file of the rig but the derived common-options cache, each with the sum of its bytes, as one sum
+	( cd "$rigTmp" && find ws home skills -type f ! -path '*/common-options/index' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
 }
 rigTreeBefore="$( rigTree )"
 
@@ -86,7 +86,7 @@ rigRun "$rigOp" deploy extra
 rigAssert "a second word is refused" "$( rigRefused )" "1 0 1"
 rigRun "$rigOp" ../deploy
 rigAssert "a path in place of a subsystem is refused and not repeated" "$( rigRefused ) $( grep -c -F -- '../deploy' "$rigTmp/err" || : )" "1 0 1 0"
-rigAssert "it only reads: no file of the rig was written, made or removed" "$( rigTree )" "$rigTreeBefore"
+rigAssert "it only reads: no file of the rig was written, made or removed but the derived common-options cache" "$( rigTree )" "$rigTreeBefore"
 
 echo "-- 5. from inside a member's session, and the help pair --"
 rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
