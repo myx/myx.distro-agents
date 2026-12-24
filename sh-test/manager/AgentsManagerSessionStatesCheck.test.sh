@@ -123,6 +123,8 @@ rigAssert "the chapter a store keeps is the last field of its session, a session
 for rigOne in think-A tool-A wait-A ask-A park-A done-A ; do
 	sed 's/^session-comment: .*/session-comment: Fixing_the_release_build/' "$rigSpawned/$rigOne/$rigOne.spawn.md" > "$rigSpawned/$rigOne/$rigOne.spawn.md.new" && mv -f "$rigSpawned/$rigOne/$rigOne.spawn.md.new" "$rigSpawned/$rigOne/$rigOne.spawn.md"
 done
+## The store's writer moves the store stamp after a record rewrite; the fixture does the same.
+touch "$rigSpawned"
 printf 'Reviewing the handback\n' > "$rigStores/sess-A/chapter"
 rigOut2="$( rigCall AgentsToolsManagerSessionRows --manager-session-list )"
 rigAssert "a retitle and a new chapter show at the next call" "$( rigField "$rigOut2" session sess-A 3 ) | $( rigField "$rigOut2" session sess-A 15 )" "Fixing_the_release_build | Reviewing_the_handback"

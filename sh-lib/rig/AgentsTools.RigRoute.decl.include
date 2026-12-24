@@ -80,3 +80,28 @@ AgentsToolsRigRoute(){ ## operation, words...
 	type AgentsToolsRigLinkCallUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
 	AgentsToolsRigLinkCallUrl "$routeWord" "$routeOp" ${routeArgs[@]+"${routeArgs[@]}"}
 }
+
+## The route of a call to a tool of rig-proxied-tools.list: rc 9 where the operation is on rig-never.list or the mode is not rig-client, rc 1 where a word of the call is on rig-not-sent.list, else the return code of the operation on the rig.
+## The call acts as the member the local caller is. Standard input goes with `--from-stdin` only.
+AgentsToolsRigRouteRun(){ ## tool, operation, words...
+	local runTool="$1" runOp="$2" runPattern runWord runMode runSource runMember="" runInput="" agentsRigLinkExplain=yes
+	while IFS= read -r runPattern ; do
+		case "$runPattern" in ''|'#'*) continue ;; esac
+		case "$runOp" in $runPattern) return 9 ;; esac
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-never.list"
+	type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	read -r runMode runSource <<< "$( AgentsToolsTeamDataGateMode )"
+	[ "$runMode" = "rig-client" ] || return 9
+	shift 2
+	for runWord in "$runOp" "$@" ; do
+		while IFS= read -r runPattern ; do
+			case "$runPattern" in ''|'#'*) continue ;; esac
+			case "$runWord" in $runPattern) echo "$MDSC_CMD: ⛔ ERROR: ${runOp#--}: in rig-client mode a call to the rig takes no file of this machine ($runWord) -- nothing was sent" >&2 ; return 1 ;; esac
+		done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-not-sent.list"
+	done
+	type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	if [ -n "${agentsRigRunAs:-}" ] ; then runMember="$agentsRigRunAs" ; else AgentsToolsActingMemberInto runMember || : ; fi
+	case " $* " in *" --from-stdin "*) runInput="$( cat ; printf X )" ; runInput="${runInput%X}" ;; esac
+	type AgentsToolsRigLinkRunUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+	AgentsToolsRigLinkRunUrl "$runTool" "$runOp" "$runMember" "$runInput" "$@"
+}

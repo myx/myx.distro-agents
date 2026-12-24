@@ -324,10 +324,10 @@ rigTempRemove(){ ## folder
 	return 0
 }
 
-## The resident link holders of the workspaces under a rig folder, ended and waited for: a check calls it where it ends, so the runner finds no process of its own left.
+## The resident link holders and flow loops of the workspaces under a rig folder, ended and waited for: a check calls it where it ends, so the runner finds no process of its own left.
 rigHoldersEnd(){ ## rig folder
 	local endFile endPid endWait
-	for endFile in "$1"/*/ws/.local/agents/rig-client/link/holder.pid ; do
+	for endFile in "$1"/*/ws/.local/agents/rig-client/flow/run.pid "$1"/*/ws/.local/agents/rig-client/link/holder.pid ; do
 		[ -f "$endFile" ] || continue
 		IFS= read -r endPid < "$endFile" || continue
 		kill "$endPid" 2> /dev/null || continue

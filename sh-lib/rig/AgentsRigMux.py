@@ -31,13 +31,22 @@ def sendLine(lineBytes):
         sys.stdout.buffer.flush()
 
 
-def pumpChild(childProcess, bodyPath):
+def keepFile(fileBytes, fileEnv, childEnv, tempPaths):
+    os.makedirs(os.path.join(os.environ["MMDAPP"], ".local", "temp"), exist_ok=True)
+    fileDescriptor, filePath = tempfile.mkstemp(prefix="rig-frame.", dir=os.path.join(os.environ["MMDAPP"], ".local", "temp"))
+    with os.fdopen(fileDescriptor, "wb") as keptFile:
+        keptFile.write(fileBytes)
+    childEnv[fileEnv] = filePath
+    tempPaths.append(filePath)
+
+
+def pumpChild(childProcess, tempPaths):
     for outLine in childProcess.stdout:
         sendLine(outLine)
     childProcess.wait()
-    if bodyPath is not None:
+    for tempPath in tempPaths:
         try:
-            os.unlink(bodyPath)
+            os.unlink(tempPath)
         except OSError:
             pass
 
@@ -86,21 +95,24 @@ for frameLine in sys.stdin.buffer:
         sendLine(b'{"frameOp":"denied","refuseCode":"not-listed"}')
         continue
     childEnv = dict(os.environ)
-    bodyPath = None
+    tempPaths = []
     if frameOp == "http" and isinstance(frameData.get("bodyText"), str):
         bodyBytes = frameData.pop("bodyText").encode("utf-8", "replace")
-        os.makedirs(os.path.join(os.environ["MMDAPP"], ".local", "temp"), exist_ok=True)
-        bodyDescriptor, bodyPath = tempfile.mkstemp(prefix="rig-body.", dir=os.path.join(os.environ["MMDAPP"], ".local", "temp"))
-        with os.fdopen(bodyDescriptor, "wb") as bodyFile:
-            bodyFile.write(bodyBytes)
-        childEnv["MDAT_RIG_BODY_FILE"] = bodyPath
+        keepFile(bodyBytes, "MDAT_RIG_BODY_FILE", childEnv, tempPaths)
         childEnv["MDAT_RIG_BODY_BYTES"] = str(len(bodyBytes))
+    if frameOp == "run":
+        callArgs = frameData.pop("callArgs", [])
+        if not isinstance(callArgs, list) or len(callArgs) > 64 or not all(isinstance(callArg, str) and "\0" not in callArg for callArg in callArgs):
+            sendLine(json.dumps({"frameOp": "denied", "requestId": frameData["requestId"], "refuseCode": "not-listed"}, separators=(",", ":")).encode())
+            continue
+        keepFile(b"".join(callArg.encode("utf-8", "replace") + b"\0" for callArg in callArgs), "MDAT_RIG_RUN_ARGS_FILE", childEnv, tempPaths)
+        keepFile(str(frameData.pop("inputText", "")).encode("utf-8", "replace"), "MDAT_RIG_RUN_INPUT_FILE", childEnv, tempPaths)
     childProcess = subprocess.Popen(
         ["bash", parsedArgs.tools, "--intern-rig-handler", parsedArgs.session, parsedArgs.contact, parsedArgs.client, parsedArgs.workspace],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True, env=childEnv)
     childProcess.stdin.write(json.dumps(frameData, separators=(",", ":")).encode() + b"\n")
     childProcess.stdin.close()
-    pumpThread = threading.Thread(target=pumpChild, args=(childProcess, bodyPath), daemon=True)
+    pumpThread = threading.Thread(target=pumpChild, args=(childProcess, tempPaths), daemon=True)
     pumpThread.start()
     with liveLock:
         liveMap[frameData["requestId"]] = (childProcess, pumpThread, frameData)

@@ -177,8 +177,18 @@ AgentsToolsRigLinkCarrierInto(){ ## array variable, url
 	eval "$carVar=()"
 	case "$carUrl" in
 		ssh://*) ;;
-		https://*|wss://*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier is not built yet" >&2 ; return 2 ;;
-		http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier is not built yet" >&2 ; return 2 ;;
+		wss://*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*)
+			## The words end with the host, which is the rig name the proof signs, as the words of the SSH carrier end with theirs.
+			carRest="${carUrl#*://}" ; carRest="${carRest%%/*}"
+			case "$carUrl" in *[[:space:]]*|*\?*|*\#*|*@*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} URL is ${carUrl%%://*}://host[:port][/path], no more" >&2 ; return 1 ;; esac
+			carHost="${carRest%:*}" ; case "$carRest" in *:*) ;; *) carHost="$carRest" ;; esac
+			case "$carHost" in ''|-*|*[!A-Za-z0-9.-]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the host of the ${carUrl%%://*} URL is letters, digits, dot and hyphen, and does not start with a hyphen" >&2 ; return 1 ;; esac
+			command -v python3 > /dev/null 2>&1 || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier needs python3, which is not on the path" >&2 ; return 1 ; }
+			carWords=( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigWebSocketCarrier.py" --url "$carUrl" -- "$carHost" )
+			eval "$carVar=( \"\${carWords[@]}\" )"
+			return 0
+		;;
+		https://*|http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier is not built yet" >&2 ; return 2 ;;
 		*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the URL names no carrier, or sends its traffic in clear text off loopback: use https://host, wss://host or ssh://[user@]host[:port]" >&2 ; return 1 ;;
 	esac
 	carRest="${carUrl#ssh://}"
@@ -385,4 +395,23 @@ AgentsToolsRigLinkHandleListen(){
 	[ "$( AgentsToolsRigLinkField "$talkLine" frameOp )" = "listening" ] || AgentsToolsRigLinkRefuse refused
 	printf 'LISTENING %s\n' "$( AgentsToolsRigLinkField "$talkLine" portNumber )"
 	while IFS= read -r -u 4 talkLine ; do : ; done
+}
+
+## The handler of a remote operation: it sends the frame `run` from `agentsRigRun` (the tool, the operation, the acting member, the standard input, the arguments) and gives the reply as AgentsToolsRigLinkHandleReply does.
+AgentsToolsRigLinkHandleRun(){
+	local talkArg talkArgs=""
+	[ "${#agentsRigRun[@]}" -ge 4 ] || AgentsToolsRigLinkRefuse run
+	for talkArg in "${agentsRigRun[@]:4}" ; do
+		talkArgs="$talkArgs${talkArgs:+,}\"$( AgentsToolsRigLinkEscape "$talkArg" )\""
+	done
+	printf '{"frameOp":"run","toolName":"%s","operationName":"%s","callArgs":[%s],"inputText":"%s"%s}\n' "$( AgentsToolsRigLinkEscape "${agentsRigRun[0]}" )" "$( AgentsToolsRigLinkEscape "${agentsRigRun[1]}" )" "$talkArgs" \
+		"$( AgentsToolsRigLinkEscape "${agentsRigRun[3]}" )" "${agentsRigRun[2]:+,\"actingMember\":\"$( AgentsToolsRigLinkEscape "${agentsRigRun[2]}" )\"}" >&3
+	AgentsToolsRigLinkHandleReply
+}
+
+## One remote operation through the carrier MDAT_RIG_URL names: the tool, the operation, the acting member, the standard input text and the arguments. It gives what AgentsToolsRigLinkCall gives.
+AgentsToolsRigLinkRunUrl(){ ## tool, operation, member, input text, arguments...
+	local urlWords=() agentsRigRun=( "$@" ) agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125 agentsRigLinkExplain=yes
+	AgentsToolsRigLinkUrlWordsInto urlWords || return $?
+	AgentsToolsRigLinkChannel AgentsToolsRigLinkHandleRun "${urlWords[@]}"
 }

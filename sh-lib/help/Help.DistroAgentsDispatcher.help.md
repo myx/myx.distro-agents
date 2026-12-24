@@ -1,7 +1,7 @@
 📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-prompt [--team-member <team-member>] [--from-stdin] [--from-file <path>] [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--wait]
 📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-session (--routine <selector>|--routine-default) [--routine-chain <routine>[,<routine>...]] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--conversation <channel>:<thread-ts>]... [--spawn-cli-service <cli-name>] [--spawn-settings-workspace <workspace-name>] [--join-session <session-id>] [--handed-over-by <spawn-id>] [--participants <entry>[,<entry>...]|none] [--likely-permission <tool>:<target>]... [--likely-tool <tool>]... [--workers <n>] [--partition-scope <text>]... [<team-member>...]
 📘 syntax: DistroAgentsDispatcher.fn.sh --shutdown-runs [--team-member <team-member>] [--execute]
-📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]
+📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] [--access-root <dir>[:ro]]... [--max-seconds <n>] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]
 📘 syntax: DistroAgentsDispatcher.fn.sh --send-duty-dispatch [--team-member <team-member>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>
 📘 syntax: DistroAgentsDispatcher.fn.sh --duty-dispatch-count [--team-member <team-member>]
 📘 syntax: DistroAgentsDispatcher.fn.sh --all-sessions [--team-member <team-member>] [--kind standalone|coworking|ad-hoc] [--scope this-session|own|member <team-member>|all]
@@ -74,7 +74,7 @@
 			ends nothing. With --execute it ends all of them now, itself included when it
 			is one of them. Ending the whole workspace needs its own approval.
 
-		--spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]
+		--spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] [--access-root <dir>[:ro]]... [--max-seconds <n>] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]
 			One dispatch to a model with no team member loaded, its answer printed as the
 			result, with no thinking text. It runs on the preset named, or on the one the
 			tooling chooses by its marks, and is offered no tool unless --tools workspace.
@@ -84,6 +84,10 @@
 			It opens no board item and no thread, and its run is recorded as a session the
 			console lists. With --batch-from and --batch-to, one dispatch form holding
 			{{input}} runs over each `<id>TAB<text>` line, one answer line each.
+			--access-root <dir>[:ro] (repeatable, with --tools workspace) limits the run to those
+			directories, read and write, or read only with `:ro`; with none it gets the wide set of a
+			bare run. A client that cannot be limited is not started. --max-seconds <n> ends the run
+			after that many seconds, and the call fails.
 
 		--send-duty-dispatch <member> [<thread target>] --goal <text> --act-on <text> --reply <text>
 			Sends one duty dispatch to a member's work-duty, which opens no session. It

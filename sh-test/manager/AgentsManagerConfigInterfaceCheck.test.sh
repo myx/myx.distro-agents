@@ -77,8 +77,8 @@ rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 rigSum(){ ## file -- the sum of its bytes, or `absent`
 	if [ -f "$1" ] ; then cksum < "$1" ; else echo absent ; fi
 }
-rigTree(){ ## -- every file of the rig's workspace, home and skills but the settings of the user who runs this check, each with the sum of its bytes, as one sum
-	( cd "$rigTmp" && find ws home skills -type f ! -path "ws/.local/home/$rigUser/*" 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
+rigTree(){ ## -- every file of the rig's workspace, home and skills but the settings of the user who runs this check, each with the sum of its bytes, as one sum, but the derived common-options index
+	( cd "$rigTmp" && find ws home skills -type f ! -path "ws/.local/home/$rigUser/*" ! -path "*/.local/agents/common-options/index" 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
 }
 rigRefused(){ ## the one line of the refusal -- the last call: its rc, the bytes of its stdout, how many lines of its stderr are that line, and how many are an error at all
 	printf '%s %s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigWhole "$rigTmp/err" "$1" )" "$( rigTroubles )"
@@ -95,7 +95,7 @@ rigAssert "reading made nothing: the user has no settings file and no folder, an
 rigAssert "control: the workspace's own settings file holds the key, and another user has saved one: neither is the user's own" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigShared" ) $( LC_ALL=C grep -c -x -e "$rigKey=magic" "$rigOther" )" "1 1"
 cp "$rigTmp/out" "$rigTmp/alone"
 rigRun "$rigRead"
-rigAssert "in the whole digest it stands after the scopes, with the same rows (the rig is no team rig: no main loop stands ahead of them)" "$rigRc $( awk -F'\t' '$1 == "subject" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( awk -F'\t' '$2 == "interface"' "$rigTmp/out" | cksum )" "0 workspace cli systems scopes interface console control knowledge / $( cksum < "$rigTmp/alone" )"
+rigAssert "in the whole digest it stands after the scopes, with the same rows (the rig is no team rig: no main loop stands ahead of them)" "$rigRc $( awk -F'\t' '$1 == "subject" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( awk -F'\t' '$2 == "interface"' "$rigTmp/out" | cksum )" "0 workspace cli systems scopes interface console control / $( cksum < "$rigTmp/alone" )"
 rigAssert "every other line of the digest has the six fields it had, and its label" "$( awk -F'\t' '$1 == "line" && $2 != "interface" { rowCount++ ; if ( NF != 7 ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/out" )" "rows:0"
 
 echo "-- 2. the environment names a style --"
@@ -160,7 +160,7 @@ rigAssert "control: the scans for the secret find a planted copy, by file and by
 rigAssert "nothing that was given is repeated in a refusal: the pasted secret stands nowhere in what any call printed" "$( grep -c -F -e 'RIGSECRET' "$rigTmp/all" || : )" "0"
 
 echo "-- 6. a key that is no interface setting is refused, and so is a wrong count of arguments --"
-rigNoKey="⛔ ERROR: DistroAgentsTools $rigWrite: the key given is none of the changeable settings -- nothing was saved. Its keys: $rigKey, MDLT_MANAGER_MOUSE, MDLT_MANAGER_SPACERS, MDLT_CONSOLE_HISTORY, MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL, SESSION_CONTROL_REQUEST_SECONDS, SESSION_CONTROL_KILL_SECONDS, ROOT_HARNESS_VERBOSITY"
+rigNoKey="⛔ ERROR: DistroAgentsTools $rigWrite: the key given is none of the changeable settings -- nothing was saved. Its keys: $rigKey, MDLT_MANAGER_MOUSE, MDLT_MANAGER_SPACERS, MDLT_CONSOLE_HISTORY, MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL, SESSION_CONTROL_REQUEST_SECONDS, SESSION_CONTROL_KILL_SECONDS, ROOT_HARNESS_VERBOSITY, SECURITY_TIER_DEFAULT"
 rigBad=""
 for rigOne in MDSC_DETAIL SLACK_BOT_TOKEN style mdat_manager_style "$rigKey=bw" "$rigKey " "*" "" ; do
 	rigRun "$rigWrite" "$rigOne" bw

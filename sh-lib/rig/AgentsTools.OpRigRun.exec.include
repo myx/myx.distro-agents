@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpRigRun.exec.include -- the operation `--rig-run [--as <member>] <tool> <operation> [words...]`: one operation of a tool made on the team rig, for a human at a rig client.
+## The contact needs the gate row `run:console` (tier-owner) for a tool that is not on rig-proxied-tools.list. `--as` names the member it acts as, which the `act-as` gate allows at tier-owner.
+## Only a workspace in rig-client mode has a rig. Sourced from the `--rig-run` arm of DistroAgentsTools.fn.sh.
+case "$1" in
+
+	--rig-run)
+		shift
+		rigRunAs=""
+		case "${1:-}" in --as) [ $# -ge 2 ] || { echo "⛔ ERROR: $MDSC_CMD --rig-run: --as takes a member" >&2 ; set +e ; return 1 ; } ; rigRunAs="$2" ; shift 2 ;; esac
+		[ $# -ge 2 ] || { echo "⛔ ERROR: $MDSC_CMD --rig-run: syntax is [--as <member>] <tool> <operation> [words...]" >&2 ; set +e ; return 1 ; }
+		case "$1" in ''|*[!A-Za-z]*) echo "⛔ ERROR: $MDSC_CMD --rig-run: a tool is letters only, as in DistroAgentsSlack" >&2 ; set +e ; return 1 ;; esac
+		case "$rigRunAs" in *[!A-Za-z0-9._-]*) echo "⛔ ERROR: $MDSC_CMD --rig-run: a member is letters, digits, dot, hyphen and underscore" >&2 ; set +e ; return 1 ;; esac
+		type AgentsToolsRigRouteRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigRoute.decl.include"
+		rigRunRc=0
+		agentsRigRunAs="$rigRunAs" AgentsToolsRigRouteRun "$@" || rigRunRc=$?
+		[ "$rigRunRc" != 9 ] || echo "⛔ ERROR: $MDSC_CMD --rig-run: nothing was run on the rig: this workspace is not a rig client, or the operation is one the rig never runs for a client" >&2
+		set +e
+		[ "$rigRunRc" != 9 ] || return 1
+		return "$rigRunRc"
+	;;
+
+esac

@@ -10,7 +10,7 @@
 ## EVERY RUN HAS ITS OWN RECORD in spawned/, under the calling session, so the console app lists it, live while it runs and closed
 ## once it ends; its progress lines go to that run's session.log.
 AgentsToolsPlainAgentAnswer(){ ## variable, the dispatch, preset, effort, tools-off, calling session, its security tier
-	local answerOut answerRc=0 answerText="" answerRun answerLog answerFields answerPid answerBegan answerTask
+	local answerOut answerRc=0 answerText="" answerRun answerLog answerFields answerPid answerBegan answerTask answerWatch=""
 	answerRun="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 	[ -n "$answerRun" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: uuidgen produced no run id, so the run could not be recorded. Nothing was started." >&2 ; return 1 ; }
 	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || return 1
@@ -32,7 +32,19 @@ AgentsToolsPlainAgentAnswer(){ ## variable, the dispatch, preset, effort, tools-
 	answerPid=$!
 	answerBegan="$( ps -o lstart= -p "$answerPid" 2> /dev/null | LC_ALL=C tr -s ' ' '_' | sed 's/^_//;s/_$//' )"
 	printf '%s%s' "---"$'\n' "${answerFields}status: spawn-started"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
-	wait "$answerPid" || answerRc=$?
+	## The seconds the run may take (MDAT_SPAWN_MAX_SECONDS): a watch ends the console and what it started, and leaves a mark the end reads. The watch never holds the call’s output open.
+	if [ -n "${MDAT_SPAWN_MAX_SECONDS:-}" ] ; then
+		type AgentsHarnessEndTree > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
+		( sleep "$MDAT_SPAWN_MAX_SECONDS" ; : > "$answerOut.late" ; AgentsHarnessEndTree "$answerPid" ) > /dev/null 2>&1 < /dev/null &
+		answerWatch=$!
+	fi
+	{ wait "$answerPid" ; } 2> /dev/null || answerRc=$?
+	[ -z "$answerWatch" ] || AgentsHarnessEndTree "$answerWatch"
+	if [ -f "$answerOut.late" ] ; then
+		rm -f "$answerOut.late"
+		echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the run took more than --max-seconds ($MDAT_SPAWN_MAX_SECONDS) and was ended" >&2
+		answerRc=124
+	fi
 	printf '%s%s' "---"$'\n' "${answerFields}status: $( [ "$answerRc" = 0 ] && printf spawn-succeeded || printf spawn-failed )"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"exit-code: $answerRc"$'\n'"resolved-at: $( date +'%Y-%m-%d %H:%M %z' )"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
 	IFS= read -r -d '' answerText < "$answerOut" || :
 	rm -f "$answerOut"

@@ -12,8 +12,8 @@
 ##
 shift
 local plainPreset="" plainThinking="" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0 plainStore=""
-local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings=""
-local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
+local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings="" plainRoots="" plainSeconds=""
+local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] [--access-root <dir>[:ro]]... [--max-seconds <n>] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
 while [ $# -gt 0 ] ; do
 
 	case "$1:${2:-}" in
@@ -21,6 +21,8 @@ while [ $# -gt 0 ] ; do
 		--settings-workspace:/?*) [ -d "$2/.local" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --settings-workspace: no workspace at $2" >&2 ; set +e ; return 1 ; } ; plainSettings="${2%/}" ; shift 2 ;;
 		--thinking:on|--thinking:off) plainThinking="$2" ; shift 2 ;;
 		--tools:none|--tools:workspace) plainTools="$2" ; shift 2 ;;
+		--access-root:/?*) [ -d "${2%:ro}" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --access-root: no directory at ${2%:ro}" >&2 ; set +e ; return 1 ; } ; plainRoots="${plainRoots:+$plainRoots$'\n'}$2" ; shift 2 ;;
+		--max-seconds:[1-9]*) case "$2" in *[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --max-seconds is whole seconds above 0" >&2 ; set +e ; return 1 ;; esac ; plainSeconds="$2" ; shift 2 ;;
 		--from-file:?*) [ -f "$2" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --from-file: file not found: $2" >&2 ; set +e ; return 1 ; } ; plainSource=file ; plainFile="$2" ; shift 2 ;;
 		--from-stdin:*) plainSource=stdin ; shift ;;
 		--batch-from:?*) [ -f "$2" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --batch-from: file not found: $2" >&2 ; set +e ; return 1 ; } ; plainBatchFrom="$2" ; shift 2 ;;
@@ -32,6 +34,9 @@ while [ $# -gt 0 ] ; do
 done
 ## The preset and its endpoint are read from the workspace that pays for the run, as a member spawn reads them (MDAT_SPAWN_SETTINGS_WORKSPACE).
 [ -z "$plainSettings" ] || local -x MDAT_SPAWN_SETTINGS_WORKSPACE="$plainSettings"
+## The roots the run may reach, and the seconds it may take, go to the run by the environment: a caller that names none leaves none, whatever the caller’s own environment holds.
+[ -z "$plainRoots" ] || [ "$plainTools" = workspace ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --access-root limits the tools of the run, so it needs --tools workspace. Nothing was started." >&2 ; set +e ; return 1 ; }
+local -x MDAT_SPAWN_ACCESS_ROOTS="$plainRoots" MDAT_SPAWN_MAX_SECONDS="$plainSeconds"
 ## A plain agent is started from a session, and carries that session's security tier. A call run against another
 ## workspace, as `execute --workspace` serves one, starts from the session that made the call: its store is the
 ## caller workspace's (MDAT_CALLER_WORKSPACE, set once by the workspace switch), else this one. The tier is read

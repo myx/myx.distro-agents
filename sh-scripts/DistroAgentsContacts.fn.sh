@@ -11,6 +11,7 @@
 ##   --collect-rig-client, --revoke-rig-client, --find-rig-client, --all-rig-clients, --rig-client-record   the keys of rig-client workspaces a contact holds
 ##   --collect-product, --find-product, --all-products   the products of the team: a keyword with a home, which projects attach to in their project.inf
 ##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
+##   --rig-client-offer, --rig-client-offers, --rig-client-offer-record, --rig-client-offer-stop   a session offered to a rig client, the offers made, one whole, and a stop
 ##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
@@ -233,6 +234,34 @@ DistroAgentsContacts(){
 		--rig-client-authorized-keys)
 			type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 			AgentsToolsContactsRigClientsAuthorizedKeys "$@"
+			return $?
+		;;
+
+		## --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>], the brief on the standard input: a rig client offered a session on its machine, the human-owner’s alone.
+		--rig-client-offer)
+			type AgentsToolsRigFlowOffer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+			AgentsToolsRigFlowOffer "$@"
+			return $?
+		;;
+
+		## [--client <id>]: the offers made to rig clients, a row each, with the state each is in.
+		--rig-client-offers)
+			type AgentsToolsRigFlowOffers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+			AgentsToolsRigFlowOffers "$@"
+			return $?
+		;;
+
+		## <offer id>: one offer whole, its fields, its states and the text of its handback; the human-owner’s to read.
+		--rig-client-offer-record)
+			type AgentsToolsRigFlowOfferRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+			AgentsToolsRigFlowOfferRecord "$@"
+			return $?
+		;;
+
+		## <offer id>: the agent started for a granted offer told to stop; the human-owner’s alone.
+		--rig-client-offer-stop)
+			type AgentsToolsRigFlowOfferStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+			AgentsToolsRigFlowOfferStop "$@"
 			return $?
 		;;
 

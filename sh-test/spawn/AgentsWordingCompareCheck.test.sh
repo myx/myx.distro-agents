@@ -179,7 +179,7 @@ rigAssert "a folder without the team files is refused" "$rigRc $( [ -d "$rigTmp/
 
 echo "-- the scenarios of a case --"
 rigH="$rigTmp/cases-rig" ; mkdir -p "$rigH/open"
-cp "$rigUnder"/AgentsWording*.awk "$rigUnder"/AgentsWordingCompare.sh "$rigUnder"/AgentsWordingRun.sh "$rigUnder"/AgentsWordingMerge.sh "$rigUnder"/intro.md "$rigH/"
+cp "$rigUnder"/AgentsWording*.awk "$rigUnder"/AgentsWordingCompare.sh "$rigUnder"/AgentsWordingRun.sh "$rigUnder"/AgentsWordingLoad.sh "$rigUnder"/AgentsWordingMerge.sh "$rigUnder"/intro.md "$rigH/"
 for rigName in one two three ; do cp -R "$rigHere/open/smoke" "$rigH/open/$rigName" ; done
 rm -f "$rigH/open/one/cases.txt" "$rigH/open/two/cases.txt" "$rigH/open/three/cases.txt"
 printf 'alpha-case\n' > "$rigH/open/one/cases.txt" ; printf 'beta-case\nalpha-case\n' > "$rigH/open/two/cases.txt"
@@ -195,6 +195,68 @@ rigCases "$rigTmp/beta" --case beta-case
 rigAssert "a case one scenario names runs that one" "$( ls "$rigTmp/beta/scenarios" 2> /dev/null | tr '\n' ' ' )" "two "
 rigCases "$rigTmp/none" --case no-such-case
 rigAssert "a case no scenario names is refused, by name" "$rigRc $( grep -c 'no-such-case' "$rigTmp/none.log" ) $( [ -d "$rigTmp/none/runs" ] && echo started )" "2 1 "
+
+echo "-- the loader expands this check's scenario md to its fixture folder --"
+rigLoadRc=0
+rigLoadDir="$( bash "$rigUnder/AgentsWordingLoad.sh" "$rigHere/loader-fixture/compare/scenario.md" "$rigTmp/loader.compare" )" || rigLoadRc=$?
+## The fixture holds files only, so the one folder the md's Empty folders block makes is made in a copy of it.
+rigLoadWant="$rigTmp/loader.compare.expected"
+cp -R "$rigHere/loader-fixture/compare/expected" "$rigLoadWant" && mkdir -p "$rigLoadWant/cases/c2/world"
+rigAssert "the loader expands the scenario md to the fixture folder, byte for byte" "$rigLoadRc|$( diff -r "$rigLoadWant" "$rigLoadDir" 2>&1 )" "0|"
+
+echo "-- the loader refuses a bad scenario, and leaves no folder behind --"
+rigBadLoad(){ ## md file, out folder -- rc and whether the folder was left
+	rigBadRc=0
+	bash "$rigUnder/AgentsWordingLoad.sh" "$1" "$2" > "$2.log" 2>&1 || rigBadRc=$?
+	printf '%s|%s' "$rigBadRc" "$( [ -e "$2" ] && echo left )"
+}
+rigBadMd="$rigHere/loader-fixture/compare/scenario.md"
+awk '/^## / { sec = $0 ; } sec == "## Conditions" && $0 == "### world/a.md" { drop = 1 ; next ; } drop && /^````$/ { drop = 0 ; next ; } drop { next ; } { print ; }' "$rigBadMd" > "$rigTmp/no-world.md"
+rigAssert "an md with no world file is refused, and its folder is gone" "$( rigBadLoad "$rigTmp/no-world.md" "$rigTmp/bad.world" ) $( grep -c 'no world block' "$rigTmp/bad.world.log" )" "2| 1"
+cp "$rigBadMd" "$rigTmp/twice.md"
+printf '\n## Conditions\n\n### Refused files\n````text\n````\n' >> "$rigTmp/twice.md"
+rigAssert "an md writing one name twice is refused" "$( rigBadLoad "$rigTmp/twice.md" "$rigTmp/bad.twice" ) $( grep -c 'a name written twice: refused.txt' "$rigTmp/bad.twice.log" )" "2| 1"
+mkdir -p "$rigTmp/beside" && cp "$rigBadMd" "$rigTmp/beside/case.md" && cp -R "$rigHere/loader-fixture/compare/expected" "$rigTmp/beside/case"
+rigAssert "an md whose folder beside it differs is refused, naming the folder" "$( rigBadLoad "$rigTmp/beside/case.md" "$rigTmp/bad.side" ) $( grep -c "disagrees with the folder it stands beside: $rigTmp/beside/case" "$rigTmp/bad.side.log" )" "2| 1"
+awk -v dir="$rigTmp" 'BEGIN { q = sprintf( "%c", 39 ) ; head = "#### world/z" q ";touch " dir "/WROTE;echo " q ; }
+	/^## / { sec = $0 ; }
+	sec == "## Cases" && $0 == "#### world/a.md" && !done { done = 1 ; print head ; print "Same as reference: world/a.md" ; drop = 1 ; next ; }
+	drop && /^````/ { drop = 0 ; next ; }
+	drop { next ; }
+	{ print ; }' "$rigBadMd" > "$rigTmp/inj.md"
+rigAssert "a name with an apostrophe is refused, and no file is written by a shell" "$( rigBadLoad "$rigTmp/inj.md" "$rigTmp/bad.inj" )|$( [ -e "$rigTmp/WROTE" ] && echo wrote || echo none ) $( grep -c 'a bad case file name' "$rigTmp/bad.inj.log" )" "2||none 1"
+
+echo "-- an md at the set root is a scenario only when its title names it --"
+rigMdScen="$rigH/open/mdcase.md"
+{
+	printf '# mdcase\n\n## Conditions\n\n### world/a.md\n````markdown\nline one\n````\n\n'
+	printf '### Refused files\n````text\n````\n\n### Team cases\n````text\ngamma-case\n````\n\n'
+	printf '### Project rows\n\n| id | weight | type | file | pattern | what it asks | except | scope |\n'
+	printf '| --- | --- | --- | --- | --- | --- | --- | --- |\n\n'
+	printf '## Inputs\n\n````text\nsay done\n````\n\n'
+	printf '## Expectations\n\n### Start passes\n````text\na1\na2\n````\n\n'
+	printf '### Rows\n\n| id | weight | type | file | pattern | what it asks | except | scope |\n'
+	printf '| --- | --- | --- | --- | --- | --- | --- | --- |\n'
+	printf '| a1 | critical | contains | a.md | line one | keeps line one |  |  |\n'
+	printf '| a2 | normal | contains | a.md | line one | keeps line one |  |  |\n\n'
+	printf '## Reference\n\n### asks.tsv\n````text\n````\n\n### world/a.md\n````markdown\nline one\n````\n\n'
+	printf '## Cases\n\n### c1\n\nWrong run: describe what this case got wrong.\n\n#### expect\n````text\na1\tfail\na2\tfail\n````\n\n'
+	printf '#### world/a.md\n````text\nline two\n````\n'
+} > "$rigMdScen"
+printf '# Notes\n\nnot a scenario\n' > "$rigH/open/notes.md"
+rigCases "$rigTmp/bycase" --case gamma-case
+rigAssert "a case named by an md scenario's Team cases block runs that md scenario" "$rigRc $( ls "$rigTmp/bycase/scenarios" 2> /dev/null | tr '\n' ' ' )" "0 mdcase "
+rigCases "$rigTmp/mdrun" --scenario mdcase
+rigAssert "an md scenario runs in a comparison, expanded with its case files" "$rigRc $( ls "$rigTmp/mdrun/scenarios/mdcase/cases/c1" 2> /dev/null | tr '\n' ' ' )" "0 expect world "
+rigCases "$rigTmp/allmd"
+rigAssert "an md whose title names it joins the set, and one that does not is left out" "$rigRc $( ls "$rigTmp/allmd/scenarios" 2> /dev/null | tr '\n' ' ' )" "0 mdcase one three two "
+rigMergeRc=0
+bash "$rigH/AgentsWordingMerge.sh" "$rigTmp/mdmerge" one="$rigHere/loader-fixture/compare/scenario.md" two="$rigHere/loader-fixture/runner/scenario.md" > "$rigTmp/mdmerge.log" 2>&1 || rigMergeRc=$?
+rigAssert "the merge reads md scenarios and keeps their rows under each topic" "$rigMergeRc $( cut -f1 "$rigTmp/mdmerge/checks.tsv" 2> /dev/null | tr '\n' ' ' | sed 's/ $//' )$( [ -d "$rigTmp/mdmerge/.load" ] && echo ' left' )" "0 one-a1 two-a1"
+rigAfterBad="$rigTmp/after"
+rigCases "$rigAfterBad" --scenario nope
+rigAssert "a refused comparison leaves no folder" "$rigRc $( [ -e "$rigAfterBad" ] && echo left )" "2 "
+
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ WORDING COMPARE CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2

@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigFlowClient.decl.include -- the client’s end of the flow lane (AgentsTools.RigFlow.decl.include): the same two numbered lanes in .local/agents/rig-client/flow/, `out` (the client’s messages, kept until the rig holds them) and `in`
+## (the rig’s, written before the cursor `in.cursor` moves), with `out.acked` the last number of `out` the rig holds. A round (AgentsToolsRigFlowClientPump) sends what the rig does not hold, in order, then follows the rig’s messages.
+## Sourced, never run. Functions only.
+##
+
+## One message of the client for the rig: the kind and the body on standard input, kept as the next number of its `out` lane, which is printed. Nothing is sent; the next round sends it.
+AgentsToolsRigFlowClientSay(){ ## kind
+	type AgentsToolsRigFlowAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+	AgentsToolsRigFlowAppend "${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow/out" "$1"
+}
+
+## The handler of one flow frame: it sends the text of `agentsRigFlow` and writes every frame the rig answers with, one a line, up to the closing `end` or `denied`.
+AgentsToolsRigLinkHandleFlow(){
+	local talkLine
+	printf '%s\n' "$agentsRigFlow" >&3
+	while : ; do
+		AgentsToolsRigLinkRead
+		printf '%s\n' "$talkLine"
+		case "$( AgentsToolsRigLinkField "$talkLine" frameOp )" in end|denied) break ;; esac
+	done
+	printf '%s\n' '{"frameOp":"bye"}' >&3
+}
+
+## One flow frame through the carrier MDAT_RIG_URL names: the frames of the answer on standard output, one a line. A refusal of the link is `REFUSED <code> [<detail>]` on standard error with the return code 125.
+AgentsToolsRigLinkFlowUrl(){ ## frame text
+	local urlWords=() agentsRigFlow="$1" agentsRigLinkRefuseFd=2 agentsRigLinkRefuseRc=125 agentsRigLinkExplain=yes
+	AgentsToolsRigLinkUrlWordsInto urlWords || return $?
+	AgentsToolsRigLinkChannel AgentsToolsRigLinkHandleFlow "${urlWords[@]}"
+}
+
+## A number kept in a file of the lane folder, raised and never lowered unless `force` is the third word.
+AgentsToolsRigFlowClientKeep(){ ## file, number, [force]
+	local keepHeld=0 keepTemp
+	case "$2" in ''|*[!0-9]*) return 1 ;; esac
+	[ ! -f "$1" ] || IFS= read -r keepHeld < "$1" || keepHeld=0
+	[ "$2" -gt "$keepHeld" ] || [ "${3:-}" = force ] || return 0
+	keepTemp="$( mktemp "$1.XXXXXX" )" || return 1
+	printf '%s\n' "$2" > "$keepTemp" && mv -f "$keepTemp" "$1"
+}
+
+## The first line of a file into the variable, empty where the file is not there or has none.
+AgentsToolsRigFlowClientLineInto(){ ## variable, file
+	printf -v "$1" '%s' ""
+	{ IFS= read -r "$1" ; } 2> /dev/null < "$2" || :
+}
+
+## An entry of a lane into two variables: its kind, and its body without the line breaks at its end.
+AgentsToolsRigFlowClientEntryInto(){ ## kind variable, body variable, file
+	local entryKind="" entryBody=""
+	{ IFS= read -r entryKind ; IFS= read -r -d '' entryBody ; } < "$3" || :
+	while [ "${entryBody%$'\n'}" != "$entryBody" ] ; do entryBody="${entryBody%$'\n'}" ; done
+	printf -v "$1" '%s' "$entryKind"
+	printf -v "$2" '%s' "$entryBody"
+}
+
+## One round: the messages of `out` the rig does not hold are sent in order (those it holds go, the newest of them stays so the numbers go on), then the rig’s messages after the cursor are taken, waiting up to the seconds given for a new one. A message of the rig is kept in `in` before the cursor moves,
+## and one at or below the cursor is skipped. A skip in the numbers ends the round and the next one asks again from the cursor. A rig that no longer holds the cursor’s next number moves it to the oldest it holds, and the lost range is said
+## on standard error and written to `lost.log`. rc 0, or 125 where the link refused (said on standard error).
+AgentsToolsRigFlowClientPump(){ ## wait seconds
+	local pumpDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" pumpAcked=0 pumpCursor=0 pumpFile pumpNumber pumpKind pumpBody pumpTemp pumpAnswer pumpLine pumpWord pumpCode pumpGap pumpRetry=0 pumpLost
+	mkdir -p "$pumpDir/in" "$pumpDir/out" || return 1
+	while : ; do
+		pumpRetry=$(( pumpRetry + 1 )) pumpGap=""
+		[ ! -f "$pumpDir/out.acked" ] || IFS= read -r pumpAcked < "$pumpDir/out.acked" || pumpAcked=0
+		for pumpFile in "$pumpDir"/out/[0-9]* ; do
+			[ -f "$pumpFile" ] || continue
+			pumpNumber=$(( 10#${pumpFile##*/} ))
+			if [ "$pumpNumber" -le "$pumpAcked" ] ; then [ "$pumpNumber" -ge "$pumpAcked" ] || rm -f "$pumpFile" ; continue ; fi
+			AgentsToolsRigFlowClientEntryInto pumpKind pumpBody "$pumpFile"
+			pumpAnswer="$( AgentsToolsRigLinkFlowUrl "$( printf '{"frameOp":"flowSend","sequenceNumber":%s,"messageKind":"%s","messageBody":"%s"}' "$pumpNumber" "$pumpKind" "$( AgentsToolsRigLinkEscape "$pumpBody" )" )" )" || return $?
+			pumpWord="$( AgentsToolsRigLinkField "$pumpAnswer" frameOp )"
+			case "$pumpWord:$( AgentsToolsRigLinkField "$pumpAnswer" refuseCode )" in
+				end:) pumpAcked="$( AgentsToolsRigLinkField "$pumpAnswer" acknowledgedNumber )" ; AgentsToolsRigFlowClientKeep "$pumpDir/out.acked" "$pumpAcked" ;;
+				denied:flow-gap) AgentsToolsRigFlowClientKeep "$pumpDir/out.acked" "$( AgentsToolsRigLinkField "$pumpAnswer" refuseDetail )" force ; pumpGap=1 ; break ;;
+				*) printf 'REFUSED %s\n' "$( AgentsToolsRigLinkField "$pumpAnswer" refuseCode )" >&2 ; return 125 ;;
+			esac
+		done
+		[ -n "$pumpGap" ] && [ "$pumpRetry" -lt 4 ] || break
+	done
+	[ -z "$pumpGap" ] || { printf 'REFUSED flow-gap\n' >&2 ; return 125 ; }
+	[ ! -f "$pumpDir/in.cursor" ] || IFS= read -r pumpCursor < "$pumpDir/in.cursor" || pumpCursor=0
+	pumpAnswer="$( AgentsToolsRigLinkFlowUrl "$( printf '{"frameOp":"flowFollow","acknowledgedNumber":%s,"waitSeconds":%s}' "$pumpCursor" "$1" )" )" || return $?
+	while IFS= read -r pumpLine ; do
+		pumpWord="$( AgentsToolsRigLinkField "$pumpLine" frameOp )"
+		case "$pumpWord" in
+			flowMessage)
+				pumpNumber="$( AgentsToolsRigLinkField "$pumpLine" sequenceNumber )"
+				case "$pumpNumber" in ''|*[!0-9]*) continue ;; esac
+				[ "$pumpNumber" -gt "$pumpCursor" ] || continue
+				[ "$pumpNumber" -eq $(( pumpCursor + 1 )) ] || break
+				pumpTemp="$( mktemp "$pumpDir/in/.XXXXXX" )" || return 1
+				{ printf '%s\n' "$( AgentsToolsRigLinkField "$pumpLine" messageKind )" "$( AgentsToolsRigLinkField "$pumpLine" messageBody )" > "$pumpTemp" && mv -f "$pumpTemp" "$pumpDir/in/$( printf '%010d' "$pumpNumber" )" ; } || return 1
+				AgentsToolsRigFlowClientKeep "$pumpDir/in.cursor" "$pumpNumber" || return 1
+				pumpCursor="$pumpNumber"
+			;;
+			end) AgentsToolsRigFlowClientKeep "$pumpDir/out.acked" "$( AgentsToolsRigLinkField "$pumpLine" acknowledgedNumber )" ;;
+			denied)
+				pumpCode="$( AgentsToolsRigLinkField "$pumpLine" refuseCode )"
+				[ "$pumpCode" = cursor-expired ] || { printf 'REFUSED %s\n' "$pumpCode" >&2 ; return 125 ; }
+				pumpLost="$(( $( AgentsToolsRigLinkField "$pumpLine" refuseDetail ) - 1 ))"
+				printf '%s messages %s to %s of the rig were not kept\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$(( pumpCursor + 1 ))" "$pumpLost" >> "$pumpDir/lost.log"
+				printf '⚠️ the rig no longer holds its messages %s to %s; the flow goes on from %s\n' "$(( pumpCursor + 1 ))" "$pumpLost" "$(( pumpLost + 1 ))" >&2
+				AgentsToolsRigFlowClientKeep "$pumpDir/in.cursor" "$pumpLost" force
+			;;
+		esac
+	done <<< "$pumpAnswer"
+}
+
+## An answer to an offer of the rig: one message `answer` kept for the next round, and the offer `answered`.
+AgentsToolsRigFlowClientAnswer(){ ## offer id, accept or a refusal code
+	local answerDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow/offers"
+	AgentsToolsRigFlowClientSay answer <<< "$( printf 'offerId: %s\ndecision: %s' "$1" "$2" )" > /dev/null || return 1
+	printf 'answered %s\n' "$2" > "$answerDir/$1.status"
+}
+
+## The offers of the rig, taken in order from `in`. Each is kept as .local/agents/rig-client/flow/offers/<offer id>.md (its fields and its time) with its state in .status. A kind or place this client does not have is refused
+## with its code; an offer that matches a word of the setting MDAT_RIG_OFFER_ALLOW (`<agent kind>/<place name>`, with `*`) is accepted; any other waits for the human-owner (`--rig-flow decide`), and is said on standard error. One past its time
+## is `expired` and gets no answer. rc 3 where an answer was kept, so a round sends it at once, else 0.
+AgentsToolsRigFlowClientOffers(){ ## no arguments
+	local offDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" offSeen=0 offFile offNumber offEntry offState offBody offId offKind offPlace offLimit offWait offAllow offAllowed=() offRc=0
+	type AgentsToolsRigFlowBodyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	[ ! -f "$offDir/offers.seen" ] || IFS= read -r offSeen < "$offDir/offers.seen" || offSeen=0
+	mkdir -p "$offDir/offers" || return 1
+	for offFile in "$offDir"/in/[0-9]* ; do
+		[ -f "$offFile" ] || continue
+		offNumber=$(( 10#${offFile##*/} ))
+		[ "$offNumber" -gt "$offSeen" ] || continue
+		AgentsToolsRigFlowClientKeep "$offDir/offers.seen" "$offNumber" || return 1
+		AgentsToolsRigFlowClientEntryInto offEntry offBody "$offFile"
+		[ "$offEntry" = offer ] || continue
+		offId="$( AgentsToolsRigFlowBodyField "$offBody" offerId )" offKind="$( AgentsToolsRigFlowBodyField "$offBody" agentKind )" offPlace="$( AgentsToolsRigFlowBodyField "$offBody" placeName )"
+		offLimit="$( AgentsToolsRigFlowBodyField "$offBody" limitSeconds )" offWait="$( AgentsToolsRigFlowBodyField "$offBody" answerSeconds )"
+		case "$offId:$offKind:$offPlace:$offLimit:$offWait" in
+			offer-*:*:*:*[0-9]:*[0-9]) ;;
+			*) continue ;;
+		esac
+		case "$offId$offKind$offPlace$offLimit$offWait" in *[!A-Za-z0-9._@-]*) continue ;; esac
+		printf 'offer-id: %s\nin-number: %s\nagent-kind: %s\nplace: %s\nlimit-seconds: %s\ndeadline: %s\n' "$offId" "$offNumber" "$offKind" "$offPlace" "$offLimit" "$(( $( date +%s ) + offWait ))" > "$offDir/offers/$offId.md" || return 1
+		printf 'asked\n' > "$offDir/offers/$offId.status" || return 1
+		if [ "$offKind" != plain-agent ] ; then AgentsToolsRigFlowClientAnswer "$offId" kind-not-allowed && offRc=3
+		elif ! bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-directory-resolve "$offPlace" > /dev/null 2>&1 ; then AgentsToolsRigFlowClientAnswer "$offId" place-unknown && offRc=3
+		elif [ -z "$( AgentsToolsConfigOption magic-team --select MDAT_RIG_OFFER_PRESET 2> /dev/null || : )" ] ; then AgentsToolsRigFlowClientAnswer "$offId" harness-missing && offRc=3
+		else
+			read -r -a offAllowed <<< "$( AgentsToolsConfigOption magic-team --select MDAT_RIG_OFFER_ALLOW 2> /dev/null || : )"
+			for offAllow in ${offAllowed[@]+"${offAllowed[@]}"} ; do
+				case "$offKind/$offPlace" in $offAllow) AgentsToolsRigFlowClientAnswer "$offId" accept && offRc=3 ; break ;; esac
+			done
+			AgentsToolsRigFlowClientLineInto offState "$offDir/offers/$offId.status"
+			[ "$offState" != asked ] || printf 'ASK rig offer %s: start a %s in %s for %ss? Answer with: DistroAgentsTools.fn.sh --rig-flow decide %s accept|<reason>\n' "$offId" "$offKind" "$offPlace" "$offLimit" "$offId" >&2
+		fi
+	done
+	return "$offRc"
+}
+
+## The human-owner’s answer to an offer that waits: `accept`, or a refusal code of lowercase letters and hyphens. An offer past its time is `expired`, and nothing is sent. rc 1, said, where the offer is none or is not waiting.
+AgentsToolsRigFlowClientDecide(){ ## offer id, accept or a refusal code
+	local decideDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow/offers" decideDeadline decideState decideBad=""
+	type AgentsToolsRigFlowBodyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+	case "$1" in offer-[0-9]*) ;; *) decideBad=1 ;; esac
+	case "$1" in *[!A-Za-z0-9-]*) decideBad=1 ;; esac
+	[ -z "$decideBad" ] || { echo "⛔ ERROR: ${MDSC_CMD:-rig-flow}: $1 is no offer id -- nothing was sent" >&2 ; return 1 ; }
+	case "$2" in ''|*[!a-z-]*) echo "⛔ ERROR: ${MDSC_CMD:-rig-flow}: the answer is accept or a refusal code of lowercase letters and hyphens -- nothing was sent" >&2 ; return 1 ;; esac
+	AgentsToolsRigFlowClientLineInto decideState "$decideDir/$1.status"
+	[ -f "$decideDir/$1.md" ] && [ "$decideState" = asked ] || { echo "⛔ ERROR: ${MDSC_CMD:-rig-flow}: the offer $1 is not waiting for an answer -- nothing was sent" >&2 ; return 1 ; }
+	decideDeadline="$( AgentsToolsRigFlowBodyField "$( < "$decideDir/$1.md" )" deadline )"
+	if [ "$( date +%s )" -gt "$decideDeadline" ] ; then
+		printf 'expired\n' > "$decideDir/$1.status"
+		echo "⛔ ERROR: ${MDSC_CMD:-rig-flow}: the offer $1 is past its time and is expired -- nothing was sent" >&2
+		return 1
+	fi
+	AgentsToolsRigFlowClientAnswer "$1" "$2"
+}
+
+## A round and what it brings: the messages up and down (AgentsToolsRigFlowClientPump), the offers taken (AgentsToolsRigFlowClientOffers), the agents started for the grants (AgentsToolsRigFlowClientStart), and a second round with no wait where an answer was kept.
+AgentsToolsRigFlowClientRound(){ ## wait seconds
+	local roundRc=0
+	AgentsToolsRigFlowClientPump "$1" || return $?
+	AgentsToolsRigFlowClientOffers || roundRc=$?
+	AgentsToolsRigFlowClientStart || return $?
+	case "$roundRc" in 3) AgentsToolsRigFlowClientPump 0 ;; *) return "$roundRc" ;; esac
+}
+
+## The flow of this client kept going: a round (AgentsToolsRigFlowClientRound) after a round, each waiting up to the seconds given for the rig’s news, until the process is ended. Its process number is in `run.pid`, its words in `run.log`.
+## A link that fails is tried again after a wait that grows from 2 to 60 seconds. A key the rig refused or revoked ends it: nothing is tried again then. rc 0 where it was ended, 1 where one runs already.
+AgentsToolsRigFlowClientRun(){ ## wait seconds
+	local runDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" runPid="" runPause=2 runMark
+	mkdir -p "$runDir" || return 1
+	{ IFS= read -r runPid ; } 2> /dev/null < "$runDir/run.pid" || :
+	[ -z "$runPid" ] || ! kill -0 "$runPid" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-rig-flow}: the flow of this client runs already (process $runPid)" >&2 ; return 1 ; }
+	printf '%s\n' "$$" > "$runDir/run.pid" || return 1
+	trap "rm -f '$runDir/run.pid'" EXIT
+	trap 'exit 0' TERM INT
+	[ "$1" -ge 1 ] || set -- 1
+	while : ; do
+		runMark="$( wc -c < "$runDir/run.log" 2> /dev/null || echo 0 )"
+		if AgentsToolsRigFlowClientRound "$1" 2>> "$runDir/run.log" ; then runPause=2
+		else
+			tail -c +"$(( runMark + 1 ))" "$runDir/run.log" | grep -q -E '^REFUSED (revoked|refused|scope)' && { printf 'the rig refused this client; the flow ends\n' >> "$runDir/run.log" ; break ; }
+			sleep "$runPause" ; runPause=$(( runPause * 2 )) ; [ "$runPause" -le 60 ] || runPause=60
+		fi
+	done
+}
+
+## The flow of this client ended: the process of `run.pid` told to end and waited for. rc 0, also where none runs.
+AgentsToolsRigFlowClientStop(){
+	local stopDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" stopPid="" stopWait=0
+	{ IFS= read -r stopPid ; } 2> /dev/null < "$stopDir/run.pid" || :
+	[ -n "$stopPid" ] && kill "$stopPid" 2> /dev/null || return 0
+	while kill -0 "$stopPid" 2> /dev/null && [ "$stopWait" -lt 100 ] ; do sleep 0.1 ; stopWait=$(( stopWait + 1 )) ; done
+	rm -f "$stopDir/run.pid"
+}
+
+## The grants and stops of the rig, taken in order from `in`. For a grant whose offer waits as `answered accept`, the agent is started in the background and the offer is `granted`. A stop for an offer that is `granted` ends its agent (and what it
+## started) and sends `state failed`, reason `stopped`. It is one plain agent (--spawn-plain-agent) on the preset the setting
+## MDAT_RIG_OFFER_PRESET names, limited to the one place of the offer and to its seconds, in a session folder of its own with the tier `shared`. It sends `state running`, then a `handback` with its answer, or `state failed` with
+## the reason. Nothing is waited for here: a round goes on while the agent works.
+AgentsToolsRigFlowClientStart(){ ## no arguments
+	local startDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow" startSeen=0 startFile startNumber startBody startId startKind startState startPid startRecord
+	type AgentsHarnessEndTree > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
+	type AgentsToolsRigFlowBodyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include"
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	[ ! -f "$startDir/grants.seen" ] || IFS= read -r startSeen < "$startDir/grants.seen" || startSeen=0
+	for startFile in "$startDir"/in/[0-9]* ; do
+		[ -f "$startFile" ] || continue
+		startNumber=$(( 10#${startFile##*/} ))
+		[ "$startNumber" -gt "$startSeen" ] || continue
+		AgentsToolsRigFlowClientKeep "$startDir/grants.seen" "$startNumber" || return 1
+		AgentsToolsRigFlowClientEntryInto startKind startBody "$startFile"
+		case "$startKind" in grant|stop) ;; *) continue ;; esac
+		startId="$( AgentsToolsRigFlowBodyField "$startBody" offerId )" || continue
+		case "$startId" in offer-[0-9]*) case "$startId" in *[!A-Za-z0-9-]*) continue ;; esac ;; *) continue ;; esac
+		if [ "$startKind" = stop ] ; then
+			AgentsToolsRigFlowClientLineInto startState "$startDir/offers/$startId.status"
+			[ -f "$startDir/offers/$startId.pid" ] && [ "$startState" = granted ] || continue
+			AgentsToolsRigFlowClientLineInto startPid "$startDir/offers/$startId.pid"
+			AgentsHarnessEndTree "$startPid"
+			AgentsToolsRigFlowClientSay state <<< "$( printf 'offerId: %s\nstate: failed\nreason: stopped' "$startId" )" > /dev/null
+			printf 'failed stopped\n' > "$startDir/offers/$startId.status"
+			rm -f "$startDir/offers/$startId.pid"
+			continue
+		fi
+		AgentsToolsRigFlowClientLineInto startState "$startDir/offers/$startId.status"
+		[ "$startState" = "answered accept" ] || continue
+		printf 'granted\n' > "$startDir/offers/$startId.status" || return 1
+		startRecord="$( < "$startDir/offers/$startId.md" )"
+		AgentsToolsRigFlowClientEntryInto startKind startBody "$startDir/in/$( printf '%010d' "$( AgentsToolsRigFlowBodyField "$startRecord" in-number )" )"
+		(
+			local runPlace runSession runOut runRc=0 runText
+			sh -c 'echo $PPID' > "$startDir/offers/$startId.pid"
+			AgentsToolsRigFlowClientSay state <<< "$( printf 'offerId: %s\nstate: running' "$startId" )" > /dev/null
+			runPlace="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-directory-resolve "$( AgentsToolsRigFlowBodyField "$startRecord" place )" 2> /dev/null )" || runPlace=""
+			runSession="$( uuidgen | LC_ALL=C tr 'A-Z' 'a-z' )"
+			runOut="$startDir/offers/$startId.out"
+			if [ -n "$runPlace" ] && [ -d "$runPlace" ] && mkdir -p "$MMDAPP/.local/agents/sessions/$runSession" && printf 'shared\n' > "$MMDAPP/.local/agents/sessions/$runSession/security.tier" ; then
+				printf '%s\n' "${startBody#*$'\n\n'}" | env MDAT_SESSION_ID="$runSession" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent \
+					--cli-preset "$( AgentsToolsConfigOption magic-team --select MDAT_RIG_OFFER_PRESET 2> /dev/null )" --tools workspace --access-root "$runPlace" --max-seconds "$( AgentsToolsRigFlowBodyField "$startRecord" limit-seconds )" \
+					--from-stdin > "$runOut" 2> "$runOut.err" || runRc=$?
+			else
+				runRc=125
+			fi
+			if [ "$runRc" = 0 ] ; then
+				runText="$( head -c 60000 "$runOut" )"
+				AgentsToolsRigFlowClientSay handback <<< "$( printf 'offerId: %s\ntext: %s' "$startId" "$runText" )" > /dev/null
+				printf 'ended\n' > "$startDir/offers/$startId.status"
+			else
+				AgentsToolsRigFlowClientSay state <<< "$( printf 'offerId: %s\nstate: failed\nreason: exit %s' "$startId" "$runRc" )" > /dev/null
+				printf 'failed %s\n' "$runRc" > "$startDir/offers/$startId.status"
+			fi
+			rm -f "$runOut" "$runOut.err" "$startDir/offers/$startId.pid"
+		) > /dev/null 2>&1 < /dev/null &
+	done
+}

@@ -172,6 +172,12 @@ AgentsToolsOwnerSetupOptionSpec(){
 		MDAT_RIG_URL)
 			printf '%s\n' 'magic-team|<url>|plain|the rig this workspace works through, in the mode rig-client: https://host, wss://host or ssh://[user@]host[:port]. The scheme names the carrier. http:// and ws:// are for loopback only.'
 		;;
+		MDAT_RIG_OFFER_ALLOW)
+			printf '%s\n' 'magic-team|<kind/place>...|plain|the offers of the team rig that a rig client accepts without asking, as words `<agent kind>/<place name>` with `*` for any characters. An offer that matches none waits for the human-owner (`--rig-flow decide`). Empty: every offer waits.'
+		;;
+		MDAT_RIG_OFFER_PRESET)
+			printf '%s\n' 'magic-team|<preset>|plain|the preset of the agents that the team rig starts on this rig client: its PRESET_ENDPOINT_URL is the local model proxy (--rig-model-proxy). Empty: an offer is refused with harness-missing.'
+		;;
 		## The credentials of the outside systems a member's own scope holds, which no owner-setup
 		## domain declares: scope `-`, none of them being the scope of one place (Systems skips an
 		## entry with it). They are here to be marked secret: they print only as F11.8 says.

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigRun.decl.include -- the rig’s end of a remote operation of a rig client: the frame `run` names a tool of rig-proxied-tools.list, one of its operations and its arguments.
+## The rig runs it as the member the call acts as, in the session of the contact, so its own permission model decides as for a call made on the rig. Sourced, never run. Functions only.
+##
+
+## One field of a frame, decoded; nothing where it has none.
+AgentsToolsRigRunField(){ ## frame line, path
+	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+}
+
+## The answer to one `run` frame, on standard output: a `result` frame with the return code, standard output and standard error of the operation, or a `denied` frame.
+## The multiplexer gives the arguments in the file MDAT_RIG_RUN_ARGS_FILE, each ended by a NUL, and the standard input in MDAT_RIG_RUN_INPUT_FILE. The caller has seen to the session.
+AgentsToolsRigRun(){ ## contact id, session id, workspace, frame line
+	local runContact="$1" runSession="$2" runWorkspace="$3" runFrame="$4" runTool runOp runFamily runMember runGate runPattern runArg runWork runRc=0 runArgs=()
+	runTool="$( AgentsToolsRigRunField "$runFrame" toolName )"
+	runFamily="$( LC_ALL=C awk -F'\t' -v tool="$runTool" '/^#/ || NF == 0 { next ; } $1 == tool { print $2 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-proxied-tools.list" )"
+	if [ -z "$runFamily" ] ; then
+		## A tool that is not on the list is run only for a contact the console row lets: the gate says which.
+		case "$runTool" in ''|*[!A-Za-z]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+		[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$runTool.fn.sh" ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
+		runFamily="console"
+	fi
+	runOp="$( AgentsToolsRigRunField "$runFrame" operationName )"
+	case "$runOp" in --[a-z]*) ;; *) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+	case "$runOp" in *[!a-z0-9-]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+	while IFS= read -r runPattern ; do
+		case "$runPattern" in ''|'#'*) continue ;; esac
+		case "$runOp" in $runPattern) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-never.list"
+	runGate="$( AgentsToolsRigApiGate "$runContact" "run:$runFamily" "$runWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$runGate" ; return 0 ; }
+	runMember="$( AgentsToolsRigRunField "$runFrame" actingMember )"
+	if [ -n "$runMember" ] ; then
+		case "$runMember" in [!A-Za-z]*|*[!A-Za-z0-9._-]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+		runGate="$( AgentsToolsRigApiGate "$runContact" act-as "$runWorkspace" "$runMember" )" || { AgentsToolsRigApiGateDeniedFrame "$runGate" ; return 0 ; }
+	else
+		runMember="${MDAT_RIG_CALL_MEMBER:-magic-coordinator}"
+	fi
+	[ -z "${MDAT_RIG_RUN_ARGS_FILE:-}" ] || while IFS= read -r -d '' runArg ; do runArgs+=( "$runArg" ) ; done < "$MDAT_RIG_RUN_ARGS_FILE"
+	for runArg in "$runOp" ${runArgs[@]+"${runArgs[@]}"} ; do
+		while IFS= read -r runPattern ; do
+			case "$runPattern" in ''|'#'*) continue ;; esac
+			case "$runArg" in $runPattern) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
+		done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-not-sent.list"
+	done
+	runWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-run.XXXXXX" )" || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
+	env MDAT_SESSION_ID="$runSession" MDAT_RIG_ACTS_AS="$runMember" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$runTool.fn.sh" "$runOp" ${runArgs[@]+"${runArgs[@]}"} < "${MDAT_RIG_RUN_INPUT_FILE:-/dev/null}" > "$runWork/out" 2> "$runWork/err" || runRc=$?
+	{
+		printf '{"frameOp":"result","returnCode":%s,"outputText":"' "$runRc"
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonLines.awk" "$runWork/out"
+		printf '%s' '","errorText":"'
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonLines.awk" "$runWork/err"
+		printf '%s\n' '"}'
+	}
+	rm -rf "$runWork"
+}

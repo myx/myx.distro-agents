@@ -7,8 +7,10 @@
 ## byte for byte and says nothing changed; a row that is not ours is kept, one of ours
 ## carrying old values is replaced in place once, and a markerless row left by the hand
 ## install is adopted rather than duplicated; a machine with no DSH home gets neither file
-## nor failure; the row's command, args and env are the workspace's own; and the step's own
-## lines carry no absolute path. The merged file is read back with a real YAML parser
+## nor failure; a DSH home with no desktop profile fails with the step's own message; the
+## row's command is the origin's tool, as the .mcp.json row names it; and the step's own
+## lines carry no absolute path. Each desktop profile carries both plugin directories, so
+## no pnpm and no network run. The merged file is read back with a real YAML parser
 ## where one exists -- ruby's psych, else python3's yaml -- and the assertion says it was
 ## skipped where none does. The workspace, its HOME, a private origin and the myx.common
 ## and myx.distro-source under them are all this rig's own; nothing of the package and
@@ -80,8 +82,11 @@ rigCksum(){ ## file -- its checksum, or no-file
 ## setup and the JSON escaper. The origin the command runs from is private to this rig and
 ## carries a minimal myx.distro-source, so no source tree or project is read. The rig's HOME
 ## is its own and no call may leave this tree.
-rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigNoDsh="$rigTmp/home-no-dsh"
-mkdir -p "$rigWs/.local/myx" "$rigWs/source" "$rigWs/.local/.agents" "$rigHome/.dsh" "$rigNoDsh"
+rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigNoDsh="$rigTmp/home-no-dsh" ; rigNoProfile="$rigTmp/home-no-profile"
+mkdir -p "$rigWs/.local/myx" "$rigWs/source" "$rigWs/.local/.agents" \
+	"$rigHome/.dsh/profiles/desktop/node_modules/@deepseek-ai/dsh-mcp-client" \
+	"$rigHome/.dsh/profiles/desktop/node_modules/@deepseek-ai/dsh-hooks-claude-code" \
+	"$rigNoDsh" "$rigNoProfile/.dsh"
 for rigPackageDir in "$rigOrigin"/myx/* ; do
 	[ -d "$rigPackageDir" ] || continue
 	[ "${rigPackageDir##*/}" = "myx.common" ] && continue
@@ -101,7 +106,14 @@ BEGIN { ORS = "" }
 }
 AWK
 
-rigPath="/usr/bin:/bin:/usr/sbin:/sbin"
+## Neither plugin step installs: the desktop profile holds both plugin directories, and a stub
+## pnpm records any call, so a call fails and no network is reached.
+rigBin="$rigTmp/bin"
+rigPnpmLog="$rigTmp/pnpm.log"
+mkdir -p "$rigBin" && : > "$rigPnpmLog"
+printf '#!/usr/bin/env bash\nprintf "pnpm %%s\\n" "$*" >> "%s"\nexit 90\n' "$rigPnpmLog" > "$rigBin/pnpm"
+chmod +x "$rigBin/pnpm"
+rigPath="$rigBin:/usr/bin:/bin:/usr/sbin:/sbin"
 rigPatch="$rigHome/.dsh/cordis.patch.yml"
 rigRc=0
 rigRun(){ ## home, arguments...
@@ -110,8 +122,8 @@ rigRun(){ ## home, arguments...
 		MDLT_OPTION="--run-from-path $rigToolOrigin" \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 300 -- bash "$rigTool" "${@:2}" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
-rigStepLines(){ ## -- this run's lines that name the harness, the step's own
-	LC_ALL=C grep -F -- 'DeepSeek Harness' "$rigTmp/err" || :
+rigStepLines(){ ## -- this run's lines of the home patch step, the step's own
+	LC_ALL=C grep -F -- 'home patch' "$rigTmp/err" || :
 }
 rigRowValue(){ ## patch file -- the myx-distro row as serverName|transport|command|args|MMDAPP|MDLT_ORIGIN|failOnStartupError
 	[ -f "$1" ] || return 0
@@ -162,7 +174,8 @@ if command -v ruby > /dev/null 2>&1 && ruby -ryaml -e 'exit 0' > /dev/null 2>&1 
 elif command -v python3 > /dev/null 2>&1 && python3 -c 'import yaml' > /dev/null 2>&1 ; then
 	rigYaml="python3"
 fi
-rigWantRow="myx-distro|stdio|$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh|--intern-mcp-server --run|$rigWs|$rigToolOrigin|false"
+rigWantRow="myx-distro|stdio|$rigToolOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh|--intern-mcp-server --run|$rigWs|$rigToolOrigin|false"
+rigBlockBegin='# >>> myx.distro-agents: myx-distro MCP client row for DeepSeek Harness -- managed block, replaced on update >>>'
 rigRowAssert(){ ## label, patch file
 	if [ -n "$rigYaml" ] ; then
 		rigAssert "$1" "$( rigRowValue "$2" )" "$rigWantRow"
@@ -178,7 +191,7 @@ rigAssert "the DeepSeek Harness home patch is created"                   "$( [ -
 rigAssert "the step says it installed the row"                           "$( rigStepLines | grep -c -F 'DeepSeek Harness home patch installed' || : )" 1
 rigAssert "the step's own lines carry no absolute path"                  "$( rigStepLines | grep -c '/' || : )" 0
 rigAssert "the row is in the file once"                                  "$( rigCount "$rigPatch" '    - id: myx-distro-mcp' )" 1
-rigAssert "its command is the workspace's own installed tool"            "$( rigCount "$rigPatch" "        command: '$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh'" )" 1
+rigAssert "its command is the origin's tool, as the .mcp.json row names it" "$( rigCount "$rigPatch" "        command: '$rigToolOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh'" )" 1
 rigAssert "its env names the workspace"                                  "$( rigCount "$rigPatch" "          MMDAPP: '$rigWs'" )" 1
 rigAssert "and the origin, as the .mcp.json row names it"                "$( rigCount "$rigPatch" "          MDLT_ORIGIN: '$rigToolOrigin'" )" 1
 rigRowAssert "the merged file is valid YAML and the row says what it must" "$rigPatch"
@@ -211,16 +224,17 @@ rigAssert "the run ends 0"                                               "$rigRc
 rigAssert "the other row is kept, once"                                  "$( rigCount "$rigPatch" '    - id: rig-unrelated' )" 1
 rigAssert "and its own content is kept"                                  "$( rigCount "$rigPatch" '        keep: me' )" 1
 rigAssert "our row is still written once"                                "$( rigCount "$rigPatch" '    - id: myx-distro-mcp' )" 1
-rigAssert "its command is the workspace's own again"                     "$( rigCount "$rigPatch" "        command: '$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh'" )" 1
+rigAssert "its command is the origin's tool again"                       "$( rigCount "$rigPatch" "        command: '$rigToolOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh'" )" 1
 rigAssert "its env names the workspace again"                            "$( rigCount "$rigPatch" "          MMDAPP: '$rigWs'" )" 1
 rigAssert "and the origin again"                                         "$( rigCount "$rigPatch" "          MDLT_ORIGIN: '$rigToolOrigin'" )" 1
 rigAssert "no old value is left"                                         "$( rigHolds "$rigPatch" "$rigOldWs" )" 0
-rigAssert "the one managed block is replaced, not duplicated"            "$( rigHolds "$rigPatch" 'managed block, replaced on update' )" 1
+rigAssert "the one managed block is replaced, not duplicated"            "$( rigCount "$rigPatch" "$rigBlockBegin" )" 1
 rigRowAssert "the merged file is valid YAML and the row says what it must" "$rigPatch"
 
 echo "-- 4. a row the hand install wrote, without markers: adopted, not duplicated --"
 rigAdopt="$rigTmp/home-adopt" ; rigAdoptPatch="$rigAdopt/.dsh/cordis.patch.yml"
-mkdir -p "$rigAdopt/.dsh"
+mkdir -p "$rigAdopt/.dsh/profiles/desktop/node_modules/@deepseek-ai/dsh-mcp-client" \
+	"$rigAdopt/.dsh/profiles/desktop/node_modules/@deepseek-ai/dsh-hooks-claude-code"
 rigOldWs="$rigTmp/hand-workspace"
 {
 	printf '%s\n' '# Home-level patch for dsh profiles: applied over every profile layer.'
@@ -247,7 +261,7 @@ rigRun "$rigAdopt" --make-workspace-integrations --quiet
 rigAssert "the run ends 0"                                               "$rigRc" 0
 rigAssert "the hand-installed row is adopted, not duplicated"            "$( rigCount "$rigAdoptPatch" '    - id: myx-distro-mcp' )" 1
 rigAssert "the step says the patch was updated"                          "$( rigStepLines | grep -c -F 'DeepSeek Harness home patch updated' || : )" 1
-rigAssert "the marker block is written once"                             "$( rigHolds "$rigAdoptPatch" 'managed block, replaced on update' )" 1
+rigAssert "the marker block is written once"                             "$( rigCount "$rigAdoptPatch" "$rigBlockBegin" )" 1
 rigAssert "the neighbour row is kept"                                    "$( rigCount "$rigAdoptPatch" '    - id: rig-neighbour' )" 1
 rigAssert "and its content is kept"                                      "$( rigCount "$rigAdoptPatch" '        keep: me' )" 1
 rigAssert "no hand-installed value is left"                              "$( rigHolds "$rigAdoptPatch" "$rigOldWs" )" 0
@@ -259,6 +273,14 @@ rigAssert "the run on a machine without the harness ends 0"              "$rigRc
 rigAssert "no DSH home is made"                                          "$( [ -e "$rigNoDsh/.dsh" ] && echo made || echo none )" none
 rigAssert "the step says the harness is not installed there"             "$( rigStepLines | grep -c -F 'DeepSeek Harness is not installed there' || : )" 1
 rigAssert "and its lines carry no absolute path"                         "$( rigStepLines | grep -c '/' || : )" 0
+
+echo "-- 6. a DSH home with no desktop profile: the install refuses with the step's own message --"
+rigRun "$rigNoProfile" --make-workspace-integrations --quiet
+rigAssert "the run ends 1 with no desktop profile"                      "$rigRc" 1
+rigAssert "the hooks step refuses the home and names the missing profile" "$( grep -c -F -- "DeepSeek Harness holds no desktop profile at $rigNoProfile/.dsh/profiles/desktop" "$rigTmp/err" || : )" 1
+rigAssert "and no profile directory was made"                           "$( [ -d "$rigNoProfile/.dsh/profiles" ] && echo made || echo none )" none
+
+rigAssert "no run called pnpm, so no plugin install and no network call"  "$( grep -c . "$rigPnpmLog" || : )" 0
 
 echo
 printf '  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

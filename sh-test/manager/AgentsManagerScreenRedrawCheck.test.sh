@@ -124,8 +124,8 @@ marks += "".join(screen.keyWords().values())
 print("magic=%s %s" % (sorted(set(cells for cluster, cells in screen.textCells(marks))), any(screen.isEmoji(character) for character in marks)))
 RIGCOUNT
 )"
-rigAssert "each emoji is one character of two cells, a joined one and one with a skin in the cells of their parts; a mark joins its letter; a frame and a scroll bar one cell" \
-	"$( rigVal cells )" "selected:2 keycap:2 wide:2 joined:4 skin:4 flag:2 symbol:2 mark:1 cjk:2 frame:1 bar:1"
+rigAssert "each emoji is one character of two cells, a joined one and one with a skin in the cells of their parts; a bare symbol, a mark, a frame and a scroll bar one cell" \
+	"$( rigVal cells )" "selected:2 keycap:2 wide:2 joined:4 skin:4 flag:2 symbol:1 mark:1 cjk:2 frame:1 bar:1"
 rigAssert "the owner's line of favourites takes the cells of its words and two for each emoji" "$( rigVal line )" "21"
 rigAssert "every mark of Magic and every name it gives a key is one cell, as text, none an emoji" "$( rigVal magic )" "[1] False"
 

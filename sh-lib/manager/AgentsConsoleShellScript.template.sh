@@ -399,6 +399,16 @@ if [ -n "$MDAT_SPAWN_AGENT" ] && [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
 fi
 if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then
 	echo "# console: $DAGC_CLI is a bare run: no member, so no roots of one are added" >&2
+	## The caller of a bare run may name the only roots it reaches (MDAT_SPAWN_ACCESS_ROOTS, a directory a line, `:ro` after one it only reads). A client that cannot be limited is not started on the wide set instead.
+	if [ -n "${MDAT_SPAWN_ACCESS_ROOTS:-}" ] ; then
+		[ -n "$DAGC_ACCESS_WRITE_FLAG" ] || { echo "⛔ ERROR: DistroAgentsConsole: $DAGC_CLI cannot be limited to roots, and the caller named some: refusing rather than starting it on the wide set" >&2 ; exit 1 ; }
+		while IFS= read -r DAGC_ACCESS_LINE ; do
+			case "$DAGC_ACCESS_LINE" in
+				/*:ro) DAGC_ACCESS_ARGS+=( "$DAGC_ACCESS_FLAG" "${DAGC_ACCESS_LINE%:ro}" ) ;;
+				/*) DAGC_ACCESS_ARGS+=( "$DAGC_ACCESS_FLAG" "$DAGC_ACCESS_LINE" "$DAGC_ACCESS_WRITE_FLAG" "$DAGC_ACCESS_LINE" ) ;;
+			esac
+		done <<< "$MDAT_SPAWN_ACCESS_ROOTS"
+	fi
 elif [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then
 	## The tooling by name, as every other caller of the access-root include has it.
 	if ! type DistroAgentsTools >/dev/null 2>&1 ; then

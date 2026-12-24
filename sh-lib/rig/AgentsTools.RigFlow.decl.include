@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RigFlow.decl.include -- the flow lane of the rig for one client: two numbered lanes in .local/agents/rig-flow/<client-id>/, `out` (the rig’s messages to the client) and `in` (the client’s to the rig),
+## an entry a file named by its number of ten digits, its kind on the first line and its body after it. Each lane has one writer and one counter. `in.cursor` is the last number of `in` kept, `out.acked` the last number
+## of `out` the client said it holds. An entry older than MDAT_RIG_FLOW_SECONDS goes, the newest of a lane never. The frames: flowSend (a client message) and flowFollow (the rig’s messages after a cursor, with a wait).
+## Sourced, never run. Functions only.
+##
+
+agentsRigFlowRoot="${MMDAPP:-/nonexistent}/.local/agents/rig-flow"
+
+## One message for a lane: the kind and the body on standard input, kept as the next number of the lane folder, which is printed. The number is taken by a hard link that never replaces, so two writers never share one.
+AgentsToolsRigFlowAppend(){ ## lane folder, kind
+	local appendDir="$1" appendLast="" appendFile appendNumber appendTemp
+	mkdir -p "$appendDir" || return 1
+	appendTemp="$( mktemp "$appendDir/.XXXXXX" )" || return 1
+	{ printf '%s\n' "$2" ; cat ; } > "$appendTemp" || { rm -f "$appendTemp" ; return 1 ; }
+	for appendFile in "$appendDir"/[0-9]* ; do [ ! -f "$appendFile" ] || appendLast="${appendFile##*/}" ; done
+	appendNumber=$(( 10#${appendLast:-0} + 1 ))
+	while ! ln "$appendTemp" "$appendDir/$( printf '%010d' "$appendNumber" )" 2> /dev/null ; do appendNumber=$(( appendNumber + 1 )) ; done
+	rm -f "$appendTemp"
+	printf '%s\n' "$appendNumber"
+}
+
+## One `flowSend` frame of a client: its message kept once at its number, in order. The answer is an `end` frame with the number the rig holds, or a `denied` frame: not-listed for a kind or number that is none, `flow-gap` with the number the rig holds for one that skips.
+AgentsToolsRigFlowSend(){ ## contact id, client id, workspace, frame line
+	local sendGate sendNumber sendKind sendBody sendDir="$agentsRigFlowRoot/$2" sendCursor=0 sendTemp sendOffer sendStatus sendDecision
+	sendGate="$( AgentsToolsRigApiGate "$1" flow "$3" "" )" || { AgentsToolsRigApiGateDeniedFrame "$sendGate" ; return 0 ; }
+	sendNumber="$( AgentsToolsRigGatewayField "$4" sequenceNumber )" sendKind="$( AgentsToolsRigGatewayField "$4" messageKind )"
+	case "$sendKind:$sendNumber" in
+		answer:[1-9]*|state:[1-9]*|handback:[1-9]*) case "$sendNumber" in *[!0-9]*) sendNumber="" ;; esac ; [ "${#sendNumber}" -le 10 ] || sendNumber="" ;;
+		*) sendNumber="" ;;
+	esac
+	[ -n "$sendNumber" ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
+	[ ! -f "$sendDir/in.cursor" ] || IFS= read -r sendCursor < "$sendDir/in.cursor" || sendCursor=0
+	if [ "$sendNumber" -gt $(( sendCursor + 1 )) ] ; then
+		printf '{"frameOp":"denied","refuseCode":"flow-gap","refuseDetail":"%s"}\n' "$sendCursor"
+		return 0
+	fi
+	if [ "$sendNumber" -gt "$sendCursor" ] ; then
+		sendBody="$( AgentsToolsRigGatewayField "$4" messageBody )"
+		mkdir -p "$sendDir/in" && sendTemp="$( mktemp "$sendDir/in/.XXXXXX" )" || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
+		printf '%s\n%s\n' "$sendKind" "$sendBody" > "$sendTemp" && mv -f "$sendTemp" "$sendDir/in/$( printf '%010d' "$sendNumber" )" || { rm -f "$sendTemp" ; printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
+		## What the message does to an offer is done between the entry and the cursor, and is the same where it is done again: an answer counts for an offer only while it is `offered`, so a message that arrives twice has one effect.
+		sendOffer="$( AgentsToolsRigFlowBodyField "$sendBody" offerId )" || sendOffer=""
+		case "$sendOffer" in offer-*) case "$sendOffer" in *[!A-Za-z0-9-]*) sendOffer="" ;; esac ;; *) sendOffer="" ;; esac
+		if [ -n "$sendOffer" ] && [ -f "$sendDir/offers/$sendOffer.md" ] ; then
+			sendStatus="$( tail -n 1 "$sendDir/offers/$sendOffer.log" )" ; sendStatus="${sendStatus#* }" ; sendStatus="${sendStatus%% *}"
+			case "$sendKind:$sendStatus" in
+				answer:offered)
+					sendDecision="$( AgentsToolsRigFlowBodyField "$sendBody" decision )" || sendDecision=""
+					if [ "$( date +%s )" -gt "$( AgentsToolsRigFlowBodyField "$( < "$sendDir/offers/$sendOffer.md" )" deadline )" ] ; then
+						printf '%s expired\n' "$( date +%s )" >> "$sendDir/offers/$sendOffer.log"
+					elif [ "$sendDecision" = accept ] ; then
+						printf '%s accepted\n' "$( date +%s )" >> "$sendDir/offers/$sendOffer.log"
+						sendStatus=accepted
+					else
+						case "$sendDecision" in ''|*[!a-z-]*) sendDecision=refused ;; esac
+						printf '%s refused %s\n' "$( date +%s )" "$sendDecision" >> "$sendDir/offers/$sendOffer.log"
+					fi
+				;;
+			esac
+			[ "$sendKind:$sendStatus" != "answer:accepted" ] || { AgentsToolsRigFlowAppend "$sendDir/out" grant <<< "offerId: $sendOffer" > /dev/null && printf '%s granted\n' "$( date +%s )" >> "$sendDir/offers/$sendOffer.log" ; }
+			case "$sendKind:$sendStatus" in
+				state:granted|state:running|state:stopping) sendDecision="$( AgentsToolsRigFlowBodyField "$sendBody" state )" ; case "$sendDecision" in running|failed) printf '%s %s\n' "$( date +%s )" "$sendDecision" >> "$sendDir/offers/$sendOffer.log" ;; esac ;;
+				handback:granted|handback:running|handback:stopping) printf '%s ended\n' "$( date +%s )" >> "$sendDir/offers/$sendOffer.log" ;;
+			esac
+		fi
+		sendTemp="$( mktemp "$sendDir/in.cursor.XXXXXX" )" && printf '%s\n' "$sendNumber" > "$sendTemp" && mv -f "$sendTemp" "$sendDir/in.cursor" || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
+		sendCursor="$sendNumber"
+	fi
+	printf '{"frameOp":"end","acknowledgedNumber":%s}\n' "$sendCursor"
+}
+
+## One `flowFollow` frame of a client: the rig’s messages after the cursor the client holds, one `flowMessage` frame each, in order, then an `end` frame with the number the rig holds of the client’s lane. With none new it waits up to
+## `waitSeconds` (20 by default, at most 25), and ends at once with the first that comes. A cursor older than what is kept is `cursor-expired`, naming the first number kept.
+AgentsToolsRigFlowFollow(){ ## contact id, client id, session id, workspace, frame line
+	local followGate followAck followWait followDir="$agentsRigFlowRoot/$2" followTemp followLane followFile followNumber followFirst="" followLast followCursor=0 followSent=0 followUntil followSlept="" followHeld=0
+	followGate="$( AgentsToolsRigApiGate "$1" flow "$4" "" )" || { AgentsToolsRigApiGateDeniedFrame "$followGate" ; return 0 ; }
+	followAck="$( AgentsToolsRigGatewayField "$5" acknowledgedNumber )" followWait="$( AgentsToolsRigGatewayField "$5" waitSeconds )"
+	case "$followAck" in ''|*[!0-9]*) followAck=0 ;; esac
+	case "$followWait" in ''|*[!0-9]*) followWait=20 ;; esac
+	[ "$followWait" -le 25 ] || followWait=25
+	followAck=$(( 10#$followAck ))
+	for followLane in in out ; do
+		[ -d "$followDir/$followLane" ] || continue
+		followLast=""
+		for followFile in "$followDir/$followLane"/[0-9]* ; do [ ! -f "$followFile" ] || followLast="${followFile##*/}" ; done
+		[ -z "$followLast" ] || find "$followDir/$followLane" -type f -name '[0-9]*' -mmin +"$(( ${MDAT_RIG_FLOW_SECONDS:-86400} / 60 + 1 ))" ! -name "$followLast" -delete
+	done
+	for followFile in "$followDir"/out/[0-9]* ; do [ ! -f "$followFile" ] || { followFirst="${followFile##*/}" ; break ; } ; done
+	if [ -n "$followFirst" ] && [ "$(( 10#$followFirst - 1 ))" -gt "$followAck" ] ; then
+		printf '{"frameOp":"denied","refuseCode":"cursor-expired","refuseDetail":"%s"}\n' "$(( 10#$followFirst ))"
+		return 0
+	fi
+	[ ! -f "$followDir/out.acked" ] || IFS= read -r followHeld < "$followDir/out.acked" || followHeld=0
+	if [ "$followAck" -gt "$followHeld" ] ; then
+		mkdir -p "$followDir" && followTemp="$( mktemp "$followDir/out.acked.XXXXXX" )" && printf '%s\n' "$followAck" > "$followTemp" && mv -f "$followTemp" "$followDir/out.acked" || :
+	fi
+	followUntil=$(( SECONDS + followWait ))
+	while : ; do
+		for followFile in "$followDir"/out/[0-9]* ; do
+			[ -f "$followFile" ] || continue
+			followNumber=$(( 10#${followFile##*/} ))
+			[ "$followNumber" -gt "$followAck" ] || continue
+			if [ "$followSent" -eq 0 ] && [ -n "$followSlept" ] ; then
+				followGate="$( AgentsToolsRigSessionRequest "$3" )" || { printf '{"frameOp":"denied","refuseCode":"%s"}\n' "$followGate" ; return 0 ; }
+			fi
+			LC_ALL=C awk -v number="$followNumber" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowFrame.awk" < "$followFile" || continue
+			followSent=$(( followSent + 1 ))
+		done
+		[ "$followSent" -eq 0 ] && [ "$SECONDS" -lt "$followUntil" ] || break
+		sleep 1 ; followSlept=1
+	done
+	[ ! -f "$followDir/in.cursor" ] || IFS= read -r followCursor < "$followDir/in.cursor" || followCursor=0
+	printf '{"frameOp":"end","acknowledgedNumber":%s}\n' "$followCursor"
+}
+
+## The value of a `key: value` line of a body, printed; rc 1 where the body has none. A body is lines of that form, and may go on after an empty line with text that is no field.
+AgentsToolsRigFlowBodyField(){ ## body text, key
+	local fieldLine
+	while IFS= read -r fieldLine ; do
+		case "$fieldLine" in "$2: "*) printf '%s' "${fieldLine#*: }" ; return 0 ;; '') return 1 ;; esac
+	done <<< "$1"
+	return 1
+}
+
+## --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>], the brief on standard input: the rig offers a client to start an agent on its machine. The offer is one message `offer` in the client’s out lane, and
+## its record and the log of its states are .local/agents/rig-flow/<client-id>/offers/<offer id>.md and .log. The human-owner’s alone, and the contact of the client must hold the spawn grant. Prints `RIG-OFFER: <offer id> <client id> <number>`.
+## The client answers `accept` or a refusal code; the rig sends `grant` only after an `accept` that came in time (answer-seconds, 3600 by default).
+AgentsToolsRigFlowOffer(){ ## the operation, its options
+	local offClient="" offKind="" offPlace="" offSeconds="" offAnswer=3600 offBrief offSlug offId offFile offGate offNumber offStamp offSeq=0
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--client|--kind|--place|--seconds|--answer-seconds)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: $1 takes a value" >&2 ; return 1 ; }
+				case "$1" in --client) offClient="$2" ;; --kind) offKind="$2" ;; --place) offPlace="$2" ;; --seconds) offSeconds="$2" ;; --answer-seconds) offAnswer="$2" ;; esac
+				shift 2
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: unknown option: $1 -- syntax is --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>], the brief on the standard input" >&2 ; return 1 ;;
+		esac
+	done
+	for offSlug in "$offClient" "$offKind" ; do
+		case "$offSlug" in ''|*[!a-z0-9-]*) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: --client and --kind are lowercase letters, digits and hyphens -- nothing was offered" >&2 ; return 1 ;; esac
+		[ "${#offSlug}" -le 64 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: --client and --kind are at most 64 characters -- nothing was offered" >&2 ; return 1 ; }
+	done
+	case "$offPlace" in ''|-*|*[!A-Za-z0-9._@-]*) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: --place is a place name of the client: letters, digits and . _ @ -, not starting with a hyphen -- nothing was offered" >&2 ; return 1 ;; esac
+	[ "${#offPlace}" -le 64 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: --place is at most 64 characters -- nothing was offered" >&2 ; return 1 ; }
+	for offSlug in "$offSeconds" "$offAnswer" ; do
+		case "$offSlug" in ''|*[!0-9]*|0*) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: --seconds and --answer-seconds are whole seconds above 0, at most 86400 -- nothing was offered" >&2 ; return 1 ;; esac
+		[ "${#offSlug}" -le 5 ] && [ "$offSlug" -le 86400 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: --seconds and --answer-seconds are whole seconds above 0, at most 86400 -- nothing was offered" >&2 ; return 1 ; }
+	done
+	offBrief="$( cat )"
+	[ -n "$offBrief" ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: the brief on the standard input is empty -- nothing was offered" >&2 ; return 1 ; }
+	type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: an offer to start an agent on a client’s machine is the human-owner’s: nothing was offered" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsRigClientsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
+	AgentsToolsContactsRecord "rig-offer" || return 1
+	AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$offClient.md" && [ "$rclState" = "active" ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: the rig client $offClient is not recorded or is revoked -- nothing was offered" >&2 ; return 1 ; }
+	offGate="$( AgentsToolsRigApiGate "$rclContact" offer "${MMDAPP##*/}" "" )" || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: the contact $rclContact may not be offered a session: ${offGate:-no answer} -- the spawn grant is the human-owner’s to give; nothing was offered" >&2 ; return 1 ; }
+	mkdir -p "$agentsRigFlowRoot/$offClient/offers" || return 1
+	offStamp="$( date -u +%Y%m%dT%H%M%SZ )"
+	while : ; do
+		offSeq=$(( offSeq + 1 )) offId="offer-$offStamp-$offSeq" offFile="$agentsRigFlowRoot/$offClient/offers/$offId.md"
+		( set -C ; : > "$offFile" ) 2> /dev/null && break
+	done
+	printf 'offer-id: %s\nclient: %s\nagent-kind: %s\nplace: %s\nlimit-seconds: %s\ndeadline: %s\ncreated: %s\n' "$offId" "$offClient" "$offKind" "$offPlace" "$offSeconds" "$(( $( date +%s ) + offAnswer ))" "$offStamp" > "$offFile" || return 1
+	printf '%s offered\n' "$( date +%s )" > "${offFile%.md}.log" || return 1
+	offNumber="$( AgentsToolsRigFlowAppend "$agentsRigFlowRoot/$offClient/out" offer <<< "$( printf 'offerId: %s\nagentKind: %s\nplaceName: %s\nlimitSeconds: %s\nanswerSeconds: %s\n\n%s' "$offId" "$offKind" "$offPlace" "$offSeconds" "$offAnswer" "$offBrief" )" )" || return 1
+	printf 'RIG-OFFER: %s %s %s\n' "$offId" "$offClient" "$offNumber"
+}
+
+## [--client <id>]: the offers of the rig, a row each, `<offer id> TAB <client id> TAB <state> TAB <agent kind> TAB <place>`. The state is the last of the log, and an `offered` one past its time reads `expired`.
+AgentsToolsRigFlowOffers(){ ## the operation, its options
+	local listClient="" listFile listLast listState listDeadline listBody
+	shift
+	case "${1:-}:${2:-}" in :) ;; --client:?*) listClient="$2" ; [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offers: syntax is [--client <id>]" >&2 ; return 1 ; } ;; *) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offers: syntax is [--client <id>]" >&2 ; return 1 ;; esac
+	for listFile in "$agentsRigFlowRoot"/${listClient:-*}/offers/offer-*.md ; do
+		[ -f "$listFile" ] || continue
+		listBody="$( < "$listFile" )" listLast="$( tail -n 1 "${listFile%.md}.log" )" listState="${listLast#* }" listState="${listState%% *}"
+		listDeadline="$( AgentsToolsRigFlowBodyField "$listBody" deadline )"
+		[ "$listState" != offered ] || [ "$( date +%s )" -le "$listDeadline" ] || listState=expired
+		printf '%s\t%s\t%s\t%s\t%s\n' "$( AgentsToolsRigFlowBodyField "$listBody" offer-id )" "$( AgentsToolsRigFlowBodyField "$listBody" client )" "$listState" "$( AgentsToolsRigFlowBodyField "$listBody" agent-kind )" "$( AgentsToolsRigFlowBodyField "$listBody" place )"
+	done
+}
+
+## The folder of an offer by its id, from the stores of every client; rc 1 and nothing where the id is none or has no record.
+AgentsToolsRigFlowOfferFileInto(){ ## variable, offer id
+	local fileCandidate
+	case "$2" in offer-[0-9]*) case "$2" in *[!A-Za-z0-9-]*) return 1 ;; esac ;; *) return 1 ;; esac
+	for fileCandidate in "$agentsRigFlowRoot"/*/offers/"$2.md" ; do
+		[ -f "$fileCandidate" ] || continue
+		printf -v "$1" '%s' "$fileCandidate"
+		return 0
+	done
+	return 1
+}
+
+## <offer id>: the record of an offer whole: its fields, the states of its log with their times, and the text of its handback where one came. The human-owner’s alone.
+AgentsToolsRigFlowOfferRecord(){ ## the operation, the offer id
+	local recFile recDir recLine recBack recKind=""
+	[ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-record: syntax is <offer id>" >&2 ; return 1 ; }
+	type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-record: the record of an offer is the human-owner’s to read" >&2 ; return 1 ; }
+	AgentsToolsRigFlowOfferFileInto recFile "$2" || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-record: no offer $2" >&2 ; return 1 ; }
+	recDir="${recFile%/offers/*}"
+	cat "$recFile"
+	while IFS= read -r recLine ; do printf 'state: %s\n' "$recLine" ; done < "${recFile%.md}.log"
+	recBack="$( grep -l "^offerId: $2\$" "$recDir"/in/[0-9]* 2> /dev/null | tail -n 1 )"
+	[ -z "$recBack" ] || IFS= read -r recKind < "$recBack" || :
+	[ "$recKind" != handback ] || { printf 'handback:\n' ; sed -e '1,2d' -e '3s/^text: //' "$recBack" ; }
+	return 0
+}
+
+## <offer id>: an agent that a rig client was started for an offer is told to stop: one `stop` message in the client’s out lane, and `stopping` in the log. Only an offer that is `granted` or `running` can be stopped. The human-owner’s alone.
+AgentsToolsRigFlowOfferStop(){ ## the operation, the offer id
+	local stopFile stopLast
+	[ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-stop: syntax is <offer id>" >&2 ; return 1 ; }
+	type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-stop: stopping an agent on a client is the human-owner’s: nothing was sent" >&2 ; return 1 ; }
+	AgentsToolsRigFlowOfferFileInto stopFile "$2" || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-stop: no offer $2 -- nothing was sent" >&2 ; return 1 ; }
+	stopLast="$( tail -n 1 "${stopFile%.md}.log" )" ; stopLast="${stopLast#* }" ; stopLast="${stopLast%% *}"
+	case "$stopLast" in granted|running) ;; *) echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer-stop: the offer $2 is $stopLast, and only a granted or running one can be stopped -- nothing was sent" >&2 ; return 1 ;; esac
+	AgentsToolsRigFlowAppend "${stopFile%/offers/*}/out" stop <<< "offerId: $2" > /dev/null || return 1
+	printf '%s stopping\n' "$( date +%s )" >> "${stopFile%.md}.log"
+	printf 'RIG-STOP: %s\n' "$2"
+}

@@ -83,6 +83,19 @@ if [ "$MDSC_CMD" = "DistroAgentsItems" ] ; then
 	frontRc=0
 fi
 
+## THE RIG ROUTE OF THE OTHER TOOLS: in rig-client mode the operations of a tool of rig-proxied-tools.list are run on the team rig as the member that acts here, and never with credentials of this machine. Rc 9 is "not routed".
+if [ "$MDSC_CMD" != "DistroAgentsItems" ] ; then
+	local frontRouteTool frontRouteFamily
+	while IFS=$'\t' read -r frontRouteTool frontRouteFamily ; do
+		[ "$frontRouteTool" = "$MDSC_CMD" ] || continue
+		type AgentsToolsRigRouteRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigRoute.decl.include"
+		AgentsToolsRigRouteRun "$MDSC_CMD" "$@" || frontRc=$?
+		if [ "$frontRc" != 9 ] ; then set +e ; frontDone=yes ; return 0 ; fi
+		frontRc=0
+		break
+	done < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-proxied-tools.list"
+fi
+
 ## THE JUST-AGENTS GATE (F13.1): a workspace whose mode is no team rig keeps no team data, and refuses the operations that create or change it
 ## (the list is in AgentsTools.TeamDataGate.decl.include).
 type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"

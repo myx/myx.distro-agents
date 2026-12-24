@@ -15,9 +15,8 @@ AgentsToolsRigLedgerRun(){ ## client id, id, command words...
 	"$@" | LC_ALL=C awk -v id="$ledId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk" > "$ledDir/$ledId.part"
 	ledStatus="${PIPESTATUS[1]}"
 	IFS= read -r ledLast <<< "$( tail -n 1 "$ledDir/$ledId.part" )" || :
-	cat "$ledDir/$ledId.part"
 	case "$ledStatus:$ledLast" in
-		0:'{"frameOp":"result"'*|0:'{"frameOp":"denied"'*) mv "$ledDir/$ledId.part" "$ledDir/$ledId" ;;
-		*) rm -f "$ledDir/$ledId.part" ;;
+		0:'{"frameOp":"result"'*|0:'{"frameOp":"denied"'*) mv "$ledDir/$ledId.part" "$ledDir/$ledId" ; cat "$ledDir/$ledId" ;;
+		*) cat "$ledDir/$ledId.part" ; rm -f "$ledDir/$ledId.part" ;;
 	esac
 }

@@ -545,6 +545,12 @@ DistroAgentsTools(){
 			return $?
 		;;
 
+		## --listen <host:port|unix:/path> --rig-name <name> [--path <path>]: the WebSocket carrier of the rig, run by the service of the rig host; no agent calls it
+		--intern-rig-websocket)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigWebSocket.exec.include"
+			return $?
+		;;
+
 		## one frame of a live session of the rig, run by the multiplexer; no agent calls it
 		--intern-rig-handler)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigHandler.exec.include"
@@ -566,6 +572,18 @@ DistroAgentsTools(){
 		## whether a request of a live session of the rig may go on, for the multiplexer; no agent calls it
 		--intern-rig-recheck)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigRecheck.exec.include"
+			return $?
+		;;
+
+		## say <kind>|pump [--wait <seconds>]|status: the flow lane of this rig client, messages kept for the rig and one round over the link
+		--rig-flow)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigFlow.exec.include"
+			return $?
+		;;
+
+		## [--as <member>] <tool> <operation> [words...]: one operation of a tool made on the team rig, for a human at a rig client
+		--rig-run)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.OpRigRun.exec.include"
 			return $?
 		;;
 

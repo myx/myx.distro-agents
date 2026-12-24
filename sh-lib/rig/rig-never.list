@@ -1,0 +1,8 @@
+## The operations a rig client never has run on the rig, declared once: a glob a line, matched against the operation word. Read by AgentsToolsRigRun.
+## They set up keys and credentials, run the rig’s own managers, or are the internal steps of the tooling.
+--manager-*
+--intern-*
+--make-*
+--install-*
+--owner-setup*
+--remove-*

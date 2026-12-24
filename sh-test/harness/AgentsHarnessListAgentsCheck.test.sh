@@ -64,6 +64,7 @@ rigRecord(){ ## tracking name, session id, host, status (default started)
 	## shape this fixture already gives session-id. Missing this made every row
 	## read unknown regardless of a real live process.
 	printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nowner: rig-member\nstatus: %s\n---\n' "$2" "$2" "$1" "$3" "${4:-started}" > "$rigSpawned/$1/$2.spawn.md"
+	rm -f "$rigWs/.local/agents"/spawned-sessions.render.*
 }
 rigRecord rig-local "$rigSession" "$rigThisHost"
 rigRecord rig-remote rig-sess-remote rig-elsewhere
@@ -165,7 +166,8 @@ rigAssert "the state filter failed keeps it, and drops a finished row" "$( rigSt
 
 echo "-- after the process ends --"
 : > "$rigTmp/ps.list"
-## A liveness reading is served as measured for AGENTS_LIVENESS_TTL seconds (S23.6): this listing, seconds after the last, measures again.
+rm -f "$rigWs/.local/temp/ps-args.txt" "$rigWs/.local/agents"/spawned-sessions.render.*
+## A liveness reading is served as measured for AGENTS_LIVENESS_TTL seconds (S23.6): drop the caches so this listing measures again.
 rigList "$rigTmp/l2" MMDAPP="$rigWs" AGENTS_LIVENESS_TTL=0
 rigAssert "the same record is gone"                    "$( rigRow "$rigTmp/l2" rig-local )" gone
 

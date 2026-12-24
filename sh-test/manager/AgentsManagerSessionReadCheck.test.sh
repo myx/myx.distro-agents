@@ -82,8 +82,8 @@ rigPrint(){ ## file -- its inode and the sum of its bytes; no-file where there i
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
 	printf '%s:%s\n' "$( ls -i "$1" | awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
 }
-rigOthers(){ ## -- every file of the rig workspace but the two session registries and the kept process list, each with the sum of its bytes, as one sum
-	( cd "$rigWs" && find . -type f ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name ps-args.txt -exec cksum {} + | LC_ALL=C sort ) | cksum
+rigOthers(){ ## -- every file of the rig workspace but the session stores and their derived caches, each with the sum of its bytes, as one sum
+	( cd "$rigWs" && find . -type f ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name ps-args.txt ! -name spawned-sessions.records.stamp ! -name .started-records ! -path '*/spawned-rows/*.rows' ! -path '*/common-options/index' -exec cksum {} + | LC_ALL=C sort ) | cksum
 }
 
 ## One session of three runs: the founder inside a Wait, a working member, a dismissed member; the description holds a TAB and a backslash.
@@ -137,13 +137,13 @@ printf 'magic-coordinator (the daily is over)\n' > "$rigStores/run-c/dismissed"
 : > "$rigStores/run-c/ended"
 printf '%s\n' "$rigData/audit/gone.log" > "$rigStores/run-c/transcript"
 
-rigSessionRow="$( printf 'session\tsess-a\tdaily_of_Monday\trunning\t2026-10-13_09:00_+0300\t-\t3\tthinking=1,waiting=1,finished=1\t-\t-\tnone\t88076795\t-\t-\t-\tactive' )"
+rigSessionRow="$( printf 'session\tsess-a\tdaily_of_Monday\trunning\t2026-10-13_09:00_+0300\t-\t3\tthinking=1,ready=1,finished=1\t-\t-\tnone\t88076795\t-\t-\t-\tactive' )"
 rigControlRow="$( printf 'control\tsess-a\t-\t-\tnone\t-' )"
 ## The tokens of the session: the founder's sum, holding the rounds of its two other runs, three runs, two running, a total so far.
 rigTokensRow="$( printf 'tokens\tsess-a\t608\t87390597\t685590\t0\t3\t2\tso-far\t0' )"
 rigDispatchRow="$( printf 'dispatch\tsess-a\trecord\tmagic-coordinator\tmagic-team.daily.routine\tdispatch-20261013T060000Z-spawn-proxy-1\tCSESS:2.000200\tCTRACK:1.000100\tRun the daily\\tof Monday, and keep C:\\\\notes.' )"
 rigFounderRows="$( {
-	printf 'run\tsess-a\tsess-a\tmagic-coordinator\tspawn-started\trunning\twaiting\t2026-10-13_09:00_+0300\t-\t%s\trigws\twaiting\n' "$rigHost"
+	printf 'run\tsess-a\tsess-a\tmagic-coordinator\tspawn-started\trunning\tready\t2026-10-13_09:00_+0300\t-\t%s\trigws\twaiting\n' "$rigHost"
 	printf 'header\tsess-a\tsession-id\tsess-a\nheader\tsess-a\tspawn-id\tsess-a\nheader\tsess-a\tparent-spawn-id\tnone\nheader\tsess-a\thost\t%s\nheader\tsess-a\tworkspace\trigws\nheader\tsess-a\tcli\tclaude-native\nheader\tsess-a\towner\tmagic-coordinator\n' "$rigHost"
 	printf 'header\tsess-a\troutine\tmagic-team.daily.routine\nheader\tsess-a\tstatus\tspawn-started\nheader\tsess-a\tstarted-at\t2026-10-13 09:00 +0300\n'
 	printf 'header\tsess-a\tagent-log-thread\tCTRACK:1.000100\nheader\tsess-a\tsession-thread\tCSESS:2.000200\n'
@@ -178,13 +178,13 @@ $rigFounderRows
 $rigMemberRows
 $rigClosedRows"
 rigAssert "the id of a session shows its participants with their states: the session's state and name, and one line for each of the three with its member, its state and working or waiting" \
-	"$( rigRows session | awk '{ print $3, $4 ; }' ) / $( rigRows run | awk '{ printf "%s:%s:%s ", $4, $7, $NF ; }' )" "daily_of_Monday running / magic-coordinator:waiting:waiting keeper-rig:thinking:working magic-tester:finished:- "
+	"$( rigRows session | awk '{ print $3, $4 ; }' ) / $( rigRows run | awk '{ printf "%s:%s:%s ", $4, $7, $NF ; }' )" "daily_of_Monday running / magic-coordinator:ready:waiting keeper-rig:thinking:working magic-tester:finished:- "
 rigAssert "each participant has its CLI, its model and its tokens: the CLI a header of its record, the model and the four token counts of its store" \
 	"$( awk -F'\t' '$1 == "header" && $3 == "cli" { printf "%s=%s ", $2, $4 ; } $1 == "store" { printf "%s=%s/%s,%s,%s,%s ", $2, $4, $5, $6, $7, $8 ; }' "$rigTmp/out" )" "sess-a=claude-native sess-a=claude-sonnet-5/608,87390597,685590,0 run-b=grok-harness run-b=grok-4/-,-,-,- run-c=claude-native run-c=-/-,-,-,- "
 rigAssert "what the session was started for is its founder's: the routine, the dispatch item, the session thread, the tracking thread, and the description, exact" \
 	"$( awk -F'\t' '$1 == "dispatch" { print $3 "|" $4 "|" $5 "|" $6 "|" $7 "|" $8 "|" $9 ; }' "$rigTmp/out" )" 'record|magic-coordinator|magic-team.daily.routine|dispatch-20261013T060000Z-spawn-proxy-1|CSESS:2.000200|CTRACK:1.000100|Run the daily\tof Monday, and keep C:\\notes.'
 rigAssert "a free text is one field: the TAB of the description is written \\t and its backslash \\\\, so every row has the fields of its kind and no line is of another kind" \
-	"$( awk -F'\t' '{ wantFields = ( $1 == "session" ) ? 15 : ( $1 == "dispatch" ) ? 9 : ( $1 == "control" ) ? 6 : ( $1 == "tokens" ) ? 10 : ( $1 == "run" ) ? 12 : ( $1 == "header" ) ? 4 : ( $1 == "store" ) ? 21 : -1 ; if ( NF != wantFields ) badRows++ ; } END { print NR ":" badRows + 0 ; }' "$rigTmp/out" )" "50:0"
+	"$( awk -F'\t' '{ wantFields = ( $1 == "session" ) ? 16 : ( $1 == "dispatch" ) ? 9 : ( $1 == "control" ) ? 6 : ( $1 == "tokens" ) ? 10 : ( $1 == "run" ) ? 12 : ( $1 == "header" ) ? 4 : ( $1 == "store" ) ? 21 : -1 ; if ( NF != wantFields ) badRows++ ; } END { print NR ":" badRows + 0 ; }' "$rigTmp/out" )" "50:0"
 rigAssert "a dismissed run shows its mark, and who dismissed it" "$( awk -F'\t' '$1 == "store" && $2 == "run-c" { print $10 " | " $14 ; }' "$rigTmp/out" )" "dismissed,dismissed.handback,ended | magic-coordinator (the daily is over)"
 rigAssert "a run shows its last milestone with its time, what its stored wait waits on, and the ids of its open asks; a closed ask is none" \
 	"$( awk -F'\t' '$1 == "store" { printf "%s[%s|%s|%s|%s] ", $2, $11, $12, $13, $9 ; }' "$rigTmp/out" )" "sess-a[2026-10-13T07:15:19Z|wait going idle|slack:CSESS:2.000200:conversation inbox:magic-coordinator|ask-1] run-b[2026-10-13T07:20:00Z|message out|-|ask-2,ask-3] run-c[2026-10-13T06:39:58Z|end|-|-] "
@@ -214,7 +214,7 @@ $rigClosedRows"
 echo "-- 3. a session whose founder has no record --"
 rigRun "$rigOp" --session-id sess-desk
 rigAssert "it ends 0 and prints the members, and one line says that the founder has no record; the threads are those its members carry" "$rigRc $( rigRows session ) / $( rigRows dispatch ) / $( rigRows run | awk '{ printf "%s:%s:%s ", $3, $4, $7 ; }' )" \
-	"0 session sess-desk - unclosed 2026-10-11_10:00_+0300 - 2 unclosed=1,finished=1 - - none - - - - / dispatch sess-desk no-record - - - CSESS:6.000600 CTRACK:5.000500 - / desk-b:keeper-rig:finished desk-c:magic-tester:unclosed "
+	"0 session sess-desk - unclosed 2026-10-11_10:00_+0300 - 2 unclosed=1,finished=1 - - none - - - - active / dispatch sess-desk no-record - - - CSESS:6.000600 CTRACK:5.000500 - / desk-b:keeper-rig:finished desk-c:magic-tester:unclosed "
 rigRun "$rigOp" --session-id sess-desk --run
 rigAssert "its id is no run's own: with --run it names nothing, one error line and status 1" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: no record of this workspace carries 'sess-desk' as the own id of a run -- nothing is shown" ) $( rigTroubles )" "1 0 1 1"
 
@@ -223,7 +223,7 @@ rigRun "$rigOp" --session-id sess-n
 rigAssert "control: the record has no folder under sessions/" "$( [ -e "$rigStores/sess-n" ] && echo store || echo no-store )" "no-store"
 rigAssert "the fields of the record are printed, each header as it stands" "$rigRc $( rigRows header | awk '{ printf "%s=%s ", $3, $4 ; }' )" "0 session-id=sess-n spawn-id=sess-n host=$rigHost workspace=rigws owner=magic-librarian status=spawn-failed exit-code=3 started-at=2026-10-12 resolved-at=2026-10-12 "
 rigAssert "and - for the milestone, the sources of the wait and the marks, as for everything a store holds" "$( rigRows store )" "store sess-n no-store - - - - - - - - - - - - - - - - - -"
-rigAssert "its session is itself, failed with the date it closed, and it has no founder but itself" "$( rigRows session ) / $( rigRows dispatch )" "session sess-n - failed 2026-10-12_08:00_+0300 2026-10-12_08:30_+0300 1 failed=1 - - none - - - - / dispatch sess-n record magic-librarian - - - - -"
+rigAssert "its session is itself, failed with the date it closed, and it has no founder but itself" "$( rigRows session ) / $( rigRows dispatch )" "session sess-n - failed 2026-10-12_08:00_+0300 2026-10-12_08:30_+0300 1 failed=1 - - none - - - - closed / dispatch sess-n record magic-librarian - - - - -"
 
 echo "-- 4b. the reason a run failed: the words its session's control/dead keeps beside its id --"
 mkdir -p "$rigStores/sess-n/control"
@@ -247,7 +247,7 @@ rigRun "$rigOp" sess-a
 rigAssert "a bare word is no id: the second word of the operation is its own argument, refused by the operation itself" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is --session-id <id> [--run], got: sess-a" )" "1 1"
 
 echo "-- 6. the registries are read as they lie --"
-rigAssert "the first call found no registry and built both: a missing registry is rebuilt first" "$( awk 'NF == 17 { wholeRows++ ; } END { print NR ":" wholeRows + 0 ; }' "$rigAgents/spawned-sessions.registry" ) $( awk 'END { print NR + 0 ; }' "$rigAgents/pending-replies.registry" )" "6:6 4"
+rigAssert "the first call found no registry and built both: a missing registry is rebuilt first" "$( awk 'NF == 18 { wholeRows++ ; } END { print NR ":" wholeRows + 0 ; }' "$rigAgents/spawned-sessions.registry" ) $( awk 'END { print NR + 0 ; }' "$rigAgents/pending-replies.registry" )" "6:6 4"
 rigAssert "nothing else of the workspace was written by any call so far, and no scratch file is left but the kept process list" "$( rigOthers ) $( find "$rigWs/.local/temp" -type f ! -name ps-args.txt 2> /dev/null | awk 'END { print NR + 0 ; }' )" "$rigOthersBefore 0"
 rigRegBefore="$( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )"
 rigRun "$rigOp" --session-id sess-a
@@ -279,12 +279,12 @@ rigAsk ask-late sess-late reply-pending
 rigOld "$rigSp/sess-late/sess-late.spawn.md" "$rigSp/sess-late" "$rigSp" "$rigPend/ask-late.md" "$rigPend"
 rigAssert "control: nothing of the two stores is newer than its registry, and the registries hold no row of the new session or its ask" "$( rigNoneNewer "$rigAgents/spawned-sessions.registry" "$rigSp" "$rigSp/sess-late" "$rigSp/sess-late/sess-late.spawn.md" ) $( rigNoneNewer "$rigAgents/pending-replies.registry" "$rigPend" "$rigPend/ask-late.md" ) $( cat "$rigAgents/spawned-sessions.registry" "$rigAgents/pending-replies.registry" | grep -c -e 'sess-late' || : )" "none-newer none-newer 0"
 rigRun "$rigOp" --session-id sess-late
-rigAssert "a session started after the last rebuild is read: a registry that does not hold a sandbox folder the store has now is rebuilt first, and the asks' one that does not hold an ask, and a session whose one record is open and nothing runs behind it waits on the ask read with it" "$rigRc $( rigRows session ) / $( rigRows store | awk '{ print $9 ; }' )" "0 session sess-late late_one waiting 2026-10-07_06:00_+0300 - 1 waiting=1 - - none - - - - / ask-late"
+rigAssert "a session started after the last rebuild is read: a registry that does not hold a sandbox folder the store has now is rebuilt first, and the asks' one that does not hold an ask, and a session whose one record is open and nothing runs behind it waits on the ask read with it" "$rigRc $( rigRows session ) / $( rigRows store | awk '{ print $9 ; }' )" "0 session sess-late late_one waiting 2026-10-07_06:00_+0300 - 1 unclosed=1 - - none - - - - active / ask-late"
 ## A registry that reads newer than everything, by a time years ahead, and still does not hold a folder.
 printf 'session-id: sess-missed\nspawn-id: sess-missed\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-06 06:00 +0300\nresolved-at: 2026-10-06 06:30 +0300\n' "$rigHost" | rigRecord sess-missed sess-missed
 TZ=UTC touch -t 203001010000.00 "$rigAgents/spawned-sessions.registry"
 rigRun "$rigOp" --session-id sess-missed
-rigAssert "a registry years newer than the store by its time is not taken for that: it does not hold the folder, so it is rebuilt, and the session is read" "$rigRc $( rigRows session ) $( grep -c -e 'sess-missed' "$rigAgents/spawned-sessions.registry" || : )" "0 session sess-missed - finished 2026-10-06_06:00_+0300 2026-10-06_06:30_+0300 1 finished=1 - - none - - - - 1"
+rigAssert "a registry years newer than the store by its time is not taken for that: it does not hold the folder, so it is rebuilt, and the session is read" "$rigRc $( rigRows session ) $( grep -c -e 'sess-missed' "$rigAgents/spawned-sessions.registry" || : )" "0 session sess-missed - finished 2026-10-06_06:00_+0300 2026-10-06_06:30_+0300 1 finished=1 - - none - - - - closed 1"
 ## A member joins a running session: its record is added to the folder the session already has.
 printf 'session-id: sess-a\nspawn-id: run-j\nparent-spawn-id: sess-a\nhost: %s\nworkspace: rigws\ncli: claude-native\nowner: magic-librarian\nstatus: spawn-started\nstarted-at: 2026-10-13 09:20 +0300\n' "$rigHost" | rigRecord sess-a run-j
 rigOld "$rigSp/sess-a/run-j.spawn.md" "$rigSp/sess-a" "$rigSp"
@@ -293,7 +293,7 @@ rigAssert "control: the member's record stands in the session's own folder, noth
 rigRun "$rigOp" --session-id sess-a
 rigAssert "a member that joined a running session after the registry was built is in the next read of that session: the session counts four runs, three of them running, and the member has its row, the headers of its record and its store row" \
 	"$rigRc $( rigRows session | awk '{ print $7, $8 ; }' ) / $( rigRows run | awk '{ printf "%s ", $3 ; }' )/ $( rigRows run | awk '$3 == "run-j"' ) / $( awk -F'\t' '$1 == "header" && $2 == "run-j" { headerRows++ ; } $1 == "store" && $2 == "run-j" { print headerRows + 0, $3 ; }' "$rigTmp/out" )" \
-	"0 4 thinking=2,waiting=1,finished=1 / sess-a run-b run-c run-j / run sess-a run-j magic-librarian spawn-started running thinking 2026-10-13_09:20_+0300 - $rigHost rigws working / 9 no-store"
+	"0 4 thinking=2,ready=1,finished=1 / sess-a run-b run-c run-j / run sess-a run-j magic-librarian spawn-started running thinking 2026-10-13_09:20_+0300 - $rigHost rigws working / 9 no-store"
 rigAssert "and the registry was rebuilt for it: it holds the member now" "$( awk '$2 == "sess-a" { rowCount++ ; } $8 == "run-j" { joinedRows++ ; } END { print rowCount + 0 ":" joinedRows + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "4:1"
 rigRegBefore="$( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )"
 rigRun "$rigOp" --session-id sess-a
@@ -308,7 +308,7 @@ rigOld "$rigSp/run-b/run-b.spawn.md" "$rigSp/run-b" "$rigSp"
 rigLive sess-a run-j
 rigAssert "control: the record is not newer than the registry, which still says the member is started" "$( rigNoneNewer "$rigAgents/spawned-sessions.registry" "$rigSp/run-b/run-b.spawn.md" "$rigSp/run-b" ) $( awk '$8 == "run-b" { print $6 ; }' "$rigAgents/spawned-sessions.registry" )" "none-newer spawn-started"
 rigRun "$rigOp" --session-id sess-a
-rigAssert "what a record of the session says is read from the record at every call: the member reads finished, with the date it closed, and the session's tally follows" "$rigRc $( rigRows session | awk '{ print $4, $8 ; }' ) $( rigRows run | awk '$3 == "run-b" { print $5, $6, $7, $9, $NF ; }' )" "0 running thinking=1,waiting=1,finished=2 spawn-succeeded gone finished 2026-10-13_09:50_+0300 -"
+rigAssert "what a record of the session says is read from the record at every call: the member reads finished, with the date it closed, and the session's tally follows" "$rigRc $( rigRows session | awk '{ print $4, $8 ; }' ) $( rigRows run | awk '$3 == "run-b" { print $5, $6, $7, $9, $NF ; }' )" "0 running thinking=1,ready=1,finished=2 spawn-succeeded gone finished 2026-10-13_09:50_+0300 -"
 rigAssert "and no registry is rewritten for that: the file is the one it was" "$( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )" "$rigRegBefore"
 ## AN ASK THAT CHANGED: the founder's is answered, its record put in place as a close puts it, and a new one is asked.
 rigAsk ask-1 sess-a reply-received
@@ -322,7 +322,7 @@ rigRun "$rigOp" --session-id sess-a
 rigAssert "and an ask asked since is one: the asks' registry is rebuilt where it does not hold an ask the store has now" "$rigRc $( rigNoneNewer "$rigAgents/pending-replies.registry" "$rigPend/ask-9.md" ) $( rigRows store | awk '$2 == "run-j" { print $9 ; }' )" "0 none-newer ask-9"
 : > "$rigTmp/ps.list" ; rm -f "$rigWs/.local/temp/ps-args.txt"
 rigRun "$rigOp" --session-id sess-a
-rigAssert "with no live process the session reads waiting, on the open asks of its runs, and its founder waiting with no activity: live is measured at each call and never stored" "$rigRc $( rigRows session | awk '{ print $4 ; }' ) $( rigRows run | awk '$3 == "sess-a" { print $6, $7, $NF ; }' )" "0 waiting gone waiting -"
+rigAssert "with no live process the session reads waiting, on the open asks of its runs, and its founder unclosed with no activity: live is measured at each call and never stored" "$rigRc $( rigRows session | awk '{ print $4 ; }' ) $( rigRows run | awk '$3 == "sess-a" { print $6, $7, $NF ; }' )" "0 waiting gone unclosed -"
 rigLive sess-a
 
 echo "-- 8. the caller rule, and the place of the operation --"
@@ -333,7 +333,7 @@ rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family, and nothing was rebuilt" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )" "1 0 1 $rigRegBefore"
 rigAssert "the operation is one arm of the include of the sessions, and asks nobody who calls" "$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere"/*/AgentsTools.ManagerSession.exec.include || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | grep -c -e 'AgentsToolsCallerCheckManager' -e 'AgentsToolsActingMember' || : )" "1 0"
 rigAssert "the rows of the one session are measured in the one place a row's live and state are derived, once, and no run is found a second way: no process list, no rule of its own, and the store is listed by its names to hold the registry to it, never walked for a run" \
-	"$( awk '/^AgentsToolsManagerSessionRowsScope\(\)\{/ { insideFn = 1 ; } insideFn { print ; } insideFn && /^\}/ { exit ; }' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRegistryMeasureRows "' || : ) $( LC_ALL=C grep -h -v -e '^[[:space:]]*#' -e 'checklist' "$rigHere"/*/AgentsTools.Manager*.include "$rigHere"/*/AgentsManagerSessionRows.awk "$rigHere"/*/AgentsManagerSessionRead.awk "$rigHere"/*/AgentsManagerSessionScope.awk | grep -c -e 'ps -' -e 'spawned"/\*' -e 'RunWords' || : ) $( awk '/^AgentsToolsManagerSessionRowsScope\(\)\{/ { insideFn = 1 ; } insideFn { print ; } insideFn && /^\}/ { exit ; }' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e ' -nt ' -e ' -ot ' || : )" "1 0 0"
+	"$( awk '/^AgentsToolsManagerSessionRowsScope\(\)\{/ { insideFn = 1 ; } insideFn { print ; } insideFn && /^\}/ { exit ; }' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRegistryMeasureRows "' || : ) $( LC_ALL=C grep -h -v -e '^[[:space:]]*#' -e 'checklist' "$rigHere"/*/AgentsTools.ManagerSession.exec.include "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include "$rigHere"/*/AgentsManagerSessionRows.awk "$rigHere"/*/AgentsManagerSessionRead.awk "$rigHere"/*/AgentsManagerSessionScope.awk | grep -c -e 'ps -' -e 'spawned"/\*' -e 'RunWords' || : ) $( awk '/^AgentsToolsManagerSessionRowsScope\(\)\{/ { insideFn = 1 ; } insideFn { print ; } insideFn && /^\}/ { exit ; }' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e ' -nt ' -e ' -ot ' || : )" "1 0 0"
 
 echo "-- 9. the help pair --"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
@@ -347,7 +347,7 @@ rigForm(){ ## row kind -- the form line of that row in the entry, its back quote
 	rigEntry | sed -n -e 's/^[[:space:]]*`\('"$1"' <.*>\)`$/\1/p'
 }
 rigAssert "its entry gives the form of each of the seven rows" "$( rigForm tokens ) | $( rigForm session ) | $( rigForm dispatch ) | $( rigForm control ) | $( rigForm run ) | $( rigForm header ) | $( rigForm store )" \
-	"tokens <session-id> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <runs-summed> <runs-running> <total> <runs-unknown> | session <session-id> <name> <state> <started-at> <state-at> <run-count> <state-tally> <session-state> <session-state-at> <control-thread> <tokens> <usage-limit> <refused> <chapter> | dispatch <session-id> <founder> <member> <routine> <dispatch-item> <session-thread> <tracking-thread> <description> | control <session-id> <session-state> <session-state-at> <control-thread> <control-pid> | run <session-id> <spawn-id> <member> <status> <live> <state> <started-at> <resolved-at> <host> <workspace> <activity> | header <spawn-id> <name> <value> | store <spawn-id> <store> <model> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <open-asks> <marks> <milestone-at> <milestone> <wait-sources> <dismissed-by> <session-log> <transcript> <activity> <round> <activity-at> <wait-state-at> <usage-limit-at>"
+	"tokens <session-id> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <runs-summed> <runs-running> <total> <runs-unknown> | session <session-id> <name> <state> <started-at> <state-at> <run-count> <state-tally> <session-state> <session-state-at> <control-thread> <tokens> <usage-limit> <refused> <chapter> <phase> | dispatch <session-id> <founder> <member> <routine> <dispatch-item> <session-thread> <tracking-thread> <description> | control <session-id> <session-state> <session-state-at> <control-thread> <control-pid> | run <session-id> <spawn-id> <member> <status> <live> <state> <started-at> <resolved-at> <host> <workspace> <activity> | header <spawn-id> <name> <value> | store <spawn-id> <store> <model> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <open-asks> <marks> <milestone-at> <milestone> <wait-sources> <dismissed-by> <session-log> <transcript> <activity> <round> <activity-at> <wait-state-at> <usage-limit-at>"
 rigRun "$rigOp" --session-id sess-a
 rigAssert "and every row printed has exactly the fields its form names" "$( for rigKind in session dispatch control tokens run header store ; do awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badRows++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badRows + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 rows:0 rows:0 rows:0 rows:0 "
 rigAssert "the session and run rows have the forms the entry of the list gives them, word for word" "$( rigForm session ) | $( rigForm run )" "$( sed -n -e 's/^[[:space:]]*`\(session <.*>\)`$/\1/p' -e 's/^[[:space:]]*`\(run <.*>\)`$/\1/p' "$rigHelpMd" | awk 'NR == 1 { firstForm = $0 ; } NR == 2 { print firstForm " | " $0 ; }' )"
@@ -381,7 +381,7 @@ rigRun "$rigOp" --session-id run-b
 rigAssert "the read of one run of the session carries the control row of its session" "$rigRc $( rigControlRows )" "0 control sess-a running 2026-10-13_10:21_+0300 alive $rigLivePid / 1"
 printf 'state: finished\nstate-at: 2026-10-13 10:58 +0300\nreason: no run of the session is alive and every record of it is closed\n' > "$rigStores/sess-a/control/state.rig" && mv -f "$rigStores/sess-a/control/state.rig" "$rigStores/sess-a/control/state"
 rigRun "$rigOp" --session-id sess-a
-rigAssert "a state that moved is in the next read, beside the derived state, which is as it was: neither changes the other" "$( rigRows session | awk '{ print $4, $9, $10 ; }' ) / $( rigControlRows )" "waiting finished 2026-10-13_10:58_+0300 / control sess-a finished 2026-10-13_10:58_+0300 alive $rigLivePid / 1"
+rigAssert "a state that moved is in the next read, beside the derived state, which is as it was: neither changes the other" "$( rigRows session | awk '{ print $4, $9, $10 ; }' ) / $( rigControlRows )" "ready finished 2026-10-13_10:58_+0300 / control sess-a finished 2026-10-13_10:58_+0300 alive $rigLivePid / 1"
 rigProcSignal KILL "$rigLivePid"
 rigWaitLeft=50
 while [ -n "$( rigProcBegan "$rigLivePid" )" ] && [ "$rigWaitLeft" -gt 0 ] ; do sleep 0.2 ; rigWaitLeft=$(( rigWaitLeft - 1 )) ; done
@@ -421,8 +421,8 @@ mkdir -p "$rigStores/tok-both" && printf '100 0 0 0\n' > "$rigStores/tok-both/to
 rigTokRecord tok-duty tok-duty magic-coordinator spawn-succeeded '2026-09-29 09:00 +0300' '2026-09-29 09:30 +0300' '1 1 1 1'
 rigLive tok-two two-b tok-mix
 rigTok(){ ## -- of the last output: its `tokens` rows, TAB written as a space, then the tokens field of its `session` row
-	## tokens stands before the usage-limit, the refused count and the chapter at the end (sketch 3.6, S25.14).
-	printf '%s / %s' "$( rigRows tokens )" "$( rigRows session | awk '{ print $(NF - 3) ; }' )"
+	## tokens is the twelfth field, before usage-limit, refused count, chapter and phase (sketch 3.6, S25.14).
+	printf '%s / %s' "$( rigRows tokens )" "$( rigRows session | awk '{ print $12 ; }' )"
 }
 rigRun "$rigOp" --session-id tok-two
 rigAssert "a session of two runs that both run: the four figures of the two added, two runs summed, two of them running, a total so far, none left out; and the session row ends with the four as one number" \

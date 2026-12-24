@@ -55,8 +55,21 @@ AgentsToolsKnowledgeFiles(){ ## sources, -- selector words...
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 				filesMember="$( AgentsToolsActingMember )"
 				type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-				local filesInbox=()
-				AgentsToolsInboxPlaceFilesInto filesInbox "$filesMember" yes
+				local filesInbox=() filesInboxRoot="" filesInboxMember filesInboxFolders=() filesInboxFolder filesInboxFile
+				if [ -n "$filesMember" ] ; then
+					AgentsToolsInboxPlaceFilesInto filesInbox "$filesMember" yes
+				elif AgentsToolsInboxPlaceRootInto filesInboxRoot && [ -d "$filesInboxRoot" ] ; then
+					for filesInboxMember in "$filesInboxRoot"/* ; do
+						[ -d "$filesInboxMember" ] || continue
+						AgentsToolsInboxPlaceFoldersInto filesInboxFolders "${filesInboxMember##*/}" yes
+						for filesInboxFolder in ${filesInboxFolders[@]+"${filesInboxFolders[@]}"} ; do
+							for filesInboxFile in "$filesInboxFolder"/*.md ; do
+								[ -f "$filesInboxFile" ] || continue
+								filesInbox+=( "$filesInboxFile" )
+							done
+						done
+					done
+				fi
 				[ ${#filesInbox[@]} -eq 0 ] || printf '%s\n' "${filesInbox[@]}" | LC_ALL=C sort
 			;;
 		esac

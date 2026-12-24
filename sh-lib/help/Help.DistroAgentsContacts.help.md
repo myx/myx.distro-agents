@@ -115,6 +115,26 @@
 			the client, the provider, the day, the requests, the input tokens and the output tokens. The human-owner
 			reads it. The setting `MDAT_RIG_MODEL_DAILY_TOKENS` caps the tokens a contact may have each day.
 
+		--rig-client-offer --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>]
+			The brief on the standard input. The rig offers a rig client to start an agent of that kind in that place of its machine for at
+			most that many seconds. The offer is one `offer` message in the client's flow lane; the client decides, and the rig sends `grant`
+			only after an `accept` that came within `--answer-seconds` (3600 by default). A refusal or a late answer starts nothing and the
+			offer is never sent again. The human-owner's alone, and the contact of the client must hold the `spawn` grant of the rig.
+			Prints `RIG-OFFER: <offer id> <client id> <message number>`.
+
+		--rig-client-offers [--client <id>]
+			The offers, a row each: the offer id, the client id, the state (`offered`, `accepted`, `granted`, `refused`, `running`,
+			`failed`, `ended` or `expired`), the agent kind and the place.
+
+		--rig-client-offer-record <offer-id>
+			One offer whole: its fields, then a `state:` line for each state of its log with the time, and, where the agent
+			handed back, `handback:` and its text. The human-owner reads it.
+
+		--rig-client-offer-stop <offer-id>
+			Tells the rig client to end the agent it started for that offer (and what the agent started). The offer must be
+			`granted` or `running`; it then reads `stopping`, and `failed` once the client has sent its answer. Prints
+			`RIG-STOP: <offer id>`. The human-owner's alone.
+
 		--collect-product --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault-item-name>]...
 			A product recorded, or changed: `contacts/products/<id>.md`. A product is a keyword with a home: its name and
 			summary, its Confluence space keys, Jira project keys, links and documents. It lists no project. A project

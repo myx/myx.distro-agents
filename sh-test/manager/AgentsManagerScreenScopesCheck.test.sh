@@ -223,15 +223,15 @@ rigCase kinds
 {
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team Agents:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key SPAWN_CLI_SERVICE set claude setting the_agent_CLI_this_workspace_starts
-	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key MDAT_KNOWLEDGE_STORE set off setting -
+	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key ROOT_HARNESS_VERBOSITY set none setting -
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key TEAM_DATA_ROOT set /rig/ws/team-data setting the_folder_of_the_team_data
 } > "$MANAGER_SCREEN_RIG/rows.--manager-scope-read agents:magic-team"
-printf 'off\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-team MDAT_KNOWLEDGE_STORE"
+printf 'none\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-team ROOT_HARNESS_VERBOSITY"
 printf '/rig/ws/team-data\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-team TEAM_DATA_ROOT"
 {
 	cat "$rigTmp/fixture/rows.--manager-config-digest --full"
-	printf '%s\t%s\t%s\t%s\n' subject knowledge 1 Knowledge_Store
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' line knowledge store MDAT_KNOWLEDGE_STORE set off Knowledge_Store_Switch 'Whether_the_team_keeps_a_vector_store.' yes choice user default 'off=Off,on=On' /rig/ws/.local/home/rig/MDLT.settings.env settings
+	printf '%s\t%s\t%s\t%s\n' subject control 1 Session_Control
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' line control channel ROOT_HARNESS_VERBOSITY set none Root_Harness_Verbosity 'Whether_the_root_harness_reports.' yes choice workspace default 'none=Printback,track=Tooling_Thread,full=Team_Thread' /rig/ws/.local/.agents/magic-team.agent.env settings
 } > "$MANAGER_SCREEN_RIG/rows.--manager-config-digest --full"
 rigScript <<'RIGSCRIPT'
 root scopes
@@ -282,8 +282,8 @@ get pathSaved
 RIGSCRIPT
 
 rigAssert "Enter on a plain variable opens the form of a text, titled by it, and its value is read whole into the field" "$( printf '%s\n' "$rigOut" | sed -n "s/^plain.dialog=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^plainLoaded.dialog=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^plain.dialogTitle=//p" )" "scope-edit:words| / scope-edit:words|claude / Edit: SPAWN_CLI_SERVICE"
-rigAssert "one that the digest declares as a choice opens the form of a choice, both values offered, on the one it holds; its OK saves in that scope by the operation of the scope, the value on the standard input" "$( printf '%s\n' "$rigOut" | sed -n "s/^enum.dialog=//p" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^enum|" | grep -c -F -- 'Off' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^enum|" | grep -c -F -- ' On' || : ) / $( printf '%s\n' "$rigOut" | sed -n "s/^enumPicked.dialog=//p" ) / $( grep -c -x -F -- '--manager-scope-set agents:magic-team MDAT_KNOWLEDGE_STORE' "$MANAGER_SCREEN_RIG/calls" || : ) [$( printf '%s\n' "$rigOut" | sed -n "s/^enumSaved.dialog=//p" )]" "setting:choice|off 1 1 / setting:choice|on / 1 []"
-rigAssert "a variable that holds a path is the form of a text, as any: its value read whole, typed over, and saved in its scope, the value on the standard input alone" "$( printf '%s\n' "$rigOut" | sed -n "s/^pathLoaded.dialog=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^pathTyped.dialog=//p" ) / $( grep -c -x -F -- '--manager-scope-set agents:magic-team TEAM_DATA_ROOT' "$MANAGER_SCREEN_RIG/calls" || : ) [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null || : )] [$( printf '%s\n' "$rigOut" | sed -n "s/^pathSaved.dialog=//p" )] $( grep -c -F -- '/rig/ws/new' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words|/rig/ws/team-data / scope-edit:words|/rig/ws/new / 1 [on/rig/ws/new] [] 0"
+rigAssert "one that the digest declares as a choice opens the form of a choice, every value offered, on the one it holds; its OK saves in that scope by the operation of the scope, the value on the standard input" "$( printf '%s\n' "$rigOut" | sed -n "s/^enum.dialog=//p" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^enum|" | grep -c -F -- 'Printback' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -- 'Tooling Thread' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -- 'Team Thread' || : ) / $( printf '%s\n' "$rigOut" | sed -n "s/^enumPicked.dialog=//p" ) / $( grep -c -x -F -- '--manager-scope-set agents:magic-team ROOT_HARNESS_VERBOSITY' "$MANAGER_SCREEN_RIG/calls" || : ) [$( printf '%s\n' "$rigOut" | sed -n "s/^enumSaved.dialog=//p" )]" "setting:choice|none 1 1 1 / setting:choice|track / 1 []"
+rigAssert "a variable that holds a path is the form of a text, as any: its value read whole, typed over, and saved in its scope, the value on the standard input alone" "$( printf '%s\n' "$rigOut" | sed -n "s/^pathLoaded.dialog=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^pathTyped.dialog=//p" ) / $( grep -c -x -F -- '--manager-scope-set agents:magic-team TEAM_DATA_ROOT' "$MANAGER_SCREEN_RIG/calls" || : ) [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null || : )] [$( printf '%s\n' "$rigOut" | sed -n "s/^pathSaved.dialog=//p" )] $( grep -c -F -- '/rig/ws/new' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words|/rig/ws/team-data / scope-edit:words|/rig/ws/new / 1 [track/rig/ws/new] [] 0"
 
 echo "-- 5. a credential edited --"
 rigCase cred

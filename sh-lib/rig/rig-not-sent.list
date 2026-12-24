@@ -1,0 +1,6 @@
+## The words a rig client does not send with an operation to the rig, declared once: a glob a line, matched against the operation and each of its words. Read by AgentsToolsRigRouteRun and AgentsToolsRigRun.
+## They name a file of the machine the call is made on, or write one. A path on the rig would be another file, so the call is refused on both ends and nothing is sent.
+--*from-file
+--avatar
+--slack-file-share
+--slack-file-fetch

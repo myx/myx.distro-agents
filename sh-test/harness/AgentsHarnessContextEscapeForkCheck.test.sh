@@ -48,7 +48,7 @@ echo "-- 3. the escape writes what the escape's awk writes --"
 rigBad=""
 for rigValue in 'plain value 1.2-3_x' 'a"b' 'a\b' "$( printf 'a\tb' )" "$( printf 'a\nb' )" "$( printf 'caf\303\251' )" "$( printf 'x\377y' )" "$( printf 'x\001y' )" '' ; do
 	rigWant="$( printf '%s' "$rigValue" | LC_ALL=C command awk -f "$rigPkg/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-	rigGot="$( env MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" ; . "$rigPkg/sh-lib/harness/AgentsHarnessContext.decl.include" ; AgentsHarnessJsonEscape v "$1" ; printf "%s" "$v"' rig "$rigValue" 2> /dev/null )"
+	rigGot="$( env MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1 ; . "$rigPkg/sh-lib/harness/AgentsHarnessContext.decl.include" || exit 1 ; . "$rigPkg/sh-lib/harness/AgentsHarnessJsonEscape.decl.include" || exit 1 ; AgentsHarnessJsonEscape v "$1" ; printf "%s" "$v"' rig "$rigValue" 2> /dev/null )"
 	[ "$rigGot" = "$rigWant" ] || rigBad="$rigBad [$( printf '%s' "$rigValue" | od -An -c | tr -s ' ' )]"
 done
 rigAssert "nine values, each as the awk writes it" "${rigBad:-equal}" equal

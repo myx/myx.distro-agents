@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpRigFlow.exec.include -- the operation `--rig-flow say <kind>|pump [--wait <seconds>]|run [--wait <seconds>]|stop|decide <offer id> accept|<refusal code>|offers|status`: the flow lane of a rig client (AgentsTools.RigFlowClient.decl.include). `say` keeps one message for the rig, its body on standard input,
+## `pump` makes one round over the link (messages up, then the rig’s messages down, waiting up to the seconds given, none by default), `run` keeps rounds going, 20 seconds of wait by default, until `stop`; `decide` answers an offer of the rig that waits for the human-owner, `offers` lists the offers and their states, `status` says the numbers. Only a workspace in rig-client mode has a rig. Sourced from the `--rig-flow` arm of DistroAgentsTools.fn.sh.
+case "$1" in
+
+	--rig-flow)
+		shift
+		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		read -r rigFlowMode rigFlowSource <<< "$( AgentsToolsTeamDataGateMode )"
+		[ "$rigFlowMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-flow: this operation is for a workspace in rig-client mode, and the mode of this one is ${rigFlowMode:-just-agents}, so it has no rig -- nothing was done" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsRigLinkChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+		type AgentsToolsRigFlowClientPump > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlowClient.decl.include"
+		set +e
+		rigFlowDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/flow"
+		case "${1:-}" in
+			say)
+				case "${2:-}" in answer|state|handback) ;; *) echo "⛔ ERROR: $MDSC_CMD --rig-flow say: the kind is answer, state or handback -- nothing was kept" >&2 ; return 1 ;; esac
+				[ $# -eq 2 ] || { echo "⛔ ERROR: $MDSC_CMD --rig-flow say: syntax is say <kind>, the body on standard input" >&2 ; return 1 ; }
+				AgentsToolsRigFlowClientSay "$2"
+				return $?
+			;;
+			pump)
+				rigFlowWait=0
+				case "${2:-}:${3:-}" in
+					:) ;;
+					--wait:[0-9]*) case "$3" in *[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --rig-flow pump: the wait is whole seconds" >&2 ; return 1 ;; esac ; rigFlowWait="$3" ;;
+					*) echo "⛔ ERROR: $MDSC_CMD --rig-flow pump: syntax is pump [--wait <seconds>]" >&2 ; return 1 ;;
+				esac
+				AgentsToolsRigFlowClientRound "$rigFlowWait"
+				return $?
+			;;
+			run)
+				rigFlowWait=20
+				case "${2:-}:${3:-}" in
+					:) ;;
+					--wait:[0-9]*) case "$3" in *[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --rig-flow run: the wait is whole seconds" >&2 ; return 1 ;; esac ; rigFlowWait="$3" ;;
+					*) echo "⛔ ERROR: $MDSC_CMD --rig-flow run: syntax is run [--wait <seconds>]" >&2 ; return 1 ;;
+				esac
+				AgentsToolsRigFlowClientRun "$rigFlowWait"
+				return $?
+			;;
+			stop)
+				AgentsToolsRigFlowClientStop
+				return $?
+			;;
+			decide)
+				[ $# -eq 3 ] || { echo "⛔ ERROR: $MDSC_CMD --rig-flow decide: syntax is decide <offer id> accept|<refusal code>" >&2 ; return 1 ; }
+				AgentsToolsRigFlowClientDecide "$2" "$3"
+				return $?
+			;;
+			offers)
+				for rigFlowFile in "$rigFlowDir"/offers/offer-*.md ; do
+					[ -f "$rigFlowFile" ] || continue
+					printf '%s\t%s\t%s\t%s\n' "$( sed -n 's/^offer-id: //p' "$rigFlowFile" )" "$( sed -n 1p "${rigFlowFile%.md}.status" )" "$( sed -n 's/^agent-kind: //p' "$rigFlowFile" )" "$( sed -n 's/^place: //p' "$rigFlowFile" )"
+				done
+				return 0
+			;;
+			status)
+				rigFlowOut=0 rigFlowAcked=0 rigFlowCursor=0 rigFlowLost=0
+				[ ! -f "$rigFlowDir/out.acked" ] || IFS= read -r rigFlowAcked < "$rigFlowDir/out.acked" || :
+				for rigFlowFile in "$rigFlowDir"/out/[0-9]* ; do [ ! -f "$rigFlowFile" ] || [ "$(( 10#${rigFlowFile##*/} ))" -le "$rigFlowAcked" ] || rigFlowOut=$(( rigFlowOut + 1 )) ; done
+				[ ! -f "$rigFlowDir/in.cursor" ] || IFS= read -r rigFlowCursor < "$rigFlowDir/in.cursor" || :
+				[ ! -f "$rigFlowDir/lost.log" ] || while IFS= read -r rigFlowFile ; do rigFlowLost=$(( rigFlowLost + 1 )) ; done < "$rigFlowDir/lost.log"
+				printf 'FLOW out-unsent %s out-acked %s in-cursor %s lost-ranges %s\n' "$rigFlowOut" "$rigFlowAcked" "$rigFlowCursor" "$rigFlowLost"
+				return 0
+			;;
+			*) echo "⛔ ERROR: $MDSC_CMD --rig-flow: syntax is say <kind>|pump [--wait <seconds>]|run [--wait <seconds>]|stop|decide <offer id> accept|<refusal code>|offers|status" >&2 ; return 1 ;;
+		esac
+	;;
+
+esac

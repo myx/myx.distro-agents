@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## AgentsRigLedgerCheck -- request ids (`rid`) on the rig link, run, not read: a frame with a `rid` is answered by frames that carry it, and a command with a side effect is run once per id.
+## AgentsRigLedgerCheck -- request ids (`requestId`) on the rig link, run, not read: a frame with a `requestId` is answered by frames that carry it, and a command with a side effect is run once per id.
 ## Held: a repeated id returns the stored answer and writes nothing; a new id runs; a frame with no id is as before; an id that is no id is refused with nothing written.
 ## Over a stand-in `ssh` that runs the rig’s helper; no network. Offline; only the rig’s own trees are written.
 set -u

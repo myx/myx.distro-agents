@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.RigGateway.decl.include -- the rig’s end of a connection on a stream: one JSON object a line on stdin, one a line on stdout, nothing else on stdout. The carrier moves the
-## lines; this is the core every carrier shares. A client that sends `multiplexMode` in its hello has its frames run at once, by AgentsRigMux.py. The frames: hello, challenge, prove, ready (or refused, revoked), then call (a board call, AgentsTools.RigBoardCall.decl.include), post (a relayed write, AgentsTools.RigPost.decl.include), mail (the replies of the team, AgentsTools.RigMail.decl.include), http (the model proxy, AgentsTools.RigModel.decl.include), sync and bye. A call is checked at each frame: the session is live
+## lines; this is the core every carrier shares. A client that sends `multiplexMode` in its hello has its frames run at once, by AgentsRigMux.py. The frames: hello, challenge, prove, ready (or refused, revoked), then call (a board call, AgentsTools.RigBoardCall.decl.include), post (a relayed write, AgentsTools.RigPost.decl.include), mail (the replies of the team, AgentsTools.RigMail.decl.include), http (the model proxy, AgentsTools.RigModel.decl.include), flowSend and flowFollow (the flow lane, AgentsTools.RigFlow.decl.include), sync and bye. A call is checked at each frame: the session is live
 ## (AgentsToolsRigSessionRequest) and the contact may make it (AgentsToolsRigApiGate). Sourced, never run. Functions only.
 ##
 
@@ -19,6 +19,9 @@ AgentsToolsRigGatewayOp(){ ## op word, contact id, client id, session id, worksp
 		call) type AgentsToolsRigBoardCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigBoardCall.decl.include" ; AgentsToolsRigBoardCall "$opContact" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
 		post) type AgentsToolsRigPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPost.decl.include" ; AgentsToolsRigPost "$opContact" "$opClient" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
 		http) type AgentsToolsRigModelCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigModel.decl.include" ; AgentsToolsRigModelCall "$opContact" "$opClient" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
+		run) type AgentsToolsRigRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigRun.decl.include" ; AgentsToolsRigRun "$opContact" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
+		flowSend) type AgentsToolsRigFlowSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include" ; AgentsToolsRigFlowSend "$opContact" "$opClient" "$opWorkspace" "$opLine" ; return 0 ;;
+		flowFollow) type AgentsToolsRigFlowFollow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigFlow.decl.include" ; AgentsToolsRigFlowFollow "$opContact" "$opClient" "$opSession" "$opWorkspace" "$opLine" ; return 0 ;;
 		mail) type AgentsToolsRigMail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigMail.decl.include" ; AgentsToolsRigMail "$opContact" "$opClient" "$opWorkspace" "$opLine" ; return 0 ;;
 	esac
 	case "$opWord:$( AgentsToolsRigGatewayField "$opLine" syncSubject )" in
@@ -51,7 +54,7 @@ AgentsToolsRigGatewayFrame(){ ## session id, contact id, client id, workspace, o
 	[ "${#frId}" -le 64 ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
 	if [ -z "$frId" ] ; then
 		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"
-	elif [ "$frWord" = "http" ] || [ "$frWord" = "sync" ] ; then
+	elif [ "$frWord" = "http" ] || [ "$frWord" = "sync" ] || [ "$frWord" = "flowSend" ] || [ "$frWord" = "flowFollow" ] ; then
 		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine" | LC_ALL=C awk -v id="$frId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk"
 	else
 		type AgentsToolsRigLedgerRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLedger.decl.include"

@@ -213,6 +213,9 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-digest [--full] [<subject>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-client-mail [<message-id>|--ack <message-id>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-call <provider> <method> <path> [--header-file <file>] [--body-file <file>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-link start|stop|status" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-flow say <kind>|pump [--wait <seconds>]|run [--wait <seconds>]|stop|decide <offer id> accept|<refusal code>|offers|status" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --rig-run [--as <member>] <tool> <operation> [words...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --rig-model-proxy [--port <n>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-config-set <key> <value>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-console-list" >&2
@@ -378,7 +381,7 @@ echo "📘 syntax: DistroAgentsGrants.fn.sh --revoke-permission <ref> [--session
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --settle-pending-reply [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>" >&2
-echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]" >&2
+echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] [--access-root <dir>[:ro]]... [--max-seconds <n>] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --send-duty-dispatch [--team-member <team-member>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --duty-dispatch-count [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>" >&2
@@ -476,6 +479,10 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --all-rig-clients [--team-member <
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-record [--team-member <team-member>] <client-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-authorized-keys [--team-member <team-member>] --rig-name <name> [--fingerprint <fingerprint>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-usage [--team-member <team-member>] [--contact <id>] [--day <YYYY-MM-DD>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer [--team-member <team-member>] --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offers [--team-member <team-member>] [--client <id>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer-record [--team-member <team-member>] <offer-id>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer-stop [--team-member <team-member>] <offer-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --collect-product [--team-member <team-member>] --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault-item-name>]..." >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --find-product [--team-member <team-member>] <product-id>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --all-products [--team-member <team-member>]" >&2

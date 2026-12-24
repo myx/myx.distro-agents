@@ -153,6 +153,7 @@ AgentsToolsManagerSettingsCli(){
 		AgentsToolsManagerSettingsLine cli workspace spawn-settings-workspace missing ""
 	fi
 	cliKnown="$( sed -n 's/^DAGC_KNOWN_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
+	cliKnown="${cliKnown// /$'\n'}"
 	cliVendor="$( sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
 	## A leg is a file declaring its provider; name and file are two lines each, since a path may hold any separator.
 	for cliFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
@@ -161,7 +162,7 @@ AgentsToolsManagerSettingsCli(){
 		cliName="${cliFile##*/Agents}"
 		cliName="$( printf '%s' "${cliName%Harness.sh}" | LC_ALL=C tr 'A-Z' 'a-z' )"
 		cliLegs="$cliLegs$cliName"$'\n'"$cliFile"$'\n'
-		cliKnown="$cliKnown$cliName"$'\n'
+		cliKnown="$cliKnown"$'\n'"$cliName"
 	done
 	cliKnown="$( printf '%s\n' "$cliKnown" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
 	for cliName in $cliKnown ; do
@@ -392,4 +393,3 @@ AgentsToolsManagerSettingsSettingPlace(){ ## places, where its row says it is sa
 		*) return 1 ;;
 	esac
 }
-

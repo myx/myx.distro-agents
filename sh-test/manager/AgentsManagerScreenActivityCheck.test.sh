@@ -387,14 +387,14 @@ rigCase memberedit
 {
 	rigRow subject scopes 4
 	rigRow line scopes magic-coordinator TEAM_DATA_GIT_REMOTE set git@rig.example:board.git Team_Data_Git_Remote 'The_clone_URL.' 'no:set_at_deployment' - - - - - configuration
-	rigRow line scopes magic-coordinator MDAT_KNOWLEDGE_STORE set off Knowledge_Store 'Whether_it_is_kept.' 'no:set_at_deployment' - - - - - configuration
+	rigRow line scopes magic-coordinator ROOT_HARNESS_VERBOSITY set none Root_Harness_Verbosity 'Whether_the_root_harness_reports.' 'no:set_at_deployment' - - - - - configuration
 	rigRow line scopes magic-coordinator TEAM_DATA_ROOT set /rig/ws/team-data Team_Data_Root 'The_folder.' 'no:set_at_deployment' - - - - - configuration
 	rigRow line scopes magic-coordinator SLACK_BOT_TOKEN secret-set 'xoxb-1************' Slack_Bot_Token 'The_token.' 'no:set_at_deployment' - - - - - configuration
-	rigRow subject knowledge 1 Knowledge_Store
-	rigRow line knowledge store MDAT_KNOWLEDGE_STORE set off Knowledge_Store_Switch 'Whether_the_team_keeps_a_store.' yes choice user default 'off=Off,on=On' /rig/user.env settings
+	rigRow subject control 1 Session_Control
+	rigRow line control channel ROOT_HARNESS_VERBOSITY set none Root_Harness_Verbosity 'Whether_the_root_harness_reports.' yes choice workspace default 'none=Printback,track=Tooling_Thread,full=Team_Thread' /rig/ws/.local/.agents/magic-team.agent.env settings
 } > "$MANAGER_SCREEN_RIG/rows.--manager-config-digest"
 printf 'git@rig.example:board.git\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-coordinator TEAM_DATA_GIT_REMOTE"
-printf 'off\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-coordinator MDAT_KNOWLEDGE_STORE"
+printf 'none\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-coordinator ROOT_HARNESS_VERBOSITY"
 printf '/rig/ws/team-data\n' > "$MANAGER_SCREEN_RIG/rows.--manager-scope-reveal agents:magic-coordinator TEAM_DATA_ROOT"
 rigScript <<'RIGSCRIPT'
 at @team magic-coordinator settings
@@ -457,9 +457,9 @@ turn
 get cred
 RIGSCRIPT
 
-rigAssert "every line of the scope of a member is a row that Enter opens, the plain, the enum and the path ones, whatever the digest says of changing it" "$( rigVal setids ) [$( rigVal mrow1 )][$( rigVal mrow2 )][$( rigVal mrow3 )][$( rigVal mrow4 )]" ".. TEAM_DATA_GIT_REMOTE MDAT_KNOWLEDGE_STORE TEAM_DATA_ROOT SLACK_BOT_TOKEN [ TEAM_DATA_GIT_REMOTE...][ MDAT_KNOWLEDGE_STORE...][ TEAM_DATA_ROOT...][ SLACK_BOT_TOKEN...]"
+rigAssert "every line of the scope of a member is a row that Enter opens, the plain, the enum and the path ones, whatever the digest says of changing it" "$( rigVal setids ) [$( rigVal mrow1 )][$( rigVal mrow2 )][$( rigVal mrow3 )][$( rigVal mrow4 )]" ".. TEAM_DATA_GIT_REMOTE ROOT_HARNESS_VERBOSITY TEAM_DATA_ROOT SLACK_BOT_TOKEN [ TEAM_DATA_GIT_REMOTE...][ ROOT_HARNESS_VERBOSITY...][ TEAM_DATA_ROOT...][ SLACK_BOT_TOKEN...]"
 rigAssert "Enter on a plain one opens its form, its value read whole, typed over, and saved in the scope of the member by the operation of the scope, the value on the standard input alone" "$( rigVal plain.dialog ) / $( rigVal plainLoaded.dialog ) / $( rigVal plainTyped.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator TEAM_DATA_GIT_REMOTE' ) [$( rigVal plainSaved.dialog )] $( grep -c -F -- 'board' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words| / scope-edit:words|git@rig.example:board.git / scope-edit:words|board / 1 [] 0"
-rigAssert "Enter on an enum one opens the form of a choice on the value it holds, with the values the digest declares for the key, and saves the one chosen in that scope" "$( rigVal enum.dialog ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e ' Off' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e ' On' ) / $( rigVal enumPicked.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator MDAT_KNOWLEDGE_STORE' ) [$( rigVal enumSaved.dialog )] [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null )]" "setting:choice|off 1 1 / setting:choice|on / 1 [] [boardon]"
+rigAssert "Enter on an enum one opens the form of a choice on the value it holds, with the values the digest declares for the key, and saves the one chosen in that scope" "$( rigVal enum.dialog ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e ' Printback' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e 'Tooling Thread' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e 'Team Thread' ) / $( rigVal enumPicked.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator ROOT_HARNESS_VERBOSITY' ) [$( rigVal enumSaved.dialog )] [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null )]" "setting:choice|none 1 1 1 / setting:choice|track / 1 [] [boardtrack]"
 rigAssert "Enter on a path one opens the form of a text with its value read whole" "$( rigVal path.dialog ) / $( rigVal pathLoaded.dialog )" "scope-edit:words| / scope-edit:words|/rig/ws/team-data"
 rigAssert "Enter on a credential of the scope opens the form of a credential, its one form in the field, with Reveal, as in Scope Settings" "$( rigVal cred.dialog )" "scope-credential:words|xoxb-1************"
 

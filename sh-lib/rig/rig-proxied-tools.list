@@ -1,0 +1,9 @@
+## The tools whose operations a rig client may have run on the rig, declared once: a row a tool, two fields with a TAB between them. Read by AgentsToolsRigRun.
+##   tool      the tool file without `.fn.sh`, in sh-scripts
+##   family    the word of the gate row `run:<family>` of rig-api-ops.list that the contact must pass
+## The rig runs the operation as the member the call acts as, so the permission model of the rig decides each operation as for a call made on the rig itself. Operations of rig-never.list never run.
+DistroAgentsSlack	comms
+DistroAgentsMail	comms
+DistroAgentsAtlassian	atlassian
+DistroAgentsGoogle	google
+DistroAgentsTrello	trello
