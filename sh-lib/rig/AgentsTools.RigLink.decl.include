@@ -177,18 +177,18 @@ AgentsToolsRigLinkCarrierInto(){ ## array variable, url
 	eval "$carVar=()"
 	case "$carUrl" in
 		ssh://*) ;;
-		wss://*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*)
+		wss://*|ws://127.0.0.1|ws://127.0.0.1[:/]*|ws://localhost|ws://localhost[:/]*|https://*|http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*)
 			## The words end with the host, which is the rig name the proof signs, as the words of the SSH carrier end with theirs.
 			carRest="${carUrl#*://}" ; carRest="${carRest%%/*}"
 			case "$carUrl" in *[[:space:]]*|*\?*|*\#*|*@*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} URL is ${carUrl%%://*}://host[:port][/path], no more" >&2 ; return 1 ;; esac
 			carHost="${carRest%:*}" ; case "$carRest" in *:*) ;; *) carHost="$carRest" ;; esac
 			case "$carHost" in ''|-*|*[!A-Za-z0-9.-]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the host of the ${carUrl%%://*} URL is letters, digits, dot and hyphen, and does not start with a hyphen" >&2 ; return 1 ;; esac
 			command -v python3 > /dev/null 2>&1 || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier needs python3, which is not on the path" >&2 ; return 1 ; }
-			carWords=( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigWebSocketCarrier.py" --url "$carUrl" -- "$carHost" )
+			case "$carUrl" in ws*) carRest=AgentsRigWebSocketCarrier.py ;; *) carRest=AgentsRigHttpsCarrier.py ;; esac
+			carWords=( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/$carRest" --url "$carUrl" -- "$carHost" )
 			eval "$carVar=( \"\${carWords[@]}\" )"
 			return 0
 		;;
-		https://*|http://127.0.0.1|http://127.0.0.1[:/]*|http://localhost|http://localhost[:/]*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the ${carUrl%%://*} carrier is not built yet" >&2 ; return 2 ;;
 		*) echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the URL names no carrier, or sends its traffic in clear text off loopback: use https://host, wss://host or ssh://[user@]host[:port]" >&2 ; return 1 ;;
 	esac
 	carRest="${carUrl#ssh://}"

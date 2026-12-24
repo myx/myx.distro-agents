@@ -8,7 +8,7 @@
 ## session-comment; with -v registryColumns=16 the two appended after those as well,
 ## session-state and session-state-at, the state of the row's session (the T entries); with
 ## -v registryColumns=17 one more after those, refused, the record's own count of every
-## refusal the run hit, appended, never inserted.
+## refusal the run hit; registryColumns=18 adds its spawned-by item name, appended.
 ## A caller that names no count gets the eleven, and one that names fourteen gets fourteen,
 ## so one that loaded its reader before a column existed still counts its rows. stdin is one
 ## entry per line, in the order the caller's own glob loops found them, so the row order is
@@ -123,7 +123,7 @@ registryRows == "spawned" && entryKind == "D" {
 }
 
 registryRows == "spawned" && entryKind == "E" {
-	printf "%s - - - - no-session-record - - - - -%s%s%s\n", sandboxTracking, ( registryColumns >= 14 ? " - - -" : "" ), ( registryColumns >= 16 ? " - -" : "" ), ( registryColumns >= 17 ? " -" : "" ) ;
+	printf "%s - - - - no-session-record - - - - -%s%s%s%s\n", sandboxTracking, ( registryColumns >= 14 ? " - - -" : "" ), ( registryColumns >= 16 ? " - -" : "" ), ( registryColumns >= 17 ? " -" : "" ), ( registryColumns >= 18 ? " -" : "" ) ;
 	next ;
 }
 

@@ -80,8 +80,9 @@ rigFamily(){
 		find "$MDLT_ORIGIN/myx/myx.distro-$rigItem/sh-scripts" -type f -name '*.fn.sh'
 	done | sed 's:^.*/::'
 }
+## The derived common-options index is the tooling's cache, not the rig's data.
 rigTree(){
-	( cd "$rigWs" && find . -print | LC_ALL=C sort | while IFS= read -r rigFile ; do [ -f "$rigFile" ] && cksum < "$rigFile" ; printf '%s\n' "$rigFile" ; done )
+	( cd "$rigWs" && find . ! -path './.local/agents' ! -path './.local/agents/common-options' ! -path './.local/agents/common-options/*' -print | LC_ALL=C sort | while IFS= read -r rigFile ; do [ -f "$rigFile" ] && cksum < "$rigFile" ; printf '%s\n' "$rigFile" ; done )
 }
 rigNames(){ ## file -- its names, the first field of each line
 	LC_ALL=C cut -f1 "$1"
@@ -130,7 +131,7 @@ rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its
 rigAssert "the family has one arm for the commands, which sources their include" \
 	"$( grep -c -x -e '	--manager-command-\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.exec.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : )" "1 1"
 rigAssert "the include gathers by the completion's two readers, resolves on a PATH by the shell's own lookup, the index's folders by its one reader, and scans nothing of its own" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -F -e 'AgentsContext --completion-all' -e 'Distro --shell-path-append --completion' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -F -e 'command -v' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -E 'Distro --shell-path-append \)' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -e 'find ' -e 'ls ' -e 'distro-commands' || : )" "2 1 1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -F -e 'Agents --completion-all' -e 'Distro --shell-path-append --completion' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -F -e 'command -v' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -E 'Distro --shell-path-append \)' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -e 'find ' -e 'ls ' -e 'distro-commands' || : )" "2 1 1 0"
 
 echo "-- 4. the help pair --"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp"

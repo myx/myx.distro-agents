@@ -2,8 +2,9 @@
 ## AgentsWordingRun.sh -- one run of one scenario with one team text on one preset. The model reads, writes, deletes and checks
 ## the files of a throwaway folder over the scenario's messages. Model text is parsed, never evaluated.
 ## The messages are turns.txt of the scenario, one a line, taken as written. An empty line is a fault, never a message.
-##   AgentsWordingRun.sh --scenario <folder> --team <file> --preset <name> --out <new folder>
+##   AgentsWordingRun.sh --scenario <folder or .md> --team <file> --preset <name> --out <new folder>
 ##                       [--round-cap <n>] [--retry-wait <seconds>] [--call <script>]
+## --scenario: a folder, or a scenario md expanded by AgentsWordingLoad.sh into <new folder>/scenario.
 ## --call: a script run as `bash <script> <preset> <prompt-file>` that prints the reply; left out, a plain agent with no tools.
 ## The run folder keeps: world/ (the files now), snap/<n>/ (the files before message n), asks.tsv, marks.tsv, history.md,
 ## replies/, status (done | capped | markup | errored). Exit 0 for done, capped or markup, 1 for errored, 2 for a call that
@@ -27,13 +28,16 @@ while [ $# -gt 0 ] ; do
 	esac
 	shift 2
 done
-[ -f "$runScen/turns.txt" ] && [ -d "$runScen/world" ] || runRefuse "not a scenario folder: $runScen"
-LC_ALL=C awk '!/[^ \t\r]/ { empty = 1 } END { exit ( empty || !NR ) }' "$runScen/turns.txt" || runRefuse "turns.txt is empty or holds an empty line: $runScen/turns.txt"
 [ -s "$runTeam" ] || runRefuse "no team text: $runTeam"
 [ -n "$runPreset" ] || runRefuse "no --preset"
 [ -n "$runOut" ] || runRefuse "no --out"
 [ ! -e "$runOut" ] || runRefuse "the run folder is there already, a run is never added to: $runOut"
 case "$runCap" in ''|*[!0-9]*|0) runRefuse "--round-cap is a number above zero" ;; esac
+runDone=0
+trap '[ "$runDone" = 1 ] || rm -rf -- "$runOut" ; :' EXIT
+runScen="$( bash "$runHere/AgentsWordingLoad.sh" "$runScen" "$runOut" )" || runRefuse "the scenario could not be loaded"
+[ -f "$runScen/turns.txt" ] && [ -d "$runScen/world" ] || runRefuse "not a scenario folder: $runScen"
+LC_ALL=C awk '!/[^ \t\r]/ { empty = 1 } END { exit ( empty || !NR ) }' "$runScen/turns.txt" || runRefuse "turns.txt is empty or holds an empty line: $runScen/turns.txt"
 
 mkdir -p "$runOut/world" "$runOut/snap" "$runOut/replies" || runRefuse "cannot make the run folder: $runOut"
 cp "$runScen"/world/*.md "$runOut/world/" || runRefuse "the scenario has no files"
@@ -62,6 +66,7 @@ runModel(){ ## reply file
 
 runEnd(){ ## status
 	printf '%s\n' "$1" > "$runOut/status"
+	runDone=1
 }
 
 runMsg=0

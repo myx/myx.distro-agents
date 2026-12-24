@@ -71,6 +71,7 @@ done
 [ -z "$cfg" ] || cat "$cfg" > "$RIG_TMP/curl.config"
 [ -z "$data" ] || cat "${data#@}" > "$RIG_TMP/curl.body"
 printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nx-request-id: abc\r\n\r\n' > "$hdr"
+[ ! -f "$RIG_TMP/curl.big" ] || { cat "$RIG_TMP/curl.big" ; exit 0 ; }
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n'
 [ ! -f "$RIG_TMP/curl.fail" ] || exit 18
 RIG_CURL
@@ -114,6 +115,14 @@ awk 'BEGIN { printf "{\"model\":\"m\",\"pad\":\"" ; for ( n = 0 ; n < 500000 ; n
 rigBigStart=$SECONDS
 "$rigCurl" -sS -o /dev/null -H "x-api-key: $rigKey" -X POST --data-binary "@$rigTmp/b5" "$rigBase/anthropic/v1/messages"
 rigAssert "a body of 5 MB reaches the provider byte for byte, in under 6 seconds" "$( cmp -s "$rigTmp/b5" "$rigTmp/curl.body" && echo same ) $(( SECONDS - rigBigStart < 6 ))" "same 1"
+
+echo "-- 2c. an answer of 7 MB --"
+awk 'BEGIN { for ( n = 0 ; n < 62500 ; n++ ) printf "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"abcdefghijklmnopqrstuvwxyz\"}}\n\n" ; }' > "$rigTmp/curl.big"
+rigBigStart=$SECONDS
+"$rigCurl" -sS -N -o "$rigTmp/b2c" -H "x-api-key: $rigKey" -X POST --data-binary '{"model":"m","stream":true}' "$rigBase/anthropic/v1/messages"
+rigBigSeconds=$(( SECONDS - rigBigStart ))
+rigAssert "an answer of 7 MB comes back byte for byte, in under 20 seconds (5 measured)" "$( cmp -s "$rigTmp/b2c" "$rigTmp/curl.big" && echo same ) $(( rigBigSeconds < 20 ))" "same 1"
+rm -f "$rigTmp/curl.big"
 
 echo "-- 3. refused with nothing asked of the rig --"
 rigBefore="$( rigCalls )"

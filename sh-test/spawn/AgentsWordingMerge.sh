@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 ## AgentsWordingMerge.sh -- the long scenario, built from several: one folder, their messages taken in turn. Nothing of it is
 ## kept by hand, so it cannot drift from the four.
-##   AgentsWordingMerge.sh <new folder> <topic>=<scenario folder>...
+##   AgentsWordingMerge.sh <new folder> <topic>=<scenario folder or md>...
 ## Every file name gets its topic in front, in the folder, the check rows and the messages. Each message says which files it
 ## is about. Message n of topic k of N becomes message (n-1)*N+k. A project row applies from its topic's first message; a
 ## limit on questions counts the questions of its topic's messages alone. reference/ and start-passes.txt are merged too.
 set -u
+mergeHere="${BASH_SOURCE%/*}" ; [ "$mergeHere" != "$BASH_SOURCE" ] || mergeHere="."
 mergeRefuse(){ echo "⛔ ERROR: AgentsWordingMerge: $1" >&2 ; exit 2 ; }
 [ $# -ge 3 ] || mergeRefuse "a new folder and at least two <topic>=<folder>"
 mergeOut="$1" ; shift
@@ -14,11 +15,13 @@ mergeN=$#
 mkdir -p "$mergeOut/world" "$mergeOut/reference/world" "$mergeOut/reference/snap" || mergeRefuse "cannot make $mergeOut"
 : > "$mergeOut/checks.tsv" ; : > "$mergeOut/project.tsv" ; : > "$mergeOut/refused.txt"
 : > "$mergeOut/start-passes.txt" ; : > "$mergeOut/reference/asks.tsv"
+trap 'rm -rf -- "$mergeOut" ; :' EXIT
 
 mergeK=0 mergeLines=""
 for mergePair in "$@" ; do
 	mergeK=$(( mergeK + 1 ))
 	mergeTopic="${mergePair%%=*}" ; mergeFrom="${mergePair#*=}"
+	mergeFrom="$( bash "$mergeHere/AgentsWordingLoad.sh" "$mergeFrom" "$mergeOut/.load/$mergeTopic" )" || mergeRefuse "the scenario could not be loaded: ${mergePair#*=}"
 	[ -f "$mergeFrom/turns.txt" ] && [ -d "$mergeFrom/world" ] || mergeRefuse "not a scenario folder: $mergeFrom"
 
 	## every file name the scenario uses, longest first
@@ -63,3 +66,5 @@ for mergePair in "$@" ; do
 	fi
 done
 printf '%s' "$mergeLines" | sort -n | cut -f2- > "$mergeOut/turns.txt" || mergeRefuse "cannot write the messages"
+rm -rf -- "$mergeOut/.load"
+trap - EXIT

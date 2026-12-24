@@ -551,6 +551,12 @@ DistroAgentsTools(){
 			return $?
 		;;
 
+		## --listen <host:port> --rig-name <name> [--path <path>]: the HTTPS carrier of the rig, run by the service of the rig host; no agent calls it
+		--intern-rig-https)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigHttps.exec.include"
+			return $?
+		;;
+
 		## one frame of a live session of the rig, run by the multiplexer; no agent calls it
 		--intern-rig-handler)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.InternRigHandler.exec.include"

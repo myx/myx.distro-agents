@@ -120,9 +120,8 @@ echo "-- 4. a rig that revokes the client --"
 rigRunPid=$!
 rigUntil 10 test -s "$rigOwn/run.pid"
 rigAs rig team-rig bash "$rigTool" --revoke-rig-client boss-laptop
-rigRevokeRc="$rigRc" ; rigRevokeSaid="$( tr "\n" "|" < "$rigTmp/err" | cut -c1-200 )"
 rigAssert "it ends by itself, with its words in the log" "$( rigUntil 20 bash -c "! kill -0 $rigRunPid" && echo ended ) $( grep -c 'the rig refused this client; the flow ends' "$rigOwn/run.log" )" "ended 1"
-echo "  INFO revoke rc=$rigRevokeRc said=$rigRevokeSaid log: $( tail -c 500 "$rigOwn/run.log" | tr "\n" "|" )"
+rigFlow stop
 wait "$rigRunPid" 2> /dev/null
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"

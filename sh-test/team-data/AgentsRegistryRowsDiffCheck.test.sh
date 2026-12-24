@@ -58,11 +58,13 @@ rigRun(){ ## function, workspace, data root ("" for unset), output file
 
 ## Old and new over one store: identical bytes, stderr included, and a row count.
 rigCompare(){ ## label, workspace, data root
-	local cmpOldSecs cmpNewSecs cmpKind cmpOld cmpNew
+	local cmpOldSecs cmpNewSecs cmpKind cmpOld cmpNew cmpNewFn
 	for cmpKind in SpawnedSessions PendingReplies ; do
 		cmpOld="$rigTmp/out.$cmpKind.old" ; cmpNew="$rigTmp/out.$cmpKind.new"
 		cmpOldSecs="$( rigRun "AgentsToolsRegistryLegacy${cmpKind}Rows" "$2" "$3" "$cmpOld" )"
-		cmpNewSecs="$( rigRun "AgentsToolsRegistry${cmpKind}Rows" "$2" "$3" "$cmpNew" )"
+		cmpNewFn="AgentsToolsRegistry${cmpKind}Rows"
+		[ "$cmpKind" != SpawnedSessions ] || cmpNewFn=AgentsToolsRegistrySpawnedSessions
+		cmpNewSecs="$( rigRun "$cmpNewFn" "$2" "$3" "$cmpNew" )"
 		if cmp -s "$cmpOld" "$cmpNew" && cmp -s "$cmpOld.err" "$cmpNew.err" ; then
 			rigAssert "$1: $cmpKind rows byte-identical ($( awk 'END { print NR + 0 ; }' "$cmpNew" ) rows; old ${cmpOldSecs}s, new ${cmpNewSecs}s)" same same
 		else
@@ -210,7 +212,7 @@ rigCompare "crafted stores, no blocked/ state" "$rigWs" "$rigData"
 rigNewRows="$rigTmp/out.SpawnedSessions.new"
 rigAssert "an empty sandbox is a no-session-record row" "$( grep -c '^s-empty - - - - no-session-record' "$rigNewRows" )" 1
 rigAssert "a record's tracking-name carries to later records of its sandbox" "$( grep -c '^renamed-x ' "$rigNewRows" )" 5
-rigAssert "the unreadable record is a row of dashes" "$( grep -c '^s-unread - - - - - - - - - - - - - - - -$' "$rigNewRows" )" 1
+rigAssert "the unreadable record is a row of dashes" "$( grep -c '^s-unread - - - - - - - - - - - - - - - - -$' "$rigNewRows" )" 1
 rigAssert "the crafted store reaches the state of a session: the two last columns of its row hold it, also for an id with a backslash, and a file that names no state gives - in both" \
 	"$( awk '$2 == "s1" { print $15, $16 ; }' "$rigNewRows" ) / $( awk '$2 == "bs\\x" { print $15, $16 ; }' "$rigNewRows" ) / $( awk '$2 == "s2" { print $15, $16 ; }' "$rigNewRows" )" "running 2026-10-13_10:21_+0300 / finished 2026-10-13_11:00_+0300 / - -"
 
@@ -367,17 +369,17 @@ rigRun AgentsToolsRegistrySpawnedSessions "$rigDWs" "" "$rigTmp/dated.rows" > /d
 rigDatedRow(){ ## tracking name -- its row of the rows function, whole
 	awk -v wantTracking="$1" '$1 == wantTracking { print ; exit ; }' "$rigTmp/dated.rows"
 }
-rigAssert "a row of a closed run carries both dates after workspace, each with _ where the record has a space" "$( rigDatedRow d-closed )" "d-closed sd-closed - elsewhere o spawn-succeeded - pd-closed - - wsd 2026-10-12_16:57_+0300 2026-10-12_17:40_+0300 - - - -"
-rigAssert "a row of a running run carries its start date, and - for the closing date" "$( rigDatedRow d-live )" "d-live sd-live - $rigHost o spawn-started - $rigDLive - - wsd 2026-10-13_09:05_+0300 - - - - -"
-rigAssert "the row of an empty sandbox reads no-session-record, with - in each of the three new columns" "$( rigDatedRow d-empty )" "d-empty - - - - no-session-record - - - - - - - - - - -"
+rigAssert "a row of a closed run carries both dates after workspace, each with _ where the record has a space" "$( rigDatedRow d-closed )" "d-closed sd-closed - elsewhere o spawn-succeeded - pd-closed - - wsd 2026-10-12_16:57_+0300 2026-10-12_17:40_+0300 - - - - -"
+rigAssert "a row of a running run carries its start date, and - for the closing date" "$( rigDatedRow d-live )" "d-live sd-live - $rigHost o spawn-started - $rigDLive - - wsd 2026-10-13_09:05_+0300 - - - - - -"
+rigAssert "the row of an empty sandbox reads no-session-record, with - in each of the three new columns" "$( rigDatedRow d-empty )" "d-empty - - - - no-session-record - - - - - - - - - - - -"
 rigAssert "a row carries the comment of its session in the last column, and a record with none gives -" "$( rigDatedRow d-named | awk '{ print $12, $13, $14 ; }' ) / $( rigDatedRow d-live | awk '{ print $14 ; }' )" "- - daily_of_Monday / -"
 ## The render rebuilds the registry with its new columns and still prints thirteen, which a reader counts.
 printf '900011 claude --verbose --session-id %s --agent rig-member the brief\n' "$rigDLive" > "$rigTmp/ps.list"
 rigRender AgentsToolsRegistryRenderSpawnedSessions "$rigDWs" "" "$rigTmp/dated.render" agents "" "" > /dev/null
-rigDatedWhole(){ ## -- the rows of the registry file as it lies, and how many of them have seventeen columns
-	awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigDWs/.local/agents/spawned-sessions.registry" 2> /dev/null
+rigDatedWhole(){ ## -- the rows of the registry file as it lies, and how many of them have eighteen columns
+	awk 'NF == 18 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigDWs/.local/agents/spawned-sessions.registry" 2> /dev/null
 }
-rigAssert "the registry file the render rebuilt has its new columns: seventeen in each of its four rows" "$( rigDatedWhole )" "4:4"
+rigAssert "the registry file the render rebuilt has its new columns: eighteen in each of its four rows" "$( rigDatedWhole )" "4:4"
 rigAssert "the render still prints thirteen columns for each of them, live and state last" "$( awk '$1 ~ /^d-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/dated.render" ) $( awk '$1 == "d-closed" || $1 == "d-live" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/dated.render" )" "4:4 wsd remote finished wsd running thinking "
 rigAssert "a reader that counts thirteen columns still finds its rows: over that file, the collect of ended asks names the session of the live run as running" \
 	"$( ( MMDAPP="$rigDWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.PendingReplyCollect.decl.include ; AgentsToolsPendingReplySessionsRunning ) 2> /dev/null | LC_ALL=C tr -d ' ' ) $( rigDatedWhole )" "sd-live 4:4"
@@ -424,14 +426,14 @@ rigStatedFile st-unread "$( printf 'state: running\nstate-at: 2026-10-13 10:55 +
 chmod 000 "$rigSSt/st-unread/control/state"
 mkdir -p "$rigSSt/st-folder/control/state"
 rigRun AgentsToolsRegistrySpawnedSessions "$rigSWs" "" "$rigTmp/stated.rows" > /dev/null
-rigAssert "a row carries the state of its session in the two last columns, the date with _ where the file has a space" "$( rigStatedRow t-founder )" "t-founder st-run - $rigHost o spawn-started - $rigSLive - - wss 2026-10-13_10:00_+0300 - stated_one running 2026-10-13_10:21_+0300 -"
-rigAssert "every row of that session carries the same two: the row of its other run too" "$( rigStatedRow t-member | awk '{ print NF, $15, $16 ; }' )" "17 running 2026-10-13_10:21_+0300"
-rigAssert "a session that never had a control thread has - in both columns, and so has the row of an empty sandbox" "$( rigStatedRow t-none | awk '{ print NF, $15, $16 ; }' ) / $( rigStatedRow t-empty )" "17 - - / t-empty - - - - no-session-record - - - - - - - - - - -"
-rigAssert "the word is taken as the file holds it, whatever state it names: one a later task writes is stored as it stands" "$( rigStatedRow t-word | awk '{ print NF, $15, $16 ; }' )" "17 member-dead 2026-10-13_10:30_+0300"
+rigAssert "a row carries the state of its session in the two last columns, the date with _ where the file has a space" "$( rigStatedRow t-founder )" "t-founder st-run - $rigHost o spawn-started - $rigSLive - - wss 2026-10-13_10:00_+0300 - stated_one running 2026-10-13_10:21_+0300 - -"
+rigAssert "every row of that session carries the same two: the row of its other run too" "$( rigStatedRow t-member | awk '{ print NF, $15, $16 ; }' )" "18 running 2026-10-13_10:21_+0300"
+rigAssert "a session that never had a control thread has - in both columns, and so has the row of an empty sandbox" "$( rigStatedRow t-none | awk '{ print NF, $15, $16 ; }' ) / $( rigStatedRow t-empty )" "18 - - / t-empty - - - - no-session-record - - - - - - - - - - - -"
+rigAssert "the word is taken as the file holds it, whatever state it names: one a later task writes is stored as it stands" "$( rigStatedRow t-word | awk '{ print NF, $15, $16 ; }' )" "18 member-dead 2026-10-13_10:30_+0300"
 rigAssert "a state file that cannot be read gives - in both: a word that is no state, no word at all, a file that cannot be opened, a folder in its place" \
-	"$( for rigStatedBad in t-bad t-blank t-unread t-folder ; do rigStatedRow "$rigStatedBad" | awk '{ printf "%s:%s:%s ", NF, $15, $16 ; }' ; done )" "17:-:- 17:-:- 17:-:- 17:-:- "
+	"$( for rigStatedBad in t-bad t-blank t-unread t-folder ; do rigStatedRow "$rigStatedBad" | awk '{ printf "%s:%s:%s ", NF, $15, $16 ; }' ; done )" "18:-:- 18:-:- 18:-:- 18:-:- "
 rigAssert "and the rows function said nothing of them on standard error" "$( awk 'END { print NR + 0 ; }' "$rigTmp/stated.rows.err" )" "0"
-rigAssert "the rebuild does not fail over them: it ends 0 and says nothing, and the file has seventeen columns in each of its nine rows" "$( rigStatedRebuild ) $( awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "0:0 9:9"
+rigAssert "the rebuild does not fail over them: it ends 0 and says nothing, and the file has eighteen columns in each of its nine rows" "$( rigStatedRebuild ) $( awk 'NF == 18 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "0:0 9:9"
 ## The registry stores the state at its rebuild: a state that moves is in the file after the next one.
 rigAssert "control: the registry file holds the state its rebuild read, in each row of the session" "$( rigStatedOf st-run )" "running 2026-10-13_10:21_+0300 | running 2026-10-13_10:21_+0300"
 rigStatedFile st-run "$( printf 'state: finished\nstate-at: 2026-10-13 10:58 +0300\nreason: no run of the session is alive and every record of it is closed' )"$'\n'
@@ -457,7 +459,7 @@ rigAssert "a reader of the measured rows that names no count still gets sixteen 
 rigAssert "and one that names sixteen stored columns gets eighteen, the stored state and its date last" "$( rigStatedMeasured 16 )" "18 18 finished 2026-10-13_10:58_+0300"
 rigRender AgentsToolsRegistryRenderSpawnedSessions "$rigSWs" "" "$rigTmp/stated.render" agents "" "" > /dev/null
 rigAssert "the render prints thirteen columns with the state stored, live and state last, as before" \
-	"$( awk '$1 ~ /^t-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/stated.render" ) $( awk '$1 == "t-founder" || $1 == "t-member" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/stated.render" )$( awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "9:9 wss running thinking wss gone finished 9:9"
+	"$( awk '$1 ~ /^t-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/stated.render" ) $( awk '$1 == "t-founder" || $1 == "t-member" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/stated.render" )$( awk 'NF == 18 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "9:9 wss running thinking wss gone finished 9:9"
 rigAssert "a reader that counts thirteen columns finds its rows with the state stored: over that file, the collect of ended asks names the session of the live run as running" \
 	"$( ( MMDAPP="$rigSWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.PendingReplyCollect.decl.include ; AgentsToolsPendingReplySessionsRunning ) 2> /dev/null | LC_ALL=C tr -s ' ' '\n' | grep -c -x -F -- 'st-run' ) $( rigStatedOf st-run )" "1 finished 2026-10-13_10:58_+0300 | finished 2026-10-13_10:58_+0300"
 : > "$rigTmp/ps.list"

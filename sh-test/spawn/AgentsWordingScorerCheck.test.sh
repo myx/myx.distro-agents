@@ -176,6 +176,17 @@ rigStartRun "$rigOdd" "$rigOdd/run"
 rigScore "$rigOdd" "$rigOdd/run" > "$rigOdd/out"
 rigAssert "it ends the scoring with a fault, never a smaller total" "$?" "1"
 
+echo "-- the loader expands this check's scenario md to its fixture folder --"
+rigLoadRc=0
+rigLoadDir="$( bash "$rigUnder/AgentsWordingLoad.sh" "$rigHere/loader-fixture/scorer/scenario.md" "$rigTmp/loader.scorer" )" || rigLoadRc=$?
+rigAssert "the loader expands the scenario md to the fixture folder, byte for byte" "$rigLoadRc|$( diff -r "$rigHere/loader-fixture/scorer/expected" "$rigLoadDir" 2>&1 )" "0|"
+rigScorerMd="$rigTmp/scorer.bad.md" ; cp "$rigHere/loader-fixture/scorer/scenario.md" "$rigScorerMd"
+awk '$0 == "## Inputs" { print "### Bogus block" ; print "````text" ; print "x" ; print "````" ; print "" ; } { print ; }' "$rigScorerMd" > "$rigScorerMd.tmp" && mv "$rigScorerMd.tmp" "$rigScorerMd"
+rigScorerRc=0
+bash "$rigUnder/AgentsWordingLoad.sh" "$rigScorerMd" "$rigTmp/loader.scorer.bad" > "$rigTmp/loader.scorer.bad.log" 2>&1 || rigScorerRc=$?
+rigAssert "the loader refuses an unknown block, and leaves no folder behind" "$rigScorerRc $( [ -e "$rigTmp/loader.scorer.bad" ] && echo left ) $( grep -c 'unknown Conditions heading: Bogus block' "$rigTmp/loader.scorer.bad.log" )" "2  1"
+rigAssert "the expanded scorer fixture scores its reference folder by the fixture's checks" "$( rigScore "$rigLoadDir" "$rigLoadDir/reference" | awk -F'\t' '$1 == "a1" { print $3 }' )" "pass"
+
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ WORDING SCORER CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2
 	exit 1

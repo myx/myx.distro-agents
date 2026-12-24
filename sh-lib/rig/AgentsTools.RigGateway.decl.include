@@ -48,10 +48,11 @@ AgentsToolsRigGatewayOp(){ ## op word, contact id, client id, session id, worksp
 ## One frame of a live session, answered on standard output: the session is checked, the request id is read, and the handler runs once for an id that is a command. rc 1 where the session has ended, with its `denied` frame written, else 0.
 AgentsToolsRigGatewayFrame(){ ## session id, contact id, client id, workspace, op word, frame line
 	local frSession="$1" frContact="$2" frClient="$3" frWorkspace="$4" frWord="$5" frLine="$6" frGate frId=""
-	frGate="$( AgentsToolsRigSessionRequest "$frSession" )" || { printf '{"frameOp":"denied","refuseCode":"%s"}\n' "$frGate" ; return 1 ; }
 	case "$frLine" in *'"requestId":'*) frId="$( AgentsToolsRigGatewayField "$frLine" requestId )" ;; esac
 	case "$frId" in *[!A-Za-z0-9._-]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac
 	[ "${#frId}" -le 64 ] || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ; }
+	## the denial of an ended session carries the request id too: a link with many requests at once gives the answer to the request that asked
+	frGate="$( AgentsToolsRigSessionRequest "$frSession" )" || { printf '{"frameOp":"denied","refuseCode":"%s"%s}\n' "$frGate" "${frId:+,\"requestId\":\"$frId\"}" ; return 1 ; }
 	if [ -z "$frId" ] ; then
 		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"
 	elif [ "$frWord" = "http" ] || [ "$frWord" = "sync" ] || [ "$frWord" = "flowSend" ] || [ "$frWord" = "flowFollow" ] ; then

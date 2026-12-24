@@ -101,9 +101,9 @@ rigAssert "each is refused and gives no word" "${rigBad:- all refused}" " all re
 
 echo "-- 4. the others --"
 rigWords "https://rig.example"
-rigAssert "https is not built, and says so by name" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( grep -c -F 'https' "$rigTmp/err" || : )" "2 0 1"
+rigAssert "https is built since the HTTPS carrier: its words end with the host (AgentsRigHttpsCheck holds the rest)" "$rigRc $( tail -n 1 "$rigTmp/out" )" "0 rig.example"
 rigWords "wss://rig.example"
-rigAssert "wss is not built, and says so" "$rigRc $( grep -c -F 'wss' "$rigTmp/err" || : )" "2 1"
+rigAssert "wss is built since the WebSocket carrier: its words end with the host (AgentsRigWebSocketCheck holds the rest)" "$rigRc $( tail -n 1 "$rigTmp/out" )" "0 rig.example"
 rigWords "http://rig.example"
 rigAssert "clear text off loopback is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 

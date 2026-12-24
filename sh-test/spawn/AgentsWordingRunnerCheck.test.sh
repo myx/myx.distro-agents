@@ -182,6 +182,25 @@ printf 'READ a.md\n' > "$rigStub/1" ; printf 'WRITE a.md\nnew a\nEND\n' > "$rigS
 rigGo
 rigAssert "each reply's actions sit under its own round marker" "$( cut -d' ' -f1-3 "$rigRun/actions.txt" | tr '\n' '|' )" "round 1 1|READ a.md|round 1 2|WRITE a.md|round 1 3|round 2 1|"
 
+echo "-- 13. the loader expands this check's scenario md to its fixture folder --"
+rigLoadRc=0
+rigLoadDir="$( bash "$rigUnder/AgentsWordingLoad.sh" "$rigHere/loader-fixture/runner/scenario.md" "$rigTmp/loader.runner" )" || rigLoadRc=$?
+rigAssert "the loader expands the scenario md to the fixture folder, byte for byte" "$rigLoadRc|$( diff -r "$rigHere/loader-fixture/runner/expected" "$rigLoadDir" 2>&1 )" "0|"
+
+echo "-- 14. a run reads a scenario given as an md, and refuses a bad one --"
+rigScenPlain="$rigScen"
+rigScen="$rigHere/loader-fixture/runner/scenario.md"
+rigNew mdrun
+rigGo
+rigAssert "a run from an md scenario ends done and reads its world file" "$rigRc $( cat "$rigRun/status" 2> /dev/null ) $( cat "$rigRun/world/a.md" 2> /dev/null )" "0 done line one"
+rigBadMdRun="$rigTmp/bad.md" ; cp "$rigScen" "$rigBadMdRun"
+awk '$0 == "## Inputs" { print "### SCENARIO.md" ; print "````text" ; print "again" ; print "````" ; print "" ; } { print ; }' "$rigBadMdRun" > "$rigBadMdRun.tmp" && mv "$rigBadMdRun.tmp" "$rigBadMdRun"
+rigScen="$rigBadMdRun"
+rigNew badmd
+rigGo
+rigAssert "a run of an md that names one block twice is refused, and its run folder is gone" "$rigRc $( [ -e "$rigRun" ] && echo left ) $( grep -c 'a name written twice: SCENARIO.md' "$rigRun.log" )" "2  1"
+rigScen="$rigScenPlain"
+
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ WORDING RUNNER CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2
 	exit 1

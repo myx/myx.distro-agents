@@ -140,9 +140,30 @@ fi
 
 cmpAll=""
 for cmpDir in "$cmpHere/$cmpSet"/*/ ; do
-	[ -f "$cmpDir/checks.tsv" ] && cmpDir="${cmpDir%/}" && cmpAll="${cmpAll:+$cmpAll }${cmpDir##*/}"
+	[ -f "$cmpDir/checks.tsv" ] && cmpAll="${cmpAll}${cmpDir%/}"$'\n'
 done
+for cmpMd in "$cmpHere/$cmpSet"/*.md ; do
+	[ -f "$cmpMd" ] || continue
+	cmpStem="${cmpMd##*/}" ; cmpStem="${cmpStem%.md}"
+	cmpLine="" ; IFS= read -r cmpLine < "$cmpMd" || :
+	[ "$cmpLine" = "# $cmpStem" ] || continue
+	cmpAll="${cmpAll}${cmpStem}"$'\n'
+done
+cmpAll="$( printf '%s' "$cmpAll" | awk -F/ 'NF { n = $NF ; if ( !( n in seen ) ) { seen[n] = 1 ; out = out ( out == "" ? "" : " " ) n ; } ; } END { printf "%s", out ; }' )"
 [ "$cmpSet" != held-back ] || cmpAll="$cmpAll all4"
+
+## everything a run reads is copied first and read from the copy, so nothing edited meanwhile reaches one arm and not another
+mkdir -p "$cmpOut/harness" "$cmpOut/arms" "$cmpOut/scenarios" "$cmpOut/runs" || cmpRefuse "cannot make $cmpOut"
+cmpOut="$( cd "$cmpOut" && pwd -P )"
+trap 'rm -rf -- "$cmpOut" ; :' EXIT
+cp "$cmpHere"/AgentsWording*.awk "$cmpHere"/AgentsWordingRun.sh "$cmpHere"/AgentsWordingLoad.sh "$cmpHere"/AgentsWordingMerge.sh "$cmpHere"/intro.md "$cmpOut/harness/" || cmpRefuse "cannot keep the harness"
+## an md scenario has cases.txt only in its expansion, so the md scenarios are expanded before a case is looked up
+if [ -n "$cmpOnly" ] && [ -z "$cmpCases" ] ; then cmpMdNames="$cmpOnly" ; else cmpMdNames="$cmpAll" ; fi
+for cmpName in $cmpMdNames ; do
+	[ -f "$cmpHere/$cmpSet/$cmpName.md" ] || continue
+	cmpLoaded="$( bash "$cmpOut/harness/AgentsWordingLoad.sh" "$cmpHere/$cmpSet/$cmpName" "$cmpOut/scenarios/$cmpName.load" )" || cmpRefuse "cannot expand the scenario $cmpName"
+	mv "$cmpLoaded" "$cmpOut/scenarios/$cmpName" && rmdir "$cmpOut/scenarios/$cmpName.load" || cmpRefuse "cannot expand the scenario $cmpName"
+done
 cmpScenarios="" cmpCaseLines=""
 if [ -z "$cmpOnly$cmpCases" ] ; then cmpScenarios="$cmpAll" ; else
 	for cmpName in $cmpOnly ; do
@@ -152,7 +173,8 @@ if [ -z "$cmpOnly$cmpCases" ] ; then cmpScenarios="$cmpAll" ; else
 	for cmpCase in $cmpCases ; do
 		cmpOf=""
 		for cmpName in $cmpAll ; do
-			[ -f "$cmpHere/$cmpSet/$cmpName/cases.txt" ] && grep -qxF -- "$cmpCase" "$cmpHere/$cmpSet/$cmpName/cases.txt" || continue
+			[ -f "$cmpHere/$cmpSet/$cmpName.md" ] && cmpCasesFile="$cmpOut/scenarios/$cmpName/cases.txt" || cmpCasesFile="$cmpHere/$cmpSet/$cmpName/cases.txt"
+			[ -f "$cmpCasesFile" ] && grep -qxF -- "$cmpCase" "$cmpCasesFile" || continue
 			cmpOf="${cmpOf:+$cmpOf }$cmpName"
 			case " $cmpScenarios " in *" $cmpName "*) ;; *) cmpScenarios="${cmpScenarios:+$cmpScenarios }$cmpName" ;; esac
 		done
@@ -160,11 +182,11 @@ if [ -z "$cmpOnly$cmpCases" ] ; then cmpScenarios="$cmpAll" ; else
 		cmpCaseLines="${cmpCaseLines}case $cmpCase: $cmpOf"$'\n'
 	done
 fi
+for cmpName in $cmpMdNames ; do
+	[ -f "$cmpHere/$cmpSet/$cmpName.md" ] || continue
+	case " $cmpScenarios " in *" $cmpName "*) ;; *) rm -rf -- "$cmpOut/scenarios/$cmpName" ;; esac
+done
 
-## everything a run reads is copied first and read from the copy, so nothing edited meanwhile reaches one arm and not another
-mkdir -p "$cmpOut/harness" "$cmpOut/arms" "$cmpOut/scenarios" "$cmpOut/runs" || cmpRefuse "cannot make $cmpOut"
-cmpOut="$( cd "$cmpOut" && pwd -P )"
-cp "$cmpHere"/AgentsWording*.awk "$cmpHere"/AgentsWordingRun.sh "$cmpHere"/AgentsWordingMerge.sh "$cmpHere"/intro.md "$cmpOut/harness/" || cmpRefuse "cannot keep the harness"
 ## a folder arm is merged as a member's load is: each file under its name, front matter gone, headings one lower
 cmpMerge(){ ## skillset folder
 	local dir="$1" mix=() file
@@ -186,7 +208,7 @@ done
 for cmpName in $cmpScenarios ; do
 	if [ "$cmpName" = all4 ] ; then
 		bash "$cmpOut/harness/AgentsWordingMerge.sh" "$cmpOut/scenarios/all4" choir="$cmpHere/held-back/choir-concert" house="$cmpHere/held-back/house-move" pet="$cmpHere/held-back/pet-sitter" family="$cmpHere/held-back/family-weekend" || cmpRefuse "cannot build all4"
-	else
+	elif [ ! -f "$cmpHere/$cmpSet/$cmpName.md" ] ; then
 		mkdir -p "$cmpOut/scenarios/$cmpName" && cp -R "$cmpHere/$cmpSet/$cmpName/world" "$cmpHere/$cmpSet/$cmpName/turns.txt" "$cmpHere/$cmpSet/$cmpName/checks.tsv" "$cmpHere/$cmpSet/$cmpName/project.tsv" "$cmpHere/$cmpSet/$cmpName/refused.txt" "$cmpOut/scenarios/$cmpName/" || cmpRefuse "cannot keep the scenario $cmpName"
 	fi
 done
@@ -214,6 +236,7 @@ done
 	printf 'model %s\n' "${cmpCall:+a stand-in, not a model: $cmpCall}${cmpCall:-plain agent, no tools}"
 	printf 'harness cksum %s  scenarios cksum %s\n' "$( cd "$cmpOut/harness" && LC_ALL=C ls | xargs cat | cksum | cut -d' ' -f1 )" "$( cd "$cmpOut/scenarios" && find . -type f | LC_ALL=C sort | xargs cat | cksum | cut -d' ' -f1 )"
 } > "$cmpOut/compare.meta"
+trap - EXIT
 
 ## the runs, in the order each preset takes them: the arms side by side, and each in turn going first
 awk -v presets="$cmpPresets" -v scenarios="$cmpScenarios" -v arms="$cmpArms" -v runs="$cmpRuns" 'BEGIN {

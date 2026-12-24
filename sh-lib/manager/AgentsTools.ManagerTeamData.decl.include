@@ -238,6 +238,52 @@ case "$1" in
 		return 0
 	;;
 
+	## The rig clients of the team data, for the console’s Team-Rig Clients: with no id, a row per client, `rigclient <client id> <contact id> <state> <fingerprint> <workspace label> <tier> <scope tiers>`, in the order of the
+	## ids, the tier and the scope tiers those of its contact (`-` for none), after the store’s row with the count of clients and of those revoked; with an id, that record’s text whole. Only a read: the kept index is not made.
+	--manager-team-data-rig-clients)
+		local clientsRoot="${MDAT_DATA_ROOT:-}/contacts" clientsWant="${2:-}"
+		if [ -z "${MDAT_DATA_ROOT:-}" ] || [ ! -d "$clientsRoot" ] ; then
+			printf 'store\trig-clients\tabsent\t0\t0\n'
+			return 0
+		fi
+		if [ -n "$clientsWant" ] ; then
+			case "$clientsWant" in *[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD $1: an id is lowercase letters, digits and hyphens: $clientsWant" >&2 ; set +e ; return 1 ;; esac
+			[ ! -f "$clientsRoot/rig-clients/$clientsWant.md" ] || { cat "$clientsRoot/rig-clients/$clientsWant.md" ; return 0 ; }
+			echo "⛔ ERROR: $MDSC_CMD $1: no rig client $clientsWant in this team data" >&2
+			set +e ; return 1
+		fi
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientIndex.awk" "$clientsRoot/persons/"*.md "$clientsRoot/rig-clients/"*.md 2> /dev/null \
+			| LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" ; } { rows[++count] = $0 ; if ( $4 == "revoked" ) revoked++ ; } END { print "store", "rig-clients", "present", count + 0, revoked + 0 ; for ( at = 1 ; at <= count ; at++ ) print "rigclient" substr( rows[at], index( rows[at], "\t" ) ) ; }'
+		return 0
+	;;
+
+	## The products of the team data, for the console’s Products: with no id, a row per product, `product <id> <name> <summary> <Confluence keys> <Jira keys>` (`-` for none), in the order of the ids, after the store’s row with
+	## the count; with an id, that record’s text whole.
+	--manager-team-data-products)
+		local productsRoot="${MDAT_DATA_ROOT:-}/contacts/products" productsWant="${2:-}"
+		if [ -z "${MDAT_DATA_ROOT:-}" ] || [ ! -d "${MDAT_DATA_ROOT:-}/contacts" ] ; then
+			printf 'store\tproducts\tabsent\t0\t0\n'
+			return 0
+		fi
+		if [ -n "$productsWant" ] ; then
+			case "$productsWant" in *[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD $1: an id is lowercase letters, digits and hyphens: $productsWant" >&2 ; set +e ; return 1 ;; esac
+			[ ! -f "$productsRoot/$productsWant.md" ] || { cat "$productsRoot/$productsWant.md" ; return 0 ; }
+			echo "⛔ ERROR: $MDSC_CMD $1: no product $productsWant in this team data" >&2
+			set +e ; return 1
+		fi
+		local productsFiles=( "$productsRoot/"*.md )
+		[ -f "${productsFiles[0]}" ] || { printf 'store\tproducts\tpresent\t0\t0\n' ; return 0 ; }
+		LC_ALL=C awk 'function emit() { if ( id != "" ) { count++ ; rows[count] = "product\t" id "\t" ( nm != "" ? nm : id ) "\t" ( sm != "" ? sm : "-" ) "\t" ( cf != "" ? cf : "-" ) "\t" ( jr != "" ? jr : "-" ) ; } id = "" ; nm = "" ; sm = "" ; cf = "" ; jr = "" ; }
+			FNR == 1 { emit() ; hdr = 0 ; }
+			/^---$/ { hdr++ ; next ; }
+			hdr != 1 { next ; }
+			{ gsub( /\t/, " " ) ; }
+			/^product-id: / { id = substr( $0, 13 ) ; } /^name: / { nm = substr( $0, 7 ) ; } /^summary: / { sm = substr( $0, 10 ) ; }
+			/^confluence-space-key: / { cf = substr( $0, 23 ) ; } /^jira-project-key: / { jr = substr( $0, 19 ) ; }
+			END { emit() ; printf "store\tproducts\tpresent\t%d\t0\n", count + 0 ; for ( at = 1 ; at <= count ; at++ ) print rows[at] ; }' "${productsFiles[@]}"
+		return 0
+	;;
+
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1
