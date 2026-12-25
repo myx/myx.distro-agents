@@ -39,7 +39,7 @@ rigAssert "a route outside the list" "$( rigFields $'---\nroute: queue\n---\n' |
 rigAssert "a model tier outside the list" "$( rigFields $'---\nmodel-tier: huge\n---\n' | cut -d'|' -f1 )" "1"
 rigAssert "a thinking value outside the list" "$( rigFields $'---\nthinking: maybe\n---\n' | cut -d'|' -f1 )" "1"
 echo "-- 5. the spawn reads them for a board start --"
-rigSpawn="$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
+rigSpawn="$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include"
 rigAssert "the spawn reads the run fields of a board start" "$( grep -c 'AgentsToolsBoardItemRun item "\$spawnContext"' "$rigSpawn" )" 1
 rigAssert "the model tier reaches the preset choice" "$( grep -c 'AgentsToolsPresetChosen "\$callerName" "\$itemTier"' "$rigSpawn" )" 1
 rigAssert "a plain-agent route is refused there" "$( grep -c 'names route: plain-agent, which no session runs' "$rigSpawn" )" 1

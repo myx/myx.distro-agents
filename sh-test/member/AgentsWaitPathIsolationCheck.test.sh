@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the Wait path isolation of sh-lib/member/AgentsTools.MemberWait*.include (epic 20261026-refactorings, S28.1): a wait
-## parses the probe of a source kind only when it has a source of that kind. AgentsTools.MemberWait.decl.include keeps the wait arm and sources
-## the core of helpers; each kind's probe lives in an include of its own, sourced only by a wait that has such a source.
+## parses the probe of a source kind only when it has a source of that kind. AgentsTools.MemberWait.exec.include keeps the wait arm and sources
+## the phases of a wait and the core of helpers; each kind's probe lives in an include of its own, sourced only by a wait that has such a source.
 ## Held, run and not read (every file a call sources is logged by a line put at the head of each .include of a copy of the package, and
 ## every probe function the process holds afterwards is listed, so what was parsed is read from the process and not from the file names):
 ##   1. THE KINDS. One wait of 2 seconds for each kind, in a process of its own, over a Slack-shaped fake curl: it sources the arm, the core
@@ -31,7 +31,7 @@ set -u
 ## moved in review is given to a run in the variable beside it, RIG_WAIT_PIECE_<KIND> (RIG_WAIT_ARM for the arm file), with no edit of this file.
 rigPackageRel="myx/myx.distro-agents"
 rigFamilyRegex='^AgentsTools\.MemberWait.*\.include$'
-rigArm="${RIG_WAIT_ARM:-AgentsTools.MemberWait.decl.include}"
+rigArm="${RIG_WAIT_ARM:-AgentsTools.MemberWait.exec.include}"
 rigPieceCore="${RIG_WAIT_PIECE_CORE:-AgentsTools.MemberWaitCore.decl.include}"
 rigPieceSlack="${RIG_WAIT_PIECE_SLACK:-AgentsTools.MemberWaitSlack.decl.include}"
 rigPieceReplies="${RIG_WAIT_PIECE_REPLIES:-AgentsTools.MemberWaitReplies.decl.include}"
@@ -40,6 +40,13 @@ rigPieceMentions="${RIG_WAIT_PIECE_MENTIONS:-AgentsTools.MemberWaitMentions.decl
 rigPieceDms="${RIG_WAIT_PIECE_DMS:-AgentsTools.MemberWaitDms.decl.include}"
 rigPieceChat="${RIG_WAIT_PIECE_CHAT:-AgentsTools.MemberWaitChat.decl.include}"
 rigPieceLocal="${RIG_WAIT_PIECE_LOCAL:-AgentsTools.MemberWaitLocal.decl.include}"
+## Files a kind's wait takes besides its piece: the thread check of a slack source, the covered set of tagged and chat, the ask check, and the arrivals a source with an answer at once returns.
+rigPieceThreads="${RIG_WAIT_PIECE_THREADS:-AgentsTools.MemberWaitThreads.exec.include}"
+rigPieceCovered="${RIG_WAIT_PIECE_COVERED:-AgentsTools.MemberWaitCoreCoveredSet.decl.include}"
+rigPieceAskCheck="${RIG_WAIT_PIECE_ASKCHECK:-AgentsTools.MemberWaitAskCheck.exec.include}"
+rigPiecesArrived="${RIG_WAIT_PIECES_ARRIVED-AgentsTools.MemberWaitArrivals.exec.include AgentsTools.MemberWaitAddressConvInto.decl.include AgentsTools.MemberWaitCommit.exec.include}"
+## Files a wait of a session with a stored wait takes: its idle backoff, its floor, its baselines and its stored state.
+rigPiecesStored="${RIG_WAIT_PIECES_STORED-AgentsTools.MemberWaitActivityIdle.decl.include AgentsTools.MemberWaitBaseline.exec.include AgentsTools.MemberWaitFloor.exec.include AgentsTools.MemberWaitProbed.exec.include AgentsTools.MemberWaitStore.exec.include AgentsTools.MemberWaitStored.exec.include}"
 ## the probe functions each piece holds
 rigProbesLocal="AgentsToolsMemberWaitLocal AgentsToolsMemberWaitLocalProcess AgentsToolsMemberWaitLocalInbox AgentsToolsMemberWaitLocalBoard AgentsToolsMemberWaitLocalWake"
 rigProbesSlack="AgentsToolsMemberWaitSlack AgentsToolsMemberWaitSlackPerson"
@@ -50,7 +57,7 @@ rigProbesDms="AgentsToolsMemberWaitDms"
 rigProbesChat="AgentsToolsMemberWaitChat AgentsToolsMemberWaitChatProbeScan"
 rigMember="magic-tester"
 ## Files the arm sources whatever the wait holds (the three phases the arm was split into, not pieces of a kind), RIG_WAIT_ALWAYS to change them, space-separated, empty for none.
-rigAlways="${RIG_WAIT_ALWAYS-AgentsTools.MemberWaitSources.exec.include AgentsTools.MemberWaitRun.exec.include AgentsTools.MemberWaitResult.exec.include}"
+rigAlways="${RIG_WAIT_ALWAYS-AgentsTools.MemberWait.decl.include AgentsTools.MemberWaitOptions.exec.include AgentsTools.MemberWaitSources.exec.include AgentsTools.MemberWaitChecks.exec.include AgentsTools.MemberWaitRun.exec.include AgentsTools.MemberWaitPlan.exec.include AgentsTools.MemberWaitFloors.exec.include AgentsTools.MemberWaitRound.decl.include AgentsTools.MemberWaitResult.exec.include}"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -93,12 +100,14 @@ rigDiff(){ ## got lines, want lines -- `ok`, or what is missing and what is more
 rigPiecesOfKind(){ ## kind -- the pieces a wait with one source of it takes, besides the arm and the core
 	case "$1" in
 		file|inbox|board|process|wake) printf '%s' "$rigPieceLocal" ;;
-		slack) printf '%s' "$rigPieceSlack" ;;
-		ask) printf '%s %s' "$rigPieceAsk" "$rigPieceSlack" ;;
+		slack) printf '%s %s' "$rigPieceSlack" "$rigPieceThreads" ;;
+		ask) printf '%s %s %s %s' "$rigPieceAsk" "$rigPieceSlack" "$rigPieceAskCheck" "$rigPiecesArrived" ;;
 		replies) printf '%s %s' "$rigPieceReplies" "$rigPieceSlack" ;;
-		mentions|tagged) printf '%s %s' "$rigPieceMentions" "$rigPieceSlack" ;;
+		mentions) printf '%s %s' "$rigPieceMentions" "$rigPieceSlack" ;;
+		tagged) printf '%s %s %s' "$rigPieceMentions" "$rigPieceSlack" "$rigPieceCovered" ;;
 		dms) printf '%s %s' "$rigPieceDms" "$rigPieceSlack" ;;
-		chat|scan) printf '%s %s' "$rigPieceChat" "$rigPieceSlack" ;;
+		chat) printf '%s %s %s' "$rigPieceChat" "$rigPieceSlack" "$rigPieceCovered" ;;
+		scan) printf '%s %s %s' "$rigPieceChat" "$rigPieceSlack" "$rigPiecesArrived" ;;
 	esac
 }
 rigProbesOfPiece(){ ## piece -- the probe functions it holds
@@ -153,7 +162,7 @@ find "$rigOrigin/$rigPackageRel/sh-lib" -name '*.include' -type f | while IFS= r
 		&& cat "$rigFile.rigtmp" > "$rigFile" && rm -f "$rigFile.rigtmp" || exit 1
 done || rigRefuse "the log line could not be put at the head of the includes"
 rigTools="$rigOrigin/$rigPackageRel/sh-scripts/DistroAgentsTools.fn.sh"
-[ "$( LC_ALL=C sed -n 2p "$rigOrigin/$rigPackageRel/sh-lib/wait/$rigArm" | LC_ALL=C cut -c1-40 )" = '[ -z "${RIG_SOURCED_LOG:-}" ] || printf ' ] || rigRefuse "the wait arm of the copy carries no log line"
+[ "$( LC_ALL=C sed -n 1,2p "$rigOrigin/$rigPackageRel/sh-lib/wait/$rigArm" | LC_ALL=C cut -c1-40 | LC_ALL=C grep -c -F '[ -z "${RIG_SOURCED_LOG:-}" ] || printf ' )" = 1 ] || rigRefuse "the wait arm of the copy carries no log line"
 
 cat > "$rigTmp/bin/curl" <<'RIG_CURL'
 #!/usr/bin/env bash
@@ -191,7 +200,7 @@ rigProcess(){ ## the shell script to run in one process of the copy, then the pr
 	( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \
 		MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" MDAT_WAIT_REMIND=off \
 		bash -c "$1"'
-			declare -F | awk '"'"'$3 ~ /^AgentsWaitProbe(Slack|SlackPerson|File|Process|Inbox|Board|Wake|Ask|Replies|Chat|Scan|Dms|Mentions|Tagged)$/ { print $3 ; }'"'"' | LC_ALL=C sort > "$RIG_HELD_LIST"' \
+			declare -F | awk '"'"'$3 ~ /^AgentsToolsMemberWait(Local|LocalProcess|LocalInbox|LocalBoard|LocalWake|Slack|SlackPerson|Replies|Ask|Mentions|MentionsProbeTagged|Dms|Chat|ChatProbeScan)$/ { print $3 ; }'"'"' | LC_ALL=C sort > "$RIG_HELD_LIST"' \
 		rig "$rigTools" ) > "$rigTmp/process.out" 2> "$rigTmp/process.err" < /dev/null
 }
 RIG_HELD_LIST="$rigTmp/held.out"
@@ -233,7 +242,7 @@ rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '
 ## A wait's floor is its routine's `wait-sources:`, and this session runs no routine: it holds the source its call names and what is
 ## addressed to the run (the replies to its posts, its session chat). The member's DMs and mentions are no part of it (AgentsWaitFloorByRoutineCheck).
 rigAssert "a wait of a file source in a session with no routine: the arm, the core, Local, Replies and Slack, and no other" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" $rigPiecesStored )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
 	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
 

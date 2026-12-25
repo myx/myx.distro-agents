@@ -67,10 +67,10 @@ sh-lib/manager/AgentsTools.OpManagerSessionRestart.exec.include 1 review running
 sh-lib/session/AgentsInputScanReportView.awk 1 pending|running|review|blocked|parked
 sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include 1 archived|retained
 sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include 1 blocked|parked
-sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include 1 running review
+sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include 1 running review
 sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include 1 running review
 sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include 1 backlog|pending|running|review|blocked|parked|processed|archived|retained
-sh-lib/wait/AgentsTools.MemberWaitSources.exec.include 1 backlog|pending|running|review|blocked|parked|processed|archived|retained
+sh-lib/wait/AgentsTools.MemberWaitChecks.exec.include 1 backlog|pending|running|review|blocked|parked|processed|archived|retained
 STANDING
 }
 

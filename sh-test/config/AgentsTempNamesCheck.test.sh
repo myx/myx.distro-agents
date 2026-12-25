@@ -101,7 +101,7 @@ printf '%s\n' \
 		'sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include|2|"$$"|no file name: the pid of the harness run' \
 		'sh-lib/session/AgentsTools.ToolTask.decl.include|1|callSelf="$$"|no file name: the pid of the shell the call runs in, read at the top of its process; a call in a subshell reads its child’s parent instead' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include|1|spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
+		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include|1|spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include|1|dispatch-$spawnStampUtc-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
 		'sh-lib/grants/AgentsTools.InternOpChange.exec.include|4|$holdDir/shown.$$|inside the folder of one held change, named by an id made for it' \
 		'sh-lib/common/AgentsTools.LocalLock.decl.include|2|selfPid="$$"|no file name: the pid of the shell that takes the lock, written into the lock so its next taker can tell whether the holder lives' \

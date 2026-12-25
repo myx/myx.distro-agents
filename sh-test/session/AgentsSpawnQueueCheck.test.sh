@@ -64,6 +64,7 @@ rigFn(){ ## the function and its arguments... -- `<rc>:<what it printed>`; MDAT_
 			rigCall(){
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 98
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" > /dev/null 2>&1 || return 97
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" || return 96
 				"$@"
 			}
 			rigCall "$@"
