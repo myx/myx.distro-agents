@@ -24,11 +24,11 @@ AgentsToolsRegistryTeamMembers(){
 	## The store's separator is a TAB; the registries' is whitespace. The fields are a
 	## member name, a workspace root, a link kind and a path relative to that kind's
 	## base, none of which contains either; the root is written as its basename.
-	awk -F'\t' -v here="$thisRoot" '
-		$1 == "" || $2 != here || $3 == "rules-symlink" { next ; }
+	awk -F'\t' -v hereRoot="$thisRoot" '
+		$1 == "" || $2 != hereRoot || $3 == "rules-symlink" { next ; }
 		{
-			ws = $2 ; sub( /.*\//, "", ws ) ;
-			printf "%s %s %s %s\n", $1, (ws == "" ? "-" : ws), ($3 == "" ? "-" : $3), ($4 == "" ? "-" : $4) ;
+			workspaceName = $2 ; sub( /.*\//, "", workspaceName ) ;
+			printf "%s %s %s %s\n", $1, (workspaceName == "" ? "-" : workspaceName), ($3 == "" ? "-" : $3), ($4 == "" ? "-" : $4) ;
 		}
 	' "$membersIndex"
 	return 0

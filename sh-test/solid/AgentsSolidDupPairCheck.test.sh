@@ -128,12 +128,12 @@ scanAssert "the split program's second copy is a row, naming the first" \
 
 echo "-- 3. a program on one line, in two files, is no row: a trivial is repeated inline --"
 scanAssert "the one-line pair is no row" \
-	"$( awk -F'\t' '$2 == "duplicate" { siteText = $3 " " $4 ; if (index(siteText, "line-copy.include:3") > 0 && index(siteText, "line.include:3") > 0) { rowCount++ ; } } END { print rowCount + 0 ; }' <<< "$scanRows" )" 0
+	"$( awk -F'\t' '$2 == "duplicate" { siteText = $3 " " $4 ; if (index(siteText, "line-copy.include:3") > 0 && index(siteText, "line.include:3") > 0) { rowCount++ ; } ; } END { print rowCount + 0 ; }' <<< "$scanRows" )" 0
 
 echo "-- 4. red: the arm as it stood reports the one-line row and no row for the split program --"
 scanRedRows="$( scanRun "$scanRedTool" "$scanBuilt" )" || scanRefuse "the red copy of the scan failed on the constructed package: $( tail -n 3 "$scanRig/scan.err" )"
 scanAssert "red: the one-line pair is one row, naming both files" \
-	"$( awk -F'\t' '$2 == "duplicate" { rowText = $3 " " $4 ; if (index(rowText, "line-copy.include:3") > 0 && index(rowText, "line.include:3") > 0) { rowCount++ ; } } END { print rowCount + 0 ; }' <<< "$scanRedRows" )" 1
+	"$( awk -F'\t' '$2 == "duplicate" { rowText = $3 " " $4 ; if (index(rowText, "line-copy.include:3") > 0 && index(rowText, "line.include:3") > 0) { rowCount++ ; } ; } END { print rowCount + 0 ; }' <<< "$scanRedRows" )" 1
 scanAssert "red: the split program is no row at all" \
 	"$( awk -F'\t' '$2 == "duplicate" && index($3 $4, "split") > 0 { print $3 ; }' <<< "$scanRedRows" )" ""
 
@@ -143,7 +143,7 @@ scanAssert "the red copy holds the old one-line pattern once, and none of the ne
 
 echo "-- 6. a program of ten lines or fewer in two files is no row --"
 scanAssert "one filter finds the pair over the floor and nothing for the pair under it" \
-	"$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "split-copy.include:3") > 0) { print "found" ; } }' <<< "$scanRows" )/$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "short") > 0) { print "found" ; } }' <<< "$scanRows" )" "found/"
+	"$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "split-copy.include:3") > 0) { print "found" ; } ; }' <<< "$scanRows" )/$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "short") > 0) { print "found" ; } ; }' <<< "$scanRows" )" "found/"
 
 echo "-- 7. two programs differing by one line are no row --"
 scanAssert "the near-miss program raises nothing" \

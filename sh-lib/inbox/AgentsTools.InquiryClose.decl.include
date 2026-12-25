@@ -114,7 +114,7 @@ AgentsToolsInquiryCloseNotifyClose(){ ## board item name, with or without .md
 	closeState="${closePath%/*}" ; closeState="${closeState##*/}"
 	## The resolution is what the item records: the newest Decisions line of kind verdict or resolved, else its `outcome` header,
 	## else its `execution-receipt` where that is evidence and not the plain stamp of a move into processed.
-	closeResolution="$( AgentsToolsItemDecisionsLines "$closePath" 30 | LC_ALL=C awk '{ at = index( $0, " verdict: " ) ; skip = 10 ; if ( ! at ) { at = index( $0, " resolved: " ) ; skip = 11 ; } if ( at ) { text = substr( $0, at + skip ) ; sub( / \([^()]*\)$/, "", text ) ; print text ; exit ; } }' )"
+	closeResolution="$( AgentsToolsItemDecisionsLines "$closePath" 30 | LC_ALL=C awk '{ at = index( $0, " verdict: " ) ; skip = 10 ; if ( ! at ) { at = index( $0, " resolved: " ) ; skip = 11 ; } if ( at ) { text = substr( $0, at + skip ) ; sub( / \([^()]*\)$/, "", text ) ; print text ; exit ; } ; }' )"
 	[ -n "$closeResolution" ] || closeResolution="$( AgentsToolsFrontmatterKey "$closePath" outcome )"
 	if [ -z "$closeResolution" ] ; then
 		closeRefs="$( AgentsToolsFrontmatterKey "$closePath" execution-receipt )"

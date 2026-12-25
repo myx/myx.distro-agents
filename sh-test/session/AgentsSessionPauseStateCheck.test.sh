@@ -99,7 +99,7 @@ rigStateOf(){ ## run id -- its row's derived state, through the registry's one r
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ) 2>&1 \
-		| awk -v want="$1" 'NF == 13 && $8 == want { print $13 ; }' | head -1
+		| awk -v wantText="$1" 'NF == 13 && $8 == wantText { print $13 ; }' | head -1
 }
 rigCounters(){ ## -- the sessions the console counts as paused: the counters row of --manager-session-list
 	rigCall --manager-session-list | awk -F'\t' '$1 == "counters" { print $3 ; }'
@@ -121,7 +121,7 @@ rigPaused="$( rigCall --manager-session-pause --session-id pause-sess )"
 rigAssert "the pause prints one row naming the id and the file it wrote" "$( printf '%s\n' "$rigPaused" | awk -F'\t' '$1 == "pause" { print $1, $2 ; }' )" "pause pause-sess"
 rigAssert "and the flag stands in the session's folder" "$( [ -f "$rigAgents/sessions/pause-sess/paused" ] && echo stands || echo absent )" "stands"
 rigAssert "its one line is the moment and who asked, a UTC stamp and a word" \
-	"$( LC_ALL=C awk 'NF == 2 { stamp = ( $1 ~ /^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ ) ; print ( stamp && $2 != "" ? "stamped" : "bad" ) ; }' "$rigAgents/sessions/pause-sess/paused" )" "stamped"
+	"$( LC_ALL=C awk 'NF == 2 { stampFlag = ( $1 ~ /^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/ ) ; print ( stampFlag && $2 != "" ? "stamped" : "bad" ) ; }' "$rigAgents/sessions/pause-sess/paused" )" "stamped"
 
 echo "-- 3. the registry derives the word, for a run held by its session's flag --"
 rigAssert "a live run held by its session's pause reads paused" "$( rigStateOf pause-sess )" "paused"
@@ -153,7 +153,7 @@ rigAssert "and no flag was made anywhere for either" "$( ls "$rigAgents/sessions
 
 echo "-- 4. ListAgents shows the word, and its own filter keeps the paused runs --"
 rigCall --manager-session-pause --session-id pause-lone > /dev/null 2>&1 || :
-rigAssert "a row of a paused run carries the word paused" "$( rigList '{"view":"agents"}' | awk -v want=pause-lone '$1 == want && $NF == "paused" { n++ ; } END { print n + 0 ; }' )" "1"
+rigAssert "a row of a paused run carries the word paused" "$( rigList '{"view":"agents"}' | awk -v wantText=pause-lone '$1 == wantText && $NF == "paused" { rowCount++ ; } END { print rowCount + 0 ; }' )" "1"
 rigAssert "--state paused keeps the paused run and drops the others" "$( rigList '{"view":"agents","state":"paused"}' | awk 'NF == 13 { print $1 ; }' | LC_ALL=C sort | tr '\n' ' ' )" "pause-lone "
 rigAssert "and the refusal of a word it does not know names the pause among its states" "$( rigList '{"view":"agents","state":"nonsense"}' | grep -c '^ERROR: state must be.*paused' )" "1"
 rigCall --manager-session-resume --session-id pause-lone > /dev/null 2>&1 || :

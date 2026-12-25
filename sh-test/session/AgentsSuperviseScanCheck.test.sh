@@ -114,13 +114,13 @@ rigScan(){
 		bash -c 'if [ -n "$RIG_INCLUDE" ] ; then . "$RIG_INCLUDE" ; AgentsToolsSuperviseScan --workspace "$1" ; else exec bash "$2" --supervise-scan --workspace "$1" ; fi' rig "$rigWs" "$rigFn" 2>&1
 }
 rigLine(){ ## run id -- its `run` line
-	printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == "run" && $3 == want { print ; }' | head -1
+	printf '%s\n' "$rigOut" | awk -v wantRun="$1" '$1 == "run" && $3 == wantRun { print ; }' | head -1
 }
 rigWord(){ ## run id, field number -- that word of its `run` line
-	rigLine "$1" | awk -v want="$2" '{ print $want ; }'
+	rigLine "$1" | awk -v wantField="$2" '{ print $wantField ; }'
 }
 rigKind(){ ## kind -- how many lines of that kind
-	printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == want' | wc -l | LC_ALL=C tr -d ' '
+	printf '%s\n' "$rigOut" | awk -v wantKind="$1" '$1 == wantKind' | wc -l | LC_ALL=C tr -d ' '
 }
 echo "-- 0. a scan that found nothing says so, and a scan that found a run says that instead --"
 rigOut="$( rigScan )"
@@ -175,7 +175,7 @@ rigRun rigclose magic-developer spawn-succeeded
 rigMark rigclose 60 "tool Wait"
 rigTool rigclose 60 Wait
 rigStand rigclose
-rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | awk -v want="--session-id rigclose" 'index( $0, want ) { print $1 ; exit ; }' )"
+rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | awk -v wantText="--session-id rigclose" 'index( $0, wantText ) { print $1 ; exit ; }' )"
 rigRun riggone magic-developer spawn-succeeded
 rigPast "$rigAgents/spawned/riggone/riggone.spawn.md"
 ## A parked run and a dismissed run: each handed back, no process, an old record.

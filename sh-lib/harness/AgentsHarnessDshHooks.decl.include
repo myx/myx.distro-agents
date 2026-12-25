@@ -88,12 +88,12 @@ AgentsHarnessDshHooks(){ ## workspace
 	} > "$dshProfile/.cordis-row.yml.tmp" || return 1
 
 	if [ -f "$dshPatch" ] ; then
-		awk -v begin="$agentsDshHooksPatchBegin" -v end="$agentsDshHooksPatchEnd" -v block="$dshProfile/.cordis-row.yml.tmp" '
-			$0 == begin { while ((getline row < block) > 0) print row ; close(block) ; wrote = 1 ; inBlock = 1 ; next ; }
-			$0 == end { inBlock = 0 ; next ; }
+		awk -v beginText="$agentsDshHooksPatchBegin" -v endText="$agentsDshHooksPatchEnd" -v blockPath="$dshProfile/.cordis-row.yml.tmp" '
+			$0 == beginText { while ((getline rowText < blockPath) > 0) print rowText ; close(blockPath) ; wroteFlag = 1 ; inBlock = 1 ; next ; }
+			$0 == endText { inBlock = 0 ; next ; }
 			inBlock { next ; }
 			{ print ; }
-			END { if (!wrote) { while ((getline row < block) > 0) print row ; close(block) ; } ; }
+			END { if (!wroteFlag) { while ((getline rowText < blockPath) > 0) print rowText ; close(blockPath) ; } ; }
 		' "$dshPatch" > "$dshPatch.tmp" || dshRc=$?
 	else
 		cat "$dshProfile/.cordis-row.yml.tmp" > "$dshPatch.tmp" || dshRc=$?

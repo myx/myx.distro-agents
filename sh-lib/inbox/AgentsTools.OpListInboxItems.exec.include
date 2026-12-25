@@ -34,15 +34,15 @@
 		while IFS= read -r listFolder ; do
 			[ -d "$listFolder" ] || continue
 			listState="${listFolder##*/}"
-			LC_ALL=C awk -v state="$listState" -v want="$( printf '%s' "$listGrep" | LC_ALL=C tr 'A-Z' 'a-z' )" '
-				function emit() { if ( name == "" ) return ; line = state "\t" name "\t" ( type != "" ? type : "-" ) "\t" ( from != "" ? from : "-" ) "\t" ( date != "" ? date : "-" ) "\t" ( title != "" ? title : "-" )
-					if ( want == "" || index( tolower( name "\t" title ), want ) ) print line ; }
-				FNR == 1 { emit() ; name = FILENAME ; sub( /.*\//, "", name ) ; type = "" ; from = "" ; date = "" ; title = "" ; hdr = 0 ; }
-				/^---$/ { hdr++ ; next ; }
-				hdr == 1 && /^type: / { type = substr( $0, 7 ) ; }
-				hdr == 1 && /^from: / { from = substr( $0, 7 ) ; }
-				hdr == 1 && /^date: / { date = substr( $0, 7, 16 ) ; }
-				hdr >= 2 && title == "" && /^# / { title = substr( $0, 3 ) ; }
-				END { emit() ; }' "$listFolder"/"$listType"-*.md 2> /dev/null || :
+			LC_ALL=C awk -v stateName="$listState" -v wantText="$( printf '%s' "$listGrep" | LC_ALL=C tr 'A-Z' 'a-z' )" '
+				function emitRow() { if ( itemName == "" ) return ; rowLine = stateName "\t" itemName "\t" ( itemType != "" ? itemType : "-" ) "\t" ( fromName != "" ? fromName : "-" ) "\t" ( dateText != "" ? dateText : "-" ) "\t" ( titleText != "" ? titleText : "-" )
+					if ( wantText == "" || index( tolower( itemName "\t" titleText ), wantText ) ) print rowLine ; }
+				FNR == 1 { emitRow() ; itemName = FILENAME ; sub( /.*\//, "", itemName ) ; itemType = "" ; fromName = "" ; dateText = "" ; titleText = "" ; headerCount = 0 ; }
+				/^---$/ { headerCount++ ; next ; }
+				headerCount == 1 && /^type: / { itemType = substr( $0, 7 ) ; }
+				headerCount == 1 && /^from: / { fromName = substr( $0, 7 ) ; }
+				headerCount == 1 && /^date: / { dateText = substr( $0, 7, 16 ) ; }
+				headerCount >= 2 && titleText == "" && /^# / { titleText = substr( $0, 3 ) ; }
+				END { emitRow() ; }' "$listFolder"/"$listType"-*.md 2> /dev/null || :
 		done < <( AgentsToolsInboxPlace "$listMember" "$listProcessed" ) | LC_ALL=C sort -t $'\t' -k5,5r
 		return 0

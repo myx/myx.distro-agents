@@ -267,7 +267,7 @@ AgentsToolsRetestQueueRunTests(){ ## batch folder, number of the copy, its sourc
 		if [ -n "$runStopped" ] && [ -z "$runRc" ] ; then printf '%s\n' "$runTest" >> "$runWork/$runNo.stopped" ; continue ; fi
 		case "${runFolder:+$runRc}" in
 			0) printf '%s passed\n' "$runTest" ; printf '%s\n' "$runTest" >> "$runWork/$runNo.ran" ;;
-			'') printf '%s the runner gave no result for it: %s\n' "$runTest" "$( LC_ALL=C awk 'length($0) > 0 { last = $0; } END { if ( last != "" ) { print substr(last, 1, 200); } }' "$runWork/$runNo.out" )" ;;
+			'') printf '%s the runner gave no result for it: %s\n' "$runTest" "$( LC_ALL=C awk 'length($0) > 0 { last = $0; } END { if ( last != "" ) { print substr(last, 1, 200); } ; }' "$runWork/$runNo.out" )" ;;
 			*) printf '%s failed rc=%s log: %s\n' "$runTest" "$runRc" "$runFolder/$runTest.log" ; printf '%s\n' "$runTest" >> "$runWork/$runNo.ran" ;;
 		esac
 	done < "$runFile" >> "$runWork/$runNo.outcome"
@@ -491,7 +491,7 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 			printf 'RETEST rest %s -- about %s: %s passed, %s passed on this very state before and not run again%s\n' \
 				"$( grep -q -v -e ' passed$' -e ' before ' "$drainWork/1.outcome" && printf FAIL || printf PASS )" "$( AgentsToolsRetestQueueCopyName "$drainOwn" )" \
 				"$( grep -c ' passed$' "$drainWork/1.outcome" )" "$( grep -c ' before ' "$drainWork/1.outcome" )" \
-				"$( LC_ALL=C awk '{ if ( $0 !~ / passed$/ && $0 !~ / before / ) { out = out ( out != "" ? " " : "" ) $1; } } END { if ( out != "" ) { printf ", FAILED OR NOT RUN: %s", out; } }' "$drainWork/1.outcome" )"
+				"$( LC_ALL=C awk '{ if ( $0 !~ / passed$/ && $0 !~ / before / ) { out = out ( out != "" ? " " : "" ) $1; } ; } END { if ( out != "" ) { printf ", FAILED OR NOT RUN: %s", out; } ; }' "$drainWork/1.outcome" )"
 		fi
 	fi
 	rm -rf "$drainWork"

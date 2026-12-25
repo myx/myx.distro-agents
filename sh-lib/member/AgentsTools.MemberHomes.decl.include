@@ -50,16 +50,16 @@ AgentsToolsMemberHomes(){ ## workspace
 AgentsToolsMemberHomesWeights(){
 	awk '
 		{
-			rest = $0 ; sub( /^[^ ]* /, "", rest ) ; n = split( rest, f, ":" )
-			if ( f[1] == "team-member" && n >= 3 ) {
-				p = f[2] ; for ( i = 3 ; i < n ; i++ ) p = p ":" f[i]
-				sub( /\/+$/, "", p ) ; sub( /.*\//, "", p )
-				if ( p != "" ) count[p]++
-			} else if ( f[1] == "permissions" && n >= 5 && f[5] != "" ) {
-				count[f[5]]++
+			restText = $0 ; sub( /^[^ ]* /, "", restText ) ; partCount = split( restText, partList, ":" )
+			if ( partList[1] == "team-member" && partCount >= 3 ) {
+				homePath = partList[2] ; for ( partIndex = 3 ; partIndex < partCount ; partIndex++ ) homePath = homePath ":" partList[partIndex]
+				sub( /\/+$/, "", homePath ) ; sub( /.*\//, "", homePath )
+				if ( homePath != "" ) memberCount[homePath]++
+			} else if ( partList[1] == "permissions" && partCount >= 5 && partList[5] != "" ) {
+				memberCount[partList[5]]++
 			}
 		}
-		END { for ( m in count ) print m "\t" count[m] ; }
+		END { for ( memberName in memberCount ) print memberName "\t" memberCount[memberName] ; }
 	'
 }
 
@@ -81,14 +81,14 @@ AgentsToolsMemberHomesCopies(){
 		copiesRows="$copiesRows$copiesKind"$'\t'"$copiesReal"$'\n'
 	done
 	printf '%s' "$copiesRows" | awk -F'\t' '
-		!( $2 in rank ) { rank[$2] = 0 ; n++ ; }
-		$1 == "source-symlink" || $1 == "source-declared" { rank[$2] = 2 ; next ; }
-		$1 == ".local-symlink" && rank[$2] < 1 { rank[$2] = 1 ; }
+		!( $2 in rankMap ) { rankMap[$2] = 0 ; copyCount++ ; }
+		$1 == "source-symlink" || $1 == "source-declared" { rankMap[$2] = 2 ; next ; }
+		$1 == ".local-symlink" && rankMap[$2] < 1 { rankMap[$2] = 1 ; }
 		END {
-			for ( copy in rank ) count[rank[copy]]++
-			if ( n < 2 ) print "one"
-			else if ( count[0] || count[2] > 1 ) print "differ"
-			else if ( count[2] ) print "source-local"
+			for ( copyDir in rankMap ) rankCount[rankMap[copyDir]]++
+			if ( copyCount < 2 ) print "one"
+			else if ( rankCount[0] || rankCount[2] > 1 ) print "differ"
+			else if ( rankCount[2] ) print "source-local"
 			else print "all-local"
 		}
 	'
@@ -119,21 +119,21 @@ AgentsToolsMemberHomesNewest(){ ## candidate rows
 		done <<< "$1"
 		[ "${#newestDirs[@]}" -eq 0 ] || AgentsToolsMemberHomesChanged ${newestDirs[@]+"${newestDirs[@]}"}
 	} | LC_ALL=C awk -F'\t' '
-		$1 == "row" { n++ ; row[n] = $2 "\t" $3 "\t" $4 ; dir[n] = $4 ; known[$4] = 1 ; next ; }
+		$1 == "row" { rowCount++ ; rowMap[rowCount] = $2 "\t" $3 "\t" $4 ; dirMap[rowCount] = $4 ; knownMap[$4] = 1 ; next ; }
 		{
 			## a time and a path: the path belongs to the longest folder that begins it
-			gap = index( $0, " " ) ; when = substr( $0, 1, gap - 1 ) ; path = substr( $0, gap + 1 )
-			if ( when !~ /^[0-9]+$/ ) next
-			found = 0
-			for ( d in known ) if ( substr( path, 1, length( d ) + 2 ) == d "/." && ( !found || length( d ) > length( hit ) ) ) { hit = d ; found = 1 ; }
-			if ( found && ( !( hit in last ) || when + 0 > last[hit] ) ) last[hit] = when + 0
+			gapIndex = index( $0, " " ) ; whenEpoch = substr( $0, 1, gapIndex - 1 ) ; pathText = substr( $0, gapIndex + 1 )
+			if ( whenEpoch !~ /^[0-9]+$/ ) next
+			foundFlag = 0
+			for ( knownDir in knownMap ) if ( substr( pathText, 1, length( knownDir ) + 2 ) == knownDir "/." && ( !foundFlag || length( knownDir ) > length( hitDir ) ) ) { hitDir = knownDir ; foundFlag = 1 ; }
+			if ( foundFlag && ( !( hitDir in lastMap ) || whenEpoch + 0 > lastMap[hitDir] ) ) lastMap[hitDir] = whenEpoch + 0
 		}
 		END {
-			for ( i = 1 ; i <= n ; i++ ) {
-				if ( !( dir[i] in last ) ) undated = 1
-				else if ( last[dir[i]] > newest ) newest = last[dir[i]]
+			for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) {
+				if ( !( dirMap[rowIndex] in lastMap ) ) undatedFlag = 1
+				else if ( lastMap[dirMap[rowIndex]] > newestEpoch ) newestEpoch = lastMap[dirMap[rowIndex]]
 			}
-			for ( i = 1 ; i <= n ; i++ ) if ( undated || last[dir[i]] == newest ) print row[i]
+			for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) if ( undatedFlag || lastMap[dirMap[rowIndex]] == newestEpoch ) print rowMap[rowIndex]
 		}
 	'
 }
@@ -147,45 +147,45 @@ AgentsToolsMemberHomesWrite(){
 	homesRegistry="${HOME:-}/.agents/magic-team/members.registry"
 	homesFile="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$homesRegistry" ] || return 0
-	homesRows="$( awk -F'\t' 'NF >= 5 && $1 != "" && $1 != "trash" && $3 != "rules-symlink" && !( ( $1 SUBSEP $2 ) in seen ) { seen[$1 SUBSEP $2] = 1 ; print $1 "\t" $2 "\t" $3 "\t" $5 ; }' "$homesRegistry" )"
-	homesMembers="$( printf '%s\n' "$homesRows" | awk -F'\t' 'NF >= 4 { n[$1]++ ; } END { for ( m in n ) if ( n[m] > 1 ) print m ; }' | LC_ALL=C sort )"
+	homesRows="$( awk -F'\t' 'NF >= 5 && $1 != "" && $1 != "trash" && $3 != "rules-symlink" && !( ( $1 SUBSEP $2 ) in seenMap ) { seenMap[$1 SUBSEP $2] = 1 ; print $1 "\t" $2 "\t" $3 "\t" $5 ; }' "$homesRegistry" )"
+	homesMembers="$( printf '%s\n' "$homesRows" | awk -F'\t' 'NF >= 4 { memberCount[$1]++ ; } END { for ( memberName in memberCount ) if ( memberCount[memberName] > 1 ) print memberName ; }' | LC_ALL=C sort )"
 	while IFS= read -r homesMember ; do
 		[ -n "$homesMember" ] || continue
-		homesCands="$( printf '%s\n' "$homesRows" | awk -F'\t' -v m="$homesMember" '$1 == m { print $2 "\t" $3 "\t" $4 ; }' )"
+		homesCands="$( printf '%s\n' "$homesRows" | awk -F'\t' -v memberName="$homesMember" '$1 == memberName { print $2 "\t" $3 "\t" $4 ; }' )"
 		## what its copies are; of copies under .local with no source copy, only the newest are candidates
 		homesState="$( AgentsToolsMemberHomesCopies <<< "$homesCands" )"
 		[ "$homesState" != "all-local" ] || homesCands="$( AgentsToolsMemberHomesNewest "$homesCands" )"
 		## the workspaces left tied after rule 1, whose declares rule 2 reads
 		homesTied="$( printf '%s\n' "$homesCands" | awk -F'\t' '
-			NF >= 3 { n++ ; ws[n] = $1 ; kind[n] = $2 ; if ( $2 != "source-declared" ) inst++ ; }
-			END { for ( i = 1 ; i <= n ; i++ ) if ( !inst || kind[i] != "source-declared" ) { t++ ; out = out ws[i] "\n" ; } if ( t > 1 ) printf( "%s", out ) ; }
+			NF >= 3 { rowCount++ ; workspaceMap[rowCount] = $1 ; kindMap[rowCount] = $2 ; if ( $2 != "source-declared" ) installedFlag++ ; }
+			END { for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) if ( !installedFlag || kindMap[rowIndex] != "source-declared" ) { tiedCount++ ; outText = outText workspaceMap[rowIndex] "\n" ; } if ( tiedCount > 1 ) printf( "%s", outText ) ; }
 		' )"
 		while IFS= read -r homesRoot ; do
 			[ -n "$homesRoot" ] || continue
 			case "$homesDone" in *$'\n'"$homesRoot"$'\n'*) continue ;; esac
 			homesDone="$homesDone$homesRoot"$'\n'
 			[ -d "$homesRoot" ] || continue
-			homesWeights="$homesWeights$( AgentsToolsMemberHomes "$homesRoot" | AgentsToolsMemberHomesWeights | awk -v ws="$homesRoot" '{ print ws "\t" $0 ; }' )"$'\n'
+			homesWeights="$homesWeights$( AgentsToolsMemberHomes "$homesRoot" | AgentsToolsMemberHomesWeights | awk -v workspaceRoot="$homesRoot" '{ print workspaceRoot "\t" $0 ; }' )"$'\n'
 		done <<< "$homesTied"
-		homesChoice="$( awk -F'\t' -v m="$homesMember" '
-			FILENAME == ARGV[1] { if ( NF >= 3 && ( $2 == m || $2 == "*" ) ) w[$1] += $3 ; next ; }
-			NF >= 3 { n++ ; ws[n] = $1 ; kind[n] = $2 ; dir[n] = $3 ; if ( $2 != "source-declared" ) inst++ ; }
+		homesChoice="$( awk -F'\t' -v memberName="$homesMember" '
+			FILENAME == ARGV[1] { if ( NF >= 3 && ( $2 == memberName || $2 == "*" ) ) weightMap[$1] += $3 ; next ; }
+			NF >= 3 { rowCount++ ; workspaceMap[rowCount] = $1 ; kindMap[rowCount] = $2 ; dirMap[rowCount] = $3 ; if ( $2 != "source-declared" ) installedFlag++ ; }
 			END {
-				best = -1
-				for ( i = 1 ; i <= n ; i++ ) if ( !( inst && kind[i] == "source-declared" ) && w[ws[i]] + 0 > best ) best = w[ws[i]] + 0
-				for ( i = 1 ; i <= n ; i++ ) {
-					if ( inst && kind[i] == "source-declared" ) continue
-					if ( w[ws[i]] + 0 != best ) continue
-					if ( !pick || ( kind[i] == "source-symlink" && kind[pick] != "source-symlink" ) ) pick = i
+				bestWeight = -1
+				for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) if ( !( installedFlag && kindMap[rowIndex] == "source-declared" ) && weightMap[workspaceMap[rowIndex]] + 0 > bestWeight ) bestWeight = weightMap[workspaceMap[rowIndex]] + 0
+				for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) {
+					if ( installedFlag && kindMap[rowIndex] == "source-declared" ) continue
+					if ( weightMap[workspaceMap[rowIndex]] + 0 != bestWeight ) continue
+					if ( !pickIndex || ( kindMap[rowIndex] == "source-symlink" && kindMap[pickIndex] != "source-symlink" ) ) pickIndex = rowIndex
 				}
-				if ( pick ) print ws[pick] "\t" dir[pick]
+				if ( pickIndex ) print workspaceMap[pickIndex] "\t" dirMap[pickIndex]
 			}
 		' <( printf '%s' "$homesWeights" ) - <<< "$homesCands" )"
 		[ -n "$homesChoice" ] || continue
 		homesOut="$homesOut$homesMember"$'\t'"${homesChoice%%$'\t'*}"$'\n'
 		## said only of copies that can conflict (AgentsToolsMemberHomesCopies)
 		if [ "$homesState" = "differ" ] ; then
-			echo "🙋 WARNING: member $homesMember has copies in $( printf '%s\n' "$homesCands" | awk -F'\t' 'NF >= 3 { printf( "%s%s", sep, $1 ) ; sep = ", " ; }' ) -- its home is the copy in ${homesChoice%%$'\t'*}: ${homesChoice#*$'\t'}" >&2
+			echo "🙋 WARNING: member $homesMember has copies in $( printf '%s\n' "$homesCands" | awk -F'\t' 'NF >= 3 { printf( "%s%s", sepText, $1 ) ; sepText = ", " ; }' ) -- its home is the copy in ${homesChoice%%$'\t'*}: ${homesChoice#*$'\t'}" >&2
 		fi
 	done <<< "$homesMembers"
 	mkdir -p "${homesFile%/*}" || return 1

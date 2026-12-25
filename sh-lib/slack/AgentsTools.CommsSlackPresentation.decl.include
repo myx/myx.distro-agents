@@ -28,16 +28,16 @@ AgentsToolsCommsSlackPresentationField(){ ## number, line
 ## so they are turned back here for the two name fields.
 AgentsToolsCommsSlackPresentationMemberPresentationRow(){ ## member, registry file
 	[ -f "$2" ] || return 1
-	awk -v who="$1" '
-		$1 == who {
+	awk -v memberName="$1" '
+		$1 == memberName {
 			for ( fieldIndex = 2 ; fieldIndex <= 5 ; fieldIndex++ ) { if ( $fieldIndex == "-" ) { $fieldIndex = "" ; } ; }
 			gsub( /_/, " ", $3 ) ;
 			gsub( /_/, " ", $4 ) ;
 			printf "%s\t%s\t%s\t%s\n", $2, $3, $4, $5 ;
-			found = 1 ;
+			foundFlag = 1 ;
 			exit ;
 		}
-		END { exit found ? 0 : 1 ; }
+		END { exit foundFlag ? 0 : 1 ; }
 	' "$2"
 }
 ## A member's presentation, in that form. It reads a team-members-names registry and
@@ -62,10 +62,10 @@ AgentsToolsCommsSlackPresentationMemberPresentation(){ ## member
 ## client's row is not asked for its alias: that one is its persona's, for the other
 ## organisation, and inside our team a client goes by its member name.
 AgentsToolsCommsSlackPresentationAliasTakenHere(){ ## alias, the member that would take it
-	awk -v want="$1" -v who="$2" '
-		$1 == who { next ; }
-		$1 == want || ( $1 !~ /^client-/ && $5 == want ) { taken = 1 ; exit ; }
-		END { exit taken ? 0 : 1 ; }
+	awk -v wantAlias="$1" -v memberName="$2" '
+		$1 == memberName { next ; }
+		$1 == wantAlias || ( $1 !~ /^client-/ && $5 == wantAlias ) { takenFlag = 1 ; exit ; }
+		END { exit takenFlag ? 0 : 1 ; }
 	' "$MMDAPP/.local/agents/team-members-names.registry" 2> /dev/null
 }
 ## A member as our own team sees it, "<mark> TAB <alias>", neither ever empty: what the
@@ -133,17 +133,17 @@ AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sen
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	reportRecords="$( AgentsToolsSpawnedOpenRecordsOf "$reportHost" )" || {
 		AgentsToolsSpawnedAllRecordsInto reportAll
-		reportRecords="$( LC_ALL=C awk -v wanted="$reportHost" '
-			function flush( ) {
-				if ( owner != "" && status == "spawn-started" && index( wanted, " " owner " " ) ) { print owner "\t" record ; }
-				owner = "" ; status = "" ; fence = 0 ;
+		reportRecords="$( LC_ALL=C awk -v wantedMembers="$reportHost" '
+			function flushRecord( ) {
+				if ( ownerName != "" && statusText == "spawn-started" && index( wantedMembers, " " ownerName " " ) ) { print ownerName "\t" recordPath ; }
+				ownerName = "" ; statusText = "" ; fenceCount = 0 ;
 			}
-			FNR == 1 { flush() ; record = FILENAME ; }
-			$0 == "---" { fence++ ; if ( fence > 1 ) { next ; } ; next ; }
-			fence != 1 { next ; }
-			index( $0, "owner: " ) == 1 && owner == "" { owner = substr( $0, 8 ) ; next ; }
-			index( $0, "status: " ) == 1 && status == "" { status = substr( $0, 9 ) ; next ; }
-			END { flush() ; }
+			FNR == 1 { flushRecord() ; recordPath = FILENAME ; }
+			$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { next ; } ; next ; }
+			fenceCount != 1 { next ; }
+			index( $0, "owner: " ) == 1 && ownerName == "" { ownerName = substr( $0, 8 ) ; next ; }
+			index( $0, "status: " ) == 1 && statusText == "" { statusText = substr( $0, 9 ) ; next ; }
+			END { flushRecord() ; }
 		' ${reportAll[@]+"${reportAll[@]}"} /dev/null 2> /dev/null )" || reportRecords=""
 	}
 	## Its own tree, the tooling's one reading of a run's liveness, asked of the records that may still be live: a member

@@ -76,15 +76,15 @@ rigSend(){ ## member, target, body, send options...
 }
 rigHeaders(){ ## how many header lines the chat file holds
 	[ -f "$rigChat" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; } END { print count + 0 ; }' "$rigChat"
+	LC_ALL=C awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { blockCount++ ; } END { print blockCount + 0 ; }' "$rigChat"
 }
 rigNth(){ ## the Nth header line of the chat file, without its time
 	[ -f "$rigChat" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v want="$1" '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; if ( count == want ) { sub(/^[^ ]* /, "") ; print ; exit ; } ; }' "$rigChat"
+	LC_ALL=C awk -v wantText="$1" '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { blockCount++ ; if ( blockCount == wantText ) { sub(/^[^ ]* /, "") ; print ; exit ; } ; }' "$rigChat"
 }
 rigIndex(){ ## the index line of block N
 	[ -f "$rigChat.index" ] || { printf 'no-index' ; return 0 ; }
-	awk -F'\t' -v want="$1" '$1 == want { print $2 " " $3 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$rigChat.index"
+	awk -F'\t' -v wantText="$1" '$1 == wantText { print $2 " " $3 ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-such-block" ; } ; }' "$rigChat.index"
 }
 rigPayload(){ ## the Nth payload posted
 	cat "$rigScene/post.$1" 2> /dev/null || printf 'no-payload'
@@ -99,7 +99,7 @@ rigAssert "the send succeeds"                                  "$( cat "$rigScen
 rigAssert "the chat file is in the session's folder, one block" "$( [ -f "$rigChat" ] && printf 'file:' ; rigHeaders )" "file:1"
 rigAssert "the header is <iso-time> <from> -> <to>:"            "$( head -1 "$rigChat" | LC_ALL=C sed 's/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z //' )" "keeper-rig -> keeper-addr:"
 rigAssert "the time is UTC, to the second"                     "$( head -1 "$rigChat" | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z ' )" 1
-rigAssert "the body is the Markdown the sender wrote"           "$( sed -n '2,$p' "$rigChat" | awk 'NF || seen { seen = 1 ; lines[++lineCount] = $0 ; } END { while ( lineCount > 0 && lines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print lines[lineAt] ; } ; }' )" "$rigBodyText"
+rigAssert "the body is the Markdown the sender wrote"           "$( sed -n '2,$p' "$rigChat" | awk 'NF || seenFlag { seenFlag = 1 ; lineList[++lineCount] = $0 ; } END { while ( lineCount > 0 && lineList[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print lineList[lineAt] ; } ; }' )" "$rigBodyText"
 rigAssert "no Slack shape in the file: no arrow, no bold addressee" "$( grep -c -e '→' -e '\*_' "$rigChat" )" 0
 rigSceneMake record-all rig-chat-2
 rigSend keeper-rig magic-team "RIG-NO-ADDRESSEE"

@@ -78,7 +78,7 @@ printf '%s\n' "$measuredDated" \
 		<( printf '%s\n' "$measuredDated" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) \
 		"$RIG_AGENTS/pending-replies.registry" - \
 	| LC_ALL=C cut -f6- \
-	| awk -F'\t' -v want="$rigA1" '$1 == "session" && $2 == want { print $4 "|" $13 ; }'
+	| awk -F'\t' -v wantText="$rigA1" '$1 == "session" && $2 == wantText { print $4 "|" $13 ; }'
 RIGROW
 cat > "$rigTmp/notice.sh" <<'RIGNOTICE'
 ## record path -- the end notice of one run, as it was posted

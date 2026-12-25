@@ -102,7 +102,7 @@ AgentsToolsDocValidateVaultTypes(){
 ## all one word (`epic-blueprint`), so the leading token (`AgentsToolsItemNameType`) is not the type word.
 AgentsToolsDocValidateVaultItemWord(){ ## item file name
 	local itemWord
-	itemWord="$( AgentsToolsDocValidateVaultTypes | LC_ALL=C awk -F'\t' -v itemName="$1" 'index( itemName, $1 "-" ) == 1 && length( $1 ) > length( best ) { best = $1 ; } END { print best ; }' )"
+	itemWord="$( AgentsToolsDocValidateVaultTypes | LC_ALL=C awk -F'\t' -v itemName="$1" 'index( itemName, $1 "-" ) == 1 && length( $1 ) > length( bestWord ) { bestWord = $1 ; } END { print bestWord ; }' )"
 	[ -n "$itemWord" ] || return 1
 	printf '%s\n' "$itemWord"
 }
@@ -121,7 +121,7 @@ AgentsToolsDocValidateVaultItemName(){ ## item file name
 
 ## The kind of a vault type word, rc 1 where no vault contract names it.
 AgentsToolsDocValidateVaultKind(){ ## type word
-	AgentsToolsDocValidateVaultTypes | awk -F'\t' -v typeWord="$1" '$1 == typeWord { print $2 ; found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }'
+	AgentsToolsDocValidateVaultTypes | awk -F'\t' -v typeWord="$1" '$1 == typeWord { print $2 ; foundFlag = 1 ; exit ; } END { exit ( foundFlag ? 0 : 1 ) ; }'
 }
 
 ## Whether the row of a rule refuses or reports at a site: `check` (the validator called) or `write` (a writer's gate). The
@@ -227,7 +227,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, ki
 	fi
 	[ -z "$gateContract" ] || gateAfterRows="$gateAfterRows$( printf '%s\n' "$gateAfter" | AgentsToolsDocValidateTypeRows "$gateContract" "$gateName" | LC_ALL=C cut -f 2- )"
 	if [ -n "$gateLogSkip" ] && [ -n "$gateAfterRows" ] ; then
-		gateAfterRows="$( printf '%s' "$gateAfterRows" | awk -v skip="$gateLogSkip" 'BEGIN { n = split( skip, s, " " ) ; for ( i = 1 ; i <= n ; i++ ) drop[s[i]]++ ; } !( $1 in drop )' )"
+		gateAfterRows="$( printf '%s' "$gateAfterRows" | awk -v skipList="$gateLogSkip" 'BEGIN { skipCount = split( skipList, skipParts, " " ) ; for ( skipIndex = 1 ; skipIndex <= skipCount ; skipIndex++ ) dropWords[skipParts[skipIndex]]++ ; } !( $1 in dropWords )' )"
 	fi
 	## The faults the item has now, by rule and text.
 	gateBeforeIds=""
@@ -244,8 +244,8 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, ki
 	fi
 	## The faults the write introduces: those after it that the item did not already have, a repeated fault counted as often as it is.
 	gateNew="$( printf '%s\n' "$gateAfterRows" | sed '/^$/d' | OLD="$gateBeforeIds" awk -F'\t' '
-		BEGIN { oldN = split( ENVIRON["OLD"], oldRows, "\n" ) ; for ( oldIdx = 1 ; oldIdx <= oldN ; oldIdx++ ) have[oldRows[oldIdx]]++ ; }
-		{ id = $1 "\t" $2 ; if ( have[id] > 0 ) { have[id]-- ; next ; } print ; }
+		BEGIN { oldCount = split( ENVIRON["OLD"], oldRows, "\n" ) ; for ( oldIdx = 1 ; oldIdx <= oldCount ; oldIdx++ ) haveCounts[oldRows[oldIdx]]++ ; }
+		{ rowKey = $1 "\t" $2 ; if ( haveCounts[rowKey] > 0 ) { haveCounts[rowKey]-- ; next ; } print ; }
 	' )"
 	[ -n "$gateNew" ] || return 0
 	while IFS=$'\t' read -r gateRule gateText gateDetail ; do

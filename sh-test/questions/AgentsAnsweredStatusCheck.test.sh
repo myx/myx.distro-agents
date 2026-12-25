@@ -82,11 +82,11 @@ rigAsk(){ ## result name, item (may be empty)
 ## One frontmatter field of a rig file, a pending record found in its closed/ folder too.
 rigField(){ ## file, field
 	[ -f "$1" ] || set -- "${1%/*}/closed/${1##*/}" "$2"
-	LC_ALL=C awk -v key="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$1"
+	LC_ALL=C awk -v keyName="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$1"
 }
 ## The body of an item: every line after its frontmatter.
 rigBody(){ ## item file
-	awk 'fence >= 2 { print ; next ; } $0 == "---" { fence++ ; }' "$1"
+	awk 'fenceCount >= 2 { print ; next ; } $0 == "---" { fenceCount++ ; }' "$1"
 }
 ## The lines an operation printed that start with the word given, one per line, in order.
 rigLines(){ ## result file, word
@@ -166,7 +166,7 @@ echo "-- 4. the rows the reconcile refuses --"
 rigAssert "an item waiting on an ask still open keeps its status" "$( rigField "$rigBoard/running/$rigOther.md" status )" "$rigOtherStatus"
 rigAssert "an item waiting on a withdrawn ask keeps its status" "$( rigField "$rigBoard/running/$rigGoneItem.md" status )" "$rigGoneStatus"
 rigAssert "the items the close brought up to date carry the line once" \
-	"$( rigField "$rigBoard/running/$rigShort.md" status | LC_ALL=C awk -v want="$rigLine" '{ count = 0 ; while ( ( at = index( $0, want ) ) > 0 ) { count++ ; $0 = substr( $0, at + length( want ) ) ; } print count ; }' )" 1
+	"$( rigField "$rigBoard/running/$rigShort.md" status | LC_ALL=C awk -v wantText="$rigLine" '{ matchCount = 0 ; while ( ( matchPos = index( $0, wantText ) ) > 0 ) { matchCount++ ; $0 = substr( $0, matchPos + length( wantText ) ) ; } print matchCount ; }' )" 1
 rigRun "$rigTmp/rec4" bash "$rigQuestions" --reconcile-answered-status --team-member magic-coordinator --rig-argument-no-operation-takes
 rigAssert "an argument it does not take is refused before it acts" \
 	"$( [ "$( cat "$rigTmp/rec4.rc" )" != 0 ] && grep -c 'invalid option: --rig-argument-no-operation-takes' "$rigTmp/rec4" )" 1

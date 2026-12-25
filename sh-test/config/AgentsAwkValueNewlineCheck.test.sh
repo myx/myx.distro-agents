@@ -22,63 +22,63 @@ rigAssert(){ ## what is asserted, got, want
 ## cannot stand in the program's own text.
 rigScan(){ ## files...
 	LC_ALL=C awk '
-		BEGIN { q = sprintf( "%c", 39 ) ; nlToken = "$" q "\\n" q ; }
+		BEGIN { quoteChar = sprintf( "%c", 39 ) ; nlToken = "$" quoteChar "\\n" quoteChar ; }
 		## The word an assignment gives: up to the first blank or ; outside quotes and $( ), as the shell ends it.
-		function wordOf( text,   at, ch, inDouble, inSingle, depth ) {
-			inDouble = 0 ; inSingle = 0 ; depth = 0
-			for ( at = 1 ; at <= length( text ) ; at++ ) {
-				ch = substr( text, at, 1 )
-				if ( inSingle ) { if ( ch == q ) inSingle = 0 ; continue ; }
-				if ( ch == "\\" ) { at++ ; continue ; }
-				if ( ch == "\"" ) { inDouble = ! inDouble ; continue ; }
-				if ( ch == "$" && substr( text, at + 1, 1 ) == "(" ) { depth++ ; at++ ; continue ; }
-				if ( ch == ")" && depth > 0 ) { depth-- ; continue ; }
-				if ( ch == q && ! inDouble ) { inSingle = 1 ; continue ; }
-				if ( ! inDouble && depth == 0 && ( ch == " " || ch == "\t" || ch == ";" || ch == ")" ) ) return substr( text, 1, at - 1 )
+		function wordOf( wordText,   charIndex, charText, inDouble, inSingle, parenDepth ) {
+			inDouble = 0 ; inSingle = 0 ; parenDepth = 0
+			for ( charIndex = 1 ; charIndex <= length( wordText ) ; charIndex++ ) {
+				charText = substr( wordText, charIndex, 1 )
+				if ( inSingle ) { if ( charText == quoteChar ) inSingle = 0 ; continue ; }
+				if ( charText == "\\" ) { charIndex++ ; continue ; }
+				if ( charText == "\"" ) { inDouble = ! inDouble ; continue ; }
+				if ( charText == "$" && substr( wordText, charIndex + 1, 1 ) == "(" ) { parenDepth++ ; charIndex++ ; continue ; }
+				if ( charText == ")" && parenDepth > 0 ) { parenDepth-- ; continue ; }
+				if ( charText == quoteChar && ! inDouble ) { inSingle = 1 ; continue ; }
+				if ( ! inDouble && parenDepth == 0 && ( charText == " " || charText == "\t" || charText == ";" || charText == ")" ) ) return substr( wordText, 1, charIndex - 1 )
 			}
-			return text
+			return wordText
 		}
-		function settle(   siteAt ) {
+		function settleSites(   siteAt ) {
 			for ( siteAt = 1 ; siteAt <= siteCount ; siteAt++ ) if ( siteVar[ siteAt ] in newlineVar ) print siteWhere[ siteAt ] " " siteName[ siteAt ] " variable:" siteVar[ siteAt ]
 			siteCount = 0 ; split( "", newlineVar )
 		}
-		FNR == 1 { settle() ; }
+		FNR == 1 { settleSites() ; }
 		{
-			line = $0
+			lineText = $0
 			## A variable given a newline: `name=` or `name+=`, its value holding the token and no cut at a newline.
-			rest = line
-			while ( match( rest, /[A-Za-z_][A-Za-z0-9_]*\+?=/ ) ) {
-				name = substr( rest, RSTART, RLENGTH ) ; sub( /\+?=$/, "", name )
-				before = substr( rest, RSTART - 1, 1 )
-				value = substr( rest, RSTART + RLENGTH )
-				rest = value
-				if ( RSTART > 1 && before ~ /[A-Za-z0-9_]/ ) continue
+			restText = lineText
+			while ( match( restText, /[A-Za-z_][A-Za-z0-9_]*\+?=/ ) ) {
+				nameText = substr( restText, RSTART, RLENGTH ) ; sub( /\+?=$/, "", nameText )
+				beforeChar = substr( restText, RSTART - 1, 1 )
+				valueText = substr( restText, RSTART + RLENGTH )
+				restText = valueText
+				if ( RSTART > 1 && beforeChar ~ /[A-Za-z0-9_]/ ) continue
 				## The name of a -v site is no assignment of the shell.
-				if ( RSTART > 3 && substr( line, length( line ) - length( rest ) - RLENGTH - 2, 3 ) ~ /^-v[ \t]$/ ) continue
-				value = wordOf( value )
-				if ( index( value, nlToken ) && ! index( value, "%" nlToken ) && ! index( value, "#*" nlToken ) && ! index( value, "%%" nlToken ) ) newlineVar[ name ] = 1
+				if ( RSTART > 3 && substr( lineText, length( lineText ) - length( restText ) - RLENGTH - 2, 3 ) ~ /^-v[ \t]$/ ) continue
+				valueText = wordOf( valueText )
+				if ( index( valueText, nlToken ) && ! index( valueText, "%" nlToken ) && ! index( valueText, "#*" nlToken ) && ! index( valueText, "%%" nlToken ) ) newlineVar[ nameText ] = 1
 			}
 			## The -v sites of the line.
-			rest = line
-			while ( match( rest, /-v[ \t]+[A-Za-z_][A-Za-z0-9_]*=/ ) ) {
-				name = substr( rest, RSTART, RLENGTH ) ; sub( /^-v[ \t]+/, "", name ) ; sub( /=$/, "", name )
-				value = substr( rest, RSTART + RLENGTH )
-				rest = value
-				if ( substr( value, 1, 2 ) == "$" q ) {
-					literal = substr( value, 3 ) ; literalEnd = index( literal, q )
-					if ( literalEnd && index( substr( literal, 1, literalEnd - 1 ), "\\n" ) ) print FILENAME ":" FNR " " name " literal"
+			restText = lineText
+			while ( match( restText, /-v[ \t]+[A-Za-z_][A-Za-z0-9_]*=/ ) ) {
+				nameText = substr( restText, RSTART, RLENGTH ) ; sub( /^-v[ \t]+/, "", nameText ) ; sub( /=$/, "", nameText )
+				valueText = substr( restText, RSTART + RLENGTH )
+				restText = valueText
+				if ( substr( valueText, 1, 2 ) == "$" quoteChar ) {
+					literalText = substr( valueText, 3 ) ; literalEnd = index( literalText, quoteChar )
+					if ( literalEnd && index( substr( literalText, 1, literalEnd - 1 ), "\\n" ) ) print FILENAME ":" FNR " " nameText " literal"
 					continue
 				}
-				if ( substr( value, 1, 1 ) == "\"" ) value = substr( value, 2 )
-				if ( substr( value, 1, 1 ) != "$" ) continue
-				value = substr( value, 2 ) ; braced = ( substr( value, 1, 1 ) == "{" ) ; if ( braced ) value = substr( value, 2 )
-				if ( ! match( value, /^[A-Za-z_][A-Za-z0-9_]*/ ) ) continue
-				var = substr( value, 1, RLENGTH )
-				if ( braced && index( substr( value, 1, index( value, "}" ) ), nlToken ) ) continue
-				siteCount++ ; siteWhere[ siteCount ] = FILENAME ":" FNR ; siteName[ siteCount ] = name ; siteVar[ siteCount ] = var
+				if ( substr( valueText, 1, 1 ) == "\"" ) valueText = substr( valueText, 2 )
+				if ( substr( valueText, 1, 1 ) != "$" ) continue
+				valueText = substr( valueText, 2 ) ; bracedFlag = ( substr( valueText, 1, 1 ) == "{" ) ; if ( bracedFlag ) valueText = substr( valueText, 2 )
+				if ( ! match( valueText, /^[A-Za-z_][A-Za-z0-9_]*/ ) ) continue
+				varText = substr( valueText, 1, RLENGTH )
+				if ( bracedFlag && index( substr( valueText, 1, index( valueText, "}" ) ), nlToken ) ) continue
+				siteCount++ ; siteWhere[ siteCount ] = FILENAME ":" FNR ; siteName[ siteCount ] = nameText ; siteVar[ siteCount ] = varText
 			}
 		}
-		END { settle() ; }
+		END { settleSites() ; }
 	' "$@"
 }
 ## Red: a planted file of each shape, beside one that cuts its value at a newline and one fed a single line.

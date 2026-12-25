@@ -61,12 +61,12 @@ rigAssert "a valid 4-byte character (U+1F600) is preserved byte for byte" \
 
 echo "-- a long line costs time in proportion to its size, and no character is cut at a piece edge --"
 rigLongStart=$SECONDS
-rigLongBytes=$( awk 'BEGIN { for ( n = 0 ; n < 92500 ; n++ ) printf "ab\"c\\d " ; }' | LC_ALL=C awk -f "$rigAwk" | wc -c | tr -d ' ' )
+rigLongBytes=$( awk 'BEGIN { for ( charIndex = 0 ; charIndex < 92500 ; charIndex++ ) printf "ab\"c\\d " ; }' | LC_ALL=C awk -f "$rigAwk" | wc -c | tr -d ' ' )
 rigAssert "a 650 KB line of quotes and backslashes comes out at 9 bytes for each 7" "$rigLongBytes" "832500"
 rigAssert "the same line takes under 10 s" "$(( SECONDS - rigLongStart < 10 ))" "1"
 rigEdgeBad=''
 for rigEdgeFill in 250 251 252 253 254 255 256 257 258 ; do
-	rigEdgeHead=$( awk -v fill="$rigEdgeFill" 'BEGIN { for ( n = 0 ; n < fill ; n++ ) printf "a" ; }' )
+	rigEdgeHead=$( awk -v fillCount="$rigEdgeFill" 'BEGIN { for ( charIndex = 0 ; charIndex < fillCount ; charIndex++ ) printf "a" ; }' )
 	rigEdgeWant=$( { printf '%s' "$rigEdgeHead" ; printf '\360\237\230\200\303\251b' ; } | od -An -tx1 | tr -d ' \n' )
 	rigEdgeGot=$( rigEscapeBytes "$rigEdgeHead$( printf '\360\237\230\200\303\251b' )" )
 	[ "$rigEdgeGot" = "$rigEdgeWant" ] || rigEdgeBad="$rigEdgeBad $rigEdgeFill"

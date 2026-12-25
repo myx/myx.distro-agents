@@ -113,7 +113,7 @@ rigMux(){ ## client side, frame lines... -- every frame sent at once on one link
 	cp "$rigTmp/out" "$rigTmp/frames.out"
 }
 rigFrameAt(){ ## request id, frame op -- the line number in frames.out of the first frame of that request with that op
-	awk -v want="$1" -v op="$2" 'index( $0, "\"requestId\":\"" want "\"" ) > 0 && index( $0, "\"frameOp\":\"" op "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
+	awk -v wantId="$1" -v opName="$2" 'index( $0, "\"requestId\":\"" wantId "\"" ) > 0 && index( $0, "\"frameOp\":\"" opName "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
 }
 echo 1 > "$rigTmp/curl.delay"
 rigMux client-boss "$( rigFrame anthropic POST /v1/messages "$rigBodyText" 'content-type: application/json' | sed 's/^{/{"requestId":"A",/' )" '{"requestId":"B","frameOp":"mail","mailAction":"list","messageId":""}'

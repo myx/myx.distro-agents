@@ -84,7 +84,7 @@
 				set +e ; return 1
 			fi
 			local confPCSpaceMatches confPCSpaceMatchCount
-			confPCSpaceMatches="$( printf '%s\n' "$confPCSpaceRows" | awk -F'\t' -v want="$confPCSpaceKey" '$2 == want { print $1 ; }' )"
+			confPCSpaceMatches="$( printf '%s\n' "$confPCSpaceRows" | awk -F'\t' -v wantText="$confPCSpaceKey" '$2 == wantText { print $1 ; }' )"
 			confPCSpaceMatchCount=0
 			[ -z "$confPCSpaceMatches" ] || confPCSpaceMatchCount="$( printf '%s\n' "$confPCSpaceMatches" | awk 'END { print NR ; }' )"
 			if [ "$confPCSpaceMatchCount" -ne 1 ] ; then

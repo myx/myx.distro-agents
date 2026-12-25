@@ -50,12 +50,12 @@
 				|| { AgentsToolsLocalLockGive "$clarLock" ; echo "$MDSC_CMD: ⛔ ERROR: the clarifications could not be written to $clarFile" >&2 ; set +e ; return 1 ; }
 		fi
 		if [ -n "$clarFloor" ] ; then
-			clarFloorNow="$( LC_ALL=C awk '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && index( $0, "follow-floor: " ) == 1 { print substr( $0, 15 ) ; exit ; }' "$clarFile" )"
-			if [ -z "$clarFloorNow" ] || LC_ALL=C awk -v a="$clarFloor" -v b="$clarFloorNow" 'BEGIN {
-				sa = a ; sub( /\..*$/, "", sa ) ; sb = b ; sub( /\..*$/, "", sb ) ;
-				fa = a ; sub( /^[^.]*\.?/, "", fa ) ; fb = b ; sub( /^[^.]*\.?/, "", fb ) ;
-				fa = substr( fa "000000", 1, 6 ) ; fb = substr( fb "000000", 1, 6 ) ;
-				exit ( ( sa + 0 > sb + 0 || ( sa + 0 == sb + 0 && fa > fb ) ) ? 0 : 1 ) ; }' ; then
+			clarFloorNow="$( LC_ALL=C awk '$0 == "---" { if ( ++frontCount == 2 ) exit ; next ; } frontCount == 1 && index( $0, "follow-floor: " ) == 1 { print substr( $0, 15 ) ; exit ; }' "$clarFile" )"
+			if [ -z "$clarFloorNow" ] || LC_ALL=C awk -v floorNew="$clarFloor" -v floorOld="$clarFloorNow" 'BEGIN {
+				secondsNew = floorNew ; sub( /\..*$/, "", secondsNew ) ; secondsOld = floorOld ; sub( /\..*$/, "", secondsOld ) ;
+				fractionNew = floorNew ; sub( /^[^.]*\.?/, "", fractionNew ) ; fractionOld = floorOld ; sub( /^[^.]*\.?/, "", fractionOld ) ;
+				fractionNew = substr( fractionNew "000000", 1, 6 ) ; fractionOld = substr( fractionOld "000000", 1, 6 ) ;
+				exit ( ( secondsNew + 0 > secondsOld + 0 || ( secondsNew + 0 == secondsOld + 0 && fractionNew > fractionOld ) ) ? 0 : 1 ) ; }' ; then
 				local clarOps=""
 				clarBody=""
 				mkdir -p "$MMDAPP/.local/temp" && clarOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-clarify-ops.XXXXXX" )" \

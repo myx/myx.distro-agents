@@ -65,7 +65,7 @@ case "$url" in
 	;;
 	*files-pri*)
 		printf 'HTTP/1.1 200 OK\r\nContent-Type: image/png\r\n\r\n' > "$headerPath"
-		LC_ALL=C awk -v n="${RIG_FILE_BODY_BYTES:-4096}" 'BEGIN { body = "rig-file-payload-" ; while ( length(body) < n ) { body = body "0123456789abcdef" ; } printf "%s", substr(body, 1, n) ; }' > "$outPath"
+		LC_ALL=C awk -v byteCount="${RIG_FILE_BODY_BYTES:-4096}" 'BEGIN { bodyText = "rig-file-payload-" ; while ( length(bodyText) < byteCount ) { bodyText = bodyText "0123456789abcdef" ; } printf "%s", substr(bodyText, 1, byteCount) ; }' > "$outPath"
 		printf '200 %s image/png' "${RIG_FILE_BODY_BYTES:-4096}"
 	;;
 	*)

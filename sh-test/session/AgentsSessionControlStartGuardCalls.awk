@@ -4,5 +4,5 @@ BEGIN { wordCount = split( guardWords, guardWord, " " ) ; }
 {
 	grepAt = index( $0, "grep" ) ;
 	if ( grepAt == 0 ) { print ; next ; }
-	for ( wordNo = 1 ; wordNo <= wordCount ; wordNo++ ) { wordAt = index( $0, guardWord[wordNo] ) ; if ( wordAt > 0 && wordAt < grepAt ) { print ; next ; } }
+	for ( wordNo = 1 ; wordNo <= wordCount ; wordNo++ ) { wordAt = index( $0, guardWord[wordNo] ) ; if ( wordAt > 0 && wordAt < grepAt ) { print ; next ; } ; }
 }

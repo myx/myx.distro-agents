@@ -54,7 +54,7 @@ rigCalls(){ ## method
 	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordId(){
 	local recordFile
@@ -65,7 +65,7 @@ rigRecordId(){
 }
 ## The emoji placed on, or taken off, one post: its names sorted, joined by spaces.
 rigReactedSet(){ ## reactions|reactions.removed, ts suffix
-	awk -v want="1700000001.$2" '$1 == want { print $2 ; }' "$rigScenarioDir/$1" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
+	awk -v wantText="1700000001.$2" '$1 == wantText { print $2 ; }' "$rigScenarioDir/$1" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 ## The posts other than the root that the tooling put an emoji on.
 rigReactedElsewhere(){

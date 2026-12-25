@@ -47,7 +47,7 @@ AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
 	local callContact="$1" callSession="$2" callWorkspace="$3" callFrame="$4" callOp callRow callNames callOptions callMemberOpt callWord callScope callItem callFile callMember callCount callIndex=0 callArg callWant="" callGiven=0 callEntry callGate callRc=0 callOut callErr
 	local callArgs=() callEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 	callOp="$( AgentsToolsRigBoardCallField "$callFrame" operationName )"
-	callRow="$( LC_ALL=C awk -F'\t' -v op="$callOp" '/^#/ || NF == 0 { next ; } $1 == op { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-board-calls.list" )"
+	callRow="$( LC_ALL=C awk -F'\t' -v opName="$callOp" '/^#/ || NF == 0 { next ; } $1 == opName { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-board-calls.list" )"
 	[ -n "$callRow" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }
 	IFS=$'\t' read -r callNames callOptions callMemberOpt callWord callScope <<< "$callRow"
 	[ "$( AgentsToolsRigBoardCallField "$callFrame" callWord )" = "$callWord" ] || { AgentsToolsRigBoardCallDeny not-listed ; return 0 ; }

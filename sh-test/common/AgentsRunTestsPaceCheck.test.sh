@@ -31,11 +31,11 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## The function under test, cut out of the runner whole: from its own first line to the line holding its closing brace at
 ## column one. A cut that finds no such function refuses, so a stage that reached nothing never reports a result.
 rigCut(){ ## function name, the file to write
-	awk -v want="$1" '
-		$0 == want "(){" || $0 ~ ( "^" want "\\(\\)\\{" ) { inside = 1 ; }
-		inside { print ; }
-		inside && $0 == "}" { done = 1 ; exit ; }
-		END { exit ( done ? 0 : 1 ) ; }
+	awk -v wantText="$1" '
+		$0 == wantText "(){" || $0 ~ ( "^" wantText "\\(\\)\\{" ) { insideFlag = 1 ; }
+		insideFlag { print ; }
+		insideFlag && $0 == "}" { doneFlag = 1 ; exit ; }
+		END { exit ( doneFlag ? 0 : 1 ) ; }
 	' "$rigRunner" > "$2" || rigRefuse "the runner holds no whole function named $1"
 	[ -s "$2" ] || rigRefuse "the function $1 was cut to an empty file"
 }

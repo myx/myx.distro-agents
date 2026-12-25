@@ -34,8 +34,8 @@ AgentsToolsScheduleThread(){
 	if [ -n "$( AgentsToolsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ 2> /dev/null | LC_ALL=C awk -v epochNow="${agentsSchedulePassNow:-$( date +%s )}" '
 		{ leftValue = $0 ; sub( /^[^=]*=/, "", leftValue )
 		  if ( leftValue == "on" ) { overActive = 1 ; exit ; }
-		  if ( leftValue ~ /^until [0-9]+$/ ) { leftEnd = leftValue ; sub( /^until /, "", leftEnd ) ; if ( leftEnd > epochNow ) { overActive = 1 ; exit ; } } }
-		END { if ( overActive ) { print "on" ; } }' )" ] ; then
+		  if ( leftValue ~ /^until [0-9]+$/ ) { leftEnd = leftValue ; sub( /^until /, "", leftEnd ) ; if ( leftEnd > epochNow ) { overActive = 1 ; exit ; } ; } ; }
+		END { if ( overActive ) { print "on" ; } ; }' )" ] ; then
 		agentsScheduleThreadKeep=yes ; return 0
 	fi
 	type AgentsToolsScheduleCommon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.decl.include"

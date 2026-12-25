@@ -144,13 +144,13 @@ MDAT_SPAWN_LAUNCH_MARKER="$rigMarker" AgentsToolsSessionChatImport "$rigSession"
 rigAfter="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 rigAssert "four messages became four blocks"                       "$(( rigAfter - rigBefore ))" 4
 rigIdx(){ ## ts -- where, origin and seen of the index line of that message
-	awk -F'\t' -v want="$1" '$2 == want { print $3 " " $4 " " $6 ; exit ; }' "$rigDir/session.chat.index"
+	awk -F'\t' -v wantText="$1" '$2 == wantText { print $3 " " $4 " " $6 ; exit ; }' "$rigDir/session.chat.index"
 }
 rigAssert "a message before the run's launch is history"           "$( rigIdx "$(( rigNow - 400 )).000001" )" "$rigImportThread history -"
 rigAssert "a later one is new"                                     "$( rigIdx "$(( rigNow - 200 )).000001" )" "$rigImportThread slack -"
 rigBlockOf(){ ## ts -- the block of that message, as the file holds it
 	local blockLine
-	blockLine="$( awk -F'\t' -v want="$1" '$2 == want { print $5 ; exit ; }' "$rigDir/session.chat.index" )"
+	blockLine="$( awk -F'\t' -v wantText="$1" '$2 == wantText { print $5 ; exit ; }' "$rigDir/session.chat.index" )"
 	LC_ALL=C sed -n "${blockLine},\$p" "$rigDir/session.chat" | LC_ALL=C awk 'NR == 1 { print ; next ; } /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { exit ; } NF { print ; }' | LC_ALL=C sed '1s/^[0-9T:Z-]* //' | LC_ALL=C tr '\n' '|'
 }
 rigAssert "from is the sender the tooling recorded, to what its header addressed, the body what follows" "$( rigBlockOf "$(( rigNow - 200 )).000001" )" "keeper-old -> keeper-exec:|RIG-IMPORT-ONE first line|- second line of it|"

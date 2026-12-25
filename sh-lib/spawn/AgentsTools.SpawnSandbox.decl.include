@@ -179,10 +179,10 @@ AgentsToolsSpawnSandboxSessionRigControlRows(){
 				while IFS= read -r rigOne ; do
 					[ -z "$rigOne" ] || rigWalkNames+=( "$rigOne" )
 				done <<< "$( AgentsToolsSpawnedRecordRows "$MMDAPP" status | RIG_NAMES="$rigNames" RIG_KEPT="$rigKept" RIG_STORE="$rigStore/" \
-					LC_ALL=C awk -F '\t' -v since="$(( rigAt - rigTtl ))" '
-					BEGIN { while ( ( getline keptLine < ENVIRON["RIG_KEPT"] ) > 0 ) if ( index( keptLine, ENVIRON["RIG_STORE"] ) == 1 ) { keptName = substr( keptLine, length( ENVIRON["RIG_STORE"] ) + 1 ) ; sub( /\/.*/, "", keptName ) ; listed[keptName] = 1 ; } ; }
-					{ recorded[$1] = 1 ; if ( $4 == "spawn-started" || $3 + 0 >= since + 0 ) open[$1] = 1 ; }
-					END { count = split( ENVIRON["RIG_NAMES"], dirName, "\n" ) ; for ( at = 1 ; at <= count ; at++ ) { sub( /.*\//, "", dirName[at] ) ; if ( dirName[at] != "" && ( !( dirName[at] in recorded ) || ( dirName[at] in open ) || ( dirName[at] in listed ) ) ) print dirName[at] ; } ; }' )"
+					LC_ALL=C awk -F '\t' -v sinceEpoch="$(( rigAt - rigTtl ))" '
+					BEGIN { while ( ( getline keptLine < ENVIRON["RIG_KEPT"] ) > 0 ) if ( index( keptLine, ENVIRON["RIG_STORE"] ) == 1 ) { keptName = substr( keptLine, length( ENVIRON["RIG_STORE"] ) + 1 ) ; sub( /\/.*/, "", keptName ) ; listedNames[keptName] = 1 ; } ; }
+					{ recordedNames[$1] = 1 ; if ( $4 == "spawn-started" || $3 + 0 >= sinceEpoch + 0 ) openNames[$1] = 1 ; }
+					END { dirCount = split( ENVIRON["RIG_NAMES"], dirName, "\n" ) ; for ( dirIndex = 1 ; dirIndex <= dirCount ; dirIndex++ ) { sub( /.*\//, "", dirName[dirIndex] ) ; if ( dirName[dirIndex] != "" && ( !( dirName[dirIndex] in recordedNames ) || ( dirName[dirIndex] in openNames ) || ( dirName[dirIndex] in listedNames ) ) ) print dirName[dirIndex] ; } ; }' )"
 				: > "$rigKept.tmp"
 				[ ${#rigWalkNames[@]} -eq 0 ] || ( cd "$rigStore" && find "${rigWalkNames[@]}" -mindepth 5 -maxdepth 13 \( -name .git -o -name node_modules \) -prune -o -path '*/output/*' -path '*/control/pid' -type f -print 2> /dev/null ) \
 					| RIG_STORE="$rigStore/" awk '{ print ENVIRON["RIG_STORE"] $0 ; }' > "$rigKept.tmp"

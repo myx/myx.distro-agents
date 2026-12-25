@@ -123,7 +123,7 @@ rigIdle(){ ## any arguments of the operation
 }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
+	awk -v wantText="$1" 'index( $0, wantText ) { print ; exit ; }' "$rigList"
 }
 
 echo "-- 1 and 2. the supervisor's items are the parent's, and the read shows them so --"

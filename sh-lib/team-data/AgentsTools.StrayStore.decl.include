@@ -73,10 +73,10 @@ AgentsToolsStrayStoreInboxRig(){ ## from, date, the tables folder
 	for inboxTable in "$inboxTables"/* ; do
 		[ -f "$inboxTable" ] || continue
 		## The two values go in with -v, so BEGIN has them: an assignment after the program is made only when the file is reached.
-		if awk -F'\t' -v who="$inboxFrom" -v when="$inboxDate" "$agentsBoardDispatchEpochAwk"'
-			BEGIN { at = epochOf(when) ; if ( at < 0 ) exit 1 ; }
-			$1 == who && $2 + 0 <= at && at <= $3 + 0 { hit = 1 ; exit ; }
-			END { exit ( hit ? 0 : 1 ) ; }' "$inboxTable" ; then
+		if awk -F'\t' -v memberName="$inboxFrom" -v whenStamp="$inboxDate" "$agentsBoardDispatchEpochAwk"'
+			BEGIN { epochAt = epochOf(whenStamp) ; if ( epochAt < 0 ) exit 1 ; }
+			$1 == memberName && $2 + 0 <= epochAt && epochAt <= $3 + 0 { hitFlag = 1 ; exit ; }
+			END { exit ( hitFlag ? 0 : 1 ) ; }' "$inboxTable" ; then
 			[ -z "$inboxFound" ] || { printf 'ambiguous\n' ; return 0 ; }
 			inboxFound="${inboxTable##*/}"
 		fi
@@ -162,7 +162,7 @@ AgentsToolsStrayStoreReturn(){ ## workspace, --apply (optional), --inbox-to <rig
 		if [ "$retKind" = inbox ] && [ -n "$retInboxTo" ] && { [ "$retRig" = "-" ] || [ "$retRig" = "ambiguous" ] ; } ; then retRig="$retInboxTo" ; fi
 		## The owner's word item by item: the line of the item in the file given, for an item no run placed.
 		if [ "$retKind" = inbox ] && [ -n "$retPlaceFrom" ] && { [ "$retRig" = "-" ] || [ "$retRig" = "ambiguous" ] ; } ; then
-			retPlaced="$( awk -F'\t' -v rel="$retRel" '$2 == rel { print $1 ; exit ; }' "$retPlaceFrom" )"
+			retPlaced="$( awk -F'\t' -v relPath="$retRel" '$2 == relPath { print $1 ; exit ; }' "$retPlaceFrom" )"
 			[ -z "$retPlaced" ] || retRig="$retPlaced"
 		fi
 		if { [ "$retKind" = board ] || [ "$retKind" = inbox ] ; } && [ "$retRig" != "-" ] && [ "$retRig" != "ambiguous" ] ; then

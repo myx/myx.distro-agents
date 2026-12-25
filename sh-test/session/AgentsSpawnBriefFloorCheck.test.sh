@@ -29,7 +29,7 @@ awk '
 ' "$rigTemplate" > "$rigTmp/block"
 ## Each measure prints `within` when it holds, else the offending size and words.
 rigSentences(){ ## line -- its sentences, one a line
-	printf '%s\n' "$1" | LC_ALL=C awk '{ gsub( /\{\{[a-z-]+\}\}/, "slot" ) ; gsub( /\[(own|native|lock|scan)\]/, "" ) ; n = split( $0, s, /[.!?]( |$)/ ) ; for ( i = 1 ; i <= n ; i++ ) { if ( s[i] != "" ) print s[i] ; } ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk '{ gsub( /\{\{[a-z-]+\}\}/, "slot" ) ; gsub( /\[(own|native|lock|scan)\]/, "" ) ; partCount = split( $0, partList, /[.!?]( |$)/ ) ; for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) { if ( partList[partIndex] != "" ) print partList[partIndex] ; } ; }'
 }
 rigWithin(){ ## limit, sentence... -- within, or over with its size
 	local bound="$1" ; shift
@@ -48,18 +48,18 @@ rigLongestSentence(){ ## file -- the longest sentence's verdict against the 25-w
 	rigWithin 25 "${lines[@]}"
 }
 rigPerLine(){ ## file, limit -- the worst line's sentence count against the limit
-	awk -v bound="$2" '
-		{ n = split( $0, s, /[.!?]( |$)/ ) ; if ( $0 == "" ) n = 0 ; if ( n > most ) most = n ; }
-		END { printf "%s\n", ( most <= bound ) ? "within" : "over: " most " sentences" ; }' "$1"
+	awk -v boundCount="$2" '
+		{ partCount = split( $0, partList, /[.!?]( |$)/ ) ; if ( $0 == "" ) partCount = 0 ; if ( partCount > mostCount ) mostCount = partCount ; }
+		END { printf "%s\n", ( mostCount <= boundCount ) ? "within" : "over: " mostCount " sentences" ; }' "$1"
 }
 rigPerRun(){ ## file, limit -- the longest paragraph of prose, its sentences against the limit
-	LC_ALL=C awk -v bound="$2" '
-		/^- / { if ( run > most ) most = run ; run = 0 ; next ; }
-		$0 == "" { if ( run > most ) most = run ; run = 0 ; next ; }
-		/^#/ { if ( run > most ) most = run ; run = 0 ; next ; }
-		/^\{\{[a-z-]+\}\}$/ { if ( run > most ) most = run ; run = 0 ; next ; }
-		{ run = run + split( $0, s, /[.!?]( |$)/ ) ; }
-		END { if ( run > most ) most = run ; printf "%s\n", ( most <= bound ) ? "within" : "over: " most " sentences" ; }' "$1"
+	LC_ALL=C awk -v boundCount="$2" '
+		/^- / { if ( runCount > mostCount ) mostCount = runCount ; runCount = 0 ; next ; }
+		$0 == "" { if ( runCount > mostCount ) mostCount = runCount ; runCount = 0 ; next ; }
+		/^#/ { if ( runCount > mostCount ) mostCount = runCount ; runCount = 0 ; next ; }
+		/^\{\{[a-z-]+\}\}$/ { if ( runCount > mostCount ) mostCount = runCount ; runCount = 0 ; next ; }
+		{ runCount = runCount + split( $0, partList, /[.!?]( |$)/ ) ; }
+		END { if ( runCount > mostCount ) mostCount = runCount ; printf "%s\n", ( mostCount <= boundCount ) ? "within" : "over: " mostCount " sentences" ; }' "$1"
 }
 rigListItems(){ ## file -- each list item's sentences, as the sentences of one item
 	LC_ALL=C awk '
@@ -70,13 +70,13 @@ rigListItemSentences(){ ## file -- every list item split into its sentences, wit
 	local items=() item
 	while IFS= read -r item ; do
 		[ -z "$item" ] || items+=( $(
-			printf '%s\n' "$item" | awk '{ n = split( $0, s, /[.!?]( |$)/ ) ; for ( i = 1 ; i <= n ; i++ ) { if ( s[i] != "" ) print s[i] ; } ; }'
+			printf '%s\n' "$item" | awk '{ partCount = split( $0, partList, /[.!?]( |$)/ ) ; for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) { if ( partList[partIndex] != "" ) print partList[partIndex] ; } ; }'
 		) )
 	done < <( rigListItems "$1" )
 	rigWithin 20 ${items[@]+"${items[@]}"}
 }
 rigCount(){ ## file -- the sentences of a file, and the list items it holds
-	awk '/^- / { items++ ; } { n = split( $0, s, /[.!?]( |$)/ ) ; if ( $0 == "" ) n = 0 ; sentences = sentences + n ; } END { print sentences + 0 ":" items + 0 ; }' "$1"
+	awk '/^- / { itemCount++ ; } { partCount = split( $0, partList, /[.!?]( |$)/ ) ; if ( $0 == "" ) partCount = 0 ; sentenceCount = sentenceCount + partCount ; } END { print sentenceCount + 0 ":" itemCount + 0 ; }' "$1"
 }
 rigAssert "the block was read whole, to its closing line" "$( tail -1 "$rigTmp/block" )" "When done, hand back and Wait until dismissed."
 rigAssert "no sentence of it is over 25 words" "$( rigLongestSentence "$rigTmp/block" )" within

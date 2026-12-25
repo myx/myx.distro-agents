@@ -56,12 +56,12 @@ rigStoreCall 'AgentsToolsSessionClosedAppend s-rig finished 4321' || { echo "⛔
 rigIndex="$rigWs/.local/agents/closed-sessions.index"
 rigLine="$( tail -1 "$rigIndex" 2> /dev/null )"
 rigField(){ ## the field of the line -- its value, empty where the line has no such field
-	printf '%s\n' "$rigLine" | awk -F'\t' -v want="$1" '{ print ( NF >= want ? $want : "" ) ; }'
+	printf '%s\n' "$rigLine" | awk -F'\t' -v fieldIndex="$1" '{ print ( NF >= fieldIndex ? $fieldIndex : "" ) ; }'
 }
 rigAssert "the closed line holds ten TAB-separated fields" \
 	"$( printf '%s\n' "$rigLine" | awk -F'\t' '{ print NF ; }' )" "10"
 rigAssert "no field of the closed line carries a space" \
-	"$( printf '%s\n' "$rigLine" | awk -F'\t' '{ for ( at = 1 ; at <= NF ; at++ ) if ( $at ~ / / ) bad++ ; } END { print bad + 0 ; }' )" "0"
+	"$( printf '%s\n' "$rigLine" | awk -F'\t' '{ for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt ~ / / ) badCount++ ; } END { print badCount + 0 ; }' )" "0"
 
 echo "-- 2. the four columns the session's own record carries --"
 rigAssert "the line names the member its record carries" "$( rigField 3 )" "rig-member"
@@ -75,7 +75,7 @@ rigAssert "the closed window returns the line whole, ten fields of it, with no s
 	"$( AgentsToolsSessionClosedWindow 0 40 | awk -F'\t' '{ print NF, ( $8 ~ / / ? "spaced" : "flat" ) ; }' )" "10 flat"
 rigPage="$( AgentsToolsManagerSessionRowsClosedRows --manager-session-closed-list 0 2>&1 )"
 rigAssert "the page renders the line as a session row of that session" \
-	"$( printf '%s\n' "$rigPage" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
+	"$( printf '%s\n' "$rigPage" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { rowCount++ ; } END { print rowCount + 0 ; }' )" "1"
 rigAssert "the page's run row names the run's folder and its member, so the runs field reached that folder's block" \
 	"$( printf '%s\n' "$rigPage" | awk -F'\t' '$1 == "run" && $3 == "run-rig" { print $2, $3, $4 ; }' | LC_ALL=C sort -u )" \
 	"s-rig run-rig rig-member"
@@ -85,9 +85,9 @@ printf '2\ts-gap\trig-member\tmagic-team.coworking.routine.md\t%s\t2026-11-20_11
 	"$rigHost" >> "$rigIndex"
 rigControl="$( AgentsToolsManagerSessionRowsClosedRows --manager-session-closed-list 0 2>&1 )"
 rigAssert "control: a start moment carrying a space makes no row of its line" \
-	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-gap" { n++ ; } END { print n + 0 ; }' )" "0"
+	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-gap" { rowCount++ ; } END { print rowCount + 0 ; }' )" "0"
 rigAssert "control: the line written without a space is still a row beside it" \
-	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
+	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { rowCount++ ; } END { print rowCount + 0 ; }' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CLOSED APPEND CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

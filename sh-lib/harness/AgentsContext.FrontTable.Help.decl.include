@@ -62,7 +62,7 @@ AgentsContextFrontTableHelp(){ ## name, the tools this server serves
 }
 
 AgentsContextFrontTableHelpToolsFrontSummary(){ ## entry function name
-	printf '%s\n' "$agentsFrontSummary" | awk -F'\t' -v key="$1" '$1 == key { print $2 ; exit ; }'
+	printf '%s\n' "$agentsFrontSummary" | awk -F'\t' -v keyName="$1" '$1 == keyName { print $2 ; exit ; }'
 }
 
 AgentsContextFrontTableHelpToolsFrontHelp(){ ## entry function name, what the tool is
@@ -80,24 +80,24 @@ AgentsContextFrontTableHelpToolsFrontHelp(){ ## entry function name, what the to
 AgentsContextFrontTableHelpToolsFrontSyntaxLines(){ ## entry function name, a name or a prefix (optional), first-form|operation-word (optional)
 	local synManual="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$1.help.md"
 	[ -f "$synManual" ] || synManual="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include"
-	LC_ALL=C awk -v tool="$1.fn.sh" -v want="${2:-}" -v form="${3:-}" '
+	LC_ALL=C awk -v toolName="$1.fn.sh" -v wantText="${2:-}" -v formName="${3:-}" '
 		{
-			line = $0 ; sub( /^echo "/, "", line ) ; sub( /" >&2$/, "", line )
-			if ( index( line, "📘 syntax: " ) != 1 ) next
-			wordCount = split( substr( line, length( "📘 syntax: " ) + 1 ), words, " " ) ; op = words[2] ; gsub( /[][]/, "", op )
-			if ( words[1] != tool ) next
-			if ( want != "" ) {
+			lineText = $0 ; sub( /^echo "/, "", lineText ) ; sub( /" >&2$/, "", lineText )
+			if ( index( lineText, "📘 syntax: " ) != 1 ) next
+			wordCount = split( substr( lineText, length( "📘 syntax: " ) + 1 ), wordList, " " ) ; opName = wordList[2] ; gsub( /[][]/, "", opName )
+			if ( wordList[1] != toolName ) next
+			if ( wantText != "" ) {
 				wantNamed = 0 ; groupDepth = 0 ; leadDone = 0
 				for ( wordAt = 2 ; wordAt <= wordCount && ! leadDone ; wordAt++ ) {
-					altText = words[wordAt] ; gsub( /[][()<>]/, "", altText ) ; sub( /\.\.\.$/, "", altText ) ;
+					altText = wordList[wordAt] ; gsub( /[][()<>]/, "", altText ) ; sub( /\.\.\.$/, "", altText ) ;
 					altCount = split( altText, altWords, "|" ) ;
-					for ( altAt = 1 ; altAt <= altCount ; altAt++ ) { if ( altWords[altAt] ~ /^--/ && ( altWords[altAt] == want || ( form != "operation-word" && want ~ /-$/ && index( altWords[altAt], want ) == 1 ) ) ) wantNamed = 1 ; } ;
-					if ( form == "operation-word" ) { if ( groupDepth == 0 && substr( words[wordAt], 1, 1 ) != "[" ) leadDone = 1 ; groupDepth += gsub( /\[/, "[", words[wordAt] ) - gsub( /\]/, "]", words[wordAt] ) ; } ;
+					for ( altAt = 1 ; altAt <= altCount ; altAt++ ) { if ( altWords[altAt] ~ /^--/ && ( altWords[altAt] == wantText || ( formName != "operation-word" && wantText ~ /-$/ && index( altWords[altAt], wantText ) == 1 ) ) ) wantNamed = 1 ; } ;
+					if ( formName == "operation-word" ) { if ( groupDepth == 0 && substr( wordList[wordAt], 1, 1 ) != "[" ) leadDone = 1 ; groupDepth += gsub( /\[/, "[", wordList[wordAt] ) - gsub( /\]/, "]", wordList[wordAt] ) ; } ;
 				}
 				if ( ! wantNamed ) next
 			}
-			if ( form == "first-form" ) { if ( op in listed ) next ; listed[op] = 1 ; }
-			print line
+			if ( formName == "first-form" ) { if ( opName in listedSet ) next ; listedSet[opName] = 1 ; }
+			print lineText
 		}' "$synManual"
 }
 

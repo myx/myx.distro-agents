@@ -161,7 +161,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 				*) nextGateRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.decl.include" --intern-doc-validate vault-item.epic-blueprint "$nextReal" 2>&1 )" || nextGateRc=$? ;;
 			esac
 		fi
-		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( LC_ALL=C awk '$0 !~ /: report-[a-z-]+: / { if ( ++shownCount <= 8 ) { print substr($0, 1, 200) ; } }' <<< "$nextGateRows" )"$'\n```'
+		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( LC_ALL=C awk '$0 !~ /: report-[a-z-]+: / { if ( ++shownCount <= 8 ) { print substr($0, 1, 200) ; } ; }' <<< "$nextGateRows" )"$'\n```'
 	fi
 	if [ -n "$nextWhy" ] ; then
 		AgentsToolsHandbackNextRefuse "$nextWhy" "$nextManual"

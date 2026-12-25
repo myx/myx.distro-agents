@@ -73,17 +73,17 @@ rigScanManual(){ ## root, file below myx/
 		## each row is its text, a TAB and its spans, `<byte offset>+<bytes>+<look>` separated by commas, each inside the text and of a look the renderer has
 		LC_ALL=C awk '
 			{
-				cut = 0 ;
-				for ( charAt = length( $0 ); charAt > 0; charAt-- ) if ( substr( $0, charAt, 1 ) == "\t" ) { cut = charAt ; break ; }
-				if ( cut == 0 ) { print "no TAB between the text and its spans\t" $0 ; next ; }
-				text = substr( $0, 1, cut - 1 ) ; spans = substr( $0, cut + 1 ) ;
-				if ( spans == "" ) next ;
-				spanCount = split( spans, entry, "," ) ;
+				cutIndex = 0 ;
+				for ( charAt = length( $0 ); charAt > 0; charAt-- ) if ( substr( $0, charAt, 1 ) == "\t" ) { cutIndex = charAt ; break ; }
+				if ( cutIndex == 0 ) { print "no TAB between the text and its spans\t" $0 ; next ; }
+				lineText = substr( $0, 1, cutIndex - 1 ) ; spanText = substr( $0, cutIndex + 1 ) ;
+				if ( spanText == "" ) next ;
+				spanCount = split( spanText, entryList, "," ) ;
 				for ( spanAt = 1; spanAt <= spanCount; spanAt++ ) {
-					if ( entry[spanAt] !~ /^[0-9]+[+][0-9]+[+][a-z0-9]+$/ ) { print "span " entry[spanAt] " is not offset+bytes+look\t" text ; break ; }
-					split( entry[spanAt], part, "+" ) ;
-					if ( index( " h1 h2 h3 strong em code quote rule meta item head link ", " " part[3] " " ) == 0 ) { print "span " entry[spanAt] " has a look the renderer does not have\t" text ; break ; }
-					if ( part[1] + part[2] > length( text ) ) { print "span " entry[spanAt] " is beyond its " length( text ) " bytes\t" text ; break ; }
+					if ( entryList[spanAt] !~ /^[0-9]+[+][0-9]+[+][a-z0-9]+$/ ) { print "span " entryList[spanAt] " is not offset+bytes+look\t" lineText ; break ; }
+					split( entryList[spanAt], partList, "+" ) ;
+					if ( index( " h1 h2 h3 strong em code quote rule meta item head link ", " " partList[3] " " ) == 0 ) { print "span " entryList[spanAt] " has a look the renderer does not have\t" lineText ; break ; }
+					if ( partList[1] + partList[2] > length( lineText ) ) { print "span " entryList[spanAt] " is beyond its " length( lineText ) " bytes\t" lineText ; break ; }
 				}
 			}' "$scanOut" > "$rigTmp/spans.bad"
 		while IFS= read -r scanRow ; do
@@ -93,15 +93,15 @@ rigScanManual(){ ## root, file below myx/
 		done < "$rigTmp/spans.bad"
 	fi
 	## the lines: a front matter that closes, code fences that close, no control character but TAB, a syntax line that names its command
-	LC_ALL=C awk -v file="$2" '
-		NR == 1 && $0 == "---" { fm = 1 ; next ; }
-		fm == 1 && $0 == "---" { fm = 2 ; next ; }
-		$0 ~ /^```/ { if ( fence ) fence = 0 ; else fence = NR ; }
-		$0 ~ /[\001-\010\013-\037\177]/ { printf "%s:%d: control-char: a control character (such as a carriage return) is in the line\n", file, NR ; }
-		$0 ~ /^📘 syntax:/ && $0 !~ /^📘 syntax: [A-Za-z][A-Za-z0-9_.-]*( |$)/ { printf "%s:%d: syntax-line: the syntax line names no command: %s\n", file, NR, substr( $0, 1, 80 ) ; }
+	LC_ALL=C awk -v fileName="$2" '
+		NR == 1 && $0 == "---" { frontState = 1 ; next ; }
+		frontState == 1 && $0 == "---" { frontState = 2 ; next ; }
+		$0 ~ /^```/ { if ( fenceLine ) fenceLine = 0 ; else fenceLine = NR ; }
+		$0 ~ /[\001-\010\013-\037\177]/ { printf "%s:%d: control-char: a control character (such as a carriage return) is in the line\n", fileName, NR ; }
+		$0 ~ /^📘 syntax:/ && $0 !~ /^📘 syntax: [A-Za-z][A-Za-z0-9_.-]*( |$)/ { printf "%s:%d: syntax-line: the syntax line names no command: %s\n", fileName, NR, substr( $0, 1, 80 ) ; }
 		END {
-			if ( fm == 1 ) printf "%s:1: front-matter: the front matter opened on line 1 is never closed\n", file ;
-			if ( fence ) printf "%s:%d: code-fence: the code fence opened here is never closed\n", file, fence ;
+			if ( frontState == 1 ) printf "%s:1: front-matter: the front matter opened on line 1 is never closed\n", fileName ;
+			if ( fenceLine ) printf "%s:%d: code-fence: the code fence opened here is never closed\n", fileName, fenceLine ;
 		}' "$scanFile" >> "$rigRows"
 }
 ## The rows of one include: it parses; run as `--help` runs it, it says no error of bash, prints its syntax lines in the right shape and renders only

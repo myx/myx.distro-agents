@@ -14,14 +14,14 @@ AgentsToolsRigProductRows(){ ## workspace
 	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
 	rowsAll="$( AgentsToolsDistroDoor "$1" magic-team:product: 2> /dev/null )" || rowsRc=$?
 	[ "$rowsRc" = 0 ] || return 1
-	[ -z "$rowsAll" ] || printf '%s\n' "$rowsAll" | LC_ALL=C awk '{ id = $2 ; sub( /:.*/, "", id ) ; if ( NF >= 2 && id ~ /^[a-z0-9][a-z0-9-]*$/ ) print $1 " " id ; }' | LC_ALL=C sort -u
+	[ -z "$rowsAll" ] || printf '%s\n' "$rowsAll" | LC_ALL=C awk '{ productId = $2 ; sub( /:.*/, "", productId ) ; if ( NF >= 2 && productId ~ /^[a-z0-9][a-z0-9-]*$/ ) print $1 " " productId ; }' | LC_ALL=C sort -u
 }
 
 ## The products of one project: the ids, a line each. rc 0 with none where the project declares none, rc 1 where the door cannot read the workspace.
 AgentsToolsRigProductsOf(){ ## workspace, project id
 	local ofRows
 	ofRows="$( AgentsToolsRigProductRows "$1" )" || return 1
-	[ -z "$ofRows" ] || printf '%s\n' "$ofRows" | LC_ALL=C awk -v project="$2" '$1 == project { print $2 ; }'
+	[ -z "$ofRows" ] || printf '%s\n' "$ofRows" | LC_ALL=C awk -v projectName="$2" '$1 == projectName { print $2 ; }'
 	return 0
 }
 
@@ -39,7 +39,7 @@ AgentsToolsRigItemGate(){ ## contact id, operation, workspace name, item file
 	fi
 	gateRows="$( AgentsToolsRigProductRows "${MMDAPP:-/nonexistent}" )" || { echo "unreadable" ; return 1 ; }
 	for gateProject in "${gateProjects[@]}" ; do
-		gateProducts="$( printf '%s\n' "$gateRows" | LC_ALL=C awk -v project="$gateProject" '$1 == project { print $2 ; }' )"
+		gateProducts="$( printf '%s\n' "$gateRows" | LC_ALL=C awk -v projectName="$gateProject" '$1 == projectName { print $2 ; }' )"
 		gateOk="" gateFirst=""
 		if [ -z "$gateProducts" ] ; then
 			gateAnswer="$( AgentsToolsRigApiGate "$1" "$2" "$3" "" )" && gateOk=yes || gateFirst="$gateAnswer"

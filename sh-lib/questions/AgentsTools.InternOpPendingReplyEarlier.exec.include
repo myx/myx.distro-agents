@@ -58,17 +58,17 @@
 			while IFS= read -r earlyFile ; do
 				[ -f "$earlyFile" ] || continue
 				[ -f "${earlyFile%.md}.set" ] && [ "$( awk '$0 ~ /^item: / { print "0" $0 ; } $0 ~ /^entry: / { print "1" $0 ; }' "${earlyFile%.md}.set" | LC_ALL=C sort )" = "$earlySetWant" ] || continue
-				earlyBest="$( LC_ALL=C awk -v wantTo="$earlyAddress" -v best="$earlyBest" -v bestEpoch="$earlyBestEpoch" '
-					$0 == "---" { dashes++ ; next ; }
-					dashes == 1 { colon = index( $0, ": " ) ; if ( colon > 1 ) { key = substr( $0, 1, colon - 1 ) ; if ( ! ( key in val ) ) { val[key] = substr( $0, colon + 2 ) ; } ; } next ; }
-					dashes >= 2 { exit ; }
+				earlyBest="$( LC_ALL=C awk -v wantTo="$earlyAddress" -v bestLine="$earlyBest" -v bestEpoch="$earlyBestEpoch" '
+					$0 == "---" { dashCount++ ; next ; }
+					dashCount == 1 { colonAt = index( $0, ": " ) ; if ( colonAt > 1 ) { keyName = substr( $0, 1, colonAt - 1 ) ; if ( ! ( keyName in valueMap ) ) { valueMap[keyName] = substr( $0, colonAt + 2 ) ; } ; } next ; }
+					dashCount >= 2 { exit ; }
 					END {
-						taken = ( val["status"] == "reply-received" && val["kind"] == "permission-set" && val["verdict"] == "deny" && ( wantTo == "" || val["address-to"] == wantTo ) ) ;
-						epoch = val["resolved-epoch"] + 0 ;
-						if ( taken && epoch > bestEpoch + 0 ) {
-							id = FILENAME ; sub( /^.*\//, "", id ) ; sub( /\.md$/, "", id ) ;
-							printf "%s\tEARLIER-RECORD %s | %s | %s | %s\n", epoch, id, val["verdict"], val["answered-by"], val["resolved-at"] ;
-						} else if ( best != "" ) { printf "%s\t%s\n", bestEpoch, best ; }
+						takenFlag = ( valueMap["status"] == "reply-received" && valueMap["kind"] == "permission-set" && valueMap["verdict"] == "deny" && ( wantTo == "" || valueMap["address-to"] == wantTo ) ) ;
+						resolvedEpoch = valueMap["resolved-epoch"] + 0 ;
+						if ( takenFlag && resolvedEpoch > bestEpoch + 0 ) {
+							recordId = FILENAME ; sub( /^.*\//, "", recordId ) ; sub( /\.md$/, "", recordId ) ;
+							printf "%s\tEARLIER-RECORD %s | %s | %s | %s\n", resolvedEpoch, recordId, valueMap["verdict"], valueMap["answered-by"], valueMap["resolved-at"] ;
+						} else if ( bestLine != "" ) { printf "%s\t%s\n", bestEpoch, bestLine ; }
 					}
 				' "$earlyFile" 2>/dev/null )" || earlyBest=""
 				earlyBestEpoch="${earlyBest%%$'\t'*}" ; earlyBest="${earlyBest#*$'\t'}"

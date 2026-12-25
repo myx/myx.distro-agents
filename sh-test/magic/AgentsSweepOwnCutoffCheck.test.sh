@@ -78,8 +78,8 @@ rigRun(){ ## out-name, args...
 }
 ## One member's own part of a sweep document.
 rigPart(){ ## out-name, member
-	awk -v want="# Incoming Communications Sweep -- $2" '
-		/^# Incoming Communications Sweep -- / { inPart = ( $0 == want ) ; }
+	awk -v wantText="# Incoming Communications Sweep -- $2" '
+		/^# Incoming Communications Sweep -- / { inPart = ( $0 == wantText ) ; }
 		inPart { print ; }
 	' "$rigTmp/$1.out"
 }

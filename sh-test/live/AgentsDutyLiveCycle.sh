@@ -185,7 +185,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	if [ -n "$liveHold" ] ; then
 		printf '| %-44s | %s\n' "Starts on a call under the hold, first pass" "$( awk '/a call under the hold/ { found++ ; } END { print found + 0 ; }' "$rigTmp/pass.out" )"
 		printf '| %-44s | %s\n' "A second pass was made at the idle wait" "${liveHoldPass:-no}"
-		printf '| %-44s | %s\n' "What the second pass said of the duty" "$( awk '/work-duty/ { print substr( $0, 1, 200 ) ; lineSeen = 1 ; exit ; } END { if ( ! lineSeen ) { print "none" ; } }' "$rigTmp/pass-two.out" 2> /dev/null || echo none )"
+		printf '| %-44s | %s\n' "What the second pass said of the duty" "$( awk '/work-duty/ { print substr( $0, 1, 200 ) ; lineSeen = 1 ; exit ; } END { if ( ! lineSeen ) { print "none" ; } ; }' "$rigTmp/pass-two.out" 2> /dev/null || echo none )"
 	fi
 	if [ -n "$liveSecond" ] ; then
 		printf '| %-44s | %s\n' "The second inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveSecondName" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"

@@ -80,7 +80,7 @@ rigLock(){ ## the holding session id
 	rigStoreItem "$rigWs" "$rigData" "$rigWs" "$rigMember" "inbox $rigMember $rigNote" "$rigTmp/body.lock.md"
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, wantText ) == 1 { print substr( $0, length( wantText ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 ## The stand-ins. Every one is inherited by the include's `type ... || . ` guards, so no real one is sourced over it.
 rigRun(){ ## -- the members this pass started, in its order

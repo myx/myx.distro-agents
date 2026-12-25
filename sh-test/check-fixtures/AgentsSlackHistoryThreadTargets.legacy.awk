@@ -6,8 +6,8 @@
 #
 # Selection rule (a parent message with reply_count > 0 is emitted when
 # ANY of the following hold):
-# - "fresh": if -v oldest=<ts> is provided, latest_reply is newer than oldest
-#   (if oldest is empty, every thread-having parent counts as fresh)
+# - "fresh": if -v oldestTs=<ts> is provided, latest_reply is newer than oldestTs
+#   (if oldestTs is empty, every thread-having parent counts as fresh)
 # - "vane hit": -v vaneId=<user-or-bot-id> is provided (Vane's own resolved
 #   Slack id) AND the parent message was posted by vaneId, OR vaneId appears
 #   in the parent's own reply_users array (Vane already replied in this
@@ -19,11 +19,11 @@
 #   conversations.replies read (limit=999) whose every message the caller's
 #   own trim then dropped.
 #
-# -v stale=1 also prints each such skipped vane-hit thread, as
+# -v staleFlag=1 also prints each such skipped vane-hit thread, as
 # "stale <channel>:<parent-ts>", so a caller can count it as assessed rather
 # than unread. Without it nothing is printed for them.
 #
-# -v latest=1 appends " <latest_reply>" to each printed target whose parent
+# -v latestFlag=1 appends " <latest_reply>" to each printed target whose parent
 # states one, so a caller can rank threads by recency before reading any.
 #
 # This is intentionally a best-effort widening of the watched-channel sweep,
@@ -48,7 +48,7 @@ BEGIN {
 	msgCount = 0
 	apiOk = "true"
 	apiOkSeen = 0
-	docChannel = channel
+	docChannel = channelId
 	linesSeen = 0
 }
 
@@ -273,7 +273,7 @@ function parseArray(nodePath,   itemIndex, curChar) {
 { linesSeen++; scanText = $0; scanLen = length(scanText); scanPos = 1; parseValue("") ; }
 
 # One call per document: from END for the only/last document, and from the
-# marker rule above for every document before the last. `channel`, the
+# marker rule above for every document before the last. `channelId`, the
 # externally-passed -v value, is untouched here -- it is BEGIN's own initial
 # value for docChannel and stays authoritative for the entire input on any
 # single-document (no marker) call, exactly reproducing prior behaviour.
@@ -313,7 +313,7 @@ function flushDoc(   loopIndex, tsText, replyCount, latestReply, vaneHit) {
 		latestReply = ((loopIndex in latestReplyOf) ? latestReplyOf[loopIndex] + 0 : 0)
 		if (tsText == "" || replyCount <= 0) continue
 
-		freshFlag = (oldest == "" || latestReply > (oldest + 0))
+		freshFlag = (oldestTs == "" || latestReply > (oldestTs + 0))
 
 		vaneHit = 0
 		if (vaneId != "") {
@@ -327,10 +327,10 @@ function flushDoc(   loopIndex, tsText, replyCount, latestReply, vaneHit) {
 		## Known stale: the newest reply is at or before the cut-off, so the
 		## thread read would be trimmed to nothing. Only a vane hit gets here.
 		if (!freshFlag && (loopIndex in latestReplyOf) && latestReplyOf[loopIndex] != "") {
-			if (stale) print "stale " docChannel ":" tsText
+			if (staleFlag) print "stale " docChannel ":" tsText
 			continue
 		}
-		if (latest && (loopIndex in latestReplyOf) && latestReplyOf[loopIndex] != "") print docChannel ":" tsText " " latestReplyOf[loopIndex]
+		if (latestFlag && (loopIndex in latestReplyOf) && latestReplyOf[loopIndex] != "") print docChannel ":" tsText " " latestReplyOf[loopIndex]
 		else print docChannel ":" tsText
 	}
 }

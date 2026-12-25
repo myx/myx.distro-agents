@@ -217,7 +217,7 @@ rigToolField(){ ## field of the scenario's one record
 	## pending/closed/ (AgentsTools.InternOpPendingReply.exec.include), so both are read here.
 	for recordFile in "$rigToolWs/.local/agents/pending"/*.md "$rigToolWs/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$recordFile"
+		LC_ALL=C awk -v keyName="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$recordFile"
 		return 0
 	done
 	printf 'no-record'

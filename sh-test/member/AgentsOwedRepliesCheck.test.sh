@@ -118,7 +118,7 @@ rigAssert "a pass that notes nothing leaves a store with no such row untouched" 
 echo "-- 8. the block is short and answerable --"
 rigFileFive="$rigTmp/.local/agents/schedule/owed/keeper-five"
 rigSeed(){ ## row count, user of every row, epoch of the first row
-	awk -v count="$1" -v user="$2" -v base="$3" 'BEGIN { for ( at = 0 ; at < count ; at++ ) { printf "%d\tslack:C0RIG0001:%d.000100\t%s\t@keeper-five text\n", base + at, base + at, user ; } ; }' > "$rigFileFive"
+	awk -v rowCount="$1" -v userName="$2" -v baseNum="$3" 'BEGIN { for ( rowIndex = 0 ; rowIndex < rowCount ; rowIndex++ ) { printf "%d\tslack:C0RIG0001:%d.000100\t%s\t@keeper-five text\n", baseNum + rowIndex, baseNum + rowIndex, userName ; } ; }' > "$rigFileFive"
 }
 rigRows(){ AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | grep -c '^- ' ; }
 rigClosing(){ AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | LC_ALL=C grep '^(' ; }

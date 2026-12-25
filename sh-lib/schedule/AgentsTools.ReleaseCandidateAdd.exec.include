@@ -87,7 +87,7 @@
 		[ ! -f "$applyScratch/$applyAddList" ] || awk 'NR == FNR { stageLine[$0] = 1 ; next ; } NF && ! ( $0 in stageLine ) && ! scratchDup[$0]++ { print $0 ; }' "$applyAddStage/$applyAddList" "$applyScratch/$applyAddList" >> "$applyAddStage/$applyAddList"
 	done
 	if AgentsToolsApplyToolListsRefused "$applyAddStage" "$applyAddStage/renames.txt" "$applyAddStage/removals.txt" ; then echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; fi
-	awk -F/ '{ addKey = $1 "/" $2 ; if ( !( addKey in addSeen ) ) { addSeen[addKey] = 1 ; print addKey ; } }' "$applyAddStage/changed-files.txt" > "$applyAddStage/packages.txt"
+	awk -F/ '{ addKey = $1 "/" $2 ; if ( !( addKey in addSeen ) ) { addSeen[addKey] = 1 ; print addKey ; } ; }' "$applyAddStage/changed-files.txt" > "$applyAddStage/packages.txt"
 	AgentsToolsApplyToolFloor "$applyRepo" "$applyAddStage" "Fix each in the scratch, or in the release candidate it is merged into, then release-add again" || { echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; }
 	if [ -d "$MMDAPP/.local/agents/release-candidate/release-run.lock" ] ; then
 		{ IFS= read -r applyAddHolder < "$MMDAPP/.local/agents/release-candidate/release-run.lock/pid" ; } 2> /dev/null || applyAddHolder=""

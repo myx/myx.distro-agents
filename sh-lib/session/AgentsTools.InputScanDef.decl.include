@@ -196,9 +196,9 @@ AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
 		sumHead && $0 !~ /^## / { if ( sumKeep && $0 ~ /[^ \t]/ ) print ; next ; }
 		{ sumHead = 0 ; }
 		sumDuty && /^## inbox\// { sumHead = 1 ; sumKeep = ( $0 ~ /^## inbox\/inquiry-/ ) ; if ( sumKeep ) print ; next ; }
-		/^## / { sumRows = ( $0 == "## spawned sessions" ) ; sumOwn = ( $0 in ownHeads ) ; if ( sumOwn ) { ownName = $0 ; sub( /^## [a-z]+\//, "", ownName ) ; ownNames[ ownName ] = 1 ; } }
+		/^## / { sumRows = ( $0 == "## spawned sessions" ) ; sumOwn = ( $0 in ownHeads ) ; if ( sumOwn ) { ownName = $0 ; sub( /^## [a-z]+\//, "", ownName ) ; ownNames[ ownName ] = 1 ; } ; }
 		sumOwn { next ; }
-		{ sumNamed = 0 ; for ( ownName in ownNames ) { if ( index( $0, ownName ) > 0 ) { sumNamed = 1 ; break ; } } }
+		{ sumNamed = 0 ; for ( ownName in ownNames ) { if ( index( $0, ownName ) > 0 ) { sumNamed = 1 ; break ; } ; } ; }
 		sumNamed { next ; }
 		sumRows && ownSession != "" && ( $2 == ownSession || $8 == ownSession ) { next ; }
 		sumDuty && /^## / { sumCut = ( $0 == "## Current Inbox Reflections" || $0 == "## Current Inbox Notes" || $0 == "## Other Inbox Items" ) ; }

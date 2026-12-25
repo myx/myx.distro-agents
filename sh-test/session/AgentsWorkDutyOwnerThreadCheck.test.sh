@@ -35,8 +35,8 @@ rigEndRigStarted(){
 	for rigRecordFile in "$rigWs/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$rigRecordFile" ] || continue
 		for rigRecordPid in $( LC_ALL=C awk '
-			$0 == "---" { if ( ++fence > 1 ) exit ; next ; }
-			fence != 1 { next ; }
+			$0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; }
+			fenceCount != 1 { next ; }
 			index( $0, "run-process: " ) == 1 || index( $0, "supervisor-process: " ) == 1 {
 				split( substr( $0, index( $0, ": " ) + 2 ), beganAt, " " ) ; print beganAt[1]
 			}' "$rigRecordFile" 2> /dev/null ) ; do
@@ -71,7 +71,7 @@ rigHeader(){ ## record, field
 	LC_ALL=C sed -n "s/^$2: //p" "$1" | head -1
 }
 rigPostedTo(){ ## channel id -- how many posts went to it
-	awk -v want="$1" '$2 == want' "$rigTmp/post-channels" | wc -l | LC_ALL=C tr -d ' '
+	awk -v wantChannel="$1" '$2 == wantChannel' "$rigTmp/post-channels" | wc -l | LC_ALL=C tr -d ' '
 }
 rigMarkIn(){ ## file, mark name -- its value, or none
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }

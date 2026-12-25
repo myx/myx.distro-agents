@@ -3,7 +3,8 @@
 ## --magic-section-upsert, AgentsTools.InternOpMagicSection.exec.include; epic S10.23).
 ## Guards: an existing section's body is replaced and every other line of the file stays; a section the file has
 ## not is added at its end; the file's mode is kept; a path that names no MAGIC.md, a link, a missing file, a body
-## with a `## ` line, an empty body and a missing --section are each refused with nothing written.
+## with a `## ` line, an empty body and a missing --section are each refused with nothing written. A 20 KB body
+## lands inside 5 s with every other line byte-identical.
 ## Red: a write that touches another section fails `the other sections stand`; a body with a heading accepted fails `a body that opens a section is refused`.
 ## Offline: a temp folder of this check alone, removed at its end; nothing is requested.
 set -u
@@ -30,6 +31,18 @@ rigAssert "the update is said"                   "$( rigOp --magic-section-upser
 rigAssert "the new body stands under its heading" "$( awk '/^## Purpose$/ { p = 1 ; next ; } /^## / { p = 0 ; } p && NF' "$rigMagic" | LC_ALL=C tr '\n' '|' )" "New purpose.|"
 rigAssert "the other sections stand"             "$( grep -c -x -e '# rig project' -e 'The title paragraph.' -e '## Layout' -e '- a folder' "$rigMagic" ):$( grep -c 'Old purpose' "$rigMagic" )" "4:0"
 rigAssert "the mode is kept"                     "$( LC_ALL=C stat -f '%Lp' "$rigMagic" 2> /dev/null || LC_ALL=C stat -c '%a' "$rigMagic" )" "640"
+
+echo "-- 1b. a 20 KB body lands, and the rest of the file is byte-identical --"
+rigLongFile="$rigTmp/long/MAGIC.md" ; mkdir -p "$rigTmp/long"
+printf '# rig project\n\n## First\n\nfirst body line.\n\n## Purpose\n\nold body line.\n\n## Last\n\nlast body line.\n' > "$rigLongFile"
+rigLongBody="$( LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 256 ; lineNo++ ) printf "long body line %04d %s\n", lineNo, "0123456789012345678901234567890123456789012345678901234567890123" ; }' )"
+rigAsidePurpose(){ LC_ALL=C awk '/^## / { inPurpose = ( $0 == "## Purpose" ) ; } ! inPurpose { print ; }' "$1" ; }
+rigLongRest="$( rigAsidePurpose "$rigLongFile" )"
+rigLongStart=$SECONDS
+rigAssert "a body of 20 KB or more is written whole" "$( [ "${#rigLongBody}" -ge 20480 ] && printf yes || printf no ):$( rigOp --magic-section-upsert "$rigLongFile" --section Purpose --text "$rigLongBody" )" "yes:MAGIC-SECTION: updated Purpose in $rigLongFile"
+rigAssert "every body line stands under its heading" "$( LC_ALL=C awk '/^## Purpose$/ { inPurpose = 1 ; next ; } /^## / { inPurpose = 0 ; } inPurpose && NF { bodyLines++ ; } END { print bodyLines + 0 ; }' "$rigLongFile" )" "256"
+rigAssert "the rest of the file is byte-identical" "$( rigAsidePurpose "$rigLongFile" )" "$rigLongRest"
+rigAssert "the long body lands inside 5 s"       "$( [ "$(( SECONDS - rigLongStart ))" -lt 5 ] && printf yes || printf no )" "yes"
 
 echo "-- 2. a section the file has not is added at the end, from stdin --"
 rigAssert "the add is said"                      "$( printf 'Run the checks.\nThen hand back.\n' | rigOp --magic-section-upsert "$rigMagic" --section 'How to work' --from-stdin )" "MAGIC-SECTION: added How to work in $rigMagic"

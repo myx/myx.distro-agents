@@ -29,8 +29,8 @@
 ## setup.feature-* of mdci-packages-myx, as before. A declared name wins over the folder of the same name.
 AgentsToolsManagerFeature(){ ## -- `<name><TAB><folder>` a line, the features this workspace's distro declares
 	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
-	AgentsToolsDistroDoor "${MMDAPP%/}" 'mdci-installable:feature' 2> /dev/null | awk -v origin="$MDLT_ORIGIN" '
-		NF >= 2 && $2 != "" && !( $2 in seen ) { seen[$2] = 1 ; print $2 "\t" origin "/" $1 ; }' || :
+	AgentsToolsDistroDoor "${MMDAPP%/}" 'mdci-installable:feature' 2> /dev/null | awk -v originPath="$MDLT_ORIGIN" '
+		NF >= 2 && $2 != "" && !( $2 in seenMap ) { seenMap[$2] = 1 ; print $2 "\t" originPath "/" $1 ; }' || :
 }
 AgentsToolsManagerFeatureDir(){ ## feature -- its folder: the project that declares it, else the folder of its name under the features' root
 	local dirName dirFolder
@@ -78,105 +78,105 @@ AgentsToolsManagerFeatureCheck(){ ## feature
 ##   <feature|part> <feature> <part|-> <state> <disk-bytes> <memory-bytes> <running> <install> <update> <uninstall> <detail>
 ## <state> is installed, not-installed, broken or unsupported; an absent value reads `-`, and the whitespace of a value reads `_`.
 AgentsToolsManagerFeatureRows(){ ## feature
-	LC_ALL=C awk -v feature="$1" -v command="DistroAgentsTools.fn.sh --manager-feature-part" '
-		function norm( text ) {
-			if ( text == "installed" ) { return "installed" ; }
-			if ( text == "not installed" ) { return "not-installed" ; }
-			if ( text == "broken" ) { return "broken" ; }
-			if ( text == "not supported here" ) { return "unsupported" ; }
+	LC_ALL=C awk -v featureName="$1" -v commandPrefix="DistroAgentsTools.fn.sh --manager-feature-part" '
+		function normState( stateText ) {
+			if ( stateText == "installed" ) { return "installed" ; }
+			if ( stateText == "not installed" ) { return "not-installed" ; }
+			if ( stateText == "broken" ) { return "broken" ; }
+			if ( stateText == "not supported here" ) { return "unsupported" ; }
 			return "broken"
 		}
-		function field( text ) { gsub( /[ \t]+/, "_", text ) ; return ( text == "" ) ? "-" : text ; }
+		function fieldText( cellText ) { gsub( /[ \t]+/, "_", cellText ) ; return ( cellText == "" ) ? "-" : cellText ; }
 		## the three commands of a row by its state: an install of what is not there, an update of what is there or broken (its install again), an uninstall of what is there or broken
-		function commands( state, part,   target ) {
-			target = feature " " part
-			if ( state == "not-installed" ) { return command " install " target "\t-\t-" ; }
-			if ( state == "installed" || state == "broken" ) { return "-\t" command " update " target "\t" command " uninstall " target ; }
+		function commandRow( stateName, partName,   targetText ) {
+			targetText = featureName " " partName
+			if ( stateName == "not-installed" ) { return commandPrefix " install " targetText "\t-\t-" ; }
+			if ( stateName == "installed" || stateName == "broken" ) { return "-\t" commandPrefix " update " targetText "\t" commandPrefix " uninstall " targetText ; }
 			return "-\t-\t-"
 		}
 		{
-			at = index( $0, ": " )
-			if ( at == 0 ) { next ; }
-			key = substr( $0, 1, at - 1 ) ; value = substr( $0, at + 2 )
+			colonIndex = index( $0, ": " )
+			if ( colonIndex == 0 ) { next ; }
+			keyName = substr( $0, 1, colonIndex - 1 ) ; valueText = substr( $0, colonIndex + 2 )
 			## The state is the first line whose value is a state word, wherever the check puts it (THE STATE LINE, above).
-			lines++
-			if ( first == "" && ( value == "installed" || value == "not installed" || value == "broken" || value == "not supported here" ) ) { first = value ; next ; }
-			values[key] = value
-			if ( key ~ /^part\..*\.part$/ ) { id = substr( key, 6, length( key ) - 10 ) ; ids[++count] = id ; }
-			if ( key ~ /^engine\.[a-z]+\.state$/ ) {
-				engineName = substr( key, 8, length( key ) - 13 )
+			lineCount++
+			if ( firstValue == "" && ( valueText == "installed" || valueText == "not installed" || valueText == "broken" || valueText == "not supported here" ) ) { firstValue = valueText ; next ; }
+			valueMap[keyName] = valueText
+			if ( keyName ~ /^part\..*\.part$/ ) { partId = substr( keyName, 6, length( keyName ) - 10 ) ; partIds[++partCount] = partId ; }
+			if ( keyName ~ /^engine\.[a-z]+\.state$/ ) {
+				engineName = substr( keyName, 8, length( keyName ) - 13 )
 				if ( !( engineName in engineStates ) ) { engineIds[++engineCount] = engineName ; }
-				engineStates[engineName] = value
+				engineStates[engineName] = valueText
 				next
 			}
-			if ( key ~ /^engine\.[a-z]+\.path$/ ) { enginePaths[substr( key, 8, length( key ) - 12 )] = value ; next ; }
-			if ( key ~ /^detail/ || key == "profile" || key == "platform" || key == "home" || key == "versions" || key == "model" || key == "why" || key == "query" || key == "host.profile" || key == "host.os" ) { detail = detail ( detail == "" ? "" : "; " ) key "=" value ; }
+			if ( keyName ~ /^engine\.[a-z]+\.path$/ ) { enginePaths[substr( keyName, 8, length( keyName ) - 12 )] = valueText ; next ; }
+			if ( keyName ~ /^detail/ || keyName == "profile" || keyName == "platform" || keyName == "home" || keyName == "versions" || keyName == "model" || keyName == "why" || keyName == "query" || keyName == "host.profile" || keyName == "host.os" ) { detailText = detailText ( detailText == "" ? "" : "; " ) keyName "=" valueText ; }
 		}
 		END {
-			if ( lines == 0 ) { first = "broken" ; detail = "the check printed nothing" ; }
-			else if ( first == "" ) { first = "broken" ; detail = detail ( detail == "" ? "" : "; " ) "the check named no state" ; }
-			state = norm( first )
-			disk = "-" ; memory = "-" ; running = "-"
-			if ( ( "disk_bytes" in values ) ) { disk = values["disk_bytes"] ; }
-			if ( ( "size" in values ) ) { size = values["size"] ; sub( / MB$/, "", size ) ; if ( size ~ /^[0-9]+$/ ) { disk = size * 1048576 ; } ; }
-			if ( count > 0 ) {
-				running = "no" ; memory = 0
-				for ( n = 1 ; n <= count ; n++ ) { if ( values["part." ids[n] ".running"] == "yes" ) { running = "yes" ; memory += values["part." ids[n] ".memory_bytes"] ; } ; }
-				if ( running == "no" ) { memory = "-" ; }
-				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\n", feature, state, disk, memory, running, field( detail )
-				for ( n = 1 ; n <= engineCount ; n++ ) {
-					engineName = engineIds[n]
+			if ( lineCount == 0 ) { firstValue = "broken" ; detailText = "the check printed nothing" ; }
+			else if ( firstValue == "" ) { firstValue = "broken" ; detailText = detailText ( detailText == "" ? "" : "; " ) "the check named no state" ; }
+			stateName = normState( firstValue )
+			diskBytes = "-" ; memoryBytes = "-" ; runningText = "-"
+			if ( ( "disk_bytes" in valueMap ) ) { diskBytes = valueMap["disk_bytes"] ; }
+			if ( ( "size" in valueMap ) ) { sizeText = valueMap["size"] ; sub( / MB$/, "", sizeText ) ; if ( sizeText ~ /^[0-9]+$/ ) { diskBytes = sizeText * 1048576 ; } ; }
+			if ( partCount > 0 ) {
+				runningText = "no" ; memoryBytes = 0
+				for ( rowIndex = 1 ; rowIndex <= partCount ; rowIndex++ ) { if ( valueMap["part." partIds[rowIndex] ".running"] == "yes" ) { runningText = "yes" ; memoryBytes += valueMap["part." partIds[rowIndex] ".memory_bytes"] ; } ; }
+				if ( runningText == "no" ) { memoryBytes = "-" ; }
+				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\n", featureName, stateName, diskBytes, memoryBytes, runningText, fieldText( detailText )
+				for ( rowIndex = 1 ; rowIndex <= engineCount ; rowIndex++ ) {
+					engineName = engineIds[rowIndex]
 					engineState = ( engineStates[engineName] == "running" || engineStates[engineName] == "stopped" ) ? "installed" : ( engineStates[engineName] == "absent" ? "not-installed" : "broken" )
 					engineDetail = "part=engine"
-					if ( enginePaths[engineName] != "" && enginePaths[engineName] != "none" ) { engineDetail = engineDetail "; path=" enginePaths[engineName] }
-					printf "part\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n", feature, engineName "-engine", engineState, ( engineStates[engineName] == "running" ? "yes" : "no" ), commands( engineState, engineName "-engine" ), field( engineDetail )
+					if ( enginePaths[engineName] != "" && enginePaths[engineName] != "none" ) { engineDetail = engineDetail "; path=" enginePaths[engineName] ; }
+					printf "part\t%s\t%s\t%s\t-\t-\t%s\t%s\t%s\n", featureName, engineName "-engine", engineState, ( engineStates[engineName] == "running" ? "yes" : "no" ), commandRow( engineState, engineName "-engine" ), fieldText( engineDetail )
 				}
-				for ( n = 1 ; n <= count ; n++ ) {
-					id = ids[n] ; pstate = norm( values["part." id ".state"] )
-					pdetail = "part=" values["part." id ".part"] ( ( "part." id ".why" ) in values ? "; why=" values["part." id ".why"] : "" )
-					printf "part\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", feature, id, pstate, values["part." id ".disk_bytes"], values["part." id ".memory_bytes"], values["part." id ".running"], commands( pstate, id ), field( pdetail )
+				for ( rowIndex = 1 ; rowIndex <= partCount ; rowIndex++ ) {
+					partId = partIds[rowIndex] ; partState = normState( valueMap["part." partId ".state"] )
+					partDetail = "part=" valueMap["part." partId ".part"] ( ( "part." partId ".why" ) in valueMap ? "; why=" valueMap["part." partId ".why"] : "" )
+					printf "part\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", featureName, partId, partState, valueMap["part." partId ".disk_bytes"], valueMap["part." partId ".memory_bytes"], valueMap["part." partId ".running"], commandRow( partState, partId ), fieldText( partDetail )
 				}
 			} else {
 				## a feature of one part, itself: its commands are on its row, and its part is named for the feature
-				part = feature ; sub( /^setup\.feature-/, "", part )
-				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t%s\t%s\n", feature, state, disk, memory, running, ( lines == 0 ) ? "-\t-\t-" : commands( state, part ), field( detail )
+				partName = featureName ; sub( /^setup\.feature-/, "", partName )
+				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t%s\t%s\n", featureName, stateName, diskBytes, memoryBytes, runningText, ( lineCount == 0 ) ? "-\t-\t-" : commandRow( stateName, partName ), fieldText( detailText )
 			}
 		}'
 }
 
 ## The state of one part of a feature in a check's text, on standard input; rc 1 where the feature has no such part.
 AgentsToolsManagerFeaturePartState(){ ## feature, part
-	LC_ALL=C awk -v feature="$1" -v part="$2" '
-		function norm( text ) {
-			if ( text == "installed" ) { return "installed" ; }
-			if ( text == "not installed" ) { return "not-installed" ; }
-			if ( text == "not supported here" ) { return "unsupported" ; }
+	LC_ALL=C awk -v featureName="$1" -v partName="$2" '
+		function normState( stateText ) {
+			if ( stateText == "installed" ) { return "installed" ; }
+			if ( stateText == "not installed" ) { return "not-installed" ; }
+			if ( stateText == "not supported here" ) { return "unsupported" ; }
 			return "broken"
 		}
 		{
-			at = index( $0, ": " ) ; if ( at == 0 ) { next ; }
-			key = substr( $0, 1, at - 1 ) ; value = substr( $0, at + 2 )
-			lines++
-			if ( first == "" && ( value == "installed" || value == "not installed" || value == "broken" || value == "not supported here" ) ) { first = value ; next ; }
-			if ( key ~ /^part\..*\.part$/ ) { parts[substr( key, 6, length( key ) - 10 )] = value ; anyparts = 1 ; }
-			if ( key == "part." part ".state" ) { found = norm( value ) ; }
-			if ( key ~ /^engine\.[a-z]+\.state$/ ) {
-				engineName = substr( key, 8, length( key ) - 13 )
-				if ( part == engineName "-engine" ) { found = ( value == "running" || value == "stopped" ) ? "installed" : ( value == "absent" ? "not-installed" : "broken" ) ; }
+			colonIndex = index( $0, ": " ) ; if ( colonIndex == 0 ) { next ; }
+			keyName = substr( $0, 1, colonIndex - 1 ) ; valueText = substr( $0, colonIndex + 2 )
+			lineCount++
+			if ( firstValue == "" && ( valueText == "installed" || valueText == "not installed" || valueText == "broken" || valueText == "not supported here" ) ) { firstValue = valueText ; next ; }
+			if ( keyName ~ /^part\..*\.part$/ ) { partMap[substr( keyName, 6, length( keyName ) - 10 )] = valueText ; anyPartsFlag = 1 ; }
+			if ( keyName == "part." partName ".state" ) { foundState = normState( valueText ) ; }
+			if ( keyName ~ /^engine\.[a-z]+\.state$/ ) {
+				engineName = substr( keyName, 8, length( keyName ) - 13 )
+				if ( partName == engineName "-engine" ) { foundState = ( valueText == "running" || valueText == "stopped" ) ? "installed" : ( valueText == "absent" ? "not-installed" : "broken" ) ; }
 			}
 		}
 		END {
-			if ( found != "" ) { print found ; exit 0 ; }
-			if ( anyparts ) { exit 1 ; }
-			one = feature ; sub( /^setup\.feature-/, "", one )
-			if ( part != one || lines == 0 ) { exit 1 ; }
-			print norm( first )
+			if ( foundState != "" ) { print foundState ; exit 0 ; }
+			if ( anyPartsFlag ) { exit 1 ; }
+			oneName = featureName ; sub( /^setup\.feature-/, "", oneName )
+			if ( partName != oneName || lineCount == 0 ) { exit 1 ; }
+			print normState( firstValue )
 		}'
 }
 
 ## The value of one key of a check or plan text, on standard input: the first line that has it.
 AgentsToolsManagerFeatureValue(){ ## key
-	LC_ALL=C awk -v wanted="$1" '{ at = index( $0, ": " ) ; if ( at > 0 && substr( $0, 1, at - 1 ) == wanted ) { print substr( $0, at + 2 ) ; found = 1 ; exit ; } ; } END { exit ( found ? 0 : 1 ) ; }'
+	LC_ALL=C awk -v wantedKey="$1" '{ colonIndex = index( $0, ": " ) ; if ( colonIndex > 0 && substr( $0, 1, colonIndex - 1 ) == wantedKey ) { print substr( $0, colonIndex + 2 ) ; foundFlag = 1 ; exit ; } ; } END { exit ( foundFlag ? 0 : 1 ) ; }'
 }
 
 ## One refusal line, rc 1: nothing was done.

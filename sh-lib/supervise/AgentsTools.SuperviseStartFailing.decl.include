@@ -26,17 +26,17 @@ AgentsToolsSuperviseStartFailing(){ ## workspace, now, table
 			failWhy="$( LC_ALL=C grep -m1 -E 'ERROR|No such file|line [0-9]+: |command not found|unbound variable' "$failLog" 2> /dev/null | LC_ALL=C cut -c1-140 )" || :
 		fi
 		printf 'start-failing %s %s %s failed=%s last=%sm why=%s\n' "${failWs##*/}" "${failSid:0:8}" "$failMember" "$failCount" "$failAge" "${failWhy:-none in its log}"
-	done <<< "$( printf '%s\n' "$3" | LC_ALL=C awk -F'\t' -v now="$failNow" '
+	done <<< "$( printf '%s\n' "$3" | LC_ALL=C awk -F'\t' -v nowEpoch="$failNow" '
 		$5 == "" || $3 !~ /^[0-9]+$/ { next ; }
-		$7 == "spawn-started" { open[$5] = 1 ; next ; }
-		$7 == "spawn-failed" && now - $3 <= 3600 {
-			failed[$5]++ ; member[$5] = $6
+		$7 == "spawn-started" { openSessions[$5] = 1 ; next ; }
+		$7 == "spawn-failed" && nowEpoch - $3 <= 3600 {
+			failedCounts[$5]++ ; memberNames[$5] = $6
 			if ( !( $5 in lastAt ) || $3 > lastAt[$5] ) { lastAt[$5] = $3 ; lastSpid[$5] = $4 ; }
 		}
 		END {
-			for ( sid in failed ) {
-				if ( failed[sid] < 2 || ( sid in open ) ) continue
-				print sid, member[sid], failed[sid], int( ( now - lastAt[sid] ) / 60 ), lastSpid[sid]
+			for ( sessionId in failedCounts ) {
+				if ( failedCounts[sessionId] < 2 || ( sessionId in openSessions ) ) continue
+				print sessionId, memberNames[sessionId], failedCounts[sessionId], int( ( nowEpoch - lastAt[sessionId] ) / 60 ), lastSpid[sessionId]
 			}
 		}' )"
 }

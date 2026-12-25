@@ -52,7 +52,7 @@ AgentsToolsTestingFolders(){ ## workspace root, op name for messages
 	foldersSelected="$( Distro ListDistroProjects --select-all )" || { echo "⛔ ERROR: $foldersOp: COULD-NOT-CHECK the testing directives: ListDistroProjects --select-all failed for workspace $foldersWs" >&2 ; return 2 ; }
 	[ -n "$foldersSelected" ] || return 3
 	foldersRows="$( AgentsToolsGrantsDeclared "$foldersSelected" "$foldersOp" )" || { echo "⛔ ERROR: $foldersOp: COULD-NOT-CHECK the testing directives: ListDistroDeclares failed for workspace $foldersWs" >&2 ; return 2 ; }
-	[ -z "$foldersRows" ] || printf '%s\n' "$foldersRows" | awk -F'\t' -v ws="$foldersWs" 'NF == 2 { print ws "/source/" $1 "/" $2 ; }'
+	[ -z "$foldersRows" ] || printf '%s\n' "$foldersRows" | awk -F'\t' -v workspacePath="$foldersWs" 'NF == 2 { print workspacePath "/source/" $1 "/" $2 ; }'
 }
 
 AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messages

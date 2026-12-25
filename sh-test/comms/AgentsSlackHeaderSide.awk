@@ -8,4 +8,4 @@
 	if ( headSide == "before" ) { headOut = substr( headLine, 1, headAt - 1 ) ; headDone = 1 ; next ; }
 	headRest = substr( headLine, headAt + length( headSep ) ) ; sub( /\.$/, "", headRest ) ; headOut = headRest ; headDone = 1 ; next ;
 }
-END { if ( headDone ) { print headOut ; } }
+END { if ( headDone ) { print headOut ; } ; }

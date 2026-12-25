@@ -131,21 +131,21 @@ rigScan(){ ## -- the supervisor's scan of this rig
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigScanFn" --supervise-scan --workspace "$rigWs" ) 2>&1
 }
 rigRunWord(){ ## run id, field -- that field of its `run` line
-	rigScan | awk -v want="$1" -v field="$2" '$1 == "run" && $3 == want { print $field ; }' | head -1
+	rigScan | awk -v wantText="$1" -v fieldIndex="$2" '$1 == "run" && $3 == wantText { print $fieldIndex ; }' | head -1
 }
 rigDerived(){ ## run id -- the registry's own word for it
 	rigWantRun="$1"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ) 2>&1 \
-		| awk -v want="$rigWantRun" 'NF == 13 && $8 == want { print $13 ; }' | head -1
+		| awk -v wantText="$rigWantRun" 'NF == 13 && $8 == wantText { print $13 ; }' | head -1
 }
 rigJudged(){ ## session id -- what the control thread's own judging says of it
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '. "$1" ; . "$2" ; AgentsToolsRegistryRenderSpawnedSessions agents | LC_ALL=C awk "NF == 13 && \$2 != \"-\"" | AgentsToolsSessionControlStartJudged' \
 			rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.decl.include" ) 2>&1 \
-		| awk -v want="$1" '$1 == want { print $2 ; }' | head -1
+		| awk -v wantText="$1" '$1 == wantText { print $2 ; }' | head -1
 }
 rigReacted(){ LC_ALL=C tr '\n' ' ' < "$rigSlack/react" 2> /dev/null || : ; }
 rigSection(){ : > "$rigSlack/react" ; }

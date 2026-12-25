@@ -110,22 +110,22 @@ rigRun(){ ## workspace, operation and arguments... -- the tool there, rig HOME, 
 ## The skillset grant rows over a path: rows whose note is `<workspace>:skillset`, so a registry
 ## row of the same glob is never counted.
 rigSkillRows(){ ## index, glob, verb
-	awk -F'\t' -v want="$2" -v verb="$3" '$3 == want && $2 == verb && $6 ~ /:skillset$/ { n++ ; } END { print n + 0 ; }' "$1"
+	awk -F'\t' -v wantGlob="$2" -v verbName="$3" '$3 == wantGlob && $2 == verbName && $6 ~ /:skillset$/ { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
 }
 rigOwnSkillset(){ ## index, workspace
-	awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $6 ~ /:skillset$/ { n++ ; } END { print n + 0 ; }' "$1"
+	awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $6 ~ /:skillset$/ { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
 }
 rigSeat(){ ## index, verb, glob
 	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
-		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { member[$1] = 1 ; }
-		$2 == seatVerb && $3 == seatGlob { held[$1]++ ; }
+		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { memberSet[$1] = 1 ; }
+		$2 == seatVerb && $3 == seatGlob { heldCount[$1]++ ; }
 		END {
-			all = 0 ; for ( one in member ) all++
-			if ( all == 0 ) { print "no-member" ; exit ; }
-			seated = 0
-			for ( one in member ) if ( ( one in held ) && held[one] == 1 ) seated++
-			if ( seated == all ) { print "all-one" ; exit ; }
-			printf "%d/%d\n", seated, all
+			allCount = 0 ; for ( memberId in memberSet ) allCount++
+			if ( allCount == 0 ) { print "no-member" ; exit ; }
+			seatedCount = 0
+			for ( memberId in memberSet ) if ( ( memberId in heldCount ) && heldCount[memberId] == 1 ) seatedCount++
+			if ( seatedCount == allCount ) { print "all-one" ; exit ; }
+			printf "%d/%d\n", seatedCount, allCount
 		}' "$1"
 }
 

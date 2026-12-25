@@ -88,7 +88,7 @@ rigRun(){ ## environment words..., then the tool arguments after `--` -- one dis
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_THREAD RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" ${runEnv[@]+"${runEnv[@]}"} bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigCalls(){ ## method -- the identities that method was called under, in order, comma-separated
-	awk -v want="$1" '$1 == want { printf "%s%s", sep, $2 ; sep = "," ; }' "$rigTmp/calls"
+	awk -v wantText="$1" '$1 == wantText { printf "%s%s", sepText, $2 ; sepText = "," ; }' "$rigTmp/calls"
 }
 
 echo "-- 1. a send that fell back to the bot, then a read of its thread --"

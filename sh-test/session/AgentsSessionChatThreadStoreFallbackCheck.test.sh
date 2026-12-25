@@ -88,7 +88,7 @@ rigAssert "the answer is the rig's own root" "$( printf '%s\n' "$rigAnswer" | aw
 
 echo "-- 2. control of the fixture: the registry carries the thread, and the folder disagrees with it --"
 rigAssert "the rebuilt registry carries the thread in its tenth column" \
-	"$( awk -v want="$rigRegThread" '$10 == want { print $2 ; }' "$rigWs/.local/agents/spawned-sessions.registry" )" "rig-reg-sess"
+	"$( awk -v wantText="$rigRegThread" '$10 == wantText { print $2 ; }' "$rigWs/.local/agents/spawned-sessions.registry" )" "rig-reg-sess"
 rigAssert "and that session's own folder names another thread" \
 	"$( cat "$rigWs/.local/agents/sessions/rig-reg-sess/session.thread" )" "$rigOtherThread"
 

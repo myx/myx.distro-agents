@@ -3,4 +3,4 @@
 NR == 1 && $0 != "---" { exit ; }
 NR > 1 && $0 == "---" { exit ; }
 index($0, wantName ": ") == 1 { print substr($0, length(wantName) + 3) ; headerFound = 1 ; exit ; }
-END { if ( ! headerFound ) { print "absent" ; } }
+END { if ( ! headerFound ) { print "absent" ; } ; }

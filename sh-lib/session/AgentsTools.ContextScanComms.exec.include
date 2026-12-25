@@ -348,7 +348,7 @@
 								printf '%s %s %s\n' "$parseAll" "$parseKept" "$(( parseAll - parseKept ))" > "$sourcePrefetchDir/dropped.$1"
 							fi
 							## Fresh targets carry their latest reply; known-stale ones are kept apart.
-							if parseFound="$( printf '%s\n' "$parseJson" | VANE_ID="$ownSlackId" LC_ALL=C awk -v channel="$fetchChannel" -v oldest="$fetchFloor" -v stale=1 -v latest=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+							if parseFound="$( printf '%s\n' "$parseJson" | VANE_ID="$ownSlackId" LC_ALL=C awk -v channelId="$fetchChannel" -v oldestTs="$fetchFloor" -v staleFlag=1 -v latestFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 							-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk" )" ; then
 								if [ -n "$parseFound" ] ; then
 									## The discovering source is kept beside each target: two sources hold two floors for one thread.

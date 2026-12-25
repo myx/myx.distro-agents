@@ -65,8 +65,8 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## nothing, so the two sets are named apart rather than run together.
 		local gatingHit=""
 		if [ "$styleRc" = "1" ] ; then
-			gatingHit="$( printf '%s\n' "$styleFaults" | awk -F'\t' -v gating=" $gatingPredicates " '
-				NF && index( gating, " " $1 " " ) > 0 && !( $1 in seen ) { seen[$1] = 1 ; printf "%s%s", sep, $1 ; sep = " " ; }
+			gatingHit="$( printf '%s\n' "$styleFaults" | awk -F'\t' -v gatingText=" $gatingPredicates " '
+				NF && index( gatingText, " " $1 " " ) > 0 && !( $1 in seenSet ) { seenSet[$1] = 1 ; printf "%s%s", sepText, $1 ; sepText = " " ; }
 			' )"
 		fi
 		if [ "$styleRc" = "1" ] && [ -z "$gatingHit" ] ; then
@@ -75,10 +75,10 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 			## The correction: what was not sent and why, each fault on its own line, then what
 			## to do. The faults that hold the message back first; any other, said as reported only.
 			echo "CORRECTION: $MDSC_CMD: this message was NOT sent and must be corrected and sent again. It is over the team's plain-language limits. This is a correction for the sender to make, never a refusal or a denial: there is no limit on attempts, and every attempt is measured the same way. Only the sender's own words are measured: a quoted line, code and a line the tooling adds are left out." >&2
-			printf '%s\n' "$styleFaults" | awk -F'\t' -v gating=" $gatingPredicates " '
-				NF >= 2 && index( gating, " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; next ; }
-				NF >= 2 { kept[++keptTotal] = $1 ": " $2 ; }
-				END { for ( keptIndex = 1 ; keptIndex <= keptTotal ; keptIndex++ ) { printf "- reported only, this does not hold the message back: %s\n", kept[keptIndex] ; } ; }
+			printf '%s\n' "$styleFaults" | awk -F'\t' -v gatingText=" $gatingPredicates " '
+				NF >= 2 && index( gatingText, " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; next ; }
+				NF >= 2 { keptList[++keptTotal] = $1 ": " $2 ; }
+				END { for ( keptIndex = 1 ; keptIndex <= keptTotal ; keptIndex++ ) { printf "- reported only, this does not hold the message back: %s\n", keptList[keptIndex] ; } ; }
 			' >&2
 			echo "NEXT: rewrite the sentences or paragraphs named above and send the message again" >&2
 		else
@@ -103,10 +103,10 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 			## the two must never be counted together.
 			local rowKind=report
 			[ -z "$gatingHit" ] || rowKind=refusal
-			printf '%s\n' "$styleFaults" | LC_ALL=C awk -v stamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
-				-v who="$styleMember" -v declared="${styleGroup:-message}" -v dest="$styleTarget" \
+			printf '%s\n' "$styleFaults" | LC_ALL=C awk -v stampText="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
+				-v memberName="$styleMember" -v declaredGroup="${styleGroup:-message}" -v destText="$styleTarget" \
 				-v rowKind="$rowKind" '
-				NF { printf "%s\t%s\t%s\t%s\t%s\t%s\n", stamp, rowKind, who, declared, dest, $0 ; }
+				NF { printf "%s\t%s\t%s\t%s\t%s\t%s\n", stampText, rowKind, memberName, declaredGroup, destText, $0 ; }
 			' >> "$refusalLog" || echo "# $MDSC_CMD: the measurement could not be recorded, so nothing counts whether this floor is mis-set." >&2
 			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 			AgentsToolsTeamDataCommitPaths "output-style $rowKind, $styleMember" "$refusalLog"
@@ -149,12 +149,12 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## The text goes in whole: the reader judges whether the declared group
 		## matches what was actually written, and a prefix cannot answer that.
 		## Its newlines and tabs collapse so one declaration stays one row.
-		printf '%s' "$styleText" | LC_ALL=C awk -v stamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
-			-v who="$styleMember" -v declared="$styleGroup" -v dest="$styleTarget" '
-			{ held = held sep $0 ; sep = " " ; }
+		printf '%s' "$styleText" | LC_ALL=C awk -v stampText="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
+			-v memberName="$styleMember" -v declaredGroup="$styleGroup" -v destText="$styleTarget" '
+			{ heldText = heldText sepText $0 ; sepText = " " ; }
 			END {
-				gsub( /\t/, " ", held ) ;
-				printf "%s\tdeclaration\t%s\t%s\t%s\t%s\n", stamp, who, declared, dest, held ;
+				gsub( /\t/, " ", heldText ) ;
+				printf "%s\tdeclaration\t%s\t%s\t%s\t%s\n", stampText, memberName, declaredGroup, destText, heldText ;
 			}
 		' >> "$declarationLog" || {
 			echo "⛔ ERROR: $MDSC_CMD: the --text-group $styleGroup declaration could not be appended to the audit store, so NOTHING WAS SENT. A declaration that leaves no trace is the silent off switch this design refuses." >&2

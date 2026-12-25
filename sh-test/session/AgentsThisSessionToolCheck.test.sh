@@ -73,7 +73,7 @@ rigScene(){ ## scenario name
 rigChatFirst(){ sed -n '1s/^[^ ]* //p' "$rigChat/session.chat" 2> /dev/null ; }
 ## How many lines the chat file held at the moment of a post: the fake curl records it, so a post
 ## whose message was recorded first is told from one recorded after.
-rigHeldAtPost(){ awk -v want="${1:-1}" '$1 == want { print $2 ; exit ; }' "$rigScn/at-post" 2> /dev/null ; }
+rigHeldAtPost(){ awk -v wantNumber="${1:-1}" '$1 == wantNumber { print $2 ; exit ; }' "$rigScn/at-post" 2> /dev/null ; }
 ## How many posts the fake curl answered.
 rigPosts(){ cat "$rigScn/posts" 2> /dev/null || printf '0' ; }
 

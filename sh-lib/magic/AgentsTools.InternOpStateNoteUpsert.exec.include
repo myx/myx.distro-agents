@@ -127,10 +127,10 @@
 		if printf '%s\n' "$lockFields" | grep -qx 'state: heartbeat-running' ; then
 			local refreshDate
 			refreshDate="$( AgentsToolsRecheckDate 15 )"
-			lockFields="$( printf '%s\n' "$lockFields" | awk -v recheck="recheck-date: $refreshDate" '
-				/^recheck-date: / { print recheck ; done = 1 ; next ; }
+			lockFields="$( printf '%s\n' "$lockFields" | awk -v recheckText="recheck-date: $refreshDate" '
+				/^recheck-date: / { print recheckText ; doneFlag = 1 ; next ; }
 				{ print ; }
-				END { if (!done) print recheck ; }
+				END { if (!doneFlag) print recheckText ; }
 			' )"
 		fi
 		## Excludes the same lock-owned allowlist $lockFields already carries,
@@ -155,8 +155,8 @@
 		callerBody="$( printf '%s\n' "$content" | awk '
 			NR==1 { if ($0=="---") { hasFm=1 ; } ; }
 			hasFm {
-				if ($0=="---") { delims++ ; next ; }
-				if (delims >= 2) print
+				if ($0=="---") { delimCount++ ; next ; }
+				if (delimCount >= 2) print
 				next
 			}
 			{ print ; }
@@ -172,8 +172,8 @@
 		## adding exactly one, makes the separator idempotent regardless of
 		## how many blank lines the input happened to carry.
 		callerBody="$( printf '%s\n' "$callerBody" | awk '
-			BEGIN { started = 0 ; }
-			{ if (!started && $0 == "") next ; started = 1 ; print ; }
+			BEGIN { startedFlag = 0 ; }
+			{ if (!startedFlag && $0 == "") next ; startedFlag = 1 ; print ; }
 		' )"
 		## Defense in depth: whatever the cause (a future edge case, not only
 		## the two fixed above), extraction producing nothing at all from a

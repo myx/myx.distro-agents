@@ -93,10 +93,10 @@ rigPointerSet(){ ## reader, value
 	( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatPointerSet "$rigSession" "$1" "$2" )
 }
 rigPointer(){ ## reader
-	awk -F'\t' -v want="$1" '$1 == want { print $2 ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }' "$rigChat/session.chat.pointers" 2> /dev/null || printf 'no-pointers'
+	awk -F'\t' -v wantBlock="$1" '$1 == wantBlock { print $2 ; foundFlag = 1 ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$rigChat/session.chat.pointers" 2> /dev/null || printf 'no-pointers'
 }
 rigSeenOf(){ ## block number -- the seen field of its index line
-	awk -F'\t' -v want="$1" '$1 == want { print $6 ; found = 1 ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$rigChat/session.chat.index" 2> /dev/null || printf 'no-index'
+	awk -F'\t' -v wantBlock="$1" '$1 == wantBlock { print $6 ; foundFlag = 1 ; } END { if ( ! foundFlag ) { print "no-such-block" ; } ; }' "$rigChat/session.chat.index" 2> /dev/null || printf 'no-index'
 }
 ## The thread as the wait scenes leave it: block 1 is old, and the pointer of the member is just past it.
 rigSeedWait(){
@@ -126,11 +126,11 @@ rigCall(){ ## name, member (empty: none), role, operation and its arguments...
 	rigRc="$callRc"
 }
 rigMarks(){ ## the RIG- marks the last output holds, comma-joined, in order
-	awk '/^RIG-/ { printf "%s%s", ( n++ ? "," : "" ), $1 ; }' "$rigOut"
+	awk '/^RIG-/ { printf "%s%s", ( rowCount++ ? "," : "" ), $1 ; }' "$rigOut"
 }
 rigFloor(){ ## member, role (executor|participant) -- what the floor of the member delivers now, the pointer moved once it is
 	( export MMDAPP="$rigWs" ; unset MDAT_SPAWN_SESSION_ID ; [ "$2" != participant ] || export MDAT_SPAWN_SESSION_ID=rig-spawn-participant ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" \
-		&& AgentsToolsSessionChatFloor "$rigSession" "$1" "" deliver ) | awk '/^RIG-/ { printf "%s%s", ( n++ ? "," : "" ), $1 ; }'
+		&& AgentsToolsSessionChatFloor "$rigSession" "$1" "" deliver ) | awk '/^RIG-/ { printf "%s%s", ( rowCount++ ? "," : "" ), $1 ; }'
 }
 rigHolds(){ ## fixed string -- how many lines of the last output hold it
 	grep -c -F -- "$1" "$rigOut" || :

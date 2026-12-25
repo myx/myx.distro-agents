@@ -22,7 +22,7 @@ rigAgeLow=$(( ( $( date +%s ) - rigNow + 1800 ) / 60 ))
 rigOut="$( rigScan )"
 rigAgeHigh=$(( ( $( date +%s ) - rigNow + 1800 ) / 60 ))
 rigAssert "two waiting requests read retest-queue" "$( rigKindHas retest-queue 'waiting=2' )" "1"
-rigAssert "and the oldest of them sets the age" "$( LC_ALL=C awk -v got="$( rigKind retest-queue | LC_ALL=C sed -n 's/.*oldest=\([0-9][0-9]*\)m .*/\1/p' )" -v low="$rigAgeLow" -v high="$rigAgeHigh" 'BEGIN { print ( got ~ /^[0-9]+$/ && got + 0 >= low + 0 && got + 0 <= high + 0 ) ; }' )" "1"
+rigAssert "and the oldest of them sets the age" "$( LC_ALL=C awk -v gotMinutes="$( rigKind retest-queue | LC_ALL=C sed -n 's/.*oldest=\([0-9][0-9]*\)m .*/\1/p' )" -v lowMinutes="$rigAgeLow" -v highMinutes="$rigAgeHigh" 'BEGIN { print ( gotMinutes ~ /^[0-9]+$/ && gotMinutes + 0 >= lowMinutes + 0 && gotMinutes + 0 <= highMinutes + 0 ) ; }' )" "1"
 rigAssert "and no lock reads holder=none" "$( rigKindHas retest-queue 'holder=none' )" "1"
 
 mkdir -p "$rigHome/.agents/magic-team/retest-queue/drain.lock"

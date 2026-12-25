@@ -58,13 +58,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigLong(){ ## character, count -- that many of it
-	awk -v rigChar="$1" -v rigCount="$2" 'BEGIN { for ( rigAt = 1 ; rigAt <= rigCount ; rigAt++ ) { printf "%s", rigChar ; } }'
+	awk -v rigChar="$1" -v rigCount="$2" 'BEGIN { for ( rigAt = 1 ; rigAt <= rigCount ; rigAt++ ) { printf "%s", rigChar ; } ; }'
 }
 rigCount(){ ## file, fixed text -- how many lines hold it
 	grep -c -F -- "$2" "$1" || :
 }
 rigAt(){ ## file, line head (a fixed start of a line) -- the number of the first line that starts so, 0 where none
-	awk -v rigHead="$2" 'index( $0, rigHead ) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) { print 0 ; } }' "$1"
+	awk -v rigHead="$2" 'index( $0, rigHead ) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) { print 0 ; } ; }' "$1"
 }
 rigSection(){ ## file, heading line -- the lines of that section, up to the next `## ` heading
 	awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## / { on = 0 ; } on' "$1"
@@ -332,7 +332,7 @@ rigAssert "the entry has the newest three lines of its Decisions, and not the ol
 rigAssert "the handbacks ready for the duty carry the first 300 bytes of the handback line, and the ready line is as it was" "$( rigSection "$rigKeep" '## Handbacks ready for the duty' | LC_ALL=C grep -F -- '- task-20261121T0200Z-rig-rev-duty [review-by: keeper-rig.work-duty.routine] | ' | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' ):$( rigSection "$rigKeep" '## Handbacks ready for the duty' | grep -c -x -F '# ready: 1' || : )" "300:1"
 
 echo "-- I. the order of a member's scan --"
-rigOrder="$( awk 'BEGIN { want = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", head, "|" ) ; } { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] && $0 ~ head[rigAt] ) { seen[rigAt] = NR ; } } } END { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] || ( rigAt > 1 && seen[rigAt] < seen[rigAt - 1] ) ) { print "out-of-order-at:" head[rigAt] ; exit ; } } print "in-order" ; }' "$rigKeep" )"
+rigOrder="$( awk 'BEGIN { want = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", head, "|" ) ; } { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] && $0 ~ head[rigAt] ) { seen[rigAt] = NR ; } ; } ; } END { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] || ( rigAt > 1 && seen[rigAt] < seen[rigAt - 1] ) ) { print "out-of-order-at:" head[rigAt] ; exit ; } ; } print "in-order" ; }' "$rigKeep" )"
 rigAssert "handbacks ready, inquiries, what is addressed to the member, board items, notes, then the Decisions of the epics" "$rigOrder" in-order
 
 echo "-- H. the process-inbox scan --"
@@ -358,7 +358,7 @@ rigAssert "the sweep names its bound once, as one number, and passes it" "$( rig
 ## The size of each scan of this rig, section by section, as measured lines of the log: no assertion rests on them.
 rigMeasure(){ ## label, scan file
 	LC_ALL=C awk -v rigLabel="$1" '
-		function rigFlush() { if ( rigName != "" ) { printf "  measured: %s | %s | %d bytes\n", rigLabel, rigName, rigBytes ; } }
+		function rigFlush() { if ( rigName != "" ) { printf "  measured: %s | %s | %d bytes\n", rigLabel, rigName, rigBytes ; } ; }
 		BEGIN { rigName = "(opening)" ; }
 		/^## (Active Inbox|Current Inbox|Other Inbox|Board Items|Handbacks|Inquiries standing|Slack|Decisions of|Open steps|review items|board digest|recheck|board dependencies|External owners|permission asks|open asks|spawned sessions|pending replies|team members|running items|Inbox:)/ { rigFlush() ; rigName = $0 ; rigBytes = 0 ; }
 		{ rigBytes += length( $0 ) + 1 ; }

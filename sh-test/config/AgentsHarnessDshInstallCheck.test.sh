@@ -213,9 +213,9 @@ echo "-- 3. another row is kept, and a row of ours with old values is replaced i
 	printf '%s\n' '        keep: me'
 } >> "$rigPatch"
 rigOldWs="$rigTmp/moved-workspace"
-LC_ALL=C awk -v old="$rigOldWs" 'BEGIN { quote = sprintf("%c", 39) ; }
-	/^        command: / { print "        command: " quote old "/DistroAgentsTools.fn.sh" quote ; next ; }
-	/^          MMDAPP: / { print "          MMDAPP: " quote old quote ; next ; }
+LC_ALL=C awk -v oldPath="$rigOldWs" 'BEGIN { quoteChar = sprintf("%c", 39) ; }
+	/^        command: / { print "        command: " quoteChar oldPath "/DistroAgentsTools.fn.sh" quoteChar ; next ; }
+	/^          MMDAPP: / { print "          MMDAPP: " quoteChar oldPath quoteChar ; next ; }
 	{ print ; }
 ' "$rigPatch" > "$rigPatch.corrupt" && mv "$rigPatch.corrupt" "$rigPatch"
 rigAssert "control: the row now holds the old workspace's values"        "$( rigHolds "$rigPatch" "$rigOldWs" )" 2

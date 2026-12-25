@@ -97,7 +97,7 @@ rigSession="$1" ; set --
 . "$RIG_REGISTRIES" || exit 1
 AgentsToolsRegistrySpawnedSessionsRebuild || exit 1
 AgentsToolsRegistryMeasureRows "$MMDAPP/.local/agents/spawned-sessions.registry" rig "$rigSession" 16 fresh > /dev/null || exit 1
-printf '%s\n' "$measuredRows" | awk -v want="$rigSession" '$2 == want { printf "%s", ( said++ ? "/" : "" ) $13 ; }'
+printf '%s\n' "$measuredRows" | awk -v wantText="$rigSession" '$2 == wantText { printf "%s", ( saidCount++ ? "/" : "" ) $13 ; }'
 RIGROW
 rigRowOf(){ ## session id -- the state its run's row reads; a reader that cannot run stops the check
 	local rowSaid

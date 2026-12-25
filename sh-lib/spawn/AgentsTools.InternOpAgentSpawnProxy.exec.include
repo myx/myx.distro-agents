@@ -1140,7 +1140,8 @@ case "$1" in
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 			set +e ; return 1
 		}
-		[ -z "$sessionStateDir" ] || export MDAT_SESSION_FOLDER="$sessionStateDir"
+		## The folder handed down is that of the session the run is in: its own, or the joined session's.
+		[ -z "$sessionStateDir" ] || export MDAT_SESSION_FOLDER="${sessionJoinDir:-$sessionStateDir}"
 		## The project selector words a start gives the session go into its registration, unchanged; the record below carries them as
 		## its project scope, and the kept index names the record, so --product-sessions lists the session.
 		if [ ${#sessionSelectorWords[@]} -gt 0 ] ; then

@@ -31,7 +31,7 @@ agentsDutyScanInlineBytes=300000
 AgentsToolsWorkDutyDispatch(){ ## the scan file
 	LC_ALL=C awk -v blockBound="$agentsDutyScanInlineBytes" '
 		NR == 1 { blockTime = "" ; if ( match( $0, /^.*, taken / ) && RLENGTH < length( $0 ) ) { blockTime = ", taken " substr( $0, RLENGTH + 1 ) ; } ; printf "\n\n## Your scan file%s\n\n", blockTime ; }
-		{ blockBytes += length( $0 ) + 1 ; if ( ! blockCut && blockBytes <= blockBound ) { print ; blockShown = NR ; } else { blockCut = 1 ; } }
+		{ blockBytes += length( $0 ) + 1 ; if ( ! blockCut && blockBytes <= blockBound ) { print ; blockShown = NR ; } else { blockCut = 1 ; } ; }
 		END {
 			if ( NR == 0 ) { printf "\n\n## Your scan file\n\n" ; }
 			if ( blockShown < NR ) {

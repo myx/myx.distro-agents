@@ -51,7 +51,7 @@ rigRecord(){ ## dir-id, session-id, status, extra lines
 	printf -- '---\ntype: spawn\nstatus: %s\nsession-id: %s\n%s---\n\n# %s\n' "$recStatus" "$recSession" "$recRest" "$recId" > "$rigSpawned/$recId/$recId.spawn.md"
 }
 rigHeader(){ ## record file, header
-	LC_ALL=C awk -v want="$2" '$0 == "---" { n++ ; if ( n > 1 ) exit ; next ; } n == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$1" 2> /dev/null || :
+	LC_ALL=C awk -v wantText="$2" '$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, wantText ": " ) == 1 { print substr( $0, length( wantText ) + 3 ) ; exit ; }' "$1" 2> /dev/null || :
 }
 rigRunParent(){ ## parent dir-id -- starts the parent loop in the background, prints its pid
 	( MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null 2>&1 ; AgentsToolsSpawnSessionParent "$2"' _ "$rigInclude" "$1" > /dev/null 2>&1 & printf '%s' "$!" )

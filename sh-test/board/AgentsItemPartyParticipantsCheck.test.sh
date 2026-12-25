@@ -83,7 +83,7 @@ rigWhere(){ ## item file name -- the board state holding it, or not-found
 	printf 'not-found'
 }
 rigReads(){ ## item file name, read word -- that read's own review line, one a line
-	LC_ALL=C awk -v want="review: $2: " '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- [0-9TZ:-]+ [^ ]+ review: / && index( $0, want ) > 0 { print ; }' "$rigData/board/$( rigWhere "$1" )/$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="review: $2: " '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- [0-9TZ:-]+ [^ ]+ review: / && index( $0, wantText ) > 0 { print ; }' "$rigData/board/$( rigWhere "$1" )/$1" 2> /dev/null
 }
 
 echo "-- 1. a member named in participants: records its read, and the Decisions carry it --"

@@ -79,10 +79,10 @@ rigRun(){ ## tool arguments... -- rc in rigRc, stdout in out, stderr in err
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigRows(){ ## kind -- those rows of the last stdout, TAB as a space
-	awk -F'\t' -v kind="$1" '$1 == kind { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
+	awk -F'\t' -v kindName="$1" '$1 == kindName { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
 }
 rigHead(){ ## kind, how many fields -- the first fields of those rows, TAB as a space
-	awk -F'\t' -v kind="$1" -v count="$2" '$1 == kind { line = $1 ; for ( at = 2 ; at <= count ; at++ ) line = line " " $at ; print line ; }' "$rigTmp/out"
+	awk -F'\t' -v kindName="$1" -v fieldCount="$2" '$1 == kindName { rowLine = $1 ; for ( fieldIndex = 2 ; fieldIndex <= fieldCount ; fieldIndex++ ) rowLine = rowLine " " $fieldIndex ; print rowLine ; }' "$rigTmp/out"
 }
 rigCurls(){ [ -f "$rigTmp/curl.calls" ] && awk 'END { print NR + 0 ; }' "$rigTmp/curl.calls" || printf 0 ; }
 

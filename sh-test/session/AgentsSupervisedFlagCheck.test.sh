@@ -70,7 +70,7 @@ rigReadSchedule(){ ## -- the console's own read of the schedule, in the rig
 		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --manager-schedule-read ) 2>&1 < /dev/null
 }
 rigFlagLine(){ ## flag -- its line of --current-flags
-	rigDispatchFlag --current-flags | awk -v want="$1" 'index( $0, want ": " ) == 1 { print ; exit ; }'
+	rigDispatchFlag --current-flags | awk -v wantFlag="$1" 'index( $0, wantFlag ": " ) == 1 { print ; exit ; }'
 }
 rigFlagNames(){ rigDispatchFlag --current-flags | awk -F': ' '/^(worktime|weekend|holidays|emergency|overtime|learning|supervised): / { printf "%s ", $1 ; }' ; }
 rigSettingOf(){ ## key -- the rig's own stored value, or -
@@ -81,7 +81,7 @@ rigSettingOf(){ ## key -- the rig's own stored value, or -
 rigSuperRecords(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
 rigSuperRecord(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | head -1 ; }
 rigHeader(){ ## record, key -- that field of the record's frontmatter
-	LC_ALL=C awk -v want="$2" '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantKey="$2" '$0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 ## The record made live, as a run that still works: a stand-in process named in the rig's own process list, its store
 ## saying it sits in its Wait, and a dismissible thread. The record is written whole rather than edited, so the fields a

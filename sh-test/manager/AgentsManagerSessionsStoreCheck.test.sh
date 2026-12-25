@@ -139,7 +139,7 @@ rigLiveSession(){ ## root, sandbox name, session id, started-at
 ## all, which would be this fixture's fault and never the read's. The last field names the sandbox folder of the session's
 ## run, which is what the close writes there, so the page has a runs block and a record to open for a row it shows.
 rigClosedMoment(){ ## a moment written as a record writes it: its words joined by `_`
-	printf '%s' "$1" | awk '{ for ( at = 1 ; at <= NF ; at++ ) printf "%s%s", ( at > 1 ? "_" : "" ), $at ; }'
+	printf '%s' "$1" | awk '{ for ( fieldIndex = 1 ; fieldIndex <= NF ; fieldIndex++ ) printf "%s%s", ( fieldIndex > 1 ? "_" : "" ), $fieldIndex ; }'
 }
 rigClosedSession(){ ## root, sandbox name, session id, started-at, resolved-at, sequence number
 	local seWs="$1/ws" seBox="$2" seId="$3" seAt="$4" seResolved="$5" seSeq="$6"
@@ -214,7 +214,7 @@ rigSessionsListed(){ ## root -- the session ids the last read printed, sorted
 	awk -F'\t' '$1 == "session" { print $2 ; }' "$1/out" | LC_ALL=C sort | awk '{ printf "%s ", $0 ; }'
 }
 rigSessionRows(){ ## root
-	awk -F'\t' '$1 == "session" { n++ ; } END { print n + 0 ; }' "$1/out"
+	awk -F'\t' '$1 == "session" { sessionCount++ ; } END { print sessionCount + 0 ; }' "$1/out"
 }
 ## A read known to scale with the whole store: every spawn record of a fixture, read by the check itself. It is the
 ## known-bad subject the comparison is shown able to fail on. A file is READ here, not merely opened.
@@ -377,7 +377,7 @@ rigAssert "the live block's token is the seq its session's state carries now" \
 rigStoreWrite "$rigWrWs" "AgentsToolsSessionClosedAppend s-write finished -" || rigRefuse "the closed-line writer failed"
 rigWrClosed="$rigWrWs/.local/agents/closed-sessions.index"
 rigAssert "the close's own writer appends one line, naming the session it closed" \
-	"$( awk -F'\t' '$2 == "s-write" { n++ ; } END { print n + 0 ; }' "$rigWrClosed" 2> /dev/null )" "1"
+	"$( awk -F'\t' '$2 == "s-write" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigWrClosed" 2> /dev/null )" "1"
 rigAssert "the closed line carries its sequence number first, and the end word in the seventh field" \
 	"$( awk -F'\t' '$2 == "s-write" { print $1, $7 ; }' "$rigWrClosed" 2> /dev/null )" "1 finished"
 
@@ -402,12 +402,12 @@ rigClosedBlocks(){ ## root, first sequence number, last sequence number
 ## THE CLOSED FILES A READ OPENED, told by the row each belongs to: its record, its runs block or its state, each named by
 ## the row's own sequence number.
 rigClosedOpened(){ ## root, from, to, in|out -- the files of a row of that range, or of a row outside it
-	rigOpened "$1" | LC_ALL=C awk -v from="$2" -v to="$3" -v want="$4" '
-		{ seq = "" ;
+	rigOpened "$1" | LC_ALL=C awk -v fromSeq="$2" -v toSeq="$3" -v wantSide="$4" '
+		{ rowSeq = "" ;
 		  if ( match( $0, /(sessions\/s-closed-|spawned\/closed|spawned-rows\/closed)[0-9]+/ ) ) {
-			seq = substr( $0, RSTART, RLENGTH ) ; sub( /^.*[^0-9]/, "", seq ) ; }
-		  if ( seq == "" && want == "out" ) next ;
-		  if ( ( want == "in" ) == ( seq != "" && seq + 0 >= from && seq + 0 <= to ) ) print $0 ; }'
+			rowSeq = substr( $0, RSTART, RLENGTH ) ; sub( /^.*[^0-9]/, "", rowSeq ) ; }
+		  if ( rowSeq == "" && wantSide == "out" ) next ;
+		  if ( ( wantSide == "in" ) == ( rowSeq != "" && rowSeq + 0 >= fromSeq && rowSeq + 0 <= toSeq ) ) print $0 ; }'
 }
 rigClosedCount(){ ## root, from, to, in|out
 	rigClosedOpened "$1" "$2" "$3" "$4" | awk 'END { print NR + 0 ; }'

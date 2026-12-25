@@ -16,7 +16,7 @@ AgentsToolsRigRunField(){ ## frame line, path
 AgentsToolsRigRun(){ ## contact id, session id, workspace, frame line
 	local runContact="$1" runSession="$2" runWorkspace="$3" runFrame="$4" runTool runOp runFamily runMember runGate runPattern runArg runWork runRc=0 runArgs=()
 	runTool="$( AgentsToolsRigRunField "$runFrame" toolName )"
-	runFamily="$( LC_ALL=C awk -F'\t' -v tool="$runTool" '/^#/ || NF == 0 { next ; } $1 == tool { print $2 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-proxied-tools.list" )"
+	runFamily="$( LC_ALL=C awk -F'\t' -v toolName="$runTool" '/^#/ || NF == 0 { next ; } $1 == toolName { print $2 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-proxied-tools.list" )"
 	if [ -z "$runFamily" ] ; then
 		## A tool that is not on the list is run only for a contact the console row lets: the gate says which.
 		case "$runTool" in ''|*[!A-Za-z]*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;; esac

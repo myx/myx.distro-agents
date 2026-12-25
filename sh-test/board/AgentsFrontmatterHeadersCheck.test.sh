@@ -133,7 +133,7 @@ rigAssert "a state appended to the one list is made and found with no further co
 
 ## The one awk a call: the count inside each reader's own body, never the whole include.
 rigBody(){ ## file, function name -- that function's body
-	awk -v fn="$2" 'index( $0, fn "()" ) == 1 { inBody = 1 ; next ; } inBody && $0 == "}" { exit ; } inBody { print ; }' "$1"
+	awk -v funcName="$2" 'index( $0, funcName "()" ) == 1 { inBody = 1 ; next ; } inBody && $0 == "}" { exit ; } inBody { print ; }' "$1"
 }
 rigAssert "the run-record reader makes one awk call in its own body" \
 	"$( rigBody "$rigSession" AgentsToolsSessionStoreSessionRunHeadersInto | grep -c 'LC_ALL=C awk' || : )" 1

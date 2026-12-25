@@ -75,11 +75,11 @@ rigSeedList(){ ## the item text
 		bash -c '. "$1" || exit 1 ; AgentsToolsCheckListSeed rig-child "$2" ""' rig "$rigSeed" "$rigMember" > /dev/null 2>&1 )
 }
 ## Line n of the list as stored.
-rigLine(){ awk -v want="$1" '/^- \[[ x~-]\] / { if ( ++n == want ) { print ; exit ; } ; }' "$rigList" 2> /dev/null ; }
+rigLine(){ awk -v wantNumber="$1" '/^- \[[ x~-]\] / { if ( ++matchCount == wantNumber ) { print ; exit ; } ; }' "$rigList" 2> /dev/null ; }
 ## The list and its marks as they stand, for a comparison byte for byte.
 rigSnap(){ cat "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
 ## The list and its marks with line n of the list left out.
-rigSnapBut(){ awk -v skip="$1" '/^- \[[ x~]\] / { if ( ++n == skip ) next ; } { print ; }' "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
+rigSnapBut(){ awk -v skipNumber="$1" '/^- \[[ x~]\] / { if ( ++matchCount == skipNumber ) next ; } { print ; }' "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
 
 rigSeedList RIG-PARENT-ITEM
 rigCall '{"todos":[{"content":"RIG-ALPHA","status":"pending","activeForm":"Doing alpha","due":"2030-01-01 10:00 +0000"},{"content":"RIG-BETA","status":"pending","activeForm":"Doing beta"},{"content":"RIG-GAMMA","status":"in_progress","activeForm":"Doing gamma"},{"content":"RIG-GAMMA-TWO","status":"pending","activeForm":"Doing gamma two"}]}' > /dev/null

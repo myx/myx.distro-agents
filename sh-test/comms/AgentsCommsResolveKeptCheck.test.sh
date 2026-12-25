@@ -37,7 +37,7 @@ rigFile="$MMDAPP/.local/cache/comms/slack/.resolve-rig-member.txt"
 printf 'CRIGOLD01:1793000000.000100\t%s\tCHANNEL=CRIGOLD01\037THREAD_TS=1793000000.000100\n' "$(( rigNow - 172800 ))" > "$rigFile"
 printf 'CRIGOLD02:1793000000.000200\t%s\tCHANNEL=CRIGOLD02\037THREAD_TS=1793000000.000200\n' "$(( rigNow - 90000 ))" >> "$rigFile"
 printf 'CRIGDAY01:1793000000.000300\t%s\tCHANNEL=CRIGDAY01\037THREAD_TS=1793000000.000300\n' "$(( rigNow - 60 ))" >> "$rigFile"
-rigOldRows(){ awk -F'\t' -v now="$( date +%s )" 'now - $2 >= 86400 { old++ ; } END { print old + 0 ; }' "$rigFile" ; }
+rigOldRows(){ awk -F'\t' -v nowEpoch="$( date +%s )" 'nowEpoch - $2 >= 86400 { oldCount++ ; } END { print oldCount + 0 ; }' "$rigFile" ; }
 
 echo "-- 1. a row kept within the day is served, and no fresh resolution runs --"
 rigOut="$( AgentsToolsCommsResolveTargetAddress CRIGDAY01:1793000000.000300 rig-member | LC_ALL=C tr '\n' ' ' )"

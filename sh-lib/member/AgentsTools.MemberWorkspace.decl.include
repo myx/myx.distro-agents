@@ -85,21 +85,21 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	esac
 	[ -f "$resolveIndex" ] || return 0
 	resolveHere="$( cd "$MMDAPP" 2>/dev/null && pwd )" || resolveHere="${MMDAPP%/}"
-	resolveRows="$( awk -F'\t' -v who="$resolveMember" -v here="$resolveHere" '
+	resolveRows="$( awk -F'\t' -v memberName="$resolveMember" -v hereRoot="$resolveHere" '
 		NF < 5 { next ; }
-		$2 == here { tracked = 1 ; }
-		$1 == who {
-			found = 1
+		$2 == hereRoot { trackedFlag = 1 ; }
+		$1 == memberName {
+			foundFlag = 1
 			if ( $3 == "source-declared" ) { next ; }
-			if ( $2 == here ) { present = 1 ; }
-			switchable = 1 ; rows = rows $2 "\t" $3 "\n"
+			if ( $2 == hereRoot ) { presentFlag = 1 ; }
+			switchableFlag = 1 ; rowText = rowText $2 "\t" $3 "\n"
 		}
 		END {
-			if ( ! found ) { print "unknown" ; exit ; }
-			if ( ! tracked ) { print "untracked" ; exit ; }
-			if ( present || ! switchable ) { print "present" ; exit ; }
+			if ( ! foundFlag ) { print "unknown" ; exit ; }
+			if ( ! trackedFlag ) { print "untracked" ; exit ; }
+			if ( presentFlag || ! switchableFlag ) { print "present" ; exit ; }
 			print "switch" ;
-			printf "%s", rows ;
+			printf "%s", rowText ;
 		}
 	' "$resolveIndex" )"
 	[ "${resolveRows%%$'\n'*}" = "switch" ] || return 0
@@ -109,7 +109,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
 	## workspace an invited member came from is often known only there.
 	resolveTracked="$resolveTracked"$'\n'"$( awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
-	resolveHome="$( awk -F'\t' -v who="$resolveMember" '$1 == who { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
+	resolveHome="$( awk -F'\t' -v memberName="$resolveMember" '$1 == memberName { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
 	for resolveWanted in home source-symlink any ; do
 		while IFS=$'\t' read -r resolveRoot resolveKind ; do
 			[ -n "$resolveRoot" ] || continue
@@ -125,7 +125,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 		[ -z "$resolvePath" ] || break
 	done
 	if [ -z "$resolvePath" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $resolveOp: member '$resolveMember' is in the team members index but is present in no tracked workspace -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and its own workspace was looked for among the tracked workspaces of this machine (${HOME:-}/.agents/magic-team), which hold none of: $( printf '%s\n' "$resolveRows" | awk -F'\t' 'NF { printf "%s%s", sep, $1 ; sep = ", " ; }' )" >&2
+		echo "⛔ ERROR: $MDSC_CMD $resolveOp: member '$resolveMember' is in the team members index but is present in no tracked workspace -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and its own workspace was looked for among the tracked workspaces of this machine (${HOME:-}/.agents/magic-team), which hold none of: $( printf '%s\n' "$resolveRows" | awk -F'\t' 'NF { printf "%s%s", sepText, $1 ; sepText = ", " ; }' )" >&2
 		return 1
 	fi
 	if [ ! -d "$resolvePath" ] ; then

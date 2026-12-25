@@ -20,7 +20,7 @@ queueDue="$( AgentsToolsBoardStatesItemDue ${queueFiles[@]+"${queueFiles[@]}"} )
 printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n'
 ## One awk pass: the due rows first, then the frontmatter of every file, then one sorted row a file.
 printf '%s\n' "$queueDue" | LC_ALL=C awk -v boardRoot="$MDAT_DATA_ROOT/board/" -v priorityFile="$MMDAPP/.local/agents/board-dependencies.priority" '
-	BEGIN { while ( ( getline keptRow < priorityFile ) > 0 ) { split( keptRow, keptPart, "\t" ) ; keptScore[keptPart[1]] = keptPart[2] + 0 ; } }
+	BEGIN { while ( ( getline keptRow < priorityFile ) > 0 ) { split( keptRow, keptPart, "\t" ) ; keptScore[keptPart[1]] = keptPart[2] + 0 ; } ; }
 	FILENAME == "-" { split( $0, dueField, "\034" ) ; if ( dueField[1] != "" ) { dueAnswer[dueField[1]] = dueField[2] ; dueWhy[dueField[1]] = dueField[3] ; } ; next ; }
 	FNR == 1 { headOpen = ( $0 == "---" ) ; itemFile[++fileCount] = FILENAME ; next ; }
 	headOpen && $0 == "---" { headOpen = 0 ; nextfile ; }

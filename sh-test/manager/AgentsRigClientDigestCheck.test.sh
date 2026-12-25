@@ -37,7 +37,7 @@ rigAs(){ ## mode, words... -- one call as a clean child of the workspace: stdout
 	rigRc=$?
 }
 rigRow(){ ## key -- the digest row of that key in the group mode, tab-separated words, or none
-	awk -F'\t' -v key="$1" '$1 == "line" && $2 == "workspace" && $3 == "mode" && $4 == key { print ; exit ; }' "$rigTmp/out" | tr '\t' ' ' | grep . || echo none
+	awk -F'\t' -v keyName="$1" '$1 == "line" && $2 == "workspace" && $3 == "mode" && $4 == keyName { print ; exit ; }' "$rigTmp/out" | tr '\t' ' ' | grep . || echo none
 }
 
 echo "-- 1. no key, no URL --"

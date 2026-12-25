@@ -124,9 +124,9 @@ AgentsToolsTeamRegistryIndexText(){ ## workspace
 	indexWs="$( cd "$indexWs" && pwd )" || return 1
 	indexOwn="$indexWs/.local/agents/members.registry"
 	[ -f "$indexOwn" ] || return 0
-	awk -F'\t' -v here="$indexWs" '
-		NF < 5 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || $2 != here || ($1 in own) { next ; }
-		{ own[$1] = 1 ; print $1 "\t" $5 "\t" $2 "\t" $3 ; }
+	awk -F'\t' -v hereRoot="$indexWs" '
+		NF < 5 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || $2 != hereRoot || ($1 in ownNames) { next ; }
+		{ ownNames[$1] = 1 ; print $1 "\t" $5 "\t" $2 "\t" $3 ; }
 	' "$indexOwn"
 }
 
@@ -149,16 +149,16 @@ AgentsToolsTeamRegistryDirectoryText(){
 	directoryHomes="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$directoryHomes" ] || directoryHomes=/dev/null
 	awk -F'\t' '
-		FILENAME == ARGV[1] { if ( $1 != "" && !( $1 in seen ) ) { seen[$1] = 1 ; print $1 "\t" $2 ; } next ; }
-		FILENAME == ARGV[2] { if ( NF >= 2 ) home[$1] = $2 ; next ; }
-		NF < 6 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || ( $1 in seen ) { next ; }
-		!( $1 in other ) { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in home ) && home[$1] == $2 ) ; otherPresent[$1] = ( $6 == "present" ) ; otherOrder[++otherCount] = $1 ; next ; }
+		FILENAME == ARGV[1] { if ( $1 != "" && !( $1 in seenNames ) ) { seenNames[$1] = 1 ; print $1 "\t" $2 ; } next ; }
+		FILENAME == ARGV[2] { if ( NF >= 2 ) homeNames[$1] = $2 ; next ; }
+		NF < 6 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || ( $1 in seenNames ) { next ; }
+		!( $1 in otherPaths ) { otherPaths[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in homeNames ) && homeNames[$1] == $2 ) ; otherPresent[$1] = ( $6 == "present" ) ; otherOrder[++otherCount] = $1 ; next ; }
 		$6 != "present" { next ; }
-		!otherPresent[$1] { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in home ) && home[$1] == $2 ) ; otherPresent[$1] = 1 ; next ; }
+		!otherPresent[$1] { otherPaths[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = ( ( $1 in homeNames ) && homeNames[$1] == $2 ) ; otherPresent[$1] = 1 ; next ; }
 		otherHome[$1] { next ; }
-		( $1 in home ) && home[$1] == $2 { other[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = 1 ; next ; }
-		otherKind[$1] != "source-symlink" && $3 == "source-symlink" { other[$1] = $5 ; otherKind[$1] = $3 ; }
-		END { for ( i = 1 ; i <= otherCount ; i++ ) print otherOrder[i] "\t" other[otherOrder[i]] ; }
+		( $1 in homeNames ) && homeNames[$1] == $2 { otherPaths[$1] = $5 ; otherKind[$1] = $3 ; otherHome[$1] = 1 ; next ; }
+		otherKind[$1] != "source-symlink" && $3 == "source-symlink" { otherPaths[$1] = $5 ; otherKind[$1] = $3 ; }
+		END { for ( orderIndex = 1 ; orderIndex <= otherCount ; orderIndex++ ) print otherOrder[orderIndex] "\t" otherPaths[otherOrder[orderIndex]] ; }
 	' <(
 		[ -z "$directoryRoot" ] || for directoryEntry in "$directoryRoot"/*/ ; do
 			directoryEntry="${directoryEntry%/}"
@@ -191,7 +191,7 @@ AgentsToolsTeamRegistryDirectory(){ ## member
 		printf '%s\n' "$directoryRoot/$1"
 		return 0
 	fi
-	directoryFound="$( AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v who="$1" '$1 == who { print $2 ; exit ; }' )"
+	directoryFound="$( AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v memberName="$1" '$1 == memberName { print $2 ; exit ; }' )"
 	[ -n "$directoryFound" ] && [ -d "$directoryFound" ] || return 1
 	printf '%s\n' "$directoryFound"
 }

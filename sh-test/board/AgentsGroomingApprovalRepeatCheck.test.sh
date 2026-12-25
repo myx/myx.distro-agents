@@ -52,7 +52,7 @@ rigWhere(){ ## item -- the board state that holds it
 	printf 'nowhere'
 }
 rigHeader(){ ## state, item, header -- the value of the first front matter line of that name
-	LC_ALL=C awk -v key="$3" 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$rigData/board/$1/$2" 2> /dev/null
+	LC_ALL=C awk -v keyName="$3" 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; exit ; }' "$rigData/board/$1/$2" 2> /dev/null
 }
 rigSaid(){ ## text -- how many lines of the last call carry it
 	grep -c -F -- "$1" "$rigLast" || :

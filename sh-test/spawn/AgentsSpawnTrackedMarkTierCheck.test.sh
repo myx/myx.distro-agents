@@ -96,7 +96,7 @@ trackSpawn(){ ## the proxy arguments, the tracked item included
 ## A spawn's close runs in a subshell of its own, behind a retry timer, and outlives the call that started it. Waited for here, bounded,
 ## so the check leaves nothing of its own context behind.
 trackRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | awk -v self="$$" '$1 != self && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-mark/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-mark/ { print $1 ; }'
 }
 trackSettle(){
 	local settleLeft=450
@@ -124,9 +124,9 @@ trackItemPath(){ ## item name
 trackHeader(){ ## item path, header -- its value, or `-`
 	LC_ALL=C awk -v wantField="$2" '
 		NR == 1 && $0 != "---" { exit ; }
-		$0 == "---" { dashes++ ; if ( dashes == 2 ) { exit ; } ; next ; }
-		index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; found = 1 ; exit ; }
-		END { if ( ! found ) { print "-" ; } ; }
+		$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } ; next ; }
+		index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; foundFlag = 1 ; exit ; }
+		END { if ( ! foundFlag ) { print "-" ; } ; }
 	' "$1"
 }
 echo "-- 0. the rig itself: a marked tracked item and an unmarked one, each spawned once --"

@@ -47,22 +47,22 @@ HEADER
 
 ## Each block whole, from the file that defines it; then the store's names, swapped for this file's, so no name is defined in
 ## two files and a reader can tell which of the two builders it holds.
-makeText="$( makeHeader="$makeHeader" LC_ALL=C awk -v want="$makeBlocks" '
-	BEGIN { count = split(want, block, " ") ; for (at = 1 ; at <= count ; at++) wanted[block[at]] = 1 ; }
+makeText="$( makeHeader="$makeHeader" LC_ALL=C awk -v wantText="$makeBlocks" '
+	BEGIN { blockCount = split(wantText, blockList, " ") ; for (blockIndex = 1 ; blockIndex <= blockCount ; blockIndex++) wantedMap[blockList[blockIndex]] = 1 ; }
 	/^[A-Za-z_][A-Za-z0-9_]*(\(\)|=)/ {
-		name = $0 ; sub(/[\(\)=].*/, "", name)
-		if (name in wanted) {
-			if (printed[name]++) next
+		blockName = $0 ; sub(/[\(\)=].*/, "", blockName)
+		if (blockName in wantedMap) {
+			if (printedMap[blockName]++) next
 			if (printedAny) print ""
 			printedAny = 1
-			if (index($0, "()") > 0) inside = 1
+			if (index($0, "()") > 0) insideFlag = 1
 			print
 			next
 		}
 	}
-	!inside { next ; }
+	!insideFlag { next ; }
 	{ print ; }
-	$0 == "}" { inside = 0 ; }
+	$0 == "}" { insideFlag = 0 ; }
 	END { printf "" ; }
 ' "$makeRoot/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" "$makeStore" )"
 [ -n "$makeText" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: $makeStore gave none of: $makeBlocks" >&2 ; exit 1; }

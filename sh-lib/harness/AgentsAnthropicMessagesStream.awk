@@ -145,7 +145,7 @@ function wireLeaf(leafPath) {
 	return jfLeaf[leafPath]
 }
 
-## The reader's -v mode=raw, in place: 0 found (value in wireSliceValue), 1 not
+## The reader's -v readMode=raw, in place: 0 found (value in wireSliceValue), 1 not
 ## one JSON object, 3 absent.
 function wireSliceRaw(sliceText, slicePath,   sliceRc) {
 	sliceRc = jfSliceText(sliceText, slicePath, "raw")

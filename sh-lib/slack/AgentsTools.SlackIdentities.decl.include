@@ -37,7 +37,7 @@ AgentsToolsSlackIdentitiesSlackIdentityRows(){
 }
 AgentsToolsSlackIdentitiesSlackIdentityId(){ ## member
 	local rowsFile ownerId ; AgentsToolsSlackIdentities rowsFile
-	[ ! -s "$rowsFile" ] || ! awk -F= -v who="$1" 'index( $0, "=" ) > 1 && $1 == who && $2 != "-" && $2 != "" { print $2 ; idFound = 1 ; exit ; } END { exit ! idFound ; }' "$rowsFile" || return 0
+	[ ! -s "$rowsFile" ] || ! awk -F= -v memberName="$1" 'index( $0, "=" ) > 1 && $1 == memberName && $2 != "-" && $2 != "" { print $2 ; idFound = 1 ; exit ; } END { exit ! idFound ; }' "$rowsFile" || return 0
 	[ "$1" = "human-owner" ] || return 0
 	## Each new lock cycle empties the cache, and the owner's account is in the settings.
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
@@ -47,7 +47,7 @@ AgentsToolsSlackIdentitiesSlackIdentityId(){ ## member
 AgentsToolsSlackIdentitiesSlackIdentityMember(){ ## user id, --not-owner to pass the human-owner by
 	local rowsFile ; AgentsToolsSlackIdentities rowsFile
 	[ -s "$rowsFile" ] || return 0
-	awk -F= -v id="$1" -v notOwner="${2:-}" 'index( $0, "=" ) > 1 && $2 == id && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }' "$rowsFile"
+	awk -F= -v userId="$1" -v notOwner="${2:-}" 'index( $0, "=" ) > 1 && $2 == userId && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }' "$rowsFile"
 }
 AgentsToolsSlackIdentitiesSlackIdentityTeamIds(){
 	local rowsFile ; AgentsToolsSlackIdentities rowsFile
@@ -116,7 +116,7 @@ AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill(){ ## member, user id
 	local backfillFile ; AgentsToolsSlackIdentities backfillFile
 	local backfillRow
 	backfillRow="$1=$2=$( AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns "$1" "$2" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )"
-	awk -F= -v who="$1" -v row="$backfillRow" '$1 == who { print row ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2> /dev/null \
+	awk -F= -v memberName="$1" -v rowText="$backfillRow" '$1 == memberName { print rowText ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2> /dev/null \
 		&& chmod 600 "$backfillFile.new" 2> /dev/null && mv -f "$backfillFile.new" "$backfillFile" 2> /dev/null || rm -f "$backfillFile.new" 2> /dev/null || :
 }
 ## One member's Slack user id, for a real mention element; nothing at all when
@@ -143,12 +143,12 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 		chmod 600 "$cacheFile" 2> /dev/null || :
 	fi
 	local cachedId
-	cachedId="$( awk -F= -v who="$1" '$1 == who { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2> /dev/null )" || :
+	cachedId="$( awk -F= -v memberName="$1" '$1 == memberName { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2> /dev/null )" || :
 	if [ -n "$cachedId" ] ; then
 		if [ "$cachedId" != "-" ] ; then
 			printf '%s\n' "$cachedId"
 			## A row from before the account columns is completed once, after the id is already out.
-			[ "$( awk -F= -v who="$1" '$1 == who { cols = NF ; } END { print cols + 0 ; }' "$cacheFile" 2> /dev/null )" -ge 6 ] || AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill "$1" "$cachedId"
+			[ "$( awk -F= -v memberName="$1" '$1 == memberName { columnCount = NF ; } END { print columnCount + 0 ; }' "$cacheFile" 2> /dev/null )" -ge 6 ] || AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill "$1" "$cachedId"
 		fi
 		return 0
 	fi
@@ -182,5 +182,5 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 AgentsToolsSlackIdentitiesCommsSlackMentionFindByName(){ ## text
 	local rowsFile ; AgentsToolsSlackIdentities rowsFile
 	[ -s "$rowsFile" ] || return 0
-	LC_ALL=C awk -F= -v want="$1" 'BEGIN { want = tolower( want ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == want || tolower( $4 ) == want || tolower( $5 ) == want ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
+	LC_ALL=C awk -F= -v wantText="$1" 'BEGIN { wantText = tolower( wantText ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == wantText || tolower( $4 ) == wantText || tolower( $5 ) == wantText ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
 }

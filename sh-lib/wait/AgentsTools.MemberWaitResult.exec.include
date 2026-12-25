@@ -334,12 +334,12 @@
 						case "$waitHitKind" in
 							slack|channel|thread)
 								AgentsToolsMemberWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
-								LC_ALL=C awk -v givenFile="$waitChatGiven" -v conv="$waitHitConv" '
+								LC_ALL=C awk -v givenFile="$waitChatGiven" -v convId="$waitHitConv" '
 									BEGIN { while ( ( getline givenLine < givenFile ) > 0 ) { givenSeen[givenLine] = 1 ; } ; }
-									function convOf( nameWord ) { sub(/:.*$/, "", nameWord) ; return ( nameWord ~ /^[CDG][A-Z0-9]+$/ ) ? nameWord : conv ; }
-									/^# in / || /^# via slack:/ { conv = convOf( $3 ) ; dropLine = 0 ; print ; next ; }
+									function convOf( nameWord ) { sub(/:.*$/, "", nameWord) ; return ( nameWord ~ /^[CDG][A-Z0-9]+$/ ) ? nameWord : convId ; }
+									/^# in / || /^# via slack:/ { convId = convOf( $3 ) ; dropLine = 0 ; print ; next ; }
 									/^# / { dropLine = 0 ; print ; next ; }
-									/^[0-9]+\.[0-9]+ \| / { dropLine = ( ( conv ":" $1 ) in givenSeen ) ; if ( ! dropLine ) { keptCount++ ; } ; }
+									/^[0-9]+\.[0-9]+ \| / { dropLine = ( ( convId ":" $1 ) in givenSeen ) ; if ( ! dropLine ) { keptCount++ ; } ; }
 									! dropLine { print ; }
 									END { exit ( keptCount > 0 ? 0 : 3 ) ; }
 								' "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.given" 2> /dev/null && waitGivenRc=0 || waitGivenRc=$?

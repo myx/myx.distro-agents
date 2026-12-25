@@ -197,7 +197,7 @@ AgentsToolsSpawnRowsBlockWrite(){ ## tracking name
 	for rwOne in "$rwFolder"/*.spawn.md ; do
 		[ -f "$rwOne" ] || continue
 		rwToken="$( AgentsToolsFrontmatterKey "$rwOne" status ) $( AgentsToolsFrontmatterKey "$rwOne" resolved-at ) $( AgentsToolsFrontmatterKey "$rwOne" exit-code )"
-		rwToken="$( printf '%s\n' "$rwToken" | awk '{ for ( at = 1 ; at <= 3 ; at++ ) if ( $at == "" ) $at = "-" ; print $1, $2, $3 ; }' )"
+		rwToken="$( printf '%s\n' "$rwToken" | awk '{ for ( fieldIndex = 1 ; fieldIndex <= 3 ; fieldIndex++ ) if ( $fieldIndex == "" ) $fieldIndex = "-" ; print $1, $2, $3 ; }' )"
 		break
 	done
 	rwOne="$( AgentsToolsFrontmatterKey "$rwFolder/$rwName.spawn.md" session-id )" || rwOne="-"
@@ -244,7 +244,7 @@ AgentsToolsSpawnRowsBlockText(){ ## tracking name
 	for btOne in "$MMDAPP/.local/agents/spawned/$btName"/*.spawn.md ; do
 		[ -f "$btOne" ] || continue
 		btNow="$( AgentsToolsFrontmatterKey "$btOne" status ) $( AgentsToolsFrontmatterKey "$btOne" resolved-at ) $( AgentsToolsFrontmatterKey "$btOne" exit-code )"
-		btNow="$( printf '%s\n' "$btNow" | awk '{ for ( at = 1 ; at <= 3 ; at++ ) if ( $at == "" ) $at = "-" ; print $1, $2, $3 ; }' )"
+		btNow="$( printf '%s\n' "$btNow" | awk '{ for ( fieldIndex = 1 ; fieldIndex <= 3 ; fieldIndex++ ) if ( $fieldIndex == "" ) $fieldIndex = "-" ; print $1, $2, $3 ; }' )"
 		break
 	done
 	[ "$btToken" = "$btNow" ] || return 0
@@ -311,14 +311,14 @@ AgentsToolsSessionClosedWindow(){ ## page, page size
 	[ -s "$wnFile" ] || return 0
 	wnWant=$(( wnSize * ( wnPage + 1 ) ))
 	tail -n "$wnWant" "$wnFile" 2> /dev/null \
-		| awk -F'\t' -v size="$wnSize" -v page="$wnPage" '
-			{ line[NR] = $0 ; }
+		| awk -F'\t' -v pageSize="$wnSize" -v pageNumber="$wnPage" '
+			{ lineList[NR] = $0 ; }
 			END {
-				last = NR - ( page * size ) ;
-				if ( last > NR ) last = NR ;
-				first = last - size + 1 ;
-				if ( first < 1 ) first = 1 ;
-				for ( at = last ; at >= first ; at-- ) print line[at] ;
+				lastIndex = NR - ( pageNumber * pageSize ) ;
+				if ( lastIndex > NR ) lastIndex = NR ;
+				firstIndex = lastIndex - pageSize + 1 ;
+				if ( firstIndex < 1 ) firstIndex = 1 ;
+				for ( lineIndex = lastIndex ; lineIndex >= firstIndex ; lineIndex-- ) print lineList[lineIndex] ;
 			}'
 	return 0
 }

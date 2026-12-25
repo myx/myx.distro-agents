@@ -83,7 +83,7 @@ rigHas(){ ## fixed text, file -- how many lines of the file hold it
 	grep -c -F -- "$1" "$2" || :
 }
 rigKey(){ ## file, key
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, wantText ) == 1 { print substr( $0, length( wantText ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigRefusalId(){ ## result prefix -- the refusal id a refusal-log printed
 	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$1.out" | sed -n 1p

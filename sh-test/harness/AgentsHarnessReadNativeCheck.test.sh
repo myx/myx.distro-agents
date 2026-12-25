@@ -33,9 +33,9 @@ printf 'alpha\nbeta\ngamma\n' > "$rigTmp/source/fix/a.txt"
 ## 1500 lines, under the 2000-line default, so only the byte cap can cut them. Under the cap raw, over it once each line carries its number: a line of cap/1500 - 6 bytes.
 . "$rigHere/harness/AgentsHarnessReadCap.exec.include" || rigRefuse "the read cap of the package is missing: sh-lib/harness/AgentsHarnessReadCap.exec.include"
 rigCap="${MDAT_READ_CAP_BYTES:-$agentsReadCapMcp}"
-LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) - 6 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
+LC_ALL=C awk -v capBytes="$rigCap" 'BEGIN { width = int( capBytes / 1500 ) - 6 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
 ## Over the cap raw, numbered or not: a line of cap/1500 + 10 bytes.
-LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) + 10 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/raw-over.txt"
+LC_ALL=C awk -v capBytes="$rigCap" 'BEGIN { width = int( capBytes / 1500 ) + 10 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/raw-over.txt"
 [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) ))" -lt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) + 7 * 1500 ))" -gt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/raw-over.txt" ) ))" -gt "$rigCap" ] || rigRefuse "the fixtures are not sized around the cap $rigCap"
 ## Over the 2000-line default and far under the byte cap.
 awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 3000 ; lineNo++ ) print "x" ; }' > "$rigTmp/source/fix/lines-over.txt"
@@ -217,7 +217,7 @@ rigAssert "with both given, file_path wins" "$( rigResult 16 )" $'     1\tbravo-
 rigText="$( rigResult 17 )"
 rigAssert "with neither given, the call is refused as missing its file" "$( rigIsError "$rigText" ) $( rigHas "$rigText" 'file_path is required' )" "yes yes"
 rigAssert "a read with no range stops at 2000 lines" \
-	"$( printf '%s\n' "$( rigResult 18 )" | LC_ALL=C awk '/^ *[0-9]+\t/ { numbered++ ; } END { print numbered + 0 ; }' )" "2000"
+	"$( printf '%s\n' "$( rigResult 18 )" | LC_ALL=C awk '/^ *[0-9]+\t/ { numberedCount++ ; } END { print numberedCount + 0 ; }' )" "2000"
 rigAssert "a read cut at 2000 lines names where to continue" "$( rigHas "$( rigResult 18 )" 'offset 2001' )" yes
 rigReadAt=0
 while [ -n "$( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.name" -v optionalFlag=1 -f "$rigField" 2> /dev/null )" ] ; do

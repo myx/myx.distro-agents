@@ -57,7 +57,7 @@ AgentsToolsDispatcherKinds(){ ## the list's rows, as text
 		kindsDone="$kindsDone$kindsSession"$'\n'
 		printf '%s\t%s\n' "$kindsSession" "$kindsOf"
 	done <<< "$1"
-	kindsAll="$( printf '%s\n' "$kindsAll" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
+	kindsAll="$( printf '%s\n' "$kindsAll" | LC_ALL=C awk 'NF && ! seenMap[$0]++ { print ; }' 2> /dev/null )"
 	## A session none of whose runs records a routine is an ad-hoc start.
 	while IFS= read -r kindsSession ; do
 		[ -n "$kindsSession" ] || continue
@@ -86,15 +86,15 @@ AgentsToolsDispatcherSubSessions(){ ## session id
 		inFront == 1 && index( $0, "spawn-id: " ) == 1 { recSpawn = substr( $0, 11 ) ; }
 		inFront == 1 && index( $0, "parent-spawn-id: " ) == 1 { recParent = substr( $0, 18 ) ; }
 		END {
-			for (spawnKey in spawnSession) if (spawnSession[spawnKey] == wantSession) roots[spawnKey] = 1 ;
-			changed = 1 ;
-			while ( changed ) {
-				changed = 0 ;
-				for (spawnKey in spawnParent) if ( !( spawnKey in roots ) && ( spawnParent[spawnKey] in roots ) ) { roots[spawnKey] = 1 ; changed = 1 ; }
+			for (spawnKey in spawnSession) if (spawnSession[spawnKey] == wantSession) rootMap[spawnKey] = 1 ;
+			changedFlag = 1 ;
+			while ( changedFlag ) {
+				changedFlag = 0 ;
+				for (spawnKey in spawnParent) if ( !( spawnKey in rootMap ) && ( spawnParent[spawnKey] in rootMap ) ) { rootMap[spawnKey] = 1 ; changedFlag = 1 ; }
 			}
-			printed[wantSession] = 1 ;
-			for (spawnKey in roots) if ( spawnSession[spawnKey] != "" && !( spawnSession[spawnKey] in printed ) ) printed[spawnSession[spawnKey]] = 1 ;
-			for (sessionKey in printed) if (sessionKey != wantSession) print sessionKey ;
+			printedMap[wantSession] = 1 ;
+			for (spawnKey in rootMap) if ( spawnSession[spawnKey] != "" && !( spawnSession[spawnKey] in printedMap ) ) printedMap[spawnSession[spawnKey]] = 1 ;
+			for (sessionKey in printedMap) if (sessionKey != wantSession) print sessionKey ;
 		}
 	' ${subFiles[@]+"${subFiles[@]}"}
 }
@@ -215,8 +215,8 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 	fi
 	case "$sessionsScope" in
 		all) scopeAll=yes ;;
-		own) keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$scopeActing" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
-		member) keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v who="$sessionsScopeMember" '$1 == "run" && $4 == who { print $2 ; }' | LC_ALL=C sort -u )" ;;
+		own) keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v actingName="$scopeActing" '$1 == "run" && $4 == actingName { print $2 ; }' | LC_ALL=C sort -u )" ;;
+		member) keptScope="$( printf '%s\n' "$sessionsRows" | awk -F'\t' -v memberName="$sessionsScopeMember" '$1 == "run" && $4 == memberName { print $2 ; }' | LC_ALL=C sort -u )" ;;
 		this-session) keptScope="$( AgentsToolsDispatcherSubSessions "$scopeSession" | LC_ALL=C sort -u )" ;;
 	esac
 	sessionsKept="$keptKind"

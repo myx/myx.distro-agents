@@ -219,7 +219,7 @@ AgentsContextFrontTable(){ ## entry function name, arguments...
 
 ## The tool file a name was moved to from the file given, or rc 1: the stub row of that file.
 AgentsContextFrontTableStubOwner(){ ## tool file, name
-	printf '%s\n' "$agentsFrontStubs" | awk -F'\t' -v key="$1" -v op="$2" '$1 == key && $2 == op { print $3 ; found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }'
+	printf '%s\n' "$agentsFrontStubs" | awk -F'\t' -v keyName="$1" -v operationName="$2" '$1 == keyName && $2 == operationName { print $3 ; foundFlag = 1 ; exit ; } END { exit ( foundFlag ? 0 : 1 ) ; }'
 }
 
 ## Whether the call is a name of any tool file of the table (the first word, or the one after `--mdat-output-format json`).
@@ -274,7 +274,7 @@ AgentsContextFrontTableNamesOf(){ ## audience
 ## operations, one a line, its first form where an operation has several -- the entry points a reader starts from.
 ## Every form of every operation is what --help-syntax is asked for by name.
 AgentsContextFrontTableOps(){ ## entry function name
-	printf '%s\n' "$agentsFrontTable" | awk -F'\t' -v key="$1" '$1 == key { print $2 ; }'
+	printf '%s\n' "$agentsFrontTable" | awk -F'\t' -v keyName="$1" '$1 == keyName { print $2 ; }'
 }
 ## DistroAgentsTools.fn.sh's one rule for them: the call goes on in the tool file that owns the name.
 AgentsContextFrontTableRoute(){ ## arguments...

@@ -33,10 +33,10 @@ trap 'chmod -R u+w "$scanRig" 2> /dev/null ; rm -rf -- "$scanRig"' EXIT
 ## The section, from its heading to the next heading of the same or a higher level. A file with no such
 ## heading prints nothing, which case 1 catches.
 scanSection(){ ## file
-	awk -v want="### Security context tiers" '
-		$0 == want { inside = 1 ; print ; next }
-		inside && /^#{1,3} / { exit }
-		inside { print }' "$1"
+	awk -v wantHeading="### Security context tiers" '
+		$0 == wantHeading { insideSection = 1 ; print ; next ; }
+		insideSection && /^#{1,3} / { exit ; }
+		insideSection { print ; }' "$1"
 }
 scanSectionOf(){ scanSection "$scanPackage/$scanFile" ; }
 

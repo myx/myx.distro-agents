@@ -83,7 +83,7 @@ chmod +x "$rigWs/DistroAgentsConsole.sh"
 
 rigHeader(){ ## record file, header -- its value in the frontmatter, empty where absent
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v want="$2" '$0 == "---" { if ( ++dashes > 1 ) exit ; next ; } dashes == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2" '$0 == "---" { if ( ++dashCount > 1 ) exit ; next ; } dashCount == 1 && index( $0, wantText ": " ) == 1 { print substr( $0, length( wantText ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigAsked(){ ## pending id, header -- from the live store, or from the one a close moved it to
 	if [ -f "$rigPend/$1.md" ] ; then rigHeader "$rigPend/$1.md" "$2" ; else rigHeader "$rigPend/closed/$1.md" "$2" ; fi

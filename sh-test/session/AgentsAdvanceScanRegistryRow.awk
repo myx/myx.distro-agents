@@ -3,4 +3,4 @@
 $0 == "## spawned sessions" { insideSection = 1 ; next ; }
 /^## / { insideSection = 0 ; }
 insideSection && $1 == wantName && NF >= 13 && ! rowFound { print $6 " " $NF ; rowFound = 1 ; }
-END { if ( ! rowFound ) { print "no-row" ; } }
+END { if ( ! rowFound ) { print "no-row" ; } ; }

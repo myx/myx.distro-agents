@@ -121,13 +121,13 @@ rigScan(){
 }
 ## The section under test, its heading and its own lines only.
 rigSection(){
-	awk '/^## review items addressed to advance.routine$/ { on = 1 ; next ; } /^## / { on = 0 ; } on && NF' "$rigTmp/scan.out"
+	awk '/^## review items addressed to advance.routine$/ { onFlag = 1 ; next ; } /^## / { onFlag = 0 ; } onFlag && NF' "$rigTmp/scan.out"
 }
 rigLists(){ ## item stem -- listed|absent
 	rigSection | grep -q -F -- "$1" && printf listed || printf absent
 }
 rigLine(){ ## item stem -- its whole listed line, or nothing
-	rigSection | awk -v want="$1" 'index( $0, want ) > 0 { print ; exit ; }'
+	rigSection | awk -v wantText="$1" 'index( $0, wantText ) > 0 { print ; exit ; }'
 }
 ## Whether a line lists that item with exactly that reason. The item's name is the discriminator; the `.md`
 ## the caller prints after it is the caller's own formatting and is read either way.

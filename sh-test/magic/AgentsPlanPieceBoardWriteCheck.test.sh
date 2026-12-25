@@ -39,16 +39,16 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## One numbered step of a region, its own numbering removed, up to the next one.
 rigStepText(){ ## routine file, region heading, step number
-	LC_ALL=C awk -v wantStep="$2" -v region="$1" '
-		$0 == region { inRegion = 1 ; next ; }
+	LC_ALL=C awk -v wantStep="$2" -v regionHeading="$1" '
+		$0 == regionHeading { inRegion = 1 ; next ; }
 		inRegion && /^# / { exit ; }
 		inRegion && /^[0-9]+\. / {
-			if ( taking ) { exit ; }
+			if ( takingFlag ) { exit ; }
 			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { taking = 1 ; print ; }
+			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; }
 			next
 		}
-		taking { print ; }
+		takingFlag { print ; }
 	' "$3"
 }
 ## The closure step that hands an approved piece over, and the words it uses for the operation and the writer.
@@ -87,11 +87,11 @@ rigLoc(){ ## bare item filename -- which board/<state>/ holds it, or not-found
 }
 rigField(){ ## item filename, header name -- the value of that frontmatter line, or none
 	local fieldFile="$rigData/board/$( rigLoc "$1" )/$1"
-	LC_ALL=C awk -v want="$2" '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) print "none" ; }' "$fieldFile" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2" '$0 == "---" { if ( ++frontCount == 2 ) exit ; next ; } frontCount == 1 && index( $0, wantText ": " ) == 1 { print substr( $0, length( wantText ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) print "none" ; }' "$fieldFile" 2> /dev/null
 }
 rigBody(){ ## item filename -- the text under its frontmatter
 	local bodyFile="$rigData/board/$( rigLoc "$1" )/$1"
-	awk '$0 == "---" { if ( ++fm == 2 ) taking = 1 ; next ; } taking && NF { print ; }' "$bodyFile" 2> /dev/null
+	awk '$0 == "---" { if ( ++frontCount == 2 ) takingFlag = 1 ; next ; } takingFlag && NF { print ; }' "$bodyFile" 2> /dev/null
 }
 rigBoardFiles(){ ## -- how many items the store holds at all
 	LC_ALL=C find "$rigData/board" -type f 2> /dev/null | wc -l | LC_ALL=C tr -d ' '

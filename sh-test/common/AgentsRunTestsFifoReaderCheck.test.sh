@@ -50,7 +50,7 @@ rigAssert(){ ## what is asserted, got, want
 ## file holds writing that very fifo, `exec N<>` or `exec N>`, which the kernel closes whenever the file's
 ## process ends.
 rigAwkReaders='
-FNR == 1 { delete fifo ; nFifo = 0 }
+FNR == 1 { delete fifo ; nFifo = 0 ; }
 {
 	rest = $0
 	while ( match( rest, /mkfifo[[:space:]]+("[^"]*"|[^[:space:];|&]+)/ ) ) {
@@ -70,14 +70,14 @@ END {
 		if ( line ~ /exec[[:space:]]+0[[:space:]]*</ ) reader = 1
 		if ( line ~ /(^|[^0-9&>])<[[:space:]]*"/ ) reader = 1
 		if ( !reader ) continue
-		for ( k = 1 ; k <= nFifo ; k++ ) if ( index( line, fifo[ k ] ) ) { print i "\t" fifo[ k ] ; break }
+		for ( k = 1 ; k <= nFifo ; k++ ) if ( index( line, fifo[ k ] ) ) { print i "\t" fifo[ k ] ; break ; }
 	}
 }'
 rigAwkDoor='
-BEGIN { want = ENVIRON[ "RIG_WANT" ] }
-$0 ~ /^[[:space:]]*#/ { next }
-/exec[[:space:]]+[0-9]+[[:space:]]*(<>|>)/ && index( $0, want ) { found = 1 }
-END { if ( found ) print 1 }'
+BEGIN { want = ENVIRON[ "RIG_WANT" ] ; }
+$0 ~ /^[[:space:]]*#/ { next ; }
+/exec[[:space:]]+[0-9]+[[:space:]]*(<>|>)/ && index( $0, want ) { found = 1 ; }
+END { if ( found ) print 1 ; }'
 rigReaders(){ ## file -- each background fifo reader of that file as <line><tab><the fifo text its line names>
 	LC_ALL=C awk "$rigAwkReaders" "$1" 2> /dev/null
 }

@@ -42,12 +42,12 @@ rigFaults(){ ## textGroup, file -- how many fault lines the one checker prints, 
 ## The block as each harness receives it: from SPAWN-PREPARE-BRIEF to its closing line, the tag of the other harness's
 ## lines dropped and the emitted harness's tags stripped.
 rigBlock(){ ## harness (own|native), output file
-	awk -v want="$1" '
+	awk -v wantText="$1" '
 		/^SPAWN-PREPARE-BRIEF: / { inBlock = 1 ; print ; next ; }
 		!inBlock { next ; }
 		/^When done, hand back/ { print ; exit ; }
-		/^\[native\] / { if ( want == "native" ) { sub( /^\[native\] /, "" ) ; print ; } ; next ; }
-		/^\[own\] / { if ( want == "own" ) { sub( /^\[own\] /, "" ) ; print ; } ; next ; }
+		/^\[native\] / { if ( wantText == "native" ) { sub( /^\[native\] /, "" ) ; print ; } ; next ; }
+		/^\[own\] / { if ( wantText == "own" ) { sub( /^\[own\] /, "" ) ; print ; } ; next ; }
 		{ sub( /^\[(lock|scan)\] /, "" ) ; print ; }
 	' "$rigTemplate" > "$2"
 }
@@ -80,7 +80,7 @@ rigAssert "it still says how to ask, and names the owner" \
 echo "-- 3. the instrument is shown able to fail --"
 printf '%s\n' 'One clause; another clause.' > "$rigTmp/bad-semicolon"
 rigAssert "a semicolon is reported, with a non-zero status" "$( rigFaults brief "$rigTmp/bad-semicolon" )" "1 1"
-awk 'BEGIN { for ( i = 1 ; i <= 30 ; i++ ) { printf "%s ", "word" ; } ; printf "\n" ; }' > "$rigTmp/bad-long"
+awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 30 ; rowIndex++ ) { printf "%s ", "word" ; } ; printf "\n" ; }' > "$rigTmp/bad-long"
 rigAssert "an over-long sentence is reported" "$( rigFaults brief "$rigTmp/bad-long" )" "1 1"
 printf 'When done, hand back; then Wait until dismissed.\n' > "$rigTmp/live-closing"
 printf 'to ask for more: call RequestPermission naming the tool or path and why; the human-owner decides.\n' > "$rigTmp/live-ask"

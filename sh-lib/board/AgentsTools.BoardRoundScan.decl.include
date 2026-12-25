@@ -65,7 +65,7 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 		case "$roundState" in running|review|blocked|parked) roundFiles+=( "$MDAT_DATA_ROOT/board/$roundState/$roundName" ) ;; esac
 	done <<< "$roundRows"
 	[ ${#roundFiles[@]} -eq 0 ] || roundHeld="$( LC_ALL=C awk '
-		function heldRow() { if ( heldPath != "" ) { printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", heldState, heldName, heldType, heldOwner, heldSession, heldSpawn, heldOn ; } }
+		function heldRow() { if ( heldPath != "" ) { printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", heldState, heldName, heldType, heldOwner, heldSession, heldSpawn, heldOn ; } ; }
 		FNR == 1 { heldRow() ; fenceCount = 0 ; heldPath = FILENAME ; partCount = split( FILENAME, heldPart, "/" ) ; heldName = heldPart[partCount] ; heldState = heldPart[partCount - 1] ; heldType = "-" ; heldOwner = "-" ; heldSession = "-" ; heldSpawn = "-" ; heldOn = "-" ; }
 		$0 == "---" { fenceCount++ ; next ; }
 		fenceCount != 1 { next ; }
@@ -115,11 +115,11 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 	printf '\n'
 	AgentsToolsRegistriesRenderPlain "team members" team-members "member workspace link-kind skillset-path" || :
 	## THE TABLE OF SESSIONS shows every live session and each session a running, review, blocked or parked item names (by its blocked-on, for the last two), newest first; the ended ones nothing names are one counted line.
-	printf '%s\n' "$roundSessions" | awk -v named="$roundNamed " -v registry="$MMDAPP/.local/agents/spawned-sessions.registry" '
-		BEGIN { while ( ( getline registryLine < registry ) > 0 ) { split( registryLine, registryField, " " ) ; startedAt[ registryField[8] ] = registryField[12] ; } close( registry ) ; named = " " named ; }
+	printf '%s\n' "$roundSessions" | awk -v namedText="$roundNamed " -v registryPath="$MMDAPP/.local/agents/spawned-sessions.registry" '
+		BEGIN { while ( ( getline registryLine < registryPath ) > 0 ) { split( registryLine, registryField, " " ) ; startedAt[ registryField[8] ] = registryField[12] ; } close( registryPath ) ; namedText = " " namedText ; }
 		NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ {
 			if ( rowSlot == 0 ) { rowSlot = ++lineCount ; lineText[lineCount] = "" ; }
-			if ( $12 == "running" || $13 == "waiting" || index( named, " " $2 " " ) > 0 || index( named, " " $8 " " ) > 0 ) { rowCount++ ; rowStart[rowCount] = startedAt[$8] ; rowText[rowCount] = $0 ; }
+			if ( $12 == "running" || $13 == "waiting" || index( namedText, " " $2 " " ) > 0 || index( namedText, " " $8 " " ) > 0 ) { rowCount++ ; rowStart[rowCount] = startedAt[$8] ; rowText[rowCount] = $0 ; }
 			else { leftOut++ ; }
 			next ;
 		}
@@ -127,9 +127,9 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 		END {
 			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { rowOrder[rowAt] = rowAt ; }
 			for ( rowAt = 2 ; rowAt <= rowCount ; rowAt++ ) {
-				moving = rowOrder[rowAt] ; sortAt = rowAt - 1 ;
-				while ( sortAt >= 1 && rowStart[rowOrder[sortAt]] < rowStart[moving] ) { rowOrder[sortAt + 1] = rowOrder[sortAt] ; sortAt-- ; }
-				rowOrder[sortAt + 1] = moving ;
+				movingRow = rowOrder[rowAt] ; sortAt = rowAt - 1 ;
+				while ( sortAt >= 1 && rowStart[rowOrder[sortAt]] < rowStart[movingRow] ) { rowOrder[sortAt + 1] = rowOrder[sortAt] ; sortAt-- ; }
+				rowOrder[sortAt + 1] = movingRow ;
 			}
 			for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) {
 				if ( lineAt != rowSlot ) { print lineText[lineAt] ; continue ; }

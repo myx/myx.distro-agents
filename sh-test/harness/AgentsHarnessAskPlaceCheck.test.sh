@@ -88,7 +88,7 @@ rigCalls(){ ## method
 	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordFile(){
 	local recordFile
@@ -98,7 +98,7 @@ rigRecordFile(){
 	printf '%s' "$rigScenarioDir/no-record"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v keyName="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId

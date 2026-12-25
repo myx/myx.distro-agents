@@ -467,7 +467,7 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 			if ( fieldKind == "condition" ) { return ( sentenceText !~ /^([Mm][Ee][Tt]|[Nn][Oo][Nn][Ee]):/ ) ; }
 			return ( tolower( sentenceText ) ~ /hold|live run/ ) ;
 		}
-		BEGIN { runCount = split( runNames, runId, " " ) ; for ( runAt = 1 ; runAt <= runCount ; runAt++ ) { runHead[runAt] = substr( runId[runAt], 1, 8 ) ; } }
+		BEGIN { runCount = split( runNames, runId, " " ) ; for ( runAt = 1 ; runAt <= runCount ; runAt++ ) { runHead[runAt] = substr( runId[runAt], 1, 8 ) ; } ; }
 		FNR == 1 { fenceCount = 0 ; }
 		$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { nextfile ; } next ; }
 		fenceCount == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "status: " ) == 1 || index( $0, "execution-receipt: " ) == 1 ) {

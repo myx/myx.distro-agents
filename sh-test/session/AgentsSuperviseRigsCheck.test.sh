@@ -86,7 +86,7 @@ rigRigs(){ ## none
 		rig "$rigRigA" 2>&1
 }
 rigReached(){ ## a scan's whole output -- the workspaces whose `dead` finding it printed, in its order, each once, space-separated
-	printf '%s\n' "$1" | awk '$1 == "dead" && NF > 2 { print $2 ; }' | awk '!seen[$0]++ { printf "%s%s", ( n++ ? " " : "" ), $0 ; }'
+	printf '%s\n' "$1" | awk '$1 == "dead" && NF > 2 { print $2 ; }' | awk '!seenName[$0]++ { printf "%s%s", ( printCount++ ? " " : "" ), $0 ; }'
 }
 
 echo "-- 1. the no-argument scan covers every rig of the fixture --"
@@ -113,8 +113,8 @@ rigAssert "and no finding of the refused workspace was printed" \
 echo "-- 4. one owner function states the rigs and each rig's own owner account --"
 rigTable="$( rigRigs )"
 rigAssert "both rigs are listed, each beside its own account" \
-	"$( printf '%s\n' "$rigTable" | awk -F'\t' -v a="$rigRigA" -v b="$rigRigB" \
-		'$1 == a { first = $2 ; } $1 == b { second = $2 ; } END { print first "/" second ; }' )" \
+	"$( printf '%s\n' "$rigTable" | awk -F'\t' -v rigAPath="$rigRigA" -v rigBPath="$rigRigB" \
+		'$1 == rigAPath { firstOwner = $2 ; } $1 == rigBPath { secondOwner = $2 ; } END { print firstOwner "/" secondOwner ; }' )" \
 	"$rigOwnerA/$rigOwnerB"
 rigAssert "and the workspace that is no rig is not one of them" \
 	"$( printf '%s\n' "$rigTable" | grep -c -F "$rigFlat" )" "0"
@@ -122,8 +122,8 @@ rigAssert "and the workspace that is no rig is not one of them" \
 ## routine reads. A routine holds no shell, so a function alone would leave it guessing the rigs.
 rigToolTable="$( rigOp --supervise-rigs )"
 rigAssert "--supervise-rigs prints the same two rigs, each beside its own account" \
-	"$( printf '%s\n' "$rigToolTable" | awk -F'\t' -v a="$rigRigA" -v b="$rigRigB" \
-		'$1 == a { first = $2 ; } $1 == b { second = $2 ; } END { print first "/" second ; }' )" \
+	"$( printf '%s\n' "$rigToolTable" | awk -F'\t' -v rigAPath="$rigRigA" -v rigBPath="$rigRigB" \
+		'$1 == rigAPath { firstOwner = $2 ; } $1 == rigBPath { secondOwner = $2 ; } END { print firstOwner "/" secondOwner ; }' )" \
 	"$rigOwnerA/$rigOwnerB"
 
 echo "-- 5. the control: the same third workspace, made a team rig, is scanned --"

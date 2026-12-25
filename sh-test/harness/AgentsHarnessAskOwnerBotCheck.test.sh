@@ -98,18 +98,18 @@ rigCallsAs(){ ## method, token, optional rest of the line (a reaction's "<ts> <n
 }
 ## Whether one method went out under one token at all, a reaction's post and name left aside.
 rigUsedAs(){ ## method, token
-	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hit = 1 ; } END { print ( hit ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFlag = 1 ; } END { print ( hitFlag ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## The emoji placed on one post under one token: their names in the order asked for.
 rigPlacedAs(){ ## token, ts suffix
-	LC_ALL=C awk -v wantHead="reactions.add $1 1700000001.$2 " 'index( $0, wantHead ) == 1 { out = out ( out == "" ? "" : " " ) substr( $0, length( wantHead ) + 1 ) ; } END { print out ; }' "$rigScenarioDir/calls" 2>/dev/null
+	LC_ALL=C awk -v wantHead="reactions.add $1 1700000001.$2 " 'index( $0, wantHead ) == 1 { outText = outText ( outText == "" ? "" : " " ) substr( $0, length( wantHead ) + 1 ) ; } END { print outText ; }' "$rigScenarioDir/calls" 2>/dev/null
 }
 ## The token one post of the scenario went out under: the fake curl keeps it beside the post.
 rigPostedAs(){ ## post number
 	cat "$rigScenarioDir/posted-as.$1" 2>/dev/null || printf 'no-such-post'
 }
 rigVerdictLine(){
-	awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordFile(){
 	local recordFile
@@ -119,7 +119,7 @@ rigRecordFile(){
 	printf '%s' "$rigScenarioDir/no-record"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v keyText="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyText ": " ) == 1 { print substr( $0, length( keyText ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -401,7 +401,7 @@ rigLive(){ ## spawn id
 }
 rigDead(){ ## spawn id
 	: "${RIG_PS_LIST:?rigDead: RIG_PS_LIST is not set -- nothing was written}"
-	awk -v gone="$1" '$NF != gone' "$RIG_PS_LIST" > "$RIG_PS_LIST.next" && mv -f "$RIG_PS_LIST.next" "$RIG_PS_LIST"
+	awk -v goneId="$1" '$NF != goneId' "$RIG_PS_LIST" > "$RIG_PS_LIST.next" && mv -f "$RIG_PS_LIST.next" "$RIG_PS_LIST"
 }
 ## The asker and a developer take part in one coworking session. The developer holds the
 ## refused call by a standing row and has an account of its own; the coordinator holds nothing.

@@ -52,7 +52,7 @@ rigRename(){ ## old, new, options...
 	rigRc=$?
 }
 rigKey(){ ## file, key -- the first value of a frontmatter key
-	LC_ALL=C awk -v want="$2" 'NR == 1 && $0 == "---" { on = 1 ; next ; } on && $0 == "---" { exit ; } on && index($0, want ": ") == 1 { print substr($0, length(want) + 3) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantKey="$2" 'NR == 1 && $0 == "---" { onFlag = 1 ; next ; } onFlag && $0 == "---" { exit ; } onFlag && index($0, wantKey ": ") == 1 { print substr($0, length(wantKey) + 3) ; exit ; }' "$1" 2> /dev/null
 }
 rigRefusals(){ ## how many refusals the gate said: its closing line of a write it did not make, and a line naming a fault
 	LC_ALL=C grep -c -e "nothing was written" -e "contract-" "$rigTmp/rename.err" 2> /dev/null || :

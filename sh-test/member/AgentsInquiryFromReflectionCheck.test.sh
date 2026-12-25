@@ -38,10 +38,10 @@ rigHolds(){ ## file, fixed text
 }
 ## The value of one frontmatter field, bounded to the first --- block.
 rigField(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1"
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1"
 }
 rigFieldCount(){ ## file, field
-	awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { n++ ; } END { print n + 0 ; }' "$1"
+	awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
 }
 ## One team op, guarded, against the rig's own stores; rc into <result>.rc. RIG_AGENT, when
 ## set, becomes MDAT_SPAWN_AGENT -- the spawned session's own member.

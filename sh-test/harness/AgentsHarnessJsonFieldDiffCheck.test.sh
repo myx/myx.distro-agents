@@ -72,12 +72,12 @@ BEGIN { jfLibrary = 1 ; }
 END {
 	leavesRc = jfParseText(leavesDoc)
 	print leavesRc > (outDir "/rc")
-	leavesN = 0
+	leavesCount = 0
 	for (leavesPath in jfLeafSeen) {
 		if (leavesPath ~ /[\n\t]/) continue
-		leavesN++
+		leavesCount++
 		print leavesPath > (outDir "/paths")
-		printf("%sX", jfLeaf[leavesPath]) > (outDir "/v." leavesN)
+		printf("%sX", jfLeaf[leavesPath]) > (outDir "/v." leavesCount)
 	}
 	close(outDir "/paths")
 }
@@ -205,81 +205,81 @@ printf '  %d compared so far, %d failing\n' "$(( rigPassCount + rigFailCount ))"
 ## Park-Miller, exact in a double on every awk, so the same seed is the same set
 ## everywhere. Every 3rd document is mutated: cut short, a byte dropped, or one added.
 cat > "$rigTmp/gen.awk" <<'EOF'
-function rnd(n) { seed = (seed * 16807) % 2147483647 ; return seed % n ; }
-function genKey(   k) {
-	k = rnd(8)
-	if (k == 0) return "a"
-	if (k == 1) return "b"
-	if (k == 2) return "c"
-	if (k == 3) return ""
-	if (k == 4) return "__count"
-	if (k == 5) return "a.b"
-	if (k == 6) return "k\\u0041"
+function randomBelow(limitCount) { seedValue = (seedValue * 16807) % 2147483647 ; return seedValue % limitCount ; }
+function genKey(   pickValue) {
+	pickValue = randomBelow(8)
+	if (pickValue == 0) return "a"
+	if (pickValue == 1) return "b"
+	if (pickValue == 2) return "c"
+	if (pickValue == 3) return ""
+	if (pickValue == 4) return "__count"
+	if (pickValue == 5) return "a.b"
+	if (pickValue == 6) return "k\\u0041"
 	return "s"
 }
-function genStr(   n, i, out, k) {
-	n = rnd(4) == 0 ? rnd(400) : rnd(12)
-	out = ""
-	for (i = 0 ; i < n ; i++) {
-		k = rnd(26)
-		if (k == 0) out = out "\\n"
-		else if (k == 1) out = out "\\\""
-		else if (k == 2) out = out "\\\\"
-		else if (k == 3) out = out "\\u00e9"
-		else if (k == 4) out = out "\\ud83d\\ude00"
-		else if (k == 5) out = out "\\ud800"
-		else if (k == 6) out = out "\\t\\r\\b\\f\\/"
-		else if (k == 7) out = out "\\q"
-		else if (k == 8) out = out "\\u20AC"
-		else if (k == 9) out = out " "
-		else out = out substr("abcdefghijklmnop", k - 9, 1)
+function genStr(   itemCount, itemIndex, outText, pickValue) {
+	itemCount = randomBelow(4) == 0 ? randomBelow(400) : randomBelow(12)
+	outText = ""
+	for (itemIndex = 0 ; itemIndex < itemCount ; itemIndex++) {
+		pickValue = randomBelow(26)
+		if (pickValue == 0) outText = outText "\\n"
+		else if (pickValue == 1) outText = outText "\\\""
+		else if (pickValue == 2) outText = outText "\\\\"
+		else if (pickValue == 3) outText = outText "\\u00e9"
+		else if (pickValue == 4) outText = outText "\\ud83d\\ude00"
+		else if (pickValue == 5) outText = outText "\\ud800"
+		else if (pickValue == 6) outText = outText "\\t\\r\\b\\f\\/"
+		else if (pickValue == 7) outText = outText "\\q"
+		else if (pickValue == 8) outText = outText "\\u20AC"
+		else if (pickValue == 9) outText = outText " "
+		else outText = outText substr("abcdefghijklmnop", pickValue - 9, 1)
 	}
-	return "\"" out "\""
+	return "\"" outText "\""
 }
-function ws() { k = rnd(6) ; return k == 0 ? " " : (k == 1 ? "\n  " : "") ; }
-function genVal(depth,   k, n, i, out) {
-	k = rnd(depth > 3 ? 5 : 8)
-	if (k == 0) return genStr()
-	if (k == 1) return rnd(2) ? "true" : "false"
-	if (k == 2) return "null"
-	if (k == 3) return (rnd(2) ? "-" : "") rnd(100000) (rnd(3) == 0 ? ".5e" rnd(9) : "")
-	if (k == 4) return genStr()
-	if (k == 5 || k == 6) {
-		n = rnd(5) ; out = "{" ws()
-		for (i = 0 ; i < n ; i++) out = out (i ? "," ws() : "") "\"" genKey() "\"" ws() ":" ws() genVal(depth + 1)
-		return out ws() "}"
+function padText() { pickValue = randomBelow(6) ; return pickValue == 0 ? " " : (pickValue == 1 ? "\n  " : "") ; }
+function genVal(depthLevel,   pickValue, itemCount, itemIndex, outText) {
+	pickValue = randomBelow(depthLevel > 3 ? 5 : 8)
+	if (pickValue == 0) return genStr()
+	if (pickValue == 1) return randomBelow(2) ? "true" : "false"
+	if (pickValue == 2) return "null"
+	if (pickValue == 3) return (randomBelow(2) ? "-" : "") randomBelow(100000) (randomBelow(3) == 0 ? ".5e" randomBelow(9) : "")
+	if (pickValue == 4) return genStr()
+	if (pickValue == 5 || pickValue == 6) {
+		itemCount = randomBelow(5) ; outText = "{" padText()
+		for (itemIndex = 0 ; itemIndex < itemCount ; itemIndex++) outText = outText (itemIndex ? "," padText() : "") "\"" genKey() "\"" padText() ":" padText() genVal(depthLevel + 1)
+		return outText padText() "}"
 	}
-	n = rnd(5) ; out = "[" ws()
-	for (i = 0 ; i < n ; i++) out = out (i ? "," ws() : "") genVal(depth + 1)
-	return out ws() "]"
+	itemCount = randomBelow(5) ; outText = "[" padText()
+	for (itemIndex = 0 ; itemIndex < itemCount ; itemIndex++) outText = outText (itemIndex ? "," padText() : "") genVal(depthLevel + 1)
+	return outText padText() "]"
 }
-function genPath(depth,   k, p) {
-	p = genKey()
-	while (rnd(2) && depth < 5) { depth++ ; k = rnd(3) ; p = p "." (k == 0 ? rnd(4) : (k == 1 ? "__count" : genKey())) ; }
-	return p
+function genPath(depthLevel,   pickValue, pathText) {
+	pathText = genKey()
+	while (randomBelow(2) && depthLevel < 5) { depthLevel++ ; pickValue = randomBelow(3) ; pathText = pathText "." (pickValue == 0 ? randomBelow(4) : (pickValue == 1 ? "__count" : genKey())) ; }
+	return pathText
 }
 BEGIN {
-	seed = 20261006
-	for (doc = 1 ; doc <= count ; doc++) {
-		text = "{" ws()
-		n = 1 + rnd(4)
-		for (i = 0 ; i < n ; i++) text = text (i ? "," : "") "\"" genKey() "\":" ws() genVal(1)
-		text = text "}"
-		if (doc % 3 == 0) {
-			k = rnd(3) ; at = 1 + rnd(length(text))
-			if (k == 0) text = substr(text, 1, at)
-			else if (k == 1) text = substr(text, 1, at - 1) substr(text, at + 1)
-			else text = substr(text, 1, at) substr("\"\\{}[],: tx0u", 1 + rnd(13), 1) substr(text, at + 1)
+	seedValue = 20261006
+	for (docIndex = 1 ; docIndex <= fileCount ; docIndex++) {
+		docText = "{" padText()
+		itemCount = 1 + randomBelow(4)
+		for (itemIndex = 0 ; itemIndex < itemCount ; itemIndex++) docText = docText (itemIndex ? "," : "") "\"" genKey() "\":" padText() genVal(1)
+		docText = docText "}"
+		if (docIndex % 3 == 0) {
+			pickValue = randomBelow(3) ; cutAt = 1 + randomBelow(length(docText))
+			if (pickValue == 0) docText = substr(docText, 1, cutAt)
+			else if (pickValue == 1) docText = substr(docText, 1, cutAt - 1) substr(docText, cutAt + 1)
+			else docText = substr(docText, 1, cutAt) substr("\"\\{}[],: tx0u", 1 + randomBelow(13), 1) substr(docText, cutAt + 1)
 		}
-		printf("%s\n", text) > (dir "/gen." doc ".json")
-		close(dir "/gen." doc ".json")
-		for (i = 0 ; i < 4 ; i++) print genPath(1) > (dir "/gen." doc ".paths")
-		close(dir "/gen." doc ".paths")
+		printf("%s\n", docText) > (dirName "/gen." docIndex ".json")
+		close(dirName "/gen." docIndex ".json")
+		for (itemIndex = 0 ; itemIndex < 4 ; itemIndex++) print genPath(1) > (dirName "/gen." docIndex ".paths")
+		close(dirName "/gen." docIndex ".paths")
 	}
 }
 EOF
 rigGenCount=90
-LC_ALL=C awk -v dir="$rigTmp" -v count="$rigGenCount" -f "$rigTmp/gen.awk" || rigRefuse "the fixture generator did not run"
+LC_ALL=C awk -v dirName="$rigTmp" -v fileCount="$rigGenCount" -f "$rigTmp/gen.awk" || rigRefuse "the fixture generator did not run"
 echo "-- $rigGenCount generated documents (every 3rd mutated), 4 paths each, plus every leaf --"
 rigI=1
 while [ "$rigI" -le "$rigGenCount" ] ; do

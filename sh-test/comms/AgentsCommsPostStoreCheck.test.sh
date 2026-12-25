@@ -84,7 +84,7 @@ printf '%s' '{"ok":true,"messages":[{"ts":"'"$rigTs"'","user":"U0BT7PCNG7Q","tex
 rigRows="$( LC_ALL=C awk -v storeFiles="$rigEntry/202611/messages.txt" -v lineBytes=2000 -v headBytes=400 \
 	-f "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$rigIngestAwk" < "$rigTmp/read.json" )"
 rigAssert "a read of messages the store already holds makes no new message of them" "$( printf '%s\n' "$rigRows" | awk -F'\t' '$1 == "msg"' | awk 'END { print NR ; }' )" 0
-rigAssert "and our own post is no second message of the store" "$( printf '%s\n' "$rigRows" | awk -F'\t' -v ts="$rigTs" '$1 == "msg" && $3 == ts' | awk 'END { print NR ; }' )" 0
+rigAssert "and our own post is no second message of the store" "$( printf '%s\n' "$rigRows" | awk -F'\t' -v sentTs="$rigTs" '$1 == "msg" && $3 == sentTs' | awk 'END { print NR ; }' )" 0
 
 echo "-- 9. a thread folder our post makes is named by a line of its own kind, and nothing pulls it --"
 rigLocal="$rigTmp/cache/slack/slack-bot-D0RIGLOCL1-1794918200.000100"

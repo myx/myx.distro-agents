@@ -74,15 +74,15 @@ rigRun(){ ## file, then the arguments -- the output in call.out, rc as rigRc, th
 ## gave, and its help lines (an option row, or the file's own head line). The context every tool file runs in reports itself on the way
 ## in -- `SystemContext: ...`, the tooling's own line and never the help -- and is the one line that is neither.
 rigShape(){ ## file name
-	rigS="$( awk -v name="$1.fn.sh" '
-		index( $0, "📘 syntax: " ) == 1 { if ( index( $0, "📘 syntax: " name " " ) == 1 ) own++ ; else other++ ; next ; }
-		index( $0, name ": ⛔ ERROR: invalid option" ) == 1 { refusal++ ; next ; }
+	rigS="$( awk -v fileName="$1.fn.sh" '
+		index( $0, "📘 syntax: " ) == 1 { if ( index( $0, "📘 syntax: " fileName " " ) == 1 ) ownCount++ ; else otherCount++ ; next ; }
+		index( $0, fileName ": ⛔ ERROR: invalid option" ) == 1 { refusalCount++ ; next ; }
 		/^  --/ { helpLines++ ; next ; }
-		index( $0, name ": " ) == 1 { helpLines++ ; next ; }
+		index( $0, fileName ": " ) == 1 { helpLines++ ; next ; }
 		index( $0, "SystemContext: " ) == 1 { next ; }
 		/^[[:space:]]*$/ { next ; }
-		{ rest++ ; }
-		END { printf "%d %d %d %d %d %d\n", own, other, refusal, helpLines, rest, ( NR > 0 ? 1 : 0 ) ; }' "$rigTmp/call.out" )"
+		{ restCount++ ; }
+		END { printf "%d %d %d %d %d %d\n", ownCount, otherCount, refusalCount, helpLines, restCount, ( NR > 0 ? 1 : 0 ) ; }' "$rigTmp/call.out" )"
 	rigOwn="$( printf '%s' "$rigS" | LC_ALL=C cut -d' ' -f1 )"
 	rigOtherSyntax="$( printf '%s' "$rigS" | LC_ALL=C cut -d' ' -f2 )"
 	rigRefusal="$( printf '%s' "$rigS" | LC_ALL=C cut -d' ' -f3 )"

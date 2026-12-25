@@ -44,7 +44,7 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "${rigInput:-}" || rigRc=$?
 }
 rigKeyRow(){ ## key -- the fields of that key's row in the last output after its name: state, kind, takes (cut)
-	LC_ALL=C awk -F'\t' -v key="$1" '$1 == "key" && $2 == key { printf "%s|%s|%s", $3, $7, substr( $8, 1, 40 ) ; }' "$rigTmp/out"
+	LC_ALL=C awk -F'\t' -v keyName="$1" '$1 == "key" && $2 == keyName { printf "%s|%s|%s", $3, $7, substr( $8, 1, 40 ) ; }' "$rigTmp/out"
 }
 rigChosen(){ ## member, the tier asked -- the spawner's own choice of the preset, from the rig workspace
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
@@ -72,7 +72,7 @@ rigAssert "a credential offered is one, by its type" "$( awk -F'\t' '$1 == "key"
 
 echo "-- 3. the tiers --"
 rigRun --manager-scope-read agents:magic-team
-rigAssert "the team's three tiers: set or missing, each of the kind tier, taking the presets, then after a slash the efforts" "$( awk -F'\t' '$1 == "key" && $2 ~ /^SPAWN_TIER_/ { efforts = $8 ; sub( /^[^\/]*\//, "", efforts ) ; presets = $8 ; sub( /\/.*$/, "", presets ) ; printf "%s:%s:%s:%s ", $2, $3, $7, efforts ; if ( presets ~ /rig-base/ && presets !~ /:/ ) held++ ; } END { print held + 0 ; }' "$rigTmp/out" )" "SPAWN_TIER_LOW:set:tier:none,low,normal,high SPAWN_TIER_NORMAL:set:tier:none,low,normal,high SPAWN_TIER_HIGH:missing:tier:none,low,normal,high 3"
+rigAssert "the team's three tiers: set or missing, each of the kind tier, taking the presets, then after a slash the efforts" "$( awk -F'\t' '$1 == "key" && $2 ~ /^SPAWN_TIER_/ { effortText = $8 ; sub( /^[^\/]*\//, "", effortText ) ; presetText = $8 ; sub( /\/.*$/, "", presetText ) ; printf "%s:%s:%s:%s ", $2, $3, $7, effortText ; if ( presetText ~ /rig-base/ && presetText !~ /:/ ) heldCount++ ; } END { print heldCount + 0 ; }' "$rigTmp/out" )" "SPAWN_TIER_LOW:set:tier:none,low,normal,high SPAWN_TIER_NORMAL:set:tier:none,low,normal,high SPAWN_TIER_HIGH:missing:tier:none,low,normal,high 3"
 rigRun --manager-scope-read agents:keeper-myx
 rigAssert "a member that holds no file of settings is a scope for its tiers: three missing tiers; the id is none of the listed scopes" "$( rigKeyRow SPAWN_TIER_NORMAL ) $( rigRun --manager-scope-list ; grep -c 'keeper-myx' "$rigTmp/out" || : )" "missing|tier|rig-base,rig-ext,rig-opus/none,low,norma 0"
 rigRun --manager-preset-tiers

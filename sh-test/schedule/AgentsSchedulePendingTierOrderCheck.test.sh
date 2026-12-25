@@ -39,7 +39,7 @@ orderItem(){ ## file name, mark (empty for none) -- one item of this rig's queue
 }
 orderRowOf(){ ## file name, the field wanted -- the value the program gives that file
 	local rowName="$2"
-	LC_ALL=C awk -f "$orderAwk" "$orderTmp/$1" 2> /dev/null | awk -F '\t' -v want="$orderTmp/$1" -v field="$rowName" '$4 == want { print $field ; }'
+	LC_ALL=C awk -f "$orderAwk" "$orderTmp/$1" 2> /dev/null | awk -F '\t' -v wantPath="$orderTmp/$1" -v fieldIndex="$rowName" '$4 == wantPath { print $fieldIndex ; }'
 }
 orderNamesOf(){ ## the file words -- those files' names in the order the caller sorts their rows into
 	LC_ALL=C awk -f "$orderAwk" "$@" 2> /dev/null | LC_ALL=C sort | awk -F '\t' '{ sub( /^.*\//, "", $4 ) ; sub( /^task-/, "", $4 ) ; printf "%s ", $4 ; }'
@@ -51,7 +51,7 @@ orderItem task-20261203T0400Z-urgent.md urgent
 orderItem task-20261203T0200Z-important.md important
 orderItem task-20261203T0100Z-unmarked.md ''
 orderItem task-20261203T0500Z-sideways.md sideways
-orderAssert "the row is <tier> TAB <rank> TAB <stamp> TAB <path> for every file, so the program read all five" "$( LC_ALL=C awk -f "$orderAwk" "$orderTmp"/*.md 2> /dev/null | awk -F '\t' 'NF == 4 { n++ ; } END { print n + 0 ; }' )" "5"
+orderAssert "the row is <tier> TAB <rank> TAB <stamp> TAB <path> for every file, so the program read all five" "$( LC_ALL=C awk -f "$orderAwk" "$orderTmp"/*.md 2> /dev/null | awk -F '\t' 'NF == 4 { rowCount++ ; } END { print rowCount + 0 ; }' )" "5"
 orderAssert "the two ends the program already has: emergency ranks 0 and urgent ranks 1, and they differ" "$( orderRowOf task-20261203T0300Z-emergency.md 1 ):$( orderRowOf task-20261203T0400Z-urgent.md 1 )" "0:1"
 orderAssert "an item marked important ranks 2" "$( orderRowOf task-20261203T0200Z-important.md 1 )" "2"
 orderAssert "an item carrying no mark ranks 3" "$( orderRowOf task-20261203T0100Z-unmarked.md 1 )" "3"

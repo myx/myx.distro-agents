@@ -70,7 +70,7 @@ case "$rigMethod" in
 		printf '%s %s\n' "$rigFormChannel" "$rigFormTs" >> "$RIG_SCENARIO/deletes"
 		if [ -s "$RIG_SCENARIO/delete-error" ] ; then printf '{"ok":false,"error":"%s"}\n' "$( head -1 "$RIG_SCENARIO/delete-error" )" ; exit 0 ; fi
 		rigDrop=$(( 10#${rigFormTs#*.} / 100 ))
-		awk -v drop="$rigDrop" -v channel="$rigFormChannel" '$1 == drop && $2 == channel { next ; } { print ; }' "$RIG_SCENARIO/posts.log" > "$RIG_SCENARIO/posts.log.next" \
+		awk -v dropStamp="$rigDrop" -v channelId="$rigFormChannel" '$1 == dropStamp && $2 == channelId { next ; } { print ; }' "$RIG_SCENARIO/posts.log" > "$RIG_SCENARIO/posts.log.next" \
 			&& mv "$RIG_SCENARIO/posts.log.next" "$RIG_SCENARIO/posts.log"
 		printf '{"ok":true}\n'
 	;;

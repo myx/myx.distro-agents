@@ -64,8 +64,8 @@ echo "-- 2. no seen reaction for it --"
 ## The seen targets a Wait takes from a served rendering, by the rule its own reader applies: a head line's conversation
 ## and ts, for a message a person wrote.
 rigSeen(){ ## rendering file
-	LC_ALL=C awk -v channel="$rigChannel" '
-		/^[0-9]+\.[0-9]+ \| / { split( $0, f, " \\| " ) ; if ( f[2] ~ /^[UW][A-Z0-9]+$/ ) { print channel ":" $1 ; } ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v channelName="$rigChannel" '
+		/^[0-9]+\.[0-9]+ \| / { split( $0, partList, " \\| " ) ; if ( partList[2] ~ /^[UW][A-Z0-9]+$/ ) { print channelName ":" $1 ; } ; }' "$1" 2> /dev/null
 }
 rigAssert "the served rendering gives the person's ts and no root ts" "$( rigSeen "$rigTmp/kept" | LC_ALL=C tr '\n' ' ' )" "$rigChannel:$rigPersonTs "
 echo "-- controls: the same reading without the drop does see the root --"
@@ -91,8 +91,8 @@ echo "-- 4. the comms cache takes the root as history --"
 chatOut="$rigTmp/chat" indexOut="$rigTmp/idx" LC_ALL=C awk -v channelId="$rigChannel" -v threadWhere="$rigChannel:$rigRootTs" -v blockOrigin=slack -v waitMember=- -v historyBefore=0 \
 	-v startLine=1 -v startNo=1 \
 	-f "$rigImportAwk" "$rigTmp/index" "$rigTmp/index" "$rigTmp/names" "$rigTmp/render" 2> /dev/null || :
-rigAssert "the root is recorded as history" "$( awk -F'\t' -v want="$rigRootTs" '$2 == want { print $4 ; }' "$rigTmp/idx" 2> /dev/null )" "history"
-rigAssert "the person's message beside it is a message" "$( awk -F'\t' -v want="$rigPersonTs" '$2 == want { print $4 ; }' "$rigTmp/idx" 2> /dev/null )" "slack"
+rigAssert "the root is recorded as history" "$( awk -F'\t' -v wantText="$rigRootTs" '$2 == wantText { print $4 ; }' "$rigTmp/idx" 2> /dev/null )" "history"
+rigAssert "the person's message beside it is a message" "$( awk -F'\t' -v wantText="$rigPersonTs" '$2 == wantText { print $4 ; }' "$rigTmp/idx" 2> /dev/null )" "slack"
 ## A change to the root's reactions alone adds no block, once the root is held: the second import writes no index line.
 : > "$rigTmp/idx2"
 chatOut=/dev/null indexOut="$rigTmp/idx2" LC_ALL=C awk -v channelId="$rigChannel" -v threadWhere="$rigChannel:$rigRootTs" -v blockOrigin=slack -v waitMember=- -v historyBefore=0 \

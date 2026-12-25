@@ -64,7 +64,7 @@ rigLine="$( printf '%s\n' "$rigAsk" | sed -n 's/^set-requests: //p' )"
 rigNamed(){ ## text -- yes where the set-requests line holds it
 	case "$rigLine" in *"$1"*) printf yes ;; *) printf no ;; esac
 }
-rigAssert "control: the ask is printed for its own id" "$( printf '%s\n' "$rigAsk" | awk -v want="## permission ask $rigEsc" '$0 == want { seen++ ; } END { print seen + 0 ; }' )" 1
+rigAssert "control: the ask is printed for its own id" "$( printf '%s\n' "$rigAsk" | awk -v wantText="## permission ask $rigEsc" '$0 == wantText { seenCount++ ; } END { print seenCount + 0 ; }' )" 1
 rigAssert "the open set of the ask's session is named" "$( rigNamed "$rigSetA (Read /rig/a)" )" yes
 rigAssert "the open set of the ask's item is named" "$( rigNamed "$rigSetE (Write /rig/e)" )" yes
 rigAssert "an answered set, a set of another item and session, and an ask with no set are not" \

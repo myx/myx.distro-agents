@@ -85,7 +85,7 @@ rigLineOf(){ ## fixed whole line, call name -- the number of its first line, or 
 	LC_ALL=C grep -n -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null | head -1 | LC_ALL=C cut -d : -f 1
 }
 rigSection(){ ## process handle, call name -- the lines of what that call printed under the source process:<handle> alone (a session's Wait set keeps the sources of its earlier waits, so one wait can bring several)
-	awk -v want="# arrived on: process:$1" '$0 == want { inSection = 1 ; next ; } /^# arrived on: / { inSection = 0 ; } /^# --- end ---$/ { inSection = 0 ; } inSection { print ; }' "$rigTmp/$2.out" 2> /dev/null
+	awk -v wantText="# arrived on: process:$1" '$0 == wantText { inSection = 1 ; next ; } /^# arrived on: / { inSection = 0 ; } /^# --- end ---$/ { inSection = 0 ; } inSection { print ; }' "$rigTmp/$2.out" 2> /dev/null
 }
 rigEarlier(){ ## fixed text, fixed text, call name -- yes where the first stands above the second
 	local rigFirst rigSecond

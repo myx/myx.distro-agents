@@ -112,7 +112,7 @@ rigStatus(){ ## id
 	awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$1" )"
 }
 rigField(){ ## id, field
-	LC_ALL=C awk -v key="$2" 'index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$( rigRecordFile "$1" )"
+	LC_ALL=C awk -v keyName="$2" 'index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$( rigRecordFile "$1" )"
 }
 rigReacted(){ ## "<ts> <name>" -- how many times that reaction was asked for
 	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2>/dev/null || :
@@ -276,7 +276,7 @@ rigPosts(){
 	ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' '
 }
 rigFirstIs(){ ## prefix of the result's first line
-	awk -v want="$1" 'NR == 1 { print ( index($0, want) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
+	awk -v wantText="$1" 'NR == 1 { print ( index($0, wantText) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
 }
 rigPostedTo(){ ## channel, thread ts (empty for none)
 	[ "$( rigHolds "$rigScenarioDir/post.1" "\"channel\":\"$1\"" )" = yes ] && { [ -z "$2" ] || [ "$( rigHolds "$rigScenarioDir/post.1" "\"thread_ts\":\"$2\"" )" = yes ] ; } && printf yes || printf no
@@ -442,7 +442,7 @@ rigAssert "control: a bad severity is refused, no post"   "$( rigPosts )$( rigFi
 rigLiveItem="task-20261008T1500Z-rig-live"
 rigLinked(){ ## id, question ts, tag, session
 	rigRecord "$1" "$2" "$3" "$4" ""
-	awk -v item="$rigLiveItem" '{ print ; } $0 == "host: rig" { print "item: " item ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md" > "$rigScenarioDir/linked.tmp" \
+	awk -v itemName="$rigLiveItem" '{ print ; } $0 == "host: rig" { print "item: " itemName ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md" > "$rigScenarioDir/linked.tmp" \
 		&& mv -f "$rigScenarioDir/linked.tmp" "$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	:  ## the store folders are made by the write that fills them
 	rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite blocked "$rigLiveItem.md" -- '---\ntype: task\nowner: %s\ncondition: has the human-owner answered pending reply %s?\n---\n\n# Rig live task\n' "$rigMember" "$1"
@@ -453,7 +453,7 @@ rigSpawnSession(){ ## session, status, spawn id
 		> "$rigScenarioDir/ws/.local/agents/spawned/$1/$3.spawn.md"
 }
 rigDecisionLines(){
-	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { n++ ; } END { print n + 0 ; }' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md"
+	awk '/^## Decisions[ \t]*$/ { sectionOn = 1 ; next ; } sectionOn && /^##? / { sectionOn = 0 ; } sectionOn && /^- / { rowCount++ ; } END { print rowCount + 0 ; }' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md"
 }
 rigNotes(){ ## the answer inquiries in the asker's inbox: the answer of an asker that is gone arrives as an inquiry for its duty
 	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | grep -c -E '^inquiry-.*-answer-' || :

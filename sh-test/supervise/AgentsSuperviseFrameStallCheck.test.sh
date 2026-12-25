@@ -89,7 +89,7 @@ rigScanWith(){ ## NAME=value words...
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" "$@" \
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
-rigKindOf(){ printf '%s\n' "$rigOut" | awk -v want="$1" -v run="$2" '$1 == want && $3 == run' ; } ## kind, run id -- its lines
+rigKindOf(){ printf '%s\n' "$rigOut" | awk -v wantKind="$1" -v runId="$2" '$1 == wantKind && $3 == runId' ; } ## kind, run id -- its lines
 
 ## The rig's runs: a pushed frame unmoved for two hours above an open one; a base frame alone for two hours; a pushed
 ## frame moved a minute ago; and the same unmoved push whose own list holds a pending awaited contribution.

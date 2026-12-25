@@ -55,7 +55,7 @@ rigScan(){ ## the files to read -- the scan's whole output
 }
 rigField(){ ## scan output, a field name of its one SCAN line -- that field's number, empty where there is no such line
 	LC_ALL=C awk -v fieldName="$2" '
-		$1 == "SCAN" { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) { if ( index( $(fieldAt), fieldName "=" ) == 1 ) { print substr( $(fieldAt), length( fieldName ) + 2 ) ; exit ; } } }
+		$1 == "SCAN" { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) { if ( index( $(fieldAt), fieldName "=" ) == 1 ) { print substr( $(fieldAt), length( fieldName ) + 2 ) ; exit ; } ; } ; }
 	' <<< "$1"
 }
 rigRows(){ ## scan output, a row's first word -- its rows, each as `file scope called`, the file by its own name
@@ -85,7 +85,7 @@ rigCutControl(){ ## what the copy is for, file, a substring of the line that loa
 }
 rigScanWith(){ ## a copy of one file -- the scan over the tree with that one file in its place
 	LC_ALL=C awk -v FAMILY_PATH="$rigFamily" -f "$rigScanFile" \
-		$( LC_ALL=C awk -v swap="$1" '$0 == swap { next ; } { print ; }' "$rigTmp/subject.list" ) "$1" 2>&1
+		$( LC_ALL=C awk -v swapName="$1" '$0 == swapName { next ; } { print ; }' "$rigTmp/subject.list" ) "$1" 2>&1
 }
 rigLoadCount(){ ## file -- how many guarded loads of the family it holds
 	LC_ALL=C grep -c 'AgentsHarnessBatch.decl.include' "$1" || :

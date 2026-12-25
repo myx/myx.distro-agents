@@ -114,15 +114,15 @@ case "$1" in
 				historyFailed="true" ; continue
 			fi
 			printf '## %s\n' "$historyDir"
-			printf '%s\n' "$historyOut" | LC_ALL=C awk -F'\t' -v limit="$historyLimit" -v op="$MDSC_CMD $historyOp" '
+			printf '%s\n' "$historyOut" | LC_ALL=C awk -F'\t' -v limitCount="$historyLimit" -v opText="$MDSC_CMD $historyOp" '
 				NF < 4 { next ; }
-				NR > limit { more = 1 ; next ; }
+				NR > limitCount { moreFlag = 1 ; next ; }
 				{
-					subject = $4 ;
-					for ( fieldIndex = 5 ; fieldIndex <= NF ; fieldIndex++ ) subject = subject "\t" $fieldIndex ;
-					printf "%s\t%s\t%s\t%s\n", $1, $2, $3, substr( subject, 1, 200 ) ;
+					subjectText = $4 ;
+					for ( fieldIndex = 5 ; fieldIndex <= NF ; fieldIndex++ ) subjectText = subjectText "\t" $fieldIndex ;
+					printf "%s\t%s\t%s\t%s\n", $1, $2, $3, substr( subjectText, 1, 200 ) ;
 				}
-				END { if ( more ) printf "# %s: output limited to %d commits, more exist -- narrow with --since/--until or a path\n", op, limit ; }
+				END { if ( moreFlag ) printf "# %s: output limited to %d commits, more exist -- narrow with --since/--until or a path\n", opText, limitCount ; }
 			'
 		done
 

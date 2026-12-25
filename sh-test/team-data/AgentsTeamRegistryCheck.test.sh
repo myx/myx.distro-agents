@@ -76,20 +76,20 @@ rigRun --install-skillset-symlinks > "$rigTmp/install.out" 2>&1
 rigAssert "the install wrote the member index" "$( grep -c 'member index written' "$rigTmp/install.out" )" 1
 rigAssert "no registry file in any vendor link folder" "$( ls -a "$rigWs/.claude/skills" "$rigWs/.agents/skills" 2>/dev/null | grep -c 'linked\.' )" 0
 rigAssert "the workspace registry: one row per bundled member, rules row included" \
-	"$( awk -F'\t' -v r="$rigWs" '$2 == r && NF == 5 && $3 != "rules-symlink" { print $1 ; }' "$rigWs/.local/agents/members.registry" | LC_ALL=C sort -u )" "$rigBundled"
+	"$( awk -F'\t' -v rootPath="$rigWs" '$2 == rootPath && NF == 5 && $3 != "rules-symlink" { print $1 ; }' "$rigWs/.local/agents/members.registry" | LC_ALL=C sort -u )" "$rigBundled"
 rigAssert "its rows carry the member directory" \
 	"$( awk -F'\t' '$1 == "magic-team" { print $5 ; }' "$rigWs/.local/agents/members.registry" )" "$rigBundle/magic-team"
 rigRun --install-skillset-symlinks --scope user-home > "$rigTmp/install-home.out" 2>&1
 rigAssert "no registry file in any home vendor folder" "$( ls -a "$rigHome/.claude/skills" "$rigHome/.agents/skills" "$rigHome/.copilot/skills" 2>/dev/null | grep -c 'linked\.' )" 0
 rigAssert "the machine-wide registry: this workspace's rows added, the other's kept" \
-	"$( awk -F'\t' -v r="$rigWs" '$2 == r { n++ ; } $2 != r { o++ ; } END { print n + 0, o + 0 ; }' "$rigShared" )" "$( printf '%s\n' "$rigBundled" | grep -c . ) 3"
+	"$( awk -F'\t' -v rootPath="$rigWs" '$2 == rootPath { inCount++ ; } $2 != rootPath { outCount++ ; } END { print inCount + 0, outCount + 0 ; }' "$rigShared" )" "$( printf '%s\n' "$rigBundled" | grep -c . ) 3"
 
 echo "-- the member index: this workspace's own members only, each name once --"
 rigIndex="$rigWs/.local/agents/members.index"
 rigAssert "own members, in the index" \
-	"$( awk -F'\t' '$3 == r' r="$rigWs" "$rigIndex" | cut -f1 | LC_ALL=C sort -u )" "$rigBundled"
+	"$( awk -F'\t' '$3 == rootPath' rootPath="$rigWs" "$rigIndex" | cut -f1 | LC_ALL=C sort -u )" "$rigBundled"
 rigAssert "the index holds only this workspace's own rows" \
-	"$( awk -F'\t' '$3 != r' r="$rigWs" "$rigIndex" | grep -c . )" 0
+	"$( awk -F'\t' '$3 != rootPath' rootPath="$rigWs" "$rigIndex" | grep -c . )" 0
 rigAssert "the bundled magic-coordinator wins over the other workspace's copy" \
 	"$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
 rigAssert "a member only another workspace publishes has no row in the index" \
@@ -163,7 +163,7 @@ rigAssert "the user-home install registers no workspace: registration is the upd
 rigRun --owner-workspace-upsert "$rigOther" >/dev/null 2>&1
 rigAssert "the upsert writes this workspace's own registry: its own row, then the owner row" \
 	"$( awk -F'\t' '{ printf "%s:%s:%s ", $1, $2, $5 ; }' "$rigWs/.local/agents/directories.registry" 2>/dev/null )" "ws-here:workspace:workspace ws-other:workspace:owner "
-rigAssert "and the machine-wide pointers name both, under this workspace's root" "$( awk -F'\t' -v r="$rigWs" '$2 == r' "$rigHome/.agents/magic-team/directories.registry" 2>/dev/null | grep -c . )" 2
+rigAssert "and the machine-wide pointers name both, under this workspace's root" "$( awk -F'\t' -v rootPath="$rigWs" '$2 == rootPath' "$rigHome/.agents/magic-team/directories.registry" 2>/dev/null | grep -c . )" 2
 rigAssert "and no list is written beside the vendor links" "$( [ -e "$rigHome/.claude/skills/.human-owner.workspaces.md" ] && printf yes || printf no )" no
 rigAssert "the resolver switches to the workspace publishing the member's source" \
 	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceResolve keeper-rig --rig' 2>&1 )" "$rigOther"
@@ -214,7 +214,7 @@ rigSlotRun(){ ## workspace, origin -- one user-home pass into the rig slots; out
 		' > "$rigTmp/slot.out" 2>&1 || rigSlotRc=$?
 }
 rigSlotRows(){ ## member -- that member's rows in the slot HOME's registry: workspace basename and kind
-	awk -F'\t' -v m="$1" '$1 == m { w = $2 ; sub( /.*\//, "", w ) ; print w ":" $3 ; }' "$rigSlotHome/.agents/magic-team/members.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	awk -F'\t' -v memberName="$1" '$1 == memberName { workName = $2 ; sub( /.*\//, "", workName ) ; print workName ":" $3 ; }' "$rigSlotHome/.agents/magic-team/members.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigSrcBundle="$rigSrcWs/source/myx/myx.distro-agents/skillset/magic-team"
 rigSlotRun "$rigSrcWs" "$rigSrcWs/source"

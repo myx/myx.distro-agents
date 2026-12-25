@@ -84,7 +84,7 @@ rigSpawn(){ ## routine short name
 		' rig-own-ops magic-coordinator --routine "$1" --session-new --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1 || rigRc=$?
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, wantText ) == 1 { print substr( $0, length( wantText ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 
 echo "-- 1-2. the daily: locked while it lives, finished after, last-close-date stamped --"
@@ -92,11 +92,11 @@ rigNote "$rigDaily" "daily-finished"
 rigSpawn daily
 rigAssert "the start runs" "$rigRc:$( [ -e "$rigTmp/brief.magic-coordinator" ] && echo briefed || echo none )" "0:briefed"
 rigAssert "live: the note is daily-running with a session id" "$( rigField "$rigTmp/seen.$rigDaily" state ):$( [ -n "$( rigField "$rigTmp/seen.$rigDaily" session-id )" ] && echo id || echo none )" "daily-running:id"
-rigAssert "the brief's Routine lock section holds first-today: yes" "$( awk '/^## Routine lock/ { on = 1 ; next ; } on && /^first-today: / { print ; exit ; }' "$rigTmp/brief.magic-coordinator" )" "first-today: yes"
+rigAssert "the brief's Routine lock section holds first-today: yes" "$( awk '/^## Routine lock/ { sectionOn = 1 ; next ; } sectionOn && /^first-today: / { print ; exit ; }' "$rigTmp/brief.magic-coordinator" )" "first-today: yes"
 rigAssert "after: daily-finished with today's last-close-date" "$( rigField "$rigInbox/$rigDaily" state ):$( rigField "$rigInbox/$rigDaily" last-close-date )" "daily-finished:$( date +%Y-%m-%d )"
 echo "-- 3. the next start of the day --"
 rigSpawn daily
-rigAssert "is told first-today: no" "$( awk '/^## Routine lock/ { on = 1 ; next ; } on && /^first-today: / { print ; exit ; }' "$rigTmp/brief.magic-coordinator" )" "first-today: no"
+rigAssert "is told first-today: no" "$( awk '/^## Routine lock/ { sectionOn = 1 ; next ; } sectionOn && /^first-today: / { print ; exit ; }' "$rigTmp/brief.magic-coordinator" )" "first-today: no"
 echo "-- 4. two locks --"
 rigNote "$rigGrooming" "grooming-finished" ; rigNote "$rigAdvance" "advance-finished"
 rigSpawn both

@@ -72,7 +72,7 @@ rigAssert "the ssh home of the account is not made" "$( [ -e "$rigHome/.ssh" ] &
 rigRun --manager-keys-list
 rigAssert "the list now reads the key present" "$( rigRow )" "ours $rigPrivate.pub present"
 rigRun --manager-keys-list
-rigAssert "the key the tools connect out with is not this key: no outgoing row names its file" "$( awk -F'\t' -v own="$rigPrivate.pub" '$1 == "key" && $2 == "outgoing" && $9 == own { print "same" ; }' "$rigTmp/out" )" ""
+rigAssert "the key the tools connect out with is not this key: no outgoing row names its file" "$( awk -F'\t' -v ownFile="$rigPrivate.pub" '$1 == "key" && $2 == "outgoing" && $9 == ownFile { print "same" ; }' "$rigTmp/out" )" ""
 
 echo "-- 3. nothing of the private key is printed --"
 rigSecondLine="$( LC_ALL=C sed -n 2p "$rigPrivate" )"

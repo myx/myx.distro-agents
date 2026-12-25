@@ -503,7 +503,7 @@ AgentsToolsItemDecisionsDecisionReadbackOpen(){ ## member, item, kind, text, sou
 		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool ConfirmReadback )"
 	printf '%s\n' "$roOut"
 	## Asked means recorded: with no record, nothing was asked, and the harness said why above.
-	roId="$( LC_ALL=C awk '{ if ( match($0, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/) ) { print substr($0, RSTART, RLENGTH) ; exit ; } }' <<< "$roOut" )"
+	roId="$( LC_ALL=C awk '{ if ( match($0, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/) ) { print substr($0, RSTART, RLENGTH) ; exit ; } ; }' <<< "$roOut" )"
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || return 1
 	if [ -z "$roId" ] || ! AgentsToolsPendingPathsRecordPathInto roFile "$roId" ; then
 		printf 'DECISION-NOT-ASKED %s: no readback was recorded, so nothing was asked or recorded; what the ask said is above\n' "$roItem"

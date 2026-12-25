@@ -9,7 +9,7 @@ function unframePut( putText, putToVar,   putCount, putParts, putAt, putPart, pu
 		if ( putPart == "" ) {
 			if ( putToVar ) { unframeAcc = unframeAcc "\\" ; } else { printf "%s", "\\" ; }
 			putAt++
-			if ( putAt <= putCount ) { if ( putToVar ) { unframeAcc = unframeAcc putParts[putAt] ; } else { printf "%s", putParts[putAt] ; } }
+			if ( putAt <= putCount ) { if ( putToVar ) { unframeAcc = unframeAcc putParts[putAt] ; } else { printf "%s", putParts[putAt] ; } ; }
 			continue
 		}
 		putCode = substr( putPart, 1, 1 ) ; putRest = substr( putPart, 2 )
@@ -37,7 +37,7 @@ BEGIN {
 		lineAt = index( $0, headerMark ) ; unframeAcc = ""
 		if ( lineAt > 0 ) { unframePut( substr( $0, lineAt + length( headerMark ), length( $0 ) - lineAt - length( headerMark ) - 1 ), 1 ) ; }
 		lineCount = split( unframeAcc, lineParts, "\n" )
-		for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { if ( lineParts[lineAt] != "" ) { printf "H %s\n", lineParts[lineAt] ; } }
+		for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { if ( lineParts[lineAt] != "" ) { printf "H %s\n", lineParts[lineAt] ; } ; }
 		printf "\n" ; fflush()
 	} else if ( $0 ~ /^\{"frameOp":"end",/ ) {
 		match( $0, returnMark "[0-9]+" ) ; unframeFinish( "end " substr( $0, RSTART + length( returnMark ), RLENGTH - length( returnMark ) ) )

@@ -88,15 +88,15 @@ rigFirstLine(){ ## output basename
 }
 ## The blocks of a chat file from <from> to <to> whose body is <body>: their count.
 rigBlocks(){ ## chat file, from, to, body
-	LC_ALL=C awk -v want=" $2 -> $3:" -v body="$4" '
-		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:]*Z .* -> .*:$/ { head = ( substr( $0, 21 ) == want ) ; next ; }
-		head && $0 == body { count++ ; } { head = 0 ; }
-		END { print count + 0 ; }' "$1" 2> /dev/null || printf 0
+	LC_ALL=C awk -v wantText=" $2 -> $3:" -v bodyText="$4" '
+		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:]*Z .* -> .*:$/ { headFlag = ( substr( $0, 21 ) == wantText ) ; next ; }
+		headFlag && $0 == bodyText { blockCount++ ; } { headFlag = 0 ; }
+		END { print blockCount + 0 ; }' "$1" 2> /dev/null || printf 0
 }
 ## The index line of a chat file's block <n>: ts, conversation, origin -- as a reader of that file sees it, with the stamps laid over
 ## the index (AgentsToolsSessionChatResolve). The ts of a copy is a stamp, so the index alone still says `-` there.
 rigIndex(){ ## index file, block number
-	awk -F'\t' -v want="$2" '$1 == want { print $2 " " $3 " " $4 ; exit ; }' <<< "$( AgentsToolsSessionChatResolve "$1" "${1%.index}.stamps" )" 2> /dev/null
+	awk -F'\t' -v wantText="$2" '$1 == wantText { print $2 " " $3 " " $4 ; exit ; }' <<< "$( AgentsToolsSessionChatResolve "$1" "${1%.index}.stamps" )" 2> /dev/null
 }
 rigPosts(){
 	cat "$rigScn/posts" 2> /dev/null || printf 0

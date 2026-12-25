@@ -15,4 +15,4 @@ NF >= 10 && $1 ~ /^[0-9]+$/ {
 	usageKey = $2 FS $3 FS usageDay
 	usageRequests[usageKey]++ ; usageInput[usageKey] += $9 ; usageOutput[usageKey] += $10
 }
-END { for( usageKey in usageRequests ){ split( usageKey, keyParts, FS ) ; printf "usage\t%s\t%s\t%s\t%s\t%d\t%d\t%d\n", useContact, keyParts[1], keyParts[2], keyParts[3], usageRequests[usageKey], usageInput[usageKey], usageOutput[usageKey] ; } }
+END { for( usageKey in usageRequests ){ split( usageKey, keyParts, FS ) ; printf "usage\t%s\t%s\t%s\t%s\t%d\t%d\t%d\n", useContact, keyParts[1], keyParts[2], keyParts[3], usageRequests[usageKey], usageInput[usageKey], usageOutput[usageKey] ; } ; }

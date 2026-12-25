@@ -104,7 +104,7 @@ rigScene(){
 	rigList="${rigRecord%/*}/$rigMember.checklist.md"
 	## The parent of the run: the append below is the parent's own, so the record names one; the tooling wrote the record
 	## and a rig may add the line its own scenario needs (another check's record is written whole by the same reading).
-	awk '$0 == "---" { if ( ++dashes == 2 ) { print "parent-session-id: rig-parent" ; } ; } { print ; }' "$rigRecord" > "$rigRecord.new" \
+	awk '$0 == "---" { if ( ++dashCount == 2 ) { print "parent-session-id: rig-parent" ; } ; } { print ; }' "$rigRecord" > "$rigRecord.new" \
 		&& mv -f "$rigRecord.new" "$rigRecord"
 	printf -- '---\nspawn-id: rig-parent\nsession-id: rig-parent\nowner: %s\nparent-session-id: none\n---\n' "$rigMember" \
 		> "$rigWs/.local/agents/spawned/rig-parent.spawn.md"
@@ -205,7 +205,7 @@ rigAssert "and the routine's own step stands beside it"     "$( grep -c -x -F --
 echo "-- 9. a member that writes its own read back keeps its items' sources --"
 rigRead="$( rigCall run '{}' )"
 rigAssert "the read shows the parent's item with its source" "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
-rigEcho="$( printf '%s\n' "$rigRead" | awk '/^- \[[ x~]\] / { line = $0 ; sub( /^- \[[ x~]\] /, "", line ) ; printf "{\"content\":\"%s\",\"status\":\"pending\",\"activeForm\":\"Echo\"},", line ; }' )"
+rigEcho="$( printf '%s\n' "$rigRead" | awk '/^- \[[ x~]\] / { lineText = $0 ; sub( /^- \[[ x~]\] /, "", lineText ) ; printf "{\"content\":\"%s\",\"status\":\"pending\",\"activeForm\":\"Echo\"},", lineText ; }' )"
 rigCall run "{\"todos\":[${rigEcho%,}]}" > /dev/null
 rigAssert "an echoed read writes no suffix into an item's text" "$( grep -c '\[step\]\|\[parent\]' "$rigList" )" 0
 rigAssert "and the items' sources are still what they were"  "$( rigItems "$( rigCall run '{}' )" | grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
@@ -215,7 +215,7 @@ rigAssert "and the items' sources are still what they were"  "$( rigItems "$( ri
 rigSettle(){
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2> /dev/null | awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | awk -v rigPath="$rigTmp" 'index( $0, rigPath ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

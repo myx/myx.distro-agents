@@ -95,10 +95,10 @@ rigScan(){ ## extra NAME=value words...
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" "$@" \
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
-rigKind(){ printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == want' ; }   ## kind -- its lines
+rigKind(){ printf '%s\n' "$rigOut" | awk -v wantKind="$1" '$1 == wantKind' ; }   ## kind -- its lines
 rigKindHas(){ rigKind "$1" | grep -c -F -- "$2" ; }                    ## kind, text -- lines holding it
-rigStallLine(){ printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == "stall" && $3 == want { print ; exit ; }' ; } ## run id -- its stall line
-rigRunWord(){ printf '%s\n' "$rigOut" | awk -v want="$1" -v at="$2" '$1 == "run" && $3 == want { print $at ; exit ; }' ; }
+rigStallLine(){ printf '%s\n' "$rigOut" | awk -v wantRun="$1" '$1 == "stall" && $3 == wantRun { print ; exit ; }' ; } ## run id -- its stall line
+rigRunWord(){ printf '%s\n' "$rigOut" | awk -v wantRun="$1" -v wordIndex="$2" '$1 == "run" && $3 == wantRun { print $wordIndex ; exit ; }' ; }
 
 ## THE RIG'S RUNS. A run silent in its Wait for an hour with two items still pending is the stall. Its controls are that
 ## silence with nothing pending, and that pending work inside the bound. One run is working rather than waiting, so the

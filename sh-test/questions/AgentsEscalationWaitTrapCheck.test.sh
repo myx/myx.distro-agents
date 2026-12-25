@@ -15,9 +15,9 @@ rigFails=0 rigPasses=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi ; }
 rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsEscalationWaitTrapCheck.XXXXXX" )" || exit 1 ; trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 field(){ ## file, field
-	LC_ALL=C awk -v key="$2" '
-		$0 == "---" { dashes++ ; if ( dashes == 2 ) { exit ; } next ; }
-		dashes == 1 && index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }
+	LC_ALL=C awk -v keyName="$2" '
+		$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } next ; }
+		dashCount == 1 && index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }
 	' "$1" 2>/dev/null
 }
 

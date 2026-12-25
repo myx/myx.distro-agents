@@ -85,8 +85,8 @@ rigAssert "the step accepts it with --accept-review" \
 rigAssert "and says the acceptance lands on the builder task" \
 	"$( rigCountIn "$rigSetLines" 'builder task' )" 1
 echo "-- 3. and it accepts before it moves the item to ## Done --"
-rigAcceptAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--accept-review' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } }' )"
-rigDoneAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--epic-update' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } }' )"
+rigAcceptAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--accept-review' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } ; }' )"
+rigDoneAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--epic-update' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } ; }' )"
 rigAcceptFirst=no
 [ -n "$rigAcceptAt" ] && [ -n "$rigDoneAt" ] && [ "$rigAcceptAt" -lt "$rigDoneAt" ] && rigAcceptFirst=yes
 rigAssert "the accept comes before the Done move" "$rigAcceptFirst" yes

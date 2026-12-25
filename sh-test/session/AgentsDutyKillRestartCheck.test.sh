@@ -101,7 +101,7 @@ echo "-- 2. the kill --"
 rigKill "$rigRun" "$rigShell"
 rigAssert "inside the TTL the reading is served as measured" "$( rigFn AgentsToolsLivenessOf rigduty01 "$rigDuty" )" "0:alive"
 ## The TTL passes: the reading's epoch is set back ten minutes, so nothing here waits on a clock.
-awk -v then="$(( $( date +%s ) - 600 ))" '{ print $1, then ; }' "$rigWs/.local/agents/liveness/rigduty01" > "$rigWs/.local/agents/liveness/rigduty01.next" && mv -f "$rigWs/.local/agents/liveness/rigduty01.next" "$rigWs/.local/agents/liveness/rigduty01"
+awk -v thenEpoch="$(( $( date +%s ) - 600 ))" '{ print $1, thenEpoch ; }' "$rigWs/.local/agents/liveness/rigduty01" > "$rigWs/.local/agents/liveness/rigduty01.next" && mv -f "$rigWs/.local/agents/liveness/rigduty01.next" "$rigWs/.local/agents/liveness/rigduty01"
 rigAssert "past the TTL it is gone, rc 0" "$( rigFn AgentsToolsLivenessOf rigduty01 "$rigDuty" )" "0:gone"
 rigAssert "and kept as gone" "$( awk '{ print $1 ; }' "$rigWs/.local/agents/liveness/rigduty01" )" "gone"
 rigAssert "the record still says spawn-started" "$( rigStatus "$rigDuty" )" "spawn-started"

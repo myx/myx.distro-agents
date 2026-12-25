@@ -36,16 +36,16 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ##   a comment mention is a line whose first non-blank character is `#`;
 ##   a call site is a mention that is none of those three.
 rigClassify(){
-	awk -v name='AgentsToolsActingMemberCheck' '
+	awk -v checkName='AgentsToolsActingMemberCheck' '
 		{
-			if ( index( $0, name ) == 0 ) { next ; }
-			mentions++ ;
-			if ( $0 ~ ("^[ \t]*" name "\\(\\)\\{") ) { defs++ ; next ; }
-			if ( $0 ~ ("^[ \t]*type " name " > /dev/null") ) { arms++ ; next ; }
-			if ( $0 ~ /^[ \t]*#/ ) { comments++ ; next ; }
-			calls++ ;
+			if ( index( $0, checkName ) == 0 ) { next ; }
+			mentionCount++ ;
+			if ( $0 ~ ("^[ \t]*" checkName "\\(\\)\\{") ) { defCount++ ; next ; }
+			if ( $0 ~ ("^[ \t]*type " checkName " > /dev/null") ) { armCount++ ; next ; }
+			if ( $0 ~ /^[ \t]*#/ ) { commentCount++ ; next ; }
+			callCount++ ;
 		}
-		END { printf "%d %d %d %d %d\n", calls + 0, arms + 0, defs + 0, comments + 0, mentions + 0 ; }
+		END { printf "%d %d %d %d %d\n", callCount + 0, armCount + 0, defCount + 0, commentCount + 0, mentionCount + 0 ; }
 	'
 }
 
@@ -109,7 +109,7 @@ while IFS= read -r rigFile ; do
 	printf '%s %s\n' "$rigNumbers" "$rigFile" >> "$rigTmp/per-file.txt"
 done < "$rigTmp/names.txt"
 rigTotal(){ ## the column named, summed over the files -- 1 calls, 2 arms, 3 defs, 4 comments, 5 mentions
-	awk -v col="$1" '{ total += $col ; } END { print total + 0 ; }' "$rigTmp/per-file.txt"
+	awk -v colIndex="$1" '{ totalCount += $colIndex ; } END { print totalCount + 0 ; }' "$rigTmp/per-file.txt"
 }
 ## THE COUNT IS DERIVED AND NEVER PINNED. It was 27 call sites in 25 calling files at HEAD e519852d
 ## (2026-11-25 15:54 +0200), and it read 28 an hour later when another change added a call and brought
@@ -119,7 +119,7 @@ rigTotal(){ ## the column named, summed over the files -- 1 calls, 2 arms, 3 def
 ##   - every mention is one of the four kinds, so nothing is silently unclassified,
 ##   - and no calling file is short of an arming line, which is the assertion that must never move.
 rigAssert "control: the derivation read the tree, not an empty list" "$( [ "$( rigTotal 1 )" -ge 25 ] && printf read || printf empty )" read
-echo "        | derived: $( rigTotal 1 ) call site(s) in $( awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigTmp/per-file.txt" ) calling file(s), $( rigTotal 2 ) arming line(s), $( rigTotal 3 ) definition(s), at $( date '+%Y-%m-%d %H:%M:%S %z' ) on $( uname -s )"
+echo "        | derived: $( rigTotal 1 ) call site(s) in $( awk '$1 > 0 { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/per-file.txt" ) calling file(s), $( rigTotal 2 ) arming line(s), $( rigTotal 3 ) definition(s), at $( date '+%Y-%m-%d %H:%M:%S %z' ) on $( uname -s )"
 ## The arming lines are not counted to a fixed number here: they are the thing the fix adds, so their
 ## count moves with it. What must not move is the population above, and every calling file's own arming.
 rigAssert "the definition is one"                      "$( rigTotal 3 )" 1
@@ -154,7 +154,7 @@ rigDefiner="$( awk '$3 > 0 { print $6 ; }' "$rigTmp/per-file.txt" )"
 ## The item's own two targets, named, so a green says the fault's own arms are armed and not merely that
 ## every file happens to hold an arming line somewhere.
 for rigTarget in sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include sh-lib/wait/AgentsTools.MemberWait.decl.include ; do
-	rigAssert "the target ${rigTarget##*/} is armed now"   "$( awk -v f="$rigTarget" '$6 == f { print ( $1 <= $2 ? "armed" : "short" ) ; }' "$rigTmp/per-file.txt" )" armed
+	rigAssert "the target ${rigTarget##*/} is armed now"   "$( awk -v fileName="$rigTarget" '$6 == fileName { print ( $1 <= $2 ? "armed" : "short" ) ; }' "$rigTmp/per-file.txt" )" armed
 done
 rigAssert "the file that defines the guard"            "$rigDefiner" "sh-lib/member/AgentsTools.ActingMember.decl.include"
 rigAssert "it calls the guard itself nowhere"          "$( awk '$3 > 0 { print $1 ; }' "$rigTmp/per-file.txt" )" 0

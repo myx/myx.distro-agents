@@ -11,7 +11,7 @@ agentsCollectWritten=() agentsCollectDefer="no"
 
 ## The value of a key of a source's state, nothing for a key it has none of.
 AgentsToolsCollect(){ ## kind, member, key
-	awk -v want="$3" '$1 == want { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$MMDAPP/.local/agents/collect/$1.$2.state" 2> /dev/null || :
+	awk -v wantText="$3" '$1 == wantText { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$MMDAPP/.local/agents/collect/$1.$2.state" 2> /dev/null || :
 }
 
 ## Sets keys of a source's state: key, value, key, value ...; an empty value removes the key. Written whole, then renamed.
@@ -47,7 +47,7 @@ AgentsToolsCollectScanMembers(){
 		[ -n "$scanMemberDir" ] || continue
 		for scanFile in "$scanMemberDir"/*.routine.md ; do
 			[ -f "$scanFile" ] || continue
-			AgentsToolsRoutineRequirementsKeyLinesOwn "$scanFile" input-scan-def | awk '$1 == "sweep" { found = 1 ; } END { exit ! found ; }' || continue
+			AgentsToolsRoutineRequirementsKeyLinesOwn "$scanFile" input-scan-def | awk '$1 == "sweep" { foundFlag = 1 ; } END { exit ! foundFlag ; }' || continue
 			AgentsToolsRoutineExecutorsMembersInto scanExecutorList "$( AgentsToolsRoutineRequirements "$scanFile" executors )"
 			for scanExecutor in $scanExecutorList ; do
 				scanExecutorDir="$( AgentsToolsTeamRegistryDirectory "$scanExecutor" )" || :
@@ -267,10 +267,10 @@ AgentsToolsCollectTrello(){ ## member
 	}
 	trJson=""
 	## One file for each notification, oldest first, and the ids in that order.
-	LC_ALL=C awk -v dir="$trWork" '
-		/^## trello-notification / { if ( file != "" ) { close( file ) ; } id = $3 ; if ( id !~ /^[A-Za-z0-9]+$/ ) { file = "" ; next ; } file = dir "/" id ".block" ; print id >> ( dir "/ids" ) ; }
-		file != "" { print > file ; }
-		END { if ( file != "" ) { close( file ) ; } ; }
+	LC_ALL=C awk -v dirPath="$trWork" '
+		/^## trello-notification / { if ( filePath != "" ) { close( filePath ) ; } blockId = $3 ; if ( blockId !~ /^[A-Za-z0-9]+$/ ) { filePath = "" ; next ; } filePath = dirPath "/" blockId ".block" ; print blockId >> ( dirPath "/ids" ) ; }
+		filePath != "" { print > filePath ; }
+		END { if ( filePath != "" ) { close( filePath ) ; } ; }
 	' "$trWork/blocks"
 	trKnown="$( AgentsToolsCollectKnown trello "$trMember" )"
 	if [ -f "$trWork/ids" ] ; then

@@ -34,7 +34,7 @@ AgentsToolsMemberWaitRepliesLook(){ ## member, now (epoch), the post's line, the
 	local lookRc=0 lookFail
 	AgentsToolsMemberWaitRepliesLookRead "$@" || lookRc=$?
 	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
-		lookFail="$( awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' <<< "$3" )"
+		lookFail="$( awk -v nowEpoch="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " nowEpoch ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' <<< "$3" )"
 		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
 		printf '%s\n' "$lookFail" >> "$4.advance"
 		[ "$lookRc" != "6" ] || lookRc=2
@@ -155,11 +155,11 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 		type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
 		if [ -n "${waitSessionId:-}" ] && AgentsToolsOwnPosts "$waitSessionId" ; then
 			local lookUntil
-			lookUntil="$( LC_ALL=C awk -v channel="$lookChannel" -v after="$lookTs" '
+			lookUntil="$( LC_ALL=C awk -v channelId="$lookChannel" -v afterTs="$lookTs" '
 				function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
 				function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
 				function newerThan(firstTs, otherTs) { return ( secOf(firstTs) > secOf(otherTs) || ( secOf(firstTs) == secOf(otherTs) && fracOf(firstTs) > fracOf(otherTs) ) ) ; }
-				{ split($1, wherePart, ":") ; if ( wherePart[1] == channel && wherePart[2] == $2 && newerThan($2, after) && ( bestTs == "" || newerThan(bestTs, $2) ) ) { bestTs = $2 ; } ; }
+				{ split($1, wherePart, ":") ; if ( wherePart[1] == channelId && wherePart[2] == $2 && newerThan($2, afterTs) && ( bestTs == "" || newerThan(bestTs, $2) ) ) { bestTs = $2 ; } ; }
 				END { print bestTs ; }' 2> /dev/null <<< "$( AgentsOwnPostsLines "$waitSessionId" )" )" || lookUntil=""
 			if [ -n "$lookUntil" ] ; then
 				LC_ALL=C awk -v untilTs="$lookUntil" '
@@ -236,14 +236,14 @@ AgentsToolsMemberWaitReplies(){
 	## Posts not due take no place of the three; a post another line of its thread covers is passed over, a top post never.
 	## One awk gives both: covered indexes, then the order.
 	local probeCovered=" " probeInfo probeOrder
-	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v now="$probeNow" '
+	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v nowEpoch="$probeNow" '
 		function newerThan( firstTs, otherTs ) { return ( firstTs + 0 > otherTs + 0 ) ; }
 		NF >= 2 {
 			rowCount++ ; whereOf[rowCount] = $1 ; tsOf[rowCount] = $2 ; addrOf[rowCount] = ( $3 == "" ? "-" : $3 ) ; threadPart = $1 ; sub( /^.*:/, "", threadPart )
 			fromOf[rowCount] = $2 ; if ( $4 != "-" && $4 != "" && newerThan( $4, $2 ) ) fromOf[rowCount] = $4
 			isTop[rowCount] = ( threadPart == $2 )
 			quietFrom = int( $2 ) ; if ( $4 ~ /^[0-9]/ && int( $4 ) > quietFrom ) quietFrom = int( $4 ) ; if ( $5 ~ /^[0-9]/ && int( $5 ) > quietFrom ) quietFrom = int( $5 )
-			quietFor = now - quietFrom ; if ( quietFor < 0 ) quietFor = 0 ; if ( quietFor > 1900 ) quietFor = 1900
+			quietFor = nowEpoch - quietFrom ; if ( quietFor < 0 ) quietFor = 0 ; if ( quietFor > 1900 ) quietFor = 1900
 			dueAt[rowCount] = ( $8 ~ /^[0-9]+$/ && $8 + 0 > 0 ? $8 + 5 + int( quietFor / 20 ) : 0 )
 		}
 		END {

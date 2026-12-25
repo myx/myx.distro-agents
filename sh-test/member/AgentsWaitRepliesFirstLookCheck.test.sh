@@ -105,7 +105,7 @@ rigRecord(){ ## record lines, newest first
 	printf '%s\n' "$@" > "$rigChat/last-own-post"
 }
 rigField(){ ## line, field
-	awk -v wantLine="$1" -v wantField="$2" 'NR == wantLine { print $wantField ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-line" ; } ; }' "$rigChat/last-own-post" 2> /dev/null
+	awk -v wantLine="$1" -v wantField="$2" 'NR == wantLine { print $wantField ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-such-line" ; } ; }' "$rigChat/last-own-post" 2> /dev/null
 }
 ## A floor field of a record line, said by the run's own beginning: none, the post's own ts, the run's start or later, or older.
 ## Given the post's ts as a third word, it answers yes or no instead: is the floor that very ts.
@@ -166,17 +166,17 @@ rigSeenClaims(){ ## ts -- the claim file the seen store holds for that message
 }
 rigReactAttempts(){ ## ts -- how many reaction requests the fake Slack was asked for that message
 	[ -f "$rigDir/reactions" ] || { printf 0 ; return 0 ; }
-	awk -v want="$1" '$3 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/reactions"
+	awk -v wantKey="$1" '$3 == wantKey { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/reactions"
 }
 rigReactResultOf(){ ## ts, channel of the attempt -- "<account> <result>" of the last attempt on it
-	awk -v want="$1" -v wantChannel="$2" '$2 == wantChannel && $3 == want { account = $1 ; result = $5 ; } END { print ( account == "" ? "no-attempt" : account " " result ) ; }' "$rigDir/reactions" 2> /dev/null
+	awk -v wantKey="$1" -v wantChannel="$2" '$2 == wantChannel && $3 == wantKey { accountName = $1 ; resultText = $5 ; } END { print ( accountName == "" ? "no-attempt" : accountName " " resultText ) ; }' "$rigDir/reactions" 2> /dev/null
 }
 ## The log the react path keeps: one line per attempt. Read whole, as a table of fields.
 rigReactLog(){ ## -- the attempts log of the scenario's workspace, one line a step
 	cat "$rigDir/ws/.local/agents/comms-slack-react."*.log 2> /dev/null
 }
 rigReactLogCount(){ ## ts, field to match -- how many logged attempts match
-	rigReactLog | awk -v want="$1" -v field="$2" 'index($0, want) > 0 && ( field == "" || index($0, field) > 0 ) { hitCount++ ; } END { print hitCount + 0 ; }'
+	rigReactLog | awk -v wantText="$1" -v fieldText="$2" 'index($0, wantText) > 0 && ( fieldText == "" || index($0, fieldText) > 0 ) { hitCount++ ; } END { print hitCount + 0 ; }'
 }
 
 ## ---------------------------------------------------------------------------

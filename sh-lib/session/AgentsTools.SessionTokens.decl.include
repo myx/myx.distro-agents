@@ -108,7 +108,7 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 		&& [ -z "$( find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] ; then
 		for rollupWant in "$@" ; do
 			rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
-			awk -F'\t' -v item="$rollupWant" '$1 == item { print ; exit ; }' "$rollupCache" 2> /dev/null
+			awk -F'\t' -v itemName="$rollupWant" '$1 == itemName { print ; exit ; }' "$rollupCache" 2> /dev/null
 		done
 		return 0
 	fi
@@ -129,20 +129,20 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 	fi
 	for rollupWant in "$@" ; do
 		rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
-		printf '%s\n' "$rollupRows" | awk -F'\t' -v item="$rollupWant" '$1 == item { print ; exit ; }'
+		printf '%s\n' "$rollupRows" | awk -F'\t' -v itemName="$rollupWant" '$1 == itemName { print ; exit ; }'
 	done
 	return 0
 }
 
 ## One row of AgentsToolsSessionTokensSessionTokensRollupRows output, by item name; empty for none.
 AgentsToolsSessionTokensSessionTokensRollupRowOf(){ ## rows, item name
-	printf '%s\n' "$1" | awk -F'\t' -v item="${2%.md}" '$1 == item { print ; exit ; }'
+	printf '%s\n' "$1" | awk -F'\t' -v itemName="${2%.md}" '$1 == itemName { print ; exit ; }'
 }
 
 ## One display line from a rollup row: `tokens: in=... out=... (incl. N sub-sessions)`.
 AgentsToolsSessionTokensSessionTokensRollupText(){ ## rollup row, label (default tokens)
-	printf '%s\n' "$1" | awk -F'\t' -v label="${2:-tokens}" 'NF >= 6 {
-		printf "%s: in=%s cache-read=%s cache-write=%s out=%s", label, $2, $3, $4, $5
+	printf '%s\n' "$1" | awk -F'\t' -v labelText="${2:-tokens}" 'NF >= 6 {
+		printf "%s: in=%s cache-read=%s cache-write=%s out=%s", labelText, $2, $3, $4, $5
 		if ( $6 > 0 ) printf " (incl. %d sub-session%s)", $6, ( $6 == 1 ? "" : "s" )
 		printf "\n"
 	}'

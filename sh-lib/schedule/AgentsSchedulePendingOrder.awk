@@ -10,7 +10,7 @@ function rowEmit(   rowScore, rowBase, rowItem) {
 	printf "%d\t%09.2f\t%s\t%s\n", tierNumber, 999999 - rowScore, stampText, filePath ;
 }
 BEGIN {
-	if ( priorityFile != "" ) { while ( ( getline keptRow < priorityFile ) > 0 ) { split( keptRow, keptPart, "\t" ) ; keptScore[keptPart[1]] = keptPart[2] + 0 ; } }
+	if ( priorityFile != "" ) { while ( ( getline keptRow < priorityFile ) > 0 ) { split( keptRow, keptPart, "\t" ) ; keptScore[keptPart[1]] = keptPart[2] + 0 ; } ; }
 }
 FNR == 1 {
 	if ( haveFile ) { rowEmit() ; }

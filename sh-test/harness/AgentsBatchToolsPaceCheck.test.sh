@@ -88,7 +88,7 @@ rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch 
 }
 ## The numbers of a record's per-call field, one a line; nothing where the record carries none.
 rigCalls(){ ## meta
-	printf '%s' "$1" | LC_ALL=C awk '{ if ( ! match( $0, /"calls_mach_ms":\[[0-9,]*\]/ ) ) exit ; list = substr( $0, RSTART + 17, RLENGTH - 18 ) ; count = split( list, part, "," ) ; for ( at = 1 ; at <= count ; at++ ) if ( part[at] != "" ) print part[at] ; }'
+	printf '%s' "$1" | LC_ALL=C awk '{ if ( ! match( $0, /"calls_mach_ms":\[[0-9,]*\]/ ) ) exit ; listText = substr( $0, RSTART + 17, RLENGTH - 18 ) ; partCount = split( listText, partList, "," ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] != "" ) print partList[partAt] ; }'
 }
 
 echo "-- 1. a batch of three calls reads as three calls, each at its own tooling time --"
@@ -97,7 +97,7 @@ case "$rigMeta" in *'"tool":"BatchTools"'*) ;; *) rigRefuse "the batch left no r
 rigValues="$( rigCalls "$rigMeta" )"
 rigAssert "the batch's record carries one value for each of its three calls" "$( printf '%s\n' "$rigValues" | grep -c . )" 3
 rigAssert "each value is that call's own span, 1 s, 2 s and 3 s, within the second the record keeps: $( printf '%s' "$rigValues" | LC_ALL=C tr '\n' ' ' )" \
-	"$( printf '%s\n' "$rigValues" | awk -v spans="1 2 3" 'BEGIN { count = split( spans, span, " " ) ; } { at++ ; if ( at > count ) next ; if ( $1 < span[at] * 1000 || $1 > ( span[at] + 1 ) * 1000 ) bad = 1 ; } END { print ( bad || at != count ) ? "off" : "near" ; }' )" near
+	"$( printf '%s\n' "$rigValues" | awk -v spanText="1 2 3" 'BEGIN { spanCount = split( spanText, spanList, " " ) ; } { callIndex++ ; if ( callIndex > spanCount ) next ; if ( $1 < spanList[callIndex] * 1000 || $1 > ( spanList[callIndex] + 1 ) * 1000 ) badFlag = 1 ; } END { print ( badFlag || callIndex != spanCount ) ? "off" : "near" ; }' )" near
 rigRecord BatchTools "$rigMeta" > "$rigWs/.local/agents/spawned/rig-run/context.jsonl"
 rigBatchPace="$( rigPace )"
 case "$rigBatchPace" in

@@ -128,7 +128,7 @@ rigField(){ ## file, field
 	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$( rigFileResolve "$1" )" 2>/dev/null
 }
 rigRow(){ ## first field, optional second field -> that row of the last output, tabs as |
-	awk -F'\t' -v one="$1" -v two="${2:-}" '$1 == one && ( two == "" || $3 == two || $2 == two ) { gsub( /\t/, "|" ) ; print ; exit ; }' "$rigTmp/op.out"
+	awk -F'\t' -v oneKey="$1" -v twoKey="${2:-}" '$1 == oneKey && ( twoKey == "" || $3 == twoKey || $2 == twoKey ) { gsub( /\t/, "|" ) ; print ; exit ; }' "$rigTmp/op.out"
 }
 ## Each question has a thread of its own, named by its number: 1700000000.0001<n>.
 rigAskNo=0
@@ -398,9 +398,9 @@ rigAssert "control: the plain question the session asked is answered from the co
 rigToolCall 40 Wait "{\"sources\":\"ask:$rigPend\",\"timeout\":5}"
 rigReplyBare < "$rigTmp/tool.out" > "$rigTmp/tool.reply"
 awk -v wantHeader="# --- pending reply $rigPend, as the asking call would take it ---" '
-	$0 == wantHeader { inside = 1 ; print ; next }
-	inside && /^# --- pending reply / { exit }
-	inside { print }
+	$0 == wantHeader { insideBlock = 1 ; print ; next ; }
+	insideBlock && /^# --- pending reply / { exit ; }
+	insideBlock { print ; }
 ' "$rigTmp/tool.reply" > "$rigTmp/tool.answer"
 rigAssert "its Wait returns the answer as received, with the words that were given and who gave them" \
 	"$( rigHas "$rigTmp/tool.answer" 'ASK-RESULT: RECEIVED' ):$( grep -c -x -F 'VERDICT: Use the Staging host, not prod' "$rigTmp/tool.answer" ):$( grep -c -x -F "ANSWERED-BY: $rigMember" "$rigTmp/tool.answer" )" "yes:1:1"

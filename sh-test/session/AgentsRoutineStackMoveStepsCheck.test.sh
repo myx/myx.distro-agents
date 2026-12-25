@@ -110,7 +110,7 @@ rigFrames(){
 		| sed -n 's/^routine-stack: //p' | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? " → " : "" ), $0 ; }'
 }
 rigListSum(){ cksum < "$rigList" 2> /dev/null ; }
-rigListNow(){ awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigList" 2> /dev/null ; }
+rigListNow(){ awk '{ printf "%s%s", ( rowCount++ ? " | " : "" ), $0 ; }' "$rigList" 2> /dev/null ; }
 rigOutHolds(){ grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
 
 echo "-- 1. a push names the frame's steps, and the step the run starts at --"
@@ -149,7 +149,7 @@ rigAssert "the push is made"                               "$rigRc:$( rigOutHold
 rigAssert "the pushed routine's steps are the list, pending, then the instruction to return" \
 	"$( rigListNow )" "- [ ] rig-b-one | - [ ] rig-b-two | - [ ] return to rig-a.routine.md"
 rigAssert "and the frame it left keeps its list, saved under the frame's own depth" \
-	"$( awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigSaved" 2> /dev/null )" "- [ ] rig-a-one | - [ ] rig-a-two"
+	"$( awk '{ printf "%s%s", ( rowCount++ ? " | " : "" ), $0 ; }' "$rigSaved" 2> /dev/null )" "- [ ] rig-a-one | - [ ] rig-a-two"
 rigAssert "the steps carry the routine's mark, and the return line the move's" \
 	"$( grep -c -x -F -e 'step	rig-b-one' -e 'return	return to rig-a.routine.md' "${rigList%.checklist.md}.checklist-sources.md" 2> /dev/null )" 2
 
@@ -186,7 +186,7 @@ rigAssert "and it starts past the step the member's own list has closed" "$( rig
 rigSettle(){ ## -- rc 0 once no process of this rig is left, rc 1 at the bound
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2> /dev/null | awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | awk -v rigPath="$rigTmp" 'index( $0, rigPath ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

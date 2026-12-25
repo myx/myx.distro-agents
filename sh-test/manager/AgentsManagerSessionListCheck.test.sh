@@ -190,17 +190,17 @@ rigStepOne(){ ## -- the last output with each `session` row cut to the eight fie
 	awk -F'\t' '$1 == "session" { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 ; next ; } { print ; }' "$rigTmp/out"
 }
 rigAssert "the fields of step one stand where they stood: the first eight fields of each session row, and every run row and the counters row, byte for byte -- each session with its runs, the sessions by start date, the newest first, and the counters last" "$( rigStepOne )" "$rigWant"
-rigAssert "each session row ends with three more fields: the stored state and its date, - in both for a session with no state file, and its control thread, none where it never had one" "$( awk -F'\t' '$1 == "session" { rows++ ; if ( NF == 16 && $9 == "-" && $10 == "-" && $11 == "none" ) plain++ ; } END { print rows + 0 ":" plain + 0 ; }' "$rigTmp/out" )" "9:9"
+rigAssert "each session row ends with three more fields: the stored state and its date, - in both for a session with no state file, and its control thread, none where it never had one" "$( awk -F'\t' '$1 == "session" { rowCount++ ; if ( NF == 16 && $9 == "-" && $10 == "-" && $11 == "none" ) plainCount++ ; } END { print rowCount + 0 ":" plainCount + 0 ; }' "$rigTmp/out" )" "9:9"
 rigAssert "a session with live runs reads running: its row, with a count of 3, and its run rows read thinking, tool and finished, as the registry derives them" "$( rigRowOf session sess-run | awk '{ print $4, $7 ; }' ) $( rigRows run | awk '$2 == "sess-run" { printf "%s ", $7 ; }' )" "running 3 thinking tool finished "
 rigAssert "a session whose runs are all closed reads finished, an open ask of it or not (sketch 5.4, never waiting): its start is the earliest of its runs and the date of its state the latest closing, by their times and not by their text" "$( rigRowOf session sess-fin | awk '{ print $4, $5, $6 ; }' )" "finished 2026-10-12_16:57_+0300 2026-10-12_17:30_+0200"
 rigAssert "a session shows its name, the first session-comment among its records, and one with none shows -" "$( rigRowOf session sess-run | awk '{ print $3 ; }' ) $( rigRowOf session sess-fin | awk '{ print $3 ; }' )" "daily_of_Monday -"
 rigAssert "a session with an open ask and no live process reads waiting, and its run unclosed (MAGIC.md:3103); and one whose runs have finished reads finished" "$( rigRowOf session sess-ask | awk '{ print $4 ; }' ) $( rigRowOf run sess-ask | awk '{ print $7 ; }' ) $( rigRowOf session sess-askrun | awk '{ print $4 ; }' )" "waiting unclosed finished"
 rigAssert "a session of another host is not called finished: it reads unknown-foreign, and each of its runs reads remote and unclosed" "$( rigRowOf session sess-foreign | awk '{ print $4 ; }' ) $( rigRows run | awk '$2 == "sess-foreign" { printf "%s/%s ", $6, $7 ; }' )" "unknown-foreign remote/unclosed remote/unclosed "
-rigAssert "a record with no spawn id is still a row, with unknown in live, and its session is listed" "$( rigRows run | awk '$2 == "sess-nospawn" { print $3, $6 ; }' ) $( rigRows session | awk '$2 == "sess-nospawn" { n++ ; } END { print n + 0 ; }' )" "- unknown 1"
-rigAssert "every row has the fields of its kind: 16 of a session, 12 of a run, 8 of the counters, and no line is of another kind" "$( awk -F'\t' '{ want = ( $1 == "session" ) ? 16 : ( $1 == "run" ) ? 12 : ( $1 == "counters" ) ? 8 : -1 ; if ( NF != want ) bad++ ; } END { print NR ":" bad + 0 ; }' "$rigTmp/out" )" "26:0"
+rigAssert "a record with no spawn id is still a row, with unknown in live, and its session is listed" "$( rigRows run | awk '$2 == "sess-nospawn" { print $3, $6 ; }' ) $( rigRows session | awk '$2 == "sess-nospawn" { matchCount++ ; } END { print matchCount + 0 ; }' )" "- unknown 1"
+rigAssert "every row has the fields of its kind: 16 of a session, 12 of a run, 8 of the counters, and no line is of another kind" "$( awk -F'\t' '{ wantCount = ( $1 == "session" ) ? 16 : ( $1 == "run" ) ? 12 : ( $1 == "counters" ) ? 8 : -1 ; if ( NF != wantCount ) badCount++ ; } END { print NR ":" badCount + 0 ; }' "$rigTmp/out" )" "26:0"
 
 echo "-- 2. the counters --"
-rigAssert "the counter of running sessions agrees with the rows: two read running and three finished" "$( rigRows counters | awk '{ print $2 ; }' ) $( rigRows session | awk '$4 == "running" { n++ ; } END { print n + 0 ; }' ) $( rigRows session | awk '$4 == "finished" { n++ ; } END { print n + 0 ; }' )" "2 2 3"
+rigAssert "the counter of running sessions agrees with the rows: two read running and three finished" "$( rigRows counters | awk '{ print $2 ; }' ) $( rigRows session | awk '$4 == "running" { matchCount++ ; } END { print matchCount + 0 ; }' ) $( rigRows session | awk '$4 == "finished" { matchCount++ ; } END { print matchCount + 0 ; }' )" "2 2 3"
 rigAssert "a live run that sits in a Wait reads ready, and its activity counts as waiting: its activity word is a Wait" "$( rigRowOf run sess-run2 | awk '{ print $7, $NF ; }' )" "ready waiting"
 rigAssert "a live run inside a tool counts as working, whatever its last milestone says: it says a wait going idle, and is not read" "$( rigRowOf run run-c | awk '{ print $7, $NF ; }' )" "tool working"
 rigAssert "a live run with no activity word counts as working, thinking" "$( [ -e "$rigStores/sess-run/activity" ] && echo has-activity || echo no-activity ) $( rigRowOf run sess-run | awk '{ print $7, $NF ; }' )" "no-activity thinking working"
@@ -215,7 +215,7 @@ rigStore run-e 'thinking'
 rigRun "$rigOp"
 rigAssert "and one that is working again keeps its session running" "$( rigRowOf session sess-run2 | awk '{ print $4 ; }' ) $( rigRows run | awk '$2 == "sess-run2" { printf "%s ", $NF ; }' )" "running waiting working waiting "
 rigAssert "the counter of paused sessions is there, and reads 0" "$( rigRows counters | awk '{ print NF, $3 ; }' )" "8 0"
-rigAssert "the full name of this host stands last in the row, as its hostname -f says it, and not the short one the rows of its runs carry" "$( rigRows counters | awk '{ print $8 ; }' ) $( rigRows run | awk -v wantHost="$rigHost" '$10 == wantHost { n++ ; } END { print ( n > 0 ) ? "runs-short" : "no-run-short" ; }' )" "$rigFull runs-short"
+rigAssert "the full name of this host stands last in the row, as its hostname -f says it, and not the short one the rows of its runs carry" "$( rigRows counters | awk '{ print $8 ; }' ) $( rigRows run | awk -v wantHost="$rigHost" '$10 == wantHost { runCount++ ; } END { print ( runCount > 0 ) ? "runs-short" : "no-run-short" ; }' )" "$rigFull runs-short"
 rigAssert "the load average is the host's one-minute figure, as its uptime says it" "$( rigRows counters | awk '{ print $7 ; }' )" "3.25"
 printf ' 02:54:11 up 4 days,  6:19, 12 users,  load average: 0.50, 0.25, 0.10\n' > "$rigTmp/uptime.line"
 rigRun "$rigOp" --active
@@ -241,7 +241,7 @@ rigAssert "--active ends 0 and keeps every session that is not finished and can 
 	"0 sess-run2=running sess-run=running sess-ask=waiting sess-unclosed=unclosed box-empty=unclosed "
 rigAssert "each kept session has all its runs, the ended ones among them, and the rows of those runs are as they are without --active" "$( rigRows run | awk '{ printf "%s ", $3 ; }' )/ $( [ "$( rigRows run )" = "$rigPlainRuns" ] && echo same-rows || echo other-rows )" \
 	"sess-run2 run-e run-d sess-run run-c run-b sess-ask sess-unclosed - / same-rows"
-rigAssert "it leaves out the sessions that have finished, and the one of another host, with which nothing can be done from here" "$( rigRows session | awk '$4 == "finished" || $4 == "unknown-foreign" || $2 == "sess-fin" || $2 == "sess-nospawn" || $2 == "sess-foreign" { n++ ; } END { print n + 0 ; }' )" "0"
+rigAssert "it leaves out the sessions that have finished, and the one of another host, with which nothing can be done from here" "$( rigRows session | awk '$4 == "finished" || $4 == "unknown-foreign" || $2 == "sess-fin" || $2 == "sess-nospawn" || $2 == "sess-foreign" { keptCount++ ; } END { print keptCount + 0 ; }' )" "0"
 rigAssert "the counters count the whole workspace either way" "$( rigRows counters )" "counters 2 0 3 2 3 3.25 $rigFull"
 : > "$rigTmp/ps.list" ; rigPsChanged
 rigRun "$rigOp" --active
@@ -253,7 +253,7 @@ rigLive sess-run sess-run2 run-c run-d run-e
 
 echo "-- 4. a reader that passes by updates the registries, and writes nothing else --"
 rigRun "$rigOp"
-rigAssert "the two session registries are written, the first with eighteen columns in each of its 16 rows" "$( awk 'NF == 18 { whole++ ; } END { print NR ":" whole + 0 ; }' "$rigAgents/spawned-sessions.registry" ) $( awk 'END { print NR + 0 ; }' "$rigAgents/pending-replies.registry" )" "16:16 7"
+rigAssert "the two session registries are written, the first with eighteen columns in each of its 16 rows" "$( awk 'NF == 18 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigAgents/spawned-sessions.registry" ) $( awk 'END { print NR + 0 ; }' "$rigAgents/pending-replies.registry" )" "16:16 7"
 rigAssert "nothing else of the workspace was written by any call so far: every other file is as it was" "$( rigOthers )" "$rigOthersBefore"
 ## The registry file is made older than a record written now.
 TZ=UTC touch -t 202610010000.00 "$rigAgents/spawned-sessions.registry" "$rigAgents/pending-replies.registry"
@@ -331,7 +331,7 @@ for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.exec.include ; do brea
 for rigHelpMd in "$rigHere"/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--active]"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	awk -v head="$( printf '\t\t%s [--active]' "$rigOp" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	awk -v headLine="$( printf '\t\t%s [--active]' "$rigOp" )" '$0 == headLine { onFlag = 1 ; next ; } onFlag && /^\t\t--/ { exit ; } onFlag { print ; }' "$rigHelpMd"
 }
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s [--active]' "$rigOp" )" "$rigHelpMd" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
 rigForm(){ ## row kind -- the form line of that row in the entry, its back quotes and its indent taken off
@@ -340,7 +340,7 @@ rigForm(){ ## row kind -- the form line of that row in the entry, its back quote
 rigAssert "its entry gives the form of each of the three rows" "$( rigForm session ) | $( rigForm run ) | $( rigForm counters )" \
 	"session <session-id> <name> <state> <started-at> <state-at> <run-count> <state-tally> <session-state> <session-state-at> <control-thread> <tokens> <usage-limit> <refused> <chapter> <phase> | run <session-id> <spawn-id> <member> <status> <live> <state> <started-at> <resolved-at> <host> <workspace> <activity> | counters <sessions-running> <sessions-paused> <agents-working> <agents-waiting> <pending-answers> <load-average> <host>"
 rigRun "$rigOp"
-rigAssert "and every row printed has exactly the fields its form names" "$( for rigKind in session run counters ; do awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | awk '{ print NF ; }' )" '$1 == wantKind { rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s ", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 "
+rigAssert "and every row printed has exactly the fields its form names" "$( for rigKind in session run counters ; do awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 "
 rigAssert "the entry names each state of a session, and the two words of an agent's activity" "$( for rigWord in running waiting unknown-foreign unclosed failed finished working ; do rigEntry | grep -c -F -- "\`$rigWord\`" | awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyy"
 rigAssert "control: the entry was cut up to the next operation's heading" "$( rigEntry | grep -c -F -- 'TAB-separated' || : ) $( rigEntry | grep -c -F -- '--grooming-to-backlog' || : )" "1 0"
 rigAssert "the notes of the help say whose the family is, once" "$( grep -c -F -- 'The `--manager-*` operations are the console'"'"'s own' "$rigHelpMd" || : )" "1"
@@ -399,7 +399,7 @@ rigAssert "a session that never had a control thread reads -, - and none: it has
 rigAssert "a session that ended in order reads finished twice and none: the derived state, the stored one with its date, and no pid file and no lock" "$( rigRowOf session ctl-ended )" "session ctl-ended - finished 2026-10-06_10:05_+0300 2026-10-06_10:41_+0300 2 finished=2 finished 2026-10-13_10:45_+0300 none - - - - closed"
 rigAssert "a thread that holds its lock and has no pid file yet reads alive by its lock" "$( rigRowOf session ctl-lock | awk '{ print $4, $9, $11 ; }' )" "running running alive"
 rigAssert "where the stored state and the derived one differ, each is shown as it is: a session with no live run and an open record reads unclosed, its stored state running, and its thread gone by the lock it left" "$( rigRowOf session ctl-stale )" "session ctl-stale - unclosed 2026-10-06_10:08_+0300 - 1 unclosed=1 running 2026-10-13_10:28_+0300 gone - - - - active"
-rigAssert "the fields of step one stand where they stood here too: of every session row the first eight are those of a row with no state, and every row has the fields of its kind" "$( rigStepOne | awk -F'\t' '$1 == "session" && $2 == "ctl-alive" { print $3, $4, $5, $6, $7, $8 ; }' ) $( awk -F'\t' '{ want = ( $1 == "session" ) ? 16 : ( $1 == "run" ) ? 12 : ( $1 == "counters" ) ? 8 : -1 ; if ( NF != want ) bad++ ; } END { print bad + 0 ; }' "$rigTmp/out" )" "- running 2026-10-06_10:01_+0300 - 1 thinking=1 0"
+rigAssert "the fields of step one stand where they stood here too: of every session row the first eight are those of a row with no state, and every row has the fields of its kind" "$( rigStepOne | awk -F'\t' '$1 == "session" && $2 == "ctl-alive" { print $3, $4, $5, $6, $7, $8 ; }' ) $( awk -F'\t' '{ wantCount = ( $1 == "session" ) ? 16 : ( $1 == "run" ) ? 12 : ( $1 == "counters" ) ? 8 : -1 ; if ( NF != wantCount ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/out" )" "- running 2026-10-06_10:01_+0300 - 1 thinking=1 0"
 rigAssert "the registry stores the state and its date, in the two before its last of its eighteen columns, and never whether a thread lives" "$( awk '$2 == "ctl-alive" { print NF, $15, $16 ; }' "$rigAgents/spawned-sessions.registry" ) $( LC_ALL=C tr -s ' \t' '\n' < "$rigAgents/spawned-sessions.registry" | grep -c -x -e alive -e gone -e none || : )" "18 running 2026-10-13_10:21_+0300 0"
 rigAssert "the list wrote nothing but the two registries: the folders control/ are as they were" "$( rigOthers )" "$rigOthersBefore"
 ## Liveness is measured at each call: the thread ends between two calls, and nothing of the store changes.
@@ -407,7 +407,7 @@ rigAssert "control: the stand-in of the live thread is ended" "$( rigGone "$rigL
 rigRun "$rigOp"
 rigAssert "a thread that ended since the last call reads gone at the next, by its pid file and by its lock alone, with the stored state as it was" "$( rigRowOf session ctl-alive | awk '{ print $9, $10, $11 ; }' ) / $( rigRowOf session ctl-lock | awk '{ print $9, $11 ; }' )" "running 2026-10-13_10:21_+0300 gone / running gone"
 rigRun "$rigOp" --active
-rigAssert "--active keeps the sessions it keeps with the same three fields at the end of each row: the five that run, and those that wait or were left unclosed, the one with a stale state among them" "$rigRc $( rigRowOf session ctl-killed | awk '{ print $9, $10, $11 ; }' ) $( rigRowOf session ctl-stale | awk '{ print $4, $9, $11 ; }' ) $( rigRows session | awk '$4 == "running" { running++ ; } $4 != "running" && $4 != "waiting" && $4 != "unclosed" { bad++ ; } NF != 16 { bad++ ; } END { print running + 0 ":" bad + 0 ; }' ) $( rigRows session | awk '$2 == "ctl-never" || $2 == "ctl-ended" { n++ ; } END { print n + 0 ; }' )" "0 running 2026-10-13_10:22_+0300 gone unclosed running gone 5:0 0"
+rigAssert "--active keeps the sessions it keeps with the same three fields at the end of each row: the five that run, and those that wait or were left unclosed, the one with a stale state among them" "$rigRc $( rigRowOf session ctl-killed | awk '{ print $9, $10, $11 ; }' ) $( rigRowOf session ctl-stale | awk '{ print $4, $9, $11 ; }' ) $( rigRows session | awk '$4 == "running" { runningCount++ ; } $4 != "running" && $4 != "waiting" && $4 != "unclosed" { badCount++ ; } NF != 16 { badCount++ ; } END { print runningCount + 0 ":" badCount + 0 ; }' ) $( rigRows session | awk '$2 == "ctl-never" || $2 == "ctl-ended" { matchCount++ ; } END { print matchCount + 0 ; }' )" "0 running 2026-10-13_10:22_+0300 gone unclosed running gone 5:0 0"
 rigAssert "the one function that says whether a control thread lives reads the process list through the registry's own reading of when a process began, and no process list of its own" "$( awk '/^AgentsToolsManagerSessionRowsControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRunProcessesBegan' || : ) $( awk '/^AgentsToolsManagerSessionRowsControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'ps -' -e 'pgrep' || : )" "2 0"
 rigLive sess-run sess-run2 run-c run-d run-e
 
@@ -439,13 +439,13 @@ rigTokOf(){ ## session id -- its state and the tokens field of its row in the la
 rigRun "$rigOp"
 rigTokBefore="$( rigOthers )"
 rigRun "$rigOp"
-rigAssert "the call ends 0, with no error and no warning, and every session row has its sixteen fields" "$rigRc $( rigTroubles ) $( rigRows session | awk 'NF != 16 { bad++ ; } END { print bad + 0 ; }' )" "0 0 0"
+rigAssert "the call ends 0, with no error and no warning, and every session row has its sixteen fields" "$rigRc $( rigTroubles ) $( rigRows session | awk 'NF != 16 { badCount++ ; } END { print badCount + 0 ; }' )" "0 0 0"
 rigAssert "a session of two runs that both run ends with the four figures of the two added, as one number; so does one with a run that runs and one that ended" "$( rigTokOf tok-two ) $( rigTokOf tok-mix )" "running=2144 running=120"
 rigAssert "a session whose runs have all ended carries its total too, a whole number above four thousand million" "$( rigTokOf tok-done )" "finished=8000000012"
 rigAssert "a session with a run whose figures are not known says with + that its number is not the whole; one with no known figure at all reads -" "$( rigTokOf tok-part ) $( rigTokOf sess-fin ) $( rigTokOf sess-nospawn )" "finished=36+ finished=- finished=-"
 rigAssert "a session whose run has another id shows the sum kept under the session's id; one with sums under both ids adds both, each once; one whose run has the session's id shows its sum once" "$( rigTokOf tok-side ) $( rigTokOf tok-both ) $( rigTokOf tok-duty )" "finished=1234 finished=111 finished=4"
 rigRun "$rigOp" --active
-rigAssert "--active keeps the same number at the end of each row it keeps" "$rigRc $( rigTokOf tok-two ) $( rigTokOf tok-mix ) $( rigRows session | awk '$2 == "tok-done" { n++ ; } END { print n + 0 ; }' )" "0 running=2144 running=120 0"
+rigAssert "--active keeps the same number at the end of each row it keeps" "$rigRc $( rigTokOf tok-two ) $( rigTokOf tok-mix ) $( rigRows session | awk '$2 == "tok-done" { matchCount++ ; } END { print matchCount + 0 ; }' )" "0 running=2144 running=120 0"
 rigAssert "nothing but the two registries is written for it" "$( [ "$( rigOthers )" = "$rigTokBefore" ] && echo unchanged || echo changed )" "unchanged"
 
 echo "-- 10b. the usage-limit flag of a session: the provider's own message, and the date it reopens --"
@@ -461,7 +461,7 @@ rigFlagOf(){ ## session id -- the usage-limit flag of its row in the last output
 rigRun "$rigOp"
 rigAssert "the provider's message is kept as one wording, with the date it reopens, in the usage-limit field of the session row" "$( rigFlagOf tok-two )" "$rigLimitText"
 rigAssert "the tokens stand before it, and the state is not changed by the flag" "$( rigTokOf tok-two ) $( rigRowOf session tok-two | awk '{ print $4 ; }' )" "running=2144 running"
-rigAssert "no session whose runs were not refused carries a flag" "$( rigRows session | awk '$13 != "-" { n++ ; } END { print n + 0 ; }' )" "1"
+rigAssert "no session whose runs were not refused carries a flag" "$( rigRows session | awk '$13 != "-" { matchCount++ ; } END { print matchCount + 0 ; }' )" "1"
 rigAssert "a second call reads the same flag, from the run's own store" "$( rigRun "$rigOp" ; rigFlagOf tok-two )" "$rigLimitText"
 
 echo "-- 11. the name of this host in the counters row: its full name, asked once and kept --"
@@ -475,7 +475,7 @@ rigAskedBefore="$( rigAsked )"
 rigRun "$rigOp" ; rigHostOne="$( rigHostOf )"
 rigRun "$rigOp" --active
 rigAssert "the full name is kept for the calls that follow: two more calls show it and ask the host nothing, and the file it is kept in names the short name, the full one, when it was asked and for how long it is kept, a day" \
-	"$rigHostOne $( rigHostOf ) $(( $( rigAsked ) - rigAskedBefore )) $( LC_ALL=C awk -v wantShort="$rigHost" -v wantFull="$rigFull" 'NF == 4 && $1 == wantShort && $2 == wantFull && $3 ~ /^[0-9]+$/ && $4 == 86400 { ok++ ; } END { print NR ":" ok + 0 ; }' "$rigKept" 2> /dev/null )" "$rigFull $rigFull 0 1:1"
+	"$rigHostOne $( rigHostOf ) $(( $( rigAsked ) - rigAskedBefore )) $( LC_ALL=C awk -v wantShort="$rigHost" -v wantFull="$rigFull" 'NF == 4 && $1 == wantShort && $2 == wantFull && $3 ~ /^[0-9]+$/ && $4 == 86400 { okCount++ ; } END { print NR ":" okCount + 0 ; }' "$rigKept" 2> /dev/null )" "$rigFull $rigFull 0 1:1"
 printf 'other-name other-name.rig.invalid %s 86400\n' "$( date +%s )" > "$rigKept"
 rigAskedBefore="$( rigAsked )"
 rigRun "$rigOp"
@@ -525,7 +525,7 @@ rigAssert "every run of it died on its start: the session reads failed, its row 
 	"failed|failed=1|stopped by a provider refusal: the model is not available to this key"
 rigAssert "a session one of whose runs worked reads finished all the same: a run that failed does not speak for it" "$( awk -F'\t' '$1 == "session" && $2 == "sess-half" { print $4, $8 ; }' "$rigTmp/out" )" "finished failed=1,finished=1"
 rigRun "$rigOp" --active
-rigAssert "an old failed session is closed and left out of --active, as an old finished one is" "$( awk -F'\t' '$1 == "session" && ($2 == "sess-broke" || $2 == "sess-half") { n++ ; } END { print n + 0 ; }' "$rigTmp/out" )" "0"
+rigAssert "an old failed session is closed and left out of --active, as an old finished one is" "$( awk -F'\t' '$1 == "session" && ($2 == "sess-broke" || $2 == "sess-half") { matchCount++ ; } END { print matchCount + 0 ; }' "$rigTmp/out" )" "0"
 
 echo "-- 13. nothing was posted --"
 rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"

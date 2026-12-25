@@ -119,8 +119,8 @@ rigPlanLines="$( printf '%s' "$rigPlan" | awk '{ gsub( /\\n/, "\n" ) ; print ; }
 rigActionOf(){ ## a phrase of the line's own text -> the action listed for it
 	printf '%s\n' "$rigPlanLines" | LC_ALL=C awk -v wantPhrase="$1" '
 		/^[0-9]+\. / { actionName = $2 ; sub( /:$/, "", actionName ) ; next ; }
-		/^> / { if ( index( $0, wantPhrase ) > 0 ) { print actionName ; foundFlag = 1 ; exit ; } }
-		END { if ( ! foundFlag ) { printf "absent\n" ; } }
+		/^> / { if ( index( $0, wantPhrase ) > 0 ) { print actionName ; foundFlag = 1 ; exit ; } ; }
+		END { if ( ! foundFlag ) { printf "absent\n" ; } ; }
 	'
 }
 

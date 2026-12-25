@@ -37,7 +37,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## THE THREAD THE RIG STARTS IS THE RIG'S TO END. Its idle bound is short, so it goes by itself; one still there is noted
 ## and signalled the one safe way sh-test signals a process it did not start.
 rigThreadPids(){
-	awk '/the thread runs as pid/ { for (i = 1 ; i < NF ; i++) if ($i == "pid") { print $(i + 1) ; } ; }' \
+	awk '/the thread runs as pid/ { for (fieldIndex = 1 ; fieldIndex < NF ; fieldIndex++) if ($fieldIndex == "pid") { print $(fieldIndex + 1) ; } ; }' \
 		"$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ':,' | LC_ALL=C awk '/^[0-9]+$/'
 }
 rigEndThreads(){
@@ -63,7 +63,7 @@ printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-r
 printf '0\n' > "$rigScn/pass"
 ## A 5,000-byte text, made once: over the 2,000-byte threshold, and with no TAB and no backslash in it, so the escapes of
 ## the form play no part in this check's answer.
-awk 'BEGIN { for (i = 0 ; i < 5000 ; i++) printf "x" ; printf "\n" ; }' > "$rigScn/longtext"
+awk 'BEGIN { for (byteIndex = 0 ; byteIndex < 5000 ; byteIndex++) printf "x" ; printf "\n" ; }' > "$rigScn/longtext"
 
 ## A Slack-shaped fake curl of this check's own: what it answers is $rigScn/pass, so the only difference between two passes
 ## is the one this check is making. `gone` is the same read with its mark taken away, and `long` is one message over the cap.
@@ -145,10 +145,10 @@ rigAssert "the store holds five events" "$( rigEventCount )" 5
 
 echo "-- 2. every event has its own id, and the file's order is its ids' order --"
 rigIds="$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 )"
-rigAssert "every id is 29 characters" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk 'length($0) != 29 { n++ ; } END { print n + 0 ; }' )" 0
+rigAssert "every id is 29 characters" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk 'length($0) != 29 { badCount++ ; } END { print badCount + 0 ; }' )" 0
 rigAssert "no two ids are the same" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort -u | awk 'END { print NR ; }' )" 5
 rigAssert "the file's order is plain string order of its ids" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort | cmp -s - <( printf '%s\n' "$rigIds" ) && printf sorted || printf unsorted )" sorted
-rigAssert "every id carries the EventIdentifier date-time part" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk '$0 !~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 0
+rigAssert "every id carries the EventIdentifier date-time part" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk '$0 !~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { badCount++ ; } END { print badCount + 0 ; }' )" 0
 
 echo "-- 3. the pointer is the last id in the file --"
 rigAssert "the pointer names the file's last event" "$( cat "$rigCacheDir/.ingest.txt" 2> /dev/null )" "$( printf '%s\n' "$rigIds" | tail -1 )"
@@ -167,15 +167,15 @@ rigLater="$( rigEvents "$rigCacheDir" | awk -F'\t' '$3 == "1793600009.000001" { 
 rigAssert "the second pass wrote its one new message" "$( printf '%s\n' "$rigLater" | awk 'NF' | awk 'END { print NR ; }' )" 1
 ## THE ORDER COMES FROM THE THREAD, ONE WAY OR THE OTHER: inside one millisecond the sequence carries on past what the
 ## earlier batch used, and a thread whose clock has turned starts again at nought under a later millisecond.
-rigAssert "and the later id either carries the sequence on or takes a later millisecond" "$( rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' -v second="$rigLater" '
-	$1 == second { newMs = substr($1, 1, 19) ; newSeq = substr($1, 21, 6) + 0 ; next ; }
+rigAssert "and the later id either carries the sequence on or takes a later millisecond" "$( rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' -v laterId="$rigLater" '
+	$1 == laterId { newMs = substr($1, 1, 19) ; newSeq = substr($1, 21, 6) + 0 ; next ; }
 	{ thisMs = substr($1, 1, 19) ; if (thisMs > lastMs) lastMs = thisMs ; lastSeq = substr($1, 21, 6) + 0 ; }
 	END {
 		if (newMs == "" || lastMs == "") { print "broken" ; exit ; }
 		if (newMs == lastMs) { print (newSeq == lastSeq + 1 ? "ordered" : "broken") ; exit ; }
 		print (newMs > lastMs && newSeq == 0 ? "ordered" : "broken")
 	}' )" ordered
-rigAssert "every id of the later pass is greater than every id of the earlier one" "$( printf '%s\n' "$rigLater" | awk -v floor="$( printf '%s\n' "$rigEarlier" | LC_ALL=C sort | tail -1 )" '{ if (!($0 > floor)) bad = 1 ; } END { print (bad ? "no" : "yes") ; }' )" yes
+rigAssert "every id of the later pass is greater than every id of the earlier one" "$( printf '%s\n' "$rigLater" | awk -v floorId="$( printf '%s\n' "$rigEarlier" | LC_ALL=C sort | tail -1 )" '{ if (!($0 > floorId)) badFlag = 1 ; } END { print (badFlag ? "no" : "yes") ; }' )" yes
 rigAssert "and no id of the two passes repeats" "$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C uniq -d | awk 'END { print NR ; }' )" 0
 
 echo "-- 3d. the Slack floor steps back by one read's bound, so a straddling message is re-read --"

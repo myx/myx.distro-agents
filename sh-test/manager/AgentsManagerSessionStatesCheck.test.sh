@@ -65,7 +65,7 @@ rigCall(){ ## the function and its words -- the include read for its definitions
 		bash -c '. "$1" ; shift ; "$@"' rig "$rigInclude" "$@" 2>&1
 }
 rigField(){ ## rows, kind, key, field number -- one field of the row of that kind that carries that key (a session's id, a run's spawn id)
-	printf '%s\n' "$1" | awk -F'\t' -v kind="$2" -v key="$3" -v at="$4" '( kind == "session" && $1 == "session" && $2 == key ) || ( kind == "run" && $1 == "run" && $3 == key ) { print $at ; exit ; }'
+	printf '%s\n' "$1" | awk -F'\t' -v kindName="$2" -v keyName="$3" -v fieldIndex="$4" '( kindName == "session" && $1 == "session" && $2 == keyName ) || ( kindName == "run" && $1 == "run" && $3 == keyName ) { print $fieldIndex ; exit ; }'
 }
 
 echo "-- the rig: four sessions, six runs in the first --"
@@ -90,7 +90,7 @@ rigRun sess-C done-C spawn-succeeded "" "Ended"
 rigRun sess-D park-D spawn-succeeded "" "Handed_back" ; rigPark park-D
 sleep 2
 rigOut="$( rigCall AgentsToolsManagerSessionRows --manager-session-list )"
-rigCount="$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "session" { n++ ; } END { print n + 0 ; }' )"
+rigCount="$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "session" { sessionCount++ ; } END { print sessionCount + 0 ; }' )"
 rigAssert "the list reads the five sessions of the rig" "$rigCount" "5"
 
 echo "-- 1. a run's activity comes from the registry's state word, never from a milestone --"

@@ -44,25 +44,25 @@ PATH="$rigTmp/bin:$PATH"
 ## input folder` or `of your sandbox`, and a path written under `input/`. A name the brief only reads through the
 ## skillset reader is no sandbox path and is not in the population.
 rigProbe(){ ## brief, the run's own input folder, the sandbox root -- `ok|missing<TAB>token<TAB>resolved`, one per path
-	LC_ALL=C awk -v own="$2" -v box="$3" '
-	function emit(where, token, path) {
-		if (token in seen) { return ; }
-		seen[token] = 1
-		printf "%s\t%s\t%s\n", where, token, path
+	LC_ALL=C awk -v ownPath="$2" -v boxPath="$3" '
+	function emitRow(whereName, tokenText, pathText) {
+		if (tokenText in seenSet) { return ; }
+		seenSet[tokenText] = 1
+		printf "%s\t%s\t%s\n", whereName, tokenText, pathText
 	}
 	{
-		last = ""
-		wordCount = split($0, word, /[^A-Za-z0-9_.\/-]+/)
+		lastName = ""
+		wordCount = split($0, wordList, /[^A-Za-z0-9_.\/-]+/)
 		for (wordAt = 1; wordAt <= wordCount; wordAt++) {
-			named = word[wordAt]
+			namedText = wordList[wordAt]
 			## The full stop that ends a sentence is no part of the name it ends.
-			sub(/^[.,]+/, "", named) ; sub(/[.,]+$/, "", named)
-			if (named ~ /^input\/[A-Za-z0-9_.\/-]+\.md$/) { emit("box", named, box "/" named) ; }
-			if (named ~ /^[A-Za-z0-9_.-]+\.md$/) { last = named ; continue ; }
+			sub(/^[.,]+/, "", namedText) ; sub(/[.,]+$/, "", namedText)
+			if (namedText ~ /^input\/[A-Za-z0-9_.\/-]+\.md$/) { emitRow("box", namedText, boxPath "/" namedText) ; }
+			if (namedText ~ /^[A-Za-z0-9_.-]+\.md$/) { lastName = namedText ; continue ; }
 			## The name stands right before the words that place it, and nowhere else on the line.
-			if (named == "your" && last != "") {
-				if (word[wordAt + 1] == "own" && word[wordAt + 2] == "input" && word[wordAt + 3] == "folder") { emit("own", last, own "/" last) ; last = "" ; continue ; }
-				if (word[wordAt + 1] == "sandbox") { emit("box", last, box "/" last) ; last = "" ; continue ; }
+			if (namedText == "your" && lastName != "") {
+				if (wordList[wordAt + 1] == "own" && wordList[wordAt + 2] == "input" && wordList[wordAt + 3] == "folder") { emitRow("own", lastName, ownPath "/" lastName) ; lastName = "" ; continue ; }
+				if (wordList[wordAt + 1] == "sandbox") { emitRow("box", lastName, boxPath "/" lastName) ; lastName = "" ; continue ; }
 			}
 		}
 	}' "$1" | LC_ALL=C sort -u | while IFS=$'\t' read -r rigWhere rigToken rigPath ; do

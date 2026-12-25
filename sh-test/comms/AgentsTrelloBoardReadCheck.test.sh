@@ -85,7 +85,7 @@ rigSaid(){ ## output name, text -- whether its stdout or stderr holds the text
 ## A count is taken by awk, never grep -c: grep exits 1 at zero, and a caller that guards that
 ## status with `|| :` reads the same 0 for a count and for a file it could not open.
 rigLines(){ ## file, pattern
-	awk -v pat="$2" 'index( $0, pat ) > 0 { n++ ; } END { print n + 0 ; }' "$1" 2> /dev/null
+	awk -v patText="$2" 'index( $0, patText ) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2> /dev/null
 }
 rigCalls(){ ## a pattern -- how many calls the stub was given whose URL matches
 	[ -f "$rigTmp/curl.log" ] || { printf '0' ; return 0 ; }
@@ -93,7 +93,7 @@ rigCalls(){ ## a pattern -- how many calls the stub was given whose URL matches
 }
 ## The rows of one output, the board's own grammar read back: TAB-separated, one row a line.
 rigRows(){ ## output name, row kind -- each of that kind's fields, joined by `|`, one row per line
-	awk -F'\t' -v kind="$2" '$1 == kind { row = $2 ; for ( col = 3 ; col <= NF ; col++ ) row = row "|" $col ; print row ; }' "$rigTmp/$1.out" 2> /dev/null
+	awk -F'\t' -v kindName="$2" '$1 == kindName { rowText = $2 ; for ( colIndex = 3 ; colIndex <= NF ; colIndex++ ) rowText = rowText "|" $colIndex ; print rowText ; }' "$rigTmp/$1.out" 2> /dev/null
 }
 
 rigPassCount=0

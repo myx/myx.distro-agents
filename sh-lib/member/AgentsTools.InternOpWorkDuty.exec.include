@@ -110,7 +110,7 @@ case "$1" in
 				printf 'Each item is one line: file name, sender, date and first body line. A body is read with --get-inbox-item <file name>.\n\n'
 				LC_ALL=C awk -v lockFile="$workWork/lock.sec" '
 					BEGIN { printf "" > lockFile ; }
-					pendingBlank { pendingBlank = 0 ; if ( $0 !~ /^## inbox\// ) { print "" ; } }
+					pendingBlank { pendingBlank = 0 ; if ( $0 !~ /^## inbox\// ) { print "" ; } ; }
 					inBlock == 3 {
 						if ( blockLock ) { print > lockFile ; }
 						else {

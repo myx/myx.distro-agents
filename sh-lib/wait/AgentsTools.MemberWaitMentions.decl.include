@@ -156,7 +156,7 @@ AgentsToolsMemberWaitMentions(){
 			fi
 		fi
 		probeRc=0
-		probeFound="$( LC_ALL=C awk -v cutoff="$probePointer" -v channelMark=1 \
+		probeFound="$( LC_ALL=C awk -v cutoffTs="$probePointer" -v channelMark=1 \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSearchMatches.awk" "$probeDir/found.json" 2> /dev/null )" || probeRc=$?
 		case "$probeRc" in 0|3) ;; *) return 5 ;; esac
@@ -194,7 +194,7 @@ AgentsToolsMemberWaitMentions(){
 			--form "query=$probeQuery${probeAfter:+ after:$probeAfter}" --form sort=timestamp --form sort_dir=desc --form count=100 \
 			--context "wait: the mentions of $probeMember" 2> "$probeOut.err" )" || probeRc=$?
 		if [ "$probeRc" = 0 ] ; then
-			probeFound="$( LC_ALL=C awk -v cutoff="$probePointer" -v channelMark=1 \
+			probeFound="$( LC_ALL=C awk -v cutoffTs="$probePointer" -v channelMark=1 \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSearchMatches.awk" <<< "$probeJson" 2>> "$probeOut.err" )" || probeRc=$?
 			## Kept only where it differs (AgentsToolsMemberWaitCorePut): a search that found the same messages again leaves the file alone.
@@ -225,13 +225,13 @@ AgentsToolsMemberWaitMentions(){
 		probeOtherThreads="$( AgentsToolsMemberWaitMentionsOtherLiveThreads "$probeMember" "$probeKey" 2> /dev/null )" || :
 		probeOtherThreads="${probeOtherThreads//$'\n'/ }"
 	fi
-	probeKept="$( LC_ALL=C awk -v afterTs="$probePointer" -v covered=" $agentsWaitCovered $probeChatThread $probeOtherThreads " '
+	probeKept="$( LC_ALL=C awk -v afterTs="$probePointer" -v coveredList=" $agentsWaitCovered $probeChatThread $probeOtherThreads " '
 		match( $0, /^[0-9]+\.[0-9]+ \| / ) {
 			split( $0, headField, " " ) ; keepLine = ( headField[1] + 0 > afterTs + 0 )
 			if ( keepLine && match( $0, / \[in [A-Z0-9]+\]/ ) ) {
 				convId = substr( $0, RSTART + 5, RLENGTH - 6 ) ; threadTs = ""
 				if ( match( $0, /\[thread-reply of [0-9.]+\]/ ) ) { threadTs = substr( $0, RSTART + 17, RLENGTH - 18 ) ; }
-				if ( index( covered, " " convId " " ) || ( threadTs != "" && index( covered, " " convId ":" threadTs " " ) ) ) { keepLine = 0 ; }
+				if ( index( coveredList, " " convId " " ) || ( threadTs != "" && index( coveredList, " " convId ":" threadTs " " ) ) ) { keepLine = 0 ; }
 			}
 			if ( keepLine && match( $0, / \[in [A-Z0-9]+\]/ ) ) {
 				convWhere = substr( $0, RSTART + 5, RLENGTH - 6 ) ; $0 = substr( $0, 1, RSTART - 1 ) substr( $0, RSTART + RLENGTH )

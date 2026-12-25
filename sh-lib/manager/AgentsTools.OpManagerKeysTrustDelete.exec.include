@@ -26,13 +26,13 @@
 		deleteFinger="$( AgentsToolsPublicKeysTrustedFinger "$deleteType" "$deleteText" )"
 		deleteMode="$( AgentsToolsPublicKeysMode "$deleteFile" )"
 		deleteTmp="$( mktemp "$deleteFile.delete.XXXXXX" 2> /dev/null )" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: a file for the new authorized keys could not be made beside it -- nothing was changed" >&2 ; set +e ; return 1 ; }
-		if ! LC_ALL=C awk -v n="$deleteN" '
+		if ! LC_ALL=C awk -v keyNumber="$deleteN" '
 			/^[ \t]*(#|$)/ { print ; next ; }
 			{
-				for ( at = 1 ; at < NF ; at++ ) { if ( $at ~ /^(ssh-|ecdsa-|sk-)/ ) { break ; } ; }
-				if ( at < NF && $at ~ /^(ssh-|ecdsa-|sk-)/ && $(at + 1) ~ /^[A-Za-z0-9+\/=]+$/ ) {
-					total++
-					if ( total == n ) { next ; }
+				for ( fieldIndex = 1 ; fieldIndex < NF ; fieldIndex++ ) { if ( $fieldIndex ~ /^(ssh-|ecdsa-|sk-)/ ) { break ; } ; }
+				if ( fieldIndex < NF && $fieldIndex ~ /^(ssh-|ecdsa-|sk-)/ && $(fieldIndex + 1) ~ /^[A-Za-z0-9+\/=]+$/ ) {
+					totalCount++
+					if ( totalCount == keyNumber ) { next ; }
 				}
 				print
 			}' "$deleteFile" > "$deleteTmp" ; then

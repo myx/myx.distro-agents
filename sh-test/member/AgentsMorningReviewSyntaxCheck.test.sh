@@ -58,18 +58,18 @@ OPS
 ## What one operation's line must be, as the routine carries it: its help page's syntax line as a bullet. Nothing
 ## where that page holds no line for the operation.
 rigWanted(){ ## help directory, operation, page name -- the bullet
-	awk -v op="--$2" '
-		index($0, "📘 syntax: ") == 1 { line = $0 ; sub(/^📘 syntax: /, "", line) ; n = split(line, w, " ") ; if (w[2] == op) { printf "- `%s`\n", line ; exit ; } ; }
+	awk -v opName="--$2" '
+		index($0, "📘 syntax: ") == 1 { lineText = $0 ; sub(/^📘 syntax: /, "", lineText) ; wordCount = split(lineText, wordList, " ") ; if (wordList[2] == opName) { printf "- `%s`\n", lineText ; exit ; } ; }
 	' "$1/$3" 2> /dev/null
 }
 ## The routine's own tooling block as its text reaches the prefix: the last `Tooling operations` heading, whose
 ## level the mix raises by one, and the lines under it to the next heading.
 rigBlock(){ ## mixed text, where to write the block
 	awk '
-		/^#+ Tooling operations$/ { inside = 1 ; block = "" ; next ; }
-		inside && /^#/ { seen = block ; inside = 0 ; next ; }
-		inside { block = block $0 "\n" ; }
-		END { printf "%s", ( inside || seen != "" ) ? ( inside ? block : seen ) : "" ; }
+		/^#+ Tooling operations$/ { insideFlag = 1 ; blockText = "" ; next ; }
+		insideFlag && /^#/ { seenText = blockText ; insideFlag = 0 ; next ; }
+		insideFlag { blockText = blockText $0 "\n" ; }
+		END { printf "%s", ( insideFlag || seenText != "" ) ? ( insideFlag ? blockText : seenText ) : "" ; }
 	' "$1" > "$2" || :
 }
 ## One row for each of the six lines a text does not carry exactly once: absent, repeated, or written in a form its
@@ -132,7 +132,7 @@ rigAssert "a block built from the help pages is six lines" "$( LC_ALL=C grep -c 
 rigAssert "the reader passes it: no row" "$( rigRowCount "$rigTmp/wanted-block" "$rigHelp" )" "0"
 LC_ALL=C awk '
 	index($0, "📘 syntax: ") == 1 && index($0, ".fn.sh --update-routine-state ") {
-		line = $0 ; at = index(line, " [--edit-patch-from-stdin|--from-file <path>]") ; if (at > 0) line = substr(line, 1, at - 1) ; print line ; next
+		lineText = $0 ; markIndex = index(lineText, " [--edit-patch-from-stdin|--from-file <path>]") ; if (markIndex > 0) lineText = substr(lineText, 1, markIndex - 1) ; print lineText ; next
 	}
 	{ print ; }
 ' "$rigHelp/Help.DistroAgentsSession.help.md" > "$rigTmp/seed-page" || exit 1

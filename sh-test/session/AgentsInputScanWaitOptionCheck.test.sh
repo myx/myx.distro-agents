@@ -73,7 +73,7 @@ rigSumOf(){ ## file -- the sum of its bytes, as a wait keeps the sum of a report
 	cksum < "$1" 2> /dev/null | awk '{ print $1 "-" $2 ; }'
 }
 rigPointerOf(){ ## scan -- the pointer the run's session holds for the scan of keeper-rig, or none
-	cat "$rigTmp/pointers.seen" 2> /dev/null | awk -F '\t' -v want="scan:$1:keeper-rig" '$1 == want { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
+	cat "$rigTmp/pointers.seen" 2> /dev/null | awk -F '\t' -v wantText="scan:$1:keeper-rig" '$1 == wantText { print $2 ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }'
 }
 rigFirst(){ ## file -- its first line
 	LC_ALL=C sed -n 1p "$1" 2> /dev/null
@@ -176,7 +176,7 @@ rigProbeRecord="$rigWs/.local/agents/spawned/$rigProbe/$rigProbe.spawn.md"
 env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SCHEDULE_THREAD=off bash "$rigTool" --manager-session-list --active > "$rigTmp/start-state-list.out" 2> "$rigTmp/start-state-list.err"
 rigAssert "the manager session list reads the record's start-state as starting" \
-	"$( awk -F'\t' -v want="$rigProbe" '$1 == "session" && $2 == want { print $4 ":" $16 ; }' "$rigTmp/start-state-list.out" 2>/dev/null )" "starting:active"
+	"$( awk -F'\t' -v wantText="$rigProbe" '$1 == "session" && $2 == wantText { print $4 ":" $16 ; }' "$rigTmp/start-state-list.out" 2>/dev/null )" "starting:active"
 
 echo "-- 6. a normal session without an input-scan wait is also recorded as starting --"
 rigRoutine rigplain ''

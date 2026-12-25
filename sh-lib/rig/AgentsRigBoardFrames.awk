@@ -18,5 +18,5 @@ $1 == "M" { next ; }
 	printf "\"}\n"
 }
 END {
-	for ( heldKey in heldStamp ) { if ( !( heldKey in seenKey ) ) { printf "{\"frameOp\":\"gone\",\"itemKey\":\"%s\"}\n", heldKey ; } }
+	for ( heldKey in heldStamp ) { if ( !( heldKey in seenKey ) ) { printf "{\"frameOp\":\"gone\",\"itemKey\":\"%s\"}\n", heldKey ; } ; }
 }

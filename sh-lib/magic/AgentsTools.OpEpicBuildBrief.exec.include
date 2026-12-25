@@ -38,5 +38,5 @@
 				lineText = slotFill( lineText, "{{feature-id}}", ENVIRON["BRIEF_FEATURE"] )
 				print slotFill( lineText, "{{feature-text}}", featureText )
 			}
-			END { if ( ! closed ) { print "⛔ ERROR: the build brief template holds no closed skeleton block" > "/dev/stderr" ; exit 1 ; } }
+			END { if ( ! closed ) { print "⛔ ERROR: the build brief template holds no closed skeleton block" > "/dev/stderr" ; exit 1 ; } ; }
 		' "$briefPath" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/epic-build-brief.document.format.md" || { set +e ; return 1 ; }

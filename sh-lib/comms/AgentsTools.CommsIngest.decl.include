@@ -58,9 +58,9 @@ AgentsToolsCommsIngestToolsInternCommsEventId(){ ## --run
 	mkdir -p "$eventIdDir" 2> /dev/null || return 1
 	## The origin is read once, here: three hex characters of the workspace's own name, so two stores never mint the same
 	## id. One value for the thread's whole life, never one recomputed per id.
-	commsIdOriginHex="$( LC_ALL=C awk -v base="${MMDAPP##*/}" 'BEGIN {
-		for (charAt = 1 ; charAt <= length(base) ; charAt++) sum = (sum * 31 + index("abcdefghijklmnopqrstuvwxyz0123456789", substr(base, charAt, 1))) % 4096
-		printf "%03X", sum
+	commsIdOriginHex="$( LC_ALL=C awk -v baseName="${MMDAPP##*/}" 'BEGIN {
+		for (charAt = 1 ; charAt <= length(baseName) ; charAt++) hashSum = (hashSum * 31 + index("abcdefghijklmnopqrstuvwxyz0123456789", substr(baseName, charAt, 1))) % 4096
+		printf "%03X", hashSum
 	}' )"
 	exec < /dev/null >> "$eventIdDir/thread.log" 2>&1
 	cd / 2> /dev/null
@@ -102,8 +102,8 @@ AgentsToolsCommsIngestCommsEventIdHandler(){ ## how many ids
 ## A millisecond as the id's date-time part, `yyyyMMddTHHmmssSSSZ`, by the civil-from-days rule: no date process, and the
 ## same answer on every platform this runs on.
 AgentsToolsCommsIngestCommsEventIdStamp(){ ## milliseconds since the epoch
-	awk -v ms="${1:-0}" 'BEGIN {
-		dayCount = int(ms / 86400000) + 719468 ; secOfDay = int((ms % 86400000) / 1000)
+	awk -v millisCount="${1:-0}" 'BEGIN {
+		dayCount = int(millisCount / 86400000) + 719468 ; secOfDay = int((millisCount % 86400000) / 1000)
 		eraValue = int(dayCount / 146097) ; dayOfEra = dayCount - eraValue * 146097
 		yearOfEra = int((dayOfEra - int(dayOfEra / 1460) + int(dayOfEra / 36524) - int(dayOfEra / 146096)) / 365)
 		yearValue = yearOfEra + eraValue * 400
@@ -112,7 +112,7 @@ AgentsToolsCommsIngestCommsEventIdStamp(){ ## milliseconds since the epoch
 		dayValue = dayOfYear - int((153 * monthPrime + 2) / 5) + 1
 		monthValue = monthPrime < 10 ? monthPrime + 3 : monthPrime - 9
 		if (monthValue <= 2) yearValue++
-		printf "%04d%02d%02dT%02d%02d%02d%03dZ", yearValue, monthValue, dayValue, int(secOfDay / 3600), int((secOfDay % 3600) / 60), secOfDay % 60, ms % 1000
+		printf "%04d%02d%02dT%02d%02d%02d%03dZ", yearValue, monthValue, dayValue, int(secOfDay / 3600), int((secOfDay % 3600) / 60), secOfDay % 60, millisCount % 1000
 	}'
 }
 
@@ -211,7 +211,7 @@ AgentsToolsCommsIngestCommsIngestRows(){ ## the cache folder, and the read's bod
 
 ## The thread targets one history body names, `<channel>:<parent ts>` a line, the sweep's own freshness rule.
 AgentsToolsCommsIngestCommsIngestThreadTargets(){ ## the channel, the floor, and the history body on stdin
-	LC_ALL=C awk -v channel="$1" ${2:+-v oldest="$2"} \
+	LC_ALL=C awk -v channelId="$1" ${2:+-v oldestTs="$2"} \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk"
 }
@@ -226,12 +226,12 @@ AgentsToolsCommsIngestCommsIngestAppend(){ ## the cache folder, the rows
 	## pass. The rows are made distinct on the identity the kind's own columns give it, and the first copy wins, because the
 	## history read is the authority on a message and the thread read repeats it without the thread's own count.
 	appendDistinct="$( LC_ALL=C awk -F'\t' 'NF {
-			if ($1 == "rx" || $1 == "rx-" || $1 == "att") key = $1 "\036" $2 "\036" $3 "\036" $6
-			else if ($1 == "fl") key = $1 "\036" $2 "\036" $4
-			else if ($1 == "thr") key = $1 "\036" $2
-			else key = $1 "\036" $2 "\036" $3
-			if (key in seen) next
-			seen[key] = 1 ; print
+			if ($1 == "rx" || $1 == "rx-" || $1 == "att") keyText = $1 "\036" $2 "\036" $3 "\036" $6
+			else if ($1 == "fl") keyText = $1 "\036" $2 "\036" $4
+			else if ($1 == "thr") keyText = $1 "\036" $2
+			else keyText = $1 "\036" $2 "\036" $3
+			if (keyText in seenSet) next
+			seenSet[keyText] = 1 ; print
 		}' "$appendRows" 2> /dev/null )" || return 1
 	[ -n "$appendDistinct" ] || return 0
 	appendCount="$( printf '%s\n' "$appendDistinct" | awk 'END { print NR ; }' )"
@@ -248,17 +248,17 @@ AgentsToolsCommsIngestCommsIngestAppend(){ ## the cache folder, the rows
 		[ -n "$appendLast" ] || return 1
 		appendMonth="$( printf '%s' "$appendLast" | LC_ALL=C cut -c1-6 )"
 		mkdir -p "$appendDir/$appendMonth" 2> /dev/null || return 1
-		printf '%s\n' "$appendLine" | LC_ALL=C awk -v id="$appendLast" -v dir="$appendDir/$appendMonth" -v lineBytes="${agentsCommsCacheLineCap:-2000}" -v headBytes=400 -F'\t' '
+		printf '%s\n' "$appendLine" | LC_ALL=C awk -v eventId="$appendLast" -v dirPath="$appendDir/$appendMonth" -v lineBytes="${agentsCommsCacheLineCap:-2000}" -v headBytes=400 -F'\t' '
 			{
 				## The line and its body: a text over the threshold keeps a short head, and the whole of it
 				## goes beside the line, in a file the last column names after the message own id.
 				if ( length($6) > lineBytes ) {
 					$15 = $3 ".body.txt"
-					printf "%s\n", $6 > (dir "/" $15) ; close(dir "/" $15)
+					printf "%s\n", $6 > (dirPath "/" $15) ; close(dirPath "/" $15)
 					$6 = substr($6, 1, headBytes)
 				}
-				out = $1 ; for (colAt = 2 ; colAt <= NF ; colAt++) out = out "\t" $colAt
-				printf "%s\t%s\n", id, out
+				outText = $1 ; for (colAt = 2 ; colAt <= NF ; colAt++) outText = outText "\t" $colAt
+				printf "%s\t%s\n", eventId, outText
 			}' >> "$appendDir/$appendMonth/events.txt" || return 1
 	done <<< "$appendDistinct"
 	## The pointer is rewritten whole, through a temp beside it made by mktemp.
@@ -278,15 +278,15 @@ AgentsToolsCommsIngestCommsIngestSlackTs(){ ## the last id seen
 		[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-*) ;;
 		*) printf '%s\n' "$1" ; return 0 ;;
 	esac
-	LC_ALL=C awk -v stamp="${1%%-*}" -v bound="$tsBound" 'BEGIN {
-		yearValue = substr(stamp, 1, 4) + 0 ; monthValue = substr(stamp, 5, 2) + 0 ; dayValue = substr(stamp, 7, 2) + 0
-		hourValue = substr(stamp, 10, 2) + 0 ; minuteValue = substr(stamp, 12, 2) + 0 ; secondValue = substr(stamp, 14, 2) + 0
-		milliValue = substr(stamp, 16, 3) + 0
+	LC_ALL=C awk -v stampText="${1%%-*}" -v boundSeconds="$tsBound" 'BEGIN {
+		yearValue = substr(stampText, 1, 4) + 0 ; monthValue = substr(stampText, 5, 2) + 0 ; dayValue = substr(stampText, 7, 2) + 0
+		hourValue = substr(stampText, 10, 2) + 0 ; minuteValue = substr(stampText, 12, 2) + 0 ; secondValue = substr(stampText, 14, 2) + 0
+		milliValue = substr(stampText, 16, 3) + 0
 		if (monthValue <= 2) { yearValue-- ; monthValue += 12 ; }
 		eraValue = int(yearValue / 400) ; yearOfEra = yearValue - eraValue * 400
 		dayOfEra = int((153 * (monthValue - 3) + 2) / 5) + dayValue - 1
 		dayCount = eraValue * 146097 + yearOfEra * 365 + int(yearOfEra / 4) - int(yearOfEra / 100) + dayOfEra - 719468
-		floorSecond = dayCount * 86400 + hourValue * 3600 + minuteValue * 60 + secondValue - bound
+		floorSecond = dayCount * 86400 + hourValue * 3600 + minuteValue * 60 + secondValue - boundSeconds
 		if (floorSecond < 0) floorSecond = 0
 		printf "%d.%06d\n", floorSecond, milliValue * 1000
 	}'

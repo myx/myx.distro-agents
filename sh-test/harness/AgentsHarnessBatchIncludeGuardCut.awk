@@ -9,7 +9,7 @@
 }
 END {
 	if ( markerCount != 1 ) { printf "refused: the marker sits on %d lines, and one is needed\n", markerCount ; exit 1 ; }
-	for ( lineAt = markerLine - 1 ; lineAt > 0 && markerLine - lineAt <= reachLines ; lineAt-- ) { if ( index( lineText[lineAt], loadName ) > 0 ) { loadLine = lineAt ; break ; } }
+	for ( lineAt = markerLine - 1 ; lineAt > 0 && markerLine - lineAt <= reachLines ; lineAt-- ) { if ( index( lineText[lineAt], loadName ) > 0 ) { loadLine = lineAt ; break ; } ; }
 	if ( loadLine == 0 ) { printf "refused: no load of %s stands within %d lines above line %d\n", loadName, reachLines, markerLine ; exit 1 ; }
 	for ( lineAt = 1 ; lineAt <= NR ; lineAt++ ) { if ( lineAt != loadLine ) print lineText[lineAt] ; }
 }

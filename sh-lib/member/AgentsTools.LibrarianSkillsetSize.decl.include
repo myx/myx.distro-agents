@@ -27,7 +27,7 @@ AgentsToolsLibrarianSkillsetSize(){ ## the operation as it was called, then the 
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	sizeDirectory="$( AgentsToolsTeamRegistryDirectoryText | LC_ALL=C sort )"
 	for sizeName in $sizeWanted ; do
-		printf '%s\n' "$sizeDirectory" | awk -F'\t' -v want="$sizeName" '$1 == want { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' || {
+		printf '%s\n' "$sizeDirectory" | awk -F'\t' -v wantName="$sizeName" '$1 == wantName { foundFlag = 1 ; } END { exit ( foundFlag ? 0 : 1 ) ; }' || {
 			echo "⛔ ERROR: $MDSC_CMD $sizeOp: $sizeName is no registered team member -- nothing was printed" >&2
 			return 1
 		}

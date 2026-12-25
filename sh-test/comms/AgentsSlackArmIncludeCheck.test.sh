@@ -89,13 +89,13 @@ rigAnswers(){ ## include file, arm word -- `answers` where it holds a case arm b
 		/^[[:space:]]*--/ {
 			labelText = $0 ; sub(/^[[:space:]]*/, "", labelText) ; sub(/\).*$/, "", labelText)
 			labelCount = split(labelText, partList, "|")
-			for ( partAt = 1 ; partAt <= labelCount ; partAt++ ) { if ( index(partList[partAt], labelPrefix) == 1 ) { foundFlag = 1 ; exit ; } }
+			for ( partAt = 1 ; partAt <= labelCount ; partAt++ ) { if ( index(partList[partAt], labelPrefix) == 1 ) { foundFlag = 1 ; exit ; } ; }
 		}
 		END { exit foundFlag ? 0 : 1 ; }
 	' "$1"
 }
 rigWrites(){ ## include file, a method -- `writes` where the include writes that method outside a comment
-	awk -v methodName="$2" '/^[[:space:]]*#/ { next ; } { if ( index($0, methodName) > 0 ) { foundFlag = 1 ; exit ; } } END { exit foundFlag ? 0 : 1 ; }' "$1"
+	awk -v methodName="$2" '/^[[:space:]]*#/ { next ; } { if ( index($0, methodName) > 0 ) { foundFlag = 1 ; exit ; } ; } END { exit foundFlag ? 0 : 1 ; }' "$1"
 }
 
 echo "-- 2. the instrument: the readers on subjects made by hand --"

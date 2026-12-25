@@ -15,7 +15,7 @@ END {
 			stageText = stageList[stageNo] ; gsub( /^[ \t]+/, "", stageText ) ; split( stageText, stageWords, /[ \t]+/ ) ;
 			if ( stageNo == 1 && stageWords[1] == "cd" && stageCount == 1 ) { continue ; }
 			if ( stageNo == 1 ) {
-				if ( stageWords[1] == "sed" ) { if ( stageWords[2] != "-n" ) { exit 1 ; } }
+				if ( stageWords[1] == "sed" ) { if ( stageWords[2] != "-n" ) { exit 1 ; } ; }
 				else if ( ! ( stageWords[1] in readWords ) ) { exit 1 ; }
 			}
 			else if ( ! ( stageWords[1] in feedWords ) ) { exit 1 ; }

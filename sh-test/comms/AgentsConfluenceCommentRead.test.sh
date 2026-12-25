@@ -54,11 +54,11 @@ rigRead(){
 	rigOut="$( cat "$rigTmp/out" )"
 }
 ## The run's data rows, its header excluded.
-rigRows(){ printf '%s\n' "$rigOut" | awk 'NR > 1 && NF > 0 { n++ ; } END { print n + 0 ; }' ; }
+rigRows(){ printf '%s\n' "$rigOut" | awk 'NR > 1 && NF > 0 { rowCount++ ; } END { print rowCount + 0 ; }' ; }
 ## One column of every data row, space-separated, the column named by its number.
-rigCol(){ printf '%s\n' "$rigOut" | awk -F'\t' -v c="$1" 'NR > 1 && NF > 0 { printf "%s ", $c ; }' ; }
+rigCol(){ printf '%s\n' "$rigOut" | awk -F'\t' -v columnNumber="$1" 'NR > 1 && NF > 0 { printf "%s ", $columnNumber ; }' ; }
 ## The ids of the rows in one resolution status, space-separated.
-rigStatus(){ printf '%s\n' "$rigOut" | awk -F'\t' -v want="$1" 'NR > 1 && NF > 0 && $7 == want { printf "%s ", $1 ; }' ; }
+rigStatus(){ printf '%s\n' "$rigOut" | awk -F'\t' -v wantText="$1" 'NR > 1 && NF > 0 && $7 == wantText { printf "%s ", $1 ; }' ; }
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then

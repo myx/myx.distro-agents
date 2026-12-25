@@ -38,7 +38,7 @@ AgentsToolsSlackSenderMark(){
 	}
 	markKnown="$( markLoad )"
 	## The accounts the read shows, taken once for the two passes below.
-	markIds="$( LC_ALL=C awk '{ while ( match($0, /^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/) ) { split( substr($0, RSTART, RLENGTH), f, " " ) ; if ( !seen[f[3]]++ ) { print f[3] ; } ; $0 = substr($0, RSTART+RLENGTH) ; } ; while ( match($0, /"user":"U[A-Z0-9]+"/) ) { u = substr($0, RSTART+8, RLENGTH-9) ; if ( !seen[u]++ ) { print u ; } ; $0 = substr($0, RSTART+RLENGTH) ; } }' <<< "$markIn" )"
+	markIds="$( LC_ALL=C awk '{ while ( match($0, /^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/) ) { split( substr($0, RSTART, RLENGTH), fieldParts, " " ) ; if ( !seenIds[fieldParts[3]]++ ) { print fieldParts[3] ; } ; $0 = substr($0, RSTART+RLENGTH) ; } ; while ( match($0, /"user":"U[A-Z0-9]+"/) ) { userId = substr($0, RSTART+8, RLENGTH-9) ; if ( !seenIds[userId]++ ) { print userId ; } ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "$markIn" )"
 	## A person with no record is recorded here, on contact, by --contacted-by (its Slack profile), once; the store is read again after.
 	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
@@ -67,13 +67,13 @@ AgentsToolsSlackSenderMark(){
 	done
 	if [[ "$markIn" == *'"user":"U'* ]] ; then
 		## A raw JSON read: the record goes beside the account, as a JSON string the reader cannot miss.
-		printf '%s\n' "$markIn" | LC_ALL=C awk -v map="$markMap" 'BEGIN { FS = "\t" ; while ( ( getline line < map ) > 0 ) { split( line, fields, "\t" ) ; gsub( /["\\]/, "", fields[2] ) ; rec[fields[1]] = fields[2] ; } ; FS = " " ; }
-			{ out = "" ; rest = $0
-			  while ( match( rest, /"user":"U[A-Z0-9]+"/ ) ) {
-				id = substr( rest, RSTART + 8, RLENGTH - 9 ) ; out = out substr( rest, 1, RSTART + RLENGTH - 1 )
-				if ( id in rec ) out = out ",\"user_record\":\"" rec[id] "\""
-				rest = substr( rest, RSTART + RLENGTH ) ; }
-			  print out rest ; }' 2> /dev/null || printf '%s\n' "$markIn"
+		printf '%s\n' "$markIn" | LC_ALL=C awk -v mapFile="$markMap" 'BEGIN { FS = "\t" ; while ( ( getline mapLine < mapFile ) > 0 ) { split( mapLine, fieldParts, "\t" ) ; gsub( /["\\]/, "", fieldParts[2] ) ; recordText[fieldParts[1]] = fieldParts[2] ; } ; FS = " " ; }
+			{ outText = "" ; restText = $0
+			  while ( match( restText, /"user":"U[A-Z0-9]+"/ ) ) {
+				userId = substr( restText, RSTART + 8, RLENGTH - 9 ) ; outText = outText substr( restText, 1, RSTART + RLENGTH - 1 )
+				if ( userId in recordText ) outText = outText ",\"user_record\":\"" recordText[userId] "\""
+				restText = substr( restText, RSTART + RLENGTH ) ; }
+			  print outText restText ; }' 2> /dev/null || printf '%s\n' "$markIn"
 	else
 		LC_ALL=C grep -v 'not added to the contacts' "$markMap" > "$markMap.known" 2> /dev/null || :
 		printf '%s\n' "$markIn" | LC_ALL=C awk -v labelMapFile="$markMap.known" -v ownerId="$markOwner" -f "$markAwk" 2> /dev/null || printf '%s\n' "$markIn"
@@ -165,7 +165,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 			sigSession="$( AgentsToolsFrontmatterKey "$MMDAPP/.local/agents/pending/$sigPending.md" session-id )"
 			sigPoster="$( AgentsToolsFrontmatterKey "$MMDAPP/.local/agents/pending/$sigPending.md" owner )"
 		else
-			sigSession="$( awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundSession = $NF ; foundMember = $2 ; } END { print foundSession "\t" foundMember ; }' "$sigLog" 2> /dev/null )"
+			sigSession="$( awk -F '\t' -v wantText="ts=$sigTs" 'index( $7 " ", wantText " " ) { foundSession = $NF ; foundMember = $2 ; } END { print foundSession "\t" foundMember ; }' "$sigLog" 2> /dev/null )"
 			sigPoster="${sigSession#*$'\t'}"
 			sigSession="${sigSession%%$'\t'*}"
 		fi
@@ -180,7 +180,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 			sigTier="member $sigMember"
 		else
 			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
-			sigTier="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v want="$sigUser" '$1 == want { tier = $3 ; if ( tier == "-" && $5 != "-" ) tier = "tier-contact" ; print tier " " $4 ; exit ; }' )"
+			sigTier="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v wantUser="$sigUser" '$1 == wantUser { tierName = $3 ; if ( tierName == "-" && $5 != "-" ) tierName = "tier-contact" ; print tierName " " $4 ; exit ; }' )"
 			case "$sigTier" in *tier-owner*) sigTier=tier-owner ;; *tier-admin*) sigTier=tier-admin ;; *tier-client*) sigTier=tier-client ;; *) sigTier="" ;; esac
 		fi
 		## The learning signal, by the learning flag (long-term): with it on, tier-client and above; off, tier-owner and the human-owner.

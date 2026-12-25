@@ -78,7 +78,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## THE CLASSIFIER. A log is the files one call sourced, a path a line; a probe list is the probe functions the process held, a name a line.
 rigFamilyOf(){ ## log -- the family's files it names, once each, a basename a line, sorted
-	awk -v rx="$rigFamilyRegex" '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ rx ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u
+	awk -v pathRegex="$rigFamilyRegex" '{ partCount = split( $0, partList, "/" ) ; if ( partList[ partCount ] ~ pathRegex ) print partList[ partCount ] ; }' "$1" | LC_ALL=C sort -u
 }
 rigSorted(){ ## words... -- one a line, sorted, once each
 	printf '%s\n' "$@" | LC_ALL=C tr ' ' '\n' | awk 'NF' | LC_ALL=C sort -u
@@ -204,7 +204,7 @@ rigKind(){ ## kind, source
 	rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ; echo "wait-rc=$?" > "$RIG_WAIT_RC" ;'
 	[ -z "${RIG_DEBUG:-}" ] || { echo "== $kindName: $( LC_ALL=C head -1 "$rigTmp/wait.out" ) / $( LC_ALL=C tr '\n' ' ' < "$RIG_WAIT_RC" )" ; LC_ALL=C head -3 "$rigTmp/process.err" | LC_ALL=C cut -c1-250 ; }
 	rigAssert "$kindName: the wait ran, and was not refused for a kind it does not carry" \
-		"$( LC_ALL=C grep -c '^WAIT-RESULT: ' "$rigTmp/wait.out" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'no input source of kind' "$rigTmp/wait.out" "$rigTmp/process.err" | LC_ALL=C awk -F: '{ sum += $2 ; } END { print sum + 0 ; }' )" "1:0"
+		"$( LC_ALL=C grep -c '^WAIT-RESULT: ' "$rigTmp/wait.out" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'no input source of kind' "$rigTmp/wait.out" "$rigTmp/process.err" | LC_ALL=C awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "1:0"
 	rigAssert "$kindName: it sourced the arm, the core and its own pieces, and no other MemberWait*.include" \
 		"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes $kindPieces )" )" ok
 	rigAssert "$kindName: it holds the probe functions of those pieces, and no other" \
@@ -254,7 +254,7 @@ rigAtMostOnePiece(){ ## log -- `ok`, or what is wrong: the arm sourced, no core,
 	oneFamily="$( rigFamilyOf "$1" )"
 	case " $( printf '%s' "$oneFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $rigArm "*) printf 'the arm file was sourced' ; return 0 ;; esac
 	case " $( printf '%s' "$oneFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $rigPieceCore "*) ;; *) printf 'the core was not sourced' ; return 0 ;; esac
-	onePieces="$( printf '%s\n' "$oneFamily" | awk -v core="$rigPieceCore" 'NF && $0 != core { printf "%s ", $0 ; }' )"
+	onePieces="$( printf '%s\n' "$oneFamily" | awk -v coreName="$rigPieceCore" 'NF && $0 != coreName { printf "%s ", $0 ; }' )"
 	case "${onePieces% }" in *" "*) printf 'more than one piece besides the core: %s' "${onePieces% }" ; return 0 ;; esac
 	printf ok
 }

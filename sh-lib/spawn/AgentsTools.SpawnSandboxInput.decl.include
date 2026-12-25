@@ -114,15 +114,15 @@ AgentsToolsSpawnSandboxInputConversationThreadValid(){ ## channel:ts
 AgentsToolsSpawnSandboxInputConversationDerive(){ ## brief text
 	printf '%s\n' "$1" | LC_ALL=C awk '
 		match( $0, /^# arrived on: slack:[A-Z0-9]+:[0-9]+\.[0-9]+/ ) {
-			v = substr( $0, 21, RLENGTH - 20 ) ; if ( ! ( v in seen ) ) { seen[v] = 1 ; print v ; }
+			threadKey = substr( $0, 21, RLENGTH - 20 ) ; if ( ! ( threadKey in seenKeys ) ) { seenKeys[threadKey] = 1 ; print threadKey ; }
 		}
 		{
-			rest = $0
-			while ( match( rest, /\/archives\/[A-Z0-9]+\/p[0-9]+\?[^ >)]*thread_ts=[0-9]+\.[0-9]+/ ) ) {
-				link = substr( rest, RSTART, RLENGTH ) ; rest = substr( rest, RSTART + RLENGTH )
-				ch = link ; sub( /^\/archives\//, "", ch ) ; sub( /\/.*/, "", ch )
-				ts = link ; sub( /.*thread_ts=/, "", ts )
-				v = ch ":" ts ; if ( ! ( v in seen ) ) { seen[v] = 1 ; print v ; }
+			restText = $0
+			while ( match( restText, /\/archives\/[A-Z0-9]+\/p[0-9]+\?[^ >)]*thread_ts=[0-9]+\.[0-9]+/ ) ) {
+				linkText = substr( restText, RSTART, RLENGTH ) ; restText = substr( restText, RSTART + RLENGTH )
+				channelId = linkText ; sub( /^\/archives\//, "", channelId ) ; sub( /\/.*/, "", channelId )
+				threadTs = linkText ; sub( /.*thread_ts=/, "", threadTs )
+				threadKey = channelId ":" threadTs ; if ( ! ( threadKey in seenKeys ) ) { seenKeys[threadKey] = 1 ; print threadKey ; }
 			}
 		}'
 }
@@ -154,19 +154,19 @@ AgentsToolsSpawnSandboxInputConversationHistory(){ ## output file, member, threa
 			if AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$historyMember" "$historyThread" --thread > "$historyRead" 2>/dev/null \
 				&& LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" < "$historyRead" > "$historyRead.fmt" 2>/dev/null ; then
-				LC_ALL=C awk -v max="$historyMax" -v member="$historyMember" '
-					{ line[NR] = $0 ; if ( $0 ~ /^[0-9]+\.[0-9]+ \| / ) { head[++heads] = NR ; } ; }
+				LC_ALL=C awk -v maxCount="$historyMax" -v memberName="$historyMember" '
+					{ lineList[NR] = $0 ; if ( $0 ~ /^[0-9]+\.[0-9]+ \| / ) { headList[++headCount] = NR ; } ; }
 					END {
-						if ( heads == 0 ) { print "(no messages)" ; exit ; }
-						from = ( heads > max ) ? head[heads - max + 1] : head[1]
-						if ( heads > max ) { printf( "(%d older messages not shown)\n", heads - max ) ; }
-						for ( i = from ; i <= NR ; i++ ) {
-							l = line[i]
-							if ( l ~ /^[0-9]+\.[0-9]+ \| / && match( l, /\[sender: [A-Za-z0-9_.-]+\]/ ) ) {
-								who = substr( l, RSTART + 9, RLENGTH - 10 )
-								l = ( who == member ? "(own) " : "(team: " who ") " ) l
+						if ( headCount == 0 ) { print "(no messages)" ; exit ; }
+						fromIndex = ( headCount > maxCount ) ? headList[headCount - maxCount + 1] : headList[1]
+						if ( headCount > maxCount ) { printf( "(%d older messages not shown)\n", headCount - maxCount ) ; }
+						for ( lineIndex = fromIndex ; lineIndex <= NR ; lineIndex++ ) {
+							lineText = lineList[lineIndex]
+							if ( lineText ~ /^[0-9]+\.[0-9]+ \| / && match( lineText, /\[sender: [A-Za-z0-9_.-]+\]/ ) ) {
+								senderName = substr( lineText, RSTART + 9, RLENGTH - 10 )
+								lineText = ( senderName == memberName ? "(own) " : "(team: " senderName ") " ) lineText
 							}
-							print l
+							print lineText
 						}
 					}' "$historyRead.fmt"
 			else

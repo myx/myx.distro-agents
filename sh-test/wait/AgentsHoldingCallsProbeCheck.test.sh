@@ -82,7 +82,7 @@ rigRound(){ ## the admin ids the contacts hold, space separated, `fresh` for the
 }
 rigTs(){ ## the offsets from the round's start of the rows handed over, in order, space separated
 	[ -f "$rigTmp/out/now" ] || { printf 'no-output'; return 0; }
-	LC_ALL=C awk -v base="$rigNow" '/^[0-9]+\.[0-9]+ \| / { split( $1, t, "." ) ; printf "%s%d", ( n++ ? " " : "" ), t[1] - base ; }' "$rigTmp/out/now"
+	LC_ALL=C awk -v baseEpoch="$rigNow" '/^[0-9]+\.[0-9]+ \| / { split( $1, stampParts, "." ) ; printf "%s%d", ( printCount++ ? " " : "" ), stampParts[1] - baseEpoch ; }' "$rigTmp/out/now"
 }
 
 rigBefore="$( rigTree )"

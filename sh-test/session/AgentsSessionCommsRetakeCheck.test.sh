@@ -125,7 +125,7 @@ rigAwaitLock(){ ## lock path, pid, seconds -- the seconds the lock took to name 
 rigLogHits(){ ## comms dir, text -- how many lines of the reader's log hold it
 	local hitsFile="$1/log"
 	[ -f "$hitsFile" ] || { printf 0 ; return 0 ; }
-	awk -v want="$2" 'index( $0, want ) > 0 { hits++ ; } END { print hits + 0 ; }' "$hitsFile" 2> /dev/null
+	awk -v wantText="$2" 'index( $0, wantText ) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$hitsFile" 2> /dev/null
 }
 rigSayFailure(){ ## comms dir -- the reader's own log lines, and the lock's own text
 	printf -- '-- the reader of %s --\n' "$1" >&2

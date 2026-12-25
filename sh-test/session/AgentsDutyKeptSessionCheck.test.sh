@@ -53,7 +53,7 @@ rigRecord(){ ## spawn id, session id, owner, routine, status, age in minutes, li
 	} > "$rigSpawned/$2/$1.spawn.md"
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, wantText ) == 1 { print substr( $0, length( wantText ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 ## One schedule pass, then the member's live duty as the lock reads it. Prints the members the pass started, spaced.
 rigRun(){

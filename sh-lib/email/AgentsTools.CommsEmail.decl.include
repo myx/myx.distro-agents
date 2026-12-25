@@ -77,11 +77,11 @@ AgentsToolsCommsEmailCacheServe(){ ## cache folder, floor uid
 	[ -f "$serveFolder/.state.txt" ] || return 1
 	for serveDir in "$serveFolder"/[0-9][0-9][0-9][0-9][0-9][0-9] ; do
 		[ -f "$serveDir/messages.txt" ] || continue
-		awk -v floorUid="${serveFloor:-0}" -v dir="$serveDir" '
+		awk -v floorUid="${serveFloor:-0}" -v dirPath="$serveDir" '
 			$1 + 0 <= floorUid + 0 { next ; }
 			{
 				print
-				if ( index($0, " [body: " $1 ".body.txt]") ) { body = dir "/" $1 ".body.txt" ; while ( ( getline line < body ) > 0 ) { print line ; } ; close(body) ; }
+				if ( index($0, " [body: " $1 ".body.txt]") ) { bodyPath = dirPath "/" $1 ".body.txt" ; while ( ( getline lineText < bodyPath ) > 0 ) { print lineText ; } ; close(bodyPath) ; }
 			}' "$serveDir/messages.txt"
 	done
 }

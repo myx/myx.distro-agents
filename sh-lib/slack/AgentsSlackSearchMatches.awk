@@ -42,17 +42,17 @@
 # same recursive-descent JSON parser, only the leaf-emission logic differs.
 #
 # Options:
-#   -v cutoff=<epoch>  REQUIRED. Matches with `ts` STRICTLY OLDER than this are
+#   -v cutoffTs=<epoch>  REQUIRED. Matches with `ts` STRICTLY OLDER than this are
 #                      dropped. The caller over-fetches on purpose -- Slack's
 #                      own `after:` operator is day-granular and exclusive, so
 #                      the query asks for a wider window than the caller wants
 #                      and this is where the real, sub-second boundary is
 #                      applied. See the op's own arm for that reasoning.
-#   -v mode=lines      Default. One line per in-range match, oldest first.
-#   -v mode=meta       That page's own counters instead, as `KEY=value` lines.
+#   -v searchMode=lines      Default. One line per in-range match, oldest first.
+#   -v searchMode=meta       That page's own counters instead, as `KEY=value` lines.
 #   -v channelMark=1   Each line marks its match's conversation, `[in <id>]`, ahead of any thread mark (a search over every conversation).
 #
-# `mode=lines` output, one line per match:
+# `searchMode=lines` output, one line per match:
 #     <ts> | <user> | <text>
 # and, only for a match that is a reply inside a thread, with this reader's own
 # mark AHEAD of the text:
@@ -73,7 +73,7 @@
 # flattened to single spaces, so a multi-line message stays one output record.
 # The full, unflattened text is what `--raw` is for.
 #
-# `mode=meta` output, always all of these keys, always in this order:
+# `searchMode=meta` output, always all of these keys, always in this order:
 #   SEARCH_TOTAL=        matches Slack reports for the whole query, all pages
 #   SEARCH_PAGE=         which page this response is
 #   SEARCH_PAGES=        how many pages the query has in total
@@ -97,7 +97,7 @@
 #   rc 3  parsed fine, and NO match survived the cutoff. A real, positive
 #         answer -- this page holds nothing in range -- and deliberately not
 #         rc 0, so a caller cannot read absence as presence by ignoring status.
-#         `mode=meta` returns it identically, so both modes agree.
+#         `searchMode=meta` returns it identically, so both modes agree.
 #   rc 1  the input is not a parseable search.messages response, or Slack
 #         answered ok:false. Nothing is known about presence or absence.
 
@@ -199,13 +199,13 @@ function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos,   matchIndex,
 { jfDocLine($0) ; docSeen = 1 ; }
 
 END {
-	if (cutoff == "") {
-		print "⛔ ERROR: AgentsSlackSearchMatches.awk: -v cutoff=<epoch> is required -- without it there is no boundary to apply and every match would be reported as in range." > "/dev/stderr"
+	if (cutoffTs == "") {
+		print "⛔ ERROR: AgentsSlackSearchMatches.awk: -v cutoffTs=<epoch> is required -- without it there is no boundary to apply and every match would be reported as in range." > "/dev/stderr"
 		exit 1
 	}
-	if (mode == "") mode = "lines"
-	if (mode != "lines" && mode != "meta") {
-		printf("⛔ ERROR: AgentsSlackSearchMatches.awk: -v mode must be 'lines' or 'meta', got: %s\n", mode) > "/dev/stderr"
+	if (searchMode == "") searchMode = "lines"
+	if (searchMode != "lines" && searchMode != "meta") {
+		printf("⛔ ERROR: AgentsSlackSearchMatches.awk: -v searchMode must be 'lines' or 'meta', got: %s\n", searchMode) > "/dev/stderr"
 		exit 1
 	}
 	if (!docSeen) {
@@ -233,7 +233,7 @@ END {
 	for (loopAt = 0; loopAt < matchCount; loopAt++) {
 		if (!(loopAt in tsOf)) continue
 		if (oldestTs == "" || tsOf[loopAt] + 0 < oldestTs + 0) oldestTs = tsOf[loopAt]
-		if (tsOf[loopAt] + 0 < cutoff + 0) continue
+		if (tsOf[loopAt] + 0 < cutoffTs + 0) continue
 		keptIndex[inRange] = loopAt
 		inRange++
 		parentTs = (loopAt in linkOf) ? permalinkThreadTs(linkOf[loopAt]) : ""
@@ -241,7 +241,7 @@ END {
 		if (parentTs != "" && parentTs != tsOf[loopAt]) threadReplies++
 	}
 
-	if (mode == "meta") {
+	if (searchMode == "meta") {
 		printf("SEARCH_TOTAL=%s\n", searchTotal)
 		printf("SEARCH_PAGE=%s\n", searchPage)
 		printf("SEARCH_PAGES=%s\n", searchPages)

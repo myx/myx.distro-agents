@@ -55,18 +55,18 @@ rigAssert(){ ## what is asserted, got, want
 ## The readers. One census line per arm, and whether an include answers a word.
 rigCensus(){ ## router file -- one line per arm: <label> <load>...
 	LC_ALL=C awk '
-		function noteLoads(atDepth, text) {
-			while ( match(text, /\$MDLT_ORIGIN[^"]*\.include/) ) {
+		function noteLoads(atDepth, loadText) {
+			while ( match(loadText, /\$MDLT_ORIGIN[^"]*\.include/) ) {
 				loadCountAt[atDepth]++
-				loadAt[atDepth, loadCountAt[atDepth]] = substr(text, RSTART, RLENGTH)
-				text = substr(text, RSTART + RLENGTH)
+				loadAt[atDepth, loadCountAt[atDepth]] = substr(loadText, RSTART, RLENGTH)
+				loadText = substr(loadText, RSTART + RLENGTH)
 			}
 		}
-		function flushArm(atDepth,   loadPos, out) {
+		function flushArm(atDepth,   loadPos, armLine) {
 			if ( atDepth < 1 || labelAt[atDepth] == "" ) { return ; }
-			out = labelAt[atDepth]
-			for ( loadPos = 1 ; loadPos <= loadCountAt[atDepth] ; loadPos++ ) { out = out " " loadAt[atDepth, loadPos] ; }
-			printf "%s\n", out
+			armLine = labelAt[atDepth]
+			for ( loadPos = 1 ; loadPos <= loadCountAt[atDepth] ; loadPos++ ) { armLine = armLine " " loadAt[atDepth, loadPos] ; }
+			printf "%s\n", armLine
 			labelAt[atDepth] = ""
 			loadCountAt[atDepth] = 0
 		}
@@ -75,43 +75,43 @@ rigCensus(){ ## router file -- one line per arm: <label> <load>...
 			sub(/[ \t]+$/, "", lineText)
 			if ( lineText ~ /^[ \t]*$/ ) { next ; }
 			if ( lineText ~ /^[ \t]*#/ ) { next ; }
-			if ( lineText ~ /^[ \t]*case[ \t]/ ) { flushArm(depth) ; depth++ ; next ; }
-			if ( lineText ~ /^[ \t]*esac[ \t]*$/ ) { flushArm(depth) ; depth-- ; if ( depth < 0 ) { depth = 0 ; } ; next ; }
-			if ( depth < 1 ) { next ; }
-			if ( labelAt[depth] == "" && match(lineText, /^[ \t]*[^) \t][^)]*\)/) ) {
-				labelAt[depth] = substr(lineText, 1, RLENGTH)
-				sub(/^[ \t]*/, "", labelAt[depth])
-				sub(/\)$/, "", labelAt[depth])
-				loadCountAt[depth] = 0
-				noteLoads(depth, substr(lineText, RLENGTH + 1))
+			if ( lineText ~ /^[ \t]*case[ \t]/ ) { flushArm(depthLevel) ; depthLevel++ ; next ; }
+			if ( lineText ~ /^[ \t]*esac[ \t]*$/ ) { flushArm(depthLevel) ; depthLevel-- ; if ( depthLevel < 0 ) { depthLevel = 0 ; } ; next ; }
+			if ( depthLevel < 1 ) { next ; }
+			if ( labelAt[depthLevel] == "" && match(lineText, /^[ \t]*[^) \t][^)]*\)/) ) {
+				labelAt[depthLevel] = substr(lineText, 1, RLENGTH)
+				sub(/^[ \t]*/, "", labelAt[depthLevel])
+				sub(/\)$/, "", labelAt[depthLevel])
+				loadCountAt[depthLevel] = 0
+				noteLoads(depthLevel, substr(lineText, RLENGTH + 1))
 				next
 			}
-			if ( labelAt[depth] != "" ) {
+			if ( labelAt[depthLevel] != "" ) {
 				## an arm ends at its `;;`, wherever on the line it stands
 				closesHere = 0
 				if ( lineText ~ /^[ \t]*;;[ \t]*$/ ) { closesHere = 1 ; lineText = "" ; }
 				else if ( lineText ~ /;;[ \t]*$/ ) { closesHere = 1 ; sub(/;;[ \t]*$/, "", lineText) ; }
-				if ( lineText != "" ) { noteLoads(depth, lineText) ; }
-				if ( closesHere == 1 ) { flushArm(depth) ; }
+				if ( lineText != "" ) { noteLoads(depthLevel, lineText) ; }
+				if ( closesHere == 1 ) { flushArm(depthLevel) ; }
 			}
 		}
-		END { flushArm(depth) ; }
+		END { flushArm(depthLevel) ; }
 	' "$1"
 }
 rigAnswers(){ ## include file, word, exact|prefix -- rc 0 where the file holds a case arm that word names
-	awk -v word="$2" -v mode="$3" '
+	awk -v wordText="$2" -v modeName="$3" '
 		/^[[:space:]]*#/ { next ; }
 		/^[[:space:]]*--/ {
-			label = $0
-			sub(/^[[:space:]]*/, "", label)
-			sub(/\).*$/, "", label)
-			labelParts = split(label, part, "|")
+			labelText = $0
+			sub(/^[[:space:]]*/, "", labelText)
+			sub(/\).*$/, "", labelText)
+			labelParts = split(labelText, partList, "|")
 			for ( partAt = 1 ; partAt <= labelParts ; partAt++ ) {
-				if ( mode == "exact" && part[partAt] == word ) { found = 1 ; exit ; }
-				if ( mode == "prefix" && index(part[partAt], word) == 1 ) { found = 1 ; exit ; }
+				if ( modeName == "exact" && partList[partAt] == wordText ) { foundFlag = 1 ; exit ; }
+				if ( modeName == "prefix" && index(partList[partAt], wordText) == 1 ) { foundFlag = 1 ; exit ; }
 			}
 		}
-		END { exit found ? 0 : 1 ; }
+		END { exit foundFlag ? 0 : 1 ; }
 	' "$1"
 }
 rigUnanswered(){ ## include file, arm label -- each word the label admits that the file does not answer, one a line

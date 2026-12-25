@@ -24,13 +24,13 @@
 		[ -f "$setTsv" ] || { AgentsToolsManagerFeatureRefuse "$setOp" "the list of models of the feature is not here ($setTsv)" ; set +e ; return 1 ; }
 		setFree="$( printf '%s\n' "$setCheck" | AgentsToolsManagerFeatureValue host.free_bytes )" || setFree="-"
 		## THE SET: the speech model, the chat model that is the default of the profile (every chat model with --all), and the LanceDB embedding model where that feature is here.
-		setLine="$( awk -F'\t' -v profile="$setProfile" -v all="$setAll" '
+		setLine="$( awk -F'\t' -v profileName="$setProfile" -v allFlag="$setAll" '
 			/^#/ || NF < 6 { next ; }
 			$2 == "stt" { print "setup.feature-local-ai\t" $1 "\tstt\t" ( $6 ~ /\*$/ ? "yes" : "no" ) ; next ; }
 			$2 == "chat" {
-				mine = 0 ; count = split( $6, listed, "," )
-				for ( at = 1 ; at <= count ; at++ ) if ( listed[at] == profile "*" ) mine = 1
-				if ( mine || all == "yes" ) print "setup.feature-local-ai\t" $1 "\tchat\t" ( mine ? "yes" : "no" )
+				mineFlag = 0 ; listCount = split( $6, listedParts, "," )
+				for ( listIndex = 1 ; listIndex <= listCount ; listIndex++ ) if ( listedParts[listIndex] == profileName "*" ) mineFlag = 1
+				if ( mineFlag || allFlag == "yes" ) print "setup.feature-local-ai\t" $1 "\tchat\t" ( mineFlag ? "yes" : "no" )
 			}' "$setTsv" )"
 		if AgentsToolsManagerFeatureNames | grep -q -x -F -- setup.feature-lancedb ; then
 			setLine="${setLine:+$setLine$'\n'}setup.feature-lancedb"$'\t'"lancedb"$'\t'"embedding"$'\t'"yes"

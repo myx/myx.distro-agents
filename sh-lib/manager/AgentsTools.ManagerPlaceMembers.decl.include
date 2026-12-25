@@ -27,27 +27,27 @@ AgentsToolsManagerPlaceMembers(){ ## the path of the place, its state
 	local membersRows membersFolder membersName membersReal
 	## the place as the registry may write it, through a link or not
 	membersReal="$( cd -P "${1%/}" 2> /dev/null && pwd -P )" || :
-	membersRows="$( MDAT_MANAGER_PLACE_HOMES="${HOME:-}/.agents/magic-team/member-homes.registry" awk -F'\t' -v OFS='\t' -v place="${1%/}" -v placeReal="${membersReal:-${1%/}}" '
+	membersRows="$( MDAT_MANAGER_PLACE_HOMES="${HOME:-}/.agents/magic-team/member-homes.registry" awk -F'\t' -v OFS='\t' -v placePath="${1%/}" -v placeReal="${membersReal:-${1%/}}" '
 		BEGIN {
-			homes = ENVIRON["MDAT_MANAGER_PLACE_HOMES"]
-			while ( homes != "" && ( getline line < homes ) > 0 ) { split( line, part, "\t" ) ; sub( /\/+$/, "", part[2] ) ; home[part[1]] = part[2] ; }
+			homesFile = ENVIRON["MDAT_MANAGER_PLACE_HOMES"]
+			while ( homesFile != "" && ( getline homeLine < homesFile ) > 0 ) { split( homeLine, partList, "\t" ) ; sub( /\/+$/, "", partList[2] ) ; homeMap[partList[1]] = partList[2] ; }
 		}
-		function field( text ) { gsub( /[ \t]+/, "_", text ) ; return ( text == "" ) ? "-" : text ; }
+		function fieldText( cellText ) { gsub( /[ \t]+/, "_", cellText ) ; return ( cellText == "" ) ? "-" : cellText ; }
 		NR == FNR {
 			if ( NF >= 3 && $1 != "" ) {
-				root = $2 ; sub( /\/+$/, "", root )
-				if ( !( $1 in first ) ) first[$1] = root
-				if ( $3 == "source-symlink" && !( $1 in linked ) ) linked[$1] = root
+				rootPath = $2 ; sub( /\/+$/, "", rootPath )
+				if ( !( $1 in firstMap ) ) firstMap[$1] = rootPath
+				if ( $3 == "source-symlink" && !( $1 in linkedMap ) ) linkedMap[$1] = rootPath
 			}
 			next
 		}
-		NF >= 3 && $1 != "" && !( $1 in seen ) {
-			root = $2 ; sub( /\/+$/, "", root )
-			if ( root != place && root != placeReal ) next
-			seen[$1] = 1
-			kind = $1 ; sub( /-.*$/, "", kind )
-			at = ( $1 in home ) ? home[$1] : ( ( $1 in linked ) ? linked[$1] : first[$1] )
-			print "member", field( $1 ), field( kind ), ( at == place || at == placeReal ) ? field( place ) : "elsewhere", field( $3 ), field( $5 )
+		NF >= 3 && $1 != "" && !( $1 in seenMap ) {
+			rootPath = $2 ; sub( /\/+$/, "", rootPath )
+			if ( rootPath != placePath && rootPath != placeReal ) next
+			seenMap[$1] = 1
+			kindName = $1 ; sub( /-.*$/, "", kindName )
+			homePath = ( $1 in homeMap ) ? homeMap[$1] : ( ( $1 in linkedMap ) ? linkedMap[$1] : firstMap[$1] )
+			print "member", fieldText( $1 ), fieldText( kindName ), ( homePath == placePath || homePath == placeReal ) ? fieldText( placePath ) : "elsewhere", fieldText( $3 ), fieldText( $5 )
 		}
 	' "${HOME:-}/.agents/magic-team/members.registry" "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null )" || membersRows=""
 	[ -z "$membersRows" ] || printf '%s\n' "$membersRows"

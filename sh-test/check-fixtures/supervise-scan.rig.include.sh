@@ -116,8 +116,8 @@ rigLaunched(){ ## run id, pid -- the record's own run-process line, inside its f
 rigRunProcess(){ ## run id, the kept `<pid> <start>` -- one more frontmatter line of that record, before its closing fence
 	local recordFile="$rigAgents/spawned/$1/$1.spawn.md" tmpFile
 	tmpFile="$( mktemp "$recordFile.XXXXXX" )" || rigRefuse "no temp beside the record: $recordFile"
-	awk -v line="run-process: $2" '
-		$0 == "---" { fence++ ; if ( fence == 2 && !wrote ) { print line ; wrote = 1 ; } ; print ; next ; }
+	awk -v lineText="run-process: $2" '
+		$0 == "---" { fenceCount++ ; if ( fenceCount == 2 && !wroteFlag ) { print lineText ; wroteFlag = 1 ; } ; print ; next ; }
 		{ print ; }
 	' "$recordFile" > "$tmpFile" || rigRefuse "the record could not be rewritten: $1"
 	mv -f "$tmpFile" "$recordFile"
@@ -205,5 +205,5 @@ rigScan(){ ## extra NAME=value words...
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
 
-rigKind(){ printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == want' ; }   ## kind -- its lines
+rigKind(){ printf '%s\n' "$rigOut" | awk -v wantKind="$1" '$1 == wantKind' ; }   ## kind -- its lines
 rigKindHas(){ rigKind "$1" | grep -c -F -- "$2" ; }                    ## kind, text -- how many lines hold it

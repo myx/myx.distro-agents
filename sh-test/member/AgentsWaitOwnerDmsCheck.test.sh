@@ -106,7 +106,7 @@ rigCollect(){ ## session -- one collect over the member's own DM with the owner
 		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-collect 3 --wait-source slack:DOWNERUSER1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigEyesCount(){ ## ts -- the eyes the fake curl logged on that message
-	awk -v ts="$1" '$3 == ts && $4 == "eyes" { n++ ; } END { print n + 0 ; }' "$rigScenario/reactions" 2> /dev/null || printf 0
+	awk -v wantTs="$1" '$3 == wantTs && $4 == "eyes" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenario/reactions" 2> /dev/null || printf 0
 }
 rigCollectTs="$(( $( date +%s ) + 11 )).000101"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-COLLECTED"}],"has_more":false}\n' "$rigCollectTs" > "$rigScenario/history.DOWNERUSER1.json"

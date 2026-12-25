@@ -48,7 +48,7 @@ printf -- '---\nname: rig-a\n---\nmember skill\n' > "$rigTmp/skills/rig-a/SKILL.
 ## A process this check starts and signals later is noted with when it began, and is signalled only while its pid is
 ## still that process. Whatever a case left running is ended on the way out, and the rig goes with it.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" '{ parentPid[ $1 ] = $2 ; } END { for ( procId in parentPid ) { topPid = procId ; hopCount = 0 ; while ( ( topPid in parentPid ) && topPid != rootPid && hopCount++ < 64 ) topPid = parentPid[ topPid ] ; if ( topPid == rootPid && procId != rootPid ) print procId ; } ; }'
 }
 rigStop(){ ## pid of a background job of this shell that is running
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -208,8 +208,8 @@ rigLift(){ ## file, function name -- the function whole, from its opening line t
 	awk -v wantName="$2" '
 		index( $0, wantName "(){" ) == 1 { inFn = 1 ; }
 		inFn { print ; }
-		inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-		END { if ( seen != 1 ) exit 1 ; }
+		inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+		END { if ( seenCount != 1 ) exit 1 ; }
 	' "$1"
 }
 rigBoundFn="$( rigLift "$rigSpawn" AgentsToolsSpawnProxyLaunchBoundReason )" || :

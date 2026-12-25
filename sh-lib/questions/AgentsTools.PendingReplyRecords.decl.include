@@ -39,23 +39,23 @@ AgentsToolsPendingReplyRecords(){ ## <team-member>
 		MDAT_COMMS_CACHE_ONLY="$pollCacheOnly" AgentsToolsMemberWaitAsk "$pollMember" "$pollId" "" "$pollOut" > /dev/null 2>&1 || pollRc=$?
 		if [ "$pollRc" = "0" ] && LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' "$pollOut" 2>/dev/null ; then
 			## A reply whose ts the record keeps already, as a clarification, is taken: only a newer one, or a click, is collected.
-			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' "$pollOut" 2> /dev/null )" || :
+			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { replyTs = $1 ; } END { print replyTs ; }' "$pollOut" 2> /dev/null )" || :
 			if [ -z "$pollTs" ] || ! grep -q -F -- "- $pollTs " "$pollFile" 2> /dev/null ; then
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-collect --id "$pollId" > /dev/null
 			fi
 		fi
 		rm -f "$pollOut" "$pollOut".* 2> /dev/null
-	done < <( LC_ALL=C awk -v who="$pollMember" '
-		function decide( id ) {
-			id = file ; sub( /^.*\//, "", id ) ; sub( /\.md$/, "", id )
-			if ( file != "" && status == "reply-pending" && owner == who && id ~ /^[A-Za-z0-9._][A-Za-z0-9._-]*$/ && id != "." && id != ".." ) { print id ; }
+	done < <( LC_ALL=C awk -v memberName="$pollMember" '
+		function decideRecord( recordId ) {
+			recordId = recordFile ; sub( /^.*\//, "", recordId ) ; sub( /\.md$/, "", recordId )
+			if ( recordFile != "" && statusText == "reply-pending" && ownerName == memberName && recordId ~ /^[A-Za-z0-9._][A-Za-z0-9._-]*$/ && recordId != "." && recordId != ".." ) { print recordId ; }
 		}
-		FNR == 1 { decide() ; file = FILENAME ; status = "" ; owner = "" ; seenStatus = 0 ; seenOwner = 0 ; stop = 0 ; }
-		stop { next ; }
-		/^# / { stop = 1 ; next ; }
-		!seenStatus && index( $0, "status: " ) == 1 { status = substr( $0, 9 ) ; seenStatus = 1 ; }
-		!seenOwner && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; seenOwner = 1 ; }
-		END { decide() ; }
+		FNR == 1 { decideRecord() ; recordFile = FILENAME ; statusText = "" ; ownerName = "" ; seenStatus = 0 ; seenOwner = 0 ; stopFlag = 0 ; }
+		stopFlag { next ; }
+		/^# / { stopFlag = 1 ; next ; }
+		!seenStatus && index( $0, "status: " ) == 1 { statusText = substr( $0, 9 ) ; seenStatus = 1 ; }
+		!seenOwner && index( $0, "owner: " ) == 1 { ownerName = substr( $0, 8 ) ; seenOwner = 1 ; }
+		END { decideRecord() ; }
 	' "$@" )
 }
 
@@ -142,18 +142,18 @@ AgentsToolsPendingReplyRecordsOpenAt(){ ## channel, the message's ts
 	while IFS= read -r atFile ; do set -- "$@" "$atFile" ; done < <( AgentsToolsPendingPathsKeys files 'status: reply-pending' )
 	[ $# -gt 0 ] || return 0
 	LC_ALL=C awk -v wantChannel="$atChannel" -v wantTs="$atTs" '
-		function decide() {
-			if ( status == "reply-pending" && channel == wantChannel && ( questionTs == wantTs || revisionTs == wantTs || threadTs == wantTs ) ) { print fileId ; found = 1 ; }
+		function decideRecord() {
+			if ( statusText == "reply-pending" && channelText == wantChannel && ( questionTs == wantTs || revisionTs == wantTs || threadTs == wantTs ) ) { print fileId ; foundFlag = 1 ; }
 		}
-		FNR == 1 { decide() ; if ( found ) { exit ; } fileId = FILENAME ; sub( /^.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; status = "" ; channel = "" ; questionTs = "" ; revisionTs = "" ; threadTs = "" ; stop = 0 ; }
-		stop { next ; }
-		/^# / { stop = 1 ; next ; }
-		index( $0, "status: " ) == 1 { status = substr( $0, 9 ) ; next ; }
-		index( $0, "channel: " ) == 1 { channel = substr( $0, 10 ) ; next ; }
+		FNR == 1 { decideRecord() ; if ( foundFlag ) { exit ; } fileId = FILENAME ; sub( /^.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; statusText = "" ; channelText = "" ; questionTs = "" ; revisionTs = "" ; threadTs = "" ; stopFlag = 0 ; }
+		stopFlag { next ; }
+		/^# / { stopFlag = 1 ; next ; }
+		index( $0, "status: " ) == 1 { statusText = substr( $0, 9 ) ; next ; }
+		index( $0, "channel: " ) == 1 { channelText = substr( $0, 10 ) ; next ; }
 		index( $0, "question-ts: " ) == 1 { questionTs = substr( $0, 14 ) ; next ; }
 		index( $0, "revision-ts: " ) == 1 { revisionTs = substr( $0, 14 ) ; next ; }
 		index( $0, "thread-ts: " ) == 1 { threadTs = substr( $0, 12 ) ; next ; }
-		END { if ( ! found ) { decide() ; } ; }
+		END { if ( ! foundFlag ) { decideRecord() ; } ; }
 	' "$@"
 }
 
@@ -230,12 +230,12 @@ AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
 		printf '%s\n' "$seedEpoch" > "$seedRoot/answers/$seedSession.epoch" 2> /dev/null || continue
 		seedWritten=$(( seedWritten + 1 ))
 	done <<< "$( LC_ALL=C awk '
-		FNR == 1 { fence = 0 ; thisSession = "" ; status = "" ; resolved = "" ; }
-		$0 == "---" { fence++ ; if ( fence > 1 ) { if ( status == "reply-received" && thisSession != "" && resolved != "" && resolved > best[thisSession] ) { best[thisSession] = resolved ; } ; nextfile ; } ; next ; }
-		fence == 1 && index( $0, "session-id: " ) == 1 { thisSession = substr( $0, 13 ) ; next ; }
-		fence == 1 && index( $0, "status: " ) == 1 { status = substr( $0, 9 ) ; next ; }
-		fence == 1 && index( $0, "resolved-epoch: " ) == 1 { resolved = substr( $0, 17 ) ; next ; }
-		END { for ( one in best ) { print one, best[one] ; } ; }
+		FNR == 1 { fenceCount = 0 ; thisSession = "" ; statusText = "" ; resolvedEpoch = "" ; }
+		$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { if ( statusText == "reply-received" && thisSession != "" && resolvedEpoch != "" && resolvedEpoch > bestMap[thisSession] ) { bestMap[thisSession] = resolvedEpoch ; } ; nextfile ; } ; next ; }
+		fenceCount == 1 && index( $0, "session-id: " ) == 1 { thisSession = substr( $0, 13 ) ; next ; }
+		fenceCount == 1 && index( $0, "status: " ) == 1 { statusText = substr( $0, 9 ) ; next ; }
+		fenceCount == 1 && index( $0, "resolved-epoch: " ) == 1 { resolvedEpoch = substr( $0, 17 ) ; next ; }
+		END { for ( sessionId in bestMap ) { print sessionId, bestMap[sessionId] ; } ; }
 	' "${seedFiles[@]}" )"
 	printf '%s\n' "$seedWritten"
 	return 0

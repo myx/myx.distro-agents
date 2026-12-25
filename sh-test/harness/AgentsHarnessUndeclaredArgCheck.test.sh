@@ -37,7 +37,7 @@ rigCall(){ ## tool, the JSON arguments -- the tool's whole answer
 		MDAT_SPAWN_AGENT=keeper-rig MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigHarness" --intern-tool "$1" 2> /dev/null )
 }
 rigCount(){ ## text, fixed string -- the lines of the text holding it
-	printf '%s\n' "$1" | awk -v want="$2" 'BEGIN { c = 0 ; } index($0, want) { c++ ; } END { print c ; }'
+	printf '%s\n' "$1" | awk -v wantText="$2" 'BEGIN { hitCount = 0 ; } index($0, wantText) { hitCount++ ; } END { print hitCount ; }'
 }
 
 echo "-- 1. CheckList: operation and text are refused --"

@@ -209,15 +209,15 @@ AgentsToolsAtlassianAssertNumber() {
 ## string from encoded pieces before handing it to AgentsToolsAtlassianRequest,
 ## which does no encoding of its own.
 AgentsToolsAtlassianUrlEncode() {
-	LC_ALL=C awk -v s="$1" 'BEGIN {
-		for (i = 0; i < 256; i++) byteOrd[sprintf("%c", i)] = i
-		out = ""
-		for (i = 1; i <= length(s); i++) {
-			c = substr(s, i, 1)
-			if (c ~ /^[A-Za-z0-9._~-]$/) out = out c
-			else out = out sprintf("%%%02X", byteOrd[c])
+	LC_ALL=C awk -v valueText="$1" 'BEGIN {
+		for (charIndex = 0; charIndex < 256; charIndex++) byteOrd[sprintf("%c", charIndex)] = charIndex
+		outText = ""
+		for (charIndex = 1; charIndex <= length(valueText); charIndex++) {
+			charText = substr(valueText, charIndex, 1)
+			if (charText ~ /^[A-Za-z0-9._~-]$/) outText = outText charText
+			else outText = outText sprintf("%%%02X", byteOrd[charText])
 		}
-		printf "%s", out
+		printf "%s", outText
 	}'
 }
 

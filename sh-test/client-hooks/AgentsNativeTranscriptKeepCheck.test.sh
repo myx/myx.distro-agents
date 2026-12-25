@@ -127,7 +127,7 @@ rigAssert "control: the same payload, as it should be, copies"                  
 echo "-- 4. the client tool policy --"
 rigRecords="$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" bash -c '. "$1/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsToolsClientToolPolicyHookRecords' rig "$rigHere" 2> /dev/null )"
 rigRecordOf(){ ## arg -- the policy's record of the hook with that argument
-	printf '%s\n' "$rigRecords" | awk -F '\t' -v arg="$1" '$5 == "native-transcript-keep.sh" && $6 == arg { print ; exit ; }'
+	printf '%s\n' "$rigRecords" | awk -F '\t' -v argText="$1" '$5 == "native-transcript-keep.sh" && $6 == argText { print ; exit ; }'
 }
 rigAssert "SessionStart: the pointer, a native record, no matcher, no timeout"        "$( rigRecordOf start | LC_ALL=C tr '\t' '|' )" "SessionStart|native|.claude/hooks/native-transcript-keep.sh start||native-transcript-keep.sh|start"
 rigAssert "Stop: the copy at the end of a turn"                                        "$( rigRecordOf keep | LC_ALL=C tr '\t' '|' )" "Stop|native|.claude/hooks/native-transcript-keep.sh keep||native-transcript-keep.sh|keep"

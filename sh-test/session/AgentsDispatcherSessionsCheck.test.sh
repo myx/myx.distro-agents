@@ -104,7 +104,7 @@ rigSessions(){ ## result name -- the session rows of its stdout as `<id>=<state>
 	awk -F'\t' '$1 == "session" { printf "%s=%s ", $2, $4 ; }' "$rigTmp/$1.out"
 }
 rigHas(){ ## result name, kind -- how many rows of that kind its stdout has
-	awk -F'\t' -v want="$2" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/$1.out"
+	awk -F'\t' -v wantText="$2" '$1 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/$1.out"
 }
 
 echo "-- 1. the lists are the manager list --"
@@ -190,7 +190,7 @@ echo "-- 7. refusal and help --"
 rigCall unknown "$rigDispatcher" --no-such-operation
 rigAssert "an operation the file does not know is refused, rc 1"                                  "$( cat "$rigTmp/unknown.rc" ):$( grep -c 'invalid option' "$rigTmp/unknown.err" )" "1:1"
 for rigOp in --all-sessions --active-sessions --waiting-sessions --session-record --routine-completed ; do
-	rigAssert "$rigOp has its help entry, as the Dispatcher's operation" "$( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelp" ):$( awk -v op="$rigOp" '$1 == op { on = 1 ; next ; } on && /DistroAgentsDispatcher.fn.sh/ { found = 1 ; } on && /^		--/ { on = 0 ; } END { print found + 0 ; }' "$rigHelp" )" "1:1"
+	rigAssert "$rigOp has its help entry, as the Dispatcher's operation" "$( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelp" ):$( awk -v opName="$rigOp" '$1 == opName { sectionOn = 1 ; next ; } sectionOn && /DistroAgentsDispatcher.fn.sh/ { foundFlag = 1 ; } sectionOn && /^		--/ { sectionOn = 0 ; } END { print foundFlag + 0 ; }' "$rigHelp" )" "1:1"
 done
 
 if [ "$rigFailCount" -ne 0 ] ; then

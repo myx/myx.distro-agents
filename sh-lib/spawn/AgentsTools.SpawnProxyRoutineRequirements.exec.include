@@ -45,7 +45,7 @@
 			}
 			## What the routine's `operations:` finds against its executors is said and refuses nothing: the row predicts another system's refusal.
 			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement operations spawn "$routineFilePath" )" || :
-			printf '%s\n' "$requirementVerdict" | awk -F'\t' -v routine="$routineRecorded" '$1 == "reject" || $1 == "help" { print "⚠️ REPORT: " routine ": " $2 ; }' >&2 || :
+			printf '%s\n' "$requirementVerdict" | awk -F'\t' -v routineName="$routineRecorded" '$1 == "reject" || $1 == "help" { print "⚠️ REPORT: " routineName ": " $2 ; }' >&2 || :
 			## `review-by:` names the reviewer, `none` disables review, `inherit` leaves it to the report target; a caller `--review-by` wins.
 			local routineReviewBy
 			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement review-by spawn "$routineFilePath" )" || {

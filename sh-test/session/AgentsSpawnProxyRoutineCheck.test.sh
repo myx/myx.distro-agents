@@ -110,9 +110,9 @@ rigRootHarness(){ ## extra --intern-root-harness args...
 ## what the spawn context itself looks like in a given source mode.
 rigBlankGapThenContent(){ ## file
 	awk '
-		$0 == "When done, hand back and Wait until dismissed." { base = NR ; next ; }
-		base && NR == base + 1 { blank = ( $0 == "" ) ; next ; }
-		base && NR == base + 2 { print ( blank && $0 != "" ) ? "ok" : "bad" ; exit ; }
+		$0 == "When done, hand back and Wait until dismissed." { baseLine = NR ; next ; }
+		baseLine && NR == baseLine + 1 { blankFlag = ( $0 == "" ) ; next ; }
+		baseLine && NR == baseLine + 2 { print ( blankFlag && $0 != "" ) ? "ok" : "bad" ; exit ; }
 	' "$1"
 }
 
@@ -195,7 +195,7 @@ rigRoutineTail="-- the dispatch's --routine parameter: run it as this pass's pay
 rigRoutineFile="magic-coordinator.advance.routine.md"
 printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\n---\n# rig advance routine fixture\n' > "$rigSkills/magic-coordinator/$rigRoutineFile"
 rigLineNo(){ ## file, fixed text at the start of a line -- the number of the first such line, or none
-	awk -v want="$2" 'index($0, want) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) print "none" ; }' "$1"
+	awk -v wantText="$2" 'index($0, wantText) == 1 { print NR ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) print "none" ; }' "$1"
 }
 
 echo "-- --intern-root-harness through the real proxy: the packet names the payload routine --"
@@ -330,7 +330,7 @@ rigSpawn "RIG-TASK-TEXT" --routine magic-team.rigworkduty.work-duty.routine.md >
 rigAssert "the dispatch opens with the work-duty static head"  "$( head -1 "$rigTmp/brief" )" "## Work-duty dispatch -- the routine and the member static guidance, the same bytes for every run of this member"
 rigAssert "the routine follows in it, once"                     "$( grep -c -x -F 'RIG-WORK-DUTY-ROUTINE.' "$rigTmp/brief" )" 1
 rigAssert "the member's reference guidance follows the routine" "$( grep -c -x -F 'RIG-REFERENCE-GUIDANCE' "$rigTmp/brief" )" 1
-rigAssert "and the run's variables are last, after both"        "$( awk '/^RIG-REFERENCE-GUIDANCE$/ { ref = NR ; } /^## This run -- its own variables$/ { vars = NR ; } END { print ( ref && vars && vars > ref ) ? "after" : "before" ; }' "$rigTmp/brief" )" after
+rigAssert "and the run's variables are last, after both"        "$( awk '/^RIG-REFERENCE-GUIDANCE$/ { refLine = NR ; } /^## This run -- its own variables$/ { varsLine = NR ; } END { print ( refLine && varsLine && varsLine > refLine ) ? "after" : "before" ; }' "$rigTmp/brief" )" after
 rigAssert "the variables name the session, the spawn and the start time"  "$( grep -c -E '^(session-id|spawn-id|started-at): ' "$rigTmp/brief" )" 3
 rigAssert "an ordinary routine spawn carries no work-duty dispatch"  "$( rigSpawn "RIG-TASK-TEXT" --routine magic-team.coworking.routine.md > /dev/null ; grep -c '^## Work-duty dispatch --' "$rigTmp/brief" )" 0
 

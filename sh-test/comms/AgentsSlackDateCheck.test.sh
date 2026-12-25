@@ -199,7 +199,7 @@ rigAssert "it still reads who a message with a token is from and for: the send h
 	'author: magic-coordinator|addressees: magic-tester|:addressees: U0TESTER (tester)'
 printf '%s\n' "{\"ok\":true,\"messages\":{\"total\":1,\"paging\":{\"count\":20,\"total\":1,\"page\":1,\"pages\":1},\"matches\":[{\"ts\":\"1791525810.000100\",\"user\":\"U0OWNER\",\"text\":\"yes, since $rigOwn\",\"permalink\":\"https://rig.slack.com/archives/CRIG/p1791525810000100\"}]}}" > "$rigTmp/search.json"
 rigAssert "a search's lines: the fallback" \
-	"$( LC_ALL=C awk -v cutoff=5 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+	"$( LC_ALL=C awk -v cutoffTs=5 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$rigLib/slack/AgentsSlackSearchMatches.awk" < "$rigTmp/search.json" )" '1791525810.000100 | U0OWNER | yes, since 2026-10-09 06:02 UTC'
 ## The three readers carry the rule as a copy, each running with no other file loaded: on one
 ## text, each must say what the helper says.
@@ -209,7 +209,7 @@ printf '{"ok":true,"messages":[{"ts":"1.000001","user":"U1","text":"%s"}]}\n' "$
 printf '{"ok":true,"messages":{"total":1,"paging":{"count":20,"total":1,"page":1,"pages":1},"matches":[{"ts":"9.000001","user":"U1","text":"%s","permalink":"https://rig.slack.com/archives/C1/p9000001"}]}}\n' "$rigReaderText" > "$rigTmp/one.search.json"
 rigAssert "the readers' copies say what the helper says: the formatter, the session-context scan, the search" \
 	"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-	-f "$rigLib/slack/AgentsSlackMessagesFormat.awk" < "$rigTmp/one.json" )|$( LC_ALL=C awk -v sourceKind=slack -v watchedName=rig -v channelId=C1 -f "$rigLib/comms/AgentsSessionContextCommsItems.awk" < "$rigTmp/one.json" | LC_ALL=C grep '^text: ' )|$( LC_ALL=C awk -v cutoff=5 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$rigLib/slack/AgentsSlackSearchMatches.awk" < "$rigTmp/one.search.json" )" \
+	-f "$rigLib/slack/AgentsSlackMessagesFormat.awk" < "$rigTmp/one.json" )|$( LC_ALL=C awk -v sourceKind=slack -v watchedName=rig -v channelId=C1 -f "$rigLib/comms/AgentsSessionContextCommsItems.awk" < "$rigTmp/one.json" | LC_ALL=C grep '^text: ' )|$( LC_ALL=C awk -v cutoffTs=5 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$rigLib/slack/AgentsSlackSearchMatches.awk" < "$rigTmp/one.search.json" )" \
 	"1.000001 | U1 | $rigWant|text: $rigWant|9.000001 | U1 | $rigWant"
 
 ## ---------------------------------------------------------------------------

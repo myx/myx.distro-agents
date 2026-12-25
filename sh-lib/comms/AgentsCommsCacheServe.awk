@@ -27,7 +27,7 @@ END {
 		else {
 			if ( heldTag[heldAt] in servedTags ) { continue ; }
 			servedTags[heldTag[heldAt]] = 1 ;
-			if ( heldText[heldAt] == "" ) { textAt = tagText[heldTag[heldAt]] ; if ( textAt == "" ) { continue ; } }
+			if ( heldText[heldAt] == "" ) { textAt = tagText[heldTag[heldAt]] ; if ( textAt == "" ) { continue ; } ; }
 			else { textAt = heldAt ; }
 		}
 		fromAt = ( textAt == "" ? heldAt : textAt ) ;

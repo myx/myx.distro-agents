@@ -104,7 +104,7 @@ tier-contact: adds conversation, public information and consultation, nothing lo
 tier-client: adds talking about what the team does, a little help and small research
 tier-admin: adds what affects the board, dispatches jobs and asks for internal information, with several able to answer for a quorum
 tier-owner: the highest. Asked last, only when every lower step cannot settle it; the answer then overrides any other answer or quorum at once"
-	askOptions="$( printf '%s\n' "$askOptions" | awk -v want="$askTier" -F: '$1 == want { print $0 " (recommended)" ; next ; } { print ; }' )"
+	askOptions="$( printf '%s\n' "$askOptions" | awk -v wantText="$askTier" -F: '$1 == wantText { print $0 " (recommended)" ; next ; } { print ; }' )"
 	askQuestion="Set the tier of the contact $askId${askScope:+ for the scope $askScope}? $askBy proposes $askTier, marked recommended below."
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 	askText="$( ASKP_F_question="$askQuestion" ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill post ask-question.post.format.md one 2> /dev/null )" || :
@@ -203,21 +203,21 @@ AgentsToolsContactsTiersTierClosing(){ ## tier, holders, answers...
 	shift 2
 	case "$closeHolders" in ''|*[!0-9]*|0) echo "$MDSC_CMD: ⛔ ERROR: tier closing: the holders are a number above 0: $closeHolders" >&2 ; return 1 ;; esac
 	case "$closeTier" in tier-admin|tier-owner) ;; *) echo "$MDSC_CMD: ⛔ ERROR: tier closing: only tier-admin and tier-owner close an ask by their own rule: $closeTier" >&2 ; return 1 ;; esac
-	printf '%s\n' "$@" | LC_ALL=C awk -v tier="$closeTier" -v holders="$closeHolders" '
+	printf '%s\n' "$@" | LC_ALL=C awk -v tierName="$closeTier" -v holderCount="$closeHolders" '
 		NF == 0 { next ; }
-		{ at = index( $0, "=" ) ; if ( at == 0 ) next ; who = substr( $0, 1, at - 1 ) ; what = substr( $0, at + 1 ) ; if ( who == "" || what == "" ) next
-		  isOwner = ( tier == "tier-owner" || who ~ /@tier-owner$/ ) ; sub( /@tier-[a-z]+$/, "", who )
-		  if ( isOwner && firstOwner == "" ) firstOwner = what
-		  if ( ! ( who in verdict ) ) order[ ++given ] = who
-		  verdict[who] = what ; }
+		{ markAt = index( $0, "=" ) ; if ( markAt == 0 ) next ; memberName = substr( $0, 1, markAt - 1 ) ; answerText = substr( $0, markAt + 1 ) ; if ( memberName == "" || answerText == "" ) next
+		  isOwner = ( tierName == "tier-owner" || memberName ~ /@tier-owner$/ ) ; sub( /@tier-[a-z]+$/, "", memberName )
+		  if ( isOwner && firstOwner == "" ) firstOwner = answerText
+		  if ( ! ( memberName in verdictMap ) ) orderList[ ++givenCount ] = memberName
+		  verdictMap[memberName] = answerText ; }
 		END {
 			if ( firstOwner != "" ) { print "closed " firstOwner ; exit ; }
-			if ( given == 0 ) { print "open" ; exit ; }
-			quorum = int( holders / 2 ) + 1
-			for ( answerAt = 1 ; answerAt <= given ; answerAt++ ) count[verdict[order[answerAt]]]++
-			best = "" ; for ( one in count ) if ( count[one] >= quorum && ( best == "" || count[one] > count[best] ) ) best = one
-			if ( best != "" ) { print "closed " best ; exit ; }
-			left = holders - given ; top = 0 ; for ( one in count ) if ( count[one] > top ) top = count[one]
-			print ( top + left >= quorum ) ? "open" : "stuck"
+			if ( givenCount == 0 ) { print "open" ; exit ; }
+			quorumCount = int( holderCount / 2 ) + 1
+			for ( answerAt = 1 ; answerAt <= givenCount ; answerAt++ ) verdictCount[verdictMap[orderList[answerAt]]]++
+			bestVerdict = "" ; for ( oneVerdict in verdictCount ) if ( verdictCount[oneVerdict] >= quorumCount && ( bestVerdict == "" || verdictCount[oneVerdict] > verdictCount[bestVerdict] ) ) bestVerdict = oneVerdict
+			if ( bestVerdict != "" ) { print "closed " bestVerdict ; exit ; }
+			leftCount = holderCount - givenCount ; topCount = 0 ; for ( oneVerdict in verdictCount ) if ( verdictCount[oneVerdict] > topCount ) topCount = verdictCount[oneVerdict]
+			print ( topCount + leftCount >= quorumCount ) ? "open" : "stuck"
 		}'
 }

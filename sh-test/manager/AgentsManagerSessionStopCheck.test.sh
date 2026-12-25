@@ -52,13 +52,13 @@ rigRun(){ ## tool arguments... -- rc in rigRc, stdout in out, stderr in err
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigRows(){ ## kind -- those rows of the last stdout, TAB as a space, sorted by the run
-	awk -F'\t' -v kind="$1" '$1 == kind { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out" | LC_ALL=C sort -k3,3
+	awk -F'\t' -v kindName="$1" '$1 == kindName { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out" | LC_ALL=C sort -k3,3
 }
 rigMark(){ ## spawn id -- who the mark names, or `none`
 	cat "$rigWs/.local/agents/sessions/$1/dismissed" 2> /dev/null || printf 'none'
 }
 rigChat(){ ## session id -- how many DISMISSED blocks the session's chat holds, over every file of its folder
-	grep -r -c -x 'DISMISSED' "$rigWs/.local/agents/sessions/$1" 2> /dev/null | awk -F: '{ n += $NF ; } END { print n + 0 ; }'
+	grep -r -c -x 'DISMISSED' "$rigWs/.local/agents/sessions/$1" 2> /dev/null | awk -F: '{ lineCount += $NF ; } END { print lineCount + 0 ; }'
 }
 
 echo "-- 1. a session's id stops every live run of it --"

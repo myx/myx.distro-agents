@@ -26,7 +26,7 @@ rigRead(){ ## -- the reading of the rig workspace
 	( MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" MDAT_MONITORING_OUTBOX_ALARM=2 ; export MDLT_ORIGIN MMDAPP MDAT_MONITORING_OUTBOX_ALARM ; . "$rigLib/monitoring/AgentsTools.Monitoring.decl.include" ; AgentsToolsMonitoringHealth "$rigWs" ) 2> /dev/null
 }
 rigField(){ ## reading, asset -- the state column of its health line
-	printf '%s\n' "$1" | awk -F'\t' -v a="$2" '$1 == "health" && $3 == a { print $4 ; exit ; }'
+	printf '%s\n' "$1" | awk -F'\t' -v assetName="$2" '$1 == "health" && $3 == assetName { print $4 ; exit ; }'
 }
 
 echo "-- 1. a quiet workspace: no daemons, no alarm, every asset line --"
@@ -52,7 +52,7 @@ rigLivePid=$!
 printf '%s %s' "$rigLivePid" "$( . "$rigLib/run/AgentsTools.RunProcesses.decl.include" ; AgentsToolsRunProcessStart "$rigLivePid" )" > "$rigWs/.local/agents/schedule-thread/thread.lock"
 rigOut="$( rigRead )"
 rigAssert "the schedule thread reads alive"            "$( rigField "$rigOut" schedule-thread )" alive
-rigAssert "and no alarm names it"                      "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "alarm" && $3 == "schedule-thread" { n++ ; } END { print n + 0 ; }' )" 0
+rigAssert "and no alarm names it"                      "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "alarm" && $3 == "schedule-thread" { rowCount++ ; } END { print rowCount + 0 ; }' )" 0
 kill "$rigLivePid" 2> /dev/null || :
 wait "$rigLivePid" 2> /dev/null || :
 

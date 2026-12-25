@@ -46,7 +46,7 @@ rigNote(){ ## state, session-id (empty where none)
 	} > "$rigInbox/$rigLock"
 }
 rigField(){ ## field
-	LC_ALL=C awk -v want="$1: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$rigInbox/$rigLock" 2> /dev/null
+	LC_ALL=C awk -v wantText="$1: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, wantText ) == 1 { print substr( $0, length( wantText ) + 1 ) ; exit ; }' "$rigInbox/$rigLock" 2> /dev/null
 }
 rigRecord(){ ## session-id, routine-lock value
 	mkdir -p "$rigWs/.local/agents/spawned/$1"

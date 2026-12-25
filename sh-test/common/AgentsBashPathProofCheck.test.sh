@@ -153,8 +153,8 @@ rigAssert "control: started by its path, a hook whose first line names an interp
 rigLift="$( awk '
 	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 3 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 3 ) exit 1 ; }
 ' <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
 rigRefusal(){ ## run name, timeout command or "", tool name, raw arguments -- the harness's own decision, its hooks from the rig's copy of sh-lib
 	local refusalDir="$rigTmp/$1"
@@ -183,7 +183,7 @@ rigRefusal read-deny "" Read "{\"file_path\":\"$rigMemory/MEMORY.md\"}"
 rigAssert "a read of the memory store is denied by its hook, not refused because the hook could not run" "$( rigSaid read-deny )" "$rigDenied"
 rigBashWord="$( printf '%q' "$rigRealBash" )" ; rigLibWord="$( printf '%q' "$rigLib/client-hooks/" )"
 rigAssert "each hook of the harness's list is a hook of the package run by the bash the harness runs in" \
-	"$( awk -F'\t' -v want="$rigBashWord $rigLibWord" 'index( $2, want ) == 1 { own++ ; } END { print NR + 0, own + 0 ; }' "$rigTmp/read-deny/list" )" "4 4"
+	"$( awk -F'\t' -v wantText="$rigBashWord $rigLibWord" 'index( $2, wantText ) == 1 { ownCount++ ; } END { print NR + 0, ownCount + 0 ; }' "$rigTmp/read-deny/list" )" "4 4"
 rigRefusal read-allow "" Read "{\"file_path\":\"$rigProj/notes.md\"}"
 rigAssert "a read outside the store is let through: the hook ran and said nothing" "[$( cat "$rigTmp/read-allow/refusal" )]" "[]"
 rigRefusal edit-deny "" Edit "{\"file_path\":\"$rigMemory/topic.md\"}"

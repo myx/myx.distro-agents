@@ -93,7 +93,7 @@ rigRecordFile(){ ## id
 	printf '%s' "$rigRec"
 }
 rigStatus(){ awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$1" )" ; }
-rigField(){ LC_ALL=C awk -v key="$2" 'index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$( rigRecordFile "$1" )" ; }
+rigField(){ LC_ALL=C awk -v keyName="$2" 'index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$( rigRecordFile "$1" )" ; }
 
 rigQ1=33333333-0000-0000-0000-000000000001
 rigOptions='Switch: turn the rig left

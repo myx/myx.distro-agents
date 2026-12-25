@@ -95,7 +95,7 @@ rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
 rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
+	awk -v wantText="$1" 'index( $0, wantText ) { print ; exit ; }' "$rigList"
 }
 
 echo "-- 1. the seeded item is the parent's, and it is open --"

@@ -118,7 +118,7 @@ rigRun(){ ## -- the reasons the pass stated, from RIG_CALLS, and the line of eac
 	printf '%s' "$( LC_ALL=C grep -E '^work-duty\.' "$rigTmp/calls" 2> /dev/null | LC_ALL=C cut -f1 | sed 's/^work-duty\.//' | LC_ALL=C tr '\n' ' ' )"
 }
 rigRoutineOf(){ ## member -- the routine its start was given, from the last call of the run
-	awk -F '\t' -v want="work-duty.$1" '$1 == want { got = $2 ; } END { print got ; }' "$rigTmp/calls" 2> /dev/null
+	awk -F '\t' -v wantText="work-duty.$1" '$1 == wantText { gotText = $2 ; } END { print gotText ; }' "$rigTmp/calls" 2> /dev/null
 }
 rigFlags(){ ## the flag lines the pass will read
 	printf '%s\n' "$@" > "$rigTmp/flags"

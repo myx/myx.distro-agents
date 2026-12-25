@@ -5,7 +5,7 @@ index( $0, wantText ) == 0 || index( $0, "\"channel\":\"CRIGTRACK\"" ) > 0 { nex
 	textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; }
 	textRest = substr( $0, textAt + 8 ) ; textEnd = 0 ;
 	textMarks[1] = "\",\"thread_ts\":" ; textMarks[2] = "\",\"blocks\":" ; textMarks[3] = "\",\"metadata\":" ;
-	for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( textRest, textMarks[markNo] ) ; if ( markAt > 0 && ( textEnd == 0 || markAt < textEnd ) ) { textEnd = markAt ; } }
+	for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( textRest, textMarks[markNo] ) ; if ( markAt > 0 && ( textEnd == 0 || markAt < textEnd ) ) { textEnd = markAt ; } ; }
 	if ( textEnd > 0 ) { textRest = substr( textRest, 1, textEnd - 1 ) ; }
 	headEnd = index( textRest, "\\n" ) ; print ( headEnd ? substr( textRest, headEnd + 2 ) : textRest ) ; exit ;
 }

@@ -145,9 +145,9 @@ AgentsToolsScheduleFlagsPaceText(){ ## -- one line: what was read, and what it d
 				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 				paceFile="$( AgentsToolsSessionStorePathsSpawnedRunDir "$paceRun" )/context.jsonl"
 				[ -f "$paceFile" ] || continue
-				LC_ALL=C awk -v floor="$(( ( paceNow - paceWindow ) * 1000 ))" '
+				LC_ALL=C awk -v floorMillis="$(( ( paceNow - paceWindow ) * 1000 ))" '
 					{
-						if ( ! match( $0, /"ms":[0-9]+/ ) ) { next ; } ; ms = substr( $0, RSTART + 5, RLENGTH - 5 ) + 0 ; if ( ms < floor ) { next ; }
+						if ( ! match( $0, /"ms":[0-9]+/ ) ) { next ; } ; recordMillis = substr( $0, RSTART + 5, RLENGTH - 5 ) + 0 ; if ( recordMillis < floorMillis ) { next ; }
 						## A Wait waits by design: its minutes are the pause it was asked for, not the machinery around a call. Its record is left out of the pace, as execute is.
 						if ( index( $0, "\"tool\":\"Wait\"" ) ) { next ; }
 						## A batch is its calls: each counted once at its own tooling time, and the batch itself counting nothing.
@@ -161,7 +161,7 @@ AgentsToolsScheduleFlagsPaceText(){ ## -- one line: what was read, and what it d
 						if ( match( $0, /"mach_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 10, RLENGTH - 10 ) ; next ; }
 						if ( match( $0, /"dur_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 9, RLENGTH - 9 ) ; }
 					}' "$paceFile" 2> /dev/null
-			done | { cat ; [ ! -f "$MMDAPP/.local/agents/schedule/pace.mcp" ] || awk -v floor="$(( paceNow - paceWindow ))" '$1 >= floor && $3 != "Wait" { print $2 ; }' "$MMDAPP/.local/agents/schedule/pace.mcp" 2> /dev/null ; } | LC_ALL=C sort -n | awk '{ call[NR] = $1 ; } END { if ( NR == 0 ) { printf "- 0\n" ; exit ; } ; printf "%s %s\n", call[int( (NR + 1) / 2 )], NR ; }' )"
+			done | { cat ; [ ! -f "$MMDAPP/.local/agents/schedule/pace.mcp" ] || awk -v floorSeconds="$(( paceNow - paceWindow ))" '$1 >= floorSeconds && $3 != "Wait" { print $2 ; }' "$MMDAPP/.local/agents/schedule/pace.mcp" 2> /dev/null ; } | LC_ALL=C sort -n | awk '{ callValues[NR] = $1 ; } END { if ( NR == 0 ) { printf "- 0\n" ; exit ; } ; printf "%s %s\n", callValues[int( (NR + 1) / 2 )], NR ; }' )"
 		## Kept for the next callers: written beside, then moved in, so a reader never sees half of it.
 		case "$paceMedian" in
 			''|*[!0-9\ -]*) ;;

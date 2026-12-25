@@ -30,28 +30,28 @@ trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 ## The classifier: the call's verbatim sources, counted once each, with the total, the files past the cap, the absent ones the
 ## call did parse, and the present ones it did not. One awk process, no fork a file.
 rigClassify(){ ## trace file, budget, cap, absent names, present names
-	LC_ALL=C awk -v budget="$2" -v cap="$3" -v absent="$4" -v present="$5" '
+	LC_ALL=C awk -v budgetBytes="$2" -v capBytes="$3" -v absentText="$4" -v presentText="$5" '
 		/^[+]+ (\.|source) / {
-			path = $0 ; sub(/^[+]+ (\.|source) /, "", path) ; gsub(/"/, "", path)
-			sub(/^[ \t]+/, "", path) ; sub(/[ \t]+$/, "", path)
-			if ( path == "" || (path in seenName) ) next
-			seenName[path] = 1
-			size = 0
-			while ( (getline rec < path) > 0 ) size += length(rec) + 1
-			close(path)
-			name = path ; sub(/^.*\//, "", name)
-			seenFile[name] = 1
-			total += size
-			if ( size > cap ) over = over " " name
+			pathName = $0 ; sub(/^[+]+ (\.|source) /, "", pathName) ; gsub(/"/, "", pathName)
+			sub(/^[ \t]+/, "", pathName) ; sub(/[ \t]+$/, "", pathName)
+			if ( pathName == "" || (pathName in seenName) ) next
+			seenName[pathName] = 1
+			sizeBytes = 0
+			while ( (getline recText < pathName) > 0 ) sizeBytes += length(recText) + 1
+			close(pathName)
+			fileName = pathName ; sub(/^.*\//, "", fileName)
+			seenFile[fileName] = 1
+			totalBytes += sizeBytes
+			if ( sizeBytes > capBytes ) overText = overText " " fileName
 		}
 		END {
-			printf "bytes=%d", total
-			printf " budget=%s", ( total <= budget ? "kept" : "over" )
-			printf " over-cap=%d%s", split(over, tmp, " "), over
-			n = 0 ; split(absent, want, " ") ; for ( i in want ) if ( want[i] != "" && (want[i] in seenFile) ) n++
-			printf " parsed-what-it-should-not=%d", n
-			n = 0 ; split(present, want, " ") ; for ( i in want ) if ( want[i] == "" || (want[i] in seenFile) ) n++
-			printf " parsed-what-it-must=%d", n
+			printf "bytes=%d", totalBytes
+			printf " budget=%s", ( totalBytes <= budgetBytes ? "kept" : "over" )
+			printf " over-cap=%d%s", split(overText, tmpList, " "), overText
+			hitCount = 0 ; split(absentText, wantList, " ") ; for ( wantKey in wantList ) if ( wantList[wantKey] != "" && (wantList[wantKey] in seenFile) ) hitCount++
+			printf " parsed-what-it-should-not=%d", hitCount
+			hitCount = 0 ; split(presentText, wantList, " ") ; for ( wantKey in wantList ) if ( wantList[wantKey] == "" || (wantList[wantKey] in seenFile) ) hitCount++
+			printf " parsed-what-it-must=%d", hitCount
 		}' "$1"
 }
 

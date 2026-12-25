@@ -54,7 +54,7 @@ dutyNow="$( date +%s )"
 ## THE CAP, per dispatcher and hour (MDAT_DUTY_DISPATCH_HOURLY_CAP, 30): read from the dispatcher's own store before anything is written.
 dutyCap="${MDAT_DUTY_DISPATCH_HOURLY_CAP:-30}"
 case "$dutyCap" in ''|*[!0-9]*) dutyCap=30 ;; esac
-dutySent="$( awk -F'\t' -v since=$(( dutyNow - 3600 )) '$1 >= since { sentCount++ ; } END { print sentCount + 0 ; }' "$dutyStore" 2> /dev/null )" || dutySent=0
+dutySent="$( awk -F'\t' -v sinceEpoch=$(( dutyNow - 3600 )) '$1 >= sinceEpoch { sentCount++ ; } END { print sentCount + 0 ; }' "$dutyStore" 2> /dev/null )" || dutySent=0
 [ "$dutySent" -lt "$dutyCap" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: $dutyCaller sent $dutySent duty dispatch(es) in the last hour, the cap MDAT_DUTY_DISPATCH_HOURLY_CAP=$dutyCap. Nothing was written or posted." >&2 ; set +e ; return 1 ; }
 
 ## THE INQUIRY FIRST: it is local, and the post names it.

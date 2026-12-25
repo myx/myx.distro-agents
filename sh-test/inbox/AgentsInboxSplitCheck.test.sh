@@ -150,10 +150,10 @@ rigMany="$rigData/inboxes/rig-many/processed"
 rigInboxReady "$rigData" rig-many
 rigLongName="note-20260918T0000Z-$( printf '%0200d' 0 | tr 0 x )"
 rigManyCount=$(( $( getconf ARG_MAX ) / ( ${#rigMany} + ${#rigLongName} + 12 ) + 100 ))
-awk -v dir="$rigMany" -v stem="$rigLongName" -v count="$rigManyCount" -v stamp="$( rigDaysAgo 30 )" 'BEGIN {
-	for ( fileNo = 1 ; fileNo <= count ; fileNo++ ) {
-		stampedPath = dir "/" stem "-s" fileNo ".md" ; printf "---\ntype: note\nprocessed-at: %s\n---\n\nold\n", stamp > stampedPath ; close( stampedPath ) ;
-		plainPath = dir "/" stem "-u" fileNo ".md" ; printf "---\ntype: note\n---\n\nold\n" > plainPath ; close( plainPath ) ;
+awk -v dirName="$rigMany" -v stemName="$rigLongName" -v fileCount="$rigManyCount" -v stampText="$( rigDaysAgo 30 )" 'BEGIN {
+	for ( fileNo = 1 ; fileNo <= fileCount ; fileNo++ ) {
+		stampedPath = dirName "/" stemName "-s" fileNo ".md" ; printf "---\ntype: note\nprocessed-at: %s\n---\n\nold\n", stampText > stampedPath ; close( stampedPath ) ;
+		plainPath = dirName "/" stemName "-u" fileNo ".md" ; printf "---\ntype: note\n---\n\nold\n" > plainPath ; close( plainPath ) ;
 	}
 }'
 ( cd "$rigMany" && printf '%s\0' *.md | xargs -0 touch -t "$( rigStampAgo 30 )" )

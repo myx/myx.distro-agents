@@ -134,14 +134,14 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 	[ -n "$runRegistry" ] || return 0
 	AgentsToolsRegistryMeasureRows "$runRegistry" "" "$runCow"
 	## An agent-less parent runs no member: its owner is not running there by it.
-	printf '%s\n' "$measuredRows" | awk -v cow="$runCow" '
-		NF == 13 && $2 == cow && $12 == "running" { print $1 "\t" $8 "\t" $5 ; }' \
+	printf '%s\n' "$measuredRows" | awk -v cowSession="$runCow" '
+		NF == 13 && $2 == cowSession && $12 == "running" { print $1 "\t" $8 "\t" $5 ; }' \
 	| while IFS=$'\t' read -r runTracking runSpawn runOwner ; do
 		AgentsToolsSessionStoreSpawnRecordInto runRecord "$MMDAPP" "$runTracking" "$runSpawn" || continue
 		AgentsToolsFrontmatterKeyInto runAgentless "$runRecord" agent-less
 		[ "$runAgentless" != true ] || continue
 		printf '%s\n' "$runOwner"
-	done | awk '! seen[$0]++'
+	done | awk '! seenSet[$0]++'
 }
 
 ## The open asks that would allow one call of one member, their ids one per line: a permission

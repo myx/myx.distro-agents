@@ -50,10 +50,10 @@ rigAssert(){ ## what is asserted, got, want
 
 ## THE READER. A log is the files one call sourced, a path a line.
 rigNamed(){ ## log, a file name -- `named` where the log holds a path ending in that name, else `absent`
-	awk -v want="$2" '{ n = split( $0, part, "/" ) ; if ( part[ n ] == want ) found = 1 ; } END { print found ? "named" : "absent" ; }' "$1"
+	awk -v wantName="$2" '{ partCount = split( $0, partList, "/" ) ; if ( partList[ partCount ] == wantName ) foundFlag = 1 ; } END { print foundFlag ? "named" : "absent" ; }' "$1"
 }
 rigFiles(){ ## log -- the include files it names, once each, a basename a line, in a line
-	awk '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ /\.include$/ ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
+	awk '{ partCount = split( $0, partList, "/" ) ; if ( partList[ partCount ] ~ /\.include$/ ) print partList[ partCount ] ; }' "$1" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 
 echo "-- 4. the instrument: the reader on logs made by hand --"

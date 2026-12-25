@@ -142,7 +142,7 @@ for rigFound in "$rigPkg"/sh-lib/*/AgentsContext.FrontTable.decl.include ; do ri
 . "$rigTable" || rigRefuse "the front table include did not load"
 rigRowWho(){ ## name -- the audience of its row, or none
 	local rowWho
-	rowWho="$( LC_ALL=C awk -F'\t' -v op="$1" '$2 == op { print $3 ; exit ; }' <<< "$agentsFrontTable" )"
+	rowWho="$( LC_ALL=C awk -F'\t' -v opName="$1" '$2 == opName { print $3 ; exit ; }' <<< "$agentsFrontTable" )"
 	printf '%s' "${rowWho:-none}"
 }
 rigAssert "the five names that have a row read member" \

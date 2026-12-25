@@ -25,7 +25,7 @@ AgentsToolsEpicDecisions(){ ## variable to fill, member
 	AgentsToolsBoardStatesItemsInto epicItems "" $agentsBoardUnderwayStates || return 1
 	[ ${#epicItems[@]} -gt 0 ] || { printf -v "$1" '%s' "" ; return 0 ; }
 	## One pass over the frontmatter of every active item: the epic names of the items the member may read.
-	epicActive="$( LC_ALL=C awk -v who="$epicMember" '
+	epicActive="$( LC_ALL=C awk -v memberName="$epicMember" '
 		function listHas( listText, wantName,    partCount, partIdx, listPart ) {
 			partCount = split( listText, listPart, "[ ,]+" ) ;
 			for ( partIdx = 1 ; partIdx <= partCount ; partIdx++ ) { if ( listPart[partIdx] == wantName ) { return 1 ; } ; }
@@ -34,7 +34,7 @@ AgentsToolsEpicDecisions(){ ## variable to fill, member
 		FNR == 1 { fenceCount = 0 ; ownerText = "" ; partsText = "" ; linkText = "" ; }
 		$0 == "---" {
 			if ( ++fenceCount < 2 ) { next ; }
-			if ( who == "magic-coordinator" || listHas( ownerText, who ) || listHas( partsText, who ) ) {
+			if ( memberName == "magic-coordinator" || listHas( ownerText, memberName ) || listHas( partsText, memberName ) ) {
 				linkCount = split( linkText, linkPart, "[ ,]+" ) ;
 				for ( linkIdx = 1 ; linkIdx <= linkCount ; linkIdx++ ) {
 					linkName = linkPart[linkIdx] ; sub( /\.md$/, "", linkName ) ;
@@ -94,13 +94,13 @@ AgentsToolsEpicDecisionsStepsSection(){ ## member
 		fi
 		stepRows="$( printf '%s\n' "$stepText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" )" || :
 		printf '%s\n' "$stepText" | STEP_ROWS="$stepRows" LC_ALL=C awk -v epicName="$stepName" -v capBytes="$stepCap" '
-			{ line[NR] = $0 ; }
+			{ lineList[NR] = $0 ; }
 			END {
 				titleText = "" ; inFront = 0 ;
 				for ( lineIdx = 1 ; lineIdx <= NR ; lineIdx++ ) {
-					if ( lineIdx == 1 && line[lineIdx] == "---" ) { inFront = 1 ; continue ; }
-					if ( inFront ) { if ( line[lineIdx] == "---" ) { inFront = 0 ; } continue ; }
-					if ( line[lineIdx] ~ /^# / ) { titleText = substr( line[lineIdx], 3 ) ; break ; }
+					if ( lineIdx == 1 && lineList[lineIdx] == "---" ) { inFront = 1 ; continue ; }
+					if ( inFront ) { if ( lineList[lineIdx] == "---" ) { inFront = 0 ; } continue ; }
+					if ( lineList[lineIdx] ~ /^# / ) { titleText = substr( lineList[lineIdx], 3 ) ; break ; }
 				}
 				printf "\n### %s (%s)\n\n", ( titleText != "" ? titleText : "no title" ), epicName ;
 				rowCount = split( ENVIRON["STEP_ROWS"], rowText, "\n" ) ;

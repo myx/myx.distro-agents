@@ -36,7 +36,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Only what this shell started and knows to be running still is ever signalled, with what is under it, read at
 ## that moment: a pid kept from earlier may be another process's by now.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" '{ parentMap[ $1 ] = $2 ; } END { for ( procId in parentMap ) { topPid = procId ; hopCount = 0 ; while ( ( topPid in parentMap ) && topPid != rootPid && hopCount++ < 64 ) topPid = parentMap[ topPid ] ; if ( topPid == rootPid && procId != rootPid ) print procId ; } ; }'
 }
 rigStop(){ ## pid of a background job of this shell that is running -- it and everything under it ended at once, a stopped process too
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -132,10 +132,10 @@ rigUntilCount(){ ## BEGIN or END, how many, seconds -- waits until that many tes
 	done
 }
 rigBegun(){ ## -- the tests that have begun and not ended, by the shared log, in the order they began, space separated
-	awk '$1 == "BEGIN" { on[$2] = 1 ; order[++beginCount] = $2 ; } $1 == "END" { delete on[$2] ; } END { for ( orderAt = 1 ; orderAt <= beginCount ; orderAt++ ) if ( order[orderAt] in on ) printf "%s ", order[orderAt] ; }' "$rigTmp/log"
+	awk '$1 == "BEGIN" { onMap[$2] = 1 ; orderList[++beginCount] = $2 ; } $1 == "END" { delete onMap[$2] ; } END { for ( orderAt = 1 ; orderAt <= beginCount ; orderAt++ ) if ( orderList[orderAt] in onMap ) printf "%s ", orderList[orderAt] ; }' "$rigTmp/log"
 }
 rigMostAtOnce(){ ## -- the most tests that were running at one time, by the shared log
-	awk '$1 == "BEGIN" { running++ ; if ( running > most ) most = running ; } $1 == "END" { running-- ; } END { print most + 0 ; }' "$rigTmp/log"
+	awk '$1 == "BEGIN" { runningCount++ ; if ( runningCount > mostCount ) mostCount = runningCount ; } $1 == "END" { runningCount-- ; } END { print mostCount + 0 ; }' "$rigTmp/log"
 }
 rigBegins(){ ## from, to -- the tests of those places in the order they began, on one line; sorted where told, for tests that begin at once
 	sed -n 's/^BEGIN //p' "$rigTmp/log" | LC_ALL=C sed -n "$1,$2p" | { if [ "${3:-}" = sorted ] ; then LC_ALL=C sort ; else cat ; fi ; } | LC_ALL=C tr '\n' ' ' | sed 's/ $//'

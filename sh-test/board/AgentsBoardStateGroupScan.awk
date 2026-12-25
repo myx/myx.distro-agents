@@ -41,7 +41,7 @@ BEGIN {
 				scanRun = scanAtom[scanAt]
 				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { scanRun = scanRun "|" scanAtom[scanStep] ; }
 				delete scanRunSeen ; scanRunSeen[scanAtom[scanAt]] = 1 ; scanDiff = 1
-				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { if ( ! ( scanAtom[scanStep] in scanRunSeen ) ) { scanRunSeen[scanAtom[scanStep]] = 1 ; scanDiff++ ; } }
+				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { if ( ! ( scanAtom[scanStep] in scanRunSeen ) ) { scanRunSeen[scanAtom[scanStep]] = 1 ; scanDiff++ ; } ; }
 				if ( scanDiff >= 2 ) printf "%s:%d: %s\n", FILENAME, FNR, scanRun
 			}
 			scanAt = scanEnd + 1

@@ -66,25 +66,25 @@ AgentsToolsBoardItemHandlerTypeTable(){
 	awk '
 		/^# / { inSection = ( $0 == "# Next iteration by document type" ) ; inTable = 0 ; next ; }
 		inSection && /^\|/ {
-			cellN = split($0, cell, "|") ;
-			for (idx = 1 ; idx <= cellN ; idx++) { gsub(/^[ \t]+|[ \t]+$/, "", cell[idx]) ; }
-			if (cell[2] == "type" || cell[2] ~ /^-+$/ || cell[2] == "") next ;
-			routine = cell[3] ;
-			if (routine == "-") routine = "-" ; else if (routine !~ /[.]md$/) routine = routine ".md" ;
-			printf "%s\t%s\t%s\n", cell[2], routine, cell[4] ;
+			cellCount = split($0, cellList, "|") ;
+			for (cellIndex = 1 ; cellIndex <= cellCount ; cellIndex++) { gsub(/^[ \t]+|[ \t]+$/, "", cellList[cellIndex]) ; }
+			if (cellList[2] == "type" || cellList[2] ~ /^-+$/ || cellList[2] == "") next ;
+			routineName = cellList[3] ;
+			if (routineName == "-") routineName = "-" ; else if (routineName !~ /[.]md$/) routineName = routineName ".md" ;
+			printf "%s\t%s\t%s\n", cellList[2], routineName, cellList[4] ;
 		}
 	' "$tableFile"
 }
 
 AgentsToolsBoardItemHandlerRoutineHandles(){ ## routine file, type
 	[ -f "$1" ] || return 1
-	LC_ALL=C awk -v want="$2" '
+	LC_ALL=C awk -v wantText="$2" '
 		/^# / { inSummary = ( $0 == "# Summary" ) ; next ; }
 		inSummary && /^Handles: / {
-			line = substr($0, 10) ; partCount = split(line, part, ",") ;
-			for (idx = 1 ; idx <= partCount ; idx++) { gsub(/^[ \t]+|[ \t]+$/, "", part[idx]) ; if (part[idx] == want) hit = 1 ; }
+			lineText = substr($0, 10) ; partCount = split(lineText, partList, ",") ;
+			for (partIndex = 1 ; partIndex <= partCount ; partIndex++) { gsub(/^[ \t]+|[ \t]+$/, "", partList[partIndex]) ; if (partList[partIndex] == wantText) hitFlag = 1 ; }
 		}
-		END { exit hit ? 0 : 1 ; }
+		END { exit hitFlag ? 0 : 1 ; }
 	' "$1"
 }
 
@@ -214,13 +214,13 @@ AgentsToolsBoardItemHandlerLiveHolders(){
 	done < <( AgentsToolsStartedRecordsSpawned 2> /dev/null )
 	[ "${#holdersFiles[@]}" -gt 0 ] || return 0
 	LC_ALL=C awk '
-		FNR == 1 { fm = 0 ; owner = "" ; sid = "" ; spawn = "" ; status = "" ; ended = 0 ; }
-		$0 == "---" { if (++fm == 2 && status == "spawn-started" && !ended) printf "%s\t%s\t%s\n", owner, spawn, sid ; next ; }
-		fm == 1 && index($0, "owner: ") == 1 { owner = substr($0, 8) ; }
-		fm == 1 && index($0, "session-id: ") == 1 { sid = substr($0, 13) ; }
-		fm == 1 && index($0, "spawn-id: ") == 1 { spawn = substr($0, 11) ; }
-		fm == 1 && index($0, "status: ") == 1 { status = substr($0, 9) ; }
-		fm == 1 && index($0, "exit-code: ") == 1 { ended = 1 ; }
+		FNR == 1 { frontCount = 0 ; ownerName = "" ; sessionId = "" ; spawnId = "" ; statusText = "" ; endedFlag = 0 ; }
+		$0 == "---" { if (++frontCount == 2 && statusText == "spawn-started" && !endedFlag) printf "%s\t%s\t%s\n", ownerName, spawnId, sessionId ; next ; }
+		frontCount == 1 && index($0, "owner: ") == 1 { ownerName = substr($0, 8) ; }
+		frontCount == 1 && index($0, "session-id: ") == 1 { sessionId = substr($0, 13) ; }
+		frontCount == 1 && index($0, "spawn-id: ") == 1 { spawnId = substr($0, 11) ; }
+		frontCount == 1 && index($0, "status: ") == 1 { statusText = substr($0, 9) ; }
+		frontCount == 1 && index($0, "exit-code: ") == 1 { endedFlag = 1 ; }
 	' ${holdersFiles[@]+"${holdersFiles[@]}"} 2> /dev/null
 }
 
@@ -235,9 +235,9 @@ AgentsToolsBoardItemHandlerolders(){ ## item file -- the live runs of the owner 
 		holdRows="$( AgentsToolsBoardItemHandlerLiveHolders )"
 	fi
 	[ -n "$holdRows" ] || return 0
-	awk -F '\t' -v members="$holdMembers" -v session="$holdSession" '
-		BEGIN { partCount = split(members, part, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { one = part[partAt] ; gsub(/^[ \t]+|[ \t]+$/, "", one) ; if (one != "") want[one] = 1 ; } ; }
-		($1 in want) && (session == "" || $3 == session || $2 == session) { print ; }
+	awk -F '\t' -v memberList="$holdMembers" -v sessionId="$holdSession" '
+		BEGIN { partCount = split(memberList, partList, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { oneName = partList[partAt] ; gsub(/^[ \t]+|[ \t]+$/, "", oneName) ; if (oneName != "") wantSet[oneName] = 1 ; } ; }
+		($1 in wantSet) && (sessionId == "" || $3 == sessionId || $2 == sessionId) { print ; }
 	' <<< "$holdRows" | AgentsToolsBoardItemHandleroldersNotGone
 }
 
@@ -254,7 +254,7 @@ AgentsToolsBoardItemHandlerRoundMay(){ ## item file -- rc 0 may run a round on i
 				[ "$roundSession" != "$roundSpawn" ] && [ "$roundSession" != "$roundHolderSession" ] || return 0
 			done <<< "$roundHolders"
 		fi
-		printf 'the item is held by the live run of %s: one writer, so this caller (%s) runs no round on it\n' "$( printf '%s' "$roundHolders" | awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )" "${roundMember:-no member}"
+		printf 'the item is held by the live run of %s: one writer, so this caller (%s) runs no round on it\n' "$( printf '%s' "$roundHolders" | awk -F'\t' '{ printf "%s%s (%s)", sepText, $1, $2 ; sepText = ", " ; }' )" "${roundMember:-no member}"
 		return 4
 	fi
 	[ "$roundMember" = magic-coordinator ] && return 0

@@ -119,21 +119,21 @@ rigAsked(){ ## pending id, header -- its value, from the live store or from the 
 	fi
 }
 rigBlockLine(){ ## block heading under `# Reasons` -- the one line of its code fence in the note template
-	awk -v head="## $1" '$0 == head { on = 1 ; next ; } on && /^```/ { fence = ! fence ; next ; } on && fence && NF { print ; exit ; }' "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
+	awk -v headText="## $1" '$0 == headText { sectionOn = 1 ; next ; } sectionOn && /^```/ { fenceFlag = ! fenceFlag ; next ; } sectionOn && fenceFlag && NF { print ; exit ; }' "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
 }
 rigHeader(){ ## record file, header -- its value in the frontmatter, empty where absent
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v want="$2" '$0 == "---" { if ( ++dashes > 1 ) exit ; next ; } dashes == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2" '$0 == "---" { if ( ++dashCount > 1 ) exit ; next ; } dashCount == 1 && index( $0, wantText ": " ) == 1 { print substr( $0, length( wantText ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigRows(){ ## row kind -- the rows of that kind in the last stdout, one a line
-	awk -F'\t' -v want="$1" '$1 == want' "$rigTmp/out" 2> /dev/null
+	awk -F'\t' -v wantText="$1" '$1 == wantText' "$rigTmp/out" 2> /dev/null
 }
 rigState(){ ## session id, further words of the list -- the state its session row reads, `not-listed` where it has none
 	## READ AT A CLOCK LONG PAST: a session that has just ended stands in the active list inside its minute (S7.29), and every
 	## row below asks what the store says of a session now over, so the clock never decides one.
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_MANAGER_NOW_MINUTES=99999999999 bash "$rigTool" --manager-session-list ${2:-} ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
-	awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $4 ; found = 1 ; } END { if ( ! found ) print "not-listed" ; }' "$rigTmp/out"
+	awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $4 ; foundFlag = 1 ; } END { if ( ! foundFlag ) print "not-listed" ; }' "$rigTmp/out"
 }
 
 echo "-- 1. a run that ends with a question of its own open withdraws it --"

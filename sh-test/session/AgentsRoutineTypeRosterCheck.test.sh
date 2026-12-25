@@ -126,13 +126,13 @@ rigRowOf(){ ## selector -- that routine's row in the last list output
 	awk -F'\t' -v wantName="$1" '$1 == "routine" && $2 == wantName { print ; }' "$rigTmp/out"
 }
 rigFieldOf(){ ## selector, field number -- that field of its row, TABs kept out of it
-	rigRowOf "$1" | awk -F'\t' -v field="$2" '{ print $field ; }'
+	rigRowOf "$1" | awk -F'\t' -v fieldIndex="$2" '{ print $fieldIndex ; }'
 }
 
 echo "-- 1. the routine list shows the contract as written, and reads the three words --"
 rigRun "$rigOp"
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : )" "0 0"
-rigAssert "a row for every routine file: the team's four contract words, and the standing keyword" "$( awk -F'\t' '$1 == "routine" { n++ ; } END { print n + 0 ; }' "$rigTmp/out" )" "7"
+rigAssert "a row for every routine file: the team's four contract words, and the standing keyword" "$( awk -F'\t' '$1 == "routine" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/out" )" "7"
 ## THE CONTRACT IS THE FILE'S OWN LINE, never the members it expands to: the console offers choices from it, so
 ## the glob is what a reader must see.
 rigAssert "executors shows client-*, warden-* and client-? exactly as the files write them" \
@@ -168,7 +168,7 @@ rigCheck magic-coordinator.present.routine.md
 rigAssert "invitees: all-present-members is still the participants' keyword, no fault" "$rigRc $( wc -c < "$rigTmp/check.out" | LC_ALL=C tr -d ' ' )" "0 0"
 rigCheck magic-coordinator.wardens.routine.md
 rigAssert "executors: warden-* with no member is refused: rc 1, one row on line 3, the executors rule, naming the type warden and telling the writer to name the members" \
-	"$rigRc $( awk -F': ' 'NF >= 2 { n++ ; } END { print n + 0 ; }' "$rigTmp/check.out" ) $( grep -c -E '\.routine\.md:3: executors: .*type warden.*name the members instead' "$rigTmp/check.out" || : )" "1 1 1"
+	"$rigRc $( awk -F': ' 'NF >= 2 { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/check.out" ) $( grep -c -E '\.routine\.md:3: executors: .*type warden.*name the members instead' "$rigTmp/check.out" || : )" "1 1 1"
 rigCheck magic-coordinator.noneinv.routine.md
 rigAssert "invitees: warden-* with no member is refused too -- the participants' header fails on NONE as executors does -- naming the type and what to pass" \
 	"$rigRc $( grep -c -E '\.routine\.md:5: invitees: .*type warden.*name the members instead' "$rigTmp/check.out" || : )" "1 1"

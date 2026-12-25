@@ -267,7 +267,7 @@ rigAssert "the task it starts on is the template's block, filled: the account at
 rigAssert "and the line its joining says in the thread is the other block" "$( grep -c -F 'assess the session, unblock it interactively and report' "$rigSc/bodies" 2> /dev/null || : )" "1"
 for rigWords in "Assess it, unblock it interactively, and report." "has ended: every participant" "assess the session, unblock it interactively and report" ; do
 	rigAssert "no text of the task is written in the code: '$rigWords' stands in the template and not in the include or the screen" \
-		"$( grep -c -F -- "$rigWords" "$rigHere/templates/tooling-note.post.format.md" ) $( grep -c -F -- "$rigWords" "$rigHere/manager/AgentsTools.ManagerSessionTalk.exec.include" "$rigHere/manager/AgentsManagerScreen.Talk.py" 2> /dev/null | awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" "1 0"
+		"$( grep -c -F -- "$rigWords" "$rigHere/templates/tooling-note.post.format.md" ) $( grep -c -F -- "$rigWords" "$rigHere/manager/AgentsTools.ManagerSessionTalk.exec.include" "$rigHere/manager/AgentsManagerScreen.Talk.py" 2> /dev/null | awk -F: '{ lineCount += $NF ; } END { print lineCount + 0 ; }' )" "1 0"
 done
 rigRun /dev/null "$rigJoinOp" --session-id s-stuck
 rigAssert "a stuck session (an open record, nothing alive) is joined too" "$rigRc $( awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/out" )" "0 join s-stuck magic-coordinator"
@@ -309,8 +309,8 @@ rigAssert "its console was started in s-nothread, and not in a session of its ow
 rigAssert "the session now keeps a thread its start opened in the team's channel, the place the joining is announced" \
 	"$( awk -F: 'NF == 2 && $1 != "" && $2 != "" { print "thread" ; exit ; }' "$rigAgents/sessions/s-nothread/session.thread" 2> /dev/null )" "thread"
 rigAssert "the joining line is announced in that opened thread: one more joined line than before, a reply, not a post on its own" \
-	"$( awk -v before="$rigJoinedBefore" -v text='assess the session, unblock it interactively and report' \
-		'index($0, text) { n++ ; if (index($0, "\"thread_ts\":\"1.000001\"")) reply = 1 ; } END { printf "%d %s", n - before, ( reply ? "reply" : "not-a-reply" ) ; }' "$rigSc/bodies" )" "1 reply"
+	"$( awk -v beforeCount="$rigJoinedBefore" -v wantText='assess the session, unblock it interactively and report' \
+		'index($0, wantText) { lineCount++ ; if (index($0, "\"thread_ts\":\"1.000001\"")) replyFlag = 1 ; } END { printf "%d %s", lineCount - beforeCount, ( replyFlag ? "reply" : "not-a-reply" ) ; }' "$rigSc/bodies" )" "1 reply"
 rigAssert "and a note on standard error says the session had no thread, that the start opened one, and where the join was recorded" \
 	"$( grep -c -e 'session s-nothread had no Slack thread, so its start opened one (DRIG00001:' "$rigTmp/err" ) $( grep -c -e 'its join is recorded in the record of its run and in its dispatch item (dispatch-' "$rigTmp/err" ) $( rigErrors )" "1 1 0"
 ## The thread the proxy opened for the joined threadless session is written after the join returns; let it land before the next baseline.
@@ -327,7 +327,7 @@ rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread
 rigAssert "a call from inside a member's session is refused as every operation of the family is, and leaves nothing" "$rigRc $( rigErrors ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rigPre=()
 rigAssert "the operations are one arm of the family's dispatch, ahead of its own arm for sessions, and one include" \
-	"$( grep -c -F -e '--manager-session-message|--manager-session-join)' "$rigHere/manager/AgentsTools.Manager.exec.include" ) $( awk '/--manager-session-message\|--manager-session-join\)/ { a = NR ; } /^\t--manager-session-\*\)/ { b = NR ; } END { print ( a && b && a < b ) ? "ahead" : "wrong" ; }' "$rigHere/manager/AgentsTools.Manager.exec.include" ) $( [ -f "$rigHere/manager/AgentsTools.ManagerSessionTalk.exec.include" ] && echo include )" "1 ahead include"
+	"$( grep -c -F -e '--manager-session-message|--manager-session-join)' "$rigHere/manager/AgentsTools.Manager.exec.include" ) $( awk '/--manager-session-message\|--manager-session-join\)/ { aheadLine = NR ; } /^\t--manager-session-\*\)/ { starLine = NR ; } END { print ( aheadLine && starLine && aheadLine < starLine ) ? "ahead" : "wrong" ; }' "$rigHere/manager/AgentsTools.Manager.exec.include" ) $( [ -f "$rigHere/manager/AgentsTools.ManagerSessionTalk.exec.include" ] && echo include )" "1 ahead include"
 rigHelp="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigAssert "each has its syntax line in both places of the help, and an entry" "$( for rigOne in message join ; do printf '%s%s%s ' "$( LC_ALL=C grep -c -e "^📘 syntax: DistroAgentsTools.fn.sh --manager-session-$rigOne" "$rigHelp" )" "$( LC_ALL=C grep -c -e "syntax: DistroAgentsTools.fn.sh --manager-session-$rigOne" "$rigHere/help/Help.DistroAgentsTools.exec.include" )" "$( LC_ALL=C grep -c -e "^		--manager-session-$rigOne" "$rigHelp" )" ; done )" "111 111 "
 rigAssert "the entries give the row forms the output is checked against" \

@@ -146,7 +146,7 @@ rigGrantRead(){ ## member, session, tool, target -- the GRANT kind, or none
 	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*/\1/p' "$rigTmp/out" | head -1 | LC_ALL=C grep . || printf none
 }
 rigSessionRows(){ ## session, member, ref -- index rows naming it
-	awk -F'\t' -v r="$3" '( $1 == "session" || $1 == "once" || $1 == "task" ) && ( $4 == r || $5 == r ) { n++ ; } END { print n + 0 ; }' "$rigMain/.local/agents/sessions/$1/permissions.$2.index" 2>/dev/null
+	awk -F'\t' -v refText="$3" '( $1 == "session" || $1 == "once" || $1 == "task" ) && ( $4 == refText || $5 == refText ) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigMain/.local/agents/sessions/$1/permissions.$2.index" 2>/dev/null
 }
 
 echo "-- 1. place names in a permission set request --"
@@ -226,7 +226,7 @@ rigGrant s-k "$rigIdO" once > /dev/null
 RIG_AGENT=magic-coordinator RIG_SESSION=s-coord rigRun --list-permissions --member keeper-d
 cp "$rigTmp/out" "$rigTmp/list"
 rigRow(){ ## kind, what, target -- the rest of its list row
-	awk -F'\t' -v k="$1" -v w="$2" -v t="$3" '$1 == k && $2 == w && $3 == t { print $4 "|" $5 "|" $6 ; }' "$rigTmp/list"
+	awk -F'\t' -v kindName="$1" -v whatName="$2" -v targetPath="$3" '$1 == kindName && $2 == whatName && $3 == targetPath { print $4 "|" $5 "|" $6 ; }' "$rigTmp/list"
 }
 rigAssert "listed"                                             "$rigRc" 0
 rigAssert "the standing row: place, origin, no expiry"         "$( rigRow standing write "$rigTmp/rw-dir/*.md" )" "rw-dir:*.md|ws-main:directory|none"
@@ -277,7 +277,7 @@ RIG_AGENT="" RIG_SESSION=""
 
 echo "-- 8. revoking a task set takes it off its item --"
 rigAllowsLines(){ ## item path -- its frontmatter allows: lines
-	awk 'NR == 1 && $0 == "---" { inFm = 1 ; next ; } inFm && $0 == "---" { exit ; } inFm && /^access-control: / { n++ ; } END { print n + 0 ; }' "$1"
+	awk 'NR == 1 && $0 == "---" { inFm = 1 ; next ; } inFm && $0 == "---" { exit ; } inFm && /^access-control: / { lineCount++ ; } END { print lineCount + 0 ; }' "$1"
 }
 rigSetItem="$rigData/board/running/task-set.md"
 printf -- '---\nstatus: task\nowner: keeper-d\n---\n\n# Task\n' > "$rigSetItem"

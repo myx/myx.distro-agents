@@ -107,14 +107,14 @@ tierMarked(){ ## file name, mark -- one item of the coordinator's incoming carry
 tierReset(){ rm -rf "$tierPending"/*.md "${tierPending%/pending}/running"/*.md "$tierIncoming"/*.md "$tierSpawnLog" "$tierItemsLog" "$tierPassLog" "$tierConfirmLog" "$tierWs/.local/agents/schedule/seen/skips-said" ; tierHold=no tierWorktime=yes tierDutyMembers="" tierRunMembers="" ; unset agentsSchedulePassNow agentsSchedulePassFlagsAt agentsSchedulePassFlags agentsSchedulePassStarted agentsScheduleStartsRefused agentsScheduleSkipAt agentsScheduleSkipRows 2> /dev/null || : ; }
 tierSpawnedOf(){ ## the key a start names, as its first word -- how many starts name it
 	[ -f "$tierSpawnLog" ] || { printf '0\n' ; return 0 ; }
-	awk -v want="$1" '$1 == want { n++ ; } END { print n + 0 ; }' "$tierSpawnLog"
+	awk -v wantText="$1" '$1 == wantText { rowCount++ ; } END { print rowCount + 0 ; }' "$tierSpawnLog"
 }
 ## Moved is read where the pass wrote it: an item lies in the rig's board-running.
 tierMoved(){ local movedFile ; for movedFile in "${tierPending%/pending}/running"/*.md ; do [ ! -f "$movedFile" ] || { printf 'moved' ; return 0 ; } ; done ; printf 'untouched' ; }
 tierPasses(){ [ -f "$tierPassLog" ] && grep -c -x 'spawn-report' "$tierPassLog" || printf '0' ; }
 tierConfirmed(){ ## item file name -- how many confirmations name it
 	[ -f "$tierConfirmLog" ] || { printf '0\n' ; return 0 ; }
-	awk -v want="$1" '$0 == want { n++ ; } END { print n + 0 ; }' "$tierConfirmLog"
+	awk -v wantText="$1" '$0 == wantText { rowCount++ ; } END { print rowCount + 0 ; }' "$tierConfirmLog"
 }
 tierConfirmedAny(){ [ -f "$tierConfirmLog" ] && wc -l < "$tierConfirmLog" | tr -d ' ' || printf '0' ; }
 tierOut=""

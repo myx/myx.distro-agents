@@ -80,7 +80,7 @@
 				confCRSeen="$confCRSeen $confCRId"
 				confCRQueue+=( "$confCRLeg:$confCRId" )
 			done
-			[ -z "$confCRRows" ] || [ -z "$confCRSince" ] || confCRRows="$( printf '%s\n' "$confCRRows" | awk -F'\t' -v since="$confCRSince" '$3 >= since' )"
+			[ -z "$confCRRows" ] || [ -z "$confCRSince" ] || confCRRows="$( printf '%s\n' "$confCRRows" | awk -F'\t' -v sinceText="$confCRSince" '$3 >= sinceText' )"
 			[ -z "$confCRRows" ] || confCROut="$confCROut$confCRRows"$'\n'
 		done
 		printf 'COMMENT_ID\tVERSION_AUTHOR_ID\tCREATED\tBODY\tPAGE_ID\tSTATUS\tRESOLUTION_STATUS\tPARENT_COMMENT_ID\n'

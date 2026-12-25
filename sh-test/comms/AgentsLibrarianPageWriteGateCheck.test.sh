@@ -132,8 +132,8 @@ rigErrHas(){ ## text -- how many lines of the last call's stderr carry it
 ## its own, so a gate capturing the output is never held by the transport. The rig's stand-in answers the refusal id
 ## itself, and nothing of the tool's is left running. That the rig's own last job ends is asserted, not assumed.
 rigRigPids(){ ## -- the pids running the rig's own tool stand-in, never a reader of their command line
-	LC_ALL=C ps -eo pid=,args= 2> /dev/null | LC_ALL=C awk -v standin="$rigBin/rig-" -v me="$$" \
-		'index( $0, standin ) && $1 != me && $0 !~ /^ *[0-9]+ +((ba)?sh|awk|grep|ps) -c / && $0 !~ /^ *[0-9]+ +(awk|grep|ps) / { print $1 }' | LC_ALL=C tr '\n' ' '
+	LC_ALL=C ps -eo pid=,args= 2> /dev/null | LC_ALL=C awk -v standinPath="$rigBin/rig-" -v selfPid="$$" \
+		'index( $0, standinPath ) && $1 != selfPid && $0 !~ /^ *[0-9]+ +((ba)?sh|awk|grep|ps) -c / && $0 !~ /^ *[0-9]+ +(awk|grep|ps) / { print $1 ; }' | LC_ALL=C tr '\n' ' '
 }
 rigSettleRigJobs(){ ## -- up to 20 s: waits for this rig's own last job, the refusal's post, to end
 	local settleTries=100

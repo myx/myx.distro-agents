@@ -46,10 +46,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1"
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1"
 }
 rigLine(){ ## file, line prefix -- the first line starting with it, prefix stripped
-	LC_ALL=C awk -v p="$2" 'index($0, p) == 1 { print substr($0, length(p) + 1) ; exit ; }' "$1"
+	LC_ALL=C awk -v prefixText="$2" 'index($0, prefixText) == 1 { print substr($0, length(prefixText) + 1) ; exit ; }' "$1"
 }
 rigOp(){ ## result file, op and arguments...
 	local opOut="$1" ; shift
@@ -83,7 +83,7 @@ rigAssert "one count line for each state, live"           "$( rigBoardFn AgentsT
 rigAssert "active and blocked items, by state, nothing else" "$( rigBoardFn AgentsToolsBoardActiveItems | tr '\n' ' ' )" "running/task-rig-running.md review/task-rig-review.md pending/task-rig-pending.md blocked/task-rig-blocked.md "
 rigN=1
 while [ "$rigN" -le 44 ] ; do rigOwnerBoardWrite running "task-rig-cap-$rigN.md" -- '---\ntype: task\n---\n\nx\n' ; rigN=$(( rigN + 1 )) ; done
-rigAssert "the list is capped at 40, the rest counted"    "$( rigBoardFn AgentsToolsBoardActiveItems | awk 'NF { n++ ; last = $0 ; } END { print n " " last ; }' )" "41 (+8 more)"
+rigAssert "the list is capped at 40, the rest counted"    "$( rigBoardFn AgentsToolsBoardActiveItems | awk 'NF { lineCount++ ; lastLine = $0 ; } END { print lineCount " " lastLine ; }' )" "41 (+8 more)"
 rm -f "$rigData/board/running"/task-rig-cap-*.md
 
 echo "-- state note write: stamps --"

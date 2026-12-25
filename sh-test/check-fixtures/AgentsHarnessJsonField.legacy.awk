@@ -204,7 +204,7 @@ function parseArray(nodePath,   itemIndex, curChar) {
 
 END {
 	if (wantPath == "") {
-		printf("⛔ ERROR: AgentsHarnessJsonField.awk: no key path given -- pass one as `-v path=choices.0.message.content`\n") > "/dev/stderr"
+		printf("⛔ ERROR: AgentsHarnessJsonField.awk: no key path given -- pass one as `-v jsonPath=choices.0.message.content`\n") > "/dev/stderr"
 		exit 2
 	}
 

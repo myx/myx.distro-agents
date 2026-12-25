@@ -64,7 +64,7 @@ rigScanTree(){ ## scan output file
 }
 ## The line number of the first item block of a scan's output, or 0 for none.
 rigFirstItemLine(){ ## scan output file, state
-	awk -v want="## $2/" 'index( $0, want ) == 1 { print NR ; exit ; } END { if ( NR == 0 ) print 0 ; }' "$1" 2> /dev/null
+	awk -v wantText="## $2/" 'index( $0, wantText ) == 1 { print NR ; exit ; } END { if ( NR == 0 ) print 0 ; }' "$1" 2> /dev/null
 }
 ## The tree a board move's success line names, whatever verb it logs under. The move logs
 ## `wrote` by default and whatever `--log-verb:<verb>` names, so the verb is not matched.

@@ -90,7 +90,7 @@ rigIngest(){
 }
 ## The floor the history read asked for, as the fake curl took it: the `oldest` value, or `none` where no floor was asked.
 rigFloor(){
-	awk '$1 == "conversations.history" { if ($3 != "-") { print $3 ; foundFlag = 1 ; } } END { if (!foundFlag) print "none" ; }' "$rigScn/floors" 2> /dev/null
+	awk '$1 == "conversations.history" { if ($3 != "-") { print $3 ; foundFlag = 1 ; } ; } END { if (!foundFlag) print "none" ; }' "$rigScn/floors" 2> /dev/null
 }
 rigReset(){ ## one cache folder, made fresh for an arm, holding the cached message the state will name
 	rm -rf "$rigCacheDir" ; mkdir -p "$rigCacheDir/202611" || return 1

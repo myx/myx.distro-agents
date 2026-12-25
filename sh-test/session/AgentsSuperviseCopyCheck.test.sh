@@ -53,7 +53,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigField(){ ## output, the leading word, the field number -- that word of the first such row
-	printf '%s\n' "$1" | awk -v want="$2" -v at="$3" -F'\t' '$1 == want { print $at ; exit ; }'
+	printf '%s\n' "$1" | awk -v wantText="$2" -v fieldIndex="$3" -F'\t' '$1 == wantText { print $fieldIndex ; exit ; }'
 }
 ## `-ef` is the shell's own answer to "are these one file", and it needs no stat(1): `stat` differs by platform, and its
 ## `bsd || gnu` retry is forbidden by this package's MAGIC.md. The count of names is read off `ls -i` instead, which is
@@ -64,7 +64,7 @@ rigSameFile(){ ## two paths -- yes where the shell says they are one file
 rigLinks(){ ## path -- how many names that inode has in its own folder
 	local rigWant
 	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | awk '{ print $1 ; }' )" || :
-	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | awk -v want="$rigWant" '$1 == want { names++ ; } END { print names + 0 ; }'
+	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | awk -v wantText="$rigWant" '$1 == wantText { nameCount++ ; } END { print nameCount + 0 ; }'
 }
 rigWritable(){ ## folder -- yes where a write bit is on for its owner
 	[ -w "$1" ] && printf yes || printf no

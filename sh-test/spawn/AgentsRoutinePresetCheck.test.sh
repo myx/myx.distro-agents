@@ -57,7 +57,7 @@ presetAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; presetPasses=$(( presetPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; presetFails=$(( presetFails + 1 )) ; fi
 }
-presetRunning(){ ps -A -ww -o pid=,args= 2> /dev/null | awk -v self="$$" '$1 != self && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-routine-preset/ { print $1 ; }' ; }
+presetRunning(){ ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-routine-preset/ { print $1 ; }' ; }
 presetSettle(){
 	local settleLeft=450
 	while [ "$settleLeft" -gt 0 ] && [ -n "$( presetRunning )" ] ; do sleep 0.2 ; settleLeft=$(( settleLeft - 1 )) ; done

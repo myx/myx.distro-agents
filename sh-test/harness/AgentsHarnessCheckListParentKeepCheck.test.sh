@@ -74,7 +74,7 @@ rigSeedList(){ ## the item text
 }
 rigItem(){ ## a text -- the list's whole lines, joined by ` | `
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	awk -v want="$1" 'index( $0, want ) { printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigList"
+	awk -v wantText="$1" 'index( $0, wantText ) { printf "%s%s", ( matchCount++ ? " | " : "" ), $0 ; }' "$rigList"
 }
 
 echo "-- 1. the seed marks its item the parent's, and the read shows it so --"

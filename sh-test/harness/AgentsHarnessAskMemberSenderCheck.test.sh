@@ -151,7 +151,7 @@ rigThread(){ ## later messages (rigMessage words; may be empty) -- the session t
 }
 rigCalls(){ ## method -> how many calls of it the scenario's fake curl has taken
 	[ -f "$rigScenarioDir/calls" ] || { printf 0 ; return 0 ; }
-	awk -v method="$1" 'index( $0, method " " ) == 1 { callCount++ ; } END { print callCount + 0 ; }' "$rigScenarioDir/calls"
+	awk -v methodName="$1" 'index( $0, methodName " " ) == 1 { callCount++ ; } END { print callCount + 0 ; }' "$rigScenarioDir/calls"
 }
 ## One served call of a tool, as the asking member in a session whose thread is the rig's. A
 ## question nobody answers is re-waited without end by design, so the guard is the scenario's.
@@ -183,7 +183,7 @@ rigRecordField(){ ## field of the scenario's one record
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$recordFile"
+		LC_ALL=C awk -v keyText="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyText ": " ) == 1 { print substr( $0, length( keyText ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$recordFile"
 		return 0
 	done
 	printf 'no-record'

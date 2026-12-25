@@ -35,7 +35,7 @@ AgentsToolsContactsRecordOneLine(){ ## text
 AgentsToolsContactsRecordListAdd(){ ## list, item
 	local addLower
 	addLower="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-	if printf '%s' "$1" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | awk -v want="$addLower" '{ count = split( $0, parts, /, */ ) ; for ( at = 1 ; at <= count ; at++ ) if ( parts[at] == want ) found = 1 ; } END { exit ! found ; }' ; then
+	if printf '%s' "$1" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | awk -v wantText="$addLower" '{ partCount = split( $0, partList, /, */ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] == wantText ) foundFlag = 1 ; } END { exit ! foundFlag ; }' ; then
 		printf '%s' "$1"
 	else
 		printf '%s%s' "${1:+$1, }" "$2"
@@ -46,7 +46,7 @@ AgentsToolsContactsRecordListAdd(){ ## list, item
 AgentsToolsContactsRecordListDrop(){ ## list, item
 	local dropLower
 	dropLower="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-	printf '%s' "$1" | LC_ALL=C awk -v want="$dropLower" '{ count = split( $0, parts, /, */ ) ; out = "" ; for ( at = 1 ; at <= count ; at++ ) { if ( tolower( parts[at] ) == want || parts[at] == "" ) continue ; out = out ( out == "" ? "" : ", " ) parts[at] ; } printf "%s", out ; }'
+	printf '%s' "$1" | LC_ALL=C awk -v wantText="$dropLower" '{ partCount = split( $0, partList, /, */ ) ; outText = "" ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) { if ( tolower( partList[partAt] ) == wantText || partList[partAt] == "" ) continue ; outText = outText ( outText == "" ? "" : ", " ) partList[partAt] ; } printf "%s", outText ; }'
 }
 
 AgentsToolsContactsRecordPersonRead(){ ## file

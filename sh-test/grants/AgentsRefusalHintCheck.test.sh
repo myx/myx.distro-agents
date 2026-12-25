@@ -20,7 +20,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCount(){ ## file, phrase -- the count of lines that carry it
-	awk -v wantText="$2" '{ if ( index( $0, wantText ) ) { countHit++ ; } } END { print countHit + 0 ; }' "$1"
+	awk -v wantText="$2" '{ if ( index( $0, wantText ) ) { countHit++ ; } ; } END { print countHit + 0 ; }' "$1"
 }
 
 echo "-- 1. control: the declaration is read, and its refusal lead is found --"

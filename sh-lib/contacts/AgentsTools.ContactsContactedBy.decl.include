@@ -130,7 +130,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 					## that holds no Slack account yet (one recorded by hand). Only a record of the same name holding another account is another
 					## person, and the new one takes an id of its own.
 					local byMailRecord=""
-					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v wantMail="$byProfileMail" 'BEGIN { wantMail = tolower( wantMail ) ; } { mailCount = split( $6, mailList, /, */ ) ; for ( mailAt = 1 ; mailAt <= mailCount ; mailAt++ ) if ( tolower( mailList[mailAt] ) == wantMail ) { print $7 ; exit ; } }' )" || :
+					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v wantMail="$byProfileMail" 'BEGIN { wantMail = tolower( wantMail ) ; } { mailCount = split( $6, mailList, /, */ ) ; for ( mailAt = 1 ; mailAt <= mailCount ; mailAt++ ) if ( tolower( mailList[mailAt] ) == wantMail ) { print $7 ; exit ; } ; }' )" || :
 					[ -z "$byMailRecord" ] || byMailRecord="$contactsPersons/$byMailRecord.md"
 					## Two records may turn out to be one person (two addresses, met apart). Where the e-mail names one record and the name
 					## another, the person is recorded on the e-mail's, and the other is named as a likely same person, for a merge.

@@ -6,7 +6,7 @@ FILENAME == ARGV[1] {
 }
 {
 	siteFile = substr( $0, 1, index( $0, ":" ) - 1 ) ; siteTaken = 0 ;
-	for ( listAt = 1 ; listAt <= listTotal && ! siteTaken ; listAt++ ) { if ( listFile[listAt] == siteFile && index( $0, listText[listAt] ) ) { listGot[listAt]++ ; siteTaken = 1 ; } }
+	for ( listAt = 1 ; listAt <= listTotal && ! siteTaken ; listAt++ ) { if ( listFile[listAt] == siteFile && index( $0, listText[listAt] ) ) { listGot[listAt]++ ; siteTaken = 1 ; } ; }
 	if ( ! siteTaken ) { print "SITE: " $0 ; }
 }
-END { for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) { if ( listGot[listAt] != listWant[listAt] ) { print "LIST: " listFile[listAt] " holds `" listText[listAt] "` on " listGot[listAt] " line(s), the list says " listWant[listAt] ; } } }
+END { for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) { if ( listGot[listAt] != listWant[listAt] ) { print "LIST: " listFile[listAt] " holds `" listText[listAt] "` on " listGot[listAt] " line(s), the list says " listWant[listAt] ; } ; } ; }

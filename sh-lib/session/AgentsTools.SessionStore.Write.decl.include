@@ -97,7 +97,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 				writeTracking="${writeRecord%/*}" ; writeTracking="${writeTracking##*/}"
 				AgentsToolsSpawnRowsBlockWrite "$writeTracking" || :
 				## A standing records.kept list grows with its record; none is started here, or earlier records would drop out.
-				writeSession="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "session-id: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$writeRecord" 2> /dev/null )" || :
+				writeSession="$( LC_ALL=C awk 'FNR == 1 { fenceCount = 0 ; } $0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, "session-id: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$writeRecord" 2> /dev/null )" || :
 				case "$writeSession" in ''|*/*|'.'|'..'|*[[:space:]]*) writeSession="" ;; esac
 				if [ -n "$writeSession" ] && [ -d "${MMDAPP:-}/.local/agents/sessions/$writeSession" ] ; then
 					writeKept="${MMDAPP:-}/.local/agents/sessions/$writeSession/records.kept"
@@ -318,7 +318,7 @@ AgentsSpawnRecordRemove(){ ## folder
 	printf -v removeFolder '%s/%s/%s' "$MMDAPP" ".local/agents/spawned" "$1"
 	[ -e "$removeFolder" ] || return 0
 	## Sessions whose kept lists name these records are read before they go.
-	removeSessions="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) nextfile ; next ; } fence == 1 && ( index( $0, "session-id: " ) == 1 || index( $0, "parent-session-id: " ) == 1 ) { sub( /^[a-z-]*: /, "" ) ; print ; }' "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
+	removeSessions="$( LC_ALL=C awk 'FNR == 1 { fenceCount = 0 ; } $0 == "---" { if ( ++fenceCount > 1 ) nextfile ; next ; } fenceCount == 1 && ( index( $0, "session-id: " ) == 1 || index( $0, "parent-session-id: " ) == 1 ) { sub( /^[a-z-]*: /, "" ) ; print ; }' "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
 	chmod -R u+w "$removeFolder" 2> /dev/null || :
 	rm -rf -- "$removeFolder" 2> /dev/null || :
 	[ ! -e "$removeFolder" ] || return 1
@@ -330,7 +330,7 @@ AgentsSpawnRecordRemove(){ ## folder
 	if [ -f "$removeIndex" ] && removeTemp="$( mktemp "$removeIndex.XXXXXX" 2> /dev/null )" ; then
 		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 		AgentsToolsTempFiles "$removeTemp"
-		if awk -v gone="${removeFolder}/" 'index( $0, gone ) != 1' "$removeIndex" > "$removeTemp" 2> /dev/null ; then
+		if awk -v goneFolder="${removeFolder}/" 'index( $0, goneFolder ) != 1' "$removeIndex" > "$removeTemp" 2> /dev/null ; then
 			mv -f "$removeTemp" "$removeIndex" 2> /dev/null || rm -f "$removeTemp" 2> /dev/null
 		else
 			rm -f "$removeTemp" 2> /dev/null
@@ -344,7 +344,7 @@ AgentsSpawnRecordRemove(){ ## folder
 		removeTemp="$( mktemp "$removeKept.XXXXXX" 2> /dev/null )" || :
 		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 		AgentsToolsTempFiles "$removeTemp"
-		[ -n "$removeTemp" ] && LC_ALL=C awk -v gone="${removeFolder}/" 'NR == 1 || index( substr( $0, index( $0, "\t" ) + 1 ), gone ) != 1' "$removeKept" > "$removeTemp" 2> /dev/null \
+		[ -n "$removeTemp" ] && LC_ALL=C awk -v goneFolder="${removeFolder}/" 'NR == 1 || index( substr( $0, index( $0, "\t" ) + 1 ), goneFolder ) != 1' "$removeKept" > "$removeTemp" 2> /dev/null \
 			&& mv -f "$removeTemp" "$removeKept" 2> /dev/null \
 			|| rm -f ${removeTemp:+"$removeTemp"} "$removeKept" 2> /dev/null
 	done

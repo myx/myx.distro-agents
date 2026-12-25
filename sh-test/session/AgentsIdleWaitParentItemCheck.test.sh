@@ -79,10 +79,10 @@ rigIdle(){ ## any arguments of the operation
 rigIso(){ ## seconds from now, as a UTC date-time
 	date -u -r "$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -d "@$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S
 }
-rigRequest(){ awk 'NF { printf "%s%s", ( n++ ? ";" : "" ), $0 ; }' "$rigStore/checkpoint.request" 2>/dev/null ; }
+rigRequest(){ awk 'NF { printf "%s%s", ( rowCount++ ? ";" : "" ), $0 ; }' "$rigStore/checkpoint.request" 2>/dev/null ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
+	awk -v wantText="$1" 'index( $0, wantText ) { print ; exit ; }' "$rigList"
 }
 
 echo "-- 1. the seeded item is the parent's, and it is open --"

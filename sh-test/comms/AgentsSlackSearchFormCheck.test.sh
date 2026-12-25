@@ -70,7 +70,7 @@ rigMatch 1700000900.000100 URIGOTHER 'plain, outside any thread'
 printf '{"ok":true,"messages":{"total":9,"paging":{"count":100,"total":9,"page":1,"pages":1},"matches":[%s]}}\n' "$rigMatches" > "$rigTmp/search.json"
 
 echo "-- the reader alone: a reply's mark ahead of its text, and text never in the mark's place --"
-LC_ALL=C awk -v cutoff=1700000000 -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" > "$rigTmp/lines" 2> "$rigTmp/lines.err" ; rigRc=$?
+LC_ALL=C awk -v cutoffTs=1700000000 -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" > "$rigTmp/lines" 2> "$rigTmp/lines.err" ; rigRc=$?
 rigLine(){ ## ts -> that match's line
 	awk -v wantTs="$1" 'index( $0, wantTs " | " ) == 1 { print ; }' "$rigTmp/lines"
 }
@@ -118,7 +118,7 @@ rigAssert "control: a thread's parent is no reply, and a plain message is printe
 	"$( rigLine 1700000100.000100 ):$( rigReadsAs 1700000100.000100 ):$( rigLine 1700000900.000100 )" \
 	"1700000100.000100 | URIGOWNER | the parent of a thread:outside any thread:1700000900.000100 | URIGOTHER | plain, outside any thread"
 rigAssert "the page's own count of thread replies is the real ones'" \
-	"$( LC_ALL=C awk -v cutoff=1700000000 -v mode=meta -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" | awk -F= '$1 == "PAGE_IN_RANGE_COUNT" || $1 == "PAGE_THREAD_REPLIES" { printf "%s:", $2 ; }' )" "9:3:"
+	"$( LC_ALL=C awk -v cutoffTs=1700000000 -v searchMode=meta -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" | awk -F= '$1 == "PAGE_IN_RANGE_COUNT" || $1 == "PAGE_THREAD_REPLIES" { printf "%s:", $2 ; }' )" "9:3:"
 
 echo "-- the operation: the member is given the reader's lines as they are --"
 mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/agents" "$rigTmp/data"

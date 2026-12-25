@@ -31,30 +31,30 @@ scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
 ## (`<...>` or `--...`), so a sentence naming a function is no claim. A defined name is a definition line at any indent,
 ## bare or after `function`. `scanNames <file> missing|documented` prints the names of that half, one a line.
 scanNames(){
-	LC_ALL=C awk -v want="$2" '
-		function docName(line,   rest, name, tail) {
-			if (line !~ /^## Agents[A-Za-z0-9]+/) return ""
-			rest = line ; sub(/^## /, "", rest) ; sub(/^[A-Za-z0-9]+/, "", rest)
-			if (rest != "" && rest !~ /^ /) return ""
-			name = line ; sub(/^## /, "", name) ; sub(/[ ].*/, "", name)
-			tail = rest ; sub(/^ +/, "", tail)
-			if (tail == "" || tail ~ /^(--|<)/) return name
+	LC_ALL=C awk -v wantText="$2" '
+		function docName(lineText,   restText, nameText, tailText) {
+			if (lineText !~ /^## Agents[A-Za-z0-9]+/) return ""
+			restText = lineText ; sub(/^## /, "", restText) ; sub(/^[A-Za-z0-9]+/, "", restText)
+			if (restText != "" && restText !~ /^ /) return ""
+			nameText = lineText ; sub(/^## /, "", nameText) ; sub(/[ ].*/, "", nameText)
+			tailText = restText ; sub(/^ +/, "", tailText)
+			if (tailText == "" || tailText ~ /^(--|<)/) return nameText
 			return ""
 		}
-		function defName(line,   w) {
-			w = line
-			if (w ~ /^[ \t]*#/) return ""
-			sub(/^[ \t]*/, "", w) ; sub(/^function[ \t]+/, "", w)
-			if (w !~ /^[A-Za-z_][A-Za-z0-9_]*[ \t]*\(\)/) return ""
-			sub(/[ \t]*\(\).*/, "", w)
-			return w
+		function defName(lineText,   wordText) {
+			wordText = lineText
+			if (wordText ~ /^[ \t]*#/) return ""
+			sub(/^[ \t]*/, "", wordText) ; sub(/^function[ \t]+/, "", wordText)
+			if (wordText !~ /^[A-Za-z_][A-Za-z0-9_]*[ \t]*\(\)/) return ""
+			sub(/[ \t]*\(\).*/, "", wordText)
+			return wordText
 		}
-		{ d = defName($0) ; if (d != "") { def[d] = 1 ; next ; } ; n = docName($0) ; if (n != "") doc[n] = 1 ; }
+		{ defText = defName($0) ; if (defText != "") { defSet[defText] = 1 ; next ; } ; docText = docName($0) ; if (docText != "") docSet[docText] = 1 ; }
 		END {
-			for (n in doc) {
-				if (want == "documented") { print n ; continue ; }
-				if (n in def) continue
-				print n
+			for (docText in docSet) {
+				if (wantText == "documented") { print docText ; continue ; }
+				if (docText in defSet) continue
+				print docText
 			}
 		}' "$1" | LC_ALL=C sort
 }

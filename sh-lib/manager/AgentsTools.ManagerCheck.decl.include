@@ -158,7 +158,7 @@ case "$1" in
 		runRows="$( AgentsToolsManagerCheck "$runFolder" "$runWanted" "$runSeconds" )"
 		rm -rf -- "$runFolder"
 		[ -z "$runRows" ] || printf '%s\n' "$runRows"
-		printf '%s\n' "$runRows" | awk -F'\t' -v OFS='\t' -v took="$(( SECONDS - runBegan ))" '$1 == "check" { checks++ ; state[$6]++ ; } END { print "summary", checks + 0, state["ok"] + 0, state["warn"] + 0, state["fail"] + 0, state["skipped"] + 0, took ; }'
+		printf '%s\n' "$runRows" | awk -F'\t' -v OFS='\t' -v tookSeconds="$(( SECONDS - runBegan ))" '$1 == "check" { checkCount++ ; stateTally[$6]++ ; } END { print "summary", checkCount + 0, stateTally["ok"] + 0, stateTally["warn"] + 0, stateTally["fail"] + 0, stateTally["skipped"] + 0, tookSeconds ; }'
 		return 0
 	;;
 

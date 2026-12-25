@@ -86,19 +86,19 @@ rigScanRun(){ ## the operation's own arguments
 	rigOut="$( ( set -- --intern-op-doc-comments-input-scan "$@" ; . "$rigScan" ) 2> "$rigTmp/err" )" || rigRc=$?
 	rigErr="$( < "$rigTmp/err" )"
 }
-rigRows(){ printf '%s\n' "$1" | awk -F '\t' 'NF >= 4 { n++ ; } END { print n + 0 ; }' ; }
-rigRowField(){ printf '%s\n' "$1" | awk -F '\t' -v row="$2" -v col="$3" 'NF >= 4 && ++n == row { print $col ; exit ; }' ; }
+rigRows(){ printf '%s\n' "$1" | awk -F '\t' 'NF >= 4 { rowCount++ ; } END { print rowCount + 0 ; }' ; }
+rigRowField(){ printf '%s\n' "$1" | awk -F '\t' -v rowNumber="$2" -v columnNumber="$3" 'NF >= 4 && ++rowCount == rowNumber { print $columnNumber ; exit ; }' ; }
 
 echo '-- 1. the scan is a scan of the tooling --'
 rigNames="$( bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.decl.include' ; AgentsToolsInputScanDef" 2> /dev/null )" || :
 rigAssert 'doc-comments is a scan a routine may declare' "$( printf '%s\n' "$rigNames" | grep -c -x doc-comments )" 1
-rigAssert 'and it is listed among its siblings' "$( printf '%s\n' "$rigNames" | awk 'NF { n++ ; } END { print n + 0 ; }' )" 9
+rigAssert 'and it is listed among its siblings' "$( printf '%s\n' "$rigNames" | awk 'NF { nameCount++ ; } END { print nameCount + 0 ; }' )" 9
 rigRoute="$( "$rigTool" --intern-op-doc-comments-input-scan 2>&1 )" || :
 case "$rigRoute" in
 	*'syntax is <team-member>'*) rigAssert 'the dispatcher routes its operation' yes yes ; ;;
 	*) rigAssert 'the dispatcher routes its operation' "$rigRoute" 'a line naming its syntax' ; ;;
 esac
-rigAssert 'and the wait carries it as a source' "$( awk '/^[[:space:]]*doc-comments\)/ { n++ ; } END { print n + 0 ; }' "$rigWait" 2> /dev/null )" 1
+rigAssert 'and the wait carries it as a source' "$( awk '/^[[:space:]]*doc-comments\)/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigWait" 2> /dev/null )" 1
 
 echo '-- 2. three open comments print three rows, and the resolved one nowhere --'
 rigScanRun rig-member --page-id 4919689217 --page-id 4919263234

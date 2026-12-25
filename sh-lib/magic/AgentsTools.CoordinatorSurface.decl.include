@@ -143,15 +143,15 @@ AgentsToolsCoordinatorSurfaceOrders(){
 	local ordersNote
 	ordersNote="$( AgentsToolsCoordinatorSurface )"
 	[ -f "$ordersNote" ] || return 0
-	LC_ALL=C awk -v heading="$agentsSurfaceHeading" '
-		$0 == heading { on = 1 ; next ; }
-		on && /^# / { on = 0 ; }
-		on && /^- / {
-			line = substr( $0, 3 ) ; count = split( line, parts, " \\| " )
-			if ( count < 4 ) { next ; }
-			text = parts[4] ; for ( at = 5 ; at <= count ; at++ ) { text = text " | " parts[at] ; }
-			set = parts[2] ; sub( /^set /, "", set ) ; expires = parts[3] ; sub( /^expires-at: /, "", expires )
-			printf "%s\t%s\t%s\t%s\n", parts[1], set, expires, text
+	LC_ALL=C awk -v headingText="$agentsSurfaceHeading" '
+		$0 == headingText { onSection = 1 ; next ; }
+		onSection && /^# / { onSection = 0 ; }
+		onSection && /^- / {
+			itemLine = substr( $0, 3 ) ; partCount = split( itemLine, partList, " \\| " )
+			if ( partCount < 4 ) { next ; }
+			orderText = partList[4] ; for ( partIndex = 5 ; partIndex <= partCount ; partIndex++ ) { orderText = orderText " | " partList[partIndex] ; }
+			setText = partList[2] ; sub( /^set /, "", setText ) ; expiresText = partList[3] ; sub( /^expires-at: /, "", expiresText )
+			printf "%s\t%s\t%s\t%s\n", partList[1], setText, expiresText, orderText
 		}
 	' "$ordersNote"
 }
@@ -179,7 +179,7 @@ AgentsToolsCoordinatorSurfaceStanding(){ ## the operation, its arguments...
 	for standingFile in ${standingFiles[@]+"${standingFiles[@]}"} ; do
 		case "${standingFile##*/}" in note-*.md) ;; *) continue ;; esac
 		[ "$( awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } $0 == "standing: yes" { print "yes" ; exit ; }' "$standingFile" )" = yes ] || continue
-		standingHead="$( LC_ALL=C awk 'dashes >= 2 && /^# / { print substr( $0, 3 ) ; exit ; } $0 == "---" { dashes++ ; }' "$standingFile" )"
+		standingHead="$( LC_ALL=C awk 'dashCount >= 2 && /^# / { print substr( $0, 3 ) ; exit ; } $0 == "---" { dashCount++ ; }' "$standingFile" )"
 		printf 'note\t%s\t%s\n' "${standingFile##*/}" "${standingHead:-$standingFile}"
 	done
 	while IFS=$'\t' read -r standingId standingSet standingExpires standingText ; do
@@ -214,7 +214,7 @@ AgentsToolsCoordinatorSurfaceLockTake(){ ## the operation, owner label, wait sec
 		lockOut="$( AgentsToolsCoordinatorSurfaceTool DistroAgentsTools --state-note-lock-acquire --team-member magic-coordinator "$2" 2>&1 )" || lockRc=$?
 		[ "$lockRc" != 0 ] || return 0
 		if [ "$lockLeft" -le 0 ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: $1: the state-note is locked by a session that holds it, and stayed so for $3 second(s) -- nothing was written: $( LC_ALL=C awk '{ if ( $0 !~ /SystemContext/ && $0 !~ /SetInputSpec/ ) { out = out ( out != "" ? " " : "" ) $0; } } END { if ( out != "" ) { print substr(out, 1, 240); } }' <<< "$lockOut" )" >&2
+			echo "$MDSC_CMD: ⛔ ERROR: $1: the state-note is locked by a session that holds it, and stayed so for $3 second(s) -- nothing was written: $( LC_ALL=C awk '{ if ( $0 !~ /SystemContext/ && $0 !~ /SetInputSpec/ ) { outText = outText ( outText != "" ? " " : "" ) $0; } ; } END { if ( outText != "" ) { print substr(outText, 1, 240); } ; }' <<< "$lockOut" )" >&2
 			return 1
 		fi
 		sleep 2 ; lockLeft=$(( lockLeft - 2 ))
@@ -231,14 +231,14 @@ AgentsToolsCoordinatorSurfaceLockGive(){ ## the operation
 
 ## The note with only its `# Standing directives` section changed: the section's lines (given in the environment as SURFACE_LINES) replace it, or are appended.
 AgentsToolsCoordinatorSurfaceRewrite(){ ## the note path
-	SURFACE_LINES="$SURFACE_LINES" awk -v heading="$agentsSurfaceHeading" '
-		BEGIN { new = ENVIRON["SURFACE_LINES"] ; }
-		$0 == heading { on = 1 ; seen = 1 ; print ; print "" ; if ( new != "" ) { print new ; print "" ; } ; next ; }
-		on && /^# / { on = 0 ; }
-		on { next ; }
+	SURFACE_LINES="$SURFACE_LINES" awk -v headingText="$agentsSurfaceHeading" '
+		BEGIN { newText = ENVIRON["SURFACE_LINES"] ; }
+		$0 == headingText { onSection = 1 ; seenFlag = 1 ; print ; print "" ; if ( newText != "" ) { print newText ; print "" ; } ; next ; }
+		onSection && /^# / { onSection = 0 ; }
+		onSection { next ; }
 		{ print ; }
-		END { if ( ! seen && new != "" ) { print "" ; print heading ; print "" ; print new ; } ; }
-	' "$1" | LC_ALL=C awk '{ if ( $0 == "" ) { blanks++ ; next ; } while ( blanks > 0 ) { print "" ; blanks-- ; } blanks = 0 ; print ; }'
+		END { if ( ! seenFlag && newText != "" ) { print "" ; print headingText ; print "" ; print newText ; } ; }
+	' "$1" | LC_ALL=C awk '{ if ( $0 == "" ) { blankCount++ ; next ; } while ( blankCount > 0 ) { print "" ; blankCount-- ; } blankCount = 0 ; print ; }'
 }
 
 ## The whole write: the lock, then the orders read again under it (another session may have held the note and the section may have changed while this waited), the
@@ -249,13 +249,13 @@ AgentsToolsCoordinatorSurfaceStateWrite(){ ## the operation, wait seconds, set|e
 	writeNote="$( AgentsToolsCoordinatorSurface )"
 	## The orders are read once; the membership and the keep-list are two passes over that one read, never a re-read of the note.
 	writeOrders="$( AgentsToolsCoordinatorSurfaceOrders )"
-	writeHad="$( printf '%s\n' "$writeOrders" | awk -F'\t' -v want="$writeId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
+	writeHad="$( printf '%s\n' "$writeOrders" | awk -F'\t' -v wantId="$writeId" '$1 == wantId { hitCount++ ; } END { print hitCount + 0 ; }' )"
 	if [ "$writeMode" = end ] && [ "$writeHad" = 0 ] ; then
 		AgentsToolsCoordinatorSurfaceLockGive "$writeOp"
 		echo "$MDSC_CMD: ⛔ ERROR: $writeOp: no directive $writeId stands in the state-note" >&2
 		return 1
 	fi
-	writeKept="$( printf '%s\n' "$writeOrders" | awk -F'\t' -v skip="$writeId" '$1 != skip { printf "- %s | set %s | expires-at: %s | %s\n", $1, $2, $3, $4 ; }' )"
+	writeKept="$( printf '%s\n' "$writeOrders" | awk -F'\t' -v skipId="$writeId" '$1 != skipId { printf "- %s | set %s | expires-at: %s | %s\n", $1, $2, $3, $4 ; }' )"
 	[ "$writeMode" != set ] || writeKept="${writeKept:+$writeKept$'\n'}$writeLine"
 	export SURFACE_LINES="$writeKept"
 	writeContent="$( AgentsToolsCoordinatorSurfaceRewrite "$writeNote" )" || writeRc=1
@@ -319,7 +319,7 @@ AgentsToolsCoordinatorSurfaceDirectiveEnd(){ ## the operation, its arguments...
 	AgentsToolsCoordinatorSurfaceCaller "$endOp" write || return 1
 	[ -n "$endId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $endOp: --id is needed" >&2 ; return 1 ; }
 	case "$endWait" in ''|*[!0-9]*) echo "$MDSC_CMD: ⛔ ERROR: $endOp: --wait is whole seconds: $endWait" >&2 ; return 1 ;; esac
-	endAt="$( AgentsToolsCoordinatorSurfaceOrders | awk -F'\t' -v want="$endId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
+	endAt="$( AgentsToolsCoordinatorSurfaceOrders | awk -F'\t' -v wantId="$endId" '$1 == wantId { hitCount++ ; } END { print hitCount + 0 ; }' )"
 	[ "$endAt" != 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $endOp: no directive $endId stands in the state-note" >&2 ; return 1 ; }
 	AgentsToolsCoordinatorSurfaceStateWrite "$endOp" "$endWait" end "$endId" || return 1
 	printf 'DIRECTIVE: %s ended\n' "$endId"

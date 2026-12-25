@@ -11,7 +11,7 @@
 
 BEGIN {
 	skipCount = split( skipText, skipList, " " ) ;
-	for ( skipAt = 1 ; skipAt <= skipCount ; skipAt++ ) { if ( skipList[skipAt] != ownerName ) { notOwed[skipList[skipAt]] = 1 ; } }
+	for ( skipAt = 1 ; skipAt <= skipCount ; skipAt++ ) { if ( skipList[skipAt] != ownerName ) { notOwed[skipList[skipAt]] = 1 ; } ; }
 	if ( knownFile != "" ) while ( ( getline storedLine < knownFile ) > 0 ) {
 		split( storedLine, storedField, "\t" ) ;
 		if ( storedField[2] == "" ) { continue ; }

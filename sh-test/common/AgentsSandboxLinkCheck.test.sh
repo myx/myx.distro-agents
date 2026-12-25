@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigNames(){ ## -- the leaf names of the links on stdin, in one line
-	awk -F'\t' '{ partCount = split( $1, parts, "/" ) ; print parts[partCount] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
+	awk -F'\t' '{ partCount = split( $1, partList, "/" ) ; print partList[partCount] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 
 echo "-- the rule held: a link is refused only where its slot lies in a sandbox, a session folder or a test tree AND its target resolves inside a source tree. Any other link is made, a handle link into the session's own .run folder among them --"
@@ -53,8 +53,8 @@ ln -s "$rigTmp/sandbox/hop-one" "$rigTmp/sandbox/hop-two"
 rigFound="$( AgentsToolsSandboxLinksLinkScan "$rigRoots" "$rigTmp/sandbox" )" ; rigRc=$?
 rigAssert "the scan finds the eight links that reach a root, by name" "$( printf '%s\n' "$rigFound" | rigNames )" "abs-file abs-folder abs-gone hop-one hop-two rel-deep rel-dotdot second-root"
 rigAssert "and says rc 1" "$rigRc" 1
-rigAssert "a finding holds the link, the target as written and the resolved target" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/abs-file$/ { print NF " " ( $2 == want ) " " ( $3 == want ) ; }' )" "3 1 1"
-rigAssert "a link reaching the root through another link names the real file it ends at" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/hop-two$/ { print ( $3 == want ) ? "ends-at-file" : $3 ; }' )" "ends-at-file"
+rigAssert "a finding holds the link, the target as written and the resolved target" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v wantText="$rigTmp/source/pkg/file" '$1 ~ /\/abs-file$/ { print NF " " ( $2 == wantText ) " " ( $3 == wantText ) ; }' )" "3 1 1"
+rigAssert "a link reaching the root through another link names the real file it ends at" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v wantText="$rigTmp/source/pkg/file" '$1 ~ /\/hop-two$/ { print ( $3 == wantText ) ? "ends-at-file" : $3 ; }' )" "ends-at-file"
 
 echo "-- 2. a link that stays in the sandbox, or leaves to a place that is no source, is no finding --"
 ln -s "$rigTmp/clean/real.txt" "$rigTmp/clean/abs-inside"

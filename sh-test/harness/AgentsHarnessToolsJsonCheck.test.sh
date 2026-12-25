@@ -42,7 +42,7 @@ set -e
 ##    kept as a genuine backstop rather than deleted: no case is not the same as
 ##    no case existing, and the counts are already in hand either way.
 ##
-## Parsed through AgentsHarnessJsonField.awk -v mode=raw|keys, which is not the read the harness
+## Parsed through AgentsHarnessJsonField.awk -v readMode=raw|keys, which is not the read the harness
 ## runs its own responses through -- a list validated by the same code that
 ## consumes it proves only that the two agree.
 
@@ -153,8 +153,8 @@ fi
 ## PostHandback alone has an optional addressee; the tools sharing its send path keep a required one.
 ## An empty read is a FAIL as well, so a declaration the awk cannot find never reads as a pass.
 checkRequiredOf(){ ## tool name -- its required list as written
-	printf '%s\n' "$checkToolsJson" | awk -v name="$1" '
-		index($0, "\"name\":\"" name "\"") { partCount = split($0, parts, "\"required\":") ; tail = parts[partCount] ; sub(/\].*/, "]", tail) ; print tail ; exit ; }
+	printf '%s\n' "$checkToolsJson" | awk -v toolName="$1" '
+		index($0, "\"name\":\"" toolName "\"") { partCount = split($0, parts, "\"required\":") ; tailText = parts[partCount] ; sub(/\].*/, "]", tailText) ; print tailText ; exit ; }
 	'
 }
 for checkPair in 'PostHandback=["outcome"]' 'ReportFindings=["to","subject","findings"]' 'PushNotification=["to","severity","headline"]' 'Artifact=["to"]' ; do

@@ -61,7 +61,7 @@ rigRun(){ ## result prefix, VAR=value..., --, words... -- one call of the tool; 
 	rigRc=$?
 }
 rigLine(){ ## name, file -- the value of the line `name: value`, as printed ("<none>" where there is no such line)
-	LC_ALL=C awk -v want="$1: " 'index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; found = 1 ; exit ; } index( $0, substr( want, 1, length( want ) - 1 ) ) == 1 && length( $0 ) == length( want ) - 1 { print "" ; found = 1 ; exit ; } END { if ( ! found ) print "<none>" ; }' "$2"
+	LC_ALL=C awk -v wantText="$1: " 'index( $0, wantText ) == 1 { print substr( $0, length( wantText ) + 1 ) ; foundFlag = 1 ; exit ; } index( $0, substr( wantText, 1, length( wantText ) - 1 ) ) == 1 && length( $0 ) == length( wantText ) - 1 { print "" ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) print "<none>" ; }' "$2"
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
 	grep -c -F -- "$1" "$2" || :

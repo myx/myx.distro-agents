@@ -38,7 +38,7 @@ END {
 	for ( ownerGroup = 1 ; ownerGroup >= 0 ; ownerGroup-- ) {
 		while ( shownCount < maxRows ) {
 			bestRow = 0 ;
-			for ( rowNo = 1 ; rowNo <= rowCount ; rowNo++ ) { if ( !rowUsed[rowNo] && rowOwner[rowNo] == ownerGroup && ( !bestRow || rowEpoch[rowNo] >= rowEpoch[bestRow] ) ) { bestRow = rowNo ; } }
+			for ( rowNo = 1 ; rowNo <= rowCount ; rowNo++ ) { if ( !rowUsed[rowNo] && rowOwner[rowNo] == ownerGroup && ( !bestRow || rowEpoch[rowNo] >= rowEpoch[bestRow] ) ) { bestRow = rowNo ; } ; }
 			if ( !bestRow ) { break ; }
 			rowUsed[bestRow] = 1 ; shownCount++ ; printf "%s", rowText[bestRow] ;
 		}

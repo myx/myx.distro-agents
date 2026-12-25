@@ -134,11 +134,11 @@ AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may 
 	case "$owedConv:$owedThread" in *:) return 0 ;; esac
 	owedKey="${2:-slack}:$owedConv:$owedThread"
 	[ -s "$owedFile" ] || return 0
-	owedKept="$( awk -F'\t' -v key="$owedKey" -v now="$( date +%s )" -v dismissedFile="$owedFile.dismissed" '
-		BEGIN { while ( ( getline line < dismissedFile ) > 0 ) { split( line, fieldList, "\t" ) ; if ( fieldList[2] == key ) { known = 1 } } close( dismissedFile ) }
-		$2 == key { found = 1 ; next }
-		{ print }
-		END { if ( found && !known ) { printf "%s\t%s\t%s\n", now, key, "answered in its thread" >> dismissedFile } }' "$owedFile" )"
+	owedKept="$( awk -F'\t' -v keyAddress="$owedKey" -v nowEpoch="$( date +%s )" -v dismissedFile="$owedFile.dismissed" '
+		BEGIN { while ( ( getline dismissedLine < dismissedFile ) > 0 ) { split( dismissedLine, fieldList, "\t" ) ; if ( fieldList[2] == keyAddress ) { knownFlag = 1 ; } ; } close( dismissedFile ) ; }
+		$2 == keyAddress { foundFlag = 1 ; next ; }
+		{ print ; }
+		END { if ( foundFlag && !knownFlag ) { printf "%s\t%s\t%s\n", nowEpoch, keyAddress, "answered in its thread" >> dismissedFile ; } ; }' "$owedFile" )"
 	printf '%s\n' "$owedKept" | awk 'NF' > "$owedFile.tmp" 2> /dev/null && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || :
 	return 0
 }
@@ -228,7 +228,7 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 		fi
 	done < "$owedStoreFile"
 	if [ -n "$owedBadKeys" ] ; then
-		OWED_BAD_KEYS="$owedBadKeys" awk -F'\t' 'BEGIN { badCount = split( ENVIRON["OWED_BAD_KEYS"], bad, "\n" ) ; for ( badAt = 1 ; badAt <= badCount ; badAt++ ) drop[bad[badAt]] = 1 ; } !( $2 in drop )' "$owedStoreFile" > "$owedStoreFile.tmp" 2> /dev/null && mv -f "$owedStoreFile.tmp" "$owedStoreFile" 2> /dev/null || rm -f "$owedStoreFile.tmp"
+		OWED_BAD_KEYS="$owedBadKeys" awk -F'\t' 'BEGIN { badCount = split( ENVIRON["OWED_BAD_KEYS"], badKeyList, "\n" ) ; for ( badAt = 1 ; badAt <= badCount ; badAt++ ) dropMap[badKeyList[badAt]] = 1 ; } !( $2 in dropMap )' "$owedStoreFile" > "$owedStoreFile.tmp" 2> /dev/null && mv -f "$owedStoreFile.tmp" "$owedStoreFile" 2> /dev/null || rm -f "$owedStoreFile.tmp"
 	fi
 	[ -n "$owedBestKey" ] || return 1
 	printf -v "$1" '%s' "${owedBestKey#slack:}"

@@ -53,7 +53,7 @@ rigRun(){ ## the operation and its words; prints what it printed and sets rigRc,
 }
 rigRead(){ ## a flag's answer in --manager-schedule-read, by its name
 	rigRun --manager-schedule-read
-	awk -v want="$1" -F'\t' '$1 == "flag" && $2 == want { print $3 ; exit ; }' <<< "$rigOut"
+	awk -v wantFlag="$1" -F'\t' '$1 == "flag" && $2 == wantFlag { print $3 ; exit ; }' <<< "$rigOut"
 }
 
 ## ---- the four calls, each with the state it must leave ----

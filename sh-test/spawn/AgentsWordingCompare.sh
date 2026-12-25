@@ -73,8 +73,8 @@ cmpReport(){ ## comparison folder
 		LC_ALL=C awk -v armList="$( sed -n 's/^arm \([^ ]*\) .*/\1/p' "$dir/compare.meta" | tr '\n' ' ' )" -f "$dir/harness/AgentsWordingStats.awk" "$dir/scores.tsv" || fault=1
 		echo
 		echo "CHECKS FAILED, runs failing / runs scored:"
-		awk -F'\t' '{ groupKey = $1 " " $2 ; runTotal[groupKey, $3]++ ; if ( !( groupKey in seenGroup ) ) { seenGroup[groupKey] = 1 ; groupOrder[++groupCount] = groupKey ; } if ( $4 == "fail" ) { if ( !failedCount[groupKey, $3] ) failedIds[groupKey] = failedIds[groupKey] " " $3 ; failedCount[groupKey, $3]++ ; } }
-			END { for ( groupAt = 1 ; groupAt <= groupCount ; groupAt++ ) { groupKey = groupOrder[groupAt] ; idCount = split( failedIds[groupKey], idList, " " ) ; printf "  %s:", groupKey ; for ( idAt = 1 ; idAt <= idCount ; idAt++ ) printf " %s %d/%d", idList[idAt], failedCount[groupKey, idList[idAt]], runTotal[groupKey, idList[idAt]] ; printf "%s\n", ( idCount ? "" : " none" ) ; } }' "$dir/checks.tsv" || fault=1
+		awk -F'\t' '{ groupKey = $1 " " $2 ; runTotal[groupKey, $3]++ ; if ( !( groupKey in seenGroup ) ) { seenGroup[groupKey] = 1 ; groupOrder[++groupCount] = groupKey ; } if ( $4 == "fail" ) { if ( !failedCount[groupKey, $3] ) failedIds[groupKey] = failedIds[groupKey] " " $3 ; failedCount[groupKey, $3]++ ; } ; }
+			END { for ( groupAt = 1 ; groupAt <= groupCount ; groupAt++ ) { groupKey = groupOrder[groupAt] ; idCount = split( failedIds[groupKey], idList, " " ) ; printf "  %s:", groupKey ; for ( idAt = 1 ; idAt <= idCount ; idAt++ ) printf " %s %d/%d", idList[idAt], failedCount[groupKey, idList[idAt]], runTotal[groupKey, idList[idAt]] ; printf "%s\n", ( idCount ? "" : " none" ) ; } ; }' "$dir/checks.tsv" || fault=1
 		echo
 		LC_ALL=C awk -v armList="$( sed -n 's/^arm \([^ ]*\) .*/\1/p' "$dir/compare.meta" | tr '\n' ' ' )" -f "$cmpHere/AgentsWordingGoals.awk" "$dir/checks.tsv" || fault=1
 		if [ -s "$dir/notes.tsv" ] ; then

@@ -105,7 +105,7 @@ AgentsToolsBatchToolsStatus(){ ## folder, call number
 	local statusRc=1
 	IFS= read -r statusRc < "$1/$2.rc" 2> /dev/null || statusRc=1
 	[ "$statusRc" = 0 ] || { printf error ; return 0 ; }
-	awk 'NR == 1 && /^NOT-HELD:/ { bad = 1 ; } /^ERROR[: ]/ { bad = 1 ; } END { printf "%s", ( bad ? "error" : "ok" ) ; }' "$1/$2.out" 2> /dev/null
+	awk 'NR == 1 && /^NOT-HELD:/ { badFlag = 1 ; } /^ERROR[: ]/ { badFlag = 1 ; } END { printf "%s", ( badFlag ? "error" : "ok" ) ; }' "$1/$2.out" 2> /dev/null
 }
 
 ## Ends a call still running, as TaskStop ends a job: TERM at once to it and to every process it started, as the
@@ -118,9 +118,9 @@ AgentsToolsBatchToolsCancel(){ ## folder, call number
 	[ ! -f "$1/$2.rc" ] || return 0
 	: > "$1/$2.cancelled"
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
-	cancelTree="$( ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$cancelPid" '
-		{ under[$2] = under[$2] " " $1 ; }
-		END { queue = root ; while ( queue != "" ) { count = split( queue, now, " " ) ; queue = "" ; for ( at = 1 ; at <= count ; at++ ) { print now[at] ; queue = queue under[now[at]] ; } ; } ; }' )"
+	cancelTree="$( ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$cancelPid" '
+		{ underList[$2] = underList[$2] " " $1 ; }
+		END { queueText = rootPid ; while ( queueText != "" ) { queueCount = split( queueText, nowList, " " ) ; queueText = "" ; for ( queueAt = 1 ; queueAt <= queueCount ; queueAt++ ) { print nowList[queueAt] ; queueText = queueText underList[nowList[queueAt]] ; } ; } ; }' )"
 	cancelKept="$( printf '%s\n' $cancelTree | AgentsToolsRunProcessesBegan 2> /dev/null )"
 	kill -TERM $cancelTree 2> /dev/null
 	while [ "$cancelLeft" -gt 0 ] && [ ! -f "$1/$2.rc" ] ; do sleep 0.1 ; cancelLeft=$(( cancelLeft - 1 )) ; done

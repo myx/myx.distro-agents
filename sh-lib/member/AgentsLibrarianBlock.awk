@@ -5,5 +5,5 @@ blockState == 1 && ( $0 == endPlain || $0 == endBare ) { blockState = 2 ; isBare
 blockState == 1 { blockLines[++lineCount] = $0 ; next ; }
 END {
 	if ( blockState != 2 ) { exit 1 ; }
-	for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { if ( lineAt < lineCount || ! isBare ) { printf "%s\n", blockLines[lineAt] ; } else { printf "%s", blockLines[lineAt] ; } }
+	for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { if ( lineAt < lineCount || ! isBare ) { printf "%s\n", blockLines[lineAt] ; } else { printf "%s", blockLines[lineAt] ; } ; }
 }

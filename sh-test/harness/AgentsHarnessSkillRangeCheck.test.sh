@@ -98,7 +98,7 @@ rigAssert "that offset reads on from the next line" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.big.md","offset":'"$rigOff"',"limit":1}' | head -1 )" \
 	"$( printf '%089d' "$rigOff" )"
 ## One line past the cap is named as unreturnable, never offered back as its own next offset.
-LC_ALL=C awk -v wide=$(( rigCap + 1000 )) 'BEGIN { printf "short\n%0*d\nafter\n", wide, 0 ; }' > "$rigTmp/owners/rig-keeper/rig-keeper.big.md"
+LC_ALL=C awk -v wideWidth=$(( rigCap + 1000 )) 'BEGIN { printf "short\n%0*d\nafter\n", wideWidth, 0 ; }' > "$rigTmp/owners/rig-keeper/rig-keeper.big.md"
 rigAssert "a line past the cap is named, not offered back" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.big.md","offset":2}' | head -1 )" \
 	"... line 2 alone is over the $rigCap-byte cap of this reader, so it cannot be returned here ..."

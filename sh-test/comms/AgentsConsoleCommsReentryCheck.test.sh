@@ -183,12 +183,12 @@ rigAssert "and the include reaches the stub itself, its own missing-credential l
 ## again what the `[ -n ... ]` test beside it says, and a shift that answers only whether a word remains cannot tell an empty
 ## one. Read from the file's text, so an arm that regains the shape is caught before a run.
 rigArmShiftGuards(){ ## file, arm name -- how many such guards that arm holds
-	awk -v arm="$2" '
-		{ line = $0 ; sub( /^[ \t]+/, "", line ) ; }
-		index( line, "--" arm ")" ) == 1 { inside = 1 ; next ; }
-		inside && line ~ /^;;/ { exit ; }
-		inside && line !~ /^##/ && line ~ /shift \|\| \{/ { guards++ ; }
-		END { print guards + 0 ; }
+	awk -v armName="$2" '
+		{ lineText = $0 ; sub( /^[ \t]+/, "", lineText ) ; }
+		index( lineText, "--" armName ")" ) == 1 { insideFlag = 1 ; next ; }
+		insideFlag && lineText ~ /^;;/ { exit ; }
+		insideFlag && lineText !~ /^##/ && lineText ~ /shift \|\| \{/ { guardCount++ ; }
+		END { print guardCount + 0 ; }
 	' "$1"
 }
 

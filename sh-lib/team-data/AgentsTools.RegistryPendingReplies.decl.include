@@ -30,18 +30,18 @@ AgentsToolsRegistryPendingReplies(){ ## session-id
 	## a run that joined a session is an ask against that session too, found through
 	## that run's own row of spawned-sessions, read first where the file is there:
 	## spawn-id, field 8, is the run, and session-id, field 2, the session it joined.
-	awk -v want="$wantSession" -v haveRuns="$spawnedFile" '
+	awk -v wantSession="$wantSession" -v haveRuns="$spawnedFile" '
 		haveRuns != "" && FILENAME == ARGV[1] {
-			if ( ( $2 "" ) == ( want "" ) && $8 != "" && $8 != "-" ) { runIds[++runCount] = $8 ; }
+			if ( ( $2 "" ) == ( wantSession "" ) && $8 != "" && $8 != "-" ) { runIds[++runCount] = $8 ; }
 			next ;
 		}
 		( $2 == "ask" && $5 == "reply-pending" ) || $2 == "board-item" {
-			if ( $3 == want ) { found = 1 ; exit ; }
+			if ( $3 == wantSession ) { foundFlag = 1 ; exit ; }
 			for ( runIdx = 1 ; runIdx <= runCount ; runIdx++ ) {
-				if ( $3 == runIds[runIdx] ) { found = 1 ; exit ; }
+				if ( $3 == runIds[runIdx] ) { foundFlag = 1 ; exit ; }
 			}
 		}
-		END { exit ( found ? 0 : 1 ) ; }
+		END { exit ( foundFlag ? 0 : 1 ) ; }
 	' ${spawnedFile:+"$spawnedFile"} "$pendingFile"
 }
 

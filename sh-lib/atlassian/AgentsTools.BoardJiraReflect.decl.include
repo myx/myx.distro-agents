@@ -43,7 +43,7 @@ AgentsToolsBoardJiraReflectLabelsNext(){ ## <current labels> <state label>
 
 ## A comma-separated label list as the JSON object a Jira write carries.
 AgentsToolsBoardJiraLabelsJson(){ ## <comma separated labels>
-	awk -F, '{ printf "{\"labels\":[" ; for (i = 1 ; i <= NF ; i++) if ($i != "") printf "%s\"%s\"", (n++ ? "," : ""), $i ; printf "]}\n" ; }' <<< "$1"
+	awk -F, '{ printf "{\"labels\":[" ; for (fieldIndex = 1 ; fieldIndex <= NF ; fieldIndex++) if ($fieldIndex != "") printf "%s\"%s\"", (labelCount++ ? "," : ""), $fieldIndex ; printf "]}\n" ; }' <<< "$1"
 }
 
 ## THE KEY A RESOLVED ISSUE IS KEPT UNDER, so no later write of the same item pays the search again:
@@ -52,7 +52,7 @@ AgentsToolsBoardJiraKeyKeep(){ ## item filename, key
 	local keepIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" keepTemp=""
 	mkdir -p "${keepIndex%/*}" 2> /dev/null || return 1
 	keepTemp="$( mktemp "${keepIndex%/*}/.keep.XXXXXX" 2> /dev/null )" || return 1
-	{ [ ! -f "$keepIndex" ] || awk -F'\t' -v want="$1" '$1 != want { print ; }' "$keepIndex" 2> /dev/null ; printf '%s\t%s\n' "$1" "$2" ; } > "$keepTemp" 2> /dev/null \
+	{ [ ! -f "$keepIndex" ] || awk -F'\t' -v wantText="$1" '$1 != wantText { print ; }' "$keepIndex" 2> /dev/null ; printf '%s\t%s\n' "$1" "$2" ; } > "$keepTemp" 2> /dev/null \
 		&& mv -f "$keepTemp" "$keepIndex" 2> /dev/null || { rm -f "$keepTemp" ; return 1 ; }
 	return 0
 }
@@ -127,7 +127,7 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 	## A KEY THIS INDEX HOLDS IS ASKED FOR DIRECTLY: the issue read happens either way, and the search
 	## runs only for an item whose key is not kept yet.
 	local sendIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" sendKeyKept=""
-	[ ! -s "$sendIndex" ] || sendKeyKept="$( awk -F'\t' -v want="$sendItem" '$1 == want { print $2 ; exit ; }' "$sendIndex" 2> /dev/null )" || :
+	[ ! -s "$sendIndex" ] || sendKeyKept="$( awk -F'\t' -v wantText="$sendItem" '$1 == wantText { print $2 ; exit ; }' "$sendIndex" 2> /dev/null )" || :
 	## A NEW ITEM HAS NO ISSUE YET, so its first write goes straight to the create: a search there can
 	## only answer nothing, and it costs a site round-trip.
 	local sendFound="" sendSearchRc=0
@@ -140,7 +140,7 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 		fi
 	fi
 	## The table's first real row, of this project: its diagnostic lines all start with `#`.
-	local sendRow="$( printf '%s\n' "$sendFound" | LC_ALL=C awk -F'\t' -v proj="$sendProject" '$1 ~ /^[A-Za-z]/ && index($1, proj "-") == 1 { print $1 "\t" $3 ; exit ; }' )"
+	local sendRow="$( printf '%s\n' "$sendFound" | LC_ALL=C awk -F'\t' -v projectText="$sendProject" '$1 ~ /^[A-Za-z]/ && index($1, projectText "-") == 1 { print $1 "\t" $3 ; exit ; }' )"
 	local sendKey="$sendKeyKept" sendStatusNow="" sendHave="" sendWant="" sendFields="" sendRaw="" sendStatusHave="" sendSaid="" sendRc=0
 	if [ -z "$sendKeyKept" ] && [ -n "$sendRow" ] ; then
 		sendKey="${sendRow%%$'\t'*}"

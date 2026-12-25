@@ -56,15 +56,15 @@ rigOp(){ ## output name, op, arguments...
 }
 rigField(){ ## record file, field -- an open record, else its closed one
 	[ -f "$1" ] || set -- "${1%/*}/closed/${1##*/}" "$2"
-	LC_ALL=C awk -v key="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v keyName="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$1" 2> /dev/null
 }
 rigSlot(){ ## record id, slot -- one slot of the post as kept beside the record
 	local slotFile="$rigStore/$1.fields"
 	[ -f "$slotFile" ] || slotFile="$rigStore/closed/$1.fields"
-	LC_ALL=C awk -F'\t' -v key="$2" '$1 == key { print substr( $0, length( key ) + 2 ) ; exit ; }' "$slotFile" 2> /dev/null
+	LC_ALL=C awk -F'\t' -v keyName="$2" '$1 == keyName { print substr( $0, length( keyName ) + 2 ) ; exit ; }' "$slotFile" 2> /dev/null
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- / { print ; }' "$1"
 }
 rigId(){ ## output name -> the first pending id the call printed
 	LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | head -1
@@ -73,7 +73,7 @@ rigRecords(){ ## how many readback records the store holds, open and closed
 	LC_ALL=C ls "$rigStore"/*.md "$rigStore"/closed/*.md 2> /dev/null | wc -l | tr -d ' '
 }
 rigPosts(){ ## how many posts went out
-	awk '$0 == "chat.postMessage" { n++ ; } END { print n + 0 ; }' "$RIG_CURL_LOG"
+	awk '$0 == "chat.postMessage" { rowCount++ ; } END { print rowCount + 0 ; }' "$RIG_CURL_LOG"
 }
 rigNewItem(){ ## item name, its plain heading -> its board file
 	printf -- '---\ntype: task\nowner: %s\n---\n\n# %s\n' "$rigMember" "$2" > "$rigBoard/running/$1.md"
@@ -106,12 +106,12 @@ rigAssert "a message of another person: a --with line, recorded at once with its
 echo "-- a text over the line's 300 bytes is refused, and one within it is quoted whole --"
 rigItem4="task-20261125T1203Z-rig-long-text"
 rigNewItem "$rigItem4" "The rig keeps a long text"
-rigLong="$( awk 'BEGIN { for ( i = 1 ; i <= 40 ; i++ ) printf "word%02d goes here. ", i ; }' )"
+rigLong="$( awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 40 ; rowIndex++ ) printf "word%02d goes here. ", rowIndex ; }' )"
 rigBefore="$( rigRecords )"
 rigOp long1 --record-decision --team-member "$rigMember" "$rigItem4" --kind clarification --text "$rigLong" --with human-owner
 rigAssert "the long text: refused, naming the cap, with nothing recorded" \
 	"$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( grep -c 'a decision line holds 300' "$rigTmp/long1.err" ):$( rigRecords ):$( rigPosts )" "refused:1:$rigBefore:0"
-rigShort="$( awk 'BEGIN { for ( i = 1 ; i <= 14 ; i++ ) printf "word%02d goes here. ", i ; }' )"
+rigShort="$( awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 14 ; rowIndex++ ) printf "word%02d goes here. ", rowIndex ; }' )"
 rigShort="${rigShort% }"
 rigOp long2 --record-decision --team-member "$rigMember" "$rigItem4" --kind clarification --text "$rigShort" --with human-owner \
 	--rewrite-from "# The rig keeps a long text" --rewrite-to "# $rigShort"

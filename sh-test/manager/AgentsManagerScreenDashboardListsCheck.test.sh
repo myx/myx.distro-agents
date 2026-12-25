@@ -26,16 +26,16 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHasRootPanel(){ ## list, name -- the lines for a root panel of that name
-	LC_ALL=C awk -F'\t' -v name="$2" '$1 == "panel" && $2 == "root" && $3 == name { print ; }' "$1"
+	LC_ALL=C awk -F'\t' -v panelName="$2" '$1 == "panel" && $2 == "root" && $3 == panelName { print ; }' "$1"
 }
 rigAssert "the agents subsystem registers a second dashboard group, tokens" "$( LC_ALL=C awk -F'\t' '$1 == "group" && $2 == "tokens" { print $2 ; }' "$rigAgents" | sed -n 1p )" "tokens"
-rigAssert "the tokens group has panels of its own" "$( LC_ALL=C awk -F'\t' '$1 == "panel" && $2 == "tokens" { count++ ; } END { print count + 0 ; }' "$rigAgents" )" "2"
+rigAssert "the tokens group has panels of its own" "$( LC_ALL=C awk -F'\t' '$1 == "panel" && $2 == "tokens" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigAgents" )" "2"
 for rigPair in ".local:$rigLocal" "source:$rigSource" "deploy:$rigDeploy" ; do
 	rigWho="${rigPair%%:*}" ; rigList="${rigPair#*:}"
 	rigAssert "$rigWho lists The Machine at the root" "$( rigHasRootPanel "$rigList" machine | sed -n 1p | cut -f1-3 )" "panel	root	machine"
 	rigAssert "$rigWho lists Disk Space at the root" "$( rigHasRootPanel "$rigList" disk | sed -n 1p | cut -f1-3 )" "panel	root	disk"
 done
-rigAssert "remote lists no dashboard panel" "$( LC_ALL=C awk -F'\t' '$1 == "panel" { count++ ; } END { print count + 0 ; }' "$rigRemote" )" "0"
+rigAssert "remote lists no dashboard panel" "$( LC_ALL=C awk -F'\t' '$1 == "panel" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigRemote" )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN DASHBOARD LISTS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

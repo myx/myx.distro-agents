@@ -263,7 +263,7 @@ rigAssert "the legend uses several columns where the pane has room" "$( printf '
 
 echo "-- dates are numbered on the axis and named in full in the legend --"
 rigCase days48
-awk 'BEGIN { for (entryIndex = 1; entryIndex <= 48; entryIndex++) { entryMonth = int((entryIndex - 1) / 28) + 1 ; entryDay = (entryIndex - 1) % 28 + 1 ; printf "tokens\t2026-%02d-%02d\t1\t%d\t0\t0\t0\t%d\t%d\n", entryMonth, entryDay, entryIndex + 1000, 100, 100 ; } }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
+awk 'BEGIN { for (entryIndex = 1; entryIndex <= 48; entryIndex++) { entryMonth = int((entryIndex - 1) / 28) + 1 ; entryDay = (entryIndex - 1) % 28 + 1 ; printf "tokens\t2026-%02d-%02d\t1\t%d\t0\t0\t0\t%d\t%d\n", entryMonth, entryDay, entryIndex + 1000, 100, 100 ; } ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
 cp "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share" "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day"
 rigScript <<'RIGSCRIPT'
 at dashboard tokens day

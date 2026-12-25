@@ -86,7 +86,7 @@ rigSay(){ ## kind, body -- one message of the client boss for the rig
 }
 rigState(){ ## offer id -- the state the list gives
 	rigAs rig team-rig bash "$rigTool" --rig-client-offers --client boss-laptop
-	awk -F'\t' -v id="$1" '$1 == id { print $3 ; }' "$rigTmp/out"
+	awk -F'\t' -v idText="$1" '$1 == idText { print $3 ; }' "$rigTmp/out"
 }
 rigLogWords(){ ## offer id -- the words of its log, in order
 	awk '{ printf "%s ", $2 ; }' "$rigFlowDir/offers/$1.log"

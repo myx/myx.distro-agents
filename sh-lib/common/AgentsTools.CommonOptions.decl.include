@@ -28,23 +28,23 @@ AgentsToolsCommonOptions(){
 ## --manager-session-read --session-id <id>, where the session is the one to read. "Where applicable": such an operation keeps its option. The placeholder
 ## `[--team-member <team-member>]` (or `<member>`) is the common option itself.
 AgentsToolsCommonOptionsCommonOwnsAll(){ ## operation -- one pass over the help file for all five
-	LC_ALL=C awk -v op="$1" -v opts="$agentsCommonOptions" '
+	LC_ALL=C awk -v operationName="$1" -v optionText="$agentsCommonOptions" '
 		BEGIN {
-			optCount = split( opts, optName, " " ) ;
-			for ( i = 1 ; i <= optCount ; i++ ) { optRe[optName[i]] = "(^|[^A-Za-z0-9-])" optName[i] "([^A-Za-z0-9-]|$)" ; }
+			optCount = split( optionText, optName, " " ) ;
+			for ( optIndex = 1 ; optIndex <= optCount ; optIndex++ ) { optRe[optName[optIndex]] = "(^|[^A-Za-z0-9-])" optName[optIndex] "([^A-Za-z0-9-]|$)" ; }
 		}
-		$1 == "📘" && $4 == op { line = $0 ; sub( /^[^ ]+ [^ ]+ [^ ]+ [^ ]+ ?/, "", line ) ; got = 1 ; }
-		/^\t\t--[a-z]/ && $1 == op { line = $0 ; sub( /^[ \t]*[^ ]+ ?/, "", line ) ; got = 1 ; }
-		got && line != "" {
-			gsub( /\[?--team-member <(team-)?member>\]?/, "", line )
-			gsub( /\[?--session-id <session-id>\]?/, "", line )
-			gsub( /\[?--spawn-id <spawn-id>\]?/, "", line )
-			gsub( /\[?--select-workspace <place-name\|absolute-path>\]?/, "", line )
-			gsub( /\[?--tooling-origin <spec\|absolute-path>\]?/, "", line )
-			for ( i = 1 ; i <= optCount ; i++ ) { o = optName[i] ; if ( !( o in found ) && line ~ optRe[o] ) { found[o] = 1 ; } }
-			line = "" ; got = 0
+		$1 == "📘" && $4 == operationName { lineText = $0 ; sub( /^[^ ]+ [^ ]+ [^ ]+ [^ ]+ ?/, "", lineText ) ; gotFlag = 1 ; }
+		/^\t\t--[a-z]/ && $1 == operationName { lineText = $0 ; sub( /^[ \t]*[^ ]+ ?/, "", lineText ) ; gotFlag = 1 ; }
+		gotFlag && lineText != "" {
+			gsub( /\[?--team-member <(team-)?member>\]?/, "", lineText )
+			gsub( /\[?--session-id <session-id>\]?/, "", lineText )
+			gsub( /\[?--spawn-id <spawn-id>\]?/, "", lineText )
+			gsub( /\[?--select-workspace <place-name\|absolute-path>\]?/, "", lineText )
+			gsub( /\[?--tooling-origin <spec\|absolute-path>\]?/, "", lineText )
+			for ( optIndex = 1 ; optIndex <= optCount ; optIndex++ ) { optionName = optName[optIndex] ; if ( !( optionName in foundSet ) && lineText ~ optRe[optionName] ) { foundSet[optionName] = 1 ; } ; }
+			lineText = "" ; gotFlag = 0
 		}
-		END { for ( i = 1 ; i <= optCount ; i++ ) { if ( optName[i] in found ) { printf " %s", optName[i] ; } } ; printf "\n" ; }
+		END { for ( optIndex = 1 ; optIndex <= optCount ; optIndex++ ) { if ( optName[optIndex] in foundSet ) { printf " %s", optName[optIndex] ; } ; } ; printf "\n" ; }
 	' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
 }
 

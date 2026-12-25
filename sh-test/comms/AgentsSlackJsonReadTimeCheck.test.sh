@@ -114,9 +114,9 @@ rigReaderTable(){
 	printf '%s\n' \
 		'AgentsSlackMessagesFormat|-v msgBound=1|0|\| U0BODY \|' \
 		"AgentsSlackMessageSelect|-v wantTs=$rigLastTs|0|\\\"ts\\\":\\\"$rigLastTs\\\"" \
-		'AgentsSlackHistoryThreadTargets|-v latest=1|0|^:1793710000\.000000 ' \
+		'AgentsSlackHistoryThreadTargets|-v latestFlag=1|0|^:1793710000\.000000 ' \
 		'AgentsSlackConversationCounterparty|-v channelBound=1|0|none' \
-		'AgentsSlackSearchMatches|-v cutoff=1|3|none'
+		'AgentsSlackSearchMatches|-v cutoffTs=1|3|none'
 }
 rigReaderTable > "$rigTmp/readers"
 while IFS='|' read -r rigName rigArgs rigWantRc rigWantOut ; do
@@ -159,9 +159,9 @@ printf '%s\n' '{"ok":true,"query":"q","messages":{"total":1,"paging":{"page":1,"
 for rigLine in \
 	"AgentsSlackMessagesFormat:$rigTmp/body/small.json:" \
 	"AgentsSlackMessageSelect:$rigTmp/body/small.json:-v wantTs=1793710001.000200" \
-	"AgentsSlackHistoryThreadTargets:$rigTmp/body/small.json:-v latest=1" \
+	"AgentsSlackHistoryThreadTargets:$rigTmp/body/small.json:-v latestFlag=1" \
 	"AgentsSlackConversationCounterparty:$rigTmp/body/small-info.json:" \
-	"AgentsSlackSearchMatches:$rigTmp/body/small-search.json:-v cutoff=0" ; do
+	"AgentsSlackSearchMatches:$rigTmp/body/small-search.json:-v cutoffTs=0" ; do
 	rigName="${rigLine%%:*}" rigRest="${rigLine#*:}"
 	rigBody="${rigRest%%:*}" rigArgs="${rigRest#*:}"
 	rigOldRc=0 ; rigNewRc=0

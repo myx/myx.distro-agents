@@ -105,10 +105,10 @@ AgentsToolsInternContact(){ ## <team-member> --tool <bare-op-name, no leading --
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		assertOwn="$assertOwn"$'\n'"$( AgentsToolsConfigOption "$assertOwnName" --select EMAIL_USER 2>/dev/null )"
 	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
-	if printf '%s\n' "$assertOwn" | LC_ALL=C awk -v want="$assertTarget" '
-		function trim(s) { sub(/^[ \t\r]+/, "", s) ; sub(/[ \t\r]+$/, "", s) ; return tolower(s) ; }
-		{ own = trim($0) ; if ( own != "" && own == trim(want) ) { found = 1 ; exit ; } ; }
-		END { exit found ? 0 : 1 ; }
+	if printf '%s\n' "$assertOwn" | LC_ALL=C awk -v wantText="$assertTarget" '
+		function trimText(textValue) { sub(/^[ \t\r]+/, "", textValue) ; sub(/[ \t\r]+$/, "", textValue) ; return tolower(textValue) ; }
+		{ ownText = trimText($0) ; if ( ownText != "" && ownText == trimText(wantText) ) { foundFlag = 1 ; exit ; } ; }
+		END { exit foundFlag ? 0 : 1 ; }
 	' ; then
 		return 0
 	fi

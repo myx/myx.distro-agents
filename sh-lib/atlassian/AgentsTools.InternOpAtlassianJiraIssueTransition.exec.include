@@ -56,7 +56,7 @@
 			set +e ; return 1
 		fi
 		local jiraITMatchedIds jiraITMatchCount
-		jiraITMatchedIds="$( printf '%s\n' "$jiraITRows" | awk -F'\t' -v want="$jiraITToStatus" '$3 == want { print $1 ; }' )"
+		jiraITMatchedIds="$( printf '%s\n' "$jiraITRows" | awk -F'\t' -v wantText="$jiraITToStatus" '$3 == wantText { print $1 ; }' )"
 		jiraITMatchCount=0
 		[ -z "$jiraITMatchedIds" ] || jiraITMatchCount="$( printf '%s\n' "$jiraITMatchedIds" | awk 'END { print NR ; }' )"
 		if [ "$jiraITMatchCount" -eq 0 ] ; then

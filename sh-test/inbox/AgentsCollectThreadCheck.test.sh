@@ -188,7 +188,7 @@ rigRunTool proc-second --intern-source-collect --run
 rigAssert "a second process of it is refused while one holds the lock" "$rigRc:$( rigCount "$rigDir/proc-second.err" 'already runs as pid' )" "1:1"
 printf '203 unseen\n' >> "$rigFix/mailbox"
 rigAge(){ ## seconds -- the check time of the mailbox moved back, so that its TTL has passed
-	awk -v old="$(( $(date +%s) - $1 ))" '$1 == "checked-at" { print "checked-at " old ; next ; } { print ; }' "$rigDir/ws/.local/agents/collect/mail.rig-member.state" > "$rigDir/ws/.local/agents/collect/mail.rig-member.state.new" && mv "$rigDir/ws/.local/agents/collect/mail.rig-member.state.new" "$rigDir/ws/.local/agents/collect/mail.rig-member.state"
+	awk -v oldEpoch="$(( $(date +%s) - $1 ))" '$1 == "checked-at" { print "checked-at " oldEpoch ; next ; } { print ; }' "$rigDir/ws/.local/agents/collect/mail.rig-member.state" > "$rigDir/ws/.local/agents/collect/mail.rig-member.state.new" && mv "$rigDir/ws/.local/agents/collect/mail.rig-member.state.new" "$rigDir/ws/.local/agents/collect/mail.rig-member.state"
 }
 rigAge 3600
 rigWaitFor 40 rigHasNotes rig-member 3
