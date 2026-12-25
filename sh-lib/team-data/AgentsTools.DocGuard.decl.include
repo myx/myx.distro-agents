@@ -98,14 +98,14 @@ AgentsToolsDocGuardDelta(){ ## before rows, after rows, path -- one `rule TAB fu
 	GPATH="$3" LC_ALL=C awk '
 		FNR == 1 { fileNo++ ; }
 		{
-			id = $0
+			rowId = $0
 			pathPrefix = ENVIRON["GPATH"] ":"
-			if (index(id, pathPrefix) == 1) id = substr(id, length(pathPrefix) + 1)
-			sub(/^[0-9]+: /, "", id)
-			rule = id ; sub(/:.*$/, "", rule)
-			if (fileNo == 1) { have[id]++ ; next ; }
-			if (have[id] > 0) { have[id]-- ; next ; }
-			print rule "\t" $0
+			if (index(rowId, pathPrefix) == 1) rowId = substr(rowId, length(pathPrefix) + 1)
+			sub(/^[0-9]+: /, "", rowId)
+			ruleName = rowId ; sub(/:.*$/, "", ruleName)
+			if (fileNo == 1) { haveSet[rowId]++ ; next ; }
+			if (haveSet[rowId] > 0) { haveSet[rowId]-- ; next ; }
+			print ruleName "\t" $0
 		}
 	' <( printf '%s\n' "$1" ) <( printf '%s\n' "$2" )
 }

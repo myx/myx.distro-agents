@@ -80,7 +80,7 @@ rigRun(){ ## -- the spawner's argument list of the one start the pass made, or `
 	if [ -s "$rigTmp/calls" ] ; then head -1 "$rigTmp/calls" ; else printf 'none' ; fi
 }
 rigThread(){ ## the argument list -- the word after --conversation, or `-`
-	printf '%s\n' "$1" | awk '{ for ( fieldAt = 1 ; fieldAt < NF ; fieldAt++ ) if ( $fieldAt == "--conversation" ) { print $( fieldAt + 1 ) ; found = 1 ; exit ; } ; } END { if ( ! found ) print "-" ; }'
+	printf '%s\n' "$1" | awk '{ for ( fieldAt = 1 ; fieldAt < NF ; fieldAt++ ) if ( $fieldAt == "--conversation" ) { print $( fieldAt + 1 ) ; foundFlag = 1 ; exit ; } ; } END { if ( ! foundFlag ) print "-" ; }'
 }
 rigBefore(){ ## the argument list -- the two words just before the member
 	printf '%s\n' "$1" | awk '{ print $(NF-2), $(NF-1), $NF ; }'

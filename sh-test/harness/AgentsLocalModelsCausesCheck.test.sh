@@ -156,7 +156,7 @@ oneCauseLine empty
 echo "-- the cause lines are all different, and none is empty --"
 causes="$( cat "$rigTmp"/err.401 "$rigTmp"/err.403 "$rigTmp"/err.404 "$rigTmp"/err.500 "$rigTmp"/err.slow "$rigTmp"/err.down "$rigTmp"/err.shut "$rigTmp"/err.empty )"
 check "eight causes, eight distinct lines" "$( printf '%s\n' "$causes" | LC_ALL=C sort -u | wc -l | tr -d ' ' )" 8
-check "each line is a sentence, not an empty one" "$( printf '%s\n' "$causes" | LC_ALL=C awk 'length($0) > 20 { n++ ; } END { print n + 0 ; }' )" 8
+check "each line is a sentence, not an empty one" "$( printf '%s\n' "$causes" | LC_ALL=C awk 'length($0) > 20 { rowCount++ ; } END { print rowCount + 0 ; }' )" 8
 
 if [ "$fail" = 0 ] ; then printf 'LOCAL_MODELS_CAUSES: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi
 printf '⛔ LOCAL_MODELS_CAUSES CHECK FAILED: %s of %s assertion(s)\n' "$fail" "$(( pass + fail ))" ; exit 1

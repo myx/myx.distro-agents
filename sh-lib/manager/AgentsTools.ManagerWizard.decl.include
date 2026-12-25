@@ -100,7 +100,7 @@ AgentsToolsManagerWizardKey(){ ## key
 		*[!A-Z0-9_]*|'') return 1 ;;
 		*)
 			## a credential of some CLI service: the check of the preset's block decides whether this preset's service reads it
-			AgentsToolsManagerWizardCredentials | awk -F'\t' -v wantKey="$1" '$3 == wantKey { found = 1 ; } END { exit found ? 0 : 1 ; }' || return 1
+			AgentsToolsManagerWizardCredentials | awk -F'\t' -v wantKey="$1" '$3 == wantKey { foundFlag = 1 ; } END { exit foundFlag ? 0 : 1 ; }' || return 1
 			wizardScope=preset ; wizardRank=4
 		;;
 	esac

@@ -39,8 +39,8 @@ AgentsToolsPendingReplyFloorNotice(){ ## record file, pending id, verdict (may b
 	AgentsToolsSessionStoreSessionKnown "$noticeSession" || return 1
 	## The question: the first line of text under `# Question asked` that is no heading.
 	noticeQuestion="$( awk '
-		$0 == "---" { dashes++ ; next ; }
-		dashes < 2 { next ; }
+		$0 == "---" { dashCount++ ; next ; }
+		dashCount < 2 { next ; }
 		$0 == "# Question asked" { inQuestion = 1 ; next ; }
 		inQuestion && /^#/ { next ; }
 		inQuestion && /[^[:space:]]/ { print ; exit ; }

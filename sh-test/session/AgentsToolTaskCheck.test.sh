@@ -73,7 +73,7 @@ done
 : > "$rigTmp/starts.log"
 rigOut="$( rigCall PATH="$rigTmp/shim:/usr/bin:/bin:/usr/sbin:/sbin" "rig fast" "" "" "" 'echo hello' )"
 rigAssert "control: the shimmed call still returns its own result" "$( rigHead "$rigOut" ):$( rigText "$rigOut" )" "no|0|:hello"
-rigAssert "it starts no date, awk, mkdir, sh or cat of its own" "$( LC_ALL=C sort "$rigTmp/starts.log" | LC_ALL=C uniq -c | awk '{ printf "%s%s=%s", sep, $2, $1 ; sep = " " ; }' )" ""
+rigAssert "it starts no date, awk, mkdir, sh or cat of its own" "$( LC_ALL=C sort "$rigTmp/starts.log" | LC_ALL=C uniq -c | awk '{ printf "%s%s=%s", sepText, $2, $1 ; sepText = " " ; }' )" ""
 
 echo "-- 2. background --"
 rigOut="$( rigCall "rig slow" true "" "" 'echo first; sleep 3; echo second' )"

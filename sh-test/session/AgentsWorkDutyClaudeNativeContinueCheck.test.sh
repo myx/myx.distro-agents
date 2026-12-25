@@ -111,14 +111,14 @@ while [ ! -f "$rigTmp/session.1" ] && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rig
 ## The earlier leg's shell is the supervisor its record names; it has ended when that process has.
 rigSuper="" rigWaited=0
 while [ -z "$rigSuper" ] && [ "$rigWaited" -lt 30 ] ; do
-	rigSuper="$( LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "supervisor-process: " ) == 1 { split( substr( $0, 21 ), word, " " ) ; print word[1] ; exit ; }' "$rigRecordTwo" 2> /dev/null )"
+	rigSuper="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, "supervisor-process: " ) == 1 { split( substr( $0, 21 ), wordList, " " ) ; print wordList[1] ; exit ; }' "$rigRecordTwo" 2> /dev/null )"
 	[ -n "$rigSuper" ] || { sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; }
 done
 rigWaited=0
 while [ -n "$rigSuper" ] && kill -0 "$rigSuper" 2> /dev/null && [ "$rigWaited" -lt 90 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the earlier leg's shell ended" "$( [ -n "$rigSuper" ] && ! kill -0 "$rigSuper" 2> /dev/null && echo yes || echo no )" "yes"
 rigAssert "the console was called once: the earlier leg's shell resumed nothing" "$( cat "$rigTmp/calls" 2> /dev/null )" "1"
-rigAssert "the record of the later leg still says it runs" "$( LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "status: " ) == 1 { print substr( $0, 9 ) ; exit ; }' "$rigRecordTwo" 2> /dev/null )" "spawn-started"
+rigAssert "the record of the later leg still says it runs" "$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, "status: " ) == 1 { print substr( $0, 9 ) ; exit ; }' "$rigRecordTwo" 2> /dev/null )" "spawn-started"
 [ "$rigFails" -eq 0 ] || { echo "  what the second start said:" ; tail -n 12 "$rigTmp/run2.out" | cut -c1-200 ; }
 
 if [ "$rigFails" -ne 0 ] ; then

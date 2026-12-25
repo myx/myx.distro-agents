@@ -761,8 +761,8 @@ AgentsToolsReviewFlowReviewReworkHandlerOps(){ ## item path, item name
 	## The runs of the item are read from the registry's own item column, the record's `spawned-by`, never a full-text grep over every record.
 	reworkProducer="$( LC_ALL=C awk -v itemName="${reworkItem%.md}" -v storeRoot="$MMDAPP/.local/agents/spawned" '
 		{ if ( $18 != itemName ) next
-		  tracking = $1 ; spawn = $8 ; if ( spawn == "-" || spawn == "" ) spawn = $2
-		  if ( tracking ~ /^[A-Za-z0-9._-]+$/ && spawn ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" tracking "/" spawn ".spawn.md" ; }
+		  trackingId = $1 ; spawnId = $8 ; if ( spawnId == "-" || spawnId == "" ) spawnId = $2
+		  if ( trackingId ~ /^[A-Za-z0-9._-]+$/ && spawnId ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" trackingId "/" spawnId ".spawn.md" ; }
 	' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsReviewProducer.awk" )"
 	if [ -n "$reworkProducer" ] ; then
 		printf -- '--header:upsert:handler-routine:%s\n' "$reworkProducer"

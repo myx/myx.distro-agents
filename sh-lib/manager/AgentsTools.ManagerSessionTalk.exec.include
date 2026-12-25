@@ -93,7 +93,7 @@ case "$1" in
 			[ "$messageKind" = "run" ] && [ -n "$messageMember" ] && [ "$messageMember" != "-" ] || continue
 			messageKnown="$messageKnown$messageMember"$'\n'
 		done <<< "$scopeListed"
-		messageKnown="$( printf '%s\n' "$messageKnown" | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+		messageKnown="$( printf '%s\n' "$messageKnown" | LC_ALL=C awk 'NF && ! seenSet[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
 		messageKnown=" ${messageKnown:-}"
 		## A session with no run of a member has no reader: its lead runs under its own session id and never reads this session's chat file, so a message left here
 		## would be reported as delivered and read by nobody. It is refused, and the console is told what to do instead.

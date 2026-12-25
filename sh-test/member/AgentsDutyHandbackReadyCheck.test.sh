@@ -78,11 +78,11 @@ rigHolds(){ ## result name, text -- yes or no
 }
 
 rigSection(){ ## result name -- the lines of the report's `Handbacks ready for the duty` section (the board digest of a coordinator names every review item, so only that section tells whose they are)
-	awk '/^## Handbacks ready for the duty/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
+	awk '/^## Handbacks ready for the duty/ { onFlag = 1 ; next ; } onFlag && /^## / { exit ; } onFlag { print ; }' "$rigTmp/$1.out"
 }
 
 rigReportOf(){ ## result name -- the scan report a wait returned: the lines inside the block of its source
-	awk '/^# --- what that source holds now follows ---$/ { on = 1 ; next ; } /^# --- end ---$/ { on = 0 ; } on { print ; }' "$rigTmp/$1.out"
+	awk '/^# --- what that source holds now follows ---$/ { onFlag = 1 ; next ; } /^# --- end ---$/ { onFlag = 0 ; } onFlag { print ; }' "$rigTmp/$1.out"
 }
 rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as a wait compares it
 	( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source"
@@ -124,7 +124,7 @@ rigWait w7
 rigAssert "and the wait after it idles" "$( rigResult w7 )" "TIMEOUT"
 
 rigInquirySection(){ ## result name -- the lines of the report's `Inquiries standing in the inbox` section
-	awk '/^## Inquiries standing in the inbox/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
+	awk '/^## Inquiries standing in the inbox/ { onFlag = 1 ; next ; } onFlag && /^## / { exit ; } onFlag { print ; }' "$rigTmp/$1.out"
 }
 rigIncoming="$rigD/inboxes/magic-coordinator/incoming"
 rigInboxReady "$rigD" magic-coordinator

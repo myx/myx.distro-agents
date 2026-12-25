@@ -57,7 +57,7 @@ mkdir -p "$rigTmp/shim" "$rigTmp/bin" "$rigTmp/skills/keeper-rig" || exit 1
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 cp "$rigFixtures/session-comms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
 chmod +x "$rigTmp/bin/curl"
-LC_ALL=C awk '{ wordCount = split( $0, words, /[^A-Za-z0-9_.-]+/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) if ( words[wordAt] != "" ) print words[wordAt] ; }' \
+LC_ALL=C awk '{ wordCount = split( $0, wordList, /[^A-Za-z0-9_.-]+/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) if ( wordList[wordAt] != "" ) print wordList[wordAt] ; }' \
 	"$rigHere"/sh-lib/session/AgentsTools.SessionComms.decl.include "$rigHere"/sh-lib/session/AgentsTools.InternSessionComms.exec.include \
 	"$rigHere"/sh-lib/session/AgentsTools.SessionControlStart.decl.include "$rigHere"/sh-lib/comms/AgentsTools.CommsCache.decl.include 2> /dev/null \
 	| LC_ALL=C sort -u > "$rigTmp/words.txt" || exit 1
@@ -170,7 +170,7 @@ rigClosedOver=$(( $( rigCount "$rigDir/f2" ) - $( rigCount "$rigDir/f1" ) ))
 rigAssert "six hundred closed sessions add no fork to an idle pass" "$( [ "$rigClosedOver" -le 20 ] && printf yes || printf '%s forks' "$rigClosedOver" )" yes
 rigAssert "the reader's list names the live session"                 "$( awk '{ print $1 ; }' "$rigWs/.local/agents/comms/sessions" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "${rigSess##*/} "
 rigAssert "and no closed one"                                       "$( rigHits "$rigWs/.local/agents/comms/sessions" 'rig-gone' )" 0
-rigAssert "no thread of a closed session is read"                     "$( awk '$2 == "conversations.replies" && $3 == "CRIGSES02" { c++ ; } END { print c + 0 ; }' "$rigDir/api.log" )" 0
+rigAssert "no thread of a closed session is read"                     "$( awk '$2 == "conversations.replies" && $3 == "CRIGSES02" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log" )" 0
 
 echo "-- 4. the list is kept by the sessions --"
 rigScene list 0
@@ -200,7 +200,7 @@ rigSend "RIG-QUEUED-BODY"
 rigSendEnv=""
 rigAssert "a post to a live session's thread is queued for the reader" "$( rigHits "$rigDir/send.err" 'queued as block' )" 1
 rigPush
-rigAssert "the pusher posted it"                                     "$( awk '$2 == "chat.postMessage" { c++ ; } END { print c + 0 ; }' "$rigDir/api.log" )" 1
+rigAssert "the pusher posted it"                                     "$( awk '$2 == "chat.postMessage" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log" )" 1
 rigAssert "and said nothing about a failure that never happened"      "$( rigHits "$rigWs/.local/agents/comms/log" 'could not be posted when it was sent' )" 0
 ## A post that really failed, waiting in a channel's outbox with its own reason: posted by the pusher, it says exactly that, once.
 ## The record is written as a failed send leaves it (AgentsToolsCommsCacheOutboxAppend), so this needs no five attempts of a real one.
@@ -209,7 +209,7 @@ bash -c ". '$rigHere/sh-lib/session/AgentsTools.SessionComms.decl.include' || ex
 	|| rigRefuse "the rig could not write a failed post into a channel's outbox"
 rigAssert "a post that really failed waits with its own reason"      "$( rigHits "$rigWs/.local/cache/comms/slack/slack-CRIGSES01-$rigRoot/outbox.messages.txt" 'no ok:true after 5 attempts' )" 1
 rigPush
-rigAssert "the pusher posted it"                                     "$( awk '$2 == "chat.postMessage" { c++ ; } END { print c + 0 ; }' "$rigDir/api.log" )" 1
+rigAssert "the pusher posted it"                                     "$( awk '$2 == "chat.postMessage" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log" )" 1
 rigAssert "and said it had failed, once"                             "$( rigHits "$rigWs/.local/agents/comms/log" 'could not be posted when it was sent' )" 1
 
 if [ "$rigFail" -ne 0 ] ; then

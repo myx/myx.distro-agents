@@ -144,11 +144,11 @@ AgentsToolsPublicKeysTrusted(){
 	LC_ALL=C awk '
 		/^[ \t]*(#|$)/ { next ; }
 		{
-			for ( at = 1 ; at < NF ; at++ ) { if ( $at ~ /^(ssh-|ecdsa-|sk-)/ ) { break ; } ; }
-			if ( at >= NF || $at !~ /^(ssh-|ecdsa-|sk-)/ || $(at + 1) !~ /^[A-Za-z0-9+\/=]+$/ ) { next ; }
-			comment = "" ;
-			for ( rest = at + 2 ; rest <= NF ; rest++ ) { comment = comment ( comment == "" ? "" : " " ) $rest ; }
-			printf "%d|%s|%s|%s\n", ++total, $at, $(at + 1), comment ;
+			for ( keyAt = 1 ; keyAt < NF ; keyAt++ ) { if ( $keyAt ~ /^(ssh-|ecdsa-|sk-)/ ) { break ; } ; }
+			if ( keyAt >= NF || $keyAt !~ /^(ssh-|ecdsa-|sk-)/ || $(keyAt + 1) !~ /^[A-Za-z0-9+\/=]+$/ ) { next ; }
+			commentText = "" ;
+			for ( restAt = keyAt + 2 ; restAt <= NF ; restAt++ ) { commentText = commentText ( commentText == "" ? "" : " " ) $restAt ; }
+			printf "%d|%s|%s|%s\n", ++keyTotal, $keyAt, $(keyAt + 1), commentText ;
 		}
 	' "$trustedFile"
 }

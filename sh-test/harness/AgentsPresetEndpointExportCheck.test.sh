@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigFunction="$( awk '/^DagcHarnessEndpointExport\(\)\{/ { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigTemplate" )"
+rigFunction="$( awk '/^DagcHarnessEndpointExport\(\)\{/ { onFlag = 1 ; } onFlag { print ; } onFlag && /^}/ { exit ; }' "$rigTemplate" )"
 rigExport(){ ## env assignments for the call -- `endpoint=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
 		"$BASH" -c "$rigFunction

@@ -86,7 +86,7 @@ printf '%s\n' '# console: rig access roots' \
 	'# console: rig access roots' > "$rigDir/ws/.local/agents/sessions/$rigRun/session.log"
 ## The record's own header, rewritten with its output-file inside the frontmatter, where the console reads it.
 LC_ALL=C awk -v logPath="$rigDir/ws/.local/agents/sessions/$rigRun/session.log" '
-	$0 == "---" && ++fence == 2 { print "output-file: " logPath ; }
+	$0 == "---" && ++fenceCount == 2 { print "output-file: " logPath ; }
 	{ print ; }
 ' "$rigSand/$rigRun.spawn.md" > "$rigSand/$rigRun.spawn.next" && mv -f "$rigSand/$rigRun.spawn.next" "$rigSand/$rigRun.spawn.md"
 rigConsoleResume

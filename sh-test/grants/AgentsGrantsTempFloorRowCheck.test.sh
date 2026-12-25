@@ -35,10 +35,10 @@
 ##
 ## The rig's own paths carry the segment the code filters on: `rig-temp.include.sh` puts every rig
 ## under `<workspace>/.local/agents/scratch/sh-test/`, so every rig workspace is filtered out as a
-## machine root. That is why the two given workspaces sit under the two segments on purpose, and
-## why the machine's control root is a name in the rig HOME's places registry only, never created:
-## the root list and the floor rows come from the name, and a workspace made outside the rig would
-## be a footprint this check has no business leaving.
+## machine root. That is why the two given workspaces sit under the two segments on purpose.
+## The machine's control root is a name in the rig HOME's places registry only, never created: the
+## root list and the floor rows come from the name. Its path is under `/`, not `$MMDAPP`, so a run
+## started inside a spawned workspace carries neither segment into its own control.
 ##
 ## Offline: HOME, both workspaces, the member set, the team data and the places are this rig's own;
 ## a fake curl is first on PATH.
@@ -80,7 +80,7 @@ for rigName in magic-tester magic-librarian keeper-w keeper-d ; do
 done
 ## The machine's own root, assertions 4 and 5: a name in the rig HOME's places registry, outside
 ## both segments the root list filters on, and never created (see the header).
-rigMachineRoot="${MMDAPP%/}/.local/temp/agents-grants-temp-floor-row-check-machine-ws"
+rigMachineRoot="/agents-grants-temp-floor-row-check-machine-ws-${rigTmp##*/}"
 printf 'machine-ws\t%s\n' "$rigMachineRoot" > "$rigHome/.agents/magic-team/directories.registry"
 
 rigWsMake(){ ## path, declare lines... -- a rig workspace with one source project declaring them
@@ -123,15 +123,15 @@ rigRun(){ ## workspace, operation and arguments... -- the tool there, rig HOME, 
 ## member list is never read as a pass -- else how many members hold it of how many there are.
 rigSeat(){ ## index, verb, glob
 	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
-		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { member[$1] = 1 ; }
-		$2 == seatVerb && $3 == seatGlob { held[$1]++ ; }
+		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { memberSet[$1] = 1 ; }
+		$2 == seatVerb && $3 == seatGlob { heldCount[$1]++ ; }
 		END {
-			all = 0 ; for ( one in member ) all++
-			if ( all == 0 ) { print "no-member" ; exit ; }
-			seated = 0
-			for ( one in member ) if ( ( one in held ) && held[one] == 1 ) seated++
-			if ( seated == all ) { print "all-one" ; exit ; }
-			printf "%d/%d\n", seated, all
+			allCount = 0 ; for ( memberName in memberSet ) allCount++
+			if ( allCount == 0 ) { print "no-member" ; exit ; }
+			seatedCount = 0
+			for ( memberName in memberSet ) if ( ( memberName in heldCount ) && heldCount[memberName] == 1 ) seatedCount++
+			if ( seatedCount == allCount ) { print "all-one" ; exit ; }
+			printf "%d/%d\n", seatedCount, allCount
 		}' "$1"
 }
 rigRows(){ ## index, member, verb, glob -- how many rows of that member, verb and glob

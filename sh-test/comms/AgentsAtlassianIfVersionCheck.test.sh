@@ -79,7 +79,7 @@ rigRun(){ ## words... -- one call through the tool file, rc in rigRc
 }
 rigCalls(){ cat "$rigState/calls" 2> /dev/null || : ; }
 rigErrHas(){ grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || : ; }
-rigSentWrites(){ awk '$1 != "GET" { n++ ; } END { print n + 0 ; }' "$rigState/calls" 2> /dev/null || : ; }
+rigSentWrites(){ awk '$1 != "GET" { writeCount++ ; } END { print writeCount + 0 ; }' "$rigState/calls" 2> /dev/null || : ; }
 
 rigPageId="7000000001"
 rigUpdate(){ ## words... -- the operation's fixed arguments, then the version form under test

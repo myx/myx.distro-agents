@@ -38,7 +38,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		case "$dispatchNamed" in */*|.|..) continue ;; esac
 		dispatchNames="$dispatchNames$dispatchNamed"$'\n'
 	done <<< "$dispatchRecord"$'\n'"$( AgentsToolsSpawnedSessionRecords "$handleText" own 2> /dev/null )"
-	dispatchNames="$( printf '%s\n' "$dispatchNames" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
+	dispatchNames="$( printf '%s\n' "$dispatchNames" | LC_ALL=C awk 'NF && ! seenSet[$0]++ { print ; }' 2> /dev/null )"
 	for dispatchState in $agentsBoardStates ; do
 		for dispatchNamed in $dispatchNames ; do
 			AgentsToolsBoardStatesStatePathInto dispatchPath "$dispatchState" "$dispatchNamed.md" || continue

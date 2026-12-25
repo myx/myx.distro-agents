@@ -69,7 +69,7 @@ AgentsHarnessToolWindow rigSeconds Read
 rigAssert "a tool in the table answers its own number" "$rigSeconds" "30"
 AgentsHarnessToolWindow rigSeconds rigNoSuchTool
 rigAssert "a name the table does not hold answers nothing" "[$rigSeconds]" "[]"
-rigAssert "every row sits inside the window the owner set, 10 to 300 seconds" "$( printf '%s\n' "$agentsHarnessToolWindow" | LC_ALL=C awk -F'\t' 'NF { if ( $2 < 10 || $2 > 300 || $2 !~ /^[0-9]+$/ ) { bad++ ; } ; } END { print bad + 0 ; }' )" "0"
+rigAssert "every row sits inside the window the owner set, 10 to 300 seconds" "$( printf '%s\n' "$agentsHarnessToolWindow" | LC_ALL=C awk -F'\t' 'NF { if ( $2 < 10 || $2 > 300 || $2 !~ /^[0-9]+$/ ) { badCount++ ; } ; } END { print badCount + 0 ; }' )" "0"
 rigCarried=0
 for rigSkip in Wait ThisSession TaskOutput TaskStop PostHandback BatchTools ; do AgentsHarnessToolWindow rigSeconds "$rigSkip" ; [ -z "$rigSeconds" ] || rigCarried=$(( rigCarried + 1 )) ; done
 rigAssert "and no tool that blocks by design on its own bound carries one" "$rigCarried" "0"

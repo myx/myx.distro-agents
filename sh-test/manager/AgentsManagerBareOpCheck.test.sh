@@ -59,8 +59,8 @@ rigStart(){ ## words... -- one call from the rig workspace, as the console user 
 ## How the screen was started by the last call: `none`, or `screen` and the words after its workspace and tools.
 rigStarted(){
 	awk -F'\t' -v wantScreen="$rigScreen" -v wantWs="$rigWs" -v wantTool="$rigTool" '
-		$1 == "start" { starts++ ; if ( $4 == wantScreen && $5 == "--workspace" && $6 == wantWs && $7 == "--tools" && $8 == wantTool ) { said = "screen" ; for ( f = 9 ; f <= NF ; f++ ) said = said " " $f ; } else said = "other-start" ; }
-		END { print ( starts == 0 ) ? "none" : ( starts == 1 ? said : "starts:" starts ) ; }' "$rigTmp/starts"
+		$1 == "start" { startCount++ ; if ( $4 == wantScreen && $5 == "--workspace" && $6 == wantWs && $7 == "--tools" && $8 == wantTool ) { saidText = "screen" ; for ( fieldIndex = 9 ; fieldIndex <= NF ; fieldIndex++ ) saidText = saidText " " $fieldIndex ; } else saidText = "other-start" ; }
+		END { print ( startCount == 0 ) ? "none" : ( startCount == 1 ? saidText : "starts:" startCount ) ; }' "$rigTmp/starts"
 }
 
 echo "-- 1. --manager starts the screen, and ends with its status --"

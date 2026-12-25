@@ -95,7 +95,7 @@ for rigName in RigThreadsPass RigThreadsFail ; do
 done
 
 echo "-- 3. the runner says what it ended, and the passed check's rig goes --"
-rigAssert "the runner's line names each check that left threads, and both kinds" "$( awk 'index( $0, "# AgentsRunTests.sh: ended 2 thread(s) the check left in its rigs: " ) == 1 && /comms-reader/ && /session-control/ { seen++ ; } END { print seen + 0 ; }' "$rigTmp/run.out" )" "2"
+rigAssert "the runner's line names each check that left threads, and both kinds" "$( awk 'index( $0, "# AgentsRunTests.sh: ended 2 thread(s) the check left in its rigs: " ) == 1 && /comms-reader/ && /session-control/ { seenCount++ ; } END { print seenCount + 0 ; }' "$rigTmp/run.out" )" "2"
 rigAssert "the passed check's rig is removed, the failed check's kept" "$( [ -e "$( cat "$rigTmp/RigThreadsPass.rig" )" ] && printf kept || printf removed ) $( [ -e "$( cat "$rigTmp/RigThreadsFail.rig" )" ] && printf kept || printf removed )" "removed kept"
 
 if [ "$rigFails" -gt 0 ] ; then

@@ -58,7 +58,7 @@ echo "-- 3. the two readers agree --"
 rigAssert "the same tool names, in the same order" "$( cmp -s "$rigTmp/sourced.names" "$rigTmp/mirror.names" && printf same || printf differ )" "same"
 
 echo "-- 4. the control: one dropped comma breaks the list --"
-LC_ALL=C awk 'done == 0 && /\},$/ { sub( /,$/, "" ) ; done = 1 ; } { print ; }' "$rigTools" > "$rigTmp/broken-tools.json"
+LC_ALL=C awk 'doneFlag == 0 && /\},$/ { sub( /,$/, "" ) ; doneFlag = 1 ; } { print ; }' "$rigTools" > "$rigTmp/broken-tools.json"
 rigAssert "the copy is one byte shorter than the file" "$(( $( wc -c < "$rigTools" ) - $( wc -c < "$rigTmp/broken-tools.json" ) ))" "1"
 rigAssert "the copy no longer parses" "$( rigNames "$rigTmp/broken-tools.json" | sed -n 1p )" "broken"
 

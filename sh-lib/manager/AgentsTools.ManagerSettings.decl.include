@@ -164,7 +164,7 @@ AgentsToolsManagerSettingsCli(){
 		cliLegs="$cliLegs$cliName"$'\n'"$cliFile"$'\n'
 		cliKnown="$cliKnown"$'\n'"$cliName"
 	done
-	cliKnown="$( printf '%s\n' "$cliKnown" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
+	cliKnown="$( printf '%s\n' "$cliKnown" | LC_ALL=C awk 'NF && ! seenSet[$0]++ { print ; }' 2> /dev/null )"
 	for cliName in $cliKnown ; do
 		cliKeys="" ; cliUsable="no" ; cliFile="" ; cliLeg=""
 		## A vendor name is never a leg's: it means the vendor's own binary, named without -native.

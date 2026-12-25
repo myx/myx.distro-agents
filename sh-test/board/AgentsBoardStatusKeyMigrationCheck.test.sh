@@ -39,10 +39,10 @@ rigAssert(){ ## what is asserted, got, want
 ## How many frontmatter `status: ` lines a file carries: the body is not the frontmatter.
 rigFmKeyCount(){ ## item file
 	awk '
-		NR == 1 && $0 != "---" { body = 1 ; }
-		NR > 1 && $0 == "---" { body = 1 ; }
-		!body && index($0, "status: ") == 1 { n++ ; }
-		END { print n + 0 ; }
+		NR == 1 && $0 != "---" { bodyFlag = 1 ; }
+		NR > 1 && $0 == "---" { bodyFlag = 1 ; }
+		!bodyFlag && index($0, "status: ") == 1 { keyCount++ ; }
+		END { print keyCount + 0 ; }
 	' "$1"
 }
 

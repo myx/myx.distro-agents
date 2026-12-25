@@ -53,7 +53,7 @@ rigEffort(){ ## none form, effort -- what the wire is given: reasoning effort, t
 ## The hard margin (AgentsHarnessLimits.decl.include): the restart comes no later than the window less the
 ## output and less 5% of the window, whatever set the threshold. An expected "window output threshold ..." takes that cap.
 rigCap(){ ## "window output threshold rest..."
-	printf '%s\n' "$1" | awk '{ cap = $1 - $2 - int( $1 * 5 / 100 ) ; if ( $3 + 0 > cap ) { $3 = cap ; } print ; }'
+	printf '%s\n' "$1" | awk '{ capLimit = $1 - $2 - int( $1 * 5 / 100 ) ; if ( $3 + 0 > capLimit ) { $3 = capLimit ; } print ; }'
 }
 rigCase(){ ## wrapper, table, model, want "window output threshold noneform"
 	rigAssert "$1: $3" "$( rigJudge "$2" "$3" )" "$( rigCap "$4" )"

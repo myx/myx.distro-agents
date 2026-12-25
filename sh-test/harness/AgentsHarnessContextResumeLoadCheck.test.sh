@@ -56,7 +56,7 @@ LC_ALL=C awk -v contextMode=extract -v extractDir="$rigTmp/x" -f "$rigPackage/sh
 	-f "$rigPackage/sh-lib/harness/AgentsHarnessContextTranscript.awk" "$rigKeep" > /dev/null || {
 	echo "⛔ ERROR: the records of the kept file could not be read back, so nothing is asserted: $rigKeep" >&2 ; exit 1 ; }
 rigAssert "three messages: the two kept records, then the corrections" "$( LC_ALL=C grep -c . "$rigTmp/loaded" )" 3
-rigAssert "no loaded record is empty" "$( LC_ALL=C awk 'length($0) == 0 { empty++ ; } END { print empty + 0 ; }' "$rigTmp/loaded" )" 0
+rigAssert "no loaded record is empty" "$( LC_ALL=C awk 'length($0) == 0 { emptyCount++ ; } END { print emptyCount + 0 ; }' "$rigTmp/loaded" )" 0
 rigAssert "the first record is the kept file's own bytes" "$( sed -n 1p "$rigTmp/loaded" )" "$( cat "$rigTmp/x/rec.1" )"
 rigAssert "the second record is the kept file's own bytes" "$( sed -n 2p "$rigTmp/loaded" )" "$( cat "$rigTmp/x/rec.2" )"
 rigAssert "the corrections follow the kept records" "$( sed -n 3p "$rigTmp/loaded" | grep -c -F 'RIG-CORRECTIONS' )" 1

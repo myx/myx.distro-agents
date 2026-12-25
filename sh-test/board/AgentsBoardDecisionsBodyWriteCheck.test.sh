@@ -48,7 +48,7 @@ rigRun(){ ## dispatcher-fn, outname, args...
 		bash "$rigFn" "$@" ) > "$rigOut/$opOut.out" 2> "$rigOut/$opOut.err" || rigRc=$?
 }
 rigDecisions(){ ## item file -> its Decisions section lines, in file order
-	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1" 2> /dev/null
+	awk '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- / { print ; }' "$1" 2> /dev/null
 }
 ## The whole document writer B hands over, with real newlines. A second argument
 ## appends a Decisions block the writer built itself.

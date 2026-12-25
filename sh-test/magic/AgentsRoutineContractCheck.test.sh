@@ -50,7 +50,7 @@ rigFront(){ ## file -- its first frontmatter block
 }
 ## The Frontmatter entry as the contract writes it: its own line and the indented sub-bullets under it, since the keys stand
 ## across them (mandatory on one, optional on the next), and a reader of the contract reads the entry, not one line of it.
-rigFrontLine="$( awk '/^- Frontmatter[^:]*:/ { grab = 1 ; print ; next ; } grab && /^[ \t]+/ { print ; next ; } { grab = 0 ; }' "$rigContract" )"
+rigFrontLine="$( awk '/^- Frontmatter[^:]*:/ { grabFlag = 1 ; print ; next ; } grabFlag && /^[ \t]+/ { print ; next ; } { grabFlag = 0 ; }' "$rigContract" )"
 rigHas(){ ## text, fixed string -- yes or no
 	if printf '%s\n' "$1" | grep -q -F -- "$2" ; then printf 'yes' ; else printf 'no' ; fi
 }

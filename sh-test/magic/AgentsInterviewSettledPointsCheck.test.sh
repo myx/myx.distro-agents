@@ -36,9 +36,9 @@ rigStepNumber(){ ## routine file, step name
 		inSteps && /^# / { exit ; }
 		inSteps && /^[0-9]+\. \*\*/ {
 			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( index( $0, "**" wantName "**" ) > 0 ) { print stepNumber ; found = 1 ; exit ; }
+			if ( index( $0, "**" wantName "**" ) > 0 ) { print stepNumber ; foundFlag = 1 ; exit ; }
 		}
-		END { if ( ! found ) { print "none" ; } ; }
+		END { if ( ! foundFlag ) { print "none" ; } ; }
 	' "$1"
 }
 ## The tab-separated tabs of the numbered step region: the step's own tabs and its numbered sub-tabs.
@@ -47,12 +47,12 @@ rigStepLines(){ ## routine file, step number
 		/^# Steps$/ { inSteps = 1 ; next ; }
 		inSteps && /^# / { exit ; }
 		inSteps && /^[0-9]+\. / {
-			if ( taking ) { exit ; }
+			if ( takingFlag ) { exit ; }
 			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { taking = 1 ; }
+			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; }
 			next
 		}
-		taking { print ; }
+		takingFlag { print ; }
 	' "$1"
 }
 

@@ -57,9 +57,9 @@ rigContact --id chief --name Chief --email chief@example.org --tier tier-owner
 rigListFile="$rigHere/rig/rig-api-ops.list"
 
 echo "-- 1. the operation list --"
-rigAssert "the list stands, and each row has four TAB-separated fields: an operation, its family, its kind and its minimum tier" "$( [ -f "$rigListFile" ] && awk -F'\t' '/^#/ || NF == 0 { next ; } NF != 4 { bad++ ; } END { print ( bad + 0 ) ; }' "$rigListFile" || echo missing )" "0"
-rigAssert "each kind is read, write, console, spawn or session, and each minimum a contact tier or grant-only" "$( awk -F'\t' '/^#/ || NF == 0 { next ; } $3 !~ /^(read|write|console|spawn|session)$/ || $4 !~ /^(tier-(moot|contact|client|admin|owner)|grant-only)$/ { bad++ ; } END { print ( bad + 0 ) ; }' "$rigListFile" 2> /dev/null || echo missing )" "0"
-rigAssert "each operation is listed once, and the list is not empty" "$( awk -F'\t' '/^#/ || NF == 0 { next ; } { rows++ ; if ( $1 in seen ) dup++ ; seen[$1] = 1 ; } END { print ( dup + 0 ) ( rows > 0 ? " rows" : " none" ) ; }' "$rigListFile" 2> /dev/null || echo missing )" "0 rows"
+rigAssert "the list stands, and each row has four TAB-separated fields: an operation, its family, its kind and its minimum tier" "$( [ -f "$rigListFile" ] && awk -F'\t' '/^#/ || NF == 0 { next ; } NF != 4 { badCount++ ; } END { print ( badCount + 0 ) ; }' "$rigListFile" || echo missing )" "0"
+rigAssert "each kind is read, write, console, spawn or session, and each minimum a contact tier or grant-only" "$( awk -F'\t' '/^#/ || NF == 0 { next ; } $3 !~ /^(read|write|console|spawn|session)$/ || $4 !~ /^(tier-(moot|contact|client|admin|owner)|grant-only)$/ { badCount++ ; } END { print ( badCount + 0 ) ; }' "$rigListFile" 2> /dev/null || echo missing )" "0"
+rigAssert "each operation is listed once, and the list is not empty" "$( awk -F'\t' '/^#/ || NF == 0 { next ; } { rowCount++ ; if ( $1 in seenSet ) dupCount++ ; seenSet[$1] = 1 ; } END { print ( dupCount + 0 ) ( rowCount > 0 ? " rows" : " none" ) ; }' "$rigListFile" 2> /dev/null || echo missing )" "0 rows"
 
 echo "-- 2. the tool word and the target --"
 rigAssert "rig is a tool an entry may name, and a made-up word is not (the control)" "$( rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; AgentsToolsPermissionHoldsEntryToolKnown rig && printf yes || printf no ; AgentsToolsPermissionHoldsEntryToolKnown riggy && printf yes || printf no' )" "yesno"

@@ -51,7 +51,7 @@ rigAssert "no guard was written again" "$( rigStamps )" "$rigBefore"
 echo "-- control: a guard whose text differs is written again --"
 printf '# changed\n' >> "$rigGuards/ln" || rigRefuse "the ln guard could not be changed"
 rigMake
-rigAssert "the changed guard holds no change any more" "$( awk '$0 == "# changed" { seen++ ; } END { print seen + 0 ; }' "$rigGuards/ln" )" 0
+rigAssert "the changed guard holds no change any more" "$( awk '$0 == "# changed" { seenCount++ ; } END { print seenCount + 0 ; }' "$rigGuards/ln" )" 0
 
 echo "-- a process that finds the folder made still names its BASH_ENV file, and that file loads no include --"
 rigEnvNamed="$( ( MMDAPP="$rigTmp/ws" env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -u MDAT_GIT_GUARD_CHAIN bash -c '

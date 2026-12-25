@@ -170,7 +170,7 @@ rigAssert "asked of the human-owner: one confirmation, in the thread of the ask,
 	"$( rigCount 'Read: `yes` by human-owner' ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000003.000101:$( rigTo "$rigAsker" "$rigOwner" )"
 rigStart readForward
 rigId="$( rigAsk readback "$rigAnswerer" 1700000003.000201 --addressees URIGANSW1 )"
-LC_ALL=C awk '$0 == "asked-at: " substr( $0, 11 ) && ! done { print "forward-channel: DRIGFWD01" ; print "forward-ts: 1700000003.000301" ; print "forward-addressees: URIGOWNER" ; done = 1 ; } { print ; }' "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"
+LC_ALL=C awk '$0 == "asked-at: " substr( $0, 11 ) && ! doneFlag { print "forward-channel: DRIGFWD01" ; print "forward-ts: 1700000003.000301" ; print "forward-addressees: URIGOWNER" ; doneFlag = 1 ; } { print ; }' "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"
 rigThread 1700000003.000201 ''
 rigThread 1700000003.000301 '{"ts":"1700000003.000302","user":"URIGOWNER","text":"yes"}'
 rigOp --intern-op-escalation-read "$rigAsker" "$rigId"

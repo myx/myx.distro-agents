@@ -269,10 +269,10 @@
 					communication-channel-id) reactTo="${reactValue#slack:}" ;;
 				esac
 			done < <( LC_ALL=C awk '
-				$0 == "---" { dashes++ ; if ( dashes == 2 ) { exit ; } next ; }
-				dashes == 1 {
-					colon = index($0, ": ") ;
-					if ( colon > 1 ) { printf "%s\t%s\n", substr($0, 1, colon - 1), substr($0, colon + 2) ; }
+				$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } next ; }
+				dashCount == 1 {
+					colonAt = index($0, ": ") ;
+					if ( colonAt > 1 ) { printf "%s\t%s\n", substr($0, 1, colonAt - 1), substr($0, colonAt + 2) ; }
 				}
 			' "$pendingFile" )
 			if [ -n "$reactOwner" ] && [ -n "$reactChannel" ] ; then

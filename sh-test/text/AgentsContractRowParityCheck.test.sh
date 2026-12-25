@@ -20,16 +20,16 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## segment, so a board item and an inbox item are compared apart while every board contract is compared together.
 rigRows(){ ## contracts-dir
 	awk -F'\t' '/^\| `mark` \|/ {
-		name = FILENAME ; sub( /.*\//, "", name ) ; sub( /\.contract\.format\.md$/, "", name )
-		kind = name ; sub( /-item$/, "-item", kind ) ; sub( /\.[^.]*$/, "", kind )
-		printf "%s\t%s\n", kind, $0
+		nameText = FILENAME ; sub( /.*\//, "", nameText ) ; sub( /\.contract\.format\.md$/, "", nameText )
+		kindName = nameText ; sub( /-item$/, "-item", kindName ) ; sub( /\.[^.]*$/, "", kindName )
+		printf "%s\t%s\n", kindName, $0
 	}' "$1"/*.contract.format.md 2>/dev/null
 }
 ## The rows that break the rule: a kind holding more than one distinct row.
 rigOffenders(){ ## rows
 	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' 'NF {
-		key = $1 SUBSEP $0 ; if ( seen[key]++ ) next ; kinds[$1]++ ; rows[$1] = rows[$1] "\n  " substr( $0, length( $1 ) + 2 )
-	} END { for ( k in kinds ) if ( kinds[k] > 1 ) printf "%s: %d rows%s\n", k, kinds[k], rows[k] ; }'
+		keyName = $1 SUBSEP $0 ; if ( seenSet[keyName]++ ) next ; kindCount[$1]++ ; rowList[$1] = rowList[$1] "\n  " substr( $0, length( $1 ) + 2 )
+	} END { for ( kindKey in kindCount ) if ( kindCount[kindKey] > 1 ) printf "%s: %d rows%s\n", kindKey, kindCount[kindKey], rowList[kindKey] ; }'
 }
 
 rigFails=0 rigPasses=0

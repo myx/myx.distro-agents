@@ -521,7 +521,7 @@
 					fi
 				fi
 			done
-			waitDeferred="$( printf '%s\n' $waitDeferred | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+			waitDeferred="$( printf '%s\n' $waitDeferred | LC_ALL=C awk 'NF && ! seenSet[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
 			waitDeferred="${waitDeferred% }"
 			[ "$waitOutcome" != "LOST" ] || break
 			[ "$waitOutcome" != "RECEIVED" ] || break

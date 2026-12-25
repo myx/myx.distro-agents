@@ -48,7 +48,7 @@ case "$1" in
 					[ -n "$ownName" ] || continue
 					case "$ownName" in *.md) ;; *) ownName="$ownName.md" ;; esac
 					names+=( "$ownName" )
-				done <<< "$( LC_ALL=C awk '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && ( index( $0, "spawns: " ) == 1 || index( $0, "spawned-by: " ) == 1 ) { v = $0 ; sub( /^[a-z-]+: /, "", v ) ; print v ; }' "$ownRecord" )"
+				done <<< "$( LC_ALL=C awk '$0 == "---" { if ( ++frontCount == 2 ) exit ; next ; } frontCount == 1 && ( index( $0, "spawns: " ) == 1 || index( $0, "spawned-by: " ) == 1 ) { valueText = $0 ; sub( /^[a-z-]+: /, "", valueText ) ; print valueText ; }' "$ownRecord" )"
 				break
 			done
 		fi

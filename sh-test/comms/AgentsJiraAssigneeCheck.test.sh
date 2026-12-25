@@ -113,7 +113,7 @@ rigCreates(){ ## -- how many creates the fake site was asked to make
 	rigCalls | grep -c 'POST /rest/api/3/issue' || :
 }
 rigForeign(){ ## -- how many logged calls went to a host that does not end `.invalid`
-	rigCalls | awk '$1 !~ /\.invalid$/ { n++ ; } END { print n + 0 ; }'
+	rigCalls | awk '$1 !~ /\.invalid$/ { callCount++ ; } END { print callCount + 0 ; }'
 }
 rigContactsRecord(){ ## id, the words of --collect-contact after it
 	local recordId="$1" ; shift
@@ -179,7 +179,7 @@ rigAssert "with learning on it is put to him, and the create is refused" \
 rigAssert "and nothing was written for it"        "$( rigCreated | grep -c '{' )" 1
 rigAssert "and one ask stands open, to him"       "$( rigPendings )" 1
 rigAssert "the ask is posted in his own conversation, names the contact and the project, and asks once" \
-	"$( awk '$0 == "address-to: human-owner" { addressee = 1 ; } $0 == "request-of: dave" { of = 1 ; } index( $0, "request-what: the Jira assignment of RIG to the contact dave" ) == 1 { what = 1 ; } END { printf "%d:%d", addressee + 0, of + what ; }' "$rigWs"/.local/questions/*.md 2> /dev/null )" "1:2"
+	"$( awk '$0 == "address-to: human-owner" { addresseeFlag = 1 ; } $0 == "request-of: dave" { requestOfFlag = 1 ; } index( $0, "request-what: the Jira assignment of RIG to the contact dave" ) == 1 { requestWhatFlag = 1 ; } END { printf "%d:%d", addresseeFlag + 0, requestOfFlag + requestWhatFlag ; }' "$rigWs"/.local/questions/*.md 2> /dev/null )" "1:2"
 rigCreate "$rigTmp/l3" --assignee dave
 rigAssert "asking again the same assignment joins the one ask, and asks him nothing new" \
 	"$rigRc:$( rigPendings )" "1:1"

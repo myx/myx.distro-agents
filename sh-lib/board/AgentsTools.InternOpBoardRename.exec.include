@@ -80,18 +80,18 @@ case "$1" in
 				renameTmp="$( mktemp "$f.XXXXXX" )" && cp -p "$f" "$renameTmp" || { [ -z "$renameTmp" ] || rm -f "$renameTmp" ; echo "$MDSC_CMD: board-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				LC_ALL=C awk '
 					BEGIN {
-						old = ENVIRON["MDAT_RENAME_OLD"] ;
-						new = ENVIRON["MDAT_RENAME_NEW"] ;
-						oldLen = length(old) ;
+						oldText = ENVIRON["MDAT_RENAME_OLD"] ;
+						newText = ENVIRON["MDAT_RENAME_NEW"] ;
+						oldLen = length(oldText) ;
 					}
 					{
-						line = $0 ;
-						out = "" ;
-						while ( oldLen > 0 && (p = index(line, old)) > 0 ) {
-							out = out substr(line, 1, p - 1) new ;
-							line = substr(line, p + oldLen) ;
+						lineText = $0 ;
+						outText = "" ;
+						while ( oldLen > 0 && (posAt = index(lineText, oldText)) > 0 ) {
+							outText = outText substr(lineText, 1, posAt - 1) newText ;
+							lineText = substr(lineText, posAt + oldLen) ;
 						}
-						print out line ;
+						print outText lineText ;
 					}
 				' "$f" > "$renameTmp"
 				mv -f "$renameTmp" "$f" || { rm -f "$renameTmp" ; echo "$MDSC_CMD: board-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }

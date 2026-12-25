@@ -33,7 +33,7 @@ rigRules="$( LC_ALL=C awk '/^# Contract$/ { inContract = 1 ; next ; } inContract
 rigAppliedRule="$( printf '%s\n' "$rigRules" | LC_ALL=C grep -F -- '`{{applied}}` is what the apply tool applied' )"
 
 echo "-- 1. control: the form is there, and its contract holds rule lines --"
-rigAssert "the form's contract holds rule lines" "$( printf '%s\n' "$rigRules" | LC_ALL=C awk 'NF { n++ ; } END { print ( n > 0 ? "some" : "none" ) ; }' )" "some"
+rigAssert "the form's contract holds rule lines" "$( printf '%s\n' "$rigRules" | LC_ALL=C awk 'NF { ruleCount++ ; } END { print ( ruleCount > 0 ? "some" : "none" ) ; }' )" "some"
 rigAssert "and the applied rule is one of them" "$( printf '%s\n' "$rigAppliedRule" | LC_ALL=C awk 'END { print NR ; }' )" "1"
 
 echo "-- 2. the applied rule names the path, the workspace and the read-back --"

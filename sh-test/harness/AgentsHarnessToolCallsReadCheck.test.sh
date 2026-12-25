@@ -30,8 +30,8 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 rigLift="$( awk '
 	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessFileText|AgentsHarnessToolCallsRead)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 4 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 4 ) exit 1 ; }
 ' <( rigHarnessCat ) )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.decl.include"
 
 rigPass=0

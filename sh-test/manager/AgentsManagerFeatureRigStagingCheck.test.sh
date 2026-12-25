@@ -75,7 +75,7 @@ rigAssert "the family is now at .local/myx/mdci-packages-myx, as an installed ri
 rigRun "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --manager-feature-list
 rigAssert "the console's own tool ends 0 and names both features" "$( printf '%s' "$rigRc" ) $( rigNamesBoth )" "0 both"
 rigAssert "each of the two is a feature row of eleven fields carrying a state word the screen colours" \
-	"$( awk -F'\t' '$1 != "feature" { next ; } $2 == "setup.feature-lancedb" || $2 == "setup.feature-local-ai" { seen++ ; if ( NF == 11 && ( $4 == "installed" || $4 == "not-installed" || $4 == "broken" || $4 == "unsupported" ) ) { held++ ; } ; } END { printf "%s %s", seen+0, held+0 ; ;}' "$rigTmp/out" )" "2 2"
+	"$( awk -F'\t' '$1 != "feature" { next ; } $2 == "setup.feature-lancedb" || $2 == "setup.feature-local-ai" { seenCount++ ; if ( NF == 11 && ( $4 == "installed" || $4 == "not-installed" || $4 == "broken" || $4 == "unsupported" ) ) { heldCount++ ; } ; } END { printf "%s %s", seenCount+0, heldCount+0 ; ;}' "$rigTmp/out" )" "2 2"
 echo "-- 2. and through the console's own tool --"
 rigRun "$rigWs/.local/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh" --manager-feature-list
 rigAssert "DistroLocalTools --manager-feature-list ends 0 and names the same two features" \

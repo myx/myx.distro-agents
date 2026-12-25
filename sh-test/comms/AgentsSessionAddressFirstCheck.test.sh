@@ -230,6 +230,8 @@ rigMakeWorkspace(){ ## kind -- makes the workspace, its settings and its fake co
 		printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n'
 		## The tooling thread exists only where an event-track conversation is configured, and `none` has no thread of either kind.
 		[ "$rigMakeKind" = "none" ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n'
+		## A session records the tier its start settles, and the tier names the channel before the kind does: the full kind is the shared tier, its session thread.
+		[ "$rigMakeKind" != "full" ] || printf 'SECURITY_TIER_DEFAULT=shared\n'
 	} > "$rigWs/.local/.agents/magic-team.agent.env"
 	## The console the spawn proxy launches records the dispatch and starts no model.
 	printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: records the dispatch and marks the launch.' \

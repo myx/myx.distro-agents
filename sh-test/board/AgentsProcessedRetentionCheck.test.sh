@@ -54,7 +54,7 @@ prAssert "the referenced old item is kept" "$( [ -e "$prProcessed/task-20261101T
 prAssert "and one named by a stem of several words, with a full stop after it" "$( [ -e "$prProcessed/verbatim-record-20261101T0000Z-said-old.md" ] && echo kept || echo deleted )" "kept"
 prAssert "and so is the old item a backlog item names" "$( [ -e "$prProcessed/task-20261101T0000Z-backlog-referenced-old.md" ] && echo kept || echo deleted )" "kept"
 prAssert "the new unreferenced item is kept" "$( [ -e "$prProcessed/task-20261125T0000Z-unreferenced-new.md" ] && echo kept || echo deleted )" "kept"
-prAssert "one line says what it removed" "$( printf '%s\n' "$prOut" | awk '/removed 3 unreferenced item/ { seen++ ; } END { print seen + 0 ; }' )" "1"
+prAssert "one line says what it removed" "$( printf '%s\n' "$prOut" | awk '/removed 3 unreferenced item/ { seenCount++ ; } END { print seenCount + 0 ; }' )" "1"
 prAssert "the deletions of each store take one rm, two stores here" "$( awk 'END { print NR ; }' "$prRoot/rm.log" )" "2"
 if [ "$prFails" -ne 0 ] ; then
 	echo "⛔ PROCESSED RETENTION CHECK FAILED: $prFails of $(( prPasses + prFails )) assertion(s)" >&2 ; exit 1

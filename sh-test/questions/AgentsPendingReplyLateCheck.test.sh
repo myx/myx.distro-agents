@@ -97,7 +97,7 @@ rigNotes(){ ## fixed text -- how many notes in the coordinator's inbox hold it (
 	printf '%s' "$noteCount"
 }
 rigReads(){ ## -- how many thread reads the fake Slack has served
-	awk '$0 == "conversations.replies" { hits++ ; } END { print hits + 0 ; }' "$RIG_CURL_LOG"
+	awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
 }
 rigPostHolding(){ ## fixed text -- how many posted bodies hold it
 	local postFile postCount=0

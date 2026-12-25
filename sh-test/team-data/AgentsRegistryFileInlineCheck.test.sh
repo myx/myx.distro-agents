@@ -18,32 +18,32 @@ rigAssert(){ ## what, got, want
 
 echo "-- 1. every guard names a function its file defines --"
 rigUndefined="$( cd "$rigPkg" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' \) -print | LC_ALL=C sort | LC_ALL=C xargs awk '
-	FNR == 1 { file = FILENAME ; files[ file ] = 1 ; }
-	match( $0, /^[ \t]*[A-Za-z_][A-Za-z0-9_]*\(\)/ ) { name = substr( $0, RSTART, RLENGTH ) ; sub( /^[ \t]*/, "", name ) ; sub( /\(\)$/, "", name ) ; defines[ file SUBSEP name ] = 1 ; }
+	FNR == 1 { fileName = FILENAME ; fileSet[ fileName ] = 1 ; }
+	match( $0, /^[ \t]*[A-Za-z_][A-Za-z0-9_]*\(\)/ ) { nameText = substr( $0, RSTART, RLENGTH ) ; sub( /^[ \t]*/, "", nameText ) ; sub( /\(\)$/, "", nameText ) ; defineSet[ fileName SUBSEP nameText ] = 1 ; }
 	/^(type [A-Za-z_][A-Za-z0-9_]* > \/dev\/null 2>&1 \|\| )?\. "\$MDLT_ORIGIN\/myx\/myx\.distro-agents\/sh-lib\// {
-		target = $0 ; sub( /^.*\/myx\.distro-agents\//, "", target ) ; sub( /".*$/, "", target ) ; loads[ file, ++loadCount[ file ] ] = target ;
+		targetPath = $0 ; sub( /^.*\/myx\.distro-agents\//, "", targetPath ) ; sub( /".*$/, "", targetPath ) ; loadList[ fileName, ++loadCount[ fileName ] ] = targetPath ;
 	}
 	match( $0, /type [A-Za-z_][A-Za-z0-9_]* > \/dev\/null 2>&1 \|\| \. "\$MDLT_ORIGIN\/myx\/myx\.distro-agents\/sh-lib\/[^"]+"/ ) {
-		guard = substr( $0, RSTART, RLENGTH ) ; name = guard ; sub( /^type /, "", name ) ; sub( / .*$/, "", name ) ;
-		target = guard ; sub( /^.*\/myx\.distro-agents\//, "", target ) ; sub( /"$/, "", target ) ;
-		guards[ ++guardCount ] = file " " name " " target ;
+		guardText = substr( $0, RSTART, RLENGTH ) ; nameText = guardText ; sub( /^type /, "", nameText ) ; sub( / .*$/, "", nameText ) ;
+		targetPath = guardText ; sub( /^.*\/myx\.distro-agents\//, "", targetPath ) ; sub( /"$/, "", targetPath ) ;
+		guardList[ ++guardCount ] = fileName " " nameText " " targetPath ;
 	}
-	function reaches( start, name,    stack, depth, seen, at, step ) {
-		depth = 1 ; stack[ 1 ] = start ;
-		while ( depth > 0 ) {
-			at = stack[ depth-- ] ;
-			if ( at in seen ) continue ;
-			seen[ at ] = 1 ;
-			if ( ( at SUBSEP name ) in defines ) return 1 ;
-			for ( step = 1 ; step <= loadCount[ at ] ; step++ ) stack[ ++depth ] = loads[ at, step ] ;
+	function isReached( startFile, nameText,    stackList, stackDepth, seenSet, nodeName, stepAt ) {
+		stackDepth = 1 ; stackList[ 1 ] = startFile ;
+		while ( stackDepth > 0 ) {
+			nodeName = stackList[ stackDepth-- ] ;
+			if ( nodeName in seenSet ) continue ;
+			seenSet[ nodeName ] = 1 ;
+			if ( ( nodeName SUBSEP nameText ) in defineSet ) return 1 ;
+			for ( stepAt = 1 ; stepAt <= loadCount[ nodeName ] ; stepAt++ ) stackList[ ++stackDepth ] = loadList[ nodeName, stepAt ] ;
 		}
 		return 0 ;
 	}
 	END {
-		for ( at = 1 ; at <= guardCount ; at++ ) {
-			split( guards[ at ], part, " " ) ;
-			if ( !( part[ 3 ] in files ) ) { print part[ 1 ] ": " part[ 2 ] " -> " part[ 3 ] " (no such file)" ; continue ; }
-			if ( !reaches( part[ 3 ], part[ 2 ] ) ) print part[ 1 ] ": " part[ 2 ] " -> " part[ 3 ] ;
+		for ( guardAt = 1 ; guardAt <= guardCount ; guardAt++ ) {
+			split( guardList[ guardAt ], partList, " " ) ;
+			if ( !( partList[ 3 ] in fileSet ) ) { print partList[ 1 ] ": " partList[ 2 ] " -> " partList[ 3 ] " (no such file)" ; continue ; }
+			if ( !isReached( partList[ 3 ], partList[ 2 ] ) ) print partList[ 1 ] ": " partList[ 2 ] " -> " partList[ 3 ] ;
 		}
 	}
 ' | LC_ALL=C sort -u | tr '\n' ';' )"

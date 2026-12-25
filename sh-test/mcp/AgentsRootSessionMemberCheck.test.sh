@@ -53,7 +53,7 @@ rigActing(){ ## session id -- what the helper resolves for a call that carries t
 	env -i HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$1" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" ; AgentsToolsActingMemberInto actingOut ; printf "%s" "$actingOut"'
 }
 rigKeys(){ ## record file -- the keys of its front matter, one line, the person's own line left out
-	awk -F ': ' '$0 == "---" { fence++ ; next ; } fence == 1 && $1 != "for-member" { printf "%s ", $1 ; }' "$1"
+	awk -F ': ' '$0 == "---" { fenceCount++ ; next ; } fenceCount == 1 && $1 != "for-member" { printf "%s ", $1 ; }' "$1"
 }
 
 echo "-- 1. the case: a server pid that reads as no process --"

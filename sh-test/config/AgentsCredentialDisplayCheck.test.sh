@@ -90,7 +90,7 @@ rigUrlPassword="$( rigValue urlpwRIGh 40 5 )"
 ( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTool" --manager-config-digest --full ) > "$rigTmp/out.full" 2> "$rigTmp/err.full" < /dev/null
 rigShown(){ ## subject, group, key -- the value field of that line, `absent` where no such line; in the digest in full where rigFull is set
-	awk -F'\t' -v wantSubject="$1" -v wantGroup="$2" -v wantKey="$3" '$1 == "line" && $2 == wantSubject && $3 == wantGroup && $4 == wantKey { print $6 ; found = 1 ; exit ; } END { if ( !found ) print "absent" ; }' "$rigTmp/out${rigFull:+.full}"
+	awk -F'\t' -v wantSubject="$1" -v wantGroup="$2" -v wantKey="$3" '$1 == "line" && $2 == wantSubject && $3 == wantGroup && $4 == wantKey { print $6 ; foundFlag = 1 ; exit ; } END { if ( !foundFlag ) print "absent" ; }' "$rigTmp/out${rigFull:+.full}"
 }
 
 echo "-- control: the digest lists each credential of the scope --"

@@ -98,34 +98,34 @@ AgentsToolsVoicePass(){ ## member -- a rendering on stdin, its voice messages in
 "
 	done <<< "$( printf '%s\n' "$voicePassRender" | LC_ALL=C awk '
 		{
-			line = $0
-			while (( at = index(line, "[file: ") ) > 0) {
-				rest = substr(line, at + 7)
-				id = rest ; sub(/ .*/, "", id)
-				ann = rest ; sub(/\].*/, "", ann)
-				if (ann ~ /, audio\//) print id
-				line = substr(rest, length(ann) + 2)
+			lineText = $0
+			while (( atPos = index(lineText, "[file: ") ) > 0) {
+				restText = substr(lineText, atPos + 7)
+				idText = restText ; sub(/ .*/, "", idText)
+				annText = restText ; sub(/\].*/, "", annText)
+				if (annText ~ /, audio\//) print idText
+				lineText = substr(restText, length(annText) + 2)
 			}
 		}' | LC_ALL=C sort -u )"
 	printf '%s' "$voicePassRender" | VOICE_TRANSCRIPTS="$voicePassMap" LC_ALL=C awk '
 		BEGIN {
-			count = split(ENVIRON["VOICE_TRANSCRIPTS"], rows, "\n")
-			for (row = 1 ; row <= count ; row++) {
-				at = index(rows[row], "\t")
-				if (at > 0) words[substr(rows[row], 1, at - 1)] = substr(rows[row], at + 1)
+			rowCount = split(ENVIRON["VOICE_TRANSCRIPTS"], rowList, "\n")
+			for (rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++) {
+				atPos = index(rowList[rowIndex], "\t")
+				if (atPos > 0) wordList[substr(rowList[rowIndex], 1, atPos - 1)] = substr(rowList[rowIndex], atPos + 1)
 			}
 		}
 		{
-			out = "" ; line = $0
-			while (( at = index(line, "[file: ") ) > 0) {
-				out = out substr(line, 1, at - 1)
-				rest = substr(line, at + 7)
-				id = rest ; sub(/ .*/, "", id)
-				ann = rest ; sub(/\].*/, "", ann)
-				if ((ann ~ /, audio\//) && (id in words)) out = out words[id]
-				else out = out "[file: " ann "]"
-				line = substr(rest, length(ann) + 2)
+			outText = "" ; lineText = $0
+			while (( atPos = index(lineText, "[file: ") ) > 0) {
+				outText = outText substr(lineText, 1, atPos - 1)
+				restText = substr(lineText, atPos + 7)
+				idText = restText ; sub(/ .*/, "", idText)
+				annText = restText ; sub(/\].*/, "", annText)
+				if ((annText ~ /, audio\//) && (idText in wordList)) outText = outText wordList[idText]
+				else outText = outText "[file: " annText "]"
+				lineText = substr(restText, length(annText) + 2)
 			}
-			print out line
+			print outText lineText
 		}'
 }

@@ -55,7 +55,7 @@ AgentsToolsSessionProjectsRebuilt(){ ## session
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
 		AgentsContext --distro-from-source || { echo "⛔ ERROR: AgentsToolsSessionProjectsRebuilt: cannot establish an input spec for workspace ${MMDAPP:-}" >&2 ; exit 1 ; }
 		Require ListDistroProjects || :
-		Distro ListDistroProjects "${projArgs[@]}" < /dev/null | awk '!seen[$0]++'
+		Distro ListDistroProjects "${projArgs[@]}" < /dev/null | awk '!seenSet[$0]++'
 		projStatus="${PIPESTATUS[0]}"
 		[ "$projStatus" = 0 ] || exit "$projStatus"
 	)

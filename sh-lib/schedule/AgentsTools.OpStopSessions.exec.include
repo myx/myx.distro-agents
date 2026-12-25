@@ -36,14 +36,14 @@ while [ "$stopPass" -lt 3 ] ; do
 	## THE LIST IS READ ONCE, AND A LIST THAT COULD NOT BE READ ENDS THE STOP: a call refused the sessions has ended none, and
 	## answering 0 there reports a stop that never happened. Its refusal reaches the caller here, as one plain line.
 	stopList="$( DistroAgentsDispatcher --active-sessions --scope all 2>&1 )" || {
-		echo "⛔ ERROR: $MDSC_CMD --stop-sessions: no session was ended, since the live sessions could not be listed: $( LC_ALL=C awk '( index($0, "ERROR") || index($0, "REFUS") ) && !found { print substr($0, 1, 300) ; found = 1; }' <<< "$stopList" )" >&2 ; return 1
+		echo "⛔ ERROR: $MDSC_CMD --stop-sessions: no session was ended, since the live sessions could not be listed: $( LC_ALL=C awk '( index($0, "ERROR") || index($0, "REFUS") ) && !foundFlag { print substr($0, 1, 300) ; foundFlag = 1; }' <<< "$stopList" )" >&2 ; return 1
 	}
 	## The running run ids are read once; membership is a case, never a re-scan of the whole list per id.
 	stopRunning=" $( printf '%s\n' "$stopList" | awk -F'\t' '$1 == "run" && $6 == "running" { printf "%s ", $2 ; }' )"
 	for stopId in $( printf '%s\n' "$stopList" | awk -F'\t' '$1 == "session" && $4 != "failed" && $4 != "finished" { print $2 ; }' ) ; do
 		## THE SOFT STOP FIRST, THE CONSOLE KILL ONLY FOR WHAT DID NOT GO (S12.15's still-needed line): a dismissed run ends itself at its
 		## next Wait with its handback given, so no handback is skipped where a dismissal would have done.
-		if ( DistroAgentsTools --manager-session-stop --session-id "$stopId" ) | awk -F'\t' '$1 == "stop" && ( $5 == "dismissed" || $5 == "already-dismissed" ) { soft = 1 ; } END { exit ( soft ? 0 : 1 ) ; }' ; then
+		if ( DistroAgentsTools --manager-session-stop --session-id "$stopId" ) | awk -F'\t' '$1 == "stop" && ( $5 == "dismissed" || $5 == "already-dismissed" ) { softFlag = 1 ; } END { exit ( softFlag ? 0 : 1 ) ; }' ; then
 			stopSoft="$stopSoft $stopId"
 		else
 			stopKill="$stopKill $stopId"

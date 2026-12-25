@@ -151,7 +151,7 @@ for rigM in rig-a rig-b ; do { printf '%s\n' 1794228800 ; LC_ALL=C sed 1d "$rigT
 rigOut="$( RIG_KEEP_ROSTER=yes rigLook 60 no rig-a rig-b )"
 rigAssert "with rosters past their hour every conversation is still read in the look" "$( printf '%s\n' "$rigOut" | grep -c '^reads=4$' )" "1"
 rigWaited=0 ; while [ -n "$( find "$rigTmp/.local/agents/schedule/dm-roster" -name '.*.reading' 2> /dev/null )" ] && [ "$rigWaited" -lt 20 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
-rigAssert "each roster is read again beside the look, and kept with a fresh first line" "$( for rigM in rig-a rig-b ; do head -1 "$rigTmp/.local/agents/schedule/dm-roster/$rigM" ; done | awk '$1 > 1794228800 { fresh++ ; } END { print fresh + 0 ; }' )" "2"
+rigAssert "each roster is read again beside the look, and kept with a fresh first line" "$( for rigM in rig-a rig-b ; do head -1 "$rigTmp/.local/agents/schedule/dm-roster/$rigM" ; done | awk '$1 > 1794228800 { freshCount++ ; } END { print freshCount + 0 ; }' )" "2"
 
 printf '%s: %s passed, %s failed\n' "${0##*/}" "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

@@ -63,7 +63,7 @@
 								echo "$MDSC_CMD: ⛔ ERROR: nothing was asked. The project selection of the entry '${2:-}' failed with status $setProjectRc, its own error is above; words that match no project are another answer, and this is not it." >&2
 								set +e ; return 1
 							fi
-							setProjectId="$( printf '%s\n' "$setProjectId" | awk 'NF && !seen[$0]++' )"
+							setProjectId="$( printf '%s\n' "$setProjectId" | awk 'NF && !seenSet[$0]++' )"
 						else
 							setProjectId=""
 						fi

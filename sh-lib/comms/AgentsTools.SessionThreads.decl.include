@@ -127,7 +127,7 @@ AgentsToolsConversationThreadsFind(){
 		AgentsToolsSessionStoreSpawnRecordFindInto recordFile "${MMDAPP:-}" "$MDAT_SPAWN_SESSION_ID" || return 1
 	fi
 	[ -f "$recordFile" ] || return 1
-	recordThreads="$( LC_ALL=C awk '/^---$/ { if ( ++fm == 2 ) exit ; next ; } fm == 1 && /^conversation-threads: / { print substr( $0, 23 ) ; exit ; }' "$recordFile" )"
+	recordThreads="$( LC_ALL=C awk '/^---$/ { if ( ++frontCount == 2 ) exit ; next ; } frontCount == 1 && /^conversation-threads: / { print substr( $0, 23 ) ; exit ; }' "$recordFile" )"
 	[ -n "$recordThreads" ] || return 1
 	printf '%s\n' "$recordThreads"
 	return 0

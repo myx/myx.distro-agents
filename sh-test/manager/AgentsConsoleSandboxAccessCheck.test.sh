@@ -58,7 +58,7 @@ echo "-- a claude-native spawn with a sandbox root --"
 rigGuarded bash "$rigWs/DistroAgentsConsole.sh" --cli claude-native --non-interactive RIG-PROMPT < /dev/null > "$rigTmp/out" 2> "$rigTmp/err"
 [ -f "$rigTmp/claude.argv" ] || rigRefuse "the console never started claude: $( tail -3 "$rigTmp/err" )"
 rigAdded(){ ## directory
-	awk -v wantDir="$1" 'previous == "--add-dir" && $0 == wantDir { found = 1 ; } { previous = $0 ; } END { print found ? "yes" : "no" ; }' "$rigTmp/claude.argv"
+	awk -v wantDir="$1" 'previousText == "--add-dir" && $0 == wantDir { foundFlag = 1 ; } { previousText = $0 ; } END { print foundFlag ? "yes" : "no" ; }' "$rigTmp/claude.argv"
 }
 rigAssert "no command is missing"                      "$( grep -c 'command not found' "$rigTmp/err" || : )" 0
 rigAssert "claude gets --add-dir for input/"           "$( rigAdded "$rigTmp/sandbox/input" )" yes
@@ -83,7 +83,7 @@ rigMemberConsole(){ ## cli -- a spawn of rig-member, the claude leg being the ri
 		' rig "$1" < /dev/null > "$rigTmp/member.out" 2> "$rigTmp/member.err"
 }
 rigFlagged(){ ## argv file, flag, directory -- yes when the flag names the directory
-	awk -v wantFlag="$2" -v wantDir="$3" 'previous == wantFlag && $0 == wantDir { found = 1 ; } { previous = $0 ; } END { print found ? "yes" : "no" ; }' "$1" 2>/dev/null
+	awk -v wantFlag="$2" -v wantDir="$3" 'previousText == wantFlag && $0 == wantDir { foundFlag = 1 ; } { previousText = $0 ; } END { print foundFlag ? "yes" : "no" ; }' "$1" 2>/dev/null
 }
 rm -f "$rigTmp/claude.argv"
 rigMemberConsole claude-native

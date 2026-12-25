@@ -133,7 +133,7 @@ AgentsToolsRigLinkHandleSync(){
 	local talkLine talkOp talkManifest talkTag talkKey talkGone talkRefused talkChanged=0 talkNumGone=0 talkNumRefused=0 talkIn="$linkCache/board.manifest" linkState talkDetail
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	[ -f "$talkIn" ] || { talkIn="$linkWork/manifest.empty" ; printf '# manifest\n' > "$talkIn" ; } || exit 1
-	talkManifest="$( awk '$1 != "#" { printf "%s%s:%s", sep, $1, $2 ; sep = " " ; }' "$talkIn" )"
+	talkManifest="$( awk '$1 != "#" { printf "%s%s:%s", sepText, $1, $2 ; sepText = " " ; }' "$talkIn" )"
 	printf '{"frameOp":"sync","syncSubject":"board","manifestText":"%s"}\n' "$talkManifest" >&3
 	: > "$linkWork/frames"
 	while IFS= read -r -t "${MDAT_RIG_LINK_SECONDS:-30}" -u 4 talkLine ; do

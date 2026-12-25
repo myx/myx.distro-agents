@@ -39,7 +39,7 @@ AgentsToolsCommandsList(){ ## --names (optional)
 			listRows="$listRows$listName"$'\t'"$listFile"$'\n'
 		done
 	done
-	listRows="$( printf '%s' "$listRows" | awk -F'\t' '!seen[$1]++' )"
+	listRows="$( printf '%s' "$listRows" | awk -F'\t' '!seenSet[$1]++' )"
 	if [ -n "$listNames" ] ; then
 		printf '%s' "$listRows" | LC_ALL=C cut -f 1 | LC_ALL=C sort
 	else

@@ -16,11 +16,11 @@ rigAssert(){ ## what, got, want
 
 echo "-- 1. no function only renames another --"
 rigRenames="$( cd "$rigPkg" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' \) -print | LC_ALL=C sort | LC_ALL=C xargs awk '
-	FNR == 1 { held = "" ; }
-	/^[ \t]*[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{[ \t]*[A-Za-z_][A-Za-z0-9_]* "\$@"[ \t]*;?[ \t]*\}[ \t]*$/ { name = $0 ; sub( /^[ \t]*/, "", name ) ; sub( /\(\).*/, "", name ) ; print FILENAME ": " name ; next ; }
-	/^[ \t]*[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{[ \t]*(#.*)?$/ { held = $0 ; sub( /^[ \t]*/, "", held ) ; sub( /\(\).*/, "", held ) ; body = 0 ; only = 0 ; next ; }
-	held != "" && /^[ \t]*\}[ \t]*$/ { if ( body == 1 && only ) print FILENAME ": " held ; held = "" ; next ; }
-	held != "" { line = $0 ; sub( /^[ \t]+/, "", line ) ; sub( /[ \t]+$/, "", line ) ; if ( line == "" || line ~ /^#/ ) next ; body++ ; only = ( body == 1 && line ~ /^[A-Za-z_][A-Za-z0-9_]* "\$@"$/ ) ; }
+	FNR == 1 { heldName = "" ; }
+	/^[ \t]*[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{[ \t]*[A-Za-z_][A-Za-z0-9_]* "\$@"[ \t]*;?[ \t]*\}[ \t]*$/ { funcName = $0 ; sub( /^[ \t]*/, "", funcName ) ; sub( /\(\).*/, "", funcName ) ; print FILENAME ": " funcName ; next ; }
+	/^[ \t]*[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{[ \t]*(#.*)?$/ { heldName = $0 ; sub( /^[ \t]*/, "", heldName ) ; sub( /\(\).*/, "", heldName ) ; bodyCount = 0 ; onlyFlag = 0 ; next ; }
+	heldName != "" && /^[ \t]*\}[ \t]*$/ { if ( bodyCount == 1 && onlyFlag ) print FILENAME ": " heldName ; heldName = "" ; next ; }
+	heldName != "" { lineText = $0 ; sub( /^[ \t]+/, "", lineText ) ; sub( /[ \t]+$/, "", lineText ) ; if ( lineText == "" || lineText ~ /^#/ ) next ; bodyCount++ ; onlyFlag = ( bodyCount == 1 && lineText ~ /^[A-Za-z_][A-Za-z0-9_]* "\$@"$/ ) ; }
 ' | tr '\n' ';' )"
 rigAssert "functions whose body only passes \"\$@\" on" "$rigRenames" ""
 

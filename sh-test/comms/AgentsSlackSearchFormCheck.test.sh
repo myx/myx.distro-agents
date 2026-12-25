@@ -78,10 +78,10 @@ rigLine(){ ## ts -> that match's line
 ## message is a reply in, and anything else there is the message's own text.
 rigReadsAs(){ ## ts -> `reply of <parent-ts>`, or `outside any thread`
 	rigLine "$1" | LC_ALL=C awk '{
-		rest = $0 ;
-		sub( /^[^ ]+ \| [^ ]+ \|/, "", rest ) ;
-		if ( match( rest, /^ \[thread-reply of [0-9]+\.[0-9]+\]/ ) ) {
-			print "reply of " substr( rest, 19, RLENGTH - 19 ) ;
+		restText = $0 ;
+		sub( /^[^ ]+ \| [^ ]+ \|/, "", restText ) ;
+		if ( match( restText, /^ \[thread-reply of [0-9]+\.[0-9]+\]/ ) ) {
+			print "reply of " substr( restText, 19, RLENGTH - 19 ) ;
 		} else {
 			print "outside any thread" ;
 		} ;

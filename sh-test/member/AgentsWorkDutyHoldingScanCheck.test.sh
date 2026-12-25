@@ -62,7 +62,7 @@ rigEnv "MDAT_SCHEDULE_HOLDING=on"
 rigAssert "the scan exits 0" "$( rigScan "$rigTmp/hold.out" "$rigTmp/hold.err" )" "0"
 rigAssert "it carries the holding line once" "$( grep -c -F '**HOLDING:**' "$rigTmp/hold.out" || : )" "1"
 rigAssert "and the line comes before the inbox section" \
-	"$( awk '/^\*\*HOLDING:\*\*/ { held = NR ; } /^## Inbox: items not yet processed/ { inbox = NR ; } END { print ( held > 0 && inbox > held ) ? "before" : "not-before" ; }' "$rigTmp/hold.out" )" "before"
+	"$( awk '/^\*\*HOLDING:\*\*/ { heldRow = NR ; } /^## Inbox: items not yet processed/ { inboxRow = NR ; } END { print ( heldRow > 0 && inboxRow > heldRow ) ? "before" : "not-before" ; }' "$rigTmp/hold.out" )" "before"
 
 echo "-- 2. the control: with no holding set the scan does not carry it --"
 rigEnv ""

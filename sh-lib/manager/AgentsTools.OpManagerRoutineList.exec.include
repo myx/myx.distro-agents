@@ -65,20 +65,20 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 	local rowsFacts="" rowsFactsFile rowsFactsTitle rowsFactsAt rowsFactsAfter
 	rowsFacts="$( printf '%s' "$rowsFiles" | LC_ALL=C awk '
 		{
-			file = $0 ; title = "" ; at = "" ; after = "" ; inFront = 0
-			while (( getline line < file ) > 0) {
-				if (line == "---") { inFront = ( inFront ? 0 : 1 ) ; continue ; }
+			fileName = $0 ; titleText = "" ; runsAt = "" ; runsAfter = "" ; inFront = 0
+			while (( getline lineText < fileName ) > 0) {
+				if (lineText == "---") { inFront = ( inFront ? 0 : 1 ) ; continue ; }
 				if (inFront) {
-					if (at == "" && index(line, "runs-at: ") == 1) at = substr(line, 10)
-					else if (after == "" && index(line, "runs-after: ") == 1) after = substr(line, 13)
+					if (runsAt == "" && index(lineText, "runs-at: ") == 1) runsAt = substr(lineText, 10)
+					else if (runsAfter == "" && index(lineText, "runs-after: ") == 1) runsAfter = substr(lineText, 13)
 					continue
 				}
-				if (title == "" && index(line, "# ") == 1 && line != "# Summary") title = substr(line, 3)
+				if (titleText == "" && index(lineText, "# ") == 1 && lineText != "# Summary") titleText = substr(lineText, 3)
 			}
-			close(file)
-			sub(/[ \t]+$/, "", title) ; sub(/[ \t]+$/, "", at) ; sub(/[ \t]+$/, "", after)
+			close(fileName)
+			sub(/[ \t]+$/, "", titleText) ; sub(/[ \t]+$/, "", runsAt) ; sub(/[ \t]+$/, "", runsAfter)
 			## \034, not a tab: a routine with no runs-at leaves that field empty, and a tab read collapses it into the next.
-			printf "%s\034%s\034%s\034%s\n", file, title, at, after
+			printf "%s\034%s\034%s\034%s\n", fileName, titleText, runsAt, runsAfter
 		}' 2> /dev/null )" || rowsFacts=""
 	while IFS=$'\t' read -r rowsMember rowsDir ; do
 		[ -n "$rowsDir" ] || continue
@@ -215,19 +215,19 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 			statCount = split( ENVIRON["MDAT_ROUTINE_STATS"], statLines, "\n" ) ;
 			for ( statAt = 1 ; statAt <= statCount ; statAt++ ) {
 				split( statLines[statAt], statWords, "\t" ) ;
-				if ( statWords[1] == "routine" && statWords[2] != "" ) { runningNow[statWords[2]] = statWords[6] + 0 ; lastRun[statWords[2]] = statWords[7] ; lastHow[statWords[2]] = statWords[8] ; ran[statWords[2]] = 1 ; }
+				if ( statWords[1] == "routine" && statWords[2] != "" ) { runningNow[statWords[2]] = statWords[6] + 0 ; lastRun[statWords[2]] = statWords[7] ; lastHow[statWords[2]] = statWords[8] ; ranSet[statWords[2]] = 1 ; }
 			}
 		} {
 			for ( fieldAt = 1 ; fieldAt <= 15 ; fieldAt++ ) {
 				gsub( /^[ \t]+|[ \t]+$/, "", $fieldAt ) ; gsub( /[ \t]+/, "_", $fieldAt ) ;
 				if ( $fieldAt == "" ) $fieldAt = "-" ;
 			}
-			state = "never" ; when = "-" ;
-			if ( $2 in ran ) {
-				when = lastRun[$2] ; gsub( /[ \t]+/, "_", when ) ; if ( when == "" ) when = "-" ;
-				state = ( runningNow[$2] > 0 ) ? "running" : lastHow[$2] ; sub( /^spawn-/, "", state ) ; if ( state == "" ) state = "never" ;
+			stateText = "never" ; whenText = "-" ;
+			if ( $2 in ranSet ) {
+				whenText = lastRun[$2] ; gsub( /[ \t]+/, "_", whenText ) ; if ( whenText == "" ) whenText = "-" ;
+				stateText = ( runningNow[$2] > 0 ) ? "running" : lastHow[$2] ; sub( /^spawn-/, "", stateText ) ; if ( stateText == "" ) stateText = "never" ;
 			}
-			print $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, state, when, $11, $12, $13, $14, $15 ;
+			print $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, stateText, whenText, $11, $12, $13, $14, $15 ;
 		}' \
 		| LC_ALL=C sort -t "$rowsTab" -k3,3 -k2,2
 }

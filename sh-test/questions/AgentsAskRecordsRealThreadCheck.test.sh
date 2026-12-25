@@ -153,7 +153,7 @@ rigPair(){
 	for pairFile in "$rigWs/.local/agents/pending"/*.md ; do
 		[ -f "$pairFile" ] || continue
 		pairCount=$(( pairCount + 1 ))
-		pairOut="$( LC_ALL=C awk '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } index( $0, "thread-ts: " ) == 1 { threadTs = substr( $0, 12 ) ; } index( $0, "question-ts: " ) == 1 { questionTs = substr( $0, 14 ) ; } END { print threadTs ":" questionTs ; }' "$pairFile" )"
+		pairOut="$( LC_ALL=C awk '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } index( $0, "thread-ts: " ) == 1 { threadTs = substr( $0, 12 ) ; } index( $0, "question-ts: " ) == 1 { questionTs = substr( $0, 14 ) ; } END { print threadTs ":" questionTs ; }' "$pairFile" )"
 	done
 	printf '%s:%s' "$pairOut" "$pairCount"
 }

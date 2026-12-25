@@ -35,12 +35,12 @@ rigStepText(){ ## routine file, step number
 		/^# Steps$/ { inSteps = 1 ; next ; }
 		inSteps && /^# / { exit ; }
 		inSteps && /^[0-9]+\. / {
-			if ( taking ) { exit ; }
+			if ( takingFlag ) { exit ; }
 			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { taking = 1 ; print ; }
+			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; }
 			next
 		}
-		taking { print ; }
+		takingFlag { print ; }
 	' "$1"
 }
 

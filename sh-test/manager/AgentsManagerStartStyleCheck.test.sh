@@ -74,13 +74,13 @@ rigStart(){ ## words after the operation... -- one start from the rig workspace;
 rigHanded(){ ## -- what the last start handed the screen after its workspace and its tools: `nothing`, or the words, a space between them; `other-start` where the screen was not started as the start starts it, `starts:<n>` where it was not started once
 	awk -F'\t' -v wantScreen="$rigScreen" -v wantWs="$rigWs" -v wantTool="$rigTool" '
 		$1 == "start" {
-			starts++
-			if ( $2 != "-I" || $3 != "-B" || $4 != wantScreen || $5 != "--workspace" || $6 != wantWs || $7 != "--tools" || $8 != wantTool ) { said = "other-start" ; next ; }
-			said = ""
-			for ( field = 9 ; field <= NF ; field++ ) said = said ( said == "" ? "" : " " ) $field
-			if ( said == "" ) said = "nothing"
+			startCount++
+			if ( $2 != "-I" || $3 != "-B" || $4 != wantScreen || $5 != "--workspace" || $6 != wantWs || $7 != "--tools" || $8 != wantTool ) { saidText = "other-start" ; next ; }
+			saidText = ""
+			for ( fieldIndex = 9 ; fieldIndex <= NF ; fieldIndex++ ) saidText = saidText ( saidText == "" ? "" : " " ) $fieldIndex
+			if ( saidText == "" ) saidText = "nothing"
 		}
-		END { print ( starts == 1 ) ? said : "starts:" starts + 0 ; }' "$rigTmp/starts"
+		END { print ( startCount == 1 ) ? saidText : "starts:" startCount + 0 ; }' "$rigTmp/starts"
 }
 rigSeen(){ ## -- the variable of the environment as the screen saw it in the last start, `none` where it was not set
 	awk -F'\t' '$1 == "environment" { print $2 ; }' "$rigTmp/starts"

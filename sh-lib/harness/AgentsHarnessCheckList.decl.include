@@ -120,18 +120,18 @@ AgentsHarnessCheckList(){ ## raw arguments
 	if [ -s "$todoFile" ] ; then
 		type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
 		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" awk '
-			function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+			function itemText( lineText ) { sub( /^- \[[ x~]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; return lineText ; }
 			BEGIN {
 				newCount = split( ENVIRON["CHECKLIST_NEW"], newLine, "\n" )
-				for ( at = 1 ; at <= newCount ; at++ ) { if ( newLine[at] != "" ) { held[itemText( "- [ ] " newLine[at] )] = 1 ; } ; }
+				for ( atIndex = 1 ; atIndex <= newCount ; atIndex++ ) { if ( newLine[atIndex] != "" ) { heldSet[itemText( "- [ ] " newLine[atIndex] )] = 1 ; } ; }
 				markCount = split( ENVIRON["CHECKLIST_MARKS"], markLine, "\n" )
 			}
 			/^- \[[ x~]\] / {
 				itemNo++
-				text = itemText( $0 )
-				mark = ( itemNo <= markCount && markLine[itemNo] != "" ) ? markLine[itemNo] : "own"
-				if ( $0 !~ /^- \[[ ~]\] / || mark != "parent" ) { next ; }
-				if ( ! ( text in held ) ) { print $0 ; }
+				textValue = itemText( $0 )
+				markName = ( itemNo <= markCount && markLine[itemNo] != "" ) ? markLine[itemNo] : "own"
+				if ( $0 !~ /^- \[[ ~]\] / || markName != "parent" ) { next ; }
+				if ( ! ( textValue in heldSet ) ) { print $0 ; }
 			}
 		' "$todoFile" 2> /dev/null )" || {
 			AgentsHarnessCheckListUnlock "$todoFile"

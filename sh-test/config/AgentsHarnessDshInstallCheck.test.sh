@@ -98,7 +98,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$rigMcpRoot/bin/lib/agentMcpServer.Com
 printf '#!/usr/bin/env bash\nprintf "{}\\n" > "${HOME:?}/.claude.json"\nexit 0\n' > "$rigMcpRoot/bin/setup/agentMcp.Common"
 chmod +x "$rigMcpRoot/bin/lib/agentMcpServer.Common" "$rigMcpRoot/bin/setup/agentMcp.Common"
 cat > "$rigMcpRoot/include/data/agentMcpJsonEscape.awk" <<'AWK'
-BEGIN { ORS = "" }
+BEGIN { ORS = "" ; }
 {
 	gsub(/\\/, "\\\\")
 	gsub(/"/, "\\\"")

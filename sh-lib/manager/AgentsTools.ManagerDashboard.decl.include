@@ -318,9 +318,9 @@ AgentsToolsManagerDashboardTopSessions(){
 		LocalToolsManagerDashboardFigure top-sessions "top-$topPlace" "$topLabel" "$topTokens" count - ""
 	done <<< "$( printf '%s\n' "$dashboardSessionRows" | LC_ALL=C awk -F'\t' -v todayDate="$dashboardToday" '
 		$1 == "session" && $12 ~ /^[0-9]+[+]?$/ && ( ( $4 != "finished" && $4 != "failed" ) || substr($6, 1, 10) == todayDate ) {
-			label = ( $3 == "-" || $3 == "" ) ? $2 : $3 ; gsub(/[ \t]/, "_", label ) ; label = substr(label, 1, 40) ;
-			figure = $12 ; if (sub(/[+]$/, "", figure)) label = label "+" ;
-			printf "%s\t%s\n", figure, label ;
+			labelText = ( $3 == "-" || $3 == "" ) ? $2 : $3 ; gsub(/[ \t]/, "_", labelText ) ; labelText = substr(labelText, 1, 40) ;
+			figureText = $12 ; if (sub(/[+]$/, "", figureText)) labelText = labelText "+" ;
+			printf "%s\t%s\n", figureText, labelText ;
 		}
 	' | LC_ALL=C sort -t $'\t' -k1,1nr -s | LC_ALL=C sed -n "1,${agentsManagerDashboardTopSessions}p" )"
 	return 0

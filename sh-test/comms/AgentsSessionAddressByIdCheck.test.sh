@@ -120,7 +120,7 @@ rigAssert "the send posts once" "$( cat "$rigScn/posts" 2> /dev/null || printf 0
 rigAssert "the session's chat file holds the block, from the sender to the member the address named" \
 	"$( rigHeaders rig-duty-sess | LC_ALL=C grep -c "^[^ ]* $rigLead -> $rigHelper:$" )" "1"
 rigAssert "and it is a delivered block" \
-	"$( awk -F'\t' '$4 == "delivered" { c++ ; } END { print c + 0 ; }' "$rigWs/.local/agents/sessions/rig-duty-sess/session.chat.index" 2> /dev/null )" "1"
+	"$( awk -F'\t' '$4 == "delivered" { deliveredCount++ ; } END { print deliveredCount + 0 ; }' "$rigWs/.local/agents/sessions/rig-duty-sess/session.chat.index" 2> /dev/null )" "1"
 
 echo "-- 4. that session's run reads its dismissal from the copy --"
 rigTool wait-duty Wait "$rigHelper" rig-duty-run rig-duty-sess "$rigDutyTs" "{\"timeout\":\"6\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigDutyTs:conversation\"}"

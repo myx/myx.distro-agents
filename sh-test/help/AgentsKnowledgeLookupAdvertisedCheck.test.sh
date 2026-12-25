@@ -32,7 +32,7 @@ rigSays(){ ## text, fixed word -- yes where the text holds it at least once, no 
 rigServedList(){
 	LC_ALL=C sed -n "s/^📘 syntax: DistroAgentsKnowledge\.fn\.sh \(--[a-z0-9-].*\)$/\1/p" "$rigHelp" \
 		| LC_ALL=C grep -v '^--help' \
-		| awk '!seen[$0]++ { out = out ( out == "" ? "" : "; " ) $0 ; } END { printf "%s", out ; }'
+		| awk '!seenSet[$0]++ { outText = outText ( outText == "" ? "" : "; " ) $0 ; } END { printf "%s", outText ; }'
 }
 
 echo "-- 1. the served tool list carries the lookup --"
@@ -45,7 +45,7 @@ rigOpWord="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Help.decl.i
 rigAssert "the gate takes --add-source-docs as a word a Knowledge call begins with" "$( [ "${rigOpWord:-0}" -ge 1 ] && printf yes || printf no )" yes
 
 echo "-- 3. the help page names the lookup and its call form, in its own Summary --"
-rigSummary="$( awk '/^##  Summary:/ { inside = 1 ; next ; } /^##  / { inside = 0 ; } inside { print ; }' "$rigHelp" )" || :
+rigSummary="$( awk '/^##  Summary:/ { insideFlag = 1 ; next ; } /^##  / { insideFlag = 0 ; } insideFlag { print ; }' "$rigHelp" )" || :
 rigAssert "the Summary names the sources a lookup call adds" "$( rigSays "$rigSummary" '--add-source-docs' )" yes
 rigAssert "the Summary names the terms it answers by" "$( rigSays "$rigSummary" '--query-keyword' )" yes
 rigAssert "the Summary calls the lookup by its own name" "$( rigSays "$( printf '%s' "$rigSummary" | LC_ALL=C tr 'A-Z' 'a-z' )" 'lookup' )" yes

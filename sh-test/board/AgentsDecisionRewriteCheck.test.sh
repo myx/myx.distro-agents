@@ -44,7 +44,7 @@ rigOp(){ ## output name, arguments... -- one call of the questions tool in this 
 		bash "$rigTool" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- / { print ; }' "$1"
 }
 rigHolds(){ ## exact line -> how many lines of the item equal it
 	grep -c -x -F -- "$1" "$rigItem"
@@ -72,7 +72,7 @@ rigOp r2 --record-decision --team-member magic-developer "$rigTask" --kind resol
 	--rewrite-from "The pull set reads MDV and MEL." --rewrite-to "The pull set reads MDV, MEL and NDM."
 rigAssert "it lands"                                   "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
 rigAssert "the old text is gone"                       "$( rigHolds 'The pull set reads MDV and MEL.' )" 0
-rigAssert "the corrected text stands in its place"     "$( awk '/^The scope is/ { s = NR ; } /^The pull set reads MDV, MEL and NDM\.$/ { p = NR ; } END { print ( p == s + 2 ) ? "in place" : "moved" ; }' "$rigItem" )" "in place"
+rigAssert "the corrected text stands in its place"     "$( awk '/^The scope is/ { scopeLine = NR ; } /^The pull set reads MDV, MEL and NDM\.$/ { pullLine = NR ; } END { print ( pullLine == scopeLine + 2 ) ? "in place" : "moved" ; }' "$rigItem" )" "in place"
 rigAssert "and its receipt is recorded"                "$( rigSection "$rigItem" | grep -c 'his verdict q-rewrite' )" 1
 
 echo "-- text the item does not hold is refused, and nothing changes --"

@@ -20,8 +20,8 @@ done
 rigLift="$( awk '
 	/^AgentsHarnessMcpReply\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 1 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 1 ) exit 1 ; }
 ' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
 . "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" || rigRefuse "AgentsHarnessMcpConfig.decl.include does not load"
 eval "$rigLift"

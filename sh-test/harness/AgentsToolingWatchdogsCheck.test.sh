@@ -50,8 +50,8 @@ rigLift(){ ## file, function name
 	awk -v wantName="$2" '
 		index( $0, wantName "(){" ) == 1 { inFn = 1 ; }
 		inFn { print ; }
-		inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-		END { if ( seen != 1 ) exit 1 ; }
+		inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+		END { if ( seenCount != 1 ) exit 1 ; }
 	' "$1"
 }
 rigLiftBash="$( rigLift <( rigHarnessCat ) AgentsHarnessToolBash )" || rigRefuse "AgentsHarnessToolBash was not found in $rigHarness"

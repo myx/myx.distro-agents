@@ -87,7 +87,7 @@ rigIngest(){
 		bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
 }
 rigHistoryCalls(){
-	awk '$1 == "conversations.history" { n++ ; } END { print n + 0 ; }' "$rigScn/floors" 2> /dev/null
+	awk '$1 == "conversations.history" { callCount++ ; } END { print callCount + 0 ; }' "$rigScn/floors" 2> /dev/null
 }
 rigReset(){
 	rm -rf "$rigWs/.local/cache/comms/slack/slack-CRIG00001" ; mkdir -p "$rigWs/.local/cache/comms/slack/slack-CRIG00001" || return 1
@@ -100,15 +100,15 @@ rigOwnerCommsState keeper-rig false CRIG00001 - 'slack-conversation CRIG00001 ke
 rigIngest ; rigRc=$?
 rigAssert "the pass ran" "$rigRc" 0
 rigAssert "it read the history once, not page after page" "$( rigHistoryCalls )" 1
-rigAssert "and the message after its floor is in the store" "$( awk 'FNR == 1 { n++ ; } END { print n + 0 ; }' "$rigWs/.local/cache/comms/slack/slack-CRIG00001"/*/events.txt 2> /dev/null )" 1
-rigAssert "no page cap was reached" "$( awk 'BEGIN { c = 0 ; } /page cap/ { c++ ; } END { print c + 0 ; }' "$rigScn/ingest.err" 2> /dev/null )" 0
+rigAssert "and the message after its floor is in the store" "$( awk 'FNR == 1 { fileCount++ ; } END { print fileCount + 0 ; }' "$rigWs/.local/cache/comms/slack/slack-CRIG00001"/*/events.txt 2> /dev/null )" 1
+rigAssert "no page cap was reached" "$( awk 'BEGIN { capCount = 0 ; } /page cap/ { capCount++ ; } END { print capCount + 0 ; }' "$rigScn/ingest.err" 2> /dev/null )" 0
 
 echo "-- 2. control: a folder holding neither cut-off walks the same conversation into the page cap --"
 rigReset
 rigIngest ; rigRc=$?
 rigAssert "the pass failed rather than reporting a short read" "$rigRc" 1
 rigAssert "and the fake did page, so arm 1's single call means something" "$( [ "$( rigHistoryCalls )" -gt 1 ] && printf 1 || printf 0 )" 1
-rigAssert "the cap is what stopped it" "$( awk 'BEGIN { c = 0 ; } /stopped at the page cap/ { c++ ; } END { print c + 0 ; }' "$rigScn/ingest.err" 2> /dev/null )" 1
+rigAssert "the cap is what stopped it" "$( awk 'BEGIN { capCount = 0 ; } /stopped at the page cap/ { capCount++ ; } END { print capCount + 0 ; }' "$rigScn/ingest.err" 2> /dev/null )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ COMMS INGEST PAST CAP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

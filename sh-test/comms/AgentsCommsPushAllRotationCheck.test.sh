@@ -52,7 +52,7 @@ rigAssert "every one of the fourteen folders was served" "$( LC_ALL=C grep -v -x
 rigAssert "nothing is lost: every folder still holds its one queued message" \
 	"$( cat "$MMDAPP/.local/cache/comms/slack"/slack-C0RIG*/outbox.messages.txt | grep -c -x queued )" 14
 echo "-- 2. the bound of a pass holds --"
-rigAssert "each pass served four folders" "$( awk '$0 == "--" { if (n > 0) print n ; n = 0 ; next ; } { n++ ; } END { print n ; }' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "4 "
+rigAssert "each pass served four folders" "$( awk '$0 == "--" { if (rowCount > 0) print rowCount ; rowCount = 0 ; next ; } { rowCount++ ; } END { print rowCount ; }' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "4 "
 
 echo "-- 3. a folder with nothing to send --"
 : > "$rigLog"

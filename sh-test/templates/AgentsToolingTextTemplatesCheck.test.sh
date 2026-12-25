@@ -139,7 +139,7 @@ rigAssert "the task of a report: the task in words leads, the names of its item 
 rigAssert "with the task as a handback gives it: on a line of its own under them" \
 	"$( ASKP_F_task_title='Rework the rig widget' ASKP_F_task_names='`task-rig`' ASKP_F_task_given='Check the rig.' rigBlock "$rigReport" Lines/task )" $'Rework the rig widget · `task-rig`\nCheck the rig.'
 rigAssert "no report block starts a line with a slot that holds an identifier" \
-	"$( LC_ALL=C awk '/^# Skeleton/ { on = 1 ; } /^# Severity/ { on = 0 ; } on && /^(\[\[)?`?\{\{(task-names|session-id|request-id|run)\}\}/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere/templates/$rigReport" )" 0
+	"$( LC_ALL=C awk '/^# Skeleton/ { inSkeleton = 1 ; } /^# Severity/ { inSkeleton = 0 ; } inSkeleton && /^(\[\[)?`?\{\{(task-names|session-id|request-id|run)\}\}/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere/templates/$rigReport" )" 0
 rigAssert "a value is placed as it is: a slot mark, a group mark, an ampersand and a backslash in it pass through" \
 	"$( ASKP_F_member='k' ASKP_F_reason='a {{slot}} [[group]] & \1 %s' rigBlock "$rigNote" Ask/withdrawn | sed -n 1p )" 'Withdrawn by k: a {{slot}} [[group]] & \1 %s'
 
@@ -208,7 +208,7 @@ rigOp(){ ## operation and its arguments
 ## The body of the scenario's n-th post: the text it carries, as sent, after its author line.
 rigBodyOf(){ ## post number
 	[ -f "$rigScenarioDir/post.$1" ] || { printf 'no-such-post' ; return 0 ; }
-	LC_ALL=C awk '{ at = index( $0, "\"text\":\"" ) ; if ( ! at ) { next ; } rest = substr( $0, at + 8 ) ; end = 0 ; marks[1] = "\",\"thread_ts\":" ; marks[2] = "\",\"ts\":" ; marks[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( rest, marks[markNo] ) ; if ( markAt > 0 && ( end == 0 || markAt < end ) ) { end = markAt ; } ; } if ( end > 0 ) { rest = substr( rest, 1, end - 1 ) ; } headEnd = index( rest, "\\n" ) ; print ( headEnd ? substr( rest, headEnd + 2 ) : rest ) ; exit ; }' "$rigScenarioDir/post.$1"
+	LC_ALL=C awk '{ textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; } restText = substr( $0, textAt + 8 ) ; endAt = 0 ; markList[1] = "\",\"thread_ts\":" ; markList[2] = "\",\"ts\":" ; markList[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( restText, markList[markNo] ) ; if ( markAt > 0 && ( endAt == 0 || markAt < endAt ) ) { endAt = markAt ; } ; } if ( endAt > 0 ) { restText = substr( restText, 1, endAt - 1 ) ; } headEnd = index( restText, "\\n" ) ; print ( headEnd ? substr( restText, headEnd + 2 ) : restText ) ; exit ; }' "$rigScenarioDir/post.$1"
 }
 rigPosts(){
 	cat "$rigScenarioDir/posts" 2>/dev/null || printf 0

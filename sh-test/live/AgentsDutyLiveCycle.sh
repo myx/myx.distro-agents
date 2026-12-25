@@ -128,7 +128,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 		liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
 		liveIdle="$( liveStore AgentsToolsSessionStoreSessionLogTail "$liveSession" 200000 | grep -c '💤 idle-wait' )"
 		liveRounds="$( liveStore AgentsToolsSessionTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done | grep -c ' ROUND ' )"
-		[ -n "$liveActRound" ] || [ "$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { found = 1 ; } END { print found + 0 ; }' )" != 0 ] || liveActRound="$liveRounds"
+		[ -n "$liveActRound" ] || [ "$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { foundFlag = 1 ; } END { print foundFlag + 0 ; }' )" != 0 ] || liveActRound="$liveRounds"
 		[ -z "$liveSecond" ] || [ -n "$liveSecondPut" ] || [ "$liveIdle" -lt 1 ] || {
 			printf -- '---\ntype: inquiry\nfrom: magic-architect\ndate: 2026-12-01 12:00 +0000\nowner: magic-coordinator\ndocument-contract: inbox-item.inquiry\n---\n\nWhich board item holds the report of the nightly export, and what state is it in now?\n' | rigOwnerInboxPut magic-coordinator "$liveSecondName" || exit 1
 			liveSecondPut=yes ; }
@@ -169,12 +169,12 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 		liveCall magic-coordinator "$liveItems" --get-board-item "$liveBlocked" --board-state "$liveWord" > /dev/null && liveState="$liveWord"
 	done
 	liveDecision="$( liveCall magic-coordinator "$liveItems" --get-board-item "$liveBlocked" | LC_ALL=C grep -i -m 1 -E '^(decision|note):|decision' | cut -c1-110 )"
-	liveWaitRound="$( printf '%s\n' "$liveLog" | awk '/prompt cache --/ { rounds++ ; } /💤 idle-wait/ { print rounds + 0 ; exit ; }' )"
+	liveWaitRound="$( printf '%s\n' "$liveLog" | awk '/prompt cache --/ { roundCount++ ; } /💤 idle-wait/ { print roundCount + 0 ; exit ; }' )"
 
 	printf '\n== Live cycle, run %s of %s: preset %s, bound %s s, load average %s to %s ==\n' "$liveNumber" "$liveRuns" "$livePreset" "$liveBound" "$liveLoadStart" "$liveLoadEnd"
 	printf '| %-44s | %s\n' "Measure" "Read"
-	printf '| %-44s | %s\n' "The inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
-	printf '| %-44s | %s\n' "Items in the asker's inbox, two being right" "$( printf '%s\n' "$liveAsker" | awk -F'\t' 'NF > 3 { count++ ; } END { print count + 0 ; }' )"
+	printf '| %-44s | %s\n' "The inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { print $1 ; foundFlag = 1 ; } END { if (!foundFlag) print "not in the inbox" ; }' )"
+	printf '| %-44s | %s\n' "Items in the asker's inbox, two being right" "$( printf '%s\n' "$liveAsker" | awk -F'\t' 'NF > 3 { rowCount++ ; } END { print rowCount + 0 ; }' )"
 	printf '| %-44s | %s\n' "The board item left blocked, and now is" "$liveState"
 	printf '| %-44s | %s\n' "Its decision line" "${liveDecision:-none}"
 	printf '| %-44s | %s\n' "The state note holds this run's session" "$( printf '%s\n' "$liveNoteText" | grep -q -F "session-id: $liveSession" && echo yes || echo no )"
@@ -183,12 +183,12 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	printf '| %-44s | %s\n' "Rounds to the first act, and to the first wait" "${liveActRound:-not seen} and ${liveWaitRound:-not reached}"
 	printf '| %-44s | %s\n' "Wall time, and the run dismissed at the bound" "$liveWall s, $liveDismissed"
 	if [ -n "$liveHold" ] ; then
-		printf '| %-44s | %s\n' "Starts on a call under the hold, first pass" "$( awk '/a call under the hold/ { found++ ; } END { print found + 0 ; }' "$rigTmp/pass.out" )"
+		printf '| %-44s | %s\n' "Starts on a call under the hold, first pass" "$( awk '/a call under the hold/ { foundCount++ ; } END { print foundCount + 0 ; }' "$rigTmp/pass.out" )"
 		printf '| %-44s | %s\n' "A second pass was made at the idle wait" "${liveHoldPass:-no}"
 		printf '| %-44s | %s\n' "What the second pass said of the duty" "$( awk '/work-duty/ { print substr( $0, 1, 200 ) ; lineSeen = 1 ; exit ; } END { if ( ! lineSeen ) { print "none" ; } ; }' "$rigTmp/pass-two.out" 2> /dev/null || echo none )"
 	fi
 	if [ -n "$liveSecond" ] ; then
-		printf '| %-44s | %s\n' "The second inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveSecondName" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
+		printf '| %-44s | %s\n' "The second inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveSecondName" '$2 == wantName { print $1 ; foundFlag = 1 ; } END { if (!foundFlag) print "not in the inbox" ; }' )"
 	fi
 	liveRoundList=""
 	while IFS=$'\t' read -r liveKind liveLabel liveValue ; do
@@ -203,23 +203,23 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 			roundText = roundText (roundText == "" ? "" : ", ") cycleRounds ;
 		}
 		$2 == "ROUND" {
-			rounds++ ; cycleRounds++ ;
-			for (at = 3 ; at <= NF ; at++) { split($at, pair, "=") ; seen[pair[1]] = pair[2] + 0 ; }
-			prompt = seen["in"] + seen["cache-read"] + seen["cache-write"] ; cached = seen["cache-read"] ;
-			allPrompt += prompt ; allCached += cached ;
-			if (cycle == 0 && (firstMin == "" || prompt < firstMin)) firstMin = prompt ;
-			if (cycle == 0 && prompt > firstMax) firstMax = prompt ;
-			if (cycleRounds == 1) { cycleFirst = prompt ; if (cycle > 0) rewindText = rewindText (rewindText == "" ? "" : "; ") prompt " prompt, " cached " cached" ; }
-			cycleLast = prompt ;
-			print "ROUND\t" rounds ":" prompt "/" cached ;
+			roundCount++ ; cycleRounds++ ;
+			for (fieldIndex = 3 ; fieldIndex <= NF ; fieldIndex++) { split($fieldIndex, pairList, "=") ; seenMap[pairList[1]] = pairList[2] + 0 ; }
+			promptSize = seenMap["in"] + seenMap["cache-read"] + seenMap["cache-write"] ; cachedSize = seenMap["cache-read"] ;
+			allPrompt += promptSize ; allCached += cachedSize ;
+			if (cycleIndex == 0 && (firstMin == "" || promptSize < firstMin)) firstMin = promptSize ;
+			if (cycleIndex == 0 && promptSize > firstMax) firstMax = promptSize ;
+			if (cycleRounds == 1) { cycleFirst = promptSize ; if (cycleIndex > 0) rewindText = rewindText (rewindText == "" ? "" : "; ") promptSize " prompt, " cachedSize " cached" ; }
+			cycleLast = promptSize ;
+			print "ROUND\t" roundCount ":" promptSize "/" cachedSize ;
 		}
-		$2 == "REWIND" { endCycle() ; cycle++ ; cycleRounds = 0 ; rewinds++ ; }
+		$2 == "REWIND" { endCycle() ; cycleIndex++ ; cycleRounds = 0 ; rewindCount++ ; }
 		END {
 			endCycle() ;
-			print "ROW\tRounds in all, and per cycle\t" rounds + 0 " (" roundText ")" ;
+			print "ROW\tRounds in all, and per cycle\t" roundCount + 0 " (" roundText ")" ;
 			print "ROW\tPrompt tokens of a round, first cycle\t" firstMin " to " firstMax ;
 			print "ROW\tCached share of all prompt tokens\t" (allCached == 0 ? "none reported, of " allPrompt " prompt tokens" : sprintf("%.1f%%", allCached * 100 / allPrompt)) ;
-			print "ROW\tFirst round after a rewind, prompt and cached\t" (rewinds == 0 ? "no rewind" : rewindText) ;
+			print "ROW\tFirst round after a rewind, prompt and cached\t" (rewindCount == 0 ? "no rewind" : rewindText) ;
 			print "ROW\tContext each cycle adds after the cached prefix\t" cycleText ;
 		}' )"
 	printf '| %-44s | %s\n' "Per round, round:prompt/cached tokens" "$liveRoundList"

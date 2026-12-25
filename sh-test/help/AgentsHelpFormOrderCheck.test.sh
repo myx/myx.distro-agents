@@ -43,55 +43,55 @@ rigAssert(){ ## what is asserted, got, want
 ## bracket, an inner bracket included, so the nested `<py|awk>` of `--edit-script-from-stdin:<py|awk>` never cuts the group short.
 rigRows(){ ## help folder, the name its files are written under
 	LC_ALL=C awk '
-		function firstForm( group,   first ) {
-			first = group
-			sub( /^[\[(]/, "", first ) ; sub( /\|.*/, "", first )
-			return first
+		function firstForm( groupText,   firstText ) {
+			firstText = groupText
+			sub( /^[\[(]/, "", firstText ) ; sub( /\|.*/, "", firstText )
+			return firstText
 		}
-		function shortName( path,   name ) {
-			name = path ; sub( /^.*\//, "", name )
-			return name
+		function shortName( pathText,   nameText ) {
+			nameText = pathText ; sub( /^.*\//, "", nameText )
+			return nameText
 		}
-		function sourceRank( form,   bare ) {
-			bare = form
-			sub( /^[\[(]/, "", bare ) ; sub( /[\])]$/, "", bare )
-			if ( bare ~ /^<text\.\.\.>$/ || bare ~ /^<body\.\.\.>$/ || bare ~ /^--message / || bare ~ /^--text / || bare ~ /^--message-text / ) return 1
-			if ( bare == "--from-stdin" ) return 2
-			if ( bare ~ /^--from-file / || bare ~ /^--message-text-from-file / ) return 3
+		function sourceRank( formText,   bareText ) {
+			bareText = formText
+			sub( /^[\[(]/, "", bareText ) ; sub( /[\])]$/, "", bareText )
+			if ( bareText ~ /^<text\.\.\.>$/ || bareText ~ /^<body\.\.\.>$/ || bareText ~ /^--message / || bareText ~ /^--text / || bareText ~ /^--message-text / ) return 1
+			if ( bareText == "--from-stdin" ) return 2
+			if ( bareText ~ /^--from-file / || bareText ~ /^--message-text-from-file / ) return 3
 			return 0
 		}
-		function bodyRow( group,   parts, count, rankAt, ranked, seenLast ) {
-			count = split( group, parts, "|" )
+		function bodyRow( groupText,   partList, partCount, rankAt, rankValue, seenLast ) {
+			partCount = split( groupText, partList, "|" )
 			seenLast = 0
-			for ( rankAt = 1 ; rankAt <= count ; rankAt++ ) {
-				ranked = sourceRank( parts[ rankAt ] )
-				if ( ranked == 0 ) continue
-				if ( ranked < seenLast ) {
-					printf "%s/sh-lib/help/%s:%d: body-order: %s\n", where, shortName( FILENAME ), FNR, group
+			for ( rankAt = 1 ; rankAt <= partCount ; rankAt++ ) {
+				rankValue = sourceRank( partList[ rankAt ] )
+				if ( rankValue == 0 ) continue
+				if ( rankValue < seenLast ) {
+					printf "%s/sh-lib/help/%s:%d: body-order: %s\n", whereName, shortName( FILENAME ), FNR, groupText
 					return
 				}
-				seenLast = ranked
+				seenLast = rankValue
 			}
 		}
 		{
-			text = $0 ; size = length( text ) ; at = 1
-			while ( at <= size ) {
-				lead = substr( text, at, 1 )
-				if ( lead != "[" && lead != "(" ) { at++ ; continue ; }
-				depth = 0 ; end = at
-				while ( end <= size ) {
-					char = substr( text, end, 1 )
-					if ( char == "[" || char == "(" ) depth++
-					else if ( char == "]" || char == ")" ) { depth-- ; if ( depth == 0 ) break ; }
-					end++
+			lineText = $0 ; lineSize = length( lineText ) ; atIndex = 1
+			while ( atIndex <= lineSize ) {
+				leadChar = substr( lineText, atIndex, 1 )
+				if ( leadChar != "[" && leadChar != "(" ) { atIndex++ ; continue ; }
+				depthCount = 0 ; endIndex = atIndex
+				while ( endIndex <= lineSize ) {
+					charText = substr( lineText, endIndex, 1 )
+					if ( charText == "[" || charText == "(" ) depthCount++
+					else if ( charText == "]" || charText == ")" ) { depthCount-- ; if ( depthCount == 0 ) break ; }
+					endIndex++
 				}
-				if ( depth != 0 ) break
-				group = substr( text, at, end - at + 1 ) ; at = end + 1
-				if ( index( group, "--edit-patch-from-stdin" ) > 0 && firstForm( group ) != "--edit-patch-from-stdin" )
-					printf "%s/sh-lib/help/%s:%d: form-order: %s\n", where, shortName( FILENAME ), FNR, group
-				bodyRow( group )
+				if ( depthCount != 0 ) break
+				groupText = substr( lineText, atIndex, endIndex - atIndex + 1 ) ; atIndex = endIndex + 1
+				if ( index( groupText, "--edit-patch-from-stdin" ) > 0 && firstForm( groupText ) != "--edit-patch-from-stdin" )
+					printf "%s/sh-lib/help/%s:%d: form-order: %s\n", whereName, shortName( FILENAME ), FNR, groupText
+				bodyRow( groupText )
 			}
-		}' where="$2" "$1"/*.help.md "$1"/Help*.include
+		}' whereName="$2" "$1"/*.help.md "$1"/Help*.include
 }
 
 rigBegin=$( date +%s )

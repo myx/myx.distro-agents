@@ -43,7 +43,7 @@ AgentsToolsExecutorQueue(){ ## the operation's arguments
 		esac
 		queueWanted="$queueNamed"
 	fi
-	printf 'queue %s %s %s participant(s)\n' "$executorSeatSession" "${queueLive:+live}${queueLive:-no-control-thread}" "$( printf '%s\n' "$queueWanted" | awk 'NF { n++ ; } END { print n + 0 ; }' )"
+	printf 'queue %s %s %s participant(s)\n' "$executorSeatSession" "${queueLive:+live}${queueLive:-no-control-thread}" "$( printf '%s\n' "$queueWanted" | awk 'NF { memberCount++ ; } END { print memberCount + 0 ; }' )"
 	for queueMember in $queueWanted ; do
 		if AgentsToolsSessionMemberPresent "$executorSeatSession" "$queueMember" ; then queueSaid="has a run in the session" ; else queueSaid="has no run in the session" ; fi
 		printf 'member %s: %s\n' "$queueMember" "$queueSaid"

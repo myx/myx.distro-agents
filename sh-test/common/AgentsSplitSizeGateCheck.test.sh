@@ -65,8 +65,8 @@ rigVerbsIn(){ ## file -- the methods of the list it writes in code (a comment li
 }
 
 echo "-- 4. the instrument: the counter and the verb reader on files made by hand --"
-awk 'BEGIN { for ( i = 1 ; i <= 1500 ; i++ ) print "x" ; }' > "$rigTmp/at-limit.txt"
-awk 'BEGIN { for ( i = 1 ; i <= 1501 ; i++ ) print "x" ; }' > "$rigTmp/over-limit.txt"
+awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 1500 ; rowIndex++ ) print "x" ; }' > "$rigTmp/at-limit.txt"
+awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 1501 ; rowIndex++ ) print "x" ; }' > "$rigTmp/over-limit.txt"
 printf 'one\ntwo' > "$rigTmp/no-newline.txt"
 : > "$rigTmp/empty.txt"
 printf 'a\nreactions.add\nb\n' > "$rigTmp/has-verb.txt"

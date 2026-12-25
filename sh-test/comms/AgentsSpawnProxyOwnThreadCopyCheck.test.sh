@@ -38,7 +38,7 @@ printf '%s %s - rig-rig keeper-rig spawn-started 0 %s - %s rig-rig\n' "$rigSessi
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ if [ "$2" = "$3" ] ; then rigPassCount=$(( rigPassCount + 1 )) ; else rigFailCount=$(( rigFailCount + 1 )) ; printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; fi ; }
-rigDeliveredCount(){ cat "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2>/dev/null | awk -F'\t' '$4 == "delivered" { n++ ; } END { print n + 0 ; }' ; }
+rigDeliveredCount(){ cat "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2>/dev/null | awk -F'\t' '$4 == "delivered" { deliveredCount++ ; } END { print deliveredCount + 0 ; }' ; }
 rigNotice(){ ## extra NAME=value words (empty for before)
 	: > "$rigTmp/bodies"
 	rm -f "$rigWs/.local/agents/sessions/proxy-run-id/sent.recent"

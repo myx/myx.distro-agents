@@ -113,7 +113,7 @@ rigLockWaits(){ ## pattern the lock must read, seconds to wait
 rigSaidPid(){ LC_ALL=C sed -n 's/.*the communications reader runs as pid \([0-9][0-9]*\):.*/\1/p' "$rigLog" 2> /dev/null | sed -n 1p ; }
 ## Counted in awk, which prints one number: `grep -c` prints 0 and then exits 1 at no match, so a `|| printf 0`
 ## beside it answers with both, and an assertion comparing that to 0 can never pass.
-rigEnds(){ awk 'BEGIN { c = 0 ; } /ends: / { c++ ; } END { print c ; }' "$rigLog" 2> /dev/null || printf 0 ; }
+rigEnds(){ awk 'BEGIN { endCount = 0 ; } /ends: / { endCount++ ; } END { print endCount ; }' "$rigLog" 2> /dev/null || printf 0 ; }
 rigEndsText(){ sed -n 's/.*ends: //p' "$rigLog" 2> /dev/null | sed -n 1p ; }
 
 echo "-- 1. a lock taken away is retaken, and the reader lives --"

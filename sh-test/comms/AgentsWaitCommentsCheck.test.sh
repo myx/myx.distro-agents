@@ -47,11 +47,11 @@ rigAssert(){ ## what is asserted, got, want
 ## THE READER. A block is two or more comment lines in a row; it is counted where its second line is met.
 rigBlocks(){ ## file -- "<blocks> block(s), the first at line <n>" ; "0 block(s)" where there is none
 	awk '
-		FNR == 1 && $0 ~ /^#!/ { run = 0 ; next ; }
-		FNR <= 2 && $0 == "# ^^^ for syntax checking in the editor only" { run = 0 ; next ; }
-		$0 ~ /^[[:space:]]*#/ { run++ ; if ( run == 2 ) { blocks++ ; if ( first == 0 ) first = FNR - 1 ; } next ; }
-		{ run = 0 ; }
-		END { if ( blocks == 0 ) print "0 block(s)" ; else printf "%d block(s), the first at line %d\n", blocks, first ; }
+		FNR == 1 && $0 ~ /^#!/ { runCount = 0 ; next ; }
+		FNR <= 2 && $0 == "# ^^^ for syntax checking in the editor only" { runCount = 0 ; next ; }
+		$0 ~ /^[[:space:]]*#/ { runCount++ ; if ( runCount == 2 ) { blockCount++ ; if ( firstLine == 0 ) firstLine = FNR - 1 ; } next ; }
+		{ runCount = 0 ; }
+		END { if ( blockCount == 0 ) print "0 block(s)" ; else printf "%d block(s), the first at line %d\n", blockCount, firstLine ; }
 	' "$1"
 }
 

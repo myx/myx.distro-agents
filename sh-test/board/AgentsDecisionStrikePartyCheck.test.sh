@@ -89,7 +89,7 @@ rigToolsOp(){ ## output name, arguments... -- one call of the tools dispatcher i
 		bash "$rigToolsFn" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- / { print ; }' "$1"
 }
 rigRecords(){ ## how many readback records the store holds
 	LC_ALL=C ls "$rigStore"/*.md 2> /dev/null | wc -l | tr -d ' '

@@ -223,7 +223,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			esac
 			taskUnknown="$taskUnknown$taskKey"$'\n'
 		done
-		taskUnknown="$( printf '%s\n' "$taskUnknown" | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+		taskUnknown="$( printf '%s\n' "$taskUnknown" | LC_ALL=C awk 'NF && ! seenSet[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
 		taskUnknown="${taskUnknown% }"
 		if [ -n "$taskUnknown" ] ; then
 			harnessResult="ERROR: $taskName: ${taskUnknown%% *} is not a parameter of $taskName."

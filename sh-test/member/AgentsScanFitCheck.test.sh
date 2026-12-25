@@ -64,14 +64,14 @@ rigCount(){ ## file, fixed text -- how many lines hold it
 	grep -c -F -- "$2" "$1" || :
 }
 rigAt(){ ## file, line head (a fixed start of a line) -- the number of the first line that starts so, 0 where none
-	awk -v rigHead="$2" 'index( $0, rigHead ) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) { print 0 ; } ; }' "$1"
+	awk -v rigHead="$2" 'index( $0, rigHead ) == 1 { print NR ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print 0 ; } ; }' "$1"
 }
 rigSection(){ ## file, heading line -- the lines of that section, up to the next `## ` heading
-	awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## / { on = 0 ; } on' "$1"
+	awk -v rigHeading="$2" '$0 == rigHeading { onFlag = 1 ; next ; } /^## / { onFlag = 0 ; } onFlag' "$1"
 }
 ## A section that holds items as blocks has `## ` headings inside it: it ends at the next heading of a section of the scan.
 rigSpan(){ ## file, heading line -- the lines of that section, up to the next heading that is no item's
-	awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## (Active Inbox|Current Inbox|Other Inbox|Board Items|Handbacks|Inquiries standing|Slack|Decisions of|review items|board digest)/ { on = 0 ; } on' "$1"
+	awk -v rigHeading="$2" '$0 == rigHeading { onFlag = 1 ; next ; } /^## (Active Inbox|Current Inbox|Other Inbox|Board Items|Handbacks|Inquiries standing|Slack|Decisions of|review items|board digest)/ { onFlag = 0 ; } onFlag' "$1"
 }
 
 ## The records of the runs and the board of this rig.
@@ -300,7 +300,7 @@ rigAssert "a blocked entry waiting on an ended run whose dispatch item was accep
 rigAssert "a blocked entry waiting on a live run says it is live" "$( printf '%s\n' "$rigWaitLive" | grep -c -F 'blocked-on run state: rig-live-sess live (' || : )" 1
 rigAssert "control: a blocked entry naming no run has its entry and no run-state line" "$( rigCount "$rigWait" '## blocked/task-20261125T0500Z-rig-wait-none.md' ):$( printf '%s\n' "$rigWaitNone" | grep -c -F 'blocked-on run state:' || : )" "1:0"
 rigAssert "a parked entry waiting on an ended run whose dispatch item is pending says only that its item is pending" "$( printf '%s\n' "$rigWaitParked" | grep -c -x -F 'blocked-on run state: rig-ended-rej ended (finished: spawn-succeeded, exit 0), review none (item in pending)' || : )" 1
-rigAssert "the sessions a blocked or parked item names are rows of the table, and the left-out count does not hold them" "$( printf '%s\n' "$rigWaitSessions" | awk 'NF == 13 && ( $1 == "rig-ended-blk" || $1 == "rig-ended-rej" ) { found++ ; } END { print found + 0 ; }' ):$( printf '%s\n' "$rigWaitSessions" | grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" "2:1"
+rigAssert "the sessions a blocked or parked item names are rows of the table, and the left-out count does not hold them" "$( printf '%s\n' "$rigWaitSessions" | awk 'NF == 13 && ( $1 == "rig-ended-blk" || $1 == "rig-ended-rej" ) { foundCount++ ; } END { print foundCount + 0 ; }' ):$( printf '%s\n' "$rigWaitSessions" | grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" "2:1"
 
 echo "-- D. a member's Slack section --"
 rigAssert "the heading says what the section holds" "$( rigCount "$rigKeep" '## Slack: addressed to keeper-rig (tagged, mentioned or a direct message), the team channel counted' )" 1
@@ -316,7 +316,7 @@ rigAssert "a note from before the previous scan is one line: file name, sender, 
 rigAssert "none of its other body lines is in the scan" "$( rigCount "$rigKeep" 'OLD1-TAIL' ):$( rigCount "$rigKeep" 'OLD2-TAIL' )" "0:0"
 rigAssert "a note written since the previous scan is whole" "$( rigCount "$rigNotesFile" '## inbox/note-20261120T0300Z-rig-new.md' ):$( rigCount "$rigKeep" 'NEW-TAIL' )" "1:2"
 rigAssert "the newest is first: the whole note, then the lines, the newer of them first" "$( rigNewAt="$( rigAt "$rigNotesFile" '## inbox/note-20261120T0300Z-rig-new.md' )" rigTwoAt="$( rigAt "$rigNotesFile" '- inbox/note-20261019T0200Z-rig-old2.md' )" rigOneAt="$( rigAt "$rigNotesFile" '- inbox/note-20261019T0100Z-rig-old1.md' )" ; [ "$rigNewAt" -gt 0 ] && [ "$rigNewAt" -lt "$rigTwoAt" ] && [ "$rigTwoAt" -lt "$rigOneAt" ] && printf newest-first || printf "not:$rigNewAt,$rigTwoAt,$rigOneAt" )" newest-first
-rigAssert "the section's last line names the call that reads a note" "$( awk 'NF { last = $0 ; } END { print ( index( last, "--get-inbox-item <file name>" ) > 0 ) ? "names-it" : "silent:" last ; }' "$rigNotesFile" )" names-it
+rigAssert "the section's last line names the call that reads a note" "$( awk 'NF { lastText = $0 ; } END { print ( index( lastText, "--get-inbox-item <file name>" ) > 0 ) ? "names-it" : "silent:" lastText ; }' "$rigNotesFile" )" names-it
 rigNotesTwo="$( rigSpan "$rigKeepTwo" '## Current Inbox Notes' )"
 rigAssert "a scan after the view was kept again: the same note is a line, and is whole no more" "$( printf '%s\n' "$rigNotesTwo" | grep -c -F -- '- inbox/note-20261120T0300Z-rig-new.md | from keeper-src | 2026-10-19 01:00 +0000 | NEW FIRST LINE' || : ):$( rigCount "$rigKeepTwo" 'NEW-TAIL' )" "1:0"
 rigAssert "the inquiry stays whole" "$( rigCount "$rigKeep" 'INQUIRY-TAIL' )" 1
@@ -332,7 +332,7 @@ rigAssert "the entry has the newest three lines of its Decisions, and not the ol
 rigAssert "the handbacks ready for the duty carry the first 300 bytes of the handback line, and the ready line is as it was" "$( rigSection "$rigKeep" '## Handbacks ready for the duty' | LC_ALL=C grep -F -- '- task-20261121T0200Z-rig-rev-duty [review-by: keeper-rig.work-duty.routine] | ' | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' ):$( rigSection "$rigKeep" '## Handbacks ready for the duty' | grep -c -x -F '# ready: 1' || : )" "300:1"
 
 echo "-- I. the order of a member's scan --"
-rigOrder="$( awk 'BEGIN { want = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", head, "|" ) ; } { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] && $0 ~ head[rigAt] ) { seen[rigAt] = NR ; } ; } ; } END { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] || ( rigAt > 1 && seen[rigAt] < seen[rigAt - 1] ) ) { print "out-of-order-at:" head[rigAt] ; exit ; } ; } print "in-order" ; }' "$rigKeep" )"
+rigOrder="$( awk 'BEGIN { wantCount = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", headList, "|" ) ; } { for ( rigAt = 1 ; rigAt <= wantCount ; rigAt++ ) { if ( ! seenMap[rigAt] && $0 ~ headList[rigAt] ) { seenMap[rigAt] = NR ; } ; } ; } END { for ( rigAt = 1 ; rigAt <= wantCount ; rigAt++ ) { if ( ! seenMap[rigAt] || ( rigAt > 1 && seenMap[rigAt] < seenMap[rigAt - 1] ) ) { print "out-of-order-at:" headList[rigAt] ; exit ; } ; } print "in-order" ; }' "$rigKeep" )"
 rigAssert "handbacks ready, inquiries, what is addressed to the member, board items, notes, then the Decisions of the epics" "$rigOrder" in-order
 
 echo "-- H. the process-inbox scan --"

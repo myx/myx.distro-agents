@@ -51,8 +51,8 @@ AgentsToolsMemberWaitAskDirectRead(){ ## member, record file, channel, floor, ad
 			function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
 			function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
 			## what stands at or before the floor was delivered already: only the rows after it
-			/^[0-9]+\.[0-9]+ \| / { keep = ( secOf($1) > secOf(floorTs) || ( secOf($1) == secOf(floorTs) && fracOf($1) > fracOf(floorTs) ) ) ; }
-			keep { print ; }' > "$8.direct.out" 2> /dev/null || return 1
+			/^[0-9]+\.[0-9]+ \| / { keepFlag = ( secOf($1) > secOf(floorTs) || ( secOf($1) == secOf(floorTs) && fracOf($1) > fracOf(floorTs) ) ) ; }
+			keepFlag { print ; }' > "$8.direct.out" 2> /dev/null || return 1
 	AgentsToolsMemberWaitCoreOwnFile "$8.direct.out" || return 1
 	cat "$8.direct.out" >> "$8"
 }

@@ -49,22 +49,22 @@ AgentsContextFrontTablePrefixed	sh-lib/harness/AgentsContext.FrontTable.Prefixed
 RIGHELPERS
 
 rigReach(){ ## file, helper, helper's include -- rc 1 where the include is not on the way to the call
-	LC_ALL=C awk -v FN="$2" -v OWNER="$3" -v FILE="$1" '
+	LC_ALL=C awk -v helperName="$2" -v ownerRel="$3" -v scanFile="$1" '
 		BEGIN {
 			## pass one: a guard at column 0 is in place before any call, wherever it sits in the file
-			while ( ( getline l < FILE ) > 0 ) {
-				if ( index( l, OWNER ) > 0 && l ~ /^(type|\.) / ) fileScope = 1
+			while ( ( getline lineBuf < scanFile ) > 0 ) {
+				if ( index( lineBuf, ownerRel ) > 0 && lineBuf ~ /^(type|\.) / ) fileScope = 1
 			}
-			close( FILE )
+			close( scanFile )
 		}
 		/^[A-Za-z_][A-Za-z0-9_]*\(\)/ { fnLine = NR ; fnGuard = 0 ; }
-		{ if ( index( $0, OWNER ) > 0 && $0 !~ /^[ \t]*#/ ) { if ( l ~ /^(type|\.) / ) { } ; if ( $0 ~ /^[ \t]+\. / || $0 ~ /^[ \t]+type / ) fnGuard = 1 ; } ; }
+		{ if ( index( $0, ownerRel ) > 0 && $0 !~ /^[ \t]*#/ ) { if ( lineBuf ~ /^(type|\.) / ) { } ; if ( $0 ~ /^[ \t]+\. / || $0 ~ /^[ \t]+type / ) fnGuard = 1 ; } ; }
 		/^[ \t]*#/ { next ; }
 		{
-			line = $0
-			while ( match( line, "[A-Za-z_][A-Za-z0-9_]*" ) > 0 ) {
-				name = substr( line, RSTART, RLENGTH ) ; line = substr( line, RSTART + RLENGTH )
-				if ( name != FN ) continue
+			lineText = $0
+			while ( match( lineText, "[A-Za-z_][A-Za-z0-9_]*" ) > 0 ) {
+				wordName = substr( lineText, RSTART, RLENGTH ) ; lineText = substr( lineText, RSTART + RLENGTH )
+				if ( wordName != helperName ) continue
 				if ( fileScope || fnGuard || fnLine == 0 ) next
 				print NR ; exit 1
 			}
@@ -105,20 +105,20 @@ done > "$rigTmp/defines.tsv"
 LC_ALL=C cut -f2 "$rigHelpers" | LC_ALL=C sort -u | while IFS= read -r rigOwnerRel ; do
 	rigOwnerFile="$rigHere/$rigOwnerRel"
 	[ -f "$rigOwnerFile" ] || continue
-	LC_ALL=C awk -F'\t' -v FILE="$rigOwnerFile" -v REL="$rigOwnerRel" -v MAP="$rigTmp/defines.tsv" -v OUT="$rigTmp/helperGaps.tsv" '
-		BEGIN { while ( ( getline l < MAP ) > 0 ) { split( l, p, "\t" ) ; if ( p[1] != "" ) { if ( p[1] in owner ) owner[p[1]] = "AMBIGUOUS" ; else owner[p[1]] = p[2] ; } ; } ; fnLine = 0 ; fileScope = 0 ; }
+	LC_ALL=C awk -F'\t' -v ownerFile="$rigOwnerFile" -v ownerRel="$rigOwnerRel" -v defineFile="$rigTmp/defines.tsv" -v gapFile="$rigTmp/helperGaps.tsv" '
+		BEGIN { while ( ( getline lineBuf < defineFile ) > 0 ) { split( lineBuf, partList, "\t" ) ; if ( partList[1] != "" ) { if ( partList[1] in ownerMap ) ownerMap[partList[1]] = "AMBIGUOUS" ; else ownerMap[partList[1]] = partList[2] ; } ; } ; fnLine = 0 ; fileScope = 0 ; }
 		/^[A-Za-z_][A-Za-z0-9_]*\(\)/ { fnLine = NR ; }
-		{ whole = whole "\n" $0 ; }
+		{ wholeText = wholeText "\n" $0 ; }
 		END {
-			while ( ( getline l < FILE ) > 0 ) {
-				if ( l ~ /^[ \t]*#/ ) continue
-				while ( match( l, /[A-Za-z_][A-Za-z0-9_]*/ ) ) {
-					name = substr( l, RSTART, RLENGTH ) ; wordBefore = ( RSTART > 1 ) ? substr( l, RSTART - 1, 1 ) : "" ; wordAfter = substr( l, RSTART + RLENGTH, 2 ) ; l = substr( l, RSTART + RLENGTH )
+			while ( ( getline lineBuf < ownerFile ) > 0 ) {
+				if ( lineBuf ~ /^[ \t]*#/ ) continue
+				while ( match( lineBuf, /[A-Za-z_][A-Za-z0-9_]*/ ) ) {
+					wordName = substr( lineBuf, RSTART, RLENGTH ) ; wordBefore = ( RSTART > 1 ) ? substr( lineBuf, RSTART - 1, 1 ) : "" ; wordAfter = substr( lineBuf, RSTART + RLENGTH, 2 ) ; lineBuf = substr( lineBuf, RSTART + RLENGTH )
 					## a word of a path names a file, not a call
 					if ( wordBefore == "/" || wordBefore == "." || wordAfter ~ /^\.[A-Za-z]/ ) continue
-					if ( !( name in owner ) ) continue
-					if ( owner[name] == "AMBIGUOUS" || owner[name] == REL ) continue
-					if ( index( whole, owner[name] ) == 0 ) print REL "\t" name "\t" owner[name] >> OUT
+					if ( !( wordName in ownerMap ) ) continue
+					if ( ownerMap[wordName] == "AMBIGUOUS" || ownerMap[wordName] == ownerRel ) continue
+					if ( index( wholeText, ownerMap[wordName] ) == 0 ) print ownerRel "\t" wordName "\t" ownerMap[wordName] >> gapFile
 				}
 			}
 		}' "$rigOwnerFile"

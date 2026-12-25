@@ -72,7 +72,7 @@ AgentsToolsBoardDependenciesFindings(){
 				partCount = split(blocksList[itemA], partList, ",")
 				for (partAt = 1 ; partAt <= partCount ; partAt++) {
 					itemB = bareName(partList[partAt]) ; if (itemB == "" || !(itemB in itemState) || itemB == itemA) continue
-					if (!hasItem(blockedByList[itemB], itemA)) { blockedByList[itemB] = addTo(blockedByList[itemB], itemA) ; touched[itemB SUBSEP "blocked-by"] = 1 ; }
+					if (!hasItem(blockedByList[itemB], itemA)) { blockedByList[itemB] = addTo(blockedByList[itemB], itemA) ; touchedSet[itemB SUBSEP "blocked-by"] = 1 ; }
 				}
 			}
 			for (itemB in itemState) {
@@ -83,7 +83,7 @@ AgentsToolsBoardDependenciesFindings(){
 					if (!hasItem(blocksList[itemA], itemB)) blocksList[itemA] = addTo(blocksList[itemA], itemB)
 				}
 			}
-			for (touchedKey in touched) {
+			for (touchedKey in touchedSet) {
 				split(touchedKey, keyParts, SUBSEP) ; touchedItem = keyParts[1] ; touchedField = keyParts[2]
 				if (!(itemState[touchedItem] in isActive)) continue
 				print "FIX\t" itemState[touchedItem] "\t" touchedItem "\t" touchedField "\t" blockedByList[touchedItem]

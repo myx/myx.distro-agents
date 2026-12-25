@@ -59,7 +59,7 @@ rigStack(){ ## the frame lines, one a line as `routine-stack: <file>:<state>`
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: righost\nworkspace: rigws\nowner: %s\nstart-context: spawned\nstatus: spawn-started\nstarted-at: 2026-11-04 09:00 +0300\n%s\n---\n\n# Spawn session\n' \
 		"$rigSession" "$rigSession" "$rigMember" "${1%$'\n'}" > "$rigRecord"
 }
-rigLines(){ awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$1" 2> /dev/null ; }
+rigLines(){ awk '{ printf "%s%s", ( rowCount++ ? " | " : "" ), $0 ; }' "$1" 2> /dev/null ; }
 rigFrameCopy(){ printf '%s\n' "${rigList%.checklist.md}.checklist-frame$1.md" ; }
 
 echo "-- 1. a return puts back the list its frame was left with --"

@@ -63,12 +63,12 @@ rigMerge(){ ## result name, arguments... -- one merge, from the md folder; out a
 rigHeads(){ ## result name -- its heading lines, joined by |
 	LC_ALL=C awk '
 		/^[ \t]*(```|~~~)/ {
-			run = $0 ; sub( /^[ \t]*/, "", run ) ; at = substr( run, 1, 1 ) ; len = 0 ;
-			while ( substr( run, len + 1, 1 ) == at ) len++ ;
-			if ( !fenced ) { fenced = 1 ; fencedAt = at ; fencedLen = len ; } else if ( at == fencedAt && len >= fencedLen ) { fenced = 0 ; } ;
+			runText = $0 ; sub( /^[ \t]*/, "", runText ) ; openChar = substr( runText, 1, 1 ) ; runLen = 0 ;
+			while ( substr( runText, runLen + 1, 1 ) == openChar ) runLen++ ;
+			if ( !fencedFlag ) { fencedFlag = 1 ; fencedAt = openChar ; fencedLen = runLen ; } else if ( openChar == fencedAt && runLen >= fencedLen ) { fencedFlag = 0 ; } ;
 			next ;
 		}
-		!fenced && /^#+ / { printf "%s|", $0 ; }
+		!fencedFlag && /^#+ / { printf "%s|", $0 ; }
 	' "$rigTmp/$1.out" 2> /dev/null | LC_ALL=C sed 's/|$//'
 }
 rigHas(){ ## result name, fixed text -- yes or no
@@ -113,12 +113,12 @@ rigAssert "it lists the captions in order, nested by depth, none past the limit"
 	"$( awk '
 		/^#+ / { headingCount++ ; if ( headingCount == 2 ) exit ; next ; }
 		headingCount == 1 && /^[ \t]*[-*+] / {
-			indent = match( $0, /[^ \t]/ ) - 1 ; text = $0 ; sub( /^[ \t]*[-*+] +/, "", text ) ; gsub( /[][]/, "", text ) ; sub( /\(.*$/, "", text )
-			count++ ; ind[ count ] = indent ; cap[ count ] = text ; widths[ indent ] = 1
+			indentWidth = match( $0, /[^ \t]/ ) - 1 ; captionText = $0 ; sub( /^[ \t]*[-*+] +/, "", captionText ) ; gsub( /[][]/, "", captionText ) ; sub( /\(.*$/, "", captionText )
+			itemCount++ ; indentMap[ itemCount ] = indentWidth ; captionMap[ itemCount ] = captionText ; widthSet[ indentWidth ] = 1
 		}
 		END {
-			for ( widthKey in widths ) { rank = 0 ; for ( otherWidth in widths ) if ( otherWidth + 0 < widthKey + 0 ) rank++ ; depth[ widthKey ] = rank ; }
-			for ( itemPos = 1 ; itemPos <= count ; itemPos++ ) printf "%d:%s|", depth[ ind[ itemPos ] ], cap[ itemPos ]
+			for ( widthKey in widthSet ) { rankCount = 0 ; for ( otherWidth in widthSet ) if ( otherWidth + 0 < widthKey + 0 ) rankCount++ ; depthMap[ widthKey ] = rankCount ; }
+			for ( itemPos = 1 ; itemPos <= itemCount ; itemPos++ ) printf "%d:%s|", depthMap[ indentMap[ itemPos ] ], captionMap[ itemPos ]
 		}' "$rigTmp/m5.out" )" \
 	"0:Section A|1:Alpha one|2:Alpha two|0:Section B|1:Beta top|2:Beta under|"
 

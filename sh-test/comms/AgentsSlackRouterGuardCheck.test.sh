@@ -81,34 +81,34 @@ rigScan(){ ## include file
 			if ( lineText ~ /^[ \t]*$/ ) { next ; }
 			if ( lineText ~ /^[ \t]*#/ ) { next ; }
 			if ( lineText ~ /^[ \t]*case[ \t]/ ) {
-				if ( labelAt[depth] != "" ) { otherAt[depth]++ ; }
-				depth++
+				if ( labelAt[caseDepth] != "" ) { otherAt[caseDepth]++ ; }
+				caseDepth++
 				next
 			}
 			if ( lineText ~ /^[ \t]*esac[ \t]*$/ ) {
-				if ( labelAt[depth] != "" ) { closeArm(depth) ; }
-				depth--
-				if ( depth < 0 ) { depth = 0 ; }
+				if ( labelAt[caseDepth] != "" ) { closeArm(caseDepth) ; }
+				caseDepth--
+				if ( caseDepth < 0 ) { caseDepth = 0 ; }
 				next
 			}
-			if ( depth < 1 ) { next ; }
-			if ( labelAt[depth] == "" && match(lineText, /^[ \t]*[^) \t][^)]*\)/) ) {
+			if ( caseDepth < 1 ) { next ; }
+			if ( labelAt[caseDepth] == "" && match(lineText, /^[ \t]*[^) \t][^)]*\)/) ) {
 				armLabel = substr(lineText, 1, RLENGTH)
 				sub(/^[ \t]*/, "", armLabel)
 				sub(/\)$/, "", armLabel)
-				labelAt[depth] = armLabel
-				loadAt[depth] = 0 ; retAt[depth] = 0 ; otherAt[depth] = 0 ; skipGuardAt[depth] = 0
-				armBody(depth, substr(lineText, RLENGTH + 1))
+				labelAt[caseDepth] = armLabel
+				loadAt[caseDepth] = 0 ; retAt[caseDepth] = 0 ; otherAt[caseDepth] = 0 ; skipGuardAt[caseDepth] = 0
+				armBody(caseDepth, substr(lineText, RLENGTH + 1))
 				next
 			}
-			if ( labelAt[depth] != "" ) { armBody(depth, lineText) ; }
+			if ( labelAt[caseDepth] != "" ) { armBody(caseDepth, lineText) ; }
 		}
-		END { if ( labelAt[depth] != "" ) { closeArm(depth) ; } ; }
+		END { if ( labelAt[caseDepth] != "" ) { closeArm(caseDepth) ; } ; }
 	' "$1"
 }
 
 rigArmLine(){ ## scan output, arm label, depth -- the one line the reader gave that arm
-	printf '%s\n' "$1" | awk -v wantLabel="$2" -v wantDepth="$3" '$3 == wantLabel && $2 == wantDepth { print ; found = 1 ; } END { if ( found != 1 ) { print "absent" ; } ; }'
+	printf '%s\n' "$1" | awk -v wantLabel="$2" -v wantDepth="$3" '$3 == wantLabel && $2 == wantDepth { print ; foundFlag = 1 ; } END { if ( foundFlag != 1 ) { print "absent" ; } ; }'
 }
 
 echo "-- 2. the instrument: the reader on include files made by hand --"
@@ -141,7 +141,7 @@ rigOut="$( rigScan "$rigRouter" )"
 rigAssert "$rigRouterName: no arm whose body is one conditional include load and its return" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 == "fault" { sub(/^fault [0-9]+ /, "") ; print ; }' )" ""
 rigAssert "the reader reached the router's arms (control on the scan itself)" \
-	"$( printf '%s\n' "$rigOut" | awk '$1 != "" { arms++ ; } END { print ( arms > 10 ) ? "many" : arms + 0 ; }' )" many
+	"$( printf '%s\n' "$rigOut" | awk '$1 != "" { armCount++ ; } END { print ( armCount > 10 ) ? "many" : armCount + 0 ; }' )" many
 rigAssert "the reader kept case depth at the member stub's own send arm, which is no top-level arm" \
 	"$( rigArmLine "$rigOut" --slack-send-message 2 )" "ok 2 --slack-send-message"
 rigAssert "the reader kept case depth at the client stub's own send arm, which is no top-level arm" \

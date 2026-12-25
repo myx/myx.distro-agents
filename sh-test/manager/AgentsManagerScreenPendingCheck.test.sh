@@ -611,7 +611,7 @@ for rigLongCopy in 1 2 ; do
 	rigLongQuestion="$rigLongQuestion $rigLongQuestion"
 done
 rigLongQuestion="$rigLongQuestion LONG_QUESTION_END"
-LC_ALL=C awk -v longQuestion="$rigLongQuestion" 'BEGIN { changed = 0 ; } !changed && /^question: Fix B is approved as correct and urgent/ { print "question: " longQuestion ; changed = 1 ; next ; } { print ; }' "$rigTmp/three.asks" > "$rigTmp/long.asks"
+LC_ALL=C awk -v longQuestion="$rigLongQuestion" 'BEGIN { changedFlag = 0 ; } !changedFlag && /^question: Fix B is approved as correct and urgent/ { print "question: " longQuestion ; changedFlag = 1 ; next ; } { print ; }' "$rigTmp/three.asks" > "$rigTmp/long.asks"
 rigCase longquestion long.asks rows
 rigActs "$rigAskDecision" drop "be sure"
 rigScriptActs <<'RIGSCRIPT'

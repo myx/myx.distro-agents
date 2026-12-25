@@ -331,8 +331,8 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	## Only the eligible tests are run: those below a sh-test folder a testing directive names.
 	runEligible="$( printf '%s\n' "$runRows" | LC_ALL=C cut -f1 | AgentsToolsTestbedEligibleIds "$runOp" )" || return 1
 	runRows="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_ELIGIBLE="$runEligible" awk -F'\t' '
-		BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_ELIGIBLE"], eligibleLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) if ( eligibleLines[lineNo] != "" ) eligible[eligibleLines[lineNo]] = 1 ; }
-		$1 in eligible' )"
+		BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_ELIGIBLE"], eligibleLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) if ( eligibleLines[lineNo] != "" ) eligibleSet[eligibleLines[lineNo]] = 1 ; }
+		$1 in eligibleSet' )"
 	if [ -z "$runRows" ] ; then
 		echo "# $MDSC_CMD $runOp: no registered test is in a sh-test folder that a testing directive names (the project declare magic-team:testing:<project-glob>:<sh-test-path>:<host-glob>) -- nothing is put in the queue" >&2
 		return 0

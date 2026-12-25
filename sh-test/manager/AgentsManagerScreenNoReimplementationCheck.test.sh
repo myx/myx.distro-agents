@@ -27,10 +27,10 @@ rigAssert(){ ## what is asserted, got, want
 ## The code lines that name a distro index file or call an All*.fn.sh program, comments left out.
 rigHits(){
 	LC_ALL=C grep -RInE 'All[A-Za-z0-9]+[.]fn[.]sh|distro-(projects|commands|declares)[.]txt' "$rigAgents" "$rigLocal" 2>/dev/null \
-		| LC_ALL=C awk -F: '{ line = $0 ; sub(/^[^:]*:[^:]*:/, "", line) ; if (line !~ /^[[:space:]]*#/) print ; }' || :
+		| LC_ALL=C awk -F: '{ lineText = $0 ; sub(/^[^:]*:[^:]*:/, "", lineText) ; if (lineText !~ /^[[:space:]]*#/) print ; }' || :
 }
 rigHitsFound="$( rigHits )"
-rigAssert "no manager part reads a distro index or calls an All*.fn.sh method" "$( printf '%s' "$rigHitsFound" | awk 'NF { n++ ; } END { print n + 0 ; }' )" "0"
+rigAssert "no manager part reads a distro index or calls an All*.fn.sh method" "$( printf '%s' "$rigHitsFound" | awk 'NF { hitCount++ ; } END { print hitCount + 0 ; }' )" "0"
 if [ -n "$rigHitsFound" ] ; then
 	printf '%s\n' "$rigHitsFound"
 fi

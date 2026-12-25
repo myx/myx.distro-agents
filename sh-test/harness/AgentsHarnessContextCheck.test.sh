@@ -230,7 +230,7 @@ rigSysOf(){ ## request file -- the system field as sent
 	sed -e 's/.*"system"://' -e 's/,"tools":\[.*//' "$1"
 }
 rigAssert "the system field of the resumed request is the original's, byte for byte"  "$( [ "$( rigSysOf "$rigS4/req.1" )" = "$( rigSysOf "$rigS5/req.1" )" ] && echo same || echo differ )" same
-rigMarkEnd=$(( $( LC_ALL=C awk 'BEGIN { RS = "\001" ; mark = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { userAt = index( $0, "\"role\":\"user\"" ) ; markAt = index( substr( $0, userAt ), mark ) ; print userAt + markAt - 1 + length( mark ) - 1 ; }' "$rigS4/req.1" ) ))
+rigMarkEnd=$(( $( LC_ALL=C awk 'BEGIN { RS = "\001" ; markText = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { userAt = index( $0, "\"role\":\"user\"" ) ; markAt = index( substr( $0, userAt ), markText ) ; print userAt + markAt - 1 + length( markText ) - 1 ; }' "$rigS4/req.1" ) ))
 head -c "$rigMarkEnd" "$rigS4/req.1" > "$rigTmp/orig.head" ; head -c "$rigMarkEnd" "$rigS5/req.1" > "$rigTmp/resumed.head"
 rigAssert "the resumed request is the original through the member block's marker, byte for byte (the body's opening, system, tools and member)"  "$( cmp -s "$rigTmp/orig.head" "$rigTmp/resumed.head" && [ "$rigMarkEnd" -gt 150 ] && echo same || echo differ )" same
 rigToolsOf(){ ## request file -- the tools field as sent

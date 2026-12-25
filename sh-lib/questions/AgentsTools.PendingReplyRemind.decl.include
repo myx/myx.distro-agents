@@ -371,14 +371,14 @@ AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empt
 		case "$waitCows" in *" $waitCow "*) ;; *) continue ;; esac
 		case "$waitIds " in *" $waitId "*) ;; *) waitIds="$waitIds $waitId" ;; esac
 	done < <( [ "${#waitFiles[@]}" -eq 0 ] || LC_ALL=C awk '
-		FNR == 1 { dashes = 0 ; isOpen = 0 ; session = "" ; }
+		FNR == 1 { dashCount = 0 ; isOpen = 0 ; sessionId = "" ; }
 		$0 == "---" {
-			dashes++ ;
-			if ( dashes == 2 && isOpen && session != "" ) { name = FILENAME ; sub( /^.*\//, "", name ) ; sub( /\.md$/, "", name ) ; printf "%s\t%s\n", name, session ; }
+			dashCount++ ;
+			if ( dashCount == 2 && isOpen && sessionId != "" ) { fileName = FILENAME ; sub( /^.*\//, "", fileName ) ; sub( /\.md$/, "", fileName ) ; printf "%s\t%s\n", fileName, sessionId ; }
 			next ;
 		}
-		dashes == 1 && $0 == "status: reply-pending" { isOpen = 1 ; }
-		dashes == 1 && index( $0, "session-id: " ) == 1 { session = substr( $0, 13 ) ; }
+		dashCount == 1 && $0 == "status: reply-pending" { isOpen = 1 ; }
+		dashCount == 1 && index( $0, "session-id: " ) == 1 { sessionId = substr( $0, 13 ) ; }
 	' "${waitFiles[@]}" 2>/dev/null )
 	[ -n "$waitIds" ] || return 0
 	AgentsToolsPendingReplyRemindRun $waitIds

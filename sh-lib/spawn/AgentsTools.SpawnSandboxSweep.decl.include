@@ -132,8 +132,8 @@ AgentsToolsSpawnSandboxSweepFolderState(){ ## folder name, item stem going away
 		FNR == 1 { fmCount = 0 ; fileBase = FILENAME ; sub( /^.*\//, "", fileBase ) ; skipFile = ( fileBase == skipStem ".md" ) ; }
 		skipFile { next ; }
 		$0 == "---" { fmCount++ ; next ; }
-		fmCount == 1 && index( $0, "spawn-id: " ) == 1 && ( substr( $0, 11 ) in idSet ) { found = 1 ; exit ; }
-		END { exit ( found ? 0 : 1 ) ; }
+		fmCount == 1 && index( $0, "spawn-id: " ) == 1 && ( substr( $0, 11 ) in idSet ) { foundFlag = 1 ; exit ; }
+		END { exit ( foundFlag ? 0 : 1 ) ; }
 	' ${boardFiles[@]+"${boardFiles[@]}"} 2> /dev/null ; then
 		echo shared ; return 0
 	fi

@@ -401,7 +401,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 
 		## Handles come from the identity that listed, one users.info per distinct counterparty; an unnamed one reads as `-`.
 		local rosterCounterpartyIds=""
-		rosterCounterpartyIds="$( printf '%s\n' "$rosterLines" | awk -F '\t' '$4 != "" && !seen[$4]++ { print $4 ; }' )"
+		rosterCounterpartyIds="$( printf '%s\n' "$rosterLines" | awk -F '\t' '$4 != "" && !seenSet[$4]++ { print $4 ; }' )"
 		local rosterHandles="" rosterInfoId rosterInfoResp rosterInfoName
 		for rosterInfoId in $rosterCounterpartyIds ; do
 			## Past the caller's leg bound, where one is set, handles stop and say so.
@@ -423,7 +423,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		## The map travels in ENVIRON: one-true-awk rejects a newline in a -v value.
 		local rosterEmitted=""
 		rosterEmitted="$( printf '%s\n' "$rosterLines" | ROSTER_HANDLES="$rosterHandles" awk -F '\t' \
-			-v identity="$rosterIdentity" -v auth="$rosterAuthId" -v persona="$rosterAuthName" '
+			-v identityName="$rosterIdentity" -v authUserId="$rosterAuthId" -v personaName="$rosterAuthName" '
 			BEGIN {
 				rowCount = split(ENVIRON["ROSTER_HANDLES"], handleRows, "\n")
 				for (rowAt = 1; rowAt <= rowCount; rowAt++) {
@@ -431,25 +431,25 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 					split(handleRows[rowAt], handleFields, "\t")
 					handleOf[handleFields[1]] = handleFields[2]
 				}
-				count = 0
+				convCount = 0
 			}
 			$1 == "" { next ; }
 			{
-				kind = ($3 == "true") ? "mpim" : (($2 == "true") ? "im" : "other")
+				kindName = ($3 == "true") ? "mpim" : (($2 == "true") ? "im" : "other")
 				## A channel this identity can see but is not in is not ours.
-				if (kind == "other" && $6 != "true") next
-				who = ($4 == "") ? "-" : $4
-				name = (who in handleOf && handleOf[who] != "") ? handleOf[who] : "-"
+				if (kindName == "other" && $6 != "true") next
+				whoName = ($4 == "") ? "-" : $4
+				handleName = (whoName in handleOf && handleOf[whoName] != "") ? handleOf[whoName] : "-"
 				printf("CONV|identity=%s|auth=%s|id=%s|kind=%s|counterparty=%s|handle=%s|counterparty-deleted=%s|latest=%s\n", \
-					identity, auth, $1, kind, who, name, ($5 == "" ? "-" : $5), ($7 == "" ? "-" : $7))
-				if (name != "-" && !(who in named)) { named[who] = name ; namedOrder[++namedCount] = who ; }
-				count++
+					identityName, authUserId, $1, kindName, whoName, handleName, ($5 == "" ? "-" : $5), ($7 == "" ? "-" : $7))
+				if (handleName != "-" && !(whoName in namedMap)) { namedMap[whoName] = handleName ; namedOrder[++namedCount] = whoName ; }
+				convCount++
 			}
 			END {
 				## Only the parties this roster names, from the same fetch.
-				if (!(auth in named) && auth != "" && persona != "" && persona != "-") { printf("USER|%s|%s\n", auth, persona) ; }
-				for (namedAt = 1; namedAt <= namedCount; namedAt++) printf("USER|%s|%s\n", namedOrder[namedAt], named[namedOrder[namedAt]])
-				printf("COUNT=%d\n", count)
+				if (!(authUserId in namedMap) && authUserId != "" && personaName != "" && personaName != "-") { printf("USER|%s|%s\n", authUserId, personaName) ; }
+				for (namedAt = 1; namedAt <= namedCount; namedAt++) printf("USER|%s|%s\n", namedOrder[namedAt], namedMap[namedOrder[namedAt]])
+				printf("COUNT=%d\n", convCount)
 			}
 		' )" || rosterEmitted=""
 		if [ -z "$rosterEmitted" ] ; then

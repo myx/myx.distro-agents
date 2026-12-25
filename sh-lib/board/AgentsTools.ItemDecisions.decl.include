@@ -255,7 +255,7 @@ AgentsToolsItemDecisionsIsParty(){ ## item path, member
 	AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$1" participants )" "$2" && return 0
 	[ -n "${MMDAPP:-}" ] && [ -n "$2" ] || return 1
 	## One registry read: a run owned by the member whose spawn item is this item.
-	LC_ALL=C awk -v wantOwner="$2" -v wantItem="$ipName" '$5 == wantOwner && $18 == wantItem { found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null && return 0
+	LC_ALL=C awk -v wantOwner="$2" -v wantItem="$ipName" '$5 == wantOwner && $18 == wantItem { foundFlag = 1 ; exit ; } END { exit ( foundFlag ? 0 : 1 ) ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null && return 0
 	return 1
 }
 

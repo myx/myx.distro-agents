@@ -9,10 +9,10 @@
 ## Run recognition: the id after `--session-id`, or after `--resume` where no `--fork-session` follows it, and nothing after it; stdin is the process list.
 AgentsToolsRunProcessesWords(){ ## optional spawn id -- stdin: process list text
 	MDAT_REGISTRY_RUN_AS="${1:-}" LC_ALL=C awk '
-		function toolingWord( word,   parts, base ) {
+		function toolingWord( wordText,   partList, baseName ) {
 			## The tooling is the dispatcher and every tool file (sh-lib/harness/AgentsContext.FrontTable.decl.include): a process of one is no run.
-			base = word ; if ( split( word, parts, "/" ) > 1 ) { base = parts[ split( word, parts, "/" ) ] ; }
-			return ( base ~ /^(DistroAgents[A-Za-z]*|Agent[A-Za-z]*Tools)\.fn\.sh$/ ) ;
+			baseName = wordText ; if ( split( wordText, partList, "/" ) > 1 ) { baseName = partList[ split( wordText, partList, "/" ) ] ; }
+			return ( baseName ~ /^(DistroAgents[A-Za-z]*|Agent[A-Za-z]*Tools)\.fn\.sh$/ ) ;
 		}
 		function runsAs( runId ) {
 			if ( runWanted == "" ) { print runId ; }
@@ -122,10 +122,10 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 			{
 				recordPath = $0 ; if ( recordPath == "" ) next ;
 				recordName = recordPath ; sub( /.*\//, "", recordName ) ; sub( /[.]spawn[.]md$/, "", recordName ) ;
-				fence = 0 ; recordLine = "" ; runPid = "" ; runStart = "" ;
+				fenceCount = 0 ; recordLine = "" ; runPid = "" ; runStart = "" ;
 				while ( ( getline recordLine < recordPath ) > 0 ) {
-					if ( recordLine == "---" ) { if ( ++fence > 1 ) break ; continue ; }
-					if ( fence == 1 && index( recordLine, "run-process: " ) == 1 ) {
+					if ( recordLine == "---" ) { if ( ++fenceCount > 1 ) break ; continue ; }
+					if ( fenceCount == 1 && index( recordLine, "run-process: " ) == 1 ) {
 						recordLine = substr( recordLine, 14 ) ;
 						runPid = recordLine ; sub( / .*$/, "", runPid ) ;
 						runStart = substr( recordLine, length( runPid ) + 2 ) ;
@@ -289,12 +289,12 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 				startedBy[onePid] = 1 ; print onePid ;
 			}
 			do {
-				grew = 0 ;
+				grewFlag = 0 ;
 				for ( pidAt = 1 ; pidAt <= pidTotal ; pidAt++ ) {
 					onePid = pidList[pidAt] ;
-					if ( ! ( onePid in startedBy ) && ! ( onePid in notEntered ) && ( parentOf[onePid] in startedBy ) ) { startedBy[onePid] = 1 ; print onePid ; grew = 1 ; }
+					if ( ! ( onePid in startedBy ) && ! ( onePid in notEntered ) && ( parentOf[onePid] in startedBy ) ) { startedBy[onePid] = 1 ; print onePid ; grewFlag = 1 ; }
 				}
-			} while ( grew ) ;
+			} while ( grewFlag ) ;
 		}
 	' || :
 	return 0
@@ -353,12 +353,12 @@ AgentsToolsRunGroupLeft(){ ## the group id, the members kept as `<pid> <start>` 
 		{ parentOf[$1] = $2 ; groupOf[$1] = $3 ; pidList[++pidTotal] = $1 ; }
 		END {
 			do {
-				grew = 0 ;
+				grewFlag = 0 ;
 				for ( pidAt = 1 ; pidAt <= pidTotal ; pidAt++ ) {
 					onePid = pidList[pidAt] ;
-					if ( ! ( onePid in leftOf ) && groupOf[onePid] == groupId && ( parentOf[onePid] in leftOf ) ) { leftOf[onePid] = 1 ; print onePid ; grew = 1 ; }
+					if ( ! ( onePid in leftOf ) && groupOf[onePid] == groupId && ( parentOf[onePid] in leftOf ) ) { leftOf[onePid] = 1 ; print onePid ; grewFlag = 1 ; }
 				}
-			} while ( grew ) ;
+			} while ( grewFlag ) ;
 		}
 	' || :
 	return 0

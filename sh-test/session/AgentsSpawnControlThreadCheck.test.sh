@@ -322,7 +322,7 @@ rigAssert "the member starts all the same: the spawn printed STATUS=started, its
 	"$( grep -c -x -F 'STATUS=started' "$rigDir/proxy.out" ):$( [ -n "$( rigProcBegan "${rigConsole%% *}" )" ] && echo console ):$( rigHeader "$rigRecord" session-id ):$( rigHeader "$rigRecord" status )" "1:console:$rigParent:spawn-started"
 rigAssert "one line of the run's log warns that the thread of that session could not be started, and says why; no process was started for it" \
 	"$( rigWarned "$rigLog" ):$( grep -c -F -- "⚠️ WARNING: the control thread of session $rigParent could not be started: the log of the thread could not be written: $rigStores/$rigParent/control/log" "$rigLog" ):$( rigThreads "$rigParent" )" "1:1:0"
-rigAssert "and neither the stdout nor the stderr of the spawn says anything of it" "$( LC_ALL=C grep -c -i -F 'control thread' "$rigDir/proxy.out" "$rigDir/proxy.err" | awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "0"
+rigAssert "and neither the stdout nor the stderr of the spawn says anything of it" "$( LC_ALL=C grep -c -i -F 'control thread' "$rigDir/proxy.out" "$rigDir/proxy.err" | awk -F: '{ totalCount += $NF ; } END { print totalCount + 0 ; }' )" "0"
 rm -f "$rigStores/$rigParent/control"
 ## Another member than the run started just before in that session, which still runs there.
 rigStartMember=rig-member-c
@@ -421,8 +421,8 @@ rigLetAllGo
 rigControlThreadsEnd "$rigTmp"
 sleep 1
 rigAssert "every thread this check started is ended: no process of this host shows as a thread of one of its sessions" \
-	"$( for rigEach in $rigSessions ; do rigThreads "$rigEach" ; done | awk '{ total += $1 ; } END { print total + 0 ; }' ):$( printf '%s\n' $rigSessions | LC_ALL=C sort -u | awk 'END { print ( NR >= 6 ) ? "six-or-more-sessions" : NR ; }' )" "0:six-or-more-sessions"
-rigAssert "control: the rig knew the threads it ended, by the starts their logs hold and by their pid files" "$( awk 'NF == 2 && ! said[$1]++ { count++ ; } END { print ( count >= 5 ) ? "five-or-more" : count + 0 ; }' "$rigTmp/threads.notes" 2> /dev/null )" "five-or-more"
+	"$( for rigEach in $rigSessions ; do rigThreads "$rigEach" ; done | awk '{ totalCount += $1 ; } END { print totalCount + 0 ; }' ):$( printf '%s\n' $rigSessions | LC_ALL=C sort -u | awk 'END { print ( NR >= 6 ) ? "six-or-more-sessions" : NR ; }' )" "0:six-or-more-sessions"
+rigAssert "control: the rig knew the threads it ended, by the starts their logs hold and by their pid files" "$( awk 'NF == 2 && ! saidSet[$1]++ { rowCount++ ; } END { print ( rowCount >= 5 ) ? "five-or-more" : rowCount + 0 ; }' "$rigTmp/threads.notes" 2> /dev/null )" "five-or-more"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SPAWN CONTROL THREAD CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

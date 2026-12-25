@@ -140,18 +140,18 @@ AgentsToolsInboxPlaceStrayRepair(){ ## member, given name
 	strayCompare="$( awk '
 		FNR == 1 { fileNo++ ; inHdr = 0 ; if ( $0 == "---" ) { inHdr = 1 ; next ; } ; }
 		inHdr { if ( $0 == "---" ) { inHdr = 0 ; } ; next ; }
-		fileNo == 1 { first[++firstCount] = $0 ; next ; }
-		{ second[++secondCount] = $0 ; }
+		fileNo == 1 { firstList[++firstCount] = $0 ; next ; }
+		{ secondList[++secondCount] = $0 ; }
 		END {
-			shown = 0 ;
+			shownCount = 0 ;
 			for ( lineNo = 1 ; lineNo <= firstCount || lineNo <= secondCount ; lineNo++ ) {
-				if ( first[lineNo] == second[lineNo] ) continue ;
-				differingLine[++shown] = lineNo ;
+				if ( firstList[lineNo] == secondList[lineNo] ) continue ;
+				differingLine[++shownCount] = lineNo ;
 			}
-			if ( shown == 0 ) { printf "SAME\n" ; exit ; }
+			if ( shownCount == 0 ) { printf "SAME\n" ; exit ; }
 			printf "lines" ;
-			for ( shownNo = 1 ; shownNo <= shown && shownNo <= 3 ; shownNo++ ) printf "%s%d", ( shownNo > 1 ? ", " : " " ), differingLine[shownNo]
-			if ( shown > 3 ) printf " and %d more", shown - 3
+			for ( shownNo = 1 ; shownNo <= shownCount && shownNo <= 3 ; shownNo++ ) printf "%s%d", ( shownNo > 1 ? ", " : " " ), differingLine[shownNo]
+			if ( shownCount > 3 ) printf " and %d more", shownCount - 3
 			printf " differ among %d and %d body lines\n", firstCount, secondCount ;
 		}
 	' "$strayPath" "$strayTwinPath" )"

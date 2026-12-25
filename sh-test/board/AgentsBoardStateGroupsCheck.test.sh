@@ -112,7 +112,7 @@ for rigFile in $( cd "$rigPackage" && LC_ALL=C grep -rlE "$rigNamePattern" sh-li
 done
 rigAssert "every file that reads a subset sources the include above its first read" "$rigReadBeforeLoad" ""
 rigAssert "the population is every such file, measured not listed" "$( [ "$rigLoadFiles" -gt 20 ] && printf yes || printf no )" "yes"
-rigRows="$( rigScanRun "$rigPackage" "$rigInclude" "$rigInclude" | LC_ALL=C awk -F': ' '{ file = $1 ; sub( /:[0-9]+$/, "", file ) ; print file " " $2 ; }' | LC_ALL=C sort | LC_ALL=C uniq -c | LC_ALL=C awk '{ count = $1 ; file = $2 ; sub( /^[ \t]*[0-9]+ +[^ ]+ +/, "" ) ; print file, count, $0 ; }' | LC_ALL=C sort )"
+rigRows="$( rigScanRun "$rigPackage" "$rigInclude" "$rigInclude" | LC_ALL=C awk -F': ' '{ fileName = $1 ; sub( /:[0-9]+$/, "", fileName ) ; print fileName " " $2 ; }' | LC_ALL=C sort | LC_ALL=C uniq -c | LC_ALL=C awk '{ rowCount = $1 ; fileName = $2 ; sub( /^[ \t]*[0-9]+ +[^ ]+ +/, "" ) ; print fileName, rowCount, $0 ; }' | LC_ALL=C sort )"
 rigWant="$( rigStanding | LC_ALL=C grep . | LC_ALL=C sort )"
 printf '%s\n' "$rigWant" > "$rigTmp/want"
 rigDiff="$( printf '%s\n' "$rigRows" | LC_ALL=C diff "$rigTmp/want" - || : )"

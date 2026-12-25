@@ -23,9 +23,9 @@ AgentsToolsCheckListSourcesList(){ ## the list file
 	sourcesStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$sourcesStore" ] && [ -f "$sourcesStore" ] || sourcesStore="/dev/null"
 	CHECKLIST_STORE="$sourcesStore" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { mark[substr( $0, at + 1 )] = substr( $0, 1, at - 1 ) ; } ; next ; }
-		/^- \[[ x~-]\] / { text = itemText( $0 ) ; print ( text in mark ? mark[text] : "own" ) ; }
+		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
+		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { markOf[substr( $0, tabAt + 1 )] = substr( $0, 1, tabAt - 1 ) ; } ; next ; }
+		/^- \[[ x~-]\] / { textValue = itemText( $0 ) ; print ( textValue in markOf ? markOf[textValue] : "own" ) ; }
 	' "$sourcesStore" "$1" 2> /dev/null
 }
 
@@ -36,9 +36,9 @@ AgentsToolsCheckListSourcesTagged(){ ## the list file
 	taggedStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$taggedStore" ] && [ -f "$taggedStore" ] || taggedStore="/dev/null"
 	CHECKLIST_STORE="$taggedStore" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { mark[substr( $0, at + 1 )] = substr( $0, 1, at - 1 ) ; } ; next ; }
-		{ if ( $0 ~ /^- \[[ x~-]\] / ) { text = itemText( $0 ) ; if ( ( text in mark ) && mark[text] != "own" ) { print $0 " [" mark[text] "]" ; next ; } ; } ; print ; }
+		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
+		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { markOf[substr( $0, tabAt + 1 )] = substr( $0, 1, tabAt - 1 ) ; } ; next ; }
+		{ if ( $0 ~ /^- \[[ x~-]\] / ) { textValue = itemText( $0 ) ; if ( ( textValue in markOf ) && markOf[textValue] != "own" ) { print $0 " [" markOf[textValue] "]" ; next ; } ; } ; print ; }
 	' "$taggedStore" "$1" 2> /dev/null
 }
 
@@ -49,9 +49,9 @@ AgentsToolsCheckListSourcesOpenParents(){ ## the list file
 	parentsStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$parentsStore" ] && [ -f "$parentsStore" ] || parentsStore="/dev/null"
 	CHECKLIST_STORE="$parentsStore" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { mark[substr( $0, at + 1 )] = substr( $0, 1, at - 1 ) ; } ; next ; }
-		/^- \[[ ~]\] / { text = itemText( $0 ) ; if ( ( text in mark ) && mark[text] == "parent" ) { print $0 ; } ; }
+		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
+		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { markOf[substr( $0, tabAt + 1 )] = substr( $0, 1, tabAt - 1 ) ; } ; next ; }
+		/^- \[[ ~]\] / { textValue = itemText( $0 ) ; if ( ( textValue in markOf ) && markOf[textValue] == "parent" ) { print $0 ; } ; }
 	' "$parentsStore" "$1" 2> /dev/null
 }
 
@@ -68,19 +68,19 @@ AgentsToolsCheckListSourcesMark(){ ## the list file, the step names (a line each
 	: >> "$sourcesStore" 2> /dev/null || return 1
 	sourcesTemp="$( mktemp "$sourcesStore.XXXXXX" 2> /dev/null )" || return 1
 	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" CHECKLIST_RETURN="${4:-}" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { heldLine[++heldCount] = $0 ; heldText[heldCount] = substr( $0, at + 1 ) ; } ; next ; }
+		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
+		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { heldLine[++heldCount] = $0 ; heldText[heldCount] = substr( $0, tabAt + 1 ) ; } ; next ; }
 		/^- \[[ x~-]\] / { itemNo++ ; itemLine[itemNo] = itemText( $0 ) ; }
 		END {
-			for ( at = 1 ; at <= itemNo ; at++ ) { present[itemLine[at]] = 1 ; }
-			for ( at = 1 ; at <= heldCount ; at++ ) { if ( heldText[at] in present ) { print heldLine[at] ; marked[heldText[at]] = 1 ; } ; }
-			for ( at = 1 ; at <= itemNo ; at++ ) {
-				if ( itemLine[at] in marked ) { continue ; }
-				if ( ENVIRON["CHECKLIST_RETURN"] != "" && itemLine[at] == ENVIRON["CHECKLIST_RETURN"] ) { print "return\t" itemLine[at] ; continue ; }
-				if ( tolower( itemLine[at] ) ~ /hand ?back/ ) { print "handback\t" itemLine[at] ; continue ; }
-				if ( index( "\n" ENVIRON["CHECKLIST_STEPS"] "\n", "\n" itemLine[at] "\n" ) ) { print "step\t" itemLine[at] ; continue ; }
-				if ( index( "\n" ENVIRON["CHECKLIST_ADDED"] "\n", "\n" itemLine[at] "\n" ) ) { print "parent\t" itemLine[at] ; continue ; }
-				print "own\t" itemLine[at]
+			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) { presentSet[itemLine[rowAt]] = 1 ; }
+			for ( rowAt = 1 ; rowAt <= heldCount ; rowAt++ ) { if ( heldText[rowAt] in presentSet ) { print heldLine[rowAt] ; markedSet[heldText[rowAt]] = 1 ; } ; }
+			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) {
+				if ( itemLine[rowAt] in markedSet ) { continue ; }
+				if ( ENVIRON["CHECKLIST_RETURN"] != "" && itemLine[rowAt] == ENVIRON["CHECKLIST_RETURN"] ) { print "return\t" itemLine[rowAt] ; continue ; }
+				if ( tolower( itemLine[rowAt] ) ~ /hand ?back/ ) { print "handback\t" itemLine[rowAt] ; continue ; }
+				if ( index( "\n" ENVIRON["CHECKLIST_STEPS"] "\n", "\n" itemLine[rowAt] "\n" ) ) { print "step\t" itemLine[rowAt] ; continue ; }
+				if ( index( "\n" ENVIRON["CHECKLIST_ADDED"] "\n", "\n" itemLine[rowAt] "\n" ) ) { print "parent\t" itemLine[rowAt] ; continue ; }
+				print "own\t" itemLine[rowAt]
 			}
 		}
 	' "$sourcesStore" "$1" > "$sourcesTemp" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
@@ -106,28 +106,28 @@ AgentsToolsCheckListReplace(){ ## the list file, the step names of the routine n
 	replaceMarkTemp="$( mktemp "$replaceStore.XXXXXX" 2> /dev/null )" || :
 	replaceShape="$( CHECKLIST_STEPS="${2:-}" CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$replaceFile" )" \
 		CHECKLIST_LIST_OUT="$replaceTemp" CHECKLIST_MARKS_OUT="$replaceMarkTemp" awk '
-		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+		function itemText( lineText ) { sub( /^- \[[ x~]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; return lineText ; }
 		{
 			if ( $0 ~ /^- \[[ x~]\] / ) { itemNo++ ; itemLine[itemNo] = $0 ; itemSay[itemNo] = itemText( $0 ) ; next ; }
 			otherLine[++otherNo] = $0
 		}
 		END {
 			markCount = split( ENVIRON["CHECKLIST_MARKS"], markLine, "\n" )
-			for ( at = 1 ; at <= itemNo ; at++ ) { itemMark[at] = ( at <= markCount && markLine[at] != "" ) ? markLine[at] : "own" ; }
-			for ( at = 1 ; at <= itemNo ; at++ ) { if ( itemMark[at] != "step" ) { kept[itemSay[at]] = 1 ; keptCount++ ; } ; }
+			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) { itemMark[rowAt] = ( rowAt <= markCount && markLine[rowAt] != "" ) ? markLine[rowAt] : "own" ; }
+			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) { if ( itemMark[rowAt] != "step" ) { keptSet[itemSay[rowAt]] = 1 ; keptCount++ ; } ; }
 			stepCount = split( ENVIRON["CHECKLIST_STEPS"], stepLine, "\n" )
 			stepOut = "" ; markOut = ""
-			for ( at = 1 ; at <= stepCount ; at++ ) {
-				if ( stepLine[at] == "" || ( stepLine[at] in kept ) || ( stepLine[at] in added ) ) { continue ; }
-				added[stepLine[at]] = 1 ; addedCount++
-				stepOut = stepOut "- [ ] " stepLine[at] "\n"
-				markOut = markOut "step\t" stepLine[at] "\n"
+			for ( rowAt = 1 ; rowAt <= stepCount ; rowAt++ ) {
+				if ( stepLine[rowAt] == "" || ( stepLine[rowAt] in keptSet ) || ( stepLine[rowAt] in addedSet ) ) { continue ; }
+				addedSet[stepLine[rowAt]] = 1 ; addedCount++
+				stepOut = stepOut "- [ ] " stepLine[rowAt] "\n"
+				markOut = markOut "step\t" stepLine[rowAt] "\n"
 			}
-			for ( at = 1 ; at <= otherNo ; at++ ) { bodyOut = bodyOut otherLine[at] "\n" ; }
-			for ( at = 1 ; at <= itemNo ; at++ ) {
-				if ( itemMark[at] == "step" ) { droppedCount++ ; continue ; }
-				bodyOut = bodyOut itemLine[at] "\n"
-				markOut = markOut itemMark[at] "\t" itemSay[at] "\n"
+			for ( rowAt = 1 ; rowAt <= otherNo ; rowAt++ ) { bodyOut = bodyOut otherLine[rowAt] "\n" ; }
+			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) {
+				if ( itemMark[rowAt] == "step" ) { droppedCount++ ; continue ; }
+				bodyOut = bodyOut itemLine[rowAt] "\n"
+				markOut = markOut itemMark[rowAt] "\t" itemSay[rowAt] "\n"
 			}
 			printf "%s", stepOut bodyOut > ENVIRON["CHECKLIST_LIST_OUT"]
 			printf "%s", markOut > ENVIRON["CHECKLIST_MARKS_OUT"]

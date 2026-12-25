@@ -54,9 +54,9 @@ echo "-- 1. the headers program stands once, and both owners name it there --"
 rigAssert "the one program is in the package's core, where both owners may read it" \
 	"$( [ -f "$rigShared" ] && printf there || printf absent )" there
 rigAssert "the run-record reader names it, in one call" \
-	"$( grep -c 'awk -v keys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigSession" || : )" 1
+	"$( grep -c 'awk -v fmKeys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigSession" || : )" 1
 rigAssert "the board item reader names it, in one call" \
-	"$( grep -c 'awk -v keys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigItem" || : )" 1
+	"$( grep -c 'awk -v fmKeys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigItem" || : )" 1
 rigAssert "the run-record reader carries no copy of the program" \
 	"$( grep -c 'index( \$0, k\[i\]' "$rigSession" || : )" 0
 rigAssert "the board item reader carries no copy either" \

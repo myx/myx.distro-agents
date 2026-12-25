@@ -94,13 +94,13 @@ rigList(){ ## result file, then env assignments for this call -- reads $rigListB
 rigRow(){ ## result file, tracking name -- that row's live column, or none
 	## live is second-to-last: state (section 12) was appended after it, so the
 	## column this rig actually asserts on moved from the last field to $(NF-1).
-	awk -v wantName="$2" '$1 == wantName { print $(NF-1) ; found = 1 ; } END { if ( ! found ) print "no-row" ; }' "$1"
+	awk -v wantName="$2" '$1 == wantName { print $(NF-1) ; foundFlag = 1 ; } END { if ( ! foundFlag ) print "no-row" ; }' "$1"
 }
 rigState(){ ## result file, tracking name -- that row's own state column, or none
-	awk -v wantName="$2" '$1 == wantName { print $NF ; found = 1 ; } END { if ( ! found ) print "no-row" ; }' "$1"
+	awk -v wantName="$2" '$1 == wantName { print $NF ; foundFlag = 1 ; } END { if ( ! foundFlag ) print "no-row" ; }' "$1"
 }
 rigHasSession(){ ## result file, session id -- yes or no, for the sessions view
-	awk -v wantSession="$2" '$1 == wantSession { found = 1 ; } END { print ( found ? "yes" : "no" ) ; }' "$1"
+	awk -v wantSession="$2" '$1 == wantSession { foundFlag = 1 ; } END { print ( foundFlag ? "yes" : "no" ) ; }' "$1"
 }
 
 echo "-- with a live process that runs as the session id --"

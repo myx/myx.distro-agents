@@ -99,7 +99,7 @@ rigOut="$( rigRun --routine-default --conversation CRIGREQ01:1700000000.000500 r
 rigAssert "the call ends well and starts two spawns, the executor and the member" "$( printf '%s\n' "$rigOut" | grep -c '^RIG_STATUS=0$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:2"
 rigAssert "the first spawn, which starts the session, carries the word" "$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500"
 rigAssert "the later spawn, which joins it, carries the word as well" "$( awk -F'\t' '$1 == "rig-member-a" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500"
-rigAssert "both spawns carry that one word, alone" "$( awk -F'\t' '$2 == "CRIGREQ01:1700000000.000500" { n++ ; } END { print n + 0 ; }' "$rigTmp/launches" )" "2"
+rigAssert "both spawns carry that one word, alone" "$( awk -F'\t' '$2 == "CRIGREQ01:1700000000.000500" { matchCount++ ; } END { print matchCount + 0 ; }' "$rigTmp/launches" )" "2"
 
 echo "-- 2. several words all reach it, in order --"
 rigOut="$( rigRun --routine-default --conversation CRIGREQ01:1700000000.000500 --conversation CRIGREQ02:1700000000.000600 rig-member-a )"

@@ -34,16 +34,16 @@
 AgentsToolsMagicEpic(){ ## file, the span's first line, its last line, the id
 	LC_ALL=C awk -v spanFirst="$2" -v spanLast="$3" -v idText="$4" '
 		NR < spanFirst || NR > spanLast { next ; }
-		NR == spanFirst { title = $0 ; sub( /^#+ /, "", title ) ; if ( index( title, idText " " ) == 1 ) title = substr( title, length( idText ) + 2 ) ; sub( /^[-:] /, "", title ) ; next ; }
+		NR == spanFirst { titleText = $0 ; sub( /^#+ /, "", titleText ) ; if ( index( titleText, idText " " ) == 1 ) titleText = substr( titleText, length( idText ) + 2 ) ; sub( /^[-:] /, "", titleText ) ; next ; }
 		$0 ~ /^Status: / { next ; }
 		## A feature in the labelled form says what holds under its `Goal:` label, and the check that proves it under `Tests:`: the first line
 		## under each, where its last line is its rank.
-		goalNext && NF { goal = $0 ; goalNext = 0 ; }
-		testsNext && NF { tests = $0 ; testsNext = 0 ; }
-		$0 == "Goal:" { goalNext = ( goal == "" ) ; next ; }
-		$0 == "Tests:" { testsNext = ( tests == "" ) ; next ; }
-		NF { held = $0 ; sub( /^[[:space:]]*\*\*Settled [^*]*\*\*[[:space:]]*/, "", held ) ; }
-		END { print ( goal != "" ? goal ( tests != "" ? " Check: " tests : "" ) : ( held != "" ? held : title ) ) ; }
+		goalNext && NF { goalText = $0 ; goalNext = 0 ; }
+		testsNext && NF { testsText = $0 ; testsNext = 0 ; }
+		$0 == "Goal:" { goalNext = ( goalText == "" ) ; next ; }
+		$0 == "Tests:" { testsNext = ( testsText == "" ) ; next ; }
+		NF { heldText = $0 ; sub( /^[[:space:]]*\*\*Settled [^*]*\*\*[[:space:]]*/, "", heldText ) ; }
+		END { print ( goalText != "" ? goalText ( testsText != "" ? " Check: " testsText : "" ) : ( heldText != "" ? heldText : titleText ) ) ; }
 	' "$1"
 }
 
@@ -54,41 +54,41 @@ AgentsToolsMagicEpic(){ ## file, the span's first line, its last line, the id
 AgentsToolsMagicEpicPlace(){ ## the epic file, the id, the operation as the caller's own message shows it
 	local placeOut=""
 	placeOut="$( EPIC_ID="$2" EPIC_FILE="$1" PLACE_OP="$3" LC_ALL=C awk -v cmdText="$MDSC_CMD" '
-		function headingName(textIn,   rest) { rest = textIn ; sub( /^#+ /, "", rest ) ; sub( /[ \t].*$/, "", rest ) ; return rest ; }
+		function headingName(textIn,   restText) { restText = textIn ; sub( /^#+ /, "", restText ) ; sub( /[ \t].*$/, "", restText ) ; return restText ; }
 		function idShaped(textIn) { return textIn ~ /^S[0-9]+(\.[0-9]+)?$/ ; }
-		function fault(textIn) { printf "⛔ ERROR: %s %s: %s in %s\n", cmdText, ENVIRON["PLACE_OP"], textIn, ENVIRON["EPIC_FILE"] > "/dev/stderr" ; exit 1 ; }
+		function faultReport(textIn) { printf "⛔ ERROR: %s %s: %s in %s\n", cmdText, ENVIRON["PLACE_OP"], textIn, ENVIRON["EPIC_FILE"] > "/dev/stderr" ; exit 1 ; }
 		BEGIN {
 			idText = ENVIRON["EPIC_ID"] ; dotAt = 0 ;
-			for (at = length( idText ) ; at > 0 ; at--) if ( substr( idText, at, 1 ) == "." ) { dotAt = at ; break ; }
+			for (atIndex = length( idText ) ; atIndex > 0 ; atIndex--) if ( substr( idText, atIndex, 1 ) == "." ) { dotAt = atIndex ; break ; }
 			featureText = ( dotAt ? substr( idText, 1, dotAt - 1 ) : idText ) ;
 			itemText = ( dotAt ? substr( idText, dotAt + 1 ) : "" ) ;
-			fenced = 0 ; spaceText = "" ; spaceLevel = 0 ; headCount = 0 ; headFirst = 0 ; headLast = 0 ; headLevel = 0 ;
+			fencedFlag = 0 ; spaceText = "" ; spaceLevel = 0 ; headCount = 0 ; headFirst = 0 ; headLast = 0 ; headLevel = 0 ;
 			itemTotal = 0 ; itemFirst = 0 ; itemLast = 0 ; itemOpen = 0 ;
 		}
 		{
-			if ( index( $0, "```" ) == 1 ) { fenced = ! fenced ; next ; }
-			if ( fenced ) { next ; }
+			if ( index( $0, "```" ) == 1 ) { fencedFlag = ! fencedFlag ; next ; }
+			if ( fencedFlag ) { next ; }
 			if ( itemOpen && $0 ~ /^[ \t]/ ) { itemLast = FNR ; next ; }
 			itemOpen = 0
 			if ( match( $0, /^#+ / ) ) {
-				level = RLENGTH - 1 ; nameText = headingName( $0 ) ;
-				if ( headFirst > 0 && headLast == 0 && level <= headLevel ) { headLast = FNR - 1 ; }
-				if ( idShaped( nameText ) ) { spaceText = nameText ; spaceLevel = level ; }
-				else if ( spaceText != "" && level <= spaceLevel ) { spaceText = "" ; }
-				if ( nameText == idText ) { if ( headFirst == 0 ) { headFirst = FNR ; headLevel = level ; } ; headCount++ ; }
+				levelNumber = RLENGTH - 1 ; nameText = headingName( $0 ) ;
+				if ( headFirst > 0 && headLast == 0 && levelNumber <= headLevel ) { headLast = FNR - 1 ; }
+				if ( idShaped( nameText ) ) { spaceText = nameText ; spaceLevel = levelNumber ; }
+				else if ( spaceText != "" && levelNumber <= spaceLevel ) { spaceText = "" ; }
+				if ( nameText == idText ) { if ( headFirst == 0 ) { headFirst = FNR ; headLevel = levelNumber ; } ; headCount++ ; }
 				next
 			}
 			if ( itemText != "" && spaceText == featureText && $0 ~ ( "^" itemText "[.][ \t]" ) ) { itemTotal++ ; itemFirst = FNR ; itemLast = FNR ; itemOpen = 1 ; }
 		}
 		END {
-			if ( headCount > 1 ) fault( ( itemText == "" ? "feature " : "item " ) idText " must stand exactly once" )
+			if ( headCount > 1 ) faultReport( ( itemText == "" ? "feature " : "item " ) idText " must stand exactly once" )
 			if ( headFirst > 0 ) {
 				if ( headLast == 0 ) headLast = FNR
 				if ( itemTotal > 0 ) printf "⚠️ WARNING: %s %s: %s stands as a heading at line %d and as item %s of %s at line %d -- the heading is the one used\n", cmdText, ENVIRON["PLACE_OP"], idText, headFirst, itemText, featureText, itemFirst > "/dev/stderr"
 				printf "heading %d %d\n", headFirst, headLast ; exit 0
 			}
 			if ( itemTotal == 1 ) { printf "item %d %d\n", itemFirst, itemLast ; exit 0 ; }
-			fault( ( itemText == "" ? "feature " : "item " ) idText " must stand exactly once" )
+			faultReport( ( itemText == "" ? "feature " : "item " ) idText " must stand exactly once" )
 		}
 	' "$1" )" || return 1
 	printf '%s\n' "$placeOut"

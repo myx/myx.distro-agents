@@ -380,7 +380,7 @@ AgentsHarnessContextResume(){
 			*'"tool_call_id":"'*|*'"tool_use_id":"'*)
 				while IFS= read -r resumeCallId ; do
 					[ -z "$resumeCallId" ] || resumeAnswered="$resumeAnswered $resumeCallId"
-				done <<< "$( LC_ALL=C awk '{ while ( match($0, /"(tool_call_id|tool_use_id)":"[^"]+"/) ) { x = substr($0, RSTART, RLENGTH) ; sub(/^"[a-z_]+":"/, "", x) ; sub(/"$/, "", x) ; printf "%s\n", x ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "${harnessMessages[$resumeIndex]}" )"
+				done <<< "$( LC_ALL=C awk '{ while ( match($0, /"(tool_call_id|tool_use_id)":"[^"]+"/) ) { matchText = substr($0, RSTART, RLENGTH) ; sub(/^"[a-z_]+":"/, "", matchText) ; sub(/"$/, "", matchText) ; printf "%s\n", matchText ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "${harnessMessages[$resumeIndex]}" )"
 			;;
 		esac
 		resumeIndex=$(( resumeIndex + 1 ))

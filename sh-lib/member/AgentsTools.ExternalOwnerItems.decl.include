@@ -54,12 +54,12 @@ AgentsToolsExternalOwnerItems(){ ## due|all
 		case "$extRow" in inboxes/magic-coordinator/incoming/*) extRow="incoming/${extRow##*/}" ;; board/*) extRow="${extRow#board/}" ;; esac
 		printf '%s\t%s\t%s\t%s\n' "$extRow" "$extOwner" "${extRecheck:--}" "$extWhy"
 	done <<< "$( EXT_MEMBERS="$extMembers" LC_ALL=C awk '
-		BEGIN { n = split( ENVIRON["EXT_MEMBERS"], list, "\n" ) ; for ( i = 1 ; i <= n ; i++ ) known[list[i]] = 1 ; }
-		FNR == 1 { fm = ( $0 == "---" ) ? 1 : 0 ; owner = "" ; recheck = "" ; done = 0 ; next ; }
-		fm == 1 && !done {
-			if ( $0 == "---" ) { done = 1 ; if ( owner != "" && !( owner in known ) ) print FILENAME "\t" owner "\t" recheck ; next ; }
-			if ( index( $0, "owner: " ) == 1 ) owner = substr( $0, 8 ) ;
-			else if ( index( $0, "recheck-date: " ) == 1 ) recheck = substr( $0, 15 ) ;
+		BEGIN { memberCount = split( ENVIRON["EXT_MEMBERS"], memberList, "\n" ) ; for ( memberIndex = 1 ; memberIndex <= memberCount ; memberIndex++ ) knownSet[memberList[memberIndex]] = 1 ; }
+		FNR == 1 { inFront = ( $0 == "---" ) ? 1 : 0 ; ownerName = "" ; recheckDate = "" ; doneFlag = 0 ; next ; }
+		inFront == 1 && !doneFlag {
+			if ( $0 == "---" ) { doneFlag = 1 ; if ( ownerName != "" && !( ownerName in knownSet ) ) print FILENAME "\t" ownerName "\t" recheckDate ; next ; }
+			if ( index( $0, "owner: " ) == 1 ) ownerName = substr( $0, 8 ) ;
+			else if ( index( $0, "recheck-date: " ) == 1 ) recheckDate = substr( $0, 15 ) ;
 		}
 	' ${extFiles[@]+"${extFiles[@]}"} )"
 	return 0

@@ -49,7 +49,7 @@ rigWhere(){ ## prints the item's live path, incoming or processed
 	fi
 }
 rigDecisions(){ ## item file -> its Decisions section lines, in file order
-	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1" 2>/dev/null
+	awk '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- / { print ; }' "$1" 2>/dev/null
 }
 ## A fresh note carrying one recorded decision line.
 rigSeeded(){ ## item stamp, decision text

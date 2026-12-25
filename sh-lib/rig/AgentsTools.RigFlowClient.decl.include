@@ -302,12 +302,12 @@ AgentsToolsRigFlowClientReport(){ ## no arguments
 			[ -z "$reportFirst" ] || [ "$reportState" = running ] || continue
 			AgentsToolsRigFlowClientSay session <<< "$( printf 'sessionId: %s\nstatus: %s\nmember: %s\nstartedAt: %s' "$reportId" "$reportState" "$reportMember" "$reportStarted" )" > /dev/null || { rm -f "$reportStamp" ; return 1 ; }
 		done < <( LC_ALL=C awk -F': ' '
-			function flush() { if ( id != "" && member != "plain-agent" && ( status == "spawn-started" || status == "spawn-succeeded" || status == "spawn-failed" || status == "spawn-ended-without-close" ) ) printf "%s\t%s\t%s\t%s\n", id, ( status == "spawn-started" ? "running" : ( status == "spawn-succeeded" ? "ended" : "failed" ) ), ( member != "" ? member : "-" ), ( started != "" ? started : "-" ) ; id = "" ; member = "" ; status = "" ; started = "" ; }
-			FNR == 1 { flush() ; front = 0 ; }
-			$0 == "---" { front++ ; next ; }
-			front != 1 { next ; }
-			$1 == "session-id" { id = $2 ; } $1 == "owner" { member = $2 ; } $1 == "status" { status = $2 ; } $1 == "started-at" { started = $2 ; gsub( / /, "_", started ) ; }
-			END { flush() ; }' "${reportFiles[@]}" )
+			function flushRow() { if ( sessionId != "" && memberName != "plain-agent" && ( statusText == "spawn-started" || statusText == "spawn-succeeded" || statusText == "spawn-failed" || statusText == "spawn-ended-without-close" ) ) printf "%s\t%s\t%s\t%s\n", sessionId, ( statusText == "spawn-started" ? "running" : ( statusText == "spawn-succeeded" ? "ended" : "failed" ) ), ( memberName != "" ? memberName : "-" ), ( startedAt != "" ? startedAt : "-" ) ; sessionId = "" ; memberName = "" ; statusText = "" ; startedAt = "" ; }
+			FNR == 1 { flushRow() ; frontCount = 0 ; }
+			$0 == "---" { frontCount++ ; next ; }
+			frontCount != 1 { next ; }
+			$1 == "session-id" { sessionId = $2 ; } $1 == "owner" { memberName = $2 ; } $1 == "status" { statusText = $2 ; } $1 == "started-at" { startedAt = $2 ; gsub( / /, "_", startedAt ) ; }
+			END { flushRow() ; }' "${reportFiles[@]}" )
 	fi
 	mv -f "$reportStamp" "$reportDir/reported.stamp"
 }

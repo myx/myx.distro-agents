@@ -28,7 +28,7 @@ readMembers="$(
 		printf '%s\n' "$harnessCheckListMember"
 		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" && AgentsToolsSpawnedSessionRecords "$harnessCheckListSession" own 2> /dev/null ) \
 			| while IFS= read -r readFile ; do [ -n "$readFile" ] && [ -f "$readFile" ] && printf '%s\n' "$readFile" ; done \
-			| LC_ALL=C xargs -n 200 awk 'FNR == 1 { fence = 0 ; } $0 == "---" { fence++ ; if ( fence > 1 ) nextfile ; next ; } fence == 1 && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; if ( owner != "" && owner != "-" ) print owner ; nextfile ; }' 2> /dev/null
+			| LC_ALL=C xargs -n 200 awk 'FNR == 1 { fenceCount = 0 ; } $0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) nextfile ; next ; } fenceCount == 1 && index( $0, "owner: " ) == 1 { ownerName = substr( $0, 8 ) ; if ( ownerName != "" && ownerName != "-" ) print ownerName ; nextfile ; }' 2> /dev/null
 		for readFile in "$readFolder"/*.checklist.md ; do
 			[ -f "$readFile" ] || continue
 			readFile="${readFile##*/}"
@@ -59,7 +59,7 @@ case $'\n'"$readMembers"$'\n' in
 	*$'\n'"$readWant"$'\n'*) ;;
 	*)
 		printf 'ERROR: %s is not a participant of session %s, so it has no checklist here. Its participants are: %s. Give one of them as member, or * for all. Nothing was written.\n' \
-			"$( AgentsHarnessTruncateArg "$readWant" )" "$harnessCheckListSession" "$( printf '%s\n' "$readMembers" | awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
+			"$( AgentsHarnessTruncateArg "$readWant" )" "$harnessCheckListSession" "$( printf '%s\n' "$readMembers" | awk 'NF { printf "%s%s", ( nameCount++ ? ", " : "" ), $0 ; }' )"
 		return 0
 	;;
 esac

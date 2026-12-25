@@ -99,7 +99,7 @@ AgentsToolsSessionChatThreadMessages(){ ## session, conversation:thread, member,
 	threadChat="$( AgentsToolsSessionStorePathsToolsSessionChatDir "${1:-}" )" || return 0
 	[ -n "${2:-}" ] && [ -s "$threadChat/$agentsSessionChatName.index" ] && [ -f "$threadChat/$agentsSessionChatName" ] || return 0
 	AgentsToolsSessionChatReadPath "$1" || return 0
-	LC_ALL=C awk -v thread="$2" -v own=no -v member="${3:--}" -v memberId="${4:-}" \
+	LC_ALL=C awk -v threadWanted="$2" -v ownOnly=no -v memberName="${3:--}" -v memberId="${4:-}" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionThreadRead.awk" \
 		"$agentsSessionChatReadPath" "$threadChat/$agentsSessionChatName" 2> /dev/null \
 		| LC_ALL=C awk -v wantLines="$5" '

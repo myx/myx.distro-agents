@@ -38,9 +38,9 @@ rigStepNumber(){ ## routine file, step name
 		inSteps && /^# / { exit ; }
 		inSteps && /^[0-9]+\. \*\*/ {
 			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( index( $0, "**" wantName "**" ) > 0 ) { print stepNumber ; found = 1 ; exit ; }
+			if ( index( $0, "**" wantName "**" ) > 0 ) { print stepNumber ; foundFlag = 1 ; exit ; }
 		}
-		END { if ( ! found ) { print "none" ; } ; }
+		END { if ( ! foundFlag ) { print "none" ; } ; }
 	' "$1"
 }
 ## The lines of one numbered step region: the step's own line and its tabled sub-lines.
@@ -49,20 +49,20 @@ rigStepLines(){ ## routine file, step number
 		/^# Steps$/ { inSteps = 1 ; next ; }
 		inSteps && /^# / { exit ; }
 		inSteps && /^[0-9]+\. / {
-			if ( taking ) { exit ; }
+			if ( takingFlag ) { exit ; }
 			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { taking = 1 ; print ; }
+			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; }
 			next
 		}
-		taking { print ; }
+		takingFlag { print ; }
 	' "$1"
 }
 ## The lines of a named `# ` or `## ` section, its heading left out.
 rigSectionLines(){ ## routine file, heading text
 	awk -v wantHeading="$2" '
-		$0 == wantHeading { taking = 1 ; next ; }
-		taking && /^#/ { exit ; }
-		taking { print ; }
+		$0 == wantHeading { takingFlag = 1 ; next ; }
+		takingFlag && /^#/ { exit ; }
+		takingFlag { print ; }
 	' "$1"
 }
 ## How many of a region's lines name a word.
@@ -85,8 +85,8 @@ rigAssert "the step accepts it with --accept-review" \
 rigAssert "and says the acceptance lands on the builder task" \
 	"$( rigCountIn "$rigSetLines" 'builder task' )" 1
 echo "-- 3. and it accepts before it moves the item to ## Done --"
-rigAcceptAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--accept-review' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } ; }' )"
-rigDoneAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--epic-update' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } ; }' )"
+rigAcceptAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--accept-review' '{ atIndex = index( $0, wantWord ) ; if ( atIndex > 0 ) { print atIndex ; exit ; } ; }' )"
+rigDoneAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--epic-update' '{ atIndex = index( $0, wantWord ) ; if ( atIndex > 0 ) { print atIndex ; exit ; } ; }' )"
 rigAcceptFirst=no
 [ -n "$rigAcceptAt" ] && [ -n "$rigDoneAt" ] && [ "$rigAcceptAt" -lt "$rigDoneAt" ] && rigAcceptFirst=yes
 rigAssert "the accept comes before the Done move" "$rigAcceptFirst" yes

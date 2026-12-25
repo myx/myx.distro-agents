@@ -40,8 +40,8 @@ mkdir -p "$rigTmp/bin" "$rigTmp/ws"
 rigLift="$( awk '
 	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 3 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 3 ) exit 1 ; }
 ' <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
 
 ## THE RIG'S CLOCK. The sixty seconds of the watchdog pass in RIG_WATCH_SECONDS; every other wait is the host's own.

@@ -154,7 +154,7 @@ fi
 ## An empty read is a FAIL as well, so a declaration the awk cannot find never reads as a pass.
 checkRequiredOf(){ ## tool name -- its required list as written
 	printf '%s\n' "$checkToolsJson" | awk -v toolName="$1" '
-		index($0, "\"name\":\"" toolName "\"") { partCount = split($0, parts, "\"required\":") ; tailText = parts[partCount] ; sub(/\].*/, "]", tailText) ; print tailText ; exit ; }
+		index($0, "\"name\":\"" toolName "\"") { partCount = split($0, partList, "\"required\":") ; tailText = partList[partCount] ; sub(/\].*/, "]", tailText) ; print tailText ; exit ; }
 	'
 }
 for checkPair in 'PostHandback=["outcome"]' 'ReportFindings=["to","subject","findings"]' 'PushNotification=["to","severity","headline"]' 'Artifact=["to"]' ; do

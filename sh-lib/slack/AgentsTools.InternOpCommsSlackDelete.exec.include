@@ -138,7 +138,7 @@ case "$1" in
 				local replyCount="" replyRc=0
 				replyCount="$( printf '%s\n' "$threadResponse" | LC_ALL=C awk -v readMode=records -v arrayPath=messages -v wantCsv=ts,reply_count -v jsonDialect=slack \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-					| awk -F'\t' -v wantTs="$threadTs" '{ if ( ($1 "") == ( wantTs "" ) ) { print $2 ; found = 1 ; exit ; } ; } END { if ( ! found ) { exit 1 ; } ; }' )" || replyRc=$?
+					| awk -F'\t' -v wantTs="$threadTs" '{ if ( ($1 "") == ( wantTs "" ) ) { print $2 ; foundFlag = 1 ; exit ; } ; } END { if ( ! foundFlag ) { exit 1 ; } ; }' )" || replyRc=$?
 				if [ "$threadCallRc" != "0" ] || [ "$replyRc" != "0" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=unverified-thread

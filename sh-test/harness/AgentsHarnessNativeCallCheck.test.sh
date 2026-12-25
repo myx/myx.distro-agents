@@ -265,7 +265,7 @@ rigPathSet(){ ## text
 
 ## The result lines that are exactly a path under the rig and nothing else.
 rigOnlyPaths(){ ## text
-	printf '%s\n' "$1" | awk -v rigRoot="$rigG/" 'NF { total++ ; if ( index($0, rigRoot) == 1 && index($0, ":") == 0 ) { bare++ ; } ; } END { print ( total > 0 && total == bare ) ? "yes" : "no" ; }'
+	printf '%s\n' "$1" | awk -v rigRoot="$rigG/" 'NF { totalCount++ ; if ( index($0, rigRoot) == 1 && index($0, ":") == 0 ) { bareCount++ ; } ; } END { print ( totalCount > 0 && totalCount == bareCount ) ? "yes" : "no" ; }'
 }
 
 rigHits(){ ## text -- how many "hit NNN" match lines it carries

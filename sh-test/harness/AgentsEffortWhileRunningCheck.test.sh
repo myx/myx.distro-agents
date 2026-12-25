@@ -162,7 +162,7 @@ rigOp(){ ## arguments -- rc and the two streams in op.out, op.err
 }
 rigAs=""
 rigOp rig-session-1 low
-rigAssert "it saves low and prints one row: the id, the effort, the file"    "$rigRc $( awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/op.out" ) $( awk -F'\t' '{ n = split( $4, p, "/" ) ; print p[ n - 1 ] "/" p[ n ] ; }' "$rigTmp/op.out" )" "0 effort rig-session-1 low rig-session-1/effort"
+rigAssert "it saves low and prints one row: the id, the effort, the file"    "$rigRc $( awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/op.out" ) $( awk -F'\t' '{ partCount = split( $4, partList, "/" ) ; print partList[ partCount - 1 ] "/" partList[ partCount ] ; }' "$rigTmp/op.out" )" "0 effort rig-session-1 low rig-session-1/effort"
 rigAssert "the file holds that one line"                                      "$( cat "$rigWs/.local/agents/sessions/rig-session-1/effort" )" low
 rigOp rig-session-1 high
 rigAssert "a second write replaces it"                                       "$rigRc $( cat "$rigWs/.local/agents/sessions/rig-session-1/effort" )" "0 high"

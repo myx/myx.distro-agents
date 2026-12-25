@@ -129,12 +129,12 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 			{
 				wordTotal = split( $0, wordList, " " ) ;
 				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					word = wordList[wordNo] ;
-					gsub( /[][(),.:;]/ , "", word ) ;
-					if ( word ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ ) { print word ; exit ; }
-					if ( word ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && word ~ /[a-f]/ ) { print word ; exit ; }
-					if ( word !~ /^(ask|refusal|task|dispatch|epic|inquiry|interview|note|reflection|warning|transcript|session|board)-/ ) { continue ; }
-					if ( word ~ /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][TZ]/ || word ~ /-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]($|-)/ ) { print word ; exit ; }
+					wordText = wordList[wordNo] ;
+					gsub( /[][(),.:;]/ , "", wordText ) ;
+					if ( wordText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ ) { print wordText ; exit ; }
+					if ( wordText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && wordText ~ /[a-f]/ ) { print wordText ; exit ; }
+					if ( wordText !~ /^(ask|refusal|task|dispatch|epic|inquiry|interview|note|reflection|warning|transcript|session|board)-/ ) { continue ; }
+					if ( wordText ~ /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][TZ]/ || wordText ~ /-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]($|-)/ ) { print wordText ; exit ; }
 				}
 			}
 		' )"
@@ -148,9 +148,9 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 			{
 				wordTotal = split( $0, wordList, " " ) ;
 				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					word = wordList[wordNo] ;
-					gsub( /^[[(]+/ , "", word ) ; gsub( /[]),.;!?]+$/ , "", word ) ;
-					if ( match( word, /(^|[^0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9]($|[^0-9])/ ) ) { print word ; exit ; }
+					wordText = wordList[wordNo] ;
+					gsub( /^[[(]+/ , "", wordText ) ; gsub( /[]),.;!?]+$/ , "", wordText ) ;
+					if ( match( wordText, /(^|[^0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9]($|[^0-9])/ ) ) { print wordText ; exit ; }
 				}
 			}
 		' )"
@@ -168,12 +168,12 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 		local decisionName="${1:-ask}" decisionOptions="${2:-}" decisionWord=""
 		decisionWord="$( printf '%s\n' "$decisionOptions" | LC_ALL=C awk '
 			{
-				line = $0 ;
-				sub( /^[ \t]*(-|\*|•)?[ \t]*/ , "", line ) ;
-				sub( /^[0-9]+[.):]?[ \t]+/ , "", line ) ;
-				split( line, wordList, /[ \t]+/ ) ;
-				word = wordList[1] ; gsub( /[,.:;!?]+$/ , "", word ) ;
-				if ( tolower( word ) == "both" || tolower( word ) == "neither" ) { print word ; exit ; }
+				lineText = $0 ;
+				sub( /^[ \t]*(-|\*|•)?[ \t]*/ , "", lineText ) ;
+				sub( /^[0-9]+[.):]?[ \t]+/ , "", lineText ) ;
+				split( lineText, wordList, /[ \t]+/ ) ;
+				wordText = wordList[1] ; gsub( /[,.:;!?]+$/ , "", wordText ) ;
+				if ( tolower( wordText ) == "both" || tolower( wordText ) == "neither" ) { print wordText ; exit ; }
 			}
 		' )"
 		if [ -n "$decisionWord" ] ; then
@@ -201,7 +201,7 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 		AgentsToolsAskPlainCheck "$fieldsName" "$fieldsQuestion" question "$fieldsWhere" yes "$fieldsPlace" || return 1
 		[ -z "$fieldsOptions" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsOptions" option "$fieldsWhere" yes || return 1
 		[ -z "$fieldsContext" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsContext" context "$fieldsWhere" yes "$fieldsPlace" || return 1
-		fieldsCount="$( printf '%s\n' "$fieldsContext" | awk '{ for ( wordNo = 1 ; wordNo <= NF ; wordNo++ ) { wordSum++ ; if ( wordSum == 61 ) { over = $wordNo ; } ; } ; } END { printf "%d\t%s", wordSum, over ; }' )"
+		fieldsCount="$( printf '%s\n' "$fieldsContext" | awk '{ for ( wordNo = 1 ; wordNo <= NF ; wordNo++ ) { wordSum++ ; if ( wordSum == 61 ) { overText = $wordNo ; } ; } ; } END { printf "%d\t%s", wordSum, overText ; }' )"
 		fieldsOver="${fieldsCount#*$'\t'}" ; fieldsCount="${fieldsCount%%$'\t'*}"
 		if [ "$fieldsCount" -gt 60 ] ; then
 			printf 'CORRECTION: %s: the context holds %d words, which is more than the 60 a person reads, and its first word over that is "%s", so say it in 60 words or fewer and put the evidence %s. Nothing was sent.\n' "$fieldsName" "$fieldsCount" "$fieldsOver" "$fieldsWhere"
@@ -215,18 +215,18 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 	AgentsToolsAskWordsPlain(){ ## value
 		printf '%s\n' "${1:-}" | LC_ALL=C awk '
 			{
-				out = "" ; wordTotal = split( $0, wordList, " " ) ;
+				outText = "" ; wordTotal = split( $0, wordList, " " ) ;
 				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					word = wordList[wordNo] ; bare = word ; gsub( /[][(),.:;?]/ , "", bare ) ;
-					said = word ;
-					if ( bare ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ ) { said = "that one" ; }
-					else if ( bare ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && bare ~ /[a-f]/ ) { said = "that one" ; }
-					else if ( bare ~ /^(ask|refusal|task|dispatch|epic|inquiry|interview|note|reflection|warning|transcript|session|board)-/ ) {
-						if ( bare ~ /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][TZ]/ || bare ~ /-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]($|-)/ ) { said = "that one" ; }
+					wordText = wordList[wordNo] ; bareText = wordText ; gsub( /[][(),.:;?]/ , "", bareText ) ;
+					saidText = wordText ;
+					if ( bareText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ ) { saidText = "that one" ; }
+					else if ( bareText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && bareText ~ /[a-f]/ ) { saidText = "that one" ; }
+					else if ( bareText ~ /^(ask|refusal|task|dispatch|epic|inquiry|interview|note|reflection|warning|transcript|session|board)-/ ) {
+						if ( bareText ~ /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][TZ]/ || bareText ~ /-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]($|-)/ ) { saidText = "that one" ; }
 					}
-					out = out ( out == "" ? "" : " " ) said ;
+					outText = outText ( outText == "" ? "" : " " ) saidText ;
 				}
-				print out ;
+				print outText ;
 			}
 		'
 	}

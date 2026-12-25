@@ -158,21 +158,21 @@ AgentsToolsBoardStatesItemDue(){ ## item file... | --rows rows
 	if [ ${#dueRead[@]} -gt 0 ] ; then
 		dueRows="$(
 			LC_ALL=C awk '
-				function dueRow(path, state, recheck, lastRound, condition) {
-					printf "%s\x1c%s\x1c%s\x1c%s\x1c%s\n", path, state, recheck, lastRound, condition ;
+				function dueRow(pathText, stateName, recheckText, lastRound, conditionText) {
+					printf "%s\x1c%s\x1c%s\x1c%s\x1c%s\n", pathText, stateName, recheckText, lastRound, conditionText ;
 				}
 				FNR == 1 {
 					if (seenPath != "") { dueRow(seenPath, seenState, seenRecheck, seenLast, seenCondition) ; } ;
-					fm = 0 ; seenPath = FILENAME ; seenState = "" ; seenRecheck = "" ; seenLast = "" ; seenCondition = "" ; conditionSeen = 0 ;
+					frontFlag = 0 ; seenPath = FILENAME ; seenState = "" ; seenRecheck = "" ; seenLast = "" ; seenCondition = "" ; conditionSeen = 0 ;
 					pathDepth = split(FILENAME, pathPart, "/") ;
 					if (pathDepth > 1) { seenState = pathPart[pathDepth - 1] ; } ;
-					if ($0 == "---") { fm = 1 ; } ;
+					if ($0 == "---") { frontFlag = 1 ; } ;
 					next ;
 				}
-				fm == 1 && $0 == "---" { fm = 0 ; next ; } ;
-				fm == 1 && index($0, "recheck-date: ") == 1 { seenRecheck = substr($0, 15) ; next ; } ;
-				fm == 1 && index($0, "last-round-at: ") == 1 { seenLast = substr($0, 16) ; next ; } ;
-				fm == 1 && ! conditionSeen && index($0, "condition: ") == 1 { conditionSeen = 1 ; seenCondition = substr($0, 12) ; next ; } ;
+				frontFlag == 1 && $0 == "---" { frontFlag = 0 ; next ; } ;
+				frontFlag == 1 && index($0, "recheck-date: ") == 1 { seenRecheck = substr($0, 15) ; next ; } ;
+				frontFlag == 1 && index($0, "last-round-at: ") == 1 { seenLast = substr($0, 16) ; next ; } ;
+				frontFlag == 1 && ! conditionSeen && index($0, "condition: ") == 1 { conditionSeen = 1 ; seenCondition = substr($0, 12) ; next ; } ;
 				END { if (seenPath != "") { dueRow(seenPath, seenState, seenRecheck, seenLast, seenCondition) ; } ; } ;
 			' ${dueRead[@]+"${dueRead[@]}"}
 		)" || return 2

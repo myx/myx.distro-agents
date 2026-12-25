@@ -19,8 +19,8 @@ rigRefuse(){
 rigLift="$( awk '
 	/^AgentsToolsCommsSlackReadBounded\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 1 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 1 ) exit 1 ; }
 ' "$rigInclude" )" || rigRefuse "AgentsToolsCommsSlackReadBounded was not found in $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackReadBoundedPollCheck )" || exit 1

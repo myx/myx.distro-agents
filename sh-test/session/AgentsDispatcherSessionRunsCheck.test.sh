@@ -106,7 +106,7 @@ rigAssert "the coworking session of the other member is printed" "$( rigSessions
 
 echo "-- 5. another member's private session is never printed --"
 rigAssert "the other member's private session is not printed" "$( rigSessions "$rigTmp/own.out" | grep -c -x -F 'rig-other-private' )" 0
-rigAssert "and neither is a run of it" "$( awk -F'\t' '$1 == "run" && $3 == "rig-other-private-run" { n++ ; } END { print n + 0 ; }' "$rigTmp/own.out" )" 0
+rigAssert "and neither is a run of it" "$( awk -F'\t' '$1 == "run" && $3 == "rig-other-private-run" { runCount++ ; } END { print runCount + 0 ; }' "$rigTmp/own.out" )" 0
 rigCall other rig-other rig-other-private
 rigAssert "control: the other member does see its own private session" "$( rigSessions "$rigTmp/other.out" | grep -c -x -F 'rig-other-private' )" 1
 

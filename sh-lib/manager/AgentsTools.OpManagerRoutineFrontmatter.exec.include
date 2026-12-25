@@ -17,15 +17,15 @@
 			set +e ; return 1
 		}
 		LC_ALL=C awk '
-			NR == 1 && $0 == "---" { fm = 1 ; next ; }
-			fm && $0 == "---" { exit ; }
-			fm {
-				at = index( $0, ": " )
-				if ( at == 0 ) next
-				key = substr( $0, 1, at - 1 )
-				value = substr( $0, at + 2 )
-				sub( /[ \t]+$/, "", value )
-				print "fm\t" key "\t" value
+			NR == 1 && $0 == "---" { frontFlag = 1 ; next ; }
+			frontFlag && $0 == "---" { exit ; }
+			frontFlag {
+				colonAt = index( $0, ": " )
+				if ( colonAt == 0 ) next
+				keyName = substr( $0, 1, colonAt - 1 )
+				valueText = substr( $0, colonAt + 2 )
+				sub( /[ \t]+$/, "", valueText )
+				print "fm\t" keyName "\t" valueText
 			}
 		' "$fmFile"
 		return 0

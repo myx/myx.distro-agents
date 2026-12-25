@@ -44,7 +44,7 @@ case "$rigBound" in ''|*[!0-9]*) rigBound="" ;; esac
 echo "-- the rate the pass is set to --"
 rigAssert "the reader's posts a pass is 48" "$rigBound" 48
 rigAssert "and the reader passes that setting to the push of every channel's outbox" \
-	"$( awk '/AgentsToolsCommsCachePushAll "\$commsPassNow" "\$agentsSessionCommsPostsPerPass"/ { c++ ; } END { print c + 0 ; }' "$rigReader" )" 1
+	"$( awk '/AgentsToolsCommsCachePushAll "\$commsPassNow" "\$agentsSessionCommsPostsPerPass"/ { matchCount++ ; } END { print matchCount + 0 ; }' "$rigReader" )" 1
 
 ## The store, one channel folder holding <count> queued records in the outbox's own shape.
 rigStore(){ ## root, count

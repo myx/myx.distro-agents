@@ -91,7 +91,7 @@ rigAssert "Saturday: none of the three is due, workdays being the days" "$( rigD
 
 echo "-- 4. the daily spawns no morning review --"
 rigAssert "no spawn-morning-review in the daily or the librarian's routine" "$( grep -c 'spawn-morning-review' "$rigDaily" "$rigReview" | LC_ALL=C tr '\n' ' ' )" "$rigDaily:0 $rigReview:0 "
-rigAssert "the steps of the daily are numbered from 1, one after another" "$( LC_ALL=C awk '/^# Steps/ { on = 1 ; next ; } /^# / { on = 0 ; } on && /^[0-9]+\. \*\*/ { n++ ; split( $0, a, "." ) ; if ( a[1] + 0 != n ) bad++ ; } END { print n + 0, bad + 0 ; }' "$rigDaily" )" "9 0"
+rigAssert "the steps of the daily are numbered from 1, one after another" "$( LC_ALL=C awk '/^# Steps/ { onFlag = 1 ; next ; } /^# / { onFlag = 0 ; } onFlag && /^[0-9]+\. \*\*/ { stepCount++ ; split( $0, partList, "." ) ; if ( partList[1] + 0 != stepCount ) badCount++ ; } END { print stepCount + 0, badCount + 0 ; }' "$rigDaily" )" "9 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE AUTORUN DECLARED CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -31,8 +31,8 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 rigLift="$( awk '
 	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 3 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 3 ) exit 1 ; }
 ' <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
 
 ## A workspace whose one hook records its stdin and answers with the canned document.

@@ -23,7 +23,7 @@ rigOwnAccount(){ ## user id
 	printf '%s %s\n' "$( date +%s )" "$1" > "$rigScenarioDir/ws/.local/cache/comms/slack/.user-id-$rigMember.txt"
 }
 rigLineOf(){ ## prefix
-	awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
+	awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
 }
 
 ## ---------------------------------------------------------------------------

@@ -278,7 +278,7 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 		return 1
 	}
 	## Sessions are those it has a run in and those its grants name.
-	readGrantSessions="$( printf '%s\n' "$readGrants" | LC_ALL=C awk -F'\t' 'match( $0, /session [^ ]+ (ends|runs)/ ) { held = substr( $0, RSTART + 8 ) ; sub( / .*/, "", held ) ; print held ; }' )" || :
+	readGrantSessions="$( printf '%s\n' "$readGrants" | LC_ALL=C awk -F'\t' 'match( $0, /session [^ ]+ (ends|runs)/ ) { heldSession = substr( $0, RSTART + 8 ) ; sub( / .*/, "", heldSession ) ; print heldSession ; }' )" || :
 	## Each session row then the member's runs, live sessions first.
 	readSessions="$( printf '%s\n' "$sessionRows" | awk -F'\t' -v wantMember="$readMember" -v wantGrants="$readGrantSessions" '
 		BEGIN { heldTotal = split( wantGrants, heldList, " " ) ; for ( heldAt = 1 ; heldAt <= heldTotal ; heldAt++ ) { wantSet[heldList[heldAt]] = 1 ; } ; }

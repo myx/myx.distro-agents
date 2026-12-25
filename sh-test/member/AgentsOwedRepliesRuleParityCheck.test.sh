@@ -68,10 +68,10 @@ echo "-- 2. the pick answers the same corpus the same way --"
 rigChangePackage="$rigTmp/package"
 mkdir -p "$rigChangePackage/sh-lib/member" || rigRefuse "the changed package could not be stood up"
 LC_ALL=C awk '
-	BEGIN { drop = "|*\"*_${2:-}_*\"*" ; }
-	{ line = $0 ; }
-	index( line, drop ) > 0 { at = index( line, drop ) ; print substr( line, 1, at - 1 ) substr( line, at + length( drop ) ) ; next ; }
-	{ print line ; }
+	BEGIN { dropText = "|*\"*_${2:-}_*\"*" ; }
+	{ lineText = $0 ; }
+	index( lineText, dropText ) > 0 { atIndex = index( lineText, dropText ) ; print substr( lineText, 1, atIndex - 1 ) substr( lineText, atIndex + length( dropText ) ) ; next ; }
+	{ print lineText ; }
 ' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" > "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" \
 	|| rigRefuse "the changed copy could not be written"
 ## Where the tree still holds the clause, the copy must differ from it, or the red case was never built. A tree that already lacks

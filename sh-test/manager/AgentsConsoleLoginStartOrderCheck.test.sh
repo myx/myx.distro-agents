@@ -96,7 +96,7 @@ rigMake "$rigBin/screen" '#!/bin/sh' \
 ## both sits one unguarded marker line, which the deploy does not write: it is the control for row 3, since it proves the
 ## line below the login line is reached at all. So a console line that prints nothing outside a window did so because of
 ## its own guard, and not because the shell never reached the end of the profile.
-rigConsoleLine="$( awk '/DistroSourceConsole\.sh/ && /^[[:space:]]*"/ { line = $0 ; sub( /^[^"]*"/, "", line ) ; sub( /"[^"]*$/, "", line ) ; print line ; exit ; }' "$rigPrepare" )"
+rigConsoleLine="$( awk '/DistroSourceConsole\.sh/ && /^[[:space:]]*"/ { lineText = $0 ; sub( /^[^"]*"/, "", lineText ) ; sub( /"[^"]*$/, "", lineText ) ; print lineText ; exit ; }' "$rigPrepare" )"
 [ -n "$rigConsoleLine" ] || rigRefuse "the prepare fragment writes no console autostart line this check can read: $rigPrepare"
 printf 'source %s/include/console/bash/bash-login ### myx.common setup/console ###\n' "$rigRoot" > "$rigHome/.bash_profile" || exit 1
 rigWrittenConsoleLine="$( mdciWorkspace="$rigWorkspace" eval "printf '%s\n' \"$rigConsoleLine\"" )" || exit 1

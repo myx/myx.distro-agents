@@ -9,17 +9,17 @@
 ## a value that needed spaces would be detail, and detail is not in a registry.
 AgentsToolsRegistryLegacyHeader(){ ## frontmatter text, header name
 	local headerValue
-	headerValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v want="$2" '
+	headerValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v wantText="$2" '
 		{
-			line = $0
-			pos = index(line, ":")
-			if (pos < 2) next
-			key = substr(line, 1, pos - 1)
-			if (key != want) next
-			val = substr(line, pos + 1)
-			gsub(/^[ \t]+|[ \t]+$/, "", val)
-			gsub(/[ \t]+/, "_", val)
-			if (val != "") { print val ; exit ; }
+			lineText = $0
+			colonPos = index(lineText, ":")
+			if (colonPos < 2) next
+			keyName = substr(lineText, 1, colonPos - 1)
+			if (keyName != wantText) next
+			valueText = substr(lineText, colonPos + 1)
+			gsub(/^[ \t]+|[ \t]+$/, "", valueText)
+			gsub(/[ \t]+/, "_", valueText)
+			if (valueText != "") { print valueText ; exit ; }
 		}
 	' )" || headerValue=""
 	[ -n "$headerValue" ] || headerValue="-"

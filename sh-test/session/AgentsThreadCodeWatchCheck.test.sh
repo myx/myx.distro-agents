@@ -140,7 +140,7 @@ env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrig
 	rigArm(){ . "$RIG_SCHEDULE" ; }
 	rigArm --intern-schedule --run
 ' > "$rigTmp/arm.out" 2>&1 < /dev/null
-awk '{ for ( i = 2 ; i < NF ; i++ ) if ( $(i + 1) == "-nt" ) print $i ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
+awk '{ for ( fieldAt = 2 ; fieldAt < NF ; fieldAt++ ) if ( $(fieldAt + 1) == "-nt" ) print $fieldAt ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
 printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( awk 'END { print NR ; }' "$rigTmp/code.tested" )" "$( awk '! ( $0 in fileSeen ) { fileSeen[$0] = 1 ; fileCount++ ; } END { print fileCount + 0 ; }' "$rigTmp/code.tested" )"
 rigAssert "control: the look compares every include of the copy with the lock" \
 	"$( awk '/\/sh-lib\/[^\/]*\/[^\/]*[.]include$/ && ! ( $0 in includeSeen ) { includeSeen[$0] = 1 ; includeCount++ ; } END { print includeCount + 0 ; }' "$rigTmp/code.tested" )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | awk 'END { print NR ; }' )"

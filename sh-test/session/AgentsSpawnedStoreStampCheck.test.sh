@@ -31,78 +31,78 @@ rigAssert(){ ## what, got, want
 ## word `rm` takes, where a folder of spawned/ counts too. Quotes and `$( )` left open at the end of a line carry to the next.
 rigWriters(){ ## files (relative to the current folder)
 	LC_ALL=C awk '
-function splitWords( text, wordList,   at, ch, count, word ) {
-	count = 0 ; word = ""
-	for ( at = 1 ; at <= length( text ) ; at++ ) {
-		ch = substr( text, at, 1 )
-		if ( inSingle ) { if ( ch == "\x27" ) inSingle = 0 ; continue ; }
-		if ( ch == "\\" ) { word = word substr( text, at, 2 ) ; at++ ; continue ; }
-		if ( ch == "\"" ) { inDouble = ! inDouble ; word = word ch ; continue ; }
-		if ( ch == "\x27" && ! inDouble ) { inSingle = 1 ; continue ; }
-		if ( ch == "(" && ( ! inDouble || substr( text, at - 1, 1 ) == "$" ) ) { parenQuote[++depth] = inDouble ; inDouble = 0 ; word = word ch ; continue ; }
-		if ( ch == ")" && depth > 0 && ! inDouble ) { inDouble = parenQuote[depth--] ; word = word ch ; continue ; }
-		if ( ! inDouble && depth == 0 && ( ch == " " || ch == "\t" || ch == ";" ) ) {
-			if ( word != "" ) wordList[++count] = word
-			if ( ch == ";" ) wordList[++count] = ";"
-			word = "" ; continue
+function splitWords( lineText, wordList,   charAt, charText, partCount, wordText ) {
+	partCount = 0 ; wordText = ""
+	for ( charAt = 1 ; charAt <= length( lineText ) ; charAt++ ) {
+		charText = substr( lineText, charAt, 1 )
+		if ( inSingle ) { if ( charText == "\x27" ) inSingle = 0 ; continue ; }
+		if ( charText == "\\" ) { wordText = wordText substr( lineText, charAt, 2 ) ; charAt++ ; continue ; }
+		if ( charText == "\"" ) { inDouble = ! inDouble ; wordText = wordText charText ; continue ; }
+		if ( charText == "\x27" && ! inDouble ) { inSingle = 1 ; continue ; }
+		if ( charText == "(" && ( ! inDouble || substr( lineText, charAt - 1, 1 ) == "$" ) ) { parenQuote[++parenDepth] = inDouble ; inDouble = 0 ; wordText = wordText charText ; continue ; }
+		if ( charText == ")" && parenDepth > 0 && ! inDouble ) { inDouble = parenQuote[parenDepth--] ; wordText = wordText charText ; continue ; }
+		if ( ! inDouble && parenDepth == 0 && ( charText == " " || charText == "\t" || charText == ";" ) ) {
+			if ( wordText != "" ) wordList[++partCount] = wordText
+			if ( charText == ";" ) wordList[++partCount] = ";"
+			wordText = "" ; continue
 		}
-		word = word ch
+		wordText = wordText charText
 	}
-	if ( word != "" && ! inSingle && ! inDouble && depth == 0 ) wordList[++count] = word
-	return count
+	if ( wordText != "" && ! inSingle && ! inDouble && parenDepth == 0 ) wordList[++partCount] = wordText
+	return partCount
 }
-function bareName( word,   name ) {
-	name = word ; gsub( /^"|"$/, "", name )
-	if ( name !~ /^\$\{?[A-Za-z0-9_]+\}?$/ ) return ""
-	gsub( /[${}]/, "", name )
-	return name
+function bareName( wordText,   nameText ) {
+	nameText = wordText ; gsub( /^"|"$/, "", nameText )
+	if ( nameText !~ /^\$\{?[A-Za-z0-9_]+\}?$/ ) return ""
+	gsub( /[${}]/, "", nameText )
+	return nameText
 }
-function isRecord( word, kind,   name, plain ) {
-	plain = word ; gsub( /^"|"$/, "", plain )
-	if ( plain ~ /\.spawn\.md$/ ) return 1
-	name = bareName( word )
-	if ( name != "" && ( ( scope SUBSEP name ) in recordVar ) ) return 1
-	if ( name ~ /^[1-9]$/ && ( name in recordParam ) ) return 1
-	if ( kind == "rm" && name != "" && ( ( scope SUBSEP name ) in folderVar ) ) return 1
-	if ( kind == "rm" && plain ~ /agents\/spawned/ ) return 1
+function isRecord( wordText, kindName,   nameText, plainText ) {
+	plainText = wordText ; gsub( /^"|"$/, "", plainText )
+	if ( plainText ~ /\.spawn\.md$/ ) return 1
+	nameText = bareName( wordText )
+	if ( nameText != "" && ( ( scopeKey SUBSEP nameText ) in recordVar ) ) return 1
+	if ( nameText ~ /^[1-9]$/ && ( nameText in recordParam ) ) return 1
+	if ( kindName == "rm" && nameText != "" && ( ( scopeKey SUBSEP nameText ) in folderVar ) ) return 1
+	if ( kindName == "rm" && plainText ~ /agents\/spawned/ ) return 1
 	return 0
 }
-function isEnd( word ) { return word ~ /^(;|;;|&&|\|\||\||\}|\)|then|do|done|fi|else)$/ || word ~ /^[0-9]*>/ ; }
-function report( ) { if ( fn != "AgentsSpawnRecordWrite" && fn != "AgentsSpawnRecordRemove" ) print FILENAME "|" fn "|" FNR ; }
-FNR == 1 { fn = "" ; scope = FILENAME SUBSEP "" ; split( "", recordParam ) ; inSingle = 0 ; inDouble = 0 ; depth = 0 ; }
+function isEnd( wordText ) { return wordText ~ /^(;|;;|&&|\|\||\||\}|\)|then|do|done|fi|else)$/ || wordText ~ /^[0-9]*>/ ; }
+function reportWrite( ) { if ( fnName != "AgentsSpawnRecordWrite" && fnName != "AgentsSpawnRecordRemove" ) print FILENAME "|" fnName "|" FNR ; }
+FNR == 1 { fnName = "" ; scopeKey = FILENAME SUBSEP "" ; split( "", recordParam ) ; inSingle = 0 ; inDouble = 0 ; parenDepth = 0 ; }
 /^[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{/ {
-	fn = $0 ; sub( /\(\).*/, "", fn ) ; scope = FILENAME SUBSEP fn ; split( "", recordParam )
-	paramText = $0 ; if ( sub( /^[^#]*##[ \t]*/, "", paramText ) ) { paramCount = split( paramText, paramName, /, */ ) ; for ( at = 1 ; at <= paramCount ; at++ ) if ( paramName[at] ~ /spawn record|run record|parent record|tracking file/ ) recordParam[at] = 1 ; }
+	fnName = $0 ; sub( /\(\).*/, "", fnName ) ; scopeKey = FILENAME SUBSEP fnName ; split( "", recordParam )
+	paramText = $0 ; if ( sub( /^[^#]*##[ \t]*/, "", paramText ) ) { paramCount = split( paramText, paramName, /, */ ) ; for ( wordAt = 1 ; wordAt <= paramCount ; wordAt++ ) if ( paramName[wordAt] ~ /spawn record|run record|parent record|tracking file/ ) recordParam[wordAt] = 1 ; }
 	next
 }
-/^\}/ { fn = "" ; scope = FILENAME SUBSEP "" ; split( "", recordParam ) ; next ; }
+/^\}/ { fnName = "" ; scopeKey = FILENAME SUBSEP "" ; split( "", recordParam ) ; next ; }
 /^[ \t]*#/ { next ; }
 {
-	split( "", words ) ; wordCount = splitWords( $0, words )
-	for ( at = 1 ; at <= wordCount ; at++ ) {
-		word = words[at]
-		if ( word ~ /^(local )?[A-Za-z_][A-Za-z0-9_]*=/ ) {
-			name = word ; sub( /=.*/, "", name ) ; value = word ; sub( /^[^=]*=/, "", value )
-			from = bareName( value )
-			if ( value ~ /\.spawn\.md"?$/ || value ~ /AgentsToolsSessionRoutineStackRecord|AgentsSessionRun(Own)?RecordInto|AgentsToolsSessionStoreSpawnRecordFindInto/ \
-				|| ( from ~ /^[1-9]$/ && ( from in recordParam ) ) || ( from != "" && ( ( scope SUBSEP from ) in recordVar ) ) ) recordVar[scope, name] = 1
-			if ( value ~ /agents\/spawned"?$|agentsSpawnedStoreLeaf"?$/ || ( from != "" && ( ( scope SUBSEP from ) in folderVar ) ) ) folderVar[scope, name] = 1
+	split( "", wordItems ) ; wordCount = splitWords( $0, wordItems )
+	for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) {
+		wordText = wordItems[wordAt]
+		if ( wordText ~ /^(local )?[A-Za-z_][A-Za-z0-9_]*=/ ) {
+			nameText = wordText ; sub( /=.*/, "", nameText ) ; valueText = wordText ; sub( /^[^=]*=/, "", valueText )
+			fromName = bareName( valueText )
+			if ( valueText ~ /\.spawn\.md"?$/ || valueText ~ /AgentsToolsSessionRoutineStackRecord|AgentsSessionRun(Own)?RecordInto|AgentsToolsSessionStoreSpawnRecordFindInto/ \
+				|| ( fromName ~ /^[1-9]$/ && ( fromName in recordParam ) ) || ( fromName != "" && ( ( scopeKey SUBSEP fromName ) in recordVar ) ) ) recordVar[scopeKey, nameText] = 1
+			if ( valueText ~ /agents\/spawned"?$|agentsSpawnedStoreLeaf"?$/ || ( fromName != "" && ( ( scopeKey SUBSEP fromName ) in folderVar ) ) ) folderVar[scopeKey, nameText] = 1
 		}
-		if ( word ~ /^(AgentsToolsSessionStoreSpawnRecordInto|AgentsToolsSessionStoreSpawnRecordFindInto|AgentsToolsSessionStoreSessionRunOwnRecordInto|AgentsToolsSessionStoreSessionRunRecordInto)$/ && at < wordCount ) recordVar[scope, words[at + 1]] = 1
-		if ( word == "AgentsToolsSessionStorePathsSpawnedStoreDirInto" && at < wordCount ) folderVar[scope, words[at + 1]] = 1
-		if ( word == "for" && at + 2 <= wordCount && words[at + 2] == "in" && at + 3 <= wordCount ) {
-			if ( words[at + 3] ~ /\.spawn\.md"?$/ ) recordVar[scope, words[at + 1]] = 1
-			else if ( words[at + 3] ~ /spawned"?\/\*\/"?$|Root"?\/\*\/"?$/ && $0 ~ /spawn/ ) folderVar[scope, words[at + 1]] = 1
+		if ( wordText ~ /^(AgentsToolsSessionStoreSpawnRecordInto|AgentsToolsSessionStoreSpawnRecordFindInto|AgentsToolsSessionStoreSessionRunOwnRecordInto|AgentsToolsSessionStoreSessionRunRecordInto)$/ && wordAt < wordCount ) recordVar[scopeKey, wordItems[wordAt + 1]] = 1
+		if ( wordText == "AgentsToolsSessionStorePathsSpawnedStoreDirInto" && wordAt < wordCount ) folderVar[scopeKey, wordItems[wordAt + 1]] = 1
+		if ( wordText == "for" && wordAt + 2 <= wordCount && wordItems[wordAt + 2] == "in" && wordAt + 3 <= wordCount ) {
+			if ( wordItems[wordAt + 3] ~ /\.spawn\.md"?$/ ) recordVar[scopeKey, wordItems[wordAt + 1]] = 1
+			else if ( wordItems[wordAt + 3] ~ /spawned"?\/\*\/"?$|Root"?\/\*\/"?$/ && $0 ~ /spawn/ ) folderVar[scopeKey, wordItems[wordAt + 1]] = 1
 		}
-		if ( ( word == ">" || word == ">>" ) && at < wordCount && isRecord( words[at + 1], "write" ) ) { report( ) ; break ; }
-		if ( word ~ /^>>?"/ && isRecord( substr( word, index( word, "\"" ) ), "write" ) ) { report( ) ; break ; }
-		if ( word == "mv" || word == "cp" ) {
-			last = "" ; for ( scanAt = at + 1 ; scanAt <= wordCount && ! isEnd( words[scanAt] ) ; scanAt++ ) if ( words[scanAt] !~ /^-/ ) last = words[scanAt]
-			if ( last != "" && isRecord( last, "write" ) ) { report( ) ; break ; }
+		if ( ( wordText == ">" || wordText == ">>" ) && wordAt < wordCount && isRecord( wordItems[wordAt + 1], "write" ) ) { reportWrite( ) ; break ; }
+		if ( wordText ~ /^>>?"/ && isRecord( substr( wordText, index( wordText, "\"" ) ), "write" ) ) { reportWrite( ) ; break ; }
+		if ( wordText == "mv" || wordText == "cp" ) {
+			lastText = "" ; for ( scanAt = wordAt + 1 ; scanAt <= wordCount && ! isEnd( wordItems[scanAt] ) ; scanAt++ ) if ( wordItems[scanAt] !~ /^-/ ) lastText = wordItems[scanAt]
+			if ( lastText != "" && isRecord( lastText, "write" ) ) { reportWrite( ) ; break ; }
 		}
-		if ( word == "rm" ) {
-			hit = 0 ; for ( scanAt = at + 1 ; scanAt <= wordCount && ! isEnd( words[scanAt] ) ; scanAt++ ) if ( words[scanAt] !~ /^-/ && isRecord( words[scanAt], "rm" ) ) hit = 1
-			if ( hit ) { report( ) ; break ; }
+		if ( wordText == "rm" ) {
+			hitFlag = 0 ; for ( scanAt = wordAt + 1 ; scanAt <= wordCount && ! isEnd( wordItems[scanAt] ) ; scanAt++ ) if ( wordItems[scanAt] !~ /^-/ && isRecord( wordItems[scanAt], "rm" ) ) hitFlag = 1
+			if ( hitFlag ) { reportWrite( ) ; break ; }
 		}
 	}
 }

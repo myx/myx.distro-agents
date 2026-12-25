@@ -110,7 +110,7 @@ rigSelectIds(){ ## selector words...
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" || exit 1
 AgentsContext --distro-from-source || exit 1
 Require ListDistroProjects || :
-Distro ListDistroProjects "$@" < /dev/null' rig "$@" ) 2> /dev/null | awk 'NF && !seen[$0]++'
+Distro ListDistroProjects "$@" < /dev/null' rig "$@" ) 2> /dev/null | awk 'NF && !seenSet[$0]++'
 }
 rigWantedEntries(){ ## tool, ids on stdin -> the entries those ids give, sorted
 	local wantedTool="$1" wantedId

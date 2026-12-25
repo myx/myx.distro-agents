@@ -17,8 +17,8 @@ case "$rigInclude" in ''|*$'\n'*) rigRefuse "AgentsToolsSessionCommsMember is de
 rigLift="$( awk '
 	/^AgentsToolsSessionCommsMember\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 1 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 1 ) exit 1 ; }
 ' "$rigInclude" )" || rigRefuse "AgentsToolsSessionCommsMember was not found in $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1

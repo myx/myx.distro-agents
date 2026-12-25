@@ -119,7 +119,7 @@ AgentsToolsMemberWaitChatScanInputKeep(){ ## scan, the file holding the report
 	AgentsToolsSessionRoutineFileInto keepRoutine "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || keepRoutine=""
 	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
 	if [ -n "$keepRoutine" ] ; then
-		keepDeclared="$( AgentsToolsRoutineRequirementsKeyLines "$keepRoutine" input-scan-def | awk 'NF > 0 && $1 != "none" { count++ ; first = $1 ; } END { print count + 0 ":" first ; }' )"
+		keepDeclared="$( AgentsToolsRoutineRequirementsKeyLines "$keepRoutine" input-scan-def | awk 'NF > 0 && $1 != "none" { declCount++ ; firstText = $1 ; } END { print declCount + 0 ":" firstText ; }' )"
 		[ "$keepDeclared" = "1:$1" ] || return 0
 	fi
 	cmp -s "$2" "$keepFile" 2> /dev/null && return 0

@@ -828,7 +828,7 @@ AgentsHarnessAsk(){
 					case "$askOwnRead" in
 						*"# arrived on: $toolSource"*)
 							## Its own block first, then what else the earlier round brought, as AgentsHarnessAskResolveSessionArrivals reads it.
-							askWaitOut="$( printf '%s\n' "$askOwnRead" ; printf '%s\n' "$askWaitOut" | awk '/^# arrived on: / { shown = 1 ; } shown { print ; }' )"
+							askWaitOut="$( printf '%s\n' "$askOwnRead" ; printf '%s\n' "$askWaitOut" | awk '/^# arrived on: / { shownFlag = 1 ; } shownFlag { print ; }' )"
 						;;
 					esac
 				fi

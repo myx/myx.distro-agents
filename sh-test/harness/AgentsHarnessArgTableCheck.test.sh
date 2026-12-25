@@ -25,8 +25,8 @@ done
 rigLift="$( awk '
 	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue|AgentsHarnessArgExact)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 4 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 4 ) exit 1 ; }
 ' <( rigHarnessCat ) )" || rigRefuse "the four argument-table functions were not all found in $rigHarness"
 harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound="" harnessArgExact=""
 eval "$rigLift"
@@ -143,8 +143,8 @@ rigAssert "and is held as harnessArgV_description, absent without one" "${harnes
 rigReplyLift="$( awk '
 	/^AgentsHarnessMcpReply\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
-	END { if ( seen != 1 ) exit 1 ; }
+	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
+	END { if ( seenCount != 1 ) exit 1 ; }
 ' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
 . "$rigHere/harness/AgentsHarnessMcpConfig.decl.include"
 eval "$rigReplyLift"
