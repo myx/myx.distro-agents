@@ -130,7 +130,7 @@ rigIngest --intern-comms-ingest --run keeper-rig CRIG00001
 rigAssert "the pass ran" "$?" 0
 rigAssert "it wrote its message" "$( rigEvents | awk -F'\t' '$2 == "msg" { matchCount++ ; } END { print matchCount + 0 ; }' )" 1
 rigAssert "the pointer names the file's last id" "$( rigPointer )" "$( rigLastId )"
-rigAssert "and the pointer is the EventIdentifier form" "$( rigPointer | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { matchCount++ ; } END { print matchCount + 0 ; }' )" 1
+rigAssert "and the pointer is the EventIdentifier form" "$( rigPointer | LC_ALL=C awk '$0 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-[0-9][0-9][0-9][0-9][0-9][0-9][0-9A-F][0-9A-F][0-9A-F]$/ { matchCount++ ; } END { print matchCount + 0 ; }' )" 1
 
 echo "-- 3. the ids come from the event-id thread, which ran for the pass --"
 rigThreadStarts(){ grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null ; }

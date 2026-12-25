@@ -145,7 +145,6 @@
 					[ -n "$revokeEntry" ] || continue
 					revokeEntry="${revokeEntry#task:}"
 					revokeValue="${revokeEntry#*:}"
-					type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 					AgentsToolsPermissionUnescapeInto revokeValue "${revokeValue%:*:*}"
 					revokeText="${revokeText:+$revokeText, }${revokeEntry%%:*}:$revokeValue"
 				done <<< "$revokeEntries"

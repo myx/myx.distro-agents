@@ -52,6 +52,8 @@ AgentsToolsExecutorSeatMembers(){ ## session id, the founding record
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	seatLine="$( AgentsToolsFrontmatterKey "$2" owner ) $( AgentsToolsFrontmatterKey "$2" participants ) "
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto seatLine "$seatLine"
 	for seatOne in $seatLine "$( cd "$MMDAPP/.local/agents/sessions/$1" 2> /dev/null && for seatFile in *.checklist.md ; do [ -f "$seatFile" ] || continue ; seatFile="${seatFile%.checklist.md}" ; printf '%s\n' "$seatFile" ; done )" ; do
 		[ "$seatOne" != none ] || continue
 		AgentsToolsBareName "$seatOne" "the member" AgentsToolsExecutorSeatMembers 2> /dev/null || continue

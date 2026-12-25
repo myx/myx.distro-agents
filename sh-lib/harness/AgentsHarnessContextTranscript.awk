@@ -102,7 +102,7 @@ function ctxLines(textValue,   lineCount, byteCount) {
 }
 
 # One event as AgentsToolsSessionTranscriptEvent writes it: values one line each, a body when given.
-function ctxEvent(tsText, kindText, bodyText, capBytes, keyList, valueList,   keyName, keyCount, keyAt, valueText, outText) {
+function ctxEvent(tsText, kindText, bodyText, capBytes, keyList, valueList,   keyCount, keyAt, valueText, outText) {
 	outText = tsText " " kindText
 	keyCount = split(keyList, ctxKeyPart, " ")
 	for (keyAt = 1; keyAt <= keyCount; keyAt++) {
@@ -114,7 +114,7 @@ function ctxEvent(tsText, kindText, bodyText, capBytes, keyList, valueList,   ke
 	print outText
 }
 
-function ctxRenderRound(headText, tsText,   roundText, valueList) {
+function ctxRenderRound(headText, tsText,   valueList) {
 	valueList[1] = stlJsonScalar(headText, "round")
 	valueList[2] = stlJsonScalar(headText, "in") + 0
 	valueList[3] = stlJsonScalar(headText, "cache_read") + 0

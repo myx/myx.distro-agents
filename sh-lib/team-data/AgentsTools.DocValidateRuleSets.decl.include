@@ -428,7 +428,7 @@ AgentsToolsDocValidateRuleSetsSelfCheck(){ ## file, file as shown, the document'
 					fi
 					[ -f "$selfFound" ] || continue
 					## The name is read as words: marks of bold and code, and where the line breaks, are no part of it.
-					if [ "$selfFlatFile" != "$selfFound" ] ; then selfFlatText="$( awk '{ gsub(/[`*]/, "") ; flatText = ( flatText == "" ? $0 : flatText " " $0 ) ; } END { gsub(/[ \t]+/, " ", flatText) ; print flatText " " ; }' "$selfFound" )" ; selfFlatFile="$selfFound" ; fi
+					if [ "$selfFlatFile" != "$selfFound" ] ; then selfFlatText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocFlatText.awk" "$selfFound" )" ; selfFlatFile="$selfFound" ; fi
 					selfFlatName=${selfName//\`/} ; selfFlatName=${selfFlatName//\*/}
 					while [[ "$selfFlatName" == *"  "* ]] ; do selfFlatName=${selfFlatName//  / } ; done
 					case "$selfFlatText" in
@@ -476,5 +476,5 @@ AgentsToolsDocValidateRuleSetsEpic(){ ## file, file as shown, the document's pat
 
 ## prints the routine's first refusing fault as text alone, nothing where it meets its contract
 AgentsToolsDocValidateRuleSetsRoutineFault(){ ## file
-	AgentsToolsDocValidateRuleSetsRoutine "$1" "$1" | LC_ALL=C awk '/^[^ ]*:[0-9]*: report-/ { next ; } ! hasShown { sub(/^[^ ]*:[0-9]*: [^ ]*: /, "") ; print ; hasShown = 1 ; }'
+	AgentsToolsDocValidateRuleSetsRoutine "$1" "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocValidateFirstFault.awk"
 }

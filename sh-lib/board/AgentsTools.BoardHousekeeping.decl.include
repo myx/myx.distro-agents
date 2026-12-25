@@ -60,7 +60,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		case "$askSession" in
 			''|-) askQuiet=$(( askHours * 60 )) ;;
 			*)
-				case "$( printf '%s\n' "$askLive" | awk -v wantSession="$askSession" '$1 == wantSession && ! askSeen { print $2 ; askSeen = 1 ; }' )" in
+				case "$( printf '%s\n' "$askLive" | awk -v wantSession="$askSession" '$1 == wantSession { print $2 ; exit ; }' )" in
 					no-process|session-ended) askQuiet=15 ;;
 					no-spawn-record) askQuiet=$(( askHours * 60 )) ;;
 					*) continue ;;
@@ -217,11 +217,9 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	for recordPath in "$MMDAPP/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$recordPath" ] || continue
 		[ ! "$recordPath" -nt "$MMDAPP/.local/agents/spawned" ] || missedWrites="$missedWrites ${recordPath#"$MMDAPP/.local/agents/spawned"/}"
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" = spawn-started ] || continue
 		case "$( AgentsToolsFrontmatterKey "$recordPath" spawn-id )" in ''|-) ;; *) continue ;; esac
 		[ -z "$( find "${recordPath%/*}" -type f -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue
-		type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 		AgentsToolsSpawnProxyCloseSandbox "$recordPath" "$endedOutcome" unknown > /dev/null 2>&1
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" != "spawn-$endedOutcome" ] || housekeepingLog="${housekeepingLog}housekeeping: closed record ${recordPath#"$MMDAPP/.local/agents/spawned"/}, which names no spawn id"$'\n'
 	done
@@ -255,7 +253,6 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	for itemPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
 		[ -z "$reviewHeld" ] && [ -f "$itemPath" ] || continue
 		itemName="${itemPath##*/}"
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		reviewBy="$( AgentsToolsFrontmatterKey "$itemPath" review-by )"
 		case "$reviewBy" in
 			## A routine reviews on its own next run, from its own input scan: grooming.routine, advance.routine, any <routine>.
@@ -266,10 +263,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			*) type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" ; if reviewDir="$( AgentsToolsTeamRegistryDirectory "$reviewBy" )" && [ -f "$reviewDir/SKILL.md" ] ; then continue ; fi ; reviewId="$reviewBy" ;;
 		esac
 		## The live column is the twelfth word and the state the thirteenth: a live run reads its activity word, never `running`.
-		case "$( printf '%s\n' "$measureText" | awk -v wantSession="$reviewId" '
-			NF == 13 && $2 == wantSession { sawRow = 1 ; if ( $12 == "running" || $13 == "waiting" ) { sawLive = 1 ; } ; }
-			END { if ( sawLive ) { print "live" ; } else if ( sawRow ) { print "ended" ; } ; }
-		' ):$reviewId" in
+		case "$( printf '%s\n' "$measureText" | LC_ALL=C awk -v wantSession="$reviewId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardHousekeepingReviewerLive.awk" ):$reviewId" in
 			live:*) continue ;;
 			ended:*) ;;
 			## No row: its own records decide, and one still started is a session that runs. With no record at all, a session with a store of its own (a root session) is ended only when that store says so (AgentsToolsGrantsSessionEnded), never by age; an id with no store either, by age.
@@ -297,7 +291,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 				fi
 			;;
 		esac
-				if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit review "$itemName" --from-state:review \
+		if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit review "$itemName" --from-state:review \
 			--header:upsert:review-by:magic-coordinator --context "routine lock take (advance)" > /dev/null ; then
 			housekeepingLog="${housekeepingLog}housekeeping: $itemName review-by -> magic-coordinator"$'\n'
 		fi
@@ -340,7 +334,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			leftoverNext="$( mktemp "$leftoverList.XXXXXX" 2> /dev/null )" || continue
 			{ grep -v -x -F -- "$leftoverSession" "$leftoverList" || : ; } > "$leftoverNext" && mv -f "$leftoverNext" "$leftoverList" || rm -f "$leftoverNext"
 		fi
-	done < <( LC_ALL=C awk 'NR == FNR { if ( NF == 13 ) { hasRow[$2] = 1 ; if ( ( $12 == "gone" || $12 == "remote" ) && $6 ~ /^spawn-/ && $8 != "-" ) { print $2 " rowed" ; } ; } ; next ; } ! ( $1 in hasRow ) { print $1 " listed" ; }' <( printf '%s\n' "$measureText" ) "$leftoverList" | LC_ALL=C sort -u )
+	done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardHousekeepingLeftoverSessions.awk" <( printf '%s\n' "$measureText" ) "$leftoverList" | LC_ALL=C sort -u )
 	if [ "${3:-}" = no-threads ] ; then
 		type AgentsToolsSpawnSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 		AgentsToolsSpawnSandboxToolsHousekeepingReport "$2" "${housekeepingLog%$'\n'}"

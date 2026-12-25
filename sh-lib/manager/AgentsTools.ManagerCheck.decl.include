@@ -74,7 +74,8 @@ case "$1" in
 	--manager-check-run)
 		local runOp="$1" runSeconds="$agentsManagerCheckSeconds" runWanted="" runName runKnown runFound runFolder runPids="" runPid runWaited=0 runAlive runRows runBegan="$SECONDS"
 		local runMonitor runKept endName endPid endBegan endFound endKept="" endLeft
-		local runTool="${MDAT_MANAGER_CHECK_TOOL:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh}"
+		local runTool="${MDAT_MANAGER_CHECK_TOOL:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh}" runCommand="DistroAgentsTools"
+		[ -z "${MDAT_MANAGER_CHECK_TOOL:-}" ] || runCommand="$runTool"
 		shift
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -113,8 +114,8 @@ case "$1" in
 		set -m
 		for runName in $agentsManagerCheckDomains ; do
 			case " $runWanted " in *" $runName "*) ;; *) continue ;; esac
-			type DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
-			DistroAgentsTools "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
+			[ -n "${MDAT_MANAGER_CHECK_TOOL:-}" ] || type DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
+			"$runCommand" "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
 			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
 			runKept="$( printf '%s\n' "$!" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
 			[ -z "$runKept" ] || runPids="$runPids $runName|${runKept%% *}|${runKept#* }"

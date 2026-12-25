@@ -106,6 +106,8 @@
 							'participants: '*) addSetParts="${addLine#participants: }" ;;
 						esac
 					done < "${addFile%.md}.set"
+					type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+					AgentsToolsParticipantsInto addSetParts "$addSetParts"
 					[ "$addSetScope" = "session" ] && [ "$addSetSession" = "$addSession" ] && [ "$addSetParts" = "$addMember" ] || continue
 				;;
 				*) continue ;;

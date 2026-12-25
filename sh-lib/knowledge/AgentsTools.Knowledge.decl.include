@@ -211,10 +211,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 	(
 		## the index answers when it stands and every term is a keyword: the fused call ranks the sections by full text and vector and each hit is read out as its own section; a hit counts only where its file is one the text path reads for the sources added (AgentsToolsKnowledgeFiles: board and vault whole, the acting member's own inbox, the selected projects' docs), one rule for both paths, and no file Read grant is tested since members reach the team data through the tooling and hold none on it, so that test dropped every board hit
 		if [ -n "$knowIndex" ] ; then
-			knowIndexText="$( printf '%s' "$knowQuery" | awk '
-				/^kw / { sub( /^kw /, "" ) ; printf "%s%s", ( doneCount++ ? " " : "" ), $0 ; next ; }
-				{ otherLine = 1 ; }
-				END { if ( otherLine ) { exit 1 ; } ; }' )" || knowIndex=""
+			knowIndexText="$( printf '%s' "$knowQuery" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeIndexKeywords.awk" )" || knowIndex=""
 		fi
 		if [ -n "$knowIndex" ] ; then
 			mkdir -p "$MMDAPP/.local/temp" || exit 1
@@ -314,11 +311,7 @@ $knowStoreOut"
 			exit 0
 		fi
 		## One source after the other, in the order read: a mixin for the lines ahead of its first heading (every headed section left out) and one for the captions that answer, a caption being a glob to the engine so its own `*`, `?` and `[` become `?`.
-		knowGroups="$( printf '%s\n' "$knowRows" | LC_ALL=C awk -F'\t' '
-			!seenPath[$1]++ { pathOrder[++pathCount] = $1 ; pathRef[$1] = $2 ; }
-			$4 == "" { pathPre[$1] = 1 ; next ; }
-			!seenCaption[$1, $4]++ { pathCaps[$1] = pathCaps[$1] ( pathCaps[$1] == "" ? "" : "\037" ) $4 ; }
-			END { for ( pathAt = 1 ; pathAt <= pathCount ; pathAt++ ) { pathName = pathOrder[pathAt] ; printf "%s\t%s\t%d\t%s\n", pathName, pathRef[pathName], ( pathName in pathPre ), pathCaps[pathName] ; } ; }' )"
+		knowGroups="$( printf '%s\n' "$knowRows" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeSourceGroups.awk" )"
 		while IFS=$'\t' read -r knowPath knowRef knowPre knowCaps ; do
 			[ -n "$knowPath" ] || continue
 			[ "$knowPre" != 1 ] || knowArgs+=( --mixin --section-exclude '*' "$knowPath" "$knowRef" )

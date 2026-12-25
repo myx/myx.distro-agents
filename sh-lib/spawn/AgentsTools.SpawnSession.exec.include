@@ -207,7 +207,8 @@ case "$1" in
 
 		## each scope once, in the order given
 		if [ ${#partitionScopes[@]} -gt 1 ] ; then
-			local scopeLines="$( printf '%s\n' "${partitionScopes[@]}" | awk '! isSeen[$0]++' )" scopeOne
+			local scopeLines scopeOne
+			scopeLines="$( printf '%s\n' "${partitionScopes[@]}" | awk '! isSeen[$0]++' )"
 			partitionScopes=()
 			while IFS= read -r scopeOne ; do partitionScopes+=( "$scopeOne" ) ; done <<< "$scopeLines"
 		fi
@@ -327,7 +328,7 @@ case "$1" in
 				esac
 				set +e ; return 1
 			fi
-			participantsList="$( printf '%s\n' "$participantsWhy" | awk 'NF && ! isSeen[$0]++ { memberList = memberList ( memberList == "" ? "" : " " ) $0 ; } END { print memberList ; }' )"
+			participantsList="$( printf '%s\n' "$participantsWhy" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnWordsJoined.awk" )"
 		fi
 		## the console makes each participant an agent type of its session; never one the caller's environment held
 		local -x MDAT_SPAWN_PARTICIPANTS="$participantsList"
@@ -379,7 +380,10 @@ case "$1" in
 		## at the limit of runs a start is queued, never refused; duty, join and emergency starts are not turned away
 		local spawnLimitLine="" spawnLimitRest="" spawnLimitRuns=""
 		type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
-		if [ -z "$sessionJoinId" ] && { type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" || { set +e ; return 1 ; } ; type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" ; ! AgentsToolsDutyRoutine "$resolvedRoutineName" ; } && spawnLimitLine="$( AgentsToolsSpawnLimitReached "${MDAT_SPAWN_START_ITEM:-}" )" ; then
+		if [ -z "$sessionJoinId" ] ; then
+			type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" || { set +e ; return 1 ; }
+		fi
+		if [ -z "$sessionJoinId" ] && ! AgentsToolsDutyRoutine "$resolvedRoutineName" && spawnLimitLine="$( AgentsToolsSpawnLimitReached "${MDAT_SPAWN_START_ITEM:-}" )" ; then
 			spawnLimitRest="${spawnLimitLine#* }" ; spawnLimitRuns="${spawnLimitRest#* }"
 			[ "$spawnLimitRuns" != "$spawnLimitRest" ] || spawnLimitRuns="none"
 			echo "$MDSC_CMD: spawn-session: the limit of ${spawnLimitRest%% *} runs at once is reached (${spawnLimitLine%% *} live, the runs counted: $spawnLimitRuns): nothing was started, and the request is queued" >&2
@@ -413,7 +417,6 @@ case "$1" in
 			partitionMember="$( AgentsToolsActingMember 2> /dev/null )" || :
 			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 			partitionSession="$( AgentsToolsSessionCurrentId )"
-			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 			partitionThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 			## a caller that is no member stands as --parent-member, so the parent reports to it
 			if [ -z "$partitionMember" ] && [ -n "${sessionParentMember:-}" ] ; then
@@ -520,8 +523,8 @@ case "$1" in
 			for sessionConversationOne in ${sessionConversations[@]+"${sessionConversations[@]}"} ; do spawnArgs+=( --conversation "$sessionConversationOne" ) ; done
 			if [ "$spawnFirst" = "true" ] ; then
 				## the first spawn asks for a session of its own, else it would join the caller's
-								spawnOut="$( printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
-				spawnSessionId="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" && ! hasId { print $2 ; hasId = 1 ; }' )"
+				spawnOut="$( printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
+				spawnSessionId="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
 				if [ -z "$spawnSessionId" ] ; then
 					echo "$MDSC_CMD: spawn-session: ⛔ ERROR: the first spawn ($spawnMember) reported no SESSION_ID -- refusing to spawn the rest into no session" >&2
 					set +e ; return 1
@@ -531,7 +534,7 @@ case "$1" in
 				[ -z "$recordNotes" ] || AgentsToolsSpawnSessionNoteSession "$spawnSessionId" "$recordNotes"
 			else
 				spawnArgs+=( --session-id "$spawnSessionId" )
-								printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context --spawn-session > /dev/null || { set +e ; return 1 ; }
+				printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context --spawn-session > /dev/null || { set +e ; return 1 ; }
 			fi
 		done
 		if [ "$partitionRoster" = "true" ] ; then

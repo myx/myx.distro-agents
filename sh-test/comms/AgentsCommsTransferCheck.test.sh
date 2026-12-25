@@ -104,7 +104,7 @@ rigSweep(){ ## -- the sweep's rc
 
 echo "-- the control: the rig's store holds the events this check wrote --"
 rigAssert "the store holds 7 events" "$( rigStoreEvents | awk 'NF' | awk 'END { print NR ; }' )" 7
-rigAssert "and every id is the EventIdentifier form" "$( rigStoreEvents | LC_ALL=C cut -f1 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { idCount++ ; } END { print idCount + 0 ; }' )" 7
+rigAssert "and every id is the EventIdentifier form" "$( rigStoreEvents | LC_ALL=C cut -f1 | LC_ALL=C awk '$0 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-[0-9][0-9][0-9][0-9][0-9][0-9][0-9A-F][0-9A-F][0-9A-F]$/ { idCount++ ; } END { print idCount + 0 ; }' )" 7
 
 echo "-- a reader with no pointer gets one cursor a source, each its newest ingested id, and hands over nothing --"
 rigPass "$rigReader"
@@ -202,7 +202,7 @@ echo "-- the pointer file is \`pointer <id>\` and one \`source <key> <id>\` a so
 rigAssert "its first line is the reader's mark" "$( head -1 "$rigPointerDir/$rigReader.txt" | awk '$1 == "pointer" { print "yes" ; exit ; }' )" yes
 rigAssert "its other lines are cursors, one a source" "$( awk '$1 == "source" { print $2 ; }' "$rigPointerDir/$rigReader.txt" 2> /dev/null | awk 'END { print NR ; }' )" 2
 rigAssert "every id in it is the EventIdentifier form" \
-	"$( LC_ALL=C awk '{ eventId = ( $1 == "pointer" ) ? $2 : $3 ; lineCount++ ; if (eventId ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/) okCount++ ; } END { print ( lineCount == okCount ) ? "all" : lineCount - okCount ; }' "$rigPointerDir/$rigReader.txt" )" all
+	"$( LC_ALL=C awk '{ eventId = ( $1 == "pointer" ) ? $2 : $3 ; lineCount++ ; if (eventId ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-[0-9][0-9][0-9][0-9][0-9][0-9][0-9A-F][0-9A-F][0-9A-F]$/) okCount++ ; } END { print ( lineCount == okCount ) ? "all" : lineCount - okCount ; }' "$rigPointerDir/$rigReader.txt" )" all
 rigAssert "and its moment is this pass's" \
 	"$( [ -n "$( find "$rigPointerDir/$rigReader.txt" -newer "$rigStore/$rigDmName/.ingest.txt" 2> /dev/null )" ] && printf newer || printf older )" newer
 

@@ -95,6 +95,8 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	done < "$applySetFile"
 	[ -n "$applySetEntries" ] || { echo "$MDSC_CMD: ⛔ ERROR: the permission set $applySetId names no entry" >&2 ; set +e ; return 1 ; }
 	local applySetTime applySetPart applySetRef applySetDir applySetCount=0 applySetAllows="" applySetText="" permEntryTool permEntryTarget
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto applySetParts "$applySetParts"
 	applySetTime="$( date -u +%Y%m%dT%H%MZ )"
 	## Grants for the participants, in the session's store.
 	if [ -n "$applySetSession" ] && AgentsToolsBareName "$applySetSession" "session-id" permission-set-apply 2>/dev/null ; then

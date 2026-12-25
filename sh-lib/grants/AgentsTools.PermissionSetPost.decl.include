@@ -228,6 +228,8 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 		esac
 	done < "$fillSet"
 	[ -n "$fillEntries" ] && [ -n "$fillScope" ] || return 3
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto fillParts "$fillParts"
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	AgentsToolsPermissionSetPost "$( AgentsToolsPermissionField "$2" owner )" "$fillItem" "$fillScope" "$fillSession" "$fillEntries" "$fillHeld" \
 		"${fillParts// /$'\n'}" "$fillPurposes" "$1" "$fillPlaces" "$fillReason"
@@ -256,6 +258,8 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 		esac
 	done < "$toldFile"
 	[ -n "$toldSession" ] && [ -n "$toldParts" ] || return 0
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto toldParts "$toldParts"
 	toldThread="$( AgentsToolsPermissionSessionThread "$toldSession" )"
 	[ -n "$toldThread" ] || return 0
 	( set -o noclobber ; : > "${toldFile%.set}.told" ) 2> /dev/null || return 0

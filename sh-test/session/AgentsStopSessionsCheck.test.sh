@@ -141,6 +141,14 @@ printf '%s\n' "$( rigThreadLockLine "$rigThreadPid" )" > "$rigThreadDir/thread.l
 rigDispatcherIn "" --stop-sessions
 rigAssert "the stop is never short of the tooling command, run as the operation's own command" "$( printf '%s\n' "$rigOut" | grep -c 'command not found' )" 0
 
+echo "-- 6. a failing key is no start in flight --"
+## A start in flight is a bare key; the .fails and .escalated files hold a failing key for hours, and the stop waits on neither.
+: > "$rigWs/.local/agents/schedule/starting/pending.rig-task.fails"
+: > "$rigWs/.local/agents/schedule/starting/pending.rig-task.escalated"
+rigBegan="$( date +%s )"
+rigDispatcherIn "" --stop-sessions
+rigAssert "the stop returns at once beside the .fails and .escalated files of a failing key" "$( [ $(( $( date +%s ) - rigBegan )) -lt 60 ] && printf prompt || printf waited )" prompt
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ STOP SESSIONS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

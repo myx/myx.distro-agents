@@ -185,6 +185,9 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-keys-trust-add
 📘 syntax: DistroAgentsTools.fn.sh --manager-keys-trust-delete <trusted-<n>>
 📘 syntax: DistroAgentsTools.fn.sh --manager-manual-read <user|maintainer> [<project>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-project-list
+📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>
+📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>
 📘 syntax: DistroAgentsTools.fn.sh --manager-place-command-list <place>
@@ -309,7 +312,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --daily-lock-refresh [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --retro-lock-refresh [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --state-note-read [--team-member <team-member>]
-📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]
+📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--edit-patch-from-stdin|--from-file <path>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-update [--team-member <team-member>] <epic-file|epic-item> (--set-status <feature-id> <status>|--add-settled <feature-id> <text...>)
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>
@@ -4193,6 +4196,30 @@
 			none of the list or has no such file, and a second project. It
 			only reads.
 
+		--manager-project-list
+			One of the console's own operations (see Notes). Lists the
+			source projects of this workspace, as the build sequence
+			names them, in the order `ListDistroProjects --select-all`
+			gives them: one row a project, TAB-separated on stdout,
+			`project <id> <folder>`, where <folder> is the project's
+			folder below the workspace's source tree. It reads, and
+			writes nothing. Exit 1, nothing printed, for an argument.
+
+		--manager-project-read <project>
+			One of the console's own operations (see Notes). Prints the
+			project.inf of a source project of this workspace as it
+			stands, the project named by its id in --manager-project-list.
+			Exit 1, nothing printed, for an argument that is no such
+			project or a project that has no project.inf. It only reads.
+
+		--manager-deploy-target-list
+			One of the console's own operations (see Notes). Lists the
+			ssh deploy targets the workspace's projects declare, as
+			`ListSshTargets --all-targets` names them, in its order:
+			one row a target, TAB-separated on stdout,
+			`deploy-target <project> <target> <ssh options>`. It reads,
+			and writes nothing. Exit 1, nothing printed, for an argument.
+
 		--manager-place-list
 			One of the console's own operations (see Notes). Lists the
 			places of this machine: the workspaces and the directories
@@ -7594,7 +7621,7 @@
 			verbatim. Outputs `NO_STATE` if nothing is stored yet.
 			Read-only.
 
-		--state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]
+		--state-note-upsert [--team-member <team-member>] [--edit-patch-from-stdin|--from-file <path>]
 			Writes the coordinator's state note: the whole content from stdin
 			or from a file, or a patch from stdin. The lock is taken first
 			(`--state-note-lock-acquire`). The coordinator's own.

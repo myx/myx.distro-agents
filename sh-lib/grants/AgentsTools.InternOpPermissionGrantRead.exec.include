@@ -169,9 +169,9 @@
 			AgentsToolsBoardStatesItemInto readTracksItem "$readTracks" || :
 			for readItem in ${readTracksItem:+"$readTracksItem"} ; do
 				local readTracksTakes="$( AgentsToolsPermissionField "$readItem" participants )"
-				readTracksTakes=" $( AgentsToolsPermissionField "$readItem" owner ) ${readTracksTakes//,/ } "
+				type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 				readState=""
-				if [ "${readTracksTakes#*" $readMember "}" != "$readTracksTakes" ] ; then
+				if AgentsToolsParticipantsHas "$readTracksTakes, $( AgentsToolsPermissionField "$readItem" owner )" "$readMember" ; then
 					while IFS= read -r readLine ; do
 						case "$readState:$readLine" in
 							':---') readState=front ;;

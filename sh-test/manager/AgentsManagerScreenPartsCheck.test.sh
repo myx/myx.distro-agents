@@ -73,6 +73,20 @@ for rigSibling in source deploy remote ; do
 done
 rigAssert "each of the three sibling console packages declares its screen-parts.list" "$rigSiblingMissing" "0"
 
+## The sibling consoles' own parts, where they have any: every part file is named in the list, and every listed part is there.
+for rigSibling in source deploy remote ; do
+	rigSiblingHere="$MDLT_ORIGIN/myx/myx.distro-$rigSibling/sh-lib"
+	[ -d "$rigSiblingHere/manager" ] || continue
+	rigSiblingFiles="$( cd "$rigSiblingHere/manager" && find . -maxdepth 1 -type f -name '*ManagerScreen.*.py' -print | LC_ALL=C sed -e 's|^\./||' | LC_ALL=C sort )"
+	rigSiblingList="$( rigListed "$rigSiblingHere/config/screen-parts.list" | LC_ALL=C grep 'ManagerScreen\.' | LC_ALL=C sort )"
+	rigAssert "every $rigSibling ManagerScreen part file is named by its screen-parts.list" "$( rigSame "$rigSiblingFiles" "$rigSiblingList" )" "same"
+	rigSiblingMissingPart=0
+	while IFS= read -r rigPart ; do
+		[ -f "$rigSiblingHere/manager/$rigPart" ] || rigSiblingMissingPart=$(( rigSiblingMissingPart + 1 ))
+	done < <( rigListed "$rigSiblingHere/config/screen-parts.list" )
+	rigAssert "every listed $rigSibling part exists" "$rigSiblingMissingPart" "0"
+done
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PARTS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	exit 1

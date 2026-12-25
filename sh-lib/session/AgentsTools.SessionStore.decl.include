@@ -549,70 +549,9 @@ AgentsToolsSessionStoreSessionRunFacts(){ ## fact... -- stdin: run or session id
 		printf -v factsFeedText '%s\n' "${factsFeedIds[@]}"
 		printf -v factsFeedFilesText '%s\n' "${factsFeedFiles[@]}"
 		MDAT_FEED_IDS="${factsFeedText%$'\n'}" MDAT_FEED_FILES="${factsFeedFilesText%$'\n'}" \
-			MDAT_FEED_WANT="$factsWanted" awk '
-			BEGIN {
-				wantText = ENVIRON["MDAT_FEED_WANT"] ;
-				split(ENVIRON["MDAT_FEED_IDS"], feedIds, "\n") ;
-				fileTotal = split(ENVIRON["MDAT_FEED_FILES"], feedFiles, "\n") ;
-				for (feedAt = 1 ; feedAt <= fileTotal ; feedAt++) {
-					heldTotal = 0 ; toolLine = "" ;
-					while (( getline lineText < feedFiles[feedAt] ) > 0) {
-						if (lineText ~ /^[ \t\r]*$/) continue ;
-						heldLines[( heldTotal % 5 ) + 1] = lineText ; heldTotal++ ;
-						if (lineText ~ / TOOL /) toolLine = lineText ;
-					}
-					close(feedFiles[feedAt]) ;
-					if (wantText ~ /(^| )event( |$)/) for (heldAt = ( heldTotal > 5 ? heldTotal - 4 : 1 ) ; heldAt <= heldTotal ; heldAt++) printf "%s\tevent\t%s\n", feedIds[feedAt], heldLines[(( heldAt - 1 ) % 5 ) + 1] ;
-					if (toolLine != "" && wantText ~ /(^| )tool( |$)/) printf "%s\ttool\t%s\n", feedIds[feedAt], toolLine ;
-				}
-			}'
+			MDAT_FEED_WANT="$factsWanted" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionFactsFeed.awk"
 	fi
-	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/.local/agents/sessions" LC_ALL=C awk -v factsWanted="$factsWanted" '
-		## the first line, or a newline where there is no file to read, which no line can be
-		function firstOf(filePath,    lineText, readRc) {
-			lineText = "" ; readRc = ( getline lineText < filePath ) ; close(filePath) ;
-			return ( readRc > 0 ? lineText : ( readRc < 0 ? "\n" : "" ) ) ;
-		}
-		BEGIN {
-			OFS = "\t" ; storeRoot = ENVIRON["MDAT_SESSION_FACTS_STORE"] ;
-			wantTotal = split(factsWanted, wantNames, " ") ;
-			for (wantAt = 1 ; wantAt <= wantTotal ; wantAt++) wantedFact[wantNames[wantAt]] = 1 ;
-			lineTotal = split("tokens usage-limit chapter model activity", lineNames, " ") ;
-			markTotal = split("dismissed dismissed.handback ended review-expired", markNames, " ") ;
-		}
-		$1 == "" || $1 == "-" || $1 == "." || $1 == ".." || index($1, "/") > 0 || ( $1 in factIdSeen ) { next ; }
-		{
-			factIdSeen[$1] = 1 ; storeDir = storeRoot "/" $1 ;
-			for (lineAt = 1 ; lineAt <= lineTotal ; lineAt++) {
-				if (!( lineNames[lineAt] in wantedFact )) continue ;
-				factText = firstOf(storeDir "/" lineNames[lineAt]) ;
-				if (factText != "" && factText != "\n") print $1, lineNames[lineAt], factText ;
-			}
-			if ("milestone" in wantedFact) {
-				factText = "" ;
-				while (( getline lineText < ( storeDir "/milestones" ) ) > 0) { if (lineText != "") factText = lineText ; }
-				close(storeDir "/milestones") ;
-				if (factText != "") print $1, "milestone", factText ;
-			}
-			if ("wait" in wantedFact) {
-				while (( getline lineText < ( storeDir "/wait/state" ) ) > 0) {
-					if (index(lineText, "sources:") == 1) { print $1, "wait", substr(lineText, 9) ; break ; }
-				}
-				close(storeDir "/wait/state") ;
-			}
-			if ("mark" in wantedFact) {
-				for (markAt = 1 ; markAt <= markTotal ; markAt++) {
-					factText = firstOf(storeDir "/" markNames[markAt]) ;
-					if (factText != "\n") print $1, "mark:" markNames[markAt], factText ;
-				}
-			}
-			if ("log" in wantedFact) { if (firstOf(storeDir "/session.log") != "\n") print $1, "log", storeDir "/session.log" ; }
-			if ("transcript" in wantedFact) {
-				factText = firstOf(storeDir "/transcript") ;
-				if (factText != "" && factText != "\n") { if (firstOf(factText) != "\n") print $1, "transcript", factText ; }
-			}
-		}
-	'
+	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/.local/agents/sessions" LC_ALL=C awk -v factsWanted="$factsWanted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionFactsFiles.awk"
 }
 
 AgentsToolsSessionStoreSessionRunHeaderRows(){ ## -- stdin: run ids
@@ -622,21 +561,7 @@ AgentsToolsSessionStoreSessionRunHeaderRows(){ ## -- stdin: run ids
 		headerIds="$headerIds$headerRun " ; headerFiles+=( "$headerRecord" )
 	done <<< "$( awk '! idSeen[ $0 ]++' )"
 	[ "${#headerFiles[@]}" -gt 0 ] || return 0
-	MDAT_HEADER_RUNS="$headerIds" LC_ALL=C awk '
-		BEGIN {
-			OFS = "\t" ; runTotal = split(ENVIRON["MDAT_HEADER_RUNS"], runWords, " ") ;
-			for (runAt = 1 ; runAt <= runTotal ; runAt++) { if (runWords[runAt] != "") headerRun[++runCount] = runWords[runAt] ; }
-		}
-		FNR == 1 { do fileAt++ ; while (ARGV[fileAt] != FILENAME && fileAt < ARGC) ; fenceDepth = 0 ; headerAt = 0 ; }
-		$0 == "---" { if (++fenceDepth >= 2) nextfile ; next ; }
-		fenceDepth != 1 { next ; }
-		{
-			colonAt = index($0, ":") ;
-			if (colonAt < 2) next ;
-			valueText = substr($0, colonAt + 1) ; gsub(/^[ \t]+|[ \t\r]+$/, "", valueText) ;
-			print headerRun[fileAt], ++headerAt, substr($0, 1, colonAt - 1), valueText ;
-		}
-	' "${headerFiles[@]}"
+	MDAT_HEADER_RUNS="$headerIds" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionRunHeaders.awk" "${headerFiles[@]}"
 }
 
 ## the session log of a run or session; rc 1 where the store keeps none, no process

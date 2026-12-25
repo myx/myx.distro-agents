@@ -107,9 +107,9 @@ AgentsToolsPermissionAnswerPost(){ ## kind (grant|denial), member whose call it 
 ## account the name the team's account cache holds, the human-owner's configured account by
 ## that name. From local records only: nothing is looked up over the network for a post.
 AgentsToolsPermissionPartyName(){ ## member name or Slack account id (may be empty)
-	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	local partyName=""
 	[ -n "$1" ] || return 0
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	partyName="$( AgentsToolsSlackIdentitiesSlackIdentityMember "$1" )" || :
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	[ -n "$partyName" ] || [ "$1" != "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2>/dev/null )" ] || partyName="human-owner"

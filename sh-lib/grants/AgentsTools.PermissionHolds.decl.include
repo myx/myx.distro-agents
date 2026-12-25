@@ -204,7 +204,7 @@ AgentsToolsPermissionOriginFloorTools(){
 		1) return 0 ;;
 		0) return 1 ;;
 	esac
-	agentsPermissionOriginFloorTools="$( awk '/^[[:space:]]*#/ { next ; } { for ( fieldAt = 1 ; fieldAt <= NF ; ++fieldAt ) if ( index( $fieldAt, "magic-team:permissions:workspace:*:allow-tool:*:" ) == 1 ) { fieldCount = split( $fieldAt, floorField, ":" ) ; floorList = floorList " " floorField[fieldCount] ; } ; } END { if ( floorList != "" ) print floorList " " ; }' "${MDLT_ORIGIN:-}/myx/myx.distro-agents/project.inf" 2> /dev/null )" || agentsPermissionOriginFloorTools=""
+	agentsPermissionOriginFloorTools="$( awk -f "${MDLT_ORIGIN:-}/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionOriginFloorTools.awk" "${MDLT_ORIGIN:-}/myx/myx.distro-agents/project.inf" 2> /dev/null )" || agentsPermissionOriginFloorTools=""
 	if [ -z "$agentsPermissionOriginFloorTools" ] ; then
 		agentsPermissionOriginFloorRead=0
 		echo "⛔ ERROR: the team floor tools were not read: ${MDLT_ORIGIN:-the unset tooling origin}/myx/myx.distro-agents/project.inf holds no magic-team:permissions:workspace:*:allow-tool:*: row, so the floor grants nothing and every decision that needs it is refused. Install myx.distro-agents whole into that origin." >&2
@@ -306,10 +306,10 @@ AgentsToolsPermissionOnceLive(){ ## grant time
 
 ## First live grant of one store, as `<kind> <ref>`; modes: MAGIC.md. Only `use` takes a once.
 AgentsToolsPermissionGrantScan(){ ## session dir, member, tool, natural target, use|hold|item-runs|item-runs-task, store a once is used up in (default: the session dir)
-	type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
 	local scanDir="$1" scanMember="$2" scanTool="$3" scanWant="$4" scanMode="$5" scanConsumed="${6:-$1}"
 	local scanEntry scanKind scanRest scanEntryTool scanEntryTarget scanBy scanTime scanRef scanWantEsc scanTask scanOwner
 	[ -f "$scanDir/grants" ] || return 1
+	type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 	scanWantEsc="$( AgentsToolsPermissionEscape "$scanWant" )"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
@@ -341,10 +341,7 @@ AgentsToolsPermissionGrantScan(){ ## session dir, member, tool, natural target, 
 			session)
 				## A session grant ends with the session whose store holds it.
 				[ "$scanMode" != "item-runs-task" ] || continue
-				if [ "$scanMode" != "item-runs" ] ; then
-					type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
-					! AgentsToolsGrantsStoreEnded "$scanDir" || continue
-				fi
+				[ "$scanMode" = "item-runs" ] || ! AgentsToolsGrantsStoreEnded "$scanDir" || continue
 			;;
 			once)
 				[ "$scanMode" = "use" ] && [ "$scanEntryTool" = "$scanTool" ] || continue
@@ -408,7 +405,8 @@ AgentsToolsPermissionItemRunsScan(){ ## member, tool, natural target, session id
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemHeadersInto "$runsItemRef" runsState runsOwner=owner runsTakes=participants runsRows=access-control || return 1
 	## The item's set is for its own `owner:` and `participants:` alone.
-	case " $runsOwner ${runsTakes//,/ } " in *" $1 "*) ;; *) return 1 ;; esac
+	type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsHas "$runsOwner, $runsTakes" "$1" || return 1
 	AgentsToolsBoardStatesItemInStates "$runsItemRef" $agentsBoardOpenStates || return 1
 	## The wanted target's place, read once: only a row of that place is matched by its relative path.
 	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
@@ -730,7 +728,7 @@ AgentsToolsPermissionAccessBlock(){ ## member, routine file (optional)
 				'access-control: '*) abAccess="${abLine#access-control: }" ;;
 				'executors: '*) abExecutors="${abLine#executors: }" ;;
 			esac
-		done < <( awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront && $0 == "---" { exit ; } inFront { print ; }' "$abFile" )
+		done < <( LC_ALL=C awk -v selHeaders="access-control"$'\034'"executors" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$abFile" )
 	fi
 	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 	AgentsToolsRoutineExecutorsMembersInto abMemberList "$abExecutors"
@@ -861,7 +859,6 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 	## A read-only place is written by nobody else, through any layer: its ceiling caps them all.
 	case " Edit Write Execute " in
 		*" $holdTool "*)
-			type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 			case "$holdTarget" in
 				/*) ! AgentsToolsGrantsCeilingPlace "${MMDAPP:-}" "$holdTarget" > /dev/null || return 1 ;;
 			esac
@@ -884,7 +881,6 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 				*" $holdTool "*) printf 'floor' ; return 0 ;;
 			esac
 			## (b) standing rows, then (a) the floor's files, as the grants index unrolled them for this member.
-			type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 			while IFS=$'\t' read -r holdVerb holdGlob holdPattern holdLayer ; do
 				[ -n "$holdGlob" ] || continue
 				case "$holdVerb" in

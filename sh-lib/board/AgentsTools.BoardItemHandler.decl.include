@@ -229,6 +229,8 @@ AgentsToolsBoardItemHandlerolders(){ ## item file -- the live runs of the owner 
 	holdMembers="$( AgentsToolsBoardItemHandlerKey "$1" owner ),$( AgentsToolsBoardItemHandlerKey "$1" participants )"
 	holdSession="$( AgentsToolsBoardItemHandlerKey "$1" session-id )"
 	[ -n "${MMDAPP:-}" ] || return 0
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto holdMembers "$holdMembers"
 	if [ -n "${AGENTS_BOARD_LIVE_HOLDERS_CACHE+x}" ] ; then
 		holdRows="$AGENTS_BOARD_LIVE_HOLDERS_CACHE"
 	else
@@ -236,7 +238,7 @@ AgentsToolsBoardItemHandlerolders(){ ## item file -- the live runs of the owner 
 	fi
 	[ -n "$holdRows" ] || return 0
 	awk -F '\t' -v memberList="$holdMembers" -v sessionId="$holdSession" '
-		BEGIN { partCount = split(memberList, partList, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { oneName = partList[partAt] ; gsub(/^[ \t]+|[ \t]+$/, "", oneName) ; if (oneName != "") wantSet[oneName] = 1 ; } ; }
+		BEGIN { partCount = split(memberList, partList, " ") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { oneName = partList[partAt] ; if (oneName != "") wantSet[oneName] = 1 ; } ; }
 		($1 in wantSet) && (sessionId == "" || $3 == sessionId || $2 == sessionId) { print ; }
 	' <<< "$holdRows" | AgentsToolsBoardItemHandleroldersNotGone
 }

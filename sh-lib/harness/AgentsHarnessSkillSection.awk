@@ -17,8 +17,8 @@ BEGIN {
 }
 {
 	HarnessSkillSectionLine = $0
-	if ( HarnessSkillSectionLine ~ /^[ ]{0,3}(```|~~~)/ ) inFence = !inFence
-	if ( !inFence && HarnessSkillSectionLine ~ /^#{1,6}[ \t]/ ) {
+	if ( HarnessSkillSectionLine ~ /^( ( ( )?)?)?(```|~~~)/ ) inFence = !inFence
+	if ( !inFence && HarnessSkillSectionLine ~ /^#(#(#(#(#(#)?)?)?)?)?[ \t]/ ) {
 		HarnessSkillSectionLevel = match( HarnessSkillSectionLine, /^#+/ ) ? RLENGTH : 0
 		HarnessSkillSectionText = substr( HarnessSkillSectionLine, HarnessSkillSectionLevel + 1 ) ; sub( /[ \t]+#+[ \t]*$/, "", HarnessSkillSectionText ) ; HarnessSkillSectionText = trimText( HarnessSkillSectionText )
 		headCount++ ; headLine[headCount] = HarnessSkillSectionLine

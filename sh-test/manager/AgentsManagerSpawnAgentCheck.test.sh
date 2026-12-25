@@ -54,7 +54,8 @@ rigWaitFor(){ local waitLeft="$1" ; shift ; while ! "$@" && [ "$waitLeft" -gt 0 
 rigNoted(){ [ -s "$rigNote" ] && grep -q '^stdin=' "$rigNote" ; }
 rigField(){ LC_ALL=C sed -n "s/^$1=//p" "$rigNote" | sed -n 1p ; }
 rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
-rigMade(){ ls "$rigWs/.local/agents" | LC_ALL=C tr '\n' ' ' ; }
+## The derived common-options index is the tooling's cache, not something the start made.
+rigMade(){ ls "$rigWs/.local/agents" | LC_ALL=C grep -v -x common-options | LC_ALL=C tr '\n' ' ' ; }
 
 echo "-- 1. a prompt on standard input: the console is started bare, the prompt on its standard input --"
 printf 'say the word of the rig\n' > "$rigTmp/prompt"
@@ -103,8 +104,8 @@ echo "-- 4. the template of the console holds the guard of a bare start, and the
 rigTemplate="${rigHere}/manager/AgentsConsoleShellScript.template.sh"
 rigAssert "a bare start names no member in the template, and any other start without one is still the coordinator's" \
 	"$( grep -c -F 'if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then' "$rigTemplate" ) $( grep -c -F ': "${MDAT_SPAWN_AGENT:=magic-coordinator}"' "$rigTemplate" )" "2 1"
-rigAssert "ONE function starts the console for every spawn: no other line of the package launches it non-interactively (a member's spawn, its retry, both resumes), the proxy calls the function eight times (and loads it once), the harness resume twice, and this operation once" \
-	"$( LC_ALL=C grep -r -h -v '^[[:space:]]*#' --include='*.include' "$rigHere" | grep -c 'DistroAgentsConsole.sh" .*--non-interactive' ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/harness/AgentsTools.HarnessResume.decl.include" ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawnAgent.exec.include" | grep -c 'AgentsToolsSpawnConsoleLaunch --\?' )" "1 9 3 1"
+rigAssert "ONE function starts the console for every spawn: no other line of the package launches it non-interactively (a member's spawn, its retry, both resumes); the spawn files call that function nine times, the harness resume twice, and this operation once" \
+	"$( LC_ALL=C grep -r -h -v '^[[:space:]]*#' --include='*.include' "$rigHere" | grep -c 'DistroAgentsConsole.sh" .*--non-interactive' ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigHere"/spawn/*.include | grep -v '^[[:space:]]*type ' | grep -c 'AgentsToolsSpawnConsoleLaunch ' ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.HarnessResume.decl.include" | grep -v '^[[:space:]]*type ' | grep -c 'AgentsToolsSpawnConsoleLaunch ' ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawnAgent.exec.include" | grep -c 'AgentsToolsSpawnConsoleLaunch --\?' )" "1 9 2 1"
 rigSyntax="--manager-spawn-agent [--cli-service <cli-name>] [--goal <text>] [--from-stdin|--from-file <path>]"
 rigAssert "the help pair holds the form, in the include and in the markdown, once each as a line and once as an entry" \
 	"$( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.exec.include" ) $( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.help.md" )" "1 2"

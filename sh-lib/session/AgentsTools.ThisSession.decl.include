@@ -663,7 +663,6 @@ AgentsToolsThisSessionSetTopic(){ ## the operation's arguments
 	## The record the authority is asked of, the founding run's; empty for a session with no run here, then the owners role gates.
 	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	topicRecord="$( AgentsToolsAuthoritySessionRecord "$topicKey" )" || :
-	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	AgentsToolsAuthorityFlags "$@" || return 1
 	[ "${#agentsAuthorityRest[@]}" = 0 ] || printf -v topicText '%s ' "${agentsAuthorityRest[@]}"
 	topicText="${topicText% }"
@@ -676,7 +675,6 @@ AgentsToolsThisSessionSetTopic(){ ## the operation's arguments
 		AgentsToolsThisSessionTopicSet --session-id "$topicKey" "$topicKept"
 		return $?
 	fi
-	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	AgentsToolsAuthorityGate "set the topic of session $( AgentsToolsAuthoritySessionWords "$topicKey" ) to '$topicKept'" \
 		"$topicKey" "$topicRecord" "" tool --intern-op-set-session-topic --session-id "$topicKey" "$topicKept"
 	AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
@@ -691,7 +689,6 @@ AgentsToolsThisSessionSetChapter(){ ## the operation's arguments
 	## The record the authority is asked of, the founding run's; empty for a session with no run here, then the owners role gates.
 	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	chapterRecord="$( AgentsToolsAuthoritySessionRecord "$chapterKey" )" || :
-	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	AgentsToolsAuthorityFlags "$@" || return 1
 	[ "${#agentsAuthorityRest[@]}" = 0 ] || printf -v chapterText '%s ' "${agentsAuthorityRest[@]}"
 	chapterText="${chapterText% }"
@@ -704,7 +701,6 @@ AgentsToolsThisSessionSetChapter(){ ## the operation's arguments
 		AgentsToolsThisSessionChapterSet --session-id "$chapterKey" "$chapterKept"
 		return $?
 	fi
-	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	AgentsToolsAuthorityGate "set the chapter of session $( AgentsToolsAuthoritySessionWords "$chapterKey" ) to '$chapterKept'" \
 		"$chapterKey" "$chapterRecord" "" tool --intern-op-set-session-chapter --session-id "$chapterKey" "$chapterKept"
 	AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }

@@ -331,6 +331,8 @@ AgentsToolsSessionParticipantsUninvited(){ ## session id
 	awk '$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) exit ; next ; } fenceCount == 1 && /^participants: / { foundFlag = 1 ; } END { exit !foundFlag ; }' "$uninvitedRecord" 2> /dev/null || return 1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	uninvitedLine="$( AgentsToolsFrontmatterKey "$uninvitedRecord" participants )"
+	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsInto uninvitedLine "$uninvitedLine"
 	for uninvitedOne in $uninvitedLine ; do
 		[ "$uninvitedOne" != none ] || continue
 		uninvitedHas=""

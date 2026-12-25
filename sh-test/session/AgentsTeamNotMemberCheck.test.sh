@@ -231,7 +231,7 @@ rigAssert "the read of the team shows it the same way" "$rigRc $( awk -F'\t' '$1
 echo "-- 6. a message to the team --"
 rigPostsBefore="$( grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : )"
 : > "$rigSc/bodies"
-rigRun --slack-send-message keeper-myx magic-team --identity-bot --address-to magic-team --from-stdin
+rigRun --slack-send-message --team-member keeper-myx magic-team --identity-bot --address-to magic-team --from-stdin
 rigAssert "a message to the team's conversation, addressed to the team, goes out as before: rc 0, no error, one post, into that conversation" \
 	"$rigRc $( rigErrors ) $(( $( grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : ) - rigPostsBefore )) $( grep -c -F -- 'CRIG00001' "$rigSc/bodies" || : ) $( grep -c -F -- 'RIG-BRIEF-TEXT' "$rigSc/bodies" || : )" "0 0 1 1 1"
 
@@ -240,13 +240,13 @@ rigCode(){ ## include name -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )" 2> /dev/null
 }
 rigAssert "one function says what the team is, defined once, in the include of the member directory, beside the one check of a start" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsTeamRegistryIsTeam\(\)\{' || : ) $( grep -c -E '^AgentsToolsCommonOptions(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" || : )" "1 2"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsTeamRegistryIsTeam\(\)\{' || : ) $( grep -c -E '^AgentsToolsTeamRegistry(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" || : )" "1 2"
 rigAssert "the refusal's line is written once, in that check, which asks that function" \
 	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.decl.include | awk '/^AgentsToolsTeamRegistryStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamRegistryIsTeam "/ { askedCount++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print askedCount + 0 ; }' )" "1 1"
 rigAssert "no starter asks what the team is, or names it, itself: the proxy, --spawn-session, --manager-spawn-member and the spawn relay each ask the one check of a start, once" \
-	"$( for rigFile in InternOpAgentSpawnProxy MagicSpawnSession ManagerSpawn MagicCoordinatorState ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamRegistryStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamRegistryIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
+	"$( for rigFile in InternOpAgentSpawnProxy.exec SpawnSession.exec ManagerSpawn.decl OpSpawnPrompt.exec ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamRegistryStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamRegistryIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
 rigAssert "--manager-routine-list and --manager-team-member-list ask that function, once each, and neither names the team" \
-	"$( rigCode AgentsTools.ManagerRoutine.exec.include | grep -c -e 'AgentsToolsTeamRegistryIsTeam "' || : ) $( rigCode AgentsTools.ManagerTeamMember.decl.include | grep -c -e 'AgentsToolsTeamRegistryIsTeam "' || : ) $( rigCode AgentsTools.ManagerRoutine.exec.include | LC_ALL=C grep -v -e 'execs == ' | grep -c -e 'magic-team' || : ) $( rigCode AgentsTools.ManagerTeamMember.decl.include | grep -c -e 'magic-team' || : )" "1 1 0 0"
+	"$( rigCode AgentsTools.OpManagerRoutineList.exec.include | grep -c -e 'AgentsToolsTeamRegistryIsTeam "' || : ) $( rigCode AgentsTools.ManagerTeamMember.decl.include | grep -c -e 'AgentsToolsTeamRegistryIsTeam "' || : ) $( rigCode AgentsTools.OpManagerRoutineList.exec.include | LC_ALL=C grep -v -e 'execs == ' | grep -c -e '[^/]magic-team' || : ) $( rigCode AgentsTools.ManagerTeamMember.decl.include | grep -c -e '[^/]magic-team' || : )" "1 1 0 0"
 
 rigSettle
 if [ "$rigFails" -ne 0 ] ; then

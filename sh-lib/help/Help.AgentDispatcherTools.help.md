@@ -5,7 +5,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --config-check
 📘 syntax: AgentDispatcherTools.fn.sh --state-note-lock-acquire [--team-member <team-member>] <owner-label>
 📘 syntax: AgentDispatcherTools.fn.sh --state-note-read [--team-member <team-member>]
-📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]
+📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--edit-patch-from-stdin|--from-file <path>]
 📘 syntax: AgentDispatcherTools.fn.sh --retro-lock-refresh [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --sweep-state-advance [--team-member <team-member>] <ts>
 📘 syntax: AgentDispatcherTools.fn.sh --sweep-state-read [--team-member <team-member>]
@@ -69,7 +69,7 @@
 
 		--state-note-lock-acquire <owner-label>
 		--state-note-read
-		--state-note-upsert [--from-file <path>|--edit-patch-from-stdin]
+		--state-note-upsert [--edit-patch-from-stdin|--from-file <path>]
 			The coordinator's state note: its lock taken for an owner label, the
 			note read as it stands, and the note written, from stdin where no
 			option is given.

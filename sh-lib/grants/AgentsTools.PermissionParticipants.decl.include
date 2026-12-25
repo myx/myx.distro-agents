@@ -158,6 +158,7 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target, op
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 	oaCow="$( AgentsToolsPermissionShareStore "$oaSession" )"
 	while IFS= read -r oaFile ; do
 		[ -n "$oaFile" ] && [ -f "$oaFile" ] || continue
@@ -172,7 +173,7 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target, op
 						'session-id: '*) oaSetSession="${oaLine#session-id: }" ;;
 						'scope: '*) oaSetScope="${oaLine#scope: }" ;;
 						'item: '*) oaSetItem="${oaLine#item: }" ;;
-						'participants: '*) oaParts=" ${oaLine#participants: } " ;;
+						'participants: '*) oaParts="${oaLine#participants: }" ;;
 						'entry: '*)
 							oaEntry="${oaLine#entry: }"
 							AgentsToolsGrantsToolCovers "${oaEntry%%:*}" "$oaTool" || continue
@@ -183,7 +184,7 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target, op
 					esac
 				done < "${oaFile%.md}.set"
 				[ -n "$oaHit" ] || continue
-				case "$oaParts" in *" $oaMember "*) ;; *) continue ;; esac
+				AgentsToolsParticipantsHas "$oaParts" "$oaMember" || continue
 				[ -z "$oaSetSession" ] || [ "$( AgentsToolsPermissionShareStore "$oaSetSession" )" = "$oaCow" ] || { [ "$oaSetScope" = task ] && [ -n "$oaItem" ] && [ "$oaSetItem" = "$oaItem" ] ; } || continue
 				printf '%s\n' "$oaId"
 			;;
@@ -218,7 +219,7 @@ AgentsToolsPermissionSessionThread(){ ## session id (a spawn's own, or the cowor
 
 ## Members of a session and a task, a line each: spawn records of the chain, the item's own, its dispatches' owners.
 AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (may be empty)
-	local partSession="$1" partTask="${2:-}" partCow="" partParent="" partRecord partItem partState partOwner partParticipants partOwnRecord partParentRecord partFiles=() partNames=()
+	local partSession="$1" partTask="${2:-}" partCow="" partParent="" partRecord partItem partState partOwner partParticipants partOwnRecord partParentRecord partFiles=() partNames="" partName
 	{
 		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
 			case "$partSession" in */*|.|..) partSession="" ;; esac
@@ -253,7 +254,9 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 			AgentsToolsBoardStatesItemHeadersInto "$partItem" partState partOwner=owner partParticipants=participants || partOwner=""
 			if [ -n "$partOwner" ] ; then
 				printf '%s\n' "$partOwner"
-				IFS=', ' read -r -a partNames <<< "$partParticipants" ; printf '%s\n' ${partNames[@]+"${partNames[@]}"}
+				type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+				AgentsToolsParticipantsInto partNames "$partParticipants"
+				for partName in $partNames ; do printf '%s\n' "$partName" ; done
 			fi
 			## By the board's own reader: it runs on each ask, so never a process per item.
 			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"

@@ -797,19 +797,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 				if [ "$listCow" = "-" ] ; then listCow="" ; else AgentsToolsSessionStoreSessionFolderInto listCow "$listWs" "$listCow" || continue ; fi
 				AgentsToolsGrantsItemRunsLive "$listItem" "$listCow" || continue
 				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"${listCow:--}"$'\t\n'
-			done < <( LC_ALL=C awk -v memberName="$2" '
-				$5 == memberName && $18 != "-" {
-					spawnId = $8 ; itemName = $18 ; sessionId = $2
-					runList[++runCount] = spawnId ; runItem[spawnId] = itemName ; runSession[spawnId] = sessionId
-				}
-				END {
-					for ( runIndex = 1 ; runIndex <= runCount ; runIndex++ ) {
-						spawnId = runList[runIndex] ; sessionId = runSession[spawnId]
-						cowSession = ( ( sessionId in runItem ) && runItem[sessionId] == runItem[spawnId] ) ? "-" : sessionId
-						print "run\t" spawnId "\t" runItem[spawnId] "\t" cowSession
-					}
-				}
-			' "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
+			done < <( LC_ALL=C awk -v memberName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsMemberRuns.awk" "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
 		fi
 	fi
 	while IFS= read -r listStore ; do

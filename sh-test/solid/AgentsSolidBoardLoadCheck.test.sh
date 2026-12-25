@@ -41,13 +41,13 @@ printf '## A load of another concern the way the package spells it: an awk progr
 printf '## A load of another concern the way the package spells it: a python program under sh-lib.\nScanInboxBoardPythonLoad(){ ## text\n\tprintf %%s "" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py"\n}\n' \
 	> "$scanBuilt/sh-lib/inbox/ScanInboxBoardPythonLoad.include" || exit 1
 
-scanExemptMark='word !~ /sh-lib$/'
+scanExemptMark='wordText !~ /sh-lib$/'
 scanExemptCount="$( LC_ALL=C grep -cF "$scanExemptMark" "$scanTool" )" || :
 [ "$scanExemptCount" = 1 ] || scanRefuse "the exemption this check removes appears $scanExemptCount times in $scanTool, so its red arm would prove nothing"
 scanRedTool="$scanBuilt/sh-test/solid/AgentsSolidBreachScan.sh"
 LC_ALL=C awk -v markText="$scanExemptMark" '
 	index($0, markText) == 0 { print ; next ; }
-	{ lineText = $0 ; sub(/ && word !~ \/sh-lib\$\//, "", lineText) ; print lineText ; }' "$scanTool" > "$scanRedTool" || scanRefuse "the red copy could not be written"
+	{ lineText = $0 ; sub(/ && wordText !~ \/sh-lib\$\//, "", lineText) ; print lineText ; }' "$scanTool" > "$scanRedTool" || scanRefuse "the red copy could not be written"
 ! grep -qF "$scanExemptMark" "$scanRedTool" || scanRefuse "the red copy still carries the exemption"
 chmod +x "$scanRedTool" || scanRefuse "the red copy could not be made executable"
 

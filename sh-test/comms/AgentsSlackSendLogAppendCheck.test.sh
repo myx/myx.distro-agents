@@ -70,7 +70,7 @@ rigAssert "a send succeeds, rc 0"                      "$( cat "$rigTmp/c.rc" )"
 rigAssert "with no append warning"                     "$( rigWarned "$rigTmp/c" )" 0
 rigAssert "and its line is in this UTC month's log, comms-slack-send.YYYY-MM.log" "$( rigLines "$rigLog" )" 1
 rigAssert "the line has eight columns, the session id last" "$( awk -F'\t' '{ print NF " " $8 ; }' "$rigLog" )" "8 rig-session-1"
-rigAssert "the first seven columns keep their places"  "$( LC_ALL=C awk -F'\t' '{ print ($1 ~ /^[0-9]{8}T[0-9]{6}Z$/) " " $2 " " $3 " " $5 " " $6 ; }' "$rigLog" )" "1 magic-team magic-team bot ok"
+rigAssert "the first seven columns keep their places"  "$( LC_ALL=C awk -F'\t' '{ print ($1 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z$/) " " $2 " " $3 " " $5 " " $6 ; }' "$rigLog" )" "1 magic-team magic-team bot ok"
 rigAssert "migration: the old log's August lines are in the August file" "$( rigLines "$rigDir/comms-slack-send.2025-08.log" )" 2
 rigAssert "migration: its September line is in the September file"       "$( rigLines "$rigDir/comms-slack-send.2025-09.log" )" 1
 rigAssert "migration: the old log is renamed .migrated, unchanged, never deleted" "$( [ ! -e "$rigOld" ] && cksum < "$rigOld.migrated" )" "$rigOldSum"
@@ -160,7 +160,7 @@ rigSocketRows(){ awk -F'\t' '$3 == "socket"' "$rigLog" ; }
 rigAssert "its rows are in this UTC month's comms-slack-send.YYYY-MM.log, one per event" "$( rigSocketRows | rigLines /dev/stdin )" 9
 rigAssert "every row has the eight columns" "$( rigSocketRows | awk -F'\t' 'NF != 8 { badCount++ ; } END { print badCount + 0 ; }' )" 0
 rigAssert "member is the app scope, target socket, identity app, session '-'" \
-	"$( rigSocketRows | LC_ALL=C awk -F'\t' '{ print ($1 ~ /^[0-9]{8}T[0-9]{6}Z$/) " " $2 " " $3 " " $5 " " $8 ; }' | LC_ALL=C sort -u )" "1 magic-team socket app -"
+	"$( rigSocketRows | LC_ALL=C awk -F'\t' '{ print ($1 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z$/) " " $2 " " $3 " " $5 " " $8 ; }' | LC_ALL=C sort -u )" "1 magic-team socket app -"
 rigAssert "column 6 is the event kind, in order" "$( rigSocketRows | awk -F'\t' '{ printf "%s%s", (NR > 1 ? " " : ""), $6 ; }' )" \
 	"connected connected received error received received error reconnect stopped"
 rigAssert "a received mention: channel column and reason event type plus channel:ts" \

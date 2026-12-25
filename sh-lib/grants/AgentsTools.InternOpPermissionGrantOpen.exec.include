@@ -146,7 +146,6 @@
 			}
 		fi
 		## The place its path lies in, as name:relative, recorded beside it as a hint.
-		type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
 		grantPlace="$( AgentsToolsPermissionPlaceHint "$grantNatural" )"
 		if [ -n "$grantPlace" ] ; then
 			printf '%s\t%s\n' "$grantNatural" "$grantPlace" > "$grantDir/$grantRefusal.places" \

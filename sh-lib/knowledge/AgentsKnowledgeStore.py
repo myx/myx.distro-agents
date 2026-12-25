@@ -28,7 +28,7 @@
 ##          [--sources <file>]
 ##                                        the fused answer: full text and vector in one ranked call (RRF). Each hit's
 ##                                        section is written to a scratch file in --out-dir, holding the section as the
-##                                        walk wrote it, and one `<scratch><TAB><source><TAB><store>` a line on stdout.
+##                                        walk wrote it, and one `<scratch><TAB><source><TAB><group><TAB><score>` a line on stdout.
 ##                                        --sources names the refs the caller may read, one a line, and they filter
 ##                                        before the limit: the groups are coarser than a caller's files.
 ##                                        rc 3 when the index does not stand, so the caller answers with the text alone

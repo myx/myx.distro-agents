@@ -12,17 +12,17 @@ BEGIN {
 		selFallback[selOrder[selAt]] = ""
 	}
 }
-!seen_fm && $0 == "---" {
-	seen_fm = 1
-	in_fm = 1
+!seenFront && $0 == "---" {
+	seenFront = 1
+	inFront = 1
 	next
 }
-in_fm && $0 == "---" {
-	in_fm = 0
-	closed_fm = 1
+inFront && $0 == "---" {
+	inFront = 0
+	closedFront = 1
 	next
 }
-closed_fm {
+closedFront {
 	if (selTitle == "" && substr($0, 1, 2) == "# ") selTitle = substr($0, 3)
 	next
 }
@@ -31,7 +31,7 @@ closed_fm {
 	if (selPos > 0) {
 		selKey = substr($0, 1, selPos - 1)
 		if (selKey in selVals) {
-			if (in_fm) {
+			if (inFront) {
 				if (selVals[selKey] == "") selVals[selKey] = substr($0, selPos + 2)
 			} else {
 				if (selFallback[selKey] == "") selFallback[selKey] = substr($0, selPos + 2)
@@ -44,7 +44,7 @@ END {
 	for (selAt = 1; selAt <= selCount; selAt++) {
 		selKey = selOrder[selAt]
 		selVal = selVals[selKey]
-		if (!seen_fm && selVal == "") selVal = selFallback[selKey]
+		if (!seenFront && selVal == "") selVal = selFallback[selKey]
 		if (selCap + 0 > 0 && length(selVal) > selCap + 0) selVal = substr(selVal, 1, selCap + 0) " [cut: " length(selVal) " characters, the item holds the rest]"
 		if (selVal != "") printf "%s: %s\n", selKey, selVal
 	}

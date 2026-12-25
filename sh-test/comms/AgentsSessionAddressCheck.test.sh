@@ -25,7 +25,7 @@ rigTmp="$( rigTempDir AgentsSessionAddressCheck )" || exit 1
 bash -c 'sleep 1800 ; :' rig-run --session-id rig-parent-id > /dev/null 2>&1 < /dev/null &
 rigParentPid=$! ; rigProcNote "$rigParentPid"
 disown "$rigParentPid" 2> /dev/null || :
-trap 'rigProcSignalWithChildren TERM "$rigParentPid" ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignalWithChildren TERM "$rigParentPid" ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 ## A model call anywhere would reach one of these first, and it only logs.

@@ -124,7 +124,7 @@ rigAssert "it read one channel" "$( rigReads )" 1
 rigAssert "the first source of the list holds its message" "$( rigEventCount slack-CRIGONE001 )" 1
 rigAssert "its pointer is that event's own id" "$( rigPointer slack-CRIGONE001 )" "$( rigEvents slack-CRIGONE001 | LC_ALL=C cut -f1 | sed -n '1p' )"
 rigAssert "and it is the EventIdentifier form" \
-	"$( rigPointer slack-CRIGONE001 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { formCount++ ; } END { print formCount + 0 ; }' )" 1
+	"$( rigPointer slack-CRIGONE001 | LC_ALL=C awk '$0 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-[0-9][0-9][0-9][0-9][0-9][0-9][0-9A-F][0-9A-F][0-9A-F]$/ { formCount++ ; } END { print formCount + 0 ; }' )" 1
 
 echo "-- 2. a source whose state has not moved since its ingest is not read again, and one pulled since it is read again --"
 rigIngestPass 0

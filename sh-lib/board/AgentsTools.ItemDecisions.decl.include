@@ -157,17 +157,6 @@ AgentsToolsItemDecisionsSessionMember(){ ## session id
 	return 0
 }
 
-## Whether a comma-separated member list names <member>. rc 0 when it does.
-AgentsToolsItemDecisionsMemberListHas(){ ## list, member
-	local mlEntry
-	[ -n "$2" ] || return 1
-	while IFS= read -r mlEntry ; do
-		mlEntry="${mlEntry#"${mlEntry%%[![:space:]]*}"}" ; mlEntry="${mlEntry%"${mlEntry##*[![:space:]]}"}"
-		[ "$mlEntry" != "$2" ] || return 0
-	done <<< "${1//,/$'\n'}"
-	return 1
-}
-
 ## rc 0 where the routine `executors:` list the member, magic-team or `*`.
 AgentsToolsItemDecisionsRoutineIsExecutor(){ ## routine name, member
 	local reFile reExec reMemberList
@@ -180,7 +169,8 @@ AgentsToolsItemDecisionsRoutineIsExecutor(){ ## routine name, member
 	case ",$reMemberList," in
 		*,magic-team,*|*,\*,*) return 0 ;;
 	esac
-	AgentsToolsItemDecisionsMemberListHas "$reMemberList" "$2" && return 0
+	type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsHas "$reMemberList" "$2" && return 0
 	return 1
 }
 
@@ -228,7 +218,8 @@ AgentsToolsItemDecisionsIsReviewer(){ ## item path, member
 ## rc 0 for the owner, or for the session or member that spawned the child of the item.
 AgentsToolsItemDecisionsIsOwnerOrParent(){ ## item path, member
 	local opSpawn opParent
-	AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$1" owner )" "$2" && return 0
+	type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsHas "$( AgentsToolsItemDecisionsField "$1" owner )" "$2" && return 0
 	opSpawn="$( AgentsToolsItemDecisionsField "$1" spawn-id )"
 	case "$opSpawn" in ''|-|*/*|.|..) return 1 ;; esac
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -244,7 +235,8 @@ AgentsToolsItemDecisionsIsOwnerOrParent(){ ## item path, member
 AgentsToolsItemDecisionsIsParty(){ ## item path, member
 	local ipSpawn ipName="${1##*/}"
 	ipName="${ipName%.md}"
-	AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$1" owner )" "$2" && return 0
+	type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+	AgentsToolsParticipantsHas "$( AgentsToolsItemDecisionsField "$1" owner )" "$2" && return 0
 	AgentsToolsItemDecisionsIsReviewer "$1" "$2" && return 0
 	ipSpawn="$( AgentsToolsItemDecisionsField "$1" spawn-id )"
 	case "$ipSpawn" in
@@ -252,7 +244,7 @@ AgentsToolsItemDecisionsIsParty(){ ## item path, member
 		*) [ "$( AgentsToolsItemDecisionsSessionMember "$ipSpawn" )" != "$2" ] || return 0 ;;
 	esac
 	## Placed past the sources above, so a call they answer pays nothing for it.
-	AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$1" participants )" "$2" && return 0
+	AgentsToolsParticipantsHas "$( AgentsToolsItemDecisionsField "$1" participants )" "$2" && return 0
 	[ -n "${MMDAPP:-}" ] && [ -n "$2" ] || return 1
 	## One registry read: a run owned by the member whose spawn item is this item.
 	LC_ALL=C awk -v wantOwner="$2" -v wantItem="$ipName" '$5 == wantOwner && $18 == wantItem { foundFlag = 1 ; exit ; } END { exit ( foundFlag ? 0 : 1 ) ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null && return 0
@@ -503,7 +495,7 @@ AgentsToolsItemDecisionsDecisionReadbackOpen(){ ## member, item, kind, text, sou
 		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool ConfirmReadback )"
 	printf '%s\n' "$roOut"
 	## Asked means recorded: with no record, nothing was asked, and the harness said why above.
-	roId="$( LC_ALL=C awk '{ if ( match($0, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/) ) { print substr($0, RSTART, RLENGTH) ; exit ; } ; }' <<< "$roOut" )"
+	roId="$( LC_ALL=C awk '{ if ( match($0, /[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/) ) { print substr($0, RSTART, RLENGTH) ; exit ; } ; }' <<< "$roOut" )"
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || return 1
 	if [ -z "$roId" ] || ! AgentsToolsPendingPathsRecordPathInto roFile "$roId" ; then
 		printf 'DECISION-NOT-ASKED %s: no readback was recorded, so nothing was asked or recorded; what the ask said is above\n' "$roItem"

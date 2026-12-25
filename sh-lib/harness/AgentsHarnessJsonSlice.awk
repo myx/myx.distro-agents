@@ -15,7 +15,7 @@
 # rc 0 found (value on stdout) -- rc 3 parsed, path absent -- rc 1 not a
 # parseable JSON object -- rc 2 usage error.
 #
-# LC_ALL=C IS REQUIRED -- the walk indexes a byte array from split(s, sc, "").
+# LC_ALL=C IS REQUIRED -- the walk indexes a byte array from split(inputText, scanChars, "").
 
 BEGIN {
 	inputText = ""

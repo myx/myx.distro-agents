@@ -192,7 +192,7 @@ echo "📘 syntax: AgentDispatcherTools.fn.sh --config-check" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-lock-acquire [--team-member <team-member>] <owner-label>" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-prompt [--team-member <team-member>] [--from-stdin] [--from-file <path>] [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--wait]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-read [--team-member <team-member>]" >&2
-echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--edit-patch-from-stdin|--from-file <path>]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --send-report [--team-member <team-member>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --retro-lock-refresh [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-session (--routine <selector>|--routine-default) [--routine-chain <routine>[,<routine>...]] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--conversation <channel>:<thread-ts>]... [--spawn-cli-service <cli-name>] [--spawn-settings-workspace <workspace-name>] [--join-session <session-id>] [--handed-over-by <spawn-id>] [--participants <entry>[,<entry>...]|none] [--likely-permission <tool>:<target>]... [--likely-tool <tool>]... [<team-member>...]" >&2
@@ -241,6 +241,9 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-keys-approve <key>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-keys-revoke <key>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-keys-remove <key>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-manual-read <user|maintainer> [<project>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-project-list" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-project-read <project>" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-deploy-target-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-read <place>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-place-command-list <place>" >&2

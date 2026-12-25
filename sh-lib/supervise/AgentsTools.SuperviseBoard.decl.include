@@ -56,11 +56,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			[ "${boardEpic%/*}" = "$boardVault" ] || continue
 			case "${boardEpic##*/}" in epic-blueprint-*.md) ;; *) continue ;; esac
 			## AN EPIC IS CLOSED BY ITS OWN RECORD: `Superseded by` retires it, and a line under the contract's `## Done` records its delivery.
-			boardClosed="$( awk '
-				/^Superseded by/ { print "superseded" ; exit ; }
-				$0 == "## Done" { doneAt = 1 ; next ; }
-				doneAt && $0 ~ /[^[:space:]]/ { print "done" ; exit ; }
-			' "$boardEpic" )"
+			boardClosed="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseEpicClosed.awk" "$boardEpic" )"
 			case "$boardClosed" in superseded) continue ;; esac
 			boardName="${boardEpic##*/}" ; boardName="${boardName%.md}"
 			AgentsToolsFileMtime boardAt "$boardEpic" || continue
@@ -81,24 +77,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		AgentsToolsBoardStatesItemsInto boardItems "task-" pending
 		## Every approved pending task in one read, `<key> <recheck-date> <handler-routine> <named by a run> <condition>` split by \037, which keeps an empty field where a TAB does not.
 		local boardPending="" boardRechecks="" boardEpochs="" boardHandler boardHas
-		[ ${#boardItems[@]} -eq 0 ] || boardPending="$( { printf '%s\n' "$boardRecords" ; printf '=\n' ; printf '%s\n' "${boardItems[@]}" ; } | LC_ALL=C awk -F'\t' '
-			## The items are named on the input and read by getline, which answers a file moved away since the listing; awk stops on one it is handed.
-			! recordsListed { if ( $0 == "=" ) recordsListed = 1 ; else runDescription[ ++descriptionCount ] = $8 ; next ; }
-			{
-				itemPath = $0 ; inFrontmatter = 0 ; split( "", keyValue ) ; split( "", keySeen )
-				while ( ( getline itemLine < itemPath ) > 0 ) {
-					if ( inFrontmatter == 0 ) { if ( itemLine != "---" ) break ; inFrontmatter = 1 ; continue ; }
-					if ( itemLine == "---" ) break
-					for ( keyName in keyWanted ) if ( ! ( keyName in keySeen ) && index( itemLine, keyName ": " ) == 1 ) { keySeen[ keyName ] = 1 ; keyValue[ keyName ] = substr( itemLine, length( keyName ) + 3 ) ; }
-				}
-				close( itemPath )
-				if ( keyValue[ "approved-by" ] == "" ) next
-				itemKey = itemPath ; sub( /.*\//, "", itemKey ) ; sub( /\.md$/, "", itemKey )
-				runNames = 0 ; for ( descriptionAt = 1 ; descriptionAt <= descriptionCount ; descriptionAt++ ) if ( index( runDescription[ descriptionAt ], "Board item " itemKey ) ) { runNames = 1 ; break ; }
-				printf "%s\037%s\037%s\037%s\037%s\n", itemKey, keyValue[ "recheck-date" ], keyValue[ "handler-routine" ], runNames, keyValue[ "condition" ]
-			}
-			BEGIN { keyWanted[ "approved-by" ] = 1 ; keyWanted[ "recheck-date" ] = 1 ; keyWanted[ "condition" ] = 1 ; keyWanted[ "handler-routine" ] = 1 ; }
-		' 2> /dev/null )"
+		[ ${#boardItems[@]} -eq 0 ] || boardPending="$( { printf '%s\n' "$boardRecords" ; printf '=\n' ; printf '%s\n' "${boardItems[@]}" ; } | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSupervisePendingItems.awk" 2> /dev/null )"
 		## The recheck dates in one conversion, only those of the shape the converter reads: it stops at any other, which gave no epoch either.
 		while IFS=$'\037' read -r boardKey boardRecheck boardHandler boardHas boardCondition ; do
 			case "$boardRecheck" in [0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]*) boardRechecks="$boardRechecks$boardRecheck"$'\n' ;; esac
@@ -131,27 +110,15 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		local boardLiveIds boardTracked=""
 		boardLiveIds="$( printf '%s\n' "$boardRecords" | LC_ALL=C awk -F'\t' '$5 == "spawn-started" { print substr( $4, 1, 8 ) ; }' )"
 		AgentsToolsBoardStatesItemsInto boardItems "dispatch-" running
-		[ ${#boardItems[@]} -eq 0 ] || boardTracked=$'\n'"$( printf '%s\n' "$boardLiveIds" | LC_ALL=C awk '
-			NR == FNR { if ( $0 != "" ) liveRun[ $0 ] = 1 ; next ; }
-			FNR == 1 { fenceCount = 0 ; fileId = FILENAME ; sub( /.*-/, "", fileId ) ; sub( /\.md$/, "", fileId ) ; }
-			$0 == "---" { if ( ++fenceCount > 1 ) nextfile ; next ; }
-			fenceCount == 1 && index( $0, "tracks: " ) == 1 { trackedName = substr( $0, 9 ) ; sub( / .*/, "", trackedName ) ; sub( /\.md$/, "", trackedName ) ; if ( substr( fileId, 1, 8 ) in liveRun ) print trackedName ; nextfile ; }
-		' - "${boardItems[@]}" 2> /dev/null )"$'\n'
+		[ ${#boardItems[@]} -eq 0 ] || boardTracked=$'\n'"$( printf '%s\n' "$boardLiveIds" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseTrackedItems.awk" - "${boardItems[@]}" 2> /dev/null )"$'\n'
 		## WORKED BY ITS OWNER'S DUTY: a live duty run works its owner's running tasks in its board round, so a running task whose
 		## owner holds a live duty run on this rig and that changed in the last 45 minutes is not idle. A task untouched for longer is idle. The duty routines are one list, agentsDutyRoutineKinds; the owners
 		## are read in one awk over the running tasks' headers.
 		type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" || return 1
 		local boardDutyOwners boardOwners="" boardOwner
-		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' -v dutyKinds="$agentsDutyRoutineKinds" '
-			BEGIN { kindCount = split( dutyKinds, kindList, " " ) ; }
-			$5 == "spawn-started" { for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) if ( $9 ~ ( "\\." kindList[ kindAt ] "\\.routine\\.md$" ) ) { print $6 ; break ; } ; }
-		' )"$'\n'
+		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' -v dutyKinds="$agentsDutyRoutineKinds" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseDutyOwners.awk" )"$'\n'
 		AgentsToolsBoardStatesItemsInto boardItems "task-" running
-		[ ${#boardItems[@]} -eq 0 ] || boardOwners=$'\n'"$( LC_ALL=C awk '
-			FNR == 1 { fenceCount = 0 ; fileId = FILENAME ; sub( /.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; }
-			$0 == "---" { if ( ++fenceCount > 1 ) nextfile ; next ; }
-			fenceCount == 1 && index( $0, "owner: " ) == 1 { print fileId " " substr( $0, 8 ) ; nextfile ; }
-		' "${boardItems[@]}" 2> /dev/null )"$'\n'
+		[ ${#boardItems[@]} -eq 0 ] || boardOwners=$'\n'"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseItemOwners.awk" "${boardItems[@]}" 2> /dev/null )"$'\n'
 		for boardItem in ${boardItems[@]+"${boardItems[@]}"} ; do
 			boardKey="${boardItem##*/}" ; boardKey="${boardKey%.md}"
 			case "$boardTracked" in *$'\n'"$boardKey"$'\n'*) continue ;; esac
@@ -170,12 +137,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			[ -n "$boardKey" ] || continue
 			case "$boardLiveOwners" in *$'\n'"$boardOwner"$'\n'*) continue ;; esac
 			printf 'blocked-owner-idle %s %s owner=%s mark=%s\n' "$boardWsName" "$boardKey" "$boardOwner" "$boardMark"
-		done <<< "$( LC_ALL=C awk '
-			FNR == 1 { fenceCount = 0 ; fileId = FILENAME ; sub( /.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; ownerName = "" ; markName = "" ; }
-			$0 == "---" { if ( ++fenceCount > 1 ) { if ( ownerName != "" && ownerName != "human-owner" && ( markName == "urgent" || markName == "important" ) ) print fileId, ownerName, markName ; nextfile ; } ; next ; }
-			fenceCount == 1 && index( $0, "owner: " ) == 1 { ownerName = substr( $0, 8 ) ; }
-			fenceCount == 1 && index( $0, "mark: " ) == 1 { markName = substr( $0, 7 ) ; }
-		' "${boardItems[@]}" 2> /dev/null )"
+		done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseBlockedOwners.awk" "${boardItems[@]}" 2> /dev/null )"
 		## ACCEPTED, NOT LANDED.
 		## THE DAY IS THE DISPATCH'S OWN: its name carries the moment it was made (dispatch-<YYYYMMDDTHHMM...>). A store sync or a git
 		## fetch rewrites old files and moves their mtime, so the find's -mmin only narrows, and the name decides, against the pass clock.
@@ -193,20 +155,12 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			boardKeys="$boardKeys$boardKey"$'\n'
 		done
 		## `<dispatch><TAB><run folder>`: the first record of the store's walk whose name starts with the dispatch's spawn-id prefix.
-		[ -z "$boardKeys" ] || boardRuns="$( { printf '%s' "$boardKeys" ; printf '=\n' ; printf '%s\n' ${boardPaths[@]+"${boardPaths[@]}"} ; } | LC_ALL=C awk '
-			! keysListed { if ( $0 == "=" ) { keysListed = 1 ; next ; } ; runPrefix = $0 ; sub( /.*-/, "", runPrefix ) ; dispatchKeys[ ++keyCount ] = $0 ; prefixWanted[ runPrefix ] = 1 ; prefixSizes[ length( runPrefix ) ] = 1 ; next ; }
-			{ recordName = $0 ; sub( /.*\//, "", recordName ) ; if ( recordName !~ /\.spawn\.md$/ ) next
-			  for ( prefixSize in prefixSizes ) { nameHead = substr( recordName, 1, prefixSize ) ; if ( ( nameHead in prefixWanted ) && ! ( nameHead in runFolder ) ) { runFolder[ nameHead ] = $0 ; sub( /\/[^\/]*$/, "", runFolder[ nameHead ] ) ; } ; } ; }
-			END { for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) { runPrefix = dispatchKeys[ keyAt ] ; sub( /.*-/, "", runPrefix ) ; if ( runPrefix in runFolder ) printf "%s\t%s\n", dispatchKeys[ keyAt ], runFolder[ runPrefix ] ; } ; }
-		' )"
+		[ -z "$boardKeys" ] || boardRuns="$( { printf '%s' "$boardKeys" ; printf '=\n' ; printf '%s\n' ${boardPaths[@]+"${boardPaths[@]}"} ; } | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseRunFolders.awk" )"
 		while IFS=$'\t' read -r boardKey boardRow ; do
 			[ -n "$boardRow" ] && [ -d "$boardRow/output" ] && boardOutputs+=( "$boardRow/output" )
 		done <<< "$boardRuns"
 		## What each run left, its output folder printed once where a stage, a patch or a diff stands within four levels of it.
-		[ ${#boardOutputs[@]} -eq 0 ] || boardLeft=$'\n'"$( { printf '%s\n' "${boardOutputs[@]}" ; printf '=\n' ; LC_ALL=C find "${boardOutputs[@]}" -maxdepth 4 \( -type d -name stage -o -name '*.patch' -o -name '*.diff' \) -print 2> /dev/null ; } | awk '
-			! outputsListed { if ( $0 == "=" ) outputsListed = 1 ; else outputKnown[ $0 ] = 1 ; next ; }
-			{ foundPath = $0 ; for ( levelUp = 0 ; levelUp < 5 && index( foundPath, "/" ) ; levelUp++ ) { sub( /\/[^\/]*$/, "", foundPath ) ; if ( ( foundPath in outputKnown ) && ! ( foundPath in outputTold ) ) { outputTold[ foundPath ] = 1 ; print foundPath ; break ; } ; } ; }
-		' )"$'\n'
+		[ ${#boardOutputs[@]} -eq 0 ] || boardLeft=$'\n'"$( { printf '%s\n' "${boardOutputs[@]}" ; printf '=\n' ; LC_ALL=C find "${boardOutputs[@]}" -maxdepth 4 \( -type d -name stage -o -name '*.patch' -o -name '*.diff' \) -print 2> /dev/null ; } | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseOutputsLeft.awk" )"$'\n'
 		while IFS=$'\t' read -r boardKey boardRow ; do
 			[ -n "$boardRow" ] || continue
 			case "$boardLeft" in *$'\n'"$boardRow/output"$'\n'*) printf 'accepted-unlanded %s %s\n' "$boardWsName" "$boardKey" ;; esac

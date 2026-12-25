@@ -115,7 +115,7 @@ AgentsToolsCommsTransferSlack(){ ## member
 	fi
 	case "$passId" in U[A-Z0-9]*) ;; *) passId="" ; echo "# the transfer: no .user-id file names $passMember, so only its direct conversations are handed over" >&2 ;; esac
 	## THE POINTER READ WHOLE: the reader's own mark and one cursor a source.
-	passCursorKeys=() passCursors=()
+	local passCursorKeys=() passCursors=()
 	if [ -f "$passPointer" ] ; then
 		while IFS= read -r passLine ; do
 			case "$passLine" in

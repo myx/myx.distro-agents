@@ -27,7 +27,7 @@ AgentsToolsMagicSweepState(){ ## member
 ## hand a floor per source to a scan, before that scan has enumerated its sources,
 ## reads this and passes each line on.
 AgentsToolsMagicSweepStoredSourcePositions(){ ## member, op-name
-	local listedMember="$1" listedOp="$2" listedTarget="" listedOut="" listedRc=0
+	local listedMember="$1" listedOp="$2" listedTarget="" listedOut="" listedRc=0 listedKey listedTs
 	[ -n "${MDAT_DATA_ROOT:-}" ] || {
 		echo "⛔ ERROR: $MDSC_CMD --$listedOp: $listedMember: MDAT_DATA_ROOT is not set, so its own stored sweep positions cannot be read" >&2
 		return 1

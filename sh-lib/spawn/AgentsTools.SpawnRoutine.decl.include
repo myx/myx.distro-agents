@@ -103,17 +103,7 @@ AgentsToolsSpawnRoutineMixText(){ ## routine file path
 
 ## `<routine file><TAB><section>` for each section named on an `includes:` line.
 AgentsToolsSpawnRoutineIncludes(){ ## routine file path
-	LC_ALL=C awk '
-		FNR == 1 { inFront = ( $0 == "---" ) ; next ; }
-		inFront && $0 == "---" { exit ; }
-		inFront && index( $0, "includes: " ) == 1 {
-			incLine = substr( $0, 11 ) ; colonAt = index( incLine, ": " )
-			if ( colonAt == 0 ) next
-			routineName = substr( incLine, 1, colonAt - 1 ) ; restText = substr( incLine, colonAt + 2 )
-			partCount = split( restText, partList, "," )
-			for ( partAt = 1 ; partAt <= partCount ; partAt++ ) { sub( /^[ \t]+/, "", partList[partAt] ) ; sub( /[ \t]+$/, "", partList[partAt] ) ; if ( partList[partAt] != "" ) print routineName "\t" partList[partAt] ; }
-		}
-	' "$1" 2> /dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnRoutineIncludes.awk" "$1" 2> /dev/null
 }
 
 ## The files of the routines a routine includes, resolved, one a line (for the checksum of what a cached text was made of).
@@ -191,17 +181,7 @@ AgentsToolsSpawnRoutineMixSections(){ ## kind routine file, routine file, skips-
 			;;
 			"Maintainer Notes") [ "$mixNotes" != notes ] || AgentsToolsSpawnRoutineMixAdd "$mixOwn" "Maintainer Notes" ;;
 		esac
-	done <<< "$( LC_ALL=C awk '
-		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
-		inFront && $0 == "---" { inFront = 0 ; next ; }
-		inFront { next ; }
-		/^# / {
-			sectionName = substr( $0, 3 ) ; sub( /[ \t]+$/, "", sectionName )
-			if (++titleCount == 1) next
-			if (sectionName == "Contents") next
-			print sectionName
-		}
-	' "$mixOwn" 2> /dev/null )"
+	done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnRoutineSectionNames.awk" "$mixOwn" 2> /dev/null )"
 	## A routine that does not hold one of the eight still gets the kind's share of it, as before.
 	case "$mixSlots" in *"Opening steps"*) ;; *) AgentsToolsSpawnRoutineMixAdd "$mixKind" "Opening steps" ${mixSkipArgs[@]+"${mixSkipArgs[@]}"} ;; esac
 	case "$mixSlots" in *"Closure steps"*) ;; *) AgentsToolsSpawnRoutineMixAdd "$mixKind" "Closure steps" ${mixSkipArgs[@]+"${mixSkipArgs[@]}"} ;; esac
@@ -223,25 +203,7 @@ AgentsToolsSpawnRoutineFrontmatter(){ ## routine file path, [kind routine path]
 	frontmatterOwn="$( AgentsToolsSpawnRoutineKeys "$1" )"
 	[ -z "${2:-}" ] || frontmatterKind="$( AgentsToolsSpawnRoutineKeys "$2" )"
 	## Inherited by key, never by line number; the kind's lines travel in the environment, since -v takes no newline.
-	FRONTMATTER_KIND="$frontmatterKind" LC_ALL=C awk '
-		BEGIN {
-			kindCount = split( ENVIRON["FRONTMATTER_KIND"], kindLines, "\n" ) ;
-			for ( lineAt = 1 ; lineAt <= kindCount ; lineAt++ ) {
-				if ( kindLines[lineAt] == "" ) { continue ; }
-				valueAt = index( kindLines[lineAt], ": " ) ; if ( valueAt == 0 ) { continue ; }
-				kindKey = substr( kindLines[lineAt], 1, valueAt - 1 )
-				kindVal[kindKey] = substr( kindLines[lineAt], valueAt + 2 ) ; kindOrder[++kindOrderCount] = kindKey
-			}
-		}
-		{
-			valueAt = index( $0, ": " ) ; lineKey = substr( $0, 1, valueAt - 1 ) ; lineValue = substr( $0, valueAt + 2 ) ;
-			seenKey[lineKey] = 1
-			if ( lineValue == "" && ( lineKey in kindVal ) ) { lineValue = kindVal[lineKey] ; }
-			printf "%s: %s\n", lineKey, lineValue ;
-		}
-		END {
-			for ( orderAt = 1 ; orderAt <= kindOrderCount ; orderAt++ ) { kindKey = kindOrder[orderAt] ; if ( !( kindKey in seenKey ) ) { printf "%s: %s\n", kindKey, kindVal[kindKey] ; } ; }
-		}' <<< "$frontmatterOwn"
+	FRONTMATTER_KIND="$frontmatterKind" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnRoutineFrontmatterMerge.awk" <<< "$frontmatterOwn"
 }
 
 ## Contract: frontmatter, a listed session kind, executors and maintainers non-empty. Prints the three lines, else rc 1.
@@ -349,24 +311,7 @@ AgentsToolsSpawnRoutineEntryMembers(){ ## entry
 ## The registered member nearest a word by edit distance; rc 1 where none is registered.
 AgentsToolsSpawnRoutineNearestMember(){ ## word
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-	AgentsToolsTeamRegistryDirectoryText | LC_ALL=C awk -F'\t' -v wantWord="$1" '
-		function editDistance( wordOne, wordTwo,    lenOne, lenTwo, rowAt, colAt, subCost, prevRow, curRow ) {
-			lenOne = length( wordOne ) ; lenTwo = length( wordTwo )
-			for ( colAt = 0 ; colAt <= lenTwo ; colAt++ ) prevRow[colAt] = colAt
-			for ( rowAt = 1 ; rowAt <= lenOne ; rowAt++ ) {
-				curRow[0] = rowAt
-				for ( colAt = 1 ; colAt <= lenTwo ; colAt++ ) {
-					subCost = ( substr( wordOne, rowAt, 1 ) == substr( wordTwo, colAt, 1 ) ) ? 0 : 1
-					curRow[colAt] = prevRow[colAt] + 1
-					if ( curRow[colAt - 1] + 1 < curRow[colAt] ) curRow[colAt] = curRow[colAt - 1] + 1
-					if ( prevRow[colAt - 1] + subCost < curRow[colAt] ) curRow[colAt] = prevRow[colAt - 1] + subCost
-				}
-				for ( colAt = 0 ; colAt <= lenTwo ; colAt++ ) prevRow[colAt] = curRow[colAt]
-			}
-			return prevRow[lenTwo]
-		}
-		$1 != "" { editCount = editDistance( wantWord, $1 ) ; if ( bestName == "" || editCount < bestCount ) { bestName = $1 ; bestCount = editCount ; } ; }
-		END { if ( bestName == "" ) exit 1 ; print bestName ; }'
+	AgentsToolsTeamRegistryDirectoryText | LC_ALL=C awk -F'\t' -v wantWord="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnRoutineNearestMember.awk"
 }
 
 ## The executors value as a roster, one member a line; rc 1 and one line saying why it names none.

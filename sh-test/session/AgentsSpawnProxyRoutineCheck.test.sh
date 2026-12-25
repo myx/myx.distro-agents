@@ -215,14 +215,19 @@ rigStubRoot="$rigTmp/stub-skills" ; rigStubTwo="$rigTmp/stub-skills-two"
 mkdir -p "$rigStubRoot/magic-coordinator" "$rigStubRoot/magic-team" "$rigStubTwo/magic-coordinator" "$rigStubTwo/magic-team"
 printf -- '---\nexecutors: x\nmaintainers: x\nrequires-session-kind: standalone\n---\n' | tee "$rigStubRoot/magic-coordinator/$rigRoutineFile" "$rigStubRoot/magic-coordinator/magic-coordinator.grooming.routine.md" "$rigStubTwo/magic-coordinator/$rigRoutineFile" "$rigStubTwo/magic-team/magic-team.advance-extra.routine.md" > /dev/null
 rigBriefFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/dispatches/root-harness-session-start.prompt-packet.verbatim.md"
+## The root harness sources the coordinator's own start include, which sources the spawn proxy include: this copy of the origin has a stub there that keeps the proxy call alone, its arguments and its stdin.
+rigStubOrigin="$rigTmp/stub-origin"
+mkdir -p "$rigStubOrigin/myx"
+for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigStubOrigin/${rigEntry##*/}" ; done
+for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigStubOrigin/myx/${rigEntry##*/}" ; done
+rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigStubOrigin/myx/myx.distro-agents" || rigRefuse "the stub origin could not copy myx.distro-agents"
+printf '%s\n' 'printf "%s\n" "$*" > "$RIG_ARGS" ; cat > "$RIG_STDIN"' > "$rigStubOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 rigStubRun(){ ## skill root, arguments...
 	local stubRoot="$1" ; shift
 	rm -f "$rigTmp/stub.args" "$rigTmp/stub.stdin"
 	## The rig's own workspace and data root, as the check's other runs give them: the spawn proxy behind the root harness requires MDAT_DATA_ROOT.
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$stubRoot" RIG_ARGS="$rigTmp/stub.args" RIG_STDIN="$rigTmp/stub.stdin" \
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigStubOrigin" MDAT_SKILLSET_ROOT="$stubRoot" RIG_ARGS="$rigTmp/stub.args" RIG_STDIN="$rigTmp/stub.stdin" \
 		bash -c '
-			## The root harness makes other tooling calls around the spawn (the pending-reply collect among them): the stub keeps the spawn call alone, its arguments and its stdin, and swallows the rest.
-			DistroAgentsTools(){ case "${1:-}" in --spawn-prompt|--spawn-session) printf "%s\n" "$*" > "$RIG_ARGS" ; cat > "$RIG_STDIN" ;; *) cat > /dev/null ;; esac ; }
 			rigInclude(){ local MDSC_CMD=DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include" ; }
 			rigInclude "$@"
 		' rig "$@" > "$rigTmp/stub.out" 2>&1 < /dev/null
@@ -239,16 +244,16 @@ rigStubRun "$rigStubRoot" --intern-root-harness --routine advance --non-interact
 rigExpect "$rigModeNon" "$rigRoutineLine"
 rigAssert "non-interactive with a routine: the include returns 0"  "$rigStubRc" 0
 rigAssert "the packet is exactly mode line, routine line, one blank line, the unchanged brief" "$( cmp -s "$rigTmp/stub.stdin" "$rigTmp/stub.expect" && echo identical || echo different )" identical
-rigAssert "the proxy gets the raw selector, --session-thread and --wait, in that order" "$( cat "$rigTmp/stub.args" )" "--spawn-prompt magic-coordinator --session-thread:event-track --routine advance --wait"
+rigAssert "the proxy gets the raw selector, --session-thread and --wait, in that order" "$( cat "$rigTmp/stub.args" )" "--intern-op-agent-spawn-proxy magic-coordinator --session-thread:event-track --routine advance --wait --dispatch-doc:create --context --spawn-prompt"
 rigAssert "the brief's own sections are all in the packet"       "$( for rigSec in SPAWN-REQUEST GOAL CONTEXT WAIT ; do LC_ALL=C grep -c -e "^$rigSec" -e "^## $rigSec" -e "^# $rigSec" "$rigTmp/stub.stdin" | awk '{ printf "%s ", ( $1 > 0 ? "yes" : "no" ) ; }' ; done )" "yes yes yes yes "
 rigStubRun "$rigStubRoot" --intern-root-harness --routine advance
 rigExpect "$rigModeInt" "$rigRoutineLine"
 rigAssert "interactive with a routine: the packet carries the routine line too" "$( cmp -s "$rigTmp/stub.stdin" "$rigTmp/stub.expect" && echo identical || echo different )" identical
-rigAssert "and the proxy is told the magic-team thread, and --wait though none was given: interactive is a terminal start" "$( cat "$rigTmp/stub.args" )" "--spawn-prompt magic-coordinator --session-thread:magic-team --routine advance --wait"
+rigAssert "and the proxy is told the magic-team thread, and --wait though none was given: interactive is a terminal start" "$( cat "$rigTmp/stub.args" )" "--intern-op-agent-spawn-proxy magic-coordinator --session-thread:magic-team --routine advance --wait --dispatch-doc:create --context --spawn-prompt"
 rigStubRun "$rigStubRoot" --intern-root-harness --wait
 rigExpect "$rigModeInt" ""
 rigAssert "interactive without a routine: no routine line, the packet is mode line, blank line, brief" "$( cmp -s "$rigTmp/stub.stdin" "$rigTmp/stub.expect" && echo identical || echo different ) $( LC_ALL=C grep -c "^$rigRoutineLabel" "$rigTmp/stub.stdin" || : )" "identical 0"
-rigAssert "and no --routine reaches the proxy"                   "$( cat "$rigTmp/stub.args" )" "--spawn-prompt magic-coordinator --session-thread:magic-team --wait"
+rigAssert "and no --routine reaches the proxy"                   "$( cat "$rigTmp/stub.args" )" "--intern-op-agent-spawn-proxy magic-coordinator --session-thread:magic-team --wait --dispatch-doc:create --context --spawn-prompt"
 rigStubRun "$rigStubRoot" --intern-root-harness --non-interactive --wait
 rigAssert "non-interactive without a routine is refused, rc 1"     "$rigStubRc" 1
 rigAssert "with its own message"                                  "$( grep -c -x -F '⛔ ERROR: --non-interactive requires --routine <selector>' <( sed 's/^DistroAgentsTools --intern-root-harness: //' "$rigTmp/stub.out" ) || : )" 1
@@ -272,18 +277,10 @@ rigAssert "the packet has no routine line"                "$( LC_ALL=C grep -c "
 rigAssert "and no routine brief block opens it, the mode line does" "$( head -1 "$rigTmp/brief" )" "$rigModeInt"
 
 echo "-- --intern-root-harness: the fail-first, a copy of the include without the routine line --"
-rigOld="$rigTmp/oldorigin"
-mkdir -p "$rigOld/myx"
-for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigOld/${rigEntry##*/}" ; done
-for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigOld/myx/${rigEntry##*/}" ; done
-rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigOld/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
-rigOldInc="$rigOld/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include"
+rigOldInc="$rigStubOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include"
 LC_ALL=C grep -v -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" > "$rigOldInc.new" && mv "$rigOldInc.new" "$rigOldInc"
 rigAssert "control: the copy really lacks the edit"       "$( grep -c -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" || : )" 0
-rigRealOrigin="$MDLT_ORIGIN"
-MDLT_ORIGIN="$rigOld"
 rigStubRun "$rigStubRoot" --intern-root-harness --routine advance --non-interactive --wait
-MDLT_ORIGIN="$rigRealOrigin"
 rigAssert "the old code's packet has no routine line, so the exact row above can fail" "$( LC_ALL=C grep -c "^$rigRoutineLabel" "$rigTmp/stub.stdin" || : )" 0
 rigAssert "and it differs from the expected packet"       "$( rigExpect "$rigModeNon" "$rigRoutineLine" ; cmp -s "$rigTmp/stub.stdin" "$rigTmp/stub.expect" && echo identical || echo different )" different
 

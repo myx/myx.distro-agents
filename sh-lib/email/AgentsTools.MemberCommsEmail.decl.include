@@ -193,30 +193,30 @@ case "$1" in
 			if AgentsToolsCommsEmailCacheMessage "$emailCacheDir" "$mailUid" ; then
 				echo "# $MDSC_CMD --email-read: UID=$mailUid served from the comms cache, nothing fetched" >&2
 			else
-			echo "# $MDSC_CMD --email-read: fetching full message UID=$mailUid (EXAMINE + BODY.PEEK -- \\Seen not set by this read)" >&2
-			readWork="$( mktemp "$MMDAPP/.local/temp/mdat-email-read.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --email-read: no work file" >&2 ; set +e ; return 1 ; }
-			AGENTS_IMAP_HOST="$imapHost" \
-			AGENTS_IMAP_USER="$imapUser" \
-			AGENTS_IMAP_PASS="$imapPass" \
-			AGENTS_IMAP_MAILBOX="INBOX" \
-			AGENTS_IMAP_UID="$mailUid" \
-				python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsImapFetchMessage.py" > "$readWork" || readRc=$?
-			if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
-			[ "$readRc" -ne 0 ] || cat "$readWork"
-			if [ "$readRc" -eq 0 ] ; then
-				local readLine
-				while IFS= read -r readLine || [ -n "$readLine" ] ; do
-					case "$readLine" in
-						'From: '*) [ -n "$readFrom" ] || readFrom="${readLine#From: }" ;;
-						'Subject: '*) [ -n "$readSubject" ] || readSubject="${readLine#Subject: }" ;;
-					esac
-				done < "$readWork"
-				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || :
-				case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
-				AgentsToolsCommsEmailCacheFile "$emailCacheDir" "$mailUid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
-					echo "🙋 WARNING: $MDSC_CMD --email-read: the message was read, but UID=$mailUid was not filed in the comms cache -- the read output above is still valid" >&2
-				rm -f "$readWork"
-			fi
+				echo "# $MDSC_CMD --email-read: fetching full message UID=$mailUid (EXAMINE + BODY.PEEK -- \\Seen not set by this read)" >&2
+				mkdir -p "$MMDAPP/.local/temp" && readWork="$( mktemp "$MMDAPP/.local/temp/mdat-email-read.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --email-read: no work file" >&2 ; set +e ; return 1 ; }
+				AGENTS_IMAP_HOST="$imapHost" \
+				AGENTS_IMAP_USER="$imapUser" \
+				AGENTS_IMAP_PASS="$imapPass" \
+				AGENTS_IMAP_MAILBOX="INBOX" \
+				AGENTS_IMAP_UID="$mailUid" \
+					python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsImapFetchMessage.py" > "$readWork" || readRc=$?
+				if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
+				[ "$readRc" -ne 0 ] || cat "$readWork"
+				if [ "$readRc" -eq 0 ] ; then
+					local readLine
+					while IFS= read -r readLine || [ -n "$readLine" ] ; do
+						case "$readLine" in
+							'From: '*) [ -n "$readFrom" ] || readFrom="${readLine#From: }" ;;
+							'Subject: '*) [ -n "$readSubject" ] || readSubject="${readLine#Subject: }" ;;
+						esac
+					done < "$readWork"
+					readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || :
+					case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
+					AgentsToolsCommsEmailCacheFile "$emailCacheDir" "$mailUid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
+						echo "🙋 WARNING: $MDSC_CMD --email-read: the message was read, but UID=$mailUid was not filed in the comms cache -- the read output above is still valid" >&2
+					rm -f "$readWork"
+				fi
 			fi
 			if [ "$readRc" -eq 4 ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-read: UID=$mailUid does not exist in INBOX on imaps://${imapHost} -- nothing was read and nothing was changed; the reason is on the line above" >&2

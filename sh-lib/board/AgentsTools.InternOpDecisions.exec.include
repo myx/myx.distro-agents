@@ -81,7 +81,8 @@ case "$1" in
 				[ -z "$decKind" ] && [ -z "$decText" ] || { echo "$MDSC_CMD: ⛔ ERROR: --strike takes no --kind and no --text: it marks the line it names" >&2 ; set +e ; return 1 ; }
 				local decStrPath="" decStrWriter="$( AgentsToolsItemDecisionsOneLine "$decStrike" 300 | awk '{ print $3 ; }' )" decStrBy=""
 				decStrPath="$( AgentsToolsItemDecisions "$decItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${decItem%.md} in any board state, so nothing was struck" >&2 ; set +e ; return 1 ; }
-				if [ "$decWho" != "$decStrWriter" ] && [ "$decWho" != magic-coordinator ] && ! AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$decStrPath" owner )" "$decWho" ; then
+				type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+				if [ "$decWho" != "$decStrWriter" ] && [ "$decWho" != magic-coordinator ] && ! AgentsToolsParticipantsHas "$( AgentsToolsItemDecisionsField "$decStrPath" owner )" "$decWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $decWho neither wrote that line (${decStrWriter:-an unnamed member}), owns ${decItem%.md}, nor is magic-coordinator above them, so it strikes nothing" >&2
 					set +e ; return 1
 				fi
@@ -110,7 +111,8 @@ case "$1" in
 				[ -z "$decKind" ] && [ -z "$decText" ] && [ -z "$decStrike" ] && [ -z "$decReadback" ] && [ -n "$decWith" ] \
 					|| { echo "$MDSC_CMD: ⛔ ERROR: --review takes --with <party>, and no --kind, --text, --strike or --readback: it reads back the unconfirmed lines of the item as one list" >&2 ; set +e ; return 1 ; }
 				[ -n "$decPath" ] || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${decItem%.md} in any board state, so nothing was reviewed" >&2 ; set +e ; return 1 ; }
-				if [ "$decWho" != magic-coordinator ] && ! AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$decPath" owner )" "$decWho" ; then
+				type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+				if [ "$decWho" != magic-coordinator ] && ! AgentsToolsParticipantsHas "$( AgentsToolsItemDecisionsField "$decPath" owner )" "$decWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $decWho neither owns ${decItem%.md} nor is magic-coordinator, so it reviews nothing on it" >&2
 					set +e ; return 1
 				fi

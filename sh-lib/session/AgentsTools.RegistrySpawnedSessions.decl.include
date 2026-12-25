@@ -8,7 +8,7 @@
 
 AgentsToolsRegistrySpawnedSessions(){
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
-	local sandboxDir sessionFile sawRecord rowTracking recordPath
+	local sandboxDir sessionFile sawRecord rowTracking
 	{
 		for sessionFile in "$MMDAPP/.local/agents/sessions"/*/control/state ; do
 			[ -f "$sessionFile" ] || continue
@@ -192,7 +192,6 @@ AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (
 "
 	## And the process list is read once for the spawns it runs as, not by a shell
 	## pattern match per row over the whole list.
-	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	runningSet="$( AgentsToolsRunningSpawns "$measuredFile" "$psText" )
 "
 	## A session id holding a backslash is left out of that set (a `-v` would read the

@@ -35,7 +35,7 @@ trap 'chmod -R u+w "$scanRig" 2> /dev/null ; rm -rf -- "$scanRig"' EXIT
 scanSection(){ ## file
 	awk -v wantHeading="### Security context tiers" '
 		$0 == wantHeading { insideSection = 1 ; print ; next ; }
-		insideSection && /^#{1,3} / { exit ; }
+		insideSection && /^#(#(#)?)? / { exit ; }
 		insideSection { print ; }' "$1"
 }
 scanSectionOf(){ scanSection "$scanPackage/$scanFile" ; }

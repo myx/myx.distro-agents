@@ -196,10 +196,13 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 			while IFS= read -r cfLine ; do
 				case "$cfLine" in
 					'scope: '*) cfScope="${cfLine#scope: }" ;;
-					'participants: '*) cfParts="$( printf '%s' "${cfLine#participants: }" | sed 's/  */, /g' )" ;;
+					'participants: '*) cfParts="${cfLine#participants: }" ;;
 					'entry: '*) cfCount=$(( cfCount + 1 )) ;;
 				esac
 			done < "${cfFile%.md}.set" 2> /dev/null
+			type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+			AgentsToolsParticipantsInto cfParts "$cfParts"
+			cfParts="${cfParts// /, }"
 		;;
 		## The file of a held change, as its prompt showed it.
 		change)

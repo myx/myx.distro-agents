@@ -457,10 +457,11 @@
 							'# '*) break ;;
 						esac
 					done < "$checkAskRecord"
+					type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
 						&& [ -f "${checkAskRecord%.md}.set" ] \
 						&& grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
-						&& case " $( sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" ) " in *" $memberName "*) true ;; *) false ;; esac ; then
+						&& AgentsToolsParticipantsHas "$( sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" )" "$memberName" ; then
 						checkAskSession=""
 					fi
 					local checkAskOwn=""

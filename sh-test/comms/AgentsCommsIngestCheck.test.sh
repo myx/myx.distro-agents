@@ -148,7 +148,7 @@ rigIds="$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 )"
 rigAssert "every id is 29 characters" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk 'length($0) != 29 { badCount++ ; } END { print badCount + 0 ; }' )" 0
 rigAssert "no two ids are the same" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort -u | awk 'END { print NR ; }' )" 5
 rigAssert "the file's order is plain string order of its ids" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort | cmp -s - <( printf '%s\n' "$rigIds" ) && printf sorted || printf unsorted )" sorted
-rigAssert "every id carries the EventIdentifier date-time part" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk '$0 !~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { badCount++ ; } END { print badCount + 0 ; }' )" 0
+rigAssert "every id carries the EventIdentifier date-time part" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk '$0 !~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-[0-9][0-9][0-9][0-9][0-9][0-9][0-9A-F][0-9A-F][0-9A-F]$/ { badCount++ ; } END { print badCount + 0 ; }' )" 0
 
 echo "-- 3. the pointer is the last id in the file --"
 rigAssert "the pointer names the file's last event" "$( cat "$rigCacheDir/.ingest.txt" 2> /dev/null )" "$( printf '%s\n' "$rigIds" | tail -1 )"

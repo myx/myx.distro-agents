@@ -87,7 +87,7 @@ BEGIN { outDir = ENVIRON["OUT_DIR"] ; if ( outDir == "" ) mdFail( "no output fol
 		if ( fenceHad ) mdFail( "a second fence under " pendingTarget )
 		inFence = 1 ; fenceHad = 1 ; fenceOpenAt = NR ; fenceText = "" ; next
 	}
-	if ( bodyLine ~ /^#{1,6}[ \t]/ ) {
+	if ( bodyLine ~ /^#(#(#(#(#(#)?)?)?)?)?[ \t]/ ) {
 		flushBlock()
 		headLevel = 0 ; while ( substr( bodyLine, headLevel + 1, 1 ) == "#" ) headLevel++
 		headText = trimText( substr( bodyLine, headLevel + 1 ) )

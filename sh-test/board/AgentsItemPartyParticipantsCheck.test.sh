@@ -114,6 +114,14 @@ rigOp magic-coordinator "$rigTmp/a3b" --accept-review --team-member magic-coordi
 rigAssert "with both reads the accept is taken"      "$( cat "$rigTmp/a3b.rc" )" 0
 rigAssert "and the item is processed"                "$( rigWhere dispatch-rig-gate.md )" processed
 
+echo "-- 4. a participant named beside a parenthetical is a party too --"
+rigReviewed dispatch-rig-annotated.md 1700000000 "keeper-myx (lead, sole editor), magic-architect (mandatory language-craft consult)"
+rigOp magic-architect "$rigTmp/r4" --record-review-read --team-member magic-architect dispatch-rig-annotated.md --read code
+rigAssert "the annotated participant's read is taken"      "$( cat "$rigTmp/r4.rc" )" 0
+rigAssert "and names the participant on the item"          "$( rigReads dispatch-rig-annotated.md code | grep -c 'review: code: magic-architect:' )" 1
+rigOp magic-librarian "$rigTmp/r4b" --record-review-read --team-member magic-librarian dispatch-rig-annotated.md --read code
+rigAssert "a member named nowhere on the annotated line is still refused" "$( cat "$rigTmp/r4b.rc" )" 1
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ITEM PARTY PARTICIPANTS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
