@@ -63,7 +63,7 @@ for rigClient in boss ada dan ; do
 	[ "$rigRc" = 0 ] || rigRefuse "the key of client $rigClient could not be registered: $( cat "$rigTmp/err" )"
 done
 rigIn=""
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd dan "contact:rig:act-as/ws/keeper-y/**:human-owner:20261223T000000Z" "act-as/ws/keeper-y/**"'
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd dan "contact:rig:act-as/ws/keeper-y/**:human-owner:20261223T000000Z" "act-as/ws/keeper-y/**"'
 [ "$rigRc" = 0 ] || rigRefuse "the grant of dan could not be written: $( cat "$rigTmp/err" )"
 printf 'body\nsecond line\n' > "$rigTmp/body"
 rigIn="$rigTmp/body" rigAs rig team-rig bash "$rigItems" --create-running --team-member keeper-x task-20261006T0900Z-one.md --upsert-from-stdin

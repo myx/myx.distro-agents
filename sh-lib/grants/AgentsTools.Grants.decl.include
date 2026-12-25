@@ -192,6 +192,8 @@ AgentsToolsGrantsIndexEnsure(){ ## workspace
 ## One member's read, write and tool rows of the index, from its slice while the index has not moved since the cut.
 AgentsToolsGrantsMemberRows(){ ## workspace, member
 	local rowsWho rowsVerb rowsGlob rowsPattern rowsFrom rowsRest rowsFile rowsText=""
+	## The index names team members, bare names with no colon, so a `contact:<id>` grantee has no row in it.
+	case "$2" in contact:*) return 0 ;; esac
 	AgentsToolsGrantsIndexEnsure "$1" || return 0
 	rowsFile="$agentsGrantsIndexFile"
 	case "$2" in ''|*/*|.|..) ;; *) [ -z "$rowsFile" ] || [ ! -f "$rowsFile.by-member/$2" ] || [ "$rowsFile" -nt "$rowsFile.by-member/$2" ] || rowsFile="$rowsFile.by-member/$2" ;; esac
@@ -753,17 +755,18 @@ AgentsToolsGrantsStoreTouch(){ ## session id, workspace (default MMDAPP)
 }
 
 ## The same, for a store whose folder the caller already holds: the granted stores of a member's own runs, one a loop.
+## A file that cannot be written again still holds what was revoked, so it is removed, and the next call writes it afresh.
 AgentsToolsGrantsStoreTouchDir(){ ## session store directory
 	local touchFile touchJoined
 	[ -d "$1" ] || return 0
 	touch "$1/grants" 2> /dev/null || :
 	for touchFile in "$1"/permissions.*.index ; do
-		AgentsToolsGrantsSessionRewrite "$touchFile" || :
+		AgentsToolsGrantsSessionRewrite "$touchFile" || rm -f -- "$touchFile"
 	done
 	[ -f "$1/grants.joined" ] || return 0
 	while IFS= read -r touchJoined ; do
 		for touchFile in "$touchJoined"/permissions.*.index ; do
-			AgentsToolsGrantsSessionRewrite "$touchFile" || :
+			AgentsToolsGrantsSessionRewrite "$touchFile" || rm -f -- "$touchFile"
 		done
 	done < "$1/grants.joined"
 }

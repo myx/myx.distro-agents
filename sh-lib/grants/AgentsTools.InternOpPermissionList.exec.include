@@ -6,7 +6,8 @@
 ## session, task, once), read, write or the tool, target, its place as name:relative or -,
 ## origin, expiry (AgentsToolsGrantsMemberList). Revoked, used, lapsed and ended ones are
 ## left out. The coordinator stub names any member; a member's own lists its own only.
-		local listOp="$1" listActing="" listMember="" listSession=""
+## With `--contact <id>`: the standing grants of that contact's record, a row `contact`, the tool, the target, `-`, `<granted by>@<time>`, `none`. The console and the coordinator list them.
+		local listOp="$1" listActing="" listMember="" listSession="" listContact="" listRows
 		shift
 		MDSC_CMD="$MDSC_CMD $listOp"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
@@ -21,6 +22,13 @@
 					fi
 					listMember="${2:-}" ; shift 2
 				;;
+				--contact)
+					if [ "$listOp" != "--list-permissions" ] ; then
+						echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+						set +e ; return 1
+					fi
+					listContact="${2:-}" ; shift 2
+				;;
 				--session-id) listSession="${2:-}" ; shift 2 ;;
 				*)
 					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
@@ -29,8 +37,26 @@
 			esac
 		done
 		if [ -z "$listActing" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> [--member <member>] [--session-id <id>]" >&2
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> [--member <member>|--contact <id>] [--session-id <id>]" >&2
 			set +e ; return 1
+		fi
+		if [ -n "$listContact" ] ; then
+			if [ -n "$listMember$listSession" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: --contact stands alone, without --member or --session-id -- nothing was done" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+			if [ -n "$( AgentsToolsActingMember )" ] && [ "$( AgentsToolsActingMember )" != magic-coordinator ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: the grants of a contact are the console's and magic-coordinator's to list -- nothing was done" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+			listRows="$( AgentsToolsPermissionContactAllowsList "contact:$listContact" )" || {
+				echo "$MDSC_CMD: ⛔ ERROR: no contact $listContact is recorded -- find one with --find-contact <value>" >&2
+				set +e ; return 1
+			}
+			[ -z "$listRows" ] || printf '%s\n' "$listRows" | awk -F'\t' 'NF { print "contact\t" $1 "\t" $2 "\t-\t" $3 "@" $4 "\tnone" ; }'
+			return 0
 		fi
 		[ -n "$listMember" ] || listMember="$listActing"
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"

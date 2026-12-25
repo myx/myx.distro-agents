@@ -23,10 +23,11 @@
 			set +e ; return 1
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-		AgentsToolsBareName "$holdsMember" "<member>" permission-holds || { set +e ; return 1 ; }
 		AgentsToolsBareName "$holdsTool" "<tool>" permission-holds || { set +e ; return 1 ; }
 		[ -z "$holdsSession" ] || AgentsToolsBareName "$holdsSession" "--session-id" permission-holds || { set +e ; return 1 ; }
 		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+		## A member by its bare name, or a contact recorded as `contact:<id>`.
+		AgentsToolsPermissionGranteeAssert "$holdsMember" "<member>" permission-holds || { set +e ; return 1 ; }
 		if holdsLayer="$( AgentsToolsPermissionHolds "$holdsMember" "$holdsTool" "$holdsTarget" "$holdsSession" )" ; then
 			printf 'HOLDS %s\n' "$holdsLayer"
 		else

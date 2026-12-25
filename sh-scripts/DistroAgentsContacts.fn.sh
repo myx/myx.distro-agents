@@ -195,7 +195,7 @@ DistroAgentsContacts(){
 		## <id> --session-id <id> --refusal-id <id> --kind session|contact: a member gives the contact what the member holds (a stub over grant-open, signed by the member).
 		--allow-contact)
 			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
-			AgentsToolsContactsAccessllow "$@"
+			AgentsToolsContactsAccessAllow "$@"
 			return $?
 		;;
 

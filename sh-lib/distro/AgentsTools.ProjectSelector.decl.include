@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ProjectSelector.decl.include -- the one recogniser of a project selector word of the distro's ListDistroProjects, the
+## family every tool that takes a selector in front of an operation reads. It recognises the words; the distro parses and runs them
+## (AgentsTools.DistroDoorSelect). Sourced, never run. Functions only.
+##
+
+## Whether a word is a selector word of ListDistroProjects, the value-taking ones included: rc 0 where it is.
+AgentsToolsProjectSelectorWordOk(){ ## word
+	case "$1" in
+		--select-all|--select-sequence|--select-changed|--select-none|--select-from-env|\
+		--select-required|--select-required-projects|--select-affected|--select-affected-projects) return 0 ;;
+		--select-projects|--select-declares|--select-provides|--select-merged-provides|--select-keywords|--select-merged-keywords|--select-one-project|\
+		--filter-projects|--filter-declares|--filter-provides|--filter-merged-provides|--filter-keywords|--filter-merged-keywords|--filter-one-project|\
+		--remove-projects|--remove-declares|--remove-provides|--remove-merged-provides|--remove-keywords|--remove-merged-keywords|--remove-one-project) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
+## Whether a recognised selector word takes its value as the next argument: rc 0 where it does, rc 1 where it stands alone.
+AgentsToolsProjectSelectorWordTakesValue(){ ## word
+	case "$1" in
+		--select-all|--select-sequence|--select-changed|--select-none|--select-from-env|\
+		--select-required|--select-required-projects|--select-affected|--select-affected-projects) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+## Whether a run of words is a project selector of ListDistroProjects: each word recognised, and every value-taking word followed by a
+## value that is no option. rc 0 where it is.
+AgentsToolsProjectSelectorWordsOk(){ ## words...
+	local selWord selWant=""
+	while [ $# -gt 0 ] ; do
+		selWord="$1" ; shift
+		if [ -n "$selWant" ] ; then
+			case "$selWord" in -*) return 1 ;; esac
+			selWant=""
+			continue
+		fi
+		AgentsToolsProjectSelectorWordOk "$selWord" || return 1
+		if AgentsToolsProjectSelectorWordTakesValue "$selWord" ; then selWant=1 ; fi
+	done
+	[ -z "$selWant" ]
+}

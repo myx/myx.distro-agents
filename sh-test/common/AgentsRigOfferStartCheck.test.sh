@@ -90,7 +90,7 @@ rigRounds(){ ## offer id, words -- rounds until the log of the offer ends in tho
 rigStub(){ ## script text -- the stand-in console of the client
 	printf '#!/bin/sh\n%s\n' "$1" > "$rigClientWs/DistroAgentsConsole.sh" ; chmod +x "$rigClientWs/DistroAgentsConsole.sh"
 }
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
 printf "MDAT_RIG_OFFER_ALLOW=plain-agent/.skillset-shared\nMDAT_RIG_OFFER_PRESET=rig-start\n" >> "$rigClientWs/.local/.agents/magic-team.agent.env"
 for rigPair in 'PRESET_CLI_SERVICE standard-v1' 'PRESET_ENDPOINT_URL http://127.0.0.1:1/v1' 'PRESET_MODEL_OR_MACRO rig-model' 'PRESET_CONTEXT_MAX_SIZE 2000' ; do
 	rigAs client-boss rig-client bash "$rigTools" --agents-config-option preset-rig-start --upsert ${rigPair% *} "${rigPair#* }" < /dev/null

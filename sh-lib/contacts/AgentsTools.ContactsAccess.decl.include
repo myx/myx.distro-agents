@@ -9,7 +9,7 @@
 ## A standing grant for a contact, entered by grant-open --kind contact (AgentsTools.InternOpPermission.exec.include): the entry
 ## `contact:<tool>:<target>:<granted by>:<time>` joins the `allows:` of the record, the way a task grant's joins its board item's, and one dated log
 ## line says what it allows. An entry for the same tool, target and signer is there once. The permission model reads the key, never this file.
-AgentsToolsContactsAccessllowAdd(){ ## id, entry, the natural target (for the log line)
+AgentsToolsContactsAccessAllowAdd(){ ## id, entry, the natural target (for the log line)
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local allowId="$1" allowEntry="$2" allowNatural="$3" allowFile allowKey allowTool allowRest allowBy
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
@@ -28,6 +28,41 @@ AgentsToolsContactsAccessllowAdd(){ ## id, entry, the natural target (for the lo
 		crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- $( AgentsToolsPermissionPartyName "$allowBy" ) -- allowed: $allowTool $allowNatural (standing)"$'\n'
 		AgentsToolsContactsRecordWriteFile allow-add "$allowFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	fi
+	AgentsToolsContactsRecordUnlock
+}
+
+## Takes the standing grants of a contact for one tool and target out of its `allows:`, the entries of every signer, and says so in one dated log line. The
+## target is the natural one, as the list shows it. rc 1 for a contact not recorded or an entry none holds, the record left as it was.
+AgentsToolsContactsAccessAllowRemove(){ ## id, tool, natural target
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	type AgentsToolsPermissionUnescapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	local removeFile removeRest removeEntry removeParts removeTool removeTarget removeKept="" removeCount=0 removeBy
+	AgentsToolsContactsRecord allow-remove || return 1
+	removeFile="$contactsPersons/$1.md"
+	[ -f "$removeFile" ] || return 1
+	removeBy="$( AgentsToolsActingMember )"
+	AgentsToolsContactsRecordLock allow-remove || return 1
+	AgentsToolsContactsRecordPersonRead "$removeFile" || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	removeRest="$crAllows"
+	while [ -n "$removeRest" ] ; do
+		removeEntry="${removeRest%%,*}"
+		if [ "$removeEntry" != "$removeRest" ] ; then removeRest="${removeRest#*,}" ; else removeRest="" ; fi
+		removeEntry="${removeEntry# }"
+		removeParts="${removeEntry#contact:}"
+		removeTool="${removeParts%%:*}" ; removeParts="${removeParts#*:}"
+		removeTarget="${removeParts%%:*}"
+		AgentsToolsPermissionUnescapeInto removeTarget "$removeTarget"
+		if [ "${removeEntry%%:*}" = contact ] && [ "$removeTool" = "$2" ] && [ "$removeTarget" = "$3" ] ; then
+			removeCount=$(( removeCount + 1 ))
+		else
+			removeKept="${removeKept:+$removeKept,}$removeEntry"
+		fi
+	done
+	[ "$removeCount" != 0 ] || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	crAllows="$removeKept"
+	crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- ${removeBy:-human-owner} -- revoked: $2 $3 (standing)"$'\n'
+	AgentsToolsContactsRecordWriteFile allow-remove "$removeFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	AgentsToolsContactsRecordUnlock
 }
 
@@ -138,7 +173,7 @@ AgentsToolsContactsAccessEscalate(){ ## the operation, its arguments...
 ## (a member gives only what it holds, rc 3 with the holders up the chain). The human-owner's, or any authority's, allow is not this: it is the answer to
 ## the refusal's permission request (RequestPermission), applied by the escalation apply and signed by whoever answered. Refused for a refusal that is not
 ## recorded for this contact.
-AgentsToolsContactsAccessllow(){ ## the operation, its arguments...
+AgentsToolsContactsAccessAllow(){ ## the operation, its arguments...
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local allowOp="$1" allowId="${2:-}" allowSession="" allowRefusal="" allowKind="" allowBy allowRecord allowOut allowRc=0 allowTool allowTarget
 	[ -n "$allowId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $allowOp: syntax is <id> --session-id <id> --refusal-id <id> --kind session|contact" >&2 ; return 1 ; }

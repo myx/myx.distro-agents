@@ -29,7 +29,7 @@ AgentsToolsContactsProductMap(){ ## mode: rows or map
 ## The scope words of a board item, once each, a line each: the words of its `projects:` and `products:` lines, the source projects it names with `mdsc-select-projects` and `mdsc-project-selector`, and the products those
 ## projects declare. A contact’s tier for a scope is read against these words (the decision gate), and the rig gate reads the same projects. Nothing for a file that is not there or names no scope. rc 0.
 AgentsToolsContactsProductItemScopes(){ ## item file
-	local scopeProjects=() scopeProject scopeRows="" scopeWords=""
+	local scopeProjects=() scopeRows="" scopeWords=""
 	[ -f "${1:-}" ] || return 0
 	scopeWords="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsScopeWords.awk" "$1" | LC_ALL=C tr -s ' ' '\n' )"
 	type AgentsToolsRigItemProjectsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigItemProjects.decl.include"
@@ -37,11 +37,9 @@ AgentsToolsContactsProductItemScopes(){ ## item file
 		type AgentsToolsRigProductRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProducts.decl.include"
 		scopeRows="$( AgentsToolsRigProductRows "${MMDAPP:-/nonexistent}" 2> /dev/null )" || scopeRows=""
 		scopeWords="$scopeWords"$'\n'"$( printf '%s\n' "${scopeProjects[@]}" )"
-		for scopeProject in "${scopeProjects[@]}" ; do
-			[ -z "$scopeRows" ] || scopeWords="$scopeWords"$'\n'"$( printf '%s\n' "$scopeRows" | LC_ALL=C awk -v project="$scopeProject" '$1 == project { print $2 ; }' )"
-		done
+		[ -z "$scopeRows" ] || scopeWords="$scopeWords"$'\n'"$( printf '%s\n' "$scopeRows" | LC_ALL=C awk -v projectList=" ${scopeProjects[*]} " 'index( projectList, " " $1 " " ) { print $2 ; }' )"
 	fi
-	printf '%s\n' "$scopeWords" | LC_ALL=C awk 'NF && !( $0 in seen ) { seen[$0] = 1 ; print ; }'
+	printf '%s\n' "$scopeWords" | LC_ALL=C sort -u | LC_ALL=C awk 'NF'
 }
 
 ## --product-items [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...: the board items of the team data through the product map, a row `ITEM:` each (AgentsContactsProductItems.awk), in ONE
@@ -106,7 +104,7 @@ AgentsToolsContactsProductBackfill(){ ## the operation, [--apply]
 	bfRows="$( AgentsToolsContactsProductMap rows )" || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: this workspace has no team data with a contacts store" >&2 ; return 1 ; }
 	while IFS=$'\t' read -r bfKind bfId bfName bfSummary bfConf bfJira bfProjects bfState bfAccess bfCard ; do
 		[ "$bfKind" = product ] && [ "$bfState" = unrecorded ] || continue
-		bfName="$( printf '%s' "$bfName" | cut -c1-80 )"
+		bfName="${bfName:0:80}"
 		bfSources=""
 		[ "$bfProjects" = - ] || bfSources="project"
 		[ "$bfAccess" = - ] || bfSources="$bfSources${bfSources:+,}contact"
@@ -119,7 +117,10 @@ AgentsToolsContactsProductBackfill(){ ## the operation, [--apply]
 		fi
 		bfCount=$(( bfCount + 1 ))
 	done <<< "$bfRows"
-	printf 'PRODUCT-BACKFILL: %s %s\n' "$bfCount" "$( [ -n "$bfApply" ] && echo recorded || echo proposed )"
+	case "$bfApply" in
+		yes) printf 'PRODUCT-BACKFILL: %s recorded\n' "$bfCount" ;;
+		*) printf 'PRODUCT-BACKFILL: %s proposed\n' "$bfCount" ;;
+	esac
 }
 
 ## --product-card-declares: the `Declares: magic-team:product:<id>` lines that the cards propose. Each card of the cache is read once (`--product-card-read <id> --projects`). For each source project a card lists by
@@ -173,13 +174,11 @@ AgentsToolsContactsProductFilterArgs(){ ## operation, allow --include-processed 
 ## --product-sessions [--product <id>] [--contact <id> [--tier <tier>]]: the sessions that record a scope, through the product map, in ONE pass over their spawn records, the ones the kept index names (a spawn adds its record to it
 ## when the record carries a scope line, so no scan of every record is made). A session started before the index has no row. A session records the scope lines of the board item it works on. A row `SESSION: <status>` TAB `<session id>` TAB `<products or ->` TAB `<projects or ->` TAB `<yes|no>`, once for a session of several runs. The filters are those of --product-items.
 AgentsToolsContactsProductSessions(){ ## the operation, options...
-	local sesOp="$1" filterProduct="" filterContact="" filterTier="tier-client" filterProcessed="" sesFiles=() sesFile sesIndex
+	local sesOp="$1" filterProduct="" filterContact="" filterTier="tier-client" filterProcessed="" sesFiles=() sesFile
 	shift
 	AgentsToolsContactsProductFilterArgs "$sesOp" no "$@" || return 1
-	type AgentsToolsSpawnScopeIndexFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
-	sesIndex="$( AgentsToolsSpawnScopeIndexFile )"
-	[ -s "$sesIndex" ] || return 0
-	while IFS= read -r sesFile ; do [ ! -f "$MMDAPP/$sesFile" ] || sesFiles+=( "$MMDAPP/$sesFile" ) ; done < <( LC_ALL=C sort -u "$sesIndex" )
+	[ -s "${MMDAPP:?}/.local/agents/session-scopes.index" ] || return 0
+	while IFS= read -r sesFile ; do [ ! -f "$MMDAPP/$sesFile" ] || sesFiles+=( "$MMDAPP/$sesFile" ) ; done < <( LC_ALL=C sort -u "$MMDAPP/.local/agents/session-scopes.index" )
 	[ "${#sesFiles[@]}" -gt 0 ] || return 0
 	LC_ALL=C awk -v productWanted="$filterProduct" -v contactWanted="$filterContact" -v tierNeeded="$filterTier" -v rowLabel=SESSION -v stateKey=status -v nameKey=session-id -v scopedOnly=yes \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductItems.awk" <( AgentsToolsContactsProductMap map 2> /dev/null ) "${sesFiles[@]}"

@@ -123,5 +123,17 @@ rigRun --find-rig-client "$rigPrintA"
 rigAssert "where it cannot be rebuilt either, the lookup is refused and prints no row" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 chmod 755 "$rigWs/.local/agents"
 
+echo "-- 7. a hit forks nothing once the clock is read --"
+mkdir -p "$rigTmp/shim" "$rigTmp/hit"
+for rigCommand in date awk ; do
+	rigReal="$( PATH=/usr/bin:/bin command -v "$rigCommand" )" || rigRefuse "this machine has no $rigCommand"
+	printf '#!/bin/sh\nprintf "%s\\n" >> "%s/fork.log"\nexec %s "$@"\n' "$rigCommand" "$rigTmp" "$rigReal" > "$rigTmp/shim/$rigCommand" && chmod +x "$rigTmp/shim/$rigCommand" || rigRefuse "a command shim could not be written"
+done
+printf 'stamp:%s fields:rig\nrow-a\nrow-b\n' "$( date +%s )" > "$rigTmp/hit/kept"
+: > "$rigTmp/fork.log"
+rigHits="$( cd "$rigTmp" && env -i PATH="$rigTmp/shim:/usr/bin:/bin" MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsContactsIndexKeep "$2" /nonexistent.awk rig ; AgentsToolsContactsIndexKeep "$2" /nonexistent.awk rig ; AgentsToolsContactsIndexKeep "$2" /nonexistent.awk rig' rig "$rigHere/contacts/AgentsTools.ContactsIndexKeep.decl.include" "$rigTmp/hit/kept" | LC_ALL=C tr '\n' '/' )"
+rigAssert "three hits in one process answer the rows each time" "$rigHits" "row-a/row-b/row-a/row-b/row-a/row-b/"
+rigAssert "no awk was run, and the clock was read once at most" "$( grep -c -x awk "$rigTmp/fork.log" || : ) $( grep -c -x date "$rigTmp/fork.log" || : )" "0 1"
+
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

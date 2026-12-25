@@ -9,6 +9,7 @@
 ##   6. a record with no wave and no task under `## The order` is printed whole, never left empty
 ##   7. refused, not silent: an item no vault holds, and a wave that is not there
 ##   8. an item another workspace's vault holds is refused with that place named
+##   9. a planning folder lists its backlog files only, in the vault list's row shape
 ## Red before the change: the operation does not exist.
 ## Offline: a rig workspace; no network.
 set -u
@@ -96,6 +97,16 @@ rigRun "$rigTmp/r12" --planning-read planning-20261202T0000Z-far
 rigAssert "its text is read from the vault holding it" "$rigRc $( grep -c '^T901	' "$rigTmp/r12.out" )" "0 1"
 rigRun "$rigTmp/r13" --planning-read planning-20990104T0000Z-nowhere
 rigAssert "a name no vault holds is refused, the search named" "$rigRc $( grep -c 'vault on this machine holds one of that name' "$rigTmp/r13.err" )" "1 1"
+printf '%s\n' '---' 'type: backlog' '---' '' '# Rig backlog' > "$rigWs/todo-sketchpad/backlog/20990104-rig.backlog.md"
+printf '%s\n' '---' 'type: backlog' 'status: closed' '---' '' '# Rig closed backlog' > "$rigWs/todo-sketchpad/backlog/20990104-rig-closed.backlog.md"
+printf '%s\n' '---' 'type: sketch' '---' '' '# Rig sketch' > "$rigWs/todo-sketchpad/backlog/20990104-rig.sketch.md"
+echo "-- 9. a planning folder --"
+rigRun "$rigTmp/r14" --planning-read "$rigWs/todo-sketchpad/backlog"
+rigAssert "the folder lists its two backlog files, and no sprint or sketch" "$rigRc $( grep -c '^20990104-rig' "$rigTmp/r14.out" )" "0 2"
+rigAssert "an unmarked backlog row has unknown status and no measure" \
+	"$( LC_ALL=C grep '^20990104-rig\.backlog\.md	' "$rigTmp/r14.out" )" "$( printf '20990104-rig.backlog.md\tbacklog\tunknown\t-\t-\t0' )"
+rigAssert "a closed backlog row states its status" \
+	"$( LC_ALL=C grep '^20990104-rig-closed\.backlog\.md	' "$rigTmp/r14.out" )" "$( printf '20990104-rig-closed.backlog.md\tbacklog\tclosed\t-\t-\t0' )"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PLANNING READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

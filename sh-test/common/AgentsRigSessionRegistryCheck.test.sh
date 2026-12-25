@@ -84,7 +84,7 @@ rigSay(){ ## body -- one `session` message of the client boss, sent
 rigList(){ ## words... -- `--rig-client-sessions` on the rig; the rows in out
 	rigAs rig team-rig bash "$rigTool" --rig-client-sessions "$@"
 }
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
 printf 'MDAT_RIG_OFFER_PRESET=rig-plain\nMDAT_RIG_OFFER_ALLOW=plain-agent/.skillset-shared\n' >> "$rigTmp/client-boss/ws/.local/.agents/magic-team.agent.env"
 
 echo "-- 1. nothing yet --"

@@ -23,7 +23,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>
 📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
-📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
+📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file|planning-folder> [--wave <n>] [--task <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --list-presets [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --board-queue [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
@@ -148,7 +148,7 @@
 			the builder is given its whole task and never sent to find it. The
 			epic is found as `--epic-read` finds it, and any member may read it.
 
-		--planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
+		--planning-read <planning-item|planning-file|planning-folder> [--wave <n>] [--task <id>]
 			A planning document's tasks, by wave. A planning document is the group
 			whose forms are the epic, the backlog, the sprint and the plan. One
 			WAVE row per wave, then one TAB row per task: id, title, route,
@@ -162,6 +162,8 @@
 			hold is read from the vault of the one workspace holding it, and a name
 			no vault holds, one several hold, a record with no `## The order`, and a
 			wave or a task that is not there are each refused with the reason named.
+			A planning folder lists its `.backlog.md` files in the vault list's row
+			shape and takes no --wave or --task.
 
 		--list-presets [--team-member <team-member>]
 			The presets this workspace knows, one TAB row each under a header row:

@@ -12,7 +12,7 @@
 ## from the build on stdout, where the kept file cannot be written.
 AgentsToolsContactsIndexKeep(){ ## kept file, awk file, fields text, the folders the awk reads...
 	local keepFile="$1" keepAwk="$2" keepFields="$3" keepEvery="${MDAT_CONTACTS_INDEX_SECONDS:-900}" keepWanted="${MMDAPP:-/nonexistent}/.local/agents/contacts-index.wanted"
-	local keepStale="" keepFirst="" keepStamp keepFolder keepPath keepList="" keepTemp keepInputs=()
+	local keepStale="" keepFirst="" keepStamp keepFolder keepPath keepList="" keepTemp keepText keepInputs=()
 	shift 3
 	case "$keepEvery" in ''|*[!0-9]*) keepEvery=900 ;; esac
 	if [ -f "$keepFile" ] && [ -r "$keepFile" ] ; then
@@ -25,11 +25,17 @@ AgentsToolsContactsIndexKeep(){ ## kept file, awk file, fields text, the folders
 			keepStamp="${keepFirst#stamp:}" ; keepStamp="${keepStamp%% *}"
 			case "$keepStamp" in
 				''|*[!0-9]*) keepStale=yes ;;
-				*) [ "$keepStamp" -gt "$(( $( date +%s ) - keepEvery ))" ] || keepStale=yes ;;
+				*)
+					## The clock is read once a process, the seconds since then are the shell's own count.
+					[ -n "${agentsContactsNowBase:-}" ] || { agentsContactsNowBase="$( date +%s )" ; agentsContactsNowStart="$SECONDS" ; }
+					[ "$keepStamp" -gt "$(( agentsContactsNowBase + SECONDS - agentsContactsNowStart - keepEvery ))" ] || keepStale=yes
+				;;
 			esac
 		fi
 		if [ -z "$keepStale" ] ; then
-			awk 'NR > 1 && $0 != ""' "$keepFile"
+			IFS= read -r -d '' keepText < "$keepFile" || :
+			case "$keepText" in *$'\n'*) keepText="${keepText#*$'\n'}" ;; *) keepText="" ;; esac
+			[ -z "$keepText" ] || printf '%s\n' "${keepText%$'\n'}"
 			return 0
 		fi
 	fi

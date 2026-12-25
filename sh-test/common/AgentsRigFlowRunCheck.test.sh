@@ -93,7 +93,7 @@ rigLogLast(){ ## offer id -- the last words of its log on the rig, without the t
 rigIsLogged(){ ## offer id, words -- whether the log of the offer ends in those words
 	[ "$( rigLogLast "$1" )" = "$2" ]
 }
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
 printf "MDAT_RIG_OFFER_ALLOW=plain-agent/.skillset-shared\nMDAT_RIG_OFFER_PRESET=rig-plain\n" >> "$rigTmp/client-boss/ws/.local/.agents/magic-team.agent.env"
 
 echo "-- 1. the flow runs --"

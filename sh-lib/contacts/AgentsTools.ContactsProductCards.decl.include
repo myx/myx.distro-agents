@@ -14,24 +14,23 @@ AgentsToolsContactsProductCardsFile(){
 
 ## --product-cards-refresh: the search of the setting MDAT_PRODUCT_CARDS_CQL, once, becomes the cache. rc 1, and the cache as it was, where the setting is empty, the search fails or it returns no page.
 AgentsToolsContactsProductCardsRefresh(){ ## the operation
-	local refOp="$1" refCql refRows refCache refNew refErr refRc=0
+	local refOp="$1" refCql refRows refCache refNew refRc=0
 	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $refOp: takes no argument" >&2 ; return 1 ; }
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	refCql="$( AgentsToolsConfigOption magic-team --select MDAT_PRODUCT_CARDS_CQL 2> /dev/null || : )"
 	[ -n "$refCql" ] || { echo "$MDSC_CMD: ⛔ ERROR: $refOp: the setting MDAT_PRODUCT_CARDS_CQL is empty -- it holds the Confluence search (CQL) that finds the product cards" >&2 ; return 1 ; }
 	refCache="$( AgentsToolsContactsProductCardsFile )"
-	mkdir -p "${refCache%/*}" "${MMDAPP:?}/.local/temp" || return 1
-	refErr="$( mktemp "$MMDAPP/.local/temp/product-cards.XXXXXX" )" || return 1
-	refRows="$( DistroAgentsAtlassian.fn.sh --confluence-page-search "$refCql" --limit 100 2> "$refErr" )" || refRc=$?
+	mkdir -p "${refCache%/*}" || return 1
+	## The search prints its own notes on standard error. They are read with its rows, where only the rows of a page count, and shown as they are where the search fails.
+	refRows="$( DistroAgentsAtlassian.fn.sh --confluence-page-search "$refCql" --limit 100 2>&1 )" || refRc=$?
 	if [ "$refRc" -ne 0 ] ; then
-		cat "$refErr" >&2 ; rm -f -- "$refErr"
+		printf '%s\n' "$refRows" >&2
 		echo "$MDSC_CMD: ⛔ ERROR: $refOp: the search ended $refRc -- the cache is as it was" >&2
 		return 1
 	fi
-	rm -f -- "$refErr"
-	refRows="$( printf '%s\n' "$refRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCards.awk" | LC_ALL=C sort -t "$( printf '\t' )" -k1,1 )"
+	refRows="$( printf '%s\n' "$refRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsProductCards.awk" | LC_ALL=C sort -t $'\t' -k1,1 )"
 	[ -n "$refRows" ] || { echo "$MDSC_CMD: ⛔ ERROR: $refOp: the search returned no page -- the cache is as it was" >&2 ; return 1 ; }
-	refNew="$refCache.new.$$"
+	refNew="$( mktemp "$refCache.XXXXXX" )" || return 1
 	printf '%s\n' "$refRows" > "$refNew" && mv -f -- "$refNew" "$refCache" || { rm -f -- "$refNew" ; return 1 ; }
 	printf 'PRODUCT-CARDS: %s pages\n' "$( printf '%s\n' "$refRows" | awk 'END { print NR ; }' )"
 }

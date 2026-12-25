@@ -47,6 +47,8 @@ case "$1" in
 		## The words of conversationThreads that may name the request thread: an explicit --conversation, a relayed `# arrived on:` line and an item's header.
 		local requestWords=""
 		local sessionThreadMode="magic-team"
+		## The project selector words and the product ids a start gives the session's scope.
+		local sessionSelectorWords=() sessionProductsSaid=""
 		## Free text for the opening post title, only ever a printf argument.
 		local sessionNameOrComment=""
 		local sessionNew=""
@@ -241,6 +243,19 @@ case "$1" in
 					sessionNew="true"
 					shift
 				;;
+				--session-products)
+					if [ -z "${2:-}" ] ; then
+						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-products requires <ids, comma list>" >&2
+						set +e ; return 1
+					fi
+					type AgentsToolsSessionProductsOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionScope.decl.include"
+					AgentsToolsSessionProductsOk "$2" || {
+						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-products: <ids> is a comma list of product ids, lowercase letters, digits and hyphens: $2" >&2
+						set +e ; return 1
+					}
+					sessionProductsSaid="$2"
+					shift 2
+				;;
 				--session-id)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-id requires <session-id>" >&2
@@ -314,6 +329,25 @@ case "$1" in
 					parentNoneSaid="true"
 					shift
 				;;
+				--select-*|--filter-*|--remove-*)
+					type AgentsToolsProjectSelectorWordOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.ProjectSelector.decl.include"
+					AgentsToolsProjectSelectorWordOk "$1" || {
+						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid option: $1" >&2
+						set +e ; return 1
+					}
+					sessionSelectorWords+=( "$1" )
+					if AgentsToolsProjectSelectorWordTakesValue "$1" ; then
+						case "${2:-}" in ''|-*)
+							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $1 takes a value -- nothing was started" >&2
+							set +e ; return 1
+						;;
+						esac
+						sessionSelectorWords+=( "$2" )
+						shift 2
+					else
+						shift
+					fi
+				;;
 				--reports-to)
 					type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 					if ! AgentsToolsRunRouteValid "${2:-}" ; then
@@ -362,7 +396,7 @@ case "$1" in
 			esac
 		done
 		if [ -z "$callerName" ] ; then
-			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: syntax is <agent-or-meta-name> [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--tracked-item <board-item-name>] [--tracking-name <tracking-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--session-id <session-id>|--session-new] [--conversation <channel>:<thread-ts>]... [--routine <selector>|--routine-default] [--calling-member <team-member>] [--parent-session <session-id>|--parent-none] [--parent-member <team-member>] [--restarted-from <spawn-id>] [--start-context spawned|inline|joined] [--security-tier private|system|shared|public] [--reports-to <address>] [--review-by <reviewer>] [--checklist-item <text>]... [--wait]" >&2
+			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: syntax is <agent-or-meta-name> [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--tracked-item <board-item-name>] [--tracking-name <tracking-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--session-id <session-id>|--session-new] [--session-products <ids, comma list>] [<project selector words>...] [--conversation <channel>:<thread-ts>]... [--routine <selector>|--routine-default] [--calling-member <team-member>] [--parent-session <session-id>|--parent-none] [--parent-member <team-member>] [--restarted-from <spawn-id>] [--start-context spawned|inline|joined] [--security-tier private|system|shared|public] [--reports-to <address>] [--review-by <reviewer>] [--checklist-item <text>]... [--wait]" >&2
 			set +e ; return 1
 		fi
 		if [ -n "$routineSelector" ] && [ "$routineDefault" = "true" ] ; then
@@ -871,6 +905,7 @@ case "$1" in
 		export MDAT_SPAWN_CALLER_WAITS="$waitMode"
 
 		local sessionId="$MDAT_SPAWN_SESSION_ID" sessionOfCaller=""
+		local sessionOwnId="${spawnRunId:-$MDAT_SPAWN_SESSION_ID}"
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		if [ -n "$joinSessionId" ] ; then
 			sessionId="$joinSessionId"
@@ -1098,7 +1133,7 @@ case "$1" in
 		## The tier is recorded once; a later run of the session keeps it.
 		type AgentsToolsSessionTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.decl.include"
 		## A JOIN INTO A SESSION WITH NO FOLDER OF ITS OWN STILL STARTS: this call makes the session's folder as it makes its own run's.
-		[ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] || { AgentsToolsSessionStoreSessionFolderInto sessionJoinDir "$MMDAPP" "$sessionId" && { [ -d "$sessionJoinDir" ] || mkdir -p "$sessionJoinDir" ; } ; } || :
+		[ "$sessionId" = "$sessionOwnId" ] || { AgentsToolsSessionStoreSessionFolderInto sessionJoinDir "$MMDAPP" "$sessionId" && { [ -d "$sessionJoinDir" ] || mkdir -p "$sessionJoinDir" ; } ; } || :
 		AgentsToolsSessionTier "$sessionId" "$securityTier" || {
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the security tier $securityTier could not be recorded for session $sessionId -- nothing was started" >&2
 			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
@@ -1106,13 +1141,19 @@ case "$1" in
 			set +e ; return 1
 		}
 		[ -z "$sessionStateDir" ] || export MDAT_SESSION_FOLDER="$sessionStateDir"
+		## The project selector words a start gives the session go into its registration, unchanged; the record below carries them as
+		## its project scope, and the kept index names the record, so --product-sessions lists the session.
+		if [ ${#sessionSelectorWords[@]} -gt 0 ] ; then
+			type AgentsToolsSessionProjectsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+			AgentsToolsSessionProjectsAppend "$sessionId" "${sessionSelectorWords[@]}" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the session's project selector words could not be recorded" >&2
+		fi
 		[ "$dispatchDocMode" = "none" ] && [ "$waitMode" = "true" ] || outputFile="$sessionStateDir/session.log"
 
 		type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
 		local spawnDescriptionKept="" sessionCommentKept="" sessionTitleRoutine="" sessionTitleItem=""
 		spawnDescriptionKept="$( AgentsToolsTaskTextKept "$spawnDescription" )"
 		sessionCommentKept="$( AgentsToolsTaskTextKept "$sessionNameOrComment" )"
-		if [ -z "$sessionCommentKept" ] && [ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] ; then
+		if [ -z "$sessionCommentKept" ] && [ "$sessionId" = "$sessionOwnId" ] ; then
 			if [ -n "$trackedItemName" ] ; then
 				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 				sessionTitleItem="$( AgentsToolsItemDecisions "$trackedItemName" )" || :
@@ -1170,7 +1211,7 @@ case "$1" in
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		AgentsToolsSessionStoreSessionPartInto sessionThreadRecord "$MMDAPP" "$sessionId" session.thread || :
 		local sessionJoined="" sessionTrackChannel="" sessionPrintback="" sessionTrack=""
-		[ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] || sessionJoined="true"
+		[ "$sessionId" = "$sessionOwnId" ] || sessionJoined="true"
 		type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
 		sessionTrackChannel="$( AgentsToolsEventTrackChannel )"
 		type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
@@ -1220,7 +1261,7 @@ case "$1" in
 		[ -z "$sessionThread" ] || export MDAT_SESSION_THREAD="$sessionThread"
 		export MDAT_SESSION_ID="$sessionId"
 		## The join's purpose becomes the chapter unless an executor set one (chapter.join lists join texts).
-		if [ "$sessionId" != "$MDAT_SPAWN_SESSION_ID" ] && [ -n "$spawnDescriptionKept$sessionCommentKept" ] ; then
+		if [ "$sessionId" != "$sessionOwnId" ] && [ -n "$spawnDescriptionKept$sessionCommentKept" ] ; then
 			local joinChapterDir="" joinChapterNow="" joinChapterText="$callerName: ${spawnDescriptionKept:-$sessionCommentKept}"
 			AgentsToolsSessionStoreSessionFolderInto joinChapterDir "$MMDAPP" "$sessionId" || :
 			{ IFS= read -r joinChapterNow < "$joinChapterDir/chapter" ; } 2> /dev/null || joinChapterNow=""
@@ -1229,7 +1270,7 @@ case "$1" in
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the chapter of $sessionId could not be written" >&2
 			fi
 		fi
-		if [ "$sessionId" != "$MDAT_SPAWN_SESSION_ID" ] && [ -z "$sessionTrack" ] && [ -z "$workDutyDispatchFile" ] && ! { type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" ; AgentsToolsDutyRoutine "$routineFilePath" && AgentsToolsSessionMemberHasRecord "$sessionId" "$callerName" ; } ; then
+		if [ "$sessionId" != "$sessionOwnId" ] && [ -z "$sessionTrack" ] && [ -z "$workDutyDispatchFile" ] && ! { type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" ; AgentsToolsDutyRoutine "$routineFilePath" && AgentsToolsSessionMemberHasRecord "$sessionId" "$callerName" ; } ; then
 			## Said to the member making this call where it can be addressed, never to the one that joined.
 			local joinedArgs=( "$callerName" "$sessionThread" --identity-bot ) joinedTo="" joinedLine=""
 			type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
@@ -1280,7 +1321,7 @@ case "$1" in
 		local eventTrackStartedBy="-" eventTrackSessionId="-" eventTrackJoined="${sessionId:0:8}" eventTrackSessionThreadNow=""
 		type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
 		AgentsToolsEventTrackThreadOfInto eventTrackSessionThreadNow "$sessionId"
-		if [ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] ; then
+		if [ "$sessionId" = "$sessionOwnId" ] ; then
 			eventTrackStartedBy="$callerName" ; eventTrackSessionId="${sessionId:0:8}" ; eventTrackJoined="-"
 		elif [ -n "$sessionOfCaller" ] && [ -z "$eventTrackSessionThreadNow" ] ; then
 			eventTrackStartedBy="${spawnStartedBy:-session ${parentSessionId:0:8}}" ; eventTrackSessionId="${sessionId:0:8}" ; eventTrackJoined="-"
@@ -1421,7 +1462,7 @@ case "$1" in
 			## One stack frame a line, bottom first; a joining run keeps the session's frames.
 			if [ -n "$routineStackLines" ] ; then
 				local routineStackHeld=""
-				if [ "$sessionId" != "$MDAT_SPAWN_SESSION_ID" ] ; then
+				if [ "$sessionId" != "$sessionOwnId" ] ; then
 					type AgentsToolsRoutineStack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.decl.include"
 					routineStackHeld="$( AgentsToolsSessionRoutineStackLines "$sessionId" )"
 				fi
@@ -1445,6 +1486,9 @@ case "$1" in
 			[ -z "$trackedItemName" ] || printf 'spawned-by: %s\n' "${trackedItemName%.md}"
 			## The scope of the item is the scope of the session: the same lines, so a session is listed by project and product as the item is.
 			[ -z "$spawnScopeLines" ] || printf '%s\n' "$spawnScopeLines"
+			## The scope a start names on the command line, where no item carried one: the record's own selector and product lines.
+			[ ${#sessionSelectorWords[@]} -eq 0 ] || printf 'mdsc-project-selector: %s\n' "${sessionSelectorWords[*]}"
+			[ -z "$sessionProductsSaid" ] || printf 'item-products: %s\n' "$sessionProductsSaid"
 			printf '%s\n' "---"
 			printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
 		} | AgentsSpawnRecordWrite "$sandboxTracking" || {
@@ -1454,7 +1498,11 @@ case "$1" in
 			set +e ; return 1
 		}
 		## A record that carries a scope is named in the kept index, which `--product-sessions` reads.
-		[ -z "$spawnScopeLines" ] || AgentsToolsSpawnScopeIndexAdd "$sandboxTracking" || :
+		if [ -z "$spawnScopeLines" ] ; then
+			[ ${#sessionSelectorWords[@]} -eq 0 ] && [ -z "$sessionProductsSaid" ] || AgentsToolsSpawnScopeIndexAdd "$sandboxTracking" || :
+		else
+			AgentsToolsSpawnScopeIndexAdd "$sandboxTracking" || :
+		fi
 		local spawnClaimAt
 		for (( spawnClaimAt = 0 ; spawnClaimAt < ${#agentsTempClaimed[@]} ; spawnClaimAt++ )) ; do
 			[ "${agentsTempClaimed[$spawnClaimAt]}" != "$spawnStartRecord" ] || agentsTempClaimed[$spawnClaimAt]=""

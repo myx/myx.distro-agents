@@ -80,7 +80,7 @@ rigOffer(){ ## place -- an offer from the rig to the client boss, its id in rigO
 	rigIn="$rigTmp/brief.txt" rigAs rig team-rig bash "$rigTool" --rig-client-offer --client boss-laptop --kind plain-agent --place "$1" --seconds 600 ; rigIn=""
 	rigOfferId="$( sed -n 's/^RIG-OFFER: \([^ ]*\) .*/\1/p' "$rigTmp/out" )"
 }
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
 mkdir -p "$rigTmp/rbin"
 printf '#!/bin/sh\ncat >> "%s/notices.txt"\n' "$rigTmp" > "$rigTmp/rbin/notify-stub" ; chmod +x "$rigTmp/rbin/notify-stub"
 printf '#!/bin/sh\ncat > /dev/null\nexit 7\n' > "$rigTmp/rbin/notify-fail" ; chmod +x "$rigTmp/rbin/notify-fail"

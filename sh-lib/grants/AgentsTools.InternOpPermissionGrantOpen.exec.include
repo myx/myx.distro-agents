@@ -124,7 +124,7 @@
 		## A standing grant for a contact is an `allows:` entry of its record, written by the contacts store once.
 		if [ "$grantKind" = "contact" ] ; then
 			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
-			AgentsToolsContactsAccessllowAdd "${grantOwner#contact:}" "contact:$grantTool:$grantTarget:$grantBy:${grantStamp:-$( date -u +%Y%m%dT%H%M%SZ )}" "$grantNatural" || {
+			AgentsToolsContactsAccessAllowAdd "${grantOwner#contact:}" "contact:$grantTool:$grantTarget:$grantBy:${grantStamp:-$( date -u +%Y%m%dT%H%M%SZ )}" "$grantNatural" || {
 				echo "$MDSC_CMD: ⛔ ERROR: can't write the grant for $grantRefusal into the record of $grantOwner, so nothing is granted" >&2
 				set +e ; return 1
 			}

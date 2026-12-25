@@ -100,7 +100,7 @@ for rigName in magic-coordinator keeper-rig keeper-two ; do
 	printf '%s\t%s\tsource-symlink\t%s\t%s\n' "$rigName" "$rigWs" "myx/pkg/skillset/$rigName" "$rigSkills/$rigName" >> "$rigHome/.agents/magic-team/members.registry"
 done
 printf 'ws-here\t%s\n' "$rigWs" > "$rigHome/.agents/magic-team/directories.registry"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records what it was given.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_SESSION_ID"' \
@@ -288,7 +288,7 @@ rigWaitFor 30 test "$( ls "$rigSc" | grep -c '^done\.' )" -ge 5
 rigAssert "its task says it failed" "$( grep -l -x -F 'The session has failed: every run of it died on its start.' "$rigSc"/brief.* 2> /dev/null | grep -c . )" "1"
 rigMadeBefore="$( rigMade )"
 rigRun /dev/null "$rigJoinOp" --session-id s-foreign
-rigAssert "one of another host: refused, and says what it reads" "$rigRc $( grep -c 'session s-foreign reads unknown-foreign, which is none of finished, running, starting, waiting, unclosed and failed, the states it is offered for -- nothing was started' "$rigTmp/err" ) [$( rigMade )]" "1 1 [$rigMadeBefore]"
+rigAssert "one of another host: refused, and says what it reads" "$rigRc $( grep -c 'session s-foreign reads unknown-foreign, which is none of finished, running, starting, waiting, ready, unclosed and failed, the states it is offered for -- nothing was started' "$rigTmp/err" ) [$( rigMade )]" "1 1 [$rigMadeBefore]"
 rigJoinedBefore="$( grep -c -F 'assess the session, unblock it interactively and report' "$rigSc/bodies" 2> /dev/null || : )"
 rigRun /dev/null "$rigJoinOp" --session-id s-nothread
 rigAssert "one with no Slack thread: joined all the same, on the session's own id" "$rigRc $( awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/out" )" "0 join s-nothread magic-coordinator"

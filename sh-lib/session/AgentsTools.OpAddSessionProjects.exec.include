@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpAddSessionProjects.exec.include -- the --add-session-projects operation. Its body, sourced from its own arm of
+## DistroAgentsSession.fn.sh. Words: the project selector words to append to the calling session's own registration, unchanged, and
+## to its record as the project scope.
+##
+
+shift
+if [ $# -eq 0 ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: syntax is <project selector words> -- nothing was done" >&2
+	set +e ; return 1
+fi
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+local projMember=""
+AgentsToolsActingMemberInto projMember
+if [ -z "$projMember" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: a call from no member's session -- the operation acts as the member whose session it is called from. Nothing was done." >&2
+	set +e ; return 1
+fi
+local projSession=""
+type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
+AgentsToolsThisSessionNeedSession --add-session-projects projSession || { set +e ; return 1 ; }
+type AgentsToolsProjectSelectorWordsOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.ProjectSelector.decl.include"
+AgentsToolsProjectSelectorWordsOk "$@" || {
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: not a project selector (a word of ListDistroProjects, a value-taking word followed by its value): $* -- nothing was done" >&2
+	set +e ; return 1
+}
+type AgentsToolsSessionProjectsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionProjects.decl.include"
+AgentsToolsSessionProjectsAppend "$projSession" "$@" || {
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: the session's registration could not be written -- nothing was done" >&2
+	set +e ; return 1
+}
+type AgentsToolsSessionScopeRecordAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionScope.decl.include"
+AgentsToolsSessionScopeRecordAdd "$projSession" mdsc-project-selector "$*" || {
+	echo "$MDSC_CMD: ⛔ ERROR: --add-session-projects: the session has no spawn record to carry its scope -- nothing was done" >&2
+	set +e ; return 1
+}

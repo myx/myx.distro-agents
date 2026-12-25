@@ -48,7 +48,7 @@ rigGate(){ ## contact, operation, workspace, project, [verb group] -- the answer
 	printf '%s|%s' "$gateRc" "$gateOut"
 }
 rigAllow(){ ## contact id, tool, target, signer -- a standing grant written by the owner of the record
-	rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd "$1" "contact:$2:$3:$4:20261223T000000Z" "$3"' rig "$1" "$2" "$3" "$4" > /dev/null || rigRefuse "a grant of the rig could not be written: $( cat "$rigTmp/err" )"
+	rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd "$1" "contact:$2:$3:$4:20261223T000000Z" "$3"' rig "$1" "$2" "$3" "$4" > /dev/null || rigRefuse "a grant of the rig could not be written: $( cat "$rigTmp/err" )"
 }
 rigContact --id ada --name Ada --email ada@example.org
 rigContact --id cleo --name Cleo --email cleo@example.org --tier tier-client

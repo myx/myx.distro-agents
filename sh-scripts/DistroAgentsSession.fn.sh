@@ -270,6 +270,18 @@ DistroAgentsSession(){
 			return $?
 		;;
 
+		## Appends project selector words to the calling session's registration and its scope record: <words>.
+		--add-session-projects)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpAddSessionProjects.exec.include"
+			return $?
+		;;
+
+		## Adds product ids to the calling session's scope record: <ids, comma list>.
+		--add-session-products)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpAddSessionProducts.exec.include"
+			return $?
+		;;
+
 		## The session's title and chapter (T4): the executor's own front, AgentExecutorTools.fn.sh.
 		## DistroAgentsSessionMoved keeps both names as its stubs.
 

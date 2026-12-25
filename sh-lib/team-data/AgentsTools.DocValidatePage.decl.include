@@ -13,5 +13,5 @@ AgentsToolsDocValidatePage(){ ## page file, name to show, kind
 	pageContract="$( AgentsToolsDocValidateContractFile "$3" )" || { echo "$2:1: validator: the kind $3 has no contract" ; return 1 ; }
 	pageSpec="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractSections.awk" "$pageContract" )"
 	[ -n "$pageSpec" ] || { echo "$2:1: validator: the contract of $3 has no sections table" ; return 1 ; }
-	LC_ALL=C awk -v sectionSpec="$pageSpec" -v shownName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractCheck.awk" "$1"
+	sectionSpec="$pageSpec" shownName="$2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsPageContractCheck.awk" "$1"
 }

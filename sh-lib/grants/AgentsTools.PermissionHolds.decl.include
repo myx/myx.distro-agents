@@ -797,10 +797,33 @@ AgentsToolsPermissionFreeReadSeats(){ ## member
 	printf '%s' "$seatOut"
 }
 
+## (c), (d), (e): prints the layer through which the grants of the session give the member, or a contact, the call, never a once: rc 0; else rc 1.
+AgentsToolsPermissionSessionHolds(){ ## member, tool, natural target, session id
+	local sessMember="$1" sessTool="$2" sessTarget="$3" sessSession="${4:-}" sessDir sessStore sessFound
+	[ -n "$sessSession" ] && [ -n "${MMDAPP:-}" ] || return 1
+	case "$sessSession" in */*|.|..) return 1 ;; esac
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	while IFS= read -r sessDir ; do
+		[ -n "$sessDir" ] || continue
+		AgentsToolsSessionStoreSessionFolderInto sessStore "$MMDAPP" "$sessDir" || continue
+		sessFound="$( AgentsToolsPermissionGrantScan "$sessStore" "$sessMember" "$sessTool" "$sessTarget" hold )" || continue
+		AgentsToolsPermissionGrantLayer "${sessFound#* }"
+		printf ' %s' "$sessFound"
+		return 0
+	done <<< "$( AgentsToolsPermissionRelatedStores "$sessSession" )"
+	## The session and task grants of its other runs on the same board item, which a restart keeps.
+	if sessFound="$( AgentsToolsPermissionItemRunsScan "$sessMember" "$sessTool" "$sessTarget" "$sessSession" )" ; then
+		AgentsToolsPermissionGrantLayer "${sessFound#* }"
+		printf ' %s' "$sessFound"
+		return 0
+	fi
+	return 1
+}
+
 ## Prints the layer through which the member holds the call, rc 0; else rc 1.
 AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optional)
 	local holdMember="$1" holdTool="$2" holdTarget="$3" holdSession="${4:-}"
-	local holdRoot holdVerb holdGlob holdPattern holdLayer holdRowTool holdRowTools holdRowTarget holdPurpose holdDir holdStore holdFound holdSandbox="" holdUnset=""
+	local holdRoot holdVerb holdGlob holdPattern holdLayer holdRowTool holdRowTools holdRowTarget holdPurpose holdSandbox="" holdUnset=""
 	[ -n "$holdMember" ] && [ -n "$holdTool" ] || return 1
 	if AgentsToolsPermissionIsHumanOwner "$holdMember" ; then
 		printf 'human-owner'
@@ -835,6 +858,14 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 			case "$holdTarget" in
 				/*) ! AgentsToolsGrantsCeilingPlace "${MMDAPP:-}" "$holdTarget" > /dev/null || return 1 ;;
 			esac
+		;;
+	esac
+	## A contact holds what its own standing grants and its session's grants reach, and nothing of a team member's floor or rows.
+	case "$holdMember" in
+		contact:?*)
+			AgentsToolsPermissionContactAllows "$holdMember" "$holdTool" "$holdTarget" && return 0
+			AgentsToolsPermissionSessionHolds "$holdMember" "$holdTool" "$holdTarget" "$holdSession"
+			return $?
 		;;
 	esac
 	case "$holdTool" in
@@ -898,25 +929,7 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 	esac
 	## The routine this session runs, for its run only.
 	! AgentsToolsPermissionRoutineHolds "$holdMember" "$holdTool" "$holdTarget" "$holdSession" || return 0
-	## (c), (d), (e): the session's grants, never a once.
-	[ -n "$holdSession" ] && [ -n "${MMDAPP:-}" ] || return 1
-	case "$holdSession" in */*|.|..) return 1 ;; esac
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	while IFS= read -r holdDir ; do
-		[ -n "$holdDir" ] || continue
-		AgentsToolsSessionStoreSessionFolderInto holdStore "$MMDAPP" "$holdDir" || continue
-		holdFound="$( AgentsToolsPermissionGrantScan "$holdStore" "$holdMember" "$holdTool" "$holdTarget" hold )" || continue
-		AgentsToolsPermissionGrantLayer "${holdFound#* }"
-		printf ' %s' "$holdFound"
-		return 0
-	done <<< "$( AgentsToolsPermissionRelatedStores "$holdSession" )"
-	## The session and task grants of its other runs on the same board item, which a restart keeps.
-	if holdFound="$( AgentsToolsPermissionItemRunsScan "$holdMember" "$holdTool" "$holdTarget" "$holdSession" )" ; then
-		AgentsToolsPermissionGrantLayer "${holdFound#* }"
-		printf ' %s' "$holdFound"
-		return 0
-	fi
-	return 1
+	AgentsToolsPermissionSessionHolds "$holdMember" "$holdTool" "$holdTarget" "$holdSession"
 }
 
 ## `<member> <layer>` for each participant holding the call, the human-owner always last: the chain a request goes up.

@@ -60,7 +60,6 @@ rigAssert "and they are the project, its product and the key’s products" "$( r
 echo "-- 4. the kept index of the records that carry a scope --"
 mkdir -p "$rigWs/.local/agents/spawned/trk"
 printf '%s\n' '---' 'session-id: s9' '---' > "$rigWs/.local/agents/spawned/trk/sp-9.spawn.md"
-rigAssert "the index file is in the agents folder of the workspace" "$( rigIn "AgentsToolsSpawnScopeIndexFile" )" "$rigWs/.local/agents/session-scopes.index"
 rigIn "AgentsToolsSpawnScopeIndexAdd '$rigWs/.local/agents/spawned/trk/sp-9.spawn.md'" > /dev/null
 rigIn "AgentsToolsSpawnScopeIndexAdd '$rigWs/.local/agents/spawned/trk/sp-9.spawn.md'" > /dev/null
 rigIn "AgentsToolsSpawnScopeIndexAdd '$rigWs/.local/agents/spawned/trk/sp-none.spawn.md'" > /dev/null

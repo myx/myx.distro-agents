@@ -1,7 +1,7 @@
 ## The holders of a scope. Takes the person records, as many as given, and the variables `tierNeeded` (the lowest tier that holds) and `scopeWords` (scope words, blank between, none for the team alone). The one rule, the same as
 ## AgentsToolsContactsTiersTierFor: the tier a contact stands at for a scope word is its own entry for that word (`scope-tiers: <word>=<tier>,...`), even where that is lower than its team tier, else its team tier (`tier:`),
 ## else tier-contact for a member of an organisation, else none. A contact holds where it stands at least at `tierNeeded` for the team (no word given) or for any of the words. Any number of contacts hold.
-## Prints a row for each, `<contact id> <its highest tier there> <team or the word>`, a TAB between, in the order of the files. A record that has no contact id gives none.
+## Prints a row for each, `HOLDER: <contact id>` TAB `<its highest tier there>` TAB `<team or the word>`, in the order of the files. A record that has no contact id gives none.
 function rankOf( tierWord ) {
 	if ( tierWord == "tier-contact" ) return 2 ;
 	if ( tierWord == "tier-client" ) return 3 ;
@@ -33,7 +33,7 @@ function flushPerson(   baseTier, bestRank, bestTier, bestVia, wordAt, gotTier, 
 				if ( gotTier != "" && rankOf( gotTier ) > bestRank ) { bestRank = rankOf( gotTier ) ; bestTier = gotTier ; bestVia = viaWord ; }
 			}
 		}
-		if ( bestTier != "" && bestRank >= rankNeeded ) printf "%s\t%s\t%s\n", contactId, bestTier, bestVia ;
+		if ( bestTier != "" && bestRank >= rankNeeded ) printf "HOLDER: %s\t%s\t%s\n", contactId, bestTier, bestVia ;
 	}
 	contactId = "" ; personTier = "" ; scopeEntries = "" ; personOrg = "" ;
 }

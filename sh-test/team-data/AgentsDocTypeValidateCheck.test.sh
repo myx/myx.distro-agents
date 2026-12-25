@@ -43,6 +43,8 @@ rigKindFaultsSeen=""
 for rigContract in "$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-team/contracts"/*-item.*.contract.format.md ; do
 	rigKind="${rigContract##*/}" ; rigKind="${rigKind%.contract.format.md}"
 	rigKinds=$(( rigKinds + 1 ))
+	## A page kind (confluence-item.*) is a page body checked by its sections table, never a document with a front matter: AgentsProductCardContractCheck holds it.
+	case "$rigKind" in confluence-item.*) continue ;; esac
 	printf '%s\n' '---' '---' > "$rigDocsDir/${rigKind#*.}-20261001T1000Z-a.md"
 	rigWant=1
 	[ "$( awk '

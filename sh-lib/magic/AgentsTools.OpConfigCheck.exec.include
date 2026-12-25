@@ -78,7 +78,7 @@
 				type AgentsToolsRigLinkCarrierClass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
 				if [ "$( AgentsToolsRigLinkCarrierClass "$configRigUrl" 2> /dev/null )" = clear-text ] ; then
 					echo "MDAT_RIG_URL: WARN"
-					echo "  warn: $( AgentsToolsRigLinkClearTextSentence )"
+					echo "  warn: the carrier of MDAT_RIG_URL is clear text on the loopback (http:// or ws://). It is safe only where the forwarded port is itself encrypted, as an ssh forward is. The rig treats every carrier alike after the key proof."
 					echo "  fix:  use https://host, wss://host or ssh://[user@]host[:port], or keep the forward encrypted"
 				fi
 				if [ -f "$MMDAPP/.local/agents/rig-client/key" ] && [ -f "$MMDAPP/.local/agents/rig-client/key.pub" ] ; then

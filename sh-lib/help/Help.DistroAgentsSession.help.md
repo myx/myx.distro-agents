@@ -13,6 +13,8 @@
 📘 syntax: DistroAgentsSession.fn.sh --get-dispatch-text [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --get-uninvited-participants [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --get-session-projects [--team-member <team-member>]
+📘 syntax: DistroAgentsSession.fn.sh --add-session-projects [--team-member <team-member>] <project selector words...>
+📘 syntax: DistroAgentsSession.fn.sh --add-session-products [--team-member <team-member>] <ids, comma list>
 📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]
 📘 syntax: DistroAgentsSession.fn.sh --state-line [--team-member <team-member>] <text...>
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-push [--team-member <team-member>] [<name>]
@@ -164,6 +166,18 @@
 			registration prints nothing and returns 0. Refused, nothing printed, from
 			a call of no member's session or no session, and with any word after the
 			operation.
+
+		--add-session-projects <project selector words...>
+			Appends the given project selector words to the calling session's own
+			registration, unchanged, and adds them as the project scope of its record,
+			so `--product-sessions` lists the session. The words are those of
+			ListDistroProjects; a value-taking word takes its value as the next word.
+			The session's own registration is what `--get-session-projects` rebuilds.
+
+		--add-session-products <ids, comma list>
+			Adds the given product ids to the calling session's scope record, so
+			`--product-sessions` lists the session by them. The ids are lowercase
+			letters, digits and hyphens, a comma list with no empty member.
 
 		--set-session-topic <text...>
 			The title of the session, what it is about: the title in lists and

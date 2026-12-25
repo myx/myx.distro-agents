@@ -364,7 +364,6 @@ AgentsToolsRigLinkHolderStop(){
 	! kill -0 "$stopPid" 2> /dev/null || { echo "${MDSC_CMD:-rig-link}: ⛔ ERROR: the holder $stopPid did not end" >&2 ; return 1 ; }
 }
 
-## The state of the resident holder, a line `<state> [<words>]`, and `stopped` where none runs.
 ## AgentsToolsRigLinkCarrierClass <url>: the class of the carrier a rig URL names: `encrypted` (https, wss, ssh), `local` (local://), `clear-text` (http or ws on the loopback, which is how a forwarded port looks). Nothing, rc 1,
 ## for any other URL, clear text off the loopback included. A label for a person to read, in the link status and the configuration check: after the key proof every carrier is treated alike, and no right depends on this class.
 AgentsToolsRigLinkCarrierClass(){ ## url
@@ -376,16 +375,12 @@ AgentsToolsRigLinkCarrierClass(){ ## url
 	esac
 }
 
-## The one line on standard error that says a carrier sends its traffic in clear text, for the link status and the configuration check.
-AgentsToolsRigLinkClearTextSentence(){
-	printf '%s' 'the carrier of MDAT_RIG_URL is clear text on the loopback (http:// or ws://). It is safe only where the forwarded port is itself encrypted, as an ssh forward is. The rig treats every carrier alike after the key proof.'
-}
-
+## The state of the resident holder, a line `<state> [<words>]`, and `stopped` where none runs. A carrier of the class clear-text is said once on standard error.
 AgentsToolsRigLinkHolderStatus(){
 	local statDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/link" statPid="" statState="" statUrl=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	statUrl="$( AgentsToolsConfigOption magic-team --select MDAT_RIG_URL 2> /dev/null )" || :
-	[ "$( AgentsToolsRigLinkCarrierClass "$statUrl" 2> /dev/null )" != clear-text ] || echo "${MDSC_CMD:-rig-link}: ⚠️ WARNING: $( AgentsToolsRigLinkClearTextSentence )" >&2
+	[ "$( AgentsToolsRigLinkCarrierClass "$statUrl" 2> /dev/null )" != clear-text ] || echo "${MDSC_CMD:-rig-link}: ⚠️ WARNING: the carrier of MDAT_RIG_URL is clear text on the loopback (http:// or ws://). It is safe only where the forwarded port is itself encrypted, as an ssh forward is. The rig treats every carrier alike after the key proof." >&2
 	{ IFS= read -r statPid ; } 2> /dev/null < "$statDir/holder.pid" || :
 	if [ -n "$statPid" ] && kill -0 "$statPid" 2> /dev/null ; then
 		{ IFS= read -r statState ; } 2> /dev/null < "$statDir/state" || :

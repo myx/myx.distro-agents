@@ -99,7 +99,7 @@ rigOffer "Fix the build" "${rigOfferArgs[@]}"
 rigAssert "refused for the grant, and nothing is written" "$rigRc $( grep -c 'grant' "$rigTmp/err" ) $( ls "$rigFlowDir" 2> /dev/null | awk 'END { print NR ; }' )" "1 1 0"
 
 echo "-- 2. with the grant --"
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
 rigOffer $'Fix the build\nof the second line' "${rigOfferArgs[@]}"
 rigOfferId="$( sed -n 's/^RIG-OFFER: \([^ ]*\) .*/\1/p' "$rigTmp/out" )"
 rigAssert "one offer: the id, the client and message number 1" "$rigRc $( sed -n 's/^RIG-OFFER: [^ ]* \(.*\)$/\1/p' "$rigTmp/out" )" "0 boss-laptop 1"

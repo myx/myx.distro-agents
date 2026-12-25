@@ -275,8 +275,8 @@
 📘 syntax: DistroAgentsQuestions.fn.sh --forward-escalation [--team-member <team-member>] <request-id>
 📘 syntax: DistroAgentsGrants.fn.sh --pass-permission [--team-member <team-member>] --to <member> --tool <tool> --target <target> --kind once|session|task [--task <item>] [--session-id <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
-📘 syntax: DistroAgentsGrants.fn.sh --list-permissions [--team-member <team-member>] [--member <member>] [--session-id <id>]
-📘 syntax: DistroAgentsGrants.fn.sh --revoke-permission <ref> [--session-id <id>]
+📘 syntax: DistroAgentsGrants.fn.sh --list-permissions [--team-member <team-member>] [--member <member>|--contact <id>] [--session-id <id>]
+📘 syntax: DistroAgentsGrants.fn.sh --revoke-permission (<ref>|--contact <id> --tool <tool> --target <target>) [--session-id <id>]
 📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]
 📘 syntax: DistroAgentsSession.fn.sh --settle-pending-reply [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]
 📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>
@@ -314,7 +314,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>
 📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
-📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
+📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file|planning-folder> [--wave <n>] [--task <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
 📘 syntax: AgentDispatcherTools.fn.sh --spawn-run [--select-workspace <place-name>] (--routine <selector>|--routine-default) [<DistroAgentsDispatcher.fn.sh --spawn-session options>]
 📘 syntax: AgentDispatcherTools.fn.sh --supervise-rigs
@@ -6530,7 +6530,7 @@
 			after its REFUSAL-ID: the practice the RequestPermission
 			declaration carries, word for word, read from it.
 
-		--list-permissions [--team-member <team-member>] [--member <member>] [--session-id <id>]
+		--list-permissions [--team-member <team-member>] [--member <member>|--contact <id>] [--session-id <id>]
 			Prints one member's effective grants, one per line,
 			TAB-separated: kind (floor, standing, session, task or
 			once), read, write, approve (a write by approval: held
@@ -6543,9 +6543,12 @@
 			--session-id only that session's own, coworking and parent
 			stores. Without --member the caller's own grants are listed;
 			--member names any member's, for magic-coordinator or the
-			console.
+			console. With --contact <id> instead, the standing grants of
+			that contact's record are listed, a row each: `contact`, the
+			tool, the target, `-`, `<granted by>@<time>` and `none`.
+			--contact stands alone, without --member or --session-id.
 
-		--revoke-permission <ref> [--session-id <id>]
+		--revoke-permission (<ref>|--contact <id> --tool <tool> --target <target>) [--session-id <id>]
 			Revokes one session, task or once grant by its reference
 			(refusal-, pass- or set-<id>): a marker is written beside
 			its record, every reader leaves it out from the next check
@@ -6555,7 +6558,12 @@
 			dispatch tracking the item carries them (`ALLOWS-REMOVED:
 			<item>` when they were there), and the revoke is recorded
 			on the item's `## Decisions`. Only magic-coordinator, or
-			the console, may call it.
+			the console, may call it. With --contact <id> --tool <tool>
+			--target <target> in place of a reference, the standing
+			grants of that contact for the tool and target, those of
+			every signer, are taken out of its record, one dated line of
+			the record says it, and `REVOKED: contact:<id> <tool>
+			<target>` is printed. None held is refused.
 
 		--read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]
 			Reads the records AskQuestion leaves, of any kind. With
@@ -7513,6 +7521,20 @@
 			Refused, nothing printed, from a call of no member's session or no session, and
 			with any word after the operation. The tool of the same name, ThisSession, takes
 			it as the operation `get-session-projects` with no parameter.
+
+		--add-session-projects <project selector words...>
+			ThisSession's operation (DistroAgentsSession.fn.sh). Appends the given project
+			selector words to the calling session's own registration, unchanged, and adds
+			them as the project scope of its record, so `--product-sessions` lists the
+			session. The words are those of ListDistroProjects; a value-taking word takes
+			its value as the next word. The session's own registration is what
+			`--get-session-projects` rebuilds.
+
+		--add-session-products <ids, comma list>
+			ThisSession's operation (DistroAgentsSession.fn.sh). Adds the given product ids
+			to the calling session's scope record, so `--product-sessions` lists the session
+			by them. The ids are lowercase letters, digits and hyphens, a comma list with no
+			empty member.
 
 		--set-session-topic <text> [--escalate-wait [--timeout <seconds>]|--escalate-enqueue]
 			ThisSession's operation (DistroAgentsSession.fn.sh). Sets the topic of the

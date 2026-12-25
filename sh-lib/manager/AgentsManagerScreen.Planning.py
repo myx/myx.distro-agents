@@ -1,6 +1,6 @@
 ##
-## AgentsManagerScreen.Planning.py -- the root Planning and Progress: the planning documents of the team's vault, how much
-## each has done, and the main points of its next work.
+## AgentsManagerScreen.Planning.py -- the root Planning and Progress: the team's vault planning documents and proposals,
+## its grooming and daily current-goals notes, its backlog files, how much each has done, and its main points.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -28,6 +28,44 @@ def planningItemLevels(readKey, level, text):
 ROW_FORMS["planning-items"] = {"parse": planningItemLevels}
 
 
+## The dated current-goals notes the grooming and the daily keep in the coordinator's inbox: one row a note.
+def planningGoalLevels(readKey, level, text):
+    rows = []
+    for line in text.splitlines():
+        fields = line.split("\t")
+        if len(fields) < 6 or fields[2] != "note":
+            continue
+        itemName = fields[1]
+        if not (itemName.endswith("-daily-state-and-lock.md") or itemName.endswith("-grooming-state-and-lock.md")):
+            continue
+        row = newRow(itemName, itemName[:-3], "planning-item", False, fields)
+        row["planning"] = {"name": itemName, "type": "current-goals", "status": "live", "done": "-",
+                           "total": "-", "count": 0, "points": []}
+        rows.append(row)
+    return {level: rows}
+
+
+ROW_FORMS["planning-goals"] = {"parse": planningGoalLevels}
+
+
+## The vault's proposal items: one row a proposal that is not closed.
+def planningProposalLevels(readKey, level, text):
+    rows = []
+    for line in text.splitlines():
+        fields = line.split("\t")
+        if len(fields) < 10 or fields[0] != "item" or fields[6] != "proposal" or fields[7] == "closed":
+            continue
+        itemName = fields[3]
+        row = newRow(itemName, itemName[:-3], "planning-item", False, fields)
+        row["planning"] = {"name": itemName, "type": "proposal", "status": fields[7] if fields[7] != "-" else "live",
+                           "done": "-", "total": "-", "count": 0, "points": []}
+        rows.append(row)
+    return {level: rows}
+
+
+ROW_FORMS["planning-proposals"] = {"parse": planningProposalLevels}
+
+
 ## The old epic list, kept for the epic subsection's `--epic-list`: one `<item name> <n> sections` line per epic item.
 def epicSectionLevels(readKey, level, text):
     rows = []
@@ -48,10 +86,22 @@ ROW_FORMS["epics"] = {"parse": epicSectionLevels}
 ## The board's display states, in the order AgentsTools.BoardStates gives them.
 PLANNING_BOARD_STATES = ("running", "review", "blocked", "pending", "backlog", "parked", "retained", "processed", "archived")
 
+## The backlog files live in the workspace's source tree, or in the tooling origin when the workspace has no source tree.
+planningBacklogFolder = os.path.join(os.environ.get("MMDAPP", ""), "source/myx/todo-sketchpad/magic-team-scratchpad/backlog")
+if not os.path.isdir(planningBacklogFolder):
+    planningBacklogFolder = os.path.join(os.environ.get("MDLT_ORIGIN", ""), "myx/todo-sketchpad/magic-team-scratchpad/backlog")
+
 
 ## The planning documents under the root, Epics and sprints, and Planning documents: live only at the root and every
 ## one not closed under a kind's subsection. None until the typed reads answer; the epic list stays a second view.
 def planningRows(state, path):
+    if path and path[-1] == "goals":
+        return state.rows.get(pluginLevel("planning", "goals"))
+    if path and path[-1] == "backlogs":
+        backlogRows = state.rows.get(pluginLevel("planning", "backlogs"))
+        return None if backlogRows is None else [item for item in backlogRows if item["planning"]["status"] != "closed"]
+    if path and path[-1] == "proposals":
+        return state.rows.get(pluginLevel("planning", "proposals"))
     blueprintRows = state.rows.get(pluginLevel("planning"))
     planRows = state.rows.get(pluginLevel("planning", "plans"))
     if blueprintRows is None or planRows is None:
@@ -70,7 +120,16 @@ def planningSummary(state, path, row, form):
     if rows is None:
         return None
     if not rows:
-        lines = [looked("The vault holds no epic item.", BOLD)]
+        if path and path[-1] == "plans":
+            lines = [looked("The vault holds no planning document.", BOLD)]
+        elif path and path[-1] == "goals":
+            lines = [looked("The inbox holds no current-goals note.", BOLD)]
+        elif path and path[-1] == "backlogs":
+            lines = [looked("The sketchpad holds no backlog file.", BOLD)]
+        elif path and path[-1] == "proposals":
+            lines = [looked("The vault holds no proposal.", BOLD)]
+        else:
+            lines = [looked("The vault holds no epic item.", BOLD)]
     else:
         lines = tableSummaryLines(state, ("DOCUMENT", "DONE", "MAIN POINTS", "COUNT"),
                                   [[item["label"], "%s/%s" % (item["planning"]["done"], item["planning"]["total"])
@@ -96,10 +155,10 @@ registerPlugin({
     "mount": "magic-team",
     "root": {"id": "planning", "label": "Planning and Progress", "go": "Planning and Pr~o~gress", "group": "team",
              "when": {"shown": "teamDataHere", "says": "no team data is configured for this workspace"}},
-    "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True), ("plans", "Planning documents", "planning-section", True))},
-    "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}, "planning/plans": {"lines": "planningSummary"}},
-    "derived": {"planning": "planningRows", "planning/epics": "planningRows", "planning/plans": "planningRows"},
-    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item")}},
+    "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True), ("plans", "Planning documents", "planning-section", True), ("goals", "Current goals", "planning-section", True), ("backlogs", "Backlogs", "planning-section", True), ("proposals", "Proposals", "planning-section", True))},
+    "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}, "planning/plans": {"lines": "planningSummary"}, "planning/goals": {"lines": "planningSummary"}, "planning/backlogs": {"lines": "planningSummary"}, "planning/proposals": {"lines": "planningSummary"}},
+    "derived": {"planning": "planningRows", "planning/epics": "planningRows", "planning/plans": "planningRows", "planning/goals": "planningRows", "planning/backlogs": "planningRows", "planning/proposals": "planningRows"},
+    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item", "planning/goals:planning-item", "planning/backlogs:planning-item", "planning/proposals:planning-item")}},
     "reads": {
         ## The live list, one read for each planning type; their rows feed both this root and its epics subsection.
         "list:planning": {"operation": ["--vault-item-list", "epic-blueprint"], "rows": "planning-items", "kind": "planning-blueprint",
@@ -107,9 +166,16 @@ registerPlugin({
         "list:planning/plans": {"operation": ["--vault-item-list", "planning"], "rows": "planning-items", "kind": "planning-plans"},
         "list:planning/epics": {"operation": ["--epic-list"], "rows": "epics", "kind": "epics",
                                "also": ("list:planning", "list:planning/plans")},
+        "list:planning/goals": {"operation": ["--list-inbox-items", "--of", "magic-coordinator", "--type", "note",
+                                               "--include-processed", "--grep", "state-and-lock"], "rows": "planning-goals", "kind": "planning-goals"},
+        "list:planning/backlogs": {"operation": ["--planning-read", planningBacklogFolder], "rows": "planning-items", "kind": "planning-backlogs"},
+        "list:planning/proposals": {"operation": ["--manager-team-data-read", "vault"], "rows": "planning-proposals", "kind": "planning-proposals"},
         ## One document whole for the selected row: the root and each kind's subsection have their own place.
         "view:planning:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/epics:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/plans:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
+        "view:planning/goals:planning-item": {"operation": ["--manager-team-data-read", "inboxes", "magic-coordinator", "{id}"], "once": True},
+        "view:planning/backlogs:planning-item": {"operation": ["--epic-read", planningBacklogFolder + "/{id}"], "once": True},
+        "view:planning/proposals:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
     },
 })

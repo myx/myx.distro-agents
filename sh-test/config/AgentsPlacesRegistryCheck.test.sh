@@ -14,8 +14,7 @@ done
 rigMyxCommon="$( command -v myx.common 2>/dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsPlacesRegistryCheck.XXXXXXXX" )" || exit 1
+rigTmp="$( rigTempDir AgentsPlacesRegistryCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
@@ -154,7 +153,7 @@ rigAssert "every update registers the workspace: --make-workspace-integrations r
 rigAssert "the member install registers no workspace" "$( grep -c -e '--owner-workspace-upsert' -e '--intern-directory-register' "$rigHere/config/AgentsTools.Install.decl.include" )" 0
 rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" )"' "$rigHere/grants/AgentsTools.Grants.decl.include" )" 1
 rigRoots(){ ## workspace name -- LocalToolsPlacesWorkspaceRoots from there under rigRunHome
-	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP"' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
+	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP" with-rig' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
 }
 rigAssert "the known workspace roots: this one first, then the workspace rows, then the pointer roots" "$( rigRoots ws-main )" "T/ws-main T/ws-side T/ws-three T/ws-two "
 ## The earlier list, under a HOME of its own: trailing slash, comment, relative line, the importing workspace, an unnamed workspace.
@@ -313,6 +312,7 @@ rigAssert "no source copy and copies under .local of two contents: nothing is sa
 rigHomesKept="$( LC_ALL=C grep -e '^keeper-srcloc' -e '^keeper-loc' "$rigHomes" )"
 
 echo "-- 8. a workspace without agents --"
+## An install is of its own workspace alone: no other workspace is walked, read or registered here.
 rigAssert "a workspace without agents is not read: it makes no source-declared member rows" \
 	"$( awk -F'\t' '$3 == "source-declared" { print $1 ":" $2 ":" $4 ":" $5 ; }' "$rigReg" | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" ""
 rigAssert "nothing is said about a workspace without agents" "$( rigN "$rigTmp/err" "$rigTmp/ws-side has no agents installed: 2 declared member(s) registered" )" 0

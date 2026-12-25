@@ -83,7 +83,7 @@ rigOffer(){ ## kind, place, [seconds to answer] -- an offer from the rig to the 
 rigLogLast(){ ## offer id -- the last words of its log on the rig, without the time
 	tail -n 1 "$rigFlowDir/offers/$1.log" | cut -d' ' -f2-
 }
-rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
+rigAs rig team-rig bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include" && AgentsToolsContactsAccessAllowAdd boss "contact:rig:spawn/ws/**:human-owner:20261224T000000Z" rig' > /dev/null
 
 echo "-- 0. no preset for the agents of the rig --"
 rigOffer plain-agent .skillset-shared ; rigNoPreset="$rigOfferId"

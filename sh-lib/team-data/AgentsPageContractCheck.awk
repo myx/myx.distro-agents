@@ -1,5 +1,5 @@
 ## A page in Confluence storage format against the sections of its contract. Takes the page on stdin or as the file, in any line shape, and the variables `sectionSpec` (the rows of the contract’s `## Sections` table,
-## `<heading>|<presence>|<shape>|<columns>|<field>`, a semicolon between, from AgentsPageContractSections.awk) and `shownName` (the name each row carries). A section is an `<h2>` heading and what follows it up to
+## `<heading>|<presence>|<shape>|<columns>|<field>`, a semicolon between, from AgentsPageContractSections.awk) and `shownName` (the name each row carries), both read from the environment. A section is an `<h2>` heading and what follows it up to
 ## the next `<h2>`. Prints a row `<shownName>:1: <rule>: <text>` for each fault, in the order of the contract: contract-section (a required heading is missing), contract-duplicate (a heading twice), contract-shape (a
 ## table where the contract wants text, or none where it wants a table), contract-columns (the header cells are not the contract’s, in order, and `*` stands for any cell), contract-row (a body row of a table read
 ## as data has fewer cells than the header, or an empty first cell). A heading the contract does not name is not checked. Text is not measured. Prints nothing for a page that meets the contract.
@@ -18,7 +18,8 @@ function faultRow( ruleName, faultText ) {
 }
 BEGIN {
 	RS = "\001" ;
-	specCount = split( sectionSpec, specRow, ";" ) ;
+	shownName = ENVIRON[ "shownName" ] ;
+	specCount = split( ENVIRON[ "sectionSpec" ], specRow, ";" ) ;
 }
 {
 	pageText = $0 ;

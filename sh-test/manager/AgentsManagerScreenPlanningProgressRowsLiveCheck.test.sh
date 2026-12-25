@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the first Planning and Progress kind subsection: Planning documents lists only planning-type
-## vault documents that are not closed, under its own row beside Epics and sprints.
+## Behavioural check on the Planning and Progress kind subsections: Planning documents lists only planning-type vault
+## documents that are not closed, Current goals lists only the dated daily and grooming state notes, Backlogs lists
+## only unclosed backlog files, and Proposals lists only the proposal items from the vault.
 ## Offline: a rig workspace and team-data store of this check's own, the real dispatcher, and no session of this machine.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -72,12 +73,95 @@ status: closed
 - Q1. A closed question? Interview.
 RIGPLANCLOSED
 
+rigOwnerVaultPut proposal-20261203T1000Z-rig-proposal.md <<'RIGPROPOSAL' || rigRefuse "the rig proposal could not be written"
+---
+type: proposal
+document-contract: board-item.proposal
+from: magic-coordinator
+date: 2026-12-03 10:00 +0200
+owner: human-owner
+---
+
+# The rig proposal
+
+The proposal the page lists.
+RIGPROPOSAL
+
+rigOwnerInboxPut magic-coordinator note-20261203T0800Z-daily-state-and-lock.md <<'RIGDAILY' || rigRefuse "the daily current-goals note could not be written"
+---
+type: note
+from: magic-coordinator
+date: 2026-12-03 08:00 +0200
+state: daily-finished
+---
+
+# The rig daily goals
+
+The daily's **most important** goals.
+RIGDAILY
+
+rigOwnerInboxPut magic-coordinator note-20261203T0815Z-grooming-state-and-lock.md <<'RIGGROOMING' || rigRefuse "the grooming current-goals note could not be written"
+---
+type: note
+from: magic-coordinator
+date: 2026-12-03 08:15 +0200
+state: grooming-finished
+---
+
+# The rig grooming goals
+
+The grooming's nearest goals.
+RIGGROOMING
+
+rigOwnerInboxPut magic-coordinator note-20261203T0900Z-heartbeat-state-and-lock.md <<'RIGHEARTBEAT' || rigRefuse "the other state note could not be written"
+---
+type: note
+from: magic-coordinator
+date: 2026-12-03 09:00 +0200
+---
+
+# The other state note
+RIGHEARTBEAT
+
+rigBacklogFolder="$rigWs/source/myx/todo-sketchpad/magic-team-scratchpad/backlog"
+mkdir -p "$rigBacklogFolder" || rigRefuse "the sketchpad backlog folder could not be made"
+cat > "$rigBacklogFolder/20261203-rig-backlog.backlog.md" <<'RIGBACKLOG' || rigRefuse "the backlog file could not be written"
+---
+type: backlog
+---
+
+# The rig backlog
+
+The unclosed backlog the page lists.
+RIGBACKLOG
+cat > "$rigBacklogFolder/20261203-rig-backlog-closed.backlog.md" <<'RIGBACKLOGCLOSED' || rigRefuse "the closed backlog file could not be written"
+---
+type: backlog
+status: closed
+---
+
+# The closed rig backlog
+RIGBACKLOGCLOSED
+cat > "$rigBacklogFolder/20261203-rig-other.sketch.md" <<'RIGSKETCH' || rigRefuse "the other-kind planning file could not be written"
+---
+type: sketch
+---
+
+# The rig sketch
+RIGSKETCH
+
 rigLiveWhere rows
 {
 	printf 'turn\nwait list 10\nroot magic-team\nturn\n'
 	printf 'at @planning\nwait planning-blueprint 120\nwait planning-plans 120\nwait epics 120\nwait also 120\nturn\nrowids rootids\n'
 	printf 'at @planning plans\nwait planning-plans 120\nturn\nrowids planids\nget PLANS\nshow PLANS\n'
 	printf 'select planning-20261203T0900Z-rig-plan-live.md\nwait view 20\nget PLANVIEW\nshow PLANVIEW\n'
+	printf 'at @planning goals\nwait planning-goals 120\nturn\nrowids goalids\nget GOALS\nshow GOALS\n'
+	printf 'select note-20261203T0800Z-daily-state-and-lock.md\nwait view 20\nget GOALVIEW\nshow GOALVIEW\n'
+	printf 'at @planning backlogs\nwait planning-backlogs 120\nturn\nrowids backlogids\nget BACKLOGS\nshow BACKLOGS\n'
+	printf 'select 20261203-rig-backlog.backlog.md\nwait view 20\nget BACKLOGVIEW\nshow BACKLOGVIEW\n'
+	printf 'at @planning proposals\nwait planning-proposals 120\nturn\nrowids proposalids\nget PROPOSALS\nshow PROPOSALS\n'
+	printf 'select proposal-20261203T1000Z-rig-proposal.md\nwait view 20\nget PROPOSALVIEW\nshow PROPOSALVIEW\n'
 } | rigLiveDrive
 
 rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line
@@ -88,7 +172,7 @@ rigSorted(){ ## words -- the words one to a line, sorted, one line
 }
 
 rigAssert "Planning documents stands beside Epics and sprints under Planning and Progress" \
-	"$( rigSorted "$( rigIds rootids )" )" "$( rigSorted ".. epics plans epic-blueprint-20261203T1000Z-rig-other.md planning-20261203T0900Z-rig-plan-live.md" )"
+	"$( rigSorted "$( rigIds rootids )" )" "$( rigSorted ".. epics plans goals backlogs proposals epic-blueprint-20261203T1000Z-rig-other.md planning-20261203T0900Z-rig-plan-live.md" )"
 rigAssert "Planning documents is the subsection magic-team/planning/plans" \
 	"$( rigLiveVal PLANS path rows )" "magic-team/planning/plans"
 rigAssert "it lists every planning document that is not closed, and no document of another kind" \
@@ -101,6 +185,33 @@ rigAssert "a selected Planning documents row opens its document rendered as Mark
 	"$( rigLiveHolds rows 'The live rig plan' ) $( rigLiveHolds rows '# The live rig plan' ) $( rigLiveHolds rows '[markdown]' )" "yes no yes"
 rigAssert "the Planning documents viewer read calls --get-vault-item for that document" \
 	"$( rigLiveCalls '^--get-vault-item planning-20261203T0900Z-rig-plan-live\.md$' rows )" "1"
+rigAssert "Current goals is the subsection magic-team/planning/goals" \
+	"$( rigLiveVal GOALS path rows )" "magic-team/planning/goals"
+rigAssert "it lists the daily's and the grooming's dated current-goals notes only" \
+	"$( rigSorted "$( rigIds goalids )" )" "$( rigSorted ".. note-20261203T0800Z-daily-state-and-lock.md note-20261203T0815Z-grooming-state-and-lock.md" )"
+rigAssert "another state-and-lock note is left out" "$( rigIds goalids | LC_ALL=C grep -c -F 'heartbeat' || : )" "0"
+rigAssert "a selected Current goals row opens its note rendered as Markdown" \
+	"$( rigLiveHolds rows 'The rig daily goals' ) $( rigLiveHolds rows '**most important**' )" "yes no"
+rigAssert "the Current goals viewer read calls the inbox read for that note" \
+	"$( rigLiveCalls '^--manager-team-data-read inboxes magic-coordinator note-20261203T0800Z-daily-state-and-lock\.md$' rows )" "1"
+rigAssert "Backlogs is the subsection magic-team/planning/backlogs" \
+	"$( rigLiveVal BACKLOGS path rows )" "magic-team/planning/backlogs"
+rigAssert "it lists only the unclosed backlog file and no other kind" \
+	"$( rigSorted "$( rigIds backlogids )" )" "$( rigSorted ".. 20261203-rig-backlog.backlog.md" )"
+rigAssert "a selected Backlogs row opens its document rendered as Markdown" \
+	"$( rigLiveHolds rows 'The rig backlog' ) $( rigLiveHolds rows '# The rig backlog' )" "yes no"
+rigAssert "the Backlogs viewer read calls --epic-read for that backlog file" \
+	"$( rigLiveCalls '^--epic-read .*20261203-rig-backlog\.backlog\.md$' rows )" "1"
+rigAssert "the Backlogs list read calls --planning-read for the sketchpad backlog folder" \
+	"$( rigLiveCalls '^--planning-read .*/todo-sketchpad/.*/backlog$' rows )" "1"
+rigAssert "Proposals is the subsection magic-team/planning/proposals" \
+	"$( rigLiveVal PROPOSALS path rows )" "magic-team/planning/proposals"
+rigAssert "it lists the proposal vault item and no other vault item" \
+	"$( rigSorted "$( rigIds proposalids )" )" "$( rigSorted ".. proposal-20261203T1000Z-rig-proposal.md" )"
+rigAssert "a selected Proposals row opens its proposal rendered as Markdown" \
+	"$( rigLiveHolds rows 'The rig proposal' ) $( rigLiveHolds rows '# The rig proposal' )" "yes no"
+rigAssert "the Proposals viewer read calls --get-vault-item for that proposal" \
+	"$( rigLiveCalls '^--get-vault-item proposal-20261203T1000Z-rig-proposal\.md$' rows )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PLANNING PROGRESS ROWS LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -8,18 +8,13 @@
 
 ## The kept index of the spawn records that carry a scope: a path a line, relative to the workspace, appended when the record is written. `--product-sessions` reads it, since a scan of every record takes as long
 ## as the store is old.
-AgentsToolsSpawnScopeIndexFile(){
-	printf '%s' "${MMDAPP:?}/.local/agents/session-scopes.index"
-}
-
-## AgentsToolsSpawnScopeIndexAdd <record path>: the spawn record, a file of this workspace, is added to the index. Nothing, and rc 0, for a path that is no record of this workspace.
+## The file is `$MMDAPP/.local/agents/session-scopes.index`, written literally where it is used.
 AgentsToolsSpawnScopeIndexAdd(){ ## record path
-	local scopeIndex scopeRecord="${1:?}"
+	local scopeRecord="${1:?}"
 	scopeRecord="${scopeRecord#"${MMDAPP:?}/"}"
 	case "$scopeRecord" in .local/agents/spawned/*/*.spawn.md) ;; *) return 0 ;; esac
 	[ -f "$MMDAPP/$scopeRecord" ] || return 0
-	scopeIndex="$( AgentsToolsSpawnScopeIndexFile )"
-	mkdir -p "${scopeIndex%/*}" && printf '%s\n' "$scopeRecord" >> "$scopeIndex"
+	mkdir -p "$MMDAPP/.local/agents" && printf '%s\n' "$scopeRecord" >> "$MMDAPP/.local/agents/session-scopes.index"
 }
 
 ## AgentsToolsSpawnScopeLines <item name>: the scope lines of the board item, as the item has them, the first line of each key: `mdsc-select-projects`, `mdsc-project-selector`, `item-products` and the earlier `projects` and `products`.

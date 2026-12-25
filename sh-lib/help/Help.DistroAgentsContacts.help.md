@@ -10,6 +10,31 @@
 📘 syntax: DistroAgentsContacts.fn.sh --contact-access [--team-member <team-member>] <id> [--tool <tool> --target <target>] [--session-id <id>]
 📘 syntax: DistroAgentsContacts.fn.sh --escalate-contact [--team-member <team-member>] <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]
 📘 syntax: DistroAgentsContacts.fn.sh --allow-contact [--team-member <team-member>] <id> --session-id <id> --refusal-id <id> --kind session|contact
+📘 syntax: DistroAgentsContacts.fn.sh --collect-rig-client [--team-member <team-member>] --contact <id> --workspace <text> [--access <text>] [--note <text>] < <public key line>
+📘 syntax: DistroAgentsContacts.fn.sh --revoke-rig-client [--team-member <team-member>] <client-id> [--note <text>]
+📘 syntax: DistroAgentsContacts.fn.sh --find-rig-client [--team-member <team-member>] <fingerprint-or-client-id>
+📘 syntax: DistroAgentsContacts.fn.sh --all-rig-clients [--team-member <team-member>] [--contact <id>]
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-record [--team-member <team-member>] <client-id>
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-authorized-keys [--team-member <team-member>] --rig-name <name> [--fingerprint <fingerprint>]
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-usage [--team-member <team-member>] [--contact <id>] [--day <YYYY-MM-DD>]
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer [--team-member <team-member>] --client <id> --kind <word> --place <name> --seconds <n> [--answer-seconds <n>]
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offers [--team-member <team-member>] [--client <id>]
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-sessions [--team-member <team-member>] [--client <id>]
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer-record [--team-member <team-member>] <offer-id>
+📘 syntax: DistroAgentsContacts.fn.sh --rig-client-offer-stop [--team-member <team-member>] <offer-id>
+📘 syntax: DistroAgentsContacts.fn.sh --collect-product [--team-member <team-member>] --id <slug> [--name <text>] [--summary <text>] [--confluence <key>]... [--jira <key>]... [--link <url>]... [--doc <vault-item-name>]...
+📘 syntax: DistroAgentsContacts.fn.sh --find-product [--team-member <team-member>] <product-id>
+📘 syntax: DistroAgentsContacts.fn.sh --all-products [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --product-cards-refresh [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --product-cards [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --product-card-read [--team-member <team-member>] <product-id> [--projects]
+📘 syntax: DistroAgentsContacts.fn.sh --product-card-declares [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]]
+📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]
+📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]
+📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...
+📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]
+📘 syntax: DistroAgentsContacts.fn.sh --product-backfill [--team-member <team-member>] [--apply]
 📘 syntax: DistroAgentsContacts.fn.sh [--help-syntax [<op>]]
 📘 syntax: DistroAgentsContacts.fn.sh [--help]
 

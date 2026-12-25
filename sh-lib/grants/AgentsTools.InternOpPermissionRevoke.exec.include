@@ -3,9 +3,40 @@
 
 ## AgentsTools.InternOpPermissionRevoke.exec.include -- `--revoke-permission|--intern-op-permission-revoke`, sourced by AgentsTools.InternOpPermission.exec.include.
 ## Revokes one grant by its reference (refusal-, pass- or set-<id>) with a marker beside its record, which every reader leaves out.
+## With `--contact <id> --tool <tool> --target <target>` instead of a reference: the standing grants of that contact for the tool and target, the entries of every signer, are taken out of its record.
 		MDSC_CMD="$MDSC_CMD $1"
 		shift
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		if [ "${1:-}" = "--contact" ] ; then
+			local revokeContact="${2:-}" revokeTool="" revokeTarget=""
+			shift 2 || :
+			while [ $# -gt 0 ] ; do
+				case "$1" in
+					--tool) revokeTool="${2:-}" ; shift 2 || shift ;;
+					--target) revokeTarget="${2:-}" ; shift 2 || shift ;;
+					*)
+						echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+						set +e ; return 1
+					;;
+				esac
+			done
+			if [ -z "$revokeContact" ] || [ -z "$revokeTool" ] || [ -z "$revokeTarget" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: syntax is --contact <id> --tool <tool> --target <target>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsPermissionContactRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+			AgentsToolsPermissionContactRecord "contact:$revokeContact" > /dev/null || {
+				echo "$MDSC_CMD: ⛔ ERROR: no contact $revokeContact is recorded -- find one with --find-contact <value>" >&2
+				set +e ; return 1
+			}
+			type AgentsToolsContactsAccessAllowRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
+			AgentsToolsContactsAccessAllowRemove "$revokeContact" "$revokeTool" "$revokeTarget" || {
+				echo "$MDSC_CMD: ⛔ ERROR: contact $revokeContact holds no standing grant for $revokeTool $revokeTarget, so nothing is revoked" >&2
+				set +e ; return 1
+			}
+			printf 'REVOKED: contact:%s %s %s\n' "$revokeContact" "$revokeTool" "$revokeTarget"
+			return 0
+		fi
 		local revokeRef="${1:-}" revokeSession="" revokeStore="" revokeOne revokeLine revokeFound="" revokeBy
 		shift || :
 		while [ $# -gt 0 ] ; do

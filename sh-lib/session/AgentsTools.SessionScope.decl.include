@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionScope.decl.include -- the one writer of a session's project and product scope lines on its spawn record, the
+## way a session that records no board item still lists by scope: --product-sessions reads the record's `mdsc-project-selector` and
+## `item-products` lines through the product map, and the kept index names the record. The selector words themselves live in the
+## session's own registration (AgentsTools.SessionProjects.decl.include), never expanded here. Sourced, never run. Functions only.
+##
+
+## Whether a text is a comma list of product ids, each lowercase letters, digits and hyphens, none empty: rc 0 where it is.
+AgentsToolsSessionProductsOk(){ ## ids
+	case "${1:-}" in
+		''|*[!a-z0-9,-]*|,*|*,|*,,*) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+## Appends one `key: value` line to a record's front matter, atomically, and adds the record to the kept scope index. rc 1 where the
+## record has no complete front matter or the write fails.
+AgentsToolsSessionScopeLineAppend(){ ## record path, key, value
+	local scopeRec="${1:-}" scopeKey="${2:?}" scopeValue="${3:-}" scopeTemp=""
+	[ -f "$scopeRec" ] || return 1
+	case "$scopeKey" in ''|*[!A-Za-z0-9_-]*) return 1 ;; esac
+	scopeTemp="$( mktemp "$scopeRec.XXXXXX" 2> /dev/null )" || return 1
+	if SCOPE_KEY="$scopeKey" SCOPE_VALUE="$scopeValue" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionScopeLineAppend.awk" "$scopeRec" > "$scopeTemp" 2> /dev/null && mv -f "$scopeTemp" "$scopeRec" 2> /dev/null ; then
+		return 0
+	fi
+	rm -f -- "$scopeTemp" 2> /dev/null || :
+	return 1
+}
+
+## Adds one scope line to a session's own spawn record and names the record in the kept index, so --product-sessions lists the session.
+## rc 1 where the session has no record or the write fails.
+AgentsToolsSessionScopeRecordAdd(){ ## session, key, value
+	local scopeSession="${1:?}" scopeKey="${2:?}" scopeValue="${3:-}" scopeRecord=""
+	case "$scopeSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	scopeRecord="$( AgentsToolsSpawnedSessionRecords "$scopeSession" own 2> /dev/null )"
+	scopeRecord="${scopeRecord%%$'\n'*}"
+	[ -n "$scopeRecord" ] && [ -f "$scopeRecord" ] || return 1
+	AgentsToolsSessionScopeLineAppend "$scopeRecord" "$scopeKey" "$scopeValue" || return 1
+	type AgentsToolsSpawnScopeIndexAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnScope.decl.include"
+	AgentsToolsSpawnScopeIndexAdd "$scopeRecord"
+}

@@ -50,6 +50,8 @@ rigDistroWorkspace(){ ## workspace, repository
 	else
 		: > "$1/.local/system-index/distro-declares.txt"
 	fi
+	## The index above is read as current by a project written in the same second, whose declares are then missed: what a check writes next comes a second later.
+	sleep 1
 }
 rigDistroProject(){ ## workspace, repository, project, project.inf body after its Name line
 	mkdir -p "$1/source/$2/$3" || return 1

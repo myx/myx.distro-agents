@@ -145,8 +145,8 @@ rigLiveWhere where
 rigAssert "Planning and Progress stands at the Magic Team block and is the root" \
 	"$( rigLiveVal LIST path where )" "magic-team/planning"
 rigAssert "the root is labelled Planning and Progress" "$( rigLiveVal LIST title where )" "Planning and Progress [wrap]"
-rigAssert "the root lists the live epic and the live plan, plus its Epics and sprints and Planning documents folders" \
-	"$( rigSorted "$( rigIds ids )" )" "$( rigSorted ".. epics plans epic-blueprint-20261001T0000Z-rig-live.md planning-20261003T1000Z-rig-plan.md" )"
+rigAssert "the root lists the live epic and the live plan, plus its Epics and sprints, Planning documents, Current goals, Backlogs and Proposals folders" \
+	"$( rigSorted "$( rigIds ids )" )" "$( rigSorted ".. epics plans goals backlogs proposals epic-blueprint-20261001T0000Z-rig-live.md planning-20261003T1000Z-rig-plan.md" )"
 rigAssert "the root excludes the closed epic, the unmarked epic and the closed plan" \
 	"$( rigIds ids | LC_ALL=C grep -c -F -e 'rig-closed.md' -e 'rig-unmarked.md' -e 'rig-plan-closed.md' || : )" "0"
 rigAssert "the root reads the typed list with no argument for each planning type" \

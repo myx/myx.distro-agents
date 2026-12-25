@@ -105,7 +105,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	[ "${resolveRows%%$'\n'*}" = "switch" ] || return 0
 	resolveRows="${resolveRows#*$'\n'}"
 	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-	resolveTracked="$( LocalToolsPlacesWorkspaceRoots )"
+	resolveTracked="$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig )"
 	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
 	## workspace an invited member came from is often known only there.
 	resolveTracked="$resolveTracked"$'\n'"$( awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
@@ -156,7 +156,7 @@ AgentsToolsMemberWorkspaceByName(){ ## name
 		case "|$bySeen|" in *"|$byRoot|"*) continue ;; esac
 		bySeen="$bySeen$byRoot|"
 		byCount=$(( byCount + 1 )) ; byFound="$byFound${byFound:+, }$byRoot"
-	done <<< "$( { LocalToolsPlacesWorkspaceRoots 2> /dev/null ; awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null ; } )"
+	done <<< "$( { LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null ; awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null ; } )"
 	case "$byCount" in
 		0) printf 'no workspace this machine knows has that name (%s)' "${HOME:-}/.agents/magic-team" ; return 1 ;;
 		1) ;;

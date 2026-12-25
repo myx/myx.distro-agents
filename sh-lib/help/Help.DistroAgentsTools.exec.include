@@ -376,8 +376,8 @@ echo "📘 syntax: DistroAgentsQuestions.fn.sh --readback-escalation [--team-mem
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --forward-escalation [--team-member <team-member>] <request-id>" >&2
 echo "📘 syntax: DistroAgentsGrants.fn.sh --pass-permission [--team-member <team-member>] --to <member> --tool <tool> --target <target> --kind once|session|task [--task <item>] [--session-id <id>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target|[<tool[,tool...]>:]project:<selector words>>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]..." >&2
-echo "📘 syntax: DistroAgentsGrants.fn.sh --list-permissions [--team-member <team-member>] [--member <member>] [--session-id <id>]" >&2
-echo "📘 syntax: DistroAgentsGrants.fn.sh --revoke-permission <ref> [--session-id <id>]" >&2
+echo "📘 syntax: DistroAgentsGrants.fn.sh --list-permissions [--team-member <team-member>] [--member <member>|--contact <id>] [--session-id <id>]" >&2
+echo "📘 syntax: DistroAgentsGrants.fn.sh --revoke-permission (<ref>|--contact <id> --tool <tool> --target <target>) [--session-id <id>]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-member <team-member>] [<pending-id>] [--all] [--any-owner] [--count]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --settle-pending-reply [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>" >&2
@@ -427,6 +427,8 @@ echo "📘 syntax: DistroAgentsSession.fn.sh --wait-session-channel [--team-memb
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-dispatch-text [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-uninvited-participants [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-session-projects [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsSession.fn.sh --add-session-projects [--team-member <team-member>] <project selector words...>" >&2
+echo "📘 syntax: DistroAgentsSession.fn.sh --add-session-products [--team-member <team-member>] <ids, comma list>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-push [--team-member <team-member>] [<name>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-rewind [--team-member <team-member>] [<name>] [--from-stdin]" >&2
@@ -522,7 +524,7 @@ echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> 
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]" >&2
-echo "📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file|planning-folder> [--wave <n>] [--task <id>]" >&2
 echo "📘 syntax: DistroAgentsKnowledge.fn.sh [--mdat-output-format json] [<project selector: --select-*|--filter-*|--remove-*>] (--add-source-docs|--add-board-items|--add-vault-items|--add-inbox-items)... (--query-keyword <text>|--query-pattern <regex>|--query-glob <glob>|--query-open-and|--query-open-or|--query-close)..." >&2
 		return 0
 	;;
