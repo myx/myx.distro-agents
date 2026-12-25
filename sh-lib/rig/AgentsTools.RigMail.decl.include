@@ -45,8 +45,8 @@ AgentsToolsRigMail(){ ## contact id, client id, workspace, frame line
 	local mailContact="$1" mailClient="$2" mailWorkspace="$3" mailFrame="$4" mailDo mailMsg mailGate mailOut="" mailRc=0 mailDir mailFile
 	local mailEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 	mailGate="$( AgentsToolsRigApiGate "$mailContact" mail "$mailWorkspace" "" )" || { AgentsToolsRigApiGateDeniedFrame "$mailGate" ; return 0 ; }
-	mailDo="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=mailAction -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
-	mailMsg="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v path=messageId -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
+	mailDo="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v jsonPath=mailAction -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
+	mailMsg="$( printf '%s' "$mailFrame" | LC_ALL=C awk -v jsonPath=messageId -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || : )"
 	mailDir="${MMDAPP:-/nonexistent}/.local/agents/rig-mail/$mailClient"
 	case "$mailDo" in
 		list)

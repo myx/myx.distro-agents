@@ -70,17 +70,17 @@
 		## Nothing is created twice by a retry of a create whose outcome is unknown, so a body
 		## with no id is reported UNKNOWN rather than printed as a space.
 		local confSCFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-		local confSCId="$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v path=id -v optional=1 -v dialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )"
+		local confSCId="$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v jsonPath=id -v optionalFlag=1 -v jsonDialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )"
 		if [ -z "$confSCId" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confSCContext: UNKNOWN -- the site answered without a space id, so whether the space exists cannot be told from the answer. Read the space list for key $confSCKey before creating it again" >&2
 			set +e ; return 3
 		fi
-		local confSCUrl="$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v path=_links.base -v optional=1 -v dialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v path=_links.webui -v optional=1 -v dialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )"
+		local confSCUrl="$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v jsonPath=_links.base -v optionalFlag=1 -v jsonDialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v jsonPath=_links.webui -v optionalFlag=1 -v jsonDialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )"
 		printf 'SPACE_ID\tKEY\tNAME\tURL\n'
 		printf '%s\t%s\t%s\t%s\n' \
 			"$confSCId" \
-			"$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )" \
-			"$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v path=name -v optional=1 -v dialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )" \
+			"$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v jsonPath=key -v optionalFlag=1 -v jsonDialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )" \
+			"$( printf '%s\n' "$confSCBody" | LC_ALL=C awk -v jsonPath=name -v optionalFlag=1 -v jsonDialect=atlassian -f "$confSCFieldAwk" 2>/dev/null )" \
 			"${confSCUrl:--}"
 		[ -n "$confSCUrl" ] || printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confSCContext: the answer carried no _links, so the space's address is not printed here -- read it from --confluence-space-list" >&2
 		return 0

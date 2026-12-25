@@ -66,7 +66,7 @@ AgentsToolsMemberWaitSlackPerson(){ ## member, target, since, the probe's out fi
 		if [ -z "$personDm" ] ; then
 			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			personInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$personMember" --api conversations.info --resolve-dm "$personId" --identity "$personIdentity" --context "wait: the direct conversation with $personTarget" 2> "$personOut.err" )" || { personFailed=$(( personFailed + 1 )) ; continue ; }
-			personDm="$( LC_ALL=C awk -v path=channel.id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$personInfo" 2> /dev/null )" || :
+			personDm="$( LC_ALL=C awk -v jsonPath=channel.id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$personInfo" 2> /dev/null )" || :
 			[ -n "$personDm" ] || { personFailed=$(( personFailed + 1 )) ; continue ; }
 			case "$personDm" in
 				D[[:upper:][:digit:]]*)

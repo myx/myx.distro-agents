@@ -71,8 +71,8 @@ AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, fram
 	while IFS= read -r modLine ; do modArgs+=( -H "$modLine" ) ; done < "$modWork/headers"
 	if [ "$modMeth" = "POST" ] ; then
 		if [ "$modOption" != "-" ] ; then
-			modStream="$( LC_ALL=C awk -v path=stream -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$modWork/body" )" || :
-			modOwn="$( LC_ALL=C awk -v mode=raw -v path=stream_options -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$modWork/body" )" || :
+			modStream="$( LC_ALL=C awk -v jsonPath=stream -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$modWork/body" )" || :
+			modOwn="$( LC_ALL=C awk -v readMode=raw -v jsonPath=stream_options -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$modWork/body" )" || :
 			case "$modStream:$modOwn" in
 				true:) LC_ALL=C awk -v streamOption="$modOption" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelStreamUsage.awk" < "$modWork/body" > "$modWork/body.next" && mv "$modWork/body.next" "$modWork/body" ;;
 			esac

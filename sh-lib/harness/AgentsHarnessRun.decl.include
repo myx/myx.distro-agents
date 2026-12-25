@@ -64,7 +64,7 @@ AgentsHarnessArgValue(){
 		! AgentsHarnessArgFind "$2" || printf '%s\n' "$harnessArgFound"
 		return 0
 	fi
-	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
+	printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
 }
 
 AgentsHarnessArgExact(){ ## raw arguments, key, alias key read only when the key is absent

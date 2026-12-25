@@ -42,7 +42,7 @@ echo "-- 3. the context a run kept, read back as transcript lines --"
 for rigTool in PostHandback SubagentHandback mcp__myx_distro__SubagentHandback SendMessage ; do
 	printf '{"type":"message","n":1,"leg":1,"kind":"tool","round":1,"ts":"2026-11-17T00:00:00Z","ms":1,"tool":"%s","id":"c1","outcome":"ok","record":{"role":"tool","content":"done"}}\n' "$rigTool" > "$rigTmp/context.jsonl"
 	rigWant=1 ; case "$rigTool" in SendMessage) rigWant=0 ;; esac
-	rigAssert "context tool: $rigTool, a HANDBACK event" "$( LC_ALL=C awk -v mode=render -f "$rigHere/harness/AgentsHarnessJsonField.awk" -f "$rigHere/transcript/AgentsSessionTranscriptFormat.awk" -f "$rigHere/harness/AgentsHarnessContextTranscript.awk" "$rigTmp/context.jsonl" | grep -c ' HANDBACK' )" "$rigWant"
+	rigAssert "context tool: $rigTool, a HANDBACK event" "$( LC_ALL=C awk -v contextMode=render -f "$rigHere/harness/AgentsHarnessJsonField.awk" -f "$rigHere/transcript/AgentsSessionTranscriptFormat.awk" -f "$rigHere/harness/AgentsHarnessContextTranscript.awk" "$rigTmp/context.jsonl" | grep -c ' HANDBACK' )" "$rigWant"
 done
 
 echo "-- 4. the base name the transcript keeps of a call --"

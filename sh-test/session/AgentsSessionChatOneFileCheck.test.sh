@@ -61,9 +61,9 @@ rigAssert(){ ## what is asserted, got, want
 
 ## ---- wire readers, as the root-session checks read their servers ----
 rigIsError(){ ## answer line file -- yes when the call was refused
-	case "$( LC_ALL=C awk -v path=result.isError -v optional=1 -f "$rigField" < "$1" 2> /dev/null || : )" in
+	case "$( LC_ALL=C awk -v jsonPath=result.isError -v optionalFlag=1 -f "$rigField" < "$1" 2> /dev/null || : )" in
 		true) printf yes ;;
-		*)    [ -n "$( LC_ALL=C awk -v path=error.message -v optional=1 -f "$rigField" < "$1" 2> /dev/null || : )" ] && printf yes || printf no ;;
+		*)    [ -n "$( LC_ALL=C awk -v jsonPath=error.message -v optionalFlag=1 -f "$rigField" < "$1" 2> /dev/null || : )" ] && printf yes || printf no ;;
 	esac
 }
 rigReply(){ ## wire file, request id -- path of the line carrying that answer, empty when none
@@ -142,7 +142,7 @@ rigServerWire="$rigS1Wire"
 rigStarted "$rigS1Wire" "S1 server"
 
 rigMintAnswer="$( rigReply "$rigS1Wire" 2 )"
-rigMintText="$( LC_ALL=C awk -v path=result.content.0.text -v optional=1 -f "$rigField" < "$rigMintAnswer" 2> /dev/null || : )"
+rigMintText="$( LC_ALL=C awk -v jsonPath=result.content.0.text -v optionalFlag=1 -f "$rigField" < "$rigMintAnswer" 2> /dev/null || : )"
 rigS1Id="$( printf '%s\n' "$rigMintText" | sed -n 's/^SESSION: //p' | sed -n 1p )"
 rigS1Token="$( printf '%s\n' "$rigMintText" | sed -n 's/^TOKEN: //p' | sed -n 1p )"
 rigSendAnswer="$( rigReply "$rigS1Wire" 3 )"

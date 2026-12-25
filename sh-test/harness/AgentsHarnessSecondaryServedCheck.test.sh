@@ -66,7 +66,7 @@ rigDeclared=""
 rigAt=0
 while : ; do
 	rigReadRc=0
-	rigName="$( LC_ALL=C awk -v path="tools.$rigAt.function.name" -v mode=raw -f "$rigSlice" < "$rigTmp/doc" 2> /dev/null )" || rigReadRc=$?
+	rigName="$( LC_ALL=C awk -v jsonPath="tools.$rigAt.function.name" -v readMode=raw -f "$rigSlice" < "$rigTmp/doc" 2> /dev/null )" || rigReadRc=$?
 	case "$rigReadRc" in
 		0) ;;
 		3) break ;;

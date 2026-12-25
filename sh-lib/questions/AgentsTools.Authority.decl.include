@@ -495,7 +495,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	done <<< "$openOut"
 	## The owners role tops every chain: its members' accounts answer any request, and where the role is the one SLACK_CHANNEL_HUMAN_OWNER account, that account alone.
 	openAddressees=( $openPeople $openPeopleMembers $( AgentsToolsOwnerRoleMembers 2> /dev/null ) )
-	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
+	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v jsonPath=message.user -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
 	openAsking="${openAsking%%$'\n'*}"
 	[ -n "$openAsking" ] || openAsking="the-team-bot"
 	openId="$( printf '%s\n' "$openText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$openSender" --store questions --to "$openChannel" \

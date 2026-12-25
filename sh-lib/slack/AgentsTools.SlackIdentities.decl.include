@@ -103,7 +103,7 @@ AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns(){ ## member, user id,
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	columnsResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${3:-$1}" --api users.info --form "user=$2" --context "AgentsToolsSlackIdentitiesCommsSlackMentionUserId" 2> /dev/null )" || :
 	for columnsPath in user.name user.real_name user.profile.display_name ; do
-		columnsValue="$( printf '%s\n' "$columnsResp" | LC_ALL=C awk -v path="$columnsPath" -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
+		columnsValue="$( printf '%s\n' "$columnsResp" | LC_ALL=C awk -v jsonPath="$columnsPath" -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
 		columnsLine="$columnsLine${columnsValue:--}="
 	done
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
@@ -159,7 +159,7 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 		## Token on curl's stdin, never argv -- keeps it out of ps.
 		local authResp
 		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2> /dev/null )" || :
-		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 	elif [ "$1" = "human-owner" ] ; then
 		memberId="$( AgentsToolsCommsResolveTargetAddress human-owner | sed -n 's/^CHANNEL=//p' )" || :
 		## Only a user id, U… or W…, is an account. A DM conversation id is not one, and

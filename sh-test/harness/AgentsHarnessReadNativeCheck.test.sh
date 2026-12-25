@@ -115,7 +115,7 @@ rigWire(){ ## request id -- its raw response line
 }
 
 rigPart(){ ## request id, json path under result.content -- the decoded value, empty when absent
-	rigWire "$1" | LC_ALL=C awk -v path="result.content.$2" -v optional=1 -f "$rigField" 2> /dev/null || :
+	rigWire "$1" | LC_ALL=C awk -v jsonPath="result.content.$2" -v optionalFlag=1 -f "$rigField" 2> /dev/null || :
 }
 
 ## The tool's own result: the text part before the last, which is the date part, since the head part goes first.
@@ -220,14 +220,14 @@ rigAssert "a read with no range stops at 2000 lines" \
 	"$( printf '%s\n' "$( rigResult 18 )" | LC_ALL=C awk '/^ *[0-9]+\t/ { numbered++ ; } END { print numbered + 0 ; }' )" "2000"
 rigAssert "a read cut at 2000 lines names where to continue" "$( rigHas "$( rigResult 18 )" 'offset 2001' )" yes
 rigReadAt=0
-while [ -n "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" -v optional=1 -f "$rigField" 2> /dev/null )" ] ; do
-	[ "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" -v optional=1 -f "$rigField" 2> /dev/null )" != Read ] || break
+while [ -n "$( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.name" -v optionalFlag=1 -f "$rigField" 2> /dev/null )" ] ; do
+	[ "$( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.name" -v optionalFlag=1 -f "$rigField" 2> /dev/null )" != Read ] || break
 	rigReadAt=$(( rigReadAt + 1 ))
 done
 rigAssert "the listed Read declares file_path and requires no argument" \
-	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.file_path.type" -v optional=1 -f "$rigField" 2> /dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.required.__count" -v optional=1 -f "$rigField" 2> /dev/null )" "string 0"
+	"$( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.inputSchema.properties.file_path.type" -v optionalFlag=1 -f "$rigField" 2> /dev/null ) $( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.inputSchema.required.__count" -v optionalFlag=1 -f "$rigField" 2> /dev/null )" "string 0"
 rigAssert "the listed Read declares max_bytes, an integer, with its bounds named in its description" \
-	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.type" -v optional=1 -f "$rigField" 2> /dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.description" -v optional=1 -f "$rigField" 2> /dev/null | LC_ALL=C grep -c -E 'From 1024 up to the [0-9]+-byte cap\. Default: that cap\.' )" "integer 1"
+	"$( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.inputSchema.properties.max_bytes.type" -v optionalFlag=1 -f "$rigField" 2> /dev/null ) $( rigWire 19 | LC_ALL=C awk -v jsonPath="result.tools.$rigReadAt.inputSchema.properties.max_bytes.description" -v optionalFlag=1 -f "$rigField" 2> /dev/null | LC_ALL=C grep -c -E 'From 1024 up to the [0-9]+-byte cap\. Default: that cap\.' )" "integer 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ READ NATIVE CHECK FAILED: $rigFails assertion(s)" >&2

@@ -67,7 +67,7 @@
 			if [ "$confCAParentRc" -ne 0 ] ; then
 				set +e ; return "$confCAParentRc"
 			fi
-			local confCAParentPageId="$( printf '%s\n' "$confCAParentBody" | LC_ALL=C awk -v path=pageId -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+			local confCAParentPageId="$( printf '%s\n' "$confCAParentBody" | LC_ALL=C awk -v jsonPath=pageId -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
 			if [ "$confCAParentPageId" != "$confCAPageId" ] ; then
 				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: parent comment $confCAParentCommentId belongs to page ${confCAParentPageId:-<not stated in the response>}, not page $confCAPageId -- the reply was NOT posted" >&2
 				set +e ; return 1

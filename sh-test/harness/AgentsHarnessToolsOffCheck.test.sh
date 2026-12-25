@@ -29,7 +29,7 @@ rigBody(){ ## the switch value or empty -- one chat request body
 }
 rigField(){ ## body, dot path -- the value, absent, or corrupt
 	local fieldRc=0 fieldValue
-	fieldValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
+	fieldValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
 	[ "$fieldRc" = 0 ] || { [ "$fieldRc" = 3 ] && printf absent || printf corrupt ; return 0 ; }
 	printf '%s' "${fieldValue%X}"
 }

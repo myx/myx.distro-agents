@@ -76,7 +76,7 @@
 			set +e ; return "$spaceRc"
 		fi
 		local spaceRows spaceRowsRc=0
-		spaceRows="$( printf '%s\n' "$spaceBody" | LC_ALL=C awk -v array=results -v want='id,key,name,type,status' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || spaceRowsRc=$?
+		spaceRows="$( printf '%s\n' "$spaceBody" | LC_ALL=C awk -v arrayPath=results -v wantCsv='id,key,name,type,status' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || spaceRowsRc=$?
 		if [ "$spaceRowsRc" -ne 0 ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$spaceContext: results array unreadable" >&2
 			set +e ; return 3
@@ -85,7 +85,7 @@
 		[ -z "$spaceRows" ] || printf '%s\n' "$spaceRows"
 		## Unlike page-search, this endpoint DOES terminate: _links.next is present
 		## while pages follow and absent on the last one. Measured at both ends.
-		local spaceNext="$( printf '%s\n' "$spaceBody" | LC_ALL=C awk -v path=_links.next -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+		local spaceNext="$( printf '%s\n' "$spaceBody" | LC_ALL=C awk -v jsonPath=_links.next -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
 		if [ -n "$spaceNext" ] ; then
 			## Cut at the FIRST '&': from page 2 on the next link appends &limit=N after
 			## the cursor, and emitting that whole tail prints a value this operation's

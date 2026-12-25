@@ -28,8 +28,8 @@ AgentsToolsCoordinatorCommsSlack(){
 		fi
 		printf '%s\n' "$listBody"
 		listFieldRc=0
-		listCursor="$( LC_ALL=C awk -v path=response_metadata.next_cursor \
-			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$listBody" )" || listFieldRc=$?
+		listCursor="$( LC_ALL=C awk -v jsonPath=response_metadata.next_cursor \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$listBody" )" || listFieldRc=$?
 		case "$listFieldRc" in
 			0)
 				## Present. A present-but-empty cursor is Slack's own "last page".
@@ -136,14 +136,14 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	fi
 
 	local authUserId="" authUserName="" authUserIdRc=0 authUserNameRc=0
-	authUserId="$( LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$authResp" )" || authUserIdRc=$?
+	authUserId="$( LC_ALL=C awk -v jsonPath=user_id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$authResp" )" || authUserIdRc=$?
 	if [ "$authUserIdRc" != "0" ] || [ -z "$authUserId" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-resolve-ids: auth.test returned ok:true but no readable top-level user_id (reader rc=$authUserIdRc) -- refusing to report an empty AUTH_USER_ID" >&2
 		set +e ; return 1
 	fi
 	printf 'AUTH_USER_ID=%s\n' "$authUserId"
 
-	authUserName="$( LC_ALL=C awk -v path=user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$authResp" )" || authUserNameRc=$?
+	authUserName="$( LC_ALL=C awk -v jsonPath=user -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$authResp" )" || authUserNameRc=$?
 	if [ "$authUserNameRc" = "0" ] ; then
 		printf 'AUTH_USER_NAME=%s\n' "$authUserName"
 	else
@@ -175,14 +175,14 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 			## A refusal is reported UNRESOLVED with Slack's own reason, never guessed.
 			userInfoRc=0 userInfoOk="" userInfoErr=""
 			userInfoResp="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/users.info -H @- --data-urlencode "user=$userTerm" <<< "$authHeader" )" || userInfoRc=$?
-			userInfoOk="$( LC_ALL=C awk -v path=ok -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
-			userInfoErr="$( LC_ALL=C awk -v path=error -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
+			userInfoOk="$( LC_ALL=C awk -v jsonPath=ok -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
+			userInfoErr="$( LC_ALL=C awk -v jsonPath=error -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
 			if [ "$userInfoRc" = "0" ] && [ "$userInfoOk" = "true" ] ; then
 				## The user object wrapped as an array, so both routes print one row shape.
-				userInfoUser="$( LC_ALL=C awk -v path=user -v mode=raw -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
-				userInfoRow="$( printf '{"members":[%s]}\n' "$userInfoUser" | LC_ALL=C awk -v array=members \
-					-v want=id,name,profile.display_name,profile.real_name,profile.email \
-					-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || userInfoRow=""
+				userInfoUser="$( LC_ALL=C awk -v jsonPath=user -v readMode=raw -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
+				userInfoRow="$( printf '{"members":[%s]}\n' "$userInfoUser" | LC_ALL=C awk -v arrayPath=members \
+					-v wantCsv=id,name,profile.display_name,profile.real_name,profile.email \
+					-v readMode=records -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || userInfoRow=""
 				userInfoCells=()
 				[ -z "$userInfoRow" ] || IFS=$'\t' read -r -a userInfoCells <<< "$userInfoRow"
 				if [ -n "${userInfoCells[0]:-}" ] ; then
@@ -202,18 +202,18 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	if [ -n "$userSearchCsv" ] ; then
 		## One page, never a cursor: only the match rows reach Python, which caps them.
 		usersJson="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/users.list -H @- --data-urlencode "limit=1000" <<< "$authHeader" )"
-		usersOk="$( LC_ALL=C awk -v path=ok -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$usersJson" )" || usersOkRc=$?
+		usersOk="$( LC_ALL=C awk -v jsonPath=ok -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$usersJson" )" || usersOkRc=$?
 		[ "$usersOkRc" = "0" ] || usersOk='-'
 		if [ "$usersOk" = "true" ] ; then
-			printf '%s\n' "$usersJson" | LC_ALL=C awk -v array=members -v want=id,name,profile.display_name,profile.real_name,profile.email \
-				-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" | USER_NAMES_CSV="$userSearchCsv" \
+			printf '%s\n' "$usersJson" | LC_ALL=C awk -v arrayPath=members -v wantCsv=id,name,profile.display_name,profile.real_name,profile.email \
+				-v readMode=records -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" | USER_NAMES_CSV="$userSearchCsv" \
 				python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackResolveUserMatches.py"
 		fi
 	fi
 
 	if [ -n "$channelNamesCsv" ] ; then
 		channelsJson="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/conversations.list -H @- --data-urlencode "types=public_channel,private_channel,im,mpim" --data-urlencode "exclude_archived=true" --data-urlencode "limit=1000" <<< "$authHeader" )"
-		channelsOk="$( LC_ALL=C awk -v path=ok -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$channelsJson" )" || channelsOkRc=$?
+		channelsOk="$( LC_ALL=C awk -v jsonPath=ok -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$channelsJson" )" || channelsOkRc=$?
 		[ "$channelsOkRc" = "0" ] || channelsOk='-'
 		[ "$rawWanted" != "true" ] || printf 'CHANNELS_JSON=%s\n' "$channelsJson"
 		CHANNELS_JSON="$channelsJson" CHANNEL_NAMES_CSV="$channelNamesCsv" \
@@ -244,9 +244,9 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		aliasInfoOk=""
 		aliasInfoErr=""
 		aliasName=""
-		aliasInfoOk="$( LC_ALL=C awk -v path=ok -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$aliasInfo" )" || aliasInfoOkRc=$?
-		aliasInfoErr="$( LC_ALL=C awk -v path=error -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$aliasInfo" )" || aliasInfoErrRc=$?
-		aliasName="$( LC_ALL=C awk -v path="$aliasNamePath" -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$aliasInfo" )" || aliasNameRc=$?
+		aliasInfoOk="$( LC_ALL=C awk -v jsonPath=ok -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$aliasInfo" )" || aliasInfoOkRc=$?
+		aliasInfoErr="$( LC_ALL=C awk -v jsonPath=error -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$aliasInfo" )" || aliasInfoErrRc=$?
+		aliasName="$( LC_ALL=C awk -v jsonPath="$aliasNamePath" -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$aliasInfo" )" || aliasNameRc=$?
 		[ "$aliasInfoOkRc" = "0" ] || aliasInfoOk='-'
 		[ "$aliasNameRc" = "0" ] || aliasName='-'
 		[ "$aliasInfoErrRc" = "0" ] || aliasInfoErr='-'
@@ -368,15 +368,15 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			continue
 		fi
 		local rosterAuthId="" rosterAuthName="" rosterAuthIdRc=0 rosterAuthNameRc=0
-		rosterAuthId="$( LC_ALL=C awk -v path=user_id \
-			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthIdRc=$?
+		rosterAuthId="$( LC_ALL=C awk -v jsonPath=user_id \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthIdRc=$?
 		if [ "$rosterAuthIdRc" != "0" ] || [ -z "$rosterAuthId" ] ; then
 			echo "IDENTITY|identity=$rosterIdentity|auth=-|handle=-|status=FAILED|reason=auth.test returned ok but no readable top-level user_id (field reader rc=$rosterAuthIdRc) -- refusing to key a roster on an empty identity"
 			rosterFailCount=$(( rosterFailCount + 1 ))
 			continue
 		fi
-		rosterAuthName="$( LC_ALL=C awk -v path=user -v optional=1 \
-			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthNameRc=$?
+		rosterAuthName="$( LC_ALL=C awk -v jsonPath=user -v optionalFlag=1 \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthNameRc=$?
 		[ "$rosterAuthNameRc" = "0" ] && [ -n "$rosterAuthName" ] || rosterAuthName='-'
 
 		local rosterConvPages="" rosterConvRc=0
@@ -390,8 +390,8 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 
 		local rosterLines="" rosterLinesRc=0
 		rosterLines="$( printf '%s\n' "$rosterConvPages" \
-			| LC_ALL=C awk -v array=channels -v want=id,is_im,is_mpim,user,is_user_deleted,is_member,latest \
-				-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || rosterLinesRc=$?
+			| LC_ALL=C awk -v arrayPath=channels -v wantCsv=id,is_im,is_mpim,user,is_user_deleted,is_member,latest \
+				-v readMode=records -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || rosterLinesRc=$?
 		rosterConvPages=""
 		if [ "$rosterLinesRc" != "0" ] ; then
 			echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=FAILED|reason=the conversations.list body was fetched but could not be read (record reader rc=$rosterLinesRc) -- treat as NOT ENUMERATED, never as empty"
@@ -415,8 +415,8 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			rosterInfoResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api users.info --identity "$rosterIdentity" \
 				--form "user=$rosterInfoId" --context "--slack-conversations-roster ($rosterIdentity identity, one counterparty)" )" || continue
-			rosterInfoName="$( LC_ALL=C awk -v path=user.name -v optional=1 \
-				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterInfoResp" )" || continue
+			rosterInfoName="$( LC_ALL=C awk -v jsonPath=user.name -v optionalFlag=1 \
+				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterInfoResp" )" || continue
 			[ -z "$rosterInfoName" ] || rosterHandles="$rosterHandles$rosterInfoId"$'\t'"$rosterInfoName"$'\n'
 		done
 

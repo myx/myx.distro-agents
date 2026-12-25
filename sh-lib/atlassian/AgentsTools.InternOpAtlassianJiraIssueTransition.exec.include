@@ -50,7 +50,7 @@
 			set +e ; return "$jiraITListRc"
 		fi
 		local jiraITRows jiraITRowsRc=0
-		jiraITRows="$( printf '%s\n' "$jiraITListBody" | LC_ALL=C awk -v array=transitions -v want='id,name,to.name' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraITRowsRc=$?
+		jiraITRows="$( printf '%s\n' "$jiraITListBody" | LC_ALL=C awk -v arrayPath=transitions -v wantCsv='id,name,to.name' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraITRowsRc=$?
 		if [ "$jiraITRowsRc" -ne 0 ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraITContext: the transitions call returned no transitions array (rc=$jiraITRowsRc) -- nothing was changed" >&2
 			set +e ; return 1

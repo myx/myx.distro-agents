@@ -55,10 +55,10 @@
 			jiraCRWant="${jiraCRWant},renderedBody"
 		else
 			jiraCRWant="${jiraCRWant},body"
-			jiraCRRawFlag=( -v raw=body )
+			jiraCRRawFlag=( -v rawList=body )
 		fi
 		local jiraCRRows jiraCRRowsRc=0
-		jiraCRRows="$( printf '%s\n' "$jiraCRBody" | LC_ALL=C awk -v array=comments -v want="$jiraCRWant" ${jiraCRRawFlag[@]+"${jiraCRRawFlag[@]}"} -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraCRRowsRc=$?
+		jiraCRRows="$( printf '%s\n' "$jiraCRBody" | LC_ALL=C awk -v arrayPath=comments -v wantCsv="$jiraCRWant" ${jiraCRRawFlag[@]+"${jiraCRRawFlag[@]}"} -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraCRRowsRc=$?
 		if [ "$jiraCRRowsRc" -ne 0 ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraCRContext: comments field unreadable" >&2
 			set +e ; return 3
@@ -66,8 +66,8 @@
 		printf 'COMMENT_ID\tAUTHOR_ID\tAUTHOR_NAME\tCREATED\tUPDATED\tBODY\n'
 		[ -z "$jiraCRRows" ] || printf '%s\n' "$jiraCRRows"
 		local jiraCRFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-		local jiraCRTotal="$( printf '%s\n' "$jiraCRBody" | LC_ALL=C awk -v path=total -v optional=1 -v dialect=atlassian -f "$jiraCRFieldAwk" 2>/dev/null )"
-		local jiraCRRespStart="$( printf '%s\n' "$jiraCRBody" | LC_ALL=C awk -v path=startAt -v optional=1 -v dialect=atlassian -f "$jiraCRFieldAwk" 2>/dev/null )"
+		local jiraCRTotal="$( printf '%s\n' "$jiraCRBody" | LC_ALL=C awk -v jsonPath=total -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraCRFieldAwk" 2>/dev/null )"
+		local jiraCRRespStart="$( printf '%s\n' "$jiraCRBody" | LC_ALL=C awk -v jsonPath=startAt -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraCRFieldAwk" 2>/dev/null )"
 		local jiraCREmitted=0
 		[ -z "$jiraCRRows" ] || jiraCREmitted="$( printf '%s\n' "$jiraCRRows" | awk 'END { print NR ; }' )"
 		case "$jiraCRTotal" in

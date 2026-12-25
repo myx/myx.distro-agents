@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the kept-context validator (sh-lib/harness/AgentsHarnessContextTranscript.awk, mode=validate), on the
+## Behavioural check on the kept-context validator (sh-lib/harness/AgentsHarnessContextTranscript.awk, contextMode=validate), on the
 ## numbering a resumed context carries. Held, run rather than read:
 ##   1. A GAP IS A VALID CONTEXT: a file holding messages 1 and 5 (a run that resumed a kept context numbered up to 4) validates,
 ##      and its message count is read.
@@ -41,7 +41,7 @@ rigCtx(){ ## file, message numbers... -- a kept context whose messages carry tho
 	} > "$ctxFile"
 }
 rigValidate(){ ## file
-	LC_ALL=C awk -v mode=validate -f "$rigJson" -f "$rigAwkFile" "$1" 2> /dev/null
+	LC_ALL=C awk -v contextMode=validate -f "$rigJson" -f "$rigAwkFile" "$1" 2> /dev/null
 }
 echo "-- 1. a gap is a valid context --"
 rigCtx "$rigTmp/gap.ctx" 1 5

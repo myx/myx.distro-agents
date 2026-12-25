@@ -63,18 +63,18 @@ AgentsToolsConfluenceReads() { ## --member <team-member> --page-id <page-id> [--
 	fi
 	local confPRFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 	local confPRRawFlag=()
-	[ "$confPRFormat" = storage ] || confPRRawFlag=( -v raw=1 )
+	[ "$confPRFormat" = storage ] || confPRRawFlag=( -v rawList=1 )
 	local confPRValue confPRValueRc=0
-	confPRValue="$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v path="body.$confPRFormat.value" ${confPRRawFlag[@]+"${confPRRawFlag[@]}"} -v dialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" || confPRValueRc=$?
+	confPRValue="$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v jsonPath="body.$confPRFormat.value" ${confPRRawFlag[@]+"${confPRRawFlag[@]}"} -v jsonDialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" || confPRValueRc=$?
 	if [ "$confPRValueRc" -ne 0 ] ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPRContext: $confPRFormat body unreadable" >&2
 		set +e ; return 3
 	fi
 	printf '# page %s: title=%s version=%s spaceId=%s format=%s\n' \
 		"$confPRPageId" \
-		"$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v path=title -v optional=1 -v dialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v path=version.number -v optional=1 -v dialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v path=spaceId -v optional=1 -v dialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v jsonPath=title -v optionalFlag=1 -v jsonDialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v jsonPath=version.number -v optionalFlag=1 -v jsonDialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v jsonPath=spaceId -v optionalFlag=1 -v jsonDialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" \
 		"$confPRFormat" >&2
 	printf '%s' "$confPRValue"
 	return 0

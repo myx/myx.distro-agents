@@ -23,10 +23,10 @@ AgentsToolsJiraReads() {
 	printf '%s\n' "$agileBody"
 	if [ -n "$agileArray" ] ; then
 		local agileFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-		local agileTotal="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v path=total -v optional=1 -v dialect=atlassian -f "$agileFieldAwk" 2>/dev/null )"
-		local agileRespStart="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v path=startAt -v optional=1 -v dialect=atlassian -f "$agileFieldAwk" 2>/dev/null )"
+		local agileTotal="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v jsonPath=total -v optionalFlag=1 -v jsonDialect=atlassian -f "$agileFieldAwk" 2>/dev/null )"
+		local agileRespStart="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v jsonPath=startAt -v optionalFlag=1 -v jsonDialect=atlassian -f "$agileFieldAwk" 2>/dev/null )"
 		local agileRows agileCount=0 agileRowsRc=0
-		agileRows="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v array="$agileArray" -v want=key -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || agileRowsRc=$?
+		agileRows="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v arrayPath="$agileArray" -v wantCsv=key -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || agileRowsRc=$?
 		if [ "$agileRowsRc" -ne 0 ] ; then
 			printf '%s\n' "# $agileContext: more: unknown -- this response carried no readable $agileArray array, so the rows on this page cannot be counted. That is NOT a confirmation that the page is complete" >&2
 			return 0
@@ -55,7 +55,7 @@ AgentsToolsJiraReads() {
 		esac
 		return 0
 	fi
-	local agileIsLast="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v path=isLast -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+	local agileIsLast="$( printf '%s\n' "$agileBody" | LC_ALL=C awk -v jsonPath=isLast -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
 	case "$agileIsLast" in
 		true)
 			printf '%s\n' "# $agileContext: more: no -- the site reported isLast=true, so the rows above are the complete set visible to $agileMember" >&2
@@ -123,22 +123,22 @@ AgentsToolsAtlassianJiraIssueRead() { ## --member <team-member> --issue-key <iss
 		set +e ; return "$jiraReadRc"
 	fi
 	local jiraReadFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-	local jiraReadKeySeen="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )"
+	local jiraReadKeySeen="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=key -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )"
 	[ -n "$jiraReadKeySeen" ] || jiraReadKeySeen="$jiraReadKeyArg"
-	local jiraReadLabels="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.labels -v raw=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null | sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' )"
+	local jiraReadLabels="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.labels -v rawList=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null | sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' )"
 	printf '# issue %s: type=%s status=%s resolution=%s assignee=%s reporter=%s priority=%s created=%s updated=%s labels=%s format=%s\n' \
 		"$jiraReadKeySeen" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.issuetype.name -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.status.name -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.resolution.name -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.assignee.displayName -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.reporter.displayName -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.priority.name -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.created -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
-		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.updated -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.issuetype.name -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.status.name -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.resolution.name -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.assignee.displayName -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.reporter.displayName -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.priority.name -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.created -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
+		"$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.updated -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" \
 		"$jiraReadLabels" \
 		"$jiraReadFormat" >&2
-	printf '# issue %s: summary=%s\n' "$jiraReadKeySeen" "$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.summary -v optional=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" >&2
+	printf '# issue %s: summary=%s\n' "$jiraReadKeySeen" "$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.summary -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" >&2
 	if [ "$jiraReadFormat" = raw ] ; then
 		## The already-fetched response body, verbatim -- every field the API
 		## returned for this issue, not only the 10 named ones above. No second
@@ -147,7 +147,7 @@ AgentsToolsAtlassianJiraIssueRead() { ## --member <team-member> --issue-key <iss
 		return 0
 	fi
 	if [ "$jiraReadFormat" = rendered ] ; then
-		local jiraReadRendered="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=renderedFields.description -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )"
+		local jiraReadRendered="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=renderedFields.description -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )"
 		if [ -z "$jiraReadRendered" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraReadContext: renderedFields description unreadable" >&2
 			set +e ; return 3
@@ -156,7 +156,7 @@ AgentsToolsAtlassianJiraIssueRead() { ## --member <team-member> --issue-key <iss
 		return 0
 	fi
 	local jiraReadDescription jiraReadDescRc=0
-	jiraReadDescription="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v path=fields.description -v raw=1 -v dialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" || jiraReadDescRc=$?
+	jiraReadDescription="$( printf '%s\n' "$jiraReadBody" | LC_ALL=C awk -v jsonPath=fields.description -v rawList=1 -v jsonDialect=atlassian -f "$jiraReadFieldAwk" 2>/dev/null )" || jiraReadDescRc=$?
 	if [ "$jiraReadDescRc" -ne 0 ] ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraReadContext: description field unreadable" >&2
 		set +e ; return 3
@@ -210,7 +210,7 @@ AgentsToolsAtlassianJiraIssueLinkList() { ## --member <team-member> --issue-key 
 		set +e ; return "$jiraLLRc"
 	fi
 	local jiraLLRows jiraLLRowsRc=0
-	jiraLLRows="$( printf '{"links":%s}\n' "$jiraLLBody" | LC_ALL=C awk -v array=links -v want='id,object.url,object.title' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraLLRowsRc=$?
+	jiraLLRows="$( printf '{"links":%s}\n' "$jiraLLBody" | LC_ALL=C awk -v arrayPath=links -v wantCsv='id,object.url,object.title' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraLLRowsRc=$?
 	if [ "$jiraLLRowsRc" -ne 0 ] ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraLLContext: the remote links of issue $jiraLLKeyArg are UNKNOWN, not empty -- the answer was not the array of links this operation reads" >&2
 		set +e ; return 3

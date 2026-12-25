@@ -593,7 +593,7 @@ case "$1" in
 					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the thread $sendChannel:$threadTs is no thread of this conversation: Slack holds no message of that ts here, and a reply under it would be posted at the top level of $sendChannel. Nothing was sent. NEXT: reply in the conversation the message was read from, with the <conversation>:<ts> it was read as (its Wait or read line names both); never move a ts to another conversation.${answerWhy:+ The thread was taken because $answerWhy. Pass --told to post at the top instead.}" >&2
 					set +e ; return 1
 				fi
-				replyAuthor="$( printf '%s\n' "$rpMessage" | LC_ALL=C awk -v path=messages.0.user -v optional=1 -v dialect=slack \
+				replyAuthor="$( printf '%s\n' "$rpMessage" | LC_ALL=C awk -v jsonPath=messages.0.user -v optionalFlag=1 -v jsonDialect=slack \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyAuthor=""
 				case "$replyAuthor" in U[A-Z0-9][A-Z0-9]*) ;; *) replyAuthor="" ;; esac
 				## A message a bot posted (the team's own bot, an integration) answers to no person: the addressee stays the caller's.
@@ -606,7 +606,7 @@ case "$1" in
 				if [ -n "$replyAuthor" ] ; then
 					local replyBotId=""
 					replyBotId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api auth.test --identity bot --context "--slack-send-message" 2> /dev/null \
-						| LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyBotId=""
+						| LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyBotId=""
 					[ -z "$replyBotId" ] || [ "$replyAuthor" != "$replyBotId" ] || replyAuthor=""
 				fi
 				if [ -n "$replyAuthor" ] && AgentsToolsSlackIdentitiesSlackIdentityKnown "$replyAuthor" && [ "$replyAuthor" != "$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )" ] ; then
@@ -648,7 +648,7 @@ case "$1" in
 					if [ -n "$dmParty" ] ; then
 						dmParties=" $dmParty"
 					else
-						dmIsMpim="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -v path=channel.is_mpim -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+						dmIsMpim="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -v jsonPath=channel.is_mpim -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 					fi
 					if [ "$dmIsMpim" = "true" ] ; then
 						dmArgs=( "$memberName" --api conversations.members --form "channel=$sendChannel" --form limit=100 )
@@ -668,7 +668,7 @@ case "$1" in
 				[ "$sendIdentity" != "bot" ] || dmArgs+=( --identity bot )
 				dmArgs+=( --context "--slack-send-message" )
 				dmInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${dmArgs[@]+"${dmArgs[@]}"} )" || :
-				dmSelfId="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+				dmSelfId="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 				if [ -z "$dmSelfId" ] ; then
 					echo "# $MDSC_CMD --slack-send-message: auth.test did not answer with the posting account's user id, so the addressee list for $sendChannel is NOT known to exclude the sender -- it is sent as inferred rather than failing the send over a header field." >&2
 				else
@@ -1105,7 +1105,7 @@ case "$1" in
 			esac
 			if [ -z "$authUserId" ] ; then
 				authResp="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$authHeader" 2>&1 )" || :
-				authUserId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || authUserIdRc=$?
+				authUserId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v jsonPath=user_id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || authUserIdRc=$?
 				case "$authUserIdRc:$authUserId" in
 					0:U[A-Z0-9]*) { mkdir -p "${authCache%/*}" && authTmp="$( mktemp "$authCache.XXXXXX" )" && printf '%s %s\n' "$authNow" "$authUserId" > "$authTmp" && mv -f "$authTmp" "$authCache" ; } 2> /dev/null || : ;;
 				esac
@@ -1305,7 +1305,7 @@ case "$1" in
 				fi
 				if [ -z "$swapUserId" ] ; then
 					swapUserId="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberUserToken" 2>&1 \
-						| LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+						| LC_ALL=C awk -v jsonPath=user_id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 				fi
 				case "$swapUserId" in
 					U[A-Z0-9]*)
@@ -1350,7 +1350,7 @@ case "$1" in
 			[ -z "$trackQueue" ] || AgentsToolsEventTrackSendNote "$trackQueue"
 			if [ "$sendIdentity" = "user" ] ; then
 				local responseMessageUser="" responseMessageUserRc=0
-				responseMessageUser="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=message.user -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || responseMessageUserRc=$?
+				responseMessageUser="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v jsonPath=message.user -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || responseMessageUserRc=$?
 				if [ "$responseMessageUserRc" != "0" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: THE MESSAGE WAS POSTED -- do not send it again. member SLACK_USER_TOKEN send for $memberName could not be confirmed as message.user=$authUserId -- the response carries no readable message.user (reader rc=$responseMessageUserRc), so the control reached no verdict, which is not a pass" >&2
 					echo "# Response: $sendResponse" >&2
@@ -1366,10 +1366,10 @@ case "$1" in
 				fi
 			fi
 			local sentTs="" sentChannel="" sentThreadTs="" sentTsRc=0 sentChannelRc=0
-			sentChannel="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || sentChannelRc=$?
-			sentTs="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || sentTsRc=$?
+			sentChannel="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v jsonPath=channel -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || sentChannelRc=$?
+			sentTs="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v jsonPath=message.ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || sentTsRc=$?
 			## A message that starts a thread carries no thread_ts, so an absent one is no failure.
-			sentThreadTs="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+			sentThreadTs="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v jsonPath=message.thread_ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 			[ -n "$sentThreadTs" ] || sentThreadTs="$sentTs"
 			## A client-side post is reported under its client: address, so a later reply reaches the same side.
 			! AgentsToolsCommsClientSide "$memberName" || [ -z "$sentChannel" ] || sentChannel="client:$sentChannel"

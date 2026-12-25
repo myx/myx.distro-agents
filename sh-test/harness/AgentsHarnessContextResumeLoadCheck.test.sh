@@ -51,7 +51,7 @@ env "${rigEnv[@]}" harnessPrompt="RIG-CORRECTIONS" harnessScratch="$rigTmp/scrat
 	rig-load "$rigWire" "$rigLib" > "$rigTmp/loaded" 2> "$rigTmp/resume.err" || {
 	echo "⛔ ERROR: the resume of the kept context failed, so nothing is asserted about its records: $( tail -1 "$rigTmp/resume.err" )" >&2 ; exit 1 ; }
 mkdir -p "$rigTmp/x"
-LC_ALL=C awk -v mode=extract -v dir="$rigTmp/x" -f "$rigPackage/sh-lib/harness/AgentsHarnessJsonField.awk" \
+LC_ALL=C awk -v contextMode=extract -v extractDir="$rigTmp/x" -f "$rigPackage/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$rigPackage/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" \
 	-f "$rigPackage/sh-lib/harness/AgentsHarnessContextTranscript.awk" "$rigKeep" > /dev/null || {
 	echo "⛔ ERROR: the records of the kept file could not be read back, so nothing is asserted: $rigKeep" >&2 ; exit 1 ; }

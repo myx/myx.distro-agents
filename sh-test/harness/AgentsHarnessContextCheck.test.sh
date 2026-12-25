@@ -132,9 +132,9 @@ rigRun "$rigS1" "$rigSid1" -- RIG-TASK-MARKER
 [ "$rigRounds" = 2 ] || { sed 's/^/    /' "$rigS1/err" >&2 ; rigRefuse "the harness did not run its two rounds" ; }
 rigAssert "the run ends normally" "$rigRunStatus" 0
 rigAssert "context.jsonl is kept in the sandbox" "$( [ -s "$rigCtx" ] && echo yes )" yes
-rigAssert "it parses: 4 messages (task, the call, its result, the answer)" "$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigCtx" )" 4
+rigAssert "it parses: 4 messages (task, the call, its result, the answer)" "$( LC_ALL=C awk -v contextMode=validate "${rigAwk[@]}" "$rigCtx" )" 4
 mkdir -p "$rigTmp/x1"
-LC_ALL=C awk -v mode=extract -v dir="$rigTmp/x1" "${rigAwk[@]}" "$rigCtx" > /dev/null
+LC_ALL=C awk -v contextMode=extract -v extractDir="$rigTmp/x1" "${rigAwk[@]}" "$rigCtx" > /dev/null
 rigReq2="$( cat "$rigS1/req.2" )"
 rigSent="${rigReq2#*\"messages\":}" ; rigSent="${rigSent%\}}"
 rigKept="[$( cat "$rigTmp/x1/rec.1" ),$( cat "$rigTmp/x1/rec.2" ),$( cat "$rigTmp/x1/rec.3" )]"
@@ -143,7 +143,7 @@ rigSys="$( sed -n 2p "$rigCtx" )" ; rigSys="${rigSys#\{\"type\":\"system\",\"tex
 rigReqSys="${rigReq2#*\"system\":\"}" ; rigReqSys="${rigReqSys%%\",\"tools\":*}"
 rigAssert "the system text is the request's, byte for byte" "$( [ "$rigSys" = "$rigReqSys" ] && echo same || echo differ )" same
 rigReqTools="${rigReq2#*\"tools\":}" ; rigReqTools="${rigReqTools%%,\"tool_choice\":*}"
-rigAssert "the tools reference is the cksum of the request's tools" "$( sed -n 3p "$rigCtx" | LC_ALL=C awk -v path=cksum -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" "$( printf '%s' "$rigReqTools" | cksum | awk '{ print $1 ; }' )"
+rigAssert "the tools reference is the cksum of the request's tools" "$( sed -n 3p "$rigCtx" | LC_ALL=C awk -v jsonPath=cksum -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" "$( printf '%s' "$rigReqTools" | cksum | awk '{ print $1 ; }' )"
 rigAssert "the thinking block and its signature are kept" "$( rigHas "$rigTmp/x1/rec.2" '{"type":"thinking","thinking":"RIG-THINK-MARKER\n","signature":"RIG-SIGNATURE-MARKER"}' )" 1
 rigAssert "the tool result keeps its tool_use id" "$( rigHas "$rigTmp/x1/rec.3" '"tool_use_id":"toolu_RIG"' )" 1
 rigAssert "the answer is kept as the assistant turn it was" "$( cat "$rigTmp/x1/rec.4" )" '{"role":"assistant","content":[{"type":"text","text":"RIG-FINAL-MARKER"}]}'
@@ -202,8 +202,8 @@ rigPrefix="${rigReq2%]\}}"
 rigNewReq="$( cat "$rigS2/req.1" )"
 rigAssert "so the old request is its prefix, byte for byte" "$( [ "${rigNewReq:0:${#rigPrefix}}" = "$rigPrefix" ] && echo prefix || echo no )" prefix
 rigAssert "the kept context continues: 6 messages, now this session's, the 4 loaded not its own" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigCtx" ):$( head -1 "$rigCtx" | LC_ALL=C awk -v path=session -f "$rigHere/harness/AgentsHarnessJsonField.awk" ):$( head -1 "$rigCtx" | LC_ALL=C awk -v path=from -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" "6:$rigSid2:4"
-rigAssert "a later restart would carry the task and the corrections" "$( head -1 "$rigCtx" | LC_ALL=C awk -v path=task -f "$rigHere/harness/AgentsHarnessJsonField.awk" | tr '\n' '|' )" "RIG-TASK-MARKER||RIG-CORRECTIONS|"
+	"$( LC_ALL=C awk -v contextMode=validate "${rigAwk[@]}" "$rigCtx" ):$( head -1 "$rigCtx" | LC_ALL=C awk -v jsonPath=session -f "$rigHere/harness/AgentsHarnessJsonField.awk" ):$( head -1 "$rigCtx" | LC_ALL=C awk -v jsonPath=from -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" "6:$rigSid2:4"
+rigAssert "a later restart would carry the task and the corrections" "$( head -1 "$rigCtx" | LC_ALL=C awk -v jsonPath=task -f "$rigHere/harness/AgentsHarnessJsonField.awk" | tr '\n' '|' )" "RIG-TASK-MARKER||RIG-CORRECTIONS|"
 
 echo "-- 3b. a resume replays the system as the blocks it was sent as --"
 ## A member's system text is the team layer: two blocks, the team's identity/basic with a cache marker at its end and the harness paragraph
@@ -238,7 +238,7 @@ rigToolsOf(){ ## request file -- the tools field as sent
 }
 rigAssert "and its tools, which the API caches ahead of the system, are the original's byte for byte"  "$( [ "$( rigToolsOf "$rigS4/req.1" )" = "$( rigToolsOf "$rigS5/req.1" )" ] && echo same || echo differ )" same
 rigAssert "and has the same markers: the moving one, the end of the floor, the end of the member block"  "$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS4/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS5/req.1" | awk 'END { print NR + 0 ; }' )" 3:3
-rigAssert "the context keeps no split system: system_shared is 0"  "$( head -1 "$rigSandbox/context.jsonl" | LC_ALL=C awk -v path=system_shared -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" 0
+rigAssert "the context keeps no split system: system_shared is 0"  "$( head -1 "$rigSandbox/context.jsonl" | LC_ALL=C awk -v jsonPath=system_shared -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" 0
 ## The same with the hour asked of the cache (F10.7): the resumed system carries the same markers, each with its ttl.
 rigSandbox="$rigTmp/sb5" ; mkdir -p "$rigSandbox"
 rigS6="$rigTmp/s5a" ; rigS7="$rigTmp/s5b" ; mkdir -p "$rigS6" "$rigS7"
@@ -281,7 +281,7 @@ cp "$rigSandbox/context.jsonl" "$rigTmp/s8.full"
 head -3 "$rigTmp/s8.full" > "$rigTmp/s8.kept"
 sed -n '4,5p' "$rigTmp/s8.full" >> "$rigTmp/s8.kept"
 rigAssert "the kept file ends on the assistant's two calls, with no result for either" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s8.kept" ):$( grep -c -F '"tool_use_id"' "$rigTmp/s8.kept" )" "2:0"
+	"$( LC_ALL=C awk -v contextMode=validate "${rigAwk[@]}" "$rigTmp/s8.kept" ):$( grep -c -F '"tool_use_id"' "$rigTmp/s8.kept" )" "2:0"
 rigS9="$rigTmp/s9"
 mkdir -p "$rigS9"
 rigTextStream "$rigS9/res.1" RIG-RESUMED-ANSWER
@@ -300,7 +300,7 @@ rigAssert "the corrections are the last message, after the results" "$( tail -c 
 head -3 "$rigTmp/s8.full" > "$rigTmp/s8a.kept"
 sed -n '4,6p' "$rigTmp/s8.full" >> "$rigTmp/s8a.kept"
 rigAssert "the kept file ends on the first call's result, the second still unanswered" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s8a.kept" ):$( grep -c -F '"tool_use_id":"toolu_RIG_A"' "$rigTmp/s8a.kept" ):$( grep -c -F '"tool_use_id":"toolu_RIG_B"' "$rigTmp/s8a.kept" )" "3:1:0"
+	"$( LC_ALL=C awk -v contextMode=validate "${rigAwk[@]}" "$rigTmp/s8a.kept" ):$( grep -c -F '"tool_use_id":"toolu_RIG_A"' "$rigTmp/s8a.kept" ):$( grep -c -F '"tool_use_id":"toolu_RIG_B"' "$rigTmp/s8a.kept" )" "3:1:0"
 rigS10="$rigTmp/s10"
 mkdir -p "$rigS10"
 rigTextStream "$rigS10/res.1" RIG-RESUMED-ANSWER
@@ -341,7 +341,7 @@ sed -n '4,6p' "$rigTmp/s11.full" >> "$rigTmp/s11.kept"
 ## The kept file must be the system record, the task and the call, and nothing else: a count alone would pass
 ## on a file cut before the call, which is why the call itself is counted too.
 rigAssert "the kept chat-wire file ends on the assistant's call, with no result for it" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s11.kept" ):$( grep -c -F '"tool_calls"' "$rigTmp/s11.kept" ):$( grep -c -F '"tool_call_id"' "$rigTmp/s11.kept" )" "3:1:0"
+	"$( LC_ALL=C awk -v contextMode=validate "${rigAwk[@]}" "$rigTmp/s11.kept" ):$( grep -c -F '"tool_calls"' "$rigTmp/s11.kept" ):$( grep -c -F '"tool_call_id"' "$rigTmp/s11.kept" )" "3:1:0"
 rigS12="$rigTmp/s12"
 mkdir -p "$rigS12"
 rigChatText "$rigS12/res.1" RIG-CHAT-RESUMED-ANSWER

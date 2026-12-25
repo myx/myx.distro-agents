@@ -215,7 +215,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	## A member with no account of its own answers under the team's account, so its name is kept too.
 	askAddressees="$askAddressees $askMembers"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
-	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
+	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v jsonPath=message.user -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 	if [ -z "$askChannel" ] || [ -z "$askTs" ] || [ -z "$askAddressees" ] ; then
 		printf 'failed %s\n' "the question was posted, but its thread or its addressee could not be named, so its answer could not be read"
 		return 1

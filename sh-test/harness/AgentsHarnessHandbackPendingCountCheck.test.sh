@@ -70,7 +70,7 @@ rigCall(){ ## the call's other JSON fields, each leading with its own comma
 rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigPostText(){ ## post number
 	[ -f "$rigScenarioDir/post.${1:-1}" ] || return 0
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
+	LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
 }
 
 echo "-- 1. two pending and no declared count refuses, naming both numbers --"

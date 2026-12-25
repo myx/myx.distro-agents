@@ -20,24 +20,24 @@
 # The record is always last, so its bytes are everything after `,"record":` but the
 # closing brace. A record holding a raw newline is kept as "record_text":"<escaped>".
 #
-# Modes (-v mode=):
-#   render    (default) the transcript lines of every message with n >= from (-v from=,
+# Modes (-v contextMode=):
+#   render    (default) the transcript lines of every message with n >= fromNumber (-v fromNumber=,
 #             default 1): a ROUND line per assistant record -- its tokens, then its visible
 #             text cut at 1 KB -- and per tool record the formatter's TOOL line, with the
 #             same message events (MSG-OUT, HANDBACK, WAIT-RESULT, DISMISSED, ASK, ANSWER,
 #             SPAWN) and bodies the per-call hook writes. Thinking is never rendered. An
-#             assistant record before `from` is still read, for the arguments of its calls.
+#             assistant record before `fromNumber` is still read, for the arguments of its calls.
 #   validate  rc 0 and the message count when every line parses as one JSON object, the
 #             header first, then the system and tools lines, then messages numbered from 1;
 #             rc 1 and the reason otherwise.
-#   extract   every message record written to <dir>/rec.<n>, its exact bytes (-v dir=),
+#   extract   every message record written to <extractDir>/rec.<n>, its exact bytes (-v extractDir=),
 #             and the message count printed.
 
 BEGIN {
 	jfLibrary = 1
-	if (mode == "") mode = "render"
-	from = from + 0
-	if (from < 1) from = 1
+	if (contextMode == "") contextMode = "render"
+	fromNumber = fromNumber + 0
+	if (fromNumber < 1) fromNumber = 1
 	ctxBad = ""
 	ctxLine = 0
 	ctxMessages = 0
@@ -183,7 +183,7 @@ function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, 
 
 {
 	ctxLine++
-	if (mode == "validate") {
+	if (contextMode == "validate") {
 		if (ctxBad != "") next
 		if (jfParseText($0) != 0) { ctxBad = "line " ctxLine " is not one JSON object" ; next ; }
 		if (ctxLine == 1 && jfLeaf["type"] != "context") { ctxBad = "line 1 is not the context header" ; next ; }
@@ -204,8 +204,8 @@ function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, 
 	ctxN = stlJsonScalar(ctxHeadText, "n") + 0
 	ctxKind = stlJsonStr(ctxHeadText, "kind")
 	ctxMessages++
-	if (mode == "extract") {
-		ctxOut = dir "/rec." ctxN
+	if (contextMode == "extract") {
+		ctxOut = extractDir "/rec." ctxN
 		printf "%s", ctxRecord($0) > ctxOut
 		close(ctxOut)
 		next
@@ -213,23 +213,23 @@ function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, 
 	if (ctxKind == "assistant") {
 		ctxAssistRaw = ctxRecord($0)
 		ctxAssistParsed = 0
-		if (ctxN < from) next
+		if (ctxN < fromNumber) next
 		ctxAssistParse()
 		ctxRenderRound(ctxHeadText, stlJsonStr(ctxHeadText, "ts"))
 		next
 	}
-	if (ctxKind == "tool" && ctxN >= from) {
+	if (ctxKind == "tool" && ctxN >= fromNumber) {
 		ctxAssistParse()
 		ctxRenderTool(ctxHeadText, stlJsonStr(ctxHeadText, "ts"), ctxRecord($0))
 	}
 }
 
 END {
-	if (mode == "validate") {
+	if (contextMode == "validate") {
 		if (ctxBad == "" && ctxLine < 3) ctxBad = "the file holds " ctxLine " of its 3 head lines"
 		if (ctxBad != "") { print ctxBad ; exit 1 ; }
 		print ctxMessages
 		exit 0
 	}
-	if (mode == "extract") print ctxMessages
+	if (contextMode == "extract") print ctxMessages
 }

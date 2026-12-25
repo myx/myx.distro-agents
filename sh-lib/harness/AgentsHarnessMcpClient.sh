@@ -33,7 +33,7 @@ AgentsHarnessMcpNameOk(){ ## the name, then the punctuation this kind of name ma
 
 ## Reads its document on stdin, from a file or from one response line.
 AgentsHarnessMcpField(){ ## key path
-	LC_ALL=C awk -v path="$1" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
+	LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 }
 
 ## The model is told the same reason the operator is.
@@ -254,7 +254,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	[ -n "$callArgs" ] || callArgs='{}'
 	callArgs="${callArgs//$'\n'/ }"
 	callArgs="${callArgs//$'\r'/ }"
-	LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$callArgs" >/dev/null 2>&1 || callRc=$?
+	LC_ALL=C awk -v jsonPath=__probe__ -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$callArgs" >/dev/null 2>&1 || callRc=$?
 	## rc 0 found it, rc 3 parsed and it is absent -- both prove one JSON object.
 	case "$callRc" in
 		0|3) ;;
@@ -291,7 +291,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	callCount="$( AgentsHarnessMcpField result.content.__count < "$harnessScratch/mcp.result" )" || callRc=$?
 	if [ "$callRc" != "0" ] ; then
 		## No `content` array: hand back whatever `result` the server wrote.
-		callOut="$( LC_ALL=C awk -v path=result -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
+		callOut="$( LC_ALL=C awk -v jsonPath=result -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
 		[ -n "$callOut" ] || callOut="ERROR: $callName: the MCP server \`$callServer\` answered with neither a result nor an error this harness can read"
 		printf '%s\n' "$callOut"
 		return 0
@@ -403,7 +403,7 @@ AgentsHarnessMcpEnumerate(){
 				fi
 				harnessMcpSchemaFile="$harnessScratch/mcp.$harnessMcpName.$harnessMcpTool.schema.json"
 				harnessMcpRc=0
-				LC_ALL=C awk -v path="$harnessMcpToolPath.inputSchema" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.reply" > "$harnessMcpSchemaFile" 2>/dev/null || harnessMcpRc=$?
+				LC_ALL=C awk -v jsonPath="$harnessMcpToolPath.inputSchema" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.reply" > "$harnessMcpSchemaFile" 2>/dev/null || harnessMcpRc=$?
 				if [ "$harnessMcpRc" != "0" ] ; then
 					rm -f "$harnessMcpSchemaFile"
 					printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessDim}$harnessMcpName: dropped the tool ${harnessOff}${harnessValue}$harnessMcpTool${harnessOff}${harnessDim} -- it declares no readable inputSchema (rc=$harnessMcpRc)${harnessOff}" >&2

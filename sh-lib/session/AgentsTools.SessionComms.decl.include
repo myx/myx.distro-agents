@@ -568,9 +568,9 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		return 1
 	fi
 	if [[ "$postResponse" == *'"ok":true'* ]] ; then
-		postChannel="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
-		postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
-		postThread="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+		postChannel="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v jsonPath=channel -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+		postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v jsonPath=message.ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+		postThread="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v jsonPath=message.thread_ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 		[ -n "$postThread" ] || postThread="$postTs"
 		rm -f "$postFile"
 		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
@@ -582,7 +582,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 				type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 				AgentsToolsCommsCacheSlackDirInto postLinkDir "$postMember" "$( [ "$postIdentity" = "bot" ] && printf true || printf false )" "${postChannel#client:}" "${postThread#*:}" 2> /dev/null || :
 				[ -z "$postLinkDir" ] || AgentsToolsCommsCachePostLink "$postLinkDir" "$postMember" "$postLocal" "" "$postTs" \
-					"$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v path=text -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+					"$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			fi
 			## The copies of this post in the sessions whose thread it went into take the same ts (kept when it was queued).
 			postCopies="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$postSession" 2> /dev/null )/chat.copies/$postNo"

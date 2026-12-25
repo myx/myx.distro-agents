@@ -12,8 +12,8 @@ AgentsToolsInternOpCommsSlackFileInfoEmitField(){
 	local emitKey="$1" emitPath="$2" emitPayload="$3"
 	local emitNewline=$'\n'
 	local emitValue="" emitRc=0
-	emitValue="$( printf '%s\n' "$emitPayload" | LC_ALL=C awk -v path="$emitPath" -v optional=1 -v sentinel=1 \
-		-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || emitRc=$?
+	emitValue="$( printf '%s\n' "$emitPayload" | LC_ALL=C awk -v jsonPath="$emitPath" -v optionalFlag=1 -v sentinelFlag=1 \
+		-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || emitRc=$?
 	if [ "$emitRc" = "0" ] ; then
 		emitValue="${emitValue%X}"
 	fi
@@ -128,8 +128,8 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 		rawResponseState="$( sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }' <<< "$diag" )"
 		if [ "$rawResponseState" = "in-diagnostic" ] ; then
 			failBody="$( sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }' <<< "$diag" )"
-			failError="$( printf '%s\n' "$failBody" | LC_ALL=C awk -v path=error -v optional=1 \
-				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || failErrorRc=$?
+			failError="$( printf '%s\n' "$failBody" | LC_ALL=C awk -v jsonPath=error -v optionalFlag=1 \
+				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || failErrorRc=$?
 		fi
 		if [ "$failErrorRc" = "0" ] ; then
 			case "$failError" in
@@ -151,8 +151,8 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 		return 0
 	fi
 	local parseProbeRc=0
-	printf '%s\n' "$response" | LC_ALL=C awk -v path=ok \
-		-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null || parseProbeRc=$?
+	printf '%s\n' "$response" | LC_ALL=C awk -v jsonPath=ok \
+		-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null || parseProbeRc=$?
 	if [ "$parseProbeRc" != "0" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: COULD NOT PARSE THE files.info RESPONSE for $fileId (field reader rc=$parseProbeRc; its own one-line reason is above). Slack reported this call as successful, so this is a malformed, truncated or non-JSON body rather than an API refusal. NO metadata was emitted -- nothing at all was printed on stdout -- and nothing is known from this call about the file. Use --raw to see the body as it arrived." >&2
 		set +e ; return 1

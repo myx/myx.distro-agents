@@ -80,7 +80,7 @@ rigHolds(){ ## file, text
 rigField(){ ## request body, dot path
 	local fieldRc=0 fieldValue
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	fieldValue="$( printf '%s\n' "$( cat "$1" )" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
+	fieldValue="$( printf '%s\n' "$( cat "$1" )" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
 	fieldValue="${fieldValue%X}"
 	if [ "$fieldRc" != 0 ] ; then
 		if [ "$fieldRc" = 3 ] ; then printf 'absent' ; else printf 'corrupt' ; fi

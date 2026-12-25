@@ -168,7 +168,7 @@ AgentsHarnessContextSync(){ ## kind (user|assistant|tool), meta fragment
 AgentsHarnessContextFeed(){ ## first new message n
 	local feedStart="$1" feedLines feedPath
 	[ "$harnessContextLastAssistant" -lt 1 ] || [ "$harnessContextLastAssistant" -ge "$feedStart" ] || feedStart="$harnessContextLastAssistant"
-	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v from="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || :
+	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v fromNumber="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || :
 	[ -n "$feedLines" ] || return 0
 	[ -z "$harnessContextFeed" ] || printf '%s\n' "$feedLines" >> "$harnessContextFeed" 2>/dev/null || :
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
@@ -247,7 +247,7 @@ AgentsHarnessContextReply(){
 AgentsHarnessContextHeader(){ ## file, field
 	local headerLine="" headerValue
 	IFS= read -r headerLine < "$1" || :
-	headerValue="$( LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$headerLine" 2>/dev/null )" || :
+	headerValue="$( LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$headerLine" 2>/dev/null )" || :
 	printf '%s' "${headerValue%X}"
 }
 
@@ -324,7 +324,7 @@ AgentsHarnessContextResume(){
 	[ ! -s "$resumeFile" ] || AgentsHarnessContextRepair "$resumeFile" || :
 	if [ ! -s "$resumeFile" ] ; then
 		resumeWhy="no context file at $resumeFile"
-	elif ! resumeCount="$( LC_ALL=C awk -v mode=validate ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$resumeFile" 2>&1 )" ; then
+	elif ! resumeCount="$( LC_ALL=C awk -v contextMode=validate ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$resumeFile" 2>&1 )" ; then
 		resumeWhy="$resumeFile does not parse: $resumeCount"
 	elif [ "$( AgentsHarnessContextHeader "$resumeFile" model )" != "$harnessModel" ] ; then
 		resumeWhy="the context was kept for model $( AgentsHarnessContextHeader "$resumeFile" model ), this run is $harnessModel"
@@ -348,7 +348,7 @@ AgentsHarnessContextResume(){
 		return 1
 	fi
 	resumeDir="$harnessScratch/resume"
-	mkdir -p "$resumeDir" && LC_ALL=C awk -v mode=extract -v dir="$resumeDir" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$resumeFile" > /dev/null 2>&1 || {
+	mkdir -p "$resumeDir" && LC_ALL=C awk -v contextMode=extract -v extractDir="$resumeDir" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$resumeFile" > /dev/null 2>&1 || {
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the records of $resumeFile could not be read back. Nothing was sent." >&2
 		return 1
 	}
@@ -396,7 +396,7 @@ AgentsHarnessContextResume(){
 		harnessExtraHeaders="${harnessExtraHeaders//$agentsWirePromptCacheKey/$resumeKey}"
 		agentsWirePromptCacheKey="$resumeKey"
 	fi
-	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v path=cksum -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v jsonPath=cksum -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	resumeSum="$( AgentsHarnessContext | cksum )" ; resumeSum="${resumeSum%% *}"
 	[ "$resumeTools" = "$resumeSum" ] \
 		|| echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the tool set differs from the one the context was kept with -- resuming anyway, but the prompt cache will not cover the tools" >&2

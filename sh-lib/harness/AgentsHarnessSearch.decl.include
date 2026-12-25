@@ -5,7 +5,7 @@
 
 ## One scalar out of a search response, by path; apart from AgentsHarnessArgValue, which reads a tool call.
 AgentsHarnessSearch(){ ## response JSON, path
-	LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$1" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$1" 2>/dev/null || :
 }
 
 ## One {Text, FirstURL} array under its own count; a GROUP entry has no link, and is counted and said.

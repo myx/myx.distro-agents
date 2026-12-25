@@ -60,8 +60,9 @@ rigRoot(){ ## session -- the source root of that session's copy of the package
 }
 rigPackage(){ ## session, how many checks -- that copy: the runner under test, its keepers, and its tiny checks RigTiny1..n, each of which says in the shared log when it begins and ends, as <session>.<n>; held (RIG_HOLD), it ends only once the rig lets it (rigLet)
 	local packageTests packageIndex ; packageTests="$( rigRoot "$1" )/myx/myx.distro-agents/sh-test"
-	mkdir -p "$packageTests/check-fixtures" || rigRefuse "the copy could not be made: $1"
-	cp "$rigRunner" "$packageTests/AgentsRunTests.sh" && cp "$( dirname "$rigRunner" )/check-fixtures"/runner-*.py "$packageTests/check-fixtures"/ || rigRefuse "the runner could not be copied: $1"
+	mkdir -p "$packageTests/check-fixtures" "$packageTests/runner" || rigRefuse "the copy could not be made: $1"
+	## The runner is a router: its parts travel with it, or the rig copy finds none and runs nothing.
+	cp "$rigRunner" "$packageTests/AgentsRunTests.sh" && cp "$( dirname "$rigRunner" )/check-fixtures"/runner-*.py "$packageTests/check-fixtures"/ && cp "$( dirname "$rigRunner" )"/runner/* "$packageTests/runner"/ || rigRefuse "the runner could not be copied: $1"
 	cat > "$packageTests/RigTiny.test.sh" <<'RIGTINY'
 #!/usr/bin/env bash
 rigTinyId="${0##*/RigTiny}" ; rigTinyId="${rigTinyId%.test.sh}"
@@ -144,6 +145,7 @@ rigKeeperDir="$rigTmp/keeper" ; mkdir -p "$rigKeeperDir"
 printf 'rc=0\n' > "$rigKeeperDir/RigTiny1.receipt"
 : > "$rigKeeperDir/RigTiny1.log"
 : > "$rigKeeperDir/RigTiny1.begin"
+: > "$rigKeeperDir/RigTiny2.log"
 printf 'RigTiny1 5\nRigTiny2 5\n' > "$rigKeeperDir/tests.list"
 ## Every entry of that folder at one old moment, so a touch of one file alone is the only thing that can move the keeper's line.
 find "$rigKeeperDir" -mindepth 1 -maxdepth 1 -exec touch -t 202001010000 {} +

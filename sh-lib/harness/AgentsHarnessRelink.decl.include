@@ -103,7 +103,7 @@ AgentsHarnessSessionSwitch(){ ## the session to move to
 	if [ ! -s "$switchFile" ] ; then
 		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: session $switchTo keeps no context to send, so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
 		return 1
-	elif ! switchCount="$( LC_ALL=C awk -v mode=validate ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$switchFile" 2>&1 )" ; then
+	elif ! switchCount="$( LC_ALL=C awk -v contextMode=validate ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$switchFile" 2>&1 )" ; then
 		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the kept context of session $switchTo does not read back ($switchCount), so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
 		return 1
 	fi
@@ -116,7 +116,7 @@ AgentsHarnessSessionSwitch(){ ## the session to move to
 	fi
 	switchScratch="$harnessScratch/switch"
 	rm -rf -- "$switchScratch" 2> /dev/null || :
-	if ! mkdir -p "$switchScratch" || ! LC_ALL=C awk -v mode=extract -v dir="$switchScratch" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$switchFile" > /dev/null 2>&1 ; then
+	if ! mkdir -p "$switchScratch" || ! LC_ALL=C awk -v contextMode=extract -v extractDir="$switchScratch" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$switchFile" > /dev/null 2>&1 ; then
 		rm -rf -- "$switchScratch" 2> /dev/null || :
 		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the records of session $switchTo could not be read back, so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
 		return 1

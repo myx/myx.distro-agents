@@ -8,7 +8,7 @@
 
 ## One field of a frame, decoded; nothing where it has none.
 AgentsToolsRigRunField(){ ## frame line, path
-	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+	printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
 }
 
 ## The answer to one `run` frame, on standard output: a `result` frame with the return code, standard output and standard error of the operation, or a `denied` frame.

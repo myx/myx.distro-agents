@@ -168,7 +168,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		printf "W1_COUNT=%s\n" "${#harnessMessages[@]}"
 		printf "W1_POINTER=%s\n" "$( drivePointer )"
 		printf "W1_DUTY=%s\n" "$( driveKept )"
-		printf "W1_KEPT=" ; LC_ALL=C awk -v mode=validate "${harnessContextAwk[@]}" "$harnessContextFile" 2> /dev/null || printf "none" ; printf "\n"
+		printf "W1_KEPT=" ; LC_ALL=C awk -v contextMode=validate "${harnessContextAwk[@]}" "$harnessContextFile" 2> /dev/null || printf "none" ; printf "\n"
 		printf "W1_SANDBOX=%s\n" "$( driveSandbox )"
 		printf "W1_GATE_NEW=%s\n" "$( driveAllowed "$MMDAPP/.local/agents/spawned/$RIG_MOVED/output/note.md" )"
 		printf "W1_GATE_OLD=%s\n" "$( driveAllowed "$MMDAPP/.local/agents/spawned/$RIG_HELD/output/note.md" )"

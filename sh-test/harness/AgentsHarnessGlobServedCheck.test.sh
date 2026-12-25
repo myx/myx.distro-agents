@@ -80,7 +80,7 @@ rigWire(){ ## request id -- its raw response line
 }
 
 rigPart(){ ## request id, json path under result.content -- the decoded value, empty when absent
-	rigWire "$1" | LC_ALL=C awk -v path="result.content.$2" -v optional=1 -f "$rigField" 2>/dev/null || :
+	rigWire "$1" | LC_ALL=C awk -v jsonPath="result.content.$2" -v optionalFlag=1 -f "$rigField" 2>/dev/null || :
 }
 
 ## The tool's own result: the text part before the last, which is the date part, since the head part goes first.

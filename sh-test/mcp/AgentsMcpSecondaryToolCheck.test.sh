@@ -53,10 +53,10 @@ mkdir -p "$rigTmp/.local"
 
 ## The one JSON reader of this package, on the one line carrying a captured answer.
 rigSlice(){ ## wire line file, json path, mode
-	LC_ALL=C awk -v path="$2" -v mode="$3" -f "$rigField" < "$1" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v readMode="$3" -f "$rigField" < "$1" 2>/dev/null || :
 }
 rigValue(){ ## wire line file, json path -- decoded scalar, empty when absent
-	LC_ALL=C awk -v path="$2" -v optional=1 -f "$rigField" < "$1" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigField" < "$1" 2>/dev/null || :
 }
 
 rigPassCount=0

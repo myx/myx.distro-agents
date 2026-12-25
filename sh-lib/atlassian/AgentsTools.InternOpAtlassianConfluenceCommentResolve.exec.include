@@ -46,12 +46,12 @@
 		if [ "$confRSRc" -ne 0 ] ; then
 			set +e ; return "$confRSRc"
 		fi
-		confRSAnswerPageId="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v path=pageId -v optional=1 -v dialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
+		confRSAnswerPageId="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v jsonPath=pageId -v optionalFlag=1 -v jsonDialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
 		if [ "$confRSAnswerPageId" != "$confRSPageId" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confRSContext: inline comment $confRSCommentId belongs to page ${confRSAnswerPageId:-<not stated in the response>}, not page $confRSPageId -- nothing was written" >&2
 			set +e ; return 1
 		fi
-		confRSAnswerStatus="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v path=resolutionStatus -v optional=1 -v dialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
+		confRSAnswerStatus="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v jsonPath=resolutionStatus -v optionalFlag=1 -v jsonDialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
 		case "$confRSAnswerStatus" in
 			resolved)
 				## Already resolved: the answer is the state it is in, and a second pass is safe.
@@ -70,12 +70,12 @@
 				set +e ; return 3
 			;;
 		esac
-		confRSAnswerText="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v path=body.storage.value -v optional=1 -v dialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
+		confRSAnswerText="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v jsonPath=body.storage.value -v optionalFlag=1 -v jsonDialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
 		if [ -z "$confRSAnswerText" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confRSContext: the site's answer for inline comment $confRSCommentId carries no storage body, and an update would replace the comment's text with nothing -- nothing was written" >&2
 			set +e ; return 1
 		fi
-		confRSAnswerVersion="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v path=version.number -v optional=1 -v dialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
+		confRSAnswerVersion="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v jsonPath=version.number -v optionalFlag=1 -v jsonDialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
 		case "$confRSAnswerVersion" in
 			''|*[!0-9]*)
 				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confRSContext: the site's answer for inline comment $confRSCommentId carries no version number, and the site refuses an update without the next one -- nothing was written" >&2
@@ -98,7 +98,7 @@
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confRSContext: UNKNOWN -- the resolve was sent, and the read-back of inline comment $confRSCommentId failed (rc=$confRSRc), so the state it was left in cannot be told. Read the comment before acting again: a second call on a resolved comment writes nothing" >&2
 			set +e ; return 3
 		fi
-		confRSAnswerStatus="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v path=resolutionStatus -v optional=1 -v dialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
+		confRSAnswerStatus="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v jsonPath=resolutionStatus -v optionalFlag=1 -v jsonDialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
 		if [ "$confRSAnswerStatus" != "resolved" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confRSContext: UNKNOWN -- the resolve was sent, and inline comment $confRSCommentId on page $confRSPageId reads back ${confRSAnswerStatus:-no resolution status} rather than resolved. Read the comment before acting again" >&2
 			set +e ; return 3

@@ -159,7 +159,7 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 		## The key is on stdout and the site's own words are on stderr, so each is read where it lands.
 		sendSaid="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-create --project "$sendProject" --issuetype "$sendType" \
 			--summary "${sendItem%.md}" --fields-json "$sendFields" 2> /dev/null )" || sendRc=$?
-		sendKey="$( printf '%s\n' "$sendSaid" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+		sendKey="$( printf '%s\n' "$sendSaid" | LC_ALL=C awk -v jsonPath=key -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		if [ "$sendRc" -ne 0 ] || [ -z "$sendKey" ] ; then
 			printf '🙋 WARNING: board-jira-reflect: creating the issue for %s failed (rc=%s), so it waits in the queue and is not on Jira yet\n' "$sendItem" "$sendRc" >&2
 			return 1
@@ -179,10 +179,10 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 	## answers the labels and the status, so a move that leaves the status as it is sends no transition.
 	sendRaw="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-read "$sendKey" --format raw 2> /dev/null )" || :
 	sendHave="$( printf '%s' "$sendRaw" \
-		| LC_ALL=C awk -v path=fields.labels -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null \
+		| LC_ALL=C awk -v jsonPath=fields.labels -v rawList=1 -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null \
 		| sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' -e 's/, */,/g' )" || sendHave=""
 	sendStatusHave="$( printf '%s' "$sendRaw" \
-		| LC_ALL=C awk -v path=fields.status.name -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || sendStatusHave=""
+		| LC_ALL=C awk -v jsonPath=fields.status.name -v rawList=1 -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || sendStatusHave=""
 	sendWant="$( AgentsToolsBoardJiraReflectLabelsNext "$sendHave" "magic-state-$sendState" )"
 	if [ "$sendHave" = "$sendWant" ] && [ "${sendStatusHave:-$sendStatusNow}" = "$sendStatus" ] ; then
 		return 0

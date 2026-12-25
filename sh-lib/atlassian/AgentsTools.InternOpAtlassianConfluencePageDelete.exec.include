@@ -42,7 +42,7 @@
 			confPDReadBody="$( AgentsToolsAtlassianRequest "$confPDMember" confluence GET "/wiki/rest/api/content/$( AgentsToolsAtlassianUrlEncode "$confPDPageId" )?status=any&expand=space" "$confPDContext" "" 2> /dev/null )" || confPDReadRc=$?
 			case "$confPDReadRc" in
 				0)
-					local confPDSpaceKey="$( printf '%s\n' "$confPDReadBody" | LC_ALL=C awk -v path=space.key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+					local confPDSpaceKey="$( printf '%s\n' "$confPDReadBody" | LC_ALL=C awk -v jsonPath=space.key -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
 					printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: REFUSED, not missing: page $confPDPageId in space ${confPDSpaceKey:-UNKNOWN} reads back, and this identity may not delete it. The right it lacks is the delete right on that page" >&2
 				;;
 				7)

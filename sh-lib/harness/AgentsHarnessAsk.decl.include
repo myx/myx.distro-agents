@@ -676,7 +676,7 @@ AgentsHarnessAsk(){
 	askAddressees="$askAddressees $askSentMembers"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
 	## The account this question was posted under never answers it, whatever address_to said.
-	askSelfIds=" $( printf '%s\n' "$askSent" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
+	askSelfIds=" $( printf '%s\n' "$askSent" | LC_ALL=C grep '^{' | LC_ALL=C awk -v jsonPath=message.user -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
 	[ -z "$askRoutine" ] || askSelfIds=""
 	## A proposal: its root is posted, and the proposal goes under it, the reply answers are read after.
 	type AgentsHarnessAskRevise > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.decl.include"

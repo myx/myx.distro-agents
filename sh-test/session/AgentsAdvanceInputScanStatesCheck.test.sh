@@ -121,7 +121,7 @@ rigHk(){ ## file -- its housekeeping: lines, sorted
 }
 ## The posted box's lines, read back from the JSON by the package's reader, escapes decoded.
 rigBoxLines(){ ## scenario dir -- the lines of the box posted to the fake Slack
-	LC_ALL=C awk -v path=blocks.0.child_blocks.0.text.text -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessJsonField.awk "$1/bodies.log" 2> /dev/null \
+	LC_ALL=C awk -v jsonPath=blocks.0.child_blocks.0.text.text -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessJsonField.awk "$1/bodies.log" 2> /dev/null \
 		| sed -e 's/&gt;/>/g' -e 's/&lt;/</g' -e 's/&amp;/\&/g'
 }
 rigLines(){ ## scenario dir -- the housekeeping: lines of the box posted to the fake Slack, sorted

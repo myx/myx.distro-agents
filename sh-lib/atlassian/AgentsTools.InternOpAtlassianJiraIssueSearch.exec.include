@@ -41,7 +41,7 @@
 			set +e ; return "$jiraSearchRc"
 		fi
 		local jiraSearchRows jiraSearchRowsRc=0
-		jiraSearchRows="$( printf '%s\n' "$jiraSearchBody" | LC_ALL=C awk -v array=issues -v want='key,fields.issuetype.name,fields.status.name,fields.assignee.displayName,fields.updated,fields.summary' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraSearchRowsRc=$?
+		jiraSearchRows="$( printf '%s\n' "$jiraSearchBody" | LC_ALL=C awk -v arrayPath=issues -v wantCsv='key,fields.issuetype.name,fields.status.name,fields.assignee.displayName,fields.updated,fields.summary' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || jiraSearchRowsRc=$?
 		if [ "$jiraSearchRowsRc" -ne 0 ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraSearchContext: issues array unreadable" >&2
 			set +e ; return 3
@@ -51,7 +51,7 @@
 		if [ -z "$jiraSearchRows" ] ; then
 			printf '%s\n' "# $jiraSearchContext: the query ran and matched nothing. Jira answers an unresolvable or malformed query with an empty page rather than an error, so this does NOT establish that no issue matches what you meant: re-check the query itself. The JQL as sent: $jiraSearchJql" >&2
 		fi
-		local jiraSearchIsLast="$( printf '%s\n' "$jiraSearchBody" | LC_ALL=C awk -v path=isLast -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+		local jiraSearchIsLast="$( printf '%s\n' "$jiraSearchBody" | LC_ALL=C awk -v jsonPath=isLast -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
 		case "$jiraSearchIsLast" in
 			true)
 				printf '%s\n' "# $jiraSearchContext: more: no -- the site reported isLast=true, so the issues above are the complete set this query matched for $jiraSearchMember" >&2

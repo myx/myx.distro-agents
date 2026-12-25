@@ -136,7 +136,7 @@ rigReported(){
 }
 ## The header of a post: the first line of its text, as the member send wrote it.
 rigHeader(){ ## post number (default 1)
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null | sed -n '1p'
+	LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null | sed -n '1p'
 }
 rigPostedTo(){ ## thread as <channel>:<ts> -- the first post went into it
 	grep -q -F -- "\"channel\":\"${1%%:*}\"" "$rigScenarioDir/post.1" 2>/dev/null && grep -q -F -- "\"thread_ts\":\"${1#*:}\"" "$rigScenarioDir/post.1" 2>/dev/null && printf yes || printf no
@@ -352,7 +352,7 @@ rigDismissed(){ ## member -- yes when the rendered thread dismisses it
 	for dismissPost in "$rigScenarioDir"/post.* ; do
 		[ -f "$dismissPost" ] || continue
 		dismissNo=$(( dismissNo + 1 ))
-		dismissList="$dismissList${dismissList:+,}{\"ts\":\"1700000009.00000$dismissNo\",\"user\":\"URIGBOT01\",\"text\":$( LC_ALL=C awk -v path=text -v mode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$dismissPost" ),\"metadata\":$( LC_ALL=C awk -v path=metadata -v mode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$dismissPost" )}"
+		dismissList="$dismissList${dismissList:+,}{\"ts\":\"1700000009.00000$dismissNo\",\"user\":\"URIGBOT01\",\"text\":$( LC_ALL=C awk -v jsonPath=text -v readMode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$dismissPost" ),\"metadata\":$( LC_ALL=C awk -v jsonPath=metadata -v readMode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$dismissPost" )}"
 	done
 	printf '{"ok":true,"messages":[%s]}\n' "$dismissList" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$rigHere/slack/AgentsSlackMessagesFormat.awk" > "$rigScenarioDir/thread.fmt" 2> "$rigScenarioDir/thread.err" || { printf 'unreadable' ; return 0 ; }

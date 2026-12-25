@@ -244,8 +244,8 @@
 							else
 								## The shared list reader: search nests its array at `messages.matches`.
 								mentionHits="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
-									-v array=messages.matches -v want=channel.id,ts \
-									-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || mentionHits=""
+									-v arrayPath=messages.matches -v wantCsv=channel.id,ts \
+									-v readMode=records -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || mentionHits=""
 								local mentionChannel mentionTs mentionCount=0
 								while IFS=$'\t' read -r mentionChannel mentionTs ; do
 									[ -n "$mentionChannel" ] && [ -n "$mentionTs" ] || continue
@@ -255,8 +255,8 @@
 								## One page is read; Slack's paging count says whether more exist, and an unreadable count is said as incomplete.
 								local mentionPages="" mentionPagesRc=0 mentionMore=""
 								mentionPages="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
-									-v path=messages.paging.pages \
-									-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mentionPagesRc=$?
+									-v jsonPath=messages.paging.pages \
+									-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mentionPagesRc=$?
 								case "$mentionPagesRc:$mentionPages" in
 									0:0|0:1)	;;
 									0:[23456789]|0:[123456789][0-9]*)

@@ -65,7 +65,7 @@
 				set +e ; return "$confCRRc"
 			fi
 			confCRRows="" confCRRowsRc=0
-			confCRRows="$( printf '%s\n' "$confCRBody" | LC_ALL=C awk -v array=results -v want='id,version.authorId,version.createdAt,body.storage.value,pageId,status,resolutionStatus,parentCommentId' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || confCRRowsRc=$?
+			confCRRows="$( printf '%s\n' "$confCRBody" | LC_ALL=C awk -v arrayPath=results -v wantCsv='id,version.authorId,version.createdAt,body.storage.value,pageId,status,resolutionStatus,parentCommentId' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || confCRRowsRc=$?
 			if [ "$confCRRowsRc" -ne 0 ] ; then
 				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCRContext: $confCRPath field unreadable" >&2
 				set +e ; return 3

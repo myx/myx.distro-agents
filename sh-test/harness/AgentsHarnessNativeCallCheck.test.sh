@@ -228,7 +228,7 @@ while [ "$rigId" -le 99 ] ; do
 done
 
 rigPart(){ ## request id, json path under result.content -- the decoded value, empty when absent
-	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$2" -v optional=1 -f "$rigField" 2>/dev/null || :
+	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v jsonPath="result.content.$2" -v optionalFlag=1 -f "$rigField" 2>/dev/null || :
 }
 
 ## The tool's own result: the text part before the last, which is the date part, since the head part goes first.
@@ -241,7 +241,7 @@ rigResult(){ ## request id
 		[ "$( rigPart "$1" "$partIndex.type" )" != text ] || { rigPart "$1" "$partIndex.text" | rigReplyBare ; return 0 ; }
 		partIndex=$(( partIndex - 1 ))
 	done
-	printf 'ERROR: %s' "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="error.message" -v optional=1 -f "$rigField" 2>/dev/null )"
+	printf 'ERROR: %s' "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v jsonPath="error.message" -v optionalFlag=1 -f "$rigField" 2>/dev/null )"
 }
 
 rigHas(){ ## text, needle -- yes when the text holds it

@@ -71,7 +71,7 @@ rigMcp(){ ## name, time zone, tool, arguments JSON
 	TZ="$2" date '+%Y-%m-%d %H:%M %z' > "$rigTmp/$1.after"
 }
 rigCount(){ ## name -- how many items an MCP reply's content holds
-	LC_ALL=C awk -v path=result.content.__count -v optional=1 -f "$rigField" "$rigTmp/$1.out" 2> /dev/null
+	LC_ALL=C awk -v jsonPath=result.content.__count -v optionalFlag=1 -f "$rigField" "$rigTmp/$1.out" 2> /dev/null
 }
 rigItem(){ ## name, item (date: the last, result: the one before it, or a number), member -- that member (type, text) of that item of an MCP reply's content
 	local itemAt="$2"
@@ -79,7 +79,7 @@ rigItem(){ ## name, item (date: the last, result: the one before it, or a number
 		date) itemAt=$(( $( rigCount "$1" ) - 1 )) ;;
 		result) itemAt=$(( $( rigCount "$1" ) - 2 )) ;;
 	esac
-	LC_ALL=C awk -v path="result.content.$itemAt.$3" -v optional=1 -f "$rigField" "$rigTmp/$1.out" 2> /dev/null
+	LC_ALL=C awk -v jsonPath="result.content.$itemAt.$3" -v optionalFlag=1 -f "$rigField" "$rigTmp/$1.out" 2> /dev/null
 }
 rigDates(){ ## name -- how many current-date fields its output holds
 	LC_ALL=C grep -o -E "$rigForm" "$rigTmp/$1.out" 2> /dev/null | grep -c . || :

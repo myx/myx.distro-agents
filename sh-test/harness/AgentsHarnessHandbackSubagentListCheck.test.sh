@@ -70,7 +70,7 @@ rigCall(){ ## tool name, the call's JSON object fields, each leading with its ow
 rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigPostText(){ ## post number
 	[ -f "$rigScenarioDir/post.${1:-1}" ] || return 0
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
+	LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
 }
 rigParentItems='- [ ] Fix the index
 - [ ] Run the suite'

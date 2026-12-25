@@ -45,7 +45,7 @@ LC_ALL=C grep '"id":2' "$rigTmp/wire" > "$rigTmp/list" 2>/dev/null || :
 }
 
 rigSliceRead(){ ## json path, mode -- reads the recorded catalogue
-	LC_ALL=C awk -v path="$1" -v mode="$2" -f "$rigSlice" < "$rigTmp/list" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$1" -v readMode="$2" -f "$rigSlice" < "$rigTmp/list" 2>/dev/null || :
 }
 
 ## The candidate population: the harness tool floor as the mirror renders it, which is what a tool joins by default, read here rather than taken from the catalogue, so `execute`, the server's own tool, is outside the scope by construction.
@@ -73,9 +73,9 @@ while : ; do
 	LC_ALL=C grep -qx -- "$rigName" "$rigTmp/mirror" || continue
 	rigAt="$( LC_ALL=C grep -nx -- "$rigName" "$rigTmp/mirror" | sed -n 1p | cut -d: -f1 )"
 	rigAt=$(( rigAt - 1 ))
-	[ "\"$rigName\"" = "$( LC_ALL=C awk -v path="t.$rigAt.name" -v mode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" ] \
+	[ "\"$rigName\"" = "$( LC_ALL=C awk -v jsonPath="t.$rigAt.name" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" ] \
 		|| rigRefuse "the mirror's name list is out of step with its own entries at $rigName"
-	[ "$( LC_ALL=C awk -v path="t.$rigAt" -v mode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" = "$( rigSliceRead "result.tools.$(( rigIndex - 1 ))" raw )" ] || continue
+	[ "$( LC_ALL=C awk -v jsonPath="t.$rigAt" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" = "$( rigSliceRead "result.tools.$(( rigIndex - 1 ))" raw )" ] || continue
 	printf '%s\n' "$rigName" >> "$rigTmp/harness"
 	rigSliceRead "result.tools.$(( rigIndex - 1 )).inputSchema.properties" keys > "$rigTmp/props"
 	! grep -qx 'command' "$rigTmp/props" || printf '%s\n' "$rigName" >> "$rigTmp/commanded"
@@ -341,7 +341,7 @@ grep -q 'finished, exit code 0' "$rigTmp/pollwire" || rigRefuse "the polled exec
 ## Every poll answer's own output, in id order, joined with no separator, its status line from the last "\n[job " on dropped, and an empty poll's placeholder too.
 rigPollText="" ; rigPollAt=22
 while [ -n "$( rigPollAnswer "$rigPollAt" )" ] ; do
-	rigPollPart="$( rigPollAnswer "$rigPollAt" | LC_ALL=C awk -v path=result.content.0.text -v optional=1 -v sentinel=1 -f "$rigSlice" 2>/dev/null )"
+	rigPollPart="$( rigPollAnswer "$rigPollAt" | LC_ALL=C awk -v jsonPath=result.content.0.text -v optionalFlag=1 -v sentinelFlag=1 -f "$rigSlice" 2>/dev/null )"
 	rigPollPart="${rigPollPart%X}"
 	rigPollPart="$( printf '%s' "$rigPollPart" | rigReplyBare )"
 	rigPollPart="${rigPollPart%$'\n'\[job *}"

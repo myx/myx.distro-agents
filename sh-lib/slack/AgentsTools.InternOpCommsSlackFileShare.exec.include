@@ -134,7 +134,7 @@ case "$1" in
 				set +e ; return 1
 			fi
 			local shareConversation="" shareConvRc=0
-			shareConversation="$( printf '%s\n' "$shareInfoResp" | LC_ALL=C awk -v path=channel.id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareConvRc=$?
+			shareConversation="$( printf '%s\n' "$shareInfoResp" | LC_ALL=C awk -v jsonPath=channel.id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareConvRc=$?
 			if [ "$shareConvRc" != "0" ] || [ -z "$shareConversation" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-share: the conversation lookup for '$shareTarget' returned no usable channel.id (field reader rc=$shareConvRc -- 3: that path is absent, 1: the body was not a parseable API response) -- nothing was uploaded." >&2
 				set +e ; return 1
@@ -151,7 +151,7 @@ case "$1" in
 					set +e ; return 1
 				fi
 				local shareFoundParent="" shareParentRc=0
-				shareFoundParent="$( printf '%s\n' "$shareRepliesResp" | LC_ALL=C awk -v path=messages.0.thread_ts -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareParentRc=$?
+				shareFoundParent="$( printf '%s\n' "$shareRepliesResp" | LC_ALL=C awk -v jsonPath=messages.0.thread_ts -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareParentRc=$?
 				case "$shareParentRc" in
 					0)
 						[ -z "$shareFoundParent" ] || shareParentTs="$shareFoundParent"
@@ -209,8 +209,8 @@ case "$1" in
 				set +e ; return 1
 			fi
 			local shareUploadUrl="" shareUploadUrlRc=0 shareFileId="" shareFileIdRc=0
-			shareUploadUrl="$( printf '%s\n' "$shareStep1Resp" | LC_ALL=C awk -v path=upload_url -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareUploadUrlRc=$?
-			shareFileId="$( printf '%s\n' "$shareStep1Resp" | LC_ALL=C awk -v path=file_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareFileIdRc=$?
+			shareUploadUrl="$( printf '%s\n' "$shareStep1Resp" | LC_ALL=C awk -v jsonPath=upload_url -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareUploadUrlRc=$?
+			shareFileId="$( printf '%s\n' "$shareStep1Resp" | LC_ALL=C awk -v jsonPath=file_id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || shareFileIdRc=$?
 			if [ "$shareUploadUrlRc" != "0" ] || [ -z "$shareUploadUrl" ] || [ "$shareFileIdRc" != "0" ] || [ -z "$shareFileId" ] ; then
 				[ -z "$shareStdinFile" ] || rm -f "$shareStdinFile"
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-share: STEP 1 OF 3 answered ok:true but without a usable upload_url and file_id (field reader rc=$shareUploadUrlRc and rc=$shareFileIdRc -- 3: that path is absent, 1: the body was not a parseable API response). The upload URL is not quoted here: it is a bearer capability. Nothing was uploaded." >&2

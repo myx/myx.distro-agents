@@ -21,7 +21,7 @@ agentsBatchModes="sequence-stop-on-error sequence-all-through parallel-concurren
 
 ## One argument of the batch: decoded, or as its own source bytes with raw, or its child key names with keys; empty where it is absent.
 AgentsToolsBatchTools(){ ## raw arguments, dot path, raw or keys (optional)
-	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 ${3:+-v mode=$3} -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null
+	printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 ${3:+-v readMode=$3} -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null
 }
 
 ## The calls as one document {"calls":[{"tool":..,"arguments":..}, ..]} (a string-held list, one call object, `name` for `tool`, flat arguments read), nothing printed where unreadable.

@@ -77,16 +77,16 @@ rigRun --intern-op-atlassian-confluence-space-create --member routine-space --ke
 rigAssert "the arm runs at all" "$rigRc" "0"
 rigAssert "one space is POSTed to the v2 spaces endpoint" "$( cat "$rigArgs" )" "POST /wiki/api/v2/spaces"
 rigAssert "the body carries the key and the name as the caller gave them" \
-	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=key -v dialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=name -v dialect=atlassian -f "$rigField" )" "PRODUCTS/Products"
+	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=key -v jsonDialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=name -v jsonDialect=atlassian -f "$rigField" )" "PRODUCTS/Products"
 rigAssert "no description is sent when none is asked for" \
-	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=description -v optional=1 -v dialect=atlassian -f "$rigField" 2>/dev/null )" ""
+	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" 2>/dev/null )" ""
 rigAssert "the created space is printed with its own URL" "$( printf '%s\n' "$rigOut" | sed -n 2p )" \
 	"42	PRODUCTS	Products	https://rig-space.atlassian.invalid/wiki/spaces/PRODUCTS"
 
 rigAnswer 201 '{"id":"43","key":"TEAM","name":"Team","_links":{"base":"https://rig-space.atlassian.invalid/wiki","webui":"/spaces/TEAM"}}'
 rigRun --intern-op-atlassian-confluence-space-create --member routine-space --key TEAM --name Team --description "The team's own space"
 rigAssert "a description travels as plain text, which is the only form a create takes" \
-	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=description.representation -v dialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=description.value -v dialect=atlassian -f "$rigField" )" \
+	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description.representation -v jsonDialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description.value -v jsonDialect=atlassian -f "$rigField" )" \
 	"plain/The team's own space"
 rigAssert "an apostrophe in the description leaves the body valid JSON" \
 	"$( printf '%s' "$( cat "$rigBody" )" | python3 -c 'import json,sys ; json.load(sys.stdin) ; print("parsed")' 2>/dev/null )" "parsed"

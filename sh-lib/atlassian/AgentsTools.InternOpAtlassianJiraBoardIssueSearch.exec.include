@@ -59,7 +59,7 @@
 			if [ "$agileBoardRc" -ne 0 ] ; then
 				set +e ; return "$agileBoardRc"
 			fi
-			local agileBoardType="$( printf '%s\n' "$agileBoardBody" | LC_ALL=C awk -v path=type -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+			local agileBoardType="$( printf '%s\n' "$agileBoardBody" | LC_ALL=C awk -v jsonPath=type -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
 			case "$agileBoardType" in
 				kanban)
 					printf '%s\n' '{"values":[]}'
@@ -72,7 +72,7 @@
 					if [ "$agileFeatureRc" -ne 0 ] ; then
 						set +e ; return "$agileFeatureRc"
 					fi
-					agileFeatureRows="$( printf '%s\n' "$agileFeatureBody" | LC_ALL=C awk -v array=features -v want=boardFeature,state -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || agileFeatureRowsRc=$?
+					agileFeatureRows="$( printf '%s\n' "$agileFeatureBody" | LC_ALL=C awk -v arrayPath=features -v wantCsv=boardFeature,state -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || agileFeatureRowsRc=$?
 					local agileSprintState=""
 					[ "$agileFeatureRowsRc" -ne 0 ] || agileSprintState="$( printf '%s\n' "$agileFeatureRows" | awk -F '\t' '$1 == "SPRINTS" { print $2 ; exit ; }' )"
 					case "$agileSprintState" in

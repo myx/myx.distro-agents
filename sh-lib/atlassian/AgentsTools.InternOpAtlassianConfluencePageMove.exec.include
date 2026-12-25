@@ -48,11 +48,11 @@
 			set +e ; return 3
 		fi
 		local confPMFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-		local confPMReadParent="$( printf '%s\n' "$confPMReadBody" | LC_ALL=C awk -v path=parentId -v optional=1 -v dialect=atlassian -f "$confPMFieldAwk" 2>/dev/null )"
+		local confPMReadParent="$( printf '%s\n' "$confPMReadBody" | LC_ALL=C awk -v jsonPath=parentId -v optionalFlag=1 -v jsonDialect=atlassian -f "$confPMFieldAwk" 2>/dev/null )"
 		printf 'PAGE_ID\tTITLE\tPARENT_ID\n'
 		printf '%s\t%s\t%s\n' \
 			"$confPMPageId" \
-			"$( printf '%s\n' "$confPMReadBody" | LC_ALL=C awk -v path=title -v optional=1 -v dialect=atlassian -f "$confPMFieldAwk" 2>/dev/null )" \
+			"$( printf '%s\n' "$confPMReadBody" | LC_ALL=C awk -v jsonPath=title -v optionalFlag=1 -v jsonDialect=atlassian -f "$confPMFieldAwk" 2>/dev/null )" \
 			"${confPMReadParent:--}"
 		if [ "$confPMReadParent" != "$confPMParentId" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPMContext: UNKNOWN -- the move was sent, and page $confPMPageId reads back under ${confPMReadParent:-no parent} rather than $confPMParentId, so it did not land where it was sent. Read both pages before acting again" >&2

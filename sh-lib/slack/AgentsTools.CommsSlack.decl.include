@@ -65,8 +65,8 @@ AgentsToolsCommsSlack(){
 		## A thread: one call, and `has_more` decides pass-or-fail, never a merge.
 		if [ "$pagedSingleCall" = "true" ] ; then
 			pagedFieldRc=0
-			pagedHasMore="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v path=has_more \
-				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
+			pagedHasMore="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v jsonPath=has_more \
+				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
 			case "$pagedFieldRc" in
 				0|3)	;;
 				*)
@@ -86,8 +86,8 @@ AgentsToolsCommsSlack(){
 			return 0
 		fi
 		pagedFieldRc=0
-		pagedCursor="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v path=response_metadata.next_cursor \
-			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
+		pagedCursor="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v jsonPath=response_metadata.next_cursor \
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
 		case "$pagedFieldRc" in
 			0)
 				## Present. A present-but-empty cursor is Slack's own "last page".
@@ -301,7 +301,7 @@ AgentsToolsCommsSlackBotAccountId(){ ## acting member
 	agentsSlackBotAccountBusy="yes"
 	botResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${1:-magic-team}" --api auth.test --identity bot --context "--bot-account" 2> /dev/null )" || :
 	agentsSlackBotAccountBusy=""
-	botId="$( printf '%s\n' "$botResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+	botId="$( printf '%s\n' "$botResp" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	case "$botId" in
 		U[A-Z0-9]*) ;;
 		*) return 1 ;;
@@ -421,7 +421,7 @@ AgentsToolsCommsSlackResolveWorkspaceForScope(){
 	local scopeHeader="Authorization: Bearer $scopeToken"
 	local scopeUrl="" scopeRc=0
 	scopeUrl="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$scopeHeader" 2>/dev/null \
-		| LC_ALL=C awk -v path=url -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || scopeRc=$?
+		| LC_ALL=C awk -v jsonPath=url -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || scopeRc=$?
 	if [ "$scopeRc" != "0" ] || [ -z "$scopeUrl" ] ; then
 		return 1
 	fi
@@ -562,8 +562,8 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 					break
 				fi
 				legDmRc=0
-				legDm="$( LC_ALL=C awk -v path=channel.id \
-					-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+				legDm="$( LC_ALL=C awk -v jsonPath=channel.id \
+					-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 					<<< "$legInfo" )" || legDmRc=$?
 				if [ "$legDmRc" = "3" ] ; then
 					legReason="the DM-discovery call succeeded but reported no DM for party $fanOutParty under the $legIdentity identity -- its own conversations.info body carries no channel.id (field reader rc 3: that path is absent from this payload, which is not the same as a present-but-empty value)"

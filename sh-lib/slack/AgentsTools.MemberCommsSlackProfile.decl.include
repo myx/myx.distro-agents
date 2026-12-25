@@ -12,8 +12,8 @@ AgentsToolsMemberCommsSlackProfile(){
 	local profileEmitKey="$1" profileEmitPath="$2" profileEmitPayload="$3"
 	local profileEmitNewline=$'\n'
 	local profileEmitValue="" profileEmitRc=0
-	profileEmitValue="$( printf '%s\n' "$profileEmitPayload" | LC_ALL=C awk -v path="$profileEmitPath" -v optional=1 -v sentinel=1 \
-		-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || profileEmitRc=$?
+	profileEmitValue="$( printf '%s\n' "$profileEmitPayload" | LC_ALL=C awk -v jsonPath="$profileEmitPath" -v optionalFlag=1 -v sentinelFlag=1 \
+		-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || profileEmitRc=$?
 	if [ "$profileEmitRc" = "0" ] ; then
 		profileEmitValue="${profileEmitValue%X}"
 	fi

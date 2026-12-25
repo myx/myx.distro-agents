@@ -107,13 +107,13 @@ rigHeader(){ ## fixed text
 	local headerFile
 	headerFile="$( rigPostOf "$1" | sed -n '1p' )"
 	[ -n "$headerFile" ] || { printf 'not-posted' ; return 0 ; }
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$headerFile" 2> /dev/null | sed -n '1p'
+	LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$headerFile" 2> /dev/null | sed -n '1p'
 }
 rigThreadOf(){ ## fixed text
 	local threadFile
 	threadFile="$( rigPostOf "$1" | sed -n '1p' )"
 	[ -n "$threadFile" ] || { printf 'not-posted' ; return 0 ; }
-	LC_ALL=C awk -v path=thread_ts -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$threadFile" 2> /dev/null
+	LC_ALL=C awk -v jsonPath=thread_ts -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$threadFile" 2> /dev/null
 }
 ## The header the member send writes, with no row in the names registry: each member by its
 ## member name, said once, with the default icon of its prefix group, which for a member of

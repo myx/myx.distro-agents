@@ -134,7 +134,7 @@ case "$1" in
 							hoLegReason="the discovery call failed (rc=$hoLegRc), and its own diagnostic is above"
 						else
 							hoLegDmRc=0
-							hoLegDm="$( LC_ALL=C awk -v path=channel.id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$hoLegInfo" )" || hoLegDmRc=$?
+							hoLegDm="$( LC_ALL=C awk -v jsonPath=channel.id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$hoLegInfo" )" || hoLegDmRc=$?
 							if [ "$hoLegDmRc" != "0" ] || [ -z "$hoLegDm" ] ; then
 								hoLegReason="the discovery call reported no usable channel id (field reader rc=$hoLegDmRc), so that conversation was never read"
 							fi

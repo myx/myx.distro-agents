@@ -287,8 +287,8 @@ AgentsToolsEventTrackPostSend(){ ## record dir
 				return 1
 			fi
 			AgentsToolsEventTrackSendNote "${agentsEventTrackSendQueue:-}"
-			postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
-			[ -n "$postTs" ] || postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+			postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v jsonPath=ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+			[ -n "$postTs" ] || postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v jsonPath=message.ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			AgentsToolsEventTrackPostLog "$postMember" "$postTarget" "$postChannel" ok "event-track $postKind posted${postAsText:+ as text, its blocks refused} part $postIndex of ${#postPosts[@]} lines=$postLineCount ts=$postTs"
 			if [ "$postSentAny" = "false" ] ; then
 				postSentAny="true"

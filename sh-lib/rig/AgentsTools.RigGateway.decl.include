@@ -9,7 +9,7 @@
 
 ## One field of a frame, decoded; nothing where it has none.
 AgentsToolsRigGatewayField(){ ## frame line, path
-	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+	printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
 }
 
 ## The answer to one frame of a live session, on standard output: the handler of its op, or a `denied` frame.

@@ -38,7 +38,7 @@
 			set +e ; return "$confPSRc"
 		fi
 		local confPSRows confPSRowsRc=0
-		confPSRows="$( printf '%s\n' "$confPSBody" | LC_ALL=C awk -v array=results -v want='content.id,content.type,title,lastModified,url' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || confPSRowsRc=$?
+		confPSRows="$( printf '%s\n' "$confPSBody" | LC_ALL=C awk -v arrayPath=results -v wantCsv='content.id,content.type,title,lastModified,url' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || confPSRowsRc=$?
 		if [ "$confPSRowsRc" -ne 0 ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPSContext: results field unreadable" >&2
 			set +e ; return 3

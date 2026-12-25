@@ -67,7 +67,7 @@
 		## isLast is the only truncation signal this endpoint carries, and all three
 		## states are stated: a complete page and an unanswerable one must never read
 		## alike, which is exactly what silence-means-complete made them.
-		local boardIsLast="$( printf '%s\n' "$boardBody" | LC_ALL=C awk -v path=isLast -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+		local boardIsLast="$( printf '%s\n' "$boardBody" | LC_ALL=C awk -v jsonPath=isLast -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
 		case "$boardIsLast" in
 			true)
 				printf '%s\n' "# $boardContext: more: no -- the site reported isLast=true, so the boards above are the complete set visible to $boardMember" >&2

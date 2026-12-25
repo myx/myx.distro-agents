@@ -8,7 +8,7 @@
 
 ## One field of a frame, decoded; nothing where it has none.
 AgentsToolsRigLinkField(){ ## frame line, path
-	printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
+	printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
 }
 
 ## The sentence for a refusal: what failed and what to do, from its code and its detail.
@@ -113,9 +113,9 @@ AgentsToolsRigLinkHandleReply(){
 	esac
 	printf '%s\n' '{"frameOp":"bye"}' >&3
 	talkRc="$( AgentsToolsRigLinkField "$talkLine" returnCode )"
-	talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v path=outputText -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+	talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v jsonPath=outputText -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
 	printf '%s' "${talkText%XX}"
-	talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v path=errorText -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+	talkText="$( printf '%s' "$talkLine" | LC_ALL=C awk -v jsonPath=errorText -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
 	printf '%s' "${talkText%XX}" >&2
 	exit "${talkRc:-1}"
 }

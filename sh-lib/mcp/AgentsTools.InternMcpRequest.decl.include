@@ -160,7 +160,7 @@ AgentsToolsInternMcpRequestBatchCall(){ ## tool name, arguments file, call numbe
 	## The batch carries the client hook's caller_agent_id to each call: an inner call that names one is a model's own, and is refused.
 	case "$callArgs" in
 		*'"caller_agent_id"'*)
-			if [ -n "$( printf '%s' "$callArgs" | LC_ALL=C awk -v path=caller_agent_id -v optional=1 -f "$callField" 2> /dev/null )" ] ; then
+			if [ -n "$( printf '%s' "$callArgs" | LC_ALL=C awk -v jsonPath=caller_agent_id -v optionalFlag=1 -f "$callField" 2> /dev/null )" ] ; then
 				printf 'ERROR: caller_agent_id is set by the client hook alone, and this call names it -- nothing was run.\n' ; return 1
 			fi
 		;;

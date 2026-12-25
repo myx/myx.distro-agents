@@ -59,7 +59,7 @@ rigAnswered(){ ## answer line file -- yes when the server answered that request
 	[ -s "$1" ] && printf yes || printf no
 }
 rigValue(){ ## wire line file, json path -- decoded scalar, empty when absent
-	LC_ALL=C awk -v path="$2" -v optional=1 -f "$rigField" < "$1" 2> /dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigField" < "$1" 2> /dev/null || :
 }
 rigText(){ ## answer line file -- the first text part of the result
 	rigValue "$1" result.content.0.text

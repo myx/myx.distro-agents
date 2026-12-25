@@ -72,15 +72,15 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 				byProfileMember="$( AgentsToolsActingMember 2> /dev/null )" ; [ -n "$byProfileMember" ] || byProfileMember=magic-coordinator
 				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				byProfileResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$byProfileMember" --api users.info --identity bot --form "user=$byValue" --context "--contacted-by" 2> /dev/null )" || :
-				byProfileName="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.real_name -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
-				byProfileHandle="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.name -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+				byProfileName="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.real_name -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+				byProfileHandle="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.name -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				[ -z "$byProfileName$byProfileHandle" ] || byProfile="${byProfileName:-?}${byProfileHandle:+ (@$byProfileHandle)}"
 				## A PERSON WHO WROTE IS RECORDED ON CONTACT, BY THE TOOLING (the owner's rule: record on contact): the Slack profile gives the
 				## name, the handle and the account, in the acting member's workspace. The id is the name made a slug, and never an id another
 				## record already holds. The record carries no tier, so the next step this operation prints is the no-tier one.
 				## A bot account (the team's own bot, an integration) is no person and is never recorded.
 				local byProfileBot=""
-				byProfileBot="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.is_bot -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+				byProfileBot="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.is_bot -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				## Slackbot, an app's account and a deactivated account are never recorded either; the team's own accounts (the mention cache) are no contacts of the team.
 				case "$byValue" in USLACKBOT) byProfileBot="true" ;; esac
 				! [[ "$byProfileResp" == *'"is_app_user":true'* || "$byProfileResp" == *'"deleted":true'* ]] || byProfileBot="true"
@@ -90,7 +90,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 				## record (recorded), or the person is a full member of the workspace (implied, below). Anyone else is left unrecorded, and the
 				## escalation note below carries the profile to the run.
 				local byProfileMail="" byProfileOrg=""
-				byProfileMail="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.profile.email -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+				byProfileMail="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.profile.email -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				case "$byProfileMail" in ?*@?*.?*)
 					byProfileOrg="$( LC_ALL=C awk -v wantDomain="$( printf '%s' "${byProfileMail##*@}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" 'FNR == 1 { orgId = "" ; } /^organisation-id: / { orgId = substr( $0, 18 ) ; } /^domain: / { partCount = split( tolower( substr( $0, 9 ) ), partList, /[ ,]+/ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] == wantDomain && orgId != "" ) { print orgId ; exit ; } ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
 				;; esac
@@ -98,9 +98,9 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 				## member's, is an organisation contact by that alone. Its organisation is the one whose record names that workspace's domain,
 				## where none came from the e-mail; with none named, the person is recorded with no organisation.
 				local byProfileMember1="" byProfileTeam="" byOwnTeam="" byWsDomain=""
-				byProfileTeam="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.team_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+				byProfileTeam="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.team_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				if [ -n "$byProfileTeam" ] ; then
-					byOwnTeam="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$byProfileMember" --api auth.test --identity bot --context "--contacted-by" 2> /dev/null | LC_ALL=C awk -v path=team_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+					byOwnTeam="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$byProfileMember" --api auth.test --identity bot --context "--contacted-by" 2> /dev/null | LC_ALL=C awk -v jsonPath=team_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 					if [ -n "$byOwnTeam" ] && [ "$byOwnTeam" = "$byProfileTeam" ] ; then
 						byProfileMember1="workspace"
 						if [ -z "$byProfileOrg" ] ; then

@@ -1,27 +1,27 @@
 #!/usr/bin/env awk
 
 # THE JSON reader of this package: one linear walk behind every mode, dialect and library entry. LC_ALL=C is required, every offset is a byte offset.
-# Field mode (default): the decoded scalar at `-v path=a.0.b`, plus `<path>.__count` for an array. rc 0 found, 3 absent (`-v optional=1` hushes the note), 1 not a parseable JSON object, 2 usage. `-v sentinel=1` prints `<value>X` so trailing newlines survive `$( )`. A duplicate path reports its first value.
-# `-v mode=raw` prints the value at `path` as its source bytes, `-v mode=keys` the child key names of that object, `-v mode=records -v array=<path> -v want=<csv>` one TAB row per element of that array.
-# `-v dialect=slack|atlassian` is the lax grammar those readers parse with (malformed \u decodes, `:` unchecked, no `__count`). slack: top-level `ok` required, one page per input line, cells' TAB/CR/LF to spaces. atlassian: `-v raw=` reads containers as balanced source bytes, cells escaped.
-# Library (`jfLibrary = 1` in a later -f file's BEGIN): jfParseText(text) fills jfLeaf[path] and jfLeafSeen[path]; jfSliceText(text, path, mode) sets jfSliceValue; jfWalkText(text) fills jfNodeN and jfNodePath/Type/Value/From/To[i] in document order (type s n t f z { [); jfConsumeText(text) hands each node to the consumer's jfNodeHook(path, type, value, fromPos, toPos) and stores nothing; jfNodeRaw(i) is a node's source.
+# Field mode (default): the decoded scalar at `-v jsonPath=a.0.b`, plus `<path>.__count` for an array. rc 0 found, 3 absent (`-v optionalFlag=1` hushes the note), 1 not a parseable JSON object, 2 usage. `-v sentinelFlag=1` prints `<value>X` so trailing newlines survive `$( )`. A duplicate path reports its first value.
+# `-v readMode=raw` prints the value at `jsonPath` as its source bytes, `-v readMode=keys` the child key names of that object, `-v readMode=records -v arrayPath=<path> -v wantCsv=<csv>` one TAB row per element of that array.
+# `-v jsonDialect=slack|atlassian` is the lax grammar those readers parse with (malformed \u decodes, `:` unchecked, no `__count`). slack: top-level `ok` required, one page per input line, cells' TAB/CR/LF to spaces. atlassian: `-v rawList=` reads containers as balanced source bytes, cells escaped.
+# Library (`jfLibrary = 1` in a later -f file's BEGIN): jfParseText(text) fills jfLeaf[path] and jfLeafSeen[path]; jfSliceText(text, slicePath, sliceMode) sets jfSliceValue; jfWalkText(text) fills jfNodeN and jfNodePath/Type/Value/From/To[i] in document order (type s n t f z { [); jfConsumeText(text) hands each node to the consumer's jfNodeHook(path, type, value, fromPos, toPos) and stores nothing; jfNodeRaw(i) is a node's source.
 # Linear on purpose: substr(), index() and length() cost the whole string they are given, so the input is a table of chunks of at most jfChunkCap bytes and a value is built only where its path can still match.
 
 BEGIN {
-	jfWant = path
-	jfMode = mode
-	jfDialect = dialect
+	jfWant = jsonPath
+	jfMode = readMode
+	jfDialect = jsonDialect
 	jfChunkCap = 256
 	jfCollectAll = 0
 	jfOrdered = 0
-	jfLax = (dialect == "slack" || dialect == "atlassian")
+	jfLax = (jsonDialect == "slack" || jsonDialect == "atlassian")
 	jfCounts = !jfLax
-	jfNeedOk = (dialect == "slack" && mode == "")
-	jfSliceGrammar = (mode == "raw" || mode == "keys")
-	jfSliceRawOn = (mode == "raw")
-	jfKeysOn = (mode == "keys")
-	jfRecords = (mode == "records")
-	jfBalancedOn = (dialect == "atlassian" && ((mode == "" && raw == "1") || (jfRecords && raw != "")))
+	jfNeedOk = (jsonDialect == "slack" && readMode == "")
+	jfSliceGrammar = (readMode == "raw" || readMode == "keys")
+	jfSliceRawOn = (readMode == "raw")
+	jfKeysOn = (readMode == "keys")
+	jfRecords = (readMode == "records")
+	jfBalancedOn = (jsonDialect == "atlassian" && ((readMode == "" && rawList == "1") || (jfRecords && rawList != "")))
 	jfAllLive = jfRecords
 	jfReset()
 	if (jfRecords) jfRecordsInit()
@@ -578,19 +578,19 @@ function jfNodeRaw(nodeAt,   nodeType) {
 }
 
 function jfRecordsInit(   csvAt, csvCount, csvName) {
-	jfRecArray = array
-	if (array == "" || want == "") {
-		printf("⛔ ERROR: AgentsHarnessJsonField.awk: -v array=<name> and -v want=<csv> are both required\n") > "/dev/stderr"
+	jfRecArray = arrayPath
+	if (arrayPath == "" || wantCsv == "") {
+		printf("⛔ ERROR: AgentsHarnessJsonField.awk: -v arrayPath=<name> and -v wantCsv=<csv> are both required\n") > "/dev/stderr"
 		jfUsageBad = 1
 		exit 2
 	}
-	jfRecWantCount = split(want, csvName, ",")
+	jfRecWantCount = split(wantCsv, csvName, ",")
 	for (csvAt = 1; csvAt <= jfRecWantCount; csvAt++) jfRecWantAt[csvName[csvAt]] = csvAt
-	if (jfDialect == "atlassian" && raw != "") {
-		csvCount = split(raw, csvName, ",")
+	if (jfDialect == "atlassian" && rawList != "") {
+		csvCount = split(rawList, csvName, ",")
 		for (csvAt = 1; csvAt <= csvCount; csvAt++) jfRecRawAt[csvName[csvAt]] = 1
 	}
-	jfRecPrefix = array "."
+	jfRecPrefix = arrayPath "."
 	jfRecPrefixLen = length(jfRecPrefix)
 	jfRecMax = -1
 	jfRecBase = 0
@@ -704,7 +704,7 @@ END {
 
 		if (jfSliceGrammar || jfMode != "") {
 			if (jfWant == "" || !jfSliceGrammar) {
-				printf("⛔ ERROR: AgentsHarnessJsonField.awk: pass both `-v path=...` and one of `-v mode=raw` or `-v mode=keys`\n") > "/dev/stderr"
+				printf("⛔ ERROR: AgentsHarnessJsonField.awk: pass both `-v jsonPath=...` and one of `-v readMode=raw` or `-v readMode=keys`\n") > "/dev/stderr"
 				exit 2
 			}
 			jfDocRc = jfParseDocument()
@@ -723,7 +723,7 @@ END {
 		}
 
 		if (jfWant == "") {
-			printf("⛔ ERROR: AgentsHarnessJsonField.awk: no key path given -- pass one as `-v path=%s`\n", (jfDialect == "slack") ? "channel.id" : (jfDialect == "atlassian") ? "isLast" : "choices.0.message.content") > "/dev/stderr"
+			printf("⛔ ERROR: AgentsHarnessJsonField.awk: no key path given -- pass one as `-v jsonPath=%s`\n", (jfDialect == "slack") ? "channel.id" : (jfDialect == "atlassian") ? "isLast" : "choices.0.message.content") > "/dev/stderr"
 			exit 2
 		}
 
@@ -750,13 +750,13 @@ END {
 		}
 
 		if (jfFoundCount == 0) {
-			if (optional != "1") {
+			if (optionalFlag != "1") {
 				printf("# AgentsHarnessJsonField.awk: path `%s` is absent from this response (rc 3) -- not an empty value, not present\n", jfWant) > "/dev/stderr"
 			}
 			exit 3
 		}
 
-		if (sentinel == "1") {
+		if (sentinelFlag == "1") {
 			printf("%sX", jfFoundValue)
 		} else {
 			print jfFoundValue

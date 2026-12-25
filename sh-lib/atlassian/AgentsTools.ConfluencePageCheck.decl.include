@@ -107,7 +107,7 @@ AgentsToolsConfluencePageCheck(){ ## --member <team-member> [--context <caller>]
 		checkListing="" checkListingRc=0
 		checkListing="$( AgentsToolsAtlassianRequest "$checkMember" confluence GET "/wiki/api/v2/pages?space-id=$checkSpaceId&limit=250" "$checkContext" "" )" || checkListingRc=$?
 		if [ "$checkListingRc" -eq 0 ] ; then
-			printf '%s\n' "$checkListing" | LC_ALL=C awk -v array=results -v want='title,version.number' -v mode=records -v dialect=atlassian -f "$checkFieldAwk" >> "$checkVersions"
+			printf '%s\n' "$checkListing" | LC_ALL=C awk -v arrayPath=results -v wantCsv='title,version.number' -v readMode=records -v jsonDialect=atlassian -f "$checkFieldAwk" >> "$checkVersions"
 			case "$checkListing" in
 				*'"next"'*) printf '%s\n' "# $MDSC_CMD --$checkContext: space $checkSpaceId listing: more: yes, so a target beyond the first 250 pages was not compared" >&2 ;;
 				*) printf '%s\n' "# $MDSC_CMD --$checkContext: space $checkSpaceId listing: more: no" >&2 ;;

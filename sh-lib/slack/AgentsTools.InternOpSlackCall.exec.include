@@ -375,7 +375,7 @@
 					break
 				fi
 				local dmChannelRc=0
-				dmChannel="$( printf '%s\n' "$openResp" | LC_ALL=C awk -v path=channel.id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || dmChannelRc=$?
+				dmChannel="$( printf '%s\n' "$openResp" | LC_ALL=C awk -v jsonPath=channel.id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || dmChannelRc=$?
 				if [ "$dmChannelRc" != "0" ] || [ -z "$dmChannel" ] ; then
 					failMsg="conversations.open returned ok:true but no usable channel.id for user $resolveDmUser (field reader rc=$dmChannelRc -- 3: that path is absent from the response, 1: the body was not a parseable API response) -- refusing to send with an empty channel id: $openResp"
 					break
@@ -532,7 +532,7 @@
 					fi
 				fi
 				local okFieldRc=0
-				printf '%s\n' "$response" | LC_ALL=C awk -v path=ok -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null || okFieldRc=$?
+				printf '%s\n' "$response" | LC_ALL=C awk -v jsonPath=ok -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null || okFieldRc=$?
 				if [ "$okFieldRc" != "0" ] ; then
 					failMsg="$apiMethod: the server answered, but not with a Slack API response (field reader rc=$okFieldRc -- 3: no top-level ok in this payload, 1: not a parseable API response), under $sendIdentity identity. This is a TRANSPORT-LAYER failure, NOT an ok:false verdict: nothing is known from it about the method, its arguments, or its target, because the method never judged them. What arrived was: $response"
 					break

@@ -86,7 +86,7 @@ RIG_CARRIER
 chmod +x "$rigTmp/carrier.sh"
 printf '#!/usr/bin/env bash\nexec bash "%s/carrier.sh"\n' "$rigTmp" > "$rigTmp/bin/ssh"
 chmod +x "$rigTmp/bin/ssh"
-rigField(){ printf '%s' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" || : ; }
+rigField(){ printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" || : ; }
 rigRaw(){ ## client side, frame text -- the link run with the frame sent as it stands, every frame the rig answers with, one a line, in frames.out; ends at `end` or `denied`
 	local rawSide="$1" ; printf '%s' "$2" > "$rigTmp/frame.txt" ; rigAs "$rawSide" rig-client bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
 		RawHandler(){ local rawLine ; printf "%s\n" "$( cat "$RIG_TMP/frame.txt" )" >&3 ; while IFS= read -r -t 20 -u 4 rawLine ; do printf "%s\n" "$rawLine" ; case "$rawLine" in "{\"frameOp\":\"end\""*|"{\"frameOp\":\"denied\""*) break ;; esac ; done ; printf "{\"frameOp\":\"bye\"}\n" >&3 ; }
@@ -108,7 +108,7 @@ rigEnd="$( grep -m 1 '"frameOp":"end"' "$rigTmp/frames.out" )"
 rigAssert "the head says 200 and the content type; the end says 0" "$( rigField "$rigHead" httpStatus ) $( rigField "$rigHead" headerText | grep -c -i 'content-type: text/event-stream' ) $( rigField "$rigEnd" returnCode )" "200 1 0"
 rigJoined=""
 while IFS= read -r rigLine ; do
-	case "$rigLine" in '{"frameOp":"chunk"'*) rigPiece="$( printf '%s' "$rigLine" | LC_ALL=C awk -v path=chunkData -v sentinel=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" ; rigJoined="$rigJoined${rigPiece%X}" ;; esac
+	case "$rigLine" in '{"frameOp":"chunk"'*) rigPiece="$( printf '%s' "$rigLine" | LC_ALL=C awk -v jsonPath=chunkData -v sentinelFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" ; rigJoined="$rigJoined${rigPiece%X}" ;; esac
 done < "$rigTmp/frames.out"
 rigAssert "the chunks join to the body of the provider" "$( [ "${rigJoined}X" = "$( cat "$rigTmp/canned"; printf X )" ] && echo same || echo different ) $( printf '%s' "$rigJoined" | grep -c 'input_tokens' )" "same 1"
 rigAssert "the URL, the method and the body as sent" "$( grep -c -x 'https://api.anthropic.com/v1/messages' "$rigTmp/curl.argv" ) $( grep -c -x 'POST' "$rigTmp/curl.argv" ) $( cat "$rigTmp/curl.body" )" "1 1 {\"model\":\"m\",\"stream\":true}"

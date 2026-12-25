@@ -37,8 +37,8 @@
 			set +e ; return "$jiraPDelRc"
 		fi
 		local jiraPDelFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-		local jiraPDelName="$( printf '%s\n' "$jiraPDelBody" | LC_ALL=C awk -v path=name -v optional=1 -v dialect=atlassian -f "$jiraPDelFieldAwk" 2>/dev/null )"
-		local jiraPDelReadKey="$( printf '%s\n' "$jiraPDelBody" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$jiraPDelFieldAwk" 2>/dev/null )"
+		local jiraPDelName="$( printf '%s\n' "$jiraPDelBody" | LC_ALL=C awk -v jsonPath=name -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraPDelFieldAwk" 2>/dev/null )"
+		local jiraPDelReadKey="$( printf '%s\n' "$jiraPDelBody" | LC_ALL=C awk -v jsonPath=key -v optionalFlag=1 -v jsonDialect=atlassian -f "$jiraPDelFieldAwk" 2>/dev/null )"
 		if [ -z "$jiraPDelName" ] || [ -z "$jiraPDelReadKey" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraPDelContext: UNKNOWN -- the site answered without the project's own name and key, so what would be deleted is not confirmed, and nothing was deleted. Read the project before calling again" >&2
 			set +e ; return 3

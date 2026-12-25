@@ -78,7 +78,7 @@
 				set +e ; return "$confPCLookupRc"
 			fi
 			local confPCSpaceRows confPCSpaceRowsRc=0
-			confPCSpaceRows="$( printf '%s\n' "$confPCLookupBody" | LC_ALL=C awk -v array=results -v want='id,key' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || confPCSpaceRowsRc=$?
+			confPCSpaceRows="$( printf '%s\n' "$confPCLookupBody" | LC_ALL=C awk -v arrayPath=results -v wantCsv='id,key' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || confPCSpaceRowsRc=$?
 			if [ "$confPCSpaceRowsRc" -ne 0 ] ; then
 				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPCContext: the space lookup returned no results array (rc=$confPCSpaceRowsRc) -- nothing was created" >&2
 				set +e ; return 1

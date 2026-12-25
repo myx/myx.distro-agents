@@ -42,7 +42,7 @@ AgentsWireReasoningField(){ ## the calls this turn carries, empty for a reply
 	local reasonText
 	[ "${harnessNoneForm:-}" = thinking:disabled ] || return 0
 	[ -z "${harnessThinkingOff:-}" ] || return 0
-	reasonText="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=choices.0.message.reasoning_content -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	reasonText="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=choices.0.message.reasoning_content -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	[ -n "$reasonText${1:-}" ] || return 0
 	printf '%s' ',"reasoning_content":"'"$( printf '%s' "$reasonText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"'
 }
@@ -129,7 +129,7 @@ AgentsWireRequestBody(){
 ## Fails aloud, where an unguarded assignment would die silently under set -e.
 AgentsWireResponseField(){
 	local fieldPath="$1" fieldRc=0 fieldValue
-	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="$fieldPath" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
+	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="$fieldPath" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
 	if [ "$fieldRc" != "0" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: response is missing required field '$fieldPath' (rc=$fieldRc) -- the model/API returned a tool_calls shape this harness cannot use" >&2
 		exit 1
@@ -151,7 +151,7 @@ AgentsWireToolCallArgs(){
 }
 
 AgentsWireFinishReason(){
-	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=choices.0.finish_reason -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
+	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=choices.0.finish_reason -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
 }
 
 agentsWireThinkCol=0
@@ -288,17 +288,17 @@ AgentsWireSynthesizeResponse(){
 ## The body decides success: rc 0 an error body, 3 success, else unparseable. Envelopes: MAGIC.md.
 AgentsWireErrorCode(){
 	local errRc=0 errCode errType
-	errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
+	errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=error -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
 	if [ "$errRc" = "0" ] ; then
-		errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=code -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+		errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=code -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		[ -z "$errType" ] || errCode="$errType -- $errCode"
 	elif [ "$errRc" = "3" ] ; then
 		errRc=0
-		errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error.code -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
+		errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=error.code -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
 		## A nested envelope need not carry `code`, and OpenAI's own sends it as null.
 		if [ -z "$errCode" ] ; then
 			errRc=0
-			errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error.type -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
+			errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=error.type -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
 		fi
 		if [ "$errRc" = "0" ] ; then
 			type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
@@ -311,13 +311,13 @@ AgentsWireErrorCode(){
 
 AgentsWireToolCallCount(){
 	local countRc=0 countValue
-	countValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=choices.0.message.tool_calls.__count -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || countRc=$?
+	countValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=choices.0.message.tool_calls.__count -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || countRc=$?
 	[ "$countRc" = "0" ] || countValue=0
 	printf '%s' "$countValue"
 }
 
 AgentsWireFinalContent(){
 	local finalText
-	finalText="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=choices.0.message.content -v optional=1 -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	finalText="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=choices.0.message.content -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	printf '%s' "${finalText%X}"
 }

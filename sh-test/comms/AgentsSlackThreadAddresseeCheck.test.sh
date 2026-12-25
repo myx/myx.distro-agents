@@ -40,7 +40,7 @@ rigContactSeed "$rigTmp/data" magic-coordinator rig-person URIGTLKA01 - || exit 
 rigPass=0 ; rigFail=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi ; }
 rigHeaderSide(){ ## sep, before|after -- the first line of the posted text, the side of sep asked for; the dot dropped; empty where sep is absent
-	LC_ALL=C awk -v path=text -v mode=raw -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" "$rigScenario/post.body" 2> /dev/null \
+	LC_ALL=C awk -v jsonPath=text -v readMode=raw -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" "$rigScenario/post.body" 2> /dev/null \
 		| LC_ALL=C awk -v headSep="$1" -v headSide="$2" -f "$rigTest/comms/AgentsSlackHeaderSide.awk"
 }
 rigNames(){ ## word, [sep] -- whether the addressee text after sep (default the arrow) names it

@@ -30,7 +30,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigJson(){ ## key path -> the value in package.json, or <absent>/<unparsed>
 	local jsonValue jsonRc=0
-	jsonValue="$( LC_ALL=C awk -v path="$1" -v optional=1 -f "$rigField" < "$rigPanel/package.json" 2>/dev/null )" || jsonRc=$?
+	jsonValue="$( LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -f "$rigField" < "$rigPanel/package.json" 2>/dev/null )" || jsonRc=$?
 	case "$jsonRc" in
 		0) printf '%s' "$jsonValue" ;;
 		3) printf '<absent>' ;;
@@ -39,7 +39,7 @@ rigJson(){ ## key path -> the value in package.json, or <absent>/<unparsed>
 }
 
 echo "-- the manifest and the extension agree (always run) --"
-rigAssert "package.json parses as one JSON object" "$( LC_ALL=C awk -v path=name -f "$rigField" < "$rigPanel/package.json" > /dev/null 2>&1 && printf yes || printf no )" yes
+rigAssert "package.json parses as one JSON object" "$( LC_ALL=C awk -v jsonPath=name -f "$rigField" < "$rigPanel/package.json" > /dev/null 2>&1 && printf yes || printf no )" yes
 rigContainer="$( rigJson contributes.viewsContainers.activitybar.0.id )"
 rigView="$( rigJson "contributes.views.$rigContainer.0.id" )"
 rigAssert "one activity-bar container" "$( rigJson contributes.viewsContainers.activitybar.__count )" 1

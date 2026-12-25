@@ -352,7 +352,7 @@ AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, so
 ## The MCP handler's own tools: their line from the raw request.
 AgentsToolsSessionTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error (true|false), error text
 	local mcpDoneArgs mcpDoneOutcome=""
-	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v path="params.arguments" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v jsonPath="params.arguments" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	[ "$4" != "true" ] || mcpDoneOutcome=error
 	if [ -n "$5" ] ; then
 		AgentsToolsSessionTranscriptToolDone "$1" "$mcpDoneArgs" "ERROR: $5" mcp error

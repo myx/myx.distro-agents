@@ -26,7 +26,7 @@ AgentsToolsArtifactKeysSet(){ ## member, key...
 
 ## One field of a JSON file, or empty.
 AgentsToolsArtifactJson(){ ## path, file
-	LC_ALL=C awk -v path="$1" -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$2" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$2" 2>/dev/null || :
 }
 
 ## The document's audit record artRecord, rewritten whole at each state from the tooling's template.
@@ -174,7 +174,7 @@ AgentsToolsArtifactConfluence(){ ## output file, method, path, json body, attach
 AgentsToolsArtifactConfluenceTitled(){ ## title
 	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 	AgentsToolsArtifactConfluence "$artWork/titled.json" GET "/wiki/api/v2/pages?space-id=$artSpaceId&status=current&limit=25&title=$( AgentsToolsAtlassianUrlEncode "$1" )" || return $?
-	LC_ALL=C awk -v array=results -v want='id,title' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/titled.json" 2>/dev/null \
+	LC_ALL=C awk -v arrayPath=results -v wantCsv='id,title' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/titled.json" 2>/dev/null \
 		| WANT_TITLE="$1" awk -F'\t' '$2 == ENVIRON["WANT_TITLE"] { print $1 ; }'
 }
 
@@ -379,7 +379,7 @@ AgentsToolsArtifactPublish(){
 	if [ "$artBackend" = confluence ] ; then
 		type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 		AgentsToolsArtifactConfluence "$artWork/space.json" GET "/wiki/api/v2/spaces?keys=$( AgentsToolsAtlassianUrlEncode "$artSpace" )" || return $?
-		artSpaceId="$( LC_ALL=C awk -v array=results -v want='id,key' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2>/dev/null \
+		artSpaceId="$( LC_ALL=C awk -v arrayPath=results -v wantCsv='id,key' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2>/dev/null \
 			| awk -F'\t' -v wantKey="$artSpace" '$2 == wantKey { print $1 ; }' )"
 		case "$artSpaceId" in
 			''|*[!0-9]*)

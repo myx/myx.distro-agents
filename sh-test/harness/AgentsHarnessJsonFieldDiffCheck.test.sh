@@ -37,11 +37,19 @@ rigFail(){ ## what differed
 
 ## One engine on one document and path, every observable kept: stdout, stderr, rc.
 rigRunOne(){ ## engine file, document file, path, extra -v, output stem
-	local runRc=0
-	if [ -n "$4" ] ; then
-		LC_ALL=C awk -v path="$3" -v "$4" -f "$1" < "$2" > "$5.out" 2> "$5.err" || runRc=$?
+	local runRc=0 pathName=path extraText="$4"
+	## The live reader names its options in two words, the legacy engine keeps the old one-word names.
+	if [ "$1" = "$rigNew" ] ; then
+		pathName=jsonPath
+		case "$4" in
+		sentinel=*) extraText="sentinelFlag=${4#sentinel=}" ;;
+		optional=*) extraText="optionalFlag=${4#optional=}" ;;
+		esac
+	fi
+	if [ -n "$extraText" ] ; then
+		LC_ALL=C awk -v "$pathName=$3" -v "$extraText" -f "$1" < "$2" > "$5.out" 2> "$5.err" || runRc=$?
 	else
-		LC_ALL=C awk -v path="$3" -f "$1" < "$2" > "$5.out" 2> "$5.err" || runRc=$?
+		LC_ALL=C awk -v "$pathName=$3" -f "$1" < "$2" > "$5.out" 2> "$5.err" || runRc=$?
 	fi
 	printf '%s' "$runRc" > "$5.rc"
 }

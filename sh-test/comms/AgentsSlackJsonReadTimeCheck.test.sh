@@ -82,7 +82,7 @@ LC_ALL=C awk '
 	}' > "$rigTmp/body/replies.json" || rigRefuse "the 2 MB body could not be built"
 rigSize="$( wc -c < "$rigTmp/body/replies.json" | LC_ALL=C tr -d ' ' )"
 [ "$rigSize" -ge 2000000 ] || rigRefuse "the body came out at $rigSize bytes, not the 2 MB this check needs"
-rigLastTs="$( LC_ALL=C awk -v mode=records -v array=messages -v want=ts -v dialect=slack -f "$rigEngine" < "$rigTmp/body/replies.json" | tail -1 )"
+rigLastTs="$( LC_ALL=C awk -v readMode=records -v arrayPath=messages -v wantCsv=ts -v jsonDialect=slack -f "$rigEngine" < "$rigTmp/body/replies.json" | tail -1 )"
 [ -n "$rigLastTs" ] || rigRefuse "the body's own ts list came back empty, so nothing below would be measuring a read"
 rigBody="$rigTmp/body/replies.json"
 

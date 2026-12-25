@@ -258,11 +258,11 @@ rigFloor="$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" "" "Bash" 2> /dev
 rigFloor='{"t":'"$rigFloor"'}'
 rigSchema="" rigText="" rigIndex=0
 while : ; do
-	rigName="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v path="t.$rigIndex.name" -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+	rigName="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v jsonPath="t.$rigIndex.name" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	[ -n "$rigName" ] || break
 	if [ "$rigName" = "CheckList" ] ; then
-		rigSchema="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v path="t.$rigIndex.inputSchema" -v mode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
-		rigText="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v path="t.$rigIndex.description" -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
+		rigSchema="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v jsonPath="t.$rigIndex.inputSchema" -v readMode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
+		rigText="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v jsonPath="t.$rigIndex.description" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
 		break
 	fi
 	rigIndex=$(( rigIndex + 1 ))

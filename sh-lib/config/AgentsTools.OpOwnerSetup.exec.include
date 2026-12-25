@@ -509,7 +509,7 @@
 						|| setupHelperBad="$setupHelperBad AgentsProgressLineSafe.awk"
 					printf 'a"b' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" >/dev/null 2>&1 \
 						|| setupHelperBad="$setupHelperBad AgentsMcpJsonEscape.awk"
-					printf '{"a":{"b":"c"}}' | LC_ALL=C awk -v path=a.b -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 \
+					printf '{"a":{"b":"c"}}' | LC_ALL=C awk -v jsonPath=a.b -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 \
 						|| setupHelperBad="$setupHelperBad AgentsHarnessJsonField.awk"
 					printf '{"a":{"b":"c"}}' | LC_ALL=C awk -v slicePath=a -v sliceMode=keys -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonSlice.awk" >/dev/null 2>&1 \
 						|| setupHelperBad="$setupHelperBad AgentsHarnessJsonSlice.awk"

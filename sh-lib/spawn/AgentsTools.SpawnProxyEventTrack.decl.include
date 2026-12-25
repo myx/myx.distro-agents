@@ -44,7 +44,7 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				rootResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$rootMember" --api conversations.open --identity bot --form "users=$rootDmUser" \
 					--context --intern-op-agent-spawn-proxy 2> /dev/null )" || rootResponse=""
-				rootChannel="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=channel.id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+				rootChannel="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v jsonPath=channel.id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				if [ -z "$rootChannel" ] ; then
 					echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: the direct message of $rootDmUser could not be opened" >&2
 					return 0
@@ -79,11 +79,11 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 		break
 	done
 	if [ "$rootRc" = "0" ] ; then
-		rootTs="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
-		rootIn="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+		rootTs="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v jsonPath=ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+		rootIn="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v jsonPath=channel -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		## The answer's own message names the thread it sits in. None means the post landed at the top of the conversation.
 		if [ -n "$rootRequest" ] && [ -n "$rootTs" ] ; then
-			rootThreadRoot="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+			rootThreadRoot="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v jsonPath=message.thread_ts -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			if [ -z "$rootThreadRoot" ] ; then
 				if AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api conversations.replies --identity bot --form "channel=${rootIn:-$rootChannel}" --form "ts=$rootThread" --form "oldest=$rootTs" --form inclusive=true --form limit=1 \
 					--context --intern-op-agent-spawn-proxy 2> /dev/null | grep -q -F "\"ts\":\"$rootTs\"" ; then

@@ -662,7 +662,7 @@ rigRecBare lone-ns lone-ns lone-ns magic-coordinator "2026-09-30 10:28"
 rigAssert "control: a lone run whose record has no spawn-id, left open for weeks with nothing alive, reads unclosed, among the active sessions" "$( rigStateOf lone-ns ) $( rigStateOf lone-ns --active )" "unclosed unclosed"
 rigRun "$rigOp" --session-id lone-ns ; rigRc=$?
 rigAssert "the kill of that session closes its record: one close row, closed, and a sum that says nothing ended, nothing dismissed, one closed, finished; status 0 and nothing else said" \
-	"$rigRc $( rigTroubles ) | $( rigRowsOf close ) | $( rigRowsOf finish )" "0 0 | close lone-ns lone-ns magic-coordinator closed - | finish lone-ns 0 0 1 finished"
+	"$rigRc $( rigTroubles ):$( grep -c -F -- 'lone-ns.spawn.md breaks the session-item.spawn contract, line 1: contract-key: the key spawn-id is required and absent' "$rigTmp/err" ) | $( rigRowsOf close ) | $( rigRowsOf finish )" "0 1:1 | close lone-ns lone-ns magic-coordinator closed - | finish lone-ns 0 0 1 finished"
 rigAssert "the record is closed as a run that ended without its close, marked as closed from the console, and the session has left the active ones" \
 	"$( rigHeader "$rigSp/lone-ns/lone-ns.spawn.md" status ) $( rigHeader "$rigSp/lone-ns/lone-ns.spawn.md" killed-by ) $( rigStateOf lone-ns ) $( rigStateOf lone-ns --active )" "spawn-ended-without-close rig finished not-listed"
 rigRun "$rigOp" --session-id lone-ns ; rigRc=$?
