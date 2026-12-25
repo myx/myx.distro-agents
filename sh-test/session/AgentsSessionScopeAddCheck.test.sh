@@ -82,6 +82,10 @@ rigOp --add-session-projects --bogus
 rigAssert "a non-selector word: refused" "$rigRc:$( grep -c -F 'not a project selector' "$rigTmp/err" || printf 0 )" "1:1"
 rigOp --add-session-products 'Bad Id'
 rigAssert "a bad product id: refused" "$rigRc:$( grep -c -F 'comma list of product ids' "$rigTmp/err" || printf 0 )" "1:1"
+rigOp --add-session-projects --select-projects $'a\nb'
+rigAssert "a value with a newline: refused" "$rigRc:$( grep -c -F 'not a project selector' "$rigTmp/err" || printf 0 )" "1:1"
+rigOp --add-session-projects --select-projects $'a\rb'
+rigAssert "a value with a carriage return: refused" "$rigRc:$( grep -c -F 'not a project selector' "$rigTmp/err" || printf 0 )" "1:1"
 
 echo "-- 4. a call from no member's session is refused --"
 rigMember="" ; rigOp --add-session-projects --select-projects myx.proj ; unset rigMember

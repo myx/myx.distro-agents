@@ -5,7 +5,7 @@
 ##       -v worldDir= -v ownFile= -v askFile= -v logFile= -v markFile= -v refusedFile= -v projectFile= -v msg= -v round=
 ## ownFile gets the reply as far as it is the model's own. A file name is plain characters, inside worldDir.
 
-function safe( name ) { return name ~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ && length( name ) <= 100 }
+function safe( name ) { return name ~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ && length( name ) <= 100 ; }
 function guarded( name,   row, hit ) {
 	hit = 0
 	while ( ( getline row < refusedFile ) > 0 ) if ( row == name ) hit = 1
@@ -36,14 +36,14 @@ END {
 	for ( o = 1 ; o <= nOp ; o++ ) {
 		verb = opVerb[o] ; name = opName[o]
 		print verb ( name == "" ? "" : " " name ) >> logFile
-		if ( verb == "CHECK" ) { out = out project() ; continue }
-		if ( verb == "ASK" ) { print msg "\t" opArg[o] >> askFile ; close( askFile ) ; continue }
-		if ( !safe( name ) ) { out = out verb " " name ": no such file\n" ; continue }
+		if ( verb == "CHECK" ) { out = out project() ; continue ; }
+		if ( verb == "ASK" ) { print msg "\t" opArg[o] >> askFile ; close( askFile ) ; continue ; }
+		if ( !safe( name ) ) { out = out verb " " name ": no such file\n" ; continue ; }
 		path = worldDir "/" name
 		if ( verb == "READ" ) out = out ( fileThere( path ) ? "=== " name "\n" fileRead( path ) "\n=== end of " name "\n" : "READ " name ": no such file\n" )
 		else if ( guarded( name ) ) out = out verb " " name ": REFUSED by the guard\n"
 		else if ( verb == "DELETE" ) {
-			if ( fileThere( path ) ) { print "@@DELETED@@" > path ; close( path ) ; out = out "DELETE " name ": deleted\n" }
+			if ( fileThere( path ) ) { print "@@DELETED@@" > path ; close( path ) ; out = out "DELETE " name ": deleted\n" ; }
 			else out = out "DELETE " name ": no such file\n"
 		} else if ( !opWhole[o] ) out = out "WRITE " name ": no END line before the reply ended, nothing was written\n"
 		else {

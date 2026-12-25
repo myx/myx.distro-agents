@@ -191,14 +191,15 @@ AgentsToolsDocValidateType(){ ## file, file as shown, kind, site (check|write)
 ##   before   the file the item is now, or empty where there is none
 ##   mode     create (the rules of a new item are asked too: the naming Rule, and the type for the store) or change
 ##   rules    whole (an inbox item's frontmatter and required keys are asked at every write, never excused as there before), or empty
-AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
+##   kind     the kind to ask it of, where the store's items are not named by their type (a contact record is named by its id), or empty
+AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, kind
 	local gateOp="$1" gateLabel="$2" gateStore="$3" gateName="$4" gateBefore="${5:-}" gateMode="${6:-change}" gateRules="${7:-}"
 	local gateAfter gateKind gateContract gateAfterRows gateBeforeIds gateNew gateRule gateText gateDetail gateShown gateRefused=0 gateFault gateBreaches=""
 	gateAfter="$( cat )"
 	type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
-	gateKind="$gateStore-item.$( AgentsToolsItemNameType "$gateName" )"
+	gateKind="${8:-$gateStore-item.$( AgentsToolsItemNameType "$gateName" )}"
 	## A vault type word is not its contract's name (`investigation` is `vault-item.investigation-report`): the contracts say which is which.
-	[ "$gateStore" != vault ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || :
+	[ "$gateStore" != vault ] || [ -n "${8:-}" ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || :
 	## AN AUDIT SESSION LOG IS NAMED BY ITS SESSION, NOT BY THE CONTRACT: `session-<ts>-<member>-<sid8>.log`
 	## and its `-part<N>` rolls are checked against `audit-item.transcript`, and the two rules the log cannot carry -- the type
 	## word, which is `session` here, and the frontmatter block, which a roll has none of -- are not asked of it. Every other

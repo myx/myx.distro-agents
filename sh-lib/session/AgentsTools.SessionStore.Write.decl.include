@@ -47,6 +47,7 @@ AgentsToolsSessionStoreWriteDiscard(){ ## session
 
 AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), the record as it must still stand (optional)
 	local writeRecord="${1:-}" writeTemp writeIndex writeNow="" writeWhy="" writeSession writeKept writeKeptTemp writeStamp writeBlockSeq="" writeLine writeTracking=""
+	local writeContract writeWhere writeRule writeText writeDetail
 
 	case "$writeRecord" in
 		*/../*|*/./*) writeWhy="its path holds a . or .. part" ;;
@@ -68,6 +69,14 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 	AgentsToolsTempFiles "$writeTemp"
 	if cat > "$writeTemp" 2> /dev/null && chmod 644 "$writeTemp" 2> /dev/null ; then
+		## The record as it would be is asked of its contract, and what it fails is said, never refused: a writer runs inside a live session.
+		type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include" || :
+		if writeContract="$( AgentsToolsDocValidateContractFile session-item.spawn 2> /dev/null )" ; then
+			while IFS=$'\t' read -r writeWhere writeRule writeText writeDetail ; do
+				[ -n "$writeRule" ] || continue
+				echo "${MDSC_CMD:-DistroAgentsTools}: ⚠️ WARNING: the spawn record ${writeRecord##*/} breaks the session-item.spawn contract, line $writeWhere: $writeRule: $writeText${writeDetail:+: $writeDetail}" >&2
+			done <<< "$( AgentsToolsDocValidateTypeRows "$writeContract" "${writeRecord##*/}" < "$writeTemp" 2> /dev/null || : )"
+		fi
 		[ $# -lt 3 ] || { IFS= read -r -d '' writeNow < "$writeRecord" 2> /dev/null || : ; }
 		if [ $# -lt 3 ] || [ "$writeNow" = "$3" ] ; then
 			if mv -f "$writeTemp" "$writeRecord" 2> /dev/null ; then

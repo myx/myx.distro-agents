@@ -155,7 +155,7 @@ AgentsToolsRigLinkHandleSync(){
 			GONE) rm -f "$linkCache/board/$talkKey" ;;
 			SUMMARY) talkChanged="$talkKey" talkNumGone="$talkGone" talkNumRefused="$talkRefused" ;;
 		esac
-	done <<< "$( LC_ALL=C awk -v cache="$linkCache/board" -v states="$agentsBoardStates" -v manifestOut="$linkWork/manifest.new" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigCacheApply.awk" "$talkIn" "$linkWork/frames" )"
+	done <<< "$( LC_ALL=C awk -v cacheRoot="$linkCache/board" -v boardStates="$agentsBoardStates" -v manifestOut="$linkWork/manifest.new" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigCacheApply.awk" "$talkIn" "$linkWork/frames" )"
 	mv -f "$linkWork/manifest.new" "$linkCache/board.manifest" || exit 1
 	[ "$talkNumRefused" = 0 ] || echo "${MDSC_CMD:-rig-link}: $talkNumRefused item frame refused: its key is no board item of the cache" >&2
 	printf 'SYNCED board %s %s\n' "$talkChanged" "$talkNumGone"
@@ -295,7 +295,7 @@ AgentsToolsRigLinkHandleHttp(){
 	[ -z "${agentsRigHttp[4]}" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonBody.awk" "${agentsRigHttp[4]}" >&3
 	printf '%s\n' '"}' >&3
 	talkCodeFile="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/rig-http.XXXXXX" )" || AgentsToolsRigLinkRefuse unreachable
-	LC_ALL=C awk -v codefile="$talkCodeFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelUnframe.awk" <&4
+	LC_ALL=C awk -v codeFile="$talkCodeFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelUnframe.awk" <&4
 	IFS= read -r talkCodeLine < "$talkCodeFile" || :
 	rm -f "$talkCodeFile"
 	read -r talkVerb talkWord talkText <<< "$talkCodeLine"

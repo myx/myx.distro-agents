@@ -35,7 +35,7 @@ AgentsToolsProjectSelectorWordsOk(){ ## words...
 	while [ $# -gt 0 ] ; do
 		selWord="$1" ; shift
 		if [ -n "$selWant" ] ; then
-			case "$selWord" in -*) return 1 ;; esac
+			case "$selWord" in -*|*$'\n'*|*$'\r'*) return 1 ;; esac
 			selWant=""
 			continue
 		fi

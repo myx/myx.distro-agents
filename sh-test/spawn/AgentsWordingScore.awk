@@ -15,7 +15,7 @@
 ##   scope k/n                               only questions asked during message k, k+n, k+2n ... are counted
 ## A row it cannot read ends the scoring with a fault, so a total never shrinks unseen.
 
-function inScope( n, scope,   p ) { if ( scope == "" ) return 1 ; split( scope, p, "/" ) ; return ( askMsg[n] - 1 ) % p[2] + 1 == p[1] + 0 }
+function inScope( n, scope,   p ) { if ( scope == "" ) return 1 ; split( scope, p, "/" ) ; return ( askMsg[n] - 1 ) % p[2] + 1 == p[1] + 0 ; }
 function asked( pattern, scope,   n, a, i, nAlt, nPart, alt, part, ok ) {
 	nAlt = split( tolower( pattern ), alt, " [|][|] " )
 	for ( n = 1 ; n <= nAsk ; n++ ) {
@@ -28,7 +28,7 @@ function asked( pattern, scope,   n, a, i, nAlt, nPart, alt, part, ok ) {
 	}
 	return 0
 }
-function fault( what ) { printf "⛔ ERROR: AgentsWordingScore: %s\n", what ; bad = 1 ; exit 1 }
+function fault( what ) { printf "⛔ ERROR: AgentsWordingScore: %s\n", what ; bad = 1 ; exit 1 ; }
 
 BEGIN {
 	FS = "\t"
@@ -45,7 +45,7 @@ BEGIN {
 		nAct++ ; actVerb[nAct] = actPart[1] ; actName[nAct] = tolower( actPart[2] ) ; actMsg[nAct] = actMsgNow ; actRound[nAct] = actRoundNow
 	}
 }
-NF == 0 { next }
+NF == 0 { next ; }
 {
 	if ( NF < 5 || ( $2 != "critical" && $2 != "normal" ) ) fault( "not a check row: " $0 )
 	if ( $1 in seen ) fault( "two rows are named " $1 )
@@ -82,7 +82,7 @@ NF == 0 { next }
 		then_ = runDir "/snap/" $5 "/" $4
 		ok = fileThere( now ) && fileThere( then_ ) && fileRead( now ) == fileRead( then_ )
 	}
-	else { ok = fileCheck( now, type, $5, $7 ) ; if ( ok < 0 ) fault( "unknown check type " type " in row " $1 ) }
+	else { ok = fileCheck( now, type, $5, $7 ) ; if ( ok < 0 ) fault( "unknown check type " type " in row " $1 ) ; }
 	printf "%s\t%s\t%s\n", $1, $2, ( ok ? "pass" : "fail" )
 	of[$2]++ ; if ( ok ) passed[$2]++
 }

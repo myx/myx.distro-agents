@@ -39,8 +39,8 @@ AgentsToolsSuperviseOwnerOwed(){ ## workspace, now, the rig's owner account
 		[ -f "$owedFile" ] && owedFiles+=( "$owedFile" )
 	done
 	[ "${#owedFiles[@]}" -gt 0 ] || return 0
-	LC_ALL=C awk -v ws="${owedWs##*/}" -v owner="$agentsSuperviseOwedOwner" -v team="$agentsSuperviseOwedTeam" \
-		-v now="$owedNow" -v headBytes=80 \
+	LC_ALL=C awk -v owedWorkspace="${owedWs##*/}" -v owedOwnerAccount="$agentsSuperviseOwedOwner" -v owedTeamChannel="$agentsSuperviseOwedTeam" \
+		-v owedClock="$owedNow" -v headBytes=80 \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseOwnerOwed.awk" \
 		${owedFiles[@]+"${owedFiles[@]}"} 2> /dev/null || :
 	return 0

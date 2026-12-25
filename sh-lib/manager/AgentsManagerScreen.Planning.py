@@ -1,6 +1,6 @@
 ##
 ## AgentsManagerScreen.Planning.py -- the root Planning and Progress: the team's vault planning documents and proposals,
-## its grooming and daily current-goals notes, its backlog files, how much each has done, and its main points.
+## its grooming and daily current-goals notes, its backlog and sketch files, its closed documents, how much each has done and its main points.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself.
 ##
@@ -86,10 +86,10 @@ ROW_FORMS["epics"] = {"parse": epicSectionLevels}
 ## The board's display states, in the order AgentsTools.BoardStates gives them.
 PLANNING_BOARD_STATES = ("running", "review", "blocked", "pending", "backlog", "parked", "retained", "processed", "archived")
 
-## The backlog files live in the workspace's source tree, or in the tooling origin when the workspace has no source tree.
-planningBacklogFolder = os.path.join(os.environ.get("MMDAPP", ""), "source/myx/todo-sketchpad/magic-team-scratchpad/backlog")
-if not os.path.isdir(planningBacklogFolder):
-    planningBacklogFolder = os.path.join(os.environ.get("MDLT_ORIGIN", ""), "myx/todo-sketchpad/magic-team-scratchpad/backlog")
+## The backlog and sketch files live in the workspace's source tree, or in the tooling origin when the workspace has no source tree.
+planningSketchpadFolder = os.path.join(os.environ.get("MMDAPP", ""), "source/myx/todo-sketchpad/magic-team-scratchpad/backlog")
+if not os.path.isdir(planningSketchpadFolder):
+    planningSketchpadFolder = os.path.join(os.environ.get("MDLT_ORIGIN", ""), "myx/todo-sketchpad/magic-team-scratchpad/backlog")
 
 
 ## The planning documents under the root, Epics and sprints, and Planning documents: live only at the root and every
@@ -99,7 +99,10 @@ def planningRows(state, path):
         return state.rows.get(pluginLevel("planning", "goals"))
     if path and path[-1] == "backlogs":
         backlogRows = state.rows.get(pluginLevel("planning", "backlogs"))
-        return None if backlogRows is None else [item for item in backlogRows if item["planning"]["status"] != "closed"]
+        return None if backlogRows is None else [item for item in backlogRows if item["planning"]["type"] == "backlog" and item["planning"]["status"] != "closed"]
+    if path and path[-1] == "sketches":
+        sketchRows = state.rows.get(pluginLevel("planning", "sketches"))
+        return None if sketchRows is None else [item for item in sketchRows if item["planning"]["type"] == "sketch" and item["planning"]["status"] != "closed"]
     if path and path[-1] == "proposals":
         return state.rows.get(pluginLevel("planning", "proposals"))
     blueprintRows = state.rows.get(pluginLevel("planning"))
@@ -107,6 +110,8 @@ def planningRows(state, path):
     if blueprintRows is None or planRows is None:
         return None
     rows = blueprintRows + planRows
+    if path and path[-1] == "archive":
+        return [item for item in rows if item["planning"]["status"] == "closed"]
     if path and path[-1] == "epics":
         return [item for item in rows if item["planning"]["status"] != "closed"]
     if path and path[-1] == "plans":
@@ -126,6 +131,10 @@ def planningSummary(state, path, row, form):
             lines = [looked("The inbox holds no current-goals note.", BOLD)]
         elif path and path[-1] == "backlogs":
             lines = [looked("The sketchpad holds no backlog file.", BOLD)]
+        elif path and path[-1] == "sketches":
+            lines = [looked("The sketchpad holds no sketch file.", BOLD)]
+        elif path and path[-1] == "archive":
+            lines = [looked("The archive holds no closed planning document.", BOLD)]
         elif path and path[-1] == "proposals":
             lines = [looked("The vault holds no proposal.", BOLD)]
         else:
@@ -155,10 +164,10 @@ registerPlugin({
     "mount": "magic-team",
     "root": {"id": "planning", "label": "Planning and Progress", "go": "Planning and Pr~o~gress", "group": "team",
              "when": {"shown": "teamDataHere", "says": "no team data is configured for this workspace"}},
-    "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True), ("plans", "Planning documents", "planning-section", True), ("goals", "Current goals", "planning-section", True), ("backlogs", "Backlogs", "planning-section", True), ("proposals", "Proposals", "planning-section", True))},
-    "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}, "planning/plans": {"lines": "planningSummary"}, "planning/goals": {"lines": "planningSummary"}, "planning/backlogs": {"lines": "planningSummary"}, "planning/proposals": {"lines": "planningSummary"}},
-    "derived": {"planning": "planningRows", "planning/epics": "planningRows", "planning/plans": "planningRows", "planning/goals": "planningRows", "planning/backlogs": "planningRows", "planning/proposals": "planningRows"},
-    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item", "planning/goals:planning-item", "planning/backlogs:planning-item", "planning/proposals:planning-item")}},
+    "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True), ("plans", "Planning documents", "planning-section", True), ("goals", "Current goals", "planning-section", True), ("backlogs", "Backlogs", "planning-section", True), ("proposals", "Proposals", "planning-section", True), ("sketches", "Sketches", "planning-section", True), ("archive", "Archive", "planning-section", True))},
+    "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}, "planning/plans": {"lines": "planningSummary"}, "planning/goals": {"lines": "planningSummary"}, "planning/backlogs": {"lines": "planningSummary"}, "planning/proposals": {"lines": "planningSummary"}, "planning/sketches": {"lines": "planningSummary"}, "planning/archive": {"lines": "planningSummary"}},
+    "derived": {"planning": "planningRows", "planning/epics": "planningRows", "planning/plans": "planningRows", "planning/goals": "planningRows", "planning/backlogs": "planningRows", "planning/proposals": "planningRows", "planning/sketches": "planningRows", "planning/archive": "planningRows"},
+    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item", "planning/goals:planning-item", "planning/backlogs:planning-item", "planning/proposals:planning-item", "planning/sketches:planning-item", "planning/archive:planning-item")}},
     "reads": {
         ## The live list, one read for each planning type; their rows feed both this root and its epics subsection.
         "list:planning": {"operation": ["--vault-item-list", "epic-blueprint"], "rows": "planning-items", "kind": "planning-blueprint",
@@ -168,14 +177,18 @@ registerPlugin({
                                "also": ("list:planning", "list:planning/plans")},
         "list:planning/goals": {"operation": ["--list-inbox-items", "--of", "magic-coordinator", "--type", "note",
                                                "--include-processed", "--grep", "state-and-lock"], "rows": "planning-goals", "kind": "planning-goals"},
-        "list:planning/backlogs": {"operation": ["--planning-read", planningBacklogFolder], "rows": "planning-items", "kind": "planning-backlogs"},
+        "list:planning/backlogs": {"operation": ["--planning-read", planningSketchpadFolder], "rows": "planning-items", "kind": "planning-backlogs"},
+        "list:planning/sketches": {"operation": ["--planning-read", planningSketchpadFolder], "rows": "planning-items", "kind": "planning-sketches"},
         "list:planning/proposals": {"operation": ["--manager-team-data-read", "vault"], "rows": "planning-proposals", "kind": "planning-proposals"},
+        "list:planning/archive": {"from": "list:planning", "also": ("list:planning/plans",)},
         ## One document whole for the selected row: the root and each kind's subsection have their own place.
         "view:planning:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/epics:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/plans:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/goals:planning-item": {"operation": ["--manager-team-data-read", "inboxes", "magic-coordinator", "{id}"], "once": True},
-        "view:planning/backlogs:planning-item": {"operation": ["--epic-read", planningBacklogFolder + "/{id}"], "once": True},
+        "view:planning/backlogs:planning-item": {"operation": ["--epic-read", planningSketchpadFolder + "/{id}"], "once": True},
         "view:planning/proposals:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
+        "view:planning/sketches:planning-item": {"operation": ["--epic-read", planningSketchpadFolder + "/{id}"], "once": True},
+        "view:planning/archive:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
     },
 })

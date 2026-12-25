@@ -32,78 +32,78 @@
 
 BEGIN {
 	FS = "\t" ; OFS = "\t"
-	declaring = 1 ; rows = 0
-	count = split( capitals, capital, " " )
-	for ( at = 1 ; at <= count ; at++ ) inCapitals[capital[at]] = 1
-	count = split( earlier, capital, " " )
-	for ( at = 1 ; at <= count ; at++ ) earlierForm[capital[at]] = 1
+	labelDeclaring = 1 ; labelRows = 0
+	labelCount = split( labelCapitals, labelCapital, " " )
+	for ( labelAt = 1 ; labelAt <= labelCount ; labelAt++ ) inCapitals[labelCapital[labelAt]] = 1
+	labelCount = split( labelEarlier, labelCapital, " " )
+	for ( labelAt = 1 ; labelAt <= labelCount ; labelAt++ ) earlierForm[labelCapital[labelAt]] = 1
 }
 
-declaring {
-	if ( $0 == "\034" ) { declaring = 0 ; next ; }
-	count = split( $0, part, "|" )
-	if ( count < 4 || part[1] == "" || part[4] == "" ) next
-	rows++
-	rowSubject[rows] = part[1] ; rowGroup[rows] = part[2] ; rowKey[rows] = part[3] ; rowLabel[rows] = part[4]
-	rowBelongs[rows] = ( count >= 5 ) ? part[5] : "" ; rowDescription[rows] = ( count >= 6 ) ? part[6] : ""
+labelDeclaring {
+	if ( $0 == "\034" ) { labelDeclaring = 0 ; next ; }
+	labelCount = split( $0, labelPart, "|" )
+	if ( labelCount < 4 || labelPart[1] == "" || labelPart[4] == "" ) next
+	labelRows++
+	rowSubject[labelRows] = labelPart[1] ; rowGroup[labelRows] = labelPart[2] ; rowKey[labelRows] = labelPart[3] ; rowLabel[labelRows] = labelPart[4]
+	rowBelongs[labelRows] = ( labelCount >= 5 ) ? labelPart[5] : "" ; rowDescription[labelRows] = ( labelCount >= 6 ) ? labelPart[6] : ""
 	next
 }
 
 $1 == "subject" {
-	if ( full ) flushGroup()
-	at = rowOf( $2, "", "", 1 )
-	print $0, ( at ? worded( rowLabel[at], "" ) : "-" )
+	if ( labelFull ) flushGroup()
+	labelAt = rowOf( $2, "", "", 1 )
+	print $0, ( labelAt ? labelWorded( rowLabel[labelAt], "" ) : "-" )
 	next
 }
 
 $1 == "line" {
-	at = rowOf( $2, $3, $4, 0 )
-	label = at ? worded( rowLabel[at], $4 ) : "-"
-	base = $1 OFS $2 OFS $3 OFS $4 OFS $5 OFS $6
-	if ( !full ) {
-		if ( NF >= 11 && ( $2 in earlierForm ) ) print base, $7, $8, label
-		else print base, label
+	labelAt = rowOf( $2, $3, $4, 0 )
+	labelText = labelAt ? labelWorded( rowLabel[labelAt], $4 ) : "-"
+	labelBase = $1 OFS $2 OFS $3 OFS $4 OFS $5 OFS $6
+	if ( !labelFull ) {
+		if ( NF >= 11 && ( $2 in earlierForm ) ) print labelBase, $7, $8, labelText
+		else print labelBase, labelText
 		next
 	}
-	description = at ? worded( rowDescription[at], $4 ) : "-"
-	belongs = ( at && rowBelongs[at] != "" ) ? rowBelongs[at] : "-"
+	labelDescription = labelAt ? labelWorded( rowDescription[labelAt], $4 ) : "-"
+	labelBelongs = ( labelAt && rowBelongs[labelAt] != "" ) ? rowBelongs[labelAt] : "-"
 	## A KEY OF A SCOPE IS NOT CHANGED FROM THE CONSOLE: the declaration carries the form of its line
 	## (it belongs to the settings, and the Scope Settings changes it), and the LINE itself is one of
 	## the configuration -- read here, changed by the scope's own operations.
-	if ( $2 == "scopes" ) belongs = "configuration"
+	if ( $2 == "scopes" ) labelBelongs = "configuration"
 	## a line of the configuration that has the fields of a changeable one keeps them, and is not changed here either
 	if ( NF >= 11 ) {
-		reason = ( belongs == "configuration" ) ? deployed : ""
-		gsub( /[ \t]+/, "_", reason )
-		held = base OFS label OFS description OFS ( ( belongs == "configuration" ) ? "no:" reason : "yes" ) OFS $9 OFS $10 OFS $7 OFS $8 OFS $11 OFS belongs
+		labelReason = ( labelBelongs == "configuration" ) ? labelDeployed : ""
+		gsub( /[ \t]+/, "_", labelReason )
+		labelHeld = labelBase OFS labelText OFS labelDescription OFS ( ( labelBelongs == "configuration" ) ? "no:" labelReason : "yes" ) OFS $9 OFS $10 OFS $7 OFS $8 OFS $11 OFS labelBelongs
 	}
 	else {
-		reason = ( belongs == "configuration" ) ? deployed : ""
-		gsub( /[ \t]+/, "_", reason )
-		held = base OFS label OFS description OFS ( ( reason == "" ) ? "no" : "no:" reason ) OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS belongs
+		labelReason = ( labelBelongs == "configuration" ) ? labelDeployed : ""
+		gsub( /[ \t]+/, "_", labelReason )
+		labelHeld = labelBase OFS labelText OFS labelDescription OFS ( ( labelReason == "" ) ? "no" : "no:" labelReason ) OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS labelBelongs
 	}
 	## The lines of a group are kept until its last, so that its row can count them.
 	if ( groupHas && ( $2 != groupSubject || $3 != groupName ) ) flushGroup()
 	if ( !groupHas ) { groupHas = 1 ; groupSubject = $2 ; groupName = $3 ; groupCount = 0 ; }
-	groupRows[++groupCount] = held
+	groupRows[++groupCount] = labelHeld
 	next
 }
 
-END { if ( full ) flushGroup() ; }
+END { if ( labelFull ) flushGroup() ; }
 
 ## The row of a group and then its lines, as they were kept.
-function flushGroup(    at, number ) {
+function flushGroup(    labelAt, labelNumber ) {
 	if ( !groupHas ) return
-	at = groupOf( groupSubject, groupName )
-	print "group", groupSubject, groupName, groupCount, ( at ? worded( rowLabel[at], groupName ) : "-" )
-	for ( number = 1 ; number <= groupCount ; number++ ) print groupRows[number]
+	labelAt = groupOf( groupSubject, groupName )
+	print "group", groupSubject, groupName, groupCount, ( labelAt ? labelWorded( rowLabel[labelAt], groupName ) : "-" )
+	for ( labelNumber = 1 ; labelNumber <= groupCount ; labelNumber++ ) print groupRows[labelNumber]
 	groupHas = 0
 }
 
 ## The row of the declaration for a group of a subject: the first that has a group that
 ## fits and no key, 0 where none does.
-function groupOf( subject, group,    at ) {
-	for ( at = 1 ; at <= rows ; at++ ) if ( rowSubject[at] == subject && rowKey[at] == "" && rowGroup[at] != "" && fits( rowGroup[at], group ) ) return at
+function groupOf( labelSubject, labelGroup,    labelAt ) {
+	for ( labelAt = 1 ; labelAt <= labelRows ; labelAt++ ) if ( rowSubject[labelAt] == labelSubject && rowKey[labelAt] == "" && rowGroup[labelAt] != "" && labelFits( rowGroup[labelAt], labelGroup ) ) return labelAt
 	return 0
 }
 
@@ -111,48 +111,48 @@ function groupOf( subject, group,    at ) {
 
 ## Whether a word of a row of the declaration fits a word of a line: `*` fits any, a word
 ## that ends with `*` every word that begins so, any other word itself alone.
-function fits( pattern, text ) {
-	if ( pattern == "*" ) return 1
-	if ( substr( pattern, length( pattern ) ) == "*" ) return ( index( text, substr( pattern, 1, length( pattern ) - 1 ) ) == 1 )
-	return ( pattern == text )
+function labelFits( labelPattern, labelText2 ) {
+	if ( labelPattern == "*" ) return 1
+	if ( substr( labelPattern, length( labelPattern ) ) == "*" ) return ( index( labelText2, substr( labelPattern, 1, length( labelPattern ) - 1 ) ) == 1 )
+	return ( labelPattern == labelText2 )
 }
 
 ## The words of a key, capitalised, a blank between them: what stands between its `_` and
 ## `-`, the first letter of each a capital and the rest small, a word of the capitals whole
 ## in capitals. A key of one word gets `Setting` after it: no label is one word.
-function wordsOf( key,    count, word, at, text, made ) {
-	count = split( key, word, /[_-]+/ ) ; text = "" ; made = 0
-	for ( at = 1 ; at <= count ; at++ ) {
-		if ( word[at] == "" ) continue
-		made++
-		text = text ( text == "" ? "" : " " ) ( ( toupper( word[at] ) in inCapitals ) ? toupper( word[at] ) : toupper( substr( word[at], 1, 1 ) ) tolower( substr( word[at], 2 ) ) )
+function wordsOf( labelKey,    labelCount, labelWord, labelAt, labelText2, labelMade ) {
+	labelCount = split( labelKey, labelWord, /[_-]+/ ) ; labelText2 = "" ; labelMade = 0
+	for ( labelAt = 1 ; labelAt <= labelCount ; labelAt++ ) {
+		if ( labelWord[labelAt] == "" ) continue
+		labelMade++
+		labelText2 = labelText2 ( labelText2 == "" ? "" : " " ) ( ( toupper( labelWord[labelAt] ) in inCapitals ) ? toupper( labelWord[labelAt] ) : toupper( substr( labelWord[labelAt], 1, 1 ) ) tolower( substr( labelWord[labelAt], 2 ) ) )
 	}
-	return ( made == 1 ) ? text " Setting" : text
+	return ( labelMade == 1 ) ? labelText2 " Setting" : labelText2
 }
 
 ## A text with the first of a mark in it replaced, whatever the replacement holds.
-function put( text, mark, with,    at ) {
-	at = index( text, mark )
-	return ( at == 0 ) ? text : substr( text, 1, at - 1 ) with substr( text, at + length( mark ) )
+function labelPut( labelText2, labelMark, labelWith,    labelAt ) {
+	labelAt = index( labelText2, labelMark )
+	return ( labelAt == 0 ) ? labelText2 : substr( labelText2, 1, labelAt - 1 ) labelWith substr( labelText2, labelAt + length( labelMark ) )
 }
 
 ## A text of a row of the declaration as a field of a row of the digest: what it says of the
 ## key put in, its blanks written `_`, and `-` where it is empty.
-function worded( text, key ) {
-	text = put( put( text, "{words}", wordsOf( key ) ), "{name}", key )
-	gsub( /[ \t]+/, "_", text )
-	return ( text == "" ) ? "-" : text
+function labelWorded( labelText2, labelKey ) {
+	labelText2 = labelPut( labelPut( labelText2, "{words}", wordsOf( labelKey ) ), "{name}", labelKey )
+	gsub( /[ \t]+/, "_", labelText2 )
+	return ( labelText2 == "" ) ? "-" : labelText2
 }
 
 ## The row of the declaration for a subject itself (own is 1) or for one of its lines: the
 ## first that fits, 0 where none does. A row with no group and no key is the subject's own,
 ## and no line's.
-function rowOf( subject, group, key, own,    at ) {
-	for ( at = 1 ; at <= rows ; at++ ) {
-		if ( rowSubject[at] != subject ) continue
-		if ( rowGroup[at] == "" && rowKey[at] == "" ) { if ( !own ) continue ; }
-		else if ( own || !fits( rowGroup[at], group ) || !fits( rowKey[at], key ) ) continue
-		return at
+function rowOf( labelSubject, labelGroup, labelKey, labelOwn,    labelAt ) {
+	for ( labelAt = 1 ; labelAt <= labelRows ; labelAt++ ) {
+		if ( rowSubject[labelAt] != labelSubject ) continue
+		if ( rowGroup[labelAt] == "" && rowKey[labelAt] == "" ) { if ( !labelOwn ) continue ; }
+		else if ( labelOwn || !labelFits( rowGroup[labelAt], labelGroup ) || !labelFits( rowKey[labelAt], labelKey ) ) continue
+		return labelAt
 	}
 	return 0
 }

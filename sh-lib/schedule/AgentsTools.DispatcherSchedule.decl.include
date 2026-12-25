@@ -237,11 +237,11 @@ AgentsToolsDispatcherScheduleSpawnReport(){
 		IFS= read -r reportRc < "$reportFile" || reportRc=1
 		## A lock refusal means the routine already runs: a wait, not a failure.
 		if [ "$reportRc" != 0 ] && grep -q -F 'the routine is already running: its locking document' "$reportStore/$reportKey.out" 2> /dev/null ; then
-			printf 'schedule: the start of %s waits: %s\n' "$reportKey" "$( LC_ALL=C awk -v capBytes=300 -v mode=lock -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleReportWhy.awk" "$reportStore/$reportKey.out" )"
+			printf 'schedule: the start of %s waits: %s\n' "$reportKey" "$( LC_ALL=C awk -v capBytes=300 -v reportMode=lock -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleReportWhy.awk" "$reportStore/$reportKey.out" )"
 		elif [ "$reportRc" != 0 ] ; then
 			## The error line is anchored at the line head, so a marker quoted mid-line is not taken.
-			reportWhy="$( LC_ALL=C awk -v capBytes=600 -v mode=error -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleReportWhy.awk" "$reportStore/$reportKey.out" 2> /dev/null )"
-			[ -n "$reportWhy" ] || reportWhy="$( LC_ALL=C awk -v capBytes=200 -v mode=last -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleReportWhy.awk" "$reportStore/$reportKey.out" 2> /dev/null )"
+			reportWhy="$( LC_ALL=C awk -v capBytes=600 -v reportMode=error -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleReportWhy.awk" "$reportStore/$reportKey.out" 2> /dev/null )"
+			[ -n "$reportWhy" ] || reportWhy="$( LC_ALL=C awk -v capBytes=200 -v reportMode=last -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleReportWhy.awk" "$reportStore/$reportKey.out" 2> /dev/null )"
 			[ -n "$reportWhy" ] || reportWhy="it printed nothing, exit $reportRc"
 			reportKept="$reportStore/$reportKey.failed.out"
 			mv -f "$reportStore/$reportKey.out" "$reportKept" || reportKept="$reportStore/$reportKey.out"

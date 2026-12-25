@@ -12,7 +12,7 @@ AgentsToolsRigLedgerRun(){ ## client id, id, command words...
 	shift 2
 	[ ! -f "$ledDir/$ledId" ] || { cat "$ledDir/$ledId" ; return 0 ; }
 	mkdir -p "$ledDir" || { printf '%s\n' '{"frameOp":"denied","refuseCode":"unavailable"}' ; return 0 ; }
-	"$@" | LC_ALL=C awk -v id="$ledId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk" > "$ledDir/$ledId.part"
+	"$@" | LC_ALL=C awk -v requestId="$ledId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk" > "$ledDir/$ledId.part"
 	ledStatus="${PIPESTATUS[1]}"
 	IFS= read -r ledLast <<< "$( tail -n 1 "$ledDir/$ledId.part" )" || :
 	case "$ledStatus:$ledLast" in

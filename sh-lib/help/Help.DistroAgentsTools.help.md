@@ -7527,7 +7527,8 @@
 			selector words to the calling session's own registration, unchanged, and adds
 			them as the project scope of its record, so `--product-sessions` lists the
 			session. The words are those of ListDistroProjects; a value-taking word takes
-			its value as the next word. The session's own registration is what
+			its value as the next word. A word or a value that holds a newline or a
+			carriage return is refused. The session's own registration is what
 			`--get-session-projects` rebuilds.
 
 		--add-session-products <ids, comma list>

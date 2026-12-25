@@ -28,65 +28,65 @@
 ## form as a hard parse error).
 ##
 BEGIN {
-	n = 0 ;
-	while ( (getline line < opsFile) > 0 ) {
-		split(line, parts, "\t") ;
-		n++ ;
-		opType[n] = parts[1] ; opName[n] = parts[2] ; opValue[n] = parts[3] ;
+	opsCount = 0 ;
+	while ( (getline opsLine < opsFile) > 0 ) {
+		split(opsLine, opsParts, "\t") ;
+		opsCount++ ;
+		opType[opsCount] = opsParts[1] ; opName[opsCount] = opsParts[2] ; opValue[opsCount] = opsParts[3] ;
 	} ;
 	close(opsFile) ;
 	nOrder = 0 ;
-	for (i = 1 ; i <= n ; i++) {
-		nm = opName[i] ;
-		if (!(nm in orderSeen)) { orderSeen[nm] = 1 ; nOrder++ ; orderName[nOrder] = nm ; } ;
-		if (opType[i] == "remove") {
-			finalAction[nm] = "remove" ; listCount[nm] = 0 ;
-		} else if (opType[i] == "upsert") {
-			finalAction[nm] = "set" ; finalValue[nm] = opValue[i] ; listCount[nm] = 0 ;
-		} else if (opType[i] == "append") {
-			if (finalAction[nm] == "default") { listCount[nm] = 0 ; } ;
-			finalAction[nm] = "set" ;
-			listCount[nm]++ ;
-			pendingList[nm SUBSEP listCount[nm]] = opValue[i] ;
-		} else if (opType[i] == "default") {
-			if (!(nm in finalAction)) { finalAction[nm] = "default" ; finalValue[nm] = opValue[i] ; listCount[nm] = 0 ; } ;
+	for (opsAt = 1 ; opsAt <= opsCount ; opsAt++) {
+		opsName = opName[opsAt] ;
+		if (!(opsName in orderSeen)) { orderSeen[opsName] = 1 ; nOrder++ ; orderName[nOrder] = opsName ; } ;
+		if (opType[opsAt] == "remove") {
+			finalAction[opsName] = "remove" ; listCount[opsName] = 0 ;
+		} else if (opType[opsAt] == "upsert") {
+			finalAction[opsName] = "set" ; finalValue[opsName] = opValue[opsAt] ; listCount[opsName] = 0 ;
+		} else if (opType[opsAt] == "append") {
+			if (finalAction[opsName] == "default") { listCount[opsName] = 0 ; } ;
+			finalAction[opsName] = "set" ;
+			listCount[opsName]++ ;
+			pendingList[opsName SUBSEP listCount[opsName]] = opValue[opsAt] ;
+		} else if (opType[opsAt] == "default") {
+			if (!(opsName in finalAction)) { finalAction[opsName] = "default" ; finalValue[opsName] = opValue[opsAt] ; listCount[opsName] = 0 ; } ;
 		} ;
 	} ;
-	for (nm in finalAction) {
-		if (finalAction[nm] == "set" && listCount[nm] > 0) {
-			v = "" ;
-			for (k = 1 ; k <= listCount[nm] ; k++) { v = (v == "" ? pendingList[nm SUBSEP k] : v ", " pendingList[nm SUBSEP k]) ; } ;
-			finalValue[nm] = v ;
+	for (opsName in finalAction) {
+		if (finalAction[opsName] == "set" && listCount[opsName] > 0) {
+			opsValue = "" ;
+			for (opsKey = 1 ; opsKey <= listCount[opsName] ; opsKey++) { opsValue = (opsValue == "" ? pendingList[opsName SUBSEP opsKey] : opsValue ", " pendingList[opsName SUBSEP opsKey]) ; } ;
+			finalValue[opsName] = opsValue ;
 		} ;
 	} ;
-	infm = 0 ; closed = 0 ;
+	opsFront = 0 ; opsClosed = 0 ;
 } ;
-NR == 1 && $0 != "---" && n > 0 {
+NR == 1 && $0 != "---" && opsCount > 0 {
 	print "---" ;
-	for (k = 1 ; k <= nOrder ; k++) {
-		nm = orderName[k] ;
-		if (finalAction[nm] == "set" || finalAction[nm] == "default") { print nm ": " finalValue[nm] ; seen[nm] = 1 ; } ;
+	for (opsKey = 1 ; opsKey <= nOrder ; opsKey++) {
+		opsName = orderName[opsKey] ;
+		if (finalAction[opsName] == "set" || finalAction[opsName] == "default") { print opsName ": " finalValue[opsName] ; opsSeen[opsName] = 1 ; } ;
 	} ;
 	print "---" ;
 	print "" ;
-	closed = 1 ;
+	opsClosed = 1 ;
 } ;
-$0 == "---" && closed == 0 {
-	if (infm == 0) { infm = 1 ; print ; next ; } ;
-	for (k = 1 ; k <= nOrder ; k++) {
-		nm = orderName[k] ;
-		if (!seen[nm] && (finalAction[nm] == "set" || finalAction[nm] == "default")) { print nm ": " finalValue[nm] ; seen[nm] = 1 ; } ;
+$0 == "---" && opsClosed == 0 {
+	if (opsFront == 0) { opsFront = 1 ; print ; next ; } ;
+	for (opsKey = 1 ; opsKey <= nOrder ; opsKey++) {
+		opsName = orderName[opsKey] ;
+		if (!opsSeen[opsName] && (finalAction[opsName] == "set" || finalAction[opsName] == "default")) { print opsName ": " finalValue[opsName] ; opsSeen[opsName] = 1 ; } ;
 	} ;
-	infm = 0 ; closed = 1 ; print ; next ;
+	opsFront = 0 ; opsClosed = 1 ; print ; next ;
 } ;
-infm == 1 {
-	for (k = 1 ; k <= nOrder ; k++) {
-		nm = orderName[k] ;
+opsFront == 1 {
+	for (opsKey = 1 ; opsKey <= nOrder ; opsKey++) {
+		opsName = orderName[opsKey] ;
 		## A default field counts as given by the bare `name:` form too.
-		if ($0 ~ "^" nm ": " || (finalAction[nm] == "default" && $0 == nm ":")) {
-			seen[nm] = 1 ;
-			if (finalAction[nm] == "set") { print nm ": " finalValue[nm] ; }
-			else if (finalAction[nm] == "default") { print ; } ;
+		if ($0 ~ "^" opsName ": " || (finalAction[opsName] == "default" && $0 == opsName ":")) {
+			opsSeen[opsName] = 1 ;
+			if (finalAction[opsName] == "set") { print opsName ": " finalValue[opsName] ; }
+			else if (finalAction[opsName] == "default") { print ; } ;
 			next ;
 		} ;
 	} ;
@@ -94,8 +94,8 @@ infm == 1 {
 } ;
 { print ; }
 END {
-	if (n > 0 && closed == 0) {
-		printf("⛔ ERROR: AgentsBoardItemHeaderOpsApply.awk: %d header operation(s) requested, but this body has no complete `---` frontmatter block (opened=%d, closed=%d) -- the operations were NOT applied. Failing rather than passing the body through unchanged, which would report success having written nothing.\n", n, infm, closed) > "/dev/stderr" ;
+	if (opsCount > 0 && opsClosed == 0) {
+		printf("⛔ ERROR: AgentsBoardItemHeaderOpsApply.awk: %d header operation(s) requested, but this body has no complete `---` frontmatter block (opened=%d, closed=%d) -- the operations were NOT applied. Failing rather than passing the body through unchanged, which would report success having written nothing.\n", opsCount, opsFront, opsClosed) > "/dev/stderr" ;
 		exit 1 ;
 	} ;
 } ;

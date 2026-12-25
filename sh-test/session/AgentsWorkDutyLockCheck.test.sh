@@ -74,7 +74,7 @@ rigSpawn(){ ## the member to start, the result name -- the start of the work-dut
 	printf '%s' "$?" > "$rigTmp/$spawnName.rc"
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
+	awk -v wantPrefix="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, wantPrefix ) == 1 { print substr( $0, length( wantPrefix ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigWaitFor(){ ## file -- up to 90 seconds
 	local waitLeft=90
@@ -107,7 +107,7 @@ rigAssert "the keeper's incoming/ holds nothing: the lock is no work, no demand"
 ## The wait of the run keeps the lock held: nothing while the last write is young, a fresh recheck-date once it is older than half the hold.
 rigSpawnId="$( find "$rigWs/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' 2> /dev/null | LC_ALL=C sort | sed -n '1s#.*/##p' | sed 's#\.spawn\.md$##' )"
 rigEpochOf(){ ## a recheck-date
-	printf '%s\n' "$1" | LC_ALL=C awk -f "$rigPackage/../myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null
+	printf '%s\n' "$1" | awk -f "$rigPackage/../myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null
 }
 rigWaitOnce(){ ## one wait of the live run, as its own process
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \

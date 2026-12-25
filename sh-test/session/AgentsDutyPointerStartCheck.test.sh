@@ -12,7 +12,15 @@ rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; 
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyPointerStartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rigSpawnLeftEnd ; rm -rf -- "$rigTmp"' EXIT
+rigSpawnLeftEnd(){ ## -- ends this check's own proxies and the processes they started
+	local leftPids="$( ps -A -ww -o pid= -o args= 2> /dev/null | awk '/DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy rig-keeper/ && /--context rig-duty-pointer/ { print $1 ; }' )"
+	if [ -n "$leftPids" ] ; then
+		rigProcNote $leftPids
+		rigProcSignalWithChildren KILL $leftPids
+	fi
+	return 0
+}
 rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigSkills/rig-keeper" "$rigSkills/magic-coordinator" || rigRefuse "cannot make the rig"
 cat > "$rigTmp/bin/curl" <<'CURL'
@@ -47,18 +55,13 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\
 rigPass=0 ; rigFail=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi ; }
 rigSpawn(){ ## result name, extra args...
-	local spawnName="$1" spawnPid
-	shift
+	local spawnName="$1" ; shift
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_TMP="$rigTmp" RIG_FN="$rigTool" RIG_DATA="$rigData" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
-		' rig-duty-pointer "$@" --dispatch-doc:none --wait --context rig-duty-pointer <<< "RIG-TASK-TEXT" > "$rigTmp/$spawnName.out" 2>&1 &
-	spawnPid="$!"
-	rigProcNote "$spawnPid"
-	## The proxy returns before its detached children end: wait for its own, and the EXIT trap ends the children it started.
-	wait "$spawnPid"
+		' rig-duty-pointer "$@" --dispatch-doc:none --wait --context rig-duty-pointer <<< "RIG-TASK-TEXT" > "$rigTmp/$spawnName.out" 2>&1
 	printf '%s' "$?" > "$rigTmp/$spawnName.rc"
 }
 rigPointer="$rigWs/.local/agents/schedule/duty-session/rig-keeper"

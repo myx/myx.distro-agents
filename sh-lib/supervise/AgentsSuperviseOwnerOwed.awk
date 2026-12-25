@@ -16,30 +16,30 @@
 ## answers it when it follows within exchangeSeconds (default 3600): a later post on another matter answers nothing of his, and a late answer
 ## clears the line only by standing in his own thread. The team channel keeps the thread rule, since a later post of anyone there answers nothing of his.
 
-function tsAfter(one, two,   oneSec, twoSec, oneFrac, twoFrac) {
-	if (two == "") return 1
-	oneSec = one ; sub(/\..*/, "", oneSec) ; twoSec = two ; sub(/\..*/, "", twoSec)
+function tsAfter(tsOne, tsTwo,   oneSec, twoSec, oneFrac, twoFrac) {
+	if (tsTwo == "") return 1
+	oneSec = tsOne ; sub(/\..*/, "", oneSec) ; twoSec = tsTwo ; sub(/\..*/, "", twoSec)
 	if (oneSec + 0 != twoSec + 0) return (oneSec + 0 > twoSec + 0)
-	oneFrac = "000000" ; if (index(one, ".")) { oneFrac = substr(one, index(one, ".") + 1) ; oneFrac = substr(oneFrac "000000", 1, 6) ; }
-	twoFrac = "000000" ; if (index(two, ".")) { twoFrac = substr(two, index(two, ".") + 1) ; twoFrac = substr(twoFrac "000000", 1, 6) ; }
+	oneFrac = "000000" ; if (index(tsOne, ".")) { oneFrac = substr(tsOne, index(tsOne, ".") + 1) ; oneFrac = substr(oneFrac "000000", 1, 6) ; }
+	twoFrac = "000000" ; if (index(tsTwo, ".")) { twoFrac = substr(tsTwo, index(tsTwo, ".") + 1) ; twoFrac = substr(twoFrac "000000", 1, 6) ; }
 	return (oneFrac + 0 > twoFrac + 0)
 }
 
 ## A folder's own pulling line read into owedConv and owedThread: the conversation it is, and the thread where it is one.
-function readPulling(   line, word, count, fields, target) {
+function readPulling(   pullLine, pullWord, pullCount, pullFields, pullTarget) {
 	owedConv = "" ; owedThread = ""
-	while ((getline line < (owedDir "/.state.txt")) > 0) {
-		count = split(line, fields, " ")
-		if (count < 2 || (fields[1] != "slack-conversation" && fields[1] != "slack-thread" && fields[1] != "slack-local-thread")) continue
-		target = fields[2]
-		if (fields[1] != "slack-conversation" && index(target, ":")) {
-			owedThread = substr(target, index(target, ":") + 1)
-			target = substr(target, 1, index(target, ":") - 1)
+	while ((getline pullLine < (owedDir "/.state.txt")) > 0) {
+		pullCount = split(pullLine, pullFields, " ")
+		if (pullCount < 2 || (pullFields[1] != "slack-conversation" && pullFields[1] != "slack-thread" && pullFields[1] != "slack-local-thread")) continue
+		pullTarget = pullFields[2]
+		if (pullFields[1] != "slack-conversation" && index(pullTarget, ":")) {
+			owedThread = substr(pullTarget, index(pullTarget, ":") + 1)
+			pullTarget = substr(pullTarget, 1, index(pullTarget, ":") - 1)
 		}
 		break
 	}
 	close(owedDir "/.state.txt")
-	if (target ~ /^[CD][A-Z0-9]+$/ && (target == team || target ~ /^D/)) owedConv = target
+	if (pullTarget ~ /^[CD][A-Z0-9]+$/ && (pullTarget == owedTeamChannel || pullTarget ~ /^D/)) owedConv = pullTarget
 }
 
 BEGIN { if (exchangeSeconds == "") exchangeSeconds = 3600 ; }
@@ -62,7 +62,7 @@ owedConv == "" { next ; }
 	owedText = substr(owedRest, owedAt + 3)
 	if (owedWho == "") next
 	owedKey = owedConv "\037" owedThread
-	if (owedWho != owner) {
+	if (owedWho != owedOwnerAccount) {
 		if (tsAfter(owedTs, owedOther[owedKey])) owedOther[owedKey] = owedTs
 		if (owedConv ~ /^D/) owedDmAt[owedConv, ++owedDmCount[owedConv]] = owedTs + 0
 		next
@@ -92,13 +92,13 @@ END {
 			}
 			if (owedAnswered) continue
 		}
-		owedAge = int((now - substr(owedAt, 1, index(owedAt, ".") - 1)) / 60)
+		owedAge = int((owedClock - substr(owedAt, 1, index(owedAt, ".") - 1)) / 60)
 		if (owedAge < 0) owedAge = 0
 		owedHead = owedBody[owedOwn]
 		while (match(owedHead, /^\[[^]]*\] /)) owedHead = substr(owedHead, RLENGTH + 1)
 		gsub(/[\036\037]/, " ", owedHead)
 		gsub(/[[:space:]]+/, " ", owedHead)
 		sub(/^ /, "", owedHead)
-		printf "owner-owed %s %s:%s age=%dm %s\n", ws, owedConvOf[owedOwn], owedAt, owedAge, substr(owedHead, 1, headBytes)
+		printf "owner-owed %s %s:%s age=%dm %s\n", owedWorkspace, owedConvOf[owedOwn], owedAt, owedAge, substr(owedHead, 1, headBytes)
 	}
 }

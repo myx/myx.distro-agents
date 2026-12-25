@@ -2,12 +2,12 @@
 # places AgentsToolsInquiryCloseNamesIn reads: the `references`, `follows-up`, `groomed-from` and `from` frontmatter
 # fields, then the body. Reads stdin, never a file. Each name is printed once, `.md` and a trailing dot stripped,
 # and the empty stem `inquiry-` is never printed.
-function scanText( text,   offSet, atPos, tokLen, tokName, beforeChar ) {
+function scanText( bodyText,   offSet, atPos, tokLen, tokName, beforeChar ) {
 	offSet = 0
-	while ( match( substr( text, offSet + 1 ), /inquiry-[A-Za-z0-9._-]*/ ) ) {
+	while ( match( substr( bodyText, offSet + 1 ), /inquiry-[A-Za-z0-9._-]*/ ) ) {
 		atPos = offSet + RSTART ; tokLen = RLENGTH
-		tokName = substr( text, atPos, tokLen )
-		beforeChar = ( atPos == 1 ) ? "" : substr( text, atPos - 1, 1 )
+		tokName = substr( bodyText, atPos, tokLen )
+		beforeChar = ( atPos == 1 ) ? "" : substr( bodyText, atPos - 1, 1 )
 		offSet = atPos + tokLen - 1
 		if ( beforeChar ~ /[A-Za-z0-9._-]/ ) continue
 		sub( /\.md$/, "", tokName ) ; sub( /[.]+$/, "", tokName )

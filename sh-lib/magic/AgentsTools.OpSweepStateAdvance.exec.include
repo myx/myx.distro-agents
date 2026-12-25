@@ -100,12 +100,12 @@
 		esac
 		if [ -f "$target" ] ; then
 			if [ "$advanceHasSource" = "true" ] ; then
-				newContent="$( LC_ALL=C awk -v ts="$advanceTs" -v key="$advanceSource" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermarkSet.awk" < "$target" )" || {
+				newContent="$( LC_ALL=C awk -v sweepTs="$advanceTs" -v sweepKey="$advanceSource" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermarkSet.awk" < "$target" )" || {
 					echo "⛔ ERROR: $MDSC_CMD --sweep-state-advance: $callingMember: could not set $existingLabel in ${target##*/} -- its frontmatter block is missing or unclosed; nothing written" >&2
 					set +e ; return 1
 				}
 			else
-				newContent="$( LC_ALL=C awk -v ts="$advanceTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermarkSet.awk" < "$target" )" || {
+				newContent="$( LC_ALL=C awk -v sweepTs="$advanceTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermarkSet.awk" < "$target" )" || {
 					echo "⛔ ERROR: $MDSC_CMD --sweep-state-advance: $callingMember: could not set last_swept_ts in ${target##*/} -- its frontmatter block is missing or unclosed; nothing written" >&2
 					set +e ; return 1
 				}

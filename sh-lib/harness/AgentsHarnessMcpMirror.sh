@@ -57,4 +57,4 @@ fi
 
 ## One pass renders the whole array, and every refusal is the awk's own: nothing on
 ## stdout and a nonzero status, which set -e hands on as this script's.
-printf '%s\n' "$mirrorToolsJson" | LC_ALL=C awk -v exclude="${2:-}" -f "$mirrorAwk"
+printf '%s\n' "$mirrorToolsJson" | LC_ALL=C awk -v mirrorExclude="${2:-}" -f "$mirrorAwk"

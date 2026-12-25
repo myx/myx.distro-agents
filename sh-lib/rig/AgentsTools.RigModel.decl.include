@@ -31,7 +31,7 @@ AgentsToolsRigModelUsage(){ ## the operation, its arguments
 		[ -f "$useFile" ] || continue
 		useId="${useFile##*/}" useId="${useId%.tsv}"
 		[ -z "$useContact" ] || [ "$useContact" = "$useId" ] || continue
-		LC_ALL=C awk -v contact="$useId" -v only="$useDay" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigUsageSum.awk" "$useFile"
+		LC_ALL=C awk -v useContact="$useId" -v onlyDay="$useDay" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigUsageSum.awk" "$useFile"
 	done | LC_ALL=C sort
 }
 
@@ -39,10 +39,10 @@ AgentsToolsRigModelUsage(){ ## the operation, its arguments
 AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, frame line
 	local modContact="$1" modClient="$2" modWorkspace="$4" modFrame="$5" modUsageDir="${MMDAPP:-/nonexistent}/.local/agents/rig-usage"
 	local modHead modProv modMeth modPath modRow modBase modAuth modScheme modKey modPrefix modAllow modOption modStopped modGate modCap modToday modCred modWork modLine modStart modIn modOut modBytes modStatus modRc modSize modStream modOwn modArgs=()
-	modHead="$( printf '%s\n' "$modFrame" | LC_ALL=C awk -v part=head -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelRequest.awk" )" || { AgentsToolsRigModelDeny not-listed ; return 0 ; }
+	modHead="$( printf '%s\n' "$modFrame" | LC_ALL=C awk -v framePart=head -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelRequest.awk" )" || { AgentsToolsRigModelDeny not-listed ; return 0 ; }
 	{ IFS= read -r modProv ; IFS= read -r modMeth ; IFS= read -r modPath ; } <<< "$modHead"
 	case "$modProv" in ''|*[!a-z0-9-]*) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
-	modRow="$( LC_ALL=C awk -F'\t' -v prov="$modProv" '/^#/ || NF == 0 { next ; } $1 == prov { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-model-providers.list" )"
+	modRow="$( LC_ALL=C awk -F'\t' -v providerId="$modProv" '/^#/ || NF == 0 { next ; } $1 == providerId { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-model-providers.list" )"
 	[ -n "$modRow" ] || { AgentsToolsRigModelDeny not-listed ; return 0 ; }
 	IFS=$'\t' read -r modBase modAuth modScheme modKey modPrefix modAllow modOption <<< "$modRow"
 	case "$modMeth" in GET|POST) ;; *) AgentsToolsRigModelDeny not-listed ; return 0 ;; esac
@@ -64,7 +64,7 @@ AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, fram
 	case "$modCred" in ''|*[!A-Za-z0-9._~+/=-]*) AgentsToolsRigModelDeny unavailable ; return 0 ;; esac
 	modWork="$( mktemp -d "${MMDAPP:-/nonexistent}/.local/temp/rig-model.XXXXXX" )" || { AgentsToolsRigModelDeny unavailable ; return 0 ; }
 	if [ "$modScheme" = "-" ] ; then printf 'header = "%s: %s"\n' "$modAuth" "$modCred" > "$modWork/config" ; else printf 'header = "%s: %s %s"\n' "$modAuth" "$modScheme" "$modCred" > "$modWork/config" ; fi
-	modSize="$( printf '%s\n' "$modFrame" | LC_ALL=C awk -v part=rest -v work="$modWork" -v allow="$modAllow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelRequest.awk" )" || { rm -rf "$modWork" ; AgentsToolsRigModelDeny not-listed ; return 0 ; }
+	modSize="$( printf '%s\n' "$modFrame" | LC_ALL=C awk -v framePart=rest -v workFolder="$modWork" -v allowNames="$modAllow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelRequest.awk" )" || { rm -rf "$modWork" ; AgentsToolsRigModelDeny not-listed ; return 0 ; }
 	if [ -n "${MDAT_RIG_BODY_FILE:-}" ] ; then
 		mv -f "$MDAT_RIG_BODY_FILE" "$modWork/body" && modSize="${MDAT_RIG_BODY_BYTES:-0}" || { rm -rf "$modWork" ; AgentsToolsRigModelDeny unavailable ; return 0 ; }
 	fi
@@ -74,7 +74,7 @@ AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, fram
 			modStream="$( LC_ALL=C awk -v path=stream -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$modWork/body" )" || :
 			modOwn="$( LC_ALL=C awk -v mode=raw -v path=stream_options -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$modWork/body" )" || :
 			case "$modStream:$modOwn" in
-				true:) LC_ALL=C awk -v option="$modOption" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelStreamUsage.awk" < "$modWork/body" > "$modWork/body.next" && mv "$modWork/body.next" "$modWork/body" ;;
+				true:) LC_ALL=C awk -v streamOption="$modOption" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelStreamUsage.awk" < "$modWork/body" > "$modWork/body.next" && mv "$modWork/body.next" "$modWork/body" ;;
 			esac
 		fi
 		modArgs+=( --data-binary "@$modWork/body" )

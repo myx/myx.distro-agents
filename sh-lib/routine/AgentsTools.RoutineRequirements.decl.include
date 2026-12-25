@@ -11,7 +11,7 @@
 ## One frontmatter key of a routine file, its own value (empty where unset), its edges trimmed.
 AgentsToolsRoutineRequirements(){ ## routine file path, key
 	local keyLine
-	keyLine="$( LC_ALL=C awk -v headers="$2" \
+	keyLine="$( LC_ALL=C awk -v selHeaders="$2" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" )"
 	keyLine="${keyLine#"$2": }"
 	keyLine="${keyLine#"${keyLine%%[![:space:]]*}"}"
@@ -174,7 +174,7 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 			local opsPrefix opsExecutors opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
 			opsExecutors="$( AgentsToolsRoutineRequirementsKey "$reqFile" executors )"
 			opsExecutors="${opsExecutors//,/ }"
-			opsTooling="$( LC_ALL=C awk -v SECTION="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
+			opsTooling="$( LC_ALL=C awk -v sectionName="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 			## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a trailing `*` taken off).
 			opsKnown="$(
 				LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[a-z0-9-]*\).*/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
@@ -304,7 +304,7 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 						return 0
 					fi
 					local closureText closureLine
-					closureText="$( LC_ALL=C awk -v SECTION="Closure steps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
+					closureText="$( LC_ALL=C awk -v sectionName="Closure steps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 					while IFS= read -r closureLine ; do
 						[ -n "$closureLine" ] || continue
 						case "$closureText" in *"$closureLine"*) ;; *) reqMissing="$reqMissing${reqMissing:+ }$closureLine" ;; esac

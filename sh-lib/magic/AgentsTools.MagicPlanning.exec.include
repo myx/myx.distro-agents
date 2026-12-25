@@ -39,19 +39,21 @@ done
 		planFile="$( AgentsToolsVaultPlace "$planName" )" || planFile=""
 		;;
 	esac
-## A planning folder lists its `.backlog.md` files as the vault list's rows, one per file.
+## A planning folder lists its `.backlog.md` and `.sketch.md` files as the vault list's rows, one per file.
 if [ -d "$planFile" ] ; then
 	if [ -n "$planWave$planTask" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --planning-read: a folder takes no --wave or --task" >&2
 		set +e ; return 1
 	fi
-	local planBacklogFiles=() planBacklogFile
-	for planBacklogFile in "$planFile"/*.backlog.md ; do
-		if [ -f "$planBacklogFile" ] ; then planBacklogFiles+=( "$planBacklogFile" ) ; fi
+	local planListedFiles=() planListedFile planListRc=0
+	for planListedFile in "$planFile"/*.backlog.md "$planFile"/*.sketch.md ; do
+		if [ -f "$planListedFile" ] ; then planListedFiles+=( "$planListedFile" ) ; fi
 	done
-	[ "${#planBacklogFiles[@]}" -eq 0 ] || LC_ALL=C awk -v typeWord=backlog \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsVaultItemList.awk" "${planBacklogFiles[@]}"
-	set +e ; return 0
+	if [ "${#planListedFiles[@]}" -gt 0 ] ; then
+		LC_ALL=C awk -v typeWord=planning-folder -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsVaultItemList.awk" \
+			"${planListedFiles[@]}" || planListRc=$?
+	fi
+	set +e ; return "$planListRc"
 fi
 ## An item this workspace's vault does not hold is looked for in the vaults of the workspaces the places name: it is read from the one
 ## vault holding it, and a name none of them holds, or one that several hold, is refused with them named.

@@ -1,4 +1,4 @@
-## AgentsRigCacheApply.awk -- the client side of a board sync: the frames a rig sent, applied to the cache. Needs LC_ALL=C, -v cache=<the board folder of the cache>, -v states=<the board states, spaces between>, -v manifestOut=<the new manifest file>.
+## AgentsRigCacheApply.awk -- the client side of a board sync: the frames a rig sent, applied to the cache. Needs LC_ALL=C, -v cacheRoot=<the board folder of the cache>, -v boardStates=<the board states, spaces between>, -v manifestOut=<the new manifest file>.
 ## Two files: the manifest (the line `# manifest`, then `key stamp` for each item the cache holds), then the frames, a line each.
 ## An `item` frame is written under the cache only where its key is `state/name.md` (a state of the board, a name of letters, digits, dot, hyphen and underscore, no `..`) and its stamp is `crc-size`. Any other is counted and written nowhere.
 ## It gives `GONE <TAB> key` for each `gone` frame of a key held, and last `SUMMARY <TAB> changed <TAB> gone <TAB> refused`.
@@ -33,7 +33,7 @@ function applyWrite( encodedText, targetPath,   writeParts, writeCount, writeAt,
 }
 BEGIN {
 	itemKeyMark = "\"itemKey\":\"" ; stampMark = "\",\"itemStamp\":\"" ; contentMark = "\",\"itemContent\":\""
-	stateCount = split( states, stateList, " " )
+	stateCount = split( boardStates, stateList, " " )
 	for ( stateAt = 1 ; stateAt <= stateCount ; stateAt++ ) { knownState[stateList[stateAt]] = 1 ; }
 }
 FNR == NR { if ( $1 != "#" ) { heldStamp[$1] = $2 ; } ; next ; }
@@ -44,7 +44,7 @@ index( $0, "{\"frameOp\":\"item\"," ) == 1 {
 	itemKey = substr( $0, keyStart, keyEnd - keyStart ) ; itemStamp = substr( $0, keyEnd + length( stampMark ), stampEnd - keyEnd - length( stampMark ) )
 	if ( !keyValid( itemKey ) || itemStamp !~ /^[0-9]+-[0-9]+$/ ) { refuseCount++ ; next ; }
 	contentStart = stampEnd + length( contentMark )
-	applyWrite( substr( $0, contentStart, length( $0 ) - contentStart - 1 ), cache "/" itemKey )
+	applyWrite( substr( $0, contentStart, length( $0 ) - contentStart - 1 ), cacheRoot "/" itemKey )
 	heldStamp[itemKey] = itemStamp ; changeCount++
 	next
 }

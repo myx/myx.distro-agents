@@ -4,12 +4,12 @@
 inBlock && /^## / { inBlock=0; }
 inBlock && /^- `--/ {
 	## Every backtick-quoted op on the bullet is read, not just the first.
-	line=$0;
-	while (match(line, /`--[^`]*`/)) {
-		tok = substr(line, RSTART + 1, RLENGTH - 2);
+	opText=$0;
+	while (match(opText, /`--[^`]*`/)) {
+		opToken = substr(opText, RSTART + 1, RLENGTH - 2);
 		## Trim any argument spec inside the backticks (e.g. --member-help <team-member>) -- the op name is the first whitespace-delimited word.
-		sub(/[ \t].*$/, "", tok);
-		if (tok != "") { print tok; };
-		line = substr(line, RSTART + RLENGTH);
+		sub(/[ \t].*$/, "", opToken);
+		if (opToken != "") { print opToken; };
+		opText = substr(opText, RSTART + RLENGTH);
 	}
 }

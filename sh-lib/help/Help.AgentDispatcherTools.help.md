@@ -162,8 +162,8 @@
 			hold is read from the vault of the one workspace holding it, and a name
 			no vault holds, one several hold, a record with no `## The order`, and a
 			wave or a task that is not there are each refused with the reason named.
-			A planning folder lists its `.backlog.md` files in the vault list's row
-			shape and takes no --wave or --task.
+			A planning folder lists its `.backlog.md` and `.sketch.md` files in the
+			vault list's row shape and takes no --wave or --task.
 
 		--list-presets [--team-member <team-member>]
 			The presets this workspace knows, one TAB row each under a header row:

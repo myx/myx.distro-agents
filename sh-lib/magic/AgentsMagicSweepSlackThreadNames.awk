@@ -17,25 +17,25 @@
 ## double quotes are tolerated -- these values are hand-written and
 ## inconsistently quoted in the real tree.
 ##
-function reset() { curName = "" ; hasThread = 0 ; }
-function flush() {
+function resetScan() { curName = "" ; hasThread = 0 ; }
+function flushScan() {
 	if (curName != "" && hasThread) { print curName ; }
 }
-BEGIN { reset() ; }
+BEGIN { resetScan() ; }
 /^## / {
-	flush() ;
-	reset() ;
+	flushScan() ;
+	resetScan() ;
 	curName = $0 ;
 	sub(/^## [^\/]*\//, "", curName) ;
 	next ;
 }
 /^communication-channel-id: / {
-	val = $0 ; sub(/^communication-channel-id: /, "", val) ; gsub(/^[ \t]+|[ \t]+$/, "", val) ; gsub(/^"|"$/, "", val) ;
+	channelVal = $0 ; sub(/^communication-channel-id: /, "", channelVal) ; gsub(/^[ \t]+|[ \t]+$/, "", channelVal) ; gsub(/^"|"$/, "", channelVal) ;
 	## split() is used rather than a regex so "three colon-separated fields"
 	## is stated once, literally, and reads the same way as the board-thread
 	## extractor in AgentsTools.InternOpSessionContextScan.exec.include.
-	nFields = split(val, fields, ":") ;
-	if (nFields == 3 && fields[1] == "slack" && fields[2] != "" && fields[3] != "") { hasThread = 1 ; }
+	nFields = split(channelVal, fieldParts, ":") ;
+	if (nFields == 3 && fieldParts[1] == "slack" && fieldParts[2] != "" && fieldParts[3] != "") { hasThread = 1 ; }
 	next ;
 }
-END { flush() ; }
+END { flushScan() ; }

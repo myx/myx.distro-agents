@@ -1,6 +1,6 @@
 ## AgentsRigModelUnframe.awk -- the frames of a rig answer to an `http` frame on standard input, decoded in one process for the whole stream.
-## It writes `STATUS <code>`, a line `H <header>` for each header, an empty line, then each `chunk` at once. The ending frame goes to codefile as `end <rc>` or `denied <code> [<detail>]`, any other line as `other`.
-## Needs LC_ALL=C and -v codefile=<file>. Only the escapes of AgentsRigModelFrames.awk and AgentsToolsRigModelDeny are read: \\ \" \/ \b \f \n \r \t \u00XX.
+## It writes `STATUS <code>`, a line `H <header>` for each header, an empty line, then each `chunk` at once. The ending frame goes to codeFile as `end <rc>` or `denied <code> [<detail>]`, any other line as `other`.
+## Needs LC_ALL=C and -v codeFile=<file>. Only the escapes of AgentsRigModelFrames.awk and AgentsToolsRigModelDeny are read: \\ \" \/ \b \f \n \r \t \u00XX.
 function unframePut( putText, putToVar,   putCount, putParts, putAt, putPart, putCode, putRest, putValue, putDigit ){
 	putCount = split( putText, putParts, "\\" )
 	if ( putToVar ) { unframeAcc = unframeAcc putParts[1] ; } else { printf "%s", putParts[1] ; }
@@ -21,7 +21,7 @@ function unframePut( putText, putToVar,   putCount, putParts, putAt, putPart, pu
 		if ( putToVar ) { unframeAcc = unframeAcc putCode putRest ; } else { printf "%s%s", putCode, putRest ; }
 	}
 }
-function unframeFinish( finishText ){ print finishText > codefile ; close( codefile ) ; exit }
+function unframeFinish( finishText ){ print finishText > codeFile ; close( codeFile ) ; exit ; }
 BEGIN {
 	unframeEscapes["n"] = "\n" ; unframeEscapes["t"] = "\t" ; unframeEscapes["r"] = "\r" ; unframeEscapes["b"] = "\b" ; unframeEscapes["f"] = "\f" ; unframeEscapes["\""] = "\"" ; unframeEscapes["/"] = "/"
 	statusMark = "\"httpStatus\":" ; headerMark = "\"headerText\":\"" ; returnMark = "\"returnCode\":" ; codeMark = "\"refuseCode\":\"" ; detailMark = "\"refuseDetail\":\""
@@ -46,5 +46,5 @@ BEGIN {
 		denyDetail = "" ; lineAt = index( $0, detailMark )
 		if ( lineAt > 0 ) { unframeAcc = "" ; unframePut( substr( $0, lineAt + length( detailMark ), length( $0 ) - lineAt - length( detailMark ) - 1 ), 1 ) ; denyDetail = " " unframeAcc ; }
 		unframeFinish( "denied " denyCode denyDetail )
-	} else { unframeFinish( "other" ) }
+	} else { unframeFinish( "other" ) ; }
 }

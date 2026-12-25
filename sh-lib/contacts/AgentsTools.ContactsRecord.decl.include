@@ -117,12 +117,24 @@ AgentsToolsContactsRecordPersonText(){
 
 ## The record written whole: a temp file in its own folder, then a rename over it. The folder is made. rc 1, said, where it could not be.
 AgentsToolsContactsRecordWriteFile(){ ## operation, target file, function that prints the text
-	local writeTemp
+	local writeTemp writeKind="" writeBefore=""
 	## A workspace that keeps no team data (F13.1, AgentsTools.TeamDataGate.decl.include) writes no contact.
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateRefuse "$1" || return 1
 	mkdir -p "${2%/*}" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: $1: the folder of $2 could not be made -- nothing was written" >&2 ; return 1 ; }
 	writeTemp="$( mktemp "${2%/*}/.${2##*/}.write.XXXXXX" )" || { echo "$MDSC_CMD: ⛔ ERROR: $1: $2 could not be written -- nothing was written" >&2 ; return 1 ; }
+	## The record as it would be is asked of its contract: a refusing fault the write introduces stops it, a reporting one is said. The kind is the writer's.
+	case "$3" in
+		AgentsToolsContactsRecordPersonText) writeKind=contact-item.person ;;
+		AgentsToolsContactsRecordOrgText) writeKind=contact-item.organisation ;;
+		AgentsToolsContactsProductsText) writeKind=contact-item.product ;;
+		AgentsToolsContactsRigClientsText) writeKind=contact-item.rig-client ;;
+	esac
+	if [ -n "$writeKind" ] && "$3" > "$writeTemp" ; then
+		type AgentsToolsDocValidateGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include" || { rm -f "$writeTemp" ; return 1 ; }
+		[ ! -f "$2" ] || writeBefore="$2"
+		AgentsToolsDocValidateGate "$1" "${2##*/}" contact "${2##*/}" "$writeBefore" change "" "$writeKind" < "$writeTemp" || { rm -f "$writeTemp" ; return 1 ; }
+	fi
 	if ! "$3" > "$writeTemp" || ! chmod 644 "$writeTemp" || ! mv -f -- "$writeTemp" "$2" ; then
 		rm -f "$writeTemp"
 		echo "$MDSC_CMD: ⛔ ERROR: $1: $2 could not be written -- nothing was written" >&2

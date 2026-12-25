@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the Planning and Progress kind subsections: Planning documents lists only planning-type vault
-## documents that are not closed, Current goals lists only the dated daily and grooming state notes, Backlogs lists
-## only unclosed backlog files, and Proposals lists only the proposal items from the vault.
+## documents that are not closed, Current goals lists only the dated daily and grooming state notes, Backlogs and
+## Sketches list only their unclosed files, Proposals lists only the proposal items from the vault, and Archive lists
+## the closed vault planning documents.
 ## Offline: a rig workspace and team-data store of this check's own, the real dispatcher, and no session of this machine.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -40,6 +41,18 @@ status: running
 
 # The rig other-kind epic
 RIGOTHER
+
+rigOwnerVaultPut epic-blueprint-20261203T1100Z-rig-epic-closed.md <<'RIGEPICCLOSED' || rigRefuse "the closed epic could not be written"
+---
+type: epic-blueprint
+document-contract: vault-item.epic-blueprint
+from: user-myx
+date: 2026-12-03 11:00 +0200
+status: closed
+---
+
+# The closed rig epic
+RIGEPICCLOSED
 
 rigOwnerVaultPut planning-20261203T0900Z-rig-plan-live.md <<'RIGPLANLIVE' || rigRefuse "the live planning document could not be written"
 ---
@@ -148,7 +161,17 @@ type: sketch
 ---
 
 # The rig sketch
+
+The unclosed sketch the page lists.
 RIGSKETCH
+cat > "$rigBacklogFolder/20261203-rig-sketch-closed.sketch.md" <<'RIGSKETCHCLOSED' || rigRefuse "the closed sketch file could not be written"
+---
+type: sketch
+status: closed
+---
+
+# The closed rig sketch
+RIGSKETCHCLOSED
 
 rigLiveWhere rows
 {
@@ -162,6 +185,10 @@ rigLiveWhere rows
 	printf 'select 20261203-rig-backlog.backlog.md\nwait view 20\nget BACKLOGVIEW\nshow BACKLOGVIEW\n'
 	printf 'at @planning proposals\nwait planning-proposals 120\nturn\nrowids proposalids\nget PROPOSALS\nshow PROPOSALS\n'
 	printf 'select proposal-20261203T1000Z-rig-proposal.md\nwait view 20\nget PROPOSALVIEW\nshow PROPOSALVIEW\n'
+	printf 'at @planning sketches\nwait planning-sketches 120\nturn\nrowids sketchids\nget SKETCHES\nshow SKETCHES\n'
+	printf 'select 20261203-rig-other.sketch.md\nwait view 20\nget SKETCHVIEW\nshow SKETCHVIEW\n'
+	printf 'at @planning archive\nwait planning-blueprint 120\nwait planning-plans 120\nturn\nrowids archiveids\nget ARCHIVE\nshow ARCHIVE\n'
+	printf 'select planning-20261203T1100Z-rig-plan-closed.md\nwait view 20\nget ARCHIVEVIEW\nshow ARCHIVEVIEW\n'
 } | rigLiveDrive
 
 rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line
@@ -172,7 +199,7 @@ rigSorted(){ ## words -- the words one to a line, sorted, one line
 }
 
 rigAssert "Planning documents stands beside Epics and sprints under Planning and Progress" \
-	"$( rigSorted "$( rigIds rootids )" )" "$( rigSorted ".. epics plans goals backlogs proposals epic-blueprint-20261203T1000Z-rig-other.md planning-20261203T0900Z-rig-plan-live.md" )"
+	"$( rigSorted "$( rigIds rootids )" )" "$( rigSorted ".. epics plans goals backlogs proposals sketches archive epic-blueprint-20261203T1000Z-rig-other.md planning-20261203T0900Z-rig-plan-live.md" )"
 rigAssert "Planning documents is the subsection magic-team/planning/plans" \
 	"$( rigLiveVal PLANS path rows )" "magic-team/planning/plans"
 rigAssert "it lists every planning document that is not closed, and no document of another kind" \
@@ -202,8 +229,8 @@ rigAssert "a selected Backlogs row opens its document rendered as Markdown" \
 	"$( rigLiveHolds rows 'The rig backlog' ) $( rigLiveHolds rows '# The rig backlog' )" "yes no"
 rigAssert "the Backlogs viewer read calls --epic-read for that backlog file" \
 	"$( rigLiveCalls '^--epic-read .*20261203-rig-backlog\.backlog\.md$' rows )" "1"
-rigAssert "the Backlogs list read calls --planning-read for the sketchpad backlog folder" \
-	"$( rigLiveCalls '^--planning-read .*/todo-sketchpad/.*/backlog$' rows )" "1"
+rigAssert "each of Backlogs and Sketches reads --planning-read for the sketchpad folder" \
+	"$( rigLiveCalls '^--planning-read .*/todo-sketchpad/.*/backlog$' rows )" "2"
 rigAssert "Proposals is the subsection magic-team/planning/proposals" \
 	"$( rigLiveVal PROPOSALS path rows )" "magic-team/planning/proposals"
 rigAssert "it lists the proposal vault item and no other vault item" \
@@ -212,6 +239,22 @@ rigAssert "a selected Proposals row opens its proposal rendered as Markdown" \
 	"$( rigLiveHolds rows 'The rig proposal' ) $( rigLiveHolds rows '# The rig proposal' )" "yes no"
 rigAssert "the Proposals viewer read calls --get-vault-item for that proposal" \
 	"$( rigLiveCalls '^--get-vault-item proposal-20261203T1000Z-rig-proposal\.md$' rows )" "1"
+rigAssert "Sketches is the subsection magic-team/planning/sketches" \
+	"$( rigLiveVal SKETCHES path rows )" "magic-team/planning/sketches"
+rigAssert "it lists only the unclosed sketch file and no other kind" \
+	"$( rigSorted "$( rigIds sketchids )" )" "$( rigSorted ".. 20261203-rig-other.sketch.md" )"
+rigAssert "a selected Sketches row opens its document rendered as Markdown" \
+	"$( rigLiveHolds rows 'The rig sketch' ) $( rigLiveHolds rows 'The unclosed sketch the page lists.' ) $( rigLiveHolds rows '# The rig sketch' )" "yes yes no"
+rigAssert "the Sketches viewer read calls --epic-read for that sketch file" \
+	"$( rigLiveCalls '^--epic-read .*20261203-rig-other\.sketch\.md$' rows )" "1"
+rigAssert "Archive is the subsection magic-team/planning/archive" \
+	"$( rigLiveVal ARCHIVE path rows )" "magic-team/planning/archive"
+rigAssert "it lists the closed epic and the closed planning document only" \
+	"$( rigSorted "$( rigIds archiveids )" )" "$( rigSorted ".. epic-blueprint-20261203T1100Z-rig-epic-closed.md planning-20261203T1100Z-rig-plan-closed.md" )"
+rigAssert "a selected Archive row opens its document rendered as Markdown" \
+	"$( rigLiveHolds rows 'The closed rig plan' ) $( rigLiveHolds rows '# The closed rig plan' )" "yes no"
+rigAssert "the Archive viewer read calls --get-vault-item for that closed plan" \
+	"$( rigLiveCalls '^--get-vault-item planning-20261203T1100Z-rig-plan-closed\.md$' rows )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PLANNING PROGRESS ROWS LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -5,11 +5,11 @@
 # THE TITLE IS OPT-IN: AgentsToolsRoutineRequirements (AgentsTools.RoutineRequirements.decl.include) reads one key of a routine file through this program and takes
 # the value off the one line it prints, so a line it did not ask for breaks every routine start. Only a caller that lists items asks for the title.
 BEGIN {
-	withTitle = ( title + 0 == 1 ) ; title = ""
-	n = split(headers, order, "\034")
-	for (i = 1; i <= n; i++) {
-		vals[order[i]] = ""
-		fallback[order[i]] = ""
+	selWithTitle = ( selTitle + 0 == 1 ) ; selTitle = ""
+	selCount = split(selHeaders, selOrder, "\034")
+	for (selAt = 1; selAt <= selCount; selAt++) {
+		selVals[selOrder[selAt]] = ""
+		selFallback[selOrder[selAt]] = ""
 	}
 }
 !seen_fm && $0 == "---" {
@@ -23,29 +23,29 @@ in_fm && $0 == "---" {
 	next
 }
 closed_fm {
-	if (title == "" && substr($0, 1, 2) == "# ") title = substr($0, 3)
+	if (selTitle == "" && substr($0, 1, 2) == "# ") selTitle = substr($0, 3)
 	next
 }
 {
-	pos = index($0, ": ")
-	if (pos > 0) {
-		key = substr($0, 1, pos - 1)
-		if (key in vals) {
+	selPos = index($0, ": ")
+	if (selPos > 0) {
+		selKey = substr($0, 1, selPos - 1)
+		if (selKey in selVals) {
 			if (in_fm) {
-				if (vals[key] == "") vals[key] = substr($0, pos + 2)
+				if (selVals[selKey] == "") selVals[selKey] = substr($0, selPos + 2)
 			} else {
-				if (fallback[key] == "") fallback[key] = substr($0, pos + 2)
+				if (selFallback[selKey] == "") selFallback[selKey] = substr($0, selPos + 2)
 			}
 		}
 	}
 }
 END {
-	if (title != "" && withTitle) printf "title: %s\n", title
-	for (i = 1; i <= n; i++) {
-		key = order[i]
-		val = vals[key]
-		if (!seen_fm && val == "") val = fallback[key]
-		if (cap + 0 > 0 && length(val) > cap + 0) val = substr(val, 1, cap + 0) " [cut: " length(val) " characters, the item holds the rest]"
-		if (val != "") printf "%s: %s\n", key, val
+	if (selTitle != "" && selWithTitle) printf "title: %s\n", selTitle
+	for (selAt = 1; selAt <= selCount; selAt++) {
+		selKey = selOrder[selAt]
+		selVal = selVals[selKey]
+		if (!seen_fm && selVal == "") selVal = selFallback[selKey]
+		if (selCap + 0 > 0 && length(selVal) > selCap + 0) selVal = substr(selVal, 1, selCap + 0) " [cut: " length(selVal) " characters, the item holds the rest]"
+		if (selVal != "") printf "%s: %s\n", selKey, selVal
 	}
 }

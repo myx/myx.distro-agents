@@ -148,13 +148,16 @@ printf '%s\n' '---' 'document-contract: audit-item.snapshot' 'type: snapshot' 's
 rigRun audit-item.snapshot "$rigDocsDir/snapshot-20261001T100000Z-jira-issue-ABC-1.md" ; rigRc=$?
 rigAssert "a snapshot whose file name does not carry what its frontmatter gives is said, exit 0" "$rigRc:$( rigRules )" "0:report-contract-filename"
 
-echo "-- blocks on an approval; references of an audit item --"
+echo "-- the dependency of an approval, blocked-by; references of an audit item --"
 printf '%s\n' '---' 'document-contract: board-item.approval' 'type: approval' 'from: keeper-rig' 'date: 2026-10-01 10:20 +0300' 'owner: keeper-rig' '---' '# Approval: gate' > "$rigDocsDir/approval-20261001T1020Z-a.md"
 rigRun board-item.approval "$rigDocsDir/approval-20261001T1020Z-a.md" ; rigRc=$?
-rigAssert "an approval without blocks refuses, the key named" "$rigRc:$( rigRules ):$( grep -c -F -- 'the key blocks is required and absent' "$rigTmp/said.out" || : )" "1:contract-key:1"
-printf '%s\n' '---' 'document-contract: board-item.approval' 'type: approval' 'from: keeper-rig' 'date: 2026-10-01 10:21 +0300' 'owner: keeper-rig' 'blocks: task-20261001T1000Z-ok' '---' '# Approval: gate' > "$rigDocsDir/approval-20261001T1021Z-a.md"
+rigAssert "an approval with no dependency key passes: blocked-by is the one dependency field and is optional" "$rigRc:$( rigRules )" "0:"
+printf '%s\n' '---' 'document-contract: board-item.approval' 'type: approval' 'from: keeper-rig' 'date: 2026-10-01 10:21 +0300' 'owner: keeper-rig' 'blocked-by: task-20261001T1000Z-ok' '---' '# Approval: gate' > "$rigDocsDir/approval-20261001T1021Z-a.md"
 rigRun board-item.approval "$rigDocsDir/approval-20261001T1021Z-a.md" ; rigRc=$?
-rigAssert "with blocks it passes" "$rigRc:$( rigRules )" "0:"
+rigAssert "with blocked-by it passes" "$rigRc:$( rigRules )" "0:"
+printf '%s\n' '---' 'document-contract: board-item.approval' 'type: approval' 'from: keeper-rig' 'date: 2026-10-01 10:23 +0300' 'owner: keeper-rig' 'blocks: task-20261001T1000Z-ok' '---' '# Approval: gate' > "$rigDocsDir/approval-20261001T1023Z-a.md"
+rigRun board-item.approval "$rigDocsDir/approval-20261001T1023Z-a.md" ; rigRc=$?
+rigAssert "the old key blocks is no longer named: it is said as unknown, and refuses nothing" "$rigRc:$( rigRules )" "0:report-contract-unknown-key"
 printf '%s\n' '---' 'document-contract: audit-item.transcript' 'type: transcript' 'references: task-20261001T1000Z-ok, audit-item-x' '---' '' 'keeper-rig (2026-10-01T10:22:00Z):' '' '> hello' > "$rigDocsDir/transcript-20261001T1022Z-a.md"
 rigRun audit-item.transcript "$rigDocsDir/transcript-20261001T1022Z-a.md" ; rigRc=$?
 rigAssert "an audit item that names a board item refuses" "$rigRc:$( rigRules ):$( grep -c -F -- 'names a board item: task-20261001T1000Z-ok' "$rigTmp/said.out" || : )" "1:contract-references:1"

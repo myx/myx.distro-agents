@@ -16,14 +16,14 @@
 ## AgentsTools.RoutineCoworking.exec.include's own header.
 ##
 /^blocks: |^blocked-by: / {
-	val = $0 ;
-	sub(/^[a-z-]+: /, "", val) ;
-	gsub(/^\[/, "", val) ;
-	gsub(/\]$/, "", val) ;
-	n = split(val, parts, ",") ;
-	for (i = 1 ; i <= n ; i++) {
-		item = parts[i] ;
-		gsub(/^[ \t]+|[ \t]+$/, "", item) ;
-		if (item != "") { print item ; }
+	refValue = $0 ;
+	sub(/^[a-z-]+: /, "", refValue) ;
+	gsub(/^\[/, "", refValue) ;
+	gsub(/\]$/, "", refValue) ;
+	refCount = split(refValue, refParts, ",") ;
+	for (refAt = 1 ; refAt <= refCount ; refAt++) {
+		refItem = refParts[refAt] ;
+		gsub(/^[ \t]+|[ \t]+$/, "", refItem) ;
+		if (refItem != "") { print refItem ; }
 	}
 }

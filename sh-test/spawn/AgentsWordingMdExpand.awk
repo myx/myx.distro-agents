@@ -6,11 +6,11 @@ function mdFail( whatText, atLine ) { if ( atLine == "" ) atLine = NR ; printf "
 function claimName( relPath ) { if ( relPath in claimedNames ) mdFail( "a name written twice: " relPath ) ; claimedNames[relPath] = 1 ; return relPath ; }
 function safeName( pathText ) { return pathText ~ /^[A-Za-z0-9._][A-Za-z0-9._-]*(\/[A-Za-z0-9._][A-Za-z0-9._-]*)*$/ && pathText !~ /(^|\/)\.\.(\/|$)/ ; }
 function parentOf( pathText,   slashAt, scanPos ) { for ( scanPos = length( pathText ) ; scanPos > 0 ; scanPos-- ) if ( substr( pathText, scanPos, 1 ) == "/" ) { slashAt = scanPos ; break ; } ; return slashAt ? substr( pathText, 1, slashAt - 1 ) : "" ; }
-function quoteArg( argText,   partCount, partIndex, parts, quoted ) {
-	partCount = split( argText, parts, "'" )
-	quoted = ""
-	for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) quoted = quoted ( partIndex > 1 ? "'\\''" : "" ) parts[partIndex]
-	return "'" quoted "'"
+function quoteArg( argText,   partCount, partIndex, quoteParts, quoteText ) {
+	partCount = split( argText, quoteParts, "'" )
+	quoteText = ""
+	for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) quoteText = quoteText ( partIndex > 1 ? "'\\''" : "" ) quoteParts[partIndex]
+	return "'" quoteText "'"
 }
 function makeFolder( relPath,   folderPath, walkPath ) {
 	if ( relPath == "" || ( relPath in madeFolder ) ) return
@@ -73,27 +73,27 @@ function flushBlock(   folderCount, folderPath, folderIndex ) {
 	}
 	pendingTarget = "" ; pendingKind = "" ; fenceText = "" ; fenceHad = 0 ; tableText = "" ; tableHeadSeen = 0 ; folderText = ""
 }
-BEGIN { outDir = ENVIRON["OUT_DIR"] ; if ( outDir == "" ) mdFail( "no output folder in OUT_DIR" ) ; if ( outDir ~ /(^|\/)\.\.(\/|$)/ || outDir ~ /\n/ ) mdFail( "a bad output folder: " outDir ) ; section = "" ; pendingTarget = "" ; pendingKind = "" ; caseName = "" ; inFence = 0 ; fenceHad = 0 ; fenceText = "" ; tableText = "" ; tableHeadSeen = 0 ; folderText = "" ; worldCount = 0 ; nSameRef = 0 ; }
+BEGIN { outDir = ENVIRON["OUT_DIR"] ; if ( outDir == "" ) mdFail( "no output folder in OUT_DIR" ) ; if ( outDir ~ /(^|\/)\.\.(\/|$)/ || outDir ~ /\n/ ) mdFail( "a bad output folder: " outDir ) ; sectionName = "" ; pendingTarget = "" ; pendingKind = "" ; caseName = "" ; inFence = 0 ; fenceHad = 0 ; fenceText = "" ; tableText = "" ; tableHeadSeen = 0 ; folderText = "" ; worldCount = 0 ; nSameRef = 0 ; }
 {
-	line = $0
+	bodyLine = $0
 	if ( inFence ) {
-		if ( line == "````" ) { inFence = 0 ; next ; }
-		fenceText = fenceText line "\n"
+		if ( bodyLine == "````" ) { inFence = 0 ; next ; }
+		fenceText = fenceText bodyLine "\n"
 		next
 	}
-	if ( line ~ /^````[A-Za-z]*$/ ) {
+	if ( bodyLine ~ /^````[A-Za-z]*$/ ) {
 		if ( pendingTarget == "" ) mdFail( "a fence outside a named block" )
 		if ( pendingKind != "fence" ) mdFail( "a fence in a table block: " pendingTarget )
 		if ( fenceHad ) mdFail( "a second fence under " pendingTarget )
 		inFence = 1 ; fenceHad = 1 ; fenceOpenAt = NR ; fenceText = "" ; next
 	}
-	if ( line ~ /^#{1,6}[ \t]/ ) {
+	if ( bodyLine ~ /^#{1,6}[ \t]/ ) {
 		flushBlock()
-		level = 0 ; while ( substr( line, level + 1, 1 ) == "#" ) level++
-		headText = trimText( substr( line, level + 1 ) )
-		if ( level == 1 ) { section = "" ; caseName = "" ; next ; }
-		if ( level == 2 ) { section = headText ; caseName = "" ; if ( section == "Inputs" ) { pendingTarget = claimName( "turns.txt" ) ; pendingKind = "fence" ; } ; next ; }
-		if ( section == "Conditions" && level == 3 ) {
+		headLevel = 0 ; while ( substr( bodyLine, headLevel + 1, 1 ) == "#" ) headLevel++
+		headText = trimText( substr( bodyLine, headLevel + 1 ) )
+		if ( headLevel == 1 ) { sectionName = "" ; caseName = "" ; next ; }
+		if ( headLevel == 2 ) { sectionName = headText ; caseName = "" ; if ( sectionName == "Inputs" ) { pendingTarget = claimName( "turns.txt" ) ; pendingKind = "fence" ; } ; next ; }
+		if ( sectionName == "Conditions" && headLevel == 3 ) {
 			if ( headText ~ /^world\// ) { worldCount++ ; pendingTarget = claimName( headText ) ; pendingKind = "fence" ; }
 			else if ( headText == "SCENARIO.md" ) { pendingTarget = claimName( "SCENARIO.md" ) ; pendingKind = "fence" ; }
 			else if ( headText == "Empty folders" ) { claimName( "Empty folders" ) ; pendingKind = "folders" ; }
@@ -103,39 +103,39 @@ BEGIN { outDir = ENVIRON["OUT_DIR"] ; if ( outDir == "" ) mdFail( "no output fol
 			else mdFail( "unknown Conditions heading: " headText )
 			next
 		}
-		if ( section == "Expectations" && level == 3 ) {
+		if ( sectionName == "Expectations" && headLevel == 3 ) {
 			if ( headText == "Start passes" ) { pendingTarget = claimName( "start-passes.txt" ) ; pendingKind = "fence" ; }
 			else if ( headText == "Rows" ) { pendingTarget = claimName( "checks.tsv" ) ; pendingKind = "table" ; }
 			else mdFail( "unknown Expectations heading: " headText )
 			next
 		}
-		if ( section == "Reference" && level == 3 ) {
+		if ( sectionName == "Reference" && headLevel == 3 ) {
 			if ( !safeName( headText ) ) mdFail( "a bad Reference file name: " headText )
 			pendingTarget = claimName( "reference/" headText ) ; pendingKind = "fence" ; next
 		}
-		if ( section == "Cases" && level == 3 ) {
+		if ( sectionName == "Cases" && headLevel == 3 ) {
 			if ( !safeName( headText ) || headText ~ /\// ) mdFail( "a bad case name: " headText )
 			claimName( "cases/" headText )
 			caseName = headText ; next
 		}
-		if ( section == "Cases" && level == 4 ) {
+		if ( sectionName == "Cases" && headLevel == 4 ) {
 			if ( caseName == "" ) mdFail( "a case file outside a case: " headText )
 			if ( headText != "expect" && headText != "asks.tsv" && headText != "actions.txt" && headText !~ /^world\/./ ) mdFail( "unknown case file: " headText )
 			if ( !safeName( headText ) ) mdFail( "a bad case file name: " headText )
 			pendingTarget = claimName( "cases/" caseName "/" headText ) ; pendingKind = "fence" ; next
 		}
-		mdFail( "heading in an unexpected place: " line )
+		mdFail( "heading in an unexpected place: " bodyLine )
 	}
 	if ( pendingTarget == "" && pendingKind == "" ) next
-	if ( pendingKind == "fence" && line ~ /^Same as reference: / ) {
-		refPath = trimText( substr( line, 19 ) )
+	if ( pendingKind == "fence" && bodyLine ~ /^Same as reference: / ) {
+		refPath = trimText( substr( bodyLine, 19 ) )
 		if ( !safeName( refPath ) ) mdFail( "a bad Same as reference path: " refPath )
 		sameRef[pendingTarget] = refPath
 		nSameRef++ ; sameRefTarget[nSameRef] = pendingTarget
 		next
 	}
-	if ( pendingKind == "table" && line ~ /^\|/ ) { tableAdd( line ) ; next ; }
-	if ( pendingKind == "folders" ) { if ( line != "" ) folderText = folderText line "\n" ; next ; }
+	if ( pendingKind == "table" && bodyLine ~ /^\|/ ) { tableAdd( bodyLine ) ; next ; }
+	if ( pendingKind == "folders" ) { if ( bodyLine != "" ) folderText = folderText bodyLine "\n" ; next ; }
 }
 END {
 	if ( mdFailed ) exit 2

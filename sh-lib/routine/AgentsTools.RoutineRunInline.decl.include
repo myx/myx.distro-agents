@@ -17,7 +17,7 @@ AgentsToolsRoutineRunInlineText(){ ## routine file path
 	local inlinePath inlineSkips
 	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 	inlinePath="$( AgentsToolsSpawnRoutineResolve magic-team.inline.routine.md )" || return 1
-	inlineSkips="$( awk -v headers="skips-inherited" \
+	inlineSkips="$( awk -v selHeaders="skips-inherited" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" )"
 	inlineSkips="${inlineSkips#skips-inherited: }"
 	AgentsToolsSpawnRoutineMixSections "$inlinePath" "$1" "$inlineSkips" no-notes

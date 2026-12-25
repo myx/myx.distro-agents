@@ -14,16 +14,16 @@ END {
 	if ( sectionText == "" ) { exit 2 ; }
 	frontEnd = 0 ;
 	if ( lineCount > 0 && allLine[1] == "---" ) {
-		for ( i = 2 ; i <= lineCount ; i++ ) {
-			if ( allLine[i] == "---" ) { frontEnd = i ; break ; }
+		for ( DutyNoteEnsureI = 2 ; DutyNoteEnsureI <= lineCount ; DutyNoteEnsureI++ ) {
+			if ( allLine[DutyNoteEnsureI] == "---" ) { frontEnd = DutyNoteEnsureI ; break ; }
 		}
 	}
 	itemCount = 0 ; inFence = 0 ; inSection = 0 ;
-	for ( i = frontEnd + 1 ; i <= lineCount ; i++ ) {
-		line = allLine[i] ;
-		if ( line ~ /^```/ ) { inFence = ! inFence ; }
-		else if ( ! inFence && line ~ /^# / ) {
-			if ( line == headingLine ) {
+	for ( DutyNoteEnsureI = frontEnd + 1 ; DutyNoteEnsureI <= lineCount ; DutyNoteEnsureI++ ) {
+		DutyNoteEnsureLine = allLine[DutyNoteEnsureI] ;
+		if ( DutyNoteEnsureLine ~ /^```/ ) { inFence = ! inFence ; }
+		else if ( ! inFence && DutyNoteEnsureLine ~ /^# / ) {
+			if ( DutyNoteEnsureLine == headingLine ) {
 				if ( ! inSection ) { itemCount++ ; itemCut[itemCount] = 1 ; itemLine[itemCount] = "" ; }
 				inSection = 1 ;
 				continue ;
@@ -31,30 +31,30 @@ END {
 			inSection = 0 ;
 		}
 		if ( inSection ) { continue ; }
-		itemCount++ ; itemCut[itemCount] = 0 ; itemLine[itemCount] = line ;
+		itemCount++ ; itemCut[itemCount] = 0 ; itemLine[itemCount] = DutyNoteEnsureLine ;
 	}
 	bodyCount = 0 ; cutPending = 0 ;
-	for ( i = 1 ; i <= itemCount ; i++ ) {
-		if ( itemCut[i] ) {
+	for ( DutyNoteEnsureI = 1 ; DutyNoteEnsureI <= itemCount ; DutyNoteEnsureI++ ) {
+		if ( itemCut[DutyNoteEnsureI] ) {
 			cutPending = 1 ;
-			while ( bodyCount > 0 && body[bodyCount] == "" ) { bodyCount-- ; }
+			while ( bodyCount > 0 && DutyNoteEnsureBody[bodyCount] == "" ) { bodyCount-- ; }
 			continue ;
 		}
-		if ( itemLine[i] == "" ) {
+		if ( itemLine[DutyNoteEnsureI] == "" ) {
 			if ( cutPending || bodyCount == 0 ) { continue ; }
-			bodyCount++ ; body[bodyCount] = "" ;
+			bodyCount++ ; DutyNoteEnsureBody[bodyCount] = "" ;
 			continue ;
 		}
 		if ( cutPending ) {
 			cutPending = 0 ;
-			if ( bodyCount > 0 ) { bodyCount++ ; body[bodyCount] = "" ; }
+			if ( bodyCount > 0 ) { bodyCount++ ; DutyNoteEnsureBody[bodyCount] = "" ; }
 		}
-		bodyCount++ ; body[bodyCount] = itemLine[i] ;
+		bodyCount++ ; DutyNoteEnsureBody[bodyCount] = itemLine[DutyNoteEnsureI] ;
 	}
-	for ( i = 1 ; i <= frontEnd ; i++ ) { print allLine[i] ; }
+	for ( DutyNoteEnsureI = 1 ; DutyNoteEnsureI <= frontEnd ; DutyNoteEnsureI++ ) { print allLine[DutyNoteEnsureI] ; }
 	if ( frontEnd > 0 ) { print "" ; }
 	secCount = split( sectionText, secLine, "\n" ) ;
-	for ( i = 1 ; i <= secCount ; i++ ) { print secLine[i] ; }
+	for ( DutyNoteEnsureI = 1 ; DutyNoteEnsureI <= secCount ; DutyNoteEnsureI++ ) { print secLine[DutyNoteEnsureI] ; }
 	if ( bodyCount > 0 ) { print "" ; }
-	for ( i = 1 ; i <= bodyCount ; i++ ) { print body[i] ; }
+	for ( DutyNoteEnsureI = 1 ; DutyNoteEnsureI <= bodyCount ; DutyNoteEnsureI++ ) { print DutyNoteEnsureBody[DutyNoteEnsureI] ; }
 }

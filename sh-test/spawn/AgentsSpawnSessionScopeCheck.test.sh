@@ -113,6 +113,10 @@ rigSpawn keeper-myx --session-products 'Bad Id'
 rigAssert "a bad product id refuses" "$( grep -c -F 'comma list of product ids' "$rigTmp/spawn.out" || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
 rigSpawn keeper-myx --select-projects
 rigAssert "a value-taking selector word with no value refuses" "$( grep -c -F 'takes a value' "$rigTmp/spawn.out" || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
+rigSpawn keeper-myx --select-projects $'a\nb'
+rigAssert "a selector value with a newline refuses" "$( grep -c -F 'takes a value' "$rigTmp/spawn.out" || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
+rigSpawn keeper-myx --select-projects $'a\rb'
+rigAssert "a selector value with a carriage return refuses" "$( grep -c -F 'takes a value' "$rigTmp/spawn.out" || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SPAWN SESSION SCOPE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

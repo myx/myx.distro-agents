@@ -237,7 +237,7 @@ AgentsToolsThisSessionRoutineAllows(){ ## operation
 			'executors: '*) allowsExecutors="${allowsLine#executors: }" ;;
 			'access-control: '*) allowsAllows="$( AgentsToolsPermissionAccessEntries "${allowsLine#access-control: }" allow )" ;;
 		esac
-	done <<< "$( LC_ALL=C awk -v headers="executors"$'\034'"access-control" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$allowsFile" 2> /dev/null )"
+	done <<< "$( LC_ALL=C awk -v selHeaders="executors"$'\034'"access-control" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$allowsFile" 2> /dev/null )"
 	allowsExecutors=" ${allowsExecutors//[$',\t']/ } "
 	while [ -n "$allowsAllows" ] ; do
 		allowsEntry="${allowsAllows%%,*}"

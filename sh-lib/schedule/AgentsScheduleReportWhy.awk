@@ -14,15 +14,15 @@ function capSay( capText,    contFirst, contLast, totalBytes, keptBytes, afterBy
 	printf "%s[truncated: %d of %d bytes]\n", substr( capText, 1, keptBytes ), keptBytes, totalBytes ;
 }
 
-mode == "lock" && index( $0, "the routine is already running" ) && ! capDone++ { capSay( $0 ) ; }
+reportMode == "lock" && index( $0, "the routine is already running" ) && ! capDone++ { capSay( $0 ) ; }
 
 ## The error line is anchored at the line head, so a marker quoted mid-line is not taken.
-mode == "error" && /^([A-Za-z0-9_.-]+: )*(⛔ )?ERROR:/ && ! errorAt { errorAt = NR ; }
-mode == "error" && errorAt && NR <= errorAt + 4 && $0 != "" { whyText = whyText $0 " " ; }
+reportMode == "error" && /^([A-Za-z0-9_.-]+: )*(⛔ )?ERROR:/ && ! errorAt { errorAt = NR ; }
+reportMode == "error" && errorAt && NR <= errorAt + 4 && $0 != "" { whyText = whyText $0 " " ; }
 
-mode == "last" && NF { lastLine = $0 ; }
+reportMode == "last" && NF { lastLine = $0 ; }
 
 END {
-	if ( mode == "error" ) { capSay( whyText ) ; } ;
-	if ( mode == "last" ) { capSay( lastLine ) ; } ;
+	if ( reportMode == "error" ) { capSay( whyText ) ; } ;
+	if ( reportMode == "last" ) { capSay( lastLine ) ; } ;
 }

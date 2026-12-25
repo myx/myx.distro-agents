@@ -49,17 +49,17 @@ function countOf(wordIn,   wordLow) {
 }
 
 ## Whether a comma-separated list holds only things of one shape (a regular expression): "" where it does, else the first misfit.
-function listMisfit(valueIn, shapeIn,   parts, partN, idx, one) {
-	partN = split(valueIn, parts, ",") ;
-	for (idx = 1 ; idx <= partN ; idx++) {
-		one = trimText(parts[idx]) ;
-		if (one == "" || one !~ shapeIn) return (one == "" ? "<empty>" : one) ;
+function listMisfit(valueIn, shapeIn,   listParts, partN, indexAt, oneMisfit) {
+	partN = split(valueIn, listParts, ",") ;
+	for (indexAt = 1 ; indexAt <= partN ; indexAt++) {
+		oneMisfit = trimText(listParts[indexAt]) ;
+		if (oneMisfit == "" || oneMisfit !~ shapeIn) return (oneMisfit == "" ? "<empty>" : oneMisfit) ;
 	}
 	return "" ;
 }
 
 ## Why a value is not in its value form: "" where it is. The value itself is left in faultDetail.
-function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, hit, entries, entryN, entryIdx, rowText, rowParts, rowField, rowOk, routineWant, routineN, routineNames, routineIdx) {
+function formFault(formWord, formArg, valueIn,   shapeMisfit, enumParts, enumN, indexAt, enumHit, entryParts, entryN, entryIdx, rowText, rowParts, rowField, rowOk, routineWant, routineN, routineNames, routineIdx) {
 	faultDetail = valueIn ;
 	if (formWord == "literal") return (valueIn == formArg ? "" : "is not the literal " formArg) ;
 	if (formWord == "date-time") return (valueIn ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9] [+-][0-9][0-9][0-9][0-9]$/ ? "" : "is not a date-time (YYYY-MM-DD HH:MM +ZZZZ)") ;
@@ -67,35 +67,35 @@ function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, 
 	if (formWord == "owner-name") return "" ;
 	if (formWord == "text") return "" ;
 	if (formWord == "item-names") {
-		misfit = listMisfit(valueIn, "^[A-Za-z0-9][A-Za-z0-9._-]*$") ;
-		if (misfit == "" && valueIn ~ /[.]md(,|$)/) misfit = "a name with .md" ;
-		faultDetail = misfit ;
-		return (misfit == "" ? "" : "is not bare item names, comma-separated, no folder, no .md, no brackets") ;
+		shapeMisfit = listMisfit(valueIn, "^[A-Za-z0-9][A-Za-z0-9._-]*$") ;
+		if (shapeMisfit == "" && valueIn ~ /[.]md(,|$)/) shapeMisfit = "a name with .md" ;
+		faultDetail = shapeMisfit ;
+		return (shapeMisfit == "" ? "" : "is not bare item names, comma-separated, no folder, no .md, no brackets") ;
 	}
 	if (formWord == "flag") return (valueIn == "true" ? "" : "is not the word true") ;
 	if (formWord == "channel-id") return (valueIn ~ /^(slack:[^: ]+(:[^: ]+)?|email:.+|telegram:.+|rig:[a-z0-9][a-z0-9-]*(:[A-Za-z0-9._-]+)?)$/ ? "" : "is not slack:<channel>, slack:<channel>:<ts>, email:<..>, telegram:<..> or rig:<client-id>[:<session-id>]") ;
 	if (formWord == "session-id") return (valueIn ~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/ ? "" : "is not one session id") ;
 	if (formWord == "members") {
-		misfit = listMisfit(valueIn, "^[A-Za-z][A-Za-z0-9._-]*$") ;
-		faultDetail = misfit ;
-		return (misfit == "" ? "" : "is not comma-separated member names") ;
+		shapeMisfit = listMisfit(valueIn, "^[A-Za-z][A-Za-z0-9._-]*$") ;
+		faultDetail = shapeMisfit ;
+		return (shapeMisfit == "" ? "" : "is not comma-separated member names") ;
 	}
 	if (formWord == "project-ids") {
-		misfit = listMisfit(valueIn, "^[A-Za-z0-9][A-Za-z0-9._/-]*$") ;
-		faultDetail = misfit ;
-		return (misfit == "" ? "" : "is not comma-separated project ids, no space, no empty entry") ;
+		shapeMisfit = listMisfit(valueIn, "^[A-Za-z0-9][A-Za-z0-9._/-]*$") ;
+		faultDetail = shapeMisfit ;
+		return (shapeMisfit == "" ? "" : "is not comma-separated project ids, no space, no empty entry") ;
 	}
 	if (formWord == "product-ids") {
-		misfit = listMisfit(valueIn, "^[a-z0-9][a-z0-9-]*$") ;
-		faultDetail = misfit ;
-		return (misfit == "" ? "" : "is not comma-separated product ids, lowercase letters, digits and hyphens, no space, no empty entry") ;
+		shapeMisfit = listMisfit(valueIn, "^[a-z0-9][a-z0-9-]*$") ;
+		faultDetail = shapeMisfit ;
+		return (shapeMisfit == "" ? "" : "is not comma-separated product ids, lowercase letters, digits and hyphens, no space, no empty entry") ;
 	}
 	if (formWord == "reviewer") return (valueIn ~ /^[A-Za-z0-9][A-Za-z0-9._:-]*$/ ? "" : "is not a reviewer (a member, a session, <session-id>:<member>, a routine, none)") ;
 	if (formWord == "approval-ref") return (valueIn ~ /^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?Z\)$/ ? "" : "is not <member> (<session-id>, <iso-utc>)") ;
 	if (formWord == "item-access-rows") {
-		entryN = split(valueIn, entries, ",") ;
+		entryN = split(valueIn, entryParts, ",") ;
 		for (entryIdx = 1 ; entryIdx <= entryN ; entryIdx++) {
-			rowText = trimText(entries[entryIdx]) ;
+			rowText = trimText(entryParts[entryIdx]) ;
 			rowParts = split(rowText, rowField, ":") ;
 			rowOk = (rowField[1] == "participants" && rowField[rowParts] ~ /^[0-9]+T[0-9]+Z$/ && rowField[rowParts - 1] != "") ;
 			if (rowOk && (rowField[2] == "allow-read" || rowField[2] == "allow-write")) rowOk = (rowParts >= 5 && rowField[3] != "") ;
@@ -112,9 +112,9 @@ function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, 
 	if (formWord == "tokens") return (valueIn ~ /^in=[0-9]+ cache-read=[0-9]+ cache-write=[0-9]+ out=[0-9]+$/ ? "" : "is not in=<N> cache-read=<N> cache-write=<N> out=<N>") ;
 	if (formWord == "epoch-seconds") return (valueIn ~ /^[0-9]+$/ ? "" : "is not whole seconds since the epoch") ;
 	if (formWord == "enum") {
-		enumN = split(formArg, enumParts, /[ ,|]+/) ; hit = 0 ;
-		for (idx = 1 ; idx <= enumN ; idx++) { if (enumParts[idx] != "" && enumParts[idx] == valueIn) hit = 1 ; }
-		return (hit ? "" : "is not one of " formArg) ;
+		enumN = split(formArg, enumParts, /[ ,|]+/) ; enumHit = 0 ;
+		for (indexAt = 1 ; indexAt <= enumN ; indexAt++) { if (enumParts[indexAt] != "" && enumParts[indexAt] == valueIn) enumHit = 1 ; }
+		return (enumHit ? "" : "is not one of " formArg) ;
 	}
 	if (formWord == "routine") {
 		## A routine of the skillset, by its file name (<owner>.<name>.routine.md) or as the review-by key writes it (<name>.routine, or <owner>.<name>.routine):
@@ -151,11 +151,11 @@ fileNo == 1 {
 	if ($0 ~ /^## /) { inKeys = ($0 ~ /^## Keys/) ; inRules = ($0 ~ /^## Rules/) ; next ; }
 	if ($0 ~ /^# /) { inKeys = 0 ; inRules = 0 ; next ; }
 	if (inKeys && $0 ~ /^\| `/) {
-		cellN = split($0, cells, "|") ;
-		keyName = trimText(cells[2]) ; gsub(/`/, "", keyName) ;
+		cellN = split($0, keyCells, "|") ;
+		keyName = trimText(keyCells[2]) ; gsub(/`/, "", keyName) ;
 		keyN++ ; keyOrder[keyN] = keyName ;
-		keyPresence[keyName] = trimText(cells[3]) ;
-		formCell = trimText(cells[5]) ; gsub(/`/, "", formCell) ;
+		keyPresence[keyName] = trimText(keyCells[3]) ;
+		formCell = trimText(keyCells[5]) ; gsub(/`/, "", formCell) ;
 		keyFormWord[keyName] = formCell ; sub(/ .*$/, "", keyFormWord[keyName]) ;
 		keyFormArg[keyName] = (index(formCell, " ") > 0 ? substr(formCell, index(formCell, " ") + 1) : "") ;
 		next ;
@@ -190,25 +190,25 @@ END {
 	}
 	docFile = ENVIRON["DOC_NAME"] ;
 	## Required keys.
-	for (idx = 1 ; idx <= keyN ; idx++) {
-		keyName = keyOrder[idx] ;
+	for (indexAt = 1 ; indexAt <= keyN ; indexAt++) {
+		keyName = keyOrder[indexAt] ;
 		if (keyPresence[keyName] == "required" && !(keyName in docHas && docVal[keyName] != "")) {
 			emitRow(1, "contract-key", "the key " keyName " is required and " (keyName in docHas ? "empty" : "absent"), "") ;
 		}
 	}
 	## Each key the document has: named by the contract, and in its value form.
-	for (idx = 1 ; idx <= docKeyN ; idx++) {
-		docName = docKeyOrder[idx] ;
+	for (indexAt = 1 ; indexAt <= docKeyN ; indexAt++) {
+		docName = docKeyOrder[indexAt] ;
 		if (!(docName in keyFormWord)) { emitRow(docLine[docName], "contract-unknown-key", "the key " docName " is not named by the contract", "") ; continue ; }
 		if (docVal[docName] == "") continue ;
-		why = formFault(keyFormWord[docName], keyFormArg[docName], docVal[docName]) ;
-		if (why != "") emitRow(docLine[docName], "contract-form", "the key " docName " " why, faultDetail) ;
+		formWhy = formFault(keyFormWord[docName], keyFormArg[docName], docVal[docName]) ;
+		if (formWhy != "") emitRow(docLine[docName], "contract-form", "the key " docName " " formWhy, faultDetail) ;
 	}
 	## The contract's unmarked rules.
-	for (idx = 1 ; idx <= ruleN ; idx++) {
-		oneRule = ruleText[idx] ; handled = 0 ;
+	for (indexAt = 1 ; indexAt <= ruleN ; indexAt++) {
+		oneRule = ruleText[indexAt] ; ruleHandled = 0 ;
 		if (oneRule ~ /^`[a-z-]+` equals the type word in the filename/) {
-			handled = 1 ; keyName = ruleKey(oneRule) ;
+			ruleHandled = 1 ; keyName = ruleKey(oneRule) ;
 			## The type word the file name carries: the contract's own where it stands at the name's start (`epic-blueprint-`),
 			## else the name's leading token, so `change-` with `type: task` still refuses.
 			typeOfName = docFile ; sub(/-.*$/, "", typeOfName) ;
@@ -218,14 +218,14 @@ END {
 			}
 		}
 		else if (oneRule ~ /^`[a-z-]+` and `[a-z-]+` appear together/) {
-			handled = 1 ; firstKey = ruleKey(oneRule) ;
+			ruleHandled = 1 ; firstKey = ruleKey(oneRule) ;
 			secondKey = oneRule ; sub(/^`[a-z-]+` and `/, "", secondKey) ; sub(/`.*$/, "", secondKey) ;
 			if ((firstKey in docHas) != (secondKey in docHas)) {
 				emitRow((firstKey in docHas ? docLine[firstKey] : docLine[secondKey]), "contract-pair", "the keys " firstKey " and " secondKey " appear together, and " (firstKey in docHas ? secondKey : firstKey) " is absent", "") ;
 			}
 		}
 		else if (oneRule ~ /^`[a-z-]+` never names a board item/) {
-			handled = 1 ; keyName = ruleKey(oneRule) ;
+			ruleHandled = 1 ; keyName = ruleKey(oneRule) ;
 			## The board prefixes are those the rule lists (`project-`, ...), else every board type: a vault contract whose type word is
 			## also a board prefix (`investigation`) leaves it out of its list.
 			boardPrefixes = "" ; prefixText = oneRule ;
@@ -235,16 +235,16 @@ END {
 			}
 			if (boardPrefixes == "") boardPrefixes = "project|task|change|idea|proposal|interview|investigation|approval|dispatch|warning" ;
 			if (keyName in docHas) {
-				partN = split(docVal[keyName], parts, ",") ;
-				for (partIdx = 1 ; partIdx <= partN ; partIdx++) {
-					if (trimText(parts[partIdx]) ~ ("^(" boardPrefixes ")-")) {
-						emitRow(docLine[keyName], "contract-references", "the key " keyName " names a board item", trimText(parts[partIdx])) ;
+				refPartN = split(docVal[keyName], refParts, ",") ;
+				for (partIdx = 1 ; partIdx <= refPartN ; partIdx++) {
+					if (trimText(refParts[partIdx]) ~ ("^(" boardPrefixes ")-")) {
+						emitRow(docLine[keyName], "contract-references", "the key " keyName " names a board item", trimText(refParts[partIdx])) ;
 					}
 				}
 			}
 		}
 		else if (oneRule ~ /^The body header row has [A-Za-z0-9]+ tab-separated columns/) {
-			handled = 1 ;
+			ruleHandled = 1 ;
 			wantCols = oneRule ; sub(/^The body header row has /, "", wantCols) ; sub(/ .*$/, "", wantCols) ; wantCols = countOf(wantCols) ;
 			headerAt = 0 ;
 			for (bodyIdx = 1 ; bodyIdx <= bodyN ; bodyIdx++) {
@@ -254,36 +254,36 @@ END {
 			else {
 				for (bodyIdx = headerAt ; bodyIdx <= bodyN ; bodyIdx++) {
 					if (trimText(bodyText[bodyIdx]) == "") continue ;
-					if (split(bodyText[bodyIdx], cols, "\t") != wantCols) emitRow(bodyLine[bodyIdx], "contract-body", "the " (bodyIdx == headerAt ? "header row" : "row") " has " split(bodyText[bodyIdx], cols, "\t") " tab-separated columns, and the contract says " wantCols, "") ;
+					if (split(bodyText[bodyIdx], bodyCols, "\t") != wantCols) emitRow(bodyLine[bodyIdx], "contract-body", "the " (bodyIdx == headerAt ? "header row" : "row") " has " split(bodyText[bodyIdx], bodyCols, "\t") " tab-separated columns, and the contract says " wantCols, "") ;
 				}
 			}
 		}
 		else if (oneRule ~ /^A row's `kind` is `declaration` and its `group` is never `message`/) {
-			handled = 1 ;
+			ruleHandled = 1 ;
 			for (bodyIdx = 1 ; bodyIdx <= bodyN ; bodyIdx++) {
 				if (index(bodyText[bodyIdx], "\t") == 0) continue ;
-				split(bodyText[bodyIdx], cols, "\t") ;
-				if (cols[1] == "date-time") continue ;
-				if (cols[2] != "declaration") emitRow(bodyLine[bodyIdx], "contract-body", "a row's kind is not declaration", cols[2]) ;
-				if (cols[4] == "message") emitRow(bodyLine[bodyIdx], "contract-body", "a row's group is message, and a declaration is never of the group message", "") ;
+				split(bodyText[bodyIdx], bodyCols, "\t") ;
+				if (bodyCols[1] == "date-time") continue ;
+				if (bodyCols[2] != "declaration") emitRow(bodyLine[bodyIdx], "contract-body", "a row's kind is not declaration", bodyCols[2]) ;
+				if (bodyCols[4] == "message") emitRow(bodyLine[bodyIdx], "contract-body", "a row's group is message, and a declaration is never of the group message", "") ;
 			}
 		}
 		else if (oneRule ~ /^A row's `kind` is `refusal` where/) {
-			handled = 1 ;
+			ruleHandled = 1 ;
 			for (bodyIdx = 1 ; bodyIdx <= bodyN ; bodyIdx++) {
 				if (index(bodyText[bodyIdx], "\t") == 0) continue ;
-				split(bodyText[bodyIdx], cols, "\t") ;
-				if (cols[1] == "date-time") continue ;
-				if (cols[2] != "refusal" && cols[2] != "report") emitRow(bodyLine[bodyIdx], "contract-body", "a row's kind is neither refusal nor report", cols[2]) ;
+				split(bodyText[bodyIdx], bodyCols, "\t") ;
+				if (bodyCols[1] == "date-time") continue ;
+				if (bodyCols[2] != "refusal" && bodyCols[2] != "report") emitRow(bodyLine[bodyIdx], "contract-body", "a row's kind is neither refusal nor report", bodyCols[2]) ;
 			}
 		}
 		else if (oneRule ~ /^The filename carries /) {
-			handled = 1 ;
+			ruleHandled = 1 ;
 			if (docFile != "" && ("captured-at" in docHas) && ("system" in docHas) && ("resource-type" in docHas) && ("resource-id" in docHas)) {
 				wantName = "snapshot-" docVal["captured-at"] "-" docVal["system"] "-" docVal["resource-type"] "-" docVal["resource-id"] ".md" ;
 				if (docFile != wantName) emitRow(1, "contract-filename", "the file name does not carry what the frontmatter gives", docFile " (the frontmatter gives " wantName ")") ;
 			}
 		}
-		if (!handled) emitRow(1, "contract-rule-unread", "the contract has a rule this reader does not know", oneRule) ;
+		if (!ruleHandled) emitRow(1, "contract-rule-unread", "the contract has a rule this reader does not know", oneRule) ;
 	}
 }

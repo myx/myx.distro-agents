@@ -337,7 +337,7 @@ case "$1" in
 					}
 					sessionSelectorWords+=( "$1" )
 					if AgentsToolsProjectSelectorWordTakesValue "$1" ; then
-						case "${2:-}" in ''|-*)
+						case "${2:-}" in ''|-*|*$'\n'*|*$'\r'*)
 							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $1 takes a value -- nothing was started" >&2
 							set +e ; return 1
 						;;

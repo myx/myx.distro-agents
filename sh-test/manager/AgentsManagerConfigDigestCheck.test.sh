@@ -396,7 +396,7 @@ rigTable="$( { sed -n '/^agentsManagerConfigLabels="/,/"$/p' "$rigInclude" | sed
 	sed -n '/^localManagerInterfaceLabels="/,/"$/p' "$rigInterfaceInclude" | sed -e 's/^localManagerInterfaceLabels="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' )"
 rigCapitals="$( sed -n 's/^agentsManagerConfigLabelCapitals="\(.*\)"$/\1/p' "$rigInclude" )"
 rigNamed(){ ## subject, group, key -- the label the declaration gives a line of that name, by the labeller itself
-	{ printf '%s\n' "$rigTable" ; printf '\034\n' ; printf 'line\t%s\t%s\t%s\tset\tx\n' "$1" "$2" "$3" ; } | LC_ALL=C awk -v capitals="$rigCapitals" -f "$rigHere"/*/AgentsManagerConfigLabels.awk 2> /dev/null | awk -F'\t' '{ print $NF ; }'
+	{ printf '%s\n' "$rigTable" ; printf '\034\n' ; printf 'line\t%s\t%s\t%s\tset\tx\n' "$1" "$2" "$3" ; } | LC_ALL=C awk -v labelCapitals="$rigCapitals" -f "$rigHere"/*/AgentsManagerConfigLabels.awk 2> /dev/null | awk -F'\t' '{ print $NF ; }'
 }
 rigAssert "each subject row ends with its label" "$( awk -F'\t' '$1 == "subject" { printf "%s=%s ", $2, $NF ; }' "$rigTmp/whole" )" "workspace=Workspace_Paths cli=CLI_Presets_and_Tiers systems=Outside_Systems loop=Main_Loop scopes=Scope_Settings interface=Interface_Settings console=Console_Behaviour control=Session_Control "
 rigRun "$rigOp"

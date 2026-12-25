@@ -17,31 +17,31 @@ BEGIN {
 	scanProbe = scanLine ; sub( /^[ \t]+/, "", scanProbe )
 	if ( scanProbe ~ /^#/ ) next
 	## The `board:` prefix of a wait source is no part of the state's name.
-	for ( scanAt = 1 ; scanAt <= scanCount ; scanAt++ ) { gsub( "board:" scanState[scanAt], scanState[scanAt], scanLine ) }
+	for ( scanAt = 1 ; scanAt <= scanCount ; scanAt++ ) { gsub( "board:" scanState[scanAt], scanState[scanAt], scanLine ) ; }
 	## The atoms: each word, and the characters that follow it up to the next word.
 	scanLen = length( scanLine ) ; scanAtoms = 0 ; scanWordNow = ""
 	for ( scanAt = 1 ; scanAt <= scanLen ; scanAt++ ) {
 		scanChar = substr( scanLine, scanAt, 1 )
-		if ( scanChar ~ /[A-Za-z0-9_-]/ ) { scanWordNow = scanWordNow scanChar ; continue }
-		if ( scanWordNow != "" ) { scanAtoms++ ; scanAtom[scanAtoms] = scanWordNow ; scanJoin[scanAtoms] = scanChar ; scanWordNow = "" }
-		else if ( scanAtoms > 0 ) { scanJoin[scanAtoms] = scanJoin[scanAtoms] scanChar }
+		if ( scanChar ~ /[A-Za-z0-9_-]/ ) { scanWordNow = scanWordNow scanChar ; continue ; }
+		if ( scanWordNow != "" ) { scanAtoms++ ; scanAtom[scanAtoms] = scanWordNow ; scanJoin[scanAtoms] = scanChar ; scanWordNow = "" ; }
+		else if ( scanAtoms > 0 ) { scanJoin[scanAtoms] = scanJoin[scanAtoms] scanChar ; }
 	}
-	if ( scanWordNow != "" ) { scanAtoms++ ; scanAtom[scanAtoms] = scanWordNow ; scanJoin[scanAtoms] = "" }
+	if ( scanWordNow != "" ) { scanAtoms++ ; scanAtom[scanAtoms] = scanWordNow ; scanJoin[scanAtoms] = "" ; }
 	scanAt = 1
 	while ( scanAt <= scanAtoms ) {
-		if ( ! ( scanAtom[scanAt] in scanIs ) ) { scanAt++ ; continue }
+		if ( ! ( scanAtom[scanAt] in scanIs ) ) { scanAt++ ; continue ; }
 		## A `|`-family: every member of it must be a state, else the whole family is foreign.
 		if ( scanJoin[scanAt] == "|" ) {
 			scanEnd = scanAt ; scanAllStates = 1
 			while ( scanEnd < scanAtoms && scanJoin[scanEnd] == "|" ) {
 				scanEnd++
-				if ( ! ( scanAtom[scanEnd] in scanIs ) ) { scanAllStates = 0 }
+				if ( ! ( scanAtom[scanEnd] in scanIs ) ) { scanAllStates = 0 ; }
 			}
 			if ( scanAllStates ) {
 				scanRun = scanAtom[scanAt]
-				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { scanRun = scanRun "|" scanAtom[scanStep] }
+				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { scanRun = scanRun "|" scanAtom[scanStep] ; }
 				delete scanRunSeen ; scanRunSeen[scanAtom[scanAt]] = 1 ; scanDiff = 1
-				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { if ( ! ( scanAtom[scanStep] in scanRunSeen ) ) { scanRunSeen[scanAtom[scanStep]] = 1 ; scanDiff++ } }
+				for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { if ( ! ( scanAtom[scanStep] in scanRunSeen ) ) { scanRunSeen[scanAtom[scanStep]] = 1 ; scanDiff++ ; } }
 				if ( scanDiff >= 2 ) printf "%s:%d: %s\n", FILENAME, FNR, scanRun
 			}
 			scanAt = scanEnd + 1
@@ -49,10 +49,10 @@ BEGIN {
 		}
 		## A space-joined run of states, which ends at the first word that is no state.
 		scanEnd = scanAt
-		while ( scanEnd < scanAtoms && scanJoin[scanEnd] == " " && ( scanAtom[scanEnd + 1] in scanIs ) && scanJoin[scanEnd + 1] != "|" ) { scanEnd++ }
+		while ( scanEnd < scanAtoms && scanJoin[scanEnd] == " " && ( scanAtom[scanEnd + 1] in scanIs ) && scanJoin[scanEnd + 1] != "|" ) { scanEnd++ ; }
 		if ( scanEnd > scanAt ) {
 			scanRun = scanAtom[scanAt]
-			for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { scanRun = scanRun " " scanAtom[scanStep] }
+			for ( scanStep = scanAt + 1 ; scanStep <= scanEnd ; scanStep++ ) { scanRun = scanRun " " scanAtom[scanStep] ; }
 			printf "%s:%d: %s\n", FILENAME, FNR, scanRun
 		}
 		scanAt = scanEnd + 1

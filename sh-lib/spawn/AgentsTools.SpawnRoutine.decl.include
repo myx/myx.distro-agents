@@ -67,7 +67,7 @@ AgentsToolsSpawnRoutineResolve(){ ## selector
 ## The file's `requires-session-kind:`; empty where none.
 AgentsToolsSpawnRoutineKindOwn(){ ## routine file path
 	local routineKindLine
-	routineKindLine="$( awk -v headers="requires-session-kind" \
+	routineKindLine="$( awk -v selHeaders="requires-session-kind" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" )"
 	printf '%s\n' "${routineKindLine#requires-session-kind: }"
 }
@@ -95,7 +95,7 @@ AgentsToolsSpawnRoutineMixText(){ ## routine file path
 		cat "$1"
 		return 0
 	fi
-	mixSkips="$( awk -v headers="skips-inherited" \
+	mixSkips="$( awk -v selHeaders="skips-inherited" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" )"
 	mixSkips="${mixSkips#skips-inherited: }"
 	AgentsToolsSpawnRoutineMixSections "$mixKindPath" "$1" "$mixSkips" notes
@@ -213,7 +213,7 @@ AgentsToolsSpawnRoutineMixSections(){ ## kind routine file, routine file, skips-
 
 ## The three roster keys and the preset, named in this one place.
 AgentsToolsSpawnRoutineKeys(){ ## routine file path
-	LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"invitees"$'\034'"preset" \
+	LC_ALL=C awk -v selHeaders="executors"$'\034'"maintainers"$'\034'"invitees"$'\034'"preset" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1"
 }
 
@@ -303,7 +303,7 @@ AgentsToolsSpawnRoutineTeamMemberPresent(){ ## member
 	local presentDir presentValue=""
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	if presentDir="$( AgentsToolsTeamRegistryDirectory "$1" )" ; then
-		presentValue="$( awk -v headers="attendance" \
+		presentValue="$( awk -v selHeaders="attendance" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$presentDir/$1.basic.md" 2> /dev/null )"
 		presentValue="${presentValue#attendance: }"
 		presentValue="${presentValue#"${presentValue%%[![:space:]]*}"}" ; presentValue="${presentValue%"${presentValue##*[![:space:]]}"}"

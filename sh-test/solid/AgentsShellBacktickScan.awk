@@ -13,22 +13,22 @@
 ## line, so an apostrophe in prose flips nothing. `$( )` opens its own quoting context, its close restores the outer.
 ## A file of its own and not inline: the quoting rules are know-how that needs its own syntax check.
 
-function restate() {
+function resetScan() {
 	inDouble = 0 ; inSingle = 0 ; escNext = 0 ; nestDepth = 0 ; tickOpen = 0 ;
 }
 
-function scanLine( lineText,    at, lineLength, oneChar ) {
+function scanLine( lineText,    charAt, lineLength, oneChar ) {
 	lineLength = length( lineText ) ;
-	for ( at = 1 ; at <= lineLength ; at++ ) {
-		oneChar = substr( lineText, at, 1 ) ;
+	for ( charAt = 1 ; charAt <= lineLength ; charAt++ ) {
+		oneChar = substr( lineText, charAt, 1 ) ;
 		if ( escNext == 1 ) { escNext = 0 ; continue ; }
 		if ( inSingle == 0 && oneChar == "\\" ) { escNext = 1 ; continue ; }
 		## A comment opens at a hash that starts a word, and it ends at its own line.
-		if ( inSingle == 0 && inDouble == 0 && nestDepth == 0 && oneChar == "#" && ( at == 1 || substr( lineText, at - 1, 1 ) ~ /[ \t;()|&]/ ) ) { return ; }
+		if ( inSingle == 0 && inDouble == 0 && nestDepth == 0 && oneChar == "#" && ( charAt == 1 || substr( lineText, charAt - 1, 1 ) ~ /[ \t;()|&]/ ) ) { return ; }
 		## A command substitution opens a fresh quoting context.
-		if ( oneChar == "$" && substr( lineText, at + 1, 1 ) == "(" && inSingle == 0 ) {
+		if ( oneChar == "$" && substr( lineText, charAt + 1, 1 ) == "(" && inSingle == 0 ) {
 			savedDouble[nestDepth] = inDouble ; savedSingle[nestDepth] = inSingle ; nestDepth++ ;
-			inDouble = 0 ; inSingle = 0 ; at++ ; continue ;
+			inDouble = 0 ; inSingle = 0 ; charAt++ ; continue ;
 		}
 		if ( oneChar == ")" && nestDepth > 0 && inSingle == 0 && inDouble == 0 ) {
 			nestDepth-- ; inDouble = savedDouble[nestDepth] ; inSingle = savedSingle[nestDepth] ; continue ;
@@ -36,16 +36,16 @@ function scanLine( lineText,    at, lineLength, oneChar ) {
 		if ( oneChar == "\047" && inDouble == 0 ) { inSingle = ( inSingle == 0 ) ? 1 : 0 ; continue ; }
 		if ( oneChar == "\"" && inSingle == 0 ) { inDouble = ( inDouble == 0 ) ? 1 : 0 ; continue ; }
 		if ( oneChar == "`" && inSingle == 0 && inDouble == 1 ) {
-			if ( tickOpen == 0 ) { tickOpen = FNR ; tickAt = at ; }
+			if ( tickOpen == 0 ) { tickOpen = FNR ; tickAt = charAt ; }
 			else {
-				if ( at - tickAt - 1 > 0 ) { printf "%s\t%d\t%s\n", FILENAME, tickOpen, substr( lineText, tickAt + 1, at - tickAt - 1 ) ; }
+				if ( charAt - tickAt - 1 > 0 ) { printf "%s\t%d\t%s\n", FILENAME, tickOpen, substr( lineText, tickAt + 1, charAt - tickAt - 1 ) ; }
 				tickOpen = 0 ;
 			}
 		}
 	}
 }
 
-FNR == 1 { restate() ; }
+FNR == 1 { resetScan() ; }
 
 ## A python or awk file's backticks are its own language's data, not the shell's quoting.
 FILENAME !~ /\.(sh|include)$/ { next ; }

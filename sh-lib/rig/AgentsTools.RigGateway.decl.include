@@ -41,7 +41,7 @@ AgentsToolsRigGatewayOp(){ ## op word, contact id, client id, session id, worksp
 			[ -z "$opToken" ] || printf 'M\t%s\t%s\n' "${opToken%%:*}" "${opToken#*:}"
 		done <<< "${opManifest// /$'\n'}"
 		[ "${#opItems[@]}" -eq 0 ] || printf '%s\0' "${opItems[@]}" | xargs -0 cksum
-	} | LC_ALL=C awk -v root="$MDAT_DATA_ROOT/board/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigBoardFrames.awk"
+	} | LC_ALL=C awk -v boardRoot="$MDAT_DATA_ROOT/board/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigBoardFrames.awk"
 	printf '%s\n' '{"frameOp":"synced","syncSubject":"board"}'
 }
 
@@ -56,7 +56,7 @@ AgentsToolsRigGatewayFrame(){ ## session id, contact id, client id, workspace, o
 	if [ -z "$frId" ] ; then
 		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"
 	elif [ "$frWord" = "http" ] || [ "$frWord" = "sync" ] || [ "$frWord" = "flowSend" ] || [ "$frWord" = "flowFollow" ] ; then
-		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine" | LC_ALL=C awk -v id="$frId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk"
+		AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine" | LC_ALL=C awk -v requestId="$frId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFrameId.awk"
 	else
 		type AgentsToolsRigLedgerRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLedger.decl.include"
 		AgentsToolsRigLedgerRun "$frClient" "$frId" AgentsToolsRigGatewayOp "$frWord" "$frContact" "$frClient" "$frSession" "$frWorkspace" "$frLine"

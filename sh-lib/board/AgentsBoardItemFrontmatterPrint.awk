@@ -13,6 +13,6 @@
 ## simply prints everything from the first `---` to EOF -- not this script's
 ## job to validate frontmatter shape.
 ##
-$0 == "---" { infm++ ; next ; }
-infm == 1 { print ; }
-infm >= 2 { exit ; }
+$0 == "---" { frontFence++ ; next ; }
+frontFence == 1 { print ; }
+frontFence >= 2 { exit ; }

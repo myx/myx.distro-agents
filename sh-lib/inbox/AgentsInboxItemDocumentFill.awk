@@ -10,63 +10,63 @@
 
 ## The leading and trailing blank lines of a multi-line value dropped, its common indentation stripped,
 ## its blank lines kept. A single-line value is returned unchanged.
-function idsClean( v,    lines, n, i, first, last, min, indent, line, out ) {
-	n = split( v, lines, "\n" )
-	first = 1 ; last = n
-	while ( first <= n && lines[first] ~ /^[[:space:]]*$/ ) first++
-	while ( last >= first && lines[last] ~ /^[[:space:]]*$/ ) last--
-	if ( first > last ) return ""
-	min = -1
-	for ( i = first ; i <= last ; i++ ) {
-		if ( lines[i] ~ /^[[:space:]]*$/ ) continue
-		indent = 0
-		while ( indent < length( lines[i] ) && ( substr( lines[i], indent + 1, 1 ) == " " || substr( lines[i], indent + 1, 1 ) == "\t" ) ) indent++
-		if ( min < 0 || indent < min ) min = indent
+function idsClean( idsValue,    idsLines, idsCount, idsAt, idsFirst, idsLast, idsMin, idsIndent, idsLine, idsOut ) {
+	idsCount = split( idsValue, idsLines, "\n" )
+	idsFirst = 1 ; idsLast = idsCount
+	while ( idsFirst <= idsCount && idsLines[idsFirst] ~ /^[[:space:]]*$/ ) idsFirst++
+	while ( idsLast >= idsFirst && idsLines[idsLast] ~ /^[[:space:]]*$/ ) idsLast--
+	if ( idsFirst > idsLast ) return ""
+	idsMin = -1
+	for ( idsAt = idsFirst ; idsAt <= idsLast ; idsAt++ ) {
+		if ( idsLines[idsAt] ~ /^[[:space:]]*$/ ) continue
+		idsIndent = 0
+		while ( idsIndent < length( idsLines[idsAt] ) && ( substr( idsLines[idsAt], idsIndent + 1, 1 ) == " " || substr( idsLines[idsAt], idsIndent + 1, 1 ) == "\t" ) ) idsIndent++
+		if ( idsMin < 0 || idsIndent < idsMin ) idsMin = idsIndent
 	}
-	if ( min <= 0 ) {
-		out = ""
-		for ( i = first ; i <= last ; i++ ) out = out ( i > first ? "\n" : "" ) lines[i]
-		return out
+	if ( idsMin <= 0 ) {
+		idsOut = ""
+		for ( idsAt = idsFirst ; idsAt <= idsLast ; idsAt++ ) idsOut = idsOut ( idsAt > idsFirst ? "\n" : "" ) idsLines[idsAt]
+		return idsOut
 	}
-	out = ""
-	for ( i = first ; i <= last ; i++ ) {
-		line = lines[i]
-		if ( i > first ) out = out "\n"
-		out = out ( line ~ /^[[:space:]]*$/ ? line : substr( line, min + 1 ) )
+	idsOut = ""
+	for ( idsAt = idsFirst ; idsAt <= idsLast ; idsAt++ ) {
+		idsLine = idsLines[idsAt]
+		if ( idsAt > idsFirst ) idsOut = idsOut "\n"
+		idsOut = idsOut ( idsLine ~ /^[[:space:]]*$/ ? idsLine : substr( idsLine, idsMin + 1 ) )
 	}
-	return out
+	return idsOut
 }
 
 ## The slots, read from IDS_SLOTS into slot[name].
-function idsRead( file,    line, key, val, cur, first ) {
-	cur = "" ; first = 1
-	while ( ( getline line < file ) > 0 ) {
-		if ( line ~ /^[a-z][a-z0-9-]*:[[:space:]]*$/ ) {
+function idsRead( idsFile,    idsLine, idsKey, idsVal, idsCur, idsFirst ) {
+	idsCur = "" ; idsFirst = 1
+	while ( ( getline idsLine < idsFile ) > 0 ) {
+		if ( idsLine ~ /^[a-z][a-z0-9-]*:[[:space:]]*$/ ) {
 			## `key:` alone: a multi-line slot, its value the indented lines that follow.
-			key = line ; sub( /:.*$/, "", key )
-			slot[key] = "" ; cur = key ; first = 1
-		} else if ( line ~ /^[a-z][a-z0-9-]*:[[:space:]]/ ) {
+			idsKey = idsLine ; sub( /:.*$/, "", idsKey )
+			idsSlot[idsKey] = "" ; idsCur = idsKey ; idsFirst = 1
+		} else if ( idsLine ~ /^[a-z][a-z0-9-]*:[[:space:]]/ ) {
 			## `key: value`: a single-line slot.
-			key = line ; sub( /:.*$/, "", key )
-			val = line ; sub( /^[a-z][a-z0-9-]*:[[:space:]]*/, "", val )
-			slot[key] = val ; cur = "" ; first = 1
-		} else if ( cur != "" && ( line ~ /^[[:space:]]/ || line ~ /^[[:space:]]*$/ ) ) {
+			idsKey = idsLine ; sub( /:.*$/, "", idsKey )
+			idsVal = idsLine ; sub( /^[a-z][a-z0-9-]*:[[:space:]]*/, "", idsVal )
+			idsSlot[idsKey] = idsVal ; idsCur = "" ; idsFirst = 1
+		} else if ( idsCur != "" && ( idsLine ~ /^[[:space:]]/ || idsLine ~ /^[[:space:]]*$/ ) ) {
 			## an indented or blank line of the open multi-line slot.
-			slot[cur] = slot[cur] ( first ? "" : "\n" ) line ; first = 0
+			idsSlot[idsCur] = idsSlot[idsCur] ( idsFirst ? "" : "\n" ) idsLine ; idsFirst = 0
 		} else {
-			cur = "" ; first = 1
+			idsCur = "" ; idsFirst = 1
 		}
 	}
-	close( file )
-	for ( key in slot ) slot[key] = idsClean( slot[key] )
+	close( idsFile )
+	for ( idsKey in idsSlot ) idsSlot[idsKey] = idsClean( idsSlot[idsKey] )
 }
 
 ## The value the shared filler asks for (AgentsToolingTemplateFill.awk): a slot of the inbox document,
 ## from the slots file, else from an IDS_<name> environment variable. A value with a hyphen in its name
 ## comes from the file only.
-function ttSlot( name ) {
-	if ( name in slot ) return slot[name]
-	if ( ( "IDS_" name ) in ENVIRON ) return ENVIRON["IDS_" name]
+function ttSlot( idsName ) {
+	if ( idsName in idsSlot ) return idsSlot[idsName]
+	if ( ( "IDS_" idsName ) in ENVIRON ) return ENVIRON["IDS_" idsName]
 	return ""
 }
 

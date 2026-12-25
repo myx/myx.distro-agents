@@ -2,8 +2,9 @@
 
 ## Rows of --vault-item-list: name, type, status, done, total, point count, then the points.
 ## A type with no closure form has - in done and total.
+## With typeWord `planning-folder`, a `.backlog.md` file is a backlog and a `.sketch.md` file is a sketch.
 
-BEGIN { FS = "\t"; OFS = "\t" }
+BEGIN { FS = "\t"; OFS = "\t" ; }
 
 function flushFeature() {
 	if (featureId != "" && featureOpen > 0) {
@@ -27,9 +28,9 @@ function emitRow() {
 			}
 	}
 	if (typeWord == "epic-blueprint" || typeWord == "planning")
-		printf "%s\t%s\t%s\t%d\t%d\t%d", docName, typeWord, docStatus, doneCount, doneCount + openCount, pointCount
+		printf "%s\t%s\t%s\t%d\t%d\t%d", docName, docType, docStatus, doneCount, doneCount + openCount, pointCount
 	else
-		printf "%s\t%s\t%s\t-\t-\t%d", docName, typeWord, docStatus, pointCount
+		printf "%s\t%s\t%s\t-\t-\t%d", docName, docType, docStatus, pointCount
 	for (pointIndex = 1 ; pointIndex <= pointCount ; pointIndex++)
 		printf "\t%s", points[pointIndex]
 	printf "\n"
@@ -55,6 +56,14 @@ FNR == 1 {
 	inNext = 0
 	docName = FILENAME
 	sub(/^.*\//, "", docName)
+	docType = typeWord
+	if (typeWord == "planning-folder") {
+		docType = "unknown"
+		if (docName ~ /\.backlog\.md$/)
+			docType = "backlog"
+		else if (docName ~ /\.sketch\.md$/)
+			docType = "sketch"
+	}
 	docStatus = "unknown"
 	inFront = ($0 == "---")
 	if (inFront)

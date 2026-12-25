@@ -215,7 +215,7 @@ AgentsToolsPermissionOriginFloorTools(){
 }
 
 ## rc 0 and `standing-deny` where a deny row of the member covers the call; denies together override allows together.
-AgentsToolsPermissionStandingDenied(){ ## member, tool, natural target
+AgentsToolsPermissionStandingDenied(){ ## member, tool, natural target, [the member's rows, as AgentsToolsGrantsMemberRows prints them, where the caller holds them]
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 	local denyVerb denyGlob denyPattern denyLayer denyRowTool denyRowTarget denyUnset=""
 	while IFS=$'\t' read -r denyVerb denyGlob denyPattern denyLayer ; do
@@ -242,7 +242,7 @@ AgentsToolsPermissionStandingDenied(){ ## member, tool, natural target
 		esac
 		printf 'standing-deny'
 		return 0
-	done <<< "$( AgentsToolsGrantsMemberRows "${MMDAPP:-}" "$1" 2> /dev/null || : )"
+	done <<< "${4-$( AgentsToolsGrantsMemberRows "${MMDAPP:-}" "$1" 2> /dev/null || : )}"
 	return 1
 }
 
@@ -528,7 +528,7 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 			'maintainers: '*) rhMaintainers="${rhLine#maintainers: }" ;;
 			'access-control: '*) rhAllows="$( AgentsToolsPermissionAccessEntries "${rhLine#access-control: }" allow )" ;;
 		esac
-	done <<< "$( LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"access-control" \
+	done <<< "$( LC_ALL=C awk -v selHeaders="executors"$'\034'"maintainers"$'\034'"access-control" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$rhFile" 2>/dev/null )"
 	[ -n "$rhAllows" ] || return 1
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
@@ -617,7 +617,7 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 			'executors: '*) dnExecutors="${dnLine#executors: }" ;;
 			'access-control: '*) dnDenies="$( AgentsToolsPermissionAccessEntries "${dnLine#access-control: }" deny )" ;;
 		esac
-	done <<< "$( LC_ALL=C awk -v headers="executors"$'\034'"access-control" \
+	done <<< "$( LC_ALL=C awk -v selHeaders="executors"$'\034'"access-control" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$dnFile" 2>/dev/null )"
 	[ -n "$dnDenies" ] || return 1
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
@@ -823,7 +823,7 @@ AgentsToolsPermissionSessionHolds(){ ## member, tool, natural target, session id
 ## Prints the layer through which the member holds the call, rc 0; else rc 1.
 AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optional)
 	local holdMember="$1" holdTool="$2" holdTarget="$3" holdSession="${4:-}"
-	local holdRoot holdVerb holdGlob holdPattern holdLayer holdRowTool holdRowTools holdRowTarget holdPurpose holdSandbox="" holdUnset=""
+	local holdRoot holdVerb holdGlob holdPattern holdLayer holdRowTool holdRowTools holdRowTarget holdPurpose holdRows holdSandbox="" holdUnset=""
 	[ -n "$holdMember" ] && [ -n "$holdTool" ] || return 1
 	if AgentsToolsPermissionIsHumanOwner "$holdMember" ; then
 		printf 'human-owner'
@@ -846,8 +846,11 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 			holdSandbox=1 ; break
 		done <<< "$( AgentsToolsPermissionFloorRoots "$MMDAPP" "$holdMember" read "$holdSession" )"
 	fi
+	## The member's rows of the index, read once for the deny pass and the walk below.
+	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+	holdRows="$( AgentsToolsGrantsMemberRows "${MMDAPP:-}" "$holdMember" 2> /dev/null || : )"
 	## The member's deny rows win over every layer but an approved set of the session or task.
-	[ -n "$holdSandbox" ] || ! AgentsToolsPermissionStandingDenied "$holdMember" "$holdTool" "$holdTarget" > /dev/null \
+	[ -n "$holdSandbox" ] || ! AgentsToolsPermissionStandingDenied "$holdMember" "$holdTool" "$holdTarget" "$holdRows" > /dev/null \
 		|| AgentsToolsPermissionSetCovers "$holdMember" "$holdTool" "$holdTarget" "$holdSession" > /dev/null || return 1
 	## A routine's deny rows win over every layer below, the routine's allows and the session grants included.
 	[ -n "$holdSandbox" ] || ! AgentsToolsPermissionRoutineDenies "$holdMember" "$holdTool" "$holdTarget" "$holdSession" || return 1
@@ -906,7 +909,7 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 				AgentsToolsGrantsCovers "$holdGlob" "$holdPattern" "$holdTarget" || continue
 				printf '%s' "$holdLayer"
 				return 0
-			done <<< "$( AgentsToolsGrantsMemberRows "${MMDAPP:-}" "$holdMember" 2> /dev/null || : )"
+			done <<< "$holdRows"
 			## (a) the floor's files the index cannot hold: the session's own sandbox
 			case "$agentsPermissionFileTools" in
 				*" $holdTool "*)

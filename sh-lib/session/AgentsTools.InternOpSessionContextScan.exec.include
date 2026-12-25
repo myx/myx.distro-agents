@@ -589,7 +589,7 @@ case "$1" in
 				parkedDate="" ; parkedTitle=""
 				while IFS= read -r parkedLine ; do
 					case "$parkedLine" in 'recheck-date: '*) parkedDate="${parkedLine#recheck-date: }" ;; 'title: '*) parkedTitle="${parkedLine#title: }" ;; esac
-				done <<< "$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile" )"
+				done <<< "$( LC_ALL=C awk -v selTitle=1 -v selCap=0 -v selHeaders=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile" )"
 				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 				parkedEpoch="$( AgentsToolsBoardStatesItemEpoch "$parkedDate" )"
 				case "$parkedEpoch" in
@@ -612,7 +612,7 @@ case "$1" in
 			if [ ${#headerFilters[@]} -eq 0 ] ; then
 				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk" "$itemFile"
 			else
-				LC_ALL=C awk -v title=1 -v cap="${MDAT_SCAN_HEADER_CAP:-0}" -v headers="$headersJoined" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile"
+				LC_ALL=C awk -v selTitle=1 -v selCap="${MDAT_SCAN_HEADER_CAP:-0}" -v selHeaders="$headersJoined" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile"
 			fi
 			## The run each blocked-on of a blocked or parked item names: one line a run, read above.
 			if [ -n "$blockRunText" ] ; then

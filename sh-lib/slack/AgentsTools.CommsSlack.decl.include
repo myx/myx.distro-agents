@@ -126,7 +126,7 @@ AgentsToolsCommsSlack(){
 }
 ## Whether Slack ts $1 is newer than $2: compared as seconds and microseconds, since a double cannot order them.
 AgentsToolsCommsSlackTsNewerThan(){
-	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsSlackTsNewerThan.awk"
+	LC_ALL=C awk -v candidateTs="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsSlackTsNewerThan.awk"
 }
 ## Runs a read in the background and ends it when our caller has gone or the bound passes; rc 1 then, said (MAGIC.md).
 AgentsToolsCommsSlackReadBounded(){ ## output file, error file, then the command and its arguments

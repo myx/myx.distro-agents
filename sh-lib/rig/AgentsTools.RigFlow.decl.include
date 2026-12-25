@@ -119,7 +119,7 @@ AgentsToolsRigFlowFollow(){ ## contact id, client id, session id, workspace, fra
 			if [ "$followSent" -eq 0 ] && [ -n "$followSlept" ] ; then
 				followGate="$( AgentsToolsRigSessionRequest "$3" )" || { printf '{"frameOp":"denied","refuseCode":"%s"}\n' "$followGate" ; return 0 ; }
 			fi
-			LC_ALL=C awk -v number="$followNumber" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowFrame.awk" < "$followFile" || continue
+			LC_ALL=C awk -v flowNumber="$followNumber" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigFlowFrame.awk" < "$followFile" || continue
 			followSent=$(( followSent + 1 ))
 		done
 		[ "$followSent" -eq 0 ] && [ "$SECONDS" -lt "$followUntil" ] || break

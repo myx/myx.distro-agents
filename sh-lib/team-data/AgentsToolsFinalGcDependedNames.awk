@@ -7,17 +7,17 @@
 		if (itemLine == "---") { fmDepth++ ; if (fmDepth >= 2) { break ; } ; continue ; } ;
 		if (fmDepth != 1) { continue ; } ;
 		if (itemLine !~ /^blocked-by: |^spawned-by: /) { continue ; } ;
-		value = itemLine ;
-		sub(/^blocked-by: |^spawned-by: /, "", value) ;
-		sub(/^\[/, "", value) ;
-		sub(/\]$/, "", value) ;
-		count = split(value, parts, ",") ;
-		for (i = 1 ; i <= count ; i++) {
-			name = parts[i] ;
-			gsub(/^[ \t]+|[ \t]+$/, "", name) ;
-			if (name == "") { continue ; }
-			if (name !~ /\.md$/) { name = name ".md" ; }
-			print name ;
+		depValue = itemLine ;
+		sub(/^blocked-by: |^spawned-by: /, "", depValue) ;
+		sub(/^\[/, "", depValue) ;
+		sub(/\]$/, "", depValue) ;
+		depCount = split(depValue, depParts, ",") ;
+		for (depAt = 1 ; depAt <= depCount ; depAt++) {
+			depName = depParts[depAt] ;
+			gsub(/^[ \t]+|[ \t]+$/, "", depName) ;
+			if (depName == "") { continue ; }
+			if (depName !~ /\.md$/) { depName = depName ".md" ; }
+			print depName ;
 		}
 	} ;
 	close(itemPath) ;

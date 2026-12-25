@@ -13,10 +13,10 @@
 ## An `edit` row takes the root of the `msg` row of the same message in the same file.
 ## the caller reads it whole by a line, and it is the caller that undoes the escapes where a body is written. LC_ALL=C.
 
-function stamp(ts,   ms, dayCount, secOfDay, eraValue, dayOfEra, yearOfEra, yearValue, dayOfYear, monthPrime, dayValue, monthValue) {
-	ms = int(ts * 1000)
-	dayCount = int(ms / 86400000) + 719468
-	secOfDay = int((ms % 86400000) / 1000)
+function CommsTransferEventsStamp(CommsTransferEventsTs,   CommsTransferEventsMs, dayCount, secOfDay, eraValue, dayOfEra, yearOfEra, yearValue, dayOfYear, monthPrime, dayValue, monthValue) {
+	CommsTransferEventsMs = int(CommsTransferEventsTs * 1000)
+	dayCount = int(CommsTransferEventsMs / 86400000) + 719468
+	secOfDay = int((CommsTransferEventsMs % 86400000) / 1000)
 	eraValue = int(dayCount / 146097)
 	dayOfEra = dayCount - eraValue * 146097
 	yearOfEra = int((dayOfEra - int(dayOfEra / 1460) + int(dayOfEra / 36524) - int(dayOfEra / 146096)) / 365)
@@ -29,43 +29,43 @@ function stamp(ts,   ms, dayCount, secOfDay, eraValue, dayOfEra, yearOfEra, year
 	return sprintf("%04d%02d%02dT%02d%02dZ", yearValue, monthValue, dayValue, int(secOfDay / 3600), int((secOfDay % 3600) / 60))
 }
 
-function esc(value) {
-	gsub(/\r/, "", value)
-	gsub(/\t/, "\\036", value)
-	gsub(/\n/, "\\037", value)
-	return value
+function CommsTransferEventsEsc(CommsTransferEventsValue) {
+	gsub(/\r/, "", CommsTransferEventsValue)
+	gsub(/\t/, "\\036", CommsTransferEventsValue)
+	gsub(/\n/, "\\037", CommsTransferEventsValue)
+	return CommsTransferEventsValue
 }
 
 BEGIN {
 	FS = "\t"
-	channel = target
-	sub(/:.*/, "", channel)
-	direct = (target ~ /^D/)
-	greatest = ""
+	CommsTransferEventsChannel = CommsTransferEventsTarget
+	sub(/:.*/, "", CommsTransferEventsChannel)
+	CommsTransferEventsDirect = (CommsTransferEventsTarget ~ /^D/)
+	CommsTransferEventsGreatest = ""
 }
 
 NF < 16 { next ; }
 
 {
 	if ($2 == "msg" && $10 ~ /^[0-9]+\.[0-9]+$/) rootOf[$3] = $10
-	if (greatest == "" || $1 > greatest) greatest = $1
-	if ($1 <= pointer) next
+	if (CommsTransferEventsGreatest == "" || $1 > CommsTransferEventsGreatest) CommsTransferEventsGreatest = $1
+	if ($1 <= CommsTransferEventsPointer) next
 	if ($2 != "msg" && $2 != "edit") next
 	if ($4 == myId) next
 	if ($4 != "" && index(teamIds, " " $4 " ") > 0) next
-	text = $7
+	CommsTransferEventsText = $7
 	if ($16 != "") {
-		text = ""
-		while ((getline one < (dir "/" $16)) > 0) text = (text == "" ? one : text "\n" one)
-		close(dir "/" $16)
-		text = esc(text)
+		CommsTransferEventsText = ""
+		while ((getline CommsTransferEventsOne < (CommsTransferEventsDir "/" $16)) > 0) CommsTransferEventsText = (CommsTransferEventsText == "" ? CommsTransferEventsOne : CommsTransferEventsText "\n" CommsTransferEventsOne)
+		close(CommsTransferEventsDir "/" $16)
+		CommsTransferEventsText = CommsTransferEventsEsc(CommsTransferEventsText)
 	}
-	if (!direct && index(text, "<@" myId ">") == 0) next
-	root = $10
-	if (root !~ /^[0-9]+\.[0-9]+$/) root = ($3 in rootOf) ? rootOf[$3] : "-"
-	printf "MSG\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", $1, $3, channel, stamp($3), root, ($4 == "" ? "-" : $4), text
+	if (!CommsTransferEventsDirect && index(CommsTransferEventsText, "<@" myId ">") == 0) next
+	CommsTransferEventsRoot = $10
+	if (CommsTransferEventsRoot !~ /^[0-9]+\.[0-9]+$/) CommsTransferEventsRoot = ($3 in rootOf) ? rootOf[$3] : "-"
+	printf "MSG\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", $1, $3, CommsTransferEventsChannel, CommsTransferEventsStamp($3), CommsTransferEventsRoot, ($4 == "" ? "-" : $4), CommsTransferEventsText
 }
 
 END {
-	if (greatest != "") printf "LAST\t%s\n", greatest
+	if (CommsTransferEventsGreatest != "") printf "LAST\t%s\n", CommsTransferEventsGreatest
 }

@@ -16,22 +16,22 @@ BEGIN {
 	if ( !iters ) iters = 20000
 	if ( !seed ) seed = 1
 	if ( !alpha ) alpha = 0.05
-	if ( nArm < 2 ) { print "⛔ ERROR: -v arms names fewer than two arms" ; bad = 1 ; exit 1 }
+	if ( nArm < 2 ) { print "⛔ ERROR: -v arms names fewer than two arms" ; bad = 1 ; exit 1 ; }
 }
-/^#/ || NF == 0 { next }
-NF != 9 || $7 + 0 <= 0 || $9 + 0 <= 0 { printf "⛔ ERROR: line %d is not a run: %s\n", NR, $0 ; bad = 1 ; next }
+/^#/ || NF == 0 { next ; }
+NF != 9 || $7 + 0 <= 0 || $9 + 0 <= 0 { printf "⛔ ERROR: line %d is not a run: %s\n", NR, $0 ; bad = 1 ; next ; }
 {
 	model = $1 ; scen = $2 ; arm = $3 ; mark = $5
-	if ( !( model in seenModel ) ) { seenModel[model] = 1 ; modelName[++nModel] = model }
-	if ( !( scen in seenScen ) ) { seenScen[scen] = 1 ; scenName[++nScen] = scen }
+	if ( !( model in seenModel ) ) { seenModel[model] = 1 ; modelName[++nModel] = model ; }
+	if ( !( scen in seenScen ) ) { seenScen[scen] = 1 ; scenName[++nScen] = scen ; }
 	total[model, arm]++
 	key = model SUBSEP scen SUBSEP arm
 	if ( mark != "-" ) {
 		marked[model, arm]++ ; markKind[model, arm, mark]++
-		if ( !( mark in seenMark ) ) { seenMark[mark] = 1 ; markName[++nMark] = mark }
+		if ( !( mark in seenMark ) ) { seenMark[mark] = 1 ; markName[++nMark] = mark ; }
 	}
 	leftOut = ( mark != "-" && mark != "cut" )
-	if ( leftOut ) { hasLeftOut[model, arm] = 1 ; take( "asFailed", key, 0, 0 ) ; next }
+	if ( leftOut ) { hasLeftOut[model, arm] = 1 ; take( "asFailed", key, 0, 0 ) ; next ; }
 	if ( mark == "cut" ) hasCut[model, arm] = 1
 	else take( "noCut", key, $6 / $7, $8 / $9 )
 	take( "main", key, $6 / $7, $8 / $9 ) ; take( "asFailed", key, $6 / $7, $8 / $9 )
@@ -39,10 +39,10 @@ NF != 9 || $7 + 0 <= 0 || $9 + 0 <= 0 { printf "⛔ ERROR: line %d is not a run:
 }
 
 ## a run's two scores, kept under one way of counting: main, asFailed (left-out runs as failures) or noCut
-function take( way, key, c, n,   i ) { i = ++count[way, key] ; value[way, "critical", key, i] = c ; value[way, "normal", key, i] = n }
+function take( way, key, c, n,   i ) { i = ++count[way, key] ; value[way, "critical", key, i] = c ; value[way, "normal", key, i] = n ; }
 
-function magnitude( x ) { return x < 0 ? -x : x }
-function ways( n, k,   i, out ) { out = 1 ; for ( i = 1 ; i <= k ; i++ ) { out = out * ( n - k + i ) / i ; if ( out > 1e12 ) return 1e12 } return out }
+function magnitude( x ) { return x < 0 ? -x : x ; }
+function ways( n, k,   i, out ) { out = 1 ; for ( i = 1 ; i <= k ; i++ ) { out = out * ( n - k + i ) / i ; if ( out > 1e12 ) return 1e12 ; } return out ; }
 
 ## the comparison of one arm with the baseline on one metric, under one way of counting the runs
 function compare( model, base, other, metric, way,   s, strata, kb, ko, i, j, m, it, pool, size, baseSize, at, obs, sumBase, sumAll, space, spread, t, hits, tmp ) {
@@ -61,12 +61,12 @@ function compare( model, base, other, metric, way,   s, strata, kb, ko, i, j, m,
 		total_[strata] = sumAll
 		obs += ( sumAll - sumBase ) / j - sumBase / m
 	}
-	if ( !strata ) { result["diff"] = 0 ; result["p"] = 1 ; result["verdict"] = "no scenario run by both arms" ; return }
+	if ( !strata ) { result["diff"] = 0 ; result["p"] = 1 ; result["verdict"] = "no scenario run by both arms" ; return ; }
 	obs /= strata
 	result["diff"] = obs
 	## the smallest two sided p this design can reach: above alpha, no result of it could be told from noise
-	if ( 2 / space > alpha ) { result["p"] = 1 ; result["verdict"] = "too few runs to tell" ; return }
-	if ( !spread || magnitude( obs ) < 1e-9 ) { result["p"] = 1 ; result["verdict"] = "no difference" ; return }
+	if ( 2 / space > alpha ) { result["p"] = 1 ; result["verdict"] = "too few runs to tell" ; return ; }
+	if ( !spread || magnitude( obs ) < 1e-9 ) { result["p"] = 1 ; result["verdict"] = "no difference" ; return ; }
 	srand( seed ) ; hits = 0
 	for ( it = 1 ; it <= iters ; it++ ) {
 		t = 0
@@ -94,7 +94,7 @@ function otherWay( model, base, other, metric, way, words, verdict ) {
 
 END {
 	if ( bad ) exit 1
-	if ( !nModel ) { print "⛔ ERROR: no run to compare" ; exit 1 }
+	if ( !nModel ) { print "⛔ ERROR: no run to compare" ; exit 1 ; }
 	metricName[1] = "critical" ; metricName[2] = "normal"
 	for ( mi = 1 ; mi <= nModel ; mi++ ) {
 		model = modelName[mi]
@@ -107,7 +107,7 @@ END {
 			else printf " no clean run \n"
 			for ( s = 1 ; s <= nScen ; s++ ) {
 				key = model SUBSEP scenName[s] SUBSEP arm ; got = count["main", key] + 0 ; if ( !got ) continue
-				c = 0 ; n = 0 ; for ( i = 1 ; i <= got ; i++ ) { c += value["main", "critical", key, i] ; n += value["main", "normal", key, i] }
+				c = 0 ; n = 0 ; for ( i = 1 ; i <= got ; i++ ) { c += value["main", "critical", key, i] ; n += value["main", "normal", key, i] ; }
 				printf "    %s runs=%d critical=%.3f normal=%.3f\n", scenName[s], got, c / got, n / got
 			}
 		}
