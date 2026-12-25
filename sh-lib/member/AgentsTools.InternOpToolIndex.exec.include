@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpToolIndex.exec.include -- the tool index: `--intern-op-tool-index` writes

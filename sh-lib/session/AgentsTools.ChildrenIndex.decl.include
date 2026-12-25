@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ChildrenIndex.decl.include -- the repair of each parent session's list of its
 ## children, .local/agents/children/<parent-spawn-id>, and of the mark

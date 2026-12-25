@@ -41,7 +41,7 @@ rigTesting "$rigTmp/o1" --run-oldest-untested
 rigFile="$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/o1.out" ).request"
 rigAssert "it enqueues the oldest registered test, by the console user, no-wait, with its reason" \
 	"$rigRc $( rigField "$rigFile" test ) $( rigField "$rigFile" by ) $( rigField "$rigFile" priority ) $( rigField "$rigFile" why )" \
-	"0 RigOne user-console no-wait the oldest untested test of the testbed"
+	"0 RigOne user-${USER:-console} no-wait the oldest untested test of the testbed"
 rigTools "$rigTmp/d1" --retest-drain
 
 echo "-- 3. the next call enqueues the next oldest once the first has passed --"

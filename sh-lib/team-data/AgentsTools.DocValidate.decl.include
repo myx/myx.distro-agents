@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DocValidate.decl.include -- the functions of the ONE validator of a document (`--intern-doc-validate`,
@@ -21,7 +20,6 @@
 ## line. A reporting fault the write introduced is said and the write goes on. Both are the same row, said the same way.
 ## An inbox item asks its frontmatter block on a create. Asked `whole`, the inbox writer's gate asks it and the required keys at every write.
 ##
-
 
 ## One fault row: the rows a rule set prints are its faults, one line each.
 AgentsToolsDocValidate(){ ## file as shown, line, rule, text

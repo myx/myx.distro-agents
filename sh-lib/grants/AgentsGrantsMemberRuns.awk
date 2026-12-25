@@ -1,7 +1,10 @@
-## Takes the spawned-sessions registry and -v memberName; gives `run TAB <spawn id> TAB <item> TAB <coworking session, or ->` for each run of
+## Takes the spawned-sessions registry, -v memberName and -v spawnedDir (the sandboxes folder); gives `run TAB <run id, the name of its record and store> TAB <item> TAB <coworking session, or ->` for each run of
 ## that member that works an item. The coworking session reads `-` where one of these very runs started it.
 $5 == memberName && $18 != "-" {
-	spawnId = $8 ; itemName = $18 ; sessionId = $2 ;
+	## A restarted run keeps its session's own name for its record and store, its spawn id being new: the record that exists names the run.
+	recordPath = spawnedDir "/" $1 "/" $8 ".spawn.md" ;
+	spawnId = ( ( getline recordProbe < recordPath ) >= 0 ) ? $8 : $2 ; close( recordPath ) ;
+	itemName = $18 ; sessionId = $2 ;
 	runList[++runCount] = spawnId ; runItem[spawnId] = itemName ; runSession[spawnId] = sessionId ;
 }
 END {

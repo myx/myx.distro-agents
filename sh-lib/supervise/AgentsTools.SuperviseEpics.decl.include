@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseEpics.decl.include -- `--supervise-epics [--workspace <path>] [--member <name>]`: the Decisions of a rig's active epics, the

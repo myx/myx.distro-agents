@@ -161,7 +161,7 @@ rigRefusal(){ ## run name, timeout command or "", tool name, raw arguments -- th
 		MMDAPP="$rigProj" MDLT_ORIGIN="$rigTmp/origin" harnessScratch="$refusalDir" HARNESS_SELF_NAME=rig
 		harnessSessionId='rig-session'
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
-		harnessTimeoutCmd="$2"
+		harnessTimeoutCmd="$2" harnessFromContext=""
 		harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound=""
 		eval "$rigLift"
 		. "$rigLib/harness/AgentsHarnessHooks.sh" 2> "$refusalDir/source.err"

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineStack.decl.include -- the routine stack a session records: the frames a start records, the one line its opening post shows, and the moves that change them. A frame is one routine in one state: `pending`, `open`, `current`, `done` or `skipped`. A move writes the frames back, appends one line of its own, `routine-stack-<verb>: <routine> by: <who> reason: <why>`, and posts it into the session's event-track thread. Function-only.

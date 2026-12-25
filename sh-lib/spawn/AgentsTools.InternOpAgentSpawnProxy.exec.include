@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Prose: MAGIC.md, "sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include".
 
 agentsSpawnTrackedItemOption="--tracked-item"

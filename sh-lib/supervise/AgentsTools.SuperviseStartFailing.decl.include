@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseStartFailing.decl.include -- the scan's `start-failing` kind: a session whose runs keep failing to start.
@@ -16,8 +15,8 @@
 ## `last` is the age of its newest failed start, `why` the first error line of that run's log.
 ## The table is the scan's own: `<sandbox> <name> <written> <spawn-id> <session-id> <owner> <status> ...`, TAB-separated.
 AgentsToolsSuperviseStartFailing(){ ## workspace, now, table
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	local failWs="$1" failNow="$2" failRow failSid failMember failCount failAge failSpid failLog failWhy
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	while IFS=' ' read -r failSid failMember failCount failAge failSpid ; do
 		[ -n "$failSid" ] || continue
 		## The run's log through the session store's own reader, in the scanned workspace.

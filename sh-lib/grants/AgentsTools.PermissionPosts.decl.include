@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.PermissionPosts.decl.include -- what a refusal and its answer say, to the member and on the event track.
@@ -12,7 +11,7 @@
 ## never differ.
 AgentsToolsPermissionPosts(){
 	local whereHost whereWorkspace="${MMDAPP%/}"
-	whereHost="$( hostname -s 2>/dev/null )" || :
+	whereHost="$( hostname -s 2> /dev/null )" || :
 	whereWorkspace="${whereWorkspace##*/}"
 	printf 'host: %s\n' "${whereHost:-unknown}"
 	printf 'workspace: %s\n' "${whereWorkspace:-unknown}"
@@ -24,15 +23,7 @@ AgentsToolsPermissionPosts(){
 ## is a copy of the other. It stands there between `How to ask: ` and the
 ## sentence ` The details follow.` Nothing is printed where the declaration carries none.
 AgentsToolsPermissionAskPractice(){
-	LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) {
-			practiceFrom = index( $0, "How to ask: (1) " ) ; practiceTo = index( $0, " The details follow." ) ;
-			if ( practiceFrom && practiceTo > practiceFrom ) {
-				practiceText = substr( $0, practiceFrom + 12, practiceTo - practiceFrom - 12 ) ;
-				for ( practiceNo = 2 ; practiceNo <= 9 ; practiceNo++ ) { gsub( " \\(" practiceNo "\\) ", "\n(" practiceNo ") ", practiceText ) ; }
-				print practiceText ;
-			}
-			exit ;
-		}' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" 2> /dev/null || :
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionAskPractice.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" 2> /dev/null || :
 }
 
 ## What a refused call is told after its refusal id: that a refusal is no verdict and which
@@ -83,13 +74,13 @@ AgentsToolsPermissionEventTrack(){ ## member, session id, --intern-op-event-trac
 ## name). One post per answer, never for a grant read or used. Never fails its caller: a
 ## post that does not happen is one stderr warning, and nothing is printed to stdout.
 AgentsToolsPermissionAnswerPost(){ ## kind (grant|denial), member whose call it was, session dir, session id, refusal or grant id, tool, target, answered by, scope (grant only; may be empty), who was asked (may be empty), what it is about where no one call is (may be empty)
-	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	local answerBy="$8" answerByName answerAsked="${10:-}" answerAskedName answerWhere
 	[ -n "$3" ] && [ -d "$3" ] || {
 		echo "⚠️ WARNING: $MDSC_CMD: the $1 has no session store to track it in, so it was NOT posted to event-track" >&2
 		return 0
 	}
+	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	answerByName="$( AgentsToolsPermissionPartyName "$answerBy" )"
 	answerAskedName="$( AgentsToolsPermissionPartyName "$answerAsked" )"
 	## Who was asked is said only where it is not who answered.
@@ -112,6 +103,6 @@ AgentsToolsPermissionPartyName(){ ## member name or Slack account id (may be emp
 	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	partyName="$( AgentsToolsSlackIdentitiesSlackIdentityMember "$1" )" || :
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	[ -n "$partyName" ] || [ "$1" != "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2>/dev/null )" ] || partyName="human-owner"
+	[ -n "$partyName" ] || [ "$1" != "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" ] || partyName="human-owner"
 	printf '%s' "${partyName:-$1}"
 }

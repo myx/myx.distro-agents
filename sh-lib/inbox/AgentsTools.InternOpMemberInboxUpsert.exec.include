@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpMemberInboxUpsert.exec.include -- the
@@ -14,7 +13,6 @@
 ## incoming/, or in processed/ too with --include-processed, and moved when its stamp
 ## changes its folder.
 ##
-
 
 case "$1" in
 
@@ -249,12 +247,12 @@ case "$1" in
 			openFrontmatter="true"
 		fi
 		if [ "$existedBefore" = "false" ] && [ "$openFrontmatter" = "false" ] ; then
-			[ -n "$fromMember" ] && AgentsToolsBareName "$fromMember" "MDAT_SPAWN_AGENT" member-inbox-upsert 2>/dev/null || fromMember=""
+			[ -n "$fromMember" ] && AgentsToolsBareName "$fromMember" "MDAT_SPAWN_AGENT" member-inbox-upsert 2> /dev/null || fromMember=""
 			## With no session spawned the writer is the team member every operation reads (AgentsToolsCommonOptions): the acting member, a root session's own, else user-<account>; with none, the gate refuses the item.
 			if [ -z "$fromMember" ] && [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
 				type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include" || { set +e ; return 1 ; }
 				fromMember="$( AgentsToolsCommonOptions )"
-				AgentsToolsBareName "$fromMember" "the team member" member-inbox-upsert 2>/dev/null || fromMember=""
+				AgentsToolsBareName "$fromMember" "the team member" member-inbox-upsert 2> /dev/null || fromMember=""
 			fi
 			type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 			createType="$( AgentsToolsItemNameType "$itemName" )"

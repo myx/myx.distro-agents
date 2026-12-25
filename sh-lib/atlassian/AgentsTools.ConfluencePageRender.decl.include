@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ConfluencePageRender.decl.include -- `--confluence-page-render`: one Confluence page body,

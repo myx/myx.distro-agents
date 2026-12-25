@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsAccess.decl.include -- what a contact may ask for, read from the permission model's chain: standing grants, access, escalation and an allow.
@@ -10,8 +9,8 @@
 ## `contact:<tool>:<target>:<granted by>:<time>` joins the `allows:` of the record, the way a task grant's joins its board item's, and one dated log
 ## line says what it allows. An entry for the same tool, target and signer is there once. The permission model reads the key, never this file.
 AgentsToolsContactsAccessAllowAdd(){ ## id, entry, the natural target (for the log line)
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local allowId="$1" allowEntry="$2" allowNatural="$3" allowFile allowKey allowTool allowRest allowBy
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsContactsRecord allow-add || return 1
@@ -34,10 +33,10 @@ AgentsToolsContactsAccessAllowAdd(){ ## id, entry, the natural target (for the l
 ## Takes the standing grants of a contact for one tool and target out of its `allows:`, the entries of every signer, and says so in one dated log line. The
 ## target is the natural one, as the list shows it. rc 1 for a contact not recorded or an entry none holds, the record left as it was.
 AgentsToolsContactsAccessAllowRemove(){ ## id, tool, natural target
+	local removeFile removeRest removeEntry removeParts removeTool removeTarget removeKept="" removeCount=0 removeBy
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	type AgentsToolsPermissionUnescapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-	local removeFile removeRest removeEntry removeParts removeTool removeTarget removeKept="" removeCount=0 removeBy
 	AgentsToolsContactsRecord allow-remove || return 1
 	removeFile="$contactsPersons/$1.md"
 	[ -f "$removeFile" ] || return 1
@@ -104,7 +103,6 @@ AgentsToolsContactsAccess(){ ## the operation, its arguments...
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsContactsRecordSlug "$accId" || { echo "$MDSC_CMD: ⛔ ERROR: $accOp: <id> is a contact's id, lowercase letters, digits and hyphens: $accId" >&2 ; return 1 ; }
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsContactsRecord "$accOp" || return 1
 	[ -f "$contactsPersons/$accId.md" ] || { echo "$MDSC_CMD: ⛔ ERROR: $accOp: no contact $accId is recorded -- find one with --find-contact <value>" >&2 ; return 1 ; }
 	if [ -n "$accTool$accTarget" ] ; then
@@ -125,8 +123,8 @@ AgentsToolsContactsAccess(){ ## the operation, its arguments...
 ## it, and the text of the template says the one call that asks him, the permission request of the existing escalation path (RequestPermission on that
 ## refusal): no second filing is made here. His answer is the escalation apply's, signed by whoever answered: for the session, or for the contact.
 AgentsToolsContactsAccessEscalate(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local escOp="$1" escId="${2:-}" escTool="" escTarget="" escAsked="" escSession="" escBy escRefusal escName escText
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	[ -n "$escId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $escOp: syntax is <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]" >&2 ; return 1 ; }
 	shift 2
 	while [ $# -gt 0 ] ; do
@@ -174,8 +172,8 @@ AgentsToolsContactsAccessEscalate(){ ## the operation, its arguments...
 ## the refusal's permission request (RequestPermission), applied by the escalation apply and signed by whoever answered. Refused for a refusal that is not
 ## recorded for this contact.
 AgentsToolsContactsAccessAllow(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local allowOp="$1" allowId="${2:-}" allowSession="" allowRefusal="" allowKind="" allowBy allowRecord allowOut allowRc=0 allowTool allowTarget
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	[ -n "$allowId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $allowOp: syntax is <id> --session-id <id> --refusal-id <id> --kind session|contact" >&2 ; return 1 ; }
 	shift 2
 	while [ $# -gt 0 ] ; do

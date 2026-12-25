@@ -282,6 +282,7 @@ rigAllowsLines(){ ## item path -- its frontmatter allows: lines
 rigSetItem="$rigData/board/running/task-set.md"
 printf -- '---\nstatus: task\nowner: keeper-d\n---\n\n# Task\n' > "$rigSetItem"
 rigSpawn sb-s s-set keeper-d
+rigRun --make-agents-indices ; [ "$rigRc" = 0 ] || rigRefuse "--make-agents-indices failed in the rig: $( LC_ALL=C grep -m3 -e ERROR -e WARNING "$rigTmp/err" )"
 mkdir -p "$rigMain/.local/agents/pending"
 printf 'scope: task\nitem: task-set\nsession-id: s-set\nparticipants: keeper-d\nentry: Write:%s\n' "$rigTmp/rw-dir/sub/s.txt" > "$rigMain/.local/agents/pending/set-ask-rig.set"
 rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetApply set-ask-rig human-owner > "$rigTmp/helper.in"
@@ -302,6 +303,7 @@ echo "-- 9. a session pass: a keeper passes what it holds to a participant, for 
 rigSpawn sb-cw s-cw keeper-d
 mkdir -p "$rigMain/.local/agents/spawned/sb-cwt/output"
 printf -- '---\nsession-id: s-cw\nspawn-id: s-cw-t\nowner: magic-tester\nstatus: spawn-started\n---\n\n# Spawn session\n' > "$rigMain/.local/agents/spawned/sb-cwt/s-cw-t.spawn.md"
+rigRun --make-agents-indices ; [ "$rigRc" = 0 ] || rigRefuse "--make-agents-indices failed in the rig: $( LC_ALL=C grep -m3 -e ERROR -e WARNING "$rigTmp/err" )"
 for rigName in rw-dir/p.md rw-dir/q.md ; do printf 'rig-seed %s\n' "$rigName" > "$rigTmp/$rigName" ; done
 rigAssert "control: the tester does not write there unpassed"  "$( rigWrite magic-tester s-cw-t "$rigTmp/rw-dir/p.md" )" refused
 RIG_AGENT=keeper-d RIG_SESSION=s-cw

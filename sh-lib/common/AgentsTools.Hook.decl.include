@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Hook.decl.include -- the event hook between layers: a lower layer signals upward only

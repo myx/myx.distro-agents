@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.CommonOptionsCommonOrigin.decl.include -- the origin --tooling-origin names and whether a member session may run from it, read only by a call that names one. Sourced, never run.
 

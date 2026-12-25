@@ -210,9 +210,9 @@ rigAssert "addressed by name from inside our team, a client has no Slack account
 rigRun --slack-read --team-member client-acme CACME00001 --oldest 1
 rigAssert "a conversation of the other organisation named with no marker in a --member- operation is looked for in our own Slack, by our team's bot" "$( rigTokens conversations.history )$( rigTheirs )" "rig-bot-token-HERE 0"
 rigRun --slack-delete-message --team-member client-acme CACME00001:1700000001.000101
-rigAssert "and where it is not found there, the error says the side the call was on, and how the other organisation is reached" "$( rigN "$rigTmp/err" "THIS CALL USED the Slack here.slack.invalid, by the settings of the workspace $rigWork/ws-here (the workspace this operation runs in) -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation or for a client:<addressee> address" )" 1
+rigAssert "and where it is not found there, the error says the side the call was on, and how the other organisation is reached" "$( rigN "$rigTmp/err" "THIS CALL USED the Slack here.slack.invalid, by the settings of the workspace $rigWork/ws-here (the workspace this operation runs in) -- this call is on our own organisation’s side, where client-acme has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation or for a client:<addressee> address" )" 1
 rigRun --slack-profile-get --team-member client-acme ; rigRc=$?
-rigAssert "an operation that needs the member's own account finds none on our side, and says which side it is on" "$( [ "$rigRc" -ne 0 ] && printf refused || printf done ) $( [ "$( rigN "$rigTmp/err" 'this call is on our own organisation'"'"'s side, where client-acme has no Slack settings of its own' )" -gt 0 ] && printf said || printf silent ) $( rigTheirs )" "refused said 0"
+rigAssert "an operation that needs the member's own account finds none on our side, and says which side it is on" "$( [ "$rigRc" -ne 0 ] && printf refused || printf done ) $( [ "$( rigN "$rigTmp/err" 'this call is on our own organisation’s side, where client-acme has no Slack settings of its own' )" -gt 0 ] && printf said || printf silent ) $( rigTheirs )" "refused said 0"
 
 echo "-- 3. a --client-* operation reaches the other organisation, under what the client itself holds for it --"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 RIG-BODY ; rigRc=$?
@@ -231,7 +231,7 @@ rigAssert "to a person of the other organisation, by id: the same token, and the
 rigRun --client-comms-slack-send-message --team-member client-sou CACME00001 --identity-bot RIG-BODY ; rigRc=$?
 rigAssert "a client that holds a bot token of its own posts under that one, never our team's bot" "$rigRc $( rigTokens chat.postMessage )$( rigOurs )" "0 rig-bot-token-SOUOWN 0"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 --identity-bot RIG-BODY ; rigRc=$?
-rigAssert "a client that holds no bot token of its own is refused the bot identity there: our team's bot does not stand in, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" ) $( rigOurs ) $( [ "$( rigN "$rigTmp/err" 'this call is on the side of the other organisation, where only the settings client-acme itself holds are read, never the team'"'"'s' )" -gt 0 ] && printf said || printf silent )" "1 0 0 said"
+rigAssert "a client that holds no bot token of its own is refused the bot identity there: our team's bot does not stand in, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" ) $( rigOurs ) $( [ "$( rigN "$rigTmp/err" 'this call is on the side of the other organisation, where only the settings client-acme itself holds are read, never the team’s' )" -gt 0 ] && printf said || printf silent )" "1 0 0 said"
 rigRun --client-comms-slack-send-message --team-member client-acme CNOTLISTD RIG-BODY ; rigRc=$?
 rigAssert "a recipient the client's contacts do not list is refused by the outbound contact gate, as before, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" )" "1 0"
 rigRun --client-comms-slack-read --team-member client-acme CACME00001 --oldest 1 ; rigRc=$?
@@ -263,10 +263,10 @@ rigRun --slack-read --team-member client-acme CACME00001 --oldest 1
 rigAssert "a --magic-comms-* operation given a client is our own side, as for any other member: the conversation is looked for in our own Slack, by our team's bot, and nothing the client holds is used" "$( rigTokens conversations.history )$( rigTheirs )" "rig-bot-token-HERE 0"
 rigPre=( MDAT_COMMS_OP=--slack-resolve-ids )
 rigFnOut="$( rigFn AgentsToolsCommsSlackSideNote client-acme )" ; rigFnRc=$?
-rigAssert "and where it is not found there, what the error says of the side names magic-coordinator's own way to the other organisation" "$rigFnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation, which magic-coordinator runs with --client-operation-run, or for a client:<addressee> address"
+rigAssert "and where it is not found there, what the error says of the side names magic-coordinator's own way to the other organisation" "$rigFnOut" " -- this call is on our own organisation’s side, where client-acme has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation, which magic-coordinator runs with --client-operation-run, or for a client:<addressee> address"
 rigPre=()
 rigFnOut="$( rigFn AgentsToolsCommsSlackSideNote client-acme )" ; rigFnRc=$?
-rigAssert "control: in every other operation it says the side as it did" "$rigFnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation or for a client:<addressee> address"
+rigAssert "control: in every other operation it says the side as it did" "$rigFnOut" " -- this call is on our own organisation’s side, where client-acme has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation or for a client:<addressee> address"
 rigRun --slack-read --team-member keeper-here magic-team --oldest 1 ; rigRc=$?
 rigAssert "control: the coordinator acting as a member that is no client stays in our own Slack" "$rigRc $( rigTokens conversations.history )" "0 rig-user-token-KHERE "
 rigRun --intern-op-client-sweep-input-scan client-acme
@@ -465,11 +465,11 @@ rigAssert "its record is kept here and says the three workspaces of the run as a
 echo "-- 9. static: the side is said in one place, and the settings are read by it --"
 rigAssert "the side is set where a --client-* operation is dispatched, once" "$( grep -c -F -e '--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;' "$rigTool" || : )" 1
 rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberCommsSlack.decl.include || : )" 1
-rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( awk '/^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/*.include "$rigHere"/*/*.sh )" "AgentsTools.CommsSide.decl.include  2"
+rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( grep -l -E '^AgentsToolsComms(Side|ClientSide)\(\)\{' "$rigHere"/*/*.include | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( awk '/^AgentsToolsComms(Side|ClientSide)\(\)\{/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/*.include "$rigHere"/*/*.sh )" "AgentsTools.CommsSide.decl.include  2"
 rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/client/AgentsClientSidesTokenReaders.awk" "$rigHere"/*/*.include )" ""
 rigAssert "control: the same search does find files that read it" "$( LC_ALL=C grep -l -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigHere"/*/*.include | awk 'END { print ( NR >= 5 ) ? "found" : "blind" ; }' )" found
 [ -f "$( printf '%s' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include )" ] || rigRefuse "no one spawn proxy include to read"
-rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( awk '! /^[[:space:]]*#/ && index( $0, "client-*)" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include )" 0
+rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( awk '! /^[[:space:]]*#/ && index( $0, "client-*)" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy*.exec.include )" 0
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SIDES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

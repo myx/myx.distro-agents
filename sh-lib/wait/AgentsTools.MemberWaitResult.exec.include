@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitResult.exec.include -- what a wait returns: the collect, the settle of a burst, the rendering, the reactions, the stored state.
@@ -71,7 +70,7 @@
 		[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
 		[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
 		## A source denied for want of a permission: an error, said apart from the sources never read.
-		[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }' 
+		[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }'
 		if [ -n "$waitMode" ] ; then
 			echo "# filters: sources=${waitSources% } floors=${waitFloorsUsed% } addressee=${waitAddressee% } include-own=$waitIncludeOwn"
 			if [ "$waitMode" = "default" ] ; then

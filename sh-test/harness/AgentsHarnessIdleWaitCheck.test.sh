@@ -21,7 +21,7 @@ set -- "$rigHere"/*/AgentsHarnessCheckpoint.decl.include ; [ -f "$1" ] || rigRef
 rigTmp="$( rigTempDir AgentsHarnessIdleWaitCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null || : ; rm -rf -- "$rigTmp"' EXIT
-mkdir -p "$rigTmp/bin" "$rigTmp/home"
+mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data"
 cp "$rigTest/check-fixtures/harness-idle-wait.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package: sh-test/check-fixtures/harness-idle-wait.curl.stub.sh"
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:/usr/bin:/bin" command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
@@ -120,7 +120,7 @@ rigWorkJson(){ ## file name -- the Write call that makes a file of the run's own
 rigPrefetch="on"
 rigRun(){ ## further harness arguments
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH="$rigPrefetch" RIG_SCENARIO="$rigDir" \
+		MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH="$rigPrefetch" RIG_SCENARIO="$rigDir" \
 MDAT_HARNESS_MAX_QUIET_ROUNDS="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}" \
 		HARNESS_PROVIDER_NAME="idle-wait rig" HARNESS_SELF_NAME="AgentsHarnessIdleWaitCheck.test.sh" HARNESS_WIRE="AnthropicMessages" HARNESS_CREDENTIAL_NAMES="none" \
 		HARNESS_ENDPOINT="https://harness-idle-wait.invalid/v1/messages" HARNESS_HOST="harness-idle-wait.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \

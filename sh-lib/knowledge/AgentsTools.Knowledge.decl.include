@@ -137,7 +137,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 				if [ "$knowDepth" -le 0 ] ; then echo "$knowOp: ⛔ ERROR: --query-close closes no group -- nothing was read" >&2 ; return 1 ; fi
 				knowQuery="${knowQuery}close"$'\n' ; knowDepth=$(( knowDepth - 1 )) ; shift
 			;;
-			--select-all|--select-sequence|--select-none|--select-changed|--select-required|--select-affected|--select-required-projects|--select-affected-projects)
+			--select-all|--select-sequence|--select-none|--select-changed|--select-required|--select-affected|--select-required-projects|--select-affected-projects|--select-dependants)
 				knowSelector+=( "$1" ) ; shift
 			;;
 			--select-from-env)

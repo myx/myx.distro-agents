@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsProducts.decl.include -- the product record of the Contacts store, `contacts/products/<id>.md`, beside the persons, the organisations and the rig clients. A product is a keyword with
@@ -74,9 +73,9 @@ AgentsToolsContactsProductsValueOk(){ ## kind, value
 ## Records a product, or changes the fields of one that is recorded: a field that is given replaces the field, a list that is given with its options replaces the list, and what is not given stays. A new product
 ## needs a name. Only the human-owner records one.
 AgentsToolsContactsProducts(){ ## the operation, its arguments...
+	local colOp="$1" colId="" colName="" colSummary="" colConf="" colJira="" colLinks="" colDocs="" colGotName="" colGotSummary="" colGotConf="" colGotJira="" colGotLinks="" colGotDocs="" colValue colFile colWho colAt colChanged="" colNew=""
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
-	local colOp="$1" colId="" colName="" colSummary="" colConf="" colJira="" colLinks="" colDocs="" colGotName="" colGotSummary="" colGotConf="" colGotJira="" colGotLinks="" colGotDocs="" colValue colFile colWho colAt colChanged="" colNew=""
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -154,8 +153,8 @@ AgentsToolsContactsProductsFind(){ ## the operation, its arguments...
 
 ## --all-products: a row a product, by id.
 AgentsToolsContactsProductsAll(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local allFile allAny=""
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: takes no argument" >&2 ; return 1 ; }
 	AgentsToolsContactsRecord "$1" || return 1
 	for allFile in "$contactsRoot/products"/*.md ; do

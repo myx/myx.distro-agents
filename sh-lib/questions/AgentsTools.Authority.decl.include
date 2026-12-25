@@ -875,12 +875,55 @@ AgentsToolsAuthorityRequestAnswer(){ ## request record, verdict, console (where 
 	AgentsToolsAuthorityRequestSettle "$1" "$2" "$agentsAuthorityCallerId"
 }
 
+## A scoped tier ask closes by the tier-ask rule before any other read: the configured owner's answer decides, else the first contact
+## that stands at tier-owner for the scope. A team ask falls through to the single-thread path unchanged. rc 0 settles or holds the
+## ask open; rc 2 is a team ask, for the single-thread path.
+AgentsToolsAuthorityTierAskRead(){ ## request record
+	local tierFile="$1" tierScope tierHolderLine tierHolderId tierHolderMember tierHolderConv tierHolderTs tierHolderAccount tierAnswers="" tierDecide tierVerdict tierOut tierOwner tierAddressees tierAskId tierDecideVerdict tierDecideId
+	tierScope="$( AgentsToolsAuthority "$tierFile" request-scope )"
+	[ -n "$tierScope" ] || return 2
+	## The configured owner's answer lives in the record's own thread, read by the ordinary verdict path.
+	tierAskId="${tierFile##*/}" ; tierAskId="${tierAskId%.md}"
+	tierOwner="$( AgentsToolsAuthority "$tierFile" owner )"
+	tierAddressees="$( AgentsToolsAuthority "$tierFile" addressees )"
+	type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+	tierOut="$( AgentsToolsEscalationThreadVerdict "$tierOwner" "$tierFile" "$tierAskId" "$( AgentsToolsAuthority "$tierFile" channel )" "$( AgentsToolsAuthority "$tierFile" question-ts )" "$( AgentsToolsAuthority "$tierFile" thread-ts )" "$tierAddressees" true 2> /dev/null )" || tierOut=""
+	tierVerdict="${tierOut%%$'\n'*}" ; tierVerdict="${tierVerdict%%$'\t'*}"
+	case "$tierVerdict" in ''|OPEN|RETURNED|UNREADABLE) ;; *) tierAnswers="$tierAnswers${tierAnswers:+$'\n'}owner=$tierVerdict" ;; esac
+	## Each holder's thread, from the record's holder lines, one verdict a contact.
+	while IFS= read -r tierHolderLine ; do
+		case "$tierHolderLine" in 'holder: '*) ;; *) continue ;; esac
+		tierHolderLine="${tierHolderLine#holder: }"
+		[ -n "$tierHolderLine" ] || continue
+		tierHolderId="${tierHolderLine%% *}" ; tierHolderLine="${tierHolderLine#* }"
+		tierHolderMember="${tierHolderLine%% *}" ; tierHolderLine="${tierHolderLine#* }"
+		tierHolderConv="${tierHolderLine%% *}" ; tierHolderLine="${tierHolderLine#* }"
+		tierHolderTs="${tierHolderLine%% *}" ; tierHolderAccount="${tierHolderLine#* }"
+		tierOut="$( AgentsToolsEscalationThreadVerdict "$tierHolderMember" "$tierFile" "$tierAskId" "$tierHolderConv" "$tierHolderTs" "$tierHolderTs" "$tierHolderAccount" true 2> /dev/null )" || tierOut=""
+		tierVerdict="${tierOut%%$'\n'*}" ; tierVerdict="${tierVerdict%%$'\t'*}"
+		case "$tierVerdict" in ''|OPEN|RETURNED|UNREADABLE) ;; *) tierAnswers="$tierAnswers${tierAnswers:+$'\n'}$tierHolderId=$tierVerdict" ;; esac
+	done < "$tierFile"
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
+	tierDecide="$( AgentsToolsContactsTiersTierAskDecide "$tierScope" $tierAnswers )" || { echo "⛔ ERROR: the scoped tier ask $tierAskId could not be decided for $tierScope" >&2 ; return 1 ; }
+	case "${tierDecide%% *}" in
+		open) return 0 ;;
+		closed)
+			tierDecideVerdict="${tierDecide#closed }" ; tierDecideVerdict="${tierDecideVerdict%% *}" ; tierDecideId="${tierDecide##* }"
+			AgentsToolsAuthorityRequestSettle "$tierFile" "$tierDecideVerdict" "$tierDecideId" || { echo "⛔ ERROR: the scoped tier ask $tierAskId could not be settled with $tierDecideVerdict by $tierDecideId" >&2 ; return 1 ; }
+			return 0
+		;;
+	esac
+	return 2
+}
+
 ## Reads one request's thread and settles it: the step of the sweep, the waiter and the console poll.
 AgentsToolsAuthorityRequestRead(){ ## request record, variable for `read` or `unreadable` (optional)
 	local readFile="$1" readId="${1##*/}" readOut readVerdict readAuthor readText readStamp
 	readId="${readId%.md}"
 	[ "$( AgentsToolsAuthority "$readFile" status )" = reply-pending ] || return 0
 	[ -n "$( AgentsToolsAuthority "$readFile" request-of )" ] || return 0
+	AgentsToolsAuthorityTierAskRead "$readFile" && return 0
+	[ $? -eq 2 ] || return 1
 	## A request to the owners role is decided by its quorum first.
 	if AgentsToolsAuthorityQuorumRead "$readFile" ; then
 		return 0

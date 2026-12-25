@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseStaleRules.decl.include -- the scan's `stale-rules` kind: an open run started before the skillset last changed.

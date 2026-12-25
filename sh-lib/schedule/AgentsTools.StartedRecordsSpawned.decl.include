@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.StartedRecords.decl.include -- the schedule's record lists: which runs are started, which are work-duty runs, and the
@@ -98,7 +97,6 @@ AgentsToolsStartedRecordsSpawned(){ ## -- the paths of the started records, a li
 			;;
 		esac
 	fi
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	startedList="$( AgentsSpawnedStartedRecords "$MMDAPP" )" || :
 	case "$startedStamp:$startedNow" in *[!0-9:]*|:*|*:) startedTtl=0 ;; *) [ "$startedStamp" -lt "$startedNow" ] || startedTtl=0 ;; esac
 	if [ "$startedTtl" -gt 0 ] && mkdir -p "${startedCache%/*}" 2> /dev/null && startedTemp="$( mktemp "$startedCache.XXXXXX" 2> /dev/null )" ; then

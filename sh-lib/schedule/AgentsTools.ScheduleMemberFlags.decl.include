@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ScheduleMemberFlags.decl.include -- what the schedule says of one member: the magic-team settings it reads, a member's own flags (vacation, overtime),
@@ -47,6 +46,7 @@ AgentsToolsScheduleMemberFlagsUpperInto(){ ## variable name, text, hyphen (keep|
 	done
 	printf -v "$1" '%s' "$upOut"
 }
+
 ## Sets the variable named to the member's flag key and prints nothing: the form a pass takes.
 AgentsToolsScheduleMemberFlagsMemberKeyInto(){ ## variable name, flag, member
 	local keyFlag keyMember
@@ -54,10 +54,12 @@ AgentsToolsScheduleMemberFlagsMemberKeyInto(){ ## variable name, flag, member
 	AgentsToolsScheduleMemberFlagsUpperInto keyMember "$3" underscore
 	printf -v "$1" 'MDAT_SCHEDULE_%s_%s' "$keyFlag" "$keyMember"
 }
+
 ## What a member's flag says now, as AgentsToolsScheduleMemberFlagsOverrideLeft does: `on`, the seconds left, or nothing.
 ## A pass asks this for every member of the roster, and each ask is a name made with `tr` and a read of the settings, a dozen processes: so the settings file is
 ## looked at once for the second of the pass, with one `grep`, and where no member has a vacation or overtime stored the answer is nothing, at no cost.
 AgentsToolsScheduleMemberFlagsMemberFlag(){ ## flag, member, epoch now
+	local memberFlagKey
 	if [ "${agentsScheduleMemberFlagsAt:-}" != "$MMDAPP:$3" ] ; then
 		agentsScheduleMemberFlagsAt="$MMDAPP:$3"
 		type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
@@ -68,7 +70,6 @@ AgentsToolsScheduleMemberFlagsMemberFlag(){ ## flag, member, epoch now
 		fi
 	fi
 	[ "$agentsScheduleMemberFlagsAny" = yes ] || return 0
-	local memberFlagKey
 	AgentsToolsScheduleMemberFlagsMemberKeyInto memberFlagKey "$1" "$2"
 	AgentsToolsScheduleMemberFlagsOverrideLeft "$memberFlagKey" "$3"
 }
@@ -97,4 +98,3 @@ AgentsToolsScheduleMemberFlagsStanding(){ ## member, its directory
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
 	! AgentsToolsTeamRegistryReferenceOnly "$2"
 }
-

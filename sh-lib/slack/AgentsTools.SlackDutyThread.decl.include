@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SlackDutyThread.decl.include -- the coordinator duty session's thread into a variable,
@@ -9,8 +8,8 @@
 ##
 
 AgentsToolsSlackDutyThread(){ ## out variable
-	[ -z "${1:-}" ] || printf -v "$1" '%s' ""
 	local dutyThread="" dutyId="" dutyRecord="" dutySpawn="" dutyOwner="" dutyStatus="" dutyAgentless=""
+	[ -z "${1:-}" ] || printf -v "$1" '%s' ""
 	IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
 	case "$dutyId" in ''|*/*|.|..) return 0 ;; esac
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"

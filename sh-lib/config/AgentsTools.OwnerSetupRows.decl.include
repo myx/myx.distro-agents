@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OwnerSetupRows.decl.include -- the rows and checks the --owner-setup-<domain> family renders
 ## (AgentsTools.OpOwnerSetup.exec.include). Definitions only.
@@ -16,7 +15,7 @@ AgentsToolsOwnerSetupHookScriptsRow(){
 	local hookRowList="" hookRowEntry hookRowScript hookRowMissing=""
 	if [ -f "$1/.claude/settings.json" ] && ! hookRowList="$( MYX_CLAUDEVERIFY_LIST_HOOK_SCRIPTS=1 \
 		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeSettingsVerify.awk" \
-		< "$1/.claude/settings.json" 2>/dev/null )" ; then
+		< "$1/.claude/settings.json" 2> /dev/null )" ; then
 		[ "$setupOperation" != "--check" ] || {
 			echo "WORKSPACE_HOOK_SCRIPTS: FAIL"
 			echo "  warn: settings.json did not parse, so no hook it registers could be checked"
@@ -77,7 +76,7 @@ AgentsToolsOwnerSetupMcpRegistrationRow(){ ## workspace, the tool path; rc 1 blo
 			MYX_MCPUPSERT_COMMAND="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 			MYX_MCPUPSERT_ARGS='["--intern-mcp-server","--run"]' \
 			MYX_MCPUPSERT_ENV="{\"MMDAPP\":\"$( printf '%s' "$1" | LC_ALL=C awk -f "$MYXROOT/include/data/agentMcpJsonEscape.awk" )\"}" \
-			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpServerJsonUpsert.awk" "$1/.mcp.json" 2>/dev/null \
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpServerJsonUpsert.awk" "$1/.mcp.json" 2> /dev/null \
 			| cmp -s - "$1/.mcp.json" ; then
 			mcpRowMissing="${mcpRowMissing}        $1/.mcp.json myx.distro: absent, or not the entry this workspace needs"$'\n'
 		fi
@@ -200,8 +199,8 @@ AgentsToolsOwnerSetupClaudePermissionsRow(){
 
 ## Block 1's narrative of a diagnosed domain, on a bare call only.
 AgentsToolsOwnerSetupBlock1Verdict(){
-	[ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] || return 0
 	local verdictDomain="$1"
+	[ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] || return 0
 	echo ""
 	echo "Block 1:"
 	if [ -n "$setupNeedsApply" ] ; then
@@ -279,12 +278,12 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 AgentsToolsSpawnCliPresent(){
 	case "$1" in
 		## A -native name is on no PATH: the vendor binary is.
-		claude-native) command -v claude >/dev/null 2>&1 || return 1 ; return 0 ;;
-		copilot-native) command -v copilot >/dev/null 2>&1 || return 1 ; return 0 ;;
-		grok-native) command -v grok >/dev/null 2>&1 || return 1 ; return 0 ;;
+		claude-native) command -v claude > /dev/null 2>&1 || return 1 ; return 0 ;;
+		copilot-native) command -v copilot > /dev/null 2>&1 || return 1 ; return 0 ;;
+		grok-native) command -v grok > /dev/null 2>&1 || return 1 ; return 0 ;;
 	esac
 	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )${1:1}Harness.sh" ] || return 0
-	command -v "$1" >/dev/null 2>&1
+	command -v "$1" > /dev/null 2>&1
 }
 
 ## The AGENTS_CONSOLE_SCRIPT row: rc 0 current, 1 missing, 2 stale.
@@ -315,7 +314,7 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 		AgentsToolsOwnerSetupRows "Agents console" "STALE"
 	else
 		for consoleMarker in "$@" ; do
-			grep -qF -- "$consoleMarker" "$consoleFile" 2>/dev/null || { consoleRc=2 ; break ; }
+			grep -qF -- "$consoleMarker" "$consoleFile" 2> /dev/null || { consoleRc=2 ; break ; }
 		done
 		if [ "$consoleRc" = 2 ] ; then
 			[ "$setupOperation" != "--check" ] || {
@@ -344,7 +343,7 @@ AgentsToolsOwnerSetupTrustRow(){ ## workspace, the tool path, domain, undetermin
 		trustLine="$( MYX_CLAUDEVERIFY_PROJECT_PATH="$1" \
 			MYX_CLAUDEVERIFY_PROJECT_TRUE="hasTrustDialogAccepted" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeSettingsVerify.awk" \
-			< "$HOME/.claude.json" 2>/dev/null || : )"
+			< "$HOME/.claude.json" 2> /dev/null || : )"
 	fi
 	case "$trustLine" in
 		*": OK")

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RunRecords.decl.include -- the record of a run: by its spawn id, or the one a run with no spawn id owns.

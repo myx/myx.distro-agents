@@ -138,7 +138,7 @@ rigAssert "says a plain-text reply ends the run, and to Wait instead" \
 	"$( rigHarnessCat | grep -c -F 'A plain-text reply with no tool call ends your run, so never give one while the work is still open' )$( rigHarnessCat | grep -c -F 'Wait for it with the Wait tool (mcp__myx_distro__Wait over MCP)' )" 11
 
 rigAssert "spawned sessions nobody blocks on, that report to someone, are told to wait for DISMISSED" \
-	"$( rigHarnessCat | grep -c -F '[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own' )" 1
+	"$( rigHarnessCat | grep -B2 -F '[ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own' | grep -c -F 'if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then' )" 1
 rigAssert "the Agent tool tells the spawner how to dismiss" \
 	"$( grep -c -F 'To dismiss a helper you started, send the one word DISMISSED to its session thread, with address_to naming that member.' "$rigHere/harness/AgentsHarnessTools.json" )" 1
 rigAssert "the Wait tool declares the DISMISSED outcome" \

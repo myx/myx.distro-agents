@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
+
 ##
 ## AgentsTools.InternOpChange.exec.include -- a change a grant says `approve` for: kept in its session, shown to the human-owner as a diff, applied on his approval.
 ## Kept under sessions/<session>/changes/<change-id>/: change, call.json, base, result, change.diff. Sourced to dispatch --intern-op-change-* and for its functions.
@@ -55,7 +55,6 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 		AgentsToolsSessionStoreSessionFolderInto goneStore "$MMDAPP" "$goneSession" || return 0
 		type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 		! AgentsToolsGrantsSessionEnded "$goneSession" "$MMDAPP" || return 0
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		AgentsToolsSessionStoreSessionRunRecordInto goneRecord "$goneSession" || :
 		if [ -f "$goneRecord" ] ; then
 			goneHost="$( AgentsToolsAskPostField "$goneRecord" host )"
@@ -85,7 +84,7 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 		local dropFile="$1" dropId="$2" dropWho="$3" dropWhy="$4" dropOwner dropChannel dropThread dropNote dropTo dropArgs
 		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-close "$dropId" --if-open --status withdrawn --withdrawn-by "$dropWho" --withdraw-reason "$dropWhy" \
-			--no-decision --context "${MDSC_CMD:-change}" > /dev/null 
+			--no-decision --context "${MDSC_CMD:-change}" > /dev/null
 		## the close moved the record to closed/, so its fields are read there
 		[ -f "$dropFile" ] || dropFile="$MMDAPP/.local/agents/pending/closed/$dropId.md"
 		dropOwner="$( AgentsToolsAskPostField "$dropFile" owner )"
@@ -171,6 +170,9 @@ case "$1" in
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-change-hold"
 		local holdMember="${1:-}" holdSession="" holdTool="" holdFile="" holdBase="" holdResult="" holdCall="" holdMatched=""
+		local holdId holdDir holdTotal=0 holdShown=0 holdCounts holdAct="change" holdDiff="" holdCut="" holdPurpose="" holdItem="" holdItemPath="" holdTask="" holdName holdNames="" holdTaskText=""
+		local holdRecord="" holdLine holdCow="" holdThread="" holdSessionText="" holdWhere holdByText holdFileShown holdBody holdOut holdChannel holdTs holdAddressees holdAsking holdAskThread holdPending holdFields holdDescription="" holdFieldLine holdFirst
+		local holdDetail="" holdDetailOut="" holdDetailTs=""
 		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -208,9 +210,6 @@ case "$1" in
 			printf 'NOCHANGE\n'
 			return 0
 		fi
-		local holdId holdDir holdTotal=0 holdShown=0 holdCounts holdAct="change" holdDiff="" holdCut="" holdPurpose="" holdItem="" holdItemPath="" holdTask="" holdName holdNames="" holdTaskText=""
-		local holdRecord="" holdLine holdCow="" holdThread="" holdSessionText="" holdWhere holdByText holdFileShown holdBody holdOut holdChannel holdTs holdAddressees holdAsking holdAskThread holdPending holdFields holdDescription="" holdFieldLine holdFirst
-		local holdDetail="" holdDetailOut="" holdDetailTs=""
 		holdId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 		if [ -z "$holdId" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: no id could be generated, so the change is not held" >&2

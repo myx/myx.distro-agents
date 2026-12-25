@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpCommsSlackFileInfo.exec.include -- the file-info helper behind --slack-file-info and the file fetch.
 ## Sourced lazily by the --slack-file-info stubs of AgentsTools.MemberCommsSlack.decl.include and by the fetch include.
 ## Functions only: nothing runs when it is sourced.
 ##
-
 
 AgentsToolsInternOpCommsSlackFileInfoEmitField(){
 	local emitKey="$1" emitPath="$2" emitPayload="$3"
@@ -42,12 +40,12 @@ AgentsToolsInternOpCommsSlackFileInfoEmitField(){
 ## One Slack file's metadata, read as the acting member: the in-context helper behind
 ## --slack-file-info and the file fetch, no operation of its own (MAGIC.md, section 1).
 AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | --print-required-scopes
-	local MDSC_CMD='DistroAgentsTools'
+	local MDSC_CMD='DistroAgentsTools' memberName fileId identityAsBot rawOutput opArgs diagFile response callRc diag actingIdentity actingIdentityText rawResponseState failBody failError failErrorRc parseProbeRc fieldSpec fieldRc
 	if [ "$1" = "--print-required-scopes" ] ; then
 		printf '%s\n' files:read
 		return 0
 	fi
-	local memberName="$1"
+	memberName="$1"
 	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: <team-member> missing" >&2
@@ -64,7 +62,7 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 			AgentsToolsCommsSlackMemberPresent "$memberName" --slack-file-info || { set +e ; return 1 ; }
 		;;
 	esac
-	local fileId="$1"
+	fileId="$1"
 	shift || :
 	if [ -z "$fileId" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: <file-id> missing" >&2
@@ -74,7 +72,7 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: '$fileId' is not a Slack file id -- expected F followed by uppercase letters and digits (e.g. FXXXXXXXXXX). Nothing was called. If this came out of a message payload, take the file object's own \`id\` field; a permalink, a filename or a <channel>:<ts> pair is not it." >&2
 		set +e ; return 1
 	fi
-	local identityAsBot="false" rawOutput="false"
+	identityAsBot="false" ; rawOutput="false"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--identity-bot)
@@ -89,7 +87,7 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 			;;
 		esac
 	done
-	local opArgs=( "$memberName" --api files.info --form "file=$fileId" )
+	opArgs=( "$memberName" --api files.info --form "file=$fileId" )
 	if [ "$identityAsBot" = "true" ] ; then
 		opArgs+=( --identity bot )
 	fi
@@ -99,23 +97,20 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 	## is what maps file_not_found/file_deleted to rc 3/4 -- and a substitution
 	## yields one capture, so the second stream needs a real sink.
 	## Its own, by mktemp and never by $$, which every subshell of one shell shares.
-	local diagFile
 	mkdir -p "$MMDAPP/.local/temp" && diagFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-file-info-diag.XXXXXX" )" || { set +e ; return 1 ; }
 	chmod 600 "$diagFile"
 	echo "# $MDSC_CMD --slack-file-info: GET files.info file=$fileId (metadata only -- no file content is retrieved by this op, acting member $memberName)" >&2
-	local response callRc=0
+	callRc=0
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
-	response="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2>"$diagFile" )" || callRc=$?
-	local diag
+	response="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2> "$diagFile" )" || callRc=$?
 	## Tested, so nothing between the file's creation and its removal can
 	## abort under `set -e` and leave it behind.
 	diag="$( < "$diagFile" )" || :
 	rm -f "$diagFile"
 	[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 	if [ "$callRc" != "0" ] ; then
-		local actingIdentity=""
 		actingIdentity="$( sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }' <<< "$diag" )"
-		local actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
+		actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
 		case "$actingIdentity" in
 			bot|user)
 				actingIdentityText="the $actingIdentity identity"
@@ -124,7 +119,7 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 				actingIdentityText="no identity at all -- the call failed before one was selected"
 			;;
 		esac
-		local rawResponseState="" failBody="" failError="" failErrorRc=0
+		rawResponseState="" ; failBody="" ; failError="" ; failErrorRc=0
 		rawResponseState="$( sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }' <<< "$diag" )"
 		if [ "$rawResponseState" = "in-diagnostic" ] ; then
 			failBody="$( sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }' <<< "$diag" )"
@@ -150,15 +145,15 @@ AgentsToolsInternOpCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-
 		printf '%s\n' "$response"
 		return 0
 	fi
-	local parseProbeRc=0
+	parseProbeRc=0
 	printf '%s\n' "$response" | LC_ALL=C awk -v jsonPath=ok \
-		-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null || parseProbeRc=$?
+		-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" > /dev/null || parseProbeRc=$?
 	if [ "$parseProbeRc" != "0" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: COULD NOT PARSE THE files.info RESPONSE for $fileId (field reader rc=$parseProbeRc; its own one-line reason is above). Slack reported this call as successful, so this is a malformed, truncated or non-JSON body rather than an API refusal. NO metadata was emitted -- nothing at all was printed on stdout -- and nothing is known from this call about the file. Use --raw to see the body as it arrived." >&2
 		set +e ; return 1
 	fi
 	printf '%s\n' FILE_INFO_STATE=found
-	local fieldSpec fieldRc=0
+	fieldRc=0
 	for fieldSpec in \
 		"FILE_ID file.id" \
 		"NAME file.name" \

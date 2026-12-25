@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseBoard.decl.include -- the supervisor's scan of one workspace's board: what keeps approved work from moving,
@@ -30,6 +29,7 @@
 AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 	local boardWs="${1%/}" boardNow="${2:-$( date +%s )}" boardRoot boardWsName boardItems=() boardEpics boardEpic boardName boardAge boardAt
 	local boardMoved boardRun boardClosed boardEnd boardItem boardKey boardRecheck boardEpoch boardRecords boardRow boardStatus
+	local boardPaths boardWhy boardEpicFiles boardVault boardPending boardRechecks boardEpochs boardHandler boardHas boardCondition boardLiveIds boardTracked boardDutyOwners boardOwners boardOwner boardLiveOwners boardMark boardFolders boardKeys boardRuns boardOutputs boardLeft boardCut
 	boardWsName="${boardWs##*/}"
 	type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
 	boardRoot="$( AgentsToolsTeamDataRoot "$boardWs" 2> /dev/null )" || return 0
@@ -38,7 +38,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	## The records of this workspace once: `<sandbox> <name> <written> <spawn-id> <status> <owner> <started-at> <description>`, TAB-separated,
 	## and their paths from the store's own walk, for the one question a row cannot answer: what a run left in its output.
-	local boardPaths=() boardWhy
+	boardPaths=()
 	boardRecords="$( AgentsToolsSpawnedRecordRows "$boardWs" spawn-id status owner started-at description routine 2> /dev/null )" || :
 	AgentsToolsSpawnedAllRecordsInto boardPaths "$boardWs" || boardPaths=()
 	(
@@ -47,7 +47,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		AgentsToolsBoardStatesItemsInto boardItems ""
 		boardMoved="$( LC_ALL=C find ${boardItems[@]+"${boardItems[@]}"} -mmin -60 2> /dev/null )"
 		## The epics are the vault's own items, by its own walk; one in a folder of the vault is no epic.
-		local boardEpicFiles=() boardVault=""
+		boardEpicFiles=() ; boardVault=""
 		type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
 		AgentsToolsVaultFolderInto boardVault || boardVault=""
 		AgentsToolsVaultFilesInto boardEpicFiles epic-blueprint-
@@ -76,7 +76,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include"
 		AgentsToolsBoardStatesItemsInto boardItems "task-" pending
 		## Every approved pending task in one read, `<key> <recheck-date> <handler-routine> <named by a run> <condition>` split by \037, which keeps an empty field where a TAB does not.
-		local boardPending="" boardRechecks="" boardEpochs="" boardHandler boardHas
+		boardPending="" ; boardRechecks="" ; boardEpochs=""
 		[ ${#boardItems[@]} -eq 0 ] || boardPending="$( { printf '%s\n' "$boardRecords" ; printf '=\n' ; printf '%s\n' "${boardItems[@]}" ; } | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSupervisePendingItems.awk" 2> /dev/null )"
 		## The recheck dates in one conversion, only those of the shape the converter reads: it stops at any other, which gave no epoch either.
 		while IFS=$'\037' read -r boardKey boardRecheck boardHandler boardHas boardCondition ; do
@@ -107,7 +107,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		## A task is also worked when a running dispatch item `tracks:` it and that dispatch's run lives: the dispatch's name ends in
 		## its run's spawn-id prefix. The tracked names are read once, in one awk over the running dispatches.
 		## The live ids reach it on stdin, its first input: a list passed with -v carries newlines, which BSD awk refuses.
-		local boardLiveIds boardTracked=""
+		boardTracked=""
 		boardLiveIds="$( printf '%s\n' "$boardRecords" | LC_ALL=C awk -F'\t' '$5 == "spawn-started" { print substr( $4, 1, 8 ) ; }' )"
 		AgentsToolsBoardStatesItemsInto boardItems "dispatch-" running
 		[ ${#boardItems[@]} -eq 0 ] || boardTracked=$'\n'"$( printf '%s\n' "$boardLiveIds" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseTrackedItems.awk" - "${boardItems[@]}" 2> /dev/null )"$'\n'
@@ -115,7 +115,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		## owner holds a live duty run on this rig and that changed in the last 45 minutes is not idle. A task untouched for longer is idle. The duty routines are one list, agentsDutyRoutineKinds; the owners
 		## are read in one awk over the running tasks' headers.
 		type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" || return 1
-		local boardDutyOwners boardOwners="" boardOwner
+		boardOwners=""
 		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' -v dutyKinds="$agentsDutyRoutineKinds" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseDutyOwners.awk" )"$'\n'
 		AgentsToolsBoardStatesItemsInto boardItems "task-" running
 		[ ${#boardItems[@]} -eq 0 ] || boardOwners=$'\n'"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsSuperviseItemOwners.awk" "${boardItems[@]}" 2> /dev/null )"$'\n'
@@ -130,7 +130,6 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 				|| printf 'running-idle %s %s\n' "$boardWsName" "$boardKey"
 		done
 		## BLOCKED ON AN OWNER THAT RUNS NOTHING: the live owners are read from the records once, the blocked tasks' owner and mark in one awk.
-		local boardLiveOwners boardMark
 		boardLiveOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' '$5 == "spawn-started" { print $6 ; }' )"$'\n'
 		AgentsToolsBoardStatesItemsInto boardItems "task-" blocked
 		[ ${#boardItems[@]} -eq 0 ] || while IFS=' ' read -r boardKey boardOwner boardMark ; do
@@ -143,7 +142,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		## fetch rewrites old files and moves their mtime, so the find's -mmin only narrows, and the name decides, against the pass clock.
 		## One find for the day's dispatches, one grep for the accepted ones, one for those with no landing recorded, one awk that names each
 		## one's run folder, and one find and one awk over all those runs' outputs: six processes for the whole state, never one a dispatch.
-		local boardFolders=() boardKeys="" boardRuns="" boardOutputs=() boardLeft="" boardCut
+		boardFolders=() ; boardKeys="" ; boardRuns="" ; boardOutputs=() ; boardLeft=""
 		boardCut="$( date -u -r $(( boardNow - 86400 )) +%Y%m%dT%H%M 2> /dev/null || date -u -d "@$(( boardNow - 86400 ))" +%Y%m%dT%H%M )"
 		AgentsToolsBoardStatesStateFoldersInto boardFolders processed
 		for boardItem in $( LC_ALL=C find ${boardFolders[@]+"${boardFolders[@]}"} -maxdepth 1 -name 'dispatch-*.md' -mmin -1440 2> /dev/null \

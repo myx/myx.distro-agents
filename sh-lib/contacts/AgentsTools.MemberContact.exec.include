@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberContact.exec.include -- the contact-digest stub of DistroAgentsContacts.fn.sh. Sourced from the tool

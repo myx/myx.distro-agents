@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpAddSessionProducts.exec.include -- the --add-session-products operation. Its body, sourced from its own arm of

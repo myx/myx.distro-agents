@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
+
 ##
 ## AgentsTools.ReviewFlow.decl.include -- how a dispatched board item enters review, the verdicts on it,
 ## and the endings of its child the tooling orders. Sourced, never run; functions only.

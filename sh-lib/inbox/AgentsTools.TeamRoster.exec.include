@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TeamRoster.exec.include -- the team roster cache's own
@@ -7,8 +6,6 @@
 ## Sourced lazily from the arm of the tool file that owns its names (sh-lib/harness/AgentsContext.FrontTable.decl.include).
 ## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
-
-## Where an inbox item lives.
 
 case "$1" in
 

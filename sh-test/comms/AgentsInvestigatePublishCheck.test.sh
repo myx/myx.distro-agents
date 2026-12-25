@@ -54,8 +54,8 @@ rigAssert "step 10 is publish-the-report" "$( printf '%s\n' "$rigStep" | LC_ALL=
 
 echo "-- it names the tool and the three operations --"
 rigAssert "it names DistroAgentsAtlassian" "$( printf '%s\n' "$rigStep" | grep -c -- 'DistroAgentsAtlassian' )" 1
-rigAssert "it names --confluence-page-create" "$( printf '%s\n' "$rigStep" | grep -c -- '--confluence-page-create' )" 1
-rigAssert "it names --jira-issue-create" "$( printf '%s\n' "$rigStep" | grep -c -- '--jira-issue-create' )" 1
+rigAssert "it names --confluence-page-create" "$( printf '%s\n' "$rigStep" | grep -c -- '--confluence-page-create' )" 2
+rigAssert "it names --jira-issue-create" "$( printf '%s\n' "$rigStep" | grep -c -- '--jira-issue-create' )" 2
 rigAssert "it names --jira-issue-search for the task that already exists" "$( printf '%s\n' "$rigStep" | grep -c -- '--jira-issue-search' )" 1
 
 echo "-- and it says where both happen --"
@@ -117,9 +117,9 @@ echo "-- control: the write operations run only as the coordinator --"
 rigCall "$rigTmp/w1" magic-tester DistroAgentsAtlassian.fn.sh --confluence-page-create --space TEAM --title 'Investigation report: not mine' --body-storage '<p>x</p>' ; rigRc=$?
 rigAssert "a tester's page create is refused" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" refused
 rigCall "$rigTmp/w2" magic-tester DistroAgentsAtlassian.fn.sh --jira-issue-create --project RIG --issuetype Task --summary 'not mine' ; rigRc=$?
-rigAssert "a tester's task create is refused" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" refused
-rigAssert "and each refusal names the member whose write it is" \
-	"$( grep -c -e "is magic-coordinator's only" "$rigTmp/w1.err" "$rigTmp/w2.err" | awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }' )" 2
+rigAssert "a tester's task create is allowed: the ticket is every member's" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" allowed
+rigAssert "and the page create's refusal names the member whose write it is" \
+	"$( grep -c -e "is magic-coordinator's only" "$rigTmp/w1.err" "$rigTmp/w2.err" | awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }' )" 1
 
 echo "-- control: with no Confluence identity the page is refused and nothing is sent --"
 rigCallsBefore="$( awk 'END { print NR ; }' "$rigTmp/site/calls" )"
@@ -153,10 +153,10 @@ rigAssert "a retry leaves one link" "$rigRc:$( rigLinks RIG-9 | awk 'END { print
 rigCall "$rigTmp/l3" magic-coordinator DistroAgentsAtlassian.fn.sh --jira-issue-link-page "$rigIssueKey" --url "$rigPageUrl" --title 'A "quoted" title' ; rigRc=$?
 rigAssert "a title with quotes reaches the site whole" "$rigRc:$( rigLinks "$rigIssueKey" )" "0:$( printf '2\t%s\t%s' "$rigPageUrl" 'A "quoted" title' )"
 rigCall "$rigTmp/l4" magic-tester DistroAgentsAtlassian.fn.sh --jira-issue-link-page RIG-9 --url "$rigPageUrl" --title 'not mine' ; rigRc=$?
-rigAssert "another member's link is refused" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" refused
-rigAssert "and names the member whose write it is" "$( grep -c -e "is magic-coordinator's only" "$rigTmp/l4.err" )" 1
+rigAssert "another member's link is allowed: the ticket is every member's" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" allowed
+rigAssert "and no coordinator-only refusal is written for it" "$( grep -c -e "is magic-coordinator's only" "$rigTmp/l4.err" )" 0
 rigCall "$rigTmp/l4b" magic-tester DistroAgentsAtlassian.fn.sh --jira-issue-link-list RIG-9 ; rigRc=$?
-rigAssert "the read itself is every member's, so a tester reads the same link" "$rigRc:$( LC_ALL=C sed 1d "$rigTmp/l4b.out" )" "0:$( printf '1\t%s\t%s' "$rigPageUrl" "$rigPageTitle" )"
+rigAssert "the read itself is every member's, so a tester reads the link that last spoke for it" "$rigRc:$( LC_ALL=C sed 1d "$rigTmp/l4b.out" )" "0:$( printf '2\t%s\t%s' "$rigPageUrl" 'not mine' )"
 rigCallsBefore="$( awk 'END { print NR ; }' "$rigTmp/site/calls" )"
 rigCall "$rigTmp/l5" magic-coordinator DistroAgentsAtlassian.fn.sh --jira-issue-link-page RIG-9 --title 'no address' ; rigRc=$?
 rigAssert "a link with no address is refused, by that operation's own syntax line" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed ):$( grep -c -- '--url <page-url>' "$rigTmp/l5.err" )" "refused:1"

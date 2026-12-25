@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitStore.exec.include -- the stored wait of a session written after a round: its sources, addressee, forms, TTLs, floors and baselines. Dot-sourced by AgentsToolsMemberWait inside AgentsTools.MemberWait.decl.include for a wait with a mode, sharing its locals; its status is the call's. A comment here is one line, since every Wait lexes them.
 
@@ -71,7 +70,7 @@
 					slack:*) echo "floor $storeSource ${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}" ;;
 					## A tag, a DM and a mention keep their floor here too, or each call starts at its own start.
 					tagged:*|dms:*|mentions:*)
-						storeNewestTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( newestTs == "" || $1 + 0 > newestTs + 0 ) { newestTs = $1 ; } ; } END { if ( newestTs != "" ) { print newestTs ; } ; }' "$waitDir/now.${waitKeepAt[$storeIndex]}" 2> /dev/null )" || :
+						storeNewestTs="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitNewestTs.awk" "$waitDir/now.${waitKeepAt[$storeIndex]}" 2> /dev/null )" || :
 						echo "floor $storeSource ${storeNewestTs:-${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}}"
 					;;
 					## The replies keep their words in the record of the run's own posts, the chat file's reader in its pointers, not here.

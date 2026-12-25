@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpGetRoutineText.exec.include -- the --get-routine-text operation. Its body, sourced from its own arm of DistroAgentsSession.fn.sh.

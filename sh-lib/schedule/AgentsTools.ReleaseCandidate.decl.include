@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ReleaseCandidate.decl.include -- applying the release candidate, $MMDAPP/.local/agents/release-candidate/ (base/, source/, changed-files.txt), so the duties' cached prefix breaks once, at a predictable time.

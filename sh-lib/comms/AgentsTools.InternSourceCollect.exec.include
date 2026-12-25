@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternSourceCollect.exec.include -- the background thread of the collection of the sources an input scan reads: a shell
@@ -21,8 +20,9 @@ case "$1" in
 	--intern-source-collect)
 		shift
 
+		local colThreadMode='' colThreadForce="no" colThreadWho="scan" colThreadRc=0 colThreadEnd="" colThreadWoken="" colThreadDrop colThreadPid colThreadMe colThreadLine colThreadDir="" colThreadLock="" colThreadHeld="" colThreadHolder="" colThreadTookOver="" colThreadLeave=""
+		local colThreadPassGap colThreadIdleLimit colThreadLastPass=-1000 colThreadLoops=0 colThreadTicks=0 colThreadFrom
 		## Never run without a mode: an accidental invocation would stay.
-		local colThreadMode=''
 		case "${1:-}" in
 			--run) colThreadMode='--run' ;;
 			--one) colThreadMode='--one' ;;
@@ -49,7 +49,6 @@ case "$1" in
 		fi
 		shift
 
-		local colThreadForce="no" colThreadWho="scan"
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--force)
@@ -74,7 +73,6 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectThread.decl.include" || { set +e ; return 1 ; }
 		set +e +u
 
-		local colThreadRc=0
 		if [ "$colThreadMode" = "--start" ] ; then
 			AgentsToolsCollectThreadStart ; colThreadRc=$?
 			return "$colThreadRc"
@@ -86,7 +84,6 @@ case "$1" in
 
 		## Nothing but TERM ends the process, from its first moment: what a terminal sends, to it and to what it starts, is ignored;
 		## a broken pipe and the two user signals are taken, and end nothing. A call of `--one` is a call like any other.
-		local colThreadEnd="" colThreadWoken=""
 		if [ "$colThreadMode" = "--run" ] ; then
 			trap '' HUP INT QUIT TSTP TTIN TTOU ALRM VTALRM PROF
 			trap 'colThreadWoken="yes"' PIPE USR1 USR2
@@ -95,13 +92,11 @@ case "$1" in
 		fi
 
 		## It runs as no member: each name that carries a member's session is emptied here, for this operation and what it starts.
-		local colThreadDrop
 		for colThreadDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 			[ -z "${!colThreadDrop+set}" ] || local -x "$colThreadDrop="
 		done
 
 		## This process, with when it began: the pid of the shell that runs these lines, also where that is a subshell.
-		local colThreadPid colThreadMe colThreadLine colThreadDir="" colThreadLock="" colThreadHeld="" colThreadHolder="" colThreadTookOver="" colThreadLeave=""
 		colThreadPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		case "$colThreadPid" in ''|*[!0-9]*) colThreadPid="" ;; esac
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
@@ -158,7 +153,6 @@ case "$1" in
 		fi
 		[ "$colThreadMode" != "--run" ] || AgentsToolsCollectThread "the source collector runs as pid $colThreadPid: it updates the sources the scans of $MMDAPP read, and TERM ends it in order"
 
-		local colThreadPassGap colThreadIdleLimit colThreadLastPass=-1000 colThreadLoops=0 colThreadTicks=0 colThreadFrom
 		colThreadPassGap="${MDAT_COLLECT_PASS_SECONDS:-60}"
 		case "$colThreadPassGap" in ''|*[!0-9]*|0) colThreadPassGap=60 ;; esac
 		colThreadIdleLimit="${MDAT_COLLECT_IDLE_SECONDS:-600}"

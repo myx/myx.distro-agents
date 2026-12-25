@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The Wait result's step that marks a duty dispatch answered: the body of that step, sourced where the dispatcher's
 ## store schedule/duty-dispatch/<memberName> is not empty, with the arrivals files in owedFiles. A line marked `[sender: <member>]` whose

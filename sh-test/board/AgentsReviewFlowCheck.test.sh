@@ -97,7 +97,13 @@ rigRecord(){ ## spawn-id, status, session-thread or empty, item stem or empty, f
 ## Stand-ins are noted in a file of their own: the live list is cleared between sections, and the trap must still reach them.
 rigLive(){ ## spawn-id -- a stand-in process, in the rig's process list under its own pid, running as the spawn id
 	bash -c 'sleep 300 ; :' "$1" > /dev/null 2>&1 < /dev/null &
-	rigLivePids="$rigLivePids $!" ; rigProcNote "$!" ; rigProcNoteFile "$rigTmp/stand-in.notes" "$!"
+	## The run is ended by pid alone, which leaves its sleep behind: the sleep is noted too, so the trap reaches it.
+	for rigStandTry in 1 2 3 4 5 6 7 8 9 10 ; do
+		rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid { print $1 ; }' )"
+		[ -z "$rigStandKid" ] || break
+		sleep 0.1
+	done
+	rigLivePids="$rigLivePids $! $rigStandKid" ; rigProcNote "$!" $rigStandKid ; rigProcNoteFile "$rigTmp/stand-in.notes" "$!" $rigStandKid
 	printf '%s rig-run --session-id %s\n' "$!" "$1" >> "$rigTmp/ps.list"
 	disown "$!" 2> /dev/null || :
 }
@@ -206,7 +212,7 @@ rigOp "$rigTmp/q1p" --request-review --team-member magic-tester dispatch-2026100
 rigEnv=()
 rigAssert "the session that spawned it asks too"           "$( < "$rigTmp/q1p.rc" ):$( rigLoc dispatch-20261008T1200Z-rqp )" 0:review
 rigOp "$rigTmp/q2" --request-review --team-member keeper-myx dispatch-20261008T1200Z-rq --reason "again"
-rigAssert "a second request moves nothing out of review"   "$( grep -c 'only a running item enters review' "$rigTmp/q2" ):$( rigLoc dispatch-20261008T1200Z-rq )" 1:review
+rigAssert "a second request moves nothing out of review"   "$( grep -c 'is in review; only a running item, or the handback of a blocked item, enters review' "$rigTmp/q2" ):$( rigLoc dispatch-20261008T1200Z-rq )" 1:review
 
 printf '%s ' "$( date +%s )" ; echo "-- 3. the close fix: only a running item moves; review, processed and pending stay --"
 for rigState in review processed pending ; do
@@ -611,7 +617,12 @@ rigRecord rig-live-sd2-$$ spawn-started CSDB00001:1700000000.001000 ""
 ## A third open record whose process is gone, its id only inside another command line: no live child, not dismissed.
 rigRecord rig-held-sd3-$$ spawn-started CSDC00001:1700000000.001100 ""
 bash -c 'sleep 300 ; :' rig-other > /dev/null 2>&1 < /dev/null &
-rigLivePids="$rigLivePids $!" ; rigProcNote "$!"
+for rigStandTry in 1 2 3 4 5 6 7 8 9 10 ; do
+	rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid { print $1 ; }' )"
+	[ -z "$rigStandKid" ] || break
+	sleep 0.1
+done
+rigLivePids="$rigLivePids $! $rigStandKid" ; rigProcNote "$!" $rigStandKid
 printf '%s claude --add-dir %s/rig-held-sd3-%s/input --session-id rig-other-run-%s --agent keeper-myx Readable %s/rig-held-sd3-%s/input, as said by --session-id rig-held-sd3-%s\n' "$!" "$rigWs/.local/agents/spawned" "$$" "$$" "$rigWs/.local/agents/spawned" "$$" "$$" >> "$rigTmp/ps.list"
 disown "$!" 2> /dev/null || :
 rigItem running dispatch-20261008T1200Z-sd1 rig-live-sd1-$$
@@ -694,7 +705,12 @@ rigProcSignal TERM "$rigStandChild" "$rigStandPid" || :
 rigStandInWord(){ ## variable to fill with the pid, command line text -- a stand-in process listed under its own pid with that line
 	bash -c 'sleep 300 ; :' rig-word > /dev/null 2>&1 < /dev/null &
 	printf -v "$1" '%s' "$!"
-	rigLivePids="$rigLivePids $!" ; rigProcNote "$!"
+	for rigStandTry in 1 2 3 4 5 6 7 8 9 10 ; do
+		rigStandKid="$( PATH="$rigProcPath" ps -A -o pid=,ppid= | PATH="$rigProcPath" awk -v standPid="$!" '$2 == standPid { print $1 ; }' )"
+		[ -z "$rigStandKid" ] || break
+		sleep 0.1
+	done
+	rigLivePids="$rigLivePids $! $rigStandKid" ; rigProcNote "$!" $rigStandKid
 	printf '%s %s\n' "$!" "$2" >> "$rigTmp/ps.list"
 	disown "$!" 2> /dev/null || :
 }

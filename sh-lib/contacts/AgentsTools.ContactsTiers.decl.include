@@ -84,6 +84,7 @@ AgentsToolsContactsTiersTierAskOpen(){ ## contact id, [scope]
 ## Prints `ASKED <contact> <tier> <ask>`; the ask already standing is named instead, and nothing is posted.
 AgentsToolsContactsTiersTierAsk(){ ## operation, contact id, the tier proposed, [scope]
 	local askScope="${4:-}" askWhat askOp="$1" askId="$2" askTier="$3" askBy askRun askAsked askText askOut askChannel askTs askThread askAddressees askAsking askPending askFields askOptions askQuestion
+	local askHolders="" askHolderRow askHolderId askHolderConv askHolderTs askHolderOut askHolderRows="" askHolderRoute="" askHolderMember="" askHolderAccount="" askHolderChannel=""
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	askBy="$( AgentsToolsActingMember )"
 	[ -n "$askBy" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: a tier is asked for by a member, and this call comes from no member's session" >&2 ; return 1 ; }
@@ -107,6 +108,31 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 	askText="$( ASKP_F_question="$askQuestion" ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill post ask-question.post.format.md one 2> /dev/null )" || :
 	[ -n "$askText" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId could not be filled from its template, so nothing was asked" >&2 ; return 1 ; }
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	## A scoped ask fans out to every contact that owns the scope, one top-level message in each of their own conversations, plus the configured owner always.
+	if [ -n "$askScope" ] ; then
+		type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+		AgentsToolsContactsRecord "$askOp" || return 1
+		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+		askHolderRows="$( AgentsToolsContactsHolders --contact-holders tier-owner "$askScope" )" || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the owners of the scope $askScope could not be read, so nothing was asked" >&2 ; return 1 ; }
+		while IFS= read -r askHolderRow ; do
+			[ -n "$askHolderRow" ] || continue
+			askHolderId="${askHolderRow#HOLDER: }" ; askHolderId="${askHolderId%%$'\t'*}"
+			## Read in this shell for crSlackId below: the route call runs in a substitution, so what it reads stays out of this shell.
+			AgentsToolsContactsRecordPersonRead "$contactsPersons/$askHolderId.md" || { echo "$MDSC_CMD: $askOp: $askHolderId owns the scope $askScope but its record could not be read, so it is not asked" >&2 ; continue ; }
+			askHolderRoute="$( AgentsToolsCommsContactRoute "$askHolderId" )" || { echo "$MDSC_CMD: $askOp: $askHolderId owns the scope $askScope but names no address to ask it by, so it is not asked" >&2 ; continue ; }
+			askHolderAccount="${crSlackId%%[ ,]*}" ; askHolderAccount="${askHolderAccount#*:}"
+			[ -n "$askHolderAccount" ] || { echo "$MDSC_CMD: $askOp: $askHolderId owns the scope $askScope but records no Slack id to read its answer by, so it is not asked" >&2 ; continue ; }
+			askHolderMember="${askHolderRoute%%$'\t'*}"
+			askHolderConv="${askHolderRoute#*$'\t'}"
+			askHolderOut="$( printf '%s\n' "$askText" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$askHolderMember" "$askHolderConv" --identity-bot --from-stdin 2>&1 )" || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask to $askHolderId could not be posted to its conversation, so it is not asked: $( printf '%s\n' "$askHolderOut" | LC_ALL=C grep -m1 'ERROR' )" >&2 ; continue ; }
+			askHolderTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$askHolderOut" )"
+			askHolderChannel="$( sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$askHolderOut" )"
+			askHolderConv="${askHolderChannel:-$askHolderConv}"
+			[ -n "$askHolderTs" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask to $askHolderId was posted to $askHolderConv but its thread was not read back, so nothing was recorded" >&2 ; return 1 ; }
+			askHolders="$askHolders${askHolders:+$'\n'}$askHolderId $askHolderMember $askHolderConv $askHolderTs $askHolderAccount"
+		done <<< "$askHolderRows"
+	fi
 	askOut="$( printf '%s\n' "$askText" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$askBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId could not be posted to the human-owner, so nothing was asked: $( printf '%s\n' "$askOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 		return 1
@@ -121,7 +147,7 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 	askPending="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$askBy" --store questions --to "$askChannel" \
 		--session-id "${askRun:-none}" --kind decision --address-to human-owner --channel "$askChannel" --question-ts "$askTs" --thread-ts "${askThread:-$askTs}" \
 		--addressees "${askAddressees:-human-owner}" ${askAsking:+--asking-accounts " $askAsking"} --ask-identity bot --select one --options "$askOptions" \
-		--request-of "$askId" --requester "$askBy" --requester-run "$askRun" --request-mode enqueue --request-what "$askWhat" ${askScope:+--request-scope "$askScope"} \
+		--request-of "$askId" --requester "$askBy" --requester-run "$askRun" --request-mode enqueue --request-what "$askWhat" ${askScope:+--request-scope "$askScope"} ${askHolders:+--holders "$askHolders"} \
 		--fields "$askFields" --context "$askOp" )" || askPending=""
 	if [ -z "$askPending" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId was posted but not recorded, so his answer would set nothing" >&2
@@ -184,6 +210,30 @@ AgentsToolsContactsTiersTierApply(){ ## contact id, [--by <member>], [--scope <s
 	AgentsToolsPendingPathsRecordPathInto applySet "$MDAT_AUTHORITY_REQUEST" || { echo "$MDSC_CMD: ⛔ ERROR: --intern-op-contact-tier-apply: the tier of $applyId was written, and the request $MDAT_AUTHORITY_REQUEST it came from is not found, so the answer could set a second tier" >&2 ; return 1 ; }
 	type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 	AgentsToolsAuthorityFieldSet "$applySet" acted-at "$( date +"%Y-%m-%d %H:%M %z" )" || { echo "$MDSC_CMD: ⛔ ERROR: --intern-op-contact-tier-apply: the tier of $applyId was written, and the answer it came from could not be marked as used, so it could set a second tier" >&2 ; return 1 ; }
+	return 0
+}
+
+## The answers of a scoped tier ask close by the one holds rule, never by a label in the answer: the first owner in the order the answers are
+## given decides, and the caller gives the configured owner first, then the contacts in record order, as no answer time is read. `owner` stands for the configured owner, the top step, which decides at once. A contact
+## answer counts only where the contact stands at tier-owner for the scope, read from the store through AgentsToolsContactsTiersTierFor.
+## Prints `open`, or `closed <verdict> <id>` with the deciding id (`owner` or a contact id). Pure: reads person records and posts nothing.
+AgentsToolsContactsTiersTierAskDecide(){ ## scope, answers `<id>=<verdict>`...
+	local decideScope="$1" decideAnswer decideId decideVerdict decideTier decideFile
+	shift
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "tier-ask-close" || return 1
+	for decideAnswer in "$@" ; do
+		case "$decideAnswer" in ?*=?*) ;; *) continue ;; esac
+		decideId="${decideAnswer%%=*}" ; decideVerdict="${decideAnswer#*=}"
+		[ "$decideId" != owner ] || { printf 'closed %s %s\n' "$decideVerdict" "$decideId" ; return 0 ; }
+		decideFile="$contactsPersons/$decideId.md"
+		[ -f "$decideFile" ] || continue
+		AgentsToolsContactsRecordPersonRead "$decideFile" || continue
+		decideTier="$( AgentsToolsContactsTiersTierFor "$decideScope" )"
+		[ "$decideTier" = tier-owner ] || continue
+		printf 'closed %s %s\n' "$decideVerdict" "$decideId" ; return 0
+	done
+	printf 'open\n'
 	return 0
 }
 

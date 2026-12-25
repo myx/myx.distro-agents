@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberHomes.decl.include -- which copy of a member is its home.
@@ -54,7 +53,7 @@ AgentsToolsMemberHomesWrite(){
 	homesFile="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$homesRegistry" ] || return 0
 	homesRows="$( awk -F'\t' 'NF >= 5 && $1 != "" && $1 != "trash" && $3 != "rules-symlink" && !( ( $1 SUBSEP $2 ) in seenMap ) { seenMap[$1 SUBSEP $2] = 1 ; print $1 "\t" $2 "\t" $3 "\t" $5 ; }' "$homesRegistry" )"
-	homesMembers="$( printf '%s\n' "$homesRows" | awk -F'\t' 'NF >= 4 { memberCount[$1]++ ; } END { for ( memberName in memberCount ) if ( memberCount[memberName] > 1 ) print memberName ; }' | LC_ALL=C sort )"
+	homesMembers="$( printf '%s\n' "$homesRows" | awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHomesMultiple.awk" | LC_ALL=C sort )"
 	while IFS= read -r homesMember ; do
 		[ -n "$homesMember" ] || continue
 		homesCands="$( printf '%s\n' "$homesRows" | awk -F'\t' -v memberName="$homesMember" '$1 == memberName { print $2 "\t" $3 "\t" $4 ; }' )"

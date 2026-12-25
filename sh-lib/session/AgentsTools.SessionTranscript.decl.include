@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionTranscript.decl.include -- the tooling-written session transcript, one per spawned session in the team data.
@@ -398,11 +397,7 @@ AgentsToolsSessionTranscriptReplyLong(){ ## tool name, result text, the file a R
 	fi
 	case "$2" in
 		*$'\n'*)
-			tail -n 5 "$longFile" | LC_ALL=C awk -v closingShape="$agentsReplyClosing" '{ tailLine[ NR ] = $0 ; } END {
-				fromLine = NR + 1 ; while ( fromLine > 1 && tailLine[ fromLine - 1 ] ~ closingShape ) { fromLine-- ; }
-				if ( fromLine > NR && length( tailLine[ NR ] ) <= 512 ) { fromLine = NR ; }
-				for ( lineNo = fromLine ; lineNo <= NR ; lineNo++ ) { print tailLine[ lineNo ] ; }
-			}'
+			tail -n 5 "$longFile" | LC_ALL=C awk -v closingShape="$agentsReplyClosing" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionReplyTail.awk"
 		;;
 	esac
 	return 0
@@ -453,11 +448,7 @@ AgentsToolsSessionTranscriptReplyFloor(){
 	  case "$floorLooked" in ''|*[!0-9]*) floorLooked=0 ;; esac
 	  [ $(( floorNow - floorLooked )) -ge 15 ] || exit 0
 	  if AgentsToolsCommsCacheState "$floorDir" ; then
-		floorSeen="$( LC_ALL=C awk -F'\t' -v wantThread="$floorThread" '
-			function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
-			function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } ; sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
-			$3 == wantThread && ( secOf($2) > secOf(newestStamp) || ( secOf($2) == secOf(newestStamp) && fracOf($2) > fracOf(newestStamp) ) ) { newestStamp = $2 ; }
-			END { print newestStamp ; }' <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
+		floorSeen="$( LC_ALL=C awk -F'\t' -v wantThread="$floorThread" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSlackStampFunctions.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionThreadNewestStamp.awk" <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
 		## served from its newest block, else from the moment of the first import; nothing older is brought in
 		if [ -z "$floorSeen" ] ; then floorSeen="$( AgentsToolsSessionChatPointer "$floorKey" "import:$floorThread" )" || floorSeen=0 ; fi
 		if [ "$floorSeen" != "$agentsCommsCacheNewest" ] ; then

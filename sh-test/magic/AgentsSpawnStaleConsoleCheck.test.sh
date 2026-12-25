@@ -46,11 +46,11 @@ rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin" "$rigData/board" \
-	"$rigSkills/magic-team" "$rigSkills/rig-member-a" "$rigSkills/rig-member-b" "$rigTmp/home"
+	"$rigSkills/magic-team" "$rigSkills/rig-member-a" "$rigSkills/rig-member-b" "$rigSkills/magic-coordinator" "$rigTmp/home"
 cp "$rigFixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
 chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
-for rigMember in rig-member-a rig-member-b ; do
+for rigMember in rig-member-a rig-member-b magic-coordinator ; do
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigMember/$rigMember.basic.md"
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done

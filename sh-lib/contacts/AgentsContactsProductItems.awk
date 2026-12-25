@@ -56,11 +56,11 @@ function flushItem(   splitCount, splitList, splitAt, keepItem, viaCount, viaAt,
 	keepItem = 1 ;
 	if ( productWanted != "" && ( "," heldProducts "," ) !~ ( "," productWanted "," ) ) keepItem = 0 ;
 	if ( contactWanted != "" && productWanted != "" ) {
-		if ( ! ( productWanted in mayHoldSet ) ) keepItem = 0 ;
+		if ( ! ( productWanted in holdSet ) ) keepItem = 0 ;
 	} else if ( contactWanted != "" ) {
 		anyHeld = 0 ;
 		splitCount = split( heldProducts, splitList, "," ) ;
-		for ( splitAt = 1 ; splitAt <= splitCount ; splitAt++ ) if ( splitList[ splitAt ] in mayHoldSet ) anyHeld = 1 ;
+		for ( splitAt = 1 ; splitAt <= splitCount ; splitAt++ ) if ( splitList[ splitAt ] in holdSet ) anyHeld = 1 ;
 		if ( ! anyHeld ) keepItem = 0 ;
 	}
 	if ( scopedOnly == "yes" && keyedProducts == "" && itemProjects == "" && ! hasSelector ) keepItem = 0 ;
@@ -75,17 +75,17 @@ function flushItem(   splitCount, splitList, splitAt, keepItem, viaCount, viaAt,
 BEGIN { FS = "\t" ; rankNeeded = rankOf( tierNeeded ) ; }
 FILENAME ~ /^\/dev\/fd\// {
 	if ( $1 == "projprod" ) projectProducts[ $2 ] = addWord( projectProducts[ $2 ], $3 ) ;
-	else if ( $1 == "prodcontact" && contactWanted != "" && $3 == contactWanted && rankOf( $4 ) >= rankNeeded ) mayHoldSet[ $2 ] = 1 ;
-	else if ( $1 == "product" ) { productIdList[ ++productCount ] = $2 ; productNameOf[ $2 ] = tolower( $3 ) ; }
+	else if ( $1 == "prodcontact" && contactWanted != "" && $3 == contactWanted && rankOf( $4 ) >= rankNeeded ) holdSet[ $2 ] = 1 ;
+	else if ( $1 == "product" ) { productList[ ++productCount ] = $2 ; productName[ $2 ] = tolower( $3 ) ; }
 	next ;
 }
 FNR == 1 {
 	flushItem() ;
 	frontCount = 0 ;
-	pathCount = split( FILENAME, pathWordList, "/" ) ;
-	itemState = pathWordList[ pathCount - 1 ] ;
-	itemName = pathWordList[ pathCount ] ; sub( /\.md$/, "", itemName ) ;
-	if ( withMember == "yes" ) itemName = pathWordList[ pathCount - 2 ] "/" itemName ;
+	pathCount = split( FILENAME, pathList, "/" ) ;
+	itemState = pathList[ pathCount - 1 ] ;
+	itemName = pathList[ pathCount ] ; sub( /\.md$/, "", itemName ) ;
+	if ( withMember == "yes" ) itemName = pathList[ pathCount - 2 ] "/" itemName ;
 	if ( stateKey != "" ) itemState = "-" ;
 }
 frontCount == 1 && stateKey != "" && index( $0, stateKey ": " ) == 1 { itemState = substr( $0, length( stateKey ) + 3 ) ; }
@@ -94,9 +94,9 @@ $0 == "---" && frontCount < 2 { frontCount++ ; next ; }
 frontCount >= 2 && readText == "yes" {
 	lowerText = tolower( $0 ) ;
 	for ( productAt = 1 ; productAt <= productCount ; productAt++ ) {
-		wantedId = productIdList[ productAt ] ;
+		wantedId = productList[ productAt ] ;
 		if ( ( "," textMentions "," ) ~ ( "," wantedId "," ) ) continue ;
-		if ( hasWord( lowerText, wantedId ) || ( productNameOf[ wantedId ] != "" && productNameOf[ wantedId ] != wantedId && hasWord( lowerText, productNameOf[ wantedId ] ) ) ) textMentions = addWord( textMentions, wantedId ) ;
+		if ( hasWord( lowerText, wantedId ) || ( productName[ wantedId ] != "" && productName[ wantedId ] != wantedId && hasWord( lowerText, productName[ wantedId ] ) ) ) textMentions = addWord( textMentions, wantedId ) ;
 	}
 	next ;
 }

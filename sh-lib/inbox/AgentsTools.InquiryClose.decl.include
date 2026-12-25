@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InquiryClose.decl.include -- how an open inquiry may leave the inbox: answered, placed on a board item that names it, or closed

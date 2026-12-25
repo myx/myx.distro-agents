@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.RetestQueue.decl.include -- the one retest queue of the machine: a library, sourced and never run. See MAGIC.md.
 

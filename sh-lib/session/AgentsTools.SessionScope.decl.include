@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionScope.decl.include -- the one writer of a session's project and product scope lines on its spawn record, the

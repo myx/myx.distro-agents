@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpDutyDispatchCount.exec.include -- the --duty-dispatch-count operation (team-design S207): the duty dispatches sent, one line a
 ## day, dispatcher and member, from every dispatcher's store. Its body, sourced from its own arm of DistroAgentsDispatcher.fn.sh.
 
+local countStore
 shift
 [ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --duty-dispatch-count: takes no argument, got: $1" >&2 ; set +e ; return 1 ; }
 ## One line a day, dispatcher and member: `<YYYY-MM-DD>\t<dispatcher>\t<member>\t<sent>\t<answered>`, over every dispatcher's store.
-local countStore
 for countStore in "$MMDAPP/.local/agents/schedule/duty-dispatch"/* ; do
 	[ -s "$countStore" ] || continue
 	awk -F'\t' -v OFS='\t' -v dispatcherName="${countStore##*/}" '

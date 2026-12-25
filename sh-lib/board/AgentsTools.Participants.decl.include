@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.Participants.decl.include -- the ONE parse of a `participants:` value, for every shell reader of it.
 ## An entry is a member, then optionally one parenthetical of its own notes. Commas or whitespace outside a

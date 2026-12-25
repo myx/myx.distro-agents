@@ -68,6 +68,8 @@ function finishOutput(   lineAt, firstAt, lastAt, recordTotal, passAt, swapText)
 blockState == 1 { oursLine[++oursCount] = $0; next ; }
 blockState == 3 { next ; }
 blockState == 2 { theirsLine[++theirsCount] = $0; next ; }
-{ if ($0 == "---" && blockState == 0) { if (NR == 1 || (!fmSeen && outCount == 0)) { fmOpen = 1; fmSeen = 1 ; } else if (fmOpen == 1) { fmOpen = 0 ; } ; }
-  putLine($0) ; }
+{
+	if ($0 == "---" && blockState == 0) { if (NR == 1 || (!fmSeen && outCount == 0)) { fmOpen = 1; fmSeen = 1 ; } else if (fmOpen == 1) { fmOpen = 0 ; } ; }
+	putLine($0) ;
+}
 END { if (blockState != 0) exit 1; finishOutput() ; }

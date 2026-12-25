@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## The daemon loop of --intern-main-loop: housekeeping, the configuration check and the schedule's steps, all scripts, then a sleep, forever.
@@ -78,11 +77,11 @@ case "$1" in
 						for mainLoopAuthKey in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
 							mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec "$mainLoopAuthKey" )"
 							type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-							mainLoopAuthValue="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select "$mainLoopAuthKey" 2>/dev/null )"
+							mainLoopAuthValue="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select "$mainLoopAuthKey" 2> /dev/null )"
 							[ -n "$mainLoopAuthValue" ] || continue
 							export "$mainLoopAuthKey=$mainLoopAuthValue"
 						done
-						claude auth status </dev/null 2>/dev/null
+						claude auth status < /dev/null 2> /dev/null
 					)" in
 						*'"loggedIn": true'*)  echo "SPAWN_CLI_AUTHENTICATED: OK" ;;
 						*'"loggedIn": false'*) echo "SPAWN_CLI_AUTHENTICATED: FAIL" ;;
@@ -110,7 +109,7 @@ case "$1" in
 
 		## The branch is never empty: clonePull deletes a checkout on another branch and re-clones it at every iteration.
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE )"
-		mainLoopDataRemote="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
+		mainLoopDataRemote="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select TEAM_DATA_GIT_REMOTE 2> /dev/null )"
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_BRANCH )"
 		mainLoopDataBranch="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select-default TEAM_DATA_BRANCH main )"
 		[ -n "$mainLoopDataBranch" ] || mainLoopDataBranch="main"
@@ -139,7 +138,7 @@ case "$1" in
 				} > "$stateTemp"
 				chmod 644 "$stateTemp"
 				mv "$stateTemp" "$mainLoopStateFile"
-			) 2>/dev/null || echo "# $MDSC_CMD --intern-main-loop: could not write $mainLoopStateFile -- the loop is unaffected, the health check is blind" >&2
+			) 2> /dev/null || echo "# $MDSC_CMD --intern-main-loop: could not write $mainLoopStateFile -- the loop is unaffected, the health check is blind" >&2
 		}
 
 		## Non-fatal: the loop serves its local copy; staleness is reported in the state file, not by a longer backoff.
@@ -261,7 +260,7 @@ case "$1" in
 			## answers to asks whose session ended go to the asker's inbox, before anything spawns
 			mkdir -p "$MMDAPP/.local/agents" \
 				&& DistroAgentsTools --intern-op-pending-reply-collect --ended --context --intern-main-loop \
-					> "$MMDAPP/.local/agents/pending-collect.last.$$" 2>/dev/null \
+					> "$MMDAPP/.local/agents/pending-collect.last.$$" 2> /dev/null \
 				&& mv -f "$MMDAPP/.local/agents/pending-collect.last.$$" "$MMDAPP/.local/agents/pending-collect.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-collect.last" )" >&2 \
 				|| { rm -f "$MMDAPP/.local/agents/pending-collect.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply collect could not run" >&2 ; }
@@ -271,12 +270,12 @@ case "$1" in
 					type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 					type AgentsToolsPendingReplyRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include"
 					AgentsToolsPendingReplyRemindRun
-				) > "$MMDAPP/.local/agents/pending-remind.last.$$" 2>/dev/null \
+				) > "$MMDAPP/.local/agents/pending-remind.last.$$" 2> /dev/null \
 				&& mv -f "$MMDAPP/.local/agents/pending-remind.last.$$" "$MMDAPP/.local/agents/pending-remind.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-remind.last" )" >&2 \
 				|| { rm -f "$MMDAPP/.local/agents/pending-remind.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply reminders could not run" >&2 ; }
 			## replies in the thread of a closed question, to magic-coordinator's inbox
-			mainLoopLate="$( DistroAgentsTools --intern-op-pending-reply-late --context --intern-main-loop 2>/dev/null )" \
+			mainLoopLate="$( DistroAgentsTools --intern-op-pending-reply-late --context --intern-main-loop 2> /dev/null )" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $mainLoopLate" >&2 \
 				|| echo "# $MDSC_CMD --intern-main-loop: the late-reply pass could not run" >&2
 			## the control thread of each unfinished session that has none is started, detached; never fatal
@@ -373,7 +372,7 @@ case "$1" in
 				nextDelaySeconds="$sleepSeconds"
 				mainLoopConsecutiveFailures=0
 				## the progress flag advances only on a passed iteration of the loop; unset outside a rig
-				[ -z "${MDAT_MAIN_LOOP_PROGRESS_FILE:-}" ] || touch -- "$MDAT_MAIN_LOOP_PROGRESS_FILE" 2>/dev/null \
+				[ -z "${MDAT_MAIN_LOOP_PROGRESS_FILE:-}" ] || touch -- "$MDAT_MAIN_LOOP_PROGRESS_FILE" 2> /dev/null \
 					|| echo "# $MDSC_CMD --intern-main-loop: could not touch $MDAT_MAIN_LOOP_PROGRESS_FILE -- the loop is unaffected, the progress check will read it as stale" >&2
 			else
 				mainLoopConsecutiveFailures=$(( mainLoopConsecutiveFailures + 1 ))

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionControlStart.decl.include -- how the control thread of a coworking session (--intern-session-control, AgentsTools.InternSessionControl.decl.include) is started, and started again where it has died. Sourced, never run. Functions only.

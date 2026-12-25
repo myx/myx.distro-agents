@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CommsTelegram.decl.include -- the Telegram driver of the channel-id abstraction: what reaches a
@@ -10,7 +9,6 @@
 ## writes to. The bot token is read from the team's own settings (TELEGRAM_BOT_TOKEN, magic-team scope) and the
 ## send is one call of the Telegram Bot API `sendMessage` method through curl.
 ##
-
 
 ## The chat id a `telegram:` channel-id names: its <address>, or nothing (rc 1) for a channel-id of another service.
 AgentsToolsCommsTelegram(){ ## channel-id

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpReview.exec.include -- the review ops over a dispatched board item
@@ -25,7 +24,7 @@ case "$1" in
 		shift
 		MDSC_CMD="$MDSC_CMD $reviewOp"
 		agentsReviewExecute=""
-		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked="" reviewRead="" reviewRules
+		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked="" reviewRead="" reviewRules reviewPath=""
 		[ $# -eq 0 ] || shift
 		case "$reviewVerb" in
 			handback|shutdown|next) ;;
@@ -82,7 +81,6 @@ case "$1" in
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 		type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
-		local reviewPath=""
 		case "$reviewOp" in
 			--intern-op-review-*) ;;
 			*) AgentsToolsActingMemberCheck "$reviewWho" "${reviewOp#--}" || { set +e ; return 1 ; } ;;
@@ -92,15 +90,12 @@ case "$1" in
 				[ "$reviewWho" = magic-coordinator ] || { echo "$MDSC_CMD: ⛔ ERROR: runs only as magic-coordinator, and $reviewWho is not it" >&2 ; set +e ; return 1 ; }
 			;;
 			--request-review)
-				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 				if reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsOwnerOrParent "$reviewPath" "$reviewWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $reviewWho is neither the owner of ${reviewItem%.md} nor the session that spawned it, so it cannot ask for its review" >&2
 					set +e ; return 1
 				fi
 			;;
 			--accept-review|--close-review|--return-review|--reject-review|--follow-up-review)
-				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
-				type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
 				if [ "$reviewWho" != magic-coordinator ] && reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsReviewer "$reviewPath" "$reviewWho" ; then
 					reviewPath="$( AgentsToolsItemReviewer "$reviewPath" )"
 					echo "$MDSC_CMD: ⛔ ERROR: ${reviewItem%.md} is reviewed by ${reviewPath:-magic-coordinator}, and $reviewWho is not that reviewer here, so it gives no verdict on it (magic-coordinator, reviewer of last resort, gives it on any item with $reviewOp)" >&2
@@ -118,7 +113,6 @@ case "$1" in
 			;;
 			--record-review-read)
 				## A read is given by the item's reviewer, or by a member party to the item.
-				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 				if reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsReviewer "$reviewPath" "$reviewWho" && ! AgentsToolsItemDecisionsIsParty "$reviewPath" "$reviewWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $reviewWho is neither the reviewer of ${reviewItem%.md} nor a party to it, so it records no read on it" >&2
 					set +e ; return 1

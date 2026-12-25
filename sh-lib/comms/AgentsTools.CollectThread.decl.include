@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CollectThread.decl.include -- the one background thread that updates the sources an input scan reads (F4.2, Settled): where
@@ -22,7 +21,6 @@
 ## when its folder is gone. It is NOT put back where its shell dies: the next scan or the next iteration of the main loop starts it
 ## again. Never where MDAT_COLLECT_THREAD is `off` (the runner of the checks sets it).
 ##
-
 
 ## One line of the log, with its moment. A call of `--one` says it to its caller too, on standard error.
 AgentsToolsCollectThread(){ ## text
@@ -52,8 +50,8 @@ AgentsToolsCollectThreadLogBound(){
 ## or the one that has it began at another time, or it has ended and is only not collected yet. rc 2 it cannot be told: such a lock
 ## is left alone.
 AgentsToolsCollectThreadHolderLives(){ ## `<pid> <start>`
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	case "$holderPid" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
 	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
@@ -130,8 +128,8 @@ AgentsToolsCollectThreadLockGive(){
 ## its errors appended to thread.log. The names that carry a member's session are taken out of its environment. One line of the log is
 ## this function's: the start it made, with the process and when it began.
 AgentsToolsCollectThreadStart(){
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	local startDir startLive startTool startMonitor startPid="" startBegan startDrop
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	if [ "${MDAT_COLLECT_THREAD:-}" = "off" ] ; then
 		printf 'off\n'
 		return 0

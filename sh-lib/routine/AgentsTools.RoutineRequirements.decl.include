@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineRequirements.decl.include -- what a routine requires of its start, and the one evaluator that decides it. Sourced, never run. Functions only.

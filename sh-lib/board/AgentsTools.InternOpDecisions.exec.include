@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpDecisions.exec.include -- the ops over a board item's `## Decisions` section (AgentsTools.ItemDecisions.decl.include): the tooling's own append, and the member stub a member records a clarification, resolution or dismissal with (--record-decision of DistroAgentsQuestions.fn.sh).

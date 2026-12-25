@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OnDemandThread.decl.include -- the shared on-demand thread: a thread a call starts where none lives, which serves requests through one fifo, answers each through the caller's own fifo, and ends on idle. Sourced, never run; an owner supplies a handler and a tick.

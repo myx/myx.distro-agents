@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpAtlassianCheck.exec.include -- the operation `--intern-op-atlassian-check`, sourced by AgentsTools.InternOpAtlassianCall.exec.include with the operation's arguments.
 	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"

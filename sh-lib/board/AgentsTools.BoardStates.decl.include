@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardStates.decl.include -- the states of the board, what a state means for a round, the one
@@ -141,8 +140,8 @@ AgentsToolsBoardStatesItemEpoch(){ ## date-time
 ## `--rows <rows>` takes the rows its own read gives, `<item path> <state> <recheck-date> <last-round-at> <condition>`, already read.
 AgentsToolsBoardStatesItemDue(){ ## item file... | --rows rows
 	local duePath dueState dueRecheck dueLast dueCondition dueRows="" dueNow dueEpoch dueWhy dueVerdict dueAny=0 dueUnread=0 dueRead=() dueBlind=()
-	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include"
 	[ $# -gt 0 ] || return 1
+	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include"
 	[ "$1" != --rows ] || { dueRows="${2:-}" ; shift $# ; }
 	for duePath in "$@" ; do
 		[ -f "$duePath" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: AgentsToolsBoardStatesItemDue: not a board item file: $duePath" >&2 ; return 2 ; }

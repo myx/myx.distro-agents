@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitDms.decl.include -- the probe of the member's direct messages.
@@ -99,7 +98,7 @@ AgentsToolsMemberWaitDms(){
 					probeQuickOut="$( AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$probeMember" "$probeConv" --oldest "$probePointer" $probeBotFlag 2> /dev/null < /dev/null )" || probeQuickOut="#failed"
 					probeQuickOut="${#probeQuickOut}:${probeQuickOut: -120}"
 					probeQuickKey="$probeQuickKey/$probeConv=${probeQuickOut//[[:space:]]/_}"
-				done < <( printf '%s\n' "$probeRoster" | awk '/^CONV\|/ { if ( match($0, /id=[^|]*/) ) { convId = substr($0, RSTART+3, RLENGTH-3) ; if ( convId != "" && ! seenDup[convId]++ ) { print $0 ; } ; } ; }' )
+				done < <( printf '%s\n' "$probeRoster" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRosterRows.awk" )
 				type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 				[ -z "$probeQuickKey" ] || case " ${agentsWaitConvSeen:-} " in *" $probeQuickKey "*) AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2 ; return 0 ;; esac
 			fi

@@ -41,7 +41,7 @@ rigAssert "a thinking value outside the list" "$( rigFields $'---\nthinking: may
 echo "-- 5. the spawn reads them for a board start --"
 rigSpawn="$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include"
 rigAssert "the spawn reads the run fields of a board start" "$( grep -c 'AgentsToolsBoardItemRun item "\$spawnContext"' "$rigSpawn" )" 1
-rigAssert "the model tier reaches the preset choice" "$( grep -c 'AgentsToolsPresetChosen "\$callerName" "\$itemTier"' "$rigSpawn" )" 1
+rigAssert "the model tier reaches the preset choice" "$( grep -c 'AgentsToolsPresetChosen "\$callerName" "\${itemTier:-\$routineDeclTier}"' "$rigSpawn" )" 1
 rigAssert "a plain-agent route is refused there" "$( grep -c 'names route: plain-agent, which no session runs' "$rigSpawn" )" 1
 rigAssert "the console takes the item's effort over the preset's" "$( grep -c 'MDAT_SPAWN_EFFORT' "$rigPkg/sh-lib/manager/AgentsConsoleShellScript.template.sh" )" 2
 if [ "$rigFailCount" -ne 0 ] ; then

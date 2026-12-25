@@ -1,27 +1,26 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpSetSessionTopic.exec.include -- `--intern-op-set-session-topic` and `--intern-op-set-session-chapter`, sourced by DistroAgentsTools.fn.sh with the operation's arguments.
-		local internSetOp="$1" internSessionId="" internFounderRecord=""
-		shift
-		while [ $# -gt 0 ] ; do
-			case "$1" in
-				--session-id) internSessionId="$2" ; shift 2 ;;
-				*) break ;;
-			esac
-		done
-		if [ -n "$internSessionId" ] ; then
-			MDAT_SESSION_ID="$internSessionId"
-			if [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
-				type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
-				internFounderRecord="$( AgentsToolsAuthorityFounder "$internSessionId" )" || :
-				if [ -n "$internFounderRecord" ] ; then
-					MDAT_SPAWN_AGENT="$( AgentsToolsAuthority "$internFounderRecord" owner )"
-					MDAT_SPAWN_SESSION_ID="$( AgentsToolsAuthority "$internFounderRecord" spawn-id )"
-				fi
-			fi
+local internSetOp="$1" internSessionId="" internFounderRecord=""
+shift
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--session-id) internSessionId="$2" ; shift 2 ;;
+		*) break ;;
+	esac
+done
+if [ -n "$internSessionId" ] ; then
+	MDAT_SESSION_ID="$internSessionId"
+	if [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
+		type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
+		internFounderRecord="$( AgentsToolsAuthorityFounder "$internSessionId" )" || :
+		if [ -n "$internFounderRecord" ] ; then
+			MDAT_SPAWN_AGENT="$( AgentsToolsAuthority "$internFounderRecord" owner )"
+			MDAT_SPAWN_SESSION_ID="$( AgentsToolsAuthority "$internFounderRecord" spawn-id )"
 		fi
-		type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
-		[ "$internSetOp" = --intern-op-set-session-topic ] || { AgentsToolsThisSessionSetChapter "$@" ; return $? ; }
-		AgentsToolsThisSessionSetTopic "$@"
-		return $?
+	fi
+fi
+type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
+[ "$internSetOp" = --intern-op-set-session-topic ] || { AgentsToolsThisSessionSetChapter "$@" ; return $? ; }
+AgentsToolsThisSessionSetTopic "$@"
+return $?

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpSessionContextScan.exec.include -- the --intern-op-session-context-scan op, dot-sourced by its callers for $1/$@/$MDSC_CMD. Arguments: MAGIC.md, "The internal session-context scan".
 

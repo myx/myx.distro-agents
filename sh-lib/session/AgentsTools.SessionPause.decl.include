@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionPause.decl.include -- the paused state of a session or of one run: the flag, the one question

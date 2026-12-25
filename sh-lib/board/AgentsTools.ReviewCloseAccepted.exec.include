@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ReviewCloseAccepted.exec.include -- Closes the record of the run an accept settles, unless it is still held or running.
 ## Sourced by the accept and close branch of AgentsToolsReviewFlowReviewOp, inside a function, with: who, item file name, the ACCEPT-DISMISS line the move printed

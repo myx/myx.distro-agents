@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ReviewWaitExpire.exec.include -- Records the ending once per review entry and prints the Wait result the session ends on.
 ## Sourced by the review limit of a wait (AgentsHarnessWait.decl.include), inside a function, with: who, spawn id

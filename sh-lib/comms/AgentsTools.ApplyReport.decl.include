@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ApplyReport.decl.include -- the gate that holds an apply report to its file's path, its workspace and its read-back.

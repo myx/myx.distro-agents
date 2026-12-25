@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseCommit.decl.include -- the transcripts a run left changed after its last milestone reach a commit, and the

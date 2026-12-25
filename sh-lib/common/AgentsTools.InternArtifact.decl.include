@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternArtifact.decl.include -- --intern-artifact-publish: one document published to the team's place, numbered and recorded.
 ## Exit: 0 published; 1 contract error; 6 not set up, naming the setting; else the backend's transport code. MAGIC.md, "Numbered artifacts".
@@ -11,7 +10,7 @@ agentsArtifactGoogleRoot="magic-team"
 ## One value of a scope, or empty.
 AgentsToolsInternArtifact(){ ## scope, key
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	AgentsToolsConfigOption "$1" --select "$2" 2>/dev/null || :
+	AgentsToolsConfigOption "$1" --select "$2" 2> /dev/null || :
 }
 
 ## Whether a member scope holds every key of a set, each with a value.
@@ -26,7 +25,7 @@ AgentsToolsArtifactKeysSet(){ ## member, key...
 
 ## One field of a JSON file, or empty.
 AgentsToolsArtifactJson(){ ## path, file
-	LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$2" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$2" 2> /dev/null || :
 }
 
 ## The document's audit record artRecord, rewritten whole at each state from the tooling's template.
@@ -57,13 +56,13 @@ AgentsToolsArtifactRecordWrite(){ ## state, url
 AgentsToolsArtifactStore(){
 	local storeRemote="" storeReal=""
 	artRepo="" artOrigin="" artBranch=""
-	artRepo="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+	artRepo="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 	[ -n "$artRepo" ] || return 0
 	storeRemote="$( AgentsToolsInternArtifact magic-team TEAM_DATA_GIT_REMOTE )"
 	storeReal="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || :
 	[ -n "$storeRemote" ] && [ -n "$storeReal" ] && [ "$storeReal" = "$( cd "$artRepo" && pwd -P )" ] || return 0
-	[ "$( git -C "$artRepo" remote get-url origin 2>/dev/null )" = "$storeRemote" ] || return 0
-	artBranch="$( git -C "$artRepo" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
+	[ "$( git -C "$artRepo" remote get-url origin 2> /dev/null )" = "$storeRemote" ] || return 0
+	artBranch="$( git -C "$artRepo" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
 	case "$artBranch" in ''|HEAD) artBranch="" ; return 0 ;; esac
 	artOrigin="$storeRemote"
 }
@@ -102,7 +101,7 @@ AgentsToolsArtifactClaimLocked(){
 			## Committed here, not by the thread's queue: a number is secured only once its record is a commit.
 			MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "$claimSubject" "$artRecord"
 			## Read back by the record, never by HEAD, which another writer may have moved.
-			claimSeen="$( git -C "$artRepo" log -1 --format=%s -- "$artRecord" 2>/dev/null )" || :
+			claimSeen="$( git -C "$artRepo" log -1 --format=%s -- "$artRecord" 2> /dev/null )" || :
 			if [ "$claimSeen" != "* $claimSubject" ] ; then
 				echo "⛔ ERROR: $artCmd: the claim of $artNumber could not be committed to the team data, so the number is not secured. Nothing was published. The last commit seen was: ${claimSeen:-none}" >&2
 				rm -f "$artRecord"
@@ -118,13 +117,13 @@ AgentsToolsArtifactClaimLocked(){
 			return 0
 		fi
 		## Lost or unreachable, this claim leaves the checkout: only a moved origin is retried.
-		if [ "$( git -C "$artRepo" log -1 --format=%s 2>/dev/null )" = "* $claimSubject" ] ; then
+		if [ "$( git -C "$artRepo" log -1 --format=%s 2> /dev/null )" = "* $claimSubject" ] ; then
 			git -C "$artRepo" reset -q --soft HEAD~1 > /dev/null 2>&1
 			git -C "$artRepo" reset -q -- "${artRecord#"$artRepo"/}" > /dev/null 2>&1
 		fi
 		rm -f "$artRecord"
 		if ! LC_ALL=C git -C "$artRepo" fetch -q origin "$artBranch" > /dev/null 2>&1 \
-			|| git -C "$artRepo" merge-base --is-ancestor "refs/remotes/origin/$artBranch" HEAD 2>/dev/null ; then
+			|| git -C "$artRepo" merge-base --is-ancestor "refs/remotes/origin/$artBranch" HEAD 2> /dev/null ; then
 			echo "⛔ ERROR: $artCmd: the claim of $artNumber could not be pushed, and origin was not seen to move, so the number is not secured. Nothing was published: $claimOut" >&2
 			break
 		fi
@@ -168,7 +167,7 @@ AgentsToolsArtifactConfluence(){ ## output file, method, path, json body, attach
 AgentsToolsArtifactConfluenceTitled(){ ## title
 	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 	AgentsToolsArtifactConfluence "$artWork/titled.json" GET "/wiki/api/v2/pages?space-id=$artSpaceId&status=current&limit=25&title=$( AgentsToolsAtlassianUrlEncode "$1" )" || return $?
-	LC_ALL=C awk -v arrayPath=results -v wantCsv='id,title' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/titled.json" 2>/dev/null \
+	LC_ALL=C awk -v arrayPath=results -v wantCsv='id,title' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/titled.json" 2> /dev/null \
 		| WANT_TITLE="$1" awk -F'\t' '$2 == ENVIRON["WANT_TITLE"] { print $1 ; }'
 }
 
@@ -307,12 +306,12 @@ AgentsToolsArtifactGooglePublish(){
 
 ## The whole publish, in a subshell of its own, so its EXIT trap removes the work folder on every way out.
 AgentsToolsArtifactPublish(){
-	artWork=""
 	local artBackend="" artSpace="" artSpaceId="" artGoogleRoot="" artHtml="" artUses="" artAttach=""
 	local artNumber="" artFullTitle="" artFilePrefix="" artUrl="" artPartial=0 spaceSpec
 	local artRecord="" artRepo="" artOrigin="" artBranch="" recordSlug="" artDocId=""
 	local artPlace artPlaceName artScope artExtension="" artFormat callRc=0 rootRows rootCount
 	local googleClientId="" googleClientSecret="" googleRefreshToken="" googleName="" googleParentId="" googleUploadPath="" googleFileId=""
+	artWork=""
 	trap 'rm -rf "$artWork"' EXIT
 	mkdir -p "$MMDAPP/.local/temp" && artWork="$( mktemp -d "$MMDAPP/.local/temp/mdat-artifact.XXXXXX" )" || {
 		echo "⛔ ERROR: $artCmd: no work folder could be made under $MMDAPP/.local/temp. Nothing was published" >&2
@@ -372,7 +371,7 @@ AgentsToolsArtifactPublish(){
 	if [ "$artBackend" = confluence ] ; then
 		type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 		AgentsToolsArtifactConfluence "$artWork/space.json" GET "/wiki/api/v2/spaces?keys=$( AgentsToolsAtlassianUrlEncode "$artSpace" )" || return $?
-		artSpaceId="$( LC_ALL=C awk -v arrayPath=results -v wantCsv='id,key' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2>/dev/null \
+		artSpaceId="$( LC_ALL=C awk -v arrayPath=results -v wantCsv='id,key' -v readMode=records -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2> /dev/null \
 			| awk -F'\t' -v wantKey="$artSpace" '$2 == wantKey { print $1 ; }' )"
 		case "$artSpaceId" in
 			''|*[!0-9]*)
@@ -443,8 +442,9 @@ case "$1" in
 
 	## <team-member> --title <text> --document <path> [--kind <kind>] [--file <path>]... [--session-id <id>]
 	--intern-artifact-publish)
+		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName="" artAuditRoot="" artRc=0
 		shift
-		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="${1:-}" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName="" artAuditRoot="" artRc=0
+		artMember="${1:-}"
 		shift || :
 		## A client-* member's document goes to the place its own settings name, on the client side.
 		case "$artMember" in
@@ -535,7 +535,7 @@ case "$1" in
 		done <<< "$artDocument"$'\n'"$artFiles"
 		type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
 		AgentsToolsAuditFolderInto artAuditRoot || :
-		if [ -z "$artAuditRoot" ] || ! mkdir -p "$artAuditRoot" 2>/dev/null ; then
+		if [ -z "$artAuditRoot" ] || ! mkdir -p "$artAuditRoot" 2> /dev/null ; then
 			echo "⛔ ERROR: $artCmd: the team-data store is not resolved, so no number can be given and no record kept. Nothing was published" >&2
 			set +e ; return 1
 		fi

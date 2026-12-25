@@ -10,9 +10,9 @@
 AgentsToolsHandbackStamp(){
 	local stampRoot="${MDAT_DATA_ROOT:-${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/team-data-root}" stampSpawn="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned"
 	local stampStore stampFile stampHead stampSession stampStamped=0 stampFailed=0
-	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	stampStore="$stampRoot/board/running"
 	[ -d "$stampStore" ] || return 0
+	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	for stampFile in "$stampStore"/*.md ; do
 		[ -f "$stampFile" ] || continue
 		stampHead="$( awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } { print ; }' "$stampFile" 2> /dev/null )"

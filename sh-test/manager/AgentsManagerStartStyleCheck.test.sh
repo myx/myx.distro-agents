@@ -49,7 +49,7 @@ rigReal="${MMDAPP%/}/.local/home/$rigUser/MDLT.settings.env"
 
 ## The rig's own path: its bin, then the system's own folders. Its python3 is no Python: it writes down how it
 ## was started and ends with the status in RIG_SCREEN_RC, 0 where none is given.
-printf '#!/bin/sh\n{ printf "start" ; for rigArg in "$@" ; do printf "\\t%%s" "$rigArg" ; done ; printf "\\n" ; printf "environment\\t%%s\\n" "${%s-none}" ; printf "spacers\\t%%s\\n" "${MDLT_MANAGER_SPACERS-none}" ; printf "mouse\\t%%s\\n" "${MDLT_MANAGER_MOUSE-none}" ; } >> "%s/starts"\nexit "${RIG_SCREEN_RC:-0}"\n' "$rigKey" "$rigTmp" > "$rigTmp/bin/python3"
+printf '#!/bin/sh\n{ printf "start" ; for rigArg in "$@" ; do printf "\\t%%s" "$rigArg" ; done ; printf "\\n" ; printf "environment\\t%%s\\n" "${%s-none}" ; printf "spacers\\t%%s\\n" "${MDLT_MANAGER_SPACERS-none}" ; printf "mouse\\t%%s\\n" "${MDLT_MANAGER_MOUSE-none}" ; printf "selector\\t%%s\\n" "${MDLT_MANAGER_SELECTOR_SIDE-none}" ; } >> "%s/starts"\nexit "${RIG_SCREEN_RC:-0}"\n' "$rigKey" "$rigTmp" > "$rigTmp/bin/python3"
 chmod +x "$rigTmp/bin/python3"
 rigPath="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 [ "$( PATH="$rigPath" command -v python3 )" = "$rigTmp/bin/python3" ] || rigRefuse "the rig's own python3 is not first on the rig's PATH"
@@ -185,6 +185,19 @@ rigAssert "the user's saved disable reaches the screen in its environment, read 
 rigPre=( "MDLT_MANAGER_MOUSE=rig-own" ) ; rigStart ; rigPre=()
 rigAssert "the one the environment names comes first, and is left as it is" "$rigRc $( rigMouse )" "0 rig-own"
 rigAssert "reading it wrote no file of the rig but the derived common-options cache" "$( rigTree )" "$rigTreeBefore"
+rigSave
+
+echo "-- 6d. the side of the main selector: the console user's MDLT_MANAGER_SELECTOR_SIDE of .local, beside the mouse --"
+rigSelector(){ ## -- MDLT_MANAGER_SELECTOR_SIDE as the screen saw it in the last start, `none` where it was not set
+	awk -F'\t' '$1 == "selector" { print $2 ; }' "$rigTmp/starts"
+}
+rigStart
+rigAssert "with nothing saved and nothing in the environment the screen is given no such setting: the list stands on the right" "$rigRc $( rigHanded ) $( rigSelector )" "0 nothing none"
+mkdir -p "${rigOwn%/*}" && printf 'MDLT_CONSOLE_HISTORY=workspace-shared\nMDLT_MANAGER_SELECTOR_SIDE=left\n' > "$rigOwn"
+rigStart
+rigAssert "the user's saved left reaches the screen in its environment, and no option is handed on for it" "$rigRc $( rigHanded ) $( rigSelector ) $( rigMouse )" "0 nothing left none"
+rigPre=( "MDLT_MANAGER_SELECTOR_SIDE=rig-own" ) ; rigStart ; rigPre=()
+rigAssert "the one the environment names comes first, and is left as it is" "$rigRc $( rigSelector )" "0 rig-own"
 rigSave
 
 echo "-- 7. the real workspace was never reached --"

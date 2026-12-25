@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ApplyDiff.decl.include -- AgentsToolsApplyDiff <scratch>: the lane's change on stdout, base/ against source/ over changed-files.txt, a file after another, then renames.txt and removals.txt as they stand.

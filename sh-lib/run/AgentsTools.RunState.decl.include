@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RunState.decl.include -- the state word of a run: parked, its activity, and the one derivation of its state.

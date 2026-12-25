@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.LibrarianWork.decl.include -- the functions of AgentLibrarianTools.fn.sh: the librarian's write of a skillset file and
 ## the queue of requests to update a document, the knowledge base or a skill file, which is its inbox. $MDSC_CMD is the caller's.
@@ -258,10 +257,9 @@ AgentsToolsLibrarianWorkBase(){ ## request file
 
 ## The update requests that wait: the inquiries in magic-librarian's incoming/ that carry an `update-kind`, oldest name first, one path a line.
 AgentsToolsLibrarianWorkWaiting(){
-	local waitFile waitKind
+	local waitFile waitKind waitFiles=()
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	local waitFiles=()
 	AgentsToolsInboxPlaceFilesInto waitFiles magic-librarian no
 	for waitFile in ${waitFiles[@]+"${waitFiles[@]}"} ; do
 		case "${waitFile##*/}" in inquiry-*.md) ;; *) continue ;; esac
@@ -596,7 +594,7 @@ AgentsToolsLibrarianWorkQueueDone(){ ## the operation, its arguments...
 
 ## --request-result <name>: where a request stands, one line: it waits, or it is closed and with what outcome and result.
 AgentsToolsLibrarianWorkRequestResult(){ ## the operation, name
-	local resultFile resultKind
+	local resultFile resultKind resultCompare=""
 	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <name>" >&2 ; return 1 ; }
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$2" "<name>" "${1#--}" || return 1
@@ -615,7 +613,6 @@ AgentsToolsLibrarianWorkRequestResult(){ ## the operation, name
 	else
 		printf 'UPDATE %s WAITING -- %s %s, asked by %s on %s\n' "$2" "$resultKind" "$( AgentsToolsFrontmatterKey "$resultFile" update-target )" "$( AgentsToolsFrontmatterKey "$resultFile" from )" "$( AgentsToolsFrontmatterKey "$resultFile" date )"
 	fi
-	local resultCompare=""
 	type AgentsToolsWordingQueueOfUpdate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
 	resultCompare="$( AgentsToolsWordingQueueOfUpdate "$2" )"
 	[ -z "$resultCompare" ] || printf '  comparison %s\n' "$resultCompare"
@@ -690,7 +687,6 @@ AgentsToolsLibrarianWorkDocDrift(){ ## the operation, its arguments...
 			## Queued as --request-update files a message, from magic-librarian, with the doc's date and checksum.
 			driftSum="$( AgentsToolsLibrarianWorkSum "$driftDoc" )" || driftSum=""
 			driftDate="$( date -r "$driftDoc" +"%Y-%m-%d %H:%M %z" )" || driftDate=""
-			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 			driftText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$driftRel" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$driftDate" ASKP_F_target_checksum="$driftSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || :
 			if [ -z "$driftText" ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: $driftOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2

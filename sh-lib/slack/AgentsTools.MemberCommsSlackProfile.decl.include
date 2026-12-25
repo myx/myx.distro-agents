@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
+
 ##
 ## AgentsTools.MemberCommsSlackProfile.decl.include -- --slack-profile-*.
 ## Sourced lazily from AgentsTools.MemberCommsSlack.decl.include's own case; relies
@@ -41,13 +41,12 @@ AgentsToolsMemberCommsSlackProfile(){
 ## One call site for all four Slack methods these two ops reach. Response on
 ## stdout, the op's own diagnostic passed through on stderr.
 AgentsToolsMemberCommsSlackProfileCall(){
-	local profileCallOp="$1" profileCallFacet="$2" profileCallLabel="$3"
+	local profileCallOp="$1" profileCallFacet="$2" profileCallLabel="$3" profileCallResponse="" profileCallRc=0
 	shift 3
 	## The op's own diagnostic goes straight to stderr rather than through a
 	## capture: it was only ever re-emitted there, and ACTING_IDENTITY= is
 	## already on the line the message below points the reader at.
 	echo "# $MDSC_CMD $profileCallOp: $profileCallLabel" >&2
-	local profileCallResponse="" profileCallRc=0
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	profileCallResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$@" )" || profileCallRc=$?
 	if [ "$profileCallRc" != "0" ] ; then

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionProjects.decl.include -- the one gate of the project selector words a session records in its own folder: one line of

@@ -3283,7 +3283,10 @@
 			line between the groups of its lists. `MDLT_MANAGER_MOUSE`,
 			beside it and read the same way: `disable` leaves the mouse
 			to the terminal, whose own selection then copies text; the
-			mouse is on where nothing is saved. These three interface
+			mouse is on where nothing is saved.
+			`MDLT_MANAGER_SELECTOR_SIDE`, read the same way: `left`
+			stands the main selector, the list, on the left, and it is
+			on the right where nothing is saved. These interface
 			settings are the local tools' own, declared in their interface
 			file in `myx.distro-.local`, with their labels and their other
 			names.
@@ -3531,13 +3534,13 @@
 			changeable setting, and nothing else: the one operation of
 			the settings that writes. <key> is the key of a line that
 			`--manager-config-digest --full` says can be changed, a line
-			of the `settings`, and <value> one that line takes. Ten are
+			of the `settings`, and <value> one that line takes. Eleven are
 			declared. `MDLT_MANAGER_STYLE`, a `choice`, the user's own:
 			the interface style of the manager screen at its next start,
 			`<style>-<colours>`; another name of one is saved as the one
 			it means, `tv-dark` as `tv-blue`, `magic` as `nu-gray`.
-			The interface settings, that style with the mouse and the
-			spacers of the screen, are declared by the local tools in their
+			The interface settings, that style with the mouse, the
+			spacers and the selector side of the screen, are declared by the local tools in their
 			interface file in `myx.distro-.local`.
 			`MDLT_CONSOLE_HISTORY`, a `choice`, the user's own: where a
 			console keeps the shell history of the user, read at its next

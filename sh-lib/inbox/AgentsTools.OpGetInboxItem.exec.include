@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpGetInboxItem.exec.include -- the operation `--get-inbox-item`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 		local memberName="$2"

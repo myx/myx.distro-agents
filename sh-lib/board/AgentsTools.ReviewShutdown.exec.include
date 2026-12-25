@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ReviewShutdown.exec.include -- Dismisses every live spawn; without --execute (agentsReviewExecute) it only prints the plan.
 ## Sourced by the shutdown branch of AgentsToolsReviewFlowReviewOp, inside a function, with: sending member

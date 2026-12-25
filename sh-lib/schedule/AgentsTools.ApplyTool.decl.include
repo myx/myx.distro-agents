@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ApplyTool.decl.include -- --apply-tool of DistroAgentsTesting.fn.sh: mark, level, plan, review, apply. See MAGIC.md.
 
@@ -314,7 +313,7 @@ AgentsToolsApplyToolPlan(){ ## repository, scratch
 		elif [ ! -e "$planLive" ] ; then
 			echo "🙋 WARNING: GONE on live: $planFile" ; planBad=1 ; continue
 		else
-			planChanged="$( diff "$planBase" "$planMine" 2> /dev/null | awk '/^</ { removedCount++ ; } /^>/ { addedCount++ ; } END { printf "%d removed, %d added\n", removedCount + 0, addedCount + 0 ; }' )"
+			planChanged="$( diff "$planBase" "$planMine" 2> /dev/null | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsApplyDiffCounts.awk" )"
 			if cmp -s "$planLive" "$planBase" ; then
 				echo "at base: $planFile (this work: $planChanged)"
 			else

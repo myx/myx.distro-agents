@@ -837,13 +837,13 @@ rigActAsk(){ ## question's epoch seconds -- prints the ask id
 rigActFresh="$( rigActAsk "$(( rigActNow - 2 ))" )" && rigActOld="$( rigActAsk "$rigActStart" )" || rigRefuse "the two pending questions could not be recorded"
 ## The two functions are the core library's, sourced as one.
 rigActNap(){ ## sources, floors -- prints "<what> <nap>"
-	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include"
+	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.decl.include}Core.decl.include"
 	  AgentsToolsMemberWaitCoreNewestActivityInto rigActLine "$rigActStart" rig-act "$1" "$2"
 	  AgentsToolsMemberWaitCoreBackoffNapInto rigActNapSeconds "$rigActNow" "${rigActLine%%$'\t'*}"
 	  printf '%s %s\n' "${rigActLine#*$'\t'}" "$rigActNapSeconds" )
 }
 rigActBare(){ ## seconds since the activity -- prints the nap
-	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include" ; AgentsToolsMemberWaitCoreBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
+	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.decl.include}Core.decl.include" ; AgentsToolsMemberWaitCoreBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
 }
 rigAssert "an hour into a quiet call: 5 + 3600/20"              "$( rigActNap "slack:human-owner" "slack:human-owner=$rigActStart" )" "start 185"
 rigAssert "the 300s cap is unchanged"                           "$( rigActBare 7200 )" 300

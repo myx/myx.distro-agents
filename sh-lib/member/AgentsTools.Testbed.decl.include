@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Testbed.decl.include -- the testbed of the testing system (DistroAgentsTesting.fn.sh): the project metadata of the tests, kept in $MMDAPP/.local/agents/testing/tests/<test-id>.md, one file a registered test, and the operations over it that the tester, a console user and the console app call; sourced by DistroAgentsTesting.fn.sh and by the retest queue, for its functions only.

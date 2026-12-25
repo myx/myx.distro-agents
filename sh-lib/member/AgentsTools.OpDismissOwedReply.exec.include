@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpDismissOwedReply.exec.include -- the --dismiss-owed-reply operation: an owed reply closed with a reason and no send, for a

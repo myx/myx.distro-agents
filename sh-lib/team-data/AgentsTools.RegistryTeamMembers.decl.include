@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RegistryTeamMembers.decl.include -- the team-members registry: its rows and its rebuild.
@@ -20,7 +19,7 @@ AgentsToolsRegistryTeamMembers(){
 	local membersIndex thisRoot
 	membersIndex="$MMDAPP/.local/agents/members.registry"
 	[ -f "$membersIndex" ] || return 0
-	thisRoot="$( cd "$MMDAPP" 2>/dev/null && pwd )" || thisRoot="${MMDAPP%/}"
+	thisRoot="$( cd "$MMDAPP" 2> /dev/null && pwd )" || thisRoot="${MMDAPP%/}"
 	## The store's separator is a TAB; the registries' is whitespace. The fields are a
 	## member name, a workspace root, a link kind and a path relative to that kind's
 	## base, none of which contains either; the root is written as its basename.

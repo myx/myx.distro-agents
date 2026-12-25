@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternCommsIngest.exec.include -- one pass of the comms source ingest for one source: the operation a comms

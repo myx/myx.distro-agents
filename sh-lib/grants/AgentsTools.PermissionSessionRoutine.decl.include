@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.PermissionSessionRoutine.decl.include -- the routine a session runs, read from its record. Sourced, never run.
 

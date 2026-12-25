@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitCommit.exec.include -- the floors stored before a result is said, one for each hit. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		local commitHit commitIndex commitTs waitNowLine
+			local commitHit commitIndex commitTs waitNowLine
 			for commitHit in $waitHits ; do
 				commitIndex="${commitHit%%=*}"
 				case "${commitHit#*=}" in

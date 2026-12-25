@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardHousekeeping.decl.include -- the acting half of the board's pass, by the tooling and no agent: what a dead spawn left open is closed. Sourced, never run; functions only.

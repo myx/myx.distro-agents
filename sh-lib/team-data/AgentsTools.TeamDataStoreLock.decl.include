@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TeamDataStoreLock.decl.include -- the one lock of the team-data store's own git: every commit, every integration of origin and
@@ -27,6 +26,7 @@ teamStoreLockDir=""
 ## Fills teamStoreLockDir with the folder the lock lives in, or leaves it empty where the store is no repository git can use. No fork: the
 ## store's own .git directory answers a builtin test, and only a .git that is a file (a linked worktree) asks git for it.
 AgentsToolsTeamDataStoreLock(){ ## -- sets teamStoreLockDir
+	local dirGit=""
 	teamStoreLockDir=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
 	case "$MDAT_DATA_ROOT" in
@@ -38,7 +38,6 @@ AgentsToolsTeamDataStoreLock(){ ## -- sets teamStoreLockDir
 		return 0
 	fi
 	[ -e "$MDAT_DATA_ROOT" ] || return 1
-	local dirGit=""
 	dirGit="$( git -C "$MDAT_DATA_ROOT" rev-parse --absolute-git-dir 2> /dev/null )" || return 1
 	[ -n "$dirGit" ] || return 1
 	teamStoreLockDir="$dirGit/team-data-commit"

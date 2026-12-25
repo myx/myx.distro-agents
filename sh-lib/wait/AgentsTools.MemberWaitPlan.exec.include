@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitPlan.exec.include -- the sources read shortest check interval first, sorted once before the first round. Dot-sourced by AgentsTools.MemberWaitRun.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
 

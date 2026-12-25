@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpSuperviseScan.exec.include -- the --supervise-scan operation. Its body, sourced from its own arm of AgentDispatcherTools.fn.sh.

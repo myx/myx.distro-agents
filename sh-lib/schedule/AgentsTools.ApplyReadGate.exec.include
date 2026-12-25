@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ApplyReadGate.exec.include -- the read gate of a lane, sourced inside AgentsToolsApplyTool with its applyScratch, so its `local` and its `return` are that function's.

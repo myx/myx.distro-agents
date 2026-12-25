@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionTokens.decl.include -- the session token totals. Sourced, never run; functions only.
@@ -97,8 +96,8 @@ AgentsToolsSessionTokensSessionTokensHeaderUpdate(){ ## session id
 ## index in between: the call-path rule is "a kept measure or an index, never a walk of a store", and the walk per read is
 ## what made `--spawns` cost ten seconds on a quiet machine.
 AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
-	[ $# -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows="" rollupBoardRoot=""
+	[ $# -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	rollupCache="${MMDAPP%/}/.local/agents/tokens-rollup.rows"
 	## THE KEPT INDEX, ANSWERED WHILE NO INPUT IS NEWER THAN IT: a board item or a run record written since the rows were
 	## summed makes them stale, and the walk is paid then, not on every read.

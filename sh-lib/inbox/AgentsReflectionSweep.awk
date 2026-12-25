@@ -75,7 +75,7 @@ function emitFile( targetPath,    lineIndex ) {
 	close( targetPath ) ;
 }
 
-function finishFile(    lineIndex, dateValue, headerDate, hdrKey, fileName, targetPath, sweepMember, nameHeaderText, nameDate, isOld, giveDate ) {
+function finishFile(    lineIndex, dateValue, headerDate, hdrKey, fileName, targetPath, sweepMember, headerText, nameDate, isOld, giveDate ) {
 	if ( curFile == "" ) { return ; }
 	sweepMember = memberOfPath( curFile ) ;
 	if ( ! ( sweepMember in seenMember ) ) { seenMember[sweepMember] = 1 ; orderList[++orderCount] = sweepMember ; }
@@ -95,8 +95,8 @@ function finishFile(    lineIndex, dateValue, headerDate, hdrKey, fileName, targ
 	}
 	fileName = curFile ;
 	sub( /^.*\//, "", fileName ) ;
-	nameHeaderText = nameHeader( fileName ) ;
-	nameDate = normDate( nameHeaderText ) ;
+	headerText = nameHeader( fileName ) ;
+	nameDate = normDate( headerText ) ;
 	giveDate = "" ;
 	if ( headerDate != "" ) {
 		isOld = ( headerDate < cutoffDate ) ;
@@ -105,8 +105,8 @@ function finishFile(    lineIndex, dateValue, headerDate, hdrKey, fileName, targ
 		if ( hdrKey ) {
 			print "warn\t" curFile "\ta date: header it cannot read; the date of its name is used" ;
 		} else if ( isOld ) {
-			giveDate = nameHeaderText ;
-			print "warn\t" curFile "\tno date: header; written from the date of its name: " nameHeaderText ;
+			giveDate = headerText ;
+			print "warn\t" curFile "\tno date: header; written from the date of its name: " headerText ;
 		}
 	} else {
 		isOld = 0 ;

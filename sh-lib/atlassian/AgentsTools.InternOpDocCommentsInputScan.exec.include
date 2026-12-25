@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpDocCommentsInputScan.exec.include -- the operation `--intern-op-doc-comments-input-scan`, sourced by
 ## DistroAgentsTools.fn.sh's own scan arm and by the wait's probe arm, with the operation's arguments.

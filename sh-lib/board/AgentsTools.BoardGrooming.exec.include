@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardGrooming.exec.include -- routine-grooming's own --grooming-*

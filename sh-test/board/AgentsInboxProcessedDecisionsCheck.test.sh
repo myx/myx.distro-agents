@@ -2,7 +2,7 @@
 ## Behavioural check on an inbox item's recorded `## Decisions` across --mark-inbox-processed (board
 ## task 2026-11-09T1400Z, whose Decisions of 18:08Z name this the one unguarded call of the same
 ## shape as a board body write). Held: a whole-body mark keeps the recorded block; a body that
-## brings decision lines of its own merges them; a patch that rewrites a decision line is refused,
+## brings a decision line that was never recorded is refused, that line named, and nothing written; a patch that rewrites a decision line is refused,
 ## that line named, and nothing written; a patch of ordinary body text still works; and a plain
 ## mark, which writes no body of its own, keeps the block too. Offline: a temp data root and a temp
 ## workspace of the check's own, never the live store.
@@ -75,8 +75,9 @@ rigAssert "one Decisions section only"               "$( grep -c '^## Decisions'
 echo "== 2. a body that carries a decision line of its own =="
 rigSeeded 1201 "RIG-NOTE-DECISION-B must stand."
 rigRun m2 --mark-inbox-processed "$rigItem" --upsert-from-stdin <<< "$( rigNoteDoc "Third body line." "- 2026-11-01T13:00Z magic-developer clarification: RIG-NOTE-DECISION-C new line." )"
-rigAssert "the mark succeeds"                        "$rigRc" 0
-rigAssert "CLAIM 2: the carried line is stored"      "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-C new line\.' )" 1
+rigAssert "the mark is refused"                      "$( [ "$rigRc" -ne 0 ] && printf refused || printf taken )" refused
+rigAssert "the refusal names the carried line"       "$( grep -c 'RIG-NOTE-DECISION-C new line\.' "$rigOut/m2.err" )" 1
+rigAssert "CLAIM 2: the carried line is not stored"  "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-C new line\.' )" 0
 rigAssert "CLAIM 3: merging keeps B"                 "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-B must stand\.' )" 1
 
 echo "== 3. a patch that rewrites a decision line =="

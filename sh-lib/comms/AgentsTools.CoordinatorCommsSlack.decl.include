@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.CoordinatorCommsSlack.decl.include -- the coordinator's Slack helpers: id resolving and the conversations roster. Functions only.
 
 ## Pages a Slack list endpoint under one identity, a page body a line; rc 1 on any failure. $1 member, $2 identity, $3 api, $4 types or "", $5 context.
 AgentsToolsCoordinatorCommsSlack(){
 	local listMember="$1" listIdentity="$2" listApi="$3" listTypes="$4" listContext="$5"
-	local listMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
+	local listMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}" listCursor="" listIndex=0 listBody="" listRc=0 listFieldRc=0 listArgs=()
 	case "$listMax" in ''|*[!0-9]*|0) listMax=20 ;; esac
-	local listCursor="" listIndex=0 listBody="" listRc=0 listFieldRc=0 listArgs=()
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	while : ; do
 		listIndex=$(( listIndex + 1 ))
@@ -29,7 +27,7 @@ AgentsToolsCoordinatorCommsSlack(){
 		printf '%s\n' "$listBody"
 		listFieldRc=0
 		listCursor="$( LC_ALL=C awk -v jsonPath=response_metadata.next_cursor \
-			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$listBody" )" || listFieldRc=$?
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null <<< "$listBody" )" || listFieldRc=$?
 		case "$listFieldRc" in
 			0)
 				## Present. A present-but-empty cursor is Slack's own "last page".

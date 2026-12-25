@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpGetPlacePath.exec.include -- the --get-place-path operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.exec.include.

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SlackIdentities.decl.include -- the Slack identity directory: which Slack account each member of the team is, kept as the
@@ -112,8 +111,7 @@ AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns(){ ## member, user id,
 ## A cached row that holds only member=id is completed in place with the
 ## account columns; nothing else about the cache changes.
 AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill(){ ## member, user id
-	local backfillFile ; AgentsToolsSlackIdentities backfillFile
-	local backfillRow
+	local backfillFile backfillRow ; AgentsToolsSlackIdentities backfillFile
 	backfillRow="$1=$2=$( AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns "$1" "$2" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )"
 	awk -F= -v memberName="$1" -v rowText="$backfillRow" '$1 == memberName { print rowText ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2> /dev/null \
 		&& chmod 600 "$backfillFile.new" 2> /dev/null && mv -f "$backfillFile.new" "$backfillFile" 2> /dev/null || rm -f "$backfillFile.new" 2> /dev/null || :
@@ -124,12 +122,12 @@ AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill(){ ## member, user id
 ## once per advance/state-note lock cycle, never per message. See MAGIC.md,
 ## "A member name renders as a real Slack mention".
 AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
+	local cacheFile lockGen lockAdvanceNote lockHeartbeatNote cachedFirst cachedId memberId="" memberToken authResp
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	## A client-* member's only account is the other organisation's: on our own side it has
 	## none, and nothing is read or cached for it (AgentsToolsCommsSide).
 	AgentsToolsCommsSide "$1" || return 0
-	local cacheFile ; AgentsToolsSlackIdentities cacheFile
-	local lockGen lockAdvanceNote lockHeartbeatNote cachedFirst
+	AgentsToolsSlackIdentities cacheFile
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 	lockAdvanceNote="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )"
 	lockHeartbeatNote="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
@@ -140,7 +138,6 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 		## A cache, not a config scope, so it does not take the scope mode; a plain redirect would leave it at the umask.
 		chmod 600 "$cacheFile" 2> /dev/null || :
 	fi
-	local cachedId
 	cachedId="$( awk -F= -v memberName="$1" '$1 == memberName { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2> /dev/null )" || :
 	if [ -n "$cachedId" ] ; then
 		if [ "$cachedId" != "-" ] ; then
@@ -150,12 +147,10 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 		fi
 		return 0
 	fi
-	local memberId="" memberToken
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	memberToken="$( AgentsToolsConfigOption "$1" --select "$( AgentsToolsCommsClientKey "$1" SLACK_USER_TOKEN )" 2> /dev/null )" || :
 	if [ -n "$memberToken" ] ; then
 		## Token on curl's stdin, never argv -- keeps it out of ps.
-		local authResp
 		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2> /dev/null )" || :
 		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 	elif [ "$1" = "human-owner" ] ; then

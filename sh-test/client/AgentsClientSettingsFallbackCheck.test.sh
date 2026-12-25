@@ -52,17 +52,19 @@ rigMemberAt(){ ## workspace, member -- that member set up there: its files, its 
 	printf '%s\t%s\tsource-symlink\tmyx/pkg/skillset/%s\t%s\n' "$2" "$rigWork/$1" "$2" "$atHome" >> "$rigIndexFile"
 }
 rigSettings(){ ## whose, system... -- the settings of those systems, each value named after whose it is
-	local setWhose="$1" setLow setSystem ; shift
+	local setWhose="$1" setLow setSystem setPrefix="" ; shift
 	setLow="$( printf '%s' "$setWhose" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
+	## A client holds Slack, Google, Jira and Confluence of the other organisation under CLIENT_ keys, as AgentsClientSidesCheck seeds them; mail and Trello, and every member that is no client, keep their plain names.
+	case "$setWhose" in NRT*) setPrefix=CLIENT_ ;; esac
 	for setSystem in "$@" ; do
 		case "$setSystem" in
-			SLACK) printf '%s\n' "SLACK_USER_TOKEN=rig-user-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNRT00001' ;;
+			SLACK) printf '%s\n' "${setPrefix}SLACK_USER_TOKEN=rig-user-token-$setWhose" "${setPrefix}SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNRT00001' ;;
 			SLACKTEAM) printf '%s\n' "SLACK_BOT_TOKEN=rig-bot-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CHANNEL_MAGIC_TEAM=CTEAM0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTEAMOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CTEAMTRCK' 'SLACK_CHANNEL_EVENT_ALERT=CTEAMALRT' ;;
 			EMAIL) printf '%s\n' "EMAIL_IMAP_HOST=imap-$setLow.invalid" "EMAIL_SMTP_HOST=smtp-$setLow.invalid" 'EMAIL_SMTP_PORT=587' "EMAIL_USER=us@$setLow.invalid" "EMAIL_APP_PASSWORD=rig-mail-secret-$setWhose" ;;
 			TRELLO) printf '%s\n' "TRELLO_KEY=rig-trello-key-$setWhose" "TRELLO_TOKEN=rig-trello-secret-$setWhose" ;;
-			GOOGLE) printf '%s\n' "GOOGLE_CLIENT_ID=rig-google-client-$setWhose" "GOOGLE_CLIENT_SECRET=rig-google-secret-$setWhose" "GOOGLE_REFRESH_TOKEN=rig-google-refresh-$setWhose" ;;
-			JIRA) printf '%s\n' "JIRA_SITE=jira-$setLow.invalid" "JIRA_USER=us@$setLow.invalid" "JIRA_API_TOKEN=rig-jira-secret-$setWhose" ;;
-			CONFLUENCE) printf '%s\n' "CONFLUENCE_SITE=confluence-$setLow.invalid" "CONFLUENCE_USER=us@$setLow.invalid" "CONFLUENCE_API_TOKEN=rig-confluence-secret-$setWhose" ;;
+			GOOGLE) printf '%s\n' "${setPrefix}GOOGLE_CLIENT_ID=rig-google-client-$setWhose" "${setPrefix}GOOGLE_CLIENT_SECRET=rig-google-secret-$setWhose" "${setPrefix}GOOGLE_REFRESH_TOKEN=rig-google-refresh-$setWhose" ;;
+			JIRA) printf '%s\n' "${setPrefix}JIRA_SITE=jira-$setLow.invalid" "${setPrefix}JIRA_USER=us@$setLow.invalid" "${setPrefix}JIRA_API_TOKEN=rig-jira-secret-$setWhose" ;;
+			CONFLUENCE) printf '%s\n' "${setPrefix}CONFLUENCE_SITE=confluence-$setLow.invalid" "${setPrefix}CONFLUENCE_USER=us@$setLow.invalid" "${setPrefix}CONFLUENCE_API_TOKEN=rig-confluence-secret-$setWhose" ;;
 		esac
 	done
 }
@@ -109,7 +111,7 @@ rigTreeSum(){ ## workspace -- one checksum over every file under its .local
 rigHeldHere(){ ## -- how many settings of any system this workspace's scope of the client holds
 	local heldFile="$rigWork/ws-here/.local/.agents/client-nrt.agent.env"
 	[ -f "$heldFile" ] || { echo 0 ; return 0 ; }
-	grep -c -E '^(SLACK|EMAIL|JIRA|CONFLUENCE|TRELLO|GOOGLE)_' "$heldFile" || :
+	grep -c -E '^(CLIENT_)?(SLACK|EMAIL|JIRA|CONFLUENCE|TRELLO|GOOGLE)_' "$heldFile" || :
 }
 rigSaid(){ ## -- how many lines of the last run say a member's own settings are read from another workspace
 	rigHoldingLines "$rigTmp/err" "holds no settings of its own in"
@@ -146,7 +148,8 @@ rigOps=(
 	'--client-comms-trello-whoami client-nrt|trello members/me rig-trello-key-WHOSE'
 	'--client-comms-google-whoami client-nrt|google whoami rig-google-client-WHOSE'
 )
-rigAll='SLACK_*, EMAIL_*, JIRA_*, CONFLUENCE_*, TRELLO_*, GOOGLE_*'
+## The line names a system by its plain key prefix: the CLIENT_ keys of Slack, Jira, Confluence and Google are not named by it.
+rigAll='SLACK_*, EMAIL_*, TRELLO_*'
 rigWant(){ ## an entry of rigOps, the owner in capitals -- the calls that entry makes with that owner's settings
 	local wantText="${1#*|}" wantLow
 	wantLow="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
@@ -182,12 +185,12 @@ for rigOp in "${rigOps[@]}" ; do
 done
 rigSettings NRTHERE SLACK EMAIL | rigScopeOf ws-here client-nrt
 rigRun --client-comms-email-check --team-member client-nrt && rigRc=0 || rigRc=$?
-rigAssert "system by system: mail held here is read here, and the line names only the systems this workspace holds none of" "$rigRc $( rigFrom NRTHERE ) $( rigFrom NRTTHERE ) $( rigSaidFor --client-comms-email-check 'JIRA_*, CONFLUENCE_*, TRELLO_*, GOOGLE_*' )" "0 2 0 1"
+rigAssert "system by system: mail held here is read here, and the line names only the systems this workspace holds none of" "$rigRc $( rigFrom NRTHERE ) $( rigFrom NRTTHERE ) $( rigSaidFor --client-comms-email-check 'TRELLO_*' )" "0 2 0 1"
 rigRun --client-comms-trello-whoami --team-member client-nrt && rigRc=0 || rigRc=$?
 rigAssert "while Trello, of which this workspace holds none, is still read from the workspace the client is set up in" "$rigRc $( rigCalls )" "0 trello members/me rig-trello-key-NRTTHERE"
 
 echo "-- 3. one setting of a system held here, and that system is read here alone: no credential is put together from two workspaces --"
-printf '%s\n' 'SLACK_WORKSPACE_DOMAIN=nrthere.slack.invalid' 'EMAIL_USER=us@nrthere.invalid' 'JIRA_SITE=jira-nrthere.invalid' 'CONFLUENCE_SITE=confluence-nrthere.invalid' 'TRELLO_KEY=rig-trello-key-NRTHERE' 'GOOGLE_CLIENT_ID=rig-google-client-NRTHERE' | rigScopeOf ws-here client-nrt
+printf '%s\n' 'CLIENT_SLACK_WORKSPACE_DOMAIN=nrthere.slack.invalid' 'EMAIL_USER=us@nrthere.invalid' 'CLIENT_JIRA_SITE=jira-nrthere.invalid' 'CLIENT_CONFLUENCE_SITE=confluence-nrthere.invalid' 'TRELLO_KEY=rig-trello-key-NRTHERE' 'CLIENT_GOOGLE_CLIENT_ID=rig-google-client-NRTHERE' | rigScopeOf ws-here client-nrt
 for rigOp in "${rigOps[@]}" ; do
 	rigCmd="${rigOp%%|*}"
 	rigRun ${rigCmd%% *} --team-member ${rigCmd#* } && rigRc=0 || rigRc=$?
@@ -196,7 +199,7 @@ done
 rigRun --client-comms-email-check --team-member client-nrt && rigRc=0 || rigRc=$?
 rigAssert "mail says which settings this scope lacks, as for any member" "$rigRc $( rigHoldingLines "$rigTmp/err" "EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in client-nrt's own scope" )" "1 1"
 rigRun --client-comms-jira-board-list --team-member client-nrt && rigRc=0 || rigRc=$?
-rigAssert "and Jira names the two it lacks here, though the other workspace holds them" "$rigRc $( rigHoldingLines "$rigTmp/err" 'JIRA_USER/JIRA_API_TOKEN missing' )" "6 1"
+rigAssert "and Jira names the two it lacks here, though the other workspace holds them" "$rigRc $( rigHoldingLines "$rigTmp/err" 'CLIENT_JIRA_USER/CLIENT_JIRA_API_TOKEN missing' )" "6 1"
 
 echo "-- 4. the team's own settings are never borrowed, and never stand in for the client's --"
 rigWorld
@@ -219,7 +222,7 @@ rigWorld
 for rigOp in '--email-check --team-member client-nrt|mail|1' '--trello-whoami --team-member client-nrt|Trello|1' '--google-whoami --team-member client-nrt|Google|1' '--jira-board-list --team-member client-nrt|Jira|6' '--confluence-space-list --team-member client-nrt|Confluence|6' ; do
 	rigName="${rigOp%% *}" ; rigWord="${rigOp#*|}" ; rigWord="${rigWord%|*}"
 	rigRun ${rigOp%%|*} && rigRc=0 || rigRc=$?
-	rigAssert "$rigName makes no call and says the client holds no $rigWord settings on our side, though the workspace it is set up in holds them" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "$rigName: client-nrt has no $rigWord settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-comms-${rigName#--}." )" "${rigOp##*|} 0 1"
+	rigAssert "$rigName makes no call and says the client holds no $rigWord settings on our side, though the workspace it is set up in holds them" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "$rigName: client-nrt has no $rigWord settings on our own organisation’s side: what it holds is the other organisation’s. For the other organisation use --client-comms-${rigName#--}." )" "${rigOp##*|} 0 1"
 	rigAssert "and the line of the fallback, said before the side is known, does not say they are read for it: only where the operation reaches the other organisation" "$( rigSaid ) $( rigSaidFor "$rigName" "$rigAll" )" "1 1"
 done
 rigRun --slack-read --team-member client-nrt magic-team --oldest 1 && rigRc=0 || rigRc=$?
@@ -320,7 +323,8 @@ rigConfigOptionFile="$( grep -l -E '^AgentsToolsConfigOption\(\)' "$rigHere"/*/*
 rigAssert "the line of a delete is said where a setting is deleted, after the delete, which is the sibling package's own, unchanged" "$( awk '/--delete\|--delete-if\)/ { inArm = 1 ; } inArm && /LocalTools.Config.include/ && ! deleteRow { deleteRow = NR ; } inArm && /AgentsToolsMemberWorkspaceSettingsBorrowBegunSay "\$optionScope" "\$optionKey" "\$agentsConfigOptionElsewhere"/ && ! saidRow { saidRow = NR ; } END { print ( deleteRow && saidRow && deleteRow < saidRow ) ? "deleted-then-said" : "not" ; }' "$rigConfigOptionFile" )" deleted-then-said
 rigAssert "the line of a write is said where a setting is written, after the write, and the write is the sibling package's own, unchanged" "$( awk '/--upsert\|--upsert-from-stdin\|--upsert-if\)/ { inArm = 1 ; } inArm && /LocalTools.Config.include/ && ! writeRow { writeRow = NR ; } inArm && /AgentsToolsMemberWorkspaceSettingsBorrowEndedSay "\$optionScope" "\$optionKey" "\$optionThere"/ && ! saidRow { saidRow = NR ; } END { print ( writeRow && saidRow && writeRow < saidRow ) ? "written-then-said" : "not" ; }' "$rigConfigOptionFile" )" written-then-said
 rigAssert "the one place the tooling persists a setting it resolved asks first whether that scope's system is read from elsewhere" "$( awk '/AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "\$callingMember" "\$resolveWorkspaceKey"/ && ! askRow { askRow = NR ; } /AgentsToolsConfigOption "\$callingMember" --upsert "\$resolveWorkspaceKey"/ && ! writeRow { writeRow = NR ; } END { print ( askRow && writeRow && askRow < writeRow ) ? "asked-first" : "not" ; }' "$rigHere"/*/AgentsTools.InternOpCheckConfigs.exec.include )" asked-first
-rigAssert "and it is the only place the tooling writes a setting of a scope by a name it was handed" "$( cat "$rigHere"/*/*.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -E -e '(DistroAgentsTools --agents-config-option|AgentsToolsConfigOption) "\$[A-Za-z]+" --upsert "\$' || : )" 1
+## The preset repoint (AgentsToolsPresetRepoint) writes PRESET_EXTEND and SPAWN_TIER_* keys by a scope it was handed; those are no system's, so its line is left out.
+rigAssert "and it is the only place the tooling writes a setting of a system by a scope it was handed" "$( cat "$rigHere"/*/*.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -v -F '"$repointKey"' | LC_ALL=C grep -c -E -e '(DistroAgentsTools --agents-config-option|AgentsToolsConfigOption) "\$[A-Za-z]+" --upsert "\$' || : )" 1
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SETTINGS FALLBACK CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

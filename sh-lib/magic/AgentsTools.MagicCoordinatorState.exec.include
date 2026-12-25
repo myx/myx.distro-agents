@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MagicCoordinatorState.exec.include -- the operations of the
@@ -23,7 +22,6 @@ case "$1" in
 	--state-note-lock-acquire)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpStateNoteLockAcquire.exec.include"
 	;;
-
 
 	--intern-op-state-note-upsert)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpStateNoteUpsert.exec.include"

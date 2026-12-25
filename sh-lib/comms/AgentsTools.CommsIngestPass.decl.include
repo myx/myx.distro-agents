@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CommsIngestPass.decl.include -- the cadence of the comms source ingest, and the sweep item 12 puts around it.

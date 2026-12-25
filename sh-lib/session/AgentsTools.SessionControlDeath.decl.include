@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionControlDeath.decl.include -- the death of a run of a coworking session: what the
@@ -235,7 +234,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 ## What is due about one death, each step once: tell, ask, read, carry out; a line a step into the result file.
 AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result goes to
 	local workSession="$1" workRun="$2" workResult="$3"
-	local workRecord workLine workTold workAsked workField workItem="" workState workParent workThread workWhere="" workWhom="" workLives="" workOwner workOut workStamp workAskRecord
+	local workRecord workLine workTold workAsked workField workItem="" workState workParent workThread workWhere="" workWhom="" workLives="" workOwner workOut workStamp workAskRecord workTries workRoute
 	## The team data and the members, as every operation of the tooling finds them.
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 	set +e +u
@@ -258,7 +257,6 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	workTold="$( AgentsToolsSessionControlDeathMark "$workLine" told )" || workTold="$( AgentsToolsFrontmatterKey "$workRecord" death-told )"
 	workAsked="$( AgentsToolsSessionControlDeathMark "$workLine" asked )" || workAsked="$( AgentsToolsFrontmatterKey "$workRecord" death-asked )"
 	## An answer beyond the failed ones is carried out; no question beyond them, it is asked again.
-	local workTries
 	workTries="$( AgentsToolsSessionControlDeathCount "$workLine" not )"
 	if [ "$( AgentsToolsSessionControlDeathCount "$workLine" answer )" -gt "$workTries" ] ; then
 		AgentsToolsSessionControlDeathAct "$workSession" "$workRecord" "$workLine" "$workResult"
@@ -296,7 +294,6 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 		[ -n "$workState" ] || { workItem="" ; continue ; }
 		break
 	done
-	local workRoute
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	workRoute="$( AgentsToolsRunRoute "$workRecord" )"
 	## Whether the member that brought the run in still runs in the session that requested it.
@@ -326,22 +323,22 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	workStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	## 1. The message.
 	if [ -z "$workTold" ] ; then
-		if [ -n "$workThread" ] && [ "$workWhere" = "$workThread" ] ; then
-			## The question stands in that thread, and is the message too.
-			:
-		elif [ -n "$workItem" ] && [ -n "$workRoute" ] && [ -z "$workLives" ] ; then
-			workTold="none"
-		else
-			type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
-			case "$( AgentsToolsSpawnProxyNoticesEndNotice "$workRecord" died > /dev/null ; printf '%s' "${agentsSpawnProxyEndNoticeSaid:-failed}" )" in
-				## Kept at once: a try that is ended after this posts no second note.
-				posted) workTold="$workStamp" ; printf 'told: %s\n' "$workTold" >> "$workResult" ;;
-				none) workTold="none" ;;
-				*)
-					printf 'told: failed\nerror: %s\n' "the note that the run died could not be posted" >> "$workResult"
-					return 0
-				;;
-			esac
+		## The question stands in that thread, and is the message too.
+		if [ -z "$workThread" ] || [ "$workWhere" != "$workThread" ] ; then
+			if [ -n "$workItem" ] && [ -n "$workRoute" ] && [ -z "$workLives" ] ; then
+				workTold="none"
+			else
+				type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+				case "$( AgentsToolsSpawnProxyNoticesEndNotice "$workRecord" died > /dev/null ; printf '%s' "${agentsSpawnProxyEndNoticeSaid:-failed}" )" in
+					## Kept at once: a try that is ended after this posts no second note.
+					posted) workTold="$workStamp" ; printf 'told: %s\n' "$workTold" >> "$workResult" ;;
+					none) workTold="none" ;;
+					*)
+						printf 'told: failed\nerror: %s\n' "the note that the run died could not be posted" >> "$workResult"
+						return 0
+					;;
+				esac
+			fi
 		fi
 		[ -z "$workTold" ] || AgentsToolsSessionControlDeathRecordMark "$workRecord" death-told "$workStamp" || :
 	fi
@@ -353,7 +350,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 			printf 'asked: failed\nerror: %s\n' "${workOut#failed }" >> "$workResult"
 			return 0
 		}
-		workAsked="$( awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$workOut" )"
+		workAsked="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionDeathAskedId.awk" <<< "$workOut" )"
 		[ -n "$workAsked" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$workResult" ; return 0 ; }
 		AgentsToolsSessionControlDeathRecordMark "$workRecord" death-asked "$workAsked" || :
 		if [ -z "$workTold" ] ; then
@@ -392,7 +389,7 @@ AgentsToolsSessionControlDeathAgain(){ ## session id, record file, the line of t
 		printf 'asked: failed\nerror: %s\n' "${againOut#failed }" >> "$againResult"
 		return 0
 	}
-	againId="$( awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$againOut" )"
+	againId="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionDeathAskedId.awk" <<< "$againOut" )"
 	[ -n "$againId" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$againResult" ; return 0 ; }
 	AgentsToolsSessionControlDeathRecordMark "$againRecord" death-asked "$againId" || :
 	printf 'asked: %s\n' "$againId" >> "$againResult"

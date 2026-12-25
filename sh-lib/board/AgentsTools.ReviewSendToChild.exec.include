@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ReviewSendToChild.exec.include -- A message to a live child in its session thread; prints `sent <member> <thread>` or `not sent: <why>`.
 ## Sourced by the return branch of AgentsToolsReviewFlowReviewOp, inside a function, with: sending member, record path, body

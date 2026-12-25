@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionTier.decl.include -- the one writer and the one reader of `security.tier`, the security tier a session

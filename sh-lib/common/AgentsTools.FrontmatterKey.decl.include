@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.FrontmatterKey.decl.include -- the one reader of a front-matter key, for every item, note,

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InboxPlace.decl.include -- where an item of a member's inbox lives: the one answer
@@ -18,7 +17,6 @@
 ## Every store is split: no inbox is read or written at its root. A
 ## folder that is not there yet is made by the first write into it; git keeps no empty folder.
 ##
-
 
 ## The folders a read of that inbox looks in, one a line, in their order: incoming/, and
 ## processed/ after it where `yes` includes the processed.

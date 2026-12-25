@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.AuditPlace.decl.include -- where an audit item lives and the audit root, for every audit reader and writer (sibling: sh-lib/vault/AgentsTools.VaultPlace.decl.include).
 ## Functions only: type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"

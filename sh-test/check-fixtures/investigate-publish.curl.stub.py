@@ -92,6 +92,8 @@ if parts.hostname.startswith("confluence-"):
     answer(404, {"message": "rig: unhandled %s %s" % (method, path)})
 
 if parts.hostname.startswith("jira-"):
+    if method == "GET" and path == "/rest/api/3/myself":
+        answer(200, {"accountId": "rig-myself-account", "displayName": "Rig Myself"})
     if method == "POST" and path == "/rest/api/3/issue":
         sent = json.load(open(body_file))["fields"]
         issue = {"key": "RIG-%s" % (1 + len(issues)), "summary": sent["summary"],

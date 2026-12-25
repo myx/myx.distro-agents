@@ -1,5 +1,4 @@
 #!/usr/bin/env awk
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsEpicCheck.awk -- the rule set of the `epic` kind of the one validator (`--intern-doc-validate epic <file>`,

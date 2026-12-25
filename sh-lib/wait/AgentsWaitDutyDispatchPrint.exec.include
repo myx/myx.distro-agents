@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The Wait result's step that shows a duty dispatch left unanswered: the body of that step, sourced where the
 ## dispatcher's store schedule/duty-dispatch/<memberName> is not empty. A dispatch still open after MDAT_DUTY_DISPATCH_STALE_SECONDS
 ## (3600) is printed, oldest first, and marked shown, so it is shown once.
 local printStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" printAfter="${MDAT_DUTY_DISPATCH_STALE_SECONDS:-3600}" printBlock="" printLock
 case "$printAfter" in ''|*[!0-9]*) printAfter=3600 ;; esac
-printBlock="$( LC_ALL=C sort -n "$printStore" 2> /dev/null | awk -F'\t' -v nowEpoch="$waitEnd" -v afterSeconds="$printAfter" '
-	$5 == "open" && nowEpoch - $1 >= afterSeconds { staleCount++ ; staleLines = staleLines sprintf( "- %dm %s %s: %s\n", ( nowEpoch - $1 ) / 60, $3, $2, $4 ) ; }
-	END { if ( staleCount ) printf "UNANSWERED DUTY DISPATCHES: %d, shown this once; each reply is awaited in the thread shown\n%s", staleCount, staleLines ; }' )"
+printBlock="$( LC_ALL=C sort -n "$printStore" 2> /dev/null | awk -F'\t' -v nowEpoch="$waitEnd" -v afterSeconds="$printAfter" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchStale.awk" )"
 if [ -n "$printBlock" ] ; then
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	## The store's one lock, shared with --send-duty-dispatch, is held from the read to the rename.

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitSeenIds.decl.include -- the ids of the messages a person wrote that a wait returned. Sourced, never run. A comment here is one line, since every Wait lexes them.
 
@@ -19,6 +18,6 @@ AgentsToolsMemberWaitSeenIds(){ ## member, source, the rendering file, the membe
 			AgentsToolsMemberWaitCore seenRecord "${2#ask:}"
 			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
 		;;
-		esac
+	esac
 	SEEN_CHANNEL="$seenChannel" LC_ALL=C awk -v ownUser="$4" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSeenIds.awk" "$3"
 }

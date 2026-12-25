@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpGetSessionProjects.exec.include -- the --get-session-projects operation. Its body, sourced from its own arm of DistroAgentsSession.fn.sh.

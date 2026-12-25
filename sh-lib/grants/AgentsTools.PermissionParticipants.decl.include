@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.PermissionParticipants.decl.include -- who takes part in a session, who holds a permission, and which asks are open for it.
@@ -240,7 +239,7 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 				printf '%s\n%s\n' "$partOwnRecord" "$partParentRecord"
 			} 2> /dev/null | LC_ALL=C sort -u )
 			[ "${#partFiles[@]}" -eq 0 ] || LC_ALL=C awk -v ownSession="$partSession" -v cowSession="${partCow:-$partSession}" -v parentSession="$partParent" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionParticipantOwners.awk" ${partFiles[@]+"${partFiles[@]}"} 2>/dev/null || :
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionParticipantOwners.awk" ${partFiles[@]+"${partFiles[@]}"} 2> /dev/null || :
 		fi
 		## A root-harness session has no spawn record: the coordinator is its one participant.
 		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then

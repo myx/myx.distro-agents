@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitEdit.exec.include -- --wait-add and --wait-drop: the stored source list is changed and nothing is waited on. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals, and its status is the call's. A comment here is one line, since every Wait lexes them.
 
-			local editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp editRest editLock=""
+			local editSource editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp editRest editLock=""
 			## The state is read and written back under the lock a round's own write takes too, so neither lands between the other's read and rename.
 			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockTakeInto editLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2

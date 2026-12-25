@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RegistryMemberNames.decl.include -- the team-members-names registry: a member's name fields and marks, read, checked and rebuilt.
@@ -83,7 +82,7 @@ AgentsToolsRegistryMemberNameBullet(){ ## member
 ## FAMILY_NAME or ALIAS when that key is set.
 AgentsToolsRegistryMemberNamesRead(){ ## member
 	local readMember="$1" readMarks readMark readAlias readName readFirst readFamily readKey readScopeKey readValue readOverride readReason readRow
-	readMarks="$( AgentsToolsRegistryMemberNames "$readMember" 2>/dev/null )" || :
+	readMarks="$( AgentsToolsRegistryMemberNames "$readMember" 2> /dev/null )" || :
 	readMark="$( printf '%s' "${readMarks%%$'\t'*}" | LC_ALL=C tr -d ' \t' )"
 	readAlias=""
 	[ -z "$readMarks" ] || readAlias="${readMarks#*$'\t'}"
@@ -102,7 +101,7 @@ AgentsToolsRegistryMemberNamesRead(){ ## member
 			family-name) readValue="$readFamily" ;;
 			alias) readValue="$readAlias" ;;
 		esac
-		readOverride="$( AgentsToolsConfigOption "$readMember" --select "$readScopeKey" 2>/dev/null )" || :
+		readOverride="$( AgentsToolsConfigOption "$readMember" --select "$readScopeKey" 2> /dev/null )" || :
 		[ -z "$readOverride" ] || readValue="$readOverride"
 		[ "$readValue" != "not decided yet" ] || readValue=""
 		readReason=""

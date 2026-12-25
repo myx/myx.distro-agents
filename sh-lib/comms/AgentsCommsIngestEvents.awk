@@ -23,142 +23,142 @@ BEGIN {
 ## A line of the store of our own posts (`<first field> | <poster> | [local: <id>] <text>`), folded as the message it
 ## says is held. One message is stored once, so a read that carries it again makes no second `msg` of it, and no `edit` of a text the
 ## store already holds. The tag is the join between the post's own line, at its own time, and the line that records its Slack ts.
-function storedPost(CommsIngestEventsLine,   fieldCount, CommsIngestEventsField, CommsIngestEventsFirst, CommsIngestEventsTag, CommsIngestEventsAt, CommsIngestEventsRest, CommsIngestEventsText) {
-	fieldCount = split(CommsIngestEventsLine, CommsIngestEventsField, " | ")
+function storedPost(eventLine,   fieldCount, eventField, eventFirst, eventTag, eventAt, eventRest, eventText) {
+	fieldCount = split(eventLine, eventField, " | ")
 	if (fieldCount < 3) return
-	CommsIngestEventsFirst = CommsIngestEventsField[1]
-	CommsIngestEventsText = ""
-	for (CommsIngestEventsAt = 3 ; CommsIngestEventsAt <= fieldCount ; CommsIngestEventsAt++) CommsIngestEventsText = CommsIngestEventsText (CommsIngestEventsAt > 3 ? " | " : "") CommsIngestEventsField[CommsIngestEventsAt]
-	if (index(CommsIngestEventsText, "[local: ") == 1) {
-		CommsIngestEventsRest = substr(CommsIngestEventsText, 9) ; CommsIngestEventsAt = index(CommsIngestEventsRest, "]") ; if (CommsIngestEventsAt == 0) return
-		CommsIngestEventsTag = substr(CommsIngestEventsRest, 1, CommsIngestEventsAt - 1)
-		CommsIngestEventsText = substr(CommsIngestEventsRest, CommsIngestEventsAt + 2)
-		if (CommsIngestEventsText != "") heldLocalText[CommsIngestEventsTag] = CommsIngestEventsEsc(CommsIngestEventsText)
-		if (CommsIngestEventsFirst ~ /^[0-9]+\.[0-9]+$/) { heldMsg[CommsIngestEventsFirst] = 1 ; heldText[CommsIngestEventsFirst] = (CommsIngestEventsText != "" ? CommsIngestEventsEsc(CommsIngestEventsText) : heldLocalText[CommsIngestEventsTag]) ; heldLocalTs[CommsIngestEventsTag] = CommsIngestEventsFirst ; }
+	eventFirst = eventField[1]
+	eventText = ""
+	for (eventAt = 3 ; eventAt <= fieldCount ; eventAt++) eventText = eventText (eventAt > 3 ? " | " : "") eventField[eventAt]
+	if (index(eventText, "[local: ") == 1) {
+		eventRest = substr(eventText, 9) ; eventAt = index(eventRest, "]") ; if (eventAt == 0) return
+		eventTag = substr(eventRest, 1, eventAt - 1)
+		eventText = substr(eventRest, eventAt + 2)
+		if (eventText != "") heldLocalText[eventTag] = eventEsc(eventText)
+		if (eventFirst ~ /^[0-9]+\.[0-9]+$/) { heldMsg[eventFirst] = 1 ; heldText[eventFirst] = (eventText != "" ? eventEsc(eventText) : heldLocalText[eventTag]) ; heldLocalTs[eventTag] = eventFirst ; }
 		return
 	}
-	if (CommsIngestEventsFirst ~ /^[0-9]+\.[0-9]+$/) { heldMsg[CommsIngestEventsFirst] = 1 ; heldText[CommsIngestEventsFirst] = CommsIngestEventsEsc(CommsIngestEventsText) ; }
+	if (eventFirst ~ /^[0-9]+\.[0-9]+$/) { heldMsg[eventFirst] = 1 ; heldText[eventFirst] = eventEsc(eventText) ; }
 }
 
 ## One stored event folded into what a new read is compared against: which messages are held, their text
 ## (from the body file where the line was cut), the live marks, the thread summary, the reply authors, the
 ## files and the unfurl targets.
-function storedEvent(CommsIngestEventsLine, CommsIngestEventsDir,   CommsIngestEventsCol, colCount, CommsIngestEventsKind, CommsIngestEventsMid, CommsIngestEventsText) {
-	colCount = split(CommsIngestEventsLine, CommsIngestEventsCol, "\t")
-	if (colCount < 16) { storedPost(CommsIngestEventsLine) ; return ; }
-	CommsIngestEventsKind = CommsIngestEventsCol[2] ; CommsIngestEventsMid = CommsIngestEventsCol[3]
-	if (CommsIngestEventsKind == "msg" || CommsIngestEventsKind == "post") { heldMsg[CommsIngestEventsMid] = 1 ; heldText[CommsIngestEventsMid] = storedText(CommsIngestEventsCol[7], CommsIngestEventsDir, CommsIngestEventsCol[16]) ; return ; }
-	if (CommsIngestEventsKind == "edit") { heldText[CommsIngestEventsMid] = storedText(CommsIngestEventsCol[7], CommsIngestEventsDir, CommsIngestEventsCol[16]) ; return ; }
-	if (CommsIngestEventsKind == "rx") { heldMark[CommsIngestEventsMid, CommsIngestEventsCol[4], CommsIngestEventsCol[7]] = 1 ; return ; }
-	if (CommsIngestEventsKind == "rx-") { delete heldMark[CommsIngestEventsMid, CommsIngestEventsCol[4], CommsIngestEventsCol[7]] ; return ; }
-	if (CommsIngestEventsKind == "thr") { heldThr[CommsIngestEventsMid] = CommsIngestEventsCol[5] "\036" CommsIngestEventsCol[6] ; return ; }
-	if (CommsIngestEventsKind == "thru") { heldThru[CommsIngestEventsMid, CommsIngestEventsCol[4]] = 1 ; return ; }
-	if (CommsIngestEventsKind == "fl") { heldFl[CommsIngestEventsMid, CommsIngestEventsCol[5]] = 1 ; return ; }
-	if (CommsIngestEventsKind == "att") { heldAtt[CommsIngestEventsMid, CommsIngestEventsCol[5]] = 1 ; return ; }
+function storedEvent(eventLine, eventDir,   eventCol, colCount, eventKind, eventMid, eventText) {
+	colCount = split(eventLine, eventCol, "\t")
+	if (colCount < 16) { storedPost(eventLine) ; return ; }
+	eventKind = eventCol[2] ; eventMid = eventCol[3]
+	if (eventKind == "msg" || eventKind == "post") { heldMsg[eventMid] = 1 ; heldText[eventMid] = storedText(eventCol[7], eventDir, eventCol[16]) ; return ; }
+	if (eventKind == "edit") { heldText[eventMid] = storedText(eventCol[7], eventDir, eventCol[16]) ; return ; }
+	if (eventKind == "rx") { heldMark[eventMid, eventCol[4], eventCol[7]] = 1 ; return ; }
+	if (eventKind == "rx-") { delete heldMark[eventMid, eventCol[4], eventCol[7]] ; return ; }
+	if (eventKind == "thr") { heldThr[eventMid] = eventCol[5] "\036" eventCol[6] ; return ; }
+	if (eventKind == "thru") { heldThru[eventMid, eventCol[4]] = 1 ; return ; }
+	if (eventKind == "fl") { heldFl[eventMid, eventCol[5]] = 1 ; return ; }
+	if (eventKind == "att") { heldAtt[eventMid, eventCol[5]] = 1 ; return ; }
 }
 
 ## A stored body as the line would have carried it: the escaped column, or the body file's own text escaped
 ## the same way, so the two sides of a comparison are one form.
-function storedText(CommsIngestEventsColumn, CommsIngestEventsDir, bodyName,   CommsIngestEventsText, CommsIngestEventsOne) {
-	if (bodyName == "") return CommsIngestEventsColumn
-	CommsIngestEventsText = ""
-	while ((getline CommsIngestEventsOne < (CommsIngestEventsDir "/" bodyName)) > 0) CommsIngestEventsText = (CommsIngestEventsText == "" ? CommsIngestEventsOne : CommsIngestEventsText "\n" CommsIngestEventsOne)
-	close(CommsIngestEventsDir "/" bodyName)
-	return CommsIngestEventsEsc(CommsIngestEventsText)
+function storedText(eventColumn, eventDir, bodyName,   eventText, eventOne) {
+	if (bodyName == "") return eventColumn
+	eventText = ""
+	while ((getline eventOne < (eventDir "/" bodyName)) > 0) eventText = (eventText == "" ? eventOne : eventText "\n" eventOne)
+	close(eventDir "/" bodyName)
+	return eventEsc(eventText)
 }
 
-function CommsIngestEventsEsc(CommsIngestEventsValue) {
-	gsub(/\r/, "", CommsIngestEventsValue)
-	gsub(/\t/, "\\036", CommsIngestEventsValue)
-	gsub(/\n/, "\\037", CommsIngestEventsValue)
-	return CommsIngestEventsValue
+function eventEsc(eventValue) {
+	gsub(/\r/, "", eventValue)
+	gsub(/\t/, "\\036", eventValue)
+	gsub(/\n/, "\\037", eventValue)
+	return eventValue
 }
 
 ## The message's own rendered body: a tooling post's text from its blocks where a tracking mark is
 ## present, as AgentsSlackMessagesFormat.awk decides it, and the `text` field otherwise.
-function renderedBody(CommsIngestEventsIdx,   CommsIngestEventsText) {
-	CommsIngestEventsText = ""
-	if ((CommsIngestEventsIdx in trackingOf) && trackingOf[CommsIngestEventsIdx] != "tooling" && (CommsIngestEventsIdx in blockTextOf)) CommsIngestEventsText = blockTextOf[CommsIngestEventsIdx]
-	if (CommsIngestEventsText == "") CommsIngestEventsText = ((CommsIngestEventsIdx in textOf) ? textOf[CommsIngestEventsIdx] : "")
-	return CommsIngestEventsText
+function renderedBody(eventIdx,   eventText) {
+	eventText = ""
+	if ((eventIdx in trackingOf) && trackingOf[eventIdx] != "tooling" && (eventIdx in blockTextOf)) eventText = blockTextOf[eventIdx]
+	if (eventText == "") eventText = ((eventIdx in textOf) ? textOf[eventIdx] : "")
+	return eventText
 }
 
-function jfNodeHook(CommsIngestEventsPath, nodeType, nodeValue, fromPos, toPos,   CommsIngestEventsIdx, CommsIngestEventsRest, CommsIngestEventsAfter, childIdx, CommsIngestEventsNum, CommsIngestEventsField) {
-	if (CommsIngestEventsPath == "ok") { apiOk = nodeValue ; apiOkSeen = 1 ; return ; }
-	if (CommsIngestEventsPath == "error") { apiError = nodeValue ; return ; }
-	if (index(CommsIngestEventsPath, "messages.") != 1) return
-	CommsIngestEventsRest = substr(CommsIngestEventsPath, length("messages.") + 1)
-	CommsIngestEventsIdx = CommsIngestEventsRest
-	sub(/\..*/, "", CommsIngestEventsIdx)
-	if (CommsIngestEventsIdx !~ /^[0-9]+$/) return
-	if (CommsIngestEventsIdx + 1 > msgCount) msgCount = CommsIngestEventsIdx + 1
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".ts") { tsOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".user") { userOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".bot_id") { botOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".subtype") { subOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".thread_ts") { threadTsOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".text") { textOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".reply_count") { replyCountOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsRest == CommsIngestEventsIdx ".latest_reply") { latestReplyOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (index(CommsIngestEventsRest, CommsIngestEventsIdx ".") != 1) return
-	CommsIngestEventsAfter = substr(CommsIngestEventsRest, length(CommsIngestEventsIdx) + 2)
-	if (CommsIngestEventsAfter == "edited.user") { editedByOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsAfter == "metadata.event_payload.sender") { senderOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsAfter == "metadata.event_payload.author_run") { authorRunOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsAfter == "metadata.event_payload.addressee_run") { addresseeRunOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsAfter == "metadata.event_payload.tracking") { trackingOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (CommsIngestEventsAfter == "metadata.event_payload.session") { sessionOf[CommsIngestEventsIdx] = nodeValue ; return ; }
-	if (index(CommsIngestEventsAfter, "blocks.") == 1 && CommsIngestEventsAfter ~ /\.text$/) {
-		childIdx = substr(CommsIngestEventsAfter, length("blocks.") + 1) ; sub(/\..*/, "", childIdx)
+function jfNodeHook(eventPath, nodeType, nodeValue, fromPos, toPos,   eventIdx, eventRest, eventAfter, childIdx, eventNum, eventField) {
+	if (eventPath == "ok") { apiOk = nodeValue ; apiOkSeen = 1 ; return ; }
+	if (eventPath == "error") { apiError = nodeValue ; return ; }
+	if (index(eventPath, "messages.") != 1) return
+	eventRest = substr(eventPath, length("messages.") + 1)
+	eventIdx = eventRest
+	sub(/\..*/, "", eventIdx)
+	if (eventIdx !~ /^[0-9]+$/) return
+	if (eventIdx + 1 > msgCount) msgCount = eventIdx + 1
+	if (eventRest == eventIdx ".ts") { tsOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".user") { userOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".bot_id") { botOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".subtype") { subOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".thread_ts") { threadTsOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".text") { textOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".reply_count") { replyCountOf[eventIdx] = nodeValue ; return ; }
+	if (eventRest == eventIdx ".latest_reply") { latestReplyOf[eventIdx] = nodeValue ; return ; }
+	if (index(eventRest, eventIdx ".") != 1) return
+	eventAfter = substr(eventRest, length(eventIdx) + 2)
+	if (eventAfter == "edited.user") { editedByOf[eventIdx] = nodeValue ; return ; }
+	if (eventAfter == "metadata.event_payload.sender") { senderOf[eventIdx] = nodeValue ; return ; }
+	if (eventAfter == "metadata.event_payload.author_run") { authorRunOf[eventIdx] = nodeValue ; return ; }
+	if (eventAfter == "metadata.event_payload.addressee_run") { addresseeRunOf[eventIdx] = nodeValue ; return ; }
+	if (eventAfter == "metadata.event_payload.tracking") { trackingOf[eventIdx] = nodeValue ; return ; }
+	if (eventAfter == "metadata.event_payload.session") { sessionOf[eventIdx] = nodeValue ; return ; }
+	if (index(eventAfter, "blocks.") == 1 && eventAfter ~ /\.text$/) {
+		childIdx = substr(eventAfter, length("blocks.") + 1) ; sub(/\..*/, "", childIdx)
 		if (childIdx !~ /^[0-9]+$/) return
-		blockTextOf[CommsIngestEventsIdx] = blockTextOf[CommsIngestEventsIdx] ((CommsIngestEventsIdx in blockLastOf && blockLastOf[CommsIngestEventsIdx] != childIdx) ? "\n" : "") nodeValue
-		blockLastOf[CommsIngestEventsIdx] = childIdx
+		blockTextOf[eventIdx] = blockTextOf[eventIdx] ((eventIdx in blockLastOf && blockLastOf[eventIdx] != childIdx) ? "\n" : "") nodeValue
+		blockLastOf[eventIdx] = childIdx
 		return
 	}
-	if (index(CommsIngestEventsAfter, "reply_users.") == 1) { replyUsersOf[CommsIngestEventsIdx] = replyUsersOf[CommsIngestEventsIdx] " " nodeValue ; return ; }
-	if (index(CommsIngestEventsAfter, "reactions.") == 1) {
-		CommsIngestEventsRest = substr(CommsIngestEventsAfter, length("reactions.") + 1) ; childIdx = CommsIngestEventsRest ; sub(/\..*/, "", childIdx)
+	if (index(eventAfter, "reply_users.") == 1) { replyUsersOf[eventIdx] = replyUsersOf[eventIdx] " " nodeValue ; return ; }
+	if (index(eventAfter, "reactions.") == 1) {
+		eventRest = substr(eventAfter, length("reactions.") + 1) ; childIdx = eventRest ; sub(/\..*/, "", childIdx)
 		if (childIdx !~ /^[0-9]+$/) return
-		CommsIngestEventsNum = extCount("reaction", CommsIngestEventsIdx) ; if (childIdx + 1 > CommsIngestEventsNum) extSet("reaction", CommsIngestEventsIdx, childIdx + 1)
-		CommsIngestEventsField = substr(CommsIngestEventsRest, length(childIdx) + 2)
-		if (CommsIngestEventsField == "name") reactionNameOf[CommsIngestEventsIdx, childIdx] = nodeValue
-		else if (CommsIngestEventsField == "count") reactionCountOf[CommsIngestEventsIdx, childIdx] = nodeValue
-		else if (index(CommsIngestEventsField, "users.") == 1) reactionUsersOf[CommsIngestEventsIdx, childIdx] = reactionUsersOf[CommsIngestEventsIdx, childIdx] (reactionUsersOf[CommsIngestEventsIdx, childIdx] == "" ? "" : " ") nodeValue
+		eventNum = extCount("reaction", eventIdx) ; if (childIdx + 1 > eventNum) extSet("reaction", eventIdx, childIdx + 1)
+		eventField = substr(eventRest, length(childIdx) + 2)
+		if (eventField == "name") reactionNameOf[eventIdx, childIdx] = nodeValue
+		else if (eventField == "count") reactionCountOf[eventIdx, childIdx] = nodeValue
+		else if (index(eventField, "users.") == 1) reactionUsersOf[eventIdx, childIdx] = reactionUsersOf[eventIdx, childIdx] (reactionUsersOf[eventIdx, childIdx] == "" ? "" : " ") nodeValue
 		return
 	}
-	if (index(CommsIngestEventsAfter, "files.") == 1) {
-		CommsIngestEventsRest = substr(CommsIngestEventsAfter, length("files.") + 1) ; childIdx = CommsIngestEventsRest ; sub(/\..*/, "", childIdx)
+	if (index(eventAfter, "files.") == 1) {
+		eventRest = substr(eventAfter, length("files.") + 1) ; childIdx = eventRest ; sub(/\..*/, "", childIdx)
 		if (childIdx !~ /^[0-9]+$/) return
-		CommsIngestEventsNum = extCount("file", CommsIngestEventsIdx) ; if (childIdx + 1 > CommsIngestEventsNum) extSet("file", CommsIngestEventsIdx, childIdx + 1)
-		CommsIngestEventsField = substr(CommsIngestEventsRest, length(childIdx) + 2)
-		if (CommsIngestEventsField == "id") fileIdOf[CommsIngestEventsIdx, childIdx] = nodeValue
-		else if (CommsIngestEventsField == "name") fileNameOf[CommsIngestEventsIdx, childIdx] = nodeValue
-		else if (CommsIngestEventsField == "size") fileSizeOf[CommsIngestEventsIdx, childIdx] = nodeValue
-		else if (CommsIngestEventsField == "mimetype") fileTypeOf[CommsIngestEventsIdx, childIdx] = nodeValue
+		eventNum = extCount("file", eventIdx) ; if (childIdx + 1 > eventNum) extSet("file", eventIdx, childIdx + 1)
+		eventField = substr(eventRest, length(childIdx) + 2)
+		if (eventField == "id") fileIdOf[eventIdx, childIdx] = nodeValue
+		else if (eventField == "name") fileNameOf[eventIdx, childIdx] = nodeValue
+		else if (eventField == "size") fileSizeOf[eventIdx, childIdx] = nodeValue
+		else if (eventField == "mimetype") fileTypeOf[eventIdx, childIdx] = nodeValue
 		return
 	}
-	if (index(CommsIngestEventsAfter, "attachments.") == 1) {
-		CommsIngestEventsRest = substr(CommsIngestEventsAfter, length("attachments.") + 1) ; childIdx = CommsIngestEventsRest ; sub(/\..*/, "", childIdx)
+	if (index(eventAfter, "attachments.") == 1) {
+		eventRest = substr(eventAfter, length("attachments.") + 1) ; childIdx = eventRest ; sub(/\..*/, "", childIdx)
 		if (childIdx !~ /^[0-9]+$/) return
-		CommsIngestEventsNum = extCount("attach", CommsIngestEventsIdx) ; if (childIdx + 1 > CommsIngestEventsNum) extSet("attach", CommsIngestEventsIdx, childIdx + 1)
-		CommsIngestEventsField = substr(CommsIngestEventsRest, length(childIdx) + 2)
-		if (CommsIngestEventsField == "text") attachTextOf[CommsIngestEventsIdx, childIdx] = nodeValue
-		else if (CommsIngestEventsField == "from_url" || CommsIngestEventsField == "original_url") attachUrlOf[CommsIngestEventsIdx, childIdx] = nodeValue
+		eventNum = extCount("attach", eventIdx) ; if (childIdx + 1 > eventNum) extSet("attach", eventIdx, childIdx + 1)
+		eventField = substr(eventRest, length(childIdx) + 2)
+		if (eventField == "text") attachTextOf[eventIdx, childIdx] = nodeValue
+		else if (eventField == "from_url" || eventField == "original_url") attachUrlOf[eventIdx, childIdx] = nodeValue
 		return
 	}
 }
 
 ## How many children of one nested array a message carries: awk 3 has no per-key count of its own, and a
 ## parallel name per array is one more thing to get wrong.
-function extCount(CommsIngestEventsKind, CommsIngestEventsIdx) { return (extCountOf[CommsIngestEventsKind, CommsIngestEventsIdx] == "" ? 0 : extCountOf[CommsIngestEventsKind, CommsIngestEventsIdx]) ; }
-function extSet(CommsIngestEventsKind, CommsIngestEventsIdx, CommsIngestEventsValue) { extCountOf[CommsIngestEventsKind, CommsIngestEventsIdx] = CommsIngestEventsValue ; }
+function extCount(eventKind, eventIdx) { return (extCountOf[eventKind, eventIdx] == "" ? 0 : extCountOf[eventKind, eventIdx]) ; }
+function extSet(eventKind, eventIdx, eventValue) { extCountOf[eventKind, eventIdx] = eventValue ; }
 
 ## The message id an unfurl points at, from Slack's own `/p<digits>` form (`…/p1793394716507419`).
-function unfurlTarget(CommsIngestEventsUrl,   CommsIngestEventsDigits) {
-	if (!match(CommsIngestEventsUrl, /\/p[0-9]+/)) return ""
-	CommsIngestEventsDigits = substr(CommsIngestEventsUrl, RSTART + 2, RLENGTH - 2)
-	CommsIngestEventsDigits = substr(CommsIngestEventsDigits, 1, 10) "." substr(CommsIngestEventsDigits, 11)
-	return CommsIngestEventsDigits
+function unfurlTarget(eventUrl,   eventDigits) {
+	if (!match(eventUrl, /\/p[0-9]+/)) return ""
+	eventDigits = substr(eventUrl, RSTART + 2, RLENGTH - 2)
+	eventDigits = substr(eventDigits, 1, 10) "." substr(eventDigits, 11)
+	return eventDigits
 }
 
 { jfConsumeText($0) ; }
@@ -170,55 +170,55 @@ END {
 	}
 	for (msgIdx = 0 ; msgIdx < msgCount ; msgIdx++) {
 		if (!(msgIdx in tsOf) || tsOf[msgIdx] == "") continue
-		CommsIngestEventsMid = tsOf[msgIdx]
-		CommsIngestEventsAuthor = (msgIdx in userOf) ? userOf[msgIdx] : ((msgIdx in botOf) ? botOf[msgIdx] : "")
+		eventMid = tsOf[msgIdx]
+		eventAuthor = (msgIdx in userOf) ? userOf[msgIdx] : ((msgIdx in botOf) ? botOf[msgIdx] : "")
 		botId = (msgIdx in botOf) ? botOf[msgIdx] : ""
-		CommsIngestEventsPar = (msgIdx in threadTsOf) ? threadTsOf[msgIdx] : ""
-		CommsIngestEventsText = renderedBody(msgIdx)
-		if (!(CommsIngestEventsMid in heldMsg)) {
-			CommsIngestEventsEmit("msg", CommsIngestEventsMid, CommsIngestEventsAuthor, CommsIngestEventsMid, "", CommsIngestEventsEsc(CommsIngestEventsText), botId, ((msgIdx in subOf) ? subOf[msgIdx] : ""), CommsIngestEventsPar, ((msgIdx in senderOf) ? senderOf[msgIdx] : ""), ((msgIdx in trackingOf) ? trackingOf[msgIdx] : ""), ((msgIdx in sessionOf) ? sessionOf[msgIdx] : ""), ((msgIdx in authorRunOf) ? authorRunOf[msgIdx] : ""), ((msgIdx in addresseeRunOf) ? addresseeRunOf[msgIdx] : ""), "")
-		} else if (CommsIngestEventsEsc(CommsIngestEventsText) != heldText[CommsIngestEventsMid]) {
-			CommsIngestEventsEmit("edit", CommsIngestEventsMid, ((msgIdx in editedByOf) ? editedByOf[msgIdx] : CommsIngestEventsAuthor), "", "", CommsIngestEventsEsc(CommsIngestEventsText), "", "", "", "", "", "", "", "", "")
+		eventPar = (msgIdx in threadTsOf) ? threadTsOf[msgIdx] : ""
+		eventText = renderedBody(msgIdx)
+		if (!(eventMid in heldMsg)) {
+			eventEmit("msg", eventMid, eventAuthor, eventMid, "", eventEsc(eventText), botId, ((msgIdx in subOf) ? subOf[msgIdx] : ""), eventPar, ((msgIdx in senderOf) ? senderOf[msgIdx] : ""), ((msgIdx in trackingOf) ? trackingOf[msgIdx] : ""), ((msgIdx in sessionOf) ? sessionOf[msgIdx] : ""), ((msgIdx in authorRunOf) ? authorRunOf[msgIdx] : ""), ((msgIdx in addresseeRunOf) ? addresseeRunOf[msgIdx] : ""), "")
+		} else if (eventEsc(eventText) != heldText[eventMid]) {
+			eventEmit("edit", eventMid, ((msgIdx in editedByOf) ? editedByOf[msgIdx] : eventAuthor), "", "", eventEsc(eventText), "", "", "", "", "", "", "", "", "")
 		}
 		for (childIdx = 0 ; childIdx < extCount("reaction", msgIdx) ; childIdx++) {
-			CommsIngestEventsName = ((msgIdx, childIdx) in reactionNameOf) ? reactionNameOf[msgIdx, childIdx] : ""
-			if (CommsIngestEventsName == "") continue
+			eventName = ((msgIdx, childIdx) in reactionNameOf) ? reactionNameOf[msgIdx, childIdx] : ""
+			if (eventName == "") continue
 			userCount = split(((msgIdx, childIdx) in reactionUsersOf) ? reactionUsersOf[msgIdx, childIdx] : "", userList, " ")
-			for (userIdx = 1 ; userIdx <= userCount ; userIdx++) if (!((CommsIngestEventsMid, userList[userIdx], CommsIngestEventsName) in heldMark)) CommsIngestEventsEmit("rx", CommsIngestEventsMid, userList[userIdx], "", "", CommsIngestEventsName, "", "", "", "", "", "", "", "", "")
+			for (userIdx = 1 ; userIdx <= userCount ; userIdx++) if (!((eventMid, userList[userIdx], eventName) in heldMark)) eventEmit("rx", eventMid, userList[userIdx], "", "", eventName, "", "", "", "", "", "", "", "", "")
 		}
 		for (markKey in heldMark) {
 			split(markKey, markKeyParts, SUBSEP)
-			if (markKeyParts[1] != CommsIngestEventsMid) continue
-			if (!reactedNow(msgIdx, markKeyParts[2], markKeyParts[3])) CommsIngestEventsEmit("rx-", CommsIngestEventsMid, markKeyParts[2], "", "", markKeyParts[3], "", "", "", "", "", "", "", "", "")
+			if (markKeyParts[1] != eventMid) continue
+			if (!reactedNow(msgIdx, markKeyParts[2], markKeyParts[3])) eventEmit("rx-", eventMid, markKeyParts[2], "", "", markKeyParts[3], "", "", "", "", "", "", "", "", "")
 		}
 		threadNow = ((msgIdx in replyCountOf) ? replyCountOf[msgIdx] : "") "\036" ((msgIdx in latestReplyOf) ? latestReplyOf[msgIdx] : "")
-		if (threadNow != "\036" && threadNow != ((CommsIngestEventsMid in heldThr) ? heldThr[CommsIngestEventsMid] : "")) CommsIngestEventsEmit("thr", CommsIngestEventsMid, "", ((msgIdx in replyCountOf) ? replyCountOf[msgIdx] : ""), ((msgIdx in latestReplyOf) ? latestReplyOf[msgIdx] : ""), "", "", "", "", "", "", "", "", "", "")
+		if (threadNow != "\036" && threadNow != ((eventMid in heldThr) ? heldThr[eventMid] : "")) eventEmit("thr", eventMid, "", ((msgIdx in replyCountOf) ? replyCountOf[msgIdx] : ""), ((msgIdx in latestReplyOf) ? latestReplyOf[msgIdx] : ""), "", "", "", "", "", "", "", "", "", "")
 		userCount = split(((msgIdx in replyUsersOf) ? replyUsersOf[msgIdx] : ""), userList, " ")
-		for (userIdx = 1 ; userIdx <= userCount ; userIdx++) if (userList[userIdx] != "" && !((CommsIngestEventsMid, userList[userIdx]) in heldThru)) CommsIngestEventsEmit("thru", CommsIngestEventsMid, userList[userIdx], "", "", "", "", "", "", "", "", "", "", "", "")
+		for (userIdx = 1 ; userIdx <= userCount ; userIdx++) if (userList[userIdx] != "" && !((eventMid, userList[userIdx]) in heldThru)) eventEmit("thru", eventMid, userList[userIdx], "", "", "", "", "", "", "", "", "", "", "", "")
 		for (childIdx = 0 ; childIdx < extCount("file", msgIdx) ; childIdx++) {
 			fileId = ((msgIdx, childIdx) in fileIdOf) ? fileIdOf[msgIdx, childIdx] : ""
-			if (fileId == "" || ((CommsIngestEventsMid, fileId) in heldFl)) continue
-			CommsIngestEventsEmit("fl", CommsIngestEventsMid, "", fileId, (((msgIdx, childIdx) in fileSizeOf) ? fileSizeOf[msgIdx, childIdx] : "") " " (((msgIdx, childIdx) in fileTypeOf) ? fileTypeOf[msgIdx, childIdx] : ""), ((msgIdx, childIdx) in fileNameOf) ? fileNameOf[msgIdx, childIdx] : "", "", "", "", "", "", "", "", "", "")
+			if (fileId == "" || ((eventMid, fileId) in heldFl)) continue
+			eventEmit("fl", eventMid, "", fileId, (((msgIdx, childIdx) in fileSizeOf) ? fileSizeOf[msgIdx, childIdx] : "") " " (((msgIdx, childIdx) in fileTypeOf) ? fileTypeOf[msgIdx, childIdx] : ""), ((msgIdx, childIdx) in fileNameOf) ? fileNameOf[msgIdx, childIdx] : "", "", "", "", "", "", "", "", "", "")
 		}
 		for (childIdx = 0 ; childIdx < extCount("attach", msgIdx) ; childIdx++) {
-			CommsIngestEventsTarget = unfurlTarget(((msgIdx, childIdx) in attachUrlOf) ? attachUrlOf[msgIdx, childIdx] : "")
-			if (((CommsIngestEventsMid, CommsIngestEventsTarget) in heldAtt)) continue
-			CommsIngestEventsEmit("att", CommsIngestEventsMid, "", CommsIngestEventsTarget, "", CommsIngestEventsEsc(((msgIdx, childIdx) in attachTextOf) ? attachTextOf[msgIdx, childIdx] : ""), "", "", "", "", "", "", "", "", "")
+			eventTarget = unfurlTarget(((msgIdx, childIdx) in attachUrlOf) ? attachUrlOf[msgIdx, childIdx] : "")
+			if (((eventMid, eventTarget) in heldAtt)) continue
+			eventEmit("att", eventMid, "", eventTarget, "", eventEsc(((msgIdx, childIdx) in attachTextOf) ? attachTextOf[msgIdx, childIdx] : ""), "", "", "", "", "", "", "", "", "")
 		}
 	}
 }
 
 ## Whether the read still carries a mark the store holds: asked of the walk's own collected users.
-function reactedNow(CommsIngestEventsIdx, CommsIngestEventsUser, CommsIngestEventsName,   childIdx, userCount, userList, userIdx) {
-	for (childIdx = 0 ; childIdx < extCount("reaction", CommsIngestEventsIdx) ; childIdx++) {
-		if (((CommsIngestEventsIdx, childIdx) in reactionNameOf) && reactionNameOf[CommsIngestEventsIdx, childIdx] == CommsIngestEventsName) {
-			userCount = split(((CommsIngestEventsIdx, childIdx) in reactionUsersOf) ? reactionUsersOf[CommsIngestEventsIdx, childIdx] : "", userList, " ")
-			for (userIdx = 1 ; userIdx <= userCount ; userIdx++) if (userList[userIdx] == CommsIngestEventsUser) return 1
+function reactedNow(eventIdx, eventUser, eventName,   childIdx, userCount, userList, userIdx) {
+	for (childIdx = 0 ; childIdx < extCount("reaction", eventIdx) ; childIdx++) {
+		if (((eventIdx, childIdx) in reactionNameOf) && reactionNameOf[eventIdx, childIdx] == eventName) {
+			userCount = split(((eventIdx, childIdx) in reactionUsersOf) ? reactionUsersOf[eventIdx, childIdx] : "", userList, " ")
+			for (userIdx = 1 ; userIdx <= userCount ; userIdx++) if (userList[userIdx] == eventUser) return 1
 		}
 	}
 	return 0
 }
 
-function CommsIngestEventsEmit(CommsIngestEventsKind, CommsIngestEventsMid, userId, CommsIngestEventsValueOne, CommsIngestEventsValueTwo, CommsIngestEventsExtra, CommsIngestEventsBot, CommsIngestEventsSubtype, CommsIngestEventsPar, CommsIngestEventsSender, CommsIngestEventsTrack, CommsIngestEventsSess, CommsIngestEventsArun, CommsIngestEventsAdrun, CommsIngestEventsBody) {
-	printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", CommsIngestEventsEsc(CommsIngestEventsKind), CommsIngestEventsEsc(CommsIngestEventsMid), CommsIngestEventsEsc(userId), CommsIngestEventsEsc(CommsIngestEventsValueOne), CommsIngestEventsEsc(CommsIngestEventsValueTwo), CommsIngestEventsExtra, CommsIngestEventsEsc(CommsIngestEventsBot), CommsIngestEventsEsc(CommsIngestEventsSubtype), CommsIngestEventsEsc(CommsIngestEventsPar), CommsIngestEventsEsc(CommsIngestEventsSender), CommsIngestEventsEsc(CommsIngestEventsTrack), CommsIngestEventsEsc(CommsIngestEventsSess), CommsIngestEventsEsc(CommsIngestEventsArun), CommsIngestEventsEsc(CommsIngestEventsAdrun), CommsIngestEventsEsc(CommsIngestEventsBody)
+function eventEmit(eventKind, eventMid, userId, eventValueOne, eventValueTwo, eventExtra, eventBot, eventSubtype, eventPar, eventSender, eventTrack, eventSess, eventArun, eventAdrun, eventBody) {
+	printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", eventEsc(eventKind), eventEsc(eventMid), eventEsc(userId), eventEsc(eventValueOne), eventEsc(eventValueTwo), eventExtra, eventEsc(eventBot), eventEsc(eventSubtype), eventEsc(eventPar), eventEsc(eventSender), eventEsc(eventTrack), eventEsc(eventSess), eventEsc(eventArun), eventEsc(eventAdrun), eventEsc(eventBody)
 }

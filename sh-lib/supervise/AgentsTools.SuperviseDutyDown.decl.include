@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseDutyDown.decl.include -- the scan's `duty-down` and `duty-detached` kinds: a member the schedule keeps a duty for

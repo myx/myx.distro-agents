@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitKept.exec.include -- the working folder a session keeps for a member across Waits, unless a live Wait holds it. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 

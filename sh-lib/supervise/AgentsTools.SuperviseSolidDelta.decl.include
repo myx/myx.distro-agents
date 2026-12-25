@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseSolidDelta.decl.include -- the live SOLID gate's kept reading, and the delta `--supervise-scan` prints from it as

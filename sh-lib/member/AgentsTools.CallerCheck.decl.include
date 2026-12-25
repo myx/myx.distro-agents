@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CallerCheck.decl.include -- the caller-check layer, and nothing else: the member a call acts as

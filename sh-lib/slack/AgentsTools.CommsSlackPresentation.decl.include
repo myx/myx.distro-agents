@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CommsSlackPresentation.decl.include -- the rows a Slack send shows a reader: a member's presentation, the alias it is shown by,
@@ -21,17 +20,7 @@ AgentsToolsCommsSlackPresentationField(){ ## number, line
 ## One member's row of one team-members-names registry as `<mark> TAB <first> TAB <family> TAB <alias>`, an absent value empty, 1 for no registry or no row.
 AgentsToolsCommsSlackPresentationMemberPresentationRow(){ ## member, registry file
 	[ -f "$2" ] || return 1
-	awk -v memberName="$1" '
-		$1 == memberName {
-			for ( fieldIndex = 2 ; fieldIndex <= 5 ; fieldIndex++ ) { if ( $fieldIndex == "-" ) { $fieldIndex = "" ; } ; }
-			gsub( /_/, " ", $3 ) ;
-			gsub( /_/, " ", $4 ) ;
-			printf "%s\t%s\t%s\t%s\n", $2, $3, $4, $5 ;
-			foundFlag = 1 ;
-			exit ;
-		}
-		END { exit foundFlag ? 0 : 1 ; }
-	' "$2"
+	awk -v memberName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackPresentationMemberRow.awk" "$2"
 }
 ## A member's presentation in that form, from the names registry of this workspace, else from that of the workspace the member is set up in. Returns 1 with no row in either.
 AgentsToolsCommsSlackPresentationMemberPresentation(){ ## member
@@ -81,7 +70,7 @@ AgentsToolsCommsSlackPresentationMemberTeamPresentation(){ ## member, its part i
 }
 ## Which addressees have no live run, printed as SENT_MESSAGE_UNREACHABLE_MEMBERS. The post stays as it is, and one read of the spawned-sessions registry answers for all addressees.
 AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sending member
-	local reportMembers="$1" reportSender="$2" reportMember reportLive=" " reportRecord reportRecords="" reportOut="" reportHost
+	local reportMembers="$1" reportSender="$2" reportMember reportLive=" " reportRecord reportRecords="" reportOut="" reportHost reportAll=()
 	[ -n "$reportMembers" ] || return 0
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 	## The member's own words are no addressee, and neither is an empty one: the list the one read is told to match.
@@ -92,7 +81,6 @@ AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sen
 	done
 	[ "$reportHost" != " " ] || return 0
 	## One read for every addressee: the open records as `<owner> TAB <record>`, by the registry's status column, else by the record's own status.
-	local reportAll=()
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	reportRecords="$( AgentsToolsSpawnedOpenRecordsOf "$reportHost" )" || {
 		AgentsToolsSpawnedAllRecordsInto reportAll

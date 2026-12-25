@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TempFiles.decl.include -- the one way a tool's temp files are removed, whatever ends the shell.

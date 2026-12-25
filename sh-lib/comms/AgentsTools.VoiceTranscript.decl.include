@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.VoiceTranscript.decl.include -- a voice message's words, read out of its own clip by the speech-to-text part of
@@ -96,16 +95,6 @@ AgentsToolsVoicePass(){ ## member -- a rendering on stdin, its voice messages in
 		voicePassWords="$( AgentsToolsVoiceTranscript "$voicePassMember" "$voicePassId" )" || :
 		voicePassMap="$voicePassMap$voicePassId	$voicePassWords
 "
-	done <<< "$( printf '%s\n' "$voicePassRender" | LC_ALL=C awk '
-		{
-			lineText = $0
-			while (( atPos = index(lineText, "[file: ") ) > 0) {
-				restText = substr(lineText, atPos + 7)
-				idText = restText ; sub(/ .*/, "", idText)
-				annText = restText ; sub(/\].*/, "", annText)
-				if (annText ~ /, audio\//) print idText
-				lineText = substr(restText, length(annText) + 2)
-			}
-		}' | LC_ALL=C sort -u )"
+	done <<< "$( printf '%s\n' "$voicePassRender" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsVoiceTranscriptFileIds.awk" | LC_ALL=C sort -u )"
 	printf '%s' "$voicePassRender" | VOICE_TRANSCRIPTS="$voicePassMap" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsVoiceTranscriptInsert.awk"
 }

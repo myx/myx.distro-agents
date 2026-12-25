@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.JiraFields.decl.include -- the fields a Jira write sends: an ADF document checked, and an assignee resolved, under the learning rule.
@@ -14,7 +13,7 @@
 ## write arm below.
 AgentsToolsJiraFields() {
 	local adfText="$1" adfLabel="$2" adfContext="$3"
-	if ! python3 -c "import json,sys; json.loads(sys.argv[1])" "$adfText" >/dev/null 2>&1 ; then
+	if ! python3 -c "import json,sys; json.loads(sys.argv[1])" "$adfText" > /dev/null 2>&1 ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$adfContext: $adfLabel is not valid JSON -- an Atlassian Document Format value is a full JSON document ({\"type\":\"doc\",\"version\":1,\"content\":[...]}), and the value passed did not parse as one" >&2
 		return 1
 	fi
@@ -76,8 +75,8 @@ AgentsToolsJiraAssigneeLearningAllowed() { ## <team-member>, <contact>, <project
 ## rc 1, said, where the contact is not recorded, holds no single address, or no assignable account answers to it. The
 ## words after the four named ones are the calling operation's own, which its permission ask keeps as the action to run.
 AgentsToolsJiraAssigneeAccountId() { ## <team-member>, <assignee>, <project>, <context>, [the calling operation's own words...]
-	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 	local assigneeMember="$1" assigneeWant="$2" assigneeProject="$3" assigneeContext="$4" assigneeMail="" assigneeId=""
+	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 	shift 4
 	if [ "$assigneeWant" = "me" ] ; then
 		assigneeId="$( AgentsToolsAtlassianRequest "$assigneeMember" jira GET /rest/api/3/myself "$assigneeContext" "" | LC_ALL=C awk -v jsonPath=accountId -v optionalFlag=1 -v jsonDialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :

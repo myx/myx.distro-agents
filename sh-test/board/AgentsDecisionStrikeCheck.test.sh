@@ -123,7 +123,7 @@ rigOp s9 --record-decision --team-member keeper-myx "$rigTask" --strike "$( rigL
 rigAssert "a strike's readback, spent, strikes no other line" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigLine 'The rig depot opens at six.' | grep -c 'struck by' )" refused:0
 echo "-- a contact at tier-admin may confirm a strike --"
 mkdir -p "$rigData/contacts/persons"
-printf -- '---\ncontact-id: rig-admin\ndisplay-name: Rig Admin\ntier: tier-admin\nslack-id: URIGADMIN\n---\n' > "$rigData/contacts/persons/rig-admin.md"
+printf -- '---\ntype: contact\ncontact-id: rig-admin\ndisplay-name: Rig Admin\ntier: tier-admin\nslack-id: rigteam:URIGADMIN\n---\n' > "$rigData/contacts/persons/rig-admin.md"
 rigConfirmed rb-g "The rig gate opens at seven." URIGOTHER
 rigOp w5 --record-decision --team-member keeper-myx "$rigTask" --kind resolved --text "The rig gate opens at seven." --readback rb-g
 [ "$rigRc" = "0" ] || rigRefuse "the gate line was not recorded: $( cat "$rigTmp/w5.err" )"

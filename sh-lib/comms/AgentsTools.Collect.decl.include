@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.Collect.decl.include -- brings a member's mail and Trello notifications into its inbox as notes (F4.2), read-only at the source.
 ## Credentials reach one child's environment only. A processed note is never collected again; the pointer is the last UID without a gap. Functions only.
@@ -92,7 +91,7 @@ AgentsToolsCollectItemWrite(){ ## member, item name, channel id, block file
 		[ "$itemChannel" = "-" ] || printf 'communication-channel-id: %s\n' "$itemChannel"
 		printf -- '---\n\n'
 		cat "$itemBlock"
-		} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$itemMember" "$itemName" --no-commit --context --intern-op-collect-sources > /dev/null 2> "$itemErr" || itemRc=$?
+	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$itemMember" "$itemName" --no-commit --context --intern-op-collect-sources > /dev/null 2> "$itemErr" || itemRc=$?
 	LC_ALL=C grep -e 'WARNING' -e 'ERROR' -e 'nothing was written' -e 'contract-' "$itemErr" >&2 || :
 	rm -f "$itemErr"
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"

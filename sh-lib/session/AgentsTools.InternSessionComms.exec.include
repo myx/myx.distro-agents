@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternSessionComms.exec.include -- the workspace's comms reader and writer, a shell process keeping session chat files and Slack in step.
 ## One a workspace, held by the lock $MMDAPP/.local/agents/comms/lock; runs as no member; ends on TERM, when idle, or when its folder is gone.
@@ -175,7 +174,7 @@ case "$1" in
 		fi
 		[ "$commsMode" != "--run" ] || AgentsToolsSessionCommsSay "the communications reader runs as pid $commsPid: it looks after the sessions of $MMDAPP, and TERM ends it in order"
 
-		local commsList="" commsListAt=-100 commsIdleFrom="$SECONDS" commsIdleLimit commsSweepAt="$SECONDS" commsCodeAt="$SECONDS" commsAny commsOne commsThread commsForce="" commsFrom2 commsLeave="" commsCode="" commsLockTries=0
+		local commsList="" commsListAt=-100 commsIdleFrom="$SECONDS" commsIdleLimit commsSweepAt="$SECONDS" commsCodeAt="$SECONDS" commsAny commsOne commsThread commsForce="" commsWaitFrom commsLeave="" commsCode="" commsLockTries=0
 		local commsListed commsLive
 		local commsBase commsNow commsMark commsRows commsRow commsCount commsIdx commsBest commsBestAt commsBestIdx commsAt commsPick="" commsHeld commsSaidWait=""
 		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseWant commsPhaseTake commsPhaseTicks commsPhasePush commsPhaseActivity commsPhasePull commsPhaseAsk
@@ -192,7 +191,7 @@ case "$1" in
 			{ [ -d "$commsBeatDir" ] || mkdir -p "$commsBeatDir" ; } 2> /dev/null || commsBeatDir=""
 		fi
 		if [ -n "$commsBeatDir" ] ; then
-			for commsBeatSlot in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 ; do
+			for (( commsBeatSlot = 0 ; commsBeatSlot <= 60 ; commsBeatSlot++ )) ; do
 				: > "$commsBeatDir/$commsBeatSlot" 2> /dev/null || :
 				commsBeatAt[commsBeatSlot]="$SECONDS"
 			done
@@ -341,7 +340,6 @@ case "$1" in
 			commsPhasePush="$SECONDS"
 			## Live runs' activity from their logs: this thread is the one sender.
 			if [ "$commsMode" = "--run" ] && [ -z "$commsEnd" ] ; then
-				type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 				AgentsToolsSessionComms "$commsNow" commsPosted
 				[ -z "$commsPosted" ] || commsIdleFrom="$SECONDS"
 			fi
@@ -355,7 +353,6 @@ case "$1" in
 			fi
 			commsPhasePull="$SECONDS"
 			## The log is bounded on every pass: a pass that holds it to its size cannot be the long one. The list's sweep runs every 60 s.
-			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			AgentsToolsSessionCommsLogBound
 			if [ "$(( SECONDS - commsSweepAt ))" -ge 60 ] ; then
 				commsSweepAt="$SECONDS"
@@ -367,11 +364,7 @@ case "$1" in
 				done < "$commsDir/sessions"
 				type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include"
 				[ -z "$commsListed" ] || commsLive="$( printf '%s' "$commsListed" | AgentsToolsSessionControlStartLive )" || :
-				AgentsToolsSessionCommsSessions 2> /dev/null | COMMS_LIVE="$commsLive" awk '
-					BEGIN { rowCount = split( ENVIRON["COMMS_LIVE"], liveRows, "\n" ) ; for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { split( liveRows[rowAt], liveFields, " " ) ; isLive[liveFields[1]] = 1 ; } ; }
-					FILENAME != "-" { isListed[$1] = 1 ; if ( $1 in isLive ) { print ; } ; next ; }
-					NF > 1 && ! ( $1 in isListed ) { print ; }
-				' "$commsDir/sessions" - | AgentsToolsSessionCommsListWrite
+				AgentsToolsSessionCommsSessions 2> /dev/null | COMMS_LIVE="$commsLive" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionCommsListKept.awk" "$commsDir/sessions" - | AgentsToolsSessionCommsListWrite
 			fi
 			[ "$commsMode" != "--one" ] || break
 			[ -z "$commsEnd" ] || break
@@ -408,8 +401,7 @@ case "$1" in
 			fi
 			if [ "$commsHeld" = "$commsMe" ] ; then
 				commsLockTries=0
-			fi
-			if [ "$commsHeld" != "$commsMe" ] ; then
+			else
 				## A lost lock is retaken, bounded; a live holder keeps it.
 				commsLockTries=$(( commsLockTries + 1 ))
 				if [ "$commsLockTries" -le "$agentsSessionCommsLockRetries" ] ; then
@@ -426,9 +418,9 @@ case "$1" in
 				read -t 1 -u 9 2> /dev/null || :
 			else
 				[ -n "$commsSaidWait" ] || { commsSaidWait="yes" ; AgentsToolsSessionCommsSay "the pipe of its own could not be opened, so the wait between two passes is a sleep: one process a pass" ; }
-				commsFrom2="$SECONDS"
+				commsWaitFrom="$SECONDS"
 				sleep 1 2> /dev/null || :
-				while [ "$SECONDS" = "$commsFrom2" ] && [ -z "$commsEnd" ] && [ -z "$commsWoken" ] ; do sleep 1 2> /dev/null || break ; done
+				while [ "$SECONDS" = "$commsWaitFrom" ] && [ -z "$commsEnd" ] && [ -z "$commsWoken" ] ; do sleep 1 2> /dev/null || break ; done
 			fi
 		done
 
@@ -436,7 +428,6 @@ case "$1" in
 			## The watch ends with its reader: the sleep it waits on first, so no process of it is left.
 			[ -z "${commsWatch:-}" ] || { pkill -P "$commsWatch" ; kill "$commsWatch" ; } 2> /dev/null || :
 			[ -n "$commsLeave" ] || commsLeave="it was ended by $commsEnd"
-			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			[ ! -d "$commsDir" ] || AgentsToolsSessionCommsSay "the communications reader, pid $commsPid, ends: $commsLeave"
 		fi
 		if [ -n "$commsLock" ] ; then
@@ -446,14 +437,14 @@ case "$1" in
 		fi
 		## Ended on a code change, it starts again at once: nothing else would.
 		if [ "$commsMode" = "--run" ] ; then
-			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			agentsRigHostKept=""
 			case "$commsLeave" in
 				"its code changed"*)
-					if ! AgentsToolsTeamDataGateActive ; then :
-					elif [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then AgentsToolsSessionCommsSay "the reader ended on new code and is not started again: the daemon is disabled on this host (mdci-daemon-disabled.flag)"
-					else AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || :
+					if AgentsToolsTeamDataGateActive ; then
+						if [ -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] ; then AgentsToolsSessionCommsSay "the reader ended on new code and is not started again: the daemon is disabled on this host (mdci-daemon-disabled.flag)"
+						else AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || :
+						fi
 					fi
 				;;
 			esac

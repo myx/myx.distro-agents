@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitMentions.decl.include -- the probes of the mentions and of the tags.
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.decl.include.
 ##
-
-## loaded here, in the wait's own process: a probe runs in a subshell each round, which would parse it again every time
 
 ## The member's other live sessions' threads, one a line: a mention there is that session's own chat to deliver.
 AgentsToolsMemberWaitMentionsOtherLiveThreads(){ ## member, session to exclude

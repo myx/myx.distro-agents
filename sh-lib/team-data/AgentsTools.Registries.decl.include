@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## Four registries, one pattern: a columnar cache rebuilt from a store, never
 ## maintained beside it, built like the distro's own indices -- whitespace columns,
@@ -13,7 +12,6 @@
 ##   spawned-sessions    <- the spawn sandbox roots in this workspace
 ##   pending-replies     <- the questions AskQuestion posted, and the board items
 ##                          that some of them became
-
 
 ## Rewrites one registry whole, from a function that prints its rows. Never edited in
 ## place: a rebuild that merged would keep a row nobody can delete alive forever.
@@ -60,7 +58,7 @@ AgentsToolsRegistriesHeader(){ ## frontmatter text, header name
 ## Every `key: value` frontmatter line of one file, through this package's own
 ## frontmatter printer -- no second parser is written here.
 AgentsToolsRegistriesFrontmatter(){ ## file
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk" "$1" 2>/dev/null || :
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk" "$1" 2> /dev/null || :
 }
 
 ## The persona member: every client-* presents in another workspace as this member's
@@ -89,7 +87,7 @@ AgentsToolsRegistriesAgentsIndicesBuild(){ ## the operation as it was called, re
 	## Each registry rebuilds its own store into its own file, so the rebuilds run together; each keeps its verdict in its own
 	## file, and the joined verdict and the row count are read after the wait, in the list's order. A machine with no temp
 	## folder to give falls back to the one-at-a-time build.
-	indicesTemp="$( mktemp -d "$MMDAPP/.local/agents/.registry-build.XXXXXX" 2>/dev/null )" || indicesTemp=""
+	indicesTemp="$( mktemp -d "$MMDAPP/.local/agents/.registry-build.XXXXXX" 2> /dev/null )" || indicesTemp=""
 	if [ -n "$indicesTemp" ] ; then
 		while read -r indicesName ; do
 			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
@@ -99,7 +97,7 @@ AgentsToolsRegistriesAgentsIndicesBuild(){ ## the operation as it was called, re
 		while read -r indicesName ; do
 			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
 			indicesFile="$MMDAPP/.local/agents/$indicesName.registry"
-			indicesVerdict="$( sed -n '$p' "$indicesTemp/$indicesName.rc" 2>/dev/null )" || :
+			indicesVerdict="$( sed -n '$p' "$indicesTemp/$indicesName.rc" 2> /dev/null )" || :
 			if [ "$indicesVerdict" = "ok" ] ; then
 				indicesRows="$( awk 'END { print NR + 0 ; }' "$indicesFile" )"
 				echo "# $MDSC_CMD $registryBuildOp: wrote $indicesFile ($indicesRows rows)" >&2
@@ -108,7 +106,7 @@ AgentsToolsRegistriesAgentsIndicesBuild(){ ## the operation as it was called, re
 				indicesFailed="true"
 			fi
 		done <<< "$( AgentsToolsRegistriesList )"
-		rm -rf "$indicesTemp" 2>/dev/null
+		rm -rf "$indicesTemp" 2> /dev/null
 	else
 		while read -r indicesName ; do
 			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac

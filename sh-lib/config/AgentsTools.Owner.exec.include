@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.Owner.exec.include -- the --owner-* operations. Each operation's body is its own file,
 ## sourced by its arm below.

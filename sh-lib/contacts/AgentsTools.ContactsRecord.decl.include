@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsRecord.decl.include -- a contact record and its store: the store and its lock, the id, front matter values and lists, a person and an organisation read, written and merged.
@@ -30,12 +29,11 @@ AgentsToolsContactsRecordOneLine(){ ## text
 	printf '%s' "$1" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | sed -e 's/^ //' -e 's/ $//'
 }
 
-
 ## A list `a, b` with one more item, unless it holds it already (compared without regard to case).
 AgentsToolsContactsRecordListAdd(){ ## list, item
 	local addLower
 	addLower="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-	if printf '%s' "$1" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | awk -v wantText="$addLower" '{ partCount = split( $0, partList, /, */ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] == wantText ) foundFlag = 1 ; } END { exit ! foundFlag ; }' ; then
+	if printf '%s' "$1" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | awk -v wantText="$addLower" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsListHas.awk" ; then
 		printf '%s' "$1"
 	else
 		printf '%s%s' "${1:+$1, }" "$2"
@@ -46,12 +44,12 @@ AgentsToolsContactsRecordListAdd(){ ## list, item
 AgentsToolsContactsRecordListDrop(){ ## list, item
 	local dropLower
 	dropLower="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-	printf '%s' "$1" | LC_ALL=C awk -v wantText="$dropLower" '{ partCount = split( $0, partList, /, */ ) ; outText = "" ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) { if ( tolower( partList[partAt] ) == wantText || partList[partAt] == "" ) continue ; outText = outText ( outText == "" ? "" : ", " ) partList[partAt] ; } printf "%s", outText ; }'
+	printf '%s' "$1" | LC_ALL=C awk -v wantText="$dropLower" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsListDrop.awk"
 }
 
 AgentsToolsContactsRecordPersonRead(){ ## file
-	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	local readLine readState="" readKey readValue
+	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
 	[ -f "$1" ] || return 1
 	while IFS= read -r readLine || [ -n "$readLine" ] ; do

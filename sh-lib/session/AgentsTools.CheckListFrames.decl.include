@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CheckListFrames.decl.include -- a session's CheckList across its routine stack: the copy a move saves for the frame it stays in, the list a `push` starts, the list a `rewind` reopens, every undone item through every depth, and the one trailing line a reader of the list gets from the stack. A frame's copy is `<list>.checklist-frame<depth>.md`, no `*.checklist.md` to any reader of lists. Function-only.
@@ -125,17 +124,7 @@ AgentsToolsCheckListUndoneAll(){ ## the list file, the session id
 		return 0
 	fi
 	## The map is read once, then the files: a frame's name is found by its own path.
-	CHECKLIST_FRAME_MAP="$undoneMap" LC_ALL=C awk '
-		BEGIN {
-			mapCount = split( ENVIRON["CHECKLIST_FRAME_MAP"], mapPart, "\n" )
-			for ( mapAt = 1 ; mapAt <= mapCount ; mapAt++ ) {
-				tabAt = index( mapPart[mapAt], "\t" )
-				if ( tabAt ) { frameOf[substr( mapPart[mapAt], tabAt + 1 )] = substr( mapPart[mapAt], 1, tabAt - 1 ) ; }
-			}
-		}
-		FNR == 1 { frameName = ( FILENAME in frameOf ) ? frameOf[FILENAME] : "" ; }
-		/^- \[[ ~]\] / { print frameName ": " $0 ; }
-	' "${undoneFiles[@]}" 2> /dev/null
+	CHECKLIST_FRAME_MAP="$undoneMap" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListFrameNames.awk" "${undoneFiles[@]}" 2> /dev/null
 	return 0
 }
 

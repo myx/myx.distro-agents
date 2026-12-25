@@ -49,6 +49,12 @@ Context or coordination.
 | `mdsc-select-projects` | optional | member | `project-ids` | The projects the item works on, a simple list: the same as the project selector with `--select-on` for each. |
 | `mdsc-project-selector` | optional | member | `text` | The projects the item works on, as one project selector of the distro, written as its options. Read with `mdsc-select-projects` together. With neither key, the item belongs to the whole team. |
 | `item-products` | optional | member | `product-ids` | The products an item belongs to where no project carries them, such as a management-level product with no source project. Read it with the products its projects declare. |
+| `session-id` | optional | tooling | `text` | The session whose routine holds the note as its state and lock. Set by the routine's take. |
+| `state` | optional | tooling | `text` | The routine's state, `<routine>-running` while its lock is held. Set by the routine's take. |
+| `recheck-date` | optional | tooling | `date-time` | When a held lock lapses. Set by the routine's take and refreshed by its state writes. |
+| `held-on` | optional | tooling | `text` | The host and the workspace that took the lock. |
+| `held-at` | optional | tooling | `date-time` | When the lock was taken. |
+| `held-by` | optional | tooling | `member` | The member whose session holds the lock. |
 | `processed-at` | optional | tooling | `date-time` | Stamped by `--mark-inbox-processed`. It decides the item's folder and is the retention clock. |
 
 ## Value forms

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DaemonCondition.decl.include -- the marker of a rig host whose daemon is disabled: $MMDAPP/.local/agents/mdci-daemon-disabled.flag.

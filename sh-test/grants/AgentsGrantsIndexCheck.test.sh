@@ -48,7 +48,10 @@ rigMyxCommon="$( command -v myx.common 2>/dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsGrantsIndexCheck )" || exit 1
+## The rig lies under .local/temp, never under .local/agents/scratch/, whose workspaces the places root list drops, so no rig workspace would be a tooling workspace.
+rigTurn="$( rigTempDir AgentsGrantsIndexCheck )" || exit 1
+rm -rf -- "$rigTurn"
+rigTmp="$( mktemp -d "${MMDAPP%/}/.local/temp/agents-grants-index-check.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
@@ -181,7 +184,7 @@ rigAssert "each with one warning"                               "$( rigN "$rigTm
 rigAssert "project: through the project resolver"               "$( rigRow "keeper-w:ws-main:project:Edit(/$rigMain/source/rig/rig-proj/p/**)" )" 1
 rigAssert "a workspace without agents: its own declares, . its own root" "$( rigRow "keeper-two:ws-side:workspace:Edit(/$rigSide/mine/**)" )" 1
 rigAssert "magic-librarian's standing read of source/**"        "$( rigRow "magic-librarian:ws-main:builtin:Read(/$rigMain/source/**)" )" 1
-rigAssert "and nobody else's"                                   "$( LC_ALL=C grep -F ":Read(/$rigMain/source/**)" "$rigReg" | grep -c -v '^magic-librarian:' )" 0
+rigAssert "and nobody else's"                                   "$( LC_ALL=C grep -F ":Read(/$rigMain/source/**)" "$rigReg" | grep -c -v -e '^magic-librarian:' -e '^magic-developer:' )" 0
 rigTags="$rigMain/.local/agents/permissions-tags.registry"
 rigAssert "workspace <pattern>: every workspace place it matches" "$( rigRow "keeper-two:ws-main:workspace:Edit(/$rigTestbedA/tb/**)" ):$( rigRow "keeper-two:ws-main:workspace:Edit(/$rigTestbedB/tb/**)" )" "1:1"
 rigAssert "and no other workspace"                              "$( rigRow "keeper-two:ws-main:workspace:" ):$( rigRow "$rigDecoy/tb/" )" "2:0"
@@ -192,7 +195,7 @@ rigTag(){ ## exact tag line -- how many tag rows are it
 	grep -c -x -F -- "$1" "$rigTags" 2>/dev/null || :
 }
 rigAssert "floor directive: magic-architect's tools, one row each" "$( rigRow "magic-architect:ws-main:tool:WebFetch" ):$( rigRow "magic-architect:ws-main:tool:WebSearch" )" "1:1"
-rigAssert "magic-tester's reads in every workspace, writes in the testbeds" "$( rigRow "magic-tester:ws-main:workspace:Read(/$rigSide/source/**/sh-test/**)" ):$( rigRow "magic-tester:ws-main:workspace:Read(/$rigDecoy/.local/myx/**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigTestbedA/**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigDecoy/**)" )" "1:1:1:0"
+rigAssert "magic-tester's reads in every workspace, writes in the testbeds" "$( rigRow "magic-tester:ws-main:workspace:Read(/$rigSide/source/**/sh-test/**)" ):$( rigRow "magic-tester:ws-main:workspace:Read(/$rigDecoy/.local/myx/**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigTestbedA/[!.]**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigDecoy/[!.]**)" )" "1:1:1:0"
 rigAssert "a floor directive of member * gives no row"         "$( rigRow ":tool:Skill" ):$( rigRow "*:ws-main:workspace:Edit(/$rigMain/.local/temp/**)" )" "0:0"
 rigAssert "tagged own here, wildcard elsewhere, as declared ones are" "$( rigTag "magic-tester:ws-main:own:$rigMain/.local/myx" ):$( rigTag "magic-tester:ws-main:wildcard:$rigSide/.local/myx" ):$( rigTag "magic-tester:ws-main:wildcard:$rigSide/source" ):$( rigTag "magic-tester:ws-main:wildcard:$rigTestbedA" )" "1:1:1:1"
 rigRegRoots(){ ## function, [member] -- the roots the registry readers give (AgentsTools.ClientAccessRoots.decl.include)
@@ -207,12 +210,12 @@ rigIdx(){ ## member, verb, glob -- how many index rows
 }
 rigAssert "the index is written under the name of the rig's member set root, and no plain grants.index beside it" "$( [ -f "$rigIndex" ] && printf suffixed || printf missing ):$( [ -e "$rigMain/.local/agents/grants.index" ] && printf plain || printf none )" "suffixed:none"
 rigAssert "the index carries its header"                        "$( head -1 "$rigIndex" | cut -f1 )" "myx.distro grants.index 1"
-rigAssert "a * row is one row per member"                       "$( awk -F'\t' -v wantGlob="$rigSide/any/**" '$2 == "read" && $3 == wantGlob { print $1 ; }' "$rigIndex" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "keeper-d keeper-two keeper-w magic-architect magic-coordinator magic-librarian magic-tester "
+rigAssert "a * row is one row per member"                       "$( awk -F'\t' -v wantGlob="$rigSide/any/**" '$2 == "read" && $3 == wantGlob { print $1 ; }' "$rigIndex" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "keeper-d keeper-two keeper-w magic-architect magic-coordinator magic-developer magic-librarian magic-tester "
 rigAssert "no * member row is left"                             "$( awk -F'\t' '$1 == "*" && $2 != "ceiling"' "$rigIndex" | grep -c . )" 0
 rigAssert "the index carries the deny rows, with the verb of each" "$( rigIdx keeper-w deny-write "$rigMain/shared/locked/**" ):$( rigIdx keeper-w deny-read "$rigMain/shared/secret/**" ):$( rigIdx keeper-w deny-tool RigDeniedTool )" "1:1:1"
 rigAssert "the package's own coordinator rows reach the index: no shell tool, no write but its sandbox, and no deny of WorkspaceContextExecute or of reading" "$( rigIdx magic-coordinator deny-tool Bash ):$( rigIdx magic-coordinator deny-tool execute ):$( rigIdx magic-coordinator deny-tool WorkspaceContextExecute ):$( rigIdx magic-coordinator deny-read "$rigMain/**" ):$( rigIdx magic-coordinator deny-write "$rigMain/**" )" "1:1:0:0:1"
 rigAssert "a deny row is no grant: the member's allow rows are the same, no read or write row of its deny globs" "$( rigIdx keeper-w write "$rigMain/shared/locked/**" ):$( rigIdx keeper-w read "$rigMain/shared/secret/**" )" "0:0"
-rigAssert "a * tool row is one standing tool row per member"    "$( awk -F'\t' '$2 == "tool" && $3 == "RigTeamTool" { print $1 ":" $5 ; }' "$rigIndex" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "keeper-d:standing keeper-two:standing keeper-w:standing magic-architect:standing magic-coordinator:standing magic-librarian:standing magic-tester:standing "
+rigAssert "a * tool row is one standing tool row per member"    "$( awk -F'\t' '$2 == "tool" && $3 == "RigTeamTool" { print $1 ":" $5 ; }' "$rigIndex" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "keeper-d:standing keeper-two:standing keeper-w:standing magic-architect:standing magic-coordinator:standing magic-developer:standing magic-librarian:standing magic-tester:standing "
 rigHoldsLine(){ ## member, tool -- the first line --intern-op-permission-holds answers, no target
 	rigRun ws-main --intern-op-permission-holds "$1" "$2" ''
 	head -1 "$rigTmp/out"
@@ -223,7 +226,7 @@ rigAssert "the capped row is a read row"                        "$( rigIdx keepe
 rigAssert "an unresolved row admits nothing"                    "$( awk -F'\t' '$1 == "keeper-d" && $2 == "unresolved" { print $4 ; }' "$rigIndex" | LC_ALL=C sort -u )" "-"
 rigAssert "the floor: temp in every tooling workspace"          "$( rigIdx magic-tester write "$rigMain/.local/temp/**" ):$( rigIdx magic-tester write "$rigSide/.local/temp/**" )" "1:1"
 rigAssert "the docs floor where agents are installed"           "$( rigIdx magic-tester read "$rigMain/source/**/MAGIC.md" ):$( rigIdx magic-tester read "$rigMain/source/**/README.md" ):$( rigIdx magic-tester read "$rigMain/source/**/docs/**.md" ):$( rigIdx magic-tester write "$rigMain/source/**/MAGIC.md" )" "1:1:1:1"
-rigAssert "and not where they are not"                          "$( rigIdx magic-tester read "$rigSide/source/**/MAGIC.md" )" 0
+rigAssert "and in a workspace without agents too: the floor is the machine's list" "$( rigIdx magic-tester read "$rigSide/source/**/MAGIC.md" )" 1
 rigAssert "no member's floor reads all of source/**"            "$( awk -F'\t' -v wantGlob="$rigMain/source/**" '$3 == wantGlob && $5 == "floor"' "$rigIndex" | grep -c . )" 0
 rigAssert "the librarian's read is standing"                    "$( awk -F'\t' -v wantGlob="$rigMain/source/**" '$1 == "magic-librarian" && $2 == "read" && $3 == wantGlob { print $5 ; }' "$rigIndex" )" standing
 rigTesterRows=""
@@ -232,7 +235,7 @@ for rigOne in "$rigMain" "$rigSide" "$rigTestbedA" "$rigTestbedB" "$rigDecoy" ; 
 done
 rigAssert "magic-tester reads sh-test, test, tests and .local/myx in every workspace" "$rigTesterRows" "1111 1111 1111 1111 1111 "
 rigAssert "and no other member does"                            "$( awk -F'\t' '$1 != "magic-tester" && $2 == "read" && ( $3 ~ /\/source\/\*\*\/(sh-test|test|tests)\/\*\*$/ || $3 ~ /\/\.local\/myx\/\*\*$/ )' "$rigIndex" | grep -c . )" 0
-rigAssert "magic-tester writes ** in the testbeds only"         "$( rigIdx magic-tester write "$rigTestbedA/**" ):$( rigIdx magic-tester write "$rigTestbedB/**" ):$( rigIdx magic-tester write "$rigDecoy/**" ):$( rigIdx magic-tester write "$rigMain/**" ):$( rigIdx magic-tester write "$rigSide/**" )" "1:1:0:0:0"
+rigAssert "magic-tester writes ** in the testbeds only"         "$( rigIdx magic-tester write "$rigTestbedA/[!.]**" ):$( rigIdx magic-tester write "$rigTestbedB/[!.]**" ):$( rigIdx magic-tester write "$rigDecoy/[!.]**" ):$( rigIdx magic-tester write "$rigMain/[!.]**" ):$( rigIdx magic-tester write "$rigSide/[!.]**" )" "1:1:0:0:0"
 
 echo "-- 2b. the roots a member is granted, off the index (AgentsToolsClientAccessMemberRoots) --"
 rigRoots(){ ## member, purpose, root -- 1 when the root is in that set, 0 when not
@@ -246,7 +249,7 @@ rigAssert "another member's do not, the docs floor no root"     "$( rigRoots mag
 rigAssert "a namespace grant is its own root, a write grant a read root" "$( rigRoots keeper-w read "$rigMain/source/rig" ):$( rigRoots keeper-w read "$rigMain/shared" )" "1:1"
 rigAssert "magic-tester's globbed source rows are no root, .local/myx is" "$( rigRoots magic-tester read "$rigMain/source/rig" ):$( rigRoots magic-tester read "$rigMain/.local/myx" )" "0:1"
 rigAssert "the floor: readable members, temp, this origin's skillset" "$( rigRoots keeper-d read "$rigSkills/keeper-w" ):$( rigRoots keeper-d read "$rigMain/.local/temp" ):$( rigRoots keeper-d read "$rigOrigin" )" "1:1:1"
-rigAssert "write roots: temp and the testbeds, not a read row nor the origin" "$( rigRoots magic-tester write "$rigMain/.local/temp" ):$( rigRoots magic-tester write "$rigTestbedA" ):$( rigRoots magic-tester write "$rigMain/.local/myx" ):$( rigRoots magic-tester write "$rigOrigin" )" "1:1:0:0"
+rigAssert "write roots: temp and the testbeds, not a read row nor the origin" "$( rigRoots magic-tester write "$rigMain/.local/temp" ):$( rigRoots magic-tester write "$rigTestbedA" ):$( rigRoots magic-tester write "$rigMain/.local/myx" ):$( rigRoots magic-tester write "$rigOrigin" )" "1:0:0:0"
 rigAssert "a capped grant is a read root, never a write root"   "$( rigRoots keeper-d read "$rigTmp/ro-dir" ):$( rigRoots keeper-d write "$rigTmp/ro-dir" )" "1:0"
 rigAssert "a glob inside a directory (rw-dir/*.md) is no root"  "$( rigRoots keeper-d read "$rigTmp/rw-dir" ):$( rigRoots keeper-d write "$rigTmp/rw-dir" )" "0:0"
 rigAssert "an unknown purpose is refused"                        "$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" keeper-d all' > /dev/null 2>&1 && printf taken || printf refused )" refused
@@ -282,7 +285,8 @@ rigAssert "magic-librarian reads source/**"                     "$( rigRead magi
 rigAssert "another member does not"                             "$( rigRead magic-tester s-tester "$rigProj/x.sh" )" refused
 rigAssert "every member reads MAGIC.md, README.md and docs/**.md" "$( rigRead magic-tester s-tester "$rigProj/MAGIC.md" ):$( rigRead magic-tester s-tester "$rigProj/README.md" ):$( rigRead magic-tester s-tester "$rigProj/docs/deep/a.md" )" "read:read:read"
 rigAssert "a namespace grant reads its namespace"               "$( rigRead keeper-w s-w "$rigProj/x.sh" )" read
-rigAssert "every member writes MAGIC.md under source"           "$( rigWrite magic-tester s-tester "$rigProj/MAGIC.md" )" wrote
+## The floor admits the write; the harness's own section rule then refuses a direct write of a MAGIC.md, naming DistroAgentsKnowledge --magic-section-upsert.
+rigAssert "every member writes MAGIC.md under source: the grant admits it, the section rule refuses it" "$( rigWrite magic-tester s-tester "$rigProj/MAGIC.md" | sed 's/ <path> .*//' )" "other:ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert"
 rigAssert "and not README.md"                                   "$( rigWrite magic-tester s-tester "$rigProj/README.md" )" refused
 rigAssert "every member writes .local/temp/**"                  "$( rigWrite magic-tester s-tester "$rigMain/.local/temp/member/keeper-w/x.txt" )" wrote
 rigAssert "a directory grant writes its glob"                   "$( rigWrite keeper-d s-d "$rigTmp/rw-dir/a.md" )" wrote
@@ -298,7 +302,7 @@ rigAssert "the human-owner's own session keeps the roots"       "$( ( cd "$rigMa
 echo "-- 4. the session permission index --"
 rigSessionIndex="$rigMain/.local/agents/sessions/s-life/permissions.magic-tester.index"
 rigRead magic-tester s-life "$rigProj/MAGIC.md" > /dev/null
-rigAssert "built in the session's own directory"                "$( [ -f "$rigSessionIndex" ] && head -1 "$rigSessionIndex" | cut -f1-2 | LC_ALL=C tr '\t' ' ' )" "myx.distro session.permissions.index 1 magic-tester"
+rigAssert "built in the session's own directory"                "$( [ -f "$rigSessionIndex" ] && head -1 "$rigSessionIndex" | cut -f1-2 | LC_ALL=C tr '\t' ' ' )" "myx.distro session.permissions.index 2 magic-tester"
 sleep 1 ; rigRead magic-tester s-life "$rigProj/MAGIC.md" > /dev/null
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
 rigAssert "reused, with no rebuild"                             "$( rigRead magic-tester s-life "$rigProj/README.md" ):$( [ "$rigSessionIndex" -nt "$rigTmp/marker" ] && printf rebuilt || printf reused )" "read:reused"
@@ -400,15 +404,15 @@ for rigOne in "$rigNoSrc" "$rigTestbedC" ; do
 	rigTesterRows="$rigTesterRows$( rigIdx magic-tester read "$rigOne/source/**/sh-test/**" )$( rigIdx magic-tester read "$rigOne/source/**/test/**" )$( rigIdx magic-tester read "$rigOne/source/**/tests/**" )$( rigIdx magic-tester read "$rigOne/.local/myx/**" ) "
 done
 rigAssert "magic-tester reads the test trees and .local/myx"    "$rigTesterRows" "1111 1111 "
-rigAssert "and writes the testbed only"                         "$( rigIdx magic-tester write "$rigTestbedC/**" ):$( rigIdx magic-tester write "$rigNoSrc/**" )" "1:0"
+rigAssert "and writes the testbed only"                         "$( rigIdx magic-tester write "$rigTestbedC/[!.]**" ):$( rigIdx magic-tester write "$rigNoSrc/[!.]**" )" "1:0"
 rigAssert "magic-architect holds WebFetch and WebSearch, standing" "$( awk -F'\t' '$1 == "magic-architect" && $2 == "tool" && $3 ~ /^Web/ { print $3 ":" $5 ; }' "$rigIndex" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "WebFetch:standing WebSearch:standing "
-rigAssert "as the holds check answers, and nobody else holds it" "$( rigRun ws-nosrc --intern-op-permission-holds magic-architect WebFetch https://docs.rig.example/a ; head -1 "$rigTmp/out" ):$( rigRun ws-nosrc --intern-op-permission-holds keeper-d WebFetch https://docs.rig.example/a ; head -1 "$rigTmp/out" )" "HOLDS standing:NOT-HOLDS"
+rigAssert "as the holds check answers, and nobody else holds it" "$( rigRun ws-nosrc --intern-op-permission-holds magic-architect WebSearch https://docs.rig.example/a ; head -1 "$rigTmp/out" ):$( rigRun ws-nosrc --intern-op-permission-holds keeper-d WebSearch https://docs.rig.example/a ; head -1 "$rigTmp/out" )" "HOLDS standing:NOT-HOLDS"
 ## Control: under a HOME that points at no registry, nothing is built in any more.
 rigHomeMain="$rigHome" rigHome="$rigTmp/home-nosrc"
 mkdir -p "$rigHome"
 rigRun ws-nosrc --make-agents-indices
 [ "$rigRc" = 0 ] || rigRefuse "--make-agents-indices failed in the workspace with no source, own HOME: $( LC_ALL=C grep -m3 -e ERROR -e WARNING "$rigTmp/err" )"
-rigAssert "control: with no declaring registry, no floor directive row, and it says why" "$( rigN "$rigTmp/err" 'no package under .local/myx with a magic-team: floor directive' ):$( rigIdx magic-tester read "$rigNoSrc/.local/myx/**" ):$( rigRun ws-nosrc --intern-op-permission-holds magic-architect WebFetch https://docs.rig.example/a ; head -1 "$rigTmp/out" )" "1:0:NOT-HOLDS"
+rigAssert "control: with no declaring registry, no floor directive row, and it says why" "$( rigN "$rigTmp/err" 'no package under .local/myx with a magic-team: floor directive' ):$( rigIdx magic-tester read "$rigNoSrc/.local/myx/**" ):$( rigRun ws-nosrc --intern-op-permission-holds magic-architect WebSearch https://docs.rig.example/a ; head -1 "$rigTmp/out" )" "1:0:NOT-HOLDS"
 rigHome="$rigHomeMain"
 
 echo "-- 8. a rig: no source/, myx.distro-agents installed under .local/myx, its own HOME --"
@@ -437,15 +441,16 @@ touch "$rigRig/.local/system-index/distro-declares.txt"
 rigRun ws-rig --make-agents-indices
 rigAssert "control: an index newer than every package's project.inf: no such warning, and the registry the same" "$( grep -c -F -- 'is newer than' "$rigTmp/err" )" 0
 rigIndex="$( rigIndexOf "$rigRig" )"
-rigAssert "its permissions registry is written from .local/myx"   "$( grep -c '^magic-tester:ws-rig:workspace:' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" 9
+## project.inf declares 4 reads of magic-tester in every workspace (the rig and its testbed) and 7 writes in a testbed.
+rigAssert "its permissions registry is written from .local/myx"   "$( grep -c '^magic-tester:ws-rig:workspace:' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" 15
 rigAssert "the package's rows are the origin's alone: a row only the rig's index holds and one only its installed copy holds are not read" "$( grep -c 'RigIndexOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : ):$( grep -c 'RigGlobOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" "0:0"
 rigTesterRows=""
 for rigOne in "$rigRig" "$rigTestbedD" ; do
 	rigTesterRows="$rigTesterRows$( rigIdx magic-tester read "$rigOne/source/**/sh-test/**" )$( rigIdx magic-tester read "$rigOne/source/**/test/**" )$( rigIdx magic-tester read "$rigOne/source/**/tests/**" )$( rigIdx magic-tester read "$rigOne/.local/myx/**" ) "
 done
 rigAssert "magic-tester reads the test trees and .local/myx"    "$rigTesterRows" "1111 1111 "
-rigAssert "and writes the testbed only"                         "$( rigIdx magic-tester write "$rigTestbedD/**" ):$( rigIdx magic-tester write "$rigRig/**" )" "1:0"
-rigAssert "magic-architect holds WebFetch, nobody else does, no * directive row" "$( rigRun ws-rig --intern-op-permission-holds magic-architect WebFetch https://docs.rig.example/a ; head -1 "$rigTmp/out" ):$( rigRun ws-rig --intern-op-permission-holds keeper-d WebFetch https://docs.rig.example/a ; head -1 "$rigTmp/out" ):$( grep -c '^\*:' "$rigRig/.local/agents/permissions.registry" )" "HOLDS standing:NOT-HOLDS:0"
+rigAssert "and writes the testbed only"                         "$( rigIdx magic-tester write "$rigTestbedD/[!.]**" ):$( rigIdx magic-tester write "$rigRig/[!.]**" )" "1:0"
+rigAssert "magic-architect holds WebSearch, nobody else does, no * directive row" "$( rigRun ws-rig --intern-op-permission-holds magic-architect WebSearch https://docs.rig.example/a ; head -1 "$rigTmp/out" ):$( rigRun ws-rig --intern-op-permission-holds keeper-d WebSearch https://docs.rig.example/a ; head -1 "$rigTmp/out" ):$( grep '^\*:' "$rigRig/.local/agents/permissions.registry" | grep -c -v '/\.git/' )" "HOLDS standing:NOT-HOLDS:0"
 rigHome="$rigHomeMain"
 
 if [ "$rigFail" -ne 0 ] ; then

@@ -58,9 +58,9 @@ rigAssert "the proxy's own session word stops that copy" "$( rigDeliveredCount )
 
 echo "-- the one place --"
 rigAssert "the proxy exports its session id, so every send it makes is the session's own" \
-	"$( grep -c -F 'export MDAT_SESSION_ID="$sessionId"' "$rigProxy" 2> /dev/null )" "1"
+	"$( cat "$rigHere"/spawn/AgentsTools.InternOpAgentSpawnProxy*.exec.include | grep -c -F 'export MDAT_SESSION_ID="$sessionId"' 2> /dev/null )" "1"
 rigAssert "the one-send inline thread prefix is gone, covered by that export" \
-	"$( grep -c -F 'MDAT_SESSION_THREAD="$sessionThread" DistroAgentsTools --intern-op-comms-slack-send-message' "$rigProxy" 2> /dev/null )" "0"
+	"$( cat "$rigHere"/spawn/AgentsTools.InternOpAgentSpawnProxy*.exec.include | grep -c -F 'MDAT_SESSION_THREAD="$sessionThread" DistroAgentsTools --intern-op-comms-slack-send-message' 2> /dev/null )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN PROXY OWN THREAD COPY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

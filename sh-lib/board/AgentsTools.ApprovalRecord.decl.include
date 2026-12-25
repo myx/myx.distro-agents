@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ApprovalRecord.decl.include -- the repeat guard of the approval into board-pending. An item approved before, started since, and

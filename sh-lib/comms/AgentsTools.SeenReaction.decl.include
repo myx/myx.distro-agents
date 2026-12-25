@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SeenReaction.decl.include -- the seen reaction (eyes) on a message handed to a member, given by the tooling.

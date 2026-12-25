@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## A board item `## Decisions` section: the dated record of what binds the item. Definitions only.
 ## Line shape, marker and legacy rules: MAGIC.md, "sh-lib/board/AgentsTools.ItemDecisions.decl.include".

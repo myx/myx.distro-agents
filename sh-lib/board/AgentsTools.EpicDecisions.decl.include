@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.EpicDecisions.decl.include -- the `## Decisions of the active epics` section, which every work-duty scan prints and

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SlackSocketLog.decl.include -- --slack-socket-*.
@@ -8,11 +7,11 @@
 ## myx.distro-agents/MAGIC.md.
 ##
 
-
 case "$1" in
 
 	--intern-op-comms-slack-socket-start|--intern-op-comms-slack-socket-status|--intern-op-comms-slack-socket-stop)
-		local socketOp="${1#--intern-op-comms-slack-socket-}"
+		local socketOp memberName socketScope socketToken socketMatch socketPids socketLockDir
+		socketOp="${1#--intern-op-comms-slack-socket-}"
 		shift
 
 		if [ "${1:-}" = "--print-required-scopes" ] ; then
@@ -20,7 +19,7 @@ case "$1" in
 			return 0
 		fi
 
-		local memberName="$1"
+		memberName="$1"
 		shift || :
 		if [ -z "$memberName" ] ; then
 			echo "$MDSC_CMD: socket-$socketOp: ⛔ ERROR: syntax is <team-member>" >&2
@@ -43,25 +42,24 @@ case "$1" in
 		## By the side of the call (AgentsToolsCommsSide): a client-* member's own
 		## app is the other organisation's, opened on the client side only, where the team's
 		## never stands in for it.
-		local socketScope="magic-team" socketToken=""
+		socketScope="magic-team" ; socketToken=""
 		type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 		if [ "$memberName" != "magic-team" ] && AgentsToolsCommsSide "$memberName" ; then
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-			socketToken="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_APP_TOKEN )" 2>/dev/null )" || :
+			socketToken="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_APP_TOKEN )" 2> /dev/null )" || :
 			[ -z "$socketToken" ] || socketScope="$memberName"
 		fi
 		if [ -z "$socketToken" ] && ! AgentsToolsCommsClientSide "$memberName" ; then
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-			socketToken="$( AgentsToolsConfigOption magic-team --select SLACK_APP_TOKEN 2>/dev/null )" || :
+			socketToken="$( AgentsToolsConfigOption magic-team --select SLACK_APP_TOKEN 2> /dev/null )" || :
 		fi
 		if [ -z "$socketToken" ] ; then
 			echo "$MDSC_CMD: socket-$socketOp: ⛔ ERROR: no SLACK_APP_TOKEN for $memberName -- read from that member's own scope first and magic-team's after it; socket mode is opened by an app-level token and neither a bot nor a user token can stand in for it$( AgentsToolsCommsSlackSideNote "$memberName" )" >&2
 			set +e ; return 1
 		fi
 
-		local socketMatch socketPids
 		socketMatch="AgentsSlackSocketMode.py $socketScope"
-		socketPids="$( pgrep -f "$socketMatch" 2>/dev/null | tr '\n' ' ' )"
+		socketPids="$( pgrep -f "$socketMatch" 2> /dev/null | tr '\n' ' ' )"
 
 		## The receiver keeps no log of its own: its rows are in the workspace Slack
 		## log, this UTC month's comms-slack-send.YYYY-MM.log, target 'socket' and
@@ -70,7 +68,7 @@ case "$1" in
 			printf '%s' "$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"
 		}
 		AgentsToolsSlackSocketRows(){ ## count: this scope's last receiver rows
-			awk -F'\t' -v scopeName="$socketScope" '$2 == scopeName && $3 == "socket"' "$( AgentsToolsSlackSocketLog )" 2>/dev/null | tail -n "$1"
+			awk -F'\t' -v scopeName="$socketScope" '$2 == scopeName && $3 == "socket"' "$( AgentsToolsSlackSocketLog )" 2> /dev/null | tail -n "$1"
 		}
 
 		case "$socketOp" in
@@ -89,7 +87,7 @@ case "$1" in
 					echo "socket[$memberName] app=$socketScope receiver=none, nothing to stop"
 					return 0
 				fi
-				pkill -TERM -f "$socketMatch" 2>/dev/null || :
+				pkill -TERM -f "$socketMatch" 2> /dev/null || :
 				echo "socket[$memberName] app=$socketScope stopped pids=${socketPids% }"
 				return 0
 			;;
@@ -107,9 +105,9 @@ case "$1" in
 		## Workspace-local, not the shared system temp: the scope is derived from
 		## names any local user knows, so a pre-planted lock there would hold this
 		## guard shut for ever while reporting it as held elsewhere.
-		local socketLockDir="$MMDAPP/.local/temp/myx-slack-socket.$socketScope.lock"
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
-		if ! mkdir "$socketLockDir" 2>/dev/null ; then
+		socketLockDir="$MMDAPP/.local/temp/myx-slack-socket.$socketScope.lock"
+		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
+		if ! mkdir "$socketLockDir" 2> /dev/null ; then
 			echo "socket[$memberName] app=$socketScope start already in progress elsewhere"
 			return 0
 		fi
@@ -119,11 +117,11 @@ case "$1" in
 			SOCKET_MODE_LOG_DIR="$MMDAPP/.local/agents" \
 			nohup python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSocketMode.py" "$socketScope" \
 			> /dev/null 2>&1 &
-		disown 2>/dev/null || :
+		disown 2> /dev/null || :
 		sleep 2
-		rmdir "$socketLockDir" 2>/dev/null || :
+		rmdir "$socketLockDir" 2> /dev/null || :
 
-		socketPids="$( pgrep -f "$socketMatch" 2>/dev/null | tr '\n' ' ' )"
+		socketPids="$( pgrep -f "$socketMatch" 2> /dev/null | tr '\n' ' ' )"
 		if [ -z "$socketPids" ] ; then
 			echo "$MDSC_CMD: socket-$socketOp: ⛔ ERROR: receiver for $socketScope did not stay up -- its own last words: $( AgentsToolsSlackSocketRows 3 )" >&2
 			set +e ; return 4

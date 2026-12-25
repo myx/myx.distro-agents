@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Grants.Declared.decl.include -- what the workspace and the projects declare of the testing directives, and the text of the
 ## registry they feed. Split from AgentsTools.Grants.decl.include: the permission operations never build the registry, so they parse neither
 ## this nor the declarations it reads.
 ##
-
 
 AgentsToolsGrantsDeclared(){ ## selected project ids, op name for messages
 	local testOp="$2" testShort testFull testLines testLine testRest testGlob testPath testHost testId

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineReferencesBlock.decl.include -- the block that ends the text of a routine read without the prefetch. `--get-routine-text`

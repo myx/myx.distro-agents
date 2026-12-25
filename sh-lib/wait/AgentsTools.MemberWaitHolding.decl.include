@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitHolding.decl.include -- the probe of the held source `slack:holding-calls`, reached by the Slack probe. One line comments, since every Wait lexes them.
@@ -76,7 +75,7 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		else
 			probeFailed=$(( probeFailed + 1 ))
 		fi
-	done < <( printf '%s\n' "$probeRoster" | awk '/^CONV\|/ { if ( match($0, /id=[^|]*/) ) { convId = substr($0, RSTART+3, RLENGTH-3) ; if ( convId != "" && ! seenDup[convId]++ ) { print $0 ; } ; } ; }' )
+	done < <( printf '%s\n' "$probeRoster" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRosterRows.awk" )
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCorePut "$probeOut" "$probeText" || return 2
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut" || return 2

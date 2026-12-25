@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ScheduleSet.decl.include -- the setters --set-country, --set-timezone, --set-worktime and --set-weekend, each
 ## one setting of the magic-team scope. Sourced by the dispatcher for those operations.
-
 
 ## The setters: --set-country, --set-timezone, --set-worktime and --set-weekend, each one setting of the magic-team scope, printed back
 ## as `<setting>: <value>`. A value of another form is refused, rc 1, and nothing is stored.

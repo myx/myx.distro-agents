@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpStopSessions.exec.include -- the --stop-sessions operation. Its body, sourced from its own arm of
@@ -12,7 +11,7 @@
 ##
 
 shift
-local stopId stopHolder stopRc=0 stopList="" stopSoft stopWait stopKill stopLeft stopWaited stopActing stopKillOut stopKillRc=0 stopRunning=""
+local stopId stopHolder stopRc=0 stopList="" stopSoft stopWait stopKill stopLeft stopWaited stopActing stopKillOut stopKillRc=0 stopRunning="" stopPass=0 stopFlight
 [ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --stop-sessions: takes no argument, got: $1" >&2 ; return 1 ; }
 ## WHO MAY STOP A RIG: the console, or a session of magic-coordinator. Every other member's session is refused here, with what the refusal is,
 ## rather than through the list read and the console stop below, which refuse it in their own words two layers down.
@@ -29,7 +28,6 @@ case "$( AgentsToolsScheduleFlagsCurrentFlags --current-flags )" in
 esac
 type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## A START STILL IN FLIGHT JOINS AFTER THE PASS: the pass is repeated while one was in flight, each start waited for up to 120s.
-local stopPass=0 stopFlight
 while [ "$stopPass" -lt 3 ] ; do
 	stopPass=$(( stopPass + 1 ))
 	stopSoft="" ; stopWait="" ; stopKill=""

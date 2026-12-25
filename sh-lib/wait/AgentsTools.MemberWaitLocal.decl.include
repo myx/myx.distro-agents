@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitLocal.decl.include -- the probes of a file, a process, the inbox, a board state and the wake marker.
@@ -68,7 +67,6 @@ AgentsToolsMemberWaitLocalProcess(){
 	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 	AgentsHarnessProcessProbeInto probeRendered "$waitSessionId" "$probeTarget" || return 2
 	## Written only where it differs (AgentsToolsMemberWaitCorePut): a quiet tick writes no file.
-	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCorePut "$probeOut" "${probeRendered:+$probeRendered$'\n'}" || return 2
 	return 0
 }
@@ -101,7 +99,6 @@ AgentsToolsMemberWaitLocalInboxListing(){ ## name prefix the listing holds (none
 		case "${probeFile##*/}" in "$probePrefix"*) ;; *) continue ;; esac
 		probeList="$probeList${probeFile##*/}"$'\n'
 	done
-	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCorePut "$4" "$probeList" || return 2
 	return 0
 }
@@ -111,7 +108,6 @@ AgentsToolsMemberWaitLocalBoard(){
 	local probeSignature="" probeFolders=()
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 2
 	case "$2" in ''|.|..|*/*|*[[:space:]]*) return 2 ;; esac
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	case " $agentsBoardStates " in
 		*" $2 "*)

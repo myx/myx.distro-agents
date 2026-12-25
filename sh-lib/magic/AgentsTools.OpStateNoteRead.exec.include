@@ -1,35 +1,33 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpStateNoteRead.exec.include -- the operation `--state-note-read`, sourced by AgentsTools.MagicCoordinatorState.exec.include with the operation's arguments.
 ## Read-only. Prints the record on stdout, or NO_STATE when nothing is
 ## stored yet.
-		local callingMember="$2"
-		shift 2 || :
-		if [ -z "$callingMember" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --state-note-read: <team-member> required" >&2
-			set +e ; return 1
-		fi
-		if [ $# -gt 0 ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --state-note-read: takes no arguments" >&2
-			set +e ; return 1
-		fi
-		## The note read here is magic-coordinator's own, whatever member the call names: any caller reads it, and a spawned
-		## session acting as another member is refused (AgentsToolsActingMemberCheck).
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-		AgentsToolsActingMemberCheck "$callingMember" state-note-read || { set +e ; return 1 ; }
-		[ -n "${MDAT_DATA_ROOT:-}" ] || {
-			echo "⛔ ERROR: $MDSC_CMD --state-note-read: MDAT_DATA_ROOT is not set" >&2
-			set +e ; return 1
-		}
-		## Same document --state-note-lock-acquire/-refresh/-close-unlock
-		## and --intern-op-state-note-upsert all write -- must match exactly.
-		local target=""
-		type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-		target="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
-		if [ -f "$target" ] ; then
-			cat "$target"
-		else
-			echo "NO_STATE"
-		fi
-		return 0
+local callingMember="$2" target=""
+shift 2 || :
+if [ -z "$callingMember" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --state-note-read: <team-member> required" >&2
+	set +e ; return 1
+fi
+if [ $# -gt 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --state-note-read: takes no arguments" >&2
+	set +e ; return 1
+fi
+## The note read here is magic-coordinator's own, whatever member the call names: any caller reads it, and a spawned
+## session acting as another member is refused (AgentsToolsActingMemberCheck).
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+AgentsToolsActingMemberCheck "$callingMember" state-note-read || { set +e ; return 1 ; }
+[ -n "${MDAT_DATA_ROOT:-}" ] || {
+	echo "⛔ ERROR: $MDSC_CMD --state-note-read: MDAT_DATA_ROOT is not set" >&2
+	set +e ; return 1
+}
+## Same document --state-note-lock-acquire/-refresh/-close-unlock
+## and --intern-op-state-note-upsert all write -- must match exactly.
+type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+target="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
+if [ -f "$target" ] ; then
+	cat "$target"
+else
+	echo "NO_STATE"
+fi
+return 0

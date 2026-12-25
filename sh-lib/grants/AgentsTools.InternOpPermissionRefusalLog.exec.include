@@ -1,77 +1,73 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpPermissionRefusalLog.exec.include -- the operation `--intern-op-permission-refusal-log`, sourced by AgentsTools.InternOpPermission.exec.include with the operation's arguments.
-		shift
-		MDSC_CMD="${MDSC_CMD:-DistroAgentsTools} --intern-op-permission-refusal-log"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
-		local refusalOwner="$1"
-		shift || :
-		local refusalSession="" refusalTool="" refusalTarget="" refusalReason="" refusalLimitOwner=""
-		while [ $# -gt 0 ] ; do
-			case "$1" in
-				--session-id) refusalSession="${2:-}" ; shift 2 ;;
-				--tool) refusalTool="${2:-}" ; shift 2 ;;
-				--target) refusalTarget="${2:-}" ; shift 2 ;;
-				--reason) refusalReason="${2:-}" ; shift 2 ;;
-				## Who alone can lift the limit that refused the call (a deny row: the human-owner); the route asks only them.
-				--limit-owner) refusalLimitOwner="${2:-}" ; shift 2 ;;
-				*)
-					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-					set +e ; return 1
-				;;
-			esac
-		done
-		## A call refused before it named a target is still a refusal, and gets an id.
-		[ -n "$refusalTarget" ] || refusalTarget="(no target given)"
-		if [ -z "$refusalOwner" ] || [ -z "$refusalSession" ] || [ -z "$refusalTool" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> --session-id <id> --tool <tool> --target <target> [--reason <text>]" >&2
+shift
+MDSC_CMD="${MDSC_CMD:-DistroAgentsTools} --intern-op-permission-refusal-log"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+local refusalOwner="$1" refusalSession="" refusalTool="" refusalTarget="" refusalReason="" refusalLimitOwner="" refusalId refusalDir refusalHint
+shift || :
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--session-id) refusalSession="${2:-}" ; shift 2 ;;
+		--tool) refusalTool="${2:-}" ; shift 2 ;;
+		--target) refusalTarget="${2:-}" ; shift 2 ;;
+		--reason) refusalReason="${2:-}" ; shift 2 ;;
+		## Who alone can lift the limit that refused the call (a deny row: the human-owner); the route asks only them.
+		--limit-owner) refusalLimitOwner="${2:-}" ; shift 2 ;;
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 			set +e ; return 1
-		fi
-		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-		AgentsToolsPermissionGranteeAssert "$refusalOwner" "<team-member>" permission-refusal-log || { set +e ; return 1 ; }
-		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-		AgentsToolsBareName "$refusalSession" "--session-id" permission-refusal-log || { set +e ; return 1 ; }
-		AgentsToolsBareName "$refusalTool" "--tool" permission-refusal-log || { set +e ; return 1 ; }
-		## A refusal outside any session (no-session-<pid>) is kept in the one shared store `no-session`.
-		case "$refusalSession" in no-session-*) refusalSession="no-session" ;; esac
-		local refusalId refusalDir refusalHint
-		refusalId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
-		if [ -z "$refusalId" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: no id could be generated, so no refusal was recorded" >&2
-			set +e ; return 1
-		fi
-		refusalId="refusal-$refusalId"
-		type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
-		type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
-		refusalDir="$( AgentsToolsPermissionSessionDir "$refusalSession" )" || {
-			echo "$MDSC_CMD: ⛔ ERROR: can't create the session store for $refusalSession, so no refusal was recorded" >&2
-			set +e ; return 1
-		}
-		{
-			printf '%s\n' "---"
-			printf 'status: %s\n' "refused"
-			printf 'owner: %s\n' "$refusalOwner"
-			AgentsToolsPermissionPosts
-			printf 'session-id: %s\n' "$refusalSession"
-			printf 'tool: %s\n' "$refusalTool"
-			type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
-			printf 'target: %s\n' "$( AgentsToolsPermissionRecord "$refusalTarget" )"
-			printf 'refused-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
-			[ -z "$refusalLimitOwner" ] || printf 'limit-owner: %s\n' "$refusalLimitOwner"
-			printf '%s\n' "---"
-			printf '\n# Refused\n\n%s\n' "${refusalReason:-no reason given}"
-		} > "$refusalDir/$refusalId.md" || {
-			rm -f "$refusalDir/$refusalId.md"
-			echo "$MDSC_CMD: ⛔ ERROR: can't write the refusal record, so no refusal id exists" >&2
-			set +e ; return 1
-		}
-		## The id on stdout before the post, because the record already stands without it.
-		printf '%s\n' "$refusalId"
-		## How to ask for the call, one `HINT: <text>` line each, for whoever refused it to print.
-		refusalHint="$( AgentsToolsPermissionRefusalHint "$refusalId" )" || :
-		[ -z "$refusalHint" ] || printf 'HINT: %s\n' "${refusalHint//$'\n'/$'\nHINT: '}"
-		## The post runs in a job of its own with every stream closed, so a gate capturing this output is never held by it.
-		AgentsToolsPermissionRefusalPost "$refusalOwner" "$refusalSession" "$refusalId" \
-			"$refusalSession" "$refusalTool" "$refusalTarget" "$refusalReason" > /dev/null 2>&1 < /dev/null &
-		return 0
+		;;
+	esac
+done
+## A call refused before it named a target is still a refusal, and gets an id.
+[ -n "$refusalTarget" ] || refusalTarget="(no target given)"
+if [ -z "$refusalOwner" ] || [ -z "$refusalSession" ] || [ -z "$refusalTool" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> --session-id <id> --tool <tool> --target <target> [--reason <text>]" >&2
+	set +e ; return 1
+fi
+type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+AgentsToolsPermissionGranteeAssert "$refusalOwner" "<team-member>" permission-refusal-log || { set +e ; return 1 ; }
+type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+AgentsToolsBareName "$refusalSession" "--session-id" permission-refusal-log || { set +e ; return 1 ; }
+AgentsToolsBareName "$refusalTool" "--tool" permission-refusal-log || { set +e ; return 1 ; }
+## A refusal outside any session (no-session-<pid>) is kept in the one shared store `no-session`.
+case "$refusalSession" in no-session-*) refusalSession="no-session" ;; esac
+refusalId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+if [ -z "$refusalId" ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: no id could be generated, so no refusal was recorded" >&2
+	set +e ; return 1
+fi
+refusalId="refusal-$refusalId"
+type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
+type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
+refusalDir="$( AgentsToolsPermissionSessionDir "$refusalSession" )" || {
+	echo "$MDSC_CMD: ⛔ ERROR: can't create the session store for $refusalSession, so no refusal was recorded" >&2
+	set +e ; return 1
+}
+{
+	printf '%s\n' "---"
+	printf 'status: %s\n' "refused"
+	printf 'owner: %s\n' "$refusalOwner"
+	AgentsToolsPermissionPosts
+	printf 'session-id: %s\n' "$refusalSession"
+	printf 'tool: %s\n' "$refusalTool"
+	printf 'target: %s\n' "$( AgentsToolsPermissionRecord "$refusalTarget" )"
+	printf 'refused-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
+	[ -z "$refusalLimitOwner" ] || printf 'limit-owner: %s\n' "$refusalLimitOwner"
+	printf '%s\n' "---"
+	printf '\n# Refused\n\n%s\n' "${refusalReason:-no reason given}"
+} > "$refusalDir/$refusalId.md" || {
+	rm -f "$refusalDir/$refusalId.md"
+	echo "$MDSC_CMD: ⛔ ERROR: can't write the refusal record, so no refusal id exists" >&2
+	set +e ; return 1
+}
+## The id on stdout before the post, because the record already stands without it.
+printf '%s\n' "$refusalId"
+## How to ask for the call, one `HINT: <text>` line each, for whoever refused it to print.
+refusalHint="$( AgentsToolsPermissionRefusalHint "$refusalId" )" || :
+[ -z "$refusalHint" ] || printf 'HINT: %s\n' "${refusalHint//$'\n'/$'\nHINT: '}"
+## The post runs in a job of its own with every stream closed, so a gate capturing this output is never held by it.
+AgentsToolsPermissionRefusalPost "$refusalOwner" "$refusalSession" "$refusalId" \
+	"$refusalSession" "$refusalTool" "$refusalTarget" "$refusalReason" > /dev/null 2>&1 < /dev/null &
+return 0

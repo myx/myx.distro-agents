@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ThreadLock.decl.include -- the lock a background thread of the tooling holds for the life of its process, and the bound of its

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RegistrySpawnedSessions.decl.include -- the spawned-sessions registry: its rows, its rebuild, and its renders with what is measured for each run.

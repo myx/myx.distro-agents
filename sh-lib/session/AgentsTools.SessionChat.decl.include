@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SessionChat.decl.include -- the session chat file and its one reader. Sourced, never run; functions only. The block,
 ## index, pointer and floor formats and why some writes are direct: MAGIC.md, the section of this file.
@@ -14,7 +13,7 @@ AgentsToolsSessionChat(){ ## variable, session, conversation:thread
 	printf -v "$1" '%s' 0
 	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	AgentsToolsSessionChatReadPath "$2" || return 0
-	newestValue="$( awk -F'\t' -v wantWhere="${3:-}" '$3 == wantWhere { split($2, tsPart, ".") ; if ( ( tsPart[1] + 0 ) > newestAt ) { newestAt = tsPart[1] + 0 ; } ; } END { print newestAt + 0 ; }' "$agentsSessionChatReadPath" 2> /dev/null )" || newestValue=0
+	newestValue="$( awk -F'\t' -v wantWhere="${3:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatNewestEpoch.awk" "$agentsSessionChatReadPath" 2> /dev/null )" || newestValue=0
 	printf -v "$1" '%s' "${newestValue:-0}"
 	return 0
 }

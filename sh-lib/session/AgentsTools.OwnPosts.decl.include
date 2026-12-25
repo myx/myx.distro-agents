@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 AgentsToolsOwnPosts(){ ## session
 	[ -n "${1:-}" ] || return 1
@@ -16,9 +15,8 @@ AgentsOwnPostsLines(){ ## session
 	cat "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" 2> /dev/null
 }
 AgentsOwnPostsAdd(){ ## session, line
-	local addFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" addTmp
+	local addFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" addTmp ownLock
 	mkdir -p "${addFile%/*}" 2> /dev/null || return 0
-	local ownLock
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockTakeInto ownLock "own-posts-$1" 5 "the record of the run's own posts" 2> /dev/null || :
 	addTmp="$( mktemp "$addFile.XXXXXX" 2> /dev/null )" || :
@@ -30,9 +28,8 @@ AgentsOwnPostsAdd(){ ## session, line
 	return 0
 }
 AgentsOwnPostsReplace(){ ## session, a file of lines
-	local replaceTmp
+	local replaceTmp ownLock
 	[ -s "$2" ] && [ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" ] || return 0
-	local ownLock
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockTakeInto ownLock "own-posts-$1" 5 "the record of the run's own posts" 2> /dev/null || :
 	replaceTmp="$( mktemp "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post.XXXXXX" 2> /dev/null )" || :

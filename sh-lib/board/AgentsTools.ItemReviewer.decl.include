@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ItemReviewer.decl.include -- who reviews a board item. Split out of AgentsTools.SpawnSandbox.decl.include by concern, its functions unchanged. Sourced, never

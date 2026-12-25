@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RunRoute.decl.include -- the route of a message to a run: whether a route is valid, its kind, its member, whether it is available, its duty. Sourced, never run; each function loads what it calls.
@@ -56,7 +55,6 @@ AgentsToolsRunRouteKind(){ ## address
 ## whose executor no record here names.
 AgentsToolsRunRouteMember(){ ## address
 	local memberRecord memberOwner=""
-	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	case "$( AgentsToolsRunRouteKind "$1" )" in
 		member) printf '%s\n' "$1" ; return 0 ;;
 		person|none) return 1 ;;
@@ -65,6 +63,7 @@ AgentsToolsRunRouteMember(){ ## address
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	if AgentsToolsSessionStoreSessionRunRecordInto memberRecord "$1" ; then memberOwner="$( AgentsToolsFrontmatterKey "$memberRecord" owner )" ; fi
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$memberOwner" "the owner of a session's founding record" AgentsToolsRunRouteMember 2> /dev/null || return 1
 	printf '%s\n' "$memberOwner"
 }
@@ -74,7 +73,7 @@ AgentsToolsRunRouteMember(){ ## address
 ## founding record here, the asking run's initiator is that session itself: only its client can
 ## tell whether it lives, so it is taken as there.
 AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn record
-	local availRecord="$3" availOwn availCandidate availId availOwner="" availAgentless="" availStatus="" availFieldLine availFirst
+	local availRecord="$3" availOwn availCandidate availId availOwner="" availAgentless="" availStatus="" availFieldLine availFirst availAny
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$1" "the session" AgentsToolsRunRouteAvailable 2> /dev/null && AgentsToolsBareName "$2" "the member" AgentsToolsRunRouteAvailable 2> /dev/null || return 1
 	availOwn="${availRecord##*/}" ; availOwn="${availOwn%.spawn.md}"
@@ -102,7 +101,6 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 		return 0
 	done
 	## The record is found by the store's own reader, never by an `ls` process.
-	local availAny
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto availAny "$1" && return 1

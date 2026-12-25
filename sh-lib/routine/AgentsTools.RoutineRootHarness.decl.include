@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineRootHarness.decl.include -- the routine a root-harness session runs: the mint keeps

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 case "$1" in
 	## ONE operation makes every index of the tooling, the registries among them:
@@ -7,14 +6,13 @@ case "$1" in
 	## for those who call it: this same arm, so the same build under either name, and a
 	## line it prints names the operation as it was called.
 	--make-agents-indices|--make-harness-indices)
-		local makeOp="$1" indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
+		local makeOp="$1" indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp makeRegistryNames="" makeNames makeName makeKnown makeRebuild makeFound makeWanted=" " makeRegistries=""
 		shift
 		type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 		## What it builds, by name, in the order it is built: the registries by their own one
 		## list (AgentsToolsRegistriesList), then the rest, each name the stem of the file it
 		## writes. With no name everything; with names only those, in this order whatever the
 		## order given. A name that is none of them refuses the call before anything is built.
-		local makeRegistryNames="" makeNames makeName makeKnown makeRebuild makeFound makeWanted=" " makeRegistries=""
 		while read -r makeKnown makeRebuild ; do
 			makeRegistryNames="$makeRegistryNames$makeKnown "
 		done <<< "$( AgentsToolsRegistriesList )"
@@ -149,13 +147,13 @@ case "$1" in
 		for makeThreadLock in "$MMDAPP"/.local/agents/*/thread.lock ; do
 			[ -f "$makeThreadLock" ] || continue
 			makeThreadHolder=""
-			{ IFS= read -r makeThreadHolder < "$makeThreadLock" || [ -n "$makeThreadHolder" ] ; } 2>/dev/null || :
+			{ IFS= read -r makeThreadHolder < "$makeThreadLock" || [ -n "$makeThreadHolder" ] ; } 2> /dev/null || :
 			[ -n "$makeThreadHolder" ] || continue
 			AgentsToolsThreadLock "$makeThreadHolder" || continue
-			kill -TERM "${makeThreadHolder%% *}" 2>/dev/null || :
+			kill -TERM "${makeThreadHolder%% *}" 2> /dev/null || :
 			[ "${makeThreadLock%/thread.lock}" != "$MMDAPP/.local/agents/schedule-thread" ] || makeScheduleRestart=1
 		done
-		rm -f "$MMDAPP/.local/agents/harness.roots.index" 2>/dev/null || :
+		rm -f "$MMDAPP/.local/agents/harness.roots.index" 2> /dev/null || :
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include" --intern-directory-register || { set +e ; return 1 ; }
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --make-console-command "$@" || { set +e ; return 1 ; }
@@ -171,7 +169,6 @@ case "$1" in
 		## Then every index of the tooling, once and with no name: built here, each describes
 		## the places, the members, their homes and the servers every step above has just
 		## finished registering, and every step below reads what this one built.
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --make-harness-indices || { set +e ; return 1 ; }
 		## Then the part of the install that reads the indices: the trust, the permissions, the
 		## settings and the copilot access.
@@ -192,6 +189,7 @@ case "$1" in
 		return 0
 	;;
 	--make-console-command)
+		local consoleOne consoleTempFile
 		shift
 		set -e
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -206,7 +204,7 @@ case "$1" in
 		## Same directory on purpose, against this family's .local/temp convention:
 		## rename is atomic only within a filesystem, and nothing guarantees .local is
 		## the same one. Same-directory needs no such assumption.
-		local consoleOne consoleTempFile="$( mktemp "$MMDAPP/DistroAgentsConsole.sh.XXXXXX" )"
+		consoleTempFile="$( mktemp "$MMDAPP/DistroAgentsConsole.sh.XXXXXX" )"
 		cat "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" \
 		> "$consoleTempFile"
 

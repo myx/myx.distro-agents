@@ -70,8 +70,8 @@ case "$1" in
 		return $?
 	;;
 
-		*)
-			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-			set +e ; return 1
-		;;
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
 esac

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineCoworking.exec.include -- routine-coworking's own
@@ -12,13 +11,14 @@
 case "$1" in
 
 	--intern-op-routine-coworking-session-input-scan)
-		local callingMember="$2"
+		local names phaseAArgs allStates unionNames phaseBArgs callingMember trackingDoc ownRecord ownName scanNote scanHasDocument s nameOne phaseAOutput
+		callingMember="$2"
 		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-routine-coworking-session-input-scan: syntax is <team-member> <tracking-document>... -- <team-member> required" >&2
 			set +e ; return 1
 		fi
-		local names=()
+		names=()
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--*)
@@ -28,7 +28,7 @@ case "$1" in
 				*)
 					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 					AgentsToolsBareName "$1" "<tracking-document>" routine-coworking-session-input-scan || { set +e ; return 1 ; }
-					local trackingDoc="$1"
+					trackingDoc="$1"
 					case "$trackingDoc" in *.md) ;; *) trackingDoc="$trackingDoc.md" ;; esac
 					names+=( "$trackingDoc" )
 					shift
@@ -39,7 +39,6 @@ case "$1" in
 		## document: they are the tracking documents the spawn record of the run it works for names -- the dispatch item it made
 		## (`spawns:`) and the item it was started from (`spawned-by:`) -- which is context, not a value to write in a definition.
 		if [ ${#names[@]} -eq 0 ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] ; then
-			local ownRecord ownName
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			AgentsToolsSessionStoreSessionRunRecordInto ownRecord "$MDAT_SPAWN_SESSION_ID" || :
 			for ownRecord in ${ownRecord:+"$ownRecord"} ; do
@@ -54,7 +53,7 @@ case "$1" in
 		fi
 		## No document named, and the spawn record names none either: the start still gets a scan, of the member's own inbox, and its
 		## result says what it could not read. A dispatch that names no tracking document is the dispatch's gap, never a failed start.
-		local scanNote="" scanHasDocument="false"
+		scanNote="" ; scanHasDocument="false"
 		if [ ${#names[@]} -gt 0 ] ; then
 			scanHasDocument="true"
 		else
@@ -62,8 +61,8 @@ case "$1" in
 		fi
 
 		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-		local allStates=( $agentsBoardStates )
-		local phaseAArgs=() s nameOne
+		allStates=( $agentsBoardStates )
+		phaseAArgs=()
 
 		if [ "$scanHasDocument" = "true" ] ; then
 			phaseAArgs+=( --no-inbox-inquiry --no-inbox-reflections --no-inbox-notes --no-inbox-other )
@@ -75,15 +74,14 @@ case "$1" in
 			for nameOne in ${names[@]+"${names[@]}"} ; do phaseAArgs+=( --item "$nameOne" ) ; done
 		fi
 
-		local phaseAOutput
-		[ -z "$scanNote" ] || printf '%s\nameOne' "$scanNote"
-				phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$callingMember" ${phaseAArgs[@]+"${phaseAArgs[@]}"} \
+		[ -z "$scanNote" ] || printf '%s\n' "$scanNote"
+		phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$callingMember" ${phaseAArgs[@]+"${phaseAArgs[@]}"} \
 			--header blocks --header blocked-by --all-types \
 			--no-slack --no-email --no-trello \
 			--no-board-related \
 			--context --intern-op-routine-coworking-session-input-scan )" || return 1
 
-		local unionNames=()
+		unionNames=()
 		if [ ${#names[@]} -gt 0 ] ; then
 			for nameOne in ${names[@]+"${names[@]}"} ; do unionNames+=( "$nameOne" ) ; done
 		fi
@@ -105,11 +103,11 @@ case "$1" in
 
 		## Every real state on the display call -- a reached item may have
 		## moved to a terminal one.
-		local phaseBArgs=()
+		phaseBArgs=()
 		for s in ${allStates[@]+"${allStates[@]}"} ; do phaseBArgs+=( --state "$s" ) ; done
 		for nameOne in ${unionNames[@]+"${unionNames[@]}"} ; do phaseBArgs+=( --item "$nameOne" ) ; done
 
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} \
 			--all-types --item-include-inbox \
 			--do-inbox-inquiry-active --do-inbox-reflections \
 			--do-inbox-notes --do-inbox-other \

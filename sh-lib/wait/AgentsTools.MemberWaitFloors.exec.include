@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitFloors.exec.include -- one floor and one baseline for each source, a stored floor never dropped. Dot-sourced by AgentsTools.MemberWaitRun.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
 

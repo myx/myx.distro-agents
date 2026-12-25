@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternContact.decl.include -- the contact family's own file: the
@@ -11,8 +10,6 @@
 
 ## Contracts in MAGIC.md.
 ##
-
-## Where an inbox item lives.
 
 ## The outbound-to-unlisted-people gate: one shared check, called from
 ## each real send op (Slack, email) right before its own network call,
@@ -29,10 +26,11 @@
 ## the existing --intern-op-permission-refusal-log/grant-open flow, so
 ## approval travels the one path every other refusal already does.
 AgentsToolsInternContact(){ ## <team-member> --tool <bare-op-name, no leading --> --target <recipient> [--team <slack-team>] [--named-member <team-member>] [--message <text>]
-	local MDSC_CMD='DistroAgentsTools'
-	local assertMember="$1"
+	local MDSC_CMD assertMember assertTool assertTarget assertNamed assertMessage assertTeam assertOwn assertOwnName assertOwnRest assertDigest assertBoundTarget assertChecks assertRefusalId assertSession assertNext
+	MDSC_CMD='DistroAgentsTools'
+	assertMember="$1"
 	shift || :
-	local assertTool="" assertTarget="" assertNamed="" assertMessage="" assertTeam=""
+	assertTool="" ; assertTarget="" ; assertNamed="" ; assertMessage="" ; assertTeam=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--tool)
@@ -95,21 +93,15 @@ AgentsToolsInternContact(){ ## <team-member> --tool <bare-op-name, no leading --
 	## scope holds a Slack account id of its own (that is resolved from its
 	## token), so a member is matched by its address only. Each read is
 	## --agents-config-option's, so a member is read in the workspace this runs from.
-	local assertOwn assertOwnName assertOwnRest
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	assertOwn="$( AgentsToolsConfigOption human-owner --select EMAIL_USER 2>/dev/null )"
-	assertOwn="$assertOwn"$'\n'"$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2>/dev/null )"
+	assertOwn="$( AgentsToolsConfigOption human-owner --select EMAIL_USER 2> /dev/null )"
+	assertOwn="$assertOwn"$'\n'"$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )"
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	while IFS=$'\t' read -r assertOwnName assertOwnRest ; do
-		AgentsToolsBareName "$assertOwnName" "<member-index-name>" contact-assert-known 2>/dev/null || continue
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-		assertOwn="$assertOwn"$'\n'"$( AgentsToolsConfigOption "$assertOwnName" --select EMAIL_USER 2>/dev/null )"
+		AgentsToolsBareName "$assertOwnName" "<member-index-name>" contact-assert-known 2> /dev/null || continue
+		assertOwn="$assertOwn"$'\n'"$( AgentsToolsConfigOption "$assertOwnName" --select EMAIL_USER 2> /dev/null )"
 	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
-	if printf '%s\n' "$assertOwn" | LC_ALL=C awk -v wantText="$assertTarget" '
-		function trimText(textValue) { sub(/^[ \t\r]+/, "", textValue) ; sub(/[ \t\r]+$/, "", textValue) ; return tolower(textValue) ; }
-		{ ownText = trimText($0) ; if ( ownText != "" && ownText == trimText(wantText) ) { foundFlag = 1 ; exit ; } ; }
-		END { exit foundFlag ? 0 : 1 ; }
-	' ; then
+	if printf '%s\n' "$assertOwn" | LC_ALL=C awk -v wantText="$assertTarget" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsAddressIsOwn.awk" ; then
 		return 0
 	fi
 	## The team's own Slack accounts -- a member's, or a token's own, the team bot's among them -- are no outside person.
@@ -119,16 +111,15 @@ AgentsToolsInternContact(){ ## <team-member> --tool <bare-op-name, no leading --
 	## Not known: refused, bound to this exact message text so a later
 	## approval covers only what the human-owner actually saw -- a
 	## changed message to the same recipient needs its own approval.
-	local assertDigest assertBoundTarget
 	assertDigest="$( printf '%s' "$assertMessage" | cksum | awk '{ print $1 ; }' )"
 	assertBoundTarget="$assertTarget#msg-$assertDigest"
 	## The checks this gate made, in the order above: one wording for the
 	## recorded reason and the ERROR alike.
-	local assertChecks="not addressed as a partner-*/human-owner member, not a coordinate of a contact ${assertMember} holds (DistroAgentsContacts.fn.sh --find-contact), not one of the team's own Slack accounts, not one of the team's own configured addresses (human-owner or member)"
-	local assertRefusalId=""
+	assertChecks="not addressed as a partner-*/human-owner member, not a coordinate of a contact ${assertMember} holds (DistroAgentsContacts.fn.sh --find-contact), not one of the team's own Slack accounts, not one of the team's own configured addresses (human-owner or member)"
+	assertRefusalId=""
 	## The session the permission ask reads the refusal from, by the one resolver.
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-	local assertSession="$( AgentsToolsActingSession )"
+	assertSession="$( AgentsToolsActingSession )" || :
 	assertRefusalId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-refusal-log "$assertMember" \
 		--session-id "${assertSession:-no-session-$$}" \
 		--tool "$assertTool" --target "$assertBoundTarget" \
@@ -136,7 +127,7 @@ AgentsToolsInternContact(){ ## <team-member> --tool <bare-op-name, no leading --
 		| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' )" || assertRefusalId=""
 	## The next step first: a Slack account is looked up and, where it is an organisation contact, recorded by --contacted-by, after which
 	## the same send goes through; only a person still unknown after that is escalated.
-	local assertNext=""
+	assertNext=""
 	case "$assertTarget" in U[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]*)
 		assertNext=" NEXT: run DistroAgentsContacts.fn.sh --contacted-by $assertTarget -- it records the person where they are an organisation contact, and then this same send goes through. Only if it says the person stays unknown:"
 	;; esac
@@ -150,19 +141,20 @@ case "$1" in
 	## client-*/partner- the request came through is the caller's knowledge,
 	## not the shared sender's. See MAGIC.md.
 	--intern-op-contact-digest-send)
+		local opContext ctxWanted ctxArg digestMember digestOrigin digestRoute digestText ownerUserId
 		shift
 		## Which wrapper the caller actually invoked, so an error names the
 		## operation they typed rather than this primitive.
-		local opContext="--intern-op-contact-digest-send"
-		local ctxWanted="" ctxArg
+		opContext="--intern-op-contact-digest-send"
+		ctxWanted=""
 		for ctxArg in "$@" ; do
 			if [ -n "$ctxWanted" ] ; then
 				opContext="$ctxArg" ; ctxWanted="" ; continue
 			fi
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
-		local digestMember="$1"
-		local digestOrigin="$2"
+		digestMember="$1"
+		digestOrigin="$2"
 		shift 2 || :
 		if [ -z "$digestMember" ] || [ -z "$digestOrigin" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $opContext: syntax is <team-member> <origin team-member> (--resolved|--needs-ruling) <text...>" >&2
@@ -171,7 +163,7 @@ case "$1" in
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$digestMember" "<team-member>" intern-op-contact-digest-send || { set +e ; return 1 ; }
 		AgentsToolsBareName "$digestOrigin" "<origin>" intern-op-contact-digest-send || { set +e ; return 1 ; }
-		local digestRoute="" digestText=""
+		digestRoute="" ; digestText=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--resolved|--needs-ruling)
@@ -219,7 +211,6 @@ case "$1" in
 		## cannot be it for a member with an account of its own, which posts
 		## under it -- so this route names his account and lets --identity-bot
 		## open the bot DM.
-		local ownerUserId
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		ownerUserId="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER )" || :
 		if [ -z "$ownerUserId" ] ; then

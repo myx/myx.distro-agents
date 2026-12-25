@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The bundled member names and the declared sources, for every target root. Sets the caller's scan* variables; returns 0.
 
@@ -34,7 +33,6 @@ AgentsToolsInstall(){
 			return 0
 		fi
 		## Require loads by origin path -- Distro() alone resolves through PATH, which only a console session carries.
-
 		Require ListDistroProjects || :
 		Require ListDistroDeclares || :
 
@@ -73,8 +71,8 @@ AgentsToolsInstall(){
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: COULD-NOT-CHECK declared team-members: ListDistroDeclares --filter-and-cut exited $declaredStatus for workspace $scanWorkspace" >&2
 			scanDiscoveryError="true" ; scanDiscoveryTrusted="false"
 		else
-			dHostShort="$( hostname -s 2>/dev/null )" || :
-			dHostFull="$( hostname 2>/dev/null )" || :
+			dHostShort="$( hostname -s 2> /dev/null )" || :
+			dHostFull="$( hostname 2> /dev/null )" || :
 			while IFS= read -r dLine ; do
 				[ -n "$dLine" ] || continue
 				dProject="${dLine%% *}"
@@ -168,7 +166,6 @@ AgentsToolsVscodeFolderLinks(){
 AgentsToolsInstallSlotClaim(){ ## scope, workspace, slot, this workspace's own copy, member
 	local claimScope="$1" claimWorkspace="$2" claimSlot="$3" claimOwn="$4" claimMember="$5" claimLinked
 	## Workspace scope too: a link into any installed copy is relinked where the bundled copy is a source one.
-
 	if [ "$claimScope" = "workspace" ] && [ -L "$claimSlot" ] && [ ! "$claimSlot" -ef "$claimOwn" ] ; then
 		claimLinked="$( readlink "$claimSlot" )"
 		case "$claimLinked" in
@@ -291,7 +288,7 @@ AgentsToolsInstallDshMcpClient(){ ## dsh home
 		return 0
 	fi
 
-	mcpPnpm="$( command -v pnpm 2>/dev/null )" || :
+	mcpPnpm="$( command -v pnpm 2> /dev/null )" || :
 	if [ -n "$mcpPnpm" ] ; then
 		"$mcpPnpm" --dir "$mcpProfile" add "$agentsDshMcpClientPackage@$agentsDshMcpClientVersion" >&2 || mcpRc=$?
 	else

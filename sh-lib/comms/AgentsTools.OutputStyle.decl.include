@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OutputStyle.decl.include -- the send-side gate for the team's
@@ -18,7 +17,7 @@
 ## The machine's short name for the audit files, lower case and safe in a file name: the files of one machine are written by that machine alone.
 AgentsToolsOutputStyle(){
 	local styleHost
-	styleHost="$( hostname -s 2>/dev/null | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n-' '-' )" || :
+	styleHost="$( hostname -s 2> /dev/null | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n-' '-' )" || :
 	printf '%s' "${styleHost:-host}"
 }
 
@@ -44,7 +43,7 @@ AgentsToolsOutputStyle(){
 ## a false refusal, and the others keep reporting beside it at the same site.
 ## Adding a name here is the whole of a graduation, and removing one undoes it.
 AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, token source, gating predicates
-	local styleMember="$1" styleGroup="$2" styleTarget="$3" sharedIdentity="$4" gatingPredicates="$5"
+	local styleMember="$1" styleGroup="$2" styleTarget="$3" sharedIdentity="$4" gatingPredicates="$5" styleText styleFaults styleRc=0 auditRoot="" gatingHit refusalLog rowKind declarationLog
 
 	if [ "$sharedIdentity" = "shared-bot-token" ] && [ -n "$styleGroup" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD: --text-group is REFUSED under the shared magic-team identity, and nothing was sent. Text posted under that account is written by a member holding no account of its own, so the floor attaches to the identity rather than to the author and the message group always applies. Drop --text-group, or send under the member's own identity." >&2
@@ -53,7 +52,6 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 
 	## Held rather than piped straight through: a declaration has to carry the
 	## text its reader judges, so the same bytes are measured and recorded.
-	local styleText styleFaults styleRc=0 auditRoot=""
 	styleText="$( cat )"
 	styleFaults="$( printf '%s' "$styleText" | LC_ALL=C awk -v textGroup="${styleGroup:-message}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsOutputStyleCheck.awk" )" || styleRc=$?
 
@@ -63,7 +61,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## Which of the predicates that fired are ones this caller refuses on. A
 		## member must be told that clearing only the advisory ones changes
 		## nothing, so the two sets are named apart rather than run together.
-		local gatingHit=""
+		gatingHit=""
 		if [ "$styleRc" = "1" ] ; then
 			gatingHit="$( printf '%s\n' "$styleFaults" | awk -F'\t' -v gatingText=" $gatingPredicates " '
 				NF && index( gatingText, " " $1 " " ) > 0 && !( $1 in seenSet ) { seenSet[$1] = 1 ; printf "%s%s", sepText, $1 ; sepText = " " ; }
@@ -96,12 +94,12 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		if ! AgentsToolsTeamDataGateOpen 2> /dev/null ; then
 			echo "# $MDSC_CMD: this workspace keeps no team data, so the measurement is not recorded in an audit store here." >&2
 		elif AgentsToolsAuditFolderInto auditRoot && [ -d "$auditRoot" ] ; then
-			local refusalLog="$( AgentsToolsAuditPlace "refusal-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyle )-output-style.md" )"
+			refusalLog="$( AgentsToolsAuditPlace "refusal-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyle )-output-style.md" )"
 			[ -f "$refusalLog" ] || { type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include" ; AgentsToolsToolingTemplateFill "audit-item.refusal.document.format.md" vault/AgentsVaultAuditDocumentFill.awk >> "$refusalLog" ; }
 			## The kind separates what was stopped from what was only reported.
 			## Promotion asks whether a predicate has produced a false REFUSAL, so
 			## the two must never be counted together.
-			local rowKind=report
+			rowKind=report
 			[ -z "$gatingHit" ] || rowKind=refusal
 			printf '%s\n' "$styleFaults" | LC_ALL=C awk -v stampText="$( date -u +%Y-%m-%dT%H:%M:%SZ )" \
 				-v memberName="$styleMember" -v declaredGroup="${styleGroup:-message}" -v destText="$styleTarget" \
@@ -136,12 +134,12 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 			echo "⛔ ERROR: $MDSC_CMD: --text-group $styleGroup declares this text as not message group, and every such declaration is recorded. The audit store is not present at the resolved location, so the record could not be written and NOTHING WAS SENT. A declaration that leaves no trace is the silent off switch this design refuses. Report this rather than dropping the flag." >&2
 			return 1
 		fi
-		local declarationLog="$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyle )-output-style.md" )"
+		declarationLog="$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyle )-output-style.md" )"
 		## Not derived from anything already decided, and not ratified. It bounds
 		## the declaration queue alone, so a full queue stops a declared send and
 		## never an ordinary one.
 		## The queue is the day's declarations of every machine: the union of the day's files, those of the days before this change included.
-		if [ "$( awk 'END { print NR ; }' "$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-output-style.md" )" "$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-*-output-style.md" )" 2>/dev/null )" -ge 1000 ] ; then
+		if [ "$( awk 'END { print NR ; }' "$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-output-style.md" )" "$( AgentsToolsAuditPlace "declaration-$( date -u +%Y%m%dT0000Z )-*-output-style.md" )" 2> /dev/null )" -ge 1000 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: THE DECLARATION QUEUE IS FULL at 1000 entries, so this declared send was refused and NOTHING WAS SENT. This is NOT a style refusal and the text passed the floor. magic-librarian drains the queue; until it does, a --text-group send cannot be recorded, and recording it is what makes the declaration real. An ordinary message-group send is unaffected." >&2
 			return 1
 		fi

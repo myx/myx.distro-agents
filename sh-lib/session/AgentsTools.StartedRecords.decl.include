@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.StartedRecords.decl.include -- the spawn store's records, read through the store: one session's records, the one walk of
@@ -115,7 +114,7 @@ AgentsToolsSpawnedAllRecordsInto(){ ## array variable, workspace (default MMDAPP
 	## THE REGISTRY IS THE INDEX, and the list is one string until it is handed over: a `set --` a path, or an eval a path, copies the whole
 	## list each time -- 14,343 ms on a rig of 1,857 records, and what the machine swapped on. A path here holds no space or quote (the store's
 	## own names are ids), which is what makes the single expansion sound.
-	local allName="$1" allWs="${2:-${MMDAPP:-/nonexistent}}" allOne allList="" allRegistry allTracking allSession allSpawn allPath allStatus allStarted=""
+	local allName="$1" allWs="${2:-${MMDAPP:-/nonexistent}}" allOne allList="" allRegistry allTracking allSession allSpawn allPath
 	## AN AGE BOUND ANSWERS A CALL PATH: where `MDAT_RECORD_ROWS_MAX_AGE_SECONDS` is set, a record that closed longer
 	## ago than that is not handed on, and one still started is, whatever its age. One `find` weighs them all, no stat a record.
 	local allBound="${MDAT_RECORD_ROWS_MAX_AGE_SECONDS:-}"
@@ -125,7 +124,7 @@ AgentsToolsSpawnedAllRecordsInto(){ ## array variable, workspace (default MMDAPP
 	if [ -s "$allRegistry" ] ; then
 		## A ROW'S RECORD IS NAMED BY ITS EIGHTH COLUMN, the run's own spawn id. The second column is the session, which names the record of
 		## the session's first run alone: read as the record, it points every resumed run at that first record and leaves the run unread.
-		while IFS=' ' read -r allTracking allSession _ _ _ allStatus _ allSpawn allRest ; do
+		while IFS=' ' read -r allTracking allSession _ _ _ _ _ allSpawn _ ; do
 			[ -n "$allTracking" ] || continue
 			case "$allTracking" in -*|*[!A-Za-z0-9._-]*) continue ;; esac
 			case "$allSpawn" in ''|-) allSpawn="${allSession:-$allTracking}" ;; esac

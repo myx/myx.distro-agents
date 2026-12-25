@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CoordinatorReads.decl.include -- the coordinator's own read-only readers: one
@@ -21,11 +20,11 @@ AgentsToolsCoordinatorReads(){ ## <path> <field>
 ## Live counts, read at call time and never stored: one `<state>: <n>` line per
 ## board state, counting the *.md files directly in that state's folder.
 AgentsToolsBoardCounts(){
-	local countState countFile countN
+	local countState countFile countN countFileItems
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	for countState in $agentsBoardStates ; do
 		countN=0
-		local countFileItems ; AgentsToolsBoardStatesItemsInto countFileItems "" "$countState"
+		AgentsToolsBoardStatesItemsInto countFileItems "" "$countState"
 		for countFile in ${countFileItems[@]+"${countFileItems[@]}"} ; do
 			[ -f "$countFile" ] && countN=$(( countN + 1 ))
 		done
@@ -36,16 +35,15 @@ AgentsToolsBoardCounts(){
 ## The active and blocked items, one `<state>/<item-filename>` line each, at
 ## most 40, then one `(+<n> more)` line for the rest; `(none)` when empty.
 AgentsToolsBoardActiveItems(){
-	local activeCap=40 activeRows=""
+	local activeCap=40 activeRows="" activeItems activeKeys=() activeOne activeKey
 	## Token totals, summed now over what sits under each item (AgentsTools.SessionTokens.decl.include).
 	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
 	## The items by `<state>/<name>`, as the roll-up keys them, from the board's one walk, in state order. Only the
 	## items shown get their token text: the rest are counted.
-	local activeItems activeKeys=() activeOne activeKey
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemsInto activeItems "" $agentsBoardUnderwayStates
 	for activeOne in ${activeItems[@]+"${activeItems[@]}"} ; do activeKey="${activeOne%/*}" ; activeKeys+=( "${activeKey##*/}/${activeOne##*/}" ) ; done
-	activeRows="$( AgentsToolsSessionTokensSessionTokensRollupRows ${activeKeys[@]+"${activeKeys[@]}"} 2>/dev/null )"
+	activeRows="$( AgentsToolsSessionTokensSessionTokensRollupRows ${activeKeys[@]+"${activeKeys[@]}"} 2> /dev/null )"
 	## ONE PASS FOR EVERY LINE (the call-path rule: no process a row). The wording stays
 	## `AgentsToolsSessionTokensSessionTokensRollupText`'s own: `tokens: in=.. cache-read=.. cache-write=.. out=..`, and the sub-session count
 	## only where it is above zero.

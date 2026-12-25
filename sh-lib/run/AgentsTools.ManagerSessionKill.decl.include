@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerSessionKill.decl.include -- how the console ends a session: the processes stopped politely then for good, the record marked, the outcome said, and a finished session closed.
@@ -25,10 +24,10 @@ AgentsToolsManagerSessionKillOutcome(){ ## the run's live word, its spawn id
 AgentsToolsManagerSessionKillMark(){ ## spawn record file, who, when
 	local markOps markBody
 	[ -f "$1" ] || return 1
-	mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || return 1
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || return 1
 	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-manager-kill-ops.XXXXXX" )" || return 1
 	printf 'upsert\tkilled-by\t%s\nupsert\tkilled-at\t%s\n' "$2" "$3" > "$markOps" || { rm -f "$markOps" ; return 1 ; }
-	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$1" 2>/dev/null )" || :
+	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$1" 2> /dev/null )" || :
 	rm -f "$markOps"
 	[ -n "$markBody" ] || return 1
 	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
@@ -37,9 +36,9 @@ AgentsToolsManagerSessionKillMark(){ ## spawn record file, who, when
 
 ## The ordered ending of a killed run: a dismissed line in its item Decisions and an ENDING line in its transcript, reason manager-kill; prints the item name or a dash.
 AgentsToolsManagerSessionKillRecord(){ ## spawn id, who
+	local recordItem="" recordPath="" recordOwn=""
 	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
-	local recordItem="" recordPath="" recordOwn=""
 	if recordItem="$( AgentsToolsReviewFlowReviewItemOfSession "$1" )" && recordPath="$( AgentsToolsItemDecisions "$recordItem" )" ; then
 		recordOwn="$( AgentsToolsItemDecisionsField "$recordPath" spawn-id )"
 		[ -n "$recordOwn" ] || recordOwn="$( AgentsToolsItemDecisionsField "$recordPath" session-id )"
@@ -76,7 +75,7 @@ AgentsToolsManagerSessionKillWait(){ ## pids, space-separated
 	while [ "$waitLeft" -gt 0 ] ; do
 		waitAny=""
 		for waitPid in $1 ; do
-			! kill -0 "$waitPid" 2>/dev/null || { waitAny="yes" ; break ; }
+			! kill -0 "$waitPid" 2> /dev/null || { waitAny="yes" ; break ; }
 		done
 		[ -n "$waitAny" ] || return 0
 		sleep 0.25
@@ -98,7 +97,7 @@ AgentsToolsManagerSessionKillOwnChain(){ ## pid -- rc 0 where it is this process
 }
 
 AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty), the name the ending is recorded under where the console's user is another's (may be empty)
-	local killOp="$1" killId="$2" killOwn="${3:-}" killTab=$'\t' killUser killStamp killAt killPid killSeen=" "
+	local killOp="$1" killId="$2" killOwn="${3:-}" killTab=$'\t' killAt killPid killSeen=" "
 	local killKind killSession killSpawn killMember killStatus killLive killRest killRecord killFound killLeft killClosed killHost killHostRecord
 	local killAny="" killHard="" killStuck=0 scopeFailed="" killUser="" killStamp=""
 	local killSessions=() killSpawns=() killMembers=() killStatuses=() killOutcomes=() killPids=() killItems=() killBegan=()
@@ -142,7 +141,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 			killAny="$killAny $killFound"
 			for killPid in $killFound ; do
 				AgentsToolsManagerSessionKillOwnChain "$killPid" && continue
-				kill -TERM "$killPid" 2>/dev/null || :
+				kill -TERM "$killPid" 2> /dev/null || :
 			done
 		fi
 	fi
@@ -172,71 +171,71 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	[ -n "$killHost" ] || killHost="unknown"
 	## The `run` rows of the session, as the list prints them: the one run chosen, or each.
 	if [ -z "$scopeFailed" ] ; then
-	while IFS="$killTab" read -r killKind killSession killSpawn killMember killStatus killLive killRest ; do
-		[ "$killKind" = "run" ] && [ -n "$killSpawn" ] || continue
-		[ "$scopeRun" = "-" ] || [ "$killSpawn" = "$scopeRun" ] || continue
-		## A start that died before it wrote its record has no process and no id but its session's: it is closed by that id. An open one is not.
-		if [ "$killSpawn" = "-" ] && [ "$killLive" != "running" ] && [ "$killStatus" = "spawn-failed" ] ; then
-			case "$killSession" in ''|-|*/*|.|..) continue ;; esac
-			killHostRecord="$( AgentsToolsRunOwnRecord "$killSession" < /dev/null )" || :
-			[ -n "$killHostRecord" ] || killHostRecord="$( AgentsToolsRunRecords "$killSession" < /dev/null )" || :
-			[ -n "$killHostRecord" ] || continue
-			[ "$( AgentsToolsRegistriesHeader "$( AgentsToolsRegistriesFrontmatter "$killHostRecord" )" host )" = "${killHost:-unknown}" ] || continue
-			type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-			killClosed="$( AgentsToolsSessionStorePathsSessionMarkerFile "$killSession" control/closed )"
-			type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
-			AgentsToolsSessionStoreWriteCloseRun "$killSession" - "$killUser" "$killStamp" \
-				|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: session $killSession could not be named in $killClosed, so its run is not closed" >&2 ; continue ; }
-			continue
-		fi
-		## A spawn id that two records carry is one run, and is ended once.
-		case "$killSeen" in *" $killSpawn "*) continue ;; esac
-		[ "$killSpawn" = "-" ] || killSeen="$killSeen$killSpawn "
-		killAt="${#killSpawns[@]}"
-		killSessions[killAt]="$killSession" ; killSpawns[killAt]="$killSpawn" ; killMembers[killAt]="$killMember" ; killStatuses[killAt]="$killStatus"
-		killOutcomes[killAt]="$( AgentsToolsManagerSessionKillOutcome "$killLive" "$killSpawn" )" ; killPids[killAt]="" ; killItems[killAt]="-" ; killBegan[killAt]=""
-		## A run of this host: alive when measured, or holding what an earlier stop left in its store; never of another host or of a record that cannot be found.
-		case "$killLive" in running|gone) ;; *) continue ;; esac
-		killOutcomes[killAt]="no-process"
-		killRecord="$( AgentsToolsRunRecords "$killSpawn" "$killSession" < /dev/null )"
-		killFound="$( { [ "$killLive" != "running" ] || AgentsToolsRunProcesses "$killSpawn" "$killRecord" < /dev/null ; AgentsToolsRunLeftKept "$killSpawn" < /dev/null ; } | AgentsToolsManagerSessionKillPids )"
-		if [ -z "$killFound" ] ; then
-			## No process left: the run is closed, named once in control/closed of its session, and reads finished.
-			case "$killSession:$killSpawn" in :*|-:*|*:-|*/*|.:*|..:*|*:.|*:..) continue ;; esac
-			type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-			killClosed="$( AgentsToolsSessionStorePathsSessionMarkerFile "$killSession" control/closed )"
-			type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
-			AgentsToolsSessionStoreWriteCloseRun "$killSession" "$killSpawn" "$killUser" "$killStamp" \
-				|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: run $killSpawn could not be named in $killClosed, so it is not closed" >&2 ; continue ; }
-			killOutcomes[killAt]="closed"
-			## A closed run gives back the routine lock its session holds, once no other run of the session lives.
-			if [ -n "$killRecord" ] ; then
-				type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
-				AgentsToolsRoutineLockRelease "$killRecord" closed-from-console - < /dev/null > /dev/null 2>&1 || :
+		while IFS="$killTab" read -r killKind killSession killSpawn killMember killStatus killLive killRest ; do
+			[ "$killKind" = "run" ] && [ -n "$killSpawn" ] || continue
+			[ "$scopeRun" = "-" ] || [ "$killSpawn" = "$scopeRun" ] || continue
+			## A start that died before it wrote its record has no process and no id but its session's: it is closed by that id. An open one is not.
+			if [ "$killSpawn" = "-" ] && [ "$killLive" != "running" ] && [ "$killStatus" = "spawn-failed" ] ; then
+				case "$killSession" in ''|-|*/*|.|..) continue ;; esac
+				killHostRecord="$( AgentsToolsRunOwnRecord "$killSession" < /dev/null )" || :
+				[ -n "$killHostRecord" ] || killHostRecord="$( AgentsToolsRunRecords "$killSession" < /dev/null )" || :
+				[ -n "$killHostRecord" ] || continue
+				[ "$( AgentsToolsRegistriesHeader "$( AgentsToolsRegistriesFrontmatter "$killHostRecord" )" host )" = "${killHost:-unknown}" ] || continue
+				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+				killClosed="$( AgentsToolsSessionStorePathsSessionMarkerFile "$killSession" control/closed )"
+				type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+				AgentsToolsSessionStoreWriteCloseRun "$killSession" - "$killUser" "$killStamp" \
+					|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: session $killSession could not be named in $killClosed, so its run is not closed" >&2 ; continue ; }
+				continue
 			fi
-			## Its ending is recorded once; an open record of a whole session is the finish's to mark and record.
-			[ -n "$killRecord" ] || continue
-			case "$( AgentsToolsRegistriesHeader "$( AgentsToolsRegistriesFrontmatter "$killRecord" )" killed-at )" in ''|-) ;; *) continue ;; esac
-			[ "$scopeRun" != "-" ] || [ "$killStatus" != "spawn-started" ] || continue
-			AgentsToolsManagerSessionKillMark "$killRecord" "$killUser" "$killStamp" < /dev/null \
-				|| echo "⚠️ WARNING: $MDSC_CMD $killOp: the record of run $killSpawn could not be marked as killed" >&2
+			## A spawn id that two records carry is one run, and is ended once.
+			case "$killSeen" in *" $killSpawn "*) continue ;; esac
+			[ "$killSpawn" = "-" ] || killSeen="$killSeen$killSpawn "
+			killAt="${#killSpawns[@]}"
+			killSessions[killAt]="$killSession" ; killSpawns[killAt]="$killSpawn" ; killMembers[killAt]="$killMember" ; killStatuses[killAt]="$killStatus"
+			killOutcomes[killAt]="$( AgentsToolsManagerSessionKillOutcome "$killLive" "$killSpawn" )" ; killPids[killAt]="" ; killItems[killAt]="-" ; killBegan[killAt]=""
+			## A run of this host: alive when measured, or holding what an earlier stop left in its store; never of another host or of a record that cannot be found.
+			case "$killLive" in running|gone) ;; *) continue ;; esac
+			killOutcomes[killAt]="no-process"
+			killRecord="$( AgentsToolsRunRecords "$killSpawn" "$killSession" < /dev/null )"
+			killFound="$( { [ "$killLive" != "running" ] || AgentsToolsRunProcesses "$killSpawn" "$killRecord" < /dev/null ; AgentsToolsRunLeftKept "$killSpawn" < /dev/null ; } | AgentsToolsManagerSessionKillPids )"
+			if [ -z "$killFound" ] ; then
+				## No process left: the run is closed, named once in control/closed of its session, and reads finished.
+				case "$killSession:$killSpawn" in :*|-:*|*:-|*/*|.:*|..:*|*:.|*:..) continue ;; esac
+				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+				killClosed="$( AgentsToolsSessionStorePathsSessionMarkerFile "$killSession" control/closed )"
+				type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+				AgentsToolsSessionStoreWriteCloseRun "$killSession" "$killSpawn" "$killUser" "$killStamp" \
+					|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: run $killSpawn could not be named in $killClosed, so it is not closed" >&2 ; continue ; }
+				killOutcomes[killAt]="closed"
+				## A closed run gives back the routine lock its session holds, once no other run of the session lives.
+				if [ -n "$killRecord" ] ; then
+					type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
+					AgentsToolsRoutineLockRelease "$killRecord" closed-from-console - < /dev/null > /dev/null 2>&1 || :
+				fi
+				## Its ending is recorded once; an open record of a whole session is the finish's to mark and record.
+				[ -n "$killRecord" ] || continue
+				case "$( AgentsToolsRegistriesHeader "$( AgentsToolsRegistriesFrontmatter "$killRecord" )" killed-at )" in ''|-) ;; *) continue ;; esac
+				[ "$scopeRun" != "-" ] || [ "$killStatus" != "spawn-started" ] || continue
+				AgentsToolsManagerSessionKillMark "$killRecord" "$killUser" "$killStamp" < /dev/null \
+					|| echo "⚠️ WARNING: $MDSC_CMD $killOp: the record of run $killSpawn could not be marked as killed" >&2
+				killItems[killAt]="$( AgentsToolsManagerSessionKillRecord "$killSpawn" "$killUser" < /dev/null )"
+				continue
+			fi
+			## The ending first, then the signal: on its record, on its item, in its transcript.
+			[ -n "$killRecord" ] && AgentsToolsManagerSessionKillMark "$killRecord" "$killUser" "$killStamp" < /dev/null \
+				|| echo "⚠️ WARNING: $MDSC_CMD $killOp: the record of run $killSpawn could not be marked as killed, so its handback retry may start it once more" >&2
 			killItems[killAt]="$( AgentsToolsManagerSessionKillRecord "$killSpawn" "$killUser" < /dev/null )"
-			continue
-		fi
-		## The ending first, then the signal: on its record, on its item, in its transcript.
-		[ -n "$killRecord" ] && AgentsToolsManagerSessionKillMark "$killRecord" "$killUser" "$killStamp" < /dev/null \
-			|| echo "⚠️ WARNING: $MDSC_CMD $killOp: the record of run $killSpawn could not be marked as killed, so its handback retry may start it once more" >&2
-		killItems[killAt]="$( AgentsToolsManagerSessionKillRecord "$killSpawn" "$killUser" < /dev/null )"
-		## Each with when it began, so that what is still there later is known to be that process.
-		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
-		killBegan[killAt]="$( printf '%s\n' $killFound | AgentsToolsRunProcessesBegan )"
-		for killPid in $killFound ; do
-			AgentsToolsManagerSessionKillOwnChain "$killPid" && continue
-			kill -TERM "$killPid" 2>/dev/null || :
-		done
-		killPids[killAt]="$killFound" ; killOutcomes[killAt]="signalled"
-		killAny="$killAny $killFound"
-	done <<< "$scopeListed"
+			## Each with when it began, so that what is still there later is known to be that process.
+			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
+			killBegan[killAt]="$( printf '%s\n' $killFound | AgentsToolsRunProcessesBegan )"
+			for killPid in $killFound ; do
+				AgentsToolsManagerSessionKillOwnChain "$killPid" && continue
+				kill -TERM "$killPid" 2> /dev/null || :
+			done
+			killPids[killAt]="$killFound" ; killOutcomes[killAt]="signalled"
+			killAny="$killAny $killFound"
+		done <<< "$scopeListed"
 	fi
 	if [ -n "$killAny" ] ; then
 		AgentsToolsManagerSessionKillWait "$killAny"
@@ -249,7 +248,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 				else
 					for killPid in $killLeft ; do
 						AgentsToolsManagerSessionKillOwnChain "$killPid" && continue
-						kill -KILL "$killPid" 2>/dev/null || :
+						kill -KILL "$killPid" 2> /dev/null || :
 					done
 					killOutcomes[killAt]="hard" ; killHard="yes"
 					killAny="$killAny $killLeft"
@@ -394,7 +393,7 @@ AgentsToolsManagerSessionKillFinish(){ ## the operation as it was called, the id
 			continue
 		fi
 		finishRc=0
-				( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-pending-reply-dismiss --id "$finishAsk" --reason "$finishReason" ) > /dev/null < /dev/null || finishRc=$?
+		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-pending-reply-dismiss --id "$finishAsk" --reason "$finishReason" ) > /dev/null < /dev/null || finishRc=$?
 		if [ "$finishRc" = 0 ] ; then
 			printf 'dismiss\t%s\t%s\t%s\tdismissed\n' "$finishSession" "$finishAsk" "$finishAsker"
 			finishDismissed=$(( finishDismissed + 1 ))

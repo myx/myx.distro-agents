@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RunProcesses.decl.include -- how a run is recognised on this host, its processes, when they began, its process group, and whether it is alive.

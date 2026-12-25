@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitOptions.exec.include -- the options of a --wait-for-input call read into the wait's locals. Dot-sourced by AgentsTools.MemberWait.exec.include for a call that has options, sharing its locals and its arguments. A comment here is one line, since every Wait lexes them.
 

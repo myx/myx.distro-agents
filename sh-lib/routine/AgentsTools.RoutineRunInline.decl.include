@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineRunInline.decl.include -- ThisSession's `--routine-run-inline <routine>`: a routine run inline in the
@@ -25,18 +24,17 @@ AgentsToolsRoutineRunInlineText(){ ## routine file path
 
 ## The run itself: the scans of the routine first, then the text.
 AgentsToolsRoutineRunInline(){ ## routine selector
-	local inlineFile inlineName inlineScans inlineMember inlineSession inlineSpawn inlineRecord inlineResult inlineTemp="" inlineNames inlineIn="" inlineLine=""
+	local inlineFile inlineName inlineScans inlineMember inlineSession inlineSpawn inlineRecord inlineResult inlineTemp="" inlineNames inlineIn="" inlineLine="" inlineStackSession inlineStackOut=""
 	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 	inlineFile="$( AgentsToolsSpawnRoutineResolve "$1" )" || return 1
 	inlineName="${inlineFile##*/}"
 	## S6.27 stage 4: the run is a push and an implicit return, so the stack moves with it (design line 141). A stack
 	## that cannot be moved is said and the run goes on, since the steps are what the caller asked for.
-	local inlineStackSession inlineStackOut=""
 	inlineStackSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-}}"
 	if [ -n "$inlineStackSession" ] ; then
 		type AgentsToolsRoutineStack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.decl.include"
-			inlineStackOut="$( AgentsToolsRoutineStackMove push "$inlineName" "run inline" tool 2>&1 )" || :
-			[ -z "$inlineStackOut" ] || printf 'STACK: %s\n' "$( sed -n 's/^  moved: //p' <<< "$inlineStackOut" )" >&2
+		inlineStackOut="$( AgentsToolsRoutineStackMove push "$inlineName" "run inline" tool 2>&1 )" || :
+		[ -z "$inlineStackOut" ] || printf 'STACK: %s\n' "$( sed -n 's/^  moved: //p' <<< "$inlineStackOut" )" >&2
 	fi
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	inlineScans="$( AgentsToolsRoutineRequirementsKeyLinesOwn "$inlineFile" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"
@@ -55,7 +53,6 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 				break
 			done
 		fi
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 		[ -n "$inlineSession" ] || inlineSession="$( AgentsToolsActingSession )"
 		if [ -z "$inlineMember" ] ; then
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsSession}: --routine-run-inline $1: $inlineName declares an input scan, and this call comes from no member's session to run it for -- nothing was handed" >&2
@@ -73,7 +70,6 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 		fi
 		## The scan runs to its end before anything else is printed, so the caller is told what it waits for (on stderr, never in the run's text).
 		printf '%s\n' "RUN-INLINE: $inlineName runs its input scan ($inlineNames) for $inlineMember first; nothing more is printed until the scan ends." >&2
-		type AgentsToolsInputScanDef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
 		AgentsToolsInputScanDefRun "$inlineScans" "$inlineMember" "$inlineSession" "$inlineSpawn" "$inlineResult" || { [ -z "$inlineTemp" ] || rm -f "$inlineTemp" ; return 1 ; }
 		if [ -z "$inlineTemp" ] ; then
 			printf -v inlineLine 'input-scan: input/%s of your sandbox holds the result of this routine’s input scan (%s), which this call ran for you now. In the steps below, "this run’s input scan result" means that file. Read it by line range; do not run the scan again.' "${inlineResult##*/}" "$inlineNames"

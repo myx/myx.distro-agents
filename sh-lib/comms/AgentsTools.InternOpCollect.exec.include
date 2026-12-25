@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpCollect.exec.include -- `--intern-op-collect-sources`, the collection of the sources an input scan reads (F4.2,

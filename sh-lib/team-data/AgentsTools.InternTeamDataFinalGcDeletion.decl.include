@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternTeamDataFinalGcDeletion.decl.include -- the --intern-team-data-final-gc-deletion op for DistroAgentsTools.fn.sh's dispatcher, sourced lazily from its own arm; relies on being dot-sourced for $1/$@/$MDSC_CMD.
@@ -14,7 +13,7 @@ AgentsToolsInternTeamDataFinalGcDeletion(){
 	gcGitTimes="$LF"
 	[ -n "$gcRepoRoot" ] || return 0
 	## git log walks newest-first, so a path's first appearance is its latest commit.
-	gcGitTimes="$LF$( git -C "$scanDir" log --format='@@%ct@@' --name-only -- . 2>/dev/null | LC_ALL=C awk -v tabChar="$TAB" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataGcGitTimes.awk" )$LF"
+	gcGitTimes="$LF$( git -C "$scanDir" log --format='@@%ct@@' --name-only -- . 2> /dev/null | LC_ALL=C awk -v tabChar="$TAB" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataGcGitTimes.awk" )$LF"
 	return 0
 }
 
@@ -23,7 +22,7 @@ AgentsToolsInternTeamDataFinalGcDeletionGitNames(){
 	local scanDir="$1" scanDepth="${2:-}"
 	gcIndexNames="$LF" ; gcHeadNames="$LF"
 	[ -n "$gcRepoRoot" ] || return 0
-	gcIndexNames="$LF$( git -C "$scanDir" ls-files -- . 2>/dev/null | awk -v topOnly="$scanDepth" '
+	gcIndexNames="$LF$( git -C "$scanDir" ls-files -- . 2> /dev/null | awk -v topOnly="$scanDepth" '
 		{
 			itemName = $0 ;
 			if (topOnly == "top" && index(itemName, "/") > 0) { next ; } ;
@@ -31,7 +30,7 @@ AgentsToolsInternTeamDataFinalGcDeletionGitNames(){
 			print itemName ;
 		}
 	' )$LF"
-	gcHeadNames="$LF$( git -C "$scanDir" ls-tree --name-only HEAD -- . 2>/dev/null | awk '
+	gcHeadNames="$LF$( git -C "$scanDir" ls-tree --name-only HEAD -- . 2> /dev/null | awk '
 		{
 			itemName = $0 ;
 			sub(/^.*\//, "", itemName) ;
@@ -46,7 +45,7 @@ AgentsToolsInternTeamDataFinalGcDeletionMtimes(){
 	local scanDir="$1"
 	local statOut=""
 	gcMtimes="$LF"
-	statOut="$( find "$scanDir" -maxdepth 1 -type f -name '*.md' 2>/dev/null | while IFS= read -r scanPath ; do printf '%s %s\n' "$( date -r "$scanPath" +%s 2> /dev/null )" "$scanPath" ; done )"
+	statOut="$( find "$scanDir" -maxdepth 1 -type f -name '*.md' 2> /dev/null | while IFS= read -r scanPath ; do printf '%s %s\n' "$( date -r "$scanPath" +%s 2> /dev/null )" "$scanPath" ; done )"
 	[ -n "$statOut" ] || return 0
 	gcMtimes="$LF$( printf '%s\n' "$statOut" | LC_ALL=C awk -v tabChar="$TAB" '
 		NF >= 2 {
@@ -180,7 +179,7 @@ EOF
 
 ## Scans one member's split inbox (AgentsTools.InboxPlace.decl.include): its incoming/ is never collected, its processed/ is collected by each item's stamp (AgentsToolsInternTeamDataFinalGcDeletionScanInboxRoot) and, for an item with no stamp, by its own age (AgentsToolsInternTeamDataFinalGcDeletionScanDir); adds to inboxDeletedCount of the caller.
 AgentsToolsInternTeamDataFinalGcDeletionScanSplitInbox(){ ## the member's inbox, resolved; now; the inbox root, resolved
-	local splitProcessed="$( cd "$1/processed" 2>/dev/null && pwd -P )"
+	local splitProcessed="$( cd "$1/processed" 2> /dev/null && pwd -P )"
 	[ -n "$splitProcessed" ] || return 0
 	case "$splitProcessed" in
 		"$3"/*) ;;
@@ -327,21 +326,21 @@ case "$1" in
 
 		nowEpoch="$( date +%s )"
 		type AgentsToolsSpawnSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
-		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || gcRepoRoot=""
+		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || gcRepoRoot=""
 
 		## trash/'s own retention gate is a configured remote, not the `.git` test the commit uses: a remote answers whether the trashed copy's bytes are reachable elsewhere, so with one the copy goes on this pass and without one it takes the ordinary retention.
 		set +e
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || { set +e ; return 1 ; }
-		gcTrashRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
+		gcTrashRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )"
 		set -e
 		if [ -n "$gcTrashRemote" ] ; then gcTrashMode="immediate" ; fi
 
 		## Inbox source: each inbox by AgentsToolsInternTeamDataFinalGcDeletionScanSplitInbox, resolved and containment-checked; a member escaping containment is skipped with a warning rather than aborting the scan of every other member.
-		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || inboxBase=""
+		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2> /dev/null && pwd -P )" || inboxBase=""
 		if [ -n "$inboxBase" ] ; then
 			for memberDir in "$inboxBase"/*/ ; do
 				[ -d "$memberDir" ] || continue
-				memberRoot="$( cd "$memberDir" 2>/dev/null && pwd -P )" || :
+				memberRoot="$( cd "$memberDir" 2> /dev/null && pwd -P )" || :
 				[ -z "$memberRoot" ] && continue
 				case "$memberRoot" in
 					"$inboxBase"/*)
@@ -375,7 +374,7 @@ case "$1" in
 		fi
 
 		## Trash source: a root that has never trashed anything has no trash/, which is not a condition to report.
-		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )" || trashDir=""
+		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2> /dev/null && pwd -P )" || trashDir=""
 		if [ -n "$trashDir" ] ; then
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsInternTeamDataFinalGcDeletionScanDir "$trashDir" "$nowEpoch" "$gcTrashMode" trash ; then

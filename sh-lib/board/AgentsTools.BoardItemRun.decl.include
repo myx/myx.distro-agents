@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardItemRun.decl.include -- how a board item runs: the five fields of its own frontmatter that say it, route, cli-preset,

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardItemHandler.decl.include -- which routine runs a board item's next iteration. Sourced, never run. Functions only.
@@ -32,10 +31,10 @@
 ## The roots a routine file is looked for under: the skillset root of the run, and the package's own.
 AgentsToolsBoardItemHandlerRoutineFileOf(){ ## name
 	local ofWant="$1" ofRoot ofFile ofName ofMember
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	case "$ofWant" in ''|*/*|*' '*) return 1 ;; esac
 	case "$ofWant" in *.md) ;; *) ofWant="$ofWant.md" ;; esac
 	case "$ofWant" in *.routine.md) ;; *) return 1 ;; esac
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	while IFS=$'\t' read -r ofMember ofRoot ; do
 		[ -n "$ofRoot" ] || continue
 		for ofFile in "$ofRoot"/*.routine.md ; do

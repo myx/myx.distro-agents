@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SessionStore.decl.include -- the readers of the sessions and spawn stores: no other part builds a path into them.
 AgentsToolsSessionStore(){ ## session
@@ -344,7 +343,7 @@ AgentsToolsSessionStoreSessionLogHandbackIdle(){ ## run, session (may be empty)
 	local idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${1:-}/session.log"
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -f "$idleLog" ] || idleLog="${MMDAPP:-/nonexistent}/.local/agents/sessions/${2:-}/session.log"
-	LC_ALL=C awk '/📦 (Post|Subagent)Handback/ { hasHandback = 1 ; hasLaterTool = 0 ; next ; } /^   [^ ]+ +[A-Za-z]/ && !/ Wait / && !/prompt cache/ { hasLaterTool = 1 ; } END { exit ( hasHandback && ! hasLaterTool ) ? 0 : 1 ; }' "$idleLog" 2> /dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionLogHandbackIdle.awk" "$idleLog" 2> /dev/null
 }
 
 ## The epoch of the last write of a run's session log, into the named variable: the run's own log, else its session's. rc 1 where it has none.
@@ -482,13 +481,19 @@ AgentsToolsSessionStoreSessionStoreTreeIs(){ ## absolute path
 
 ## every session folder, or those holding the leaf: the one walk for a part with no id to ask with
 AgentsToolsSessionStoreSessionFoldersFind(){ ## workspace, leaf name inside each folder (optional)
-	local findWs="${1%/}" findOne findId
+	local findWs="${1%/}" findOne findId findSpawn findName findPrev
 	case "$findWs" in ''|/) return 0 ;; esac
 	[ -f "$findWs/.local/agents/spawned-sessions.registry" ] || return 0
-	while read -r _ findId _ _ _ _ _ ; do
-		findOne="$findWs/.local/agents/sessions/$findId"
-		[ -z "${2:-}" ] || [ -e "$findOne/$2" ] || continue
-		printf '%s\n' "$findOne"
+	while read -r _ findId _ _ _ _ _ findSpawn _ ; do
+		## A run that joined a coworking session keeps its own store under its spawn id, beside the session's.
+		findPrev=""
+		for findName in "$findId" "$findSpawn" ; do
+			case "$findName" in ''|-|"$findPrev") continue ;; esac
+			findPrev="$findName"
+			findOne="$findWs/.local/agents/sessions/$findName"
+			[ -z "${2:-}" ] || [ -e "$findOne/$2" ] || continue
+			printf '%s\n' "$findOne"
+		done
 	done < "$findWs/.local/agents/spawned-sessions.registry"
 }
 

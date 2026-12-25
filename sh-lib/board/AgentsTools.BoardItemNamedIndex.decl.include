@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.BoardItemNamedIndex.decl.include -- which board item names an inquiry, kept as one row a mention in
 ## `.local/agents/board/inquiry-named.index`, `<inquiry name>` TAB `<item name>`. Sourced, never run. Functions only.

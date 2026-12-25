@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsQuery.decl.include -- contacts read: listed, indexed, found, one record whole, whether one is known, and how to reach one.
@@ -77,7 +76,6 @@ AgentsToolsContactsQueryAllOrganisations(){ ## the operation
 	for orgFile in "$contactsOrgs"/*.md ; do
 		[ -f "$orgFile" ] || continue
 		orgIdName="${orgFile##*/}" ; orgIdName="${orgIdName%.md}"
-		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 		AgentsToolsContactsRecordOrgRead "$orgFile"
 		orgCountN="$( AgentsToolsContactsQueryIndex all "" "" "" "$orgIdName" | grep -c . )" || orgCountN=0
 		printf 'organisation\t%s\t%s\t%s\t%s\n' "$orgIdName" "$orgName" "$orgDomain" "$orgCountN"
@@ -89,7 +87,6 @@ AgentsToolsContactsQueryRecord(){ ## the operation, id
 	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <id>" >&2 ; return 1 ; }
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsContactsRecordSlug "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $1: <id> is a contact's id, lowercase letters, digits and hyphens: $2" >&2 ; return 1 ; }
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsContactsRecord "$1" || return 1
 	if [ ! -f "$contactsPersons/$2.md" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $1: no contact $2 is recorded -- find one with --find-contact <value>" >&2
@@ -140,8 +137,8 @@ AgentsToolsContactsQueryKnown(){ ## member, value, [Slack team]
 
 ## --reach-contact <id>: reaching one. The coordinates by channel, how to meet it, the send lines of the template.
 AgentsToolsContactsQueryReach(){ ## the operation, id
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local reachFile reachSlack reachMail
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <id>" >&2 ; return 1 ; }
 	AgentsToolsContactsRecordSlug "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $1: <id> is a contact's id, lowercase letters, digits and hyphens: $2" >&2 ; return 1 ; }
 	AgentsToolsContactsRecord "$1" || return 1

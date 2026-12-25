@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## THE CACHE-TO-INBOX TRANSFER (S1.12 stage 2, item 12 and standing ruling 14): one pass per reader hands the two kinds of message
@@ -160,8 +159,8 @@ AgentsToolsCommsTransferSlack(){ ## member
 			[ -f "$passFile" ] || continue
 			passMonth="${passFile%/events.txt}" ; passMonth="${passMonth##*/}"
 			[ "$passMonth" \< "${passCursor:0:6}" ] && continue
-			passRows="$( LC_ALL=C awk -v CommsTransferEventsPointer="$passCursor" -v myId="$passId" -v teamIds="$passTeam" \
-				-v CommsTransferEventsTarget="$( awk 'NF == 4 && $1 ~ /^slack-/ { print $2 ; exit ; }' "$passPath/.state.txt" 2> /dev/null )" \
+			passRows="$( LC_ALL=C awk -v pointerId="$passCursor" -v myId="$passId" -v teamIds="$passTeam" -v dir="${passFile%/*}" \
+				-v target="$( awk 'NF == 4 && $1 ~ /^slack-/ { print $2 ; exit ; }' "$passPath/.state.txt" 2> /dev/null )" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsTransferEvents.awk" "$passFile" 2> /dev/null )" \
 				|| { echo "⛔ ERROR: the transfer could not read $passFile" >&2 ; set +e ; return 1 ; }
 			[ -n "$passRows" ] || continue

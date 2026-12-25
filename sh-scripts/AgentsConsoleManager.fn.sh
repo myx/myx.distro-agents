@@ -115,6 +115,12 @@ AgentsConsoleManager(){
 		managerMouse="$( set -- --.local-config-option-select-default MDLT_MANAGER_MOUSE "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
 		[ -z "$managerMouse" ] || local -x MDLT_MANAGER_MOUSE="$managerMouse"
 	fi
+	## The side of the list, MDLT_MANAGER_SELECTOR_SIDE, read the same way: `left` stands it on the left.
+	if [ -z "${MDLT_MANAGER_SELECTOR_SIDE:-}" ] ; then
+		local managerSelector
+		managerSelector="$( set -- --.local-config-option-select-default MDLT_MANAGER_SELECTOR_SIDE "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
+		[ -z "$managerSelector" ] || local -x MDLT_MANAGER_SELECTOR_SIDE="$managerSelector"
+	fi
 
 	set +e
 

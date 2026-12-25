@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitSources.exec.include -- the sources of a wait: what it can wait on, the stored wait, the defaults, the checks and the no-wait modes. A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
@@ -60,7 +59,6 @@
 			if [ -n "$defaultSessionSources" ] ; then
 				## The session thread and every conversation thread this session continues.
 				waitSources="$defaultSessionSources "
-				## A thread source needs a floor: the stored one, else the session's own last post there, else the wait's start.
 			else
 				## A native client session has no spawn thread: it watches its own session thread once on record, and no team conversation.
 				local defaultOwnThread=""
@@ -169,7 +167,7 @@
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitThreads.exec.include" || return $?
 		fi
 		## Reactions follow every check and precede the wait; a failed one is listed and never stops it.
-		local reactSet reactWord reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
+		local reactSet reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
 		if [ -n "$waitReactions" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitReact.exec.include" || return $?
 		else

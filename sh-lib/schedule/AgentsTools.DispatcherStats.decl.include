@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DispatcherStats.decl.include -- the functions of the Dispatcher's runs and stats store, for DistroAgentsDispatcher.fn.sh. Sourced for its functions only; $MDSC_CMD is the caller's.
@@ -212,4 +211,3 @@ AgentsToolsDispatcherStatsTokens(){ ## the operation, its arguments...
 	fi
 	printf '%s\n' "$tokensRows" | awk -F'\t' -v OFS='\t' -v averageOn="$tokensAverage" -v shareOn="$tokensShare" -v cacheOn="$tokensCache" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsShare.awk"
 }
-

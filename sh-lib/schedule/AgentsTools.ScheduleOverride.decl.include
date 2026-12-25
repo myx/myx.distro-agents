@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ScheduleOverride.decl.include -- --override-flag. Sourced by the dispatcher.
-
-
 
 ## --override-flag [--no] <flag> [<ttl>] [--days <n>]: holidays, holding, emergency, overtime, learning, supervised, idle-tasks and planned-maintenance are
 ## overridable, as settings;

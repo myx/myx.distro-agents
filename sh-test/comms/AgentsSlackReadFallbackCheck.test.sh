@@ -46,7 +46,7 @@ cat > "$rigTmp/bin/curl" <<- 'EOF'
 		auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIG%s"}\n' "$rigWho" ;;
 		conversations.info)
 			case "$rigChannel:$rigWho" in
-				DRIG00001:bot|DUSER0001:*|DTHREAD001:*) printf '{"ok":true,"channel":{"id":"%s"}}\n' "$rigChannel" ;;
+				DRIG00001:bot|DUSER0001:*|DTHREAD001:*) printf '{"ok":true,"channel":{"id":"%s","is_im":true,"user":"URIGOWNER"}}\n' "$rigChannel" ;;
 				*) printf '{"ok":false,"error":"channel_not_found"}\n' ;;
 			esac
 		;;
@@ -93,7 +93,7 @@ rigCalls(){ ## method -- the identities that method was called under, in order, 
 
 echo "-- 1. a send that fell back to the bot, then a read of its thread --"
 rigRun -- --slack-send-message --team-member magic-coordinator DRIG00001 "RIG-QUESTION"
-rigAssert "the send: the user identity cannot reach the conversation, so it is posted under the bot" "$rigRc $( rigCalls chat.postMessage )" "0 user,bot"
+rigAssert "the send: the user identity cannot reach the conversation, so it is posted under the bot" "$rigRc $( rigCalls chat.postMessage )" "0 bot"
 rigRun -- --slack-read --team-member magic-coordinator DRIG00001:1700000000.000100 --thread
 rigAssert "the read of that thread: answered, with the owner's reply in it" "$rigRc $( grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" )" "0 1"
 rigAssert "it asked as the user first and then as the bot, once each" "$( rigCalls conversations.replies )" "user,bot"
@@ -103,9 +103,9 @@ rigAssert "the tooling's own form of the read (what Wait and the readback call) 
 
 echo "-- 1b. a reply, whose thread the bot cannot see --"
 rigRun -- --slack-send-message --team-member magic-coordinator DRIG00001:1700000000.000100 "RIG-REPLY"
-rigAssert "a reply into a thread the bot sees: the user cannot reach the conversation, the bot posts it" "$rigRc $( rigCalls chat.postMessage )" "0 user,bot"
+rigAssert "a reply into a thread the bot sees: the user cannot reach the conversation, the bot posts it" "$rigRc $( rigCalls chat.postMessage )" "0 bot"
 rigRun -- --slack-send-message --team-member magic-coordinator DOTHER0001:1700000000.000100 "RIG-REPLY"
-rigAssert "a reply into a thread whose parent is in another conversation than the bot can see: an error, and nothing posted under the bot" "$( [ "$rigRc" != 0 ] && echo failed ) $( rigCalls chat.postMessage ) $( grep -c 'NOT posted\|nothing was posted' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "failed user said"
+rigAssert "a reply into a thread whose parent is in another conversation than the bot can see: an error, and nothing posted under the bot" "$( [ "$rigRc" != 0 ] && echo failed ) $( rigCalls chat.postMessage ) $( grep -c -i 'NOT posted\|nothing was posted' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "failed  said"
 
 echo "-- 2. a whole conversation --"
 rigRun -- --slack-read --team-member magic-coordinator DRIG00001 --oldest 1

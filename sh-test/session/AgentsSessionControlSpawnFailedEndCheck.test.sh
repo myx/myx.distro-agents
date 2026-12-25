@@ -62,7 +62,10 @@ rigScenario(){ ## scenario label, record status
 	while [ "$waited" -lt 10 ] ; do
 		{ IFS=' ' read -r ctrlPid _ < "$rigWs/.local/agents/sessions/$sessId/control/pid" ; } 2> /dev/null
 		[ -n "$ctrlPid" ] && kill -0 "$ctrlPid" 2> /dev/null && break
-		ctrlPid="" ; sleep 1 ; waited=$(( waited + 1 ))
+		## A thread that judges at its start ends before the next poll sees its pid file: the first line of its own log names its pid.
+		ctrlPid="$( sed -n 's/.* runs as pid \([0-9][0-9]*\),.*/\1/p ; q' "$rigWs/.local/agents/sessions/$sessId/control/log" 2> /dev/null )"
+		[ -z "$ctrlPid" ] || break
+		sleep 1 ; waited=$(( waited + 1 ))
 	done
 	[ -n "$ctrlPid" ] || { printf 'rigScenario %s: the control thread never showed a live pid within %ss\n' "$label" "$waited" >&2 ; printf 'never-started' ; return 0 ; }
 	rigProcNote "$ctrlPid"

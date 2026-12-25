@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DocGuard.decl.include -- the one decision function of the document-contract guard, shared by the
@@ -18,7 +17,6 @@
 ## complete blocks the call, so the default branch above must always be reached: no network, no lock, no
 ## team-data store is read here.
 ##
-
 
 ## Whether the path is a document type the registry declares: rc 0 where it is. The hot path, no I/O.
 AgentsToolsDocGuard(){ ## path
@@ -68,16 +66,15 @@ AgentsToolsDocGuardContractFile(){ ## contract name
 ## rule sets' empty-array reads do not fault; a scratch that
 ## cannot be made yields no rows, nothing is guessed, and the write is then allowed by the default above.
 AgentsToolsDocGuardValidateText(){ ## kind, shown path, text
-	local vKind="$1" vShown="$2" vText="$3"
+	local vKind="$1" vShown="$2" vText="$3" vTemp="" vRows="" vRc=0
 	[ -n "$vText" ] || return 0
 	(
 		set +e
 		set +u
-		type AgentsToolsDocValidateRuleSets > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include"
-		local vTemp="" vRows="" vRc=0
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || exit 0
-		vTemp="$( mktemp "$MMDAPP/.local/temp/AgentsDocGuard.XXXXXX" )" 2>/dev/null || exit 0
+		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || exit 0
+		vTemp="$( mktemp "$MMDAPP/.local/temp/AgentsDocGuard.XXXXXX" )" 2> /dev/null || exit 0
 		printf '%s' "$vText" > "$vTemp" || { rm -f -- "$vTemp" ; exit 0 ; }
+		type AgentsToolsDocValidateRuleSets > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include"
 		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		case "$vKind" in
 			routine) vRows="$( AgentsToolsDocValidateRuleSetsRoutine "$vTemp" "$vShown" )" || vRc=$? ;;
@@ -101,7 +98,7 @@ AgentsToolsDocGuardDelta(){ ## before rows, after rows, path -- one `rule TAB fu
 ## THE DECISION: may the write of the new text to the path go on. rc 0 allow, 1 refuse. The default branch
 ## -- a path with no registered extension -- allows and decides nothing.
 AgentsToolsDocGuardDecide(){ ## path, before text, after text, door (harness|hook)
-	local gPath="$1" gBefore="$2" gAfter="$3" gDoor="${4:-harness}" gRow gKind gState gContract
+	local gPath="$1" gBefore="$2" gAfter="$3" gDoor="${4:-harness}" gRow gKind gState gContract gBeforeRows gAfterRows gNewFaults gNewRule gNewRow gRefused=0 gBreaches=""
 	AgentsToolsDocGuard "$gPath" || return 0
 	gRow="$( AgentsToolsDocGuardRow "$gPath" )" || {
 		printf '%s: the document-contract guard cannot read the registry for %s, so nothing was written\n' "$gPath" "$gPath" >&2
@@ -121,7 +118,6 @@ AgentsToolsDocGuardDecide(){ ## path, before text, after text, door (harness|hoo
 		printf '%s: the document-contract guard refused %s: the contract %s named by the registry is missing -- nothing was written\n' "$gPath" "$gPath" "$gContract" >&2
 		return 1
 	fi
-	local gBeforeRows gAfterRows gNewFaults gNewRule gNewRow gRefused=0 gBreaches=""
 	gBeforeRows="$( AgentsToolsDocGuardValidateText "$gKind" "$gPath" "$gBefore" )"
 	gAfterRows="$( AgentsToolsDocGuardValidateText "$gKind" "$gPath" "$gAfter" )"
 	gNewFaults="$( AgentsToolsDocGuardDelta "$gBeforeRows" "$gAfterRows" "$gPath" )"

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternTeamDataCommit.exec.include -- the one thread that commits and pushes the team data, run on the shared
@@ -17,9 +16,9 @@ case "$1" in
 
 	--intern-team-data-commit)
 		shift
+		local teamThreadMode='' teamThreadDir="" teamThreadIdle teamThreadDrop
 
 		## Never run without a mode: an accidental invocation would stay.
-		local teamThreadMode=''
 		case "${1:-}" in
 			--run) teamThreadMode='--run' ;;
 			--one) teamThreadMode='--one' ;;
@@ -55,7 +54,7 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || { set +e ; return 1 ; }
 		set +e +u
 
-		local teamThreadDir="" teamThreadIdle="${MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS:-60}"
+		teamThreadIdle="${MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS:-60}"
 		case "$teamThreadIdle" in ''|*[!0-9]*|0) teamThreadIdle=60 ;; esac
 		teamThreadDir="$( AgentsToolsTeamDataCommit )" || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-team-data-commit: $MDAT_DATA_ROOT is no repository -- nothing was started" >&2
@@ -68,7 +67,6 @@ case "$1" in
 		fi
 
 		## IT RUNS AS NO MEMBER: each name that carries a member's session is emptied here, for this operation and what it starts.
-		local teamThreadDrop
 		for teamThreadDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 			[ -z "${!teamThreadDrop+set}" ] || local -x "$teamThreadDrop="
 		done

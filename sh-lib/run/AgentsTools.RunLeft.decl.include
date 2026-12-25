@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RunLeft.decl.include -- what a stop or a kill left of a run, kept in the run's own store.

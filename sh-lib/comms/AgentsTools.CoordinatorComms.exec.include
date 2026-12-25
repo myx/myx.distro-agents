@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CoordinatorComms.exec.include -- coordinator comms dispatcher.
@@ -46,6 +45,7 @@ case "$1" in
 
 	--jira-issue-search|--jira-comment-read|--jira-issue-create|--jira-issue-update|--jira-issue-transition|--jira-comment-add|--jira-issue-link-page|--jira-issue-delete|--jira-project-delete|--confluence-page-search|--confluence-comment-read|--confluence-page-create|--confluence-space-create|--confluence-page-update|--confluence-page-move|--confluence-comment-add|--confluence-comment-resolve|--confluence-page-delete)
 		local fwdOp="${1#--}" fwdSecondFlag="" fwdSecondLabel="" fwdRestKind="" fwdStubValues="" fwdStubNoValues="" fwdMemberTail=""
+		local actingMember fwdSecondValue fwdRuns fwdActingWrites fwdStubArg fwdStubTakesValue fwdArg fwdTakesValue fwdInternArgs fwdOpRc
 		shift
 		case "$fwdOp" in
 			jira-issue-search) fwdSecondFlag=--jql ; fwdSecondLabel='<jql>' ; fwdRestKind=limit ; fwdMemberTail=' -- the client-facing search is --client-comms-jira-issue-search' ;;
@@ -67,11 +67,11 @@ case "$1" in
 			confluence-comment-resolve) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=pageComment ; fwdMemberTail=' -- a comment resolve has no client-facing twin' ;;
 			confluence-page-delete) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=none ; fwdMemberTail=' -- the client-facing write is --client-comms-confluence-page-delete' ;;
 		esac
-		local actingMember="${1:-}"
+		actingMember="${1:-}"
 		shift || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: <team-member> missing" >&2 ; set +e ; return 1 ; }
 		[ -n "$actingMember" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: <team-member> missing" >&2 ; set +e ; return 1 ; }
 		if [ -n "$fwdSecondFlag" ] ; then
-			local fwdSecondValue="${1:-}"
+			fwdSecondValue="${1:-}"
 			shift || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: $fwdSecondLabel missing" >&2 ; set +e ; return 1 ; }
 			if [ "$fwdRestKind" = stub ] ; then
 				case "$fwdSecondValue" in ''|-*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: $fwdSecondLabel missing" >&2 ; set +e ; return 1 ;; esac
@@ -85,7 +85,7 @@ case "$1" in
 			## THE DOCUMENTS ARE THE LIBRARIAN'S (the owner's ruling): the four page writes run as magic-coordinator or
 			## magic-librarian. EVERY member actualises the Jira state of its own item (the epic's floor, 2026-11-25), held
 			## by the acting-member check. A delete stays the coordinator's alone.
-			local fwdRuns="magic-coordinator" fwdActingWrites=""
+			fwdRuns="magic-coordinator" fwdActingWrites=""
 			case "$fwdOp" in
 				confluence-page-create|confluence-page-update|confluence-page-move|confluence-comment-add) fwdRuns="$fwdRuns magic-librarian" ;;
 				jira-issue-create|jira-issue-update|jira-issue-transition|jira-comment-add|jira-issue-link-page) fwdActingWrites="yes" ;;
@@ -102,7 +102,7 @@ case "$1" in
 					;;
 				esac
 			fi
-			local fwdStubArg fwdStubTakesValue=""
+			fwdStubTakesValue=""
 			for fwdStubArg in "$@" ; do
 				if [ -n "$fwdStubTakesValue" ] ; then
 					fwdStubTakesValue=""
@@ -137,7 +137,7 @@ case "$1" in
 				commentReadConf)
 					## --inline takes no value and --since takes one; a value left over, or a word that is
 					## neither, is refused here rather than reaching the operation as a stray argument.
-					local fwdArg fwdTakesValue=""
+					fwdTakesValue=""
 					for fwdArg in "$@" ; do
 						if [ -n "$fwdTakesValue" ] ; then
 							fwdTakesValue=""
@@ -185,13 +185,13 @@ case "$1" in
 				;;
 			esac
 		fi
-		local fwdInternArgs=( "--intern-op-atlassian-$fwdOp" --member "$actingMember" --context "$fwdOp" )
+		fwdInternArgs=( "--intern-op-atlassian-$fwdOp" --member "$actingMember" --context "$fwdOp" )
 		if [ -n "$fwdSecondFlag" ] ; then fwdInternArgs+=( "$fwdSecondFlag" "$fwdSecondValue" ) ; fi
 		## The comment resolve names its second value bare, and the internal operation takes it as a
 		## flag of its own: the one place the public form and the internal form differ in shape.
 		if [ "$fwdRestKind" = pageComment ] ; then fwdInternArgs+=( --comment-id "$1" )
 		elif [ "$fwdRestKind" != none ] ; then fwdInternArgs+=( "$@" ) ; fi
-		local fwdOpRc=0
+		fwdOpRc=0
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include" "${fwdInternArgs[@]}" || fwdOpRc=$?
 		if [ "$fwdOpRc" -ne 0 ] ; then set +e ; return "$fwdOpRc" ; fi
 		return 0

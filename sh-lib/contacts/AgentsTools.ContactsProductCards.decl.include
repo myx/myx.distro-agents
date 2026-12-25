@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsProductCards.decl.include -- the product cards a Confluence search finds, kept as a cache file, `$MMDAPP/.local/agents/products-cards.tsv`, a row a page: id, title, page id, modified, url. The

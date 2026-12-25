@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsContactedBy.decl.include -- being contacted by someone not yet a contact: the note kept of them, and the contact made from it.
 ## Sourced, never run. Functions only. Loaded by AgentsTools.Contacts.exec.include, with the other parts it calls.
 ##
-
 
 AgentsToolsContactsContactedBy(){ ## prints the floor epoch: entries newer than it hold
 	local freshNow freshOrg=""
@@ -33,12 +31,13 @@ AgentsToolsContactsContactedByNotAddedPut(){ ## id, profile
 }
 
 AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments...
+	local byOp byValue byScope bySlackTeam byRows byCount byId byTier byProfile byProfileMember byProfileResp byProfileName byProfileHandle byHeld byProfileBot byProfileMail byProfileOrg byProfileMember1 byProfileTeam byOwnTeam byWsDomain byNewId byLock byLockTries byMailRecord byMaybeSame
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
-	local byOp="$1" byValue="" byScope="" bySlackTeam="" byRows byCount byId byTier
+	byOp="$1" ; byValue="" ; byScope="" ; bySlackTeam=""
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -60,7 +59,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 	byRows="$( AgentsToolsContactsQueryIndex find "$byValue" "$bySlackTeam" "" "" | LC_ALL=C sort -t $'\t' -k2,2 )"
 	if [ -z "$byRows" ] ; then
 		## A SLACK ACCOUNT NO RECORD HOLDS is read on its Slack profile, so the one who answers has the name and the handle to hand and guesses none.
-		local byProfile="" byProfileMember byProfileResp byProfileName byProfileHandle byHeld=""
+		byProfile="" ; byHeld=""
 		## Held as not added within its time: no Slack call, the same escalation with the profile held.
 		if byHeld="$( AgentsToolsContactsContactedByNotAddedGet "$byValue" )" ; then
 			ASKP_F_value="$byValue" ASKP_F_profile="$byHeld" AgentsToolsEscalationNote "Contacts/contacted-unknown"
@@ -79,7 +78,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 				## name, the handle and the account, in the acting member's workspace. The id is the name made a slug, and never an id another
 				## record already holds. The record carries no tier, so the next step this operation prints is the no-tier one.
 				## A bot account (the team's own bot, an integration) is no person and is never recorded.
-				local byProfileBot=""
+				byProfileBot=""
 				byProfileBot="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.is_bot -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				## Slackbot, an app's account and a deactivated account are never recorded either; the team's own accounts (the mention cache) are no contacts of the team.
 				case "$byValue" in USLACKBOT) byProfileBot="true" ;; esac
@@ -89,15 +88,15 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 				## AN ORGANISATION CONTACT IS RECORDED ON CONTACT, by ANY of: the profile's e-mail domain is the `domain:` of an organisation
 				## record (recorded), or the person is a full member of the workspace (implied, below). Anyone else is left unrecorded, and the
 				## escalation note below carries the profile to the run.
-				local byProfileMail="" byProfileOrg=""
+				byProfileMail="" ; byProfileOrg=""
 				byProfileMail="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.profile.email -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				case "$byProfileMail" in ?*@?*.?*)
-					byProfileOrg="$( LC_ALL=C awk -v wantDomain="$( printf '%s' "${byProfileMail##*@}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" 'FNR == 1 { orgId = "" ; } /^organisation-id: / { orgId = substr( $0, 18 ) ; } /^domain: / { partCount = split( tolower( substr( $0, 9 ) ), partList, /[ ,]+/ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] == wantDomain && orgId != "" ) { print orgId ; exit ; } ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
+					byProfileOrg="$( LC_ALL=C awk -v wantDomain="$( printf '%s' "${byProfileMail##*@}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsOrgByDomain.awk" "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
 				;; esac
 				## OR IMPLIED: a member, guests included (someone let them in), never a bot, of the Slack workspace this call reads in, the team's own or a client-*
 				## member's, is an organisation contact by that alone. Its organisation is the one whose record names that workspace's domain,
 				## where none came from the e-mail; with none named, the person is recorded with no organisation.
-				local byProfileMember1="" byProfileTeam="" byOwnTeam="" byWsDomain=""
+				byProfileMember1="" ; byProfileTeam="" ; byOwnTeam="" ; byWsDomain=""
 				byProfileTeam="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v jsonPath=user.team_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				if [ -n "$byProfileTeam" ] ; then
 					byOwnTeam="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$byProfileMember" --api auth.test --identity bot --context "--contacted-by" 2> /dev/null | LC_ALL=C awk -v jsonPath=team_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
@@ -105,22 +104,21 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 						byProfileMember1="workspace"
 						if [ -z "$byProfileOrg" ] ; then
 							byWsDomain="$( AgentsToolsContactsCoordinates "$byProfileMember" )"
-							[ -z "$byWsDomain" ] || byProfileOrg="$( LC_ALL=C awk -v wantDomain="$byWsDomain.slack.com" 'FNR == 1 { orgId = "" ; } /^organisation-id: / { orgId = substr( $0, 18 ) ; } index( tolower( $0 ), wantDomain ) && orgId != "" { print orgId ; exit ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
+							[ -z "$byWsDomain" ] || byProfileOrg="$( LC_ALL=C awk -v wantDomain="$byWsDomain.slack.com" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsOrgBySlack.awk" "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
 						fi
 					fi
 				fi
 				if [ -n "$byProfileName$byProfileHandle" ] && { [ -n "$byProfileOrg" ] || [ -n "$byProfileMember1" ] ; } && [ "$byProfileBot" != "true" ] && [ -z "${MDAT_CONTACT_RECORDED_ON_CONTACT:-}" ] ; then
-					local byNewId=""
+					byNewId=""
 					byNewId="$( printf '%s' "${byProfileName:-$byProfileHandle}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | LC_ALL=C sed 's/[^a-z0-9][^a-z0-9]*/-/g; s/^-//; s/-$//' | cut -c1-48 )"
 					case "$byNewId" in ''|*[!a-z0-9-]*) byNewId="slack-$( printf '%s' "$byValue" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" ;; esac
 					## ONE RECORD PER PERSON, whatever number of runs meet them at once: the record is made under a lock of this account, and a
 					## record that already holds the account, made by another run meanwhile, is that person's.
-					local byLock="$contactsPersons/.record-$byValue.lock" byLockTries=0
+					byLock="$contactsPersons/.record-$byValue.lock" ; byLockTries=0
 					while ! mkdir "$byLock" 2> /dev/null ; do
 						byLockTries=$(( byLockTries + 1 )) ; [ "$byLockTries" -lt 20 ] || break ; sleep 1
 					done
-					type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
-					if AgentsToolsContactsQuerySlackIndex 2>/dev/null | LC_ALL=C grep -q "^$byValue"$'\t' ; then
+					if AgentsToolsContactsQuerySlackIndex 2> /dev/null | LC_ALL=C grep -q "^$byValue"$'\t' ; then
 						rmdir "$byLock" 2> /dev/null || :
 						type DistroAgentsContacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh"
 						MDAT_CONTACT_RECORDED_ON_CONTACT=1 DistroAgentsContacts --contacted-by "$byValue" ${byScope:+--team "$byScope"} ${bySlackTeam:+--slack-team "$bySlackTeam"} < /dev/null
@@ -129,12 +127,12 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 					## AN UPSERT, NEVER A SECOND RECORD OF ONE PERSON: the record of the same e-mail is theirs; so is the record of the same name
 					## that holds no Slack account yet (one recorded by hand). Only a record of the same name holding another account is another
 					## person, and the new one takes an id of its own.
-					local byMailRecord=""
-					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v wantMail="$byProfileMail" 'BEGIN { wantMail = tolower( wantMail ) ; } { mailCount = split( $6, mailList, /, */ ) ; for ( mailAt = 1 ; mailAt <= mailCount ; mailAt++ ) if ( tolower( mailList[mailAt] ) == wantMail ) { print $7 ; exit ; } ; }' )" || :
+					byMailRecord=""
+					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v wantMail="$byProfileMail" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsMailRecord.awk" )" || :
 					[ -z "$byMailRecord" ] || byMailRecord="$contactsPersons/$byMailRecord.md"
 					## Two records may turn out to be one person (two addresses, met apart). Where the e-mail names one record and the name
 					## another, the person is recorded on the e-mail's, and the other is named as a likely same person, for a merge.
-					local byMaybeSame=""
+					byMaybeSame=""
 					if [ -n "$byMailRecord" ] ; then
 						[ ! -e "$contactsPersons/$byNewId.md" ] || [ "$contactsPersons/$byNewId.md" = "$byMailRecord" ] || byMaybeSame="$byNewId"
 						byNewId="${byMailRecord##*/}" ; byNewId="${byNewId%.md}"
@@ -147,7 +145,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 						--reached-by "$byProfileMember" --note "recorded on contact by the tooling, from the Slack profile of $byValue: ${byProfileMember1:+a full member of the Slack workspace it wrote in}${byProfileMember1:+${byProfileOrg:+, }}${byProfileOrg:+of the organisation $byProfileOrg}" > /dev/null 2>&1 < /dev/null ; then
 						rmdir "$byLock" 2> /dev/null || :
 						echo "CONTACT-RECORDED: $byValue wrote and no record held the account; it is an organisation contact (${byProfileMember1:+a full member of this Slack workspace}${byProfileMember1:+${byProfileOrg:+, }}${byProfileOrg:+organisation $byProfileOrg}), so the tooling recorded it now as $byNewId: $byProfile. FIRST CONTACT: the record holds only what the Slack profile gives, and stands at ${byProfileOrg:+tier-contact, as a member of $byProfileOrg}${byProfileOrg:-no tier, having no organisation}; answer within what the rules below allow, and record what the exchange brings with --collect-contact."
-						[ -z "$byMaybeSame" ] || echo "LIKELY-SAME-PERSON: $byNewId and $byMaybeSame -- the e-mail names one and the name the other. Do not write to either as two people; file it to magic-coordinator with post-inquiry for a merge (no merge operation yet)." 
+						[ -z "$byMaybeSame" ] || echo "LIKELY-SAME-PERSON: $byNewId and $byMaybeSame -- the e-mail names one and the name the other. Do not write to either as two people; file it to magic-coordinator with post-inquiry for a merge (no merge operation yet)."
 						MDAT_CONTACT_RECORDED_ON_CONTACT=1 DistroAgentsContacts --contacted-by "$byValue" ${byScope:+--team "$byScope"} ${bySlackTeam:+--slack-team "$bySlackTeam"} < /dev/null
 						return $?
 					fi

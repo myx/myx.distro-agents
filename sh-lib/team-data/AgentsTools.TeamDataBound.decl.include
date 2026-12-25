@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TeamDataBound.decl.include -- the one bound on a network git call of the team-data store. Sourced, never run.

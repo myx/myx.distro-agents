@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardJiraReflect.decl.include -- one board item's state, reflected on its Jira issue by a drain that
@@ -28,8 +27,7 @@
 ## one this state names. Comma separated, in the order the site answered.
 AgentsToolsBoardJiraReflectLabelsNext(){ ## <current labels> <state label>
 	local nextOut="" nextOne
-	local nextNewline='
-'
+	local nextNewline=$'\n'
 	for nextOne in $( printf '%s\n' "$1" | LC_ALL=C tr ',' "$nextNewline" ) ; do
 		case "$nextOne" in ''|magic-state-*) continue ;; esac
 		nextOut="${nextOut:+$nextOut,}$nextOne"

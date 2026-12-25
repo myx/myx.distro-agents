@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpOwnerWorkspaceForget.exec.include -- --owner-workspace-forget, sourced by AgentsTools.Owner.exec.include with the operation's arguments.
 

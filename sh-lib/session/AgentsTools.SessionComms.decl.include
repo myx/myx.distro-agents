@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SessionComms.decl.include -- the workspace’s reader and writer between the session chat files and Slack.
 ## Functions only, run by --intern-session-comms. Its files, outbox states and cadence: MAGIC.md, `session-comms-reader`.
@@ -455,7 +454,7 @@ AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member, added-co
 	readWork="$( mktemp -d "$MMDAPP/.local/agents/comms/read.XXXXXX" 2> /dev/null )" || return 1
 	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	## The newest ts of the thread in the file, compared as text: Slack's are ten digits, a dot and six.
-	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v threadWhere="$readThread" '$3 == threadWhere && $2 ~ /^[0-9]+\.[0-9]+$/ && ( $2 "" ) > ( newestTs "" ) { newestTs = $2 ; } END { print newestTs ; }' )" || :
+	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v threadWhere="$readThread" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionCommsNewestTs.awk" )" || :
 	AgentsToolsSessionCommsIndexCount readBefore "$readDir/session.chat.index"
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$readMember" "$readThread" --thread --identity-bot ${readOldest:+--oldest "$readOldest"} > "$readWork/read" 2> "$readWork/err" || readRc=$?

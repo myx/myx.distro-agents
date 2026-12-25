@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.LocalLock.decl.include -- the one local lock primitive, local to this host. Sourced, never run:
 ## functions only. The lock's form and how a dead one is broken: MAGIC.md, the section of this file.

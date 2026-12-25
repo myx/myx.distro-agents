@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Incoming.decl.include -- the per-member pre-cache (T2): the one reader of every incoming source of a member -- its
@@ -33,8 +32,8 @@ AgentsToolsIncoming(){ ## member
 ## Prints `collect: chat:<member>: N new`. A member in no live run has no thread to read, and says
 ## `collect: chat:<member>: no session ...` -- that is none, never a failure.
 AgentsToolsIncomingChat(){ ## member
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local incomingChatRecord="" incomingChatSession="" incomingChatThread="" incomingChatAdded=0 incomingChatError=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 	type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 	if incomingChatRecord="$( AgentsToolsDispatcherScheduleWorkDutyRecord "$1" 2> /dev/null )" ; then
@@ -67,7 +66,6 @@ AgentsToolsIncomingOne(){ ## kind, member, [force: yes|no, no by default]
 			AgentsToolsDispatcherScheduleTeamTags "$incomingMember" > /dev/null 2>&1 || :
 			## The tagged source is news exactly where the newest tag stands past the member's pointer
 			## (AgentsToolsDispatcherScheduleTagNews): a mention is one call by name, as a DM is.
-			type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 			if AgentsToolsDispatcherScheduleTagNews "$incomingMember" ; then
 				printf 'collect: tagged:%s: 1 new\n' "$incomingMember"
 			else
@@ -126,7 +124,7 @@ AgentsToolsIncomingSyncBounded(){ ## member, [scope]
 	fi
 	## The read is the leader of a group of its own, so the end at the bound reaches what it started too: a
 	## mail read is shells under shells, and killing the one it was called in leaves them writing.
-	local syncMonitor="$BASH_SUBSHELL:$-"
+	syncMonitor="$BASH_SUBSHELL:$-"
 	set -m
 	( set +m ; AgentsToolsIncomingSync "$syncMember" "$syncScope" ) &
 	syncPid=$!

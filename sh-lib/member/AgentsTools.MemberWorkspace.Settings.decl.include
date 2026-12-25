@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWorkspace.Settings.decl.include -- the settings a spawn reads from the workspace a member is set up in, and the record of
@@ -145,7 +144,6 @@ AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere(){ ## scope, key
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "$elsewhereFound" || return 0
 	## Its failures were said where the operation began, by the bring: here it only answers.
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 	agentsConfigOptionElsewhere="$( AgentsToolsMemberWorkspaceResolve "$1" "--agents-config-option" 2> /dev/null )" || :
 	[ -n "$agentsConfigOptionElsewhere" ] || return 0
 	AgentsToolsSettingsHoldsKeys "$agentsConfigOptionElsewhere" "$1" "$elsewhereFound" || agentsConfigOptionElsewhere=""

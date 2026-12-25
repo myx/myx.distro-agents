@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MagicPlanning.exec.include -- the --planning-read operation. A planning document is the group whose forms are the epic, the
@@ -11,7 +10,7 @@
 ##
 shift
 local planFile="${1:-}" planWave="" planTask="" planNameFault="" planRc=0
-local planName="" planHolders="" planRoot planRootStore planRootPath planRootStores=""
+local planName="" planHolders="" planRoot planRootStore planRootPath planRootStores="" planListedFiles=() planListedFile planListRc=0
 if [ -z "$planFile" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --planning-read: syntax is <planning-item|planning-file|planning-folder> [--wave <n>] [--task <id>]" >&2
 	set +e ; return 1
@@ -25,10 +24,10 @@ while [ $# -gt 0 ] ; do
 	esac
 done
 ## A file is read under a todo-sketchpad folder, with no `..` part. A name is a vault item, by a valid name of its contract.
-	case "$planFile" in
-		*/*)
-			case "/$planFile" in */todo-sketchpad/*) ;; *) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile is not under a todo-sketchpad folder -- a planning file is read there and nowhere else" >&2 ; set +e ; return 1 ;; esac
-			case "/$planFile/" in */../*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile has a .. part -- name the file by its own path" >&2 ; set +e ; return 1 ;; esac
+case "$planFile" in
+	*/*)
+		case "/$planFile" in */todo-sketchpad/*) ;; *) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile is not under a todo-sketchpad folder -- a planning file is read there and nowhere else" >&2 ; set +e ; return 1 ;; esac
+		case "/$planFile/" in */../*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile has a .. part -- name the file by its own path" >&2 ; set +e ; return 1 ;; esac
 	;;
 	*)
 		case "$planFile" in *.md) ;; *.*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile is no vault item name" >&2 ; set +e ; return 1 ;; *) planFile="$planFile.md" ;; esac
@@ -37,15 +36,14 @@ done
 		planName="$planFile"
 		type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include" || { set +e ; return 1 ; }
 		planFile="$( AgentsToolsVaultPlace "$planName" )" || planFile=""
-		;;
-	esac
+	;;
+esac
 ## A planning folder lists its `.backlog.md` and `.sketch.md` files as the vault list's rows, one per file.
 if [ -d "$planFile" ] ; then
 	if [ -n "$planWave$planTask" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --planning-read: a folder takes no --wave or --task" >&2
 		set +e ; return 1
 	fi
-	local planListedFiles=() planListedFile planListRc=0
 	for planListedFile in "$planFile"/*.backlog.md "$planFile"/*.sketch.md ; do
 		if [ -f "$planListedFile" ] ; then planListedFiles+=( "$planListedFile" ) ; fi
 	done

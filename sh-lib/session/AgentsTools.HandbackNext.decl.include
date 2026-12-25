@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.HandbackNext.decl.include -- the start of the next routine from a handback. AgentsToolsHandbackNext runs where a handback has been

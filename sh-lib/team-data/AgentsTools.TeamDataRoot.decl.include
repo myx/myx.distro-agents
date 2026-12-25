@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TeamDataRoot.decl.include -- the team data store of a named workspace, asked of any workspace on this machine and not only

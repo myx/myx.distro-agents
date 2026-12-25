@@ -51,7 +51,7 @@ rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin" "$rigData/board" \
-	"$rigSkills/magic-team" "$rigSkills/rig-member-a" "$rigSkills/rig-member-b" "$rigSkills/rig-member-c" "$rigTmp/home"
+	"$rigSkills/magic-team" "$rigSkills/rig-member-a" "$rigSkills/rig-member-b" "$rigSkills/rig-member-c" "$rigSkills/magic-coordinator" "$rigTmp/home"
 cp "$rigFixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
 chmod +x "$rigTmp/bin/curl"
 ## The stand-in `claude`: it answers what the console asks before a launch, logs the argv of the
@@ -72,7 +72,7 @@ printf '%s\n' '#!/bin/sh' \
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=claude-native\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigWs/.local/.agents/preset-claude-native.agent.env"
-for rigMember in rig-member-a rig-member-b rig-member-c ; do
+for rigMember in rig-member-a rig-member-b rig-member-c magic-coordinator ; do
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigMember/$rigMember.basic.md"
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
@@ -105,8 +105,8 @@ rigWaitFor(){ ## seconds, test command...
 	local rigLeft="$1" ; shift
 	while ! "$@" && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 }
-rigArgs(){ ## -- the argv lines the stand-in claude recorded
-	cat "$rigTmp/claude-args" 2> /dev/null || :
+rigArgs(){ ## -- the argv lines the stand-in claude recorded for rig-member-a, not for the coordinator seated beside it
+	LC_ALL=C grep -F -e ' --agent rig-member-a ' "$rigTmp/claude-args" 2> /dev/null || :
 }
 rigOffered(){ ## from an argv line -- the agent type names its --agents JSON carries, one a line
 	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -o '"[a-z][a-z0-9-]*":{' | LC_ALL=C sed -n 's/^"\([a-z][a-z0-9-]*\)":{$/\1/p'
@@ -124,11 +124,14 @@ rigOut="$( printf 'RIG-TASK-TEXT\n' | rigRun --routine-default --participants 'r
 rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
 rigAssert "a session id is reported"                     "$( [ -n "$rigSessionId" ] && printf yes || printf no )" yes
 rigAssert "the report names the participants it was given" "$( printf '%s\n' "$rigOut" | grep -c -x -F 'PARTICIPANTS=rig-member-b rig-member-c' )" 1
-rigRecord="$( rigRecordOf "$rigSessionId" )"
+## The record that keeps the participants is that of a session whose executor is the coordinator itself: one leg. With another executor a
+## coordinator is seated beside it, and the later leg's record write replaces the note (AgentsMagicSpawnSessionCheckPart2 holds that state).
+rigOutCoord="$( printf 'RIG-TASK-TEXT\n' | rigRun --routine-default --participants 'rig-member-b,rig-member-c' magic-coordinator )"
+rigRecord="$( rigRecordOf "$( printf '%s\n' "$rigOutCoord" | awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )" )"
 rigWaitFor 20 test -s "$rigRecord"
 rigAssert "the session's record names them"              "$( [ -s "$rigRecord" ] && grep -c -x -F 'participants: rig-member-b rig-member-c' "$rigRecord" || : )" 1
-rigWaitFor 40 test -s "$rigTmp/claude-args"
-rigAssert "the executor's console reached its CLI"       "$( [ -s "$rigTmp/claude-args" ] && printf yes || printf no )" yes
+rigWaitFor 40 grep -q -F -e ' --agent rig-member-a ' "$rigTmp/claude-args"
+rigAssert "the executor's console reached its CLI"       "$( [ -n "$( rigArgs )" ] && printf yes || printf no )" yes
 
 ## ---- 2. each listed participant is offered to the member's tool ----
 echo "-- 2. the console offers every listed participant as an agent type --"
@@ -152,7 +155,7 @@ rigAssert "nor is one that exists on this machine but is not listed" \
 echo "-- 5. control: a session that lists no participant still offers the executor --"
 : > "$rigTmp/claude-args"
 rigOut2="$( printf 'RIG-TASK-TEXT\n' | rigRun --routine-default --participants none rig-member-a )"
-rigWaitFor 40 test -s "$rigTmp/claude-args"
+rigWaitFor 40 grep -q -F -e ' --agent rig-member-a ' "$rigTmp/claude-args"
 rigSolo="$( rigOffered "$( rigArgs | head -n 1 )" )"
 rigAssert "the executor is still offered"                "$( printf '%s\n' "$rigSolo" | grep -c -x -F 'rig-member-a' )" 1
 rigAssert "and no participant of the earlier session leaks into it" "$( printf '%s\n' "$rigSolo" | grep -c -x -e 'rig-member-b' -e 'rig-member-c' )" 0

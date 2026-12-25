@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionTranscriptLife.decl.include -- a session transcript opened, noted and closed: its name and START line, its dispatch item, a NOTE, the spawn's END, and an event a run that ended can no longer commit. Sourced, never run; functions only.

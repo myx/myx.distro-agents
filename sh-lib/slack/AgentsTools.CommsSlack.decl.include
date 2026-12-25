@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
+
 ## AgentsTools.CommsSlack.decl.include -- the one place of the family's non-member Slack code: shared helpers, the in-context read
 ## AgentsToolsCommsSlackCheck, and two operations run through AgentsToolsCommsSlackRun. A library: sourcing runs no operation (MAGIC.md).
 
@@ -8,29 +8,26 @@ AgentsToolsCommsSlack(){
 	local pagedMember="$1" pagedApi="$2" pagedTarget="$3" pagedIdentity="$4"
 	local pagedThreadTs="$5" pagedOldest="$6" pagedContext="$7"
 	local pagedUntil="$8" pagedCounterparty="$9"
+	local pagedSize pagedMax pagedSingleCall="false" pagedCursor="" pagedIndex=0 pagedBody="" pagedRc=0 pagedFieldRc=0 pagedHasMore="" pagedPageOldest="" pagedArgs=()
 	## 200 requested, held to 100..999, so page 1 alone covers what a default call returns.
-	local pagedSize="${ENV_MAGIC_SWEEP_SLACK_PAGE_SIZE:-200}"
+	pagedSize="${ENV_MAGIC_SWEEP_SLACK_PAGE_SIZE:-200}"
 	case "$pagedSize" in
 		''|*[!0-9]*)	pagedSize=200 ;;
 	esac
 	if [ "$pagedSize" -lt 100 ] ; then pagedSize=100 ; fi
 	if [ "$pagedSize" -gt 999 ] ; then pagedSize=999 ; fi
 	## A bound on a loop whose exit condition is a remote server's own field.
-	local pagedMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
+	pagedMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
 	case "$pagedMax" in
 		''|*[!0-9]*|0)	pagedMax=20 ;;
 	esac
 	## A thread is read in ONE call, at the ceiling: conversations.replies pages backwards and repeats the parent.
-	local pagedSingleCall="false"
 	if [ "$pagedApi" = "conversations.replies" ] ; then
 		pagedSingleCall="true"
 		pagedSize=999
 		pagedUntil=""
 	fi
 	pagedPages=()
-	local pagedCursor="" pagedIndex=0 pagedBody="" pagedRc=0 pagedFieldRc=0
-	local pagedHasMore="" pagedPageOldest=""
-	local pagedArgs=()
 	while : ; do
 		pagedIndex=$(( pagedIndex + 1 ))
 		pagedArgs=( "$pagedMember" --api "$pagedApi" --resolve-target "$pagedTarget" )
@@ -66,7 +63,7 @@ AgentsToolsCommsSlack(){
 		if [ "$pagedSingleCall" = "true" ] ; then
 			pagedFieldRc=0
 			pagedHasMore="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v jsonPath=has_more \
-				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
+				-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || pagedFieldRc=$?
 			case "$pagedFieldRc" in
 				0|3)	;;
 				*)
@@ -87,7 +84,7 @@ AgentsToolsCommsSlack(){
 		fi
 		pagedFieldRc=0
 		pagedCursor="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v jsonPath=response_metadata.next_cursor \
-			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
+			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || pagedFieldRc=$?
 		case "$pagedFieldRc" in
 			0)
 				## Present. A present-but-empty cursor is Slack's own "last page".
@@ -109,7 +106,7 @@ AgentsToolsCommsSlack(){
 			pagedPageOldest=""
 			pagedPageOldest="$( printf '%s\n' "$pagedBody" \
 				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" 2>/dev/null \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" 2> /dev/null \
 				| awk 'NR == 1 { sub(/ .*/, "") ; print ; }' )" || pagedPageOldest=""
 			## An unreadable page ts is not `covered`: paging goes on, the page cap the backstop.
 			if [ -n "$pagedPageOldest" ] ; then
@@ -205,7 +202,7 @@ type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-age
 type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
 ## For a client-* member's missing setting: what the side of the call has to do with it.
 AgentsToolsCommsSlackSideNote(){ ## acting member
-	local noteRun="" noteAudience
+	local noteRun="" noteAudience noteActing=""
 	case "$1" in
 		client-*)
 			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
@@ -216,7 +213,7 @@ AgentsToolsCommsSlackSideNote(){ ## acting member
 				[ -z "${MDAT_COMMS_OP:-}" ] || { AgentsContextFrontTableAudienceInto noteAudience "$MDAT_COMMS_OP" ; [ "$noteAudience" != coordinator ] ; } || noteRun=", which magic-coordinator runs with --client-operation-run,"
 				## A name the members and the coordinator share is the coordinator's own when its session runs it.
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-				local noteActing="" ; AgentsToolsActingMemberInto noteActing
+				AgentsToolsActingMemberInto noteActing
 				[ "$noteActing" = magic-coordinator ] && noteRun=", which magic-coordinator runs with --client-operation-run,"
 				printf ' -- this call is on our own organisation’s side, where %s has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation%s or for a client:<addressee> address' "$1" "$noteRun"
 			fi
@@ -273,7 +270,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	## magic-team's own scope IS the shared scope -- labelling it `member` would lie.
 	if [ -n "$memberName" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsSide "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
+		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_BOT_TOKEN )" 2> /dev/null )" || :
 		if [ -n "$resolvedToken" ] ; then
 			printf 'member-bot-token %s\n' "$resolvedToken"
 			return 0
@@ -281,7 +278,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	fi
 	! AgentsToolsCommsClientSide "$memberName" || return 1
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	resolvedToken="$( AgentsToolsConfigOption magic-team --select SLACK_BOT_TOKEN 2>/dev/null )" || :
+	resolvedToken="$( AgentsToolsConfigOption magic-team --select SLACK_BOT_TOKEN 2> /dev/null )" || :
 	if [ -z "$resolvedToken" ] ; then
 		return 1
 	fi
@@ -321,7 +318,7 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	if [ -n "$memberName" ] && [ "$memberName" != "<none>" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsSide "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-		resolvedDomain="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_WORKSPACE_DOMAIN )" 2>/dev/null )" || :
+		resolvedDomain="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_WORKSPACE_DOMAIN )" 2> /dev/null )" || :
 		if [ -n "$resolvedDomain" ] ; then
 			printf '%s\n' "$resolvedDomain"
 			return 0
@@ -329,14 +326,14 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 	fi
 	! AgentsToolsCommsClientSide "$memberName" || return 0
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	resolvedDomain="$( AgentsToolsConfigOption magic-team --select SLACK_WORKSPACE_DOMAIN 2>/dev/null )" || :
+	resolvedDomain="$( AgentsToolsConfigOption magic-team --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :
 	[ -z "$resolvedDomain" ] || printf '%s\n' "$resolvedDomain"
 }
 ## Which Slack a call used and where from, for an error, so a missing conversation is not read as a missing bot.
 AgentsToolsCommsSlackWhere(){ ## acting member
+	local whereDomain="" whereOwn=""
 	## The invited member's own settings are read below; the include that answers where they are is taken here, not hoped for.
 	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
-	local whereDomain="" whereOwn=""
 	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || :
 	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere): said where the call reads its own at all.
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
@@ -374,7 +371,7 @@ AgentsToolsCommsSlackTransportRetry(){ ## the curl output, the api method
 AgentsToolsCommsSlackRateLimitWait(){ ## response body (empty where it went to a file), what was called, identity
 	local rateStatus="" rateWait=""
 	## Header lines end in CR LF, as curl writes them; the CR is not part of the status.
-	rateStatus="$( awk '/^HTTP\// { statusWord = $2 ; sub(/\r$/, "", statusWord) ; } END { print statusWord ; }' "$rateHeaderFile" 2>/dev/null )"
+	rateStatus="$( awk '/^HTTP\// { statusWord = $2 ; sub(/\r$/, "", statusWord) ; } END { print statusWord ; }' "$rateHeaderFile" 2> /dev/null )"
 	if [ "$rateStatus" != "429" ] ; then
 		case "$1" in *'"error":"ratelimited"'*) ;; *) return 1 ;; esac
 	fi
@@ -383,7 +380,7 @@ AgentsToolsCommsSlackRateLimitWait(){ ## response body (empty where it went to a
 		rateLimitReason="$2 rate-limited under $3 identity: Slack still refused after $rateAttemptMax attempts, each waiting out its Retry-After"
 		return 2
 	fi
-	rateWait="$( LC_ALL=C awk 'tolower($1) == "retry-after:" { waitWord = $2 ; sub(/\r$/, "", waitWord) ; } END { print waitWord ; }' "$rateHeaderFile" 2>/dev/null )"
+	rateWait="$( LC_ALL=C awk 'tolower($1) == "retry-after:" { waitWord = $2 ; sub(/\r$/, "", waitWord) ; } END { print waitWord ; }' "$rateHeaderFile" 2> /dev/null )"
 	case "$rateWait" in
 		''|*[!0-9]*) rateWait=1 ;;
 	esac
@@ -406,21 +403,19 @@ AgentsToolsInternOpSlackCallEmitFields(){
 }
 ## One scope's domain from its own user token, else its bot token, never another scope's.
 AgentsToolsCommsSlackResolveWorkspaceForScope(){
-	local scopeMember="$1"
-	local scopeToken=""
+	local scopeMember="$1" scopeToken="" scopeHeader scopeUrl="" scopeRc=0
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
-	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2>/dev/null )" || :
+	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2> /dev/null )" || :
 	if [ -z "$scopeToken" ] ; then
-		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
+		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2> /dev/null )" || :
 	fi
 	if [ -z "$scopeToken" ] ; then
 		return 2
 	fi
 	## Token on curl's stdin, never argv -- keeps it out of ps.
-	local scopeHeader="Authorization: Bearer $scopeToken"
-	local scopeUrl="" scopeRc=0
-	scopeUrl="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$scopeHeader" 2>/dev/null \
+	scopeHeader="Authorization: Bearer $scopeToken"
+	scopeUrl="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$scopeHeader" 2> /dev/null \
 		| LC_ALL=C awk -v jsonPath=url -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || scopeRc=$?
 	if [ "$scopeRc" != "0" ] || [ -z "$scopeUrl" ] ; then
 		return 1
@@ -441,12 +436,13 @@ AgentsToolsCommsSlackMemberPresent(){ ## member, operation label
 
 ## One conversation, DM or thread read as the member; rc 3 one of the human-owner's DMs read, 4 neither.
 AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>> [--oldest <ts>] [--page-until <epoch>] [--identity-bot] [--raw] | --print-required-scopes
-	local MDSC_CMD='DistroAgentsTools'
+	local pagedPages MDSC_CMD memberName target oldest pretty identityAsBot pageUntil resolved rc channel threadTs resolvedLine targetKey fanOutParty tabChar legIdentity legIndex legOkCount legProvenance legFailReport legMerged legRaw legDm legReason legInfo legRc legDmRc legFmt legFmtRc legTagged legTagRc legPageIndex legPage legSorted apiMethod checkIdentity pagedCallRc awkStatus pageIndex pageBody
+	MDSC_CMD='DistroAgentsTools'
 	if [ "$1" = "--print-required-scopes" ] ; then
 		printf '%s\n' channels:read channels:history groups:read groups:history im:read im:history mpim:read mpim:history im:write
 		return 0
 	fi
-	local memberName="$1"
+	memberName="$1"
 	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "$MDSC_CMD: slack-check: ⛔ ERROR: syntax is <team-member> <magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>> [--oldest <ts>] [--identity-bot] [--raw] -- the acting member is required, since a direct conversation belongs to one identity and the member decides which conversation is read" >&2
@@ -463,13 +459,13 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 			AgentsToolsCommsSlackMemberPresent "$memberName" slack-check || { set +e ; return 1 ; }
 		;;
 	esac
-	local target="$1"
+	target="$1"
 	shift || :
 	if [ -z "$target" ] ; then
 		echo "$MDSC_CMD: slack-check: ⛔ ERROR: target required (magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>)" >&2
 		set +e ; return 1
 	fi
-	local oldest pretty="true" identityAsBot="false" pageUntil=""
+	pretty="true" ; identityAsBot="false" ; pageUntil=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--oldest)
@@ -495,13 +491,11 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 			;;
 		esac
 	done
-	local resolved rc channel threadTs
 	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 	resolved="$( AgentsToolsCommsResolveTargetAddress "$target" "$memberName" )" && rc=0 || rc=$?
 	case "$rc" in
 		0)
 			## Read in the shell: a sed a field adds up over a sweep.
-			local resolvedLine
 			channel="" threadTs=""
 			while IFS= read -r resolvedLine ; do
 				case "$resolvedLine" in
@@ -520,7 +514,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 			set +e ; return 1
 		;;
 		*)
-			local targetKey=""
+			targetKey=""
 			type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
 			targetKey="$( AgentsToolsCommsChannel "${target%%:*}" )" || :
 			if [ -n "$targetKey" ] ; then
@@ -531,7 +525,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 			set +e ; return 1
 		;;
 	esac
-	local fanOutParty=""
+	fanOutParty=""
 	case "$target" in
 		human-owner)
 			case "$channel" in
@@ -541,15 +535,15 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 	esac
 	if [ -n "$fanOutParty" ] ; then
 		echo "## target=$target channel=$fanOutParty (party id -- reads BOTH human-owner DMs, one per identity)"
-		local tabChar=$'\t'
-		local legIdentity legIndex=0
-		local legOkCount=0
-		local legProvenance="" legFailReport="" legMerged="" legRaw=""
-		local pagedPages=()
+		tabChar=$'\t'
+		legIndex=0
+		legOkCount=0
+		legProvenance="" ; legFailReport="" ; legMerged="" ; legRaw=""
+		pagedPages=()
 		for legIdentity in user bot ; do
 			legIndex=$(( legIndex + 1 ))
-			local legDm="" legReason="" legInfo="" legRc=0
-			local legDmRc=0
+			legDm="" ; legReason="" ; legInfo="" ; legRc=0
+			legDmRc=0
 			while true ; do
 				legRc=0
 				legInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
@@ -589,13 +583,13 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 					break
 				fi
 				if [ "$pretty" = "true" ] ; then
-					local legFmt="" legFmtRc=0
+					legFmt="" ; legFmtRc=0
 					legFmt="$( AgentsToolsCommsSlackFormatPagedConversation "$memberName" ${pagedPages[@]+"${pagedPages[@]}"} )" || legFmtRc=$?
 					if [ "$legFmtRc" != "0" ] ; then
 						legReason="the response was read but could not be formatted (the formatter's own error is above)"
 						break
 					fi
-					local legTagged="" legTagRc=0
+					legTagged="" ; legTagRc=0
 					legTagged="$( LC_ALL=C awk -v dmId="$legDm" -v legIndex="$legIndex" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegTag.awk" <<< "$legFmt" )" || legTagRc=$?
 					if [ "$legTagRc" != "0" ] ; then
 						legReason="the response was read and formatted but could not be tagged with its own DM for the merge"
@@ -604,7 +598,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 					[ -z "$legTagged" ] || legMerged="$legMerged$legTagged"$'\n'
 				else
 					## One marker a page, so a later page's message 0 does not overwrite an earlier one's.
-					local legPageIndex=1 legPage
+					legPageIndex=1
 					for legPage in ${pagedPages[@]+"${pagedPages[@]}"} ; do
 						legRaw="$legRaw## dm=$legDm identity=$legIdentity (this DM's own raw API response, page $legPageIndex, follows)"$'\n'"$legPage"$'\n'
 						legPageIndex=$(( legPageIndex + 1 ))
@@ -625,7 +619,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 		if [ "$pretty" = "true" ] ; then
 			if [ -n "$legMerged" ] ; then
 				## Each stage is tested on its own and decides the verdict: a failed sort or render is never reported as DMs read.
-				local legSorted=""
+				legSorted=""
 				legSorted="$( LC_ALL=C sort -t "$tabChar" -k1,1 -k2,2n -k3,3n <<< "${legMerged%$'\n'}" )" || {
 					echo "$MDSC_CMD: slack-check: ⛔ ERROR: the DM lines read could not be sorted into one chronological conversation (sort rc=$?). Nothing was printed as the conversation, and nothing is concluded from this call." >&2
 					set +e ; return 1
@@ -650,24 +644,24 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 		set +e ; return 4
 	fi
 	echo "## target=$target channel=$channel"
-	local apiMethod
 	if [ -n "$threadTs" ] ; then
 		apiMethod="conversations.replies"
 	else
 		apiMethod="conversations.history"
 	fi
 	echo "# $MDSC_CMD: slack-check: GET $apiMethod channel=$channel${threadTs:+ ts=$threadTs}${oldest:+ oldest=$oldest} (read whole, not one page)" >&2
-	local checkIdentity="user"
+	checkIdentity="user"
 	if [ "$identityAsBot" = "true" ] ; then
 		checkIdentity="bot"
 	fi
-	local pagedPages=() pagedCallRc=0
+	pagedCallRc=0
+	pagedPages=()
 	AgentsToolsCommsSlack "$memberName" "$apiMethod" "$channel" "$checkIdentity" \
 		"$threadTs" "$oldest" "slack-check" "$pageUntil" "" || pagedCallRc=$?
 	if [ "$pagedCallRc" != "0" ] ; then
 		set +e ; return 1
 	fi
-	local awkStatus=0 pageIndex=1 pageBody
+	awkStatus=0 ; pageIndex=1
 	if [ "$pretty" = "true" ] ; then
 		## No marker lines here: the formatter parses each line as a body.
 		AgentsToolsCommsSlackFormatPagedConversation "$memberName" ${pagedPages[@]+"${pagedPages[@]}"} || awkStatus=$?
@@ -686,17 +680,17 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 }
 ## Dispatched in the sourcing process: calling the dispatcher again would parse it all twice.
 AgentsToolsCommsSlackRun(){ ## arguments as the case below takes them
-case "$1" in
-	--intern-op-slack-call)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpSlackCall.exec.include"
-	;;
-	--intern-op-slack-check-scopes)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpSlackCheckScopes.exec.include"
-	;;
-	## Any other name, a Slack operation this file does not implement included: reported, never swallowed.
-	*)
-		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-		set +e ; return 1
-	;;
-esac
+	case "$1" in
+		--intern-op-slack-call)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpSlackCall.exec.include"
+		;;
+		--intern-op-slack-check-scopes)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpSlackCheckScopes.exec.include"
+		;;
+		## Any other name, a Slack operation this file does not implement included: reported, never swallowed.
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+			set +e ; return 1
+		;;
+	esac
 }

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.DispatcherSchedule.decl.include -- the schedule's flags, setters, steps and autorun, for functions only.
 ## Settings and flags: MAGIC.md, "The schedule include". Instants are epochs, in integer arithmetic.
@@ -1405,11 +1404,11 @@ AgentsToolsDispatcherScheduleReflectionsFromSession(){
 		awk 'NR > 1 && $0 != ""' "$rfsKept" ; return 0
 	fi
 	rfsList="$( find "$MDAT_DATA_ROOT/inboxes" -type f -name 'reflection-*.md' -exec grep -h -E '^from-session: ' {} + 2> /dev/null )" || :
-	rfsMark="$( mktemp "$rfsKept.XXXXXX" 2>/dev/null )" || :
+	rfsMark="$( mktemp "$rfsKept.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$rfsMark" ] ; then
-		{ printf 'stamp:- fields:from-session\n' ; [ -z "$rfsList" ] || printf '%s\n' "$rfsList" ; } > "$rfsMark" 2>/dev/null \
-			&& [ "$rfsMark" -nt "$MDAT_DATA_ROOT/inboxes" ] && mv -f "$rfsMark" "$rfsKept" 2>/dev/null || :
-		rm -f "$rfsMark" 2>/dev/null || :
+		{ printf 'stamp:- fields:from-session\n' ; [ -z "$rfsList" ] || printf '%s\n' "$rfsList" ; } > "$rfsMark" 2> /dev/null \
+			&& [ "$rfsMark" -nt "$MDAT_DATA_ROOT/inboxes" ] && mv -f "$rfsMark" "$rfsKept" 2> /dev/null || :
+		rm -f "$rfsMark" 2> /dev/null || :
 	fi
 	[ -z "$rfsList" ] || printf '%s\n' "$rfsList"
 }

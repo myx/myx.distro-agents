@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpBoardUpsertMoveEdit.exec.include -- the --intern-op-board-upsert-move-edit op, dot-sourced for $1/$@/$MDSC_CMD.
 
@@ -105,7 +104,7 @@ case "$1" in
 							fi
 							if [ "$headerName" = "approved-by" ] ; then
 								local approvedShape='^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\)$'
-							if [[ ! $headerValue =~ $approvedShape ]] ; then
+								if [[ ! $headerValue =~ $approvedShape ]] ; then
 									echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --header:$headerOp:approved-by: value must match '<team-member> (<session-id>, <date-time>)' (ISO UTC date-time, suffix Z): $headerValue" >&2
 									set +e ; return 1
 								fi

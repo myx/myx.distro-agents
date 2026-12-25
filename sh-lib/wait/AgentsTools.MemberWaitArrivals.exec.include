@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitArrivals.exec.include -- what a RECEIVED wait returns: each hit with its reply address, the owed replies, the sender marks, the order and the last ts. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		local waitNowLine waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile waitHitLine waitHitMode waitHitConv waitAddrInvocation="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitReplyAddress.awk"
-		local owedFiles=() owedHit owedIndex owedInboxMember owedInboxFolder owedInboxName owedInboxLine owedInboxBase owedInboxLines owedInboxAddr owedInboxUser owedInboxText owedInboxState owedInboxRead owedInboxHaveBase owedInboxBound owedInboxEpoch owedInboxNoted=""
-		local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderIndex="" waitSenderKept=" "
-		local waitChatGiven="$waitDir/chat.given" waitGivenHits="" waitGivenRc waitInboxLine="" waitCutOne
+				local waitNowLine waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile waitHitLine waitHitMode waitHitConv waitAddrInvocation="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitReplyAddress.awk"
+				local owedFiles=() owedHit owedIndex owedInboxMember owedInboxFolder owedInboxName owedInboxLine owedInboxBase owedInboxLines owedInboxAddr owedInboxUser owedInboxText owedInboxState owedInboxRead owedInboxHaveBase owedInboxBound owedInboxEpoch owedInboxNoted=""
+				local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderIndex="" waitSenderKept=" "
+				local waitChatGiven="$waitDir/chat.given" waitGivenHits="" waitGivenRc waitInboxLine="" waitCutOne
 				## Every message carries its reply address, else it is answered at the top of a conversation, never in its thread.
 				type AgentsToolsMemberWaitAddressConvInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitAddressConvInto.decl.include"
 				for waitHit in $waitHits ; do
@@ -96,7 +95,7 @@
 						waitHitIndex="${waitHit%%=*}"
 						waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
 						case "$waitHitKind" in slack|channel|thread|dms|mentions|replies) ;; *) continue ;; esac
-						for waitSenderId in $( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/ && ! ( $3 in senderSeen ) { senderSeen[$3] ; if ( ++senderCount <= 8 ) { print $3 ; } ; }' "$waitDir/addr.$waitHitIndex" 2> /dev/null ) ; do
+						for waitSenderId in $( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderIds.awk" "$waitDir/addr.$waitHitIndex" 2> /dev/null ) ; do
 							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
 							case "$waitSenderKept" in *" $waitSenderId "*) continue ;; esac
 							## The mark record and scope, looked up in the kept index read once above, never a per-sender walk of the contacts.
@@ -218,7 +217,7 @@
 					for waitHit in $waitHits ; do
 						waitHitIndex="${waitHit%%=*}"
 						case "${waitHit#*=}" in slack:*|tagged:*) ;; *) continue ;; esac
-						waitLastTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( newestStamp == "" || $1 + 0 > newestStamp + 0 ) { newestStamp = $1 ; } ; } END { if (newestStamp != "") print newestStamp; }' "$waitDir/now.$waitHitIndex" )"
+						waitLastTs="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitNewestTs.awk" "$waitDir/now.$waitHitIndex" )"
 						type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 						[ -z "$waitLastTs" ] || AgentsToolsSessionChatPointerSet "$collectKey" "collect:$memberName:${waitHit#*=}" "$waitLastTs"
 					done

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.PermissionRecord.decl.include -- the refusal record and grants-file formats, and the session store they live in.
@@ -61,7 +60,7 @@ AgentsToolsPermissionSessionDir(){ ## session id
 	local sessionDir=""
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionFolderInto sessionDir "$MMDAPP" "${1:-}" || return 1
-	mkdir -p "$sessionDir" 2>/dev/null || return 1
+	mkdir -p "$sessionDir" 2> /dev/null || return 1
 	printf '%s' "$sessionDir"
 }
 
@@ -95,7 +94,7 @@ AgentsToolsPermissionRefusalRecordInto(){ ## variable, refusal id, session id (m
 ## A new reference id with a prefix (pass-, set-), or rc 1.
 AgentsToolsPermissionNewRef(){ ## prefix
 	local refUuid
-	refUuid="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
+	refUuid="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
 	[ -n "$refUuid" ] || return 1
 	printf '%s%s' "$1" "$refUuid"
 }

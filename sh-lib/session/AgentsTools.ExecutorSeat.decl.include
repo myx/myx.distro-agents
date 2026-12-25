@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ExecutorSeat.decl.include -- who chairs a session: the member the call is made as, the session it names, and the member

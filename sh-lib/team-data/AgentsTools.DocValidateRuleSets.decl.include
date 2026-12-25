@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DocValidateRuleSets.decl.include -- the rule sets of the document validator whose rules are code: routine, document, epic.

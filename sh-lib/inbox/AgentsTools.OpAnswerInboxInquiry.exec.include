@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpAnswerInboxInquiry.exec.include -- the operation `--answer-inbox-inquiry`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 ## One act answers one open inquiry of the calling member's own inbox: the answer is written as one new inquiry into the inbox of the

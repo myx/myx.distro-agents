@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWait.decl.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "Harness tools". A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
@@ -118,10 +117,8 @@ AgentsToolsMemberWaitFolderEnd(){
 	[ -z "${waitNapPointer:-}" ] || rm -f "$waitNapPointer" 2> /dev/null
 	if [ -n "${waitDirKept:-}" ] ; then
 		rm -f "$waitStateDir/work.$memberName/.held" 2> /dev/null
-	elif [ -n "${waitDetachedTask:-}" ] ; then
-		## A probe detached at the bound still writes into this directory, so the detached task cleans up once it ends.
-		:
-	else
+	## A probe detached at the bound still writes into this directory, so the detached task cleans up once it ends.
+	elif [ -z "${waitDetachedTask:-}" ] ; then
 		rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$memberName.${waitDir##*.}" 2> /dev/null
 	fi
 	return 0

@@ -7,7 +7,7 @@
 ## A product with no record has the title of its card for its name, or its id where it has no card. With `-v mapMode=yes` the rows of the map follow, a row for each pair, by product: `projprod <project id> <product id>`
 ## and `prodcontact <product id> <contact id> <tier>`.
 function flushRecord(   entryCount, entryList, entryAt, scopeWord ) {
-	if ( isPersonFile ) {
+	if ( personFile ) {
 		if ( personId != "" ) {
 			entryCount = split( personScopes, entryList, "," ) ;
 			for ( entryAt = 1 ; entryAt <= entryCount ; entryAt++ ) {
@@ -17,12 +17,12 @@ function flushRecord(   entryCount, entryList, entryAt, scopeWord ) {
 				knownSet[ scopeWord ] = 1 ;
 			}
 		}
-	} else if ( recordId != "" ) { nameOfId[ recordId ] = ( recordName != "" ? recordName : recordId ) ; summaryOfId[ recordId ] = ( recordSummary != "" ? recordSummary : "-" ) ; confluenceOfId[ recordId ] = ( recordConfluence != "" ? recordConfluence : "-" ) ; jiraOfId[ recordId ] = ( recordJira != "" ? recordJira : "-" ) ; recordedSet[ recordId ] = 1 ; }
+	} else if ( recordId != "" ) { idName[ recordId ] = ( recordName != "" ? recordName : recordId ) ; idSummary[ recordId ] = ( recordSummary != "" ? recordSummary : "-" ) ; idConfluence[ recordId ] = ( recordConfluence != "" ? recordConfluence : "-" ) ; idJira[ recordId ] = ( recordJira != "" ? recordJira : "-" ) ; recordedSet[ recordId ] = 1 ; }
 	recordId = "" ; recordName = "" ; recordSummary = "" ; recordConfluence = "" ; recordJira = "" ; personId = "" ; personScopes = "" ;
 }
 FILENAME ~ /^\/dev\/fd\// {
-	if ( NF >= 2 ) { projectsOf[ $2 ] = projectsOf[ $2 ] ( projectsOf[ $2 ] == "" ? "" : "," ) $1 ; inProductSet[ $1 ] = 1 ; knownSet[ $2 ] = 1 ; }
-	else if ( NF == 1 ) { allProjectSet[ $1 ] = 1 ; }
+	if ( NF >= 2 ) { projectsOf[ $2 ] = projectsOf[ $2 ] ( projectsOf[ $2 ] == "" ? "" : "," ) $1 ; heldProject[ $1 ] = 1 ; knownSet[ $2 ] = 1 ; }
+	else if ( NF == 1 ) { projectSet[ $1 ] = 1 ; }
 	next ;
 }
 FILENAME ~ /\/products-cards\.tsv$/ {
@@ -30,7 +30,7 @@ FILENAME ~ /\/products-cards\.tsv$/ {
 	if ( cardField[ 1 ] != "" ) { cardTitle[ cardField[ 1 ] ] = cardField[ 2 ] ; cardPage[ cardField[ 1 ] ] = ( cardField[ 3 ] != "" ? cardField[ 3 ] : "-" ) ; knownSet[ cardField[ 1 ] ] = 1 ; }
 	next ;
 }
-FNR == 1 { flushRecord() ; frontCount = 0 ; isPersonFile = ( FILENAME ~ /\/persons\/[^\/]*$/ ) ; }
+FNR == 1 { flushRecord() ; frontCount = 0 ; personFile = ( FILENAME ~ /\/persons\/[^\/]*$/ ) ; }
 $0 == "---" { frontCount++ ; next ; }
 frontCount != 1 { next ; }
 { gsub( /\t/, " " ) ; }
@@ -46,12 +46,12 @@ END {
 	for ( idKey in recordedSet ) idList[ ++idCount ] = idKey ;
 	for ( idKey in knownSet ) if ( ! ( idKey in recordedSet ) ) { idList[ ++idCount ] = idKey ; unrecordedCount++ ; }
 	for ( idAt = 2 ; idAt <= idCount ; idAt++ ) { heldId = idList[ idAt ] ; backAt = idAt - 1 ; while ( backAt >= 1 && idList[ backAt ] > heldId ) { idList[ backAt + 1 ] = idList[ backAt ] ; backAt-- ; } idList[ backAt + 1 ] = heldId ; }
-	for ( projectName in allProjectSet ) if ( ! ( projectName in inProductSet ) ) noProductCount++ ;
+	for ( projectName in projectSet ) if ( ! ( projectName in heldProject ) ) bareCount++ ;
 	printf "store\tproducts\tpresent\t%d\t%d\n", idCount + 0, unrecordedCount + 0 ;
-	printf "noproduct\t%d\n", noProductCount + 0 ;
+	printf "noproduct\t%d\n", bareCount + 0 ;
 	for ( idAt = 1 ; idAt <= idCount ; idAt++ ) {
 		idKey = idList[ idAt ] ;
-		if ( idKey in recordedSet ) printf "product\t%s\t%s\t%s\t%s\t%s\t%s\trecorded\t%s\t%s\n", idKey, nameOfId[ idKey ], summaryOfId[ idKey ], confluenceOfId[ idKey ], jiraOfId[ idKey ], ( idKey in projectsOf ? projectsOf[ idKey ] : "-" ), ( idKey in accessOf ? accessOf[ idKey ] : "-" ), ( idKey in cardPage ? cardPage[ idKey ] : "-" ) ;
+		if ( idKey in recordedSet ) printf "product\t%s\t%s\t%s\t%s\t%s\t%s\trecorded\t%s\t%s\n", idKey, idName[ idKey ], idSummary[ idKey ], idConfluence[ idKey ], idJira[ idKey ], ( idKey in projectsOf ? projectsOf[ idKey ] : "-" ), ( idKey in accessOf ? accessOf[ idKey ] : "-" ), ( idKey in cardPage ? cardPage[ idKey ] : "-" ) ;
 		else printf "product\t%s\t%s\t-\t-\t-\t%s\tunrecorded\t%s\t%s\n", idKey, ( idKey in cardTitle ? cardTitle[ idKey ] : idKey ), ( idKey in projectsOf ? projectsOf[ idKey ] : "-" ), ( idKey in accessOf ? accessOf[ idKey ] : "-" ), ( idKey in cardPage ? cardPage[ idKey ] : "-" ) ;
 	}
 	if ( mapMode != "yes" ) exit ;

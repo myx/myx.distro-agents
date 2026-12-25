@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.StoreChangedHook.decl.include -- the one handler of the `store-changed` hook. A lower

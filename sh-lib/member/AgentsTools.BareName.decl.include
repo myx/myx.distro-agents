@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BareName.decl.include -- the bare-name gate, AgentsToolsBareName, and nothing

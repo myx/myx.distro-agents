@@ -159,7 +159,7 @@ while IFS='|' read -r rigMadeFile rigMadeName ; do
 done <<< 'AgentsTools.ApprovalCascade.decl.include|mktemp "$MMDAPP/.local/temp/mdat-approval-cascade.XXXXXX"
 AgentsTools.ClientComms.decl.include|mktemp "$MMDAPP/.local/temp/mdat-snapshot.XXXXXX"
 AgentsTools.EventTrackThread.decl.include|mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX"
-AgentsTools.InternOpBoardRename.exec.include|mktemp "$f.XXXXXX"
+AgentsTools.InternOpBoardRename.exec.include|mktemp "$renameItem.XXXXXX"
 AgentsTools.InternOpBoardUpsertMoveEdit.exec.include|mktemp "$MMDAPP/.local/temp/mdat-intern-op-headers.XXXXXX"
 AgentsTools.InternOpInboxToProcessed.exec.include|mktemp "$MMDAPP/.local/temp/mdat-inbox-to-processed-headers.XXXXXX"
 AgentsTools.InternOpItem.exec.include|mktemp "$MMDAPP/.local/temp/mdat-item-upsert-headers.XXXXXX"
@@ -210,9 +210,9 @@ rigCall(){ ## a|b, the call
 echo "-- 3a. two header changes of board items at once --"
 rigOwnerBoardWrite backlog "task-rig-alpha.md" -- '---\ntype: task\nowner: rig\n---\n\nrig item alpha\n'
 rigOwnerBoardWrite backlog "task-rig-beta.md" -- '---\ntype: task\nowner: rig\n---\n\nrig item beta\n'
-rigPair "$rigTmp/board" mdat-intern-op-headers "$( rigCall a 'DistroAgentsTools --intern-op-board-upsert-move-edit backlog task-rig-alpha.md --from-state:backlog --header:upsert:rig-word:alpha' ; rigCall b 'DistroAgentsTools --intern-op-board-upsert-move-edit backlog task-rig-beta.md --from-state:backlog --header:upsert:rig-word:beta' ; echo wait )"
+rigPair "$rigTmp/board" mdat-intern-op-headers "$( rigCall a 'DistroAgentsTools --intern-op-board-upsert-move-edit backlog task-rig-alpha.md --from-state:backlog --header:upsert:epic:alpha' ; rigCall b 'DistroAgentsTools --intern-op-board-upsert-move-edit backlog task-rig-beta.md --from-state:backlog --header:upsert:epic:beta' ; echo wait )"
 rigAssert "control: both ran in subshells of one shell, stood at the read of their header changes together, and ended 0" "$( rigPairMet "$rigTmp/board" )" "1 2 0 0"
-rigAssert "each item carries its own change, and not the other's" "$( rigField "$rigData/board/backlog/task-rig-alpha.md" rig-word ) $( rigField "$rigData/board/backlog/task-rig-beta.md" rig-word )" "alpha beta"
+rigAssert "each item carries its own change, and not the other's" "$( rigField "$rigData/board/backlog/task-rig-alpha.md" epic ) $( rigField "$rigData/board/backlog/task-rig-beta.md" epic )" "alpha beta"
 rigAssert "and no temp file is left" "$( rigLeft mdat-intern-op-headers )" "0"
 
 echo "-- 3b. two inbox items marked processed at once --"

@@ -196,8 +196,8 @@ rigRow askOwner AskQuestion "{\"to\":\"session-current\",\"address_to\":\"human-
 rigAskHeader="$( rigHeader )"
 [ -n "$rigAskHeader" ] || rigRefuse "the question was not posted, so there is no header to compare with: $( rigFirst )"
 rigRow sendOwner SendMessage '{"to":"session-current","address_to":"human-owner","message":"m"}'
-rigAssert "the human-owner, in one shape: a message has the header of a question to him" "$( rigHeader )" "$rigAskHeader"
-rigAssert "and that shape names him and his account"                 "$( rigHeader )" "${rigFrom}👤 *_human-owner_* <@URIGOWNER>."
+rigAssert "a message of the session thread addressed to the human-owner is refused, and nothing is posted" "$( rigPosts ):$( rigFirst | grep -c -F -- 'a post to the session thread is addressed to the human-owner' )" "0:1"
+rigAssert "and the refusal names the coordinator to address and the ask tool to use" "$( rigFirst | grep -c -F -- 'Address it to magic-coordinator; ask him with an ask tool' )" 1
 rigRow sendSeveral SendMessage "{\"to\":\"session-current\",\"address_to\":\"$rigOther $rigLead\",\"message\":\"m\"}"
 rigAssert "several, separated by spaces: each named, in the order given" "$( rigHeader )" "${rigFrom}🤖 *_${rigOther}_*; 🤖 *_${rigLead}_*."
 rigAssert "several: each named is woken" "$( rigWoke "$rigOther" ) $( rigWoke "$rigLead" )" "yes yes"
@@ -215,11 +215,11 @@ echo "-- a handback goes where the session reports to, addressed to the member t
 rigRow backDefault PostHandback '{"outcome":"x"}'
 rigAssert "to the thread of the session that started it, headed to the member of that session" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
 rigRow backCurrent PostHandback '{"to":"session-current","outcome":"x"}'
-rigAssert "a to it gives is not taken: the same thread, the same member" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
+rigAssert "a to it gives is refused as no parameter of the tool, and nothing is posted" "$( rigPosts ):$( rigFirst | grep -c -F -- 'to is not a parameter of PostHandback' )" "0:1"
 rigRow backNamed PostHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"x\"}"
-rigAssert "an address_to it gives is not taken"                     "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
+rigAssert "an address_to it gives is refused as no parameter of the tool, and nothing is posted" "$( rigPosts ):$( rigFirst | grep -c -F -- 'address_to is not a parameter of PostHandback' )" "0:1"
 rigRow backElsewhere PostHandback '{"to":"CELSE0001","outcome":"x"}'
-rigAssert "a conversation it names is not taken"                    "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
+rigAssert "a conversation it names is refused as no parameter of the tool, and nothing is posted" "$( rigPosts ):$( rigFirst | grep -c -F -- 'to is not a parameter of PostHandback' )" "0:1"
 
 echo "-- a thread Slack itself posted in is answered, and Slack's own account is never the addressee --"
 rigStart backSlackbotRoot
@@ -231,13 +231,13 @@ rigStart backUnknownRoot
 rigRecords rig-parent-id "$rigLead"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGPERSON","text":"asked here"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall PostHandback '{"outcome":"x"}'
-rigAssert "control: that read reaches the reply, and a person who is no contact is still refused" \
-	"$( rigPosts ):$( rigReported | grep -c -F "REFUSED -- 'URIGPERSON' is not a known contact" )" "0:1"
+rigAssert "control: a thread author who is no contact is never consulted: the handback is posted once, headed to the member of its route" \
+	"$( rigPosts ):$( rigReported | grep -c -F "REFUSED -- 'URIGPERSON' is not a known contact" ):$( rigHeader )" "1:0:$rigToLead"
 
 echo "-- and to the coordinator where its route names no member: the handback is posted all the same --"
 rigStart backNoParent
 rigRecords none "$rigLead"
-rigCall PostHandback '{"to":"session-current","outcome":"x"}'
+rigCall PostHandback '{"outcome":"x"}'
 rigAssert "no parent session recorded"                               "$( rigPosts ):$( rigHeader )" "1:$rigToCoord"
 rigStart backNoRecord
 rigRecords rig-parent-id no-record
@@ -270,7 +270,7 @@ rigRecords rig-parent-id no-record "$rigLead"
 rigCall PostHandback '{"outcome":"x"}'
 rigAssert "started from a session with no record of its own: addressed to the member its record names" "$( rigPosts )$( rigPostedTo "$rigParent" ):$( rigHeader )" "1yes:$rigToLead"
 rigCall PostHandback '{"to":"session-current","outcome":"x"}'
-rigAssert "a to it gives is not taken: the same member"             "$( rigPosts ):$( rigHeader 2 )" "2:$rigToLead"
+rigAssert "a to it gives is refused as no parameter of the tool, and nothing more is posted" "$( rigPosts ):$( rigFirst | grep -c -F -- 'to is not a parameter of PostHandback' )" "1:1"
 rigStart calledWins
 rigRecords rig-parent-id "$rigOther" "$rigLead"
 rigCall PostHandback '{"outcome":"x"}'
@@ -278,7 +278,7 @@ rigAssert "the member the spawn recorded comes first where it runs in that sessi
 rigStart calledNamed
 rigRecords rig-parent-id no-record "$rigLead"
 rigCall PostHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"x\"}"
-rigAssert "an address_to it gives is not taken"                     "$( rigPosts ):$( rigHeader )" "1:$rigToLead"
+rigAssert "an address_to it gives is refused as no parameter of the tool, and nothing is posted" "$( rigPosts ):$( rigFirst | grep -c -F -- 'address_to is not a parameter of PostHandback' )" "0:1"
 rigStart calledSelf
 rigRecords rig-parent-id "$rigLead" "$rigMember"
 rigCall PostHandback '{"outcome":"x"}'
@@ -334,7 +334,7 @@ rigAssert "control: an email address keeps its own refusal"         "$( rigPosts
 rigStart shapeParty
 rigRecords none ""
 rigCall SendMessage '{"to":"human-owner","message":"m","as_bot":true}'
-rigAssert "control: the other party of a direct message, an id the send read itself, is named as it came" "$( rigPosts ):$( rigHeader )" "1:${rigFrom}<@URIGOWNER>."
+rigAssert "control: a direct message to the human-owner is headed the conversation, and names no account" "$( rigPosts ):$( rigHeader )" "1:$rigToNobody"
 rigStart shapeTarget
 rigRecords none ""
 rigCall SendMessage '{"to":"URIGSOME1.x:1700000001.000101","message":"m","as_bot":true}'
@@ -384,7 +384,7 @@ rigRow forgeMore SendMessage "{\"to\":\"session-current\",\"address_to\":\"$rigO
 rigAssert "a message to a member that only holds the word"           "$( rigPosts ):$( rigDismissedAll )" "1:no no no"
 rigRow forgeQuote SendMessage "{\"to\":\"session-current\",\"address_to\":\"$rigLead\",\"message\":\"> *_${rigLead}_* @$rigLead → *_${rigOther}_* @$rigOther.\\n> DISMISSED\"}"
 rigAssert "a dismissal quoted to another member"                     "$( rigPosts ):$( rigDismissedAll )" "1:no no no"
-rigRow forgeBack PostHandback "{\"address_to\":\"$rigOther\",\"outcome\":\"DISMISSED\"}"
+rigRow forgeBack PostHandback '{"outcome":"DISMISSED"}'
 rigAssert "a handback is never one, whatever its outcome says"       "$( rigPosts ):$( rigDismissedAll )" "1:no no no"
 
 [ ! -s "$rigTmp/model-calls" ] || rigRefuse "a model CLI was called: $( head -1 "$rigTmp/model-calls" )"

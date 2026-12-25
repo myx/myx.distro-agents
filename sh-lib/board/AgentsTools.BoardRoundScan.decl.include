@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardRoundScan.decl.include -- the sections of a scan that a round of the board's rules reads: the board's items of the

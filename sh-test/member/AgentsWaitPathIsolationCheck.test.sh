@@ -96,18 +96,18 @@ rigDiff(){ ## got lines, want lines -- `ok`, or what is missing and what is more
 	diffMore="$( LC_ALL=C comm -23 <( printf '%s\n' "$1" ) <( printf '%s\n' "$2" ) | LC_ALL=C tr '\n' ' ' )"
 	if [ -z "$diffMissing$diffMore" ] ; then printf ok ; else printf 'missing [%s] more [%s]' "${diffMissing% }" "${diffMore% }" ; fi
 }
-## The three Slack-shaped helpers live in the Slack piece (S12.1), so every probe that calls one carries it.
-rigPiecesOfKind(){ ## kind -- the pieces a wait with one source of it takes, besides the arm and the core
+## The Slack piece is loaded by a probe at the point it reaches a Slack read, inside the probe's own subshell; only a slack source and a tagged source reach one at their first look.
+rigPiecesOfKind(){ ## kind -- the pieces a wait with one source of it takes while it makes no Slack read, besides the arm and the core
 	case "$1" in
 		file|inbox|board|process|wake) printf '%s' "$rigPieceLocal" ;;
 		slack) printf '%s %s' "$rigPieceSlack" "$rigPieceThreads" ;;
-		ask) printf '%s %s %s %s' "$rigPieceAsk" "$rigPieceSlack" "$rigPieceAskCheck" "$rigPiecesArrived" ;;
-		replies) printf '%s %s' "$rigPieceReplies" "$rigPieceSlack" ;;
-		mentions) printf '%s %s' "$rigPieceMentions" "$rigPieceSlack" ;;
+		ask) printf '%s %s %s' "$rigPieceAsk" "$rigPieceAskCheck" "$rigPiecesArrived" ;;
+		replies) printf '%s' "$rigPieceReplies" ;;
+		mentions) printf '%s' "$rigPieceMentions" ;;
 		tagged) printf '%s %s %s' "$rigPieceMentions" "$rigPieceSlack" "$rigPieceCovered" ;;
-		dms) printf '%s %s' "$rigPieceDms" "$rigPieceSlack" ;;
-		chat) printf '%s %s %s' "$rigPieceChat" "$rigPieceSlack" "$rigPieceCovered" ;;
-		scan) printf '%s %s %s' "$rigPieceChat" "$rigPieceSlack" "$rigPiecesArrived" ;;
+		dms) printf '%s' "$rigPieceDms" ;;
+		chat) printf '%s %s' "$rigPieceChat" "$rigPieceCovered" ;;
+		scan) printf '%s %s' "$rigPieceChat" "$rigPiecesArrived" ;;
 	esac
 }
 rigProbesOfPiece(){ ## piece -- the probe functions it holds
@@ -179,6 +179,7 @@ printf '%s\n' "$rigMethod" >> "$RIG_CURL_LOG"
 case "$rigMethod" in
 	auth.test) printf '{"ok":true,"user_id":"URIGSELF1"}\n' ;;
 	conversations.history|conversations.replies) printf '{"ok":true,"messages":[],"has_more":false}\n' ;;
+	conversations.list) [ -z "${RIG_CURL_ROSTER:-}" ] && printf '{"ok":true}\n' || printf '{"ok":true,"channels":[{"id":"DRIGDM001","is_im":true,"user":"URIGOTHER1"}],"response_metadata":{"next_cursor":""}}\n' ;;
 	*) printf '{"ok":true}\n' ;;
 esac
 RIG_CURL
@@ -208,16 +209,30 @@ export RIG_HELD_LIST
 
 echo "-- 1. the kinds: one wait of each --"
 rigKind(){ ## kind, source
-	local kindName="$1" kindPieces
+	local kindName="$1" kindPieces kindHeld
 	kindPieces="$( rigPiecesOfKind "$kindName" )"
+	kindHeld="$kindPieces" ; [ "$kindName" = slack ] || kindHeld="${kindPieces//$rigPieceSlack/}"
 	rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ; echo "wait-rc=$?" > "$RIG_WAIT_RC" ;'
 	[ -z "${RIG_DEBUG:-}" ] || { echo "== $kindName: $( LC_ALL=C head -1 "$rigTmp/wait.out" ) / $( LC_ALL=C tr '\n' ' ' < "$RIG_WAIT_RC" )" ; LC_ALL=C head -3 "$rigTmp/process.err" | LC_ALL=C cut -c1-250 ; }
 	rigAssert "$kindName: the wait ran, and was not refused for a kind it does not carry" \
 		"$( LC_ALL=C grep -c '^WAIT-RESULT: ' "$rigTmp/wait.out" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'no input source of kind' "$rigTmp/wait.out" "$rigTmp/process.err" | LC_ALL=C awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "1:0"
-	rigAssert "$kindName: it sourced the arm, the core and its own pieces, and no other MemberWait*.include" \
+	rigAssert "$kindName: with no Slack read made it sourced the arm, the core and its own pieces, and no other MemberWait*.include: the Slack piece is not loaded where no read needs it" \
 		"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes $kindPieces )" )" ok
-	rigAssert "$kindName: it holds the probe functions of those pieces, and no other" \
-		"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes $kindPieces )" )" ok
+	rigAssert "$kindName: it holds the probe functions of its own piece, and no other" \
+		"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes $kindHeld )" )" ok
+}
+rigKindNeeded(){ ## kind, source, the shell words that bring about a Slack read first, a file to remove after, the pieces that wait takes with the Slack piece
+	local kindName="$1" kindPieces="$5" kindHeld kindRead
+	kindHeld="$( rigPiecesOfKind "$kindName" )"
+	rigProcess "$3"'. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ;'
+	[ -z "$4" ] || rm -f "$4"
+	kindRead="$( LC_ALL=C awk '/^conversations[.](replies|history)$/ { readCount++ ; } END { print ( readCount + 0 > 0 ) ? "read" : "none" ; }' "$RIG_CURL_LOG" )"
+	rigAssert "$kindName: a probe that reaches a Slack read made it, the lazy load being done where the read needs it (control: the fake curl saw a conversation read)" "$kindRead" read
+	[ "$kindRead" = read ] || { echo "        curl calls: $( LC_ALL=C tr '\n' ' ' < "$RIG_CURL_LOG" )" ; LC_ALL=C head -3 "$rigTmp/process.err" | LC_ALL=C cut -c1-250 ; }
+	rigAssert "$kindName: it loaded the Slack piece when its probe reached that read, and sourced the arm, the core and its own pieces besides, no other MemberWait*.include" \
+		"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes $kindPieces )" )" ok
+	rigAssert "$kindName: the Slack piece is loaded inside the probe, so the process holds the probe functions of its own piece, and no other" \
+		"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes $kindHeld )" )" ok
 }
 RIG_WAIT_OUT="$rigTmp/wait.out"
 RIG_WAIT_RC="$rigTmp/wait.rc"
@@ -236,24 +251,31 @@ rigKind dms "dms:$rigMember"
 rigKind chat "chat:rig-session-1"
 rigKind scan "scan:permission-escalation"
 
+echo "-- 1b. the lazy load: where a probe reaches a Slack read it loads the Slack piece there, and only there --"
+rigAskPending="$rigTmp/ws/.local/agents/pending/rig-ask-002.md"
+rigKindNeeded ask "ask:rig-ask-002" 'printf "status: reply-pending\nchannel: CRIG00001\nquestion-ts: 1700000001.000100\nthread-ts: 1700000001.000100\naddressees: URIGADDR1\nkind: question\n# Thread\n" > "$MMDAPP/.local/agents/pending/rig-ask-002.md" ;' "$rigAskPending" "$rigPieceAsk $rigPieceAskCheck $rigPieceSlack"
+rigKindNeeded replies "replies:rig-session-2" '. "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/session/AgentsTools.OwnPosts.decl.include" ; AgentsOwnPostsAdd rig-session-2 "CRIG00001:1700000001.000100 1700000001.000100 - - - 0 - 0" ;' "" "$rigPieceReplies $rigPieceCovered $rigPieceSlack"
+rigKindNeeded dms "dms:$rigMember" 'export RIG_CURL_ROSTER=1 ;' "" "$rigPieceDms $rigPieceSlack"
+rigKindNeeded chat "chat:rig-session-1" 'export MDAT_SESSION_THREAD=CRIG00001:1700000001.000100 ;' "" "$rigPieceChat $rigPieceCovered $rigPieceSlack"
+
 echo "-- 2. the floor of a session --"
 rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-default --wait-session-id rig-floor-1 --wait-source "file:'"$rigTmp"'/quiet.txt" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ;'
 [ -z "${RIG_DEBUG:-}" ] || LC_ALL=C grep -m3 -e '^# waited' -e '^WAIT-RESULT' "$RIG_WAIT_OUT"
 ## A wait's floor is its routine's `wait-sources:`, and this session runs no routine: it holds the source its call names and what is
 ## addressed to the run (the replies to its posts, its session chat). The member's DMs and mentions are no part of it (AgentsWaitFloorByRoutineCheck).
-rigAssert "a wait of a file source in a session with no routine: the arm, the core, Local, Replies and Slack, and no other" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" $rigPiecesStored )" )" ok
+rigAssert "a wait of a file source in a session with no routine and no Slack read made: the arm, the core, Local and Replies, and no other: the Slack piece is not loaded where no read needs it" \
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" $rigPiecesStored )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
-	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
+	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" )" )" ok
 
 echo "-- 3. the callers that source a piece of the wait --"
 rigProcess '. "$1" ; set +e ; . "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" ; AgentsToolsPendingReplyRecords '"$rigMember"' ;'
 RIG_POLLOWN_LOG="$rigTmp/sourced.pollown.log"
 cp "$RIG_SOURCED_LOG" "$RIG_POLLOWN_LOG"
-rigAssert "AgentsToolsPendingReplyRecords: the core, the Ask piece and the Slack piece it needs, and no other; never the arm file" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles no "$rigPieceAsk" "$rigPieceSlack" )" )" ok
-rigAssert "and it holds the ask probe and the Slack probes, and no other" \
-	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceAsk" "$rigPieceSlack" )" )" ok
+rigAssert "AgentsToolsPendingReplyRecords: the Ask piece alone while it makes no ask read, so neither the core nor the Slack piece is loaded before a read needs it; never the arm file" \
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigSorted "$rigPieceAsk" )" )" ok
+rigAssert "and it holds the ask probe, and no other" \
+	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceAsk" )" )" ok
 
 rigHas(){ ## haystack, needle -- yes or no
 	case "$1" in *"$2"*) printf yes ;; *) printf no ;; esac

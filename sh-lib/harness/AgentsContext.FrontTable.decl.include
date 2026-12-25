@@ -199,7 +199,7 @@ DistroAgentsSession	--set-session-chapter	AgentExecutorTools
 DistroAgentsSession	--set-session-topic	AgentExecutorTools
 DistroAgentsDispatcher	--list-session-runs	AgentExecutorTools'
 
-agentsFrontJsonOps="--slack-delete-message --slack-send-message --upsert-inbox-inquiry --wait-for-input"
+agentsFrontJsonOps="--readback-escalation --settle-pending-reply --slack-delete-message --slack-send-message --upsert-inbox-inquiry --wait-for-input"
 
 ## Whether the call is a name of this tool file: the name is the first word, or the one after `--mdat-output-format json`. Says nothing.
 AgentsContextFrontTable(){ ## entry function name, arguments...

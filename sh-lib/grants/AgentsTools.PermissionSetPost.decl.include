@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.PermissionSetPost.decl.include -- the permission set post (sh-lib/templates/permission-set.post.format.md): filled,
@@ -76,7 +75,7 @@ AgentsToolsPermissionSetThreadShown(){ ## member, thread `<channel>:<ts>`
 	local shownDomain="" shownTs="${2#*:}"
 	case "$2" in ?*:?*) ;; *) return 0 ;; esac
 	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
-	shownDomain="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2>/dev/null )" || :
+	shownDomain="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2> /dev/null )" || :
 	case "$shownDomain" in
 		*.*) printf '[thread](https://%s/archives/%s/p%s)' "$shownDomain" "${2%%:*}" "${shownTs//./}" ;;
 		*) printf '`%s`' "$2" ;;
@@ -115,7 +114,7 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 	done < <(
 		while IFS= read -r postLine ; do
 			[ -n "$postLine" ] || continue
-			AgentsToolsPermissionEntrySplit "$postLine" permission-set-request 2>/dev/null || continue
+			AgentsToolsPermissionEntrySplit "$postLine" permission-set-request 2> /dev/null || continue
 			printf '%s\t%s\t%s\n' "$permEntryTool" "$( AgentsToolsPermissionSetShown "$postPlaces" "$permEntryTarget" )" "$( AgentsToolsPermissionSetLookup "$postPurposes" "$permEntryTarget" )"
 		done <<< "$postExtra" | AgentsToolsPermissionSetGroup
 	)
@@ -131,7 +130,7 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 	done < <(
 		while IFS= read -r postLine ; do
 			[ -n "$postLine" ] || continue
-			AgentsToolsPermissionEntrySplit "${postLine%%$'\t'*}" permission-set-request 2>/dev/null || continue
+			AgentsToolsPermissionEntrySplit "${postLine%%$'\t'*}" permission-set-request 2> /dev/null || continue
 			printf '%s\t%s\t%s\n' "$permEntryTool" "$( AgentsToolsPermissionSetShown "$postPlaces" "$permEntryTarget" )" "${postLine#*$'\t'}"
 		done <<< "$postHeld" | AgentsToolsPermissionSetGroup
 	)
@@ -141,7 +140,7 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 	## and its names are enough; with none, a longer text stands in for it: the description
 	## the spawner gave for the dispatch, else the task's own text.
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
-	postTaskFile="$( AgentsToolsItemDecisions "$postItem" 2>/dev/null )" || :
+	postTaskFile="$( AgentsToolsItemDecisions "$postItem" 2> /dev/null )" || :
 	postTask="$( AgentsToolsTaskText "$postTaskFile" )"
 	for postName in "$( AgentsToolsTaskTextValue "$postTask" item )" "$( AgentsToolsTaskTextValue "$postTask" dispatch )" ; do
 		[ -z "$postName" ] || postNames="$postNames${postNames:+ · }\`$postName\`"

@@ -226,7 +226,7 @@ rigServe recv-number '{"calls":5}'
 rigAssert "calls a number: the refusal names the value" "$( grep -c -F 'It received calls as a value that is no list: 5.' "$rigTmp/recv-number.out" )" "1"
 rigAssert "calls an empty list: the refusal says so (the empty list of the row above, read again)" "$( grep -c -F 'It received calls as an empty list.' "$rigTmp/shape-empty.out" )" "1"
 rigServe recv-badlist '{"calls":[{"tool":"Read"}'
-rigAssert "arguments that do not parse as one JSON object: the refusal says no calls key was read, or that the arguments are no object" "$( grep -c -F 'It received no "calls" key, or arguments that are not one JSON object.' "$rigTmp/recv-badlist.out" )" "1"
+rigAssert "arguments that do not parse as one JSON object: the refusal says no calls key was read, or that the arguments are no object" "$( grep -c -F 'It received no "calls" key, or arguments that are not one JSON object (25 characters: {"calls":[{"tool":"Read"}).' "$rigTmp/recv-badlist.out" )" "1"
 rigServe recv-object '{"calls":{"foo":1}}'
 rigAssert "calls one object that is no call: refused as a call with no tool, naming its key" "$( grep -c -F 'ERROR: BatchTools: call 1 names no tool. It holds the keys foo.' "$rigTmp/recv-object.out" )" "1"
 rigServe recv-nokeys '{"calls":[1,2]}'

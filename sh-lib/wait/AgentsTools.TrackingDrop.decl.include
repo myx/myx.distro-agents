@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TrackingDrop.decl.include -- what the tooling posted itself is no input to the member it concerns. The reads that decide whether something is

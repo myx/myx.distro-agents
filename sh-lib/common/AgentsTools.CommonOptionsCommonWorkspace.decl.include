@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.CommonOptionsCommonWorkspace.decl.include -- the workspace --select-workspace names, read only by a call that names one. Sourced, never run.
 

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpUpsertInboxInquiry.exec.include -- the operation `--upsert-inbox-inquiry`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 ## An inquiry into any member's inbox, from the caller: --from-member names the acting

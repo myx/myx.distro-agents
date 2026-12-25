@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.AtlassianRequest.decl.include -- the one authenticated Atlassian request, and the checks every operation makes of its arguments: once each, a number, a URL value.
@@ -13,7 +12,6 @@
 AgentsToolsAtlassianRequest() {
 	local actingMember="$1" productName="$2" methodName="$3" pathText="$4" callContext="$5" jsonBody="$6" attachFile="${7:-}" keyPrefix siteHost userEmail apiToken credentialScope="" siteEnvName userEnvName apiEnvName missingKeys="" configNewline=$'\n' curlArgs=() curlOut curlRc=0 httpStatus responseBody
 	## curl -F reads ; , and a double quote in its value as its own syntax.
-
 	case "$attachFile" in
 		*';'*|*','*|*'"'*)
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$callContext: an attachment path may not hold ; , or a double quote: $attachFile" >&2

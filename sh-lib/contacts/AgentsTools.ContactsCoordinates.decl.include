@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsCoordinates.decl.include -- a contact's coordinates: the Slack team each belongs to, and a coordinate checked before it is stored.

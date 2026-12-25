@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DutyBatch.decl.include -- a member's duty batch, kept outside the agent so any duty of that member resumes it.

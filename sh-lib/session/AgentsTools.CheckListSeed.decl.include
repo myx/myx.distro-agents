@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.CheckListSeed.decl.include: the executor's CheckList, seeded by the spawner before its first turn. Definitions only.
 ## A source states its steps as `- ` items under its `## Formal task` heading, an epic states a feature's open work as its numbered items, a routine states its
@@ -69,7 +68,7 @@ AgentsToolsCheckListRoutineSteps(){ ## session id, spawn id, the member names (a
 ## with it: `step` for an item named in the third argument, a step of the routine in force, and `parent` for every other, since whoever asked
 ## for the spawn named it. An item the list already holds keeps the source it has. Prints how many it added.
 AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names (a line each, may be empty)
-	local seedFolder seedTemp seedHeld="" seedLine seedAdded=0 seedSteps="${3:-}" seedFile="" seedAddedText=""
+	local seedFolder seedTemp seedHeld="" seedLine seedAdded=0 seedFile="" seedAddedText=""
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto seedFolder "$1" || :
 	seedFolder="${seedFolder%/*}"
@@ -99,7 +98,7 @@ AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names
 	## The source of each item, marked from the list as it now stands: a step of the routine in force is `step`, and
 	## every item of the brief, the epic and the arguments is `parent`, since whoever asked for the spawn gave them.
 	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
-	AgentsToolsCheckListSourcesMark "$seedFile" "$seedSteps" "$seedAddedText" 2> /dev/null || :
+	AgentsToolsCheckListSourcesMark "$seedFile" "${3:-}" "$seedAddedText" 2> /dev/null || :
 	printf '%s\n' "$seedAdded"
 }
 

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineLock.decl.include -- the lock of a routine's own document, for every routine: the spawner takes and
@@ -657,14 +656,14 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 		}
 		lockTarget="$( AgentsToolsInboxPlaceNotePath "$takeMember" "$takeNote" )"
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-		originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
+		originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 		if [ -n "$originUrl" ] ; then
-			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 		fi
 		## Ahead of item-upsert's own read-back: refuse a conflicted copy, resync, refuse again, refuse a non-head copy.
 		if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
 			lockRelPath="${lockTarget#"$repoRoot"/}"
-			lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
+			lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
 			case "$lockRelPath" in
 				/*|'')
 					echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $takeOp: LOCK_UNCHECKABLE -- the lock note does not resolve inside the board checkout $repoRoot" >&2
@@ -764,12 +763,12 @@ AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 				--commit-message "* advance.routine: update, unlock" \
 				--context "$closeOp" || return 1
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-			originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
+			originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 			if [ -n "$originUrl" ] ; then
-				repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+				repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 			fi
 			if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
-				lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
+				lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
 				## THE PUSH IS THE STORE'S THREAD'S: one request on the queue that already serialises this checkout's commits and pushes.
 				type AgentsToolsTeamDataThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include"
 				pushOut="$( AgentsToolsTeamDataThreadRequestAsk push "$lockBranch" )" || pushRc=$?

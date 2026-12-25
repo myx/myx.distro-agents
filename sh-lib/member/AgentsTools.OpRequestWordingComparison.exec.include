@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpRequestWordingComparison.exec.include -- the --request-wording-comparison operation of AgentTestingTools.fn.sh: one

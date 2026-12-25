@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpMarkInboxProcessed.exec.include -- the operation `--mark-inbox-processed`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 ## Any member marks its own inbox item handled: `processed-at` stamped, and the item moved

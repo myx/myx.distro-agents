@@ -32,6 +32,8 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigCache" "$rigWs/.local/temp" || exit 1
 
 . "$rigInclude"
+## The pusher loads the session comms where its gate is not defined, and that load would replace the stub below.
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include" || exit 1
 
 ## Every call from here is the rig workspace's, never the one the check was started in.
 MMDAPP="$rigWs"

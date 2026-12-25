@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.UsageLimit.decl.include -- a run that the provider refused or blocked, and why: the API usage

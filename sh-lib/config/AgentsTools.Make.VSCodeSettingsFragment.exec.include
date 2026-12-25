@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Make.VSCodeSettingsFragment.exec.include -- the `.code-workspace`

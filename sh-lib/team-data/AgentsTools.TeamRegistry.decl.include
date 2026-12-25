@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TeamRegistry.decl.include -- where the team's data lives, and the member index.
 ##
 ## TWO PLACES, NEVER A THIRD ():
-
 ##   $MMDAPP/.local/agents/              ALL of a workspace's own data: its member
 ##                                       registry, its grants and tags, its indices.
 ##   $HOME/.agents/magic-team/           ONLY the machine-wide directory of what exists
@@ -14,7 +12,6 @@
 ##                                       workspaces, and which workspaces publish grants.
 ## The vendor link folders ($HOME/.claude/skills, $HOME/.agents/skills,
 ## $HOME/.copilot/skills and a workspace's .claude/.agents/skills) are generated from
-
 ## this data for the vendors' clients, and nothing of ours reads them back.
 ##
 ## Files, by function:
@@ -102,7 +99,7 @@ AgentsToolsTeamGrantPointerUpsert(){ ## workspace
 	upsertFile="${HOME:-}/.agents/magic-team/permissions.registry"
 	mkdir -p "${upsertFile%/*}" || return 1
 	upsertLock="$upsertFile.lock"
-	until mkdir "$upsertLock" 2>/dev/null ; do
+	until mkdir "$upsertLock" 2> /dev/null ; do
 		upsertWait=$(( upsertWait + 1 ))
 		[ "$upsertWait" -le 10 ] || return 1
 		sleep 1
@@ -110,7 +107,7 @@ AgentsToolsTeamGrantPointerUpsert(){ ## workspace
 	if [ ! -f "$upsertFile" ] || ! grep -Fxq -- "${1%/}" "$upsertFile" ; then
 		printf '%s\n' "${1%/}" >> "$upsertFile" || upsertRc=1
 	fi
-	rmdir "$upsertLock" 2>/dev/null || :
+	rmdir "$upsertLock" 2> /dev/null || :
 	return "$upsertRc"
 }
 
@@ -139,7 +136,6 @@ AgentsToolsTeamRegistryIndexText(){ ## workspace
 ## workspaces (routing, a spawn, the client sweeps); never written into a workspace. Each
 ## name once.
 AgentsToolsTeamRegistryDirectoryText(){
-	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	local directoryRoot="" directoryShared directoryHomes directoryEntry directoryFolder
 	local directoryMember directoryWorkspace directoryKind directoryRelative directoryRest
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
@@ -182,7 +178,6 @@ AgentsToolsTeamRegistryDirectoryText(){
 ## where it is one, else the one another workspace publishes. rc 1, nothing printed, when
 ## no workspace publishes it or its directory is not on this machine.
 AgentsToolsTeamRegistryDirectory(){ ## member
-	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	local directoryRoot="" directoryFound
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	AgentsToolsMemberWorkspaceRoot directoryRoot "${MMDAPP:-}"
@@ -297,7 +292,6 @@ AgentsToolsTeamRegistryIndexWrite(){ ## workspace
 			writeRc=1 ; continue
 		fi
 		[ -L "$writeSlot" ] && [ "$( readlink "$writeSlot" )" = "$writeTarget" ] && continue
-		type AgentsToolsSandboxLinks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include"
 		AgentsToolsLinkMake "$writeTarget" "$writeSlot" || writeRc=1
 	done <<< "$writeText"
 	for writeSlot in "$writeDir/members"/* "$writeDir/members"/.[!.]* ; do

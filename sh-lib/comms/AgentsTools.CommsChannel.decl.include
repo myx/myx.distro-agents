@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CommsChannel.decl.include -- the channel-id abstraction: the comms driver registry, the single
@@ -76,7 +75,6 @@ AgentsToolsCommsChannelDeclares(){ ## [selected project ids]
 		printf '%s\n' "$declRest"
 	done <<< "$declLines"
 }
-
 
 ## The driver words as the channel-id reads them, in preference order. The load guard that reaches this file from
 ## the Slack driver names it, so it must stay a name, and the two checks read the order from it.

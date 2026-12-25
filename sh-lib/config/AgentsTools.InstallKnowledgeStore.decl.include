@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InstallKnowledgeStore.decl.include -- `--install-knowledge-store [--from-folder <folder>]`, the installer of the

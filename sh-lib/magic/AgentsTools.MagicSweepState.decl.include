@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MagicSweepState.decl.include -- where a member's own comms-sweep
@@ -10,8 +9,6 @@
 ## member's. The team scan resumes from its calling member's record, each
 ## client-* scan from that client's own record.
 ##
-
-## Where an inbox item lives.
 
 ## Prints the path of <member>'s own sweep-state record. The filename is fixed
 ## and unchanged, so magic-coordinator's existing record resolves where it

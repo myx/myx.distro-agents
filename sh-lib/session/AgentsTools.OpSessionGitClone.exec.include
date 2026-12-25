@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpSessionGitClone.exec.include -- the --session-git-clone operation. Its body, sourced from its own arm of DistroAgentsSession.fn.sh.

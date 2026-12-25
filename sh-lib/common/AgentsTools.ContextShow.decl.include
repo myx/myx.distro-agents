@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContextShow.decl.include -- the `--intern-context-show` operation, and nothing else: the common option set this call resolved,

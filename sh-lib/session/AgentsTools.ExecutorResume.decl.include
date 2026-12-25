@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ExecutorResume.decl.include -- the operation `--executor-resume`, sourced by AgentExecutorTools.fn.sh with the operation's
@@ -9,7 +8,8 @@
 ##
 
 AgentsToolsExecutorResume(){ ## the operation's arguments
-	local resumeSession="" resumeReason=""
+	local resumeSession="" resumeReason="" resumeStart resumeWord resumePid resumeOutcome
+	local executorSeatSession executorSeatCaller executorSeatFounder executorSeatMember
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--session-id)
@@ -26,7 +26,6 @@ AgentsToolsExecutorResume(){ ## the operation's arguments
 			;;
 		esac
 	done
-	local executorSeatSession executorSeatCaller executorSeatFounder executorSeatMember
 	type AgentsToolsExecutorSeat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorSeat.decl.include"
 	AgentsToolsExecutorSeat --executor-resume "$resumeSession" || return 1
 	## A DISMISSAL IS THE OWNER'S WORD: the session store's mark, or the schedule's, and no rule undoes it.
@@ -42,7 +41,6 @@ AgentsToolsExecutorResume(){ ## the operation's arguments
 		return 1
 	fi
 	type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include"
-	local resumeStart resumeWord resumePid resumeOutcome
 	resumeStart="$( AgentsToolsSessionControlStart "$executorSeatSession" )" || resumeStart="failed - the start said nothing"
 	resumeWord="${resumeStart%% *}"
 	resumePid="${resumeStart#* }"

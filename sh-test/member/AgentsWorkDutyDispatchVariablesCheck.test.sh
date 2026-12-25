@@ -88,7 +88,7 @@ rigAssert "a run with a sandbox: the line names input-scan.md in the run's own f
 rigAssert "and not the file the spawner handed in"                                      "$( rigHolds "$rigTmp/at.out" "$rigTmp/big.md" )" 0
 rigAssert "and not input/ itself, where the spawner puts no scan of the run"            "$( rigHolds "$rigTmp/at.out" "$rigTmp/sandbox/input/input-scan.md" )" 0
 ## The place is the spawner's to choose, so the two lines of it this block follows are held as they stand: the folder it fills, and the id it hands in.
-rigSpawner="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
+rigSpawner="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include"
 rigAssert "the spawner fills that folder, and hands this block the id that names it"  "$( grep -c -F -- 'local sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"' "$rigSpawner" || : ):$( grep -c -F -- 'AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" ' "$rigSpawner" || : )" 1:1
 
 echo "-- 7. the scan as the end of a cycle's input, and the first input of a started duty --"

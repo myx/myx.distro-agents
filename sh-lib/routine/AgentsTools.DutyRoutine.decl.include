@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DutyRoutine.decl.include -- what makes a run a duty: a routine of one of the duty kinds, `work-duty` or

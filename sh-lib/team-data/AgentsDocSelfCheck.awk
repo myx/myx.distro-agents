@@ -1,5 +1,4 @@
 #!/usr/bin/env awk
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsDocSelfCheck.awk -- the text half of the rule set `document`, read in one pass over one document (frontmatter and code fences skipped); needs no store. Run by AgentsToolsDocValidateRuleSetsSelfCheck, which answers the records that ask the filesystem, the board or the places. A sentence ends at its full stop, question or exclamation mark; a list item, a table row and a heading are blocks of their own.

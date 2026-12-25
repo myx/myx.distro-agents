@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ScheduleThread.decl.include -- the schedule as one service thread: a shell process of the tooling, no agent, which runs the schedule's steps and the board's dependencies on an interval.
@@ -314,4 +313,3 @@ AgentsToolsScheduleThreadAsk(){
 	printf '%s\n' "$askSaid"
 	return 0
 }
-

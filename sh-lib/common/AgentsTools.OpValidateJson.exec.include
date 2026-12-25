@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpValidateJson.exec.include -- the --intern-validate-json operation. Its body, sourced from its own arm of DistroAgentsTools.fn.sh.

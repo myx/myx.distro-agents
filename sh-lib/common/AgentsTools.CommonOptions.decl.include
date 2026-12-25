@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.CommonOptions.decl.include".
 
@@ -18,10 +17,6 @@ AgentsToolsCommonOptions(){
 	case "$teamAccount" in ''|*[!A-Za-z0-9._-]*) return 0 ;; esac
 	printf 'user-%s' "$teamAccount"
 }
-
-## Whether the operation of a tool takes a team member first: its help syntax, in the index (`📘 syntax: <tool> <operation> ...`) or at the head of its entry (two tabs,
-## the operation, ...; one manual serves every tool file), says `[--team-member <team-member>]` (or the older `<team-member>`, `<member>`) as its first parameter. An operation that lists the whole
-## common set after its name (`[--team-member ...] [--session-id ...]`, --intern-context-show) takes no member in front of its arguments.
 
 ## Whether an operation owns an option of the common set: its help syntax (the index, or the head of its entry) names it as its own parameter, such as
 ## --manager-session-read --session-id <id>, where the session is the one to read. "Where applicable": such an operation keeps its option. The placeholder
@@ -44,7 +39,6 @@ AgentsToolsCommonOptionsCommonOwns(){ ## operation, option
 	return 1
 }
 
-
 ## An absolute path of a directory, as given (no symlink is resolved): nothing, rc 1, where it is none.
 AgentsToolsCommonOptionsCommonAbsolute(){ ## path
 	case "$1" in /*) ;; *) return 1 ;; esac
@@ -62,7 +56,6 @@ AgentsToolsCommonOptionsCommonWorkspaceKnown(){ ## absolute path
 	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null )"
 	return 1
 }
-
 
 ## The entry of a tool's main, when the options are in the way: --team-member etc. consumed, the member placed, the context set, the call made again.
 ## AgentsToolsCommonOptionsCommonRun <main function> <tool script> "$@"; the caller returns its result.
@@ -221,4 +214,3 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
 	)
 }
-

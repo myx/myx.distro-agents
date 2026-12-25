@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RegistryPendingReplies.decl.include -- the pending-replies registry file read: whether a session still has an open question.
@@ -44,5 +43,5 @@ AgentsToolsRegistryPendingOpenSessions(){ ## spawned-sessions registry file
 	local openPending="$MMDAPP/.local/agents/pending-replies.registry"
 	printf '\n'
 	[ -f "$openPending" ] && [ -f "$1" ] || return 0
-	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryPendingOpenSessions.awk" "$openPending" "$1" 2>/dev/null || :
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryPendingOpenSessions.awk" "$openPending" "$1" 2> /dev/null || :
 }

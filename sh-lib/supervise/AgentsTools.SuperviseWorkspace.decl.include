@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseWorkspace.decl.include -- `--workspace <path>` on the supervisor's run operations. Sourced, never run; functions only.

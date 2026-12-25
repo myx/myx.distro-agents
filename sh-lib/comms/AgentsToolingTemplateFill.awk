@@ -9,28 +9,28 @@
 ## Reads a template: under each `# Section`, the first fenced block of each `## heading`, kept
 ## whole in ttBlock[section, heading], its lines joined by a line break; ttHas says it is
 ## there. A line inside a fence is never a heading. Returns 1 when the file was read.
-function ttRead( ToolingTemplateFillFile,    ToolingTemplateFillLine, ToolingTemplateFillSection, ToolingTemplateFillHeading, inBlock, ToolingTemplateFillKey, lineCount, ToolingTemplateFillGot ) {
-	ToolingTemplateFillSection = "" ; ToolingTemplateFillHeading = "" ; inBlock = 0 ; ToolingTemplateFillKey = "" ; lineCount = 0 ;
-	while ( ( ToolingTemplateFillGot = ( getline ToolingTemplateFillLine < ToolingTemplateFillFile ) ) > 0 ) {
-		if ( ! inBlock && ToolingTemplateFillLine ~ /^# / ) { ToolingTemplateFillSection = substr( ToolingTemplateFillLine, 3 ) ; sub( /[ \t]+$/, "", ToolingTemplateFillSection ) ; ToolingTemplateFillHeading = "" ; continue ; }
-		if ( ! inBlock && ToolingTemplateFillLine ~ /^## / ) { ToolingTemplateFillHeading = substr( ToolingTemplateFillLine, 4 ) ; sub( /[ \t]+$/, "", ToolingTemplateFillHeading ) ; continue ; }
-		if ( ToolingTemplateFillHeading == "" ) { continue ; }
-		if ( ToolingTemplateFillLine ~ /^```/ ) {
+function ttRead( templateFile,    templateLine, templateSection, templateHeading, inBlock, templateKey, lineCount, templateGot ) {
+	templateSection = "" ; templateHeading = "" ; inBlock = 0 ; templateKey = "" ; lineCount = 0 ;
+	while ( ( templateGot = ( getline templateLine < templateFile ) ) > 0 ) {
+		if ( ! inBlock && templateLine ~ /^# / ) { templateSection = substr( templateLine, 3 ) ; sub( /[ \t]+$/, "", templateSection ) ; templateHeading = "" ; continue ; }
+		if ( ! inBlock && templateLine ~ /^## / ) { templateHeading = substr( templateLine, 4 ) ; sub( /[ \t]+$/, "", templateHeading ) ; continue ; }
+		if ( templateHeading == "" ) { continue ; }
+		if ( templateLine ~ /^```/ ) {
 			inBlock = ! inBlock ;
-			if ( ! inBlock ) { ToolingTemplateFillHeading = "" ; continue ; }
-			ToolingTemplateFillKey = ToolingTemplateFillSection SUBSEP ToolingTemplateFillHeading ;
-			ttHas[ToolingTemplateFillKey] = 1 ; ttBlock[ToolingTemplateFillKey] = "" ; lineCount = 0 ;
+			if ( ! inBlock ) { templateHeading = "" ; continue ; }
+			templateKey = templateSection SUBSEP templateHeading ;
+			ttHas[templateKey] = 1 ; ttBlock[templateKey] = "" ; lineCount = 0 ;
 			continue ;
 		}
-		if ( inBlock ) { ttBlock[ToolingTemplateFillKey] = ( lineCount++ ? ttBlock[ToolingTemplateFillKey] "\n" : "" ) ToolingTemplateFillLine ; }
+		if ( inBlock ) { ttBlock[templateKey] = ( lineCount++ ? ttBlock[templateKey] "\n" : "" ) templateLine ; }
 	}
-	close( ToolingTemplateFillFile ) ;
-	return ( ToolingTemplateFillGot == 0 ) ;
+	close( templateFile ) ;
+	return ( templateGot == 0 ) ;
 }
 
 ## How many backticks a template's own text holds: what opens and closes its code spans.
-function ttTickCount( ToolingTemplateFillText ) {
-	return gsub( /`/, "`", ToolingTemplateFillText ) ;
+function ttTickCount( templateText ) {
+	return gsub( /`/, "`", templateText ) ;
 }
 
 ## The slots of a text replaced by position, never gsub, so & and \ in a value pass through.
@@ -40,41 +40,41 @@ function ttTickCount( ToolingTemplateFillText ) {
 ## runs, ttInCode says whether that slot stands inside a code span of the template (an odd
 ## count of the template's own backticks before it, ttTicks, which ttFill starts at 0), so
 ## the program that renders for a medium can escape the value for where it lands.
-function ttFillSlots( ToolingTemplateFillText, ToolingTemplateFillOutside,    ToolingTemplateFillDone, ToolingTemplateFillRest, openAt, closeAt, ToolingTemplateFillName, ToolingTemplateFillValue ) {
-	ToolingTemplateFillDone = "" ; ToolingTemplateFillRest = ToolingTemplateFillText ; ttSlotsEmpty = 0 ;
-	while ( ( openAt = index( ToolingTemplateFillRest, "{{" ) ) > 0 ) {
-		closeAt = index( substr( ToolingTemplateFillRest, openAt + 2 ), "}}" ) ;
+function ttFillSlots( templateText, templateOutside,    templateDone, templateRest, openAt, closeAt, templateName, templateValue ) {
+	templateDone = "" ; templateRest = templateText ; ttSlotsEmpty = 0 ;
+	while ( ( openAt = index( templateRest, "{{" ) ) > 0 ) {
+		closeAt = index( substr( templateRest, openAt + 2 ), "}}" ) ;
 		if ( closeAt == 0 ) { break ; }
-		ToolingTemplateFillName = substr( ToolingTemplateFillRest, openAt + 2, closeAt - 1 ) ;
-		ttTicks += ttTickCount( substr( ToolingTemplateFillRest, 1, openAt - 1 ) ) ;
+		templateName = substr( templateRest, openAt + 2, closeAt - 1 ) ;
+		ttTicks += ttTickCount( substr( templateRest, 1, openAt - 1 ) ) ;
 		ttInCode = ttTicks % 2 ;
-		ToolingTemplateFillValue = ttSlot( ToolingTemplateFillName ) ;
+		templateValue = ttSlot( templateName ) ;
 		ttInCode = 0 ;
-		if ( ToolingTemplateFillValue == "" ) {
+		if ( templateValue == "" ) {
 			ttSlotsEmpty++ ;
-			if ( ToolingTemplateFillOutside && ! ttRequiredEmpty++ ) { ttRequiredName = ToolingTemplateFillName ; }
+			if ( templateOutside && ! ttRequiredEmpty++ ) { ttRequiredName = templateName ; }
 		}
-		ToolingTemplateFillDone = ToolingTemplateFillDone substr( ToolingTemplateFillRest, 1, openAt - 1 ) ToolingTemplateFillValue ;
-		ToolingTemplateFillRest = substr( ToolingTemplateFillRest, openAt + closeAt + 3 ) ;
+		templateDone = templateDone substr( templateRest, 1, openAt - 1 ) templateValue ;
+		templateRest = substr( templateRest, openAt + closeAt + 3 ) ;
 	}
-	ttTicks += ttTickCount( ToolingTemplateFillRest ) ;
-	return ToolingTemplateFillDone ToolingTemplateFillRest ;
+	ttTicks += ttTickCount( templateRest ) ;
+	return templateDone templateRest ;
 }
 
 ## A block filled: `[[ … ]]` kept only when every slot in it has a value. A value is never
 ## read again for marks, so a `{{` or a `[[` in it passes through as written. The backticks
 ## of a group that is left out are not counted: its code spans are not in the text.
-function ttFill( ToolingTemplateFillText,    ToolingTemplateFillDone, ToolingTemplateFillRest, openAt, closeAt, ToolingTemplateFillInner, ticksBefore ) {
-	ToolingTemplateFillDone = "" ; ToolingTemplateFillRest = ToolingTemplateFillText ; ttRequiredEmpty = 0 ; ttRequiredName = "" ; ttTicks = 0 ;
-	while ( ( openAt = index( ToolingTemplateFillRest, "[[" ) ) > 0 ) {
-		closeAt = index( substr( ToolingTemplateFillRest, openAt + 2 ), "]]" ) ;
+function ttFill( templateText,    templateDone, templateRest, openAt, closeAt, templateInner, ticksBefore ) {
+	templateDone = "" ; templateRest = templateText ; ttRequiredEmpty = 0 ; ttRequiredName = "" ; ttTicks = 0 ;
+	while ( ( openAt = index( templateRest, "[[" ) ) > 0 ) {
+		closeAt = index( substr( templateRest, openAt + 2 ), "]]" ) ;
 		if ( closeAt == 0 ) { break ; }
-		ToolingTemplateFillDone = ToolingTemplateFillDone ttFillSlots( substr( ToolingTemplateFillRest, 1, openAt - 1 ), 1 ) ;
+		templateDone = templateDone ttFillSlots( substr( templateRest, 1, openAt - 1 ), 1 ) ;
 		ticksBefore = ttTicks ;
-		ToolingTemplateFillInner = ttFillSlots( substr( ToolingTemplateFillRest, openAt + 2, closeAt - 1 ), 0 ) ;
-		if ( ttSlotsEmpty == 0 ) { ToolingTemplateFillDone = ToolingTemplateFillDone ToolingTemplateFillInner ; }
+		templateInner = ttFillSlots( substr( templateRest, openAt + 2, closeAt - 1 ), 0 ) ;
+		if ( ttSlotsEmpty == 0 ) { templateDone = templateDone templateInner ; }
 		else { ttTicks = ticksBefore ; }
-		ToolingTemplateFillRest = substr( ToolingTemplateFillRest, openAt + closeAt + 3 ) ;
+		templateRest = substr( templateRest, openAt + closeAt + 3 ) ;
 	}
-	return ToolingTemplateFillDone ttFillSlots( ToolingTemplateFillRest, 1 ) ;
+	return templateDone ttFillSlots( templateRest, 1 ) ;
 }

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitSeen.exec.include -- the eyes put on the messages the member is handed, once each. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		local seenIds="" seenOk=0 seenOne seenFile seenKind seenSource seenOwnId="" seenThese="" seenNoted=""
+			local seenIds="" seenOk=0 seenOne seenFile seenKind seenSource seenOwnId="" seenThese="" seenNoted=""
 			type AgentsToolsSeenReaction > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SeenReaction.decl.include"
 			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 			type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CheckListSources.decl.include -- where a CheckList item came from: `step` for a step of the

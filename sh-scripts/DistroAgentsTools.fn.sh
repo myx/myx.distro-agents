@@ -79,15 +79,17 @@ DistroAgentsTools(){
 		;;
 	esac
 	if [ "${1:-}" = "--mdat-output-format" ] ; then
-		agentsToolOperations="--intern-mcp-execute --intern-op-agent-spawn-proxy --intern-op-escalation-permission-add --intern-op-escalation-read
-			--intern-op-pending-reply-clarify --intern-op-pending-reply-collect --intern-op-permission-folder --intern-op-permission-grant-consume
-			--intern-op-permission-place --intern-op-permission-route --intern-op-permission-set-ask --intern-op-permission-single-asks
-			--intern-op-review-end --intern-op-review-handback --intern-op-review-next --intern-op-slack-call --intern-op-spawn-prepare-brief --intern-op-tool-index"
+		agentsToolOperations="--intern-artifact-publish --intern-mcp-execute --intern-op-agent-spawn-proxy --intern-op-change-hold --intern-op-comms-slack-send-message
+			--intern-op-escalation-permission-add --intern-op-escalation-read --intern-op-pending-reply-clarify --intern-op-pending-reply-close
+			--intern-op-pending-reply-collect --intern-op-pending-reply-earlier --intern-op-pending-reply-open --intern-op-pending-reply-revise
+			--intern-op-permission-folder --intern-op-permission-grant-consume --intern-op-permission-grant-read --intern-op-permission-place
+			--intern-op-permission-refusal-log --intern-op-permission-route --intern-op-permission-set-ask --intern-op-permission-single-asks
+			--intern-op-review-end --intern-op-review-handback --intern-op-review-next --intern-op-spawn-prepare-brief --intern-op-tool-index"
 		case "${2:-}" in
 			json) shift 2 ;;
 			*) echo "⛔ ERROR: $MDSC_CMD: --mdat-output-format takes json, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
 		esac
-		case " $agentsToolOperations " in
+		case " ${agentsToolOperations//[$'\n\t']/ } " in
 			*" ${1:-} "*)
 				formatOut="$( DistroAgentsTools "$@" )" || formatRc=$?
 				printf '{"operation":"%s","status":%s,"result":"%s"}\n' "$1" "$formatRc" "$( printf '%s' "$formatOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"

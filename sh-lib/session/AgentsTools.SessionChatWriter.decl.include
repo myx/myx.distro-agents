@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionChatWriter.decl.include -- the one hand that appends to the session chat files: a thread of the workspace

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionTranscriptRead.decl.include -- the readers of a session transcript for a supervisor and a console: the last tool line of a session, and the tail of a run. Sourced, never run; functions only.
@@ -18,7 +17,7 @@ AgentsToolsSessionTranscriptRead(){ ## session id
 	## reading every part of every run's transcript is the scan's whole cost, and a roll keeps the newest work last.
 	lastIndex=${#lastParts[@]}
 	while [ "$lastIndex" -ge 1 ] ; do
-		lastFound="$( awk '$2 == "TOOL" { atStamp = $1 ; nameText = $3 ; } END { if ( atStamp != "" ) print atStamp " " nameText ; }' "${lastParts[$(( lastIndex - 1 ))]}" )" || :
+		lastFound="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionTranscriptLastTool.awk" "${lastParts[$(( lastIndex - 1 ))]}" )" || :
 		[ -z "$lastFound" ] || break
 		lastIndex=$(( lastIndex - 1 ))
 	done
@@ -28,8 +27,8 @@ AgentsToolsSessionTranscriptRead(){ ## session id
 ## The last lines of a run's transcript over all its parts: first its base file, then the lines. rc 1 where the run keeps none.
 ## The run's own `transcript:` header under the data root first, then the pointer in its sandbox, then its session's.
 AgentsToolsSessionTranscriptReadRunTail(){ ## run, sandbox, session (may be empty), lines
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	local tailOwn="" tailPointer tailBase tailParts=()
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunHeadersInto "${1:-}" tailOwn=transcript || tailOwn=""
 	case "$tailOwn" in ''|-|/*) tailOwn="" ;; *) [ -n "${MDAT_DATA_ROOT:-}" ] && tailOwn="$MDAT_DATA_ROOT/$tailOwn" || tailOwn="" ;; esac
 	for tailPointer in "$tailOwn" "${MMDAPP:-/nonexistent}/.local/agents/spawned/${2:-}/transcript" "${MMDAPP:-/nonexistent}/.local/agents/sessions/${3:-$1}/transcript" ; do

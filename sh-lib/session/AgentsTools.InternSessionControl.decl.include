@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The control thread of one coworking session: a shell process of the tooling, a controller and monitor, no agent.
 ## Sourced from the `--intern-session-control` arm of DistroAgentsTools.fn.sh; needs $1/$@/$MDSC_CMD. Contract and notes: MAGIC.md.
@@ -402,10 +401,8 @@ AgentsToolsInternSessionControlDeathStep(){
 		*)
 			## Where the death stands, by what its line counts: see AgentsToolsSessionControlDeathCount.
 			stepTries="$( AgentsToolsSessionControlDeathCount "$deathsLine" not )"
-			if [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" asked )" -le "$stepTries" ] ; then
-				## A question is due: the reviewer is asked again, by the call that is started below.
-				:
-			elif [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" answer )" -le "$stepTries" ] ; then
+			## A question is due: the reviewer is asked again, by the call that is started below.
+			if [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" asked )" -gt "$stepTries" ] && [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" answer )" -le "$stepTries" ] ; then
 				type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
 				AgentsToolsPendingPathsRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
 				AgentsToolsFrontmatterKeyInto stepStatus "$stepAskRecord" status
@@ -1007,7 +1004,7 @@ case "$1" in
 		while : ; do
 			controlWoken=""
 			AgentsToolsInternSessionControlTick
-				## The log is bounded: over 128 KiB it is cut to its last 64 KiB from a whole line, by one rename.
+			## The log is bounded: over 128 KiB it is cut to its last 64 KiB from a whole line, by one rename.
 			if [ -n "$controlWrote" ] || [ "$(( controlTicks % 12 ))" = 0 ] ; then
 				boundSize="$( { wc -c < "$controlDir/log" ; } 2> /dev/null )" || boundSize=""
 				boundSize="${boundSize//[!0-9]/}"
@@ -1045,7 +1042,7 @@ case "$1" in
 					if [ "$controlEarly" -ge 3 ] ; then
 						[ -n "$controlSleepSaid" ] || AgentsToolsInternSessionControlSay event "session $controlSession: the wait between two ticks cannot be made by sleep (status $controlWaitRc) and is waited out by the shell itself"
 						controlSleepSaid="yes"
-						while [ "$(( SECONDS - controlWaitFrom ))" -lt "$controlWaitPiece" ] && [ -z "$controlEnd" ] && [ -z "$controlWoken" ] ; do if [ -n "${controlPipeOpen:-}" ] ; then read -t 1 -u 9 2> /dev/null || : ; else : ; fi ; done
+						while [ "$(( SECONDS - controlWaitFrom ))" -lt "$controlWaitPiece" ] && [ -z "$controlEnd" ] && [ -z "$controlWoken" ] ; do [ -z "${controlPipeOpen:-}" ] || read -t 1 -u 9 2> /dev/null || : ; done
 					fi
 				fi
 				controlWaitLeft=$(( controlWaitLeft - controlWaitPiece ))

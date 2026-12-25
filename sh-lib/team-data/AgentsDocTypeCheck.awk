@@ -1,5 +1,4 @@
 #!/usr/bin/env awk
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsDocTypeCheck.awk -- the rule sets of the team-data type kinds (`board-item.task`, `inbox-item.note`,

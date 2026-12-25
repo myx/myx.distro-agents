@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpDataRead.exec.include -- AgentsToolsDataRead, an in-context helper with no
 ## operation of its own (MAGIC.md, section 1): the generic file-read primitive with optional
 ## line-range selection. Sourced for its function only:
 ##   type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
-
 ##
 
 ## THE AUDIT LOOKUP: the one mapping of an audit item's name to the folder it is filed in,
@@ -42,15 +40,7 @@ AgentsToolsAuditFolders(){ ## item name
 
 ## The document's text on stdout, whole or the given line range. rc 0 found and printed, else 1.
 AgentsToolsDataRead(){ ## <document-name> --lookup-folder <absolute-folder>... [--start-line <N> --end-line <N>] [--context <op>]
-	local opContext="<no --context given>"
-	local ctxWanted="" ctxArg
-	for ctxArg in "$@" ; do
-		if [ -n "$ctxWanted" ] ; then
-			opContext="$ctxArg" ; ctxWanted="" ; continue
-		fi
-		if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
-	done
-	local documentName="${1:-}"
+	local documentName="${1:-}" lookupFolders=() startLine="" endLine="" folder sourcePath="" candidate
 	shift || :
 	if [ -z "$documentName" ] ; then
 		echo "$MDSC_CMD: data-read: ⛔ ERROR: syntax is <document-name> --lookup-folder <absolute-folder> [--lookup-folder <absolute-folder>]... [--start-line <N> --end-line <N>]" >&2
@@ -59,8 +49,6 @@ AgentsToolsDataRead(){ ## <document-name> --lookup-folder <absolute-folder>... [
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$documentName" "<document-name>" data-read || { set +e ; return 1 ; }
 
-	local lookupFolders=()
-	local startLine="" endLine=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--lookup-folder)
@@ -106,7 +94,6 @@ AgentsToolsDataRead(){ ## <document-name> --lookup-folder <absolute-folder>... [
 		set +e ; return 1
 	fi
 
-	local folder sourcePath="" candidate
 	for folder in ${lookupFolders[@]+"${lookupFolders[@]}"} ; do
 		[ -d "$folder" ] || continue
 		candidate="$folder/$documentName"

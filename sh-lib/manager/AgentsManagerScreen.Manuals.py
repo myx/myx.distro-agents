@@ -144,7 +144,7 @@ def askHelp(state, row):
         "The menus: %s opens the menu bar. %s and then its letter, or Alt with that letter, opens one:" % (menuKey, keyShown("ESC")),
     ] + [(hotLetter(label), hotText(label)) for menuName, label in MENUS] + [
         "%s and %s move by a line in the active window, %s, %s and %s by a page, %s and %s to the top and the bottom."
-        " A table that is all of the left window is read like that, with no row highlighted: %s there puts a cursor on a"
+        " A table that is all of the window beside the list is read like that, with no row highlighted: %s there puts a cursor on a"
         " row, %s and %s move it, %s opens the row whole, and %s leaves the cursor."
         " In a dialog %s and Shift-%s go from control to"
         " control, Space toggles a box and chooses a radio button, %s presses the first button or the one the"

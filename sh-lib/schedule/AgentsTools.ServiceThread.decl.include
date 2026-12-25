@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ServiceThread.decl.include -- the general steps of the schedule pass, one kind a service thread: children, knowledge, control and sweeps.
 

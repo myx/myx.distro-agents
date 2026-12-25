@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitCore.decl.include -- the helpers --wait-for-input shares between its probes, and the floor advance

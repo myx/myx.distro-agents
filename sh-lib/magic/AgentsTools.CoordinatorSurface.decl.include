@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CoordinatorSurface.decl.include -- the functions of AgentDispatcherTools.fn.sh, the coordinator's role surface over the tasks, the spawns, the

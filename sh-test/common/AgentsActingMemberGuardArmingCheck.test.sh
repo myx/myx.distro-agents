@@ -33,11 +33,11 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## THE CLASSIFIER. One file on stdin -> three numbers on one line: call sites, arming lines, mentions.
 ##   a mention is any line naming the name;
 ##   the definition is the line that opens the function (`AgentsToolsActingMemberCheck(){`);
-##   an arming line is `type <name> > /dev/null ... || . <path>`;
+##   an arming line is `type <gate> > /dev/null ... || . <path>`, the gate being the main function of the file that defines the name;
 ##   a comment mention is a line whose first non-blank character is `#`;
 ##   a call site is a mention that is none of those three.
 rigClassify(){
-	awk -v checkName='AgentsToolsActingMemberCheck' -f "$rigPackage/sh-test/common/AgentsActingMemberGuardClassify.awk"
+	awk -v checkName='AgentsToolsActingMemberCheck' -v gateName='AgentsToolsActingMember' -f "$rigPackage/sh-test/common/AgentsActingMemberGuardClassify.awk"
 }
 
 ## SELF-TESTS. The classifier must be able to come out both ways on a shape it is given, or a clean
@@ -127,7 +127,7 @@ rigAssert "no calling file is short of an arming line"  "$( wc -l < "$rigTmp/sho
 ## An arming line that names a path no file has arms nothing, and reads as an arming line to every row
 ## above. Each one's own path is resolved against the origin here, so a mistyped include is caught.
 rigArmedPathsFile="$rigTmp/armed-paths.txt"
-( cd "$rigPackage" && LC_ALL=C grep -rh '^[[:space:]]*type AgentsToolsActingMemberCheck > /dev/null 2>&1 || \.' sh-lib sh-scripts 2>/dev/null ) \
+( cd "$rigPackage" && LC_ALL=C grep -rh '^[[:space:]]*type AgentsToolsActingMember > /dev/null 2>&1 || \.' sh-lib sh-scripts 2>/dev/null ) \
 	| sed -n 's|.*\. "\$MDLT_ORIGIN/\([^"]*\)".*|\1|p' | LC_ALL=C sort -u > "$rigArmedPathsFile"
 rigArmedPaths="$( wc -l < "$rigArmedPathsFile" | tr -d ' ' )"
 rigArmedMissing=0
@@ -144,7 +144,7 @@ echo "-- 3. the definition: one, in its own file, sourcing nothing --"
 rigDefiner="$( awk '$3 > 0 { print $6 ; }' "$rigTmp/per-file.txt" )"
 ## The item's own two targets, named, so a green says the fault's own arms are armed and not merely that
 ## every file happens to hold an arming line somewhere.
-for rigTarget in sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include sh-lib/wait/AgentsTools.MemberWait.decl.include ; do
+for rigTarget in sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include sh-lib/wait/AgentsTools.MemberWait.exec.include ; do
 	rigAssert "the target ${rigTarget##*/} is armed now"   "$( awk -v fileName="$rigTarget" '$6 == fileName { print ( $1 <= $2 ? "armed" : "short" ) ; }' "$rigTmp/per-file.txt" )" armed
 done
 rigAssert "the file that defines the guard"            "$rigDefiner" "sh-lib/member/AgentsTools.ActingMember.decl.include"

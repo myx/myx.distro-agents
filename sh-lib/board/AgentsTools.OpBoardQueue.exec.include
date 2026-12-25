@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpBoardQueue.exec.include -- the --board-queue operation: the board's waiting documents, one TAB row each,

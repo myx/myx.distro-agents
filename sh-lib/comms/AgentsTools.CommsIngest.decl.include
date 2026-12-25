@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## The comms source ingest: the half of the sweep that reads one source and writes its events, and the ids

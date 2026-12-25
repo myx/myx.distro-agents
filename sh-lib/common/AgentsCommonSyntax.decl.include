@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsCommonSyntax.decl.include -- what an operation's own syntax line says of the common options: the ones it needs unbracketed,

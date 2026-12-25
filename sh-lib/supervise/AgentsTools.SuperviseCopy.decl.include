@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseCopy.decl.include -- the supervisor copies a file from one session sandbox to another, always

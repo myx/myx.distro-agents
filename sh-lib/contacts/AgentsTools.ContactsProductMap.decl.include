@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsProductMap.decl.include -- the product map of the team data: which products there are, which projects name them, which contacts hold a tier for them and which cards describe them. One map is built for

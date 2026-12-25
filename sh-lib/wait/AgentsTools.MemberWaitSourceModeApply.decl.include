@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitSourceModeApply.decl.include -- a source's rendering in its short or its full form. Sourced, never run. A comment here is one line, since every Wait lexes them.
 

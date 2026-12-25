@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ExternalOwnerItems.decl.include -- the items that belong to an owner who is no acting member, the human-owner or an external contact, which

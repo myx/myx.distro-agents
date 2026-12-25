@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternDocValidate.decl.include -- --intern-doc-validate <kind> <file|--from-stdin>: the one
@@ -18,17 +17,15 @@
 ## no logic of their own.
 ##
 
-## The rule sets of the kinds whose rules are code, and the functions every kind shares: the type rule sets, the kinds.
-
 ## THE BOARD'S DOOR FOR THE DOCUMENT RULE SET: this front holds it, documents asks it, and no store path crosses.
 ## rc 0 the board holds the item, rc 1 the board does not, rc 2 there is no board to ask. No process: the board's own lookup is
 ## a test of the nine state folders, and one document may ask it a hundred times.
 ## A BOARD THE RUN DOES NOT HAVE IS NO ANSWER, never an empty one: a missing store says the same words as an absent item,
 ## and a citation reported "not there" over a board nobody read is a fact the run did not establish.
 AgentsToolsInternDocValidate(){ ## item name, without .md
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	local answerItem=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "${MDAT_DATA_ROOT%/}/board" ] || return 2
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemInto answerItem "$1" || return 1
 	[ -n "$answerItem" ]
 }
@@ -38,12 +35,11 @@ case "$1" in
 
 	--intern-doc-validate)
 		shift
-		local validateKind="${1:-}" validateInput="${2:-}" validateFile validateShown validateTemp="" validateDoc="" validateAs=""
+		local validateKind="${1:-}" validateInput="${2:-}" validateFile validateShown validateTemp="" validateDoc="" validateAs="" validateOne validateSaid validateRows
 		## `routine --many`: EVERY FILE ON STDIN, validated in this one process. The validator was
 		## called once per file, and each call paid for starting a shell and reading its own rule
 		## sets -- 55 times for a list. The rules are the same functions, called here in place.
 		if [ "$validateKind" = "routine" ] && [ "$validateInput" = "--many" ] ; then
-			local validateOne validateSaid
 			while IFS= read -r validateOne ; do
 				[ -n "$validateOne" ] || continue
 				[ -f "$validateOne" ] || continue
@@ -85,7 +81,6 @@ case "$1" in
 			fi
 			validateFile="$validateInput" ; validateShown="$validateInput" ; validateDoc="$validateInput"
 		fi
-		local validateRows
 		type AgentsToolsDocValidateRuleSets > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include"
 		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		case "$validateKind" in

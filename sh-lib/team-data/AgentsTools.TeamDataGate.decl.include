@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The prose that stood here, and why the gate is shaped as it is, is in the package's MAGIC.md,
 ## under "sh-lib/team-data/AgentsTools.TeamDataGate.decl.include".
@@ -72,8 +71,8 @@ AgentsToolsTeamDataGateOpen(){
 
 ## Whether this workspace runs its process flow on this host: rc 0 where it is no team rig or its MDAT_RIG_HOST names this host, rc 1 where it is a passive team rig. Says nothing; a pass of a standing thread clears agentsRigHostKept to read it anew.
 AgentsToolsTeamDataGateActive(){
+	local activeRig=""
 	if [ -z "${agentsRigHostKept:-}" ] || [ "${agentsRigHostKeptFor:-}" != "${MMDAPP:-}" ] ; then
-		local activeRig=""
 		AgentsToolsTeamDataGateMode > /dev/null
 		agentsRigHostKept=yes agentsRigHostKeptFor="${MMDAPP:-}"
 		if [ "${agentsWorkspaceModeKept%% *}" = "team-rig" ] ; then

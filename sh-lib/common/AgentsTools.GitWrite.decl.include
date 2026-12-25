@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.GitWrite.decl.include -- over a source tree a git subcommand that is not a read is refused, and so is a push or a

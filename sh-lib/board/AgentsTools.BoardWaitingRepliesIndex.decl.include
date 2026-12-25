@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardWaitingRepliesIndex.decl.include -- the board items that may be waiting on a reply, kept as one line an item in

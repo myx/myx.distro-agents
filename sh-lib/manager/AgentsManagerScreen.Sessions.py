@@ -1236,7 +1236,7 @@ registerPlugin({
         activityActs(name="resume", keys=("r",), menu=("session", 3), label="~R~esume", after="colours", **{"for": "a session or an agent", "does": ("action", "resume")}),
         activityActs(name="stop", keys=("s",), menu=("session", 3), label="~S~top", after="colours", **{"for": "a session or an agent", "does": ("action", "stop")}),
         activityActs(name="restart", keys=("R",), menu=("session", 3), label="Res~t~art", after="colours", **{"for": "a session or an agent", "does": ("action", "restart")}),
-        activityMode(name="mode", keys=("v",), menu=("view", 4), label="Ne~x~t mode of the left window", after="colours",
+        activityMode(name="mode", keys=("v",), menu=("view", 4), label="Ne~x~t mode of the view", after="colours",
                      **{"for": "a transcript or a Markdown text", "with": (("markdown", "on"), ("markdown", "help")), "does": ("mode", "")}),
         ## the summary and the raw mode are those of a Markdown text too: the places of the Markdown view are added to theirs
         activityMode(name="mode-summary", keys=("b",), menu=("view", 4), label="Su~m~mary", status="Summary", after="colours",

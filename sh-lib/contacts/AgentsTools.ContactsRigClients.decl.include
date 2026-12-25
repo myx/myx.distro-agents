@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsRigClients.decl.include -- the rig side of a rig-client key: a record a workspace installation, `contacts/rig-clients/<client-id>.md`, beside
@@ -57,9 +56,9 @@ AgentsToolsContactsRigClientsRead(){ ## file
 ## --collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>], the one public key line on the standard input.
 ## Registers a key: the client id is the contact’s id and the label’s slug. Only the human-owner registers one.
 AgentsToolsContactsRigClients(){ ## the operation, its arguments...
+	local regOp="$1" regContact="" regWorkspace="" regAccess="" regNote="" regSlug regBy regDir regFile regFiles
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
-	local regOp="$1" regContact="" regWorkspace="" regAccess="" regNote="" regSlug regBy regDir regFile regFiles
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -115,9 +114,9 @@ AgentsToolsContactsRigClients(){ ## the operation, its arguments...
 
 ## --revoke-rig-client <client-id> [--note <text>]: the record kept, its state `revoked`. Only the human-owner revokes one.
 AgentsToolsContactsRigClientsRevoke(){ ## the operation, its arguments...
+	local revOp="$1" revId="" revNote="" revBy revFile
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
-	local revOp="$1" revId="" revNote="" revBy revFile
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -161,8 +160,8 @@ AgentsToolsContactsRigClientsRows(){
 ## --find-rig-client <fingerprint-or-client-id>: the row that value names, from the kept index and checked against the record it names; rc 1 with none.
 ## A row that differs from its record rebuilds the index once, and a second difference refuses.
 AgentsToolsContactsRigClientsFind(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local findRows findRow findId findTruth findTry
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	[ $# -eq 2 ] && [ -n "$2" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <fingerprint-or-client-id>" >&2 ; return 1 ; }
 	case "$2" in *[!A-Za-z0-9+/=:-]*) echo "$MDSC_CMD: ⛔ ERROR: $1: the value is a SHA256 fingerprint or a client id" >&2 ; return 1 ;; esac
 	AgentsToolsContactsRecord "$1" || return 1
@@ -183,8 +182,8 @@ AgentsToolsContactsRigClientsFind(){ ## the operation, its arguments...
 
 ## --all-rig-clients [--contact <id>]: every rig client, a row each as --find-rig-client prints it, by client id.
 AgentsToolsContactsRigClientsAll(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local allContact="" allRows
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	case "$#:${2:-}" in
 		1:) ;;
 		3:--contact) allContact="$3" ;;
@@ -209,8 +208,8 @@ AgentsToolsContactsRigClientsRecord(){ ## the operation, client id
 ## that is not revoked, or the one whose key has that fingerprint: `restrict,command="<command>" <public key>`. `restrict` takes away the terminal and every forwarding. The command starts the rig’s helper for the
 ## rig name in a clean environment, so it names the workspace and the tooling. The state and the key are read from the record, not the index. Nothing is printed for a key that is revoked or unknown, and the rc is 0.
 AgentsToolsContactsRigClientsAuthorizedKeys(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local akOp="$1" akName="" akPrint="" akRows akClient akCommand
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1:${2:-}" in

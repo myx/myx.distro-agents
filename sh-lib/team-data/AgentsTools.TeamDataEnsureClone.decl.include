@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.TeamDataEnsureClone.decl.include -- a store with no local board is cloned from its remote, once for a process tree, under the clone lock. Sourced, never run; a call of a store that holds content never reads it.
 
 AgentsToolsTeamDataEnsureClone(){ ## where
+	local cloneRemote="" cloneLock=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	[ ! -e "$MDAT_DATA_ROOT/.git" ] || return 0
 	## Called for every op: a store holding content costs one test and no config read.
-	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
+	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2> /dev/null )" ] ; then
 		return 0
 	fi
 	## A workspace that keeps no team data (AgentsTools.TeamDataGate.decl.include) clones none: the remote it may have set is not read.
@@ -15,9 +15,8 @@ AgentsToolsTeamDataEnsureClone(){ ## where
 	AgentsToolsTeamDataGateOpen || return 0
 	## Once per process tree: an op dispatching nested ops never tries, or warns, twice.
 	[ -z "${MDAT_TEAM_DATA_CLONE_TRIED:-}" ] || return 0
-	local cloneRemote="" cloneLock=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
+	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 	[ -n "$cloneRemote" ] || return 0
 	export MDAT_TEAM_DATA_CLONE_TRIED=1
 	## Two first writers never both clone: the loser, once it holds the lock, finds the clone done.
@@ -38,7 +37,7 @@ AgentsToolsTeamDataEnsureCloneLocked(){ ## where, remote
 	if [ -d "$MDAT_DATA_ROOT" ] && git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel > /dev/null 2>&1 ; then
 		return 0
 	fi
-	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
+	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2> /dev/null )" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $1: TEAM_DATA_GIT_REMOTE is set but $MDAT_DATA_ROOT holds local content and is not a clone, so nothing is committed or pushed from it; the main loop adopts such a store, a writer never does" >&2
 		return 0
 	fi
@@ -48,7 +47,7 @@ AgentsToolsTeamDataEnsureCloneLocked(){ ## where, remote
 		return 0
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	cloneBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || :
+	cloneBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2> /dev/null )" || :
 	[ -n "$cloneBranch" ] || cloneBranch="main"
 	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
 	if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$cloneBranch" \

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OwedReplies.decl.include -- the replies a member owes: a person's message addressed to it, unanswered in that

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionStore.Paths.decl.include -- the session and spawn stores' own paths, and the one marker test that needs nothing but a

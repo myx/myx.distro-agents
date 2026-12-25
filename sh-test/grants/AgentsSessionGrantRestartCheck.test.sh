@@ -186,10 +186,13 @@ rigWaitFor 40 test -f "$rigData/board/review/$rigItemA.md"
 rigAssert "the second run ended, its item back in review"  "$( rigLoc "$rigItemA" )" review
 rigAssert "the grant holds while the item waits in review" "$( rigGrantRead keeper-myx "$rigRun2" "$rigFileA" )" session
 : > "$rigTmp/hold"
-rigRun3="$( rigReturn "$rigItemA" trk-rig-a "rig-run-1 $rigRun2" )"
-[ -n "$rigRun3" ] || { cat "$rigTmp/return.out" >&2 ; { echo "⛔ ERROR: the second return started no new run -- refusing to report a result" >&2 ; exit 1 ; } ; }
+## A restart takes its session's own name (the record is <session-id>.spawn.md), so the run restarted a second time is told by the spawn-id its record carries now.
+rigSpawnIdSecond="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" )"
+rigReturn "$rigItemA" trk-rig-a "rig-run-1 $rigRun2" > /dev/null
+rigRun3="$rigRun2"
+[ "$( LC_ALL=C grep -c "^RETURN: restarted keeper-myx on $rigItemA" "$rigTmp/return.out" )" = 1 ] || { cat "$rigTmp/return.out" >&2 ; { echo "⛔ ERROR: the second return started no new run -- refusing to report a result" >&2 ; exit 1 ; } ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigRun3"
-rigAssert "a third run, two ids on from the grant"         "$( [ "$rigRun3" != "$rigRun2" ] && [ "$rigRun3" != rig-run-1 ] && printf new ):$( grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun3.spawn.md" )" new:1
+rigAssert "a third run, a new spawn-id on from the second"  "$( [ "$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigSpawned/trk-rig-a/$rigRun3.spawn.md" )" != "$rigSpawnIdSecond" ] && printf new ):$( grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun3.spawn.md" )" new:1
 rigAssert "its call goes through"                          "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigWrite keeper-myx "$rigRun3" "$rigFileA" third-run )" session:written
 
 echo "-- it ends when the coworking session ends, when the item is closed, and when it is revoked --"
@@ -227,8 +230,9 @@ LC_ALL=C sed -i.bak "s/^status: .*\$/status: spawn-succeeded/" "$rigSpawned/trk-
 rigOwnerBoardReady || { echo "⛔ ERROR: the board could not be made ready to be written -- refusing to report a result" >&2 ; exit 1 ; }
 mv "$rigData/board/running/$rigItemL.md" "$rigData/board/review/$rigItemL.md"
 : > "$rigTmp/hold"
-rigLone2="$( rigReturn "$rigItemL" trk-rig-l "rig-lone-1" )"
-[ -n "$rigLone2" ] || { cat "$rigTmp/return.out" >&2 ; { echo "⛔ ERROR: the return of the lone run started no new run -- refusing to report a result" >&2 ; exit 1 ; } ; }
+rigReturn "$rigItemL" trk-rig-l "rig-lone-1" > /dev/null
+rigLone2=rig-lone-1
+[ "$( LC_ALL=C grep -c "^RETURN: restarted keeper-myx on $rigItemL" "$rigTmp/return.out" )" = 1 ] || { cat "$rigTmp/return.out" >&2 ; { echo "⛔ ERROR: the return of the lone run started no new run -- refusing to report a result" >&2 ; exit 1 ; } ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigLone2"
 rigAssert "the new run joined the session its first run started" "$( grep -c -x 'session-id: rig-lone-1' "$rigSpawned/trk-rig-l/$rigLone2.spawn.md" )" 1
 rigAssert "its call goes through"                          "$( rigGrantRead keeper-myx "$rigLone2" "$rigFileL" ):$( rigWrite keeper-myx "$rigLone2" "$rigFileL" lone-second )" session:written

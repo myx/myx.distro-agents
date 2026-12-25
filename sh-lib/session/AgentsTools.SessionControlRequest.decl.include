@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SessionControlRequest.decl.include -- console requests to a coworking session's control thread, and its answers,
 ## by files of sessions/<session id>/control/ and USR1, sent only to a process shown to be that thread. A library.
@@ -110,11 +109,7 @@ AgentsToolsSessionControlRequestAnswer(){ ## the control folder, result, reason,
 	local answerAside
 	answerAside="$( mktemp "$1/outcome.aside.XXXXXX" 2> /dev/null )" || return 1
 	{
-		{ [ ! -f "$1/outcome" ] || awk -v keptBefore=3 '
-			/^request: / { blockNo++ ; }
-			{ blockOf[NR] = blockNo ; lineOf[NR] = $0 ; }
-			END { for ( lineNo = 1 ; lineNo <= NR ; lineNo++ ) if ( blockOf[lineNo] > 0 && blockOf[lineNo] > blockNo - keptBefore ) print lineOf[lineNo] ; }
-		' "$1/outcome" ; } \
+		{ [ ! -f "$1/outcome" ] || awk -v keptBefore=3 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionControlOutcomeKept.awk" "$1/outcome" ; } \
 		&& printf 'request: %s\nkind: %s\nfor: %s\nsession: %s\nby: %s\nat: %s\nresult: %s\nreason: %s\nstatus: %s\ndone-at: %s\nprocess: %s\n' \
 			"$requestId" "$requestKind" "$requestFor" "$requestSession" "$requestBy" "$requestAt" "$2" "${3:--}" "${4:--}" "$( date +"%Y-%m-%d %H:%M %z" )" "${7:--}" \
 		&& { [ -z "${5:-}" ] || [ ! -s "$5" ] || sed 's/^/row: /' "$5" ; } \
@@ -259,20 +254,20 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 		kill) ;;
 		*) carryResult="refused" ; carryReason="the kind '$requestKind' is not taken, and this thread takes no other than a kill -- nothing was done" ;;
 	esac
-	if [ -n "$carryResult" ] ; then
-		:
-	elif [ "$requestSession" != "$carrySession" ] ; then
-		carryResult="refused" ; carryReason="it names session '$requestSession', and this is the control thread of session $carrySession -- nothing was done"
-	elif [ -z "$requestAsked" ] || [ -z "$requestWait" ] ; then
-		carryResult="refused" ; carryReason="it does not say when it was asked and for how long its console waits, so it cannot be told from a request left behind -- nothing was done"
-	elif [ "$carryNow" -gt "$(( requestAsked + requestWait + 1 ))" ] ; then
-		carryResult="refused" ; carryReason="it was asked $(( carryNow - requestAsked ))s ago, and its console waited ${requestWait}s for it to be taken: a request left behind is not carried out -- nothing was done"
-	else
-		case "$requestFor" in
-			session) carryWords=( --session-id "$carrySession" ) ;;
-			'run '?*) carryWords=( --session-id "${requestFor#run }" --run ) ;;
-			*) carryResult="refused" ; carryReason="it does not say what it is for, the session or one run of it -- nothing was done" ;;
-		esac
+	if [ -z "$carryResult" ] ; then
+		if [ "$requestSession" != "$carrySession" ] ; then
+			carryResult="refused" ; carryReason="it names session '$requestSession', and this is the control thread of session $carrySession -- nothing was done"
+		elif [ -z "$requestAsked" ] || [ -z "$requestWait" ] ; then
+			carryResult="refused" ; carryReason="it does not say when it was asked and for how long its console waits, so it cannot be told from a request left behind -- nothing was done"
+		elif [ "$carryNow" -gt "$(( requestAsked + requestWait + 1 ))" ] ; then
+			carryResult="refused" ; carryReason="it was asked $(( carryNow - requestAsked ))s ago, and its console waited ${requestWait}s for it to be taken: a request left behind is not carried out -- nothing was done"
+		else
+			case "$requestFor" in
+				session) carryWords=( --session-id "$carrySession" ) ;;
+				'run '?*) carryWords=( --session-id "${requestFor#run }" --run ) ;;
+				*) carryResult="refused" ; carryReason="it does not say what it is for, the session or one run of it -- nothing was done" ;;
+			esac
+		fi
 	fi
 	if [ -z "$carryResult" ] ; then
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
@@ -284,7 +279,7 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 			## Its own process group, so the end at the bound reaches every process of it.
 			carryMonitor="$BASH_SUBSHELL:$-"
 			set -m
-						( agentsSessionControlCarried="$carrySession $requestId" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-session-kill ${carryWords[@]+"${carryWords[@]}"} ) < /dev/null > "$carryOut" 2> "$carryErr" &
+			( agentsSessionControlCarried="$carrySession $requestId" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-session-kill ${carryWords[@]+"${carryWords[@]}"} ) < /dev/null > "$carryOut" 2> "$carryErr" &
 			carryPid=$!
 			case "$carryMonitor" in 0:*m*) ;; *) set +m ;; esac
 			carryFrom="$SECONDS"

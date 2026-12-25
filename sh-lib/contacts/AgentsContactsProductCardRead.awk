@@ -31,7 +31,7 @@ BEGIN {
 		if ( oneLine ~ /^<h[1-6][ >]/ ) {
 			sub( /<\/h[1-6]>.*$/, "", oneLine ) ;
 			sectionName = plainText( oneLine ) ;
-			if ( sectionName in rowLabel ) pageHasField = 1 ;
+			if ( sectionName in rowLabel ) fieldSeen = 1 ;
 			continue ;
 		}
 		if ( oneLine !~ /^<tr[ >]/ || ! ( sectionName in rowLabel ) || oneLine ~ /<th[ >]/ ) continue ;
@@ -45,4 +45,4 @@ BEGIN {
 		printf "%s: %s\t%s\n", rowLabel[ sectionName ], firstCell, secondCell ;
 	}
 }
-END { exit pageHasField ? 0 : 1 ; }
+END { exit fieldSeen ? 0 : 1 ; }

@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MagicSweep.decl.include -- routine-communication-sweep's own
 ## --sweep-state-* operations of AgentDispatcherTools.fn.sh. Sourced lazily from the arm of the tool file that owns its names (sh-lib/harness/AgentsContext.FrontTable.decl.include).
 ## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
-
-## Where an inbox item lives.
 
 ## Prints the stored `last_swept_ts` of a sweep-state note read on stdin, and
 ## nothing else. Only the leading `---` frontmatter block is looked at: the body
@@ -52,7 +49,6 @@ case "$1" in
 	--intern-op-sweep-input-scan)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.exec.include"
 	;;
-
 
 	--sweep-state-upsert)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpSweepStateUpsert.exec.include"

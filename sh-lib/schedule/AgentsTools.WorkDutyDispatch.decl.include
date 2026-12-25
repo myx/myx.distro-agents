@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.WorkDutyDispatch.decl.include -- the dispatch of a work-duty run.
@@ -84,7 +83,7 @@ AgentsToolsWorkDutyDispatchHead(){ ## routine file path, skillset root, member
 ## 4. The variables of this run, last: session id, spawn id, started-at, the day-first mark the schedule
 ## set for it, and the input scan's result, named by one fixed line.
 AgentsToolsWorkDutyDispatchVariables(){ ## session id, spawn id, started-at, scan file (may be empty), member (taken, no longer needed)
-	local dutySession="$1" dutySpawn="$2" dutyStarted="$3" dutyScan="${4:-}"
+	local dutySession="$1" dutySpawn="$2" dutyStarted="$3" dutyScan="${4:-}" dutyScanAt=""
 	## A rewind rebuilds from this dispatch, so it holds no scan text and no count: the run's own input-scan.md is brought current at each return (AgentsHarnessCheckpointScanFill), and
 	## the input of each cycle carries it, up to agentsDutyScanInlineBytes. The scan file is tested and never read, and the fifth argument stays in the call so its callers are unchanged.
 	printf '## This run -- its own variables\n\n'
@@ -95,7 +94,7 @@ AgentsToolsWorkDutyDispatchVariables(){ ## session id, spawn id, started-at, sca
 	if [ -n "$dutyScan" ] && [ -f "$dutyScan" ] ; then
 		## The file is named by its whole path, so the run reads it with one call and looks for nothing. The spawner moves its own
 		## scan file into the run's input folder after this block is made (AgentsToolsSpawnSandboxInputSandboxFillInput), so that place is named.
-		local dutyScanAt="$dutyScan"
+		dutyScanAt="$dutyScan"
 		## That folder is the run's own of input/, named by the spawn id (sandboxInput, AgentsTools.InternOpAgentSpawnProxy.exec.include).
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || dutyScanAt="$MDAT_SPAWN_SANDBOX_ROOT/input/$dutySpawn/input-scan.md"
 		printf 'scan-result: %s -- the current scan of this duty. The tooling brings this file current at the start of every cycle, and says in the return text when it could not. The first line of the file says when it was taken. The input of a cycle carries the scan, whole up to %s bytes, or says why not. The file holds the same report, for reading on from the line the input names\n' "$dutyScanAt" "$agentsDutyScanInlineBytes"

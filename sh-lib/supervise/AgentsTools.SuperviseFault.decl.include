@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseFault.decl.include -- the supervisor files a tooling fault with its evidence, and links it to the run it
@@ -13,11 +12,11 @@
 
 ## --supervise-fault <run-id> --owner <member> --title <one line> [--from-file <path>|standard input]
 AgentsToolsSuperviseFault(){ ## <run-id> --owner <member> --title <text> [--from-file <path>|stdin] [--workspace <path>]
+	local faultWs="${MMDAPP%/}" faultRun="" faultOwner="" faultTitle="" faultFrom="" faultBody="" faultRecord faultMember
+	local faultSession faultFolder faultItem faultName faultEvidence faultSaid faultLinked
 	## `--workspace <path>`: the run is of that workspace, and this runs again there without it (AgentsTools.SuperviseWorkspace.decl.include).
 	type AgentsToolsSuperviseWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include"
 	! AgentsToolsSuperviseWorkspace "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseFault "$@" ; return $? ; }
-	local faultWs="${MMDAPP%/}" faultRun="" faultOwner="" faultTitle="" faultFrom="" faultBody="" faultRecord faultMember
-	local faultSession faultFolder faultItem faultName faultEvidence faultSaid faultLinked
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--owner) [ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --owner requires a member" >&2 ; return 1 ; } ; faultOwner="$2" ; shift 2 ;;

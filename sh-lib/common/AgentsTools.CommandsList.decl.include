@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.CommandsList.decl.include -- THE TOOLING COMMANDS OF THIS WORKSPACE, listed: every command of the family's own

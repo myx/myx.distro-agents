@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpRequestTests.exec.include -- the --request-tests operation. Its body, sourced from its own arm of

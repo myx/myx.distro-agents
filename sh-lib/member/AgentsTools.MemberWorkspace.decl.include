@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.MemberWorkspace.decl.include".
 

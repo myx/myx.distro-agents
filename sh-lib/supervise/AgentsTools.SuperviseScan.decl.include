@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SuperviseScan.decl.include -- the supervisor's scan: what needs a coordinator's hand on the rigs, read only, one
 ## line a finding. Sourced, never run; functions only. The line kinds and their bounds: MAGIC.md, the section of this file.

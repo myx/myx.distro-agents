@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Dispatcher.decl.include -- TeamDispatcher's operations: the runs of the
@@ -13,7 +12,6 @@
 ## file; a run that records none is an ad-hoc start. A kind is a filter on the lists and no column of theirs.
 ## The predecessor question is decided from the spawn records, which are the run history.
 ##
-
 
 ## The manager's functions of the runs, loaded for their definitions only, as the dashboard and the pending replies
 ## load them: the include's own case answers the word given with an error, which is not wanted here. rc 1 where
@@ -195,7 +193,6 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 	esac
 	sessionsKept="$keptKind"
 	## Dead sessions are not the default view: the active list is the sessions a thread holds now, and the whole store is asked for by name.
-	sessionsLive=""
 	case "$sessionsOp" in
 		--active-sessions)
 			## The list filters only where it stands: a workspace whose threads have never written it lists what its rows say.

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MyRoot.decl.include -- where myx.common is on this machine: the tree the markdown render, the git helpers and the

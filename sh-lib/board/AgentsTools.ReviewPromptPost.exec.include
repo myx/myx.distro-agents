@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ReviewPromptPost.exec.include -- Asks a person reviewer once, for a handback; never fails the handback.
 ## Sourced by the handback branch of AgentsToolsReviewFlowReviewOp, inside a function, with: who handed back, item file name, its spawn id, outcome line (may be empty)

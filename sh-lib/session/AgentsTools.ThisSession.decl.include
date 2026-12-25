@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ThisSession.decl.include -- ThisSession's operations, each locked to the session of the call: no session, thread or target.
 ## Sourced by DistroAgentsSession.fn.sh, never run; functions only. Operations and design: MAGIC.md.

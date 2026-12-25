@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionControlRelease.decl.include -- ends the runs of a session that no one else ends, for the control thread of that session
@@ -30,18 +29,7 @@ AgentsToolsSessionControlRelease(){
 	[ -n "$controlClosing" ] || controlClosing="$( AgentsToolsInternSessionControlSeconds SESSION_CONTROL_CLOSING_SECONDS 300 )"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	releaseRecords="$( AgentsToolsSpawnedSessionRecords "$controlSession" own 2> /dev/null )" || :
-	[ -z "$releaseRecords" ] || releaseIndex="$( printf '%s\n' "$releaseRecords" | LC_ALL=C awk '
-		{
-			indexPath = $0 ;
-			if ( indexPath == "" ) next ;
-			indexSpawn = "" ; indexFence = 0 ;
-			while ( ( getline indexLine < indexPath ) > 0 ) {
-				if ( indexLine == "---" ) { indexFence++ ; if ( indexFence >= 2 ) break ; continue ; }
-				if ( indexFence == 1 && index( indexLine, "spawn-id: " ) == 1 ) { indexSpawn = substr( indexLine, 11 ) ; break ; }
-			}
-			close( indexPath ) ;
-			if ( indexSpawn != "" ) print indexSpawn "\t" indexPath ;
-		}' 2> /dev/null )" || :
+	[ -z "$releaseRecords" ] || releaseIndex="$( printf '%s\n' "$releaseRecords" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionControlRecordIndex.awk" 2> /dev/null )" || :
 	while read -r releaseTracking releaseSession releaseParent releaseHost releaseOwner releaseStatus releaseExit releaseSpawn releaseAgentLog releaseThread releaseWorkspace releaseLive releaseWord releaseRest ; do
 		case "$releaseSpawn" in ''|-|.|..|*/*) continue ;; esac
 		if [ "$releaseLive" != "running" ] ; then
@@ -69,7 +57,6 @@ AgentsToolsSessionControlRelease(){
 			releaseStem="$( AgentsToolsFrontmatterKey "$releaseRecord" "$releaseField" )"
 			[ -n "$releaseStem" ] || continue
 			releaseItem="${releaseStem%.md}.md"
-			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 			AgentsToolsBoardStatesItemInto releaseBoard "$releaseItem" || :
 			[ -n "$releaseBoard" ] || continue
 			## An item that names a newer spawn belongs to that one, not to this run.

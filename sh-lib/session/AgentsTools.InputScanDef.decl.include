@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InputScanDef.decl.include -- a routine's `input-scan-def: <scan> [--option value ...]` lines, or `none`; the spawner runs them. Functions only.
 ## AgentsToolsInputScanDefWords is the one parser of the line form.
@@ -78,11 +77,10 @@ AgentsToolsInputScanDefWait(){ ## definition line
 
 ## One scan call per words and session or spawn within 5 minutes (sketch 7.1); a live poll never uses it.
 AgentsToolsInputScanCacheFile(){ ## scan words (one a line), session or spawn id
-	local cacheScope="${2:-}" cacheDir
+	local cacheScope="${2:-}" cacheDir cacheSum
 	[ -n "$cacheScope" ] || return 1
 	cacheDir="${MMDAPP%/}/.local/.agents/cache/input-scan/$cacheScope"
 	mkdir -p "$cacheDir" 2> /dev/null || return 1
-	local cacheSum
 	cacheSum="$( printf '%s\n' "$1" "${MDAT_SCAN_SEED_QUIET:-}" | cksum )"
 	printf '%s/%s\n' "$cacheDir" "${cacheSum// /-}"
 }
@@ -127,7 +125,7 @@ AgentsToolsInputScanDefOne(){ ## definition line, team member, session id, spawn
 ## `--wait <seconds>`: an empty scan waits that long on the routine's sources, rescanning at each wake.
 ## rc 0 start, 3 nothing came, 1 the wait could not be made.
 AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, session id, spawn id, the routine file, the folder for the reports
-	local awaitLine awaitIndex=0 awaitSeconds awaitScan awaitFile awaitDeadline awaitLeft awaitSources awaitWord awaitArgs awaitOut awaitHead awaitFrom
+	local awaitLine awaitIndex=0 awaitSeconds awaitScan awaitFile awaitDeadline awaitLeft awaitSources awaitWord awaitOut awaitHead awaitFrom
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	while IFS= read -r awaitLine ; do
 		[ -n "$awaitLine" ] && [ "$awaitLine" != "none" ] || continue
@@ -238,13 +236,12 @@ AgentsToolsInputScanDefNames(){ ## definition lines (one a line)
 ## Each definition line's report in one file, merged where several; a scan's failure is said in the file.
 ## rc 1 only for a definition that cannot run.
 AgentsToolsInputScanDefRun(){ ## definition lines (one a line), team member, session id, spawn id, result file
-	local runLines="" runLine runCount=0 runScan runWords runWord runArgs runRc runAt=0 runMergeRc=0
+	local runLines="" runLine runScan runWords runWord runArgs runRc runAt=0 runMergeRc=0
 	local runFiles=() runNames=() runMixins=() runErr="$5.err" runOne
 	while IFS= read -r runLine ; do
 		[ -n "$runLine" ] && [ "$runLine" != "none" ] || continue
 		AgentsToolsInputScanDefWords "$runLine" "$2" "$3" "$4" > /dev/null || return 1
 		runLines="$runLines$runLine"$'\n'
-		runCount=$(( runCount + 1 ))
 	done <<< "$1"
 	: > "$5" || return 1
 	while IFS= read -r runLine ; do

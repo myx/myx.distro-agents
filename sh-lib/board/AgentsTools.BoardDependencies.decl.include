@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardDependencies.decl.include -- the mechanical half of the board's dependency recompute, by the tooling and no agent. `blocked-by` is the one

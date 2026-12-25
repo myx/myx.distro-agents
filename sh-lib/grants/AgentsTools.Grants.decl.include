@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## rc 0 where the folder holds at least one directory of its own, a package: a glob, never a `find` process.
 ## A link is not a directory of its own.
@@ -59,12 +58,12 @@ AgentsToolsGrantsIndexFresh(){ ## workspace, index file
 }
 
 AgentsToolsGrantsMemberSkills(){ ## workspace
-	local skillsSource skillsEntry skillsName skillsReal skillsSeen=$'\n' skillsHome=""
+	local skillsSource skillsEntry skillsName skillsReal skillsSeen=$'\n' skillsHomeDir=""
 	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 1
-	LocalToolsPlacesHomeSkills skillsHome || return 0
+	LocalToolsPlacesHomeSkills skillsHomeDir || return 0
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
 	skillsSource="$( cd "${1%/}/source" 2> /dev/null && pwd -P )" || :
-	for skillsEntry in "$skillsHome"/*/ ; do
+	for skillsEntry in "$skillsHomeDir"/*/ ; do
 		skillsEntry="${skillsEntry%/}"
 		[ -d "$skillsEntry" ] || continue
 		skillsName="${skillsEntry##*/}"
@@ -363,7 +362,6 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState
 	case "$seatsSession" in ''|*/*|.|..) return 1 ;; esac
 	[ -n "$seatsWs" ] || return 1
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto seatsRecord "$seatsSession" "$seatsWs" || :
 	for seatsRecord in ${seatsRecord:+"$seatsRecord"} ; do
@@ -390,6 +388,7 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 		AgentsToolsSessionStoreSessionFolderInto seatsFolder "$seatsWs" "$seatsReviewId" || continue
 		printf '%s\n%s/output\n' "$seatsFolder" "${seatsRecord%/*}"
 	done < <( AgentsToolsSpawnedChildRecords "$seatsSession" "$seatsWs" )
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	## The peers its own dispatch item cites, `references:` naming them in item-names form.
 	AgentsToolsBoardStatesItemHeadersInto "$seatsOwn" seatsState seatsRefs=references || :
 	for seatsRef in ${seatsRefs//,/ } ; do
@@ -794,7 +793,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 				if [ "$listCow" = "-" ] ; then listCow="" ; else AgentsToolsSessionStoreSessionFolderInto listCow "$listWs" "$listCow" || continue ; fi
 				AgentsToolsGrantsItemRunsLive "$listItem" "$listCow" || continue
 				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"${listCow:--}"$'\t\n'
-			done < <( LC_ALL=C awk -v memberName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsMemberRuns.awk" "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
+			done < <( LC_ALL=C awk -v memberName="$2" -v spawnedDir="$listWs/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsMemberRuns.awk" "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
 		fi
 	fi
 	while IFS= read -r listStore ; do

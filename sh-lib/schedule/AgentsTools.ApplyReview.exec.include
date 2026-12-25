@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ApplyReview.exec.include -- the operation `--apply-tool review`, sourced inside AgentsToolsApplyTool with its applyScratch, so its `local` and its `return` are that function's.

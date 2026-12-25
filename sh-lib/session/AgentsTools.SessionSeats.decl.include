@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SessionSeats.decl.include -- who sits in a session: its seats and their lock, the run records, presence, the executor, the names a run goes by, and the dismiss and limit holds. Sourced, never

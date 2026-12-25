@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ReflectionSweepCutoff.decl.include -- the
@@ -35,7 +34,6 @@
 ##
 
 ## YYYYMMDD of the day <days> days ago, in UTC. BSD date takes -v, GNU date -d; the probe is the call that works.
-
 AgentsToolsReflectionSweepCutoff(){ ## days
 	date -u -v-"$1"d +%Y%m%d 2> /dev/null || date -u -d "$1 days ago" +%Y%m%d
 }

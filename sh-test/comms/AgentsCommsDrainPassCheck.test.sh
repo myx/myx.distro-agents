@@ -59,8 +59,8 @@ rigStore(){ ## root, count
 rigPosted=0
 rigOnePass(){ ## root, bound -- posts made by one pass, in a shell of its own so the store is the only state carried
 	rigPosted=0
-	MMDAPP="$1" bash -c '. "$1" > /dev/null 2>&1 || exit 9 ; AgentsToolsSessionCommsPost(){ return 0 ; } ; AgentsToolsCommsCachePushAll 1700001000 "$2" > /dev/null 2>&1 ; printf "%s\n" "$agentsCommsCachePushAllMade"' \
-		rig-push "$rigCacheInclude" "$2" 2> /dev/null || return 1
+	MMDAPP="$1" bash -c '. "$1" > /dev/null 2>&1 || exit 9 ; . "$3" > /dev/null 2>&1 || exit 9 ; AgentsToolsSessionCommsPost(){ return 0 ; } ; AgentsToolsCommsCachePushAll 1700001000 "$2" > /dev/null 2>&1 ; printf "%s\n" "$agentsCommsCachePushAllMade"' \
+		rig-push "$rigCacheInclude" "$2" "$rigSessionInclude" 2> /dev/null || return 1
 }
 rigHeld(){ ## channel folder -- records still queued, from the outbox's own record count less the pointer's sent count
 	local hdDir="$1" hdSent=0 hdTotal=0 hdSkip

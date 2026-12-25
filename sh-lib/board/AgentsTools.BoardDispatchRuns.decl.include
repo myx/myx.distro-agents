@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardDispatchRuns.decl.include -- the runs a board's dispatch items record, as one table for a reader that places a

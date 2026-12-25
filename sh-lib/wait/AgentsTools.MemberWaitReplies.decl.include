@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.MemberWaitReplies.decl.include -- the probe of the replies to the run's own posts, for --wait-for-input.
 

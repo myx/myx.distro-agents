@@ -211,6 +211,38 @@ rigAssert "nor past its largest"                                     "$( rigWide
 rigAssert "a click outside the windows lets a held border go, and puts nothing" "[$( rigVal offWindows.splitHeld )] $( rigWide offWindows )" "[] 19 20 80 [0.8000]"
 rigAssert "behind a dialog the border is not taken"                   "[$( rigVal boxed.splitHeld )] $( rigVal boxed.dialogTitle )" "[] A box"
 
+echo "-- the list on the left: MDLT_MANAGER_SELECTOR_SIDE=left, the console user's setting of .local --"
+MDLT_MANAGER_SELECTOR_SIDE=left rigBare <<'RIGSCRIPT'
+rows sessions a=alpha b=beta
+turn
+get first
+keys [
+get wider
+mouse press 35 5
+mouse click 45 9
+get dragged
+mouse click 45 5
+get held
+roles heldRoles
+mouse click 3 9
+get least
+mouse click 60 9
+get onView
+mouse click 5 9
+get onList
+RIGSCRIPT
+rigAssert "the list stands at the first column with the share its place declares, and the other window ends at the last" "$( rigWide first ) $( rigVal first.separator )" "69 0 30 [] 99"
+rigAssert "[ still makes the list a step wider"                    "$( rigWide wider ) [$( rigVal wider.notice )]" "64 0 35 [0.3500] [the list takes 35 of 100 cells]"
+rigAssert "a drag puts the border there, and the list takes what stands before it" "[$( rigVal dragged.splitHeld )] $( rigWide dragged )" "[] 54 0 45 [0.4500]"
+rigAssert "the border is the first column of the window on the right, drawn in another look while it is held" "$( rigVal held.splitHeld ) [$( rigColumn heldRoles 45 5 7 )]" "held [RRR]"
+rigAssert "the mouse cannot put it past the smallest of the list"   "$( rigWide least )" "79 0 20 [0.2000]"
+rigAssert "a click gives the keys to the window it falls in"        "$( rigVal onView.focus ) $( rigVal onList.focus )" "view list"
+MDLT_MANAGER_SELECTOR_SIDE=middle rigBare <<'RIGSCRIPT'
+turn
+get other
+RIGSCRIPT
+rigAssert "any other value leaves the list on the right"            "$( rigWide other )" "69 70 30 []"
+
 echo "-- the left window wraps its long lines, or cuts them and scrolls sideways --"
 rigCase wrap
 rigScript <<RIGSCRIPT

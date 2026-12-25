@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitChat.decl.include -- the probes of the session chat and of the scans.
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.decl.include.
 ##
-## loaded here, in the wait's own process: a probe runs in a subshell each round, which would parse it again every time
 
 ## THE SESSION CHAT FILE AS A SOURCE: `chat:<session>`, the floor of a run beside the replies to its own posts. It reads
 ## the file (AgentsTools.SessionChat.decl.include) from the pointer of the member forward, in full, the executor of the session every
@@ -118,7 +116,7 @@ AgentsToolsMemberWaitChatScanInputKeep(){ ## scan, the file holding the report
 	AgentsToolsSessionRoutineFileInto keepRoutine "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || keepRoutine=""
 	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
 	if [ -n "$keepRoutine" ] ; then
-		keepDeclared="$( AgentsToolsRoutineRequirementsKeyLines "$keepRoutine" input-scan-def | awk 'NF > 0 && $1 != "none" { declCount++ ; firstText = $1 ; } END { print declCount + 0 ":" firstText ; }' )"
+		keepDeclared="$( AgentsToolsRoutineRequirementsKeyLines "$keepRoutine" input-scan-def | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitScanDeclared.awk" )"
 		[ "$keepDeclared" = "1:$1" ] || return 0
 	fi
 	cmp -s "$2" "$keepFile" 2> /dev/null && return 0

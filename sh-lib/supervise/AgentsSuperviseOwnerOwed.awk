@@ -39,7 +39,7 @@ function readPulling(   pullLine, pullWord, pullCount, pullFields, pullTarget) {
 		break
 	}
 	close(owedDir "/.state.txt")
-	if (pullTarget ~ /^[CD][A-Z0-9]+$/ && (pullTarget == owedTeamChannel || pullTarget ~ /^D/)) owedConv = pullTarget
+	if (pullTarget ~ /^[CD][A-Z0-9]+$/ && (pullTarget == teamChannel || pullTarget ~ /^D/)) owedConv = pullTarget
 }
 
 BEGIN { if (exchangeSeconds == "") exchangeSeconds = 3600 ; }
@@ -62,16 +62,16 @@ owedConv == "" { next ; }
 	owedText = substr(owedRest, owedAt + 3)
 	if (owedWho == "") next
 	owedKey = owedConv "\037" owedThread
-	if (owedWho != owedOwnerAccount) {
+	if (owedWho != ownerAccount) {
 		if (tsAfter(owedTs, owedOther[owedKey])) owedOther[owedKey] = owedTs
-		if (owedConv ~ /^D/) owedDmAt[owedConv, ++owedDmCount[owedConv]] = owedTs + 0
+		if (owedConv ~ /^D/) dmAt[owedConv, ++dmCount[owedConv]] = owedTs + 0
 		next
 	}
 	owedOwn = owedConv "\037" owedTs
 	if (!(owedOwn in owedSeen)) {
 		owedSeen[owedOwn] = ++owedCount
 		owedList[owedCount] = owedOwn
-		owedConvOf[owedOwn] = owedConv
+		convOf[owedOwn] = owedConv
 		owedWhen[owedOwn] = owedTs
 		owedBody[owedOwn] = owedText
 		owedIn[owedOwn] = owedThread
@@ -82,12 +82,12 @@ END {
 	for (owedIndex = 1 ; owedIndex <= owedCount ; owedIndex++) {
 		owedOwn = owedList[owedIndex]
 		owedAt = owedWhen[owedOwn]
-		if (tsAfter(owedOther[owedConvOf[owedOwn] "\037" owedIn[owedOwn]], owedAt)) continue
-		if (owedIn[owedOwn] == "" && tsAfter(owedOther[owedConvOf[owedOwn] "\037" owedAt], owedAt)) continue
-		if (owedConvOf[owedOwn] ~ /^D/) {
+		if (tsAfter(owedOther[convOf[owedOwn] "\037" owedIn[owedOwn]], owedAt)) continue
+		if (owedIn[owedOwn] == "" && tsAfter(owedOther[convOf[owedOwn] "\037" owedAt], owedAt)) continue
+		if (convOf[owedOwn] ~ /^D/) {
 			owedAnswered = 0
-			for (owedAt2 = 1 ; owedAt2 <= owedDmCount[owedConvOf[owedOwn]] ; owedAt2++) {
-				owedGap = owedDmAt[owedConvOf[owedOwn], owedAt2] - (owedAt + 0)
+			for (owedAt2 = 1 ; owedAt2 <= dmCount[convOf[owedOwn]] ; owedAt2++) {
+				owedGap = dmAt[convOf[owedOwn], owedAt2] - (owedAt + 0)
 				if (owedGap > 0 && owedGap <= exchangeSeconds) { owedAnswered = 1 ; break ; }
 			}
 			if (owedAnswered) continue
@@ -99,6 +99,6 @@ END {
 		gsub(/[\036\037]/, " ", owedHead)
 		gsub(/[[:space:]]+/, " ", owedHead)
 		sub(/^ /, "", owedHead)
-		printf "owner-owed %s %s:%s age=%dm %s\n", owedWorkspace, owedConvOf[owedOwn], owedAt, owedAge, substr(owedHead, 1, headBytes)
+		printf "owner-owed %s %s:%s age=%dm %s\n", owedWorkspace, convOf[owedOwn], owedAt, owedAge, substr(owedHead, 1, headBytes)
 	}
 }

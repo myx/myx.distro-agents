@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
+
 ## AgentsTools.InternOpWorkDuty.exec.include -- the work-duty input scan, `--intern-op-work-duty-input-scan <team-member> [--session-id <id>] [--floor work-duty|off-duty]`: a scan a routine declares (`input-scan-def: work-duty`) and the spawner runs, sourced from the dispatcher's arm with $1, $@ and $MDSC_CMD.
 ## It collects what is for the member to work on at the start of its duty: its unprocessed inbox items and board items, the Decisions of its active epics, for magic-coordinator the due human-owner and contact items, the open permission asks and the board, and the Slack tagged to the member and the team channel.
 ## The Slack collect is a wait on the session chat pointers (--wait-collect) that ends on the window (WAIT_COLLECT_SECONDS, a minute unset) or an immediate message, and the report says which on a `# returned:` line.

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ScheduleFlags.decl.include -- --current-flags, the members' own flag lines, and the pace text the flags and the
 ## duty start both read. Sourced by DispatcherSchedule and by the dispatcher for --current-flags.
-
 
 ## The same printed, for a one-off reader.
 AgentsToolsScheduleFlags(){ ## flag, member
@@ -63,7 +61,6 @@ AgentsToolsScheduleFlagsCurrentFlags(){ ## the operation as it was called, its a
 		[ -n "$flagsRigs" ] || printf 'pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here\n'
 	fi
 	AgentsToolsScheduleFlagsMemberFlagLines "$flagsEpoch"
-	type AgentsToolsScheduleMemberFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
 	flagsRequests="$( AgentsToolsScheduleMemberFlagsToolingRequests )"
 	[ -z "$flagsRequests" ] || printf 'tooling requests: %s\n' "$flagsRequests"
 	return 0

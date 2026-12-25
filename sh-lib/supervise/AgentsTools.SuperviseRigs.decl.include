@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SuperviseRigs.decl.include -- THE RIGS THE TEAM RUNS: every workspace whose settings make it a team rig, beside its owner

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.TeamDataThread.decl.include -- the work of the one thread that commits and pushes the team data, run on the shared
@@ -48,12 +47,12 @@ AgentsToolsTeamDataThreadRequestLocked(){ ## the request's fields...
 
 ## The push, run where the store's git runs: what the store holds ahead of its origin goes out, with the debt marker every push carries.
 AgentsToolsTeamDataThreadPushRun(){ ## branch
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	local pushBranch="${1:-}"
 	if [ -z "$pushBranch" ] ; then
 		printf 'failed\nthe push needs its branch\n'
 		return 0
 	fi
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	AgentsToolsTeamDataPushIfAhead "the store's close" || :
 	case "$( AgentsToolsTeamDataPushAheadState )" in
 		ahead) printf 'failed\nthe store is still ahead of origin on %s\n' "$pushBranch" ; return 0 ;;
@@ -67,16 +66,16 @@ AgentsToolsTeamDataThreadPushRun(){ ## branch
 AgentsToolsTeamDataThreadResyncRun(){ ## store root, origin url, branch
 	local resyncStore="${1:-}" resyncOrigin="${2:-}" resyncBranch="${3:-}"
 	local resyncOut="" resyncRc=0 resyncGitDir="" resyncTries=0
-	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	if [ -z "$resyncStore" ] || [ -z "$resyncOrigin" ] || [ -z "$resyncBranch" ] ; then
 		printf 'failed\nthe resync needs the store, its origin and its branch\n'
 		return 0
 	fi
+	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
 	if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
 		printf 'failed\nmyx.common git/cloneSync is not reachable (MYXROOT=%s)\n' "${MYXROOT:-<unset>}"
 		return 0
 	fi
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	if ! AgentsToolsTeamDataPrepareSync "the store's resync" "$resyncBranch" ; then
 		printf 'failed\nthe store holds uncommitted paths the pull would move, so the tree was not moved\n'
 		return 0
@@ -115,7 +114,6 @@ AgentsToolsTeamDataThreadResyncRun(){ ## store root, origin url, branch
 		return 0
 	fi
 	## A pull that lands takes the audit log family out of the index, and every resync pushes what it left ahead.
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	AgentsToolsTeamDataAuditUntrack "the store's resync" || :
 	AgentsToolsTeamDataPushIfAhead "the store's resync" || :
 	printf 'ok\n%s\n' "$resyncOut"
@@ -234,6 +232,7 @@ AgentsToolsTeamDataThreadPass(){
 }
 
 AgentsToolsTeamDataThreadPassLocked(){
+	local passEntry passContext passPath passPaths passCount=0 passAny=""
 	## A request of the store's git is served here too: a lock asks for its resync, its head read and its push, and this pass
 	## runs them, so no second process moves the checkout the commits below move. A word this thread does not know is refused by name:
 	## it is never taken for a commit pass, which would answer `done` to a request nobody served.
@@ -242,7 +241,6 @@ AgentsToolsTeamDataThreadPassLocked(){
 		''|commit) ;;
 		*) printf 'failed\nno such request of the store: %s\n' "$1" >&3 ; return 0 ;;
 	esac
-	local passEntry passContext passPath passPaths passCount=0 passAny=""
 	if [ -z "$teamPassDir" ] ; then
 		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 		teamPassDir="$( AgentsToolsTeamDataCommit )" || { printf 'no store\n' >&3 ; return 0 ; }
@@ -293,7 +291,6 @@ teamPushOwedTriedAt=-100
 ## a merge left unfinished must not leave a write that "warned" and never landed. The debt is a file in the workspace, not this
 ## thread's memory, so a debt outlives the thread that met it.
 AgentsToolsTeamDataThreadOwed(){
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	local owedPath owedPaths=()
 	[ -n "$teamPassOwedFile" ] && [ -s "$teamPassOwedFile" ] || return 0
 	[ "$(( SECONDS - teamOwedTriedAt ))" -ge 30 ] || return 0
@@ -304,6 +301,7 @@ AgentsToolsTeamDataThreadOwed(){
 		[ -z "$owedPath" ] || owedPaths+=( "$owedPath" )
 	done < "$teamPassOwedFile"
 	[ "${#owedPaths[@]}" -gt 0 ] || return 0
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	AgentsToolsTeamDataCommitPathsNow "owed commit" ${owedPaths[@]+"${owedPaths[@]}"}
 	AgentsToolsTeamDataPushIfAhead "the team-data thread"
 	return 0

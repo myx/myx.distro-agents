@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberWaitSlack.decl.include -- the Slack conversation probe and the Slack person probe.
@@ -421,7 +420,7 @@ AgentsToolsMemberWaitSlackTaggedPart(){ ## member, where, what, floor, the rende
 		if [ "${7:-0}" = "1" ] ; then
 			## Shown by the source that reads the conversation. The ts of the newest is kept, for the pointer, as a head line would be.
 			printf '# in %s: tagged there, and shown among its messages under the source that reads it\n' "$2" || return 1
-			LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { newestStamp = $1 ; } END { if ( newestStamp != "" ) { print newestStamp " | tagged | (see the source that reads this conversation)" ; } ; }' "$partOut" || return 1
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitLastTs.awk" "$partOut" || return 1
 		else
 			{ printf '# in %s\n' "$2" ; cat "$partOut" ; } || return 1
 		fi

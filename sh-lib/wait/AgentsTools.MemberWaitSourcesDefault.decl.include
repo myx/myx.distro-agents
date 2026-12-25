@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.MemberWaitSourcesDefault.decl.include -- what a Wait watches by default: its own sources, and the threads of its children. Split out of AgentsTools.SpawnSandbox.decl.include by concern, its functions unchanged. Sourced, never
+## AgentsTools.MemberWaitSourcesDefault.decl.include -- what a Wait watches by default: its own sources, and the threads of its children. Sourced, never
 ## run; it relies on what AgentsTools.SpawnSandbox.decl.include sources for it.
 ##
 ## A bare Wait's default sources, space-separated: this session's own thread and every

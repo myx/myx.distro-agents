@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## AgentsTools.ContextScanComms.exec.include -- the comms sections of --intern-op-session-context-scan, sourced into its body only when comms are asked for.
 ## What it holds: MAGIC.md, "AgentsTools.ContextScanComms.exec.include".
 
@@ -332,9 +331,9 @@
 						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v sourceKind=slack -v watchedName="$fetchLabel" -v channelId="$fetchChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || parseFail="items"
 						## Trimmed against the floor the paging used, so nothing is fetched and then silently dropped.
 						if [ -z "$parseFail" ] && [ -n "$fetchFloor" ] && [ -n "$parseBlocks" ] ; then
-							parseAll="$( printf '%s\n' "$parseBlocks" | awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseAll=-1
+							parseAll="$( printf '%s\n' "$parseBlocks" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBlockCount.awk" )" || parseAll=-1
 							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cutTs="$fetchFloor" -v contextBlocks=0 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || parseFail="trim"
-							parseKept="$( printf '%s\n' "$parseBlocks" | awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseKept=-1
+							parseKept="$( printf '%s\n' "$parseBlocks" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBlockCount.awk" )" || parseKept=-1
 						fi
 						if [ -n "$parseFail" ] ; then
 							printf '%s\n' "$parseFail" > "$sourcePrefetchDir/fail.$1"
@@ -464,8 +463,7 @@
 						local dropAll="" dropKept="" dropCount=""
 						read -r dropAll dropKept dropCount < "$sourcePrefetchDir/dropped.$sourceIndex" || :
 						case "$dropCount" in
-							''|*[!0-9]*) : ;;
-							0) : ;;
+							''|*[!0-9]*|0) ;;
 							*)
 								imDroppedTotal=$(( imDroppedTotal + dropCount ))
 								imDroppedSources=$(( imDroppedSources + 1 ))
@@ -759,9 +757,9 @@
 			fi
 
 			local imCount emailCount trelloCount
-			imCount="$( printf '%s' "$imBlocks" | awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
-			emailCount="$( printf '%s' "$emailBlocks" | awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
-			trelloCount="$( printf '%s' "$trelloBlocks" | awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
+			imCount="$( printf '%s' "$imBlocks" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBlockCount.awk" )"
+			emailCount="$( printf '%s' "$emailBlocks" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBlockCount.awk" )"
+			trelloCount="$( printf '%s' "$trelloBlocks" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBlockCount.awk" )"
 
 			local anyCommsConfigured="false" allCommsEmptyAndScanned="true"
 			## A source nothing is configured for was never looked at, so it decides nothing.

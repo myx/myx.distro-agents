@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SessionRoutineFileInto.decl.include -- the routine file a session runs, found in the team members' folders. Sourced, never run.
 

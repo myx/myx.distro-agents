@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsHolders.decl.include -- who holds a tier at a scope: every contact whose tier for the team, or for a project, product, service or namespace, is at least a given tier. Any number of contacts hold

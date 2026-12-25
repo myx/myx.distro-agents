@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.BoardMoves.decl.include -- check-process-board's own --move-to-* and --create-running
@@ -22,8 +21,7 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 		echo "⛔ ERROR: $MDSC_CMD --move-to-processed: syntax is --team-member <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 		set +e ; return 1
 	fi
-	local fromStateArg=""
-	local passthrough=()
+	local fromStateArg="" passthrough=() hasExecutionReceipt="false" passthroughEntry receiptAt moveStamps=() processedAt processedRc=0 acceptFramesLeft=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--from-state:*) fromStateArg="$1" ; shift ;;
@@ -41,7 +39,6 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 		echo "⛔ ERROR: $MDSC_CMD --move-to-processed: --from-state:<state> is required" >&2
 		set +e ; return 1
 	fi
-	local hasExecutionReceipt="false" passthroughEntry
 	for passthroughEntry in ${passthrough[@]+"${passthrough[@]}"} ; do
 		case "$passthroughEntry" in
 			--header:upsert:execution-receipt:*|--header:append:execution-receipt:*)
@@ -50,13 +47,12 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 		esac
 	done
 	if [ "$hasExecutionReceipt" = "false" ] ; then
-		local receiptAt ; receiptAt="$( date +"%Y-%m-%d %H:%M %z" )"
+		receiptAt="$( date +"%Y-%m-%d %H:%M %z" )"
 		passthrough+=( "--header:upsert:execution-receipt:processed:$receiptAt" )
 	fi
 	## fromStateArg is read here for this one policy decision; validation stays the primitive's.
-	local moveStamps=()
 	if [ "${fromStateArg#--from-state:}" != "processed" ] ; then
-		local processedAt ; processedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+		processedAt="$( date +"%Y-%m-%d %H:%M %z" )"
 		moveStamps=( "--header:upsert:processed-at:$processedAt" )
 	fi
 	## moveStamps stays before passthrough -- header ops are last-wins, so this order is the whole caller-override contract.
@@ -64,7 +60,6 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 		echo "⛔ ERROR: $MDSC_CMD --move-to-processed: can't create board state directory: $MDAT_DATA_ROOT/board/processed" >&2
 		set +e ; return 1
 	}
-	local processedRc=0 acceptFramesLeft=""
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit processed "$itemName" \
 		"$fromStateArg" \
 		${moveStamps[@]+"${moveStamps[@]}"} \

@@ -33,7 +33,6 @@ makeParts="$makeRoot/sh-lib/session/AgentsSessionParts.decl.include"
 makeBlocks="agentsSessionStoreLeaf AgentsToolsSessionStorePathsSessionStoreDirInto AgentsToolsSessionStoreSessionFolderInto AgentsToolsSessionStoreSessionPartInto"
 IFS= read -r -d '' makeHeader <<'HEADER' || :
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsSessionParts.decl.include -- the sessions store's leaf and its builders, for a caller that must not load the store include: a

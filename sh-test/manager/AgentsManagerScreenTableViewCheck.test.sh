@@ -337,7 +337,7 @@ rigAssert "then by the last" "$( rigVal sort.letter )" "charlie alpha delta brav
 rigAssert "and then back to the source order, no mark" "$( rigVal sort.back ) / $( rigVal sort.backNoMark )" "delta alpha charlie bravo echo / yes"
 rigAssert "the key is a button of both windows" "$( rigVal sort.fromView ) / $( rigVal sort.focus )" "alpha bravo charlie delta echo / view"
 rigAssert "another table starts in its source order, and the first again is back in its own" "$( rigVal sort.otherSource ) / $( rigVal sort.freshAgain )" "solo duo / delta alpha charlie bravo echo"
-rigAssert "where the left window holds no table the key says so and the status line names none" "$( rigVal sort.noTable ) / $( rigVal sort.noTableStatus )" "Sort by the next column: the left window holds no table / False"
+rigAssert "where the left window holds no table the key says so and the status line names none" "$( rigVal sort.noTable ) / $( rigVal sort.noTableStatus )" "Sort by the next column: the window beside the list holds no table / False"
 
 echo "-- 4. the filter --"
 rigAssert "the table whole first, its bottom border counting its rows" "$( rigVal filter.all ) / $( rigVal filter.foot )" "alpha beta gamma delta / 4 rows"

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ToolTask.decl.include -- a tool call never blocks beyond the caller's control. Sourced, never run. Functions only.
@@ -83,9 +82,9 @@ AgentsToolsToolTaskMessagePending(){ ## session, member, mark file, seconds betw
 ## The handle a returned task owns is the harness's to claim, so no start can take a name a Bash detach holds (AgentsHarnessProcessTaskPublish).
 AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args...
 	local callLabel="$1" callBackground="$2" callTimeout="$3" callAction="$4" callFn="$5"
-	shift 5
 	local callSession callMember callRun="" callPid callSelf callTimer="" callMessenger="" callGrace="" callGiven="" callEffective callReason="" callElapsed callStart callHandleOut=""
 	local callDefault="${MDAT_TOOL_TASK_SECONDS:-}" callCeiling="${MDAT_TOOL_TASK_CEILING:-3600}" callPoll="${MDAT_TOOL_TASK_POLL:-2}" callRemaining callHandle
+	shift 5
 	## The window is the number this tool carries: a call reads it here, and MDAT_TOOL_TASK_SECONDS replaces every row with one value.
 	if [ -z "$callDefault" ] ; then
 		type AgentsHarnessToolWindow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolWindow.decl.include"
