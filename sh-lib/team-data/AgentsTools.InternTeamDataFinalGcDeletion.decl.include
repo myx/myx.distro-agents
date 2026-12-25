@@ -14,17 +14,7 @@ AgentsToolsInternTeamDataFinalGcDeletion(){
 	gcGitTimes="$LF"
 	[ -n "$gcRepoRoot" ] || return 0
 	## git log walks newest-first, so a path's first appearance is its latest commit.
-	gcGitTimes="$LF$( git -C "$scanDir" log --format='@@%ct@@' --name-only -- . 2>/dev/null | LC_ALL=C awk -v tabChar="$TAB" '
-		/^@@[0-9]+@@$/ { commitTime = substr($0, 3, length($0) - 4) ; next ; }
-		$0 == "" { next ; }
-		{
-			itemName = $0 ;
-			sub(/^.*\//, "", itemName) ;
-			if (itemName in seenName) { next ; }
-			seenName[itemName] = 1 ;
-			print itemName tabChar commitTime ;
-		}
-	' )$LF"
+	gcGitTimes="$LF$( git -C "$scanDir" log --format='@@%ct@@' --name-only -- . 2>/dev/null | LC_ALL=C awk -v tabChar="$TAB" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataGcGitTimes.awk" )$LF"
 	return 0
 }
 
@@ -97,7 +87,7 @@ AgentsToolsInternTeamDataFinalGcDeletionDivertBoardItem(){
 		gcScanFailedWhat="create the board state directories the diversion needs, to divert"
 		return 1
 	fi
-		if ! . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$toState" "$itemName" \
+	if ! . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$toState" "$itemName" \
 		--from-state:processed \
 		--context --intern-team-data-final-gc-deletion
 	then
@@ -127,13 +117,12 @@ AgentsToolsInternTeamDataFinalGcDeletionDependedNames(){
 ## Scans one member's inbox ROOT for items marked handled in place: only an item carrying `processed-at` is collected, by that stamp's own value, and a stamp that is no date keeps the item with a warning; the retention table is the same as everywhere, with no diversions.
 AgentsToolsInternTeamDataFinalGcDeletionScanInboxRoot(){
 	local scanDir="$1" nowEpoch="$2"
-	local itemPath fileBase stampValue normValue thresholdDays clockEpoch inIndex inHead
+	local itemPath fileBase stampValue normValue thresholdDays clockEpoch inIndex inHead stampLine
 	local rootItems=() stampPaths=() stampValues=() epochList=""
 	for itemPath in "$scanDir"/*.md ; do
 		if [ -f "$itemPath" ] ; then rootItems+=( "$itemPath" ) ; fi
 	done
 	[ "${#rootItems[@]}" -gt 0 ] || return 0
-	local stampLine
 	while IFS= read -r stampLine ; do
 		[ -n "$stampLine" ] || continue
 		itemPath="${stampLine%%"$TAB"*}"
@@ -184,20 +173,7 @@ EOF
 		if [ "$inIndex" = "true" ] ; then gcAddPaths+=( "$itemPath" ) ; fi
 		if [ "$inHead" = "true" ] ; then gcCommitPaths+=( "$itemPath" ) ; fi
 	done <<EOF
-$( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPaths[@]+"${stampPaths[@]}"} ; printf '=\n%s\n' "$epochList" ; } | awk -v tabChar="$TAB" '
-	$0 == "=" { joinSection++ ; next ; }
-	joinSection < 2 && $0 == "" { next ; }
-	joinSection == 0 { indexHeld[$0] = 1 ; next ; }
-	joinSection == 1 { headHeld[$0] = 1 ; next ; }
-	joinSection == 2 { pathAt[++pathCount] = $0 ; next ; }
-	{ epochAt[++epochCount] = $0 ; }
-	END {
-		for (joinAt = 1 ; joinAt <= pathCount ; joinAt++) {
-			itemBase = pathAt[joinAt] ; sub(/^.*\//, "", itemBase) ;
-			print pathAt[joinAt] tabChar ((itemBase in indexHeld) ? "true" : "false") tabChar ((itemBase in headHeld) ? "true" : "false") tabChar epochAt[joinAt] ;
-		} ;
-	}
-' )
+$( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPaths[@]+"${stampPaths[@]}"} ; printf '=\n%s\n' "$epochList" ; } | awk -v tabChar="$TAB" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataGcStampJoin.awk" )
 EOF
 	return 0
 }
@@ -230,10 +206,8 @@ AgentsToolsInternTeamDataFinalGcDeletionScanSplitInbox(){ ## the member's inbox,
 ## Scans one already-resolved directory, shared by the three locations: $3 `immediate` collects every item regardless of age (trash/ under a configured TEAM_DATA_GIT_REMOTE), $4 names the population, which selects only where an `archive: true` item may be diverted; accumulates into the gc* counters and arrays of the caller, never prints, and returns 1 with gcScanFailedPath/gcScanFailedWhat set on a failed `rm -f` or diversion, an item whose date cannot be established being kept.
 AgentsToolsInternTeamDataFinalGcDeletionScanDir(){
 	local scanDir="$1" nowEpoch="$2" scanMode="$3" scanPopulation="$4"
+	local itemPath fileBase thresholdDays clockEpoch inIndex inHead itemDepended gcSandboxRemovable gcSandboxOpen gcFolderName
 	type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
-	local itemPath fileBase thresholdDays
-	local clockEpoch inIndex inHead itemDepended
-	local gcSandboxRemovable gcSandboxOpen gcFolderName
 	AgentsToolsInternTeamDataFinalGcDeletionGitNames "$scanDir"
 	if [ "$scanMode" = "immediate" ] ; then
 		gcGitTimes="$LF" ; gcMtimes="$LF"
@@ -311,25 +285,7 @@ AgentsToolsInternTeamDataFinalGcDeletionScanDir(){
 			gcCommitPaths+=( "$itemPath" )
 		fi
 	done <<EOF
-$( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${gcDependedNames:-}" = "$gcGitTimes" = "$gcMtimes" = ; printf '%s\n' "$scanDir"/*.md ; } | awk -v tabChar="$TAB" '
-	$0 == "=" && joinSection < 6 { joinSection++ ; next ; }
-	joinSection < 6 && $0 == "" { next ; }
-	joinSection == 0 { stampedPath[$0] = 1 ; next ; }
-	joinSection == 1 { indexHeld[$0] = 1 ; next ; }
-	joinSection == 2 { headHeld[$0] = 1 ; next ; }
-	joinSection == 3 { dependedName[$0] = 1 ; next ; }
-	joinSection == 4 || joinSection == 5 {
-		split($0, timeParts, tabChar) ;
-		if (!((joinSection, timeParts[1]) in itemClock)) { itemClock[joinSection, timeParts[1]] = timeParts[2] ; } ;
-		next ;
-	}
-	$0 in stampedPath { next ; }
-	{
-		itemBase = $0 ; sub(/^.*\//, "", itemBase) ;
-		clockEpoch = ((4, itemBase) in itemClock) ? itemClock[4, itemBase] : (((5, itemBase) in itemClock) ? itemClock[5, itemBase] : "") ;
-		print $0 tabChar ((itemBase in indexHeld) ? "true" : "false") tabChar ((itemBase in headHeld) ? "true" : "false") tabChar ((itemBase in dependedName) ? "true" : "false") tabChar clockEpoch ;
-	}
-' )
+$( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${gcDependedNames:-}" = "$gcGitTimes" = "$gcMtimes" = ; printf '%s\n' "$scanDir"/*.md ; } | awk -v tabChar="$TAB" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataGcScanJoin.awk" )
 EOF
 	return 0
 }
@@ -339,6 +295,13 @@ case "$1" in
 	--intern-team-data-final-gc-deletion)
 		shift
 		local callingMember="$1"
+		## LF and TAB are written $'\n' and $'\t' rather than as literal control characters, which any reindent silently corrupts.
+		local LF=$'\n' TAB=$'\t'
+		local gcDeletedPaths=() gcAddPaths=() gcCommitPaths=() gcDeletedCount=0 gcScanFailedPath="" gcScanFailedWhat="" gcGitTimes="$LF" gcMtimes="$LF" gcIndexNames="$LF" gcHeadNames="$LF" gcItemArchived="false"
+		local gcArchivedCount=0 gcRetainedCount=0 gcSandboxCount=0 gcSandboxLog="" gcSeenCount=0 trashSeenCount=0 gcDependedNames="$LF$LF"
+		local inboxDeletedCount=0 boardDeletedCount=0 trashDeletedCount=0 gcTrashMode="" gcTrashRemote="" gcSummary=""
+		local memberDir memberRoot gcStampedSet="" boardItems=() boardFolders=() boardRoot=""
+		local nowEpoch gcRepoRoot inboxBase trashDir
 		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: syntax is <team-member> [--context <caller-op>]" >&2
@@ -362,24 +325,11 @@ case "$1" in
 			set +e ; return 1
 		}
 
-		## LF and TAB are written $'\n' and $'\t' rather than as literal control characters, which any reindent silently corrupts.
-		local LF=$'\n'
-		local TAB=$'\t'
-		local nowEpoch="$( date +%s )"
-		local gcDeletedPaths=() gcAddPaths=() gcCommitPaths=() gcDeletedCount=0
-		local gcScanFailedPath="" gcScanFailedWhat=""
-		local gcGitTimes="$LF" gcMtimes="$LF"
-		local gcIndexNames="$LF" gcHeadNames="$LF" gcItemArchived="false"
-		local gcArchivedCount=0 gcRetainedCount=0 gcSandboxCount=0 gcSandboxLog=""
-		local gcSeenCount=0 trashSeenCount=0
+		nowEpoch="$( date +%s )"
 		type AgentsToolsSpawnSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
-		local gcDependedNames="$LF$LF"
-		local inboxDeletedCount=0 boardDeletedCount=0 trashDeletedCount=0
-
-		local gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )"
+		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || gcRepoRoot=""
 
 		## trash/'s own retention gate is a configured remote, not the `.git` test the commit uses: a remote answers whether the trashed copy's bytes are reachable elsewhere, so with one the copy goes on this pass and without one it takes the ordinary retention.
-		local gcTrashMode="" gcTrashRemote=""
 		set +e
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || { set +e ; return 1 ; }
 		gcTrashRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
@@ -387,9 +337,8 @@ case "$1" in
 		if [ -n "$gcTrashRemote" ] ; then gcTrashMode="immediate" ; fi
 
 		## Inbox source: each inbox by AgentsToolsInternTeamDataFinalGcDeletionScanSplitInbox, resolved and containment-checked; a member escaping containment is skipped with a warning rather than aborting the scan of every other member.
-		local inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )"
+		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || inboxBase=""
 		if [ -n "$inboxBase" ] ; then
-			local memberDir memberRoot gcStampedSet=""
 			for memberDir in "$inboxBase"/*/ ; do
 				[ -d "$memberDir" ] || continue
 				memberRoot="$( cd "$memberDir" 2>/dev/null && pwd -P )" || :
@@ -410,7 +359,6 @@ case "$1" in
 		fi
 
 		## Board source: the processed population and the folder its git clock reads are the board's own answer; an empty population is no fault.
-		local boardItems=() boardFolders=() boardRoot=""
 		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 		AgentsToolsBoardStatesItemsInto boardItems "" processed
 		if [ "${#boardItems[@]}" -gt 0 ] ; then
@@ -427,7 +375,7 @@ case "$1" in
 		fi
 
 		## Trash source: a root that has never trashed anything has no trash/, which is not a condition to report.
-		local trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )"
+		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )" || trashDir=""
 		if [ -n "$trashDir" ] ; then
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsInternTeamDataFinalGcDeletionScanDir "$trashDir" "$nowEpoch" "$gcTrashMode" trash ; then
@@ -439,7 +387,6 @@ case "$1" in
 		fi
 
 		## The deletion sentence counts deletions and nothing else; its trash segment is carried only when trash/ held something at scan time, whatever was deleted of it.
-		local gcSummary=""
 		if [ "$trashSeenCount" -gt 0 ] ; then
 			gcSummary="team-data-final-gc: $inboxDeletedCount inbox-items, $boardDeletedCount board-items, $trashDeletedCount trash-items deleted."
 		else

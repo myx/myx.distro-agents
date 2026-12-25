@@ -22,7 +22,7 @@ agentsScheduleThreadPassEnd=-100000
 ## Whether the thread is wanted now, set in agentsScheduleThreadKeep (yes|no): a duty flag is on, a member's own overtime is (no line of the rig's flags), or worktime begins within thirty minutes.
 agentsScheduleThreadKeep=no
 AgentsToolsScheduleThread(){
-	local wantedFlags wantedMember wantedDir wantedEpoch wantedOffset wantedDay wantedSecs wantedNext
+	local wantedFlags wantedEpoch wantedOffset wantedDay wantedSecs wantedNext
 	agentsScheduleThreadKeep=no
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 	AgentsToolsScheduleFlagsPassFlagsInto wantedFlags
@@ -31,11 +31,7 @@ AgentsToolsScheduleThread(){
 	esac
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	## The overtime overrides are read in one pass -- one setting read for the whole roster, never one fork a member.
-	if [ -n "$( AgentsToolsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ 2> /dev/null | LC_ALL=C awk -v epochNow="${agentsSchedulePassNow:-$( date +%s )}" '
-		{ leftValue = $0 ; sub( /^[^=]*=/, "", leftValue )
-		  if ( leftValue == "on" ) { overActive = 1 ; exit ; }
-		  if ( leftValue ~ /^until [0-9]+$/ ) { leftEnd = leftValue ; sub( /^until /, "", leftEnd ) ; if ( leftEnd > epochNow ) { overActive = 1 ; exit ; } ; } ; }
-		END { if ( overActive ) { print "on" ; } ; }' )" ] ; then
+	if [ -n "$( AgentsToolsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ 2> /dev/null | LC_ALL=C awk -v epochNow="${agentsSchedulePassNow:-$( date +%s )}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleOvertimeActive.awk" )" ] ; then
 		agentsScheduleThreadKeep=yes ; return 0
 	fi
 	type AgentsToolsScheduleCommon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.decl.include"
@@ -50,6 +46,7 @@ AgentsToolsScheduleThread(){
 ## The ask from a live thread of the host (the comms reader's pass): where the thread is wanted now, ask for it. A live thread answers at the price of one file's test, a dead one is started; at most once a minute for the caller.
 ## A view of the sessions passes `view`: the list of the sessions is the schedule's own place, so it starts a dead thread whether or not the flags want it now.
 AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (optional: where it is given, no date is run)
+	local dueNow dueAsked dueKind dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || return 0
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGateActive || return 0
@@ -59,7 +56,6 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 		return 0
 	fi
 	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
-	local dueNow dueAsked dueKind dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
 	[ "${1:-}" != view ] || dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-view.stamp"
 	dueNow="${2:-}"
@@ -111,9 +107,9 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 
 ## One pass, when its interval is due: the schedule's steps, then the board's dependencies. While a duty flag is on it answers 2, which the shared thread counts as a request; otherwise the thread ends by idleness once nobody asks.
 AgentsToolsScheduleThreadPass(){
+	local passRest="${MDAT_SCHEDULE_PASS_REST_SECONDS:-$agentsScheduleThreadGap}" passAt passTimes="" passLoopTimes="" passRig=no
 	## A thread whose folder is gone runs no pass and ends (serveEnd is the serve loop's); a pass outside the loop has no folder to lose and runs.
 	[ -z "${serveFolder:-}" ] || [ -d "$serveFolder" ] || { serveEnd="its folder is gone" ; return 0 ; }
-	local passRest="${MDAT_SCHEDULE_PASS_REST_SECONDS:-$agentsScheduleThreadGap}"
 	case "$passRest" in ''|*[!0-9]*) passRest="$agentsScheduleThreadGap" ;; esac
 	if [ $(( SECONDS - agentsScheduleThreadLastPass )) -ge "$agentsScheduleThreadGap" ] && [ $(( SECONDS - agentsScheduleThreadPassEnd )) -ge "$passRest" ] ; then
 		agentsScheduleThreadLastPass="$SECONDS"
@@ -132,20 +128,16 @@ AgentsToolsScheduleThreadPass(){
 		fi
 		## Each step's seconds, so a pass over its gap says where its time went: the loop's own steps, then this thread's.
 		## The schedule loop, its holds, the board’s dependencies and the release candidate belong to a team rig: any other workspace runs the general steps only.
-		local passAt passTimes="" passLoopTimes="" passRig=no
 		! AgentsToolsTeamDataGateOpen || passRig=yes
 		if [ "$passRig" = yes ] ; then
 			type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 			passAt="$SECONDS" ; AgentsToolsDispatcherScheduleLoop passLoopTimes
 			passTimes="loop $(( SECONDS - passAt ))s${passLoopTimes:+ ($passLoopTimes)}"
 			## A hold left by a start that died is cleared here, once a pass, so no key is blocked for ever by a mark nobody reads.
-			type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 			passAt="$SECONDS" ; AgentsToolsDispatcherScheduleStaleHoldsSweep ; passTimes="$passTimes, holds $(( SECONDS - passAt ))s"
 			type AgentsToolsBoardDependencies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
 			passAt="$SECONDS" ; AgentsToolsBoardDependencies ; passTimes="$passTimes, dependencies $(( SECONDS - passAt ))s"
-		fi
-		if [ "$passRig" = yes ] ; then passAt="$SECONDS" ; AgentsToolsScheduleThreadReleaseKeep ; passTimes="$passTimes, release $(( SECONDS - passAt ))s" ; fi
-		if [ "$passRig" = yes ] ; then
+			passAt="$SECONDS" ; AgentsToolsScheduleThreadReleaseKeep ; passTimes="$passTimes, release $(( SECONDS - passAt ))s"
 			## The processed stores' retention, once an hour, detached as the sweep is.
 			type AgentsToolsProcessedRetention > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ProcessedRetention.decl.include"
 			AgentsToolsProcessedRetentionRunDetached

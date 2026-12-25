@@ -76,12 +76,7 @@ AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
 		sessionNow="$( date +%s )" || :
 		AgentsSpawnedStoreStampInto sessionStamp "$MMDAPP"
 		case "$sessionStamp:$sessionNow" in *[!0-9:]*|:*|*:) sessionStamp="" ;; esac
-		sessionList="$( LC_ALL=C awk -v wantSession="$sessionId" '
-			FNR == 1 { fenceCount = 0 ; ownSession = "" ; parentSession = "" ; }
-			$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { if ( ownSession == wantSession ) print "own\t" FILENAME ; else if ( parentSession == wantSession ) print "parent\t" FILENAME ; nextfile ; } ; next ; }
-			fenceCount == 1 && index( $0, "session-id: " ) == 1 && ownSession == "" { ownSession = substr( $0, 13 ) ; }
-			fenceCount == 1 && index( $0, "parent-session-id: " ) == 1 && parentSession == "" { parentSession = substr( $0, 20 ) ; }
-		' "$sessionRoot"/*/*.spawn.md 2> /dev/null )" || sessionList=""
+		sessionList="$( LC_ALL=C awk -v wantSession="$sessionId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRecordSessions.awk" "$sessionRoot"/*/*.spawn.md 2> /dev/null )" || sessionList=""
 		## Kept only in a session folder that exists: a folder made here for an id that names nothing would be taken for a session.
 		if [ -n "$sessionStamp" ] && [ "$sessionStamp" -lt "$sessionNow" ] && [ -d "${sessionCache%/*}" ] && sessionTemp="$( mktemp "$sessionCache.XXXXXX" 2> /dev/null )" ; then
 			{ printf 'stamp:%s\n' "$sessionStamp" ; [ -z "$sessionList" ] || printf '%s\n' "$sessionList" ; } > "$sessionTemp" 2> /dev/null \
@@ -187,7 +182,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 ## values of the keys asked, in order, each the first line of its key in the record's first frontmatter block, empty where it has none.
 ## One stat and one awk over the records the walk above hands, never a process a record.
 AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
-	local rowsRecords=() rowsWs="${1:-}" rowsBound="${MDAT_RECORD_ROWS_MAX_AGE_SECONDS:-}" rowsNow="" rowsStarted=""
+	local rowsRecords=() rowsRecord rowsWs="${1:-}" rowsBound="${MDAT_RECORD_ROWS_MAX_AGE_SECONDS:-}" rowsNow="" rowsStarted=""
 	AgentsToolsSpawnedAllRecordsInto rowsRecords "$rowsWs" || return 1
 	shift
 	[ ${#rowsRecords[@]} -gt 0 ] || return 0
@@ -197,39 +192,7 @@ AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
 	[ -z "$rowsBound" ] || rowsNow="$( date +%s )"
 	[ -z "$rowsBound" ] || rowsStarted="$( AgentsSpawnedStartedRecords "$rowsWs" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 	{ for rowsRecord in "${rowsRecords[@]}" ; do printf '%s %s\n' "$( date -r "$rowsRecord" +%s 2> /dev/null )" "$rowsRecord" ; done ; printf '=\n' ; } | LC_ALL=C awk -v keyList="$*" \
-		-v ageBound="$rowsBound" -v nowEpoch="${rowsNow:-0}" -v startedList="$rowsStarted" '
-		function flushRecord( ) {
-			if ( recordPath == "" ) return
-			recordName = recordPath ; sub( /.*\//, "", recordName ) ; sub( /\.spawn\.md$/, "", recordName )
-			sandboxName = recordPath ; sub( /\/[^\/]*$/, "", sandboxName ) ; sub( /.*\//, "", sandboxName )
-			rowLine = sandboxName "\t" recordName "\t" ( recordPath in writtenAt ? writtenAt[recordPath] : "" )
-			for ( loopIndex = 1 ; loopIndex <= keyCount ; loopIndex++ ) rowLine = rowLine "\t" ( loopIndex in keyValue ? keyValue[loopIndex] : "" )
-			print rowLine
-			split( "", keyValue ) ; recordPath = ""
-		}
-		BEGIN {
-			keyCount = split( keyList, keyName, " " ) ;
-			startedCount = split( startedList, startedPath, " " ) ;
-			for ( loopIndex = 1 ; loopIndex <= startedCount ; loopIndex++ ) isStarted[ startedPath[loopIndex] ] = 1 ;
-		}
-		! statRead {
-			if ( $0 == "=" ) {
-				statRead = 1 ;
-				for ( loopIndex = 1 ; loopIndex < ARGC ; loopIndex++ ) if ( ARGV[loopIndex] in droppedPaths ) delete ARGV[loopIndex] ;
-			} else {
-				loopIndex = index( $0, " " ) ;
-				filePath = substr( $0, loopIndex + 1 ) ;
-				writtenAt[ filePath ] = substr( $0, 1, loopIndex - 1 ) ;
-				if ( ageBound != "" && ! ( filePath in isStarted ) && nowEpoch - writtenAt[ filePath ] > ageBound ) droppedPaths[ filePath ] = 1 ;
-			}
-			next ;
-		}
-		FNR == 1 { flushRecord() ; recordPath = FILENAME ; fenceCount = 0 ; }
-		$0 == "---" { if ( ++fenceCount > 1 ) { flushRecord() ; nextfile ; } ; next ; }
-		fenceCount != 1 { next ; }
-		{ for ( loopIndex = 1 ; loopIndex <= keyCount ; loopIndex++ ) if ( !( loopIndex in keyValue ) && index( $0, keyName[loopIndex] ": " ) == 1 ) keyValue[loopIndex] = substr( $0, length( keyName[loopIndex] ) + 3 ) ; }
-		END { flushRecord() ; }
-	' - "${rowsRecords[@]}"
+		-v ageBound="$rowsBound" -v nowEpoch="${rowsNow:-0}" -v startedList="$rowsStarted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRecordRows.awk" - "${rowsRecords[@]}"
 }
 
 ## THE RECORDS OF THE RUNS A SPAWN STARTED, a path each: from the parent's list in

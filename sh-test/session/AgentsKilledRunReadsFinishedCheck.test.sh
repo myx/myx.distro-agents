@@ -49,13 +49,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
-rigInRig(){ ## the include, the program, then its arguments -- run in the rig's own workspace
-	local rigInclude="$1" rigProgram="$2"
-	shift 2
+rigInRig(){ ## the program, then its arguments -- run in the rig's own workspace
+	local rigProgram="$1"
+	shift
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SPAWN_AGENT=keeper-rig MDAT_SEND_FLOOR=none MDAT_SCHEDULE_THREAD=off AGENTS_REGISTRY_HOUSEKEEPING=off \
-		RIG_INCLUDE="$rigInclude" RIG_STATE="$rigState" RIG_REGISTRIES="$rigRegistries" \
+		RIG_STATE="$rigState" RIG_REGISTRIES="$rigRegistries" \
 		bash "$rigProgram" "$@" 2>&1 )
 }
 
@@ -89,7 +89,7 @@ else
 fi
 RIGSTATE
 rigDerive(){ ## form, status, live, session id, run id
-	rigInRig "$rigState" "$rigTmp/state.sh" "$@" | tail -n 1
+	rigInRig "$rigTmp/state.sh" "$@" | tail -n 1
 }
 ## THE STATE THE CONSOLE'S LIST PRINTS, off the registry rebuilt from the records as they stand.
 cat > "$rigTmp/row.sh" <<'RIGROW'
@@ -101,7 +101,7 @@ printf '%s\n' "$measuredRows" | awk -v wantText="$rigSession" '$2 == wantText { 
 RIGROW
 rigRowOf(){ ## session id -- the state its run's row reads; a reader that cannot run stops the check
 	local rowSaid
-	rowSaid="$( rigInRig "$rigRegistries" "$rigTmp/row.sh" "$1" | tail -n 1 )"
+	rowSaid="$( rigInRig "$rigTmp/row.sh" "$1" | tail -n 1 )"
 	case "$rowSaid" in *'>'*|*ERROR*|*'No such file'*) rigRefuse "the rig's own row reader did not run, so this row would report on nothing: $rowSaid" ;; esac
 	printf '%s\n' "$rowSaid"
 }

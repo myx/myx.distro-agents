@@ -94,13 +94,13 @@ rigAssert "every post went into the session thread, and there were at least thre
 echo "-- 4. a process the caller stops is not reported as ended --"
 rigSession rig-report-two "CRIG00001:1760000000.000200"
 rigCall "{\"cwd\":\"$rigTmp/work\",\"command\":\"sleep 30\",\"detach\":true}" rig-report-two start2
-rigHandle2="$( sed -n 's/^Process handle: //p' "$rigTmp/start2.out" | head -1 )"
-rigAssert "control: before the stop, the running process is reported" "$( rigAwaitPost "$rigHandle2 is still running" 10 )" yes
-rigCall "{\"handle\":\"$rigHandle2\",\"stop\":true}" rig-report-two stop2
+rigHandleStop="$( sed -n 's/^Process handle: //p' "$rigTmp/start2.out" | head -1 )"
+rigAssert "control: before the stop, the running process is reported" "$( rigAwaitPost "$rigHandleStop is still running" 10 )" yes
+rigCall "{\"handle\":\"$rigHandleStop\",\"stop\":true}" rig-report-two stop2
 sleep 1
 rigPostedAtStop="$( rigPosts )"
 sleep 4
-rigAssert "no post says it ended" "$( rigPostsHold "$rigHandle2 ended" )" 0
+rigAssert "no post says it ended" "$( rigPostsHold "$rigHandleStop ended" )" 0
 rigAssert "and the reporter posts nothing more once the process is stopped" "$( rigPosts )" "$rigPostedAtStop"
 
 echo "-- 5. no session thread: said at the start, nothing posted --"
@@ -118,8 +118,8 @@ printf -- '---\nname: rig-boss\n---\nmember skill\n' > "$rigTmp/skills/rig-boss/
 { printf '' | cksum ; printf 'rig-boss=URIGBOSS1=b=B=B=d\n' ; } > "$rigTmp/ws/.local/.agents/slack-mention-ids.cache"
 printf -- '---\nspawn-id: rig-report-four\nsession-id: rig-report-four\nowner: %s\nreports-to: rig-boss\nstatus: spawn-started\n---\n' "$rigMember" > "$rigTmp/ws/.local/agents/spawned/rig/rig-report-four.spawn.md"
 rigCall "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo RIG-FOUR-LAST\",\"detach\":true}" rig-report-four start4
-rigHandle4="$( sed -n 's/^Process handle: //p' "$rigTmp/start4.out" | head -1 )"
-rigAssert "control: the end is posted" "$( rigAwaitPost "$rigHandle4 ended with exit status 0" 20 )" yes
+rigHandleBoss="$( sed -n 's/^Process handle: //p' "$rigTmp/start4.out" | head -1 )"
+rigAssert "control: the end is posted" "$( rigAwaitPost "$rigHandleBoss ended with exit status 0" 20 )" yes
 ## The end of a process is a tracking notice of the run: with no event-track channel configured, it goes into the
 ## session thread, with no addressee, as every tracking post does. The caller reads the process's own files with TaskOutput, and is not tagged.
 rigAssert "the end post is a tracking notice: in the session thread, and tags nobody" "$( rigPostsHold '<@URIGBOSS1>' ):$( grep -l -F '"thread_ts":"1760000000.000400"' "$rigScenario"/post.* 2> /dev/null | wc -l | tr -d ' ' )" "0:$( rigPosts )"

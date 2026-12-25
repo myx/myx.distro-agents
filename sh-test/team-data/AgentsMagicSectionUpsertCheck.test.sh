@@ -10,8 +10,8 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsKnowledge.fn.sh"
-mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsMagicSectionUpsertCheck.XXXXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsMagicSectionUpsertCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what, got, want
@@ -35,7 +35,7 @@ rigAssert "the mode is kept"                     "$( LC_ALL=C stat -f '%Lp' "$ri
 echo "-- 1b. a 20 KB body lands, and the rest of the file is byte-identical --"
 rigLongFile="$rigTmp/long/MAGIC.md" ; mkdir -p "$rigTmp/long"
 printf '# rig project\n\n## First\n\nfirst body line.\n\n## Purpose\n\nold body line.\n\n## Last\n\nlast body line.\n' > "$rigLongFile"
-rigLongBody="$( LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 256 ; lineNo++ ) printf "long body line %04d %s\n", lineNo, "0123456789012345678901234567890123456789012345678901234567890123" ; }' )"
+rigLongBody="$( rigLongAt=1 ; while [ "$rigLongAt" -le 256 ] ; do printf 'long body line %04d %s\n' "$rigLongAt" 0123456789012345678901234567890123456789012345678901234567890123 ; rigLongAt=$(( rigLongAt + 1 )) ; done )"
 rigAsidePurpose(){ LC_ALL=C awk '/^## / { inPurpose = ( $0 == "## Purpose" ) ; } ! inPurpose { print ; }' "$1" ; }
 rigLongRest="$( rigAsidePurpose "$rigLongFile" )"
 rigLongStart=$SECONDS

@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitRound.decl.include -- one round of a wait: every source read once, in the wait's own scope and with its locals. Sourced, never run; a wait with no source never reads it. A comment here is one line, since every Wait lexes them.
+
+AgentsToolsMemberWaitRound(){
+		for roundSource in $waitSources ; do
+			roundIndex=$(( roundIndex + 1 ))
+			## A hit does not end the round, which reads every source; only a later round stops at a spent bound.
+		[ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ "${waitTimeout:-0}" = "0" ] || [ $(( waitStart + SECONDS - waitSecs0 )) -lt "$waitDeadline" ] || break
+			roundKind="${roundSource%%:*}"
+			roundTarget="${roundSource#*:}"
+			roundFn="${waitRoundFn[$roundIndex]}"
+			roundEvery="${agentsWaitKindEvery#*"$roundKind:"}"
+			roundEvery="${roundEvery%% *}"
+			## A kind the list does not name is read every round.
+			case "$roundEvery" in ''|*[!0-9]*) roundEvery=1 ;; esac
+			[ "$waitRound" = "1" ] || [ $(( ( waitRound - 1 ) % roundEvery )) = "0" ] || continue
+			## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
+			case "$roundKind" in
+				tagged|scan|mentions|dms)
+					[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+					roundTtl="${waitRoundTtl[$roundIndex]}"
+					## A duty's DMs, mentions and tags are due at the poll, never at their own TTL.
+					[ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) roundTtl="$agentsWaitImmediateGap" ;; esac
+					## The TTL the caller gave the source when it added it, where it gave one.
+					case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
+					if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
+						[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+						continue
+					fi
+				;;
+			esac
+			## The tick and the slow look: a local source is read every tick, a costly one only once the slow gap has passed.
+			if [ "$waitBackoff" = "true" ] ; then
+				case " $agentsWaitKindLocal " in
+					*" $roundKind "*) ;;
+					*)
+						## A named Slack source has its own TTL floor too, kept inside this backoff-only branch, so a named poll interval still reads every round.
+						if [ "$roundKind" = "slack" ] ; then
+							[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtl roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
+							roundTtl="${waitRoundTtl[$roundIndex]}"
+							## The TTL the caller gave the source when it added it, where it gave one.
+							case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
+							## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older.
+							roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
+							case "$roundQuietFrom" in ''|*[!0-9]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
+							roundQuiet=$(( roundNow - roundQuietFrom ))
+							[ "$roundQuiet" -ge 0 ] || roundQuiet=0
+							[ "$roundQuiet" -le $(( roundTtl * 200 )) ] || roundQuiet=$(( roundTtl * 200 ))
+							roundTtl=$(( roundTtl + 19 * roundQuiet / 200 ))
+							if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
+								[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+								continue
+							fi
+						fi
+						[ -n "$roundSlowGap" ] || { AgentsToolsMemberWaitCoreNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" ; AgentsToolsMemberWaitCoreBackoffNapInto roundSlowGap "$roundNow" "${waitActivity%%$'\t'*}" ; }
+						## A source skipped here was read within its own slow gap, so it is not one never read. A duty's immediate source is never left to it.
+						if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
+							&& { [ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) false ;; esac ; } ; then
+							[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+							continue
+						fi
+					;;
+				esac
+			fi
+			## A scan not yet begun stays unbegun once something has arrived, or once the bound passed within this round.
+			if [ "$roundKind" = "scan" ] && { [ "$waitOutcome" = "RECEIVED" ] || { [ "$waitRound" != "1" ] && [ -n "$waitDeadline" ] && [ "$roundNow" -lt "$waitDeadline" ] && [ $(( waitStart + SECONDS - waitSecs0 )) -ge "$waitDeadline" ] ; } ; } ; then
+				continue
+			fi
+			waitProbedAt[$roundIndex]="$roundNow"
+			## The check is kept for the next Wait of the session. It is written with the others at most every 30 seconds and when the state is stored.
+			if [ -n "$waitProbedFile" ] ; then
+				case "$roundKind" in
+					tagged|scan|mentions|dms|slack)
+						waitProbedDirty="yes"
+						type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+						[ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
+					;;
+				esac
+			fi
+
+			roundRc=0
+			## A source takes the cache's look, and one with under two seconds left is served what the cache holds, the comms thread filling it. Its clock is its own start, never the round's.
+			sourceNow=$(( waitStart + SECONDS - waitSecs0 ))
+			roundStaleOk=""
+			## A call that waits no longer than the source's TTL takes what is ready, and so does a later round near its bound.
+			case "$roundKind" in slack|ask|replies|dms)
+				case "${waitTimeout:-}" in ''|*[!0-9]*) ;; *) [ "$waitTimeout" -gt "${waitRoundTtl[$roundIndex]:-0}" ] || roundStaleOk="true" ;; esac
+				[ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ $(( waitDeadline - sourceNow )) -ge 2 ] || roundStaleOk="true"
+			;; esac
+			## A probe past the bound is never cut short, but it no longer holds the call: a costly probe is handed to the task wrapper.
+			roundProbeTimeout=""
+			## A source not yet read in this call gets its whole read bound; one read already gets what is left.
+			roundReadBound="$waitReadBoundBase"
+			if [ -n "${waitReadAt[$roundIndex]:-}" ] ; then
+					if [ -n "$waitDeadline" ] && [ "${waitTimeout:-0}" != "0" ] ; then
+						roundSecondsLeft=$(( waitDeadline - sourceNow ))
+						[ "$roundSecondsLeft" -ge 1 ] || roundSecondsLeft=1
+						[ "$roundReadBound" -le "$roundSecondsLeft" ] || roundReadBound="$roundSecondsLeft"
+					fi
+			fi
+			## Chat and replies are excluded here, because each makes a real Slack call and must not be exempt from the bound wrapper.
+			case " $agentsWaitKindUnbounded " in
+				*" $roundKind "*) ;;
+				## A zero bound is one pass and no wait, so the probe is read in line and finishes.
+				*) [ -z "$waitDeadline" ] || [ "${waitTimeout:-0}" = "0" ] || roundProbeTimeout=$(( waitDeadline - sourceNow )) ;;
+			esac
+			## A wrapper is never given the last second, because below two seconds the round reads that source in line instead.
+			case "$roundProbeTimeout" in
+				''|*[!0-9]*) roundProbeTimeout="" ;;
+				*) [ "$roundProbeTimeout" -ge 2 ] || roundProbeTimeout="" ;;
+			esac
+			## Cache-only where a comms thread is live: with none, such a read would wait on a cache nobody fills.
+			if [ -z "${waitCacheOnly:-}" ] ; then
+				waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-}"
+				if [ -z "$waitCacheOnly" ] ; then
+					type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.decl.include"
+					if AgentsToolsSessionCommsLive > /dev/null 2>&1 ; then waitCacheOnly=true ; else waitCacheOnly=false ; fi
+				fi
+			fi
+			## Where reads are not cache-only, a bounded probe is handed to the task wrapper.
+			if [ -n "$roundProbeTimeout" ] && [ "$waitCacheOnly" != "true" ] ; then
+				type AgentsToolsToolTask > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include"
+				## With no session id set, the task call runs the probe in line with no bound, so this wait passes its own session id.
+				MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$(( roundProbeTimeout < 30 ? roundProbeTimeout : 30 ))" MDAT_COMMS_CACHE_WAIT_UNTIL="$(( sourceNow + ( roundProbeTimeout < 30 ? roundProbeTimeout : 30 ) ))" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" \
+					MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-$waitSessionId}}}" MDAT_TOOL_TASK_NO_MESSAGE=yes \
+					AgentsToolsToolTaskCall "wait probe $roundSource" "" "$roundProbeTimeout" return "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" \
+					|| roundRc=$?
+				if [ "$agentsTaskDetached" = yes ] ; then
+					## A detached probe ends no round: it is named as unread, and the round goes on to its remaining sources.
+					waitDetachedTask="$agentsTaskHandle ($roundSource)"
+					[ "$waitOutcome" = "RECEIVED" ] || waitOutcome="TIMEOUT"
+					continue
+				fi
+				[ "$agentsTaskRc" = 0 ] || roundRc="$agentsTaskRc"
+			else
+				roundCacheWait=0 roundCacheUntil=""
+				if [ -n "$waitDeadline" ] && [ "${waitTimeout:-0}" != "0" ] ; then
+					[ $(( waitDeadline - sourceNow )) -le 0 ] || roundCacheWait=$(( waitDeadline - sourceNow < 30 ? waitDeadline - sourceNow : 30 ))
+				else
+					## With no running bound a source not yet read in this call still gets its read bound for its one read.
+					[ -n "${waitReadAt[$roundIndex]:-}" ] || roundCacheWait=$(( roundReadBound < 30 ? roundReadBound : 30 ))
+				fi
+				[ "$roundCacheWait" = 0 ] || roundCacheUntil=$(( sourceNow + roundCacheWait ))
+				## The wait budget is one moment for the whole probe, shared by all its folders.
+				MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$roundCacheWait" MDAT_COMMS_CACHE_WAIT_UNTIL="$roundCacheUntil" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" || roundRc=$?
+			fi
+			## A source denied by a permission is an error of its own, said in the header, and is not a source never read.
+			if [ "$roundRc" = "4" ] ; then
+				## A probe whose own files went with the wait's directory is no denial: the wait ends on it.
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
+				case "$waitPermissionErrors" in
+					*"[$roundSource]"*) ;;
+					*)
+						roundDenial="" ; { IFS= read -r roundDenial < "$waitDir/now.$roundIndex.permission" ; } 2> /dev/null || :
+						waitPermissionErrors="$waitPermissionErrors[$roundSource] $roundDenial"$'\n'
+					;;
+				esac
+				[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
+				: > "$waitDir/now.$roundIndex"
+				continue
+			fi
+			## rc 5: the comms thread has not pulled this source, so it stays unread and its check stamp is taken back.
+			[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
+			if [ "$roundRc" != "0" ] ; then
+				## A probe that missed what this wait itself wrote is no unreachable source: the wait ends on it.
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				if AgentsToolsMemberWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
+				## A probe that cannot run is reported and the wait carries on over the sources that can.
+				case "$waitProbeFailures" in
+					*"[$roundSource]"*) ;;
+					*) waitProbeFailures="$waitProbeFailures[$roundSource] " ;;
+				esac
+				continue
+			fi
+			## Which sources were read at least once, so the TIMEOUT text claims a read only for those.
+			waitReadAt[$roundIndex]=1
+
+			## A rendering that is not there differs from every baseline, and is no arrival.
+			AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.$roundIndex" || { waitOutcome="LOST" ; break ; }
+			AgentsToolsMemberWaitCoreSeenDrop "$roundKind" "$waitDir/now.$roundIndex"
+			## What a look at the posts found nothing to return is stored at once, and what it found once it is said.
+			if [ "$roundKind" = "replies" ] && [ ! -s "$waitDir/now.$roundIndex" ] ; then
+				type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+				AgentsOwnPostsReplace "$roundTarget" "$waitDir/now.$roundIndex.advance"
+			fi
+			## The same for the session chat file: a look that found nothing to return moved past what it read (the covered, the not its own).
+			if [ "$roundKind" = "chat" ] && [ ! -s "$waitDir/now.$roundIndex" ] ; then
+				type AgentsToolsMemberWaitChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include"
+				AgentsToolsMemberWaitChatCommit "$roundTarget" "$memberName" "$waitDir/now.$roundIndex.newest"
+			fi
+			if [ ! -f "$waitDir/base.$roundIndex" ] ; then
+				## A task that had already ended when the wait began arrives at once: its delivered marker keeps it from arriving again.
+				## The held source holds unhandled calls only, so a call that stands when the wait begins arrives at once: its seen claim keeps it from arriving again.
+				if [ "$waitBaselineMode" = "empty" ] || [ "$roundKind:$roundTarget" = "slack:holding-calls" ] || case " $agentsWaitKindEmptyBaseline " in *" $roundKind "*) true ;; *) false ;; esac \
+					|| { [ "$roundKind" = "process" ] && grep -q -E -e '^State: (FINISHED|STOPPED|CLOSED)' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
+					: > "$waitDir/base.$roundIndex"
+				else
+					cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
+					continue
+				fi
+			fi
+
+			## The wake marker is no arrival of its own: it is taken as read and every source is read again at once.
+			if [ "$roundKind" = "wake" ] ; then
+				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+				if ! AgentsToolsMemberWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ; then
+					cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
+					waitWakeSeen=1
+				fi
+				continue
+			fi
+
+			## Every source is scanned and every changed one is returned.
+			type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
+			if ! AgentsToolsMemberWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
+				&& { grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
+				&& case " $agentsWaitKindArrivalsOnly " in
+					*" $roundKind "*) awk 'FILENAME == ARGV[1] { baseLines[$0] = 1 ; next ; } !( $0 in baseLines ) { hasAdded = 1 ; exit ; } END { exit !hasAdded ; }' "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
+					*) true ;;
+				esac \
+				&& { [ "$roundKind" != "replies" ] || LC_ALL=C grep -q -E -e '^[0-9]+\.[0-9]+ \| ' -e '^reactions on your post ' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
+				if [ -n "$waitCollect" ] && [ "$roundKind" != "tagged" ] && [ "$roundKind" != "mentions" ] && [ "$roundKind" != "dms" ] && [ "$roundSource" != "slack:holding-calls" ] ; then
+					## In a collect only the tags are immediate, and the held source that stands for them under a hold: every other source accumulates until the window ends.
+					waitDeferred="$waitDeferred$roundIndex=$roundSource"$'\n'
+				else
+					waitOutcome="RECEIVED"
+					waitHits="$waitHits$roundIndex=$roundSource "
+					[ -z "$waitCollect" ] || waitReturned="immediate"
+				fi
+			fi
+		done
+}

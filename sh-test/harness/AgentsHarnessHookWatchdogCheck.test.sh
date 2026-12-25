@@ -37,12 +37,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/ws"
 
 ## The argument-table functions the refusal reads through, lifted out of the harness.
-rigLift="$( awk '
-	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 3 ) exit 1 ; }
-' <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
+rigLift="$( awk -v fnName="AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
 
 ## THE RIG'S CLOCK. The sixty seconds of the watchdog pass in RIG_WATCH_SECONDS; every other wait is the host's own.
 cat > "$rigTmp/bin/sleep" <<'RIGSLEEP'

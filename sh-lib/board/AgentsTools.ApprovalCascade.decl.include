@@ -45,6 +45,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 	AgentsToolsApprovalCascade(){ ## <board-root> <approval-path> <log-prefix>
 		local boardRoot="$1" approvalPath="$2" logPrefix="$3"
 		local approvedBy approvedAt releaseValue releaseState releaseFile releaseFiles=() approvalName="${approvalPath##*/}"
+		local repoRoot="" target targetState targetPath probeState opsFile newBody stampBeside blockedBy blocker blockerState openBlocker blockedTracked keptPaths keptPath
 		approvedBy="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-by )" || :
 		approvedAt="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-at )" || :
 		## Not a final approval (a denial, or a resolution without the go): nothing cascades.
@@ -59,12 +60,10 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 		[ "${#releaseFiles[@]}" -eq 0 ] || releaseValue="$releaseValue,$( LC_ALL=C awk -v wantName="${approvalName%.md}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemsBlockedBy.awk" "${releaseFiles[@]}" | tr '\n' ',' )"
 		[ -n "${releaseValue//,/}" ] || return 0
 
-		local repoRoot=""
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 
-		local target targetState targetPath probeState opsFile newBody
 		while IFS= read -r target ; do
-			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			if ! AgentsToolsBareName "$target" "released item" board-upsert-move-edit 2>/dev/null \
 				|| [ "${target%.md}" != "$target" ] ; then
 				echo "$logPrefix: approval cascade: ⚠️ released item name malformed, skipped: $target" >&2
@@ -103,7 +102,6 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 			fi
 			if [ "$newBody" != "$( < "$targetPath" )" ] ; then
 				## Beside the item and moved into place, as the board move primitive writes it.
-				local stampBeside=""
 				stampBeside="$( mktemp "$targetPath.XXXXXX" )" || :
 				if [ -z "$stampBeside" ] || ! printf '%s\n' "$newBody" > "$stampBeside" || ! mv -f "$stampBeside" "$targetPath" ; then
 					[ -z "$stampBeside" ] || rm -f "$stampBeside"
@@ -117,14 +115,13 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 			[ "$targetState" = "blocked" ] || continue
 
 			## Unblock only when every blocked-by is concluded; any open, missing or malformed one keeps it blocked.
-			local blockedBy blocker blockerState openBlocker=""
+			openBlocker=""
 			blockedBy="$( AgentsToolsApprovalCascadeField "$targetPath" blocked-by )" || :
 			if [ -z "$blockedBy" ] ; then
 				echo "# $logPrefix: approval cascade: blocked/$target.md records no blocked-by, left blocked" >&2
 				continue
 			fi
 			while IFS= read -r blocker ; do
-				type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 				if ! AgentsToolsBareName "$blocker" "blocked-by entry" board-upsert-move-edit 2>/dev/null \
 					|| [ "${blocker%.md}" != "$blocker" ] ; then
 					openBlocker="$blocker (malformed)" ; break
@@ -145,7 +142,7 @@ EOF
 				echo "$logPrefix: approval cascade: ⚠️ pending/$target.md already exists, blocked/$target.md left in place" >&2
 				continue
 			fi
-			local blockedTracked="false"
+			blockedTracked="false"
 			if [ -n "$repoRoot" ] && [ -n "$( git -C "$repoRoot" ls-files -- "$targetPath" 2>/dev/null )" ] ; then
 				blockedTracked="true"
 			fi
@@ -158,7 +155,7 @@ EOF
 				approvalCascadePaths+=( "$targetPath" )
 			else
 				## An untracked source cannot be staged once removed (the move primitive's own rule).
-				local keptPaths=() keptPath
+				keptPaths=()
 				for keptPath in ${approvalCascadePaths[@]+"${approvalCascadePaths[@]}"} ; do
 					[ "$keptPath" = "$targetPath" ] || keptPaths+=( "$keptPath" )
 				done

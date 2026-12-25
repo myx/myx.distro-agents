@@ -33,7 +33,14 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackDateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+## The helpers a waited spawn leaves running after its proxy returns (the drain of a post queued for the channel) have the rig's workspace as their working folder: ended with what they started, as AgentsSpawnProxyRoutineCheck does.
+rigTreeEnd(){
+	local treePids
+	treePids="$( PATH="$rigProcPath" lsof -a -d cwd -Fpn 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantRoot="$rigTmp/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsCwdPids.awk" )" || :
+	[ -z "$treePids" ] || { rigProcNote $treePids ; rigProcSignalWithChildren KILL $treePids ; }
+	return 0
+}
+trap 'rigTreeEnd ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 
 rigPassCount=0
 rigFailCount=0
@@ -52,28 +59,8 @@ rigToken(){ ## moment, style
 	printf '%s\t%s\n' "$1" "$2" | LC_ALL=C awk -v sldStandalone=token -f "$rigDate"
 }
 ## The helper's functions, called by name: the library, then this driver.
-cat > "$rigTmp/call.awk" <<'RIG_CALL_EOF'
-BEGIN {
-	callName = ENVIRON["RIG_CALL"] ; argOne = ENVIRON["RIG_A"] ; argTwo = ENVIRON["RIG_B"] ; argThree = ENVIRON["RIG_C"] ;
-	if ( callName == "range" ) { print sldToken( argOne, argThree ) "\342\200\223" sldToken( argTwo, argThree ) ; }
-	else if ( callName == "as" ) { print sldTokenAs( argOne, argTwo, argThree ) ; }
-	else if ( callName == "keep" ) { print sldKeep( argOne ) ; }
-	else if ( callName == "fallbacks" ) { print sldFallbacks( argOne ) ; }
-	else if ( callName == "cut" ) {
-		## Every cap from 1 to the text's length: how many keep more than the cap, or end inside a token.
-		badCuts = 0 ;
-		for ( capBytes = 1 ; capBytes <= length( argOne ) ; capBytes++ ) {
-			keptBytes = sldCutAt( argOne, capBytes ) ;
-			headText = substr( argOne, 1, keptBytes ) ;
-			if ( keptBytes > capBytes || headText ~ /<!date[^>]*$/ ) { badCuts++ ; }
-		}
-		print badCuts ":" sldCutAt( argOne, argTwo + 0 ) ;
-	}
-	exit ;
-}
-RIG_CALL_EOF
 rigCall(){ ## function, arguments...
-	RIG_CALL="$1" RIG_A="${2:-}" RIG_B="${3:-}" RIG_C="${4:-}" LC_ALL=C awk -f "$rigDate" -f "$rigTmp/call.awk" < /dev/null
+	RIG_CALL="$1" RIG_A="${2:-}" RIG_B="${3:-}" RIG_C="${4:-}" LC_ALL=C awk -f "$rigDate" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/comms/AgentsSlackDateCall.awk" < /dev/null
 }
 
 ## ---------------------------------------------------------------------------
@@ -230,7 +217,7 @@ rigRender(){ ## kind, out dir, lines file, name=value...
 }
 ## Every `<!date` a post holds, and how many of them are whole tokens of the helper's shape.
 rigTokens(){ ## files...
-	cat "$@" | LC_ALL=C awk '{ restText = $0 ; while ( ( atIndex = index( restText, "<!date" ) ) > 0 ) { openedCount++ ; restText = substr( restText, atIndex ) ; if ( match( restText, /^<!date\^[0-9]+\^[^|<>^]+\|[0-9: -]+ UTC>/ ) ) { wholeCount++ ; } restText = substr( restText, 7 ) ; } ; } END { print openedCount + 0 ":" wholeCount + 0 ; }'
+	cat "$@" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/comms/AgentsSlackDateTokenCount.awk"
 }
 rigStarted="$( rigToken '2030-01-01 00:00 +0000' date-time )"
 rigRender start "$rigTmp/k-start" /dev/null cli=rig-cli host=rig-host workspace=rig-ws started-at="$rigStarted" what='<!here> & co'
@@ -250,14 +237,14 @@ rigRender error "$rigTmp/k-foreign" /dev/null what=x detail='<!date^1893456000^{
 rigAssert "a value's token with a link, or with another token string, is escaped as any value is" "$( rigTokens "$rigTmp/k-foreign"/*.plain.* ):$( cat "$rigTmp/k-foreign"/*.plain.* | grep -c -F '&lt;!date^1893456000^{date_long}|2030-01-01 00:00 UTC&gt;' )" 0:0:1
 rigAssert "in its boxes too, where the one token left is the box's own subtitle date" "$( rigTokens "$rigTmp/k-foreign"/*.blocks ):$( cat "$rigTmp/k-foreign"/*.blocks | grep -c -F '&lt;!date^1893456000^{date_long}|2030-01-01 00:00 UTC&gt;' )" 1:1:1
 ## A line too long for one post is cut: the token at its end goes whole or not at all.
-rigLongHost="$( awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 3770 ; rowIndex++ ) printf "h" ; }' )"
+rigLongHost="$( awk -v headText= -v tailText= -v pieceText=h -v repeatCount=3770 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRigRepeatText.awk" )"
 rigRender error "$rigTmp/k-cut" /dev/null what=x host="$rigLongHost" at="$rigStarted"
 rigCutTokens="$( rigTokens "$rigTmp/k-cut"/* )"
 rigAssert "a line cut by length never ends inside a token" "$( [ "${rigCutTokens%%:*}" = "${rigCutTokens##*:}" ] && printf whole || printf "cut $rigCutTokens" )" whole
 rigRender error "$rigTmp/k-fit" /dev/null what=x host=rig-host at="$rigStarted"
 rigAssert "control: the same line, short, keeps its token, in its plain text and, beside the subtitle's, in its boxes" "$( rigTokens "$rigTmp/k-fit"/*.plain.* ):$( rigTokens "$rigTmp/k-fit"/*.blocks )" 1:1:2:2
 ## Many lines, many posts: every token in every part is whole.
-awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 400 ; rowIndex++ ) { printf "2030-01-01T00:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( rowIndex / 60 ), rowIndex % 60, rowIndex ; if ( rowIndex % 7 == 0 ) printf "2030-01-01T00:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", int( rowIndex / 60 ), rowIndex % 60, rowIndex ; } ; }' > "$rigTmp/lines.long"
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/comms/AgentsSlackDateFeedMake.awk" > "$rigTmp/lines.long"
 rigRender feed "$rigTmp/k-long" "$rigTmp/lines.long"
 rigLongTokens="$( rigTokens "$rigTmp/k-long"/* )"
 rigAssert "a post cut into parts: several parts, tokens in them, and every one whole" \
@@ -327,7 +314,14 @@ rigOpRc=$?
 rigAfter="$( date +%s )"
 rigAssert "the spawn ran and launched" "$rigOpRc:$( grep -c '^LAUNCHED=true$' "$rigTmp/op.out" )" 0:1
 rigStartPost="$( LC_ALL=C grep -l -F '🚀 session start' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | head -1 )"
-rigEndPost="$( LC_ALL=C grep -l -F '🏁 run end' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | head -1 )"
+## A post into a thread goes to the comms outbox of that thread (the fake answers the start post with ts 1700000001.000101), from a drain started apart that waits its 7 s window: the end post is read there, bounded.
+rigOutbox="$( MMDAPP="$rigTmp/ws" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" && AgentsToolsCommsCacheSlackDirInto outboxDir magic-tester true CRIGTRACK 1700000001.000101 && printf '%s/outbox.messages.txt' "$outboxDir" )" || rigRefuse "the comms cache folder of the event-track thread cannot be told"
+rigWaitTurn=0
+while : ; do
+	rigEndPost="$( LC_ALL=C grep -l -F '🏁 run end' "$rigOutbox" 2>/dev/null | head -1 )"
+	if [ -n "$rigEndPost" ] || [ "$rigWaitTurn" -ge 40 ] ; then break ; fi
+	sleep 1 ; rigWaitTurn=$(( rigWaitTurn + 1 ))
+done
 ## One labelled token of a post: `<label><token>`, its epoch within this run, its fallback the helper's.
 rigSiteToken(){ ## post file, label
 	LC_ALL=C grep -o -E "$2<!date\\^[0-9]+\\^\\{date_num\\} \\{time\\}\\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>" "${1:-/dev/null}" 2>/dev/null | head -1 | LC_ALL=C sed "s/^$2//"
@@ -345,7 +339,7 @@ rigAssert "the end post: ended is a token, its epoch this run's, its fallback th
 rigAssert "the end post: when it armed, from the mark's own local stamp" \
 	"$( rigHolds "${rigEndPost:-/dev/null}" 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' )" yes
 rigAssert "no post holds an escaped token, one in a code span, a UTC label after one, or the old local stamp" \
-	"$( cat "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | LC_ALL=C grep -c -E -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' -e '2026-09-29 10:00 [+]0300' -e '(started|ended): [0-9]{4}-' )" 0
+	"$( cat "$rigTmp/scenario"/post.[0-9]* "$rigOutbox" 2>/dev/null | LC_ALL=C grep -c -E -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' -e '2026-09-29 10:00 [+]0300' -e '(started|ended): [0-9]{4}-' )" 0
 rigAssert "every call was a Slack method the fake answered" "$( cat "$rigTmp/scenario/calls" 2>/dev/null | grep -c -e '^url:' -e '^no-method$' || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

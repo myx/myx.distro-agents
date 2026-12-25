@@ -33,6 +33,12 @@ AgentsToolsRetestQueueCopyRoot(){ ## operation, scratch folder or nothing -- the
 			*/*|.|..) echo "⛔ ERROR: $MDSC_CMD $1: --about takes the name of a folder under ${MMDAPP%/}/.local/temp, got: $2" >&2 ; return 1 ;;
 		esac
 		rootOf="${MMDAPP%/}/.local/temp/$2/source"
+		## A live copy is derived state: where it is absent, build it from the tooling origin before answering its root.
+		if [ "$2" = "live" ] && [ ! -f "$rootOf/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] ; then
+			[ -n "${MDLT_ORIGIN:-}" ] || { echo "⛔ ERROR: $MDSC_CMD $1: no tooling origin to build the live copy from" >&2 ; return 1 ; }
+			mkdir -p "$rootOf" || { echo "⛔ ERROR: $MDSC_CMD $1: the live copy could not be made at $rootOf" >&2 ; return 1 ; }
+			rsync -rtLO --delete --exclude=.git "$MDLT_ORIGIN/" "$rootOf/" || { echo "⛔ ERROR: $MDSC_CMD $1: the live copy could not be built from $MDLT_ORIGIN at $rootOf" >&2 ; return 1 ; }
+		fi
 	fi
 	[ -f "$rootOf/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] || {
 		echo "⛔ ERROR: $MDSC_CMD $1: no copy of the package with its test runner at $rootOf" >&2 ; return 1
@@ -69,7 +75,7 @@ AgentsToolsRetestQueueRunRecord(){ ## pid of any member of the run's pipeline --
 AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the queue; its id on stdout
 	local queueOp="$1" ; shift
 	local queueSyntax="⛔ ERROR: $MDSC_CMD $queueOp: syntax is [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]"
-	local queueProject="" queueWait="no-wait" queueBy="${MDAT_SPAWN_AGENT:-}" queueAbout="" queueWhy="" queueGiven=() queueTests="" queueFiles="" queueNoCover="" queueCoverFound="" queueRoot queueDir queueName queueFile queueId queueTestCount queueFileCount
+	local queueProject="" queueNamed=0 queueWait="no-wait" queueBy="${MDAT_SPAWN_AGENT:-}" queueAbout="" queueWhy="" queueGiven=() queueTests="" queueFiles="" queueNoCover="" queueCoverFound="" queueRoot queueDir queueName queueFile queueId queueTestCount queueFileCount queueProjectTest queueProjectCount=0 queueLeft=300
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--by|--about|--why|--file|--project)
@@ -86,12 +92,11 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 			--wait) queueWait="wait" ; shift ;;
 			--no-wait) queueWait="no-wait" ; shift ;;
 			-*) echo "$queueSyntax -- unknown option: $1" >&2 ; return 1 ;;
-			*) queueGiven[${#queueGiven[@]}]="test:$1" ; shift ;;
+			*) queueGiven[${#queueGiven[@]}]="test:$1" ; queueNamed=1 ; shift ;;
 		esac
 	done
-	## A project is the tests registered for it in the testbed (--test-register, DistroAgentsTesting.fn.sh).
-	if [ -n "$queueProject" ] ; then
-		local queueProjectTest queueProjectCount=0
+	## A project is the tests registered for it in the testbed (--test-register, DistroAgentsTesting.fn.sh), unless the request names tests itself.
+	if [ -n "$queueProject" ] && [ "$queueNamed" = 0 ] ; then
 		type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 		while IFS= read -r queueProjectTest ; do
 			[ -n "$queueProjectTest" ] || continue
@@ -166,7 +171,6 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 	fi
 	## --wait: the call stays until its request is finished, and says how it came out; a request with that priority is the first batch the next drain takes.
 	if [ "$queueWait" = wait ] ; then
-		local queueLeft=300
 		while [ ! -f "$retestStore/done/$queueId.result" ] && [ "$queueLeft" -gt 0 ] ; do sleep 2 ; queueLeft=$(( queueLeft - 1 )) ; done
 		if [ -f "$retestStore/done/$queueId.result" ] ; then
 			LC_ALL=C sed -n "s/^line: //p" "$retestStore/done/$queueId.result" 2> /dev/null
@@ -262,19 +266,19 @@ AgentsToolsRetestQueueRunTests(){ ## batch folder, number of the copy, its sourc
 	[ -z "$runStopped" ] || echo "# retest: about $( AgentsToolsRetestQueueCopyName "$runRoot" ): the runner stopped at a check boundary, for a narrower request that waits, and what it did not reach goes back to the queue" >&2
 	while IFS= read -r runTest ; do
 		[ -n "$runTest" ] || continue
-		runRc="$( sed -n '/^rc=/{ s/^rc=//p; q; }' "$runFolder/$runTest.receipt" 2> /dev/null  )"
+		runRc="$( sed -n '/^rc=/{ s/^rc=//p; q; }' "$runFolder/$runTest.receipt" 2> /dev/null )"
 		## A test with no receipt after a stop was never handed out: it goes back to the queue, not to a failure.
 		if [ -n "$runStopped" ] && [ -z "$runRc" ] ; then printf '%s\n' "$runTest" >> "$runWork/$runNo.stopped" ; continue ; fi
 		case "${runFolder:+$runRc}" in
 			0) printf '%s passed\n' "$runTest" ; printf '%s\n' "$runTest" >> "$runWork/$runNo.ran" ;;
-			'') printf '%s the runner gave no result for it: %s\n' "$runTest" "$( LC_ALL=C awk 'length($0) > 0 { lastLine = $0; } END { if ( lastLine != "" ) { print substr(lastLine, 1, 200); } ; }' "$runWork/$runNo.out" )" ;;
+			'') printf '%s the runner gave no result for it: %s\n' "$runTest" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsRetestLastLine.awk" "$runWork/$runNo.out" )" ;;
 			*) printf '%s failed rc=%s log: %s\n' "$runTest" "$runRc" "$runFolder/$runTest.log" ; printf '%s\n' "$runTest" >> "$runWork/$runNo.ran" ;;
 		esac
 	done < "$runFile" >> "$runWork/$runNo.outcome"
 }
 ## Ends the runner tree the lock records, and signals it only while that pid is still the process that began then.
 AgentsToolsRetestQueueDrainEnd(){ ## -- the runner tree this lock's drain started, ended; the record and the lock given back
-	local endRunPid="" endRunThen=""
+	local endRunPid="" endRunThen="" endTries=0
 	if [ -f "$retestStore/drain.lock/run" ] ; then
 		endRunPid="$( LC_ALL=C sed -n "/^pid: /{ s/^pid: //p; q; }" "$retestStore/drain.lock/run" 2> /dev/null )"
 		endRunThen="$( LC_ALL=C sed -n "/^started: /{ s/^started: //p; q; }" "$retestStore/drain.lock/run" 2> /dev/null )"
@@ -282,7 +286,6 @@ AgentsToolsRetestQueueDrainEnd(){ ## -- the runner tree this lock's drain starte
 	if [ -n "$endRunPid" ] && [ "$( AgentsToolsRetestQueueProcess "$endRunPid" )" = "$endRunThen" ] ; then
 		kill -TERM -- "-$endRunPid" 2> /dev/null || kill -TERM "$endRunPid" 2> /dev/null || :
 		## THE LOCK GOES BACK ONLY ONCE THE TREE IS GONE: a takeover that began while the batch still lived held two runner trees.
-		local endTries=0
 		while kill -0 -- "-$endRunPid" 2> /dev/null && [ "$endTries" -lt 50 ] ; do sleep 0.2 ; endTries=$(( endTries + 1 )) ; done
 	fi
 	rm -f "$retestStore/drain.lock/run" "$retestStore/drain.lock/holder" "$retestStore/drain.lock/folder" 2> /dev/null
@@ -293,6 +296,7 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 	local drainOp="$1" ; shift
 	local drainSyntax="⛔ ERROR: $MDSC_CMD $drainOp: syntax is [--rest [--about <scratch-folder>]]"
 	local drainRest="" drainAbout="" drainOwn="" drainLock="$retestStore/drain.lock" drainPid drainHolder drainHolderNow drainHolderThen drainTries=0
+	local drainWork="$retestStore/running/.batch" drainBatch drainRequest drainRoot drainNo drainAsks drainName drainTest drainWhen drainCount=0 drainLeft drainFails=0 drainWait drainRound drainStopped drainNewId drainCap="" drainPriority=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--rest) drainRest=1 ; shift ;;
@@ -331,12 +335,9 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 	trap 'exit 143' TERM INT HUP
 	printf 'since: %s\nstarted: %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( AgentsToolsRetestQueueProcess "$drainPid" )" >> "$drainLock/holder"
 
-	local drainWork="$retestStore/running/.batch" drainBatch drainRequest drainRoot drainNo drainAsks drainName drainTest drainWhen drainCount=0 drainLeft drainFails=0
-	local drainWait drainRound drainStopped drainNewId drainCap=""
 	drainBatch="batch-$( date -u +%Y%m%dT%H%M%SZ )-$drainPid"
 	rm -rf "$drainWork" ; mkdir -p "$drainWork" || { echo "⛔ ERROR: $MDSC_CMD $drainOp: cannot write under $retestStore/running -- nothing was run" >&2 ; return 1 ; }
 	## the batch is everything that waits; where any request was made with --wait, those alone
-	local drainPriority=""
 	for drainRequest in "$retestStore/waiting"/*.request ; do
 		[ -f "$drainRequest" ] || continue
 		[ "$( LC_ALL=C sed -n "/^priority: /{ s/^priority: //p; q; }" "$drainRequest" 2> /dev/null )" != wait ] || { drainPriority=wait ; break ; }
@@ -363,88 +364,88 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 			: > "$drainWork/$drainNo.outcome" ; : > "$drainWork/$drainNo.out" ; : > "$drainWork/$drainNo.ran" ; : > "$drainWork/$drainNo.order"
 			## ONE PASS OF THIS COPY, AND ANOTHER WHEN A RUN STOPPED FOR A NARROWER REQUEST: what then waited is this batch's too.
 			for drainRound in 1 2 3 4 5 6 7 8 9 10 ; do
-			drainStopped=""
-			: > "$drainWork/$drainNo.order"
-			## THE SHORTEST REQUEST FIRST, so a gate proof never waits on a long request beside it; one that names no test is the widest, and last
-			for drainRequest in "$retestStore/running"/*.request ; do
-				[ -f "$drainRequest" ] || continue
-				[ "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }" "$drainRequest" 2> /dev/null )" = "$drainRoot" ] || continue
-				drainAsks="$( awk '/^test: ./ { testCount++ ; } /^file: ./ { hasFile = 1 ; } /^kind: wording$/ { isWording = 1 ; } END { print testCount ? testCount : ( ( hasFile || isWording ) ? 999999 : 0 ) ; }' "$drainRequest" 2> /dev/null )"
-				printf '%s %s\n' "$drainAsks" "${drainRequest##*/}" >> "$drainWork/$drainNo.order"
-			done
-			LC_ALL=C sort -s -n -k1,1 "$drainWork/$drainNo.order" > "$drainWork/$drainNo.sorted"
-			while read -r drainAsks drainName ; do
-				[ -n "$drainName" ] || continue
-				drainRequest="$retestStore/running/$drainName"
-				[ -f "$drainRequest" ] || continue
-				## A wording comparison runs after every test request of its batch; a test request that waits for the same copy interrupts it and is adopted into the batch
-				if AgentsToolsRetestQueueWording "$drainRequest" ; then
-					type AgentsToolsWordingQueueRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
-					AgentsToolsWordingQueueRun "$drainOp" "$drainRequest" || drainFails=$(( drainFails + 1 ))
-					## Only an overtaken comparison breaks the round: its request is back in waiting. One that ran to its end costs no round.
-					if [ ! -f "$retestStore/waiting/$drainName" ] ; then
-						continue
-					fi
-					if [ "$drainRound" -lt 10 ] ; then
-						AgentsToolsWordingQueueAdopt "$drainRoot" || :
-						drainStopped=1
+				drainStopped=""
+				: > "$drainWork/$drainNo.order"
+				## THE SHORTEST REQUEST FIRST, so a gate proof never waits on a long request beside it; one that names no test is the widest, and last
+				for drainRequest in "$retestStore/running"/*.request ; do
+					[ -f "$drainRequest" ] || continue
+					[ "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }" "$drainRequest" 2> /dev/null )" = "$drainRoot" ] || continue
+					drainAsks="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsRetestRequestAsks.awk" "$drainRequest" 2> /dev/null )"
+					printf '%s %s\n' "$drainAsks" "${drainRequest##*/}" >> "$drainWork/$drainNo.order"
+				done
+				LC_ALL=C sort -s -n -k1,1 "$drainWork/$drainNo.order" > "$drainWork/$drainNo.sorted"
+				while read -r drainAsks drainName ; do
+					[ -n "$drainName" ] || continue
+					drainRequest="$retestStore/running/$drainName"
+					[ -f "$drainRequest" ] || continue
+					## A wording comparison runs after every test request of its batch; a test request that waits for the same copy interrupts it and is adopted into the batch
+					if AgentsToolsRetestQueueWording "$drainRequest" ; then
+						type AgentsToolsWordingQueueRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.WordingQueue.decl.include"
+						AgentsToolsWordingQueueRun "$drainOp" "$drainRequest" || drainFails=$(( drainFails + 1 ))
+						## Only an overtaken comparison breaks the round: its request is back in waiting. One that ran to its end costs no round.
+						if [ ! -f "$retestStore/waiting/$drainName" ] ; then
+							continue
+						fi
+						if [ "$drainRound" -lt 10 ] ; then
+							AgentsToolsWordingQueueAdopt "$drainRoot" || :
+							drainStopped=1
+							break
+						fi
+						drainCap=1
 						break
 					fi
-					drainCap=1
+					if [ ! -f "$drainRoot/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] ; then
+						LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | sed 's/$/ the copy it was asked about is no longer there/' >> "$drainWork/$drainNo.outcome"
+						echo "# retest: about $( AgentsToolsRetestQueueCopyName "$drainRoot" ): no copy of the package with its test runner is at $drainRoot any more; nothing is run for it" >&2
+						AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
+						continue
+					fi
+					[ -f "$drainWork/$drainNo.listed" ] || AgentsToolsRetestQueueLists "$drainWork" "$drainNo" "$drainRoot"
+					## the tests this request still needs: those it names, or for one that names none, every test not passed on this state
+					: > "$drainWork/$drainNo.want"
+					## a file no test names runs nothing, and its result names the file
+					[ "$drainAsks" = 999999 ] || LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | awk -v skipFile="$drainWork/$drainNo.ran" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsRetestLinesNotIn.awk" | LC_ALL=C sort -u > "$drainWork/$drainNo.want"
+					: > "$drainWork/$drainNo.run"
+					while IFS= read -r drainTest ; do
+						[ -n "$drainTest" ] || continue
+						if AgentsToolsRetestQueueTestHeld "$drainRoot/myx/myx.distro-agents/sh-test" "$drainTest" ; then printf '%s\n' "$drainTest" >> "$drainWork/$drainNo.run"
+						else printf '%s the copy holds no test of that name any more\n' "$drainTest" >> "$drainWork/$drainNo.outcome" ; fi
+					done < "$drainWork/$drainNo.want"
+					if [ -s "$drainWork/$drainNo.run" ] ; then
+						AgentsToolsRetestQueueRunTests "$drainWork" "$drainNo" "$drainRoot" "$drainWork/$drainNo.run"
+					fi
+					## each test of the copy runs once, and each request is answered as soon as its own tests have run
+					if [ ! -s "$drainWork/$drainNo.stopped" ] ; then
+						AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
+						continue
+					fi
+					## what the stopped run did not reach returns as a request of its own, and this one answers YIELDED naming it
+					drainNewId="$( AgentsToolsRetestQueueId )"
+					{
+						printf 'id: %s\nasked: %s\npriority: no-wait\n' "$drainNewId" "$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+						LC_ALL=C grep -E '^(by|why|about|origin|workspace): ' "$drainRequest" 2> /dev/null
+						printf 'returned-from: %s\n' "${drainName%.request}"
+						sed 's/^/test: /' "$drainWork/$drainNo.stopped"
+					} > "$retestStore/waiting/.$drainNewId.request" 2> /dev/null && mv -f "$retestStore/waiting/.$drainNewId.request" "$retestStore/waiting/$drainNewId.request" 2> /dev/null || drainNewId=""
+					AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" "$drainNewId" || drainFails=$(( drainFails + 1 ))
+					: > "$drainWork/$drainNo.stopped"
+					## what waits for this copy joins the batch while a round is left; at the cap it stays waiting
+					if [ "$drainRound" -lt 10 ] ; then
+						for drainWait in "$retestStore/waiting"/*.request ; do
+							[ -f "$drainWait" ] || continue
+							[ -z "$( sed -n '/^returned-from: /{ s/^returned-from: //p; q; }' "$drainWait" 2> /dev/null )" ] || continue
+							[ "$( sed -n '/^origin: /{ s/^origin: //p; q; }' "$drainWait" 2> /dev/null )" = "$drainRoot" ] || continue
+							mv -f "$drainWait" "$retestStore/running/" 2> /dev/null || :
+							drainStopped=1
+						done
+					else
+						drainCap=1
+					fi
+					## NOTHING AFTER IT IN THIS ROUND RUNS BEFORE THE NARROW REQUEST.
 					break
-				fi
-				if [ ! -f "$drainRoot/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] ; then
-					LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | sed 's/$/ the copy it was asked about is no longer there/' >> "$drainWork/$drainNo.outcome"
-					echo "# retest: about $( AgentsToolsRetestQueueCopyName "$drainRoot" ): no copy of the package with its test runner is at $drainRoot any more; nothing is run for it" >&2
-					AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
-					continue
-				fi
-				[ -f "$drainWork/$drainNo.listed" ] || AgentsToolsRetestQueueLists "$drainWork" "$drainNo" "$drainRoot"
-				## the tests this request still needs: those it names, or for one that names none, every test not passed on this state
-				: > "$drainWork/$drainNo.want"
-				## a file no test names runs nothing, and its result names the file
-				[ "$drainAsks" = 999999 ] || LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | awk -v ranFile="$drainWork/$drainNo.ran" 'BEGIN { while ( ( getline oneLine < ranFile ) > 0 ) hasRun[oneLine] = 1 ; } !($0 in hasRun)' | LC_ALL=C sort -u > "$drainWork/$drainNo.want"
-				: > "$drainWork/$drainNo.run"
-				while IFS= read -r drainTest ; do
-					[ -n "$drainTest" ] || continue
-					if AgentsToolsRetestQueueTestHeld "$drainRoot/myx/myx.distro-agents/sh-test" "$drainTest" ; then printf '%s\n' "$drainTest" >> "$drainWork/$drainNo.run"
-					else printf '%s the copy holds no test of that name any more\n' "$drainTest" >> "$drainWork/$drainNo.outcome" ; fi
-				done < "$drainWork/$drainNo.want"
-				if [ -s "$drainWork/$drainNo.run" ] ; then
-					AgentsToolsRetestQueueRunTests "$drainWork" "$drainNo" "$drainRoot" "$drainWork/$drainNo.run"
-				fi
-				## each test of the copy runs once, and each request is answered as soon as its own tests have run
-				if [ ! -s "$drainWork/$drainNo.stopped" ] ; then
-					AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
-					continue
-				fi
-				## what the stopped run did not reach returns as a request of its own, and this one answers YIELDED naming it
-				drainNewId="$( AgentsToolsRetestQueueId )"
-				{
-					printf 'id: %s\nasked: %s\npriority: no-wait\n' "$drainNewId" "$( date -u +%Y-%m-%dT%H:%M:%SZ )"
-					LC_ALL=C grep -E '^(by|why|about|origin|workspace): ' "$drainRequest" 2> /dev/null
-					printf 'returned-from: %s\n' "${drainName%.request}"
-					sed 's/^/test: /' "$drainWork/$drainNo.stopped"
-				} > "$retestStore/waiting/.$drainNewId.request" 2> /dev/null && mv -f "$retestStore/waiting/.$drainNewId.request" "$retestStore/waiting/$drainNewId.request" 2> /dev/null || drainNewId=""
-				AgentsToolsRetestQueueFinish "$drainWork" "$drainRequest" "$drainBatch" "$drainNewId" || drainFails=$(( drainFails + 1 ))
-				: > "$drainWork/$drainNo.stopped"
-				## what waits for this copy joins the batch while a round is left; at the cap it stays waiting
-				if [ "$drainRound" -lt 10 ] ; then
-					for drainWait in "$retestStore/waiting"/*.request ; do
-						[ -f "$drainWait" ] || continue
-						[ -z "$( sed -n '/^returned-from: /{ s/^returned-from: //p; q; }' "$drainWait" 2> /dev/null  )" ] || continue
-						[ "$( sed -n '/^origin: /{ s/^origin: //p; q; }' "$drainWait" 2> /dev/null  )" = "$drainRoot" ] || continue
-						mv -f "$drainWait" "$retestStore/running/" 2> /dev/null || :
-						drainStopped=1
-					done
-				else
-					drainCap=1
-				fi
-				## NOTHING AFTER IT IN THIS ROUND RUNS BEFORE THE NARROW REQUEST.
+				done < "$drainWork/$drainNo.sorted"
+				[ -z "$drainStopped" ] || continue
 				break
-			done < "$drainWork/$drainNo.sorted"
-			[ -z "$drainStopped" ] || continue
-			break
 			done
 		done < "$drainWork/copies"
 		for drainRequest in "$retestStore/running"/*.request ; do
@@ -482,7 +483,7 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 				[ -n "$drainTest" ] || continue
 				printf '%s before %s\n' "$drainTest" "$drainWhen" >> "$drainWork/1.outcome"
 			done < "$drainWork/1.passed"
-			awk -v skipFile="$drainWork/1.passed" 'BEGIN { while ( ( getline oneLine < skipFile ) > 0 ) { split( oneLine, oneWord, " " ) ; isSkipped[oneWord[1]] = 1 ; } ; } !($0 in isSkipped)' "$drainWork/1.every" | LC_ALL=C sort -u > "$drainWork/1.run"
+			awk -v skipFile="$drainWork/1.passed" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsRetestLinesNotIn.awk" "$drainWork/1.every" | LC_ALL=C sort -u > "$drainWork/1.run"
 			if [ -s "$drainWork/1.run" ] ; then
 				AgentsToolsRetestQueueRunTests "$drainWork" 1 "$drainOwn" "$drainWork/1.run"
 			else
@@ -491,7 +492,7 @@ AgentsToolsRetestQueueDrain(){ ## operation, its arguments... -- everything that
 			printf 'RETEST rest %s -- about %s: %s passed, %s passed on this very state before and not run again%s\n' \
 				"$( grep -q -v -e ' passed$' -e ' before ' "$drainWork/1.outcome" && printf FAIL || printf PASS )" "$( AgentsToolsRetestQueueCopyName "$drainOwn" )" \
 				"$( grep -c ' passed$' "$drainWork/1.outcome" )" "$( grep -c ' before ' "$drainWork/1.outcome" )" \
-				"$( LC_ALL=C awk '{ if ( $0 !~ / passed$/ && $0 !~ / before / ) { outText = outText ( outText != "" ? " " : "" ) $1; } ; } END { if ( outText != "" ) { printf ", FAILED OR NOT RUN: %s", outText; } ; }' "$drainWork/1.outcome" )"
+				"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsRetestOutcomeFailed.awk" "$drainWork/1.outcome" )"
 		fi
 	fi
 	rm -rf "$drainWork"
@@ -542,7 +543,7 @@ AgentsToolsRetestQueueState(){
 	fi
 	if [ -d "$retestStore/drain.lock" ] ; then
 		stateHolder=stale
-		statePid="$( sed -n '/^pid: /{ s/^pid: //p; q; }' "$retestStore/drain.lock/holder" 2> /dev/null  )"
+		statePid="$( sed -n '/^pid: /{ s/^pid: //p; q; }' "$retestStore/drain.lock/holder" 2> /dev/null )"
 		if [ -n "$statePid" ] ; then
 			## ps answers 1 for a pid that is not there, and above 1 where it could not look: a probe that never looked is no proof the drain ended.
 			stateProbeRc=0 ; LC_ALL=C ps -o lstart= -p "$statePid" > /dev/null 2>&1 || stateProbeRc=$?

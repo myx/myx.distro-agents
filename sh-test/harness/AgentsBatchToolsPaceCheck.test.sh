@@ -88,7 +88,7 @@ rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch 
 }
 ## The numbers of a record's per-call field, one a line; nothing where the record carries none.
 rigCalls(){ ## meta
-	printf '%s' "$1" | LC_ALL=C awk '{ if ( ! match( $0, /"calls_mach_ms":\[[0-9,]*\]/ ) ) exit ; listText = substr( $0, RSTART + 17, RLENGTH - 18 ) ; partCount = split( listText, partList, "," ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] != "" ) print partList[partAt] ; }'
+	printf '%s' "$1" | LC_ALL=C awk -f "$rigPkg/sh-test/harness/AgentsMachMsList.awk"
 }
 
 echo "-- 1. a batch of three calls reads as three calls, each at its own tooling time --"

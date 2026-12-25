@@ -99,7 +99,7 @@ rigAssert "the send succeeds"                                  "$( cat "$rigScen
 rigAssert "the chat file is in the session's folder, one block" "$( [ -f "$rigChat" ] && printf 'file:' ; rigHeaders )" "file:1"
 rigAssert "the header is <iso-time> <from> -> <to>:"            "$( head -1 "$rigChat" | LC_ALL=C sed 's/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z //' )" "keeper-rig -> keeper-addr:"
 rigAssert "the time is UTC, to the second"                     "$( head -1 "$rigChat" | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z ' )" 1
-rigAssert "the body is the Markdown the sender wrote"           "$( sed -n '2,$p' "$rigChat" | awk 'NF || seenFlag { seenFlag = 1 ; lineList[++lineCount] = $0 ; } END { while ( lineCount > 0 && lineList[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print lineList[lineAt] ; } ; }' )" "$rigBodyText"
+rigAssert "the body is the Markdown the sender wrote"           "$( sed -n '2,$p' "$rigChat" | awk -f "$rigFixtures/AgentsTrimBlankEdges.awk" )" "$rigBodyText"
 rigAssert "no Slack shape in the file: no arrow, no bold addressee" "$( grep -c -e '→' -e '\*_' "$rigChat" )" 0
 rigSceneMake record-all rig-chat-2
 rigSend keeper-rig magic-team "RIG-NO-ADDRESSEE"

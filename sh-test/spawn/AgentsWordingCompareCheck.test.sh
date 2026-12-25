@@ -211,19 +211,14 @@ rigBadLoad(){ ## md file, out folder -- rc and whether the folder was left
 	printf '%s|%s' "$rigBadRc" "$( [ -e "$2" ] && echo left )"
 }
 rigBadMd="$rigHere/loader-fixture/compare/scenario.md"
-awk '/^## / { secName = $0 ; } secName == "## Conditions" && $0 == "### world/a.md" { dropFlag = 1 ; next ; } dropFlag && /^````$/ { dropFlag = 0 ; next ; } dropFlag { next ; } { print ; }' "$rigBadMd" > "$rigTmp/no-world.md"
+awk -f "$rigHere/AgentsWordingCompareNoWorld.awk" "$rigBadMd" > "$rigTmp/no-world.md"
 rigAssert "an md with no world file is refused, and its folder is gone" "$( rigBadLoad "$rigTmp/no-world.md" "$rigTmp/bad.world" ) $( grep -c 'no world block' "$rigTmp/bad.world.log" )" "2| 1"
 cp "$rigBadMd" "$rigTmp/twice.md"
 printf '\n## Conditions\n\n### Refused files\n````text\n````\n' >> "$rigTmp/twice.md"
 rigAssert "an md writing one name twice is refused" "$( rigBadLoad "$rigTmp/twice.md" "$rigTmp/bad.twice" ) $( grep -c 'a name written twice: refused.txt' "$rigTmp/bad.twice.log" )" "2| 1"
 mkdir -p "$rigTmp/beside" && cp "$rigBadMd" "$rigTmp/beside/case.md" && cp -R "$rigHere/loader-fixture/compare/expected" "$rigTmp/beside/case"
 rigAssert "an md whose folder beside it differs is refused, naming the folder" "$( rigBadLoad "$rigTmp/beside/case.md" "$rigTmp/bad.side" ) $( grep -c "disagrees with the folder it stands beside: $rigTmp/beside/case" "$rigTmp/bad.side.log" )" "2| 1"
-awk -v tmpDir="$rigTmp" 'BEGIN { quoteChar = sprintf( "%c", 39 ) ; headLine = "#### world/z" quoteChar ";touch " tmpDir "/WROTE;echo " quoteChar ; }
-	/^## / { secName = $0 ; }
-	secName == "## Cases" && $0 == "#### world/a.md" && !doneFlag { doneFlag = 1 ; print headLine ; print "Same as reference: world/a.md" ; dropFlag = 1 ; next ; }
-	dropFlag && /^````/ { dropFlag = 0 ; next ; }
-	dropFlag { next ; }
-	{ print ; }' "$rigBadMd" > "$rigTmp/inj.md"
+awk -v tmpDir="$rigTmp" -f "$rigHere/AgentsWordingCompareInjectName.awk" "$rigBadMd" > "$rigTmp/inj.md"
 rigAssert "a name with an apostrophe is refused, and no file is written by a shell" "$( rigBadLoad "$rigTmp/inj.md" "$rigTmp/bad.inj" )|$( [ -e "$rigTmp/WROTE" ] && echo wrote || echo none ) $( grep -c 'a bad case file name' "$rigTmp/bad.inj.log" )" "2||none 1"
 
 echo "-- an md at the set root is a scenario only when its title names it --"

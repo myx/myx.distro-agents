@@ -20,7 +20,6 @@ rigRefuse(){
 ## And the control threads the tooling starts in this rig are ended by it, each only while it is still the process that was started.
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionControlStartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The ids of this run's sessions carry the name mktemp gave it, so that a copy of this check that runs beside it never counts this one's threads.
@@ -171,30 +170,30 @@ printf '%s\n' "$rigGone" > "$rigStores/$( rigId a )/control/pid"
 ln -s "$rigGone" "$rigStores/$( rigId a )/control/lock"
 rigAssert "control: the pid file of that session names a process that is gone, and no thread shows for it" "$( rigHolder a ):$( rigThreads a )" ":0"
 rigRun "$rigOp" --session-id "$( rigId a )" ; rigRc=$?
-rigA="$( rigField a 4 )"
+rigAThread="$( rigField a 4 )"
 rigAssert "a session with a live run and a dead thread: one control row, started, with the process, and status 0" \
 	"$rigRc:$( rigTroubles ):$( rigRows ):$( rigOut | LC_ALL=C sed 's/|[0-9][0-9]*|/|PID|/' )" "0:0:1:control|$( rigId a )|started|PID|-"
-rigAssert "that process is the thread: the pid file of the session names it, and one process shows as the thread of that session" "$( rigHolder a ):$( rigThreads a )" "$rigA:1"
+rigAssert "that process is the thread: the pid file of the session names it, and one process shows as the thread of that session" "$( rigHolder a ):$( rigThreads a )" "$rigAThread:1"
 rigAssert "it shows in the process list by the tooling script, its operation and its session" \
-	"$( "$rigTmp/bin/ps.real" -ww -o args= -p "$rigA" 2> /dev/null | grep -c -F -- "$rigTool --intern-session-control --run --session-id $( rigId a )" )" "1"
-rigAssert "it is in a process group of its own, not the one this check runs in" "$( [ -n "$rigA" ] && [ "$( rigGroup "$rigA" )" = "$rigA" ] && echo own || echo "[$( rigGroup "${rigA:-0}" )]" ):$( [ -n "$rigA" ] && [ "$( rigGroup "$rigA" )" != "$( rigGroup "$$" )" ] && echo apart || echo shared )" "own:apart"
+	"$( "$rigTmp/bin/ps.real" -ww -o args= -p "$rigAThread" 2> /dev/null | grep -c -F -- "$rigTool --intern-session-control --run --session-id $( rigId a )" )" "1"
+rigAssert "it is in a process group of its own, not the one this check runs in" "$( [ -n "$rigAThread" ] && [ "$( rigGroup "$rigAThread" )" = "$rigAThread" ] && echo own || echo "[$( rigGroup "${rigAThread:-0}" )]" ):$( [ -n "$rigAThread" ] && [ "$( rigGroup "$rigAThread" )" != "$( rigGroup "$$" )" ] && echo apart || echo shared )" "own:apart"
 rigAssert "the lock the dead thread left is taken over, and the log of the thread says whose it was" \
-	"$( { if [ -L "$rigStores/$( rigId a )/control/lock" ] ; then readlink "$rigStores/$( rigId a )/control/lock" ; else cat "$rigStores/$( rigId a )/control/lock" 2> /dev/null ; fi ; } | awk '{ print $1 ; }' ):$( rigLogHas a "took over the lock of pid $rigGonePid, which is gone" )" "$rigA:1"
-rigAssert "the log holds the one start, with the process it made and when that process began" "$( rigMade a ):$( rigLogHas a "is made: pid $rigA, begun $( rigProcBegan "$rigA" | awk '{ print $2 ; }' )" )" "1:1"
+	"$( { if [ -L "$rigStores/$( rigId a )/control/lock" ] ; then readlink "$rigStores/$( rigId a )/control/lock" ; else cat "$rigStores/$( rigId a )/control/lock" 2> /dev/null ; fi ; } | awk '{ print $1 ; }' ):$( rigLogHas a "took over the lock of pid $rigGonePid, which is gone" )" "$rigAThread:1"
+rigAssert "the log holds the one start, with the process it made and when that process began" "$( rigMade a ):$( rigLogHas a "is made: pid $rigAThread, begun $( rigProcBegan "$rigAThread" | awk '{ print $2 ; }' )" )" "1:1"
 rigWaitFor 10 rigStateIs a running
 rigAssert "the thread watches: the state of the session reads running" "$( rigState a )" "running"
 rigProcNoteFrom "$rigStores/$( rigId a )/control/pid"
-rigProcSignal HUP "$rigA" ; sleep 1
-rigAssert "a hangup does not end it" "thread:$( rigHolder a )" "${rigA:+thread}:$rigA"
+rigProcSignal HUP "$rigAThread" ; sleep 1
+rigAssert "a hangup does not end it" "thread:$( rigHolder a )" "${rigAThread:+thread}:$rigAThread"
 
 echo "-- 2. a thread that lives is left alone --"
 rigPidPrint="$( ls -i "$rigStores/$( rigId a )/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/$( rigId a )/control/pid" )"
 rigRun "$rigOp" --session-id "$( rigId a )" ; rigRc=$?
-rigAssert "a session whose thread is alive: alive with its process, status 0, no error" "$rigRc:$( rigTroubles ):$( rigRows ):$( rigOut )" "0:0:1:control|$( rigId a )|alive|$rigA|-"
+rigAssert "a session whose thread is alive: alive with its process, status 0, no error" "$rigRc:$( rigTroubles ):$( rigRows ):$( rigOut )" "0:0:1:control|$( rigId a )|alive|$rigAThread|-"
 rigAssert "nothing was started: the pid file is as it was, one thread shows, and the log holds its one start" \
 	"$( ls -i "$rigStores/$( rigId a )/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/$( rigId a )/control/pid" ) $( rigThreads a ) $( rigMade a )" "$rigPidPrint 1 1"
 rigRun "$rigOp" --session-id "$( rigId a2 )" ; rigRc=$?
-rigAssert "the own id of a run that joined a session names that session" "$rigRc:$( rigOut )" "0:control|$( rigId a )|alive|$rigA|-"
+rigAssert "the own id of a run that joined a session names that session" "$rigRc:$( rigOut )" "0:control|$( rigId a )|alive|$rigAThread|-"
 
 echo "-- 3. the check now: --all --"
 ## b live; c ended; d open record, none alive; e other host; f live under a waited start; u open record naming no run.
@@ -333,26 +332,26 @@ rigCall(){ ## short name of a session -- the function alone, called as a starter
 rigRec k k k "$rigHost" spawn-started ''
 mkdir -p "$rigStores/$( rigId k )"
 rigCall k
-rigK="$( sed -n '1s/^started //p' "$rigTmp/fn.out" )"
+rigKThread="$( sed -n '1s/^started //p' "$rigTmp/fn.out" )"
 rigAssert "it answers started with the process, status 0, and at once, though what it started goes on for minutes; the job control of its caller is as it was" \
 	"$( LC_ALL=C sed -n '1s/ [0-9][0-9]*$/ PID/p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2, ( $4 <= 3 ? "at-once" : $4 ), $5, $6 ; }' )" "started PID:rc 0 at-once monitor off"
-rigWaitFor 10 test -f "$rigTmp/stand-in.$rigK"
+rigWaitFor 10 test -f "$rigTmp/stand-in.$rigKThread"
 rigProcNoteFrom <( rigControlThreadNotes "$rigTmp" )
 rigAssert "what it started is the tooling script with the operation and the session as its arguments, alive, in a process group of its own" \
-	"$( sed -n 's/^args: //p' "$rigTmp/stand-in.$rigK" 2> /dev/null ):$( rigEnded "$rigK" && echo ended || echo alive ):$( [ "$( rigGroup "$rigK" )" = "$rigK" ] && echo own || echo "$( rigGroup "$rigK" )" )" "--intern-session-control --run --session-id $( rigId k ):alive:own"
+	"$( sed -n 's/^args: //p' "$rigTmp/stand-in.$rigKThread" 2> /dev/null ):$( rigEnded "$rigKThread" && echo ended || echo alive ):$( [ "$( rigGroup "$rigKThread" )" = "$rigKThread" ] && echo own || echo "$( rigGroup "$rigKThread" )" )" "--intern-session-control --run --session-id $( rigId k ):alive:own"
 rigAssert "no name of a member's session is in its environment, and the workspace and what else its starter had are" \
-	"$( grep -c '^env: ' "$rigTmp/stand-in.$rigK" 2> /dev/null ):$( sed -n 's/^kept: //p' "$rigTmp/stand-in.$rigK" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0:MMDAPP RIG_KEPT "
+	"$( grep -c '^env: ' "$rigTmp/stand-in.$rigKThread" 2> /dev/null ):$( sed -n 's/^kept: //p' "$rigTmp/stand-in.$rigKThread" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0:MMDAPP RIG_KEPT "
 rigAssert "no descriptor of its starter is open in it, and its input is /dev/null" \
-	"$( LC_ALL=C grep -E '^(descriptor|input)' "$rigTmp/stand-in.$rigK" 2> /dev/null | LC_ALL=C tr '\n' ';' )" "descriptor 5: closed;descriptor 9: closed;input: /dev/null;"
+	"$( LC_ALL=C grep -E '^(descriptor|input)' "$rigTmp/stand-in.$rigKThread" 2> /dev/null | LC_ALL=C tr '\n' ';' )" "descriptor 5: closed;descriptor 9: closed;input: /dev/null;"
 rigAssert "its output and its errors are the log of the thread, beside the line of the start" \
-	"$( rigLogHas k "the stand-in $rigK speaks on its output" ):$( rigLogHas k "the stand-in $rigK speaks on its errors" ):$( rigMade k )" "1:1:1"
-rigProcSignal HUP "$rigK" ; sleep 1
-rigAssert "a hangup does not end what it started" "$( rigEnded "$rigK" && echo ended || echo alive )" "alive"
+	"$( rigLogHas k "the stand-in $rigKThread speaks on its output" ):$( rigLogHas k "the stand-in $rigKThread speaks on its errors" ):$( rigMade k )" "1:1:1"
+rigProcSignal HUP "$rigKThread" ; sleep 1
+rigAssert "a hangup does not end what it started" "$( rigEnded "$rigKThread" && echo ended || echo alive )" "alive"
 ## A thread that lives: the pid file of the session names a live process, begun when the file says.
-rigProcBegan "$rigK" > "$rigStores/$( rigId k )/control/pid"
+rigProcBegan "$rigKThread" > "$rigStores/$( rigId k )/control/pid"
 rigCall k
 rigAssert "while a thread lives it starts nothing and answers alive, which is no error" \
-	"$( sed -n '1p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | grep -c . ):$( rigMade k )" "alive $rigK:rc 0:1:1"
+	"$( sed -n '1p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | grep -c . ):$( rigMade k )" "alive $rigKThread:rc 0:1:1"
 rigCall nothing
 rigAssert "an id that names nothing is refused, no process is started, and no folder is made for it" \
 	"$( sed -n '1p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | grep -c . ):$( [ -e "$rigStores/$( rigId nothing )" ] && echo folder || echo none )" \
@@ -360,9 +359,9 @@ rigAssert "an id that names nothing is refused, no process is started, and no fo
 ## A session a client founded: no folder under its id yet, and a record of a member carries it.
 rigRec m m1 m "$rigHost" spawn-started ''
 rigCall m
-rigM="$( sed -n '1s/^started //p' "$rigTmp/fn.out" )"
+rigMThread="$( sed -n '1s/^started //p' "$rigTmp/fn.out" )"
 rigAssert "a session with no folder yet, whose id a record carries, gets its folder and its start" \
-	"$( LC_ALL=C sed -n '1s/ [0-9][0-9]*$/ PID/p' "$rigTmp/fn.out" ):$( rigMade m ):$( [ -n "$rigM" ] && ! rigEnded "$rigM" && echo alive )" "started PID:1:alive"
+	"$( LC_ALL=C sed -n '1s/ [0-9][0-9]*$/ PID/p' "$rigTmp/fn.out" ):$( rigMade m ):$( [ -n "$rigMThread" ] && ! rigEnded "$rigMThread" && echo alive )" "started PID:1:alive"
 rigThreadsEnd
 rm -rf "$rigStores/$( rigId k )" "$rigStores/$( rigId m )" "$rigSp/$( rigId k )" "$rigSp/$( rigId m )"
 

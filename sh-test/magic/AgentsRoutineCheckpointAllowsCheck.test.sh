@@ -17,6 +17,7 @@ rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigScripts="$rigOrigin/myx/myx.distro-agents/sh-scripts"
 rigTesting="$rigScripts/DistroAgentsTesting.fn.sh"
 rigKinds="$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-team"
+rigOpeningAwk="$rigOrigin/myx/myx.distro-agents/sh-test/magic/AgentsRoutineOpeningLastStep.awk"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -108,7 +109,7 @@ rigValidate "$rigKinds/magic-team.standalone.routine.md"
 rigAssert "the standalone routine, with its Opening step and its tooling line"          "$rigRc" 0
 rigValidate "$rigKinds/magic-team.coworking.routine.md"
 rigAssert "the coworking routine"                                                       "$rigRc" 0
-rigAssert "each ends its Opening steps (a section of the kind each) with the mandated call"                          "$( awk '/^# Opening steps$/ { onFlag = 1 ; next ; } /^# / { onFlag = 0 ; } onFlag && /^## / { lastText = $0 ; } END { sub( /^## /, "", lastText ) ; print lastText ; }' "$rigKinds/magic-team.standalone.routine.md" ):$( awk '/^# Opening steps$/ { onFlag = 1 ; next ; } /^# / { onFlag = 0 ; } onFlag && /^## / { lastText = $0 ; } END { sub( /^## /, "", lastText ) ; print lastText ; }' "$rigKinds/magic-team.coworking.routine.md" )" "opening-checkpoint:opening-checkpoint"
+rigAssert "each ends its Opening steps (a section of the kind each) with the mandated call"                          "$( awk -f "$rigOpeningAwk" "$rigKinds/magic-team.standalone.routine.md" ):$( awk -f "$rigOpeningAwk" "$rigKinds/magic-team.coworking.routine.md" )" "opening-checkpoint:opening-checkpoint"
 rigAssert "and the step runs --executor-checkpoint-push opening"                        "$( grep -c -F -e 'DistroAgentsSession.fn.sh --executor-checkpoint-push opening' "$rigKinds/magic-team.standalone.routine.md" "$rigKinds/magic-team.coworking.routine.md" | LC_ALL=C tr '\n' ' ' | sed 's/[^ ]*://g' )" "1 1 "
 
 if [ "$rigFailCount" -ne 0 ] ; then

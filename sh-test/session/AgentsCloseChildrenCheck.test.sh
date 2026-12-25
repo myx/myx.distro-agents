@@ -16,8 +16,8 @@ rigRefuse(){
 }
 [ -f "$rigSandbox" ] || rigRefuse "the spawn sandbox include is not at the origin: $rigSandbox"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsCloseChildrenCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsCloseChildrenCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPids=""
 trap 'for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null ; done ; rm -rf -- "$rigTmp"' EXIT

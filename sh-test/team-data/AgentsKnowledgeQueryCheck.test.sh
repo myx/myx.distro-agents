@@ -10,8 +10,8 @@ rigKnowledge="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsKnowledge.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsKnowledgeQueryCheck.XXXXXX" )" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsKnowledgeQueryCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data"

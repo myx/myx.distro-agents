@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on what the MCP server actually serves: a harness tool joins the served floor by default, so no served harness tool may run a caller-supplied command. The rule is asserted in two forms: no served harness tool declares a `command` argument (name-based, so evadable), and no served harness tool is one whose own function in the core executes a caller-supplied string as a shell command (read off the core, so a renamed parameter does not evade it).
 ## The scope is the harness tools only: the candidate population is the floor the mirror renders, so `execute`, the sanctioned execution method, falls outside it by construction, and a served entry counts as a harness tool only when it equals the mirror's own rendering of that name.
+## The one ruled exception is the tool of rigOwnerServed: WorkspaceContextExecute runs a caller command in the myx.distro workspace context, as the server's own `execute` does, and is served as the same tool the harness serves. Bash stays unserved.
 ## Not reached: a tool handing back a handle only its own process can resolve is a fact about process lifetime, visible in neither a declaration nor a source scan. The served set is read off the wire, from the real server's own `tools/list` answer, never by re-applying the subtraction here.
 ## Offline, with MMDAPP relocated onto this check's own fixture so no scratch is written outside it; the tree under test is whatever MDLT_ORIGIN names.
 set -u
@@ -13,6 +14,7 @@ export MDAT_TOOL_TASK_OFF=yes
 rigSlice="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 rigMirror="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+rigOwnerServed='WorkspaceContextExecute'
 
 ## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass, and an empty extraction is a fault here rather than a clean floor.
 rigRefuse(){
@@ -51,15 +53,7 @@ rigSliceRead(){ ## json path, mode -- reads the recorded catalogue
 ## The candidate population: the harness tool floor as the mirror renders it, which is what a tool joins by default, read here rather than taken from the catalogue, so `execute`, the server's own tool, is outside the scope by construction.
 bash "$rigMirror" > "$rigTmp/mirror.json" 2>/dev/null || :
 { printf '{"t":' ; cat "$rigTmp/mirror.json" ; printf '}' ; } > "$rigTmp/mirror.obj"
-LC_ALL=C awk '
-	{
-		while ( match( $0, /\{"name":"[A-Za-z]+"/ ) ) {
-			toolName = substr( $0, RSTART + 9, RLENGTH - 10 )
-			print toolName
-			$0 = substr( $0, RSTART + RLENGTH ) ;
-		}
-	}
-' "$rigTmp/mirror.json" > "$rigTmp/mirror"
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/mcp/AgentsRigMirrorToolNames.awk" "$rigTmp/mirror.json" > "$rigTmp/mirror"
 
 ## Every served name, and beside each one, where it is a harness tool by its declaration (the served entry equals the mirror's own rendering, so a server-own tool sharing the name is not counted), whether its own schema declares `command`.
 : > "$rigTmp/served" ; : > "$rigTmp/commanded" ; : > "$rigTmp/harness"
@@ -78,26 +72,12 @@ while : ; do
 	[ "$( LC_ALL=C awk -v jsonPath="t.$rigAt" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" = "$( rigSliceRead "result.tools.$(( rigIndex - 1 ))" raw )" ] || continue
 	printf '%s\n' "$rigName" >> "$rigTmp/harness"
 	rigSliceRead "result.tools.$(( rigIndex - 1 )).inputSchema.properties" keys > "$rigTmp/props"
+	case " $rigOwnerServed " in *" $rigName "*) continue ;; esac
 	! grep -qx 'command' "$rigTmp/props" || printf '%s\n' "$rigName" >> "$rigTmp/commanded"
 done
 
 ## The tools whose own function executes a caller-supplied string as a shell command, read off the core: attributed by the enclosing function header and a closing brace in column one, never by brace depth, which mis-attributes a top-level line to the function it merely sits after. The AgentsHarnessTool<Name> naming this relies on is held by AgentsHarnessSelfCheck.test.awk.
-LC_ALL=C awk '
-	/^AgentsHarnessTool[A-Za-z]+\(\)/ {
-		toolName = $0
-		sub( /^AgentsHarnessTool/, "", toolName )
-		sub( /\(\).*$/, "", toolName )
-		next ;
-	}
-	/^\}/ {
-		toolName = ""
-		next ;
-	}
-	/^[[:space:]]*#/ { next ; }
-	toolName != "" && ( /eval "/ || /bash -c / ) {
-		if ( !seenTool[toolName]++ ) print toolName ;
-	}
-' <( rigHarnessCat ) > "$rigTmp/executors"
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/mcp/AgentsRigHarnessExecutorTools.awk" <( rigHarnessCat ) > "$rigTmp/executors"
 
 rigFails=0
 rigAssert(){ ## what is asserted, got, want
@@ -132,6 +112,7 @@ rigAssert "no served harness tool declares a 'command' argument" "$( rigCount co
 ## The same rule by what a tool DOES rather than by what it calls its argument.
 while IFS= read -r rigExecutor ; do
 	[ -n "$rigExecutor" ] || continue
+	case " $rigOwnerServed " in *" $rigExecutor "*) continue ;; esac
 	rigAssert "$rigExecutor runs a caller-supplied command, so it is not served as a harness tool" \
 		"$( LC_ALL=C grep -qx -- "$rigExecutor" "$rigTmp/harness" && printf 'served' || printf 'unserved' )" "unserved"
 done < "$rigTmp/executors"
@@ -282,7 +263,7 @@ rigJobId(){ ## id -- the job id a start answered with
 echo "-- the harness and the MCP server list the same tools; a tool unserved on a side says where it runs --"
 rigParityMissing="$( while IFS= read -r rigFloorName ; do [ -n "$rigFloorName" ] || continue ; LC_ALL=C grep -qx -- "$rigFloorName" "$rigTmp/served" || printf '%s ' "$rigFloorName" ; done < "$rigTmp/mirror" )"
 rigAssert "every tool of the harness floor is listed over MCP" "[${rigParityMissing% }]" "[]"
-for rigUnserved in Bash WorkspaceContextExecute ; do
+for rigUnserved in Bash ; do
 	rigUnservedAt="$( LC_ALL=C grep -nx -- "$rigUnserved" "$rigTmp/served" | sed -n 1p | cut -d: -f1 )"
 	rigUnservedAt=$(( ${rigUnservedAt:-0} - 1 ))
 	rigUnservedSays=silent
@@ -292,6 +273,13 @@ for rigUnserved in Bash WorkspaceContextExecute ; do
 	rigAssert "$rigUnserved is listed over MCP with a description saying it runs in the harness, and takes no command" \
 		"$rigUnservedSays $( rigSliceRead "result.tools.$rigUnservedAt.inputSchema.properties" keys | grep -c -x 'command' || : )" "said 0"
 done
+## The owner's ruling: WorkspaceContextExecute is served over MCP as the harness's own tool: it takes the command, the workspace and the timeout, and its description does not say it is unserved.
+rigWceAt="$( LC_ALL=C grep -nx -- WorkspaceContextExecute "$rigTmp/served" | sed -n 1p | cut -d: -f1 )"
+rigWceAt=$(( ${rigWceAt:-0} - 1 ))
+rigWceSays="$( rigSliceRead "result.tools.$rigWceAt.description" raw )"
+case "$rigWceSays" in (*'runs in the harness only'*|'') rigWceSays=unserved ;; (*) rigWceSays=served ;; esac
+rigAssert "WorkspaceContextExecute is served: not saying it runs in the harness only, taking command, workspace and timeout" \
+	"$rigWceSays $( rigSliceRead "result.tools.$rigWceAt.inputSchema.properties" keys | LC_ALL=C grep -c -x -e command -e workspace -e timeout || : )" "served 3"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.decl.include"
 rigHarnessUnserved="$( AgentsHarnessUnserved )"
 rigAssert "every tool only the MCP server serves is listed over MCP: execute, RootSession and the secondary tools" \
@@ -350,17 +338,7 @@ while [ -n "$( rigPollAnswer "$rigPollAt" )" ] ; do
 	rigPollAt=$(( rigPollAt + 1 ))
 done
 ## "<distinct> <duplicates>" of the LnnnnnE tokens across the joined output.
-rigPollCount="$( printf '%s' "$rigPollText" | LC_ALL=C awk '
-	{
-		scanText = $0
-		while ( match( scanText, /L[0-9][0-9][0-9][0-9][0-9]E/ ) ) {
-			tokenText = substr( scanText, RSTART, RLENGTH )
-			if ( seenToken[tokenText]++ ) dupCount++ ; else distinctCount++ ;
-			scanText = substr( scanText, RSTART + RLENGTH )
-		}
-	}
-	END { print distinctCount + 0, dupCount + 0 ; }
-' )"
+rigPollCount="$( printf '%s' "$rigPollText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/mcp/AgentsRigTokenCount.awk" )"
 
 echo "-- execute's poll, answered one at a time --"
 rigAssert "every line the job wrote came back, none twice" "$rigPollCount" "$rigPollLines 0"
@@ -369,8 +347,8 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "  warn: a tool that runs arbitrary code reaches an MCP client through this" >&2
 	echo "        server, around the deny hook that covers Bash on the *-native leg --" >&2
 	echo "        or a tool the served set needs was not served at all" >&2
-	echo "  fix:  add it to mcpUnservedToolNames in" >&2
-	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include, and say there why --" >&2
+	echo "  fix:  add it to agentsUnservedOnMcp in" >&2
+	echo "        sh-lib/harness/AgentsHarnessUnserved.decl.include, and say there why --" >&2
 	echo "        never the assertion" >&2
 	exit 1
 fi

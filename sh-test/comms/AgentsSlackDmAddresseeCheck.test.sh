@@ -23,22 +23,18 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin" "$rigTmp/hom
 cat > "$rigTmp/bin/curl" <<'STUB'
 #!/bin/sh
 ## The fake curl of this check: it logs the method it was asked for, answers the four the send makes, and keeps the body of the last post.
-for a in "$@" ; do case "$a" in https://slack.com/api/*) m="${a#https://slack.com/api/}" ;; esac ; done
-printf '%s
-' "$m" >> "$RIG_SCENARIO/calls.log"
-case "$m" in
-	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}
-' ;;
+for rigArg in "$@" ; do case "$rigArg" in https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ;; esac ; done
+printf '%s\n' "$rigMethod" >> "$RIG_SCENARIO/calls.log"
+case "$rigMethod" in
+	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 	conversations.info) printf '{"ok":true,"channel":{"id":"%s","is_im":true,"is_mpim":false,"user":"%s"}}\n' "${RIG_DM:-DRIGJULIA1}" "${RIG_PARTY:-URIGJULIA1}" ;;
 	conversations.replies|conversations.history) printf '{"ok":true,"messages":[{"ts":"1700000000.000001",%s"text":"hi"}],"has_more":false}\n' "${RIG_ROOT:-\"user\":\"URIGJULIA1\",}" ;;
 	chat.postMessage)
-		p=""
-		for a in "$@" ; do [ "$p" != "--data-binary" ] || cat "${a#@}" > "$RIG_SCENARIO/post.body" ; p="$a" ; done
-		printf '{"ok":true,"channel":"DRIGJULIA1","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}
-'
+		rigPrev=""
+		for rigArg in "$@" ; do [ "$rigPrev" != "--data-binary" ] || cat "${rigArg#@}" > "$RIG_SCENARIO/post.body" ; rigPrev="$rigArg" ; done
+		printf '{"ok":true,"channel":"DRIGJULIA1","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}\n'
 	;;
-	*) printf '{"ok":true}
-' ;;
+	*) printf '{"ok":true}\n' ;;
 esac
 STUB
 chmod +x "$rigTmp/bin/curl"
@@ -54,29 +50,18 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigSend(){ ## result file, session id (empty: none), body, [extra option]
-	env -i ${2:+MDAT_SPAWN_SESSION_ID=$2} MDAT_SEND_FLOOR="${rigFloor:-}" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
-		RIG_SCENARIO="$rigTmp/scenario" RIG_WS="$rigWs" RIG_MODE=ok RIG_SENTINEL="$rigSentinel" RIG_SENTINEL_B64=none RIG_TMP="$rigTmp" RIG_FN="$rigFn" RIG_BODY="$3" RIG_OPT="${4:-}" \
-		bash -c '
-			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			case "$( command -v curl )" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			cd "$MMDAPP" && exec bash "$RIG_FN" --slack-send-message --team-member magic-team magic-team --identity-bot ${RIG_OPT:+"$RIG_OPT"} "$RIG_BODY"
-		' > "$1" 2>&1
-	printf '%s' "$?" > "$1.rc"
-}
-rigRc(){ cat "$1.rc"; }
 
 rigFloor=hold
-## rigSend takes a body and an --address-to word through RIG_OPT, the channel being the direct message.
 ## The other party is a person outside the team, so the send also asks that the person be a known contact (the outside-person rule): the rig
 ## holds a contact record of URIGJULIA1 in its own data root. Its one message in the fake thread is the last word, so one reply is due.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigTmp/data" magic-team julia URIGJULIA1 - || exit 1
+## The account a post names in his conversation, which no swap puts in the other party's place, is a contact too.
+rigContactSeed "$rigTmp/data" magic-team lena URIGLENA001 - || exit 1
 rigDm(){ ## result file, the address-to word (may be empty); rigFloor, rigDmId, rigParty, rigRoot, rigBody, rigTarget and rigSess set the rest
+	local rigOp="--slack-send-message --team-member"
 	rm -f "$rigTmp/scenario/post.body"
 	## The tooling calls the send itself (rigFloor empty), as its confirmation of an answer does. A member's send goes through its stub, which sets the floor.
-	local rigOp="--slack-send-message --team-member"
 	[ "$rigFloor" = hold ] || rigOp="--intern-op-comms-slack-send-message"
 	printf '%s' "${rigBody:-Спасибо, сообщение получено.}" | ( cd "$rigWs" && env -i ${rigSess:+MDAT_SPAWN_SESSION_ID=$rigSess} MDAT_SEND_FLOOR="$rigFloor" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigTmp/data" RIG_SCENARIO="$rigTmp/scenario" RIG_DM="${rigDmId:-}" RIG_PARTY="${rigParty:-}" RIG_ROOT="${rigRoot:-}" \

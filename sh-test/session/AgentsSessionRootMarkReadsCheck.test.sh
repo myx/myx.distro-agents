@@ -72,13 +72,9 @@ echo "-- controls: the same reading without the drop does see the root --"
 rigAssert "control, the unfiltered rendering gives the root's ts too" "$( rigSeen "$rigTmp/unfiltered" | LC_ALL=C tr '\n' ' ' )" "$rigChannel:$rigRootTs $rigChannel:$rigPersonTs "
 
 echo "-- 3. no reaction set of the root is a member's news --"
-rigReactions(){ ## rendering file, the post's ts
-	LC_ALL=C awk -v threadTs="$2" -v postTs="$2" -v floorTs="$2" -v callerName=magic-developer -v sideFile="$rigTmp/side" \
-		-f "$rigMatchAwk" -f "$rigRepliesAwk" < "$1" > /dev/null 2>&1 || :
-	sed -n 's/^reactions //p' "$rigTmp/side" 2> /dev/null
-}
 rigAssert "a post whose reactions are the tooling's marks alone reports none of a member's own" \
-	"$( rigReactions "$rigTmp/render" "$rigPersonTs" )" "[reactions: eyes x1 (UOTHER01)]"
+	"$( LC_ALL=C awk -v threadTs="$rigPersonTs" -v postTs="$rigPersonTs" -v floorTs="$rigPersonTs" -v callerName=magic-developer -v sideFile="$rigTmp/side" \
+		-f "$rigMatchAwk" -f "$rigRepliesAwk" < "$rigTmp/render" > /dev/null 2>&1 || : ; sed -n 's/^reactions //p' "$rigTmp/side" 2> /dev/null )" "[reactions: eyes x1 (UOTHER01)]"
 echo "-- control: a person's reaction set is reported as news, so the reader is able to report one --"
 printf '1700000000.000300 | UHUMAN01 | a post of the member\n1700000000.000400 | UOTHER01 | [reactions: eyes x1 (UOTHER01)] a reply\n' > "$rigTmp/memberpost"
 LC_ALL=C awk -v threadTs=1700000000.000300 -v postTs=1700000000.000300 -v floorTs=1700000000.000300 -v callerName=magic-developer -v sideFile="$rigTmp/side2" \

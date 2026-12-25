@@ -16,6 +16,7 @@ case "$1" in
 		local historyYear historyMonth historyDay historyDaysMax
 		local historySince="" historyUntil="" historyLimit=50 historyPaths=() historyFailed="false"
 		local historySyntax="⛔ ERROR: $MDSC_CMD $historyOp: syntax is [--since <YYYY-MM-DD>] [--until <YYYY-MM-DD>] [--limit <n>] <path>..."
+		local historyRoots="" historyRoot historyRead historyArg historyAbs historyBase historySuffix historyDir historySpec historyOut historyRc historyTop
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--since|--until)
@@ -64,14 +65,12 @@ case "$1" in
 
 		## The readable roots: the workspace and the reference read roots, each resolved once, so a containment check compares real paths.
 		type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
-		local historyRoots="" historyRoot historyRead
 		historyRead="$( AgentsToolsClientAccessReferenceRoots read "$MMDAPP" )" || { set +e ; return 1 ; }
 		while IFS= read -r historyRoot ; do
 			[ -n "$historyRoot" ] && historyRoot="$( cd "$historyRoot" 2>/dev/null && pwd -P )" || continue
 			historyRoots="$historyRoots$historyRoot"$'\n'
 		done <<< "$MMDAPP"$'\n'"$historyRead"
 
-		local historyArg historyAbs historyBase historySuffix historyDir historySpec historyOut historyRc historyTop
 		for historyArg in ${historyPaths[@]+"${historyPaths[@]}"} ; do
 			case "$historyArg" in /*) historyAbs="$historyArg" ;; *) historyAbs="$MMDAPP/$historyArg" ;; esac
 			if [ -L "$historyAbs" ] ; then
@@ -114,16 +113,7 @@ case "$1" in
 				historyFailed="true" ; continue
 			fi
 			printf '## %s\n' "$historyDir"
-			printf '%s\n' "$historyOut" | LC_ALL=C awk -F'\t' -v limitCount="$historyLimit" -v opText="$MDSC_CMD $historyOp" '
-				NF < 4 { next ; }
-				NR > limitCount { moreFlag = 1 ; next ; }
-				{
-					subjectText = $4 ;
-					for ( fieldIndex = 5 ; fieldIndex <= NF ; fieldIndex++ ) subjectText = subjectText "\t" $fieldIndex ;
-					printf "%s\t%s\t%s\t%s\n", $1, $2, $3, substr( subjectText, 1, 200 ) ;
-				}
-				END { if ( moreFlag ) printf "# %s: output limited to %d commits, more exist -- narrow with --since/--until or a path\n", opText, limitCount ; }
-			'
+			printf '%s\n' "$historyOut" | LC_ALL=C awk -F'\t' -v limitCount="$historyLimit" -v opText="$MDSC_CMD $historyOp" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsRepoHistoryRows.awk"
 		done
 
 		if [ "$historyFailed" = "true" ] ; then

@@ -75,7 +75,7 @@ rigClose(){ ## result name, committed (true|false)
 		cd "$rigTmp" || exit 1
 		env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 \
 			MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp" MDAT_DATA_ROOT="$rigStore" MDSC_CMD=rig \
-			bash -c '. "$1" ; target="$2" ; repoRoot="$3" ; priorExisted=true ; priorContent="$4" ;
+			bash -c '. "$1" ; itemTarget="$2" ; repoRoot="$3" ; priorExisted=true ; priorContent="$4" ;
 				unlockCommitted="$5" ; commitMessage="$6" ;
 				AgentsToolsInternOpItemUnlockKeep restore "the push was refused"' rigclose "$rigItem" "$rigTarget" "$rigStore" "$rigPriorBody" "$2" "$rigOwnSubject"
 	) > "$rigTmp/close.$1.out" 2>&1 < /dev/null

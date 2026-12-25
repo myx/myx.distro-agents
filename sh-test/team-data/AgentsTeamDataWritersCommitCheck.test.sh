@@ -172,12 +172,7 @@ rigLongName="$( printf '%0200d' 0 | tr 0 x )"
 rigManyDir="$rigStore/inboxes/rig-many/processed"
 rigManyCount=$(( $( getconf ARG_MAX ) / ( ${#rigLongName} + 30 ) + 100 ))
 mkdir -p "$rigManyDir" "$rigStore/audit/2026-01"
-awk -v dirPath="$rigManyDir" -v logDir="$rigStore/audit/2026-01" -v stemText="$rigLongName" -v fileCount="$rigManyCount" 'BEGIN {
-	for ( fileNo = 1 ; fileNo <= fileCount ; fileNo++ ) {
-		itemPath = dirPath "/note-" stemText "-" fileNo ".md" ; printf "old\n" > itemPath ; close( itemPath ) ;
-		logPath = logDir "/session-" stemText "-" fileNo ".log" ; printf "line\n" > logPath ; close( logPath ) ;
-	}
-}'
+awk -v dirPath="$rigManyDir" -v logDir="$rigStore/audit/2026-01" -v stemText="$rigLongName" -v fileCount="$rigManyCount" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/team-data/AgentsRigManyFilesMake.awk"
 git -C "$rigStore" add -f -A && git -C "$rigStore" commit -q -m "rig: many items and many tracked logs" || rigRefuse "could not commit the many items"
 rigManyPaths=()
 for rigManyPath in "$rigManyDir"/*.md ; do rigManyPaths+=( "$rigManyPath" ) ; done

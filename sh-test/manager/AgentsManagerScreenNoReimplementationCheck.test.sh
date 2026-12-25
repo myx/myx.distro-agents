@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the console app's no-reimplementation floor (S7 audit, sketch 14.1): no manager
 ## screen part reads a distro index file directly or calls an All*.fn.sh method. The parts ask the
 ## tooling's own operations (for example ListDistroProjects) instead.

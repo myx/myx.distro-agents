@@ -33,7 +33,7 @@ rigWait(){ ## mark line (empty: no mark), the sources of the wait, the run's own
 	[ -z "${3:-}" ] || printf '%s\n' "$3" > "${rigMark%/*}/keeper-x.checklist.md"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-run MDAT_SPAWN_AGENT=keeper-x \
-		bash -c '. "$1" ; . "$2" ; AgentsToolsMemberWaitActivityIdle "$3"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$rigPkg/sh-lib/wait/AgentsTools.MemberWait.decl.include" "$2" > /dev/null 2>&1
+		bash -c '. "$1" ; . "$2" ; AgentsToolsMemberWaitActivityIdle "$3"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitActivityIdle.decl.include" "$2" > /dev/null 2>&1
 	[ -f "$rigMark" ] || { echo "no mark" ; return 0 ; }
 	awk '{ tailText = $0 ; sub(/^[^ ]* [^ ]* /, "", tailText) ; print $1 " " tailText ; }' "$rigMark"
 }

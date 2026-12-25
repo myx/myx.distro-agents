@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 ## Behavioural check on the async spawn's one console run (AgentsToolsSpawnProxyLaunchConsoleRun,
-## AgentsTools.InternOpAgentSpawnProxy.exec.include), run rather than read, against a stand-in console: no real CLI is
+## AgentsTools.SpawnProxyLaunch.decl.include), run rather than read, against a stand-in console: no real CLI is
 ## started. A NEW PROCESS gets the full brief. A NATIVE RESUME, a review return's restart, gets the old session to
 ## resume and the corrections alone, under this spawn's own session, thread, conversations and CLI arguments, and is
 ## recorded on the item as resumed, once, when its first event arrives. One that ends non-zero before its first event
 ## falls back, once, to a new process on the full brief, recorded with why. One that fails after its first event is
 ## that run's own failure: its status is returned and nothing is run again. One that marks its first event and ends
 ## between the watcher's two looks is still recorded as resumed. Every run starts the console of the workspace the
-## spawn runs in, with that workspace's member set root. Offline and self-contained: the workspace is a fixture that
+## spawn runs in, with no member set root: the session resolves its folder from the member registries. Offline and self-contained: the workspace is a fixture that
 ## holds only the stand-in console, the item's record is a stand-in that writes one line, and nothing of the team's
 ## is reached. What the stand-in cannot show: a real CLI resuming a real session.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
+rigLaunchDecl="$rigHere/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigSpawnInclude" ] || rigRefuse "the spawn proxy is not at the origin this workspace resolves: $rigSpawnInclude"
+[ -f "$rigLaunchDecl" ] || rigRefuse "the spawn launch functions are not at the origin this workspace resolves: $rigLaunchDecl"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -64,10 +64,11 @@ rigConsoleRun(){ ## the console's mode, the session to resume (may be empty), "l
 	(
 		set +u
 		export MMDAPP="$rigWs" MDSC_CMD=rig RIG_CONSOLE_MODE="$runMode" RIG_CONSOLE_LOG="$rigTmp/console.log" MDAT_SPAWN_SESSION_ID=rig-new MDAT_SPAWN_LAUNCH_MARKER="$rigWs/.local/temp/rig.launch"
-		set -- --rig-none
-		. "$rigSpawnInclude" 2> /dev/null
+		. "$rigLaunchDecl"
+		## The gates of the review flow and of the spawn's close are stood in, so the run does not load the real writers over the stand-ins here.
+		AgentsToolsReviewFlow(){ : ; }
+		AgentsToolsSpawnProxyClose(){ : ; }
 		AgentsToolsReviewFlowReviewRecord(){ printf '%s %s %s: %s [%s %s]\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$rigTmp/records" ; }
-		AgentsToolsMemberWorkspaceRoot(){ printf -v "$1" '%s/.local/agents/members' "$2" ; }
 		## The process of a start is kept on the spawn's record, which this fixture has none of.
 		AgentsToolsSpawnProxyRunRecord(){ : ; }
 		## The watcher looks for the mark of the first event, then at the run. This stand-in for its
@@ -89,8 +90,8 @@ rigStarts(){ ## -- how many times the console was started in the last run
 rigStart(){ ## which -- that start of the last run, as the console recorded it
 	LC_ALL=C sed -n "${1}p" "$rigTmp/console.log"
 }
-rigGiven(){ ## the session to resume (may be empty), the prompt -- the line a start is recorded as, when it was given this spawn's own workspace, root, session, thread, conversations and CLI arguments
-	printf 'workspace=%s root=%s/.local/agents/members session=rig-session thread=C1:2.3 conversations=C9:8.7 resume-from=%s args=[--cli rig-cli --tier rig --non-interactive] prompt=[%s]' "$rigWs" "$rigWs" "$1" "$2"
+rigGiven(){ ## the session to resume (may be empty), the prompt -- the line a start is recorded as, when it was given this spawn's own workspace, no root, session, thread, conversations and CLI arguments
+	printf 'workspace=%s root= session=rig-session thread=C1:2.3 conversations=C9:8.7 resume-from=%s args=[--cli rig-cli --tier rig --non-interactive] prompt=[%s]' "$rigWs" "$1" "$2"
 }
 rigRecords(){ ## -- what the last run recorded on the item, its lines joined by " # "
 	awk '{ printf "%s%s", ( NR > 1 ? " # " : "" ), $0 ; }' "$rigTmp/records"
@@ -101,7 +102,7 @@ rigConsoleRun resumes ""
 [ "$( rigStarts )" = 1 ] || rigRefuse "the console run did not start the stand-in console of the fixture workspace, so no row below would be measured: rc=$rigRc $( head -3 "$rigTmp/err" | tr '\n' ' ' )"
 
 echo "-- 1. a new process: the full brief, under this spawn's own session, thread, conversations and CLI arguments --"
-rigAssert "the console of the workspace the spawn runs in is started once, with that workspace's member set root, and given the full brief and no session to resume" "$rigRc $( rigStarts ) $( rigStart 1 )" "0 1 $( rigGiven '' RIG-FULL-BRIEF )"
+rigAssert "the console of the workspace the spawn runs in is started once, with no member set root, and given the full brief and no session to resume" "$rigRc $( rigStarts ) $( rigStart 1 )" "0 1 $( rigGiven '' RIG-FULL-BRIEF )"
 rigAssert "nothing is recorded on the item: a first start is no restart" "[$( rigRecords )]" "[]"
 
 echo "-- 2. a native resume: the old session and the corrections alone, recorded once when its first event arrives --"

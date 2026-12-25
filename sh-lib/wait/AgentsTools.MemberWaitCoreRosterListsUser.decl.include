@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitCoreRosterListsUser.decl.include -- whether a row of the conversations roster lists a conversation under the user identity. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## Whether a row of the conversations roster, as the DM and mentions probes read it, lists conversation $2 under the user identity.
+AgentsToolsMemberWaitCoreRosterListsUser(){ ## roster, conversation
+	local listsLine
+	while IFS= read -r listsLine ; do
+		case "$listsLine" in "CONV|identity=user|"*"|id=$2|"*) return 0 ;; esac
+	done <<< "$1"
+	return 1
+}

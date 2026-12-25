@@ -104,30 +104,30 @@ rigSpawnId="" ; rigOp --get-session-projects ; unset rigSpawnId
 rigAssert "refused, and nothing printed" "$rigRc:[$rigOut]:$( rigIn "$rigErr" "the call belongs to no session" )" "1:[]:yes"
 
 echo "-- 5. two lines, a select and a remove, rebuild to the list the remove leaves --"
-rigId5="rig-proj-5"
-mkdir -p "$rigWs/.local/agents/sessions/$rigId5" || rigRefuse "could not make the fifth rig session folder"
-AgentsToolsSessionProjectsAppend "$rigId5" --select-projects "$rigIdAlpha" --select-projects "$rigIdBeta"
-AgentsToolsSessionProjectsAppend "$rigId5" --remove-projects "$rigIdAlpha"
+rigIdRemove="rig-proj-5"
+mkdir -p "$rigWs/.local/agents/sessions/$rigIdRemove" || rigRefuse "could not make the fifth rig session folder"
+AgentsToolsSessionProjectsAppend "$rigIdRemove" --select-projects "$rigIdAlpha" --select-projects "$rigIdBeta"
+AgentsToolsSessionProjectsAppend "$rigIdRemove" --remove-projects "$rigIdAlpha"
 : > "$rigLog"
-rigSpawnId="$rigId5" ; rigOp --get-session-projects ; unset rigSpawnId
+rigSpawnId="$rigIdRemove" ; rigOp --get-session-projects ; unset rigSpawnId
 rigAssert "the project the remove leaves is the one line printed" "$rigRc:$rigOut" "0:$rigIdBeta"
 rigAssert "and one call carries the three words, in the order written" "$( cat "$rigLog" )" "ListDistroProjects --select-projects $rigIdAlpha --select-projects $rigIdBeta --remove-projects $rigIdAlpha"
 
 echo "-- 6. a registration whose facility fails --"
-rigId6="rig-proj-6"
-mkdir -p "$rigWs/.local/agents/sessions/$rigId6" || rigRefuse "could not make the sixth rig session folder"
-AgentsToolsSessionProjectsAppend "$rigId6" --fail
-rigSpawnId="$rigId6" ; rigOp --get-session-projects ; unset rigSpawnId
+rigIdFail="rig-proj-6"
+mkdir -p "$rigWs/.local/agents/sessions/$rigIdFail" || rigRefuse "could not make the sixth rig session folder"
+AgentsToolsSessionProjectsAppend "$rigIdFail" --fail
+rigSpawnId="$rigIdFail" ; rigOp --get-session-projects ; unset rigSpawnId
 rigAssert "the facility's status 7 reaches the caller, and nothing is printed" "$rigRc:[$rigOut]" "7:[]"
 
 echo "-- 7. a run joined to another session --"
-rigId7="rig-proj-7" ; rigId8="rig-proj-8"
-mkdir -p "$rigWs/.local/agents/sessions/$rigId7" "$rigWs/.local/agents/sessions/$rigId8" || rigRefuse "could not make the seventh and eighth rig session folders"
-AgentsToolsSessionProjectsAppend "$rigId7" --select-projects "$rigIdAlpha"
-AgentsToolsSessionProjectsAppend "$rigId8" --select-projects "$rigIdBeta"
-rigJoinedId="$rigId7" ; rigSpawnId="$rigId8" ; rigOp --get-session-projects ; unset rigSpawnId rigJoinedId
+rigIdJoined="rig-proj-7" ; rigIdOwn="rig-proj-8"
+mkdir -p "$rigWs/.local/agents/sessions/$rigIdJoined" "$rigWs/.local/agents/sessions/$rigIdOwn" || rigRefuse "could not make the seventh and eighth rig session folders"
+AgentsToolsSessionProjectsAppend "$rigIdJoined" --select-projects "$rigIdAlpha"
+AgentsToolsSessionProjectsAppend "$rigIdOwn" --select-projects "$rigIdBeta"
+rigJoinedId="$rigIdJoined" ; rigSpawnId="$rigIdOwn" ; rigOp --get-session-projects ; unset rigSpawnId rigJoinedId
 rigAssert "the joined session's registration is the one printed, not the run's own" "$rigRc:$rigOut" "0:$rigIdAlpha"
-rigSpawnId="$rigId7" ; rigOp --get-session-projects ; unset rigSpawnId
+rigSpawnId="$rigIdJoined" ; rigOp --get-session-projects ; unset rigSpawnId
 rigAssert "control: a run with no joined session reads its own registration" "$rigRc:$rigOut" "0:$rigIdAlpha"
 
 echo "-- 8. a session id that is not one bare name --"

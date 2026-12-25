@@ -45,7 +45,7 @@
 ## Required, never defaulted: a purpose guessed wrong is a silently wrong grant.
 ##   $1 = acting | readable
 AgentsToolsClientAccessSkillsetMemberRoots(){
-	local memberPurpose="$1"
+	local memberPurpose="$1" memberEntry memberName memberReal memberStart="$PWD"
 	case "$memberPurpose" in
 		acting|readable) : ;;
 		*)
@@ -55,11 +55,9 @@ AgentsToolsClientAccessSkillsetMemberRoots(){
 	esac
 	set --
 	[ -z "${MDAT_SKILLSET_ROOT:-}" ] || [ ! -d "$MDAT_SKILLSET_ROOT" ] || set -- "$MDAT_SKILLSET_ROOT"/*/
-	local memberEntry memberName memberReal
 	## Resolved by builtins, in the one subshell the loop already runs in: `cd -P .` leaves PWD at what `pwd -P` prints, so no member
 	## costs a process of its own. A relative entry is entered from the same start, an absolute one needs none, so a start the account cannot enter skips no member.
-	local memberStart="$PWD"
-	[ "$memberPurpose" != acting ] || type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
+	[ "$memberPurpose" != acting ] || type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE[0]%/*}/../../../..}/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
 	for memberEntry in "$@" ; do
 		[ -d "${memberEntry%/}" ] || continue
 		memberName="${memberEntry%/}" ; memberName="${memberName##*/}"
@@ -131,24 +129,10 @@ AgentsToolsClientAccessReadGrantRoots(){
 ## The one reader and widener of both: the rows whose grant is <verb>(/...).
 ##   $1 = Edit | Read, $2 = member name (optional)
 AgentsToolsClientAccessGrantRootsOf(){
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE[0]%/*}/../../../..}/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
 	## Field 4 is taken whole by offset, never by splitting, so a grant carrying
 	## its own colons survives -- the same rule the permissions projection uses.
-	AgentsToolsTeamGrantRows "${MMDAPP:-}" permissions.registry | LC_ALL=C awk -F: -v grantVerb="$1" -v wantMember="${2:-}" '
-		NF >= 4 && ( wantMember == "" || $1 == wantMember || $1 == "*" ) {
-			grantText = substr( $0, length($1) + length($2) + length($3) + 4 )
-			if ( index( grantText, grantVerb "(/" ) != 1 ) next
-			grantPath = substr( grantText, length( grantVerb ) + 2, length( grantText ) - length( grantVerb ) - 2 )
-			sub( /^\/\//, "/", grantPath )
-			rootPath = ""
-			segmentCount = split( grantPath, pathSegment, "/" )
-			for ( segmentIndex = 2 ; segmentIndex <= segmentCount ; segmentIndex++ ) {
-				if ( pathSegment[segmentIndex] ~ /[*?[]/ ) break
-				rootPath = rootPath "/" pathSegment[segmentIndex]
-			}
-			if ( rootPath != "" && !seenRoot[rootPath]++ ) print rootPath ;
-		}
-	'
+	AgentsToolsTeamGrantRows "${MMDAPP:-}" permissions.registry | LC_ALL=C awk -F: -v grantVerb="$1" -v wantMember="${2:-}" -f "${BASH_SOURCE[0]%/*}/AgentsClientAccessGrantRoots.awk"
 }
 
 ## Widens a declared Edit(/path/glob) grant text to the narrowest directory
@@ -165,17 +149,7 @@ AgentsToolsClientAccessWidenGrantRoot(){
 		'Edit(/'*|'Read(/'*) : ;;
 		*) return 0 ;;
 	esac
-	LC_ALL=C awk -v grantText="$1" 'BEGIN {
-		grantPath = substr( grantText, 6, length( grantText ) - 6 )
-		sub( /^\/\//, "/", grantPath )
-		rootPath = ""
-		segmentCount = split( grantPath, pathSegment, "/" )
-		for ( segmentIndex = 2 ; segmentIndex <= segmentCount ; segmentIndex++ ) {
-			if ( pathSegment[segmentIndex] ~ /[*?[]/ ) break
-			rootPath = rootPath "/" pathSegment[segmentIndex]
-		}
-		if ( rootPath != "" ) print rootPath
-	}'
+	LC_ALL=C awk -v grantText="$1" -f "${BASH_SOURCE[0]%/*}/AgentsClientAccessWidenGrantRoot.awk"
 }
 
 ## Reads a root's provenance tag (own/explicit/wildcard) for the copilot
@@ -194,7 +168,7 @@ AgentsToolsClientAccessRootTag(){
 	## wildcard roots through this function, and re-reading the registry for every
 	## one of them is a slow start.
 	if [ -z "${__AgentsToolsClientAccessTagCached:-}" ] ; then
-		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
+		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE[0]%/*}/../../../..}/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
 		__AgentsToolsClientAccessTagRows="$( AgentsToolsTeamGrantRows "${MMDAPP:-}" permissions-tags.registry )"
 		__AgentsToolsClientAccessTagCached=1
 	fi

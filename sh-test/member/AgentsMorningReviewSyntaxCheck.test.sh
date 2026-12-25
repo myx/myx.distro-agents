@@ -65,12 +65,7 @@ rigWanted(){ ## help directory, operation, page name -- the bullet
 ## The routine's own tooling block as its text reaches the prefix: the last `Tooling operations` heading, whose
 ## level the mix raises by one, and the lines under it to the next heading.
 rigBlock(){ ## mixed text, where to write the block
-	awk '
-		/^#+ Tooling operations$/ { insideFlag = 1 ; blockText = "" ; next ; }
-		insideFlag && /^#/ { seenText = blockText ; insideFlag = 0 ; next ; }
-		insideFlag { blockText = blockText $0 "\n" ; }
-		END { printf "%s", ( insideFlag || seenText != "" ) ? ( insideFlag ? blockText : seenText ) : "" ; }
-	' "$1" > "$2" || :
+	awk -f "$rigPkg/sh-test/member/AgentsMorningReviewToolingBlock.awk" "$1" > "$2" || :
 }
 ## One row for each of the six lines a text does not carry exactly once: absent, repeated, or written in a form its
 ## help page does not give. Nothing when all six stand as copied.

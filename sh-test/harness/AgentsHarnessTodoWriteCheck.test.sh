@@ -109,51 +109,51 @@ rigLists(){ ## -- every list kept in the rig, with its bytes
 rigRootPlace=".local/agents/sessions/rig-root"
 rigOtherPlace=".local/agents/spawned/rig-other"
 
-rigList1='[{"content":"Read the brief","status":"completed","activeForm":"Reading the brief"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"},{"content":"Run the check","status":"pending","activeForm":"Running the check"}]'
-rigMd1=$'- [x] Read the brief\n- [~] Write the check (in progress: Writing the check)\n- [ ] Run the check'
-rigList2='[{"content":"Hand back","status":"in_progress","activeForm":"Handing back"}]'
-rigMd2='- [~] Hand back (in progress: Handing back)'
-rigList3='[{"content":"Fix the reader","status":"completed","activeForm":"Fixing the reader"},{"content":"Line one\nline two","status":"pending","activeForm":"Doing both lines"}]'
-rigMd3=$'- [x] Fix the reader\n- [ ] Line one line two'
-rigList4='[{"content":"Draw the boundary","status":"in_progress","activeForm":"Drawing the boundary"}]'
-rigMd4='- [~] Draw the boundary (in progress: Drawing the boundary)'
-rigList5='[{"content":"Second run step","status":"pending","activeForm":"Stepping"}]'
-rigMd5='- [ ] Second run step'
-rigList6='[{"content":"Check the idiom","status":"completed","activeForm":"Checking the idiom"}]'
-rigMd6='- [x] Check the idiom'
-rigList7='[{"content":"Draft the plan","status":"pending","activeForm":"Drafting the plan"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"}]'
-rigMd7=$'- [ ] Draft the plan\n- [~] Write the check (in progress: Writing the check)'
+rigListOne='[{"content":"Read the brief","status":"completed","activeForm":"Reading the brief"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"},{"content":"Run the check","status":"pending","activeForm":"Running the check"}]'
+rigMdOne=$'- [x] Read the brief\n- [~] Write the check (in progress: Writing the check)\n- [ ] Run the check'
+rigListTwo='[{"content":"Hand back","status":"in_progress","activeForm":"Handing back"}]'
+rigMdTwo='- [~] Hand back (in progress: Handing back)'
+rigListThree='[{"content":"Fix the reader","status":"completed","activeForm":"Fixing the reader"},{"content":"Line one\nline two","status":"pending","activeForm":"Doing both lines"}]'
+rigMdThree=$'- [x] Fix the reader\n- [ ] Line one line two'
+rigListFour='[{"content":"Draw the boundary","status":"in_progress","activeForm":"Drawing the boundary"}]'
+rigMdFour='- [~] Draw the boundary (in progress: Drawing the boundary)'
+rigListFive='[{"content":"Second run step","status":"pending","activeForm":"Stepping"}]'
+rigMdFive='- [ ] Second run step'
+rigListSix='[{"content":"Check the idiom","status":"completed","activeForm":"Checking the idiom"}]'
+rigMdSix='- [x] Check the idiom'
+rigListSeven='[{"content":"Draft the plan","status":"pending","activeForm":"Drafting the plan"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"}]'
+rigMdSeven=$'- [ ] Draft the plan\n- [~] Write the check (in progress: Writing the check)'
 
 echo "-- 1. a session a root session founded keeps its lists in the session folder --"
-rigOut="$( rigCall root '{"todos":'"$rigList1"'}' )"
+rigOut="$( rigCall root '{"todos":'"$rigListOne"'}' )"
 rigAssert "the call is answered OK" "$( rigStarts "$rigOut" 'OK: ' )" "yes"
 rigAssert "the answer names the member, the session and the count" "$( rigHolds "$rigOut" 'checklist of magic-coordinator in session rig-root now holds 3 item(s): 1 pending, 1 in progress, 1 completed' )" "yes"
 rigAssert "the answer names no path" "$( rigLacks "$rigOut" "$rigRootPlace" )" "absent"
-rigAssert "the list is kept as Markdown, byte for byte" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMd1"
+rigAssert "the list is kept as Markdown, byte for byte" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMdOne"
 rigAssert "no temporary file is left beside it" "$( rigLeftovers )" "0"
 : > "$rigWs/$rigRootPlace/probe.checklist.md.rig"
 rigAssert "control: the scan for leftovers finds a planted one" "$( rigLeftovers )" "1"
 rm -f "$rigWs/$rigRootPlace/probe.checklist.md.rig"
 
 echo "-- 2. the next call replaces the whole list --"
-rigOut="$( rigCall root '{"todos":'"$rigList2"',"description":"rig replace"}' )"
+rigOut="$( rigCall root '{"todos":'"$rigListTwo"',"description":"rig replace"}' )"
 rigAssert "the call is answered OK" "$( rigStarts "$rigOut" 'OK: ' )" "yes"
-rigAssert "the list kept is the new one alone" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMd2"
+rigAssert "the list kept is the new one alone" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMdTwo"
 
 echo "-- 3. a participant writes its own list, in the session's place, and no other --"
-rigOut="$( rigCall keeper '{"todos":'"$rigList3"'}' )"
+rigOut="$( rigCall keeper '{"todos":'"$rigListThree"'}' )"
 rigAssert "the call is answered OK, naming its member and session and no path" "$( rigHolds "$rigOut" "checklist of keeper-myx in session rig-root now holds 2 item(s): 1 pending, 0 in progress, 1 completed." ):$( rigLacks "$rigOut" "$rigRootPlace" )" "yes:absent"
-rigAssert "its list is kept in the session's place, a line an item" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMd3"
-rigAssert "the list of the root session is untouched" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMd2"
+rigAssert "its list is kept in the session's place, a line an item" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMdThree"
+rigAssert "the list of the root session is untouched" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMdTwo"
 rigAssert "nothing is kept in its own sandbox" "$( find "$rigSpawned/sp-k" -type f ! -name 'sp-k.spawn.md' | grep -c . )" "0"
 
 echo "-- 4. one member, one list: every run of a member reads and writes the same one --"
-rigAssert "a second run of keeper-myx reads the list the first wrote" "$( rigCall keeper2 '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMd3"
-rigCall keeper2 '{"todos":'"$rigList5"'}' > /dev/null
-rigAssert "its write replaces that one list" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMd5"
-rigAssert "the first run reads it so" "$( rigHolds "$( rigCall keeper '{}' )" "$rigMd5" )" "yes"
+rigAssert "a second run of keeper-myx reads the list the first wrote" "$( rigCall keeper2 '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMdThree"
+rigCall keeper2 '{"todos":'"$rigListFive"'}' > /dev/null
+rigAssert "its write replaces that one list" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMdFive"
+rigAssert "the first run reads it so" "$( rigHolds "$( rigCall keeper '{}' )" "$rigMdFive" )" "yes"
 rigAssert "no second list is kept for it" "$( find "$rigWs" -name 'keeper-myx.checklist.md' | grep -c . )" "1"
-rigCall keeper '{"todos":'"$rigList3"'}' > /dev/null
+rigCall keeper '{"todos":'"$rigListThree"'}' > /dev/null
 
 echo "-- 5. bad input is refused, and nothing is written --"
 rigBefore="$( rigLists )"
@@ -182,11 +182,11 @@ rigAssert "every bad input was tried" "$rigBad" "$( printf '%s\n' "$rigBadRows" 
 
 echo "-- 6. a read: the caller's own list, another participant's, or every participant's --"
 rigBefore="$( rigLists )"
-rigAssert "with no member, a participant reads its own list" "$( rigCall keeper '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMd3"
-rigAssert "and the root session its own" "$( rigCall root '{"description":"rig read"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMd2"
-rigAssert "a participant reads another's by its member name" "$( rigCall tester '{"member":"magic-coordinator"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMd2"
+rigAssert "with no member, a participant reads its own list" "$( rigCall keeper '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMdThree"
+rigAssert "and the root session its own" "$( rigCall root '{"description":"rig read"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMdTwo"
+rigAssert "a participant reads another's by its member name" "$( rigCall tester '{"member":"magic-coordinator"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMdTwo"
 rigAssert "a participant that kept no list reads as empty" "$( rigCall keeper '{"member":"magic-tester"}' )" "CHECKLIST of magic-tester in session rig-root:"$'\n'"(empty)"
-rigWant="CHECKLISTS of session rig-root: 3 participant(s), each under its member name."$'\n\n## keeper-myx\n'"$rigMd3"$'\n\n## magic-coordinator\n'"$rigMd2"$'\n\n## magic-tester\n(empty)'
+rigWant="CHECKLISTS of session rig-root: 3 participant(s), each under its member name."$'\n\n## keeper-myx\n'"$rigMdThree"$'\n\n## magic-coordinator\n'"$rigMdTwo"$'\n\n## magic-tester\n(empty)'
 rigAssert "with *, a participant reads every participant's list" "$( rigCall keeper '{"member":"*"}' )" "$rigWant"
 rigAssert "the root session reads the same" "$( rigCall root '{"member":"*"}' )" "$rigWant"
 rigOut="$( rigCall keeper '{"member":"magic-architect"}' )"
@@ -196,12 +196,12 @@ rigAssert "a name that is no bare name is refused" "$( rigStarts "$( rigCall kee
 rigAssert "no read wrote anything" "$( rigLists )" "$rigBefore"
 
 echo "-- 7. a session a spawn founded keeps its lists in that spawn's sandbox root --"
-rigCall architect '{"todos":'"$rigList4"'}' > /dev/null
-rigAssert "the founder's list is kept in its sandbox root" "$( rigKept "$rigOtherPlace/magic-architect.checklist.md" )" "$rigMd4"
-rigCall developer '{"todos":'"$rigList6"'}' > /dev/null
-rigAssert "a participant with a sandbox of its own keeps it there too" "$( rigKept "$rigOtherPlace/magic-developer.checklist.md" )" "$rigMd6"
-rigAssert "a run the proxy named no session for finds it by its own record" "$( rigCall developer-unnamed '{}' )" "CHECKLIST of magic-developer in session rig-other:"$'\n'"$rigMd6"
-rigAssert "it reads its own session alone" "$( rigCall architect '{"member":"*"}' )" "CHECKLISTS of session rig-other: 2 participant(s), each under its member name."$'\n\n## magic-architect\n'"$rigMd4"$'\n\n## magic-developer\n'"$rigMd6"
+rigCall architect '{"todos":'"$rigListFour"'}' > /dev/null
+rigAssert "the founder's list is kept in its sandbox root" "$( rigKept "$rigOtherPlace/magic-architect.checklist.md" )" "$rigMdFour"
+rigCall developer '{"todos":'"$rigListSix"'}' > /dev/null
+rigAssert "a participant with a sandbox of its own keeps it there too" "$( rigKept "$rigOtherPlace/magic-developer.checklist.md" )" "$rigMdSix"
+rigAssert "a run the proxy named no session for finds it by its own record" "$( rigCall developer-unnamed '{}' )" "CHECKLIST of magic-developer in session rig-other:"$'\n'"$rigMdSix"
+rigAssert "it reads its own session alone" "$( rigCall architect '{"member":"*"}' )" "CHECKLISTS of session rig-other: 2 participant(s), each under its member name."$'\n\n## magic-architect\n'"$rigMdFour"$'\n\n## magic-developer\n'"$rigMdSix"
 rigAssert "rig-root does not read it" "$( rigCall root '{"member":"*"}' )" "$rigWant"
 rigAssert "nothing is kept in input/ or output/ of any sandbox" "$( find "$rigSpawned"/*/input "$rigSpawned"/*/output -type f | grep -c . )" "0"
 
@@ -214,14 +214,14 @@ rigAssert "a read shows it as empty" "$( rigHolds "$( rigCall root '{"member":"*
 echo "-- 9. no team identity, no session, or a session id that is no bare name: refused at execution --"
 rigBefore="$( rigLists )"
 for rigWho in nobody session= session=../escape session=.. ; do
-	for rigArgs in '{"todos":'"$rigList2"'}' '{}' ; do
+	for rigArgs in '{"todos":'"$rigListTwo"'}' '{}' ; do
 		rigOut="$( rigCall "$rigWho" "$rigArgs" )"
 		rigAssert "$rigWho $rigArgs: refused" "$( rigStarts "$rigOut" 'ERROR: ' )" "yes"
 		rigAssert "$rigWho $rigArgs: the refusal is no denial that the tool is unoffered" "$( rigLacks "$rigOut" 'not offered' )" "absent"
 	done
 done
 ## The hint names the way out, each caller's own: the skillset the served member is read from, or the RootSession operation that makes or joins a session.
-for rigArgs in '{"todos":'"$rigList2"'}' '{}' ; do
+for rigArgs in '{"todos":'"$rigListTwo"'}' '{}' ; do
 	rigAssert "nobody $rigArgs: the hint names the skillset the member is read from" \
 		"$( rigHolds "$( rigCall nobody "$rigArgs" )" 'MDAT_SKILLSET_ROOT' )" "yes"
 	rigAssert "no session $rigArgs: the hint names RootSession operation=mint" \
@@ -295,8 +295,8 @@ rigAssert "with no session, the call refuses with the hint, not silence" \
 	"$( rigHolds "$( rigCall session= '{}' )" 'RootSession operation=mint' )" "yes"
 
 echo "-- 13. the list carries three states: pending, in progress, done --"
-rigCall tester '{"todos":'"$rigList7"'}' > /dev/null
-rigAssert "an item in progress is written with its own mark" "$( rigKept "$rigRootPlace/magic-tester.checklist.md" )" "$rigMd7"
+rigCall tester '{"todos":'"$rigListSeven"'}' > /dev/null
+rigAssert "an item in progress is written with its own mark" "$( rigKept "$rigRootPlace/magic-tester.checklist.md" )" "$rigMdSeven"
 rigAssert "the open items are the pending ones, and not the item in progress" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "- [ ] Draft the plan"
 rigAssert "the count is every item, the pending ones and the one in progress" "$( rigReader tester AgentsHarnessCheckListCounts )" "2 1 1"
 printf -- '%s\n' '- [ ] Draft the plan' '- [ ] Write the check (in progress: Writing the check)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"

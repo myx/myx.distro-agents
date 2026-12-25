@@ -31,8 +31,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## THE RIG ENDS WHAT IT STARTED: the event-id thread the pass starts is a process of its own, noted as it begins and signalled the one
 ## safe way sh-test signals a process it did not start.
 rigThreadPids(){
-	awk '/the thread runs as pid/ { for (fieldIndex = 1 ; fieldIndex < NF ; fieldIndex++) if ($fieldIndex == "pid") { print $(fieldIndex + 1) ; } ; }' \
-		"$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ':,' | LC_ALL=C awk '/^[0-9]+$/'
+	awk -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsThreadLogPids.awk" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null
 }
 rigEndThreads(){
 	local rigWaited=0 rigAlive=1 rigPid

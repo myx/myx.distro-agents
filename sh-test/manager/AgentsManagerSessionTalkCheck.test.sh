@@ -111,7 +111,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'echo finished > "$RIG_SCENARIO/done.$MDAT_SPAWN_SESSION_ID"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 
-rigTab="$( printf '\t' )"
 rigAcct="user-rig-acct-7"
 rigThread="CRIGSES01:1760000000.000010"
 ## One record of a run: sandbox and record named by the spawn id, its session, its member, its status, and the thread of the session where it has one.

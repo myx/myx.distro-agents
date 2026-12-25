@@ -44,21 +44,21 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## One running session with two agents, and the row of counters, as the list prints them.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigRunTwo=a2a2a2a2-0000-4000-8000-0000000000a2
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 2 running=2 running 2026-10-12_16:58_+0000 alive '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 2 running=2 running 2026-10-12_16:58_+0000 alive '' - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" "$rigRunTwo" magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
 	rigRow counters 1 0 1 0 2 0.42
-} > "$rigF/rows"
+} > "$rigFixtureDir/rows"
 ## What the pause and the resume print, by the session they are asked for.
-rigRow pause "$rigS1" "/rig/ws/.local/agents/sessions/$rigS1/paused" > "$rigF/rows.--manager-session-pause --session-id $rigS1"
-rigRow resume "$rigS1" "/rig/ws/.local/agents/sessions/$rigS1/paused" "2026-10-13_02:20_+0000_magic-coordinator" > "$rigF/rows.--manager-session-resume --session-id $rigS1"
+rigRow pause "$rigSessionOne" "/rig/ws/.local/agents/sessions/$rigSessionOne/paused" > "$rigFixtureDir/rows.--manager-session-pause --session-id $rigSessionOne"
+rigRow resume "$rigSessionOne" "/rig/ws/.local/agents/sessions/$rigSessionOne/paused" "2026-10-13_02:20_+0000_magic-coordinator" > "$rigFixtureDir/rows.--manager-session-resume --session-id $rigSessionOne"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -95,8 +95,8 @@ get answered
 show a
 wait sessions 30
 RIGSCRIPT
-rigAssert "p opens no line to type in: the pause is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:pause:$rigS1 [pause asked of the tooling: the session daily of Monday]"
-rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigCalls --manager-session-pause ) [$( rigWords --manager-session-pause )]" "1 [[--manager-session-pause][--session-id][$rigS1]]"
+rigAssert "p opens no line to type in: the pause is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:pause:$rigSessionOne [pause asked of the tooling: the session daily of Monday]"
+rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigCalls --manager-session-pause ) [$( rigWords --manager-session-pause )]" "1 [[--manager-session-pause][--session-id][$rigSessionOne]]"
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( [ -e "$MANAGER_SCREEN_RIG/stdin.--manager-session-pause" ] && printf input || printf none ) $( rigElse )" "none 0"
 rigAssert "the notice says the row in words" "[$( rigVal answered.notice )]" "[pause: paused: the session 11111111]"
 rigAssert "the same stands at the head of the left pane" "[$( rigPane a 3 )][$( rigPane a 4 )]" "[ the pause, answered 02:30:00:][   paused: the session 11111111]"
@@ -114,8 +114,8 @@ wait action 30
 get answered
 wait sessions 30
 RIGSCRIPT
-rigAssert "r asks the resume at once" "$( rigVal asked.reading ) [$( rigVal asked.notice )]" "action:resume:$rigS1 [resume asked of the tooling: the session daily of Monday]"
-rigAssert "the operation is called once, with the id of that session" "$( rigCalls --manager-session-resume ) [$( rigWords --manager-session-resume )] $( rigElse )" "1 [[--manager-session-resume][--session-id][$rigS1]] 0"
+rigAssert "r asks the resume at once" "$( rigVal asked.reading ) [$( rigVal asked.notice )]" "action:resume:$rigSessionOne [resume asked of the tooling: the session daily of Monday]"
+rigAssert "the operation is called once, with the id of that session" "$( rigCalls --manager-session-resume ) [$( rigWords --manager-session-resume )] $( rigElse )" "1 [[--manager-session-resume][--session-id][$rigSessionOne]] 0"
 rigAssert "the notice says the row in words, with what the pause held" "[$( rigVal answered.notice )]" "[resume: resumed: the session 11111111, held since 2026-10-13 02:20 +0000 magic-coordinator]"
 
 echo "-- 3. p on the row that goes up asks nothing and says so --"

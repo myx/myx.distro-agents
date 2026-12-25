@@ -24,7 +24,6 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTest="$rigPackage/sh-test"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigOp="--manager-routine-list"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -45,7 +44,6 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 export PATH
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
-rigTab="$( printf '\t' )"
 
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
@@ -130,7 +128,7 @@ rigFieldOf(){ ## selector, field number -- that field of its row, TABs kept out 
 }
 
 echo "-- 1. the routine list shows the contract as written, and reads the three words --"
-rigRun "$rigOp"
+rigRun --manager-routine-list
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : )" "0 0"
 rigAssert "a row for every routine file: the team's four contract words, and the standing keyword" "$( awk -F'\t' '$1 == "routine" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/out" )" "7"
 ## THE CONTRACT IS THE FILE'S OWN LINE, never the members it expands to: the console offers choices from it, so

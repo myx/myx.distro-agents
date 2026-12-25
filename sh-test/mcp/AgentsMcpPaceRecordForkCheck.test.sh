@@ -22,7 +22,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigFn="$rigTmp/pace-record.fn"
-awk '/^AgentsToolsInternMcpRequest\(\)\{/ { fnOn = 1 ; } fnOn { print ; } fnOn && /^}$/ { exit ; }' "$rigPkg/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include" > "$rigFn"
+awk -v fnName=AgentsToolsInternMcpRequest -f "$rigPkg/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigPkg/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include" > "$rigFn"
 rigAssert "the record is read out of the request include" "$( grep -c '^AgentsToolsInternMcpRequest(){' "$rigFn" )" 1
 rigWs="$rigTmp/ws"
 rigPace="$rigWs/.local/agents/schedule/pace.mcp"
@@ -31,11 +31,11 @@ rigRun(){ ## first seq, calls, request epoch or empty: runs the record that many
 	: > "$rigForks"
 	bash -c '
 		. "$1" || exit 1
-		for c in date mkdir wc tr tail ; do eval "$c(){ printf \"%s\\n\" $c >> \"\$rigForks\" ; command $c \"\$@\" ; }" ; done
+		for wrapName in date mkdir wc tr tail ; do eval "$wrapName(){ printf \"%s\\n\" $wrapName >> \"\$rigForks\" ; command $wrapName \"\$@\" ; }" ; done
 		rigForks="$2" ; MMDAPP="$3"
 		[ -z "$6" ] || { mcpRequestEpoch="$6" ; mcpRequestSeconds="$SECONDS" ; }
-		seq="$4" ; last=$(( $4 + $5 ))
-		while [ "$seq" -lt "$last" ] ; do AGENTS_MCP_REQ_SEQ="$seq" ; AgentsToolsInternMcpRequest Read "${6:-$( command date +%s )}" ; seq=$(( seq + 1 )) ; done
+		callAt="$4" ; callEnd=$(( $4 + $5 ))
+		while [ "$callAt" -lt "$callEnd" ] ; do AGENTS_MCP_REQ_SEQ="$callAt" ; AgentsToolsInternMcpRequest Read "${6:-$( command date +%s )}" ; callAt=$(( callAt + 1 )) ; done
 	' rig "$rigFn" "$rigForks" "$rigWs" "$1" "$2" "${3:-}" 2> /dev/null
 }
 rigCount(){ LC_ALL=C grep -cx "$1" "$rigForks" ; }
@@ -54,7 +54,7 @@ rigAssert "every line is <epoch> <ms> Read, at the request epoch or its next sec
 	"$( LC_ALL=C awk -v epochStart="$rigEpoch" '!( $1 >= epochStart && $1 <= epochStart + 5 && $2 ~ /^[0-9]+$/ && $2 % 1000 == 0 && $3 == "Read" && NF == 3 ) { badCount++ ; } END { print badCount + 0 ; }' "$rigPace" )" 0
 
 echo "-- 3. a long file is still cut, on the call that counts it --"
-awk -v epochStart="$rigEpoch" 'BEGIN { for ( lineIdx = 0 ; lineIdx < 2100 ; lineIdx++ ) print epochStart, 0, "Old" ; }' > "$rigPace"
+awk -v headText= -v tailText= -v pieceText="$rigEpoch 0 Old\\n" -v repeatCount=2100 -f "$rigPkg/sh-test/common/AgentsRigRepeatText.awk" > "$rigPace"
 rigRun 1 1 "$rigEpoch"
 rigAssert "cut to its last thousand" "$( wc -l < "$rigPace" | tr -d ' ' )" 1000
 rigAssert "and the new line is the last" "$( tail -n 1 "$rigPace" | cut -d' ' -f3 )" Read

@@ -8,11 +8,7 @@
 
 ## The `- ` items under the `## Formal task` heading of the text on standard input, one a line, in order. Any heading ends the section.
 AgentsToolsCheckListSeedSectionItems(){
-	LC_ALL=C awk '
-		$0 == "## Formal task" { inSection = 1 ; next ; }
-		inSection && /^#+ / { exit ; }
-		inSection && /^- / { itemText = substr( $0, 3 ) ; sub( /^\[ \] /, "", itemText ) ; sub( /[ \t\r]+$/, "", itemText ) ; if ( itemText != "" ) print itemText ; }
-	'
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSeedSectionItems.awk"
 }
 
 ## The open work of one feature of an epic file, one line an item, in order: the text of each numbered `N. <text>` line of
@@ -20,14 +16,7 @@ AgentsToolsCheckListSeedSectionItems(){
 AgentsToolsCheckListEpicFeatureItems(){ ## epic file, feature id
 	[ -f "$1" ] || return 0
 	[ "$( awk -v wantText="## $2 " 'index( $0, wantText ) == 1 { rowCount++ ; } END { print rowCount + 0 ; }' "$1" )" -eq 1 ] || return 0
-	LC_ALL=C awk -v featureId="$2" '
-		index( $0, "## " featureId " " ) == 1 { inFeature = 1 ; next ; }
-		inFeature && /^#+/ { exit ; }
-		inFeature && /^[0-9]+\. / {
-			itemText = $0 ; sub( /^[0-9]+\. +/, "", itemText ) ; sub( /[ \t\r]+$/, "", itemText )
-			if ( itemText != "" ) print itemText
-		}
-	' "$1"
+	LC_ALL=C awk -v featureId="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListEpicFeatureItems.awk" "$1"
 }
 
 ## The items a dispatch's text gives the seed through an epic: the epic file that text names, and the single feature id it
@@ -53,16 +42,7 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 		echo "agent-spawn-proxy: ⚠️ WARNING: the epic file $epicToken this dispatch names is no file here, so its open work seeds nothing" >&2
 		return 0
 	}
-	epicIds="$( printf '%s\n' "$epicText" | LC_ALL=C awk '
-		{
-			restText = tolower( $0 )
-			while ( match( restText, /(^|[^a-z0-9_])feature +s[0-9]+(\.[0-9]+)?/ ) ) {
-				epicId = substr( restText, RSTART, RLENGTH ) ; sub( /^.*feature +/, "", epicId )
-				if ( ! seenIds[epicId]++ ) print toupper( epicId )
-				restText = substr( restText, RSTART + RLENGTH )
-			}
-		}
-	' )"
+	epicIds="$( printf '%s\n' "$epicText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListEpicFeatureIds.awk" )"
 	## More than one feature id named: one id a line, so a newline means more than one, and the dispatch seeds nothing.
 	case "$epicIds" in
 		*$'\n'*) echo "agent-spawn-proxy: ⚠️ WARNING: this dispatch names more than one epic feature, so its open work seeds nothing" >&2 ; return 0 ;;
@@ -81,34 +61,7 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 ## the seeding site reads from the member registry: a nested line naming no member (`- rule:`, `- goal:`, `- all participants:`) is
 ## no contribution, and with no names given every nested line is left as the routine's own prose.
 AgentsToolsCheckListRoutineSteps(){ ## session id, spawn id, the member names (a line each, may be empty)
-	CHECKLIST_MEMBERS="${3:-}" LC_ALL=C awk -v sessionId="$1" -v spawnId="$2" '
-		function lineLevel( headLine,   levelNo ) { levelNo = 0 ; while ( substr( headLine, levelNo + 1, 1 ) == "#" ) levelNo++ ; return levelNo ; }
-		BEGIN { memberCount = split( ENVIRON["CHECKLIST_MEMBERS"], memberOne, "\n" ) ; for ( memberIndex = 1 ; memberIndex <= memberCount ; memberIndex++ ) { gsub( /^[ \t]+|[ \t]+$/, "", memberOne[memberIndex] ) ; if ( memberOne[memberIndex] != "" ) memberSet[memberOne[memberIndex]] = 1 ; } ; }
-		/^#+ / {
-			headLevel = lineLevel( $0 ) ; headText = substr( $0, headLevel + 2 ) ;
-			if ( headLevel == 1 ) {
-				if ( pendingText != "" && ( sessionId == spawnId || pendingAll ) ) print pendingText ;
-				pendingText = "" ; inSteps = ( headText ~ /^(Opening steps|Steps|Closure steps)( of .*)?$/ ) ; stepsName = headText ; sub( / of .*$/, "", stepsName ) ;
-				stepName = "" ;
-				next ;
-			}
-			if ( ! inSteps || headText == stepsName ) next ;
-			if ( pendingText != "" && headLevel <= pendingLevel && ( sessionId == spawnId || pendingAll ) ) print pendingText ;
-			pendingText = headText ; pendingLevel = headLevel ; pendingAll = 0 ; pendingBody = 0 ; stepName = headText ;
-			next ;
-		}
-		inSteps && /^[0-9]+\. \*\*/ {
-			pendingText = "" ; stepText = $0 ; sub( /^[0-9]+\. \*\*/, "", stepText ) ; sub( /\*\*.*$/, "", stepText ) ;
-			stepName = stepText ;
-			if ( stepText != "" && ( sessionId == spawnId || $0 ~ /^[0-9]+\. \*\*[^*]*\*\*:? *All participants/ ) ) print stepText ;
-		}
-		inSteps && stepName != "" && /^[ \t]+- / {
-			contributorName = $0 ; sub( /^[ \t]+- /, "", contributorName ) ; sub( /[ \t]*:.*$/, "", contributorName ) ;
-			if ( ( contributorName in memberSet ) && ( sessionId == spawnId || pendingAll ) ) print "awaited: " stepName " from " contributorName ;
-		}
-		inSteps && pendingText != "" && ! pendingBody && NF { pendingBody = 1 ; pendingAll = ( $0 ~ /^All participants/ ) ; }
-		END { if ( pendingText != "" && ( sessionId == spawnId || pendingAll ) ) print pendingText ; }
-	'
+	CHECKLIST_MEMBERS="${3:-}" LC_ALL=C awk -v sessionId="$1" -v spawnId="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListRoutineSteps.awk"
 }
 
 ## Writes the items on standard input, a line each, as pending items of one member's list in one session, in the place the harness keeps it
@@ -146,7 +99,7 @@ AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names
 	## The source of each item, marked from the list as it now stands: a step of the routine in force is `step`, and
 	## every item of the brief, the epic and the arguments is `parent`, since whoever asked for the spawn gave them.
 	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
-		AgentsToolsCheckListSourcesMark "$seedFile" "$seedSteps" "$seedAddedText" 2> /dev/null || :
+	AgentsToolsCheckListSourcesMark "$seedFile" "$seedSteps" "$seedAddedText" 2> /dev/null || :
 	printf '%s\n' "$seedAdded"
 }
 

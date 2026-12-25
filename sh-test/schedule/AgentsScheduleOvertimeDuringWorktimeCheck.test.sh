@@ -5,7 +5,9 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh"
 [ -f "$rigTool" ] || { echo "⛔ ERROR: the dispatcher is not at the origin: $rigTool" >&2 ; exit 1 ; }
-otTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsScheduleOvertimeDuringWorktimeCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+otTmp="$( rigTempDir AgentsScheduleOvertimeDuringWorktimeCheck )" || exit 1
+otTmp="$( cd "$otTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$otTmp" 2> /dev/null || :' EXIT
 mkdir -p "$otTmp/.local/.agents" "$otTmp/.local/agents" "$otTmp/.local/temp"
 {

@@ -6,8 +6,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigSource="$MDLT_ORIGIN"
-rigPackage="$rigSource/myx/myx.distro-agents"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 for rigField in "$rigHere"/*/AgentsHarnessJsonField.awk ; do break ; done

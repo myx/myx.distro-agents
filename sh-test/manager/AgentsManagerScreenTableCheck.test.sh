@@ -423,11 +423,11 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigS1=11111111-0000-4000-8000-000000000001
+rigSessionOne=11111111-0000-4000-8000-000000000001
 rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
 	rigRow counters 1 0 1 0 1 0.42
 } > "$rigFixtureDir/rows"
 {
@@ -462,8 +462,8 @@ rigTableLine(){ ## number, name, run, status, kind, where -- one line of the tab
 	printf ' %-1s  %-17s  %-7s  %-8s  %-6s  %s' "$@" | sed 's/  *$//'
 }
 rigHead="$( rigTableLine '#' MEMBER RUN STATUS KIND WHERE )"
-rigRow1="$( rigTableLine 1 human-owner - ref-only human - )" ; rigRow2="$( rigTableLine 2 magic-coordinator - active magic - )"
-rigRow3="$( rigTableLine 3 keeper-myx running active keeper - )" ; rigRow4="$( rigTableLine 4 keeper-far - active keeper - )"
+rigLineOne="$( rigTableLine 1 human-owner - ref-only human - )" ; rigLineTwo="$( rigTableLine 2 magic-coordinator - active magic - )"
+rigLineThree="$( rigTableLine 3 keeper-myx running active keeper - )" ; rigLineFour="$( rigTableLine 4 keeper-far - active keeper - )"
 rigCase members
 rigSize="120 40"
 rigScript <<'RIGSCRIPT'
@@ -480,7 +480,7 @@ RIGSCRIPT
 rigAssert "control: the table of the members is drawn, a header over the four members" "$( rigPane tall | grep -c -E '^ # +MEMBER +RUN +STATUS +KIND +WHERE$' ):$( rigPane tall | LC_ALL=C grep -c -E '^ [1-4] +(human-owner|magic-coordinator|keeper-myx|keeper-far) ' )" "1:4"
 rigAssert "the columns are two spaces apart, an empty line stands under the header and between every two members" \
 	"$( rigPaneUnder tall "$rigHead" 9 )" \
-	"[$rigHead][][$rigRow1][][$rigRow2][][$rigRow3][][$rigRow4]"
+	"[$rigHead][][$rigLineOne][][$rigLineTwo][][$rigLineThree][][$rigLineFour]"
 rigSize="120 9"
 rigCase short
 rigScript <<'RIGSCRIPT'
@@ -496,7 +496,7 @@ show short
 RIGSCRIPT
 rigAssert "the window too short for the empty lines: the members stand one under the other" \
 	"$( rigPaneUnder short "$rigHead" 5 )" \
-	"[$rigHead][$rigRow1][$rigRow2][$rigRow3][$rigRow4]"
+	"[$rigHead][$rigLineOne][$rigLineTwo][$rigLineThree][$rigLineFour]"
 
 rigRowRoles(){ ## shown tag, roles tag -- from the header of the table of the members on, nine lines: the look letter of the first cell of each, the look letter of the cell ahead of it, and how many different widths those lines are drawn to
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '

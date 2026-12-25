@@ -12,7 +12,6 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTest="$rigPackage/sh-test"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
@@ -82,7 +81,7 @@ rigSpawn(){ ## the member to start
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
 		' rig-per-member "$1" --routine "$1.advance" --session-new --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1 || rigRc=$?
 }
-rigTool2(){ ## the tool, as the tooling itself, in the rig
+rigToolRun(){ ## the tool, as the tooling itself, in the rig
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash "$rigTool" "$@" < /dev/null 2>&1 )
 }
@@ -126,12 +125,12 @@ rigAssert "the run's record keeps the filled document" "$( LC_ALL=C grep -h -x "
 echo "-- 4. the two locks are independent --"
 rigNote "$rigCoordInbox" magic-coordinator advance-finished "COORDINATOR-NOTE" "$rigStanding"
 rigNote "$rigKeeperInbox" rig-keeper advance-finished "KEEPER-NOTE" "$rigStanding"
-rigTool2 --intern-op-routine-lock-take advance magic-coordinator rig-session-one > "$rigTmp/take1.out"; rigTake1=$?
-rigTool2 --intern-op-routine-lock-take advance rig-keeper rig-session-two > "$rigTmp/take2.out"; rigTake2=$?
-rigTool2 --intern-op-routine-lock-take advance rig-keeper rig-session-three > "$rigTmp/take3.out"; rigTake3=$?
-rigTool2 --intern-op-routine-lock-take advance magic-coordinator rig-session-four > "$rigTmp/take4.out"; rigTake4=$?
-rigAssert "the coordinator takes its note, the keeper takes its own while that is held" "$rigTake1:$rigTake2" "0:0"
-rigAssert "a second take of either held note refuses" "$rigTake3:$rigTake4" "1:1"
+rigToolRun --intern-op-routine-lock-take advance magic-coordinator rig-session-one > "$rigTmp/take1.out"; rigTakeCoord=$?
+rigToolRun --intern-op-routine-lock-take advance rig-keeper rig-session-two > "$rigTmp/take2.out"; rigTakeKeeper=$?
+rigToolRun --intern-op-routine-lock-take advance rig-keeper rig-session-three > "$rigTmp/take3.out"; rigTakeKeeperAgain=$?
+rigToolRun --intern-op-routine-lock-take advance magic-coordinator rig-session-four > "$rigTmp/take4.out"; rigTakeCoordAgain=$?
+rigAssert "the coordinator takes its note, the keeper takes its own while that is held" "$rigTakeCoord:$rigTakeKeeper" "0:0"
+rigAssert "a second take of either held note refuses" "$rigTakeKeeperAgain:$rigTakeCoordAgain" "1:1"
 rigAssert "each note holds its own session" "$( rigField "$rigCoordInbox/$rigStanding" session-id ):$( rigField "$rigKeeperInbox/$rigStanding" session-id )" "rig-session-one:rig-session-two"
 
 echo "-- 6. the contract's scan list and lock form --"

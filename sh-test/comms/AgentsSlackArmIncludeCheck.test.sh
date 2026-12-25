@@ -42,57 +42,13 @@ rigAssert(){ ## what is asserted, got, want
 
 ## THE READERS. The include an exact-shape arm loads, whether that load is guarded, and what an include answers.
 rigArmInclude(){ ## file, arm word -- the include that arm loads, or nothing where it is no operation body
-	LC_ALL=C awk -v armWord="$2" '
-		FNR == 1 { inArm = 0 ; }
-		{
-			lineText = $0
-			if ( inArm == 0 && lineText ~ /^[[:space:]]*--[A-Za-z0-9*-]+\)[[:space:]]*$/ ) {
-				armLabel = lineText ; sub(/^[[:space:]]*/, "", armLabel) ; sub(/\)[[:space:]]*$/, "", armLabel)
-				loadCount = 0 ; returnCount = 0 ; otherCount = 0 ; loadPath = "" ; inArm = 1 ; next
-			}
-			if ( inArm == 1 ) {
-				if ( lineText ~ /^[[:space:]]*;;[[:space:]]*$/ ) {
-					if ( armLabel == armWord && loadCount == 1 && returnCount == 1 && otherCount == 0 ) print loadPath
-					inArm = 0 ; next
-				}
-				if ( lineText ~ /^[[:space:]]*$/ ) next
-				if ( lineText ~ /^[[:space:]]*return \$\?[[:space:]]*$/ ) { returnCount++ ; next ; }
-				if ( match(lineText, /\$MDLT_ORIGIN[^"]*\.include/) ) { loadCount++ ; loadPath = substr(lineText, RSTART, RLENGTH) ; next ; }
-				otherCount++ ; next
-			}
-		}
-	' "$1"
+	LC_ALL=C awk -v armWord="$2" -f "$rigPackage/sh-test/comms/AgentsSlackArmLoadedInclude.awk" "$1"
 }
 rigArmGuarded(){ ## file, arm word -- `guarded` where a load of that arm's include stands behind a type test
-	LC_ALL=C awk -v armWord="$2" '
-		FNR == 1 { inArm = 0 ; }
-		{
-			lineText = $0
-			if ( inArm == 0 && lineText ~ /^[[:space:]]*--[A-Za-z0-9*-]+\)[[:space:]]*$/ ) {
-				armLabel = lineText ; sub(/^[[:space:]]*/, "", armLabel) ; sub(/\)[[:space:]]*$/, "", armLabel)
-				guardMark = "unguarded" ; inArm = 1 ; next
-			}
-			if ( inArm == 1 ) {
-				if ( lineText ~ /^[[:space:]]*;;[[:space:]]*$/ ) {
-					if ( armLabel == armWord ) print guardMark
-					inArm = 0 ; next
-				}
-				if ( lineText ~ /\.include"/ && lineText ~ /\|[[:space:]]*\./ ) guardMark = "guarded"
-				next
-			}
-		}
-	' "$1"
+	LC_ALL=C awk -v armWord="$2" -f "$rigPackage/sh-test/comms/AgentsSlackArmGuardMark.awk" "$1"
 }
 rigAnswers(){ ## include file, arm word -- `answers` where it holds a case arm beginning with that word
-	awk -v labelPrefix="$2" '
-		/^[[:space:]]*#/ { next ; }
-		/^[[:space:]]*--/ {
-			labelText = $0 ; sub(/^[[:space:]]*/, "", labelText) ; sub(/\).*$/, "", labelText)
-			labelCount = split(labelText, partList, "|")
-			for ( partAt = 1 ; partAt <= labelCount ; partAt++ ) { if ( index(partList[partAt], labelPrefix) == 1 ) { foundFlag = 1 ; exit ; } ; }
-		}
-		END { exit foundFlag ? 0 : 1 ; }
-	' "$1"
+	awk -v wordText="$2" -v modeName=prefix -f "$rigPackage/sh-test/comms/AgentsSlackArmAnswers.awk" "$1"
 }
 rigWrites(){ ## include file, a method -- `writes` where the include writes that method outside a comment
 	awk -v methodName="$2" '/^[[:space:]]*#/ { next ; } { if ( index($0, methodName) > 0 ) { foundFlag = 1 ; exit ; } ; } END { exit foundFlag ? 0 : 1 ; }' "$1"

@@ -2,7 +2,6 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpManagerFeatureModels.exec.include -- the operation `--manager-feature-models`, sourced by AgentsTools.ManagerFeature.decl.include with the operation's arguments.
-## A free prompt to one installed chat model of the local AI feature: the reply, as text, on standard output.
 		local setOp="$1" setProfile="" setAll="" setYes="" setSyntax="[--profile shared-cpu|big-cpu|gpu] [--all] [--yes]" setCheck setDefault setTsv setLine
 		local setFeature setPart setKind setAction setState setBytes setIsDefault setMissing="" setDownload=0 setFree setBlocked="no" setCount=0 setInstalled=0 setFailed=0 setAlready=0 setOut setRc
 		shift
@@ -24,14 +23,7 @@
 		[ -f "$setTsv" ] || { AgentsToolsManagerFeatureRefuse "$setOp" "the list of models of the feature is not here ($setTsv)" ; set +e ; return 1 ; }
 		setFree="$( printf '%s\n' "$setCheck" | AgentsToolsManagerFeatureValue host.free_bytes )" || setFree="-"
 		## THE SET: the speech model, the chat model that is the default of the profile (every chat model with --all), and the LanceDB embedding model where that feature is here.
-		setLine="$( awk -F'\t' -v profileName="$setProfile" -v allFlag="$setAll" '
-			/^#/ || NF < 6 { next ; }
-			$2 == "stt" { print "setup.feature-local-ai\t" $1 "\tstt\t" ( $6 ~ /\*$/ ? "yes" : "no" ) ; next ; }
-			$2 == "chat" {
-				mineFlag = 0 ; listCount = split( $6, listedParts, "," )
-				for ( listIndex = 1 ; listIndex <= listCount ; listIndex++ ) if ( listedParts[listIndex] == profileName "*" ) mineFlag = 1
-				if ( mineFlag || allFlag == "yes" ) print "setup.feature-local-ai\t" $1 "\tchat\t" ( mineFlag ? "yes" : "no" )
-			}' "$setTsv" )"
+		setLine="$( awk -F'\t' -v profileName="$setProfile" -v allFlag="$setAll" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerFeatureModelSet.awk" "$setTsv" )"
 		if AgentsToolsManagerFeatureNames | grep -q -x -F -- setup.feature-lancedb ; then
 			setLine="${setLine:+$setLine$'\n'}setup.feature-lancedb"$'\t'"lancedb"$'\t'"embedding"$'\t'"yes"
 		fi
@@ -69,7 +61,7 @@
 		while IFS=$'\t' read -r setFeature setPart setAction ; do
 			[ -n "$setPart" ] || continue
 			setRc=0
-						setOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-feature-part "$setAction" "$setFeature" "$setPart" --yes 2>&1 < /dev/null )" || setRc=$?
+			setOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-feature-part "$setAction" "$setFeature" "$setPart" --yes 2>&1 < /dev/null )" || setRc=$?
 			printf '%s\n' "$setOut" >&2
 			if [ "$setRc" = 0 ] ; then
 				setInstalled=$(( setInstalled + 1 )) ; printf 'result\t%s\t%s\tinstalled\n' "$setFeature" "$setPart"

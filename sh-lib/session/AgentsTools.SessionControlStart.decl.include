@@ -73,30 +73,7 @@ AgentsToolsSessionControlStartLeftovers(){ ## session id
 
 ## What measured rows of the sessions registry say of each session, `<session id> <word> <hosts>` a line in the order they come: `running` (a run of it is alive on this host), `open` (none is, and a record of a run of this host is open), `foreign` (a record still open is a run of another host, whose names follow, comma-separated), `unmeasured` (a record still open names no host or run), `finished` (no run is alive and every record is closed); a row is the thirteen words the render prints (AgentsToolsRegistryMeasureRows), the last a state, and a row with no session id names no session; the thread's own reading (AgentsToolsInternSessionControlJudge) differs for `unmeasured`, which is open for it.
 AgentsToolsSessionControlStartJudged(){ ## -- stdin: measured rows
-	awk '
-		NF != 13 || $2 == "-" { next ; }
-		$13 != "thinking" && $13 != "tool" && $13 != "waiting" && $13 != "ready" && $13 != "idling" && $13 != "paused" && $13 != "failed" && $13 != "finished" && $13 != "unclosed" { next ; }
-		{
-			if ( ! ( $2 in judgedSeen ) ) { judgedSeen[$2] = 1 ; judgedOrder[++judgedCount] = $2 ; }
-			if ( $12 == "running" ) { judgedAlive[$2]++ ; next ; }
-			if ( $13 == "failed" || $13 == "finished" ) { next ; }
-			if ( $12 == "remote" ) {
-				judgedForeign[$2]++ ;
-				if ( index( "," judgedHosts[$2] ",", "," $4 "," ) == 0 ) { judgedHosts[$2] = judgedHosts[$2] ( judgedHosts[$2] == "" ? "" : "," ) $4 ; }
-				next ;
-			}
-			if ( $12 == "gone" ) { judgedOpen[$2]++ ; next ; }
-			judgedUnmeasured[$2]++ ;
-		}
-		END {
-			for ( judgedAt = 1 ; judgedAt <= judgedCount ; judgedAt++ ) {
-				judgedId = judgedOrder[judgedAt] ;
-				judgedWord = "finished" ;
-				if ( judgedAlive[judgedId] ) { judgedWord = "running" ; } else if ( judgedOpen[judgedId] ) { judgedWord = "open" ; } else if ( judgedForeign[judgedId] ) { judgedWord = "foreign" ; } else if ( judgedUnmeasured[judgedId] ) { judgedWord = "unmeasured" ; }
-				print judgedId, judgedWord, ( judgedHosts[judgedId] == "" ? "-" : judgedHosts[judgedId] ) ;
-			}
-		}
-	'
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionControlJudged.awk"
 }
 
 ## Whether the start that opened a session is one its caller waits on (rc 0 it is): told by the transcript of its run, found through sessions/<id>/transcript, whose first line START names the run and ends `wait=true` (AgentsToolsSessionTranscriptLifeStart); a session whose founder has no transcript is not known to be waited on.
@@ -225,11 +202,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 	done
 	## It has ended. What it said since the start that made it, in the log of the thread.
 	outcomeLog="$MMDAPP/.local/agents/sessions/$outcomeSession/control/log"
-	outcomeSince="$( awk -v wantPid="$outcomePid" '
-		index( $0, " is made: pid " wantPid "," ) > 0 { sinceText = "" ; sinceAny = 1 ; next ; }
-		sinceAny { sinceText = sinceText $0 "\n" ; }
-		END { printf "%s", sinceText ; }
-	' "$outcomeLog" 2> /dev/null )" || outcomeSince=""
+	outcomeSince="$( awk -v wantPid="$outcomePid" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionControlLogSince.awk" "$outcomeLog" 2> /dev/null )" || outcomeSince=""
 	## Its lines may stand before the line of its start, which is written once it is started.
 	[ -n "$outcomeSince" ] || outcomeSince="$( tail -n 20 "$outcomeLog" 2> /dev/null )" || :
 	case "$outcomeSince" in

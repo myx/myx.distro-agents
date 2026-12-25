@@ -41,7 +41,7 @@ AgentsToolsCommsSide(){ return 0 ; }
 ## The fake curl records the method, the path and the body file of each call, then answers the
 ## status and body the rig set for that leg, the way the real one does under `-w '\n%{http_code}'`.
 curl(){
-	local curlArg curlMethod=GET curlPath="" curlBodyFile="" curlAnswerStatus=598 curlAnswerBody='{"message":"no fixture"}'
+	local curlMethod=GET curlPath="" curlBodyFile="" curlAnswerStatus=598 curlAnswerBody='{"message":"no fixture"}'
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			-X) curlMethod="$2" ; shift 2 ;;

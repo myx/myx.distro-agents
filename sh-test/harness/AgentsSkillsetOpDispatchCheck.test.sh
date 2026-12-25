@@ -19,6 +19,12 @@ rigNamed="$( { find -L "$rigPackage/skillset" -type f -name '*.md' -exec grep -o
 ## Exact-name arms only, both `a|b)` and `(a|b)`; a glob arm routes but is no op's own arm.
 rigArms="$( grep -h -E -- '^[[:space:]]*\(?--[a-z0-9|-]+\)' "$rigPackage"/sh-lib/*/*.include "$rigPackage"/sh-scripts/*.sh \
 	| sed -E 's/^[[:space:]]*\(?//; s/\).*$//' | tr '|' '\n' | LC_ALL=C sort -u )"
+## The typed vault writes are one family arm, `--upsert-vault-*`: a name of it has an arm where the family arm stands and a contract of the package names its type word (`--upsert-vault-item` is the untyped one).
+rigArms="$( { printf '%s\n' "$rigArms" ; if grep -q -E -- '^[[:space:]]*\(?--upsert-vault-\*\)' "$rigPackage"/sh-lib/*/*.include ; then for rigVaultName in $( printf '%s\n' "$rigTable" | LC_ALL=C grep -E -- '^--upsert-vault-' ) ; do
+		rigVaultWord="${rigVaultName#--upsert-vault-}"
+		[ "$rigVaultWord" = item ] || [ -f "$rigPackage/skillset/magic-team/magic-team/contracts/vault-item.$rigVaultWord.contract.format.md" ] || continue
+		printf '%s\n' "$rigVaultName"
+	done ; fi ; } | LC_ALL=C sort -u )"
 
 rigFails=0
 ## Walk control: a name carried only by one member's own file must be seen.

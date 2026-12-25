@@ -42,6 +42,13 @@ case "$rigMethod" in
 		esac
 	;;
 	conversations.history) printf '{"ok":true,"messages":[]}\n' ;;
+	## A reaction in the team's channel: the team's bot is a member of it, a user identity of another Slack is not, and the reaction is then made once under the bot.
+	reactions.add)
+		case "$rigToken" in
+			rig-bot-*) printf '{"ok":true}\n' ;;
+			*) printf '{"ok":false,"error":"channel_not_found"}\n' ;;
+		esac
+	;;
 	*) printf '{"ok":false,"error":"channel_not_found"}\n' ;;
 esac
 exit 0

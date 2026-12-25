@@ -26,10 +26,12 @@ rigAlsoFileFetch="${RIG_SLACK_ALSO_FILEFETCH-AgentsTools.InternOpCommsSlackFileI
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/"$rigRouter" ] || { echo "⛔ ERROR: no router at the origin: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/$rigRouter -- refusing to report a result" >&2 ; exit 1 ; }
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || { echo "⛔ ERROR: MDAT_SKILLSET_ROOT does not hold $rigMember, so a stub would have no member to act as -- refusing to report a result" >&2 ; exit 1 ; }
 
+## A call that logs an event starts the id thread of the workspace's comms cache, a detached process that outlives the call: the rig ends it, before its tree is removed.
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || { echo "⛔ ERROR: the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackPathIsolationCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
+trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { rigControlThreadsEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
 
 rigPassCount=0
 rigFailCount=0
@@ -44,7 +46,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The classifier: a log is the files one call sourced, a path a line.
 rigFamilyOf(){ ## log -- the family's files it names, once each, a basename a line
-	nameRegex="${RIG_SLACK_FAMILY_REGEX:-^AgentsTools\.(MemberCommsSlack|InternOpCommsSlack).*\.include$}" awk '{ partCount = split( $0, pathPart, "/" ) ; if ( pathPart[ partCount ] ~ ENVIRON[ "nameRegex" ] ) { print pathPart[ partCount ] ; } ; }' "$1" | LC_ALL=C sort -u
+	nameRegex="${RIG_SLACK_FAMILY_REGEX:-^AgentsTools\.(MemberCommsSlack|InternOpCommsSlack|SlackSocketLog).*\.include$}" awk '{ partCount = split( $0, pathPart, "/" ) ; if ( pathPart[ partCount ] ~ ENVIRON[ "nameRegex" ] ) { print pathPart[ partCount ] ; } ; }' "$1" | LC_ALL=C sort -u
 }
 rigClassify(){ ## log, the operation's own include (empty: the router alone is allowed), own-required|own-optional|router-optional -- `ok`, or what is wrong, in a line
 	local classFamily classExtra classOwn="${2%% *}"
@@ -139,7 +141,7 @@ rigOne(){ ## operation, its include, the Slack method it must reach, the stub's 
 	rigAssert "$oneOp: the call reached $oneMethod" "$( grep -q -x -F "$oneMethod" "$RIG_CURL_LOG" && printf reached || printf not-reached )" reached
 	rigAssert "$oneOp: it sourced the router and its own include, and no other of the family" "$( rigClassify "$RIG_SOURCED_LOG" "$2$( [ "$oneOp" != file-fetch ] || printf ' %s' "$rigAlsoFileFetch" )" own-required )" ok
 }
-rigOne read "$rigPieceRead" conversations.history CRIG00001
+rigOne read "$rigPieceRead" conversations.history CRIG00001 --oldest 1700000000
 rigOne search-messages "$rigPieceSearch" search.messages CRIG00001 --comms-since-utime 1700000000
 rigOne react "$rigPieceReact" reactions.add CRIG00001:1700000000.000100 eyes
 rigOne delete-message "$rigPieceDelete" chat.delete CRIG00001:1700000000.000100

@@ -18,10 +18,10 @@
 ## did.
 AgentsToolsMemberWaitSourcesDefault(){
 	local defaultThread defaultList="" defaultChat="" defaultKind=""
-	type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
-	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
 	defaultChat="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	if [ -n "$defaultChat" ] ; then
+		type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+		type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
 		## THE KIND THE SESSION RECORDED, before any thread or conversation: `none` and `track` are read
 		## from the one chat file, and only another kind reaches the Slack sources.
 		defaultKind="$( AgentsToolsRootHarnessKindRead "$defaultChat" 2> /dev/null )" || :
@@ -38,10 +38,13 @@ AgentsToolsMemberWaitSourcesDefault(){
 			return 0
 		fi
 	fi
-	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
-	for defaultThread in $( { AgentsToolsSessionThreads ; AgentsToolsConversationThreadsFind ; AgentsToolsMemberWaitSourcesDefaultChildThreadSources ; } 2>/dev/null | awk '!seenSet[$0]++' ) ; do
-		defaultList="$defaultList${defaultList:+ }slack:$defaultThread:conversation"
-	done
+	## With no session, thread or conversation named in the environment, none of the three finders has a record to read.
+	if [ -n "${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}" ] ; then
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+		for defaultThread in $( { AgentsToolsSessionThreads ; AgentsToolsConversationThreadsFind ; AgentsToolsMemberWaitSourcesDefaultChildThreadSources ; } 2>/dev/null | awk '!seenSet[$0]++' ) ; do
+			defaultList="$defaultList${defaultList:+ }slack:$defaultThread:conversation"
+		done
+	fi
 	[ -n "$defaultList" ] || return 1
 	printf '%s\n' "$defaultList"
 	return 0
@@ -54,9 +57,6 @@ AgentsToolsMemberWaitSourcesDefault(){
 ## Printed bare, each `<channel>:<ts>`, space-separated, for the caller above to prefix as a
 ## slack: conversation source same as any other thread. Prints nothing and returns 1 for none.
 AgentsToolsMemberWaitSourcesDefaultChildThreadSources(){
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
-	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
 	## The same key a spawn is filed under as a child, by the parent's own run at the moment
 	## it spawned (AgentsTools.InternOpAgentSpawnProxy.exec.include): this run's own spawn id, or
 	## the native CLI's session id where this run was never itself spawned, the coordinator's
@@ -65,6 +65,9 @@ AgentsToolsMemberWaitSourcesDefaultChildThreadSources(){
 	local childSeen=" " childSession="" childThread="" childList="" childFieldLine childFirst
 	[ -n "$childKey" ] || return 1
 	case "$childKey" in */*|.|..) return 1 ;; esac
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	childRecords="$( AgentsToolsSpawnedChildRecords "$childKey" )"
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"

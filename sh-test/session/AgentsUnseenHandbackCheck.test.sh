@@ -6,7 +6,6 @@
 ## Offline: a Slack-shaped fake curl logs each post and opens no socket; the workspace and board are
 ## this rig's own temp tree.
 set -u
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigHouse="$rigPkg/sh-lib/board/AgentsTools.BoardHousekeeping.decl.include"
@@ -17,8 +16,8 @@ rigRefuse(){
 }
 [ -f "$rigHouse" ] || rigRefuse "the spawn housekeeping include is not at the origin: $rigHouse"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsUnseenHandbackCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsUnseenHandbackCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
@@ -72,16 +71,16 @@ rigAssert "the item stays in review"                   "$( [ -f "$rigData/board/
 echo "-- 2. a control: a handback inside the limit is left alone, and a raised one is not raised twice --"
 rigItem dispatch-20261102T0030Z-fresh magic-tester "$rigNow"
 : > "$rigTmp/curl.log"
-rigOut2="$( rigScan )"
-rigAssert "the fresh handback raises nothing"          "$( printf '%s' "$rigOut2" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-fresh' )" 0
-rigAssert "the raised one is not raised again"         "$( printf '%s' "$rigOut2" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-unseen' )" 0
+rigOutFresh="$( rigScan )"
+rigAssert "the fresh handback raises nothing"          "$( printf '%s' "$rigOutFresh" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-fresh' )" 0
+rigAssert "the raised one is not raised again"         "$( printf '%s' "$rigOutFresh" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-unseen' )" 0
 rigAssert "and nothing more was sent"                  "$( awk 'index( $0, "chat.postMessage" ) { foundCount++ ; } END { print foundCount + 0 ; }' "$rigTmp/curl.log" )" 0
 
 echo "-- 3. an item whose reviewer is a person is raised to the coordinator --"
 rigItem dispatch-20261102T0030Z-person human-owner "$(( rigNow - 600 ))"
 : > "$rigTmp/curl.log"
-rigOut3="$( rigScan )"
-rigAssert "it is raised to magic-coordinator"          "$( printf '%s' "$rigOut3" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-person.md waited .* told to magic-coordinator' )" 1
+rigOutPerson="$( rigScan )"
+rigAssert "it is raised to magic-coordinator"          "$( printf '%s' "$rigOutPerson" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-person.md waited .* told to magic-coordinator' )" 1
 
 echo "-- 4. while the schedule holds, the pass does no review work --"
 rigAdvance(){ ## the whole housekeeping pass, as the main loop runs it, with no stale hours left

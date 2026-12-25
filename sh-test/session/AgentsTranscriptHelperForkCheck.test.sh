@@ -2,7 +2,7 @@
 ## Behavioural check of the transcript's helpers on the call path (code-craft: no subshell per call; the `...Into` form with printf -v).
 ## AgentsTools.SessionTranscript.decl.include run in a rig session under xtrace, where a helper run inside a command substitution shows as a
 ## trace line one level deeper than its caller, naming the helper:
-##   1. a hundred tool calls (AgentsToolsSessionTranscriptToolStart, AgentsToolsSessionTranscriptToolDone) run no helper -- the session key, the base tool, the
+##   1. a hundred tool calls (AgentsToolsSessionTranscriptToolStart, AgentsToolsSessionTranscriptToolDone) run no helper -- the base tool, the
 ##      outcome, the session folder, the transcript and its part -- inside a subshell
 ##   2. and their hundred tool lines are still in the session's transcript, each with its outcome
 ##   3. control: the printing forms still print what the other callers read
@@ -33,16 +33,15 @@ rigShell(){ ## script: run with the include loaded, as the rig session, its trac
 }
 
 echo "-- 1. a hundred tool calls run no helper in a subshell --"
-rigShell 'set -x ; i=0 ; while [ $i -lt 100 ] ; do AgentsToolsSessionTranscriptToolStart Read ; AgentsToolsSessionTranscriptToolDone Read "{}" "ok $i" mcp ; i=$(( i + 1 )) ; done' 2> "$rigTmp/trace" > /dev/null
+rigShell 'set -x ; callNo=0 ; while [ $callNo -lt 100 ] ; do AgentsToolsSessionTranscriptToolStart Read ; AgentsToolsSessionTranscriptToolDone Read "{}" "ok $callNo" mcp ; callNo=$(( callNo + 1 )) ; done' 2> "$rigTmp/trace" > /dev/null
 rigAssert "helper calls inside a subshell, in a hundred calls" \
-	"$( grep -cE '^\+\+[+]*:[^:]*: AgentsTranscript(SessionKey|BaseTool|OutcomeOf|SessionDir|Base|Path)( |$)' "$rigTmp/trace" )" 0
+	"$( grep -cE '^\+\+[+]*:[^:]*: AgentsToolsSessionTranscript(BaseTool|OutcomeOf|SessionDir|Base|Path)( |$)' "$rigTmp/trace" )" 0
 
 echo "-- 2. the tool lines still land --"
 rigAssert "tool lines in the transcript" "$( grep -c ' TOOL Read ' "$rigLog" )" 100
 rigAssert "each with its outcome" "$( grep -c ' TOOL Read.* -> ok' "$rigLog" )" 100
 
 echo "-- 3. control: the printing forms --"
-rigAssert "the session key prints" "$( rigShell 'AgentsTranscriptSessionKey' 2> /dev/null )" "$rigSession"
 rigAssert "the base tool prints" "$( rigShell 'AgentsToolsSessionTranscriptBaseTool mcp__myx_distro__Read' 2> /dev/null )" Read
 rigAssert "the outcome prints" "$( rigShell 'AgentsToolsSessionTranscriptOutcomeOf "ERROR: REFUSAL-ID: x"' 2> /dev/null )" refused
 rigAssert "the session folder prints" "$( rigShell 'AgentsToolsSessionTranscriptSessionDir "$harnessSessionId"' 2> /dev/null )" "$rigDir"

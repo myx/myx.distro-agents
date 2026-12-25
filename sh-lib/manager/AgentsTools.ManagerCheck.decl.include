@@ -110,13 +110,13 @@ case "$1" in
 		}
 		## Every check that is run is started now, each a process of its own and the leader of
 		## a group of its own, and is kept as `<domain>|<pid>|<start>`.
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
 		runMonitor="$BASH_SUBSHELL:$-"
 		set -m
 		for runName in $agentsManagerCheckDomains ; do
 			case " $runWanted " in *" $runName "*) ;; *) continue ;; esac
 			[ -n "${MDAT_MANAGER_CHECK_TOOL:-}" ] || type DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
 			"$runCommand" "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
-			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
 			runKept="$( printf '%s\n' "$!" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
 			[ -z "$runKept" ] || runPids="$runPids $runName|${runKept%% *}|${runKept#* }"
 		done
@@ -131,22 +131,20 @@ case "$1" in
 			done
 			[ -n "$runAlive" ] || break
 			if [ "$runWaited" -ge "$runSeconds" ] ; then
+				type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 				for runPid in $runAlive ; do
 					endName="${runPid%%|*}" ; endPid="${runPid#*|}" ; endBegan="${endPid%%|*} ${endPid#*|}" ; endPid="${endPid%%|*}"
 					: > "$runFolder/$endName.late"
-					type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 					endFound="$( AgentsToolsRunGroupLeft "$endPid" "$endBegan" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 					[ -n "${endFound// /}" ] || continue
 					## Each with when it began, under the pid of its check, so that what is still there
 					## later is known to be that process.
-					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
 					endKept="$endKept$( printf '%s\n' $endFound | AgentsToolsRunProcessesBegan 2> /dev/null | awk -v endPid="$endPid" '{ print endPid, $0 ; }' )"$'\n'
 					kill -TERM $endFound 2> /dev/null
 				done
 				sleep 2
 				for runPid in $runAlive ; do
 					endPid="${runPid#*|}" ; endPid="${endPid%%|*}"
-					type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 					endLeft="$( AgentsToolsRunGroupLeft "$endPid" "$( printf '%s\n' "$endKept" | awk -v endPid="$endPid" '$1 == endPid { print $2, $3 ; }' )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 					[ -z "${endLeft// /}" ] || kill -KILL $endLeft 2> /dev/null
 				done

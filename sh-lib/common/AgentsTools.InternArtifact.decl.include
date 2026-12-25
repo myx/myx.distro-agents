@@ -31,8 +31,8 @@ AgentsToolsArtifactJson(){ ## path, file
 
 ## The document's audit record artRecord, rewritten whole at each state from the tooling's template.
 AgentsToolsArtifactRecordWrite(){ ## state, url
-	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 	local recordSlotsFile
+	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 	mkdir -p "$MMDAPP/.local/temp" || return 1
 	recordSlotsFile="$( mktemp "$MMDAPP/.local/temp/mdat-artifact-record-slots.XXXXXX" )" || return 1
 	printf '%s' \
@@ -85,18 +85,14 @@ AgentsToolsArtifactClaimLocked(){
 	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen="" lastFiles lastNumber auditRoot=""
 	AgentsToolsArtifactStore
 	type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
+	[ -z "$artRepo" ] || type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	while [ "$claimTry" -lt 5 ] ; do
 		claimTry=$(( claimTry + 1 ))
 		## The next number is one above the highest `number:` of the type over every record.
 		AgentsToolsAuditFolderInto auditRoot || :
 		lastFiles=( "$auditRoot"/artifact-*.md )
 		lastNumber=0
-		[ ! -f "${lastFiles[0]}" ] || lastNumber="$( LC_ALL=C awk -v wantCode="$artCode" '
-			FNR == 1 { frontCount = 0 ; }
-			$0 == "---" { frontCount++ ; next ; }
-			frontCount == 1 && index( $0, "number: " wantCode "-" ) == 1 { numberText = substr( $0, length( wantCode ) + 10 ) ; if ( numberText ~ /^[0-9]+$/ && numberText + 0 > highestNumber ) { highestNumber = numberText + 0 ; } ; }
-			END { printf "%d", highestNumber ; }
-		' "${lastFiles[@]}" )"
+		[ ! -f "${lastFiles[0]}" ] || lastNumber="$( LC_ALL=C awk -v wantCode="$artCode" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsArtifactHighestNumber.awk" "${lastFiles[@]}" )"
 		printf -v artNumber '%s-%03d' "$artCode" $(( lastNumber + 1 ))
 		artFullTitle="$artNumber: $artTitle"
 		artRecord="$( AgentsToolsAuditPlace "artifact-$( date -u +%Y%m%dT%H%MZ )-$( printf '%s' "$artNumber" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' ).md" )"
@@ -104,7 +100,6 @@ AgentsToolsArtifactClaimLocked(){
 		if [ -n "$artRepo" ] ; then
 			claimSubject="intern-artifact-publish: $artNumber claimed by $artMember, ${artSession:-no session} $$"
 			## Committed here, not by the thread's queue: a number is secured only once its record is a commit.
-			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 			MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "$claimSubject" "$artRecord"
 			## Read back by the record, never by HEAD, which another writer may have moved.
 			claimSeen="$( git -C "$artRepo" log -1 --format=%s -- "$artRecord" 2>/dev/null )" || :
@@ -160,7 +155,6 @@ AgentsToolsArtifactRecordClose(){ ## published|released
 		AgentsToolsArtifactRecordWrite published "$artUrl" || return 1
 		MDAT_TEAM_DATA_COMMIT_WAIT=yes AgentsToolsTeamDataCommitPaths "intern-artifact-publish: ${artNumber:-$artTitle} published, $artMember" "$artRecord"
 	fi
-	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	AgentsToolsTeamDataPushIfAhead intern-artifact-publish
 }
 
@@ -239,7 +233,6 @@ AgentsToolsArtifactConfluencePublish(){
 		listVersion="$( AgentsToolsArtifactJson version.number "$artWork/index.json" )"
 		AgentsToolsArtifactJson body.storage.value "$artWork/index.json" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsArtifactHtml.py" confluence-index "$artFullTitle" > "$artWork/index.xhtml" || { callRc=1 ; break ; }
 		callRc=0
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --intern-op-atlassian-confluence-page-update --member "$artMember" --page-id "$indexId" --version "$listVersion" \
 			--title "$indexTitle" --status current --body-storage-from-file "$artWork/index.xhtml" --context intern-artifact-publish > /dev/null || callRc=$?
 		[ "$callRc" = 5 ] || break
@@ -388,7 +381,6 @@ AgentsToolsArtifactPublish(){
 			;;
 		esac
 	else
-		type AgentsToolsMemberCommsGoogle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.decl.include"
 		googleName="$agentsArtifactGoogleRoot" googleParentId="" googleUploadPath=""
 		rootRows="$( AgentsToolsGoogleCall folder-find )" || return $?
 		rootCount="$( printf '%s' "$rootRows" | awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
@@ -452,7 +444,7 @@ case "$1" in
 	## <team-member> --title <text> --document <path> [--kind <kind>] [--file <path>]... [--session-id <id>]
 	--intern-artifact-publish)
 		shift
-		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="${1:-}" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName="" artAuditRoot=""
+		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="${1:-}" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName="" artAuditRoot="" artRc=0
 		shift || :
 		## A client-* member's document goes to the place its own settings name, on the client side.
 		case "$artMember" in
@@ -547,7 +539,6 @@ case "$1" in
 			echo "⛔ ERROR: $artCmd: the team-data store is not resolved, so no number can be given and no record kept. Nothing was published" >&2
 			set +e ; return 1
 		fi
-		local artRc=0
 		( AgentsToolsArtifactPublish ) || artRc=$?
 		[ "$artRc" = 0 ] || { set +e ; return "$artRc" ; }
 		return 0

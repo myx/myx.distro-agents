@@ -95,9 +95,7 @@ done
 echo "-- 2. the argument filler --"
 rigFilled="$( ( . "$rigWire" ; printf '%s\n' "$harnessToolsJson" ) | LC_ALL=C awk -f "$rigFillAwk" )"
 rigBackgroundOf(){ ## tool name -- yes, no, or no-such-tool
-	printf '%s\n' "$rigFilled" | awk -v wantText="\"name\":\"$1\"" '
-		index( $0, wantText ) > 0 { foundFlag = 1 ; print ( index( $0, "\"background\":" ) ? "yes" : "no" ) ; exit ; }
-		END { if ( ! foundFlag ) { print "no-such-tool" ; } ; }'
+	printf '%s\n' "$rigFilled" | awk -v wantText="\"name\":\"$1\"" -f "$rigOrigin/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskBackgroundOf.awk"
 }
 for rigAskTool in AskQuestion ConfirmReadback EscalateDecision RequestPermission ProposeApprove ; do
 	rigAssert "the schema of $rigAskTool carries background" "$( rigBackgroundOf "$rigAskTool" )" "yes"

@@ -49,7 +49,7 @@ rigOp(){ ## result file, op and its arguments...
 	printf '%s' "$?" > "$rigResult.rc"
 }
 rigStates(){ ## store: the state folders it has, in the order of the one list
-	( . "$rigHere/board/AgentsTools.BoardStates.decl.include" ; for s in $agentsBoardStates ; do [ ! -d "$1/board/$s" ] || printf '%s ' "$s" ; done )
+	( . "$rigHere/board/AgentsTools.BoardStates.decl.include" ; for stateName in $agentsBoardStates ; do [ ! -d "$1/board/$stateName" ] || printf '%s ' "$stateName" ; done )
 }
 rigAll="$( . "$rigHere/board/AgentsTools.BoardStates.decl.include" ; printf '%s ' $agentsBoardStates )"
 rigItem="note-20261014T0101Z-rig.md"

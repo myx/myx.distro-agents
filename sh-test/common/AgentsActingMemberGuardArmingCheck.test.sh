@@ -25,7 +25,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -d "$rigPackage/sh-lib" ] || rigRefuse "the package is not at the origin this workspace resolves: $rigPackage"
-rigTmp="$( mkdir -p "${MMDAPP%/}/.local/temp" && mktemp -d "${MMDAPP%/}/.local/temp/AgentsActingMemberGuardArmingCheck.XXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsActingMemberGuardArmingCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -36,17 +37,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ##   a comment mention is a line whose first non-blank character is `#`;
 ##   a call site is a mention that is none of those three.
 rigClassify(){
-	awk -v checkName='AgentsToolsActingMemberCheck' '
-		{
-			if ( index( $0, checkName ) == 0 ) { next ; }
-			mentionCount++ ;
-			if ( $0 ~ ("^[ \t]*" checkName "\\(\\)\\{") ) { defCount++ ; next ; }
-			if ( $0 ~ ("^[ \t]*type " checkName " > /dev/null") ) { armCount++ ; next ; }
-			if ( $0 ~ /^[ \t]*#/ ) { commentCount++ ; next ; }
-			callCount++ ;
-		}
-		END { printf "%d %d %d %d %d\n", callCount + 0, armCount + 0, defCount + 0, commentCount + 0, mentionCount + 0 ; }
-	'
+	awk -v checkName='AgentsToolsActingMemberCheck' -f "$rigPackage/sh-test/common/AgentsActingMemberGuardClassify.awk"
 }
 
 ## SELF-TESTS. The classifier must be able to come out both ways on a shape it is given, or a clean

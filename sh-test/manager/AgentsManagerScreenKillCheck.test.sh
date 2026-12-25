@@ -370,9 +370,9 @@ turn
 turn 3
 get end
 RIGSCRIPT
-rigHere="Kill: for a session or an agent, not for what is selected"
-rigAssert "on a section k is no key of the view; on the row that goes up the status line says what k is for, and no box opens" "[$( rigVal section.notice )][$( rigVal up.notice )] [$( rigVal section.dialog )$( rigVal up.dialog )]" "[][$rigHere] []"
-rigAssert "on Launchpad there is nothing to kill, and no word is asked for" "$( rigVal launch.selected ) [$( rigVal launch.dialog )] [$( rigVal launch.notice )]" "launch [] [$rigHere]"
+rigNeedsSession="Kill: for a session or an agent, not for what is selected"
+rigAssert "on a section k is no key of the view; on the row that goes up the status line says what k is for, and no box opens" "[$( rigVal section.notice )][$( rigVal up.notice )] [$( rigVal section.dialog )$( rigVal up.dialog )]" "[][$rigNeedsSession] []"
+rigAssert "on Launchpad there is nothing to kill, and no word is asked for" "$( rigVal launch.selected ) [$( rigVal launch.dialog )] [$( rigVal launch.notice )]" "launch [] [$rigNeedsSession]"
 rigAssert "a session that has ended names no kill key"               "$( rigVal lone.selected ) [$( rigVal loneKeys )]" "$rigSessionLone []"
 rigAssert "and k on it says in the status line that it is finished, asking nothing" "[$( rigVal ended.dialog )] [$( rigVal ended.notice )]" "[] [Kill: this session is finished]"
 rigAssert "an agent that has ended names no kill key, and k says that it is not alive" "$( rigVal keeper.selected ) [$( rigVal keeperKeys )] [$( rigVal gone.dialog )] [$( rigVal gone.notice )]" "$rigRunKeeper [] [] [Kill: this agent is not alive]"

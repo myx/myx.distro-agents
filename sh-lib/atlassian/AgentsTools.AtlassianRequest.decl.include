@@ -11,7 +11,7 @@
 ## local file sent as a multipart attachment under its own base name (empty for
 ## none, never with a JSON body). Response body on stdout, every diagnostic on stderr.
 AgentsToolsAtlassianRequest() {
-	local actingMember="$1" productName="$2" methodName="$3" pathText="$4" callContext="$5" jsonBody="$6" attachFile="${7:-}"
+	local actingMember="$1" productName="$2" methodName="$3" pathText="$4" callContext="$5" jsonBody="$6" attachFile="${7:-}" keyPrefix siteHost userEmail apiToken credentialScope="" siteEnvName userEnvName apiEnvName missingKeys="" configNewline=$'\n' curlArgs=() curlOut curlRc=0 httpStatus responseBody
 	## curl -F reads ; , and a double quote in its value as its own syntax.
 
 	case "$attachFile" in
@@ -40,7 +40,6 @@ AgentsToolsAtlassianRequest() {
 		;;
 	esac
 
-	local keyPrefix
 	case "$productName" in
 		jira)       keyPrefix=JIRA ;;
 		confluence) keyPrefix=CONFLUENCE ;;
@@ -77,10 +76,8 @@ AgentsToolsAtlassianRequest() {
 	fi
 	## The client's own Atlassian is a separate explicit key set, read on the client
 	## side only: CLIENT_JIRA_* and CLIENT_CONFLUENCE_*.
-	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	! AgentsToolsCommsClientSide "$actingMember" || keyPrefix="CLIENT_$keyPrefix"
-	local siteHost userEmail apiToken credentialScope=""
-	local siteEnvName="${keyPrefix}_SITE" userEnvName="${keyPrefix}_USER" apiEnvName="${keyPrefix}_API_TOKEN"
+	siteEnvName="${keyPrefix}_SITE" ; userEnvName="${keyPrefix}_USER" ; apiEnvName="${keyPrefix}_API_TOKEN"
 	## THE CREDENTIAL FROM THE ENVIRONMENT (D4): the platform tool stands alone, with
 	## its key in the environment, before it asks any scope. The same name the config
 	## store holds, so a caller that exports it needs no team data at all.
@@ -89,7 +86,6 @@ AgentsToolsAtlassianRequest() {
 	## member's own in this workspace, else this rig's magic-team scope, and the whole set from
 	## that one place. A call the environment answers whole asks no scope at all.
 	if [ -z "$siteHost" ] || [ -z "$userEmail" ] || [ -z "$apiToken" ] ; then
-		type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 		credentialScope="$( AgentsToolsCommsScopeOf "$actingMember" "${keyPrefix}_" )"
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
@@ -99,7 +95,6 @@ AgentsToolsAtlassianRequest() {
 	## Not a contract error: a member holding no credential for this product is an
 	## expected state, so it carries its own code rather than 1.
 	if [ -z "$siteHost" ] || [ -z "$userEmail" ] || [ -z "$apiToken" ] ; then
-		local missingKeys=""
 		[ -n "$siteHost" ] || missingKeys="${keyPrefix}_SITE"
 		[ -n "$userEmail" ] || missingKeys="${missingKeys:+$missingKeys/}${keyPrefix}_USER"
 		[ -n "$apiToken" ] || missingKeys="${missingKeys:+$missingKeys/}${keyPrefix}_API_TOKEN"
@@ -109,7 +104,6 @@ AgentsToolsAtlassianRequest() {
 
 	## An embedded newline means the stored config is corrupted, and it is refused
 	## rather than stripped: the resulting 401 reads as a revoked credential.
-	local configNewline=$'\n'
 	case "$siteHost$userEmail$apiToken" in
 		*"$configNewline"*)
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$callContext: ${keyPrefix}_SITE/${keyPrefix}_USER/${keyPrefix}_API_TOKEN in the ${credentialScope:-$actingMember} scope contains a newline -- none of them ever legitimately does, so the config is corrupted. The value is NOT stripped or repaired here: the resulting 401 would be misread as a revoked credential" >&2
@@ -126,14 +120,13 @@ AgentsToolsAtlassianRequest() {
 		;;
 	esac
 
-	local curlArgs=( -sS --connect-timeout 10 --max-time 120 -X "$methodName" "https://$siteHost$pathText" -H @- -H 'Accept: application/json' -w '\n%{http_code}' )
+	curlArgs=( -sS --connect-timeout 10 --max-time 120 -X "$methodName" "https://$siteHost$pathText" -H @- -H 'Accept: application/json' -w '\n%{http_code}' )
 
 	## The header goes in on curl's stdin, so the token never reaches argv or a
 	## file. `tr -d` because base64 line-wraps on some platforms and the flag that
 	## would stop it is not portable; a wrapped header is not one. A JSON body
 	## travels in a file, never argv, which a long one outgrows. curl's own
 	## stderr passes through untouched, keeping stdout the body alone.
-	local curlOut curlRc=0
 	curlOut="$( if [ -n "$jsonBody" ] ; then
 			mkdir -p "$MMDAPP/.local/temp" && bodyFile="$( mktemp "$MMDAPP/.local/temp/mdat-atlassian-call.XXXXXX" )" || exit 1
 			trap 'rm -f "$bodyFile"' EXIT
@@ -149,7 +142,7 @@ AgentsToolsAtlassianRequest() {
 	fi
 
 	## The -w line is last and on its own, so the body is everything above it.
-	local httpStatus="${curlOut##*$configNewline}" responseBody="${curlOut%$configNewline*}"
+	httpStatus="${curlOut##*$configNewline}" ; responseBody="${curlOut%$configNewline*}"
 	case "$httpStatus" in
 		200|201|202|203)
 			printf '%s\n' "$responseBody"
@@ -209,16 +202,7 @@ AgentsToolsAtlassianAssertNumber() {
 ## string from encoded pieces before handing it to AgentsToolsAtlassianRequest,
 ## which does no encoding of its own.
 AgentsToolsAtlassianUrlEncode() {
-	LC_ALL=C awk -v valueText="$1" 'BEGIN {
-		for (charIndex = 0; charIndex < 256; charIndex++) byteOrd[sprintf("%c", charIndex)] = charIndex
-		outText = ""
-		for (charIndex = 1; charIndex <= length(valueText); charIndex++) {
-			charText = substr(valueText, charIndex, 1)
-			if (charText ~ /^[A-Za-z0-9._~-]$/) outText = outText charText
-			else outText = outText sprintf("%%%02X", byteOrd[charText])
-		}
-		printf "%s", outText
-	}'
+	LC_ALL=C awk -v valueText="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsAtlassianUrlEncode.awk"
 }
 
 ## The arguments of one Atlassian helper call, refused when --member or --context is given

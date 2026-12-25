@@ -3,9 +3,10 @@
 
 ## AgentsTools.InternOpAppendSessionTranscript.exec.include -- the operation `--intern-op-append-session-transcript`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 ## The implementation. <session-id> is `-` for the calling session's own transcript.
-		local memberName="$2"
+		local memberName="$2" namedSessionId speakerName="" timestampUtc="" messageText="" transcriptName="" messageFromStdin="false" messageFile="" messageArgProvided="false" allowCreate="false" sessionMode="false" payloadSources=0
+		local sessionOut="" sessionRc=0 targetSessionId="" yearMonth transcriptDir="" target entryText addedBytes addedLines
 		shift 2 || :
-		local namedSessionId="${1:-}"
+		namedSessionId="${1:-}"
 		shift || :
 		[ "$namedSessionId" != "-" ] || namedSessionId=""
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
@@ -15,9 +16,6 @@
 			set +e ; return 1
 		fi
 		AgentsToolsBareName "$memberName" "<team-member>" append-transcript || { set +e ; return 1 ; }
-		local speakerName timestampUtc messageText transcriptName
-		local messageFromStdin="false" messageFile messageArgProvided="false"
-		local allowCreate="false"
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--speaker)
@@ -59,7 +57,6 @@
 		## With no --transcript-name: the calling session's own transcript, never another
 		## session's. --create starts it when the session has
 		## none yet. Refused where no session resolves.
-		local sessionMode="false"
 		if [ -n "$namedSessionId" ] && [ -n "$transcriptName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-append-session-transcript: a named session takes no --transcript-name" >&2
 			set +e ; return 1
@@ -73,7 +70,6 @@
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: required args with --transcript-name: --speaker --timestamp" >&2
 			set +e ; return 1
 		fi
-		local payloadSources=0
 		if [ "$messageArgProvided" = "true" ] ; then
 			payloadSources=$((payloadSources + 1))
 		fi
@@ -102,13 +98,11 @@
 				set +e ; return 1
 			fi
 			type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
-			local sessionOut="" sessionRc=0 targetSessionId=""
+			type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.decl.include"
 			targetSessionId="${namedSessionId:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 			if [ "$allowCreate" = "true" ] && [ -n "$targetSessionId" ] && ! AgentsToolsSessionTranscriptBase "$targetSessionId" > /dev/null 2>&1 ; then
-				type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.decl.include"
 				AgentsToolsSessionTranscriptLifeStart "$targetSessionId" "${MDAT_DATA_ROOT:-}" "$( AgentsToolsSessionTranscriptLife "$memberName" "$targetSessionId" )" "$memberName"
 			fi
-			type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.decl.include"
 			sessionOut="$( AgentsToolsSessionTranscriptLifeNote "$targetSessionId" "$speakerName" "$messageText" "$timestampUtc" )" || sessionRc=$?
 			if [ "$sessionRc" != "0" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --append-transcript: ${sessionOut#ERROR: }" >&2
@@ -137,13 +131,11 @@
 		## a month boundary keeps appending to the one file it started.
 		## By the one audit lookup (AgentsToolsAuditMonth), which every reader of it looks up by.
 		type AgentsToolsAuditMonth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
-		local yearMonth
 		yearMonth="$( AgentsToolsAuditMonth "$transcriptName" )" || yearMonth="$( date -u +%Y-%m )"
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local transcriptDir=""
 		type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
 		AgentsToolsAuditFolderInto transcriptDir || :
 		transcriptDir="$transcriptDir/$yearMonth"
@@ -151,7 +143,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: can't create transcript directory: $transcriptDir" >&2
 			set +e ; return 1
 		}
-		local target="$transcriptDir/$transcriptName"
+		target="$transcriptDir/$transcriptName"
 		if [ ! -f "$target" ] && [ "$allowCreate" != "true" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: transcript does not exist (pass --create to allow creation): $target" >&2
 			set +e ; return 1
@@ -169,10 +161,8 @@
 		## One small entry, built in a variable and appended once. $( ) drops the
 		## trailing newlines, which the `\n\n` below puts back -- the blank line
 		## that separates one transcript entry from the next.
-		local entryText
 		entryText="$( printf '%s (%s):\n\n' "$speakerName" "$timestampUtc" ; printf '%s' "$messageText" | awk '{ print "> " $0 ; } END { if (NR == 0) print "> " ; }' )"
 
-		local addedBytes addedLines
 		addedBytes=$(( $( printf '%s\n\n' "$entryText" | wc -c ) ))
 		addedLines="$( printf '%s\n\n' "$entryText" | awk 'END { print NR + 0 ; }' )"
 		printf '%s\n\n' "$entryText" >> "$target" || {

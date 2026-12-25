@@ -95,9 +95,7 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 	beginTemp="$( mktemp "$harnessContextFile.XXXXXX" 2>/dev/null )" && rm -f "$beginTemp" || beginTemp=""
 	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape beginAgent "${harnessAgent:-}" ; AgentsHarnessJsonEscape beginService "${HARNESS_PROVIDER_NAME:-}"
-	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape beginModel "${harnessModel:-}" ; AgentsHarnessJsonEscape beginHost "${harnessHost:-}"
-	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape beginMachine "$( hostname -s 2>/dev/null || echo unknown )" ; AgentsHarnessJsonEscape beginPrompt "${harnessPrompt:-}"
 	local beginSystem="${agentsWireSystemJson:-}"
 	[ "$harnessWire" = AnthropicMessages ] || AgentsHarnessJsonEscape beginSystem "$harnessSystemText"
@@ -372,15 +370,15 @@ AgentsHarnessContextResume(){
 	while [ "$resumeIndex" -lt "$resumeCount" ] ; do
 		case "${harnessMessages[$resumeIndex]}" in
 			'{"role":"assistant"'*'"tool_calls"'*)
-				resumeCallIds="$resumeCallIds$( LC_ALL=C awk '{ while ( match($0, /"id":"[^"]+"/) ) { printf "%s\n", substr($0, RSTART+6, RLENGTH-7) ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "${harnessMessages[$resumeIndex]}" )"$'\n'
+				resumeCallIds="$resumeCallIds$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCallIdsChat.awk" <<< "${harnessMessages[$resumeIndex]}" )"$'\n'
 			;;
 			'{"role":"assistant"'*'"type":"tool_use"'*)
-				resumeCallIds="$resumeCallIds$( LC_ALL=C awk '{ while ( match($0, /"type":"tool_use","id":"[^"]+"/) ) { printf "%s\n", substr($0, RSTART+24, RLENGTH-25) ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "${harnessMessages[$resumeIndex]}" )"$'\n'
+				resumeCallIds="$resumeCallIds$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCallIdsMessages.awk" <<< "${harnessMessages[$resumeIndex]}" )"$'\n'
 			;;
 			*'"tool_call_id":"'*|*'"tool_use_id":"'*)
 				while IFS= read -r resumeCallId ; do
 					[ -z "$resumeCallId" ] || resumeAnswered="$resumeAnswered $resumeCallId"
-				done <<< "$( LC_ALL=C awk '{ while ( match($0, /"(tool_call_id|tool_use_id)":"[^"]+"/) ) { matchText = substr($0, RSTART, RLENGTH) ; sub(/^"[a-z_]+":"/, "", matchText) ; sub(/"$/, "", matchText) ; printf "%s\n", matchText ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "${harnessMessages[$resumeIndex]}" )"
+				done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCallIdsAnswered.awk" <<< "${harnessMessages[$resumeIndex]}" )"
 			;;
 		esac
 		resumeIndex=$(( resumeIndex + 1 ))

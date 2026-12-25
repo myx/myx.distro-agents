@@ -39,7 +39,7 @@ if [ -z "$todoTmp" ] ; then
 fi
 ## One awk reads the list, finds the item, writes the changed list to the temporary file and says the outcome as one line.
 todoItemOut="$( CHECKLIST_WANT="$todoItemWant" CHECKLIST_STATUS="$todoItemStatus" CHECKLIST_FORM="${harnessArgV_activeForm:-}" CHECKLIST_REASON="${harnessArgV_reason:-}" CHECKLIST_OUT="$todoTmp" \
-	CHECKLIST_WHOSE="$harnessCheckListMember in session $harnessCheckListSession" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListItem.awk" "$todoFile" 2> /dev/null )" || todoItemOut=""
+	CHECKLIST_WHOSE="$harnessCheckListMember in session $harnessCheckListSession" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListItem.awk" "$todoFile" 2> /dev/null )" || todoItemOut=""
 case "$todoItemOut" in
 	OK:*)
 		if ! mv -f "$todoTmp" "$todoFile" 2> /dev/null ; then

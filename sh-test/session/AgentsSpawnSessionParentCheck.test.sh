@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## AgentsSpawnSessionParentCheck.test.sh -- the agent-less parent of a partitioned spawn watches its children and closes
 ## once the last one is done (S5 item 1, S17 row 7, S21 item 6). Its children are records, and their liveness is a pid
 ## this check owns: no model is started, and nothing outside the rig is touched.
@@ -19,8 +17,10 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigHere/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
-[ -f "$rigInclude" ] || { echo "⛔ ERROR: no spawn sandbox include at $rigInclude" >&2 ; exit 1 ; }
+rigInclude="$rigHere/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
+rigRouteInclude="$rigHere/sh-lib/member/AgentsTools.RunRoute.decl.include"
+[ -f "$rigInclude" ] || { echo "⛔ ERROR: no spawn session parent include at $rigInclude" >&2 ; exit 1 ; }
+[ -f "$rigRouteInclude" ] || { echo "⛔ ERROR: no run route include at $rigRouteInclude" >&2 ; exit 1 ; }
 
 rigPasses=0
 rigFails=0
@@ -32,8 +32,8 @@ rigAssert(){
 	fi
 }
 
-mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsSpawnSessionParentCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSpawnSessionParentCheck )" || exit 1
 rigChildPids=""
 rigStop(){
 	[ -z "$rigChildPids" ] || kill $rigChildPids 2> /dev/null || :
@@ -56,8 +56,8 @@ rigHeader(){ ## record file, header
 rigRunParent(){ ## parent dir-id -- starts the parent loop in the background, prints its pid
 	( MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null 2>&1 ; AgentsToolsSpawnSessionParent "$2"' _ "$rigInclude" "$1" > /dev/null 2>&1 & printf '%s' "$!" )
 }
-rigWaitFor(){ ## what, bound in seconds, a command -- polls until it answers 0
-	local waitWhat="$1" waitBound="$2" waitCmd="$3" waitFrom="$SECONDS"
+rigWaitFor(){ ## bound in seconds, a command -- polls until it answers 0
+	local waitBound="$1" waitCmd="$2" waitFrom="$SECONDS"
 	while [ "$(( SECONDS - waitFrom ))" -lt "$waitBound" ] ; do
 		bash -c "$waitCmd" > /dev/null 2>&1 && return 0
 		sleep 1
@@ -83,28 +83,28 @@ echo "-- 2. it closes once the child has ended --"
 kill "$rigChildPid" 2> /dev/null || : ; wait "$rigChildPid" 2> /dev/null || :
 rigChildPids=""
 awk '{ if ( $0 == "status: spawn-started" ) print "status: spawn-succeeded" ; else print ; }' "$rigSpawned/one-child/one-child.spawn.md" > "$rigSpawned/one-child/one-child.spawn.md.tmp" && mv -f "$rigSpawned/one-child/one-child.spawn.md.tmp" "$rigSpawned/one-child/one-child.spawn.md"
-rigWaitFor "the parent to close" 20 "grep -q '^status: spawn-succeeded$' '$rigSpawned/parent-b/parent-b.spawn.md'"
+rigWaitFor 20 "grep -q '^status: spawn-succeeded$' '$rigSpawned/parent-b/parent-b.spawn.md'"
 rigAssert "the parent closes as succeeded" "$( rigHeader "$rigSpawned/parent-b/parent-b.spawn.md" status )" "spawn-succeeded"
 kill "$rigParentPid" 2> /dev/null || :
 
 echo "-- 3. the control: a failed child closes the parent as failed --"
 sleep 30 & rigChildPids="$rigChildPids $!"
-rigChildPid2="${rigChildPids##* }"
+rigFailChildPid="${rigChildPids##* }"
 rigRecord parent-c two-child spawn-started "children: two-child
 owner: rig-member
 "
 rigRecord two-child two-child spawn-started "parent-session-id: parent-c
-run-process: $rigChildPid2 1
+run-process: $rigFailChildPid 1
 owner: rig-member
 "
-rigParentPid2="$( rigRunParent parent-c )"
+rigFailParentPid="$( rigRunParent parent-c )"
 sleep 2
-kill "$rigChildPid2" 2> /dev/null || : ; wait "$rigChildPid2" 2> /dev/null || :
+kill "$rigFailChildPid" 2> /dev/null || : ; wait "$rigFailChildPid" 2> /dev/null || :
 rigChildPids=""
 awk '{ if ( $0 == "status: spawn-started" ) print "status: spawn-failed" ; else print ; }' "$rigSpawned/two-child/two-child.spawn.md" > "$rigSpawned/two-child/two-child.spawn.md.tmp" && mv -f "$rigSpawned/two-child/two-child.spawn.md.tmp" "$rigSpawned/two-child/two-child.spawn.md"
-rigWaitFor "the parent to close" 20 "grep -q '^status: spawn-failed$' '$rigSpawned/parent-c/parent-c.spawn.md'"
+rigWaitFor 20 "grep -q '^status: spawn-failed$' '$rigSpawned/parent-c/parent-c.spawn.md'"
 rigAssert "a failed child closes its parent as failed" "$( rigHeader "$rigSpawned/parent-c/parent-c.spawn.md" status )" "spawn-failed"
-kill "$rigParentPid2" 2> /dev/null || :
+kill "$rigFailParentPid" 2> /dev/null || :
 
 echo "-- 4. a child born of a parent reaches the caller the parent names --"
 rigRecord caller-s caller-s spawn-started "owner: magic-coordinator
@@ -117,12 +117,12 @@ rigRecord kid-route kid-route spawn-started "parent-session-id: par-route
 owner: rig-member
 "
 rigAssert "the route follows the parent's own address to its caller" \
-	"$( MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null 2>&1 ; AgentsToolsRunRoute "$2"' _ "$rigInclude" "$rigSpawned/kid-route/kid-route.spawn.md" 2> /dev/null )" \
+	"$( MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null 2>&1 ; AgentsToolsRunRoute "$2"' _ "$rigRouteInclude" "$rigSpawned/kid-route/kid-route.spawn.md" 2> /dev/null )" \
 	"caller-s:magic-coordinator"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SPAWN SESSION PARENT CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
-	echo "  fix:  the parent's watch and its close, in AgentsTools.SpawnSandbox.decl.include" >&2
+	echo "  fix:  the parent's watch and its close, in AgentsTools.SpawnSessionParent.decl.include" >&2
 	exit 1
 fi
 printf 'SPAWN_SESSION_PARENT: OK (%d assertions, offline)\n' "$rigPasses"

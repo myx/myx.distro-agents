@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OrphanAsks.decl.include -- the orphan ask: an open ask that no live run can answer. Its one test, which --supervise-scan

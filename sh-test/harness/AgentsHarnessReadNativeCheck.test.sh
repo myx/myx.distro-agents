@@ -33,9 +33,9 @@ printf 'alpha\nbeta\ngamma\n' > "$rigTmp/source/fix/a.txt"
 ## 1500 lines, under the 2000-line default, so only the byte cap can cut them. Under the cap raw, over it once each line carries its number: a line of cap/1500 - 6 bytes.
 . "$rigHere/harness/AgentsHarnessReadCap.exec.include" || rigRefuse "the read cap of the package is missing: sh-lib/harness/AgentsHarnessReadCap.exec.include"
 rigCap="${MDAT_READ_CAP_BYTES:-$agentsReadCapMcp}"
-LC_ALL=C awk -v capBytes="$rigCap" 'BEGIN { widthBytes = int( capBytes / 1500 ) - 6 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", widthBytes, "" ), 1, widthBytes ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
+LC_ALL=C awk -v capBytes="$rigCap" -v widthShift=-6 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessWidthLines.awk" | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
 ## Over the cap raw, numbered or not: a line of cap/1500 + 10 bytes.
-LC_ALL=C awk -v capBytes="$rigCap" 'BEGIN { widthBytes = int( capBytes / 1500 ) + 10 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", widthBytes, "" ), 1, widthBytes ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/raw-over.txt"
+LC_ALL=C awk -v capBytes="$rigCap" -v widthShift=10 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessWidthLines.awk" | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/raw-over.txt"
 [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) ))" -lt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) + 7 * 1500 ))" -gt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/raw-over.txt" ) ))" -gt "$rigCap" ] || rigRefuse "the fixtures are not sized around the cap $rigCap"
 ## Over the 2000-line default and far under the byte cap.
 awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 3000 ; lineNo++ ) print "x" ; }' > "$rigTmp/source/fix/lines-over.txt"
@@ -193,16 +193,7 @@ rigAssert "control: the notebook read is not refused" "$( rigIsError "$rigText" 
 rigAssert "both cell types, both sources and the output text are present" \
 	"$( rigHas "$rigText" code )$( rigHas "$rigText" markdown )$( rigHas "$rigText" RIGNBCODE )$( rigHas "$rigText" RIGNBMARK )$( rigHas "$rigText" RIGNBOUT )" "yesyesyesyesyes"
 ## A cat -n prefix is stripped first, so a line number is never taken for a cell number.
-rigCells="$( printf '%s\n' "$rigText" | LC_ALL=C awk '
-	{ sub( /^ *[0-9]+\t/, "" ) ; cellText = cellText "\n" $0 ; }
-	END {
-		codeAt = index( cellText, "RIGNBCODE" ) ; outAt = index( cellText, "RIGNBOUT" ) ; markAt = index( cellText, "RIGNBMARK" )
-		firstCell = codeAt > 0 && substr( cellText, 1, codeAt - 1 ) ~ /(^|[^0-9])1([^0-9]|$)/
-		secondFrom = ( outAt > codeAt ) ? outAt : codeAt
-		secondCell = codeAt > 0 && outAt > 0 && markAt > secondFrom && substr( cellText, secondFrom, markAt - secondFrom ) ~ /(^|[^0-9])2([^0-9]|$)/
-		printf "%s %s", ( firstCell ? "yes" : "no" ), ( secondCell ? "yes" : "no" ) ;
-	}
-' )"
+rigCells="$( printf '%s\n' "$rigText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessReadNativeCells.awk" )"
 rigAssert "cell 1 is numbered before its source" "${rigCells% *}" "yes"
 rigAssert "cell 2 is numbered after cell 1 and before its own source" "${rigCells#* }" "yes"
 

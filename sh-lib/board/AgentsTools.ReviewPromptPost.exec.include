@@ -4,12 +4,10 @@
 ## AgentsTools.ReviewPromptPost.exec.include -- Asks a person reviewer once, for a handback; never fails the handback.
 ## Sourced by the handback branch of AgentsToolsReviewFlowReviewOp, inside a function, with: who handed back, item file name, its spawn id, outcome line (may be empty)
 
-local rpWho="$1" rpItem="${2%.md}" rpSpawn="${3:-}" rpOutcome="${4:-}" rpPath rpRecord="" rpLine rpTask rpName rpNames="" rpTaskText rpCow="" rpThread="" rpSessionText="" rpDescription="" rpFieldLine rpFirst
+local rpWho="$1" rpItem="${2%.md}" rpSpawn="${3:-}" rpOutcome="${4:-}" rpPath rpRecord="" rpLine rpTask rpName rpNames="" rpTaskText rpCow="" rpThread="" rpSessionText="" rpDescription="" rpFieldLine rpFirst=""
 local rpBody rpOut rpChannel="" rpTs="" rpAddressees="" rpAsking rpId rpDeliverablesText="" rpDeliverable
-type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 rpPath="$( AgentsToolsItemDecisions "$rpItem" )" || return 0
 ## A console `user-<account>` is asked as the human-owner is.
-type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
 case "$( AgentsToolsItemReviewer "$rpPath" )" in
 	human-owner|user-?*) ;;
 	*) return 0 ;;
@@ -19,7 +17,6 @@ rpTask="$( AgentsToolsTaskText "$rpPath" )"
 for rpName in "$( AgentsToolsTaskTextValue "$rpTask" item )" "$( AgentsToolsTaskTextValue "$rpTask" dispatch )" ; do
 	[ -z "$rpName" ] || rpNames="$rpNames${rpNames:+ · }\`$rpName\`"
 done
-type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 rpTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$rpTask" title )" ASKP_F_task_names="$rpNames" \
 	ASKP_F_task_text="$( AgentsToolsTaskTextValue "$rpTask" text )" AgentsToolsReviewFlowReviewPromptFill block "Lines/task" 2> /dev/null )" || rpTaskText=""
 ## The session that handed back: its short id, its thread, and what its spawn said it is for.
@@ -27,7 +24,6 @@ type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-
 AgentsToolsSessionStoreSessionRunRecordInto rpRecord "${rpSpawn:-none}" || :
 [ -f "$rpRecord" ] || rpRecord=""
 ## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
-rpCow="" ; rpThread="" ; rpDescription="" ; rpFirst=""
 if [ -n "$rpRecord" ] ; then
 	while IFS= read -r rpFieldLine || [ -n "$rpFieldLine" ] ; do
 		if [ -z "$rpFirst" ] ; then [ "$rpFieldLine" = "---" ] || break ; rpFirst=1 ; continue ; fi
@@ -89,7 +85,6 @@ if [ -z "$rpId" ] ; then
 	return 0
 fi
 ## Its template's click answers; only his own click answers.
-type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 AgentsToolsAskPostReact "$rpWho" "$rpChannel:$rpTs" bot add $( AgentsToolsReviewFlowReviewPromptFill reactions 2> /dev/null )
 ## The prompt joins the Wait of the session that handed back, where its answer arrives.
 [ -z "$rpSpawn" ] || AgentsToolsReviewFlow --intern-op-wait-for-input "$rpWho" --wait-add --wait-session-id "$rpSpawn" --wait-source "ask:$rpId" > /dev/null 2>&1 \

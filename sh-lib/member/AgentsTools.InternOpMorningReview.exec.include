@@ -17,10 +17,9 @@
 ## line), 1 none.
 ##
 
-## Where an inbox item lives.
+type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; }
 
 ## Prints the path of <member>'s own morning-review cut-off record.
-type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; }
 AgentsToolsMorningReviewStatePath(){ ## member
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 	AgentsToolsInboxPlaceNotePath "$1" note-20261008T000000Z-morning-review-state.md
@@ -32,12 +31,7 @@ AgentsToolsMorningReviewStoredTs(){ ## member
 	local storedTarget storedTs
 	storedTarget="$( AgentsToolsMorningReviewStatePath "$1" )"
 	[ -f "$storedTarget" ] || return 3
-	storedTs="$( LC_ALL=C awk '
-		NR == 1 && $0 == "---" { inFm = 1 ; sawFm = 1 ; next ; }
-		inFm && $0 == "---" { inFm = 0 ; closedFlag = 1 ; exit ; }
-		inFm && index($0, "last_reviewed_ts:") == 1 { reviewedTs = substr($0, 18) ; gsub(/^[ \t]+|[ \t]+$/, "", reviewedTs) ; }
-		END { if (!sawFm || !closedFlag) exit 1 ; if (reviewedTs == "") exit 3 ; print reviewedTs ; }
-	' "$storedTarget" )" || return $?
+	storedTs="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMorningReviewStoredTs.awk" "$storedTarget" )" || return $?
 	case "$storedTs" in
 		''|*[!0-9]*) return 1 ;;
 	esac
@@ -57,6 +51,8 @@ case "$1" in
 	--intern-op-morning-review-input-scan)
 		shift
 		local mrMember="${1:-}" mrContext="--intern-op-morning-review-input-scan" mrBoardRoot=""
+		local mrDefaultDays=7 mrSampleCap=3 mrFilesCap=20 mrPartial="" mrSourcesRead=0 mrNow mrSince="" mrSinceFrom="" mrStoredRc=0 mrState mrFile mrN mrCounts="" mrShapeFiles=() mrFileItems
+		local mrEndedFile="" mrRegistryText="" mrRunsFile="" mrRunRecord mrRunRecords=() mrSinceLocal="" mrListed="" mrChanged="" mrChangedN=0 mrFilesListed="false"
 		shift || :
 		if [ "${1:-}" = "--context" ] && [ -n "${2:-}" ] ; then mrContext="$2" ; shift 2 ; fi
 		if [ -z "$mrMember" ] || [ $# -gt 0 ] ; then
@@ -73,14 +69,11 @@ case "$1" in
 				set +e ; return 1
 			;;
 		esac
-		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 		AgentsToolsBoardStatesRootInto mrBoardRoot
 		if [ -z "$mrBoardRoot" ] || [ ! -d "$mrBoardRoot" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $mrContext: no board to read -- MDAT_DATA_ROOT is not set or has no board/" >&2
 			set +e ; return 1
 		fi
-		local mrDefaultDays=7 mrSampleCap=3 mrFilesCap=20
-		local mrPartial="" mrSourcesRead=0 mrNow mrSince="" mrSinceFrom="" mrStoredRc=0
 		mrNow="$( date +%s )"
 
 		## The cut-off: this caller's own, else the default window.
@@ -100,10 +93,9 @@ case "$1" in
 
 		## State shape: live counts, then the sample.
 		printf '\n## state shape\n\n'
-		local mrState mrFile mrN mrCounts="" mrShapeFiles=()
 		for mrState in $agentsBoardStates ; do
 			mrN=0
-			local mrFileItems ; AgentsToolsBoardStatesItemsInto mrFileItems "" "$mrState"
+			AgentsToolsBoardStatesItemsInto mrFileItems "" "$mrState"
 			for mrFile in ${mrFileItems[@]+"${mrFileItems[@]}"} ; do
 				[ -f "$mrFile" ] || continue
 				mrN=$(( mrN + 1 ))
@@ -113,7 +105,6 @@ case "$1" in
 		done
 		printf 'counts: %s\n\n' "$mrCounts"
 		## Sessions the spawned-sessions registry knows and holds none live (as advance reads them).
-		local mrEndedFile="" mrRegistryText=""
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrEndedFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-ended.XXXXXX" )" || :
 		type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 		if [ -n "$mrEndedFile" ] ; then
@@ -125,17 +116,13 @@ case "$1" in
 					mrPartial="$mrPartial**NOTE:** partial -- the spawned-sessions registry could not be read, so running-session-ended is not checked"$'\n'
 				;;
 				*)
-					printf '%s\n' "$mrRegistryText" | awk '
-						NF == 13 { seenMap[$2] = 1 ; if ($12 == "running" || $13 == "waiting") liveMap[$2] = 1 ; }
-						END { for (sessionId in seenMap) if (!(sessionId in liveMap) && sessionId != "-") print sessionId ; }
-					' > "$mrEndedFile"
+					printf '%s\n' "$mrRegistryText" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMorningReviewEndedSessions.awk" > "$mrEndedFile"
 				;;
 			esac
 		else
 			mrPartial="$mrPartial**NOTE:** partial -- the spawned-sessions registry could not be read, so running-session-ended is not checked"$'\n'
 		fi
 		## The runs with a spawn record here: an item in review that names no reviewer falls to where its run reports to.
-		local mrRunsFile="" mrRunRecord mrRunRecords=()
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 		AgentsToolsSpawnedAllRecordsInto mrRunRecords
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrRunsFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-runs.XXXXXX" )" || :
@@ -155,15 +142,13 @@ case "$1" in
 
 		## Skillset files changed since the cut-off: names only, newest first.
 		printf '\n## skillset files changed since cutoff\n\n'
-		local mrSinceLocal="" mrListed="" mrChanged="" mrChangedN=0 mrFilesListed="false"
 		if [ -n "$mrSince" ] ; then
 			mrSinceLocal="$( AgentsToolsMorningReviewLocalTime "$mrSince" )"
 			if [ -z "$mrSinceLocal" ] ; then
 				mrPartial="$mrPartial**NOTE:** partial -- the cut-off could not be turned into a local time, so the changed files are not listed"$'\n'
 			elif [ -z "${MDAT_SKILLSET_ROOT:-}" ] || [ ! -d "$MDAT_SKILLSET_ROOT" ] ; then
 				mrPartial="$mrPartial**NOTE:** partial -- no skillset root, so the changed files are not listed"$'\n'
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			elif mrListed="$( DistroAgentsTools --librarian-list-team-files-dates 2>/dev/null )" ; then
+			elif { type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; } && mrListed="$( DistroAgentsTools --librarian-list-team-files-dates 2>/dev/null )" ; then
 				mrChanged="$( printf '%s\n' "$mrListed" | LC_ALL=C awk -v sinceText="$mrSinceLocal" 'length($0) > 21 && substr($0, 1, 19) > sinceText { print substr($0, 22) ; }' )"
 				[ -z "$mrChanged" ] || mrChangedN="$( printf '%s\n' "$mrChanged" | awk 'END { print NR ; }' )"
 				if [ "$mrChangedN" -gt "$mrFilesCap" ] ; then

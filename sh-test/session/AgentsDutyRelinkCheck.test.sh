@@ -142,7 +142,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 			"$RIG_HELD" "$RIG_HELD.spawn.md" "$( date +%s )" "$RIG_HELD" "$RIG_HELD" "$RIG_MEMBER" spawn-started "" "" "" "magic-rig.work-duty.routine.md" )"
 		driveKept(){ ## -- the kept duty session, at the eight characters the supervisor scan prints
 			AgentsToolsSuperviseDutyDown "$MMDAPP" "$( date +%s )" "$driveRow" 2> /dev/null \
-				| LC_ALL=C awk "{ for ( driveAt = 1 ; driveAt <= NF ; driveAt++ ) if ( index( \$( driveAt ), \"kept=\" ) == 1 ) { print substr( \$( driveAt ), 6, 8 ) ; exit ; } ; }"
+				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsKeptSessionShort.awk"
 		}
 		drivePointer(){ ## -- the kept duty session as the tooling stored it, its own line
 			local driveLine=""

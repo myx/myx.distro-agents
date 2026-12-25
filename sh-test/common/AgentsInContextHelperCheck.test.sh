@@ -31,8 +31,8 @@ rigAssert(){
 	fi
 }
 
-mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsInContextHelperCheck.XXXXXX" )" || exit 1
+. "$rigHere/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsInContextHelperCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The helpers this package calls in context, and the include that defines each.
@@ -49,26 +49,7 @@ AgentsContextFrontTablePrefixed	sh-lib/harness/AgentsContext.FrontTable.Prefixed
 RIGHELPERS
 
 rigReach(){ ## file, helper, helper's include -- rc 1 where the include is not on the way to the call
-	LC_ALL=C awk -v helperName="$2" -v ownerRel="$3" -v scanFile="$1" '
-		BEGIN {
-			## pass one: a guard at column 0 is in place before any call, wherever it sits in the file
-			while ( ( getline lineBuf < scanFile ) > 0 ) {
-				if ( index( lineBuf, ownerRel ) > 0 && lineBuf ~ /^(type|\.) / ) fileScope = 1
-			}
-			close( scanFile )
-		}
-		/^[A-Za-z_][A-Za-z0-9_]*\(\)/ { fnLine = NR ; fnGuard = 0 ; }
-		{ if ( index( $0, ownerRel ) > 0 && $0 !~ /^[ \t]*#/ ) { if ( lineBuf ~ /^(type|\.) / ) { } ; if ( $0 ~ /^[ \t]+\. / || $0 ~ /^[ \t]+type / ) fnGuard = 1 ; } ; }
-		/^[ \t]*#/ { next ; }
-		{
-			lineText = $0
-			while ( match( lineText, "[A-Za-z_][A-Za-z0-9_]*" ) > 0 ) {
-				wordName = substr( lineText, RSTART, RLENGTH ) ; lineText = substr( lineText, RSTART + RLENGTH )
-				if ( wordName != helperName ) continue
-				if ( fileScope || fnGuard || fnLine == 0 ) next
-				print NR ; exit 1
-			}
-		}' "$1"
+	LC_ALL=C awk -v helperName="$2" -v ownerRel="$3" -v scanFile="$1" -f "$rigHere/sh-test/common/AgentsInContextHelperReach.awk" "$1"
 }
 
 : > "$rigTmp/missing.tsv"
@@ -105,23 +86,7 @@ done > "$rigTmp/defines.tsv"
 LC_ALL=C cut -f2 "$rigHelpers" | LC_ALL=C sort -u | while IFS= read -r rigOwnerRel ; do
 	rigOwnerFile="$rigHere/$rigOwnerRel"
 	[ -f "$rigOwnerFile" ] || continue
-	LC_ALL=C awk -F'\t' -v ownerFile="$rigOwnerFile" -v ownerRel="$rigOwnerRel" -v defineFile="$rigTmp/defines.tsv" -v gapFile="$rigTmp/helperGaps.tsv" '
-		BEGIN { while ( ( getline lineBuf < defineFile ) > 0 ) { split( lineBuf, partList, "\t" ) ; if ( partList[1] != "" ) { if ( partList[1] in ownerMap ) ownerMap[partList[1]] = "AMBIGUOUS" ; else ownerMap[partList[1]] = partList[2] ; } ; } ; fnLine = 0 ; fileScope = 0 ; }
-		/^[A-Za-z_][A-Za-z0-9_]*\(\)/ { fnLine = NR ; }
-		{ wholeText = wholeText "\n" $0 ; }
-		END {
-			while ( ( getline lineBuf < ownerFile ) > 0 ) {
-				if ( lineBuf ~ /^[ \t]*#/ ) continue
-				while ( match( lineBuf, /[A-Za-z_][A-Za-z0-9_]*/ ) ) {
-					wordName = substr( lineBuf, RSTART, RLENGTH ) ; wordBefore = ( RSTART > 1 ) ? substr( lineBuf, RSTART - 1, 1 ) : "" ; wordAfter = substr( lineBuf, RSTART + RLENGTH, 2 ) ; lineBuf = substr( lineBuf, RSTART + RLENGTH )
-					## a word of a path names a file, not a call
-					if ( wordBefore == "/" || wordBefore == "." || wordAfter ~ /^\.[A-Za-z]/ ) continue
-					if ( !( wordName in ownerMap ) ) continue
-					if ( ownerMap[wordName] == "AMBIGUOUS" || ownerMap[wordName] == ownerRel ) continue
-					if ( index( wholeText, ownerMap[wordName] ) == 0 ) print ownerRel "\t" wordName "\t" ownerMap[wordName] >> gapFile
-				}
-			}
-		}' "$rigOwnerFile"
+	LC_ALL=C awk -F'\t' -v ownerFile="$rigOwnerFile" -v ownerRel="$rigOwnerRel" -v defineFile="$rigTmp/defines.tsv" -v gapFile="$rigTmp/helperGaps.tsv" -f "$rigHere/sh-test/common/AgentsInContextHelperGaps.awk" "$rigOwnerFile"
 done
 LC_ALL=C sort -u -o "$rigTmp/helperGaps.tsv" "$rigTmp/helperGaps.tsv"
 rigGaps="$( wc -l < "$rigTmp/helperGaps.tsv" | tr -d ' ' )"

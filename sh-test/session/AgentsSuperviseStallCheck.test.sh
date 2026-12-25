@@ -97,7 +97,6 @@ rigScan(){ ## extra NAME=value words...
 }
 rigKind(){ printf '%s\n' "$rigOut" | awk -v wantKind="$1" '$1 == wantKind' ; }   ## kind -- its lines
 rigKindHas(){ rigKind "$1" | grep -c -F -- "$2" ; }                    ## kind, text -- lines holding it
-rigStallLine(){ printf '%s\n' "$rigOut" | awk -v wantRun="$1" '$1 == "stall" && $3 == wantRun { print ; exit ; }' ; } ## run id -- its stall line
 rigRunWord(){ printf '%s\n' "$rigOut" | awk -v wantRun="$1" -v wordIndex="$2" '$1 == "run" && $3 == wantRun { print $wordIndex ; exit ; }' ; }
 
 ## THE RIG'S RUNS. A run silent in its Wait for an hour with two items still pending is the stall. Its controls are that
@@ -140,7 +139,7 @@ echo "-- 1. a run waiting past the bound with items pending reads stall --"
 rigOut="$( rigScan )"
 rigAssert "the waiting run with pending items is a stall" "$( rigKindHas stall 'rigstall' )" "1"
 rigAssert "and the line carries its age, its pending count and its item" \
-	"$( rigStallLine rigstall | LC_ALL=C grep -o -e 'age=60m' -e 'pending=2' -e 'plan: Run the checks you touch' | wc -l | LC_ALL=C tr -d ' ' )" "3"
+	"$( printf '%s\n' "$rigOut" | awk -v wantRun=rigstall '$1 == "stall" && $3 == wantRun { print ; exit ; }' | LC_ALL=C grep -o -e 'age=60m' -e 'pending=2' -e 'plan: Run the checks you touch' | wc -l | LC_ALL=C tr -d ' ' )" "3"
 rigAssert "and the run itself still reads as a run, waiting" "$( rigRunWord rigstall 5 )" "waiting"
 
 echo "-- 2. the controls: nothing pending, and inside the bound --"

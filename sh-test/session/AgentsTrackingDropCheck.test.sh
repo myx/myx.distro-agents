@@ -12,9 +12,7 @@
 ## Offline: a Slack-shaped fake curl first on PATH; every tree is this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigFixtures="$rigTest/check-fixtures"
+rigFixtures="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -64,9 +62,6 @@ echo "-- 2. the readers drop what the tooling posted, and keep what is for the r
 rigMessage(){ ## ts, post file -- a Slack message made of a payload of a post: a read of the channel answers it
 	LC_ALL=C sed -e "s/^{\"channel\":\"[A-Z0-9]*\",/{\"ts\":\"$1\",\"user\":\"URIGBOT01\",/" "$2"
 }
-rigPerson(){ ## ts, text
-	printf '{"ts":"%s","user":"URIGFRIEND","text":"%s"}' "$1" "$2"
-}
 rigTracked(){ ## ts, text, kind, session
 	printf '{"ts":"%s","user":"URIGBOT01","text":"%s","metadata":{"event_type":"magic_sender","event_payload":{"sender":"magic-team","tracking":"%s","session":"%s"}}}' "$1" "$2" "$3" "$4"
 }
@@ -80,7 +75,7 @@ printf '{"ok":true,"messages":[%s,%s,%s,%s,%s,%s,%s,%s],"has_more":false}\n' \
 	"$( rigMessage 1792422595.000100 "$rigScn/post.1" )" \
 	"$( rigMessage 1792422595.000200 "$rigScn/post.2" )" \
 	"$( rigMessage 1792422595.000300 "$rigScn/post.3" )" \
-	"$( rigPerson 1792422595.000400 'RIG-PERSON hello @keeper-addr' )" \
+	"$( printf '{"ts":"%s","user":"URIGFRIEND","text":"%s"}' 1792422595.000400 'RIG-PERSON hello @keeper-addr' )" \
 	"$( rigTracked 1792422595.000500 'RIG-START session started by @keeper-addr' session-root rig-away )" \
 	"$( rigTracked 1792422595.000600 'RIG-HAND-AWAY done @keeper-addr' handback rig-away )" \
 	"$( rigTracked 1792422595.000700 'RIG-HAND-HOME done @keeper-addr' handback rig-home )" \

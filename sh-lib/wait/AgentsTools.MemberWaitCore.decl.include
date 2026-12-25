@@ -16,41 +16,6 @@ AgentsToolsMemberWaitCore(){ ## variable, pending id
 	AgentsToolsPendingPathsRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
 }
 
-## What the other sources of a wait read, for the floor to leave to them.
-AgentsToolsMemberWaitCoreCoveredSet(){ ## member, sources...
-	local coverMember="$1" coverSource coverName coverResolved coverRecord coverLine coverChannel coverThread coverList=""
-	shift
-	for coverSource in "$@" ; do
-		case "${coverSource/#slack:client:/slack:}" in
-			slack:*:*:conversation)
-				coverName="${coverSource#slack:}"
-				coverList="$coverList ${coverName%:conversation}"
-			;;
-			slack:*:*) ;;
-			slack:?*)
-				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-				coverResolved="$( AgentsToolsCommsResolveTargetAddress "${coverSource#slack:}" "$coverMember" 2> /dev/null )" || continue
-				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
-				AgentsToolsCommsResolveTargetField coverChannel "$coverResolved" CHANNEL
-				[ -z "$coverChannel" ] || coverList="$coverList $coverChannel"
-			;;
-			ask:*)
-				AgentsToolsMemberWaitCore coverRecord "${coverSource#ask:}"
-				[ -f "$coverRecord" ] || continue
-				coverChannel="" coverThread=""
-				while IFS= read -r coverLine ; do
-					case "$coverLine" in
-						'channel: '*) coverChannel="${coverLine#channel: }" ;;
-						'thread-ts: '*) coverThread="${coverLine#thread-ts: }" ;;
-						'# '*) break ;;
-					esac
-				done < "$coverRecord"
-				[ -z "$coverChannel" ] || [ -z "$coverThread" ] || coverList="$coverList $coverChannel:$coverThread"
-			;;
-		esac
-	done
-	printf '%s\n' "${coverList# }"
-}
 
 
 ## The tooling's own posts out of a rendering file, in place, for a member: a tracking post is no input to it (AgentsTools.TrackingDrop.decl.include).
@@ -80,14 +45,6 @@ AgentsToolsMemberWaitCoreTsNewer(){ ## candidate, floor
 	[ $(( 10#$tsNewerSec * 1000000 + 10#$tsNewerFrac )) -gt $(( 10#$tsFloorSec * 1000000 + 10#$tsFloorFrac )) ]
 }
 
-## Whether a row of the conversations roster, as the DM and mentions probes read it, lists conversation $2 under the user identity.
-AgentsToolsMemberWaitCoreRosterListsUser(){ ## roster, conversation
-	local listsLine
-	while IFS= read -r listsLine ; do
-		case "$listsLine" in "CONV|identity=user|"*"|id=$2|"*) return 0 ;; esac
-	done <<< "$1"
-	return 1
-}
 
 ## A source is skipped inside its own TTL; the TTLs are in MAGIC.md, "The Wait includes".
 
@@ -95,23 +52,6 @@ AgentsToolsMemberWaitCoreRosterListsUser(){ ## roster, conversation
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
 
-## Advances one stored floor, never backward, and only where the stored wait already holds it.
-AgentsToolsMemberWaitCoreFloorAdvance(){ ## session, source (slack:<channel>:<ts>:conversation), ts
-	local advanceFile advanceTmp advanceCurrent=""
-	[ -n "${MMDAPP:-}" ] || return 0
-	case "$1" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	case "$2" in slack:*:conversation) ;; *) return 0 ;; esac
-	case "$3" in ''|*[!0-9.]*) return 0 ;; esac
-	advanceFile="$MMDAPP/.local/agents/sessions/$1/wait/state"
-	[ -f "$advanceFile" ] || return 0
-	advanceCurrent="$( awk -v wantSource="$2" '$1 == "floor" && $2 == wantSource { print $3 ; exit ; }' "$advanceFile" 2> /dev/null )" || :
-	[ -n "$advanceCurrent" ] || return 0
-	AgentsToolsMemberWaitCoreTsNewer "$3" "$advanceCurrent" || return 0
-	advanceTmp="$( mktemp "$advanceFile.XXXXXX" 2> /dev/null )" || return 0
-	awk -v wantSource="$2" -v newTs="$3" '$1 == "floor" && $2 == wantSource { $3 = newTs ; } { print ; }' "$advanceFile" >| "$advanceTmp" 2> /dev/null \
-		&& mv -f "$advanceTmp" "$advanceFile" 2> /dev/null || rm -f "$advanceTmp"
-	return 0
-}
 
 
 AgentsToolsMemberWaitCoreEmpty(){ ## file

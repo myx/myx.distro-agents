@@ -92,8 +92,6 @@ while IFS= read -r rigCandidate ; do
 done <<< "$( AgentsToolsSourceRoots )"
 rigAssert "control: a real source root and a real file in it are there to aim at" "$( [ -d "$rigReal" ] && [ -f "$rigRealFile" ] && printf some || printf none )" some
 mkdir -p "$rigTmp/guard"
-rigDepth="$( printf '%s' "$rigTmp/guard" | awk -F/ '{ print NF - 1 ; }' )"
-rigUp="$( i=0 ; while [ "$i" -lt "$rigDepth" ] ; do printf '../' ; i=$(( i + 1 )) ; done )"
 ## The roots below are a rig's own, so that a copy of a whole folder is small: the function reads them through AgentsToolsSourceRoots.
 mkdir -p "$rigTmp/fake/pkg" ; printf 'one\n' > "$rigTmp/fake/pkg/file"
 ( AgentsToolsSourceRoots(){ printf '%s\n' "$rigTmp/fake" ; } ; AgentsToolsLinkMake "$rigTmp/fake/pkg" "$rigTmp/guard/abs-dir" ) 2> "$rigTmp/guard.err" ; rigRc=$?

@@ -23,8 +23,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyKillRestartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-rigPids=""
-trap 'for rigEach in $rigPids ; do kill -9 "$rigEach" 2> /dev/null ; done ; rm -rf -- "$rigTmp"' EXIT
+trap 'for rigEach in $( cat "$rigTmp/pids" 2> /dev/null ) ; do kill -9 "$rigEach" 2> /dev/null ; done ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigSp="$rigTmp/ws/.local/agents/spawned/rig-sess"
 mkdir -p "$rigWs/.local/agents/schedule" "$rigSp" "$rigTmp/home"
 rigBoardStates "$rigData" running
@@ -45,7 +44,7 @@ rigStartOf(){ ## pid -- when the process began, as the launcher records it
 }
 rigProcess(){ ## prints the pid of a process of this check's own that runs until killed
 	sleep 600 > /dev/null 2>&1 < /dev/null &
-	rigPids="$rigPids $!"
+	printf '%s\n' "$!" >> "$rigTmp/pids"
 	printf '%s\n' "$!"
 }
 rigKill(){ ## pid... -- killed, and waited for until the process is no process of this host
@@ -141,20 +140,18 @@ rigAssert "the step closes a duty record whose run and shell are gone, and says 
 
 echo "-- 5b. the restart is a new run at its armed base: it joins the session and resumes nothing --"
 mkdir -p "$rigWs/.local/agents/schedule/duty-session" && printf 'rig-sess\n' > "$rigWs/.local/agents/schedule/duty-session/magic-coordinator"
-rigRestart(){ ## -- the start the schedule makes of a duty, its tooling call recorded by a stand-in
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_TMP="$rigTmp" MDAT_SPAWN_RESUME="" \
-		bash -c '
-			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			set +e
-			DistroAgentsTools(){ printf "%s|resume-env=%s\n" "$*" "${MDAT_SPAWN_RESUME:-unset}" > "$RIG_TMP/spawn.args" ; return 0 ; }
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
-			AgentsToolsDispatcherScheduleSpawn work-duty.magic-coordinator --session-thread:event-track --routine magic-coordinator.work-duty.routine.md magic-coordinator
-		' > /dev/null 2>&1
-	local restartLeft=50
-	while [ ! -s "$rigTmp/spawn.args" ] && [ "$restartLeft" -gt 0 ] ; do sleep 0.1 ; restartLeft=$(( restartLeft - 1 )) ; done
-}
-rigRestart
+## The start the schedule makes of a duty, its tooling call recorded by a stand-in.
+env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_TMP="$rigTmp" MDAT_SPAWN_RESUME="" \
+	bash -c '
+		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
+		set +e
+		DistroAgentsTools(){ printf "%s|resume-env=%s\n" "$*" "${MDAT_SPAWN_RESUME:-unset}" > "$RIG_TMP/spawn.args" ; return 0 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+		AgentsToolsDispatcherScheduleSpawn work-duty.magic-coordinator --session-thread:event-track --routine magic-coordinator.work-duty.routine.md magic-coordinator
+	' > /dev/null 2>&1
+rigRestartLeft=50
+while [ ! -s "$rigTmp/spawn.args" ] && [ "$rigRestartLeft" -gt 0 ] ; do sleep 0.1 ; rigRestartLeft=$(( rigRestartLeft - 1 )) ; done
 rigAssert "the restart's call joins the duty's session, names the coordinator as its parent, its routine and member, and carries no resume" "$( grep -c -F -e '--spawn-session --join-session rig-sess --parent-member magic-coordinator --session-thread:event-track --routine magic-coordinator.work-duty.routine.md magic-coordinator|resume-env=unset' "$rigTmp/spawn.args" ):$( grep -c -e '--resume' "$rigTmp/spawn.args" || : )" "1:0"
 
 echo "-- 6. the board holders --"
@@ -165,7 +162,7 @@ rigRecord "$rigSp/holdgone.spawn.md" holdgone rig-gone spawn-started "$rigHost" 
 rigRecord "$rigSp/holdnone.spawn.md" holdnone rig-unknown spawn-started "$rigHost" "" ""
 rigKill "$rigDeadRun"
 printf -- '---\ntype: task\nowner: rig-gone\nparticipants: rig-unknown, rig-alive\n---\n\n# rig item\n' | rigStoreItem "$rigData" board running task-rig-held.md
-rigAssert "a holder whose run is gone holds nothing; one that cannot be told, and one that lives, hold" "$( rigFn AgentsToolsBoardItemHandlerolders "$rigData/board/running/task-rig-held.md" | LC_ALL=C tr '\t\n' ' -' | sed 's/^0://' )" "rig-alive holdalive rig-sess-rig-unknown holdnone rig-sess"
+rigAssert "a holder whose run is gone holds nothing; one that cannot be told, and one that lives, hold" "$( rigFn AgentsToolsBoardItemHandlerHolders "$rigData/board/running/task-rig-held.md" | LC_ALL=C tr '\t\n' ' -' | sed 's/^0://' )" "rig-alive holdalive rig-sess-rig-unknown holdnone rig-sess"
 rigKill "$rigLiveRun"
 
 if [ "$rigFailCount" -ne 0 ] ; then

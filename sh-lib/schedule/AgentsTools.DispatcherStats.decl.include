@@ -11,7 +11,7 @@ agentsStatsFormat="myx.distro stats"
 
 ## Derives the store into a folder: full, or the rows of what changed since the folder's runs.index (refresh). Prints nothing.
 AgentsToolsDispatcherStats(){ ## folder, full|refresh
-	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows deriveRec
+	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows deriveRec deriveRc
 	mkdir -p "$deriveDir" "$MMDAPP/.local/temp" 2> /dev/null || return 1
 	deriveRef="$( mktemp "$MMDAPP/.local/temp/mdat-stats-ref.XXXXXX" )" || return 1
 	deriveList="$( mktemp "$MMDAPP/.local/temp/mdat-stats-list.XXXXXX" )" || { rm -f "$deriveRef" ; return 1 ; }
@@ -24,15 +24,14 @@ AgentsToolsDispatcherStats(){ ## folder, full|refresh
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	if [ "$deriveMode" = refresh ] && [ -f "$deriveDir/runs.index" ] ; then
 		## The registry's rows are the candidates: a record is read again when it is newer than the index, as is the record of a run whose token sum was written after it.
-		type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
 		AgentsToolsSessionTokensSessionTokensNewRunsInto deriveNewRuns "$deriveDir/runs.index" "$MMDAPP"
+		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 		deriveChanged="$( { AgentsToolsSessionStoreSpawnedRecords 2> /dev/null | while IFS= read -r deriveRec ; do
 			[ -n "$deriveRec" ] || continue
 			[ ! "$deriveRec" -nt "$deriveDir/runs.index" ] || printf '%s\n' "$deriveRec"
 			done
 			[ -z "$deriveNewRuns" ] || while IFS= read -r deriveRun ; do
 				[ -n "$deriveRun" ] || continue
-				type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 				printf '%s\n' "$( AgentsToolsSessionStorePathsSpawnedRecord "$deriveRun" )"
 			done <<< "$deriveNewRuns" ; } | LC_ALL=C sort -u )"
 		if [ -z "$deriveChanged" ] ; then rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 0 ; fi
@@ -46,7 +45,7 @@ AgentsToolsDispatcherStats(){ ## folder, full|refresh
 	if [ "$deriveMode" = refresh ] ; then
 		## the rows of runs that were not read again stay as they are
 		## The ids travel through the environment: they are one a line, and `-v` refuses a newline in its value.
-		DERIVE_IDS="$( LC_ALL=C cut -f1 "$deriveRows" )" awk -F'\t' 'BEGIN { idCount = split( ENVIRON["DERIVE_IDS"], idParts, "\n" ) ; for ( idNo = 1 ; idNo <= idCount ; idNo++ ) { skipId[idParts[idNo]] = 1 ; } ; } NR > 1 && !( $1 in skipId ) { print ; }' "$deriveDir/runs.index" >> "$deriveRows" \
+		DERIVE_IDS="$( LC_ALL=C cut -f1 "$deriveRows" )" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsKeepRows.awk" "$deriveDir/runs.index" >> "$deriveRows" \
 			|| { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	fi
 	{
@@ -64,16 +63,16 @@ AgentsToolsDispatcherStats(){ ## folder, full|refresh
 	## the index carries the moment the derivation began, so a record changed during it is read again next time
 	touch -r "$deriveRef" "$deriveDir/runs.index.new" 2> /dev/null || :
 	mv -f "$deriveDir/routines.index.new" "$deriveDir/routines.index" && mv -f "$deriveDir/tokens.index.new" "$deriveDir/tokens.index" && mv -f "$deriveDir/runs.index.new" "$deriveDir/runs.index"
-	local deriveRc=$?
+	deriveRc=$?
 	rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens"
 	return "$deriveRc"
 }
 
 ## The store of the workspace, brought up to date (built when it is not there).
 AgentsToolsDispatcherStatsEnsure(){
+	local ensureRows ensureRecords
 	AgentsToolsDispatcherStats "$MMDAPP/.local/agents/stats" refresh || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be brought up to date" >&2 ; return 1 ; }
 	## An index shorter than its source is derived whole: a refresh keeps every old row it does not read again, so a lost row would stay lost.
-	local ensureRows ensureRecords
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	ensureRows="$(( $( wc -l < "$MMDAPP/.local/agents/stats/runs.index" 2> /dev/null || echo 1 ) - 1 ))"
 	ensureRecords="$( AgentsToolsSessionStoreSpawnedRecords | awk 'END { print NR + 0 ; }' )"
@@ -146,8 +145,7 @@ AgentsToolsDispatcherStatsHistory(){ ## the operation, its arguments...
 	AgentsToolsDispatcherStatsDatesCheck "$historyOp" "$historySince" || return 1
 	case "$historyLimit" in ''|*[!0-9]*|0) [ -z "$historyLimit" ] || { echo "$MDSC_CMD: ⛔ ERROR: $historyOp: --limit is a whole number above 0: $historyLimit" >&2 ; return 1 ; } ;; esac
 	AgentsToolsDispatcherStatsEnsure || return 1
-	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | awk -F'\t' -v wantMember="$historyMember" -v wantRoutine="$historyRoutine" -v wantSince="$historySince" -v wantLimit="$historyLimit" '
-		( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantSince == "" || $8 >= wantSince ) { if ( wantLimit != "" && ++takenCount > wantLimit ) { exit ; } print "run\t" $0 ; }'
+	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | awk -F'\t' -v wantMember="$historyMember" -v wantRoutine="$historyRoutine" -v wantSince="$historySince" -v wantLimit="$historyLimit" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsHistoryRows.awk"
 }
 
 ## A date given to a filter is YYYY-MM-DD, or none.
@@ -177,7 +175,7 @@ AgentsToolsDispatcherStatsRoutines(){ ## the operation, [routine]
 ## --token-stats --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]: the tokens summed by the key asked for, a row `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, by key.
 ## --average: the average of a run in whole tokens. --share: two more fields, the share of the `in` tokens in the total of all keys and in the largest, in whole percent. --cache: one field before the shares, the cache-hit in whole percent of the sums. --by session: one row for each session of the runs.
 AgentsToolsDispatcherStatsTokens(){ ## the operation, its arguments...
-	local tokensOp="$1" tokensBy="" tokensSince="" tokensUntil="" tokensMember="" tokensRoutine="" tokensPreset="" tokensCredential="" tokensColumn tokensAverage="" tokensShare="" tokensCache="" tokensRows
+	local tokensOp="$1" tokensBy="" tokensSince="" tokensUntil="" tokensMember="" tokensRoutine="" tokensPreset="" tokensCredential="" tokensColumn tokensAverage="" tokensShare="" tokensCache="" tokensRows tokensWeekday=""
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -193,7 +191,6 @@ AgentsToolsDispatcherStatsTokens(){ ## the operation, its arguments...
 		esac
 	done
 	## `--by weekday` is a distribution over seven bins, all printed: a Sunday with no runs is a fact, not an absence.
-	local tokensWeekday=""
 	case "$tokensBy" in day) tokensColumn=1 ;; member) tokensColumn=2 ;; routine) tokensColumn=3 ;; preset) tokensColumn=4 ;; credential) tokensColumn=5 ;;
 		weekday|hour|session) tokensColumn=1 ; tokensWeekday="$tokensBy" ;;
 		*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: --by is day, weekday, hour, member, routine, preset, credential or session: ${tokensBy:-<nothing>}" >&2 ; return 1 ;;
@@ -203,40 +200,9 @@ AgentsToolsDispatcherStatsTokens(){ ## the operation, its arguments...
 	## A time grouping is rolled from the runs store, which carries the moment each run started; every bin is printed, the empty ones too.
 	tokensRows="$(
 		if [ -n "$tokensWeekday" ] ; then
-			tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v groupBy="$tokensWeekday" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
-				function weekdayOf( dayText,   dayYear, dayMonth, dayDate, dayCentury, dayShort, dayHeld ) {
-					dayYear = substr( dayText, 1, 4 ) + 0 ; dayMonth = substr( dayText, 6, 2 ) + 0 ; dayDate = substr( dayText, 9, 2 ) + 0
-					if ( dayMonth < 3 ) { dayMonth += 12 ; dayYear -= 1 ; }
-					dayShort = dayYear % 100 ; dayCentury = int( dayYear / 100 )
-					dayHeld = ( dayDate + int( 13 * ( dayMonth + 1 ) / 5 ) + dayShort + int( dayShort / 4 ) + int( dayCentury / 4 ) + 5 * dayCentury ) % 7
-					split( "Sat Sun Mon Tue Wed Thu Fri", dayNames, " " )
-					return dayNames[dayHeld + 1]
-				}
-				{
-					runDay = $8 ; runStarted = $6
-					if ( !( ( wantSince == "" || runDay >= wantSince ) && ( wantUntil == "" || runDay <= wantUntil ) && ( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantPreset == "" || $12 == wantPreset ) && ( wantCredential == "" || $13 == wantCredential ) ) ) { next ; }
-					binKey = groupBy == "weekday" ? weekdayOf( runDay ) : ( groupBy == "session" ? $2 : substr( runStarted, 12, 2 ) )
-					binRuns[binKey] += 1 ; binIn[binKey] += $14 + 0 ; binCacheRead[binKey] += $15 + 0 ; binCacheWrite[binKey] += $16 + 0 ; binOut[binKey] += $17 + 0
-				}
-				END {
-					if ( groupBy == "weekday" ) {
-						split( "Mon Tue Wed Thu Fri Sat Sun", dayOrder, " " )
-						for ( binNo = 1 ; binNo <= 7 ; binNo++ ) { binKey = dayOrder[binNo] ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-					} else if ( groupBy == "session" ) {
-						for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-					} else {
-						for ( binNo = 0 ; binNo <= 23 ; binNo++ ) { binKey = sprintf( "%02d", binNo ) ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-					}
-				}' | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t $'\t' -k2,2 ; else cat ; fi }
+			tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v groupBy="$tokensWeekday" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsBins.awk" | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t $'\t' -k2,2 ; else cat ; fi }
 		else
-			tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | awk -F'\t' -v keyColumn="$tokensColumn" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
-				( wantSince == "" || $1 >= wantSince ) && ( wantUntil == "" || ( $1 != "-" && $1 <= wantUntil ) ) && ( wantMember == "" || $2 == wantMember ) && ( wantRoutine == "" || $3 == wantRoutine ) && ( wantPreset == "" || $4 == wantPreset ) && ( wantCredential == "" || $5 == wantCredential ) {
-					binKey = $keyColumn
-					binRuns[binKey] += $6 ; binIn[binKey] += $7 ; binCacheRead[binKey] += $8 ; binCacheWrite[binKey] += $9 ; binOut[binKey] += $10
-				}
-				END {
-					for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-				}' | LC_ALL=C sort -t $'\t' -k2,2
+			tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | awk -F'\t' -v keyColumn="$tokensColumn" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsTokenRows.awk" | LC_ALL=C sort -t $'\t' -k2,2
 		fi
 	)" || return
 	[ -n "$tokensRows" ] || return 0
@@ -244,18 +210,6 @@ AgentsToolsDispatcherStatsTokens(){ ## the operation, its arguments...
 		printf '%s\n' "$tokensRows"
 		return 0
 	fi
-	printf '%s\n' "$tokensRows" | awk -F'\t' -v OFS='\t' -v averageOn="$tokensAverage" -v shareOn="$tokensShare" -v cacheOn="$tokensCache" '
-		{
-			hitPercent[NR] = ( $4 + $5 + $6 > 0 ) ? int( ( ( $5 + 0 ) * 100 + ( $4 + $5 + $6 ) / 2 ) / ( $4 + $5 + $6 ) ) : 0
-			if ( averageOn != "" ) { for ( fieldNo = 4 ; fieldNo <= 7 ; fieldNo++ ) { $fieldNo = ( $3 + 0 > 0 ) ? int( ( $fieldNo + 0 ) / ( $3 + 0 ) ) : 0 ; } ; }
-			rowText[NR] = $0 ; heldIn[NR] = $4 + 0 ; totalIn += $4 ; if ( $4 + 0 > peakIn ) { peakIn = $4 + 0 ; }
-		}
-		END {
-			for ( rowNo = 1 ; rowNo <= NR ; rowNo++ ) {
-				outLine = rowText[rowNo] ; if ( cacheOn != "" ) { outLine = outLine "\t" hitPercent[rowNo] ; }
-				if ( shareOn == "" ) { print outLine ; continue ; }
-				printf "%s\t%d\t%d\n", outLine, ( totalIn > 0 ) ? int( ( heldIn[rowNo] * 100 + totalIn / 2 ) / totalIn ) : 0, ( peakIn > 0 ) ? int( ( heldIn[rowNo] * 100 + peakIn / 2 ) / peakIn ) : 0
-			}
-		}'
+	printf '%s\n' "$tokensRows" | awk -F'\t' -v OFS='\t' -v averageOn="$tokensAverage" -v shareOn="$tokensShare" -v cacheOn="$tokensCache" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsShare.awk"
 }
 

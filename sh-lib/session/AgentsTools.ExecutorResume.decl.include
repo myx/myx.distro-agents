@@ -26,6 +26,7 @@ AgentsToolsExecutorResume(){ ## the operation's arguments
 			;;
 		esac
 	done
+	local executorSeatSession executorSeatCaller executorSeatFounder executorSeatMember
 	type AgentsToolsExecutorSeat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorSeat.decl.include"
 	AgentsToolsExecutorSeat --executor-resume "$resumeSession" || return 1
 	## A DISMISSAL IS THE OWNER'S WORD: the session store's mark, or the schedule's, and no rule undoes it.

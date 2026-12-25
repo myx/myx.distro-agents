@@ -479,7 +479,7 @@ case "$1" in
 			sendIdentity="bot"
 			echo "# $MDSC_CMD --slack-send-message: the team bot is the party of the conversation $sendChannel, so it is posted under the bot." >&2
 		fi
-		if [ "$sendIdentity" = "user" ] && [ -z "$threadTs" ] && [ -n "$outsideOwner" ] && { [ "$sendChannel" = "$outsideOwner" ] || [ "$outsideParty" = "$outsideOwner" ] ; } ; then
+		if [ "$sendIdentity" = "user" ] && [ -z "$threadTs" ] && [ -n "$outsideOwner" ] && { [ "$sendChannel" = "$outsideOwner" ] || [ "$outsideParty" = "$outsideOwner" ] ; } && ! AgentsToolsCommsClientSide "$memberName" ; then
 			sendIdentity="bot"
 			echo "# $MDSC_CMD --slack-send-message: a message to the human-owner goes under the team bot, into his conversation with the bot, never under a member's own account into the persona's direct message with him: sent as the bot." >&2
 		fi
@@ -1142,7 +1142,7 @@ case "$1" in
 		if [ "${MDAT_SEND_ASYNC:-}" = "true" ] && [ -n "$chatRecord" ] && [ -z "$updateTs" ] && [ -n "${threadTs:-}" ] ; then
 			local asyncPid="" asyncDir=""
 			type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.decl.include"
-			AgentsToolsSessionCommsLiveockHolderInto asyncPid "$MMDAPP/.local/agents/comms/lock" || :
+			AgentsToolsSessionCommsLiveLockHolderInto asyncPid "$MMDAPP/.local/agents/comms/lock" || :
 			asyncPid="${asyncPid%% *}"
 			case "$asyncPid" in ''|*[!0-9]*) asyncPid="" ;; esac
 			## Only a thread the chat files already carry is queued; any other is a person's and is posted before returning.

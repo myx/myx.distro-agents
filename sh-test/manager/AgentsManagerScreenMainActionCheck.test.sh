@@ -8,8 +8,11 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
-[ -f "$rigScreen" ] || { echo "⛔ ERROR: the screen is not at the origin: $rigScreen -- refusing to report a result" >&2 ; exit 1 ; }
-rigPython="$( command -v python3 )" || { echo "⛔ ERROR: no python3 on PATH -- refusing to report a result" >&2 ; exit 1 ; }
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+[ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
+rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want

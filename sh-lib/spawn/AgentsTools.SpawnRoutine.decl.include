@@ -32,7 +32,7 @@ AgentsToolsSpawnRoutineDefaultName(){
 
 ## Resolves a --routine selector to exactly one *.routine.md; none or several is refused, naming them.
 AgentsToolsSpawnRoutineResolve(){ ## selector
-	local routineSelector="$1" routineFile routineMatches=() routineMember routineDir
+	local routineSelector="$1" routineFile routineMatches=() routineMember routineDir routineMatch
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	## Every member's folder, a member of another workspace included (AgentsToolsTeamRegistryDirectoryText).
 	while IFS=$'\t' read -r routineMember routineDir ; do
@@ -55,7 +55,6 @@ AgentsToolsSpawnRoutineResolve(){ ## selector
 		;;
 		*)
 			echo "⛔ ERROR: --routine $routineSelector: matches more than one routine file:" >&2
-			local routineMatch
 			for routineMatch in ${routineMatches[@]+"${routineMatches[@]}"} ; do
 				echo "  ${routineMatch##*/}" >&2
 			done
@@ -208,20 +207,19 @@ AgentsToolsSpawnRoutineFrontmatter(){ ## routine file path, [kind routine path]
 
 ## Contract: frontmatter, a listed session kind, executors and maintainers non-empty. Prints the three lines, else rc 1.
 AgentsToolsSpawnRoutineContractCheck(){ ## routine file path
-	local routineFile="$1" routineFirstLine=""
+	local routineFile="$1" routineFirstLine="" routineKind routineKindPath routineExecutors="" routineMaintainers="" routineInvitees="" routineFmLine routineFm
 	{ IFS= read -r routineFirstLine ; } 2> /dev/null < "$routineFile" || :
 	if [ "$routineFirstLine" != "---" ] ; then
 		echo "⛔ ERROR: $routineFile: does not open with a frontmatter block" >&2
 		return 1
 	fi
-	local routineKind="$( AgentsToolsSpawnRoutineKindOwn "$routineFile" )"
+	routineKind="$( AgentsToolsSpawnRoutineKindOwn "$routineFile" )"
 	if ! AgentsToolsSpawnRoutine "$routineKind" > /dev/null ; then
 		echo "⛔ ERROR: $routineFile: requires-session-kind: ${routineKind:-<absent>} is not a session kind of the tooling (coworking or standalone); the key is mandatory and a routine is never started without it" >&2
 		return 1
 	fi
-	local routineKindPath routineExecutors="" routineMaintainers="" routineInvitees="" routineFmLine
 	AgentsToolsSpawnRoutineKindPathInto routineKindPath "$routineFile"
-	local routineFm="$( AgentsToolsSpawnRoutineFrontmatter "$routineFile" "$routineKindPath" )"
+	routineFm="$( AgentsToolsSpawnRoutineFrontmatter "$routineFile" "$routineKindPath" )"
 	## BY KEY, never by position: a routine that sets no `maintainers:` had its `invitees:` line read as maintainers and passed.
 	while IFS= read -r routineFmLine ; do
 		case "$routineFmLine" in
@@ -316,12 +314,12 @@ AgentsToolsSpawnRoutineNearestMember(){ ## word
 
 ## The executors value as a roster, one member a line; rc 1 and one line saying why it names none.
 AgentsToolsSpawnRoutineExecutorsRoster(){ ## executors value
-	local rosterValue="$1" rosterName rosterParams rosterNames="" rosterEntry rosterOut=""
+	local rosterValue="$1" rosterName rosterParams rosterNames="" rosterEntry rosterOut="" rosterEntries
 	rosterValue="${rosterValue#"${rosterValue%%[![:space:]]*}"}" ; rosterValue="${rosterValue%"${rosterValue##*[![:space:]]}"}"
 	case "$rosterValue" in ''|'*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac
 	## Entries from the one parse, so a parenthetical is never part of a name.
 	type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
-	local rosterEntries="$( AgentsToolsRoutineExecutorsParse entries "$rosterValue" )"
+	rosterEntries="$( AgentsToolsRoutineExecutorsParse entries "$rosterValue" )"
 	case "$rosterEntries" in
 		*$'\n'*) ;;
 		*) case "${rosterEntries%%$'\t'*}" in '*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac ;;

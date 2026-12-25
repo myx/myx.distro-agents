@@ -54,9 +54,9 @@ PATH="$rigTmp/bin:$PATH" ; export PATH
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigWs/.local/.agents/$rigMember.agent.env"
-now="$( date +%s )"
-printf '{"ok":true,"messages":[{"ts":"%s.000101","user":"URIGOWNER","text":"RIG-IN-USER-DM"}],"has_more":false}\n' "$(( now + 7 ))" > "$rigScenario/history.DOWNERUSER1.json"
-printf '{"ok":true,"messages":[{"ts":"%s.000101","user":"URIGOWNER","text":"RIG-IN-BOT-DM"}],"has_more":false}\n' "$(( now + 8 ))" > "$rigScenario/history.DOWNERBOT01.json"
+rigNow="$( date +%s )"
+printf '{"ok":true,"messages":[{"ts":"%s.000101","user":"URIGOWNER","text":"RIG-IN-USER-DM"}],"has_more":false}\n' "$(( rigNow + 7 ))" > "$rigScenario/history.DOWNERUSER1.json"
+printf '{"ok":true,"messages":[{"ts":"%s.000101","user":"URIGOWNER","text":"RIG-IN-BOT-DM"}],"has_more":false}\n' "$(( rigNow + 8 ))" > "$rigScenario/history.DOWNERBOT01.json"
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))

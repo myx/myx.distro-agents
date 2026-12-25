@@ -27,20 +27,7 @@ AgentsToolsChildrenIndex(){ ## workspace
 	## A line is `<record path>:parent-spawn-id: <id>`, split at the first such marker;
 	## a record path is listed under spawned/, an id that could name another file is skipped.
 	{ LC_ALL=C grep -H '^parent-spawn-id: ' "$childSpawned"*/*.spawn.md 2>/dev/null || : ; } \
-		| LC_ALL=C awk -v childDir="$childDir" -v childSpawned="$childSpawned" '
-			{
-				markAt = index( $0, ":parent-spawn-id: " )
-				if ( !markAt ) next
-				childFile = substr( $0, 1, markAt - 1 )
-				childParent = substr( $0, markAt + 18 )
-				if ( childParent == "" || childParent == "." || childParent == ".." || index( childParent, "/" ) ) next
-				if ( index( childFile, childSpawned ) == 1 ) childFile = substr( childFile, length( childSpawned ) + 1 )
-				childList = childDir "/" childParent
-				## A list that cannot be opened ends awk non-zero by itself.
-				print childFile >> childList
-				close( childList )
-			}
-		' || {
+		| LC_ALL=C awk -v childDir="$childDir" -v childSpawned="$childSpawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsChildrenIndexLists.awk" || {
 		echo "⛔ ERROR: AgentsToolsChildrenIndex: could not list the children under $childDir" >&2
 		return 1
 	}

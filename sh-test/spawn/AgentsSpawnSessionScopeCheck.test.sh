@@ -88,7 +88,6 @@ rigHeader(){ ## record path, key -- its value, or `-`
 		END { if ( ! fieldFound ) { print "-" ; } ; }
 	' "$1"
 }
-rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$( cat "$rigTmp/last-spawn" 2>/dev/null ).spawn.md" 2> /dev/null | head -1 )"
 
 echo "-- 1. --session-products reaches the record and the index --"
 rigSpawn keeper-myx --session-products camunda,ndls

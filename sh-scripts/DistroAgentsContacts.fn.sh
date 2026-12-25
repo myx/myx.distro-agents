@@ -27,7 +27,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
+	export MMDAPP="$( cd "${0%/*}/../../../.." ; pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -65,7 +65,7 @@ DistroAgentsContactsMoved(){
 }
 
 DistroAgentsContacts(){
-	local MDSC_CMD='DistroAgentsContacts'
+	local MDSC_CMD='DistroAgentsContacts' commonRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
 	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
@@ -109,7 +109,6 @@ DistroAgentsContacts(){
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
-			local commonRc=0
 			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
 			AgentsToolsCommonOptionsCommonRun DistroAgentsContacts DistroAgentsContacts.fn.sh "$@" || commonRc=$?
 			return "$commonRc"

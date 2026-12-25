@@ -19,8 +19,8 @@ rigRefuse(){
 [ -f "$rigWire" ] && [ -f "$rigTools" ] || rigRefuse "the wire or the tool declarations are not at the origin"
 [ -f "$rigMirror" ] || rigRefuse "the MCP mirror is not at the origin: $rigMirror"
 command -v python3 > /dev/null 2>&1 || rigRefuse "no python3 on this machine, which reads the JSON"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsHarnessToolDeclarationsCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsHarnessToolDeclarationsCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 rigPassCount=0 rigFailCount=0

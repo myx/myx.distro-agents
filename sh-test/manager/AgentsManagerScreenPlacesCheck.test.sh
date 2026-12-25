@@ -36,7 +36,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## Five locations no machine has: a built-in one; the workspace the console runs in; a directory that lies inside that workspace, so two locations hold its paths and the longer one wins; a workspace that is not present; one of which nothing is known, not even its path; and two lines that are no row of a location.
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow place .skillset-shared Skillset_Shared directory read-write /rig/home/.claude/skills present no -
 	rigRow place ws-one Ws_One workspace read-write /rig/Workspaces/ws-one present yes 196
@@ -45,7 +45,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow place gone-work Gone_Work workspace read-write /rig/Volumes/gone-work absent no 0
 	rigRow place nowhere@ws-two Nowhere directory - - unknown no -
 	rigRow place short
-} > "$rigF/rows.--manager-place-list"
+} > "$rigFixtureDir/rows.--manager-place-list"
 {
 	rigRow place deep Deep directory read-only /rig/Workspaces/ws-one/source/deep present no -
 	rigRow info declared-by a-project
@@ -59,23 +59,23 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow member keeper-own keeper none source-symlink /rig/Workspaces/ws-one/source/deep/skillset/keeper-own
 	rigRow member stray-one keeper none not-in-registry /rig/Workspaces/ws-one/source/deep/.local/agents/members/stray-one
 	rigRow member far-one keeper elsewhere origin-symlink /rig/Workspaces/ws-one/skillset/far-one
-} > "$rigF/rows.--manager-place-read deep"
+} > "$rigFixtureDir/rows.--manager-place-read deep"
 {
 	rigRow block data Team_Data 2
 	rigRow figure data root Team_Data_Root /rig/Workspaces/ws-one/source/deep/team-data - - -
 	rigRow figure data home Some_Home /rig/Workspaces/ws-one - ok -
-} > "$rigF/rows.--manager-dashboard-read"
-rigRow counters 0 0 0 0 0 0.42 righost > "$rigF/rows"
+} > "$rigFixtureDir/rows.--manager-dashboard-read"
+rigRow counters 0 0 0 0 0 0.42 righost > "$rigFixtureDir/rows"
 ## The commands of the workspace, as the tooling lists those its palette gets: one that runs with the whole terminal, and one that runs unattended.
 {
 	rigRow command 🖥️_Start_Source_Console myx.distro-source terminal
 	rigRow command ⬇️_Pull/Sync_All_Known_Sources myx.distro-source output
-} > "$rigF/rows.--manager-place-command-list ws-one"
+} > "$rigFixtureDir/rows.--manager-place-command-list ws-one"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"

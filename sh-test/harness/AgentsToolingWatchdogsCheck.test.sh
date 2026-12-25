@@ -47,12 +47,7 @@ mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/temp"
 
 ## One function out of a file of the tooling, whole, from its opening line to its closing brace.
 rigLift(){ ## file, function name
-	awk -v wantName="$2" '
-		index( $0, wantName "(){" ) == 1 { inFn = 1 ; }
-		inFn { print ; }
-		inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-		END { if ( seenCount != 1 ) exit 1 ; }
-	' "$1"
+	awk -v fnName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" "$1"
 }
 rigLiftBash="$( rigLift <( rigHarnessCat ) AgentsHarnessToolBash )" || rigRefuse "AgentsHarnessToolBash was not found in $rigHarness"
 ## The tool is a wrapper that runs AgentsHarnessToolBashRun and then waits out a session pause: the run is lifted too.

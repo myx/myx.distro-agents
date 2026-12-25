@@ -8,6 +8,7 @@ case "$1" in
 
 	--rig-model-proxy)
 		shift
+		local rigProxyMode rigProxySource rigProxyPort rigProxyDir rigProxyTokenFile rigProxyToken rigProxyWords=() agentsRigListen=() agentsRigLinkRefuseFd agentsRigLinkRefuseRc agentsRigLinkExplain
 		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		read -r rigProxyMode rigProxySource <<< "$( AgentsToolsTeamDataGateMode )"
 		[ "$rigProxyMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-model-proxy: this operation is for a workspace in rig-client mode, and the mode of this one is ${rigProxyMode:-just-agents}, so it has no rig to reach -- nothing was started" >&2 ; set +e ; return 1 ; }

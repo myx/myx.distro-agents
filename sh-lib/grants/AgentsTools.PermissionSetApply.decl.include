@@ -66,14 +66,15 @@ AgentsToolsPermissionItemEntries(){ ## rows, kind (session|task)
 ## take no entry twice, and its Decisions no second line. A participant's grants are said
 ## in the tracking-thread only by the run that wrote one of them.
 AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
+	local MDSC_CMD='DistroAgentsTools permission-set-apply'
+	local applySetId="${1:-}" applySetBy="${2:-}" applySetFile applySetLine applySetScope="" applySetItem="" applySetSession="" applySetParts="" applySetEntries="" applySetPlaces="" applySetPurposes=""
+	local applySetTime applySetPart applySetRef applySetDir applySetCount=0 applySetAllows="" applySetText="" permEntryTool permEntryTarget applySetHave applySetWrote=0 applySetPath applySetState applySetOld applySetAdd="" applySetOne
 	type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
 	type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
-	local MDSC_CMD='DistroAgentsTools permission-set-apply'
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
-	local applySetId="${1:-}" applySetBy="${2:-}" applySetFile applySetLine applySetScope="" applySetItem="" applySetSession="" applySetParts="" applySetEntries="" applySetPlaces="" applySetPurposes=""
 	if [ -z "$applySetId" ] || [ -z "$applySetBy" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: syntax is <pending-id> <approver>" >&2
 		set +e ; return 1
@@ -94,7 +95,6 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 		esac
 	done < "$applySetFile"
 	[ -n "$applySetEntries" ] || { echo "$MDSC_CMD: ⛔ ERROR: the permission set $applySetId names no entry" >&2 ; set +e ; return 1 ; }
-	local applySetTime applySetPart applySetRef applySetDir applySetCount=0 applySetAllows="" applySetText="" permEntryTool permEntryTarget
 	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 	AgentsToolsParticipantsInto applySetParts "$applySetParts"
 	applySetTime="$( date -u +%Y%m%dT%H%MZ )"
@@ -109,7 +109,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 		for applySetPart in $applySetParts ; do
 			AgentsToolsBareName "$applySetPart" "participant" permission-set-apply 2>/dev/null || continue
 			## The set record this participant has from this request already, where an apply stopped.
-			local applySetHave applySetWrote=0
+			applySetWrote=0
 			applySetRef=""
 			for applySetHave in "$applySetDir"/set-*.md ; do
 				[ -f "$applySetHave" ] || continue
@@ -148,7 +148,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 				applySetCount=$(( applySetCount + 1 ))
 				## The line of this record for this entry, whenever it was stamped: there, it stands.
 				! LC_ALL=C awk -F: -v wantPrefix="$applySetScope:$permEntryTool:$( AgentsToolsPermissionEscape "$permEntryTarget" ):$applySetBy:" -v wantRef="$applySetRef" \
-					'$NF == wantRef && index( $0, wantPrefix ) == 1 { lineFound = 1 ; exit ; } END { exit ! lineFound ; }' "$applySetDir/grants" 2>/dev/null || continue
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionSetGrantFound.awk" "$applySetDir/grants" 2>/dev/null || continue
 				printf '%s:%s:%s:%s:%s:%s\n' "$applySetScope" "$permEntryTool" "$( AgentsToolsPermissionEscape "$permEntryTarget" )" "$applySetBy" "$applySetTime" "$applySetRef" >> "$applySetDir/grants" \
 					|| { echo "$MDSC_CMD: ⛔ ERROR: can't write the set grants for $applySetPart" >&2 ; set +e ; return 1 ; }
 				applySetWrote=$(( applySetWrote + 1 ))
@@ -169,7 +169,6 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 		applySetAllows="${applySetAllows:+$applySetAllows,}$( AgentsToolsPermissionSetApplyItemRow "$permEntryTool" "$( AgentsToolsPermissionEscape "$permEntryTarget" )" "$applySetBy" "$applySetTime" )"
 		applySetText="${applySetText:+$applySetText, }$applySetLine"
 	done <<< "$applySetEntries"
-	local applySetPath applySetState applySetOld applySetAdd="" applySetOne
 	if [ "$applySetScope" = "task" ] && applySetPath="$( AgentsToolsItemDecisions "$applySetItem" )" ; then
 		applySetState="${applySetPath%/*}" ; applySetState="${applySetState##*/}"
 		applySetOld="$( AgentsToolsItemDecisionsField "$applySetPath" access-control | sed 's/, */,/g' )" || :
@@ -179,7 +178,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			case ",$applySetOld," in *",${applySetOne%:*}:"*) continue ;; esac
 			applySetAdd="${applySetAdd:+$applySetAdd,}$applySetOne"
 		done < <( printf '%s\n' "${applySetAllows//,/$'\n'}" )
-				[ -z "$applySetAdd" ] || printf '{ print ; }\n' | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$applySetState" "${applySetPath##*/}" --from-state:"$applySetState" \
+		[ -z "$applySetAdd" ] || printf '{ print ; }\n' | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$applySetState" "${applySetPath##*/}" --from-state:"$applySetState" \
 			--edit-script-from-stdin:awk "--header:upsert:access-control:$( printf '%s' "${applySetOld:+$applySetOld,}$applySetAdd" | sed 's/,/, /g' )" \
 			--context "$MDSC_CMD" --log-verb:updated > /dev/null \
 			|| echo "⚠️ WARNING: $MDSC_CMD: the set is granted, but not written as $applySetItem's access-control, so a later dispatch tracking it does not carry it" >&2
@@ -187,11 +186,11 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	## On the item's Decisions once: the line of this request, there already, is not written again.
 	## A set that names no item -- a session's own calls, asked with no board item to record
 	## them on (--intern-op-escalation-permission-add) -- has no Decisions.
-		[ -z "$applySetItem" ] \
-	|| { applySetPath="$( AgentsToolsItemDecisions "$applySetItem" 2>/dev/null )" && LC_ALL=C awk -v wantId="$applySetId" 'index($0, "permission set approved for the ") && index($0, "(" wantId ")") { lineFound = 1 ; } END { exit ( lineFound ? 0 : 1 ) ; }' "$applySetPath" 2>/dev/null ; } \
-	|| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$applySetBy" "$applySetItem" --kind verdict \
-		--text "permission set approved for the $applySetScope ($applySetParts): $applySetText" --source "$applySetId" \
-		--context "$MDSC_CMD" > /dev/null \
+	[ -z "$applySetItem" ] \
+		|| { applySetPath="$( AgentsToolsItemDecisions "$applySetItem" 2>/dev/null )" && LC_ALL=C awk -v wantId="$applySetId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionSetApprovedLine.awk" "$applySetPath" 2>/dev/null ; } \
+		|| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$applySetBy" "$applySetItem" --kind verdict \
+			--text "permission set approved for the $applySetScope ($applySetParts): $applySetText" --source "$applySetId" \
+			--context "$MDSC_CMD" > /dev/null \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the set is granted, but not recorded on $applySetItem's Decisions" >&2
 	## A session-id was given but nothing was written for it -- an empty or malformed one (the assert at
 	## the top of the session block failed quietly), or every participant's own assert failed: never

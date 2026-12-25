@@ -64,15 +64,15 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## One session that runs, its control thread gone, and the start of that thread failing with a line of output.
-rigS1=11111111-0000-4000-8000-000000000001
+rigSessionOne=11111111-0000-4000-8000-000000000001
 rigRows="$rigTmp/fixture" ; mkdir -p "$rigRows"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
 	rigRow counters 1 0 1 0 1 0.42
 } > "$rigRows/rows"
 rigRow routine daily.routine.md magic-coordinator startable magic-coordinator coworking - Daily_of_Monday - - > "$rigRows/rows.--manager-routine-list"
-rigRow control "$rigS1" not-started - 'its open records are runs of another host, which cannot be watched from here' > "$rigRows/rows.--manager-session-control-start --session-id $rigS1"
+rigRow control "$rigSessionOne" not-started - 'its open records are runs of another host, which cannot be watched from here' > "$rigRows/rows.--manager-session-control-start --session-id $rigSessionOne"
 rigCase(){ ## name -- a fresh rig: a copy of the fixtures, no call noted yet
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
@@ -122,7 +122,7 @@ get s1
 cells keys1 37 1 83
 cells status 39 0 120
 RIGSCRIPT
-rigAssert "control: the session is selected"                 "$( rigVal s1.selected )" "$rigS1"
+rigAssert "control: the session is selected"                 "$( rigVal s1.selected )" "$rigSessionOne"
 rigAssert "the pane's line under its facts is no keys: line" "[$( rigVal keys1 | sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
 rigAssert "control: the status line names k and c"           "$( rigVal status | LC_ALL=C grep -c -E ' k [A-Z][a-z]+ .* c [A-Z][a-z]+' )" 1
 
@@ -248,12 +248,12 @@ rigAssert "control: the root list is drawn all the same"      "$( rigListRows ro
 echo "-- 6. summary mode: a run in Wait shows what it waits on, and for how long --"
 rigCase summary
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 alive '' - - - active
-	rigRow dispatch "$rigS1" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday.'
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow store "$rigS1" store rig-model 1 0 0 1 - - 2026-10-13T02:18:00Z Wait ask:Q12 - - -
-} > "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1"
-cp "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1" "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1 --run"
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 alive '' - - - active
+	rigRow dispatch "$rigSessionOne" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday.'
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow store "$rigSessionOne" store rig-model 1 0 0 1 - - 2026-10-13T02:18:00Z Wait ask:Q12 - - -
+} > "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigSessionOne"
+cp "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigSessionOne" "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigSessionOne --run"
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; printf 'keys ENTER\nwait sessions 30\nkeys DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN DOWN DOWN DOWN\nwait view 30\nturn\nget sumview\nshow sum\n' ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 rigWaitsLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^sum|' | LC_ALL=C grep -F 'waits on' | sed -n 1p | sed -e 's/^sum|//' -e 's/  */ /g' )"
 rigAssert "control: the left window is in summary mode, b"   "$( rigVal sumview.viewMode )" summary
@@ -262,14 +262,14 @@ rigAssert "and for how long"                                   "$( printf '%s' "
 
 echo "-- 7. the raw log, g, shows the time of each of its lines --"
 rigCase rawlog
-cp "$rigTmp/summary/rows.--manager-session-read --session-id $rigS1"* "$MANAGER_SCREEN_RIG/" 2> /dev/null
+cp "$rigTmp/summary/rows.--manager-session-read --session-id $rigSessionOne"* "$MANAGER_SCREEN_RIG/" 2> /dev/null
 ## The run's session log, as the transcript read gives it: a line of the writer, its body, and another line.
 {
-	rigRow source "$rigS1" magic-coordinator log /rig/audit/2026-10/session-20261012T165700Z-magic-coordinator-11111111.log
-	rigRow log "$rigS1" magic-coordinator '2026-10-12T17:05:00Z TOOL Wait mode=continue -> ok'
-	rigRow log "$rigS1" magic-coordinator '> WAIT-RESULT: TIMEOUT'
-	rigRow log "$rigS1" magic-coordinator '2026-10-12T17:09:30Z TOOL SendMessage to=session-current -> ok'
-} > "$MANAGER_SCREEN_RIG/rows.--manager-session-transcript-read --session-id $rigS1 --run --log"
+	rigRow source "$rigSessionOne" magic-coordinator log /rig/audit/2026-10/session-20261012T165700Z-magic-coordinator-11111111.log
+	rigRow log "$rigSessionOne" magic-coordinator '2026-10-12T17:05:00Z TOOL Wait mode=continue -> ok'
+	rigRow log "$rigSessionOne" magic-coordinator '> WAIT-RESULT: TIMEOUT'
+	rigRow log "$rigSessionOne" magic-coordinator '2026-10-12T17:09:30Z TOOL SendMessage to=session-current -> ok'
+} > "$MANAGER_SCREEN_RIG/rows.--manager-session-transcript-read --session-id $rigSessionOne --run --log"
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; printf 'keys ENTER\nwait sessions 30\nkeys DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN DOWN DOWN DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN\nwait view 30\nkeys g\nwait feed 30\nturn\nget raw\nshow rawShown\n' ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 rigRawLine(){ ## fixed text -- the line of the raw log as g shows it that holds the text, its blanks squeezed
 	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rawShown|' | LC_ALL=C grep -F -- "$1" | sed -n 1p | sed -e 's/^rawShown|//' -e 's/  */ /g'

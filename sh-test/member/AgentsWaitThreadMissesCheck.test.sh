@@ -274,7 +274,7 @@ rigSendAs(){ ## flags -- one send to the owner's conversation, its report in err
 printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$rigQuestion" > "$rigScenario/replies.json"
 : > "$rigScenario/is-im" ; : > "$rigScenario/im-peer"
 rigSendAs --identity-bot
-rigAssert "a post under the bot says so" "$( sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" ) $( LC_ALL=C grep -rigMsgOne -e ERROR "$rigTmp/err" | LC_ALL=C cut -c1-250 )" "bot "
+rigAssert "a post under the bot says so" "$( sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" ) $( LC_ALL=C grep -m 1 -e ERROR "$rigTmp/err" | LC_ALL=C cut -c1-250 )" "bot "
 : > "$rigScenario/bot-post-refused"
 rigSendAs --identity-bot
 rigAssert "a post the bot was refused, which went out under the member's own account, says that" "$( sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" )" "user"

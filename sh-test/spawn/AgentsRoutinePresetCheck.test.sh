@@ -63,7 +63,8 @@ presetSettle(){
 	while [ "$settleLeft" -gt 0 ] && [ -n "$( presetRunning )" ] ; do sleep 0.2 ; settleLeft=$(( settleLeft - 1 )) ; done
 }
 presetLeftEnd(){
-	local leftPids="$( presetRunning )"
+	local leftPids
+	leftPids="$( presetRunning )" || leftPids=""
 	[ -z "$leftPids" ] || rigProcSignalWithChildren KILL $leftPids
 	return 0
 }

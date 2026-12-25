@@ -29,13 +29,13 @@ set -u
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
-rigVt="$rigFixtures/manager-screen.vt.stub.py"
+rigVtStub="$rigFixtures/manager-screen.vt.stub.py"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
-[ -f "$rigVt" ] || rigRefuse "the terminal of the screen tests is missing: $rigVt"
+[ -f "$rigVtStub" ] || rigRefuse "the terminal of the screen tests is missing: $rigVtStub"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
 "$rigPython" -I -c 'import curses' 2> /dev/null || rigRefuse "the python3 on PATH has no curses module, so the real screen cannot be started here: $rigPython"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -63,8 +63,8 @@ rigVt(){ ## the emulation, narrow or wide, the steps, then settings of the envir
 	local vtEmulation="$1" ; shift
 	printf '%s\n' "$1" > "$rigTmp/steps" ; shift
 	rm -f "$rigTmp/rig/calls" "$rigTmp/rig/words" "$rigTmp/rig/ended" "$rigTmp/dump.json"
-	rigOut="$( env "$@" MANAGER_SCREEN_VT_EMOJI="$vtEmulation" "$rigPython" -I -B "$rigVt" "$rigScreen" run 120 40 "$rigTmp/dump.json" -- \
-		"$rigPython" -I -B "$rigVt" "$rigScreen" inner "$rigTmp/dump.json" -- --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" < "$rigTmp/steps" 2>&1 )"
+	rigOut="$( env "$@" MANAGER_SCREEN_VT_EMOJI="$vtEmulation" "$rigPython" -I -B "$rigVtStub" "$rigScreen" run 120 40 "$rigTmp/dump.json" -- \
+		"$rigPython" -I -B "$rigVtStub" "$rigScreen" inner "$rigTmp/dump.json" -- --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" < "$rigTmp/steps" 2>&1 )"
 }
 rigClean(){ ## the checks of the run that found a cell of the terminal that is not what the screen drew, as `<step>:<cells>`, or `none`
 	printf '%s\n' "$rigOut" | LC_ALL=C awk -F'=' '/\.differ=/ { checkCount++ ; if ( $2 != "0" ) { sub(/\.differ$/, "", $1) ; badText = badText " " $1 ":" $2 ; } ; } END { print ( checkCount ? ( badText == "" ? "none" : substr(badText, 2) ) : "no-check" ) ; }'
@@ -241,9 +241,7 @@ for rigEmulation in narrow wide ; do
 	rigAssert "$rigEmulation: so no mark of the selection, no line of a frame and no shade of a scroll bar stands anywhere it was not drawn" \
 		"$( printf '%s\n' "$rigOut" | awk -F'=' '/\.(marks|frames|shades)=/ && !/^idle\./ { sumValue += $2 ; } END { print sumValue + 0 ; }' )" "0"
 	rigAssert "$rigEmulation: the bar moved over a menu item by item changes no character, each item the same text at every step, and the look of two items a move, the one it left and the one it came to" \
-		"$( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^m[012]\.item\./ { split($0, kvList, "=") ; split(kvList[1], keyList, ".") ; valueText = kvList[2] ; sub(/@[0-9,]*$/, "", valueText) ; looksText = kvList[2] ; sub(/^.*@/, "", looksText)
-			if ( ( keyList[3] in seenMap ) && seenMap[keyList[3]] != valueText ) { movedCount++ ; } ; seenMap[keyList[3]] = valueText ; lookMap[substr(keyList[1], 2) + 0, keyList[3]] = looksText ; itemSet[keyList[3]] = 1 ; }
-			END { outText = movedCount + 0 ; for ( stepIndex = 1 ; stepIndex <= 2 ; stepIndex++ ) { changedCount = 0 ; for ( itemKey in itemSet ) { if ( lookMap[stepIndex, itemKey] != lookMap[stepIndex - 1, itemKey] ) { changedCount++ ; } ; } ; outText = outText " " changedCount ; } ; print outText ; }' )" "0 2 2"
+		"$( printf '%s\n' "$rigOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenRedrawMenuLooks.awk" )" "0 2 2"
 	rigAssert "$rigEmulation: a quiet tick sends the clock and nothing else: under a hundred bytes a second" \
 		"$( printf '%s\n' "$rigOut" | awk -F'=' '/^idle\.bytes=/ { print ( $2 > 0 && $2 < 300 ) ? "yes" : "no: " $2 ; }' )" "yes"
 done
@@ -323,19 +321,7 @@ buttons d$rigDialog.$rigTab" ; done
 keys \\e"
 done
 rigVt narrow "$( printf '%s\n' "$rigSteps" 'check dialogs' 'keys \x18' 'end end' )" MANAGER_SCREEN_VT_DIALOGS=all
-rigButtons="$( printf '%s\n' "$rigOut" | LC_ALL=C awk '
-	/^d[0-9]+\.[0-9]+\.button\./ { split($0, kvList, "=") ; split(kvList[1], keyList, ".") ; tagName = keyList[1] "." keyList[2] ; valueText = kvList[2] ; sub(/@[0-9,]*$/, "", valueText) ; looksValue = kvList[2] ; sub(/^.*@/, "", looksValue)
-		buttonMap[tagName, keyList[4]] = looksValue ; buttonList[tagName] = buttonList[tagName] " " keyList[4] ; dialogSet[keyList[1]] = 1
-		if ( ( keyList[1], keyList[4] ) in textMap && textMap[keyList[1], keyList[4]] != valueText ) { movedCount++ ; } ; textMap[keyList[1], keyList[4]] = valueText
-		if ( valueText ~ /»/ ) { markMap[tagName]++ ; } ; taggedSet[tagName] = 1 ; }
-	/^d[0-9]+\.[0-9]+\.focus=/ { split($0, kvList, "=") ; split(kvList[1], keyList, ".") ; focusMap[keyList[1] "." keyList[2]] = kvList[2] ; }
-	END {
-		for ( tagName in taggedSet ) { if ( markMap[tagName] + 0 == 0 ) { unmarkedCount++ ; } ; if ( markMap[tagName] + 0 > 1 ) { markedCount++ ; } ; }
-		for ( tagName in buttonList ) { if ( focusMap[tagName] != "None" ) { focusedSet[buttonMap[tagName, focusMap[tagName]]] = 1 ; split(tagName, partList, ".") ; reachedSet[partList[1]] = 1 ; } ; }
-		for ( tagName in buttonList ) { listCount = split(buttonList[tagName], itemList, " ") ; for ( listIndex = 1 ; listIndex <= listCount ; listIndex++ ) { if ( itemList[listIndex] != focusMap[tagName] && ( buttonMap[tagName, itemList[listIndex]] in focusedSet ) ) { lookalikeCount++ ; } ; } ; }
-		looksValue = 0 ; for ( oneKey in focusedSet ) { looksValue++ ; }
-		dialogCount = 0 ; for ( oneKey in dialogSet ) { dialogCount++ ; } ; stepCount = 0 ; for ( oneKey in reachedSet ) { stepCount++ ; }
-		print dialogCount " dialogs, " stepCount " with the keys on a button at a step, " looksValue " look of the keys, " ( lookalikeCount + 0 ) " other buttons in it, " ( movedCount + 0 ) " moved, " ( unmarkedCount + 0 ) " defaults unmarked, " ( markedCount + 0 ) " others marked" ; }' )"
+rigButtons="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenRedrawButtons.awk" )"
 rigAssert "in each of the dialogs, Tab after Tab: one look of the keys, worn by the button that has them and no other; no button moves; one default has its marks and no other (the first button, or the one that cancels while the first is greyed for a required input)" \
 	"$rigButtons" "$rigDialogs dialogs, $rigDialogs with the keys on a button at a step, 1 look of the keys, 0 other buttons in it, 0 moved, 0 defaults unmarked, 0 others marked"
 rigAssert "and nothing of them stays when the last has closed" "$( rigClean )" "none"

@@ -30,29 +30,7 @@ trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 ## The classifier: the call's verbatim sources, counted once each, with the total, the files past the cap, the absent ones the
 ## call did parse, and the present ones it did not. One awk process, no fork a file.
 rigClassify(){ ## trace file, budget, cap, absent names, present names
-	LC_ALL=C awk -v budgetBytes="$2" -v capBytes="$3" -v absentText="$4" -v presentText="$5" '
-		/^[+]+ (\.|source) / {
-			pathName = $0 ; sub(/^[+]+ (\.|source) /, "", pathName) ; gsub(/"/, "", pathName)
-			sub(/^[ \t]+/, "", pathName) ; sub(/[ \t]+$/, "", pathName)
-			if ( pathName == "" || (pathName in seenName) ) next
-			seenName[pathName] = 1
-			sizeBytes = 0
-			while ( (getline recText < pathName) > 0 ) sizeBytes += length(recText) + 1
-			close(pathName)
-			fileName = pathName ; sub(/^.*\//, "", fileName)
-			seenFile[fileName] = 1
-			totalBytes += sizeBytes
-			if ( sizeBytes > capBytes ) overText = overText " " fileName
-		}
-		END {
-			printf "bytes=%d", totalBytes
-			printf " budget=%s", ( totalBytes <= budgetBytes ? "kept" : "over" )
-			printf " over-cap=%d%s", split(overText, tmpList, " "), overText
-			hitCount = 0 ; split(absentText, wantList, " ") ; for ( wantKey in wantList ) if ( wantList[wantKey] != "" && (wantList[wantKey] in seenFile) ) hitCount++
-			printf " parsed-what-it-should-not=%d", hitCount
-			hitCount = 0 ; split(presentText, wantList, " ") ; for ( wantKey in wantList ) if ( wantList[wantKey] == "" || (wantList[wantKey] in seenFile) ) hitCount++
-			printf " parsed-what-it-must=%d", hitCount
-		}' "$1"
+	LC_ALL=C awk -v budgetBytes="$2" -v capBytes="$3" -v absentText="$4" -v presentText="$5" -f "$rigPackage/sh-test/harness/AgentsTraceSourceClassify.awk" "$1"
 }
 
 ## The call: one error-only run, traced. Nothing of it is run besides the dispatch and its refusal.
@@ -90,12 +68,26 @@ rigPathCall(){ ## tool script, store name, budget, arguments...
 		MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" bash -x "$callTool" "$@" ) > /dev/null 2> "$callStore/trace" || :
 	rigClassify "$callStore/trace" "$callBudget" "$rigFileCap" "" ""
 }
-rigSpawnBudget=575000 rigPermissionBudget=190000 rigAskBudget=150000 rigWaitBudget=285000 rigScheduleBudget=185000
+rigSpawnBudget=128000 rigPermissionBudget=128000 rigAskBudget=128000 rigWaitBudget=128000 rigScheduleBudget=128000 rigDutyBudget=128000
 rigSaidSpawn="$( rigPathCall DistroAgentsTools.fn.sh spawn "$rigSpawnBudget" --intern-op-agent-spawn-proxy )" ; echo "  -- start/spawn: $rigSaidSpawn forks=$( rigForksOf "spawn" )"
 rigSaidPermission="$( rigPathCall DistroAgentsTools.fn.sh permission "$rigPermissionBudget" --intern-op-permission-grant-consume )" ; echo "  -- permission gate: $rigSaidPermission forks=$( rigForksOf "permission" )"
 rigSaidAsk="$( rigPathCall DistroAgentsTools.fn.sh ask "$rigAskBudget" --intern-op-pending-reply-collect )" ; echo "  -- ask: $rigSaidAsk forks=$( rigForksOf "ask" )"
 rigSaidWait="$( rigPathCall DistroAgentsSession.fn.sh wait "$rigWaitBudget" --wait-for-input )" ; echo "  -- Wait round: $rigSaidWait forks=$( rigForksOf "wait" )"
 rigSaidSchedule="$( rigPathCall DistroAgentsDispatcher.fn.sh schedule "$rigScheduleBudget" --spawn-prompt )" ; echo "  -- schedule operation: $rigSaidSchedule forks=$( rigForksOf "schedule" )"
+## A REAL START through the proxy, waited, with a stub console that records its brief and a stub curl: the whole start is parsed, where the call above refuses at its top.
+rigStartBudget=128000
+rigStartStore="$rigTmp/store.start"
+mkdir -p "$rigStartStore/ws/.local/.agents" "$rigStartStore/bin" "$rigStartStore/skills/magic-team" "$rigStartStore/skills/keeper-myx" "$rigStartStore/skills/magic-coordinator" || exit 1
+rigBoardStates "$rigStartStore/data" backlog
+cp "$rigPackage/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigStartStore/bin/curl" && chmod +x "$rigStartStore/bin/curl" || exit 1
+printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' 'cat > "$RIG_SCENARIO/brief"' 'printf "📦 PostHandback\n"' 'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigStartStore/ws/DistroAgentsConsole.sh"
+chmod +x "$rigStartStore/ws/DistroAgentsConsole.sh"
+printf '# rig armed\n' | tee "$rigStartStore/skills/keeper-myx/keeper-myx.armed.md" "$rigStartStore/skills/magic-coordinator/magic-coordinator.armed.md" > /dev/null
+printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigStartStore/skills/magic-coordinator/magic-coordinator.basic.md"
+( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigStartStore" PATH="$rigStartStore/bin:$PATH" MMDAPP="$rigStartStore/ws" MDAT_DATA_ROOT="$rigStartStore/data" MDAT_SKILLSET_ROOT="$rigStartStore/skills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigStartStore" \
+	bash -c 'cd "$MMDAPP" && bash -x "$1" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:none --wait --context rig-call-path <<< "rig brief"' rig-start "$rigEntry" ) > "$rigStartStore/out" 2> "$rigStartStore/trace" || :
+rigSaidStart="$( rigClassify "$rigStartStore/trace" "$rigStartBudget" "$rigFileCap" "" "" )" || rigSaidStart="the classifier did not run"
+echo "  -- real start: $rigSaidStart launched=$( [ -s "$rigStartStore/brief" ] && echo yes || echo no )"
 ## A WORK-DUTY ROUND, with the sources its routine declares (magic-coordinator.work-duty.routine.md, wait-sources), one round at timeout 0.
 rigDutyArgs=()
 for rigDutySource in \
@@ -103,7 +95,7 @@ for rigDutySource in \
 	board:backlog board:pending board:running board:review board:blocked board:parked ; do
 	rigDutyArgs+=( --wait-source "$rigDutySource" )
 done
-rigSaidDuty="$( rigPathCall DistroAgentsSession.fn.sh duty 99999999 --wait-for-input --team-member magic-coordinator "${rigDutyArgs[@]}" --wait-timeout 0 )" ; echo "  -- work-duty round: $rigSaidDuty forks=$( rigForksOf "duty" )"
+rigSaidDuty="$( rigPathCall DistroAgentsSession.fn.sh duty "$rigDutyBudget" --wait-for-input --team-member magic-coordinator "${rigDutyArgs[@]}" --wait-timeout 0 )" ; echo "  -- work-duty round: $rigSaidDuty forks=$( rigForksOf "duty" )"
 rigLoadsOf(){ ## store name, include file name -- how many times the traced call sourced that file
 	LC_ALL=C grep -cE "^[+]+ (\.|source) [^ ]*/${2//./[.]}\$" "$rigTmp/store.$1/trace"
 }
@@ -129,14 +121,18 @@ rigAssert "no file it parses is past the ${rigFileCap}-byte cap" "$( rigField "$
 rigAssert "it parses nothing of a member operation, the settings reader, the caller check or the help" "$( rigField "$rigSaid" parsed-what-it-should-not )" "0"
 rigAssert "it parses the front door and the harness context" "$( rigField "$rigSaid" parsed-what-it-must )" "2"
 rigAssert "control: a trace naming a file past the cap reads as a breach" "$( rigField "$rigSaidBreach" over-cap )/$( rigField "$rigSaidBreach" budget )" "1/over"
-rigAssert "the start/spawn path sources no more than ${rigSpawnBudget} bytes in a rig (485,387 in a working workspace)" "$( rigField "$rigSaidSpawn" budget )" "kept"
-rigAssert "the permission gate sources no more than ${rigPermissionBudget} bytes in a rig (161,820 measured)" "$( rigField "$rigSaidPermission" budget )" "kept"
-rigAssert "the ask path sources no more than ${rigAskBudget} bytes in a rig (136,846 measured)" "$( rigField "$rigSaidAsk" budget )" "kept"
-rigAssert "the Wait round sources no more than ${rigWaitBudget} bytes in a rig (211,356 measured)" "$( rigField "$rigSaidWait" budget )" "kept"
+rigAssert "the start/spawn path sources no more than ${rigSpawnBudget} bytes in a rig" "$( rigField "$rigSaidSpawn" budget )" "kept"
+rigAssert "the permission gate sources no more than ${rigPermissionBudget} bytes in a rig" "$( rigField "$rigSaidPermission" budget )" "kept"
+rigAssert "the ask path sources no more than ${rigAskBudget} bytes in a rig" "$( rigField "$rigSaidAsk" budget )" "kept"
+rigAssert "the Wait round sources no more than ${rigWaitBudget} bytes in a rig" "$( rigField "$rigSaidWait" budget )" "kept"
+rigAssert "the real start reached the console, so the row below measures a start and not a refusal" "$( [ -s "$rigStartStore/brief" ] && echo yes || echo no )" "yes"
+rigAssert "the real start sources no more than ${rigStartBudget} bytes in a rig" "$( rigField "$rigSaidStart" budget )" "kept"
+rigAssert "the work-duty Wait round sources no more than ${rigWaitBudget} bytes in a rig" "$( rigField "$rigSaidWork" budget )" "kept"
+rigAssert "the work-duty round sources no more than ${rigDutyBudget} bytes in a rig" "$( rigField "$rigSaidDuty" budget )" "kept"
 rigAssert "no error-only call starts a process of its own" "$( grep -cE '^[+]+ (awk|grep|sed|wc|cut|sort|head|tail|tr|find|cat|date|ps) ' "$rigTmp/trace" )" "0"
 rigAssert "the permission gate and the ask start no process" "$( rigForksOf permission )$( rigForksOf ask )" "00"
 rigAssert "the start/spawn path starts at most the one date it stamps with" "$( rigForksOf spawn )" "1"
-rigAssert "the schedule operation sources no more than ${rigScheduleBudget} bytes in a rig (160,162 measured)" "$( rigField "$rigSaidSchedule" budget )" "kept"
+rigAssert "the schedule operation sources no more than ${rigScheduleBudget} bytes in a rig" "$( rigField "$rigSaidSchedule" budget )" "kept"
 rigAssert "the Wait round and the schedule operation start at most two processes each" "$( [ "$( rigForksOf wait )" -le 2 ] && [ "$( rigForksOf schedule )" -le 2 ] && printf 'yes' || printf 'wait %s schedule %s' "$( rigForksOf wait )" "$( rigForksOf schedule )" )" "yes"
 rigAssert "a work-duty round loads the TTL table once, whatever its number of sources" "$( rigLoadsOf duty AgentsTools.SourceTtl.decl.include )" "1"
 rigAssert "control: the same round loads the Wait's core once" "$( rigLoadsOf duty AgentsTools.MemberWaitCore.decl.include )" "1"

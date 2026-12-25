@@ -67,7 +67,6 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 		guideThread=""
 		[ ! -f "$guideFolder/session.thread" ] || IFS= read -r guideThread < "$guideFolder/session.thread" || :
 	;; esac
-	guideDir="$( MMDAPP="$guideWs" AgentsToolsSessionStorePathsToolsSessionChatDir "${guideSession:-$guideRun}" 2> /dev/null )" || :
 	if [ -n "$guideThread" ] ; then
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		guideOut="$( printf '%s' "$guideBody" | MMDAPP="$guideWs" DistroAgentsTools \
@@ -76,6 +75,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 		printf 'guide\t%s\t%s\t%s\tthread\n' "$guideRun" "$guideMember" "$guideThread"
 		return 0
 	fi
+	guideDir="$( MMDAPP="$guideWs" AgentsToolsSessionStorePathsToolsSessionChatDir "${guideSession:-$guideRun}" 2> /dev/null )" || :
 	[ -n "$guideDir" ] && [ -d "$guideDir" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the run $guideRun has no thread and no session folder to keep a message in" >&2 ; return 1 ; }
 	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	guideKept="$( printf '%s\n' "$guideBody" | AgentsToolsSessionChatAppend "${guideSession:-$guideRun}" magic-coordinator "$guideMember" - - local )" || :

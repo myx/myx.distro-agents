@@ -252,11 +252,11 @@ AgentsToolsRigFlowSessions(){ ## the operation, the options
 		[ -f "$listFile" ] || continue
 		listBody="$( < "$listFile" )" listLast="$( tail -n 1 "${listFile%.md}.log" )" listState="${listLast#* }" listState="${listState%% *}"
 		printf 'remote\t%s\t%s\t%s\t-\t-\n' "$( AgentsToolsRigFlowBodyField "$listBody" offer-id )" "$( AgentsToolsRigFlowBodyField "$listBody" client )" "$listState"
-	done | LC_ALL=C sort -t "$( printf '\t' )" -k2,2
+	done | LC_ALL=C sort -t $'\t' -k2,2
 	for listFile in "$agentsRigFlowRoot"/${listClient:-*}/sessions/*.md ; do
 		[ -f "$listFile" ] || continue
 		listBody="$( < "$listFile" )"
 		listLast="${listFile%/sessions/*}" listLast="${listLast##*/}"
 		printf 'local\t%s\t%s\t%s\t%s\t%s\n' "$( AgentsToolsRigFlowBodyField "$listBody" session-id )" "$listLast" "$( AgentsToolsRigFlowBodyField "$listBody" status )" "$( AgentsToolsRigFlowBodyField "$listBody" member )" "$( AgentsToolsRigFlowBodyField "$listBody" started-at )"
-	done | LC_ALL=C sort -t "$( printf '\t' )" -k2,2
+	done | LC_ALL=C sort -t $'\t' -k2,2
 }

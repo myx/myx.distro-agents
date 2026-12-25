@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitPlan.exec.include -- the sources read shortest check interval first, sorted once before the first round. Dot-sourced by AgentsTools.MemberWaitRun.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
+		for roundPlanSource in $waitSources ; do
+			## The TTL the caller gave the source when it added it, else the kind's own.
+			roundPlanTtl=""
+			case "$waitTtls" in *" $roundPlanSource="*) roundPlanTtl="${waitTtls#* $roundPlanSource=}" ; roundPlanTtl="${roundPlanTtl%% *}" ;; esac
+			[ -n "$roundPlanTtl" ] || AgentsToolsSourceTtl roundPlanTtl "$roundPlanSource"
+			case "$roundPlanTtl" in ''|*[!0-9]*) roundPlanTtl=0 ;; esac
+			roundPlanAt="$roundPlanCount"
+			## A kept source stands after the new one where its interval is longer, or the same and its name later in byte order.
+			while [ "$roundPlanAt" -gt 0 ] && { [ "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" -gt "$roundPlanTtl" ] 2> /dev/null || { [ "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" -eq "$roundPlanTtl" ] 2> /dev/null && [ "${roundPlanNames[$(( roundPlanAt - 1 ))]}" \> "$roundPlanSource" ] ; } ; } ; do
+				roundPlanTtls[$roundPlanAt]="${roundPlanTtls[$(( roundPlanAt - 1 ))]}" ; roundPlanNames[$roundPlanAt]="${roundPlanNames[$(( roundPlanAt - 1 ))]}"
+				roundPlanAt=$(( roundPlanAt - 1 ))
+			done
+			roundPlanTtls[$roundPlanAt]="$roundPlanTtl" ; roundPlanNames[$roundPlanAt]="$roundPlanSource"
+			roundPlanCount=$(( roundPlanCount + 1 ))
+		done
+		waitSources="" ; roundPlanAt=0
+		while [ "$roundPlanAt" -lt "$roundPlanCount" ] ; do
+			waitSources="$waitSources${roundPlanNames[$roundPlanAt]} " ; roundPlanAt=$(( roundPlanAt + 1 ))
+		done
+		return 0

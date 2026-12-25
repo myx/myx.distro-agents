@@ -58,11 +58,7 @@ rigScan(){ ## member -- the work-duty scan of that member
 	rigRun "$rigTool" --intern-op-work-duty-input-scan "$1" --session-id rig-session
 }
 rigSteps(){ ## text -- the open-steps section, from its heading to the next section, no blank line at either end
-	printf '%s\n' "$1" | awk '
-		$0 == "## Open steps of the active epics" { sectionOn = 1 ; }
-		sectionOn && /^## / && $0 != "## Open steps of the active epics" { sectionOn = 0 ; }
-		sectionOn { keptLine[++keptCount] = $0 ; }
-		END { while ( keptCount > 0 && keptLine[keptCount] == "" ) { keptCount-- ; } for ( keptIdx = 1 ; keptIdx <= keptCount ; keptIdx++ ) { print keptLine[keptIdx] ; } ; }'
+	printf '%s\n' "$1" | awk -v sectionHeading="## Open steps of the active epics" -f "$rigTest/member/AgentsWorkDutySectionText.awk"
 }
 rigCount(){ ## text, fixed line -- how many lines are exactly it
 	printf '%s\n' "$1" | grep -c -x -F -- "$2" || :

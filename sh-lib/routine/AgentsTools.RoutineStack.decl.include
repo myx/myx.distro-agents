@@ -50,12 +50,7 @@ AgentsToolsSessionRoutineStackRecord(){ ## session id
 	AgentsToolsSessionStoreSessionRunOwnRecordInto stackOwn "$1" || :
 	for stackRecord in ${stackOwn:+"$stackOwn"} $( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null ) ; do
 		[ -f "$stackRecord" ] || continue
-		stackFrames="$( LC_ALL=C anchorId="$1" awk '
-			NR == 1 { if ( $0 != "---" ) exit 1 ; next ; }
-			$0 == "---" { exit ( recordMine ? 0 : 1 ) ; }
-			index( $0, "session-id: " ) == 1 { if ( substr( $0, 13 ) == ENVIRON["anchorId"] ) { recordMine = 1 ; } ; next ; }
-			recordMine && index( $0, "routine-stack: " ) == 1 { print ; }
-		' "$stackRecord" 2> /dev/null )" || continue
+		stackFrames="$( LC_ALL=C anchorId="$1" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStackOwnLines.awk" "$stackRecord" 2> /dev/null )" || continue
 		[ -z "$stackFrames" ] || { printf '%s\n' "$stackRecord" ; return 0 ; }
 		[ -n "$stackNamed" ] || stackNamed="$stackRecord"
 	done
@@ -74,32 +69,7 @@ AgentsToolsSessionRoutineStackLines(){ ## session id
 ## One run's frame as the supervisor reads it: `<the routine on top><TAB><epoch when it came into force, or -><TAB><frames still open below it><TAB><push and rewind moves that named the routine on top>`. A frame's instant is its last move line's `at:`, else the record's own `started-at`. One awk of the one record and then the package's own ISO reader, so a scan pays two processes for the runs that are live. A record with no frame prints `-` for its routine.
 AgentsToolsRoutineStackFrameRow(){ ## record path
 	local frameText frameTop frameWhen frameOpen frameRepeat frameEpoch
-	frameText="$( LC_ALL=C awk '
-		function instantOf( movedLine,   atPos, instantText ) { atPos = index( movedLine, " at: " ) ; if ( atPos == 0 ) { return "" ; } ; instantText = substr( movedLine, atPos + 5 ) ; sub( / by: .*/, "", instantText ) ; return instantText ; }
-		$0 == "---" { if ( ++dashCount == 2 ) { exit ; } ; next ; }
-		dashCount != 1 { next ; }
-		index( $0, "routine-stack: " ) == 1 { frameRows[++frameCount] = substr( $0, 16 ) ; next ; }
-		index( $0, "started-at: " ) == 1 && startedAt == "" { startedAt = substr( $0, 13 ) ; next ; }
-		index( $0, "routine-stack-" ) == 1 {
-			verbName = $1 ; sub( /:$/, "", verbName ) ; sub( /^routine-stack-/, "", verbName )
-			movedName[++moveCount] = $2 ; movedVerb[moveCount] = verbName ; movedAt[moveCount] = instantOf( $0 )
-		}
-		END {
-			topName = "-" ; openCount = 0
-			for ( frameAt = 1 ; frameAt <= frameCount ; frameAt++ ) {
-				if ( frameRows[frameAt] ~ /:current$/ ) { topName = frameRows[frameAt] ; sub( /:current$/, "", topName ) ; }
-				if ( frameRows[frameAt] ~ /:open$/ ) openCount++
-			}
-			repeatCount = 0 ; whenText = ""
-			for ( moveAt = 1 ; moveAt <= moveCount ; moveAt++ ) {
-				if ( movedName[moveAt] != topName || topName == "-" ) continue
-				if ( movedVerb[moveAt] == "push" || movedVerb[moveAt] == "rewind" ) repeatCount++
-				whenText = movedAt[moveAt]
-			}
-			if ( whenText == "" ) whenText = startedAt
-			printf "%s\t%s\t%d\t%d\n", topName, ( whenText == "" ? "-" : whenText ), openCount, repeatCount
-		}
-	' "$1" 2> /dev/null )"
+	frameText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStackFrameRow.awk" "$1" 2> /dev/null )"
 	case "$frameText" in '') return 0 ;; esac
 	IFS=$'\t' read -r frameTop frameWhen frameOpen frameRepeat <<< "$frameText"
 	frameEpoch="-"
@@ -125,15 +95,7 @@ AgentsToolsBoardAcceptFrameClosed(){ ## item path
 	[ -n "$frameSession" ] || return 0
 	frameLines="$( AgentsToolsSessionRoutineStackLines "$frameSession" | sed -n 's/^routine-stack: //p' )"
 	[ -n "$frameLines" ] || { printf '0\n' ; return 0 ; }
-	frameNew="$( printf '%s\n' "$frameLines" | awk '
-		{ frameRows[NR] = $0 ; }
-		END {
-			for ( rowAt = NR ; rowAt >= 1 ; rowAt-- ) {
-				if ( frameRows[rowAt] ~ /:current$/ ) { sub( /:current$/, ":done", frameRows[rowAt] ) ; break ; }
-			}
-			for ( rowAt = 1 ; rowAt <= NR ; rowAt++ ) { print frameRows[rowAt] ; }
-		}
-	' )"
+	frameNew="$( printf '%s\n' "$frameLines" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStackAcceptClose.awk" )"
 	frameLive="$( printf '%s\n' "$frameNew" | awk '/:(current|open)$/ { liveCount++ ; } END { print liveCount + 0 ; }' )"
 	frameTarget="$( AgentsToolsSessionRoutineStackRecord "$frameSession" )" || frameTarget=""
 	if [ -z "$frameTarget" ] ; then
@@ -156,18 +118,7 @@ AgentsToolsBoardAcceptFrameClosed(){ ## item path
 
 ## The frames and the move line written into a record, in place: the frame lines stay where they are, and the move line goes last, just above the closing line of the frontmatter, so the key of the frames never carries a move.
 AgentsToolsRoutineStackRecordText(){ ## the text of the record on standard input
-	awk '
-		function putFrames(   frameTotal, frameParts, partAt ) {
-			if ( framesPlaced ) { return ; }
-			frameTotal = split( ENVIRON["STACK_FRAMES_NEW"], frameParts, "\n" )
-			for ( partAt = 1 ; partAt <= frameTotal ; partAt++ ) { if ( frameParts[partAt] != "" ) { printf "routine-stack: %s\n", frameParts[partAt] ; } ; }
-			framesPlaced = 1
-		}
-		NR == 1 && $0 == "---" { inFront = 1 ; print ; next ; }
-		inFront && $0 == "---" { putFrames() ; if ( ENVIRON["STACK_MOVE_LINE"] != "" ) { print ENVIRON["STACK_MOVE_LINE"] ; } ; print ; inFront = 0 ; next ; }
-		inFront && index( $0, "routine-stack: " ) == 1 { putFrames() ; next ; }
-		{ print ; }
-	'
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStackRecordText.awk"
 }
 
 ## The five moves `push`, `replace`, `rewind`, `return` and `return-to` change the frames of the calling session's record, record one line of their own, and post it into the session's event-track thread. Nothing is refused for want of authority, but a replace skips the routine in force and so needs a reason, and it alone rewrites the executor's CheckList. The result names the frame's steps and the step the run starts at, and a replace says what it dropped and kept.
@@ -208,29 +159,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	moveLeftName="${moveBefore##*$'\n'}" ; moveLeftName="${moveLeftName#routine-stack: }" ; moveLeftName="${moveLeftName%:*}"
 	moveDepthBefore="$( printf '%s\n' "$moveBefore" | awk 'NF { frameCount++ ; } END { print frameCount + 0 ; }' )"
 	## The frames after the move: push and replace put a routine on top (a push of a frame already open or current returns to it), return and return-to make the named frame current and end every frame above it, rewind leaves every frame. Nothing where the verb is no move or a return names no frame below the top.
-	moveNew="$( AgentsToolsSessionRoutineStackLines "$moveSession" | sed -n 's/^routine-stack: //p' | awk -v verbName="$moveVerb" -v wantName="$moveRoutineName" '
-		function splitFrame( frameLine,   nameText, stateText ) {
-			stateText = frameLine ; sub( /^.*:/, "", stateText ) ; nameText = frameLine ; sub( /:[^:]*$/, "", nameText )
-			frameName[++frameCount] = nameText ; frameState[frameCount] = stateText
-		}
-		function emitFrame( rowAt ) { printf "%s:%s\n", frameName[rowAt], frameState[rowAt] ; }
-		{ if ( $0 != "" ) splitFrame( $0 ) ; }
-		END {
-			if ( verbName == "push" || verbName == "replace" ) {
-				if ( frameCount > 0 ) { frameState[frameCount] = ( verbName == "push" ? "open" : "skipped" ) ; }
-				frameName[++frameCount] = wantName ; frameState[frameCount] = "current"
-			} else if ( verbName == "return" || verbName == "return-to" ) {
-				targetAt = 0
-				for ( frameAt = frameCount - 1 ; frameAt >= 1 ; frameAt-- ) { if ( verbName == "return" || frameName[frameAt] == wantName ) { targetAt = frameAt ; break ; } ; }
-				if ( targetAt == 0 ) { exit 1 ; }
-				for ( frameAt = targetAt + 1 ; frameAt <= frameCount ; frameAt++ ) { if ( frameState[frameAt] != "skipped" ) { frameState[frameAt] = "done" ; } ; }
-				frameState[targetAt] = "current"
-			} else if ( verbName != "rewind" ) {
-				exit 1
-			}
-			for ( frameAt = 1 ; frameAt <= frameCount ; frameAt++ ) { emitFrame( frameAt ) ; }
-		}
-	' )" || :
+	moveNew="$( AgentsToolsSessionRoutineStackLines "$moveSession" | sed -n 's/^routine-stack: //p' | awk -v verbName="$moveVerb" -v wantName="$moveRoutineName" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStackMove.awk" )" || :
 	[ -n "$moveNew" ] || {
 		case "$moveVerb" in
 			return-to) echo "$MDSC_CMD: ⛔ ERROR: --routine-stack return-to: $moveRoutineName is no frame below the routine in force in session $moveSession. Nothing was done." >&2 ;;
@@ -282,17 +211,15 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	fi
 	## A push saves the list the frame it leaves was left with, starts the pushed routine's own list, and adds one pending instruction to return; a rewind reopens its items so its steps run again. A return puts the frame's saved list back.
 	if [ -n "$moveListFile" ] ; then
+		type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
 		case "$moveVerb" in
 			push)
-				type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
 				moveListNote="$( AgentsToolsCheckListPush "$moveListFile" "$moveStepList" "$moveLeftName" "$moveDepthBefore" 2> /dev/null )" || moveListNote=""
 			;;
 			rewind)
-				type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
 				moveListNote="$( AgentsToolsCheckListRewind "$moveListFile" 2> /dev/null )" || moveListNote=""
 			;;
 			return|return-to)
-				type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
 				moveDepthNow="$( printf '%s\n' "$moveNew" | awk '/:current$/ { frameDepth = frameCount + 1 ; } { frameCount++ ; } END { print frameDepth + 0 ; }' )"
 				AgentsToolsCheckListFrameRestore "$moveListFile" "$moveDepthNow" 2> /dev/null || :
 			;;

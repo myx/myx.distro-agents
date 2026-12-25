@@ -68,15 +68,7 @@ rigBound(){ ## scenario name -- the bound the wait inside the call ran to
 	LC_ALL=C grep '"id":2,' "$rigTmp/$1.wire" | LC_ALL=C sed -n 's/.*waited: [0-9]*s of \([0-9]*\)s bound.*/\1/p'
 }
 rigWireShape(){ ## scenario name
-	LC_ALL=C awk '
-		!/^\{"jsonrpc":"2\.0",.*\}$/ { badFlag = 1 ; }
-		/"id":2,/ { doneFlag = 1 ; next ; }
-		/notifications\/progress/ {
-			if ( doneFlag ) { badFlag = 1 ; }
-			valueText = $0 ; sub(/.*"progress":/, "", valueText) ; sub(/[^0-9].*/, "", valueText)
-			if ( valueText + 0 <= lastValue ) { badFlag = 1 ; } ; lastValue = valueText + 0
-		}
-		END { print ( badFlag ? "broken" : "whole" ) ; }' "$rigTmp/$1.wire"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/mcp/AgentsRigProgressWireShape.awk" "$rigTmp/$1.wire"
 }
 
 echo "-- no progressToken: no frame, the safe bound --"

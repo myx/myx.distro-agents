@@ -124,11 +124,9 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	AgentsToolsFileMtime rebuildOwn "$MMDAPP/.local/agents/spawned-sessions.registry" || rebuildOwn=""
 	## THE STORE'S COUNT AS WELL AS ITS STAMP: a record added with an older date than the registry (a restored store, or a rig
-	## modelling a run that failed an hour ago) moves no stamp, so the stamp alone served a registry without it -- the ListAgents
-	## check read no row for a `spawn-failed` record its own store held. One find a rebuild test.
+	## modelling a run that failed an hour ago) moves no stamp, so the stamp alone served a registry without it.
 	## THE COUNT THE LAST REBUILD SAW, NOT THE REGISTRY'S ROWS: the rebuild leaves some records out of its rows (a record with no
-	## tracking name, for one), so comparing the store's count with the registry's rows rebuilt the whole registry on every call --
-	## `--spawns --active` measured 25.5 s at 08:20. The count is written beside the registry by the rebuild that saw it, so equal
+	## tracking name, for one), so comparing the store's count with the registry's rows rebuilt the whole registry on every call. The count is written beside the registry by the rebuild that saw it, so equal
 	## counts mean one registry for one store, and one added record means exactly one rebuild.
 	rebuildRecords="$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | awk 'END { print NR ; }' )"
 	rebuildRows="$( LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null )" || :

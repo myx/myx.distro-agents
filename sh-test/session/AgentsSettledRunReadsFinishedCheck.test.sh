@@ -15,7 +15,6 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
-. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigRegistries="$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 rigControl="$rigPkg/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
@@ -54,19 +53,19 @@ rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 ## own at its top level, read from that same list.
 cat > "$rigTmp/state.sh" <<'RIGSTATE'
 ## spawn id, status, live -- the state the registry derives for one run
-rigA1="$1" rigA2="$2" rigA3="$3" ; set --
+rigFirstArg="$1" rigSecondArg="$2" rigThirdArg="$3" ; set --
 . "$RIG_INCLUDE" || exit 1
-AgentsToolsRunDeriveState "$rigA2" "$rigA3" "$rigA1" "$rigA1"
+AgentsToolsRunDeriveState "$rigSecondArg" "$rigThirdArg" "$rigFirstArg" "$rigFirstArg"
 RIGSTATE
 cat > "$rigTmp/control.sh" <<'RIGCONTROL'
 ## session id -- one tick of the session's own control thread, and the state word it left in control/state
-rigA1="$1" ; set --
-"$RIG_BASH" "$RIG_TOOLS" --intern-session-control --one --session-id "$rigA1" > /dev/null 2>&1
-sed -n 's/^state: //p' "$MMDAPP/.local/agents/sessions/$rigA1/control/state" 2> /dev/null | sed -n '1p'
+rigFirstArg="$1" ; set --
+"$RIG_BASH" "$RIG_TOOLS" --intern-session-control --one --session-id "$rigFirstArg" > /dev/null 2>&1
+sed -n 's/^state: //p' "$MMDAPP/.local/agents/sessions/$rigFirstArg/control/state" 2> /dev/null | sed -n '1p'
 RIGCONTROL
 cat > "$rigTmp/row.sh" <<'RIGROW'
 ## session id -- the state and the usage-limit flag of its session row, as the console's list prints them
-rigA1="$1" ; set --
+rigFirstArg="$1" ; set --
 . "$RIG_INCLUDE" || exit 1
 AgentsToolsRegistrySpawnedSessions > "$RIG_ROWS" || exit 1
 AgentsToolsRegistryMeasureRows "$RIG_ROWS" '' '' 17 '' > /dev/null || exit 1
@@ -78,13 +77,13 @@ printf '%s\n' "$measuredDated" \
 		<( printf '%s\n' "$measuredDated" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) \
 		"$RIG_AGENTS/pending-replies.registry" - \
 	| LC_ALL=C cut -f6- \
-	| awk -F'\t' -v wantText="$rigA1" '$1 == "session" && $2 == wantText { print $4 "|" $13 ; }'
+	| awk -F'\t' -v wantText="$rigFirstArg" '$1 == "session" && $2 == wantText { print $4 "|" $13 ; }'
 RIGROW
 cat > "$rigTmp/notice.sh" <<'RIGNOTICE'
 ## record path -- the end notice of one run, as it was posted
-rigA1="$1" ; set --
+rigFirstArg="$1" ; set --
 . "$RIG_INCLUDE" || exit 1
-AgentsToolsSpawnProxyNoticesEndNotice "$rigA1"
+AgentsToolsSpawnProxyNoticesEndNotice "$rigFirstArg"
 printf '%s' "${agentsSpawnProxyEndNoticeSaid:-}"
 RIGNOTICE
 cat > "$rigTmp/sweep.sh" <<'RIGSWEEP'

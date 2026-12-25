@@ -54,25 +54,7 @@ AgentsToolsManagerTeamDataItems(){ ## store, folder (`-`: the store itself), the
 	[ "${#itemFiles[@]}" -gt 0 ] || return 0
 	## one count of the bytes of them all, and in the same pass the front matter of each; a
 	## name's own whitespace reads `_`, and so does a value's, an absent one `-`
-	itemRows="$( { wc -c -- ${itemFiles[@]+"${itemFiles[@]}"} 2> /dev/null || : ; } | LC_ALL=C awk -v OFS='\t' -v storeName="$1" -v folderName="$2" -v rootPrefix="${3%/}/" '
-		function fieldCell( cellValue ) { gsub( /[ \t]+/, "_", cellValue ) ; return cellValue == "" ? "-" : cellValue ; }
-		function frontRead( filePath,    lineText, lineCount, frontKey ) {
-			split( "", frontMap ) ; lineCount = 0
-			while ( ( getline lineText < filePath ) > 0 ) {
-				lineCount++
-				if ( lineCount == 1 ) { if ( lineText != "---" ) break ; continue ; }
-				if ( lineText == "---" || lineCount > 200 ) break
-				if ( match( lineText, /^(type|status|owner|date):/ ) ) {
-					frontKey = substr( lineText, 1, RLENGTH - 1 ) ; lineText = substr( lineText, RLENGTH + 1 ) ; sub( /^[ \t]+/, "", lineText ) ; sub( /[ \t\r]+$/, "", lineText )
-					if ( !( frontKey in frontMap ) ) frontMap[ frontKey ] = lineText
-				}
-			}
-			close( filePath )
-		}
-		{ byteCount = $1 ; itemName = $0 ; sub( /^[ \t]*[0-9]+[ \t]/, "", itemName ) ; if ( index( itemName, rootPrefix ) != 1 ) next ; frontRead( itemName ) ; itemName = substr( itemName, length( rootPrefix ) + 1 )
-		  gsub( /[ \t]/, "_", itemName ) ; itemStamp = "-" ; if ( match( itemName, /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]/ ) ) itemStamp = substr( itemName, RSTART, RLENGTH )
-		  print itemStamp, "item", storeName, folderName, itemName, byteCount, itemStamp, fieldCell( frontMap[ "type" ] ), fieldCell( frontMap[ "status" ] ), fieldCell( frontMap[ "owner" ] ), fieldCell( frontMap[ "date" ] ) ; }' | LC_ALL=C sort -t $'\t' -k1,1r -k5,5 | LC_ALL=C awk -F'\t' '
-		$1 == "-" { undatedText = undatedText substr( $0, 3 ) "\n" ; next ; } { print substr( $0, index( $0, "\t" ) + 1 ) ; } END { printf "%s", undatedText ; }' )"
+	itemRows="$( { wc -c -- ${itemFiles[@]+"${itemFiles[@]}"} 2> /dev/null || : ; } | LC_ALL=C awk -v OFS='\t' -v storeName="$1" -v folderName="$2" -v rootPrefix="${3%/}/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataItems.awk" | LC_ALL=C sort -t $'\t' -k1,1r -k5,5 | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataUndated.awk" )"
 	return 0
 }
 
@@ -81,10 +63,9 @@ case "$1" in
 	## The items of one store of the team data: its folders and its items, or the items of
 	## one of its folders, or one item's text. Its form is the help entry's.
 	--manager-team-data-read)
-		local readOp="$1" readStore readFolder="" readItem="" readRoot readPath readDir readName readCount readFolders="" readListed=" " itemRows=""
+		local readOp="$1" readStore readFolder="" readItem="" readRoot readPath readDir readName readCount readFolders="" readListed=" " itemRows="" readProcessed="no" readWord readWords=() readLookup=() readFrom readStates=""
 		shift
 		## --include-processed: an inbox's processed items too, wherever it stands among the words.
-		local readProcessed="no" readWord readWords=()
 		for readWord in "$@" ; do
 			if [ "$readWord" = "--include-processed" ] ; then readProcessed="yes" ; else readWords+=( "$readWord" ) ; fi
 		done
@@ -124,7 +105,6 @@ case "$1" in
 				set +e ; return 1
 			fi
 			if [ -n "$readItem" ] ; then
-				local readLookup=() readFrom
 				type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 				while IFS= read -r readFrom ; do
 					readLookup+=( --lookup-folder "$readFrom" )
@@ -168,7 +148,6 @@ case "$1" in
 			readFolders="$readFolders$readName"$'\n'
 		done
 		if [ "$readStore" = "board" ] ; then
-			local readStates=""
 			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 			for readName in $agentsBoardDisplayStates ; do
 				case $'\n'"$readFolders" in
@@ -224,17 +203,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		printf 'store\tcontacts\tpresent\t%s\t%s\n' "$( find "$contactsRoot/organisations" -maxdepth 1 -name '*.md' 2> /dev/null | awk 'END { print NR ; }' )" "$( find "$contactsRoot/persons" -maxdepth 1 -name '*.md' 2> /dev/null | awk 'END { print NR ; }' )"
-		LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" 'function emitRow() { if ( !rowStarted ) return
-				if ( rowKind == "organisation" ) printf "organisation\t%s\t%s\t%s\n", rowId, rowName, rowDomain
-				else printf "contact\t%s\t%s\t%s\t%s\t%s\t%s\n", rowId, ( rowName != "" ? rowName : rowId ), ( orgName != "" ? orgName : "-" ), ( mailText != "" ? mailText : "-" ), ( ownerFlag == "yes" ? "human-owner" : ( tierText != "" ? tierText : ( orgName != "" && orgName != "none" ? "tier-contact" : "-" ) ) ), ( scopeText != "" ? scopeText : "-" ) ; }
-			FNR == 1 { emitRow() ; rowStarted = 1 ; hdrDepth = 0 ; rowId = "" ; rowName = "" ; orgName = "" ; mailText = "" ; tierText = "" ; scopeText = "" ; rowDomain = "" ; ownerFlag = "" ; rowKind = ( index( FILENAME, orgDir ) == 1 ? "organisation" : "contact" ) ; }
-			/^---$/ { hdrDepth++ ; next ; }
-			hdrDepth != 1 { next ; }
-			/^contact-id: / { rowId = substr( $0, 13 ) ; } /^organisation-id: / { rowId = substr( $0, 18 ) ; }
-			/^display-name: / { rowName = substr( $0, 15 ) ; } /^organisation: / { orgName = substr( $0, 15 ) ; }
-			/^email: / { mailText = substr( $0, 8 ) ; } /^tier: / { tierText = substr( $0, 7 ) ; } /^scope-tiers: / { scopeText = substr( $0, 14 ) ; }
-			/^domain: / { rowDomain = substr( $0, 9 ) ; } /^is-owner: / { ownerFlag = substr( $0, 11 ) ; }
-			END { emitRow() ; }' "$contactsRoot/organisations/"*.md "$contactsRoot/persons/"*.md 2> /dev/null
+		LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataContacts.awk" "$contactsRoot/organisations/"*.md "$contactsRoot/persons/"*.md 2> /dev/null
 		return 0
 	;;
 
@@ -253,7 +222,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsRigClientIndex.awk" "$clientsRoot/persons/"*.md "$clientsRoot/rig-clients/"*.md 2> /dev/null \
-			| LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" ; } { rowList[++rowCount] = $0 ; if ( $4 == "revoked" ) revokedCount++ ; } END { print "store", "rig-clients", "present", rowCount + 0, revokedCount + 0 ; for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) print "rigclient" substr( rowList[rowAt], index( rowList[rowAt], "\t" ) ) ; }'
+			| LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataRigClients.awk"
 		return 0
 	;;
 

@@ -8,7 +8,7 @@ case "$1" in
 
 	--intern-rig-https)
 		shift
-		rigSocketPath="/rig/exchange"
+		local rigSocketPath="/rig/exchange"
 		[ "${1:-}" = "--listen" ] && [ -n "${2:-}" ] && [ "${3:-}" = "--rig-name" ] && [ -n "${4:-}" ] || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-rig-https: syntax is --listen <host:port> --rig-name <name> [--path <path>]" >&2
 			set +e ; return 1

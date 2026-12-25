@@ -12,8 +12,7 @@
 ## calls and hands back every time.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
+rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -43,20 +42,20 @@ PATH="$rigTmp/bin:$PATH"
 ## one way out, so this check runs a bounded number of rounds.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
-	'callN=$(( $( cat "$RIG_SCENARIO/calls" 2>/dev/null || printf 0 ) + 1 ))' \
-	'printf "%s" "$callN" > "$RIG_SCENARIO/calls"' \
-	'cat > "$RIG_SCENARIO/brief.$callN"' \
-	'printf "%s\n" "${MDAT_SPAWN_RESUME:-}" > "$RIG_SCENARIO/resume.$callN"' \
-	'printf "%s\n" "$MDAT_SESSION_ID" > "$RIG_SCENARIO/session.$callN"' \
+	'callNo=$(( $( cat "$RIG_SCENARIO/calls" 2>/dev/null || printf 0 ) + 1 ))' \
+	'printf "%s" "$callNo" > "$RIG_SCENARIO/calls"' \
+	'cat > "$RIG_SCENARIO/brief.$callNo"' \
+	'printf "%s\n" "${MDAT_SPAWN_RESUME:-}" > "$RIG_SCENARIO/resume.$callNo"' \
+	'printf "%s\n" "$MDAT_SESSION_ID" > "$RIG_SCENARIO/session.$callNo"' \
 	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'if [ "$callN" = "1" ] && [ -f "$RIG_SCENARIO/takeover" ] ; then' \
+	'if [ "$callNo" = "1" ] && [ -f "$RIG_SCENARIO/takeover" ] ; then' \
 	'	## A later leg of the duty starts under the same session id and writes the one record again: its spawn-id is another.' \
 	'	rigRec="$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" ; rigTry=0' \
 	'	while ! LC_ALL=C grep -q "^supervisor-process: " "$rigRec" 2> /dev/null && [ "$rigTry" -lt 100 ] ; do sleep 0.1 ; rigTry=$(( rigTry + 1 )) ; done' \
 	'	LC_ALL=C sed "s/^spawn-id: .*/spawn-id: rig-later-leg/" "$rigRec" > "$rigRec.rig" && mv -f "$rigRec.rig" "$rigRec"' \
 	'fi' \
-	'if [ "$callN" = "2" ] ; then' \
+	'if [ "$callNo" = "2" ] ; then' \
 	'	mkdir -p "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID"' \
 	'	: > "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/dismissed"' \
 	'fi' > "$rigWs/DistroAgentsConsole.sh"

@@ -38,7 +38,6 @@ tierItemsLog="$tierTmp/items.log"
 tierPassLog="$tierTmp/steps.log"
 tierConfirmLog="$tierTmp/confirm.log"
 mkdir -p "$tierWs/.local" "$tierIncoming"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$tierWs" rigOwnerData="$tierData" rigOwnerHome="$tierTmp/home" rigOwnerSkills="$tierTmp/skills" rigOwnerOrigin="$MDLT_ORIGIN"
 rigOwnerBoardReady || tierRefuse "the board's folders could not be made ready"
 rigOwnerInboxReady magic-coordinator || tierRefuse "the coordinator's inbox could not be made ready"
@@ -111,7 +110,7 @@ tierSpawnedOf(){ ## the key a start names, as its first word -- how many starts 
 }
 ## Moved is read where the pass wrote it: an item lies in the rig's board-running.
 tierMoved(){ local movedFile ; for movedFile in "${tierPending%/pending}/running"/*.md ; do [ ! -f "$movedFile" ] || { printf 'moved' ; return 0 ; } ; done ; printf 'untouched' ; }
-tierPasses(){ [ -f "$tierPassLog" ] && grep -c -x 'spawn-report' "$tierPassLog" || printf '0' ; }
+tierPassRuns(){ [ -f "$tierPassLog" ] && grep -c -x 'spawn-report' "$tierPassLog" || printf '0' ; }
 tierConfirmed(){ ## item file name -- how many confirmations name it
 	[ -f "$tierConfirmLog" ] || { printf '0\n' ; return 0 ; }
 	awk -v wantText="$1" '$0 == wantText { rowCount++ ; } END { print rowCount + 0 ; }' "$tierConfirmLog"
@@ -134,18 +133,18 @@ tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: urgent'
 tierRunLoop
-tierAssert "CONTROL: the held pass ran a step of its own" "$( tierPasses )" "1"
+tierAssert "CONTROL: the held pass ran a step of its own" "$( tierPassRuns )" "1"
 tierAssert "under a hold one pass of the loop starts no approved urgent item, and leaves it in pending" "$( tierSpawnedOf pending.task-20261203T0320Z-a ):$( tierMoved )" "0:untouched"
 tierReset
 tierHold=yes
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
 tierRunLoop
-tierAssert "an important item is not started by a held pass" "$( tierPasses ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:0"
+tierAssert "an important item is not started by a held pass" "$( tierPassRuns ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:0"
 tierReset
 tierHold=no
 tierItem task-20261203T0320Z-a.md 'owner: magic-developer' 'mark: important'
 tierRunLoop
-tierAssert "CONTROL: with no hold the same pass starts that item, so the row above is about the hold" "$( tierPasses ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:1"
+tierAssert "CONTROL: with no hold the same pass starts that item, so the row above is about the hold" "$( tierPassRuns ):$( tierSpawnedOf pending.task-20261203T0320Z-a )" "1:1"
 
 echo "-- 2. under a hold only emergency passes: nothing else starts or leaves pending --"
 tierReset

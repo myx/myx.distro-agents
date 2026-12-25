@@ -43,21 +43,21 @@ AgentsToolsReflectionSweepCutoff(){ ## days
 case "$1" in
 
 	--intern-team-data-reflection-sweep)
+		local opContext="<no --context given>" ctxWanted="" ctxArg callingMember sweepDays=35 sweepCutoff="" sweepPath sweepName sweepNameDate sweepTail
+		local sweepScanned=0 sweepCandidates=() sweepMembers="" sweepSwept=0 sweepKept=0 sweepHealed=0 sweepOut="" sweepKind sweepA sweepB sweepC
+		local sweepSources=() sweepTargets=() sweepHealedPaths=() sweepHealedTemps=() sweepStamp="" sweepDirs="" LF=$'\n' sweepTab=$'\t' sweepHi=0 sweepCommitText
 		shift
-		local opContext="<no --context given>"
-		local ctxWanted="" ctxArg
 		for ctxArg in "$@" ; do
 			if [ -n "$ctxWanted" ] ; then opContext="$ctxArg" ; ctxWanted="" ; continue ; fi
 			[ "$ctxArg" = "--context" ] && ctxWanted="1"
 		done
 
-		local callingMember="$1"
+		callingMember="$1"
 		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: team-data-reflection-sweep: ⛔ ERROR: syntax is <team-member> [--days <N>] [--context <caller-op>]" >&2
 			set +e ; return 1
 		fi
-		local sweepDays=35
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--context)
@@ -89,7 +89,6 @@ case "$1" in
 			set +e ; return 1
 		}
 
-		local sweepCutoff=""
 		sweepCutoff="$( AgentsToolsReflectionSweepCutoff "$sweepDays" )" || :
 		case "$sweepCutoff" in
 			[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;;
@@ -101,8 +100,6 @@ case "$1" in
 
 		## The name filter: a string comparison per file, no process. A name with no date cannot be judged by its name: it is a candidate,
 		## and the awk reads its header.
-		local sweepPath sweepName sweepNameDate sweepTail
-		local sweepScanned=0 sweepCandidates=() sweepMembers=""
 		for sweepPath in "$MDAT_DATA_ROOT"/inboxes/*/incoming/reflection-*.md ; do
 			[ -f "$sweepPath" ] || continue
 			sweepScanned=$(( sweepScanned + 1 ))
@@ -125,9 +122,6 @@ case "$1" in
 			sweepCandidates+=( "$sweepPath" )
 		done
 
-		local sweepSwept=0 sweepKept=0 sweepHealed=0 sweepOut="" sweepKind sweepA sweepB sweepC
-		local sweepSources=() sweepTargets=() sweepHealedPaths=() sweepHealedTemps=() sweepStamp="" sweepDirs=""
-		local LF=$'\n'
 		if [ "${#sweepCandidates[@]}" -gt 0 ] ; then
 			## The same all day, UTC (see the header): the processed-at of a sweep and the date of a healed file.
 			sweepStamp="$( date -u +"%Y-%m-%d 00:00 +0000" )"
@@ -146,7 +140,6 @@ case "$1" in
 				echo "$MDSC_CMD: team-data-reflection-sweep: ⛔ ERROR: the sweep pass failed -- the copies it made are overwritten by the next run, nothing was removed" >&2
 				set +e ; return 1
 			}
-			local sweepTab=$'\t'
 			while IFS="$sweepTab" read -r sweepKind sweepA sweepB sweepC ; do
 				case "$sweepKind" in
 					swept)
@@ -160,7 +153,6 @@ case "$1" in
 				esac
 			done <<< "$sweepOut"
 			## A healed file is the original with its date written: moved over it, one rename each.
-			local sweepHi=0
 			while [ "$sweepHi" -lt "${#sweepHealedPaths[@]}" ] ; do
 				if mv -f -- "${sweepHealedTemps[$sweepHi]}" "${sweepHealedPaths[$sweepHi]}" ; then
 					sweepHealed=$(( sweepHealed + 1 ))
@@ -178,7 +170,7 @@ case "$1" in
 			fi
 			## One commit for the run, by the team-data commit step: it commits what is under the store, warns and never fails on git.
 			if [ "${#sweepTargets[@]}" -gt 0 ] || [ "$sweepHealed" -gt 0 ] ; then
-				local sweepCommitText="reflection-sweep: $sweepSwept discarded after $sweepDays days"
+				sweepCommitText="reflection-sweep: $sweepSwept discarded after $sweepDays days"
 				[ "$sweepHealed" -eq 0 ] || sweepCommitText="$sweepCommitText, $sweepHealed date(s) written"
 				type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 				AgentsToolsTeamDataCommitPaths "$sweepCommitText" \

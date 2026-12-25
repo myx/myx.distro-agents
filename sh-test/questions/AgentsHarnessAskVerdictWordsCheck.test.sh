@@ -34,8 +34,7 @@ for rigNeed in magic-tester magic-developer magic-coordinator ; do
 done
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskVerdictWordsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLivePids=""
@@ -182,12 +181,12 @@ rigAnswered(){ ## the question's ts, the answer's first line
 ## What a read of that request gives, and what its record keeps:
 ## "<verdict line>|<words line>|<how many of the two messages are given>|<record: verdict>|<record: words>|<how many of the two it keeps>".
 rigReadWords(){ ## reading member, pending id, the question's ts
-	local wordsA="${3%.*}.000810 URIGOWNER: # a note / and tell me when done" wordsB="${3%.*}.000820 URIGOWNER: one more thing / # keep a copy"
+	local wordsFirst="${3%.*}.000810 URIGOWNER: # a note / and tell me when done" wordsSecond="${3%.*}.000820 URIGOWNER: one more thing / # keep a copy"
 	rigOp --intern-op-escalation-read "$1" "$2"
 	printf '%s|%s|%s|%s|%s|%s' "$( LC_ALL=C grep -m1 '^VERDICT: ' "$rigTmp/op.out" || printf none )" "$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$rigTmp/op.out" || printf none )" \
-		"$( grep -c -x -F -e "CLARIFICATION: $wordsA" -e "CLARIFICATION: $wordsB" "$rigTmp/op.out" )" \
+		"$( grep -c -x -F -e "CLARIFICATION: $wordsFirst" -e "CLARIFICATION: $wordsSecond" "$rigTmp/op.out" )" \
 		"$( rigField "$2" verdict )" "$( rigField "$2" verdict-text )" \
-		"$( grep -c -x -F -e "- $wordsA" -e "- $wordsB" "$( rigRecordPath "$2" )" )"
+		"$( grep -c -x -F -e "- $wordsFirst" -e "- $wordsSecond" "$( rigRecordPath "$2" )" )"
 }
 rigTsNext=600
 ## kind | answer form | the answer's first word(s) | the verdict

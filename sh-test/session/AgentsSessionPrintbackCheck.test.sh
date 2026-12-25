@@ -100,28 +100,20 @@ rigServer(){ ## wire file, workspace, scenario -- one real server run, its stdin
 }
 rigSend(){ ## json line, id -- write it to the server, wait until that request is answered
 	printf '%s\n' "$1"
-	rigWaitAt=0
+	local rigWaitAt=0
 	while ! LC_ALL=C grep -q "\"id\":$2," "$rigServerWire" 2> /dev/null && [ "$rigWaitAt" -lt 2000 ] ; do
 		sleep 0.1
 		rigWaitAt=$(( rigWaitAt + 1 ))
 	done
 }
 rigStarted(){ ## wire file, label -- refuse when the server never answered initialize
-	local rigStartedAnswer="$( rigReply "$1" 1 )"
+	local rigStartedAnswer
+	rigStartedAnswer="$( rigReply "$1" 1 )" || rigStartedAnswer=""
 	[ -s "$rigStartedAnswer" ] || {
 		echo "-- $2: the server answered no initialize, so its stderr follows --" >&2
 		sed 's/^/    /' "$1.err" >&2
 		rigRefuse "$2: the server never started"
 	}
-}
-rigRootCall(){ ## id, operation -- one RootSession request
-	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"RootSession","arguments":{"operation":"%s"}}}\n' "$1" "$2"
-}
-rigRootAdopt(){ ## id, session, token -- the RootSession adopt that makes a new server carry the minted session
-	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"RootSession","arguments":{"operation":"adopt","session":"%s","token":"%s"}}}\n' "$1" "$2" "$3"
-}
-rigPrintbackCall(){ ## id, session, body -- one served printback send, from magic-tester to magic-coordinator
-	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"DistroAgentsSlack","arguments":{"operation":"--slack-send-message","args":["magic-tester","printback:%s","--address-to","magic-coordinator","%s"]}}}\n' "$1" "$2" "$3"
 }
 
 ## ---- the chat file and the printback kind as the check reads them ----
@@ -141,24 +133,14 @@ rigHeader(){ ## chat file, N -- the Nth header line without its time
 }
 rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at its end
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v wantNo="$2" '
-		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { headerCount++ ; inBlock = ( headerCount == wantNo ) ; if ( inBlock ) { next ; } ; }
-		inBlock { bodyLines[++lineCount] = $0 ; }
-		END { while ( lineCount > 0 && bodyLines[lineCount] == "" ) { lineCount-- ; } for ( lineIdx = 1 ; lineIdx <= lineCount ; lineIdx++ ) { print bodyLines[lineIdx] ; } ; }' "$1"
+	LC_ALL=C awk -v wantNo="$2" -f "$rigPackage/sh-test/session/AgentsChatBlockBody.awk" "$1"
 }
 rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-joined
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
 	awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-block" ; } ; }' "$1.index"
 }
-rigIndexCount(){ ## chat file -- how many index lines it has
-	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	awk 'END { print NR + 0 ; }' "$1.index"
-}
 rigChats(){ ## workspace -- every session chat file in it, one a line
 	find "$1/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort || :
-}
-rigHolders(){ ## workspace, token -- the files of the workspace that hold the token, one a line
-	grep -rl -F -- "$2" "$1" 2> /dev/null | LC_ALL=C sort || :
 }
 rigCount(){ ## file, pattern -- matching lines, 0 when the file is absent
 	local rigCountText=""
@@ -190,124 +172,124 @@ rigDirectIn(){ ## workspace, scenario, session id (empty: none), then the tool's
 
 ## ---- S1 and S2: the kind, and a message on it from a server that carries the minted root session ----
 echo "-- S1/S2: a root session minted through RootSession, adopted, and sent on its printback channel --"
-rigS1="$rigTmp/s1"
-rigS1Ws="$rigS1/ws"
-rigS1Sc="$rigS1/slack"
-rigS1Wire="$rigS1/wire"
-rigS1Wire2="$rigS1/wire2"
-rigS1Body="RIG-PRINTBACK-MESSAGE"
-mkdir -p "$rigS1Ws/.local/.agents" "$rigS1Sc" || rigRefuse "cannot make the S1 workspace"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigS1Ws/.local/.agents/magic-team.agent.env"
+rigServed="$rigTmp/s1"
+rigServedWs="$rigServed/ws"
+rigServedSc="$rigServed/slack"
+rigServedWire="$rigServed/wire"
+rigServedAdoptWire="$rigServed/wire2"
+rigServedBody="RIG-PRINTBACK-MESSAGE"
+mkdir -p "$rigServedWs/.local/.agents" "$rigServedSc" || rigRefuse "cannot make the S1 workspace"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigServedWs/.local/.agents/magic-team.agent.env"
 
 ## The mint: the server that will be gone before the message.
-: > "$rigS1Wire"
-rigServerWire="$rigS1Wire"
+: > "$rigServedWire"
+rigServerWire="$rigServedWire"
 {
 	rigSend '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' 1
-	rigSend "$( rigRootCall 2 mint )" 2
-} | rigServer "$rigS1Wire" "$rigS1Ws" "$rigS1Sc"
-rigStarted "$rigS1Wire" "the mint server"
+	rigSend '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"RootSession","arguments":{"operation":"mint"}}}' 2
+} | rigServer "$rigServedWire" "$rigServedWs" "$rigServedSc"
+rigStarted "$rigServedWire" "the mint server"
 
-rigMintAnswer="$( rigReply "$rigS1Wire" 2 )"
+rigMintAnswer="$( rigReply "$rigServedWire" 2 )"
 rigMintText="$( rigText "$rigMintAnswer" )"
-rigS1Id="$( rigFieldOf "$rigMintText" SESSION )"
-rigS1Token="$( rigFieldOf "$rigMintText" TOKEN )"
+rigServedId="$( rigFieldOf "$rigMintText" SESSION )"
+rigServedToken="$( rigFieldOf "$rigMintText" TOKEN )"
 rigAssert "the RootSession mint is not an error" "$( rigIsError "$rigMintAnswer" )" no
-rigAssert "the mint returned the session's id and token" "$( [ -n "$rigS1Id" ] && [ -n "$rigS1Token" ] && printf yes || printf no )" yes
-rigS1Chat="$( rigChatFile "$rigS1Ws" "$rigS1Id" )"
+rigAssert "the mint returned the session's id and token" "$( [ -n "$rigServedId" ] && [ -n "$rigServedToken" ] && printf yes || printf no )" yes
+rigServedChat="$( rigChatFile "$rigServedWs" "$rigServedId" )"
 
 ## S1: the kind exists, and the channel-id names it.
-rigAssert "the driver registry carries the root-native printback kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServices | LC_ALL=C tr '\n' ' ' )" "slack email telegram printback "
-rigAssert "printback is a known service of the channel-id abstraction" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServiceKnown printback && printf yes || printf no )" yes
-rigAssert "printback:<session> splits into the kind and the session it names" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelParse "printback:$rigS1Id" | LC_ALL=C tr '\n' '|' )" "SERVICE=printback|ADDRESS=$rigS1Id|"
-rigAssert "the canonical channel-id of a session's printback channel names the kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintback "$rigS1Id" 2> /dev/null )" "printback:$rigS1Id"
-rigAssert "and it names that session" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackSession "printback:$rigS1Id" 2> /dev/null )" "$rigS1Id"
-rigAssert "a channel declared on the kind resolves to the same channel-id" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; printf 'rig-printback\tprintback\t%s\n' "$rigS1Id" | AgentsToolsCommsChannelOrderDeclares rig-printback )" "printback:$rigS1Id"
+rigAssert "the driver registry carries the root-native printback kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigServedWs" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServices | LC_ALL=C tr '\n' ' ' )" "slack email telegram printback "
+rigAssert "printback is a known service of the channel-id abstraction" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigServedWs" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServiceKnown printback && printf yes || printf no )" yes
+rigAssert "printback:<session> splits into the kind and the session it names" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigServedWs" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelParse "printback:$rigServedId" | LC_ALL=C tr '\n' '|' )" "SERVICE=printback|ADDRESS=$rigServedId|"
+rigAssert "the canonical channel-id of a session's printback channel names the kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigServedWs" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintback "$rigServedId" 2> /dev/null )" "printback:$rigServedId"
+rigAssert "and it names that session" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigServedWs" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackSession "printback:$rigServedId" 2> /dev/null )" "$rigServedId"
+rigAssert "a channel declared on the kind resolves to the same channel-id" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigServedWs" ; . "$rigRigChannelsInclude" ; printf 'rig-printback\tprintback\t%s\n' "$rigServedId" | AgentsToolsCommsChannelOrderDeclares rig-printback )" "printback:$rigServedId"
 
 ## The send: a second server adopts the minted session, so it CARRIES the root session, and serves the printback
 ## message as magic-tester, addressed to the session's own member. This member's first contact with the file is
 ## here, before the message: what follows is new to it, and the served call prints it as the session's new floor.
-rigDirectIn "$rigS1Ws" "$rigS1Sc" "$rigS1Id" --wait-for-input magic-coordinator --wait-source "chat:$rigS1Id" --wait-timeout 0 \
-	> "$rigS1/before.out" 2> "$rigS1/before.err"
-printf '%s' "$?" > "$rigS1/before.rc"
-rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS1/before.out" ):$(< "$rigS1/before.rc")" "WAIT-RESULT: TIMEOUT:0"
+rigDirectIn "$rigServedWs" "$rigServedSc" "$rigServedId" --wait-for-input magic-coordinator --wait-source "chat:$rigServedId" --wait-timeout 0 \
+	> "$rigServed/before.out" 2> "$rigServed/before.err"
+printf '%s' "$?" > "$rigServed/before.rc"
+rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigServed/before.out" ):$(< "$rigServed/before.rc")" "WAIT-RESULT: TIMEOUT:0"
 
-: > "$rigS1Wire2"
-rigServerWire="$rigS1Wire2"
+: > "$rigServedAdoptWire"
+rigServerWire="$rigServedAdoptWire"
 {
 	rigSend '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' 1
-	rigSend "$( rigRootAdopt 2 "$rigS1Id" "$rigS1Token" )" 2
-	rigSend "$( rigPrintbackCall 3 "$rigS1Id" "$rigS1Body" )" 3
-} | rigServer "$rigS1Wire2" "$rigS1Ws" "$rigS1Sc"
-rigStarted "$rigS1Wire2" "the printback server"
+	rigSend "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"RootSession\",\"arguments\":{\"operation\":\"adopt\",\"session\":\"$rigServedId\",\"token\":\"$rigServedToken\"}}}" 2
+	rigSend "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"DistroAgentsSlack\",\"arguments\":{\"operation\":\"--slack-send-message\",\"args\":[\"--team-member\",\"magic-tester\",\"printback:$rigServedId\",\"--address-to\",\"magic-coordinator\",\"$rigServedBody\"]}}}" 3
+} | rigServer "$rigServedAdoptWire" "$rigServedWs" "$rigServedSc"
+rigStarted "$rigServedAdoptWire" "the printback server"
 
-rigSendAnswer="$( rigReply "$rigS1Wire2" 3 )"
+rigSendAnswer="$( rigReply "$rigServedAdoptWire" 3 )"
 rigSendText="$( rigText "$rigSendAnswer" )"
 rigSendFloor="$( rigValue "$rigSendAnswer" result.content.1.text )"
-rigAssert "the adopting server carries the minted session" "$( rigIsError "$( rigReply "$rigS1Wire2" 2 )" )" no
+rigAssert "the adopting server carries the minted session" "$( rigIsError "$( rigReply "$rigServedAdoptWire" 2 )" )" no
 rigAssert "the served printback send is not an error" "$( rigIsError "$rigSendAnswer" )" no
-rigAssert "the send prints the message to the tool's output" "$( rigTextCount "$rigSendText" -x -F -- "$rigS1Body" )" 1
-rigAssert "the output names the channel-id the kind is named by" "$( rigTextCount "$rigSendText" -F -- "printback:$rigS1Id" )" 1
+rigAssert "the send prints the message to the tool's output" "$( rigTextCount "$rigSendText" -x -F -- "$rigServedBody" )" 1
+rigAssert "the output names the channel-id the kind is named by" "$( rigTextCount "$rigSendText" -F -- "printback:$rigServedId" )" 1
 rigAssert "the output says the block it recorded" "$( rigTextCount "$rigSendText" -- '^# printback: .* block 1 of the session chat file; nothing is posted' )" 1
 rigAssert "the output names who the message is from and to" "$( rigTextCount "$rigSendText" -x -F -- 'magic-tester -> magic-coordinator:' )" 1
 rigAssert "the output names no path" "$( printf '%s\n' "$rigSendText" | grep -c '/.*/.*/' )" 0
 rigAssert "the served call also prints the session's new floor behind it" "$( rigTextCount "$rigSendFloor" -F -- '# via printback' )" 1
-rigAssert "and that floor line is the message" "$( rigTextCount "$rigSendFloor" -x -F -- "$rigS1Body" )" 1
+rigAssert "and that floor line is the message" "$( rigTextCount "$rigSendFloor" -x -F -- "$rigServedBody" )" 1
 
 ## S2: the one chat file, the block, and the index line that names the kind's conversation.
-rigAssert "the session's chat file is the one the mint registered" "$( [ -f "$rigS1Chat" ] && printf yes || printf no )" yes
-rigAssert "it holds exactly one block from the printback message" "$( rigHeaders "$rigS1Chat" )" 1
-rigAssert "the header names the sender and the addressee" "$( rigHeader "$rigS1Chat" 1 )" "magic-tester -> magic-coordinator:"
-rigAssert "the body is the message, whole" "$( rigBody "$rigS1Chat" 1 )" "$rigS1Body"
-rigAssert "the index names the conversation as the channel-id of the kind, with no ts" "$( rigIndex "$rigS1Chat" 1 )" "1 - printback:$rigS1Id printback 1 -"
-rigAssert "one index line for the one block" "$( rigIndexCount "$rigS1Chat" )" 1
+rigAssert "the session's chat file is the one the mint registered" "$( [ -f "$rigServedChat" ] && printf yes || printf no )" yes
+rigAssert "it holds exactly one block from the printback message" "$( rigHeaders "$rigServedChat" )" 1
+rigAssert "the header names the sender and the addressee" "$( rigHeader "$rigServedChat" 1 )" "magic-tester -> magic-coordinator:"
+rigAssert "the body is the message, whole" "$( rigBody "$rigServedChat" 1 )" "$rigServedBody"
+rigAssert "the index names the conversation as the channel-id of the kind, with no ts" "$( rigIndex "$rigServedChat" 1 )" "1 - printback:$rigServedId printback 1 -"
+rigAssert "one index line for the one block" "$( [ -f "$rigServedChat.index" ] && awk 'END { print NR + 0 ; }' "$rigServedChat.index" || printf 'no-index' )" 1
 
 ## S3: no Slack call, no thread, and no second record anywhere.
 echo "-- S3: it opens no Slack call and no thread --"
-rigAssert "no Slack call is made: the fake curl is never reached at all" "$( rigSlackReached "$rigS1Sc" )" none
-rigAssert "the printback kind opened no session thread" "$( rigThreadFile "$rigS1Ws" "$rigS1Id" )" none
-rigAssert "it left no outbox: nothing was posted" "$( rigExists "$( rigSessionDir "$rigS1Ws" "$rigS1Id" )/chat.outbox" )" no
-rigAssert "it left no inbox: nothing was handed off" "$( rigExists "$( rigSessionDir "$rigS1Ws" "$rigS1Id" )/chat.inbox" )" no
-rigAssert "it wrote no Slack send log" "$( find "$rigS1Ws" -name 'comms-slack-send*' -type f 2> /dev/null | grep -c . )" 0
-rigAssert "no spawn record was made for the root session" "$( find "$rigS1Ws/.local/agents/spawned" -name '*.spawn.md' -type f 2> /dev/null | grep -c . )" 0
-rigAssert "the workspace holds exactly one session chat file" "$( rigChats "$rigS1Ws" | grep -c . )" 1
-rigAssert "and it is this session's" "$( rigChats "$rigS1Ws" )" "$rigS1Chat"
-rigAssert "the message body is recorded in that file and in no other file of the workspace" "$( rigHolders "$rigS1Ws" "$rigS1Body" )" "$rigS1Chat"
+rigAssert "no Slack call is made: the fake curl is never reached at all" "$( rigSlackReached "$rigServedSc" )" none
+rigAssert "the printback kind opened no session thread" "$( rigThreadFile "$rigServedWs" "$rigServedId" )" none
+rigAssert "it left no outbox: nothing was posted" "$( rigExists "$( rigSessionDir "$rigServedWs" "$rigServedId" )/chat.outbox" )" no
+rigAssert "it left no inbox: nothing was handed off" "$( rigExists "$( rigSessionDir "$rigServedWs" "$rigServedId" )/chat.inbox" )" no
+rigAssert "it wrote no Slack send log" "$( find "$rigServedWs" -name 'comms-slack-send*' -type f 2> /dev/null | grep -c . )" 0
+rigAssert "the root session's own record is the only spawn record: the send made none" "$( find "$rigServedWs/.local/agents/spawned" -name '*.spawn.md' -type f 2> /dev/null )" "$rigServedWs/.local/agents/spawned/$rigServedId/$rigServedId.spawn.md"
+rigAssert "the workspace holds exactly one session chat file" "$( rigChats "$rigServedWs" | grep -c . )" 1
+rigAssert "and it is this session's" "$( rigChats "$rigServedWs" )" "$rigServedChat"
+rigAssert "the message body is recorded in that file and in no other file of the workspace" "$( grep -rl -F -- "$rigServedBody" "$rigServedWs" 2> /dev/null | LC_ALL=C sort || : )" "$rigServedChat"
 
 ## ---- S2: the session's own reader serves the message from that one file, once ----
 echo "-- S2: the session's own Wait reads the printback message from its chat file --"
-rigS2="$rigTmp/s2"
-rigS2Ws="$rigS2/ws"
-rigS2Sc="$rigS2/slack"
-rigS2Session="rig-printback-session"
-rigS2Body="RIG-PRINTBACK-WAIT"
-rigS2Chat="$( rigChatFile "$rigS2Ws" "$rigS2Session" )"
-mkdir -p "$rigS2Ws/.local/.agents" "$rigS2Ws/.local/temp" "$rigS2Ws/.local/agents/sessions/$rigS2Session" "$rigS2Sc" \
+rigWaited="$rigTmp/s2"
+rigWaitedWs="$rigWaited/ws"
+rigWaitedSc="$rigWaited/slack"
+rigWaitedSession="rig-printback-session"
+rigWaitedBody="RIG-PRINTBACK-WAIT"
+rigWaitedChat="$( rigChatFile "$rigWaitedWs" "$rigWaitedSession" )"
+mkdir -p "$rigWaitedWs/.local/.agents" "$rigWaitedWs/.local/temp" "$rigWaitedWs/.local/agents/sessions/$rigWaitedSession" "$rigWaitedSc" \
 	|| rigRefuse "cannot make the S2 workspace"
 rigWaitOut(){ ## output basename -- one chat:-only Wait, in the session, at its own bound of zero
-	rigDirectIn "$rigS2Ws" "$rigS2Sc" "$rigS2Session" --wait-for-input magic-coordinator --wait-source "chat:$rigS2Session" --wait-timeout 0 \
-		> "$rigS2/$1.out" 2> "$rigS2/$1.err"
-	printf '%s' "$?" > "$rigS2/$1.rc"
+	rigDirectIn "$rigWaitedWs" "$rigWaitedSc" "$rigWaitedSession" --wait-for-input --team-member magic-coordinator --wait-source "chat:$rigWaitedSession" --wait-timeout 0 \
+		> "$rigWaited/$1.out" 2> "$rigWaited/$1.err"
+	printf '%s' "$?" > "$rigWaited/$1.rc"
 }
 rigWaitOut before
-rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS2/before.out" ):$(< "$rigS2/before.rc")" "WAIT-RESULT: TIMEOUT:0"
+rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigWaited/before.out" ):$(< "$rigWaited/before.rc")" "WAIT-RESULT: TIMEOUT:0"
 
 ## The direct send: no server, so no session floor is drained beside it; the record and the Wait are what this case holds.
-rigDirectIn "$rigS2Ws" "$rigS2Sc" "" --slack-send-message --team-member magic-tester "printback:$rigS2Session" --address-to magic-coordinator "$rigS2Body" \
-	> "$rigS2/send.out" 2> "$rigS2/send.err"
+rigDirectIn "$rigWaitedWs" "$rigWaitedSc" "" --slack-send-message --team-member magic-tester "printback:$rigWaitedSession" --address-to magic-coordinator "$rigWaitedBody" \
+	> "$rigWaited/send.out" 2> "$rigWaited/send.err"
 rigAssert "the direct printback send succeeds" "$?" 0
-rigAssert "its output prints the message" "$( rigCount "$rigS2/send.out" "^$rigS2Body\$" )" 1
-rigAssert "it wrote the block into the session's one chat file" "$( rigHeaders "$rigS2Chat" )" 1
-rigAssert "and named the channel as its conversation" "$( rigIndex "$rigS2Chat" 1 )" "1 - printback:$rigS2Session printback 1 -"
+rigAssert "its output prints the message" "$( rigCount "$rigWaited/send.out" "^$rigWaitedBody\$" )" 1
+rigAssert "it wrote the block into the session's one chat file" "$( rigHeaders "$rigWaitedChat" )" 1
+rigAssert "and named the channel as its conversation" "$( rigIndex "$rigWaitedChat" 1 )" "1 - printback:$rigWaitedSession printback 1 -"
 rigWaitOut after
-rigAssert "the session's Wait returns the printback message RECEIVED" "$( head -n 1 "$rigS2/after.out" ):$(< "$rigS2/after.rc")" "WAIT-RESULT: RECEIVED:0"
-rigAssert "it says the message arrived on the printback kind" "$( rigCount "$rigS2/after.out" '^# arrived on: printback$' )" 1
-rigAssert "it carries the message read from the chat file" "$( rigCount "$rigS2/after.out" "$rigS2Body" )" 1
+rigAssert "the session's Wait returns the printback message RECEIVED" "$( head -n 1 "$rigWaited/after.out" ):$(< "$rigWaited/after.rc")" "WAIT-RESULT: RECEIVED:0"
+rigAssert "it says the message arrived on the printback kind" "$( rigCount "$rigWaited/after.out" '^# arrived on: printback$' )" 1
+rigAssert "it carries the message read from the chat file" "$( rigCount "$rigWaited/after.out" "$rigWaitedBody" )" 1
 rigWaitOut after-again
 rigAssert "the next Wait returns TIMEOUT: the record is delivered once, never twice" \
-	"$( head -n 1 "$rigS2/after-again.out" ):$( rigCount "$rigS2/after-again.out" "$rigS2Body" )" "WAIT-RESULT: TIMEOUT:0"
-rigAssert "this send reached no Slack either" "$( rigSlackReached "$rigS2Sc" )" none
-rigAssert "and opened no session thread" "$( rigThreadFile "$rigS2Ws" "$rigS2Session" )" none
+	"$( head -n 1 "$rigWaited/after-again.out" ):$( rigCount "$rigWaited/after-again.out" "$rigWaitedBody" )" "WAIT-RESULT: TIMEOUT:0"
+rigAssert "this send reached no Slack either" "$( rigSlackReached "$rigWaitedSc" )" none
+rigAssert "and opened no session thread" "$( rigThreadFile "$rigWaitedWs" "$rigWaitedSession" )" none
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION PRINTBACK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

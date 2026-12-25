@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitStored.exec.include -- the stored wait of a session read back for a mode: its sources, addressee, floors, forms, TTLs and the session's own last post. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+			if [ -z "$waitSessionId" ] ; then
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-$waitMode needs --wait-session-id, because the state it keeps or ends is the state of one session. Nothing was waited on." >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$waitSessionId" "<session-id>" wait-for-input || {
+				echo "WAIT-RESULT: ERROR"
+				set +e ; return 1
+			}
+			if [ "$waitMode" = "continue" ] && { [ -n "$waitSources" ] || [ -n "$waitSince" ] || [ -n "$waitAddressee" ] || [ "$waitIncludeOwn" = "true" ] ; } ; then
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-continue repeats the stored wait and takes no source, since, addressee or include-own of its own. Nothing was waited on: call --wait-default to change them." >&2
+				set +e ; return 1
+			fi
+			if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
+				if [ -z "$waitSources" ] || [ -n "$waitSince" ] || [ -n "$waitAddressee" ] || [ "$waitIncludeOwn" = "true" ] || [ -n "$waitReactions" ] ; then
+					echo "WAIT-RESULT: ERROR"
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-$waitMode takes one or more --wait-source and nothing else, since the since, addressee and include-own of a stored wait are shared by all its sources. Nothing was changed." >&2
+					set +e ; return 1
+				fi
+				local editSource
+				## A drop names a source and nothing else: only an add needs the since and addressee a thread source carries.
+				[ "$waitMode" != "add" ] || for editSource in $waitSources ; do
+					case "${editSource/#slack:client:/slack:}" in
+						slack:*:*)
+							echo "WAIT-RESULT: ERROR"
+							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-$waitMode does not take the thread source '$editSource', which needs a since and an addressee of its own. Nothing was changed: name it in a --wait-default." >&2
+							set +e ; return 1
+						;;
+					esac
+				done
+			fi
+			waitStateDir="$MMDAPP/.local/agents/sessions/$waitSessionId/wait"
+			echo "# --wait-for-input: mode=$waitMode member=$memberName session=$waitSessionId" >&2
+			if [ "$waitMode" = "continue" ] && [ ! -f "$waitStateDir/state" ] ; then
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-continue found no stored wait for session $waitSessionId. Nothing was waited on, and no default wait was started in its place: call --wait-default." >&2
+				set +e ; return 1
+			fi
+			## close names its own ids against the stored sources, unless it was given some.
+			if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "continue" ] || { [ "$waitMode" = "close" ] && [ -z "$waitSources" ] ; } ; } ; then
+				while IFS= read -r waitStateLine ; do
+					case "$waitStateLine" in
+						"sources: "*) waitSources="${waitStateLine#sources: }" ; waitStartSources="$waitSources" ;;
+						"addressee: "*) waitAddressee="${waitStateLine#addressee: }" ;;
+						"include-own: "*) waitIncludeOwn="${waitStateLine#include-own: }" ;;
+						"ttl "*)
+							waitStateLine="${waitStateLine#ttl }"
+							waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } "
+						;;
+						"mode "*)
+							waitStateLine="${waitStateLine#mode }"
+							waitModes="$waitModes${waitStateLine% *}=${waitStateLine##* } "
+						;;
+						"floor "*)
+							waitStateLine="${waitStateLine#floor }"
+							waitFloors="$waitFloors${waitStateLine% *}=${waitStateLine##* } "
+						;;
+					esac
+				done < "$waitStateDir/state"
+			fi
+			## default keeps every stored floor: never dropped, only reused or replaced by an explicit since.
+			if [ -f "$waitStateDir/state" ] && [ "$waitMode" = "default" ] ; then
+				while IFS= read -r waitStateLine ; do
+					case "$waitStateLine" in
+						"sources: "*) waitStoredSources="${waitStateLine#sources: }" ; waitStartSources="$waitStoredSources" ;;
+						"addressee: "*) waitStoredAddressee="${waitStateLine#addressee: }" ;;
+						## A floor lives only for a source of the stored set: one stored for a source that left it is stale, and a source that comes back starts at the wait's start.
+						"floor "*)
+							waitStateLine="${waitStateLine#floor }"
+							case " $waitStoredSources " in
+								*" ${waitStateLine% *} "*) waitFloors="$waitFloors${waitStateLine% *}=${waitStateLine##* } " ;;
+							esac
+						;;
+					esac
+				done < "$waitStateDir/state"
+			fi
+			## The session's own last post, "<channel> <ts>": the floor of a thread source with none stored.
+			type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+			waitOwnPost="$( AgentsOwnPostsLast "$waitSessionId" )"
+			## Its first two words only, the thread and the ts of the latest post: the rest of the line is the floor's.
+			case "$waitOwnPost" in
+				*" "*" "*) waitOwnSecond="${waitOwnPost#* }" ; waitOwnPost="${waitOwnPost%% *} ${waitOwnSecond%% *}" ;;
+			esac
+			## The launcher's marker file, written once at launch, is the floor of a thread with no stored floor and no own post.
+			if [ -n "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] && [ -f "$MDAT_SPAWN_LAUNCH_MARKER" ] ; then
+				type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+				AgentsToolsFileMtime waitSessionStart "$MDAT_SPAWN_LAUNCH_MARKER" || waitSessionStart=""
+				case "$waitSessionStart" in ''|*[!0-9]*) waitSessionStart="" ;; esac
+			fi
+			return 0

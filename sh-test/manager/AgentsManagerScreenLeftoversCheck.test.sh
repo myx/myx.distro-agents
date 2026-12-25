@@ -56,7 +56,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 ## in two groups; a subject of the settings and one of the configuration, with a secret that is set and one that is
 ## missing; four routines, one started here, one with members named, one broken, one not for a hand; two groups of
 ## server keys, a key whose row carries its whole line and one that is absent; two checks; one block.
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow session s-run daily_of_Monday running 2026-10-13T01:00:00Z - 3 running=2,finished=1 running 2026-10-13T01:00:05Z alive 57100000 - - - active
 	rigRow run s-run sp-1 magic-coordinator done running running 2026-10-13T01:00:00Z - righost ws-one working
@@ -68,8 +68,8 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow session s-done old_work finished 2026-10-11T00:00:00Z 2026-10-11T01:00:00Z 2 finished=2 - - none 900 - - - closed
 	rigRow session s-done2 older_work finished 2026-10-10T00:00:00Z 2026-10-10T01:00:00Z 1 finished=1 - - none 100 - - - closed
 	rigRow counters 1 0 2 2 3 0.42 righost
-} > "$rigF/rows.--manager-session-list"
-cat > "$rigF/rows.--read-pending-reply" <<'RIGROWS'
+} > "$rigFixtureDir/rows.--manager-session-list"
+cat > "$rigFixtureDir/rows.--read-pending-reply" <<'RIGROWS'
 PENDING-REPLY: ask-new
 asked-at: 2026-10-13 02:20 +0000
 kind: question
@@ -101,17 +101,17 @@ RIGROWS
 	rigRow member keeper-myx KM Keeper Myx - keeper ws-one present active idle -
 	rigRow member human-owner HO Human Owner - human ws-one present reference-only idle -
 	rigRow member far-member FM Far Member - keeper ws-far not-present active idle -
-} > "$rigF/rows.--manager-team-member-list"
+} > "$rigFixtureDir/rows.--manager-team-member-list"
 {
 	rigRow place ws-one Ws_One workspace read-write /rig/Workspaces/ws-one present yes 2
 	rigRow place gone-work Gone_Work workspace read-write /rig/Volumes/gone-work absent no 0
 	rigRow place deep Deep directory read-only /rig/Workspaces/ws-one/source/deep present no -
-} > "$rigF/rows.--manager-place-list"
+} > "$rigFixtureDir/rows.--manager-place-list"
 {
 	rigRow console agents Distro Agents_Console terminal /rig/Workspaces/ws-one bash DistroAgentsConsole.sh
 	rigRow console source Distro Source_Console terminal /rig/Workspaces/ws-one bash DistroSourceConsole.sh
 	rigRow console top System Top terminal /rig top
-} > "$rigF/rows.--manager-console-list"
+} > "$rigFixtureDir/rows.--manager-console-list"
 {
 	rigRow subject interface 2 Interface
 	rigRow subject slack 3 Slack
@@ -120,33 +120,33 @@ RIGROWS
 	rigRow line slack app channel set C123 Channel The_channel no:set_at_deployment text workspace file - /rig/conf configuration
 	rigRow line slack app token secret-set hidden-value Bot_token The_token_of_the_bot no:set_at_deployment text workspace file - /rig/conf configuration
 	rigRow line slack hooks signing secret-missing - Signing_secret The_signing_secret no:set_at_deployment text workspace file - /rig/conf configuration
-} > "$rigF/rows.--manager-config-digest"
+} > "$rigFixtureDir/rows.--manager-config-digest"
 {
 	rigRow routine magic-coordinator.daily.routine.md magic-coordinator startable any work - Daily_meeting - -
 	rigRow routine magic-coordinator.retro.routine.md magic-coordinator not-startable any work - Retro needs_members members
 	rigRow routine keeper-myx.sweep.routine.md keeper-myx broken - work - Sweep its_file_is_broken -
 	rigRow routine keeper-myx.audit.routine.md keeper-myx not-startable keeper-myx work - Audit not_for_a_hand -
-} > "$rigF/rows.--manager-routine-list"
+} > "$rigFixtureDir/rows.--manager-routine-list"
 {
 	rigRow group git 1 To_add_to_git -
 	rigRow key deploy Deploy_key git outgoing ssh-ed25519 SHA256:abcdef short-marker /rig/keys/deploy.pub present ssh-ed25519_AAAAC3NzaWHOLEKEY_rig@host
 	rigRow group trust 1 To_trust_when_connecting -
 	rigRow key host Host_key trust incoming ssh-ed25519 SHA256:fedcba short-marker /rig/keys/host.pub absent
-} > "$rigF/rows.--manager-keys-list"
+} > "$rigFixtureDir/rows.--manager-keys-list"
 {
 	rigRow check install tools bash Bash ok fine -
 	rigRow check slack app token Token fail the_token_is_missing set_the_token
 	rigRow summary 2 1 0 1 0 12
-} > "$rigF/rows.--manager-check-run"
+} > "$rigFixtureDir/rows.--manager-check-run"
 {
 	rigRow block data Team_Data 1
 	rigRow figure data root Team_Data_Root 12 count ok -
-} > "$rigF/rows.--manager-dashboard-read"
+} > "$rigFixtureDir/rows.--manager-dashboard-read"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"

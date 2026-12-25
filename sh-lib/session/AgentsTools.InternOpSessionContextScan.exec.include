@@ -425,17 +425,7 @@ case "$1" in
 			## Keyed in awk, no shell bracket range; no stamp sorts last as "~", ties keep arrival order.
 			boardSorted="$( for (( boardIndex = 0 ; boardIndex < ${#matchedFiles[@]} ; boardIndex++ )) ; do
 					printf '%s\t%s\t%s\n' "$boardIndex" "${matchedStates[$boardIndex]}" "${matchedFiles[$boardIndex]}"
-				done | LC_ALL=C awk -F '\t' '
-					{
-						itemName = $3
-						sub(/^.*\//, "", itemName)
-						stampKey = itemName
-						sub(/^[^-]*-/, "", stampKey)
-						sub(/-.*$/, "", stampKey)
-						if ( stampKey !~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T/ ) { stampKey = "~" ; }
-						printf("%s\t%s\t%s\t%s\n", stampKey, $1, $2, $3)
-					}
-				' | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n )"
+				done | LC_ALL=C awk -F '\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionContextBoardStampKey.awk" | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n )"
 			matchedFiles=()
 			matchedStates=()
 			while IFS=$'\t' read -r boardIndex boardIndex boardState boardFile ; do
@@ -513,14 +503,7 @@ case "$1" in
 		for (( matchedAt = 0 ; matchedAt < ${#matchedFiles[@]} ; matchedAt++ )) ; do
 			case "${matchedStates[$matchedAt]}" in blocked|parked) blockRunFiles+=( "${matchedFiles[$matchedAt]}" ) ;; esac
 		done
-		[ ${#blockRunFiles[@]} -eq 0 ] || blockRunRows="$( LC_ALL=C awk '
-			FNR == 1 { fenceCount = 0 ; }
-			$0 == "---" { fenceCount++ ; next ; }
-			fenceCount != 1 { next ; }
-			index( $0, "blocked-on: " ) == 1 && ! ( FILENAME in onSeen ) {
-				onSeen[FILENAME] = 1 ; onWords = substr( $0, 13 ) ; gsub( /[^A-Za-z0-9._-]+/, " ", onWords ) ;
-				partCount = split( FILENAME, onPart, "/" ) ; printf "%s/%s\t%s\n", onPart[partCount - 1], onPart[partCount], onWords ;
-			}' "${blockRunFiles[@]}" )"
+		[ ${#blockRunFiles[@]} -eq 0 ] || blockRunRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsContextScanBlockedOn.awk" "${blockRunFiles[@]}" )"
 		if [ -n "$blockRunRows" ] ; then
 			type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
@@ -555,22 +538,7 @@ case "$1" in
 					esac
 				fi
 				blockRunText="$blockRunText$blockRunItem"$'\t'"blocked-on run state: $blockRunToken ended ($blockRunState: $blockRunStatus, exit $blockRunExit), review $blockRunReview"$'\n'
-			done <<< "$( printf '%s\n@@blocked\n%s\n' "$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" "$blockRunRows" | awk '
-				$0 == "@@blocked" { onRows = 1 ; next ; }
-				! onRows && NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ { runBySpawn[$8] = $0 ; runBySession[$2] = $0 ; next ; }
-				! onRows || NF == 0 { next ; }
-				{
-					split( $0, onField, "\t" ) ; wordCount = split( onField[2], onWord, " " ) ;
-					for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) {
-						if ( onWord[wordAt] in runBySpawn ) { runRow = runBySpawn[onWord[wordAt]] ; }
-						else if ( onWord[wordAt] in runBySession ) { runRow = runBySession[onWord[wordAt]] ; }
-						else { continue ; }
-						if ( ( onField[1] SUBSEP runRow ) in rowShown ) { continue ; }
-						rowShown[onField[1] SUBSEP runRow] = 1 ;
-						split( runRow, runField, " " ) ;
-						printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", onField[1], onWord[wordAt], ( runField[12] == "running" || runField[13] == "waiting" ) ? "live" : "ended", runField[13], runField[6], runField[7], runField[8] ;
-					}
-				}' )"
+			done <<< "$( printf '%s\n@@blocked\n%s\n' "$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" "$blockRunRows" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsContextScanBlockedRuns.awk" )"
 		fi
 		matchedAt=0
 		while [ "$matchedAt" -lt "${#matchedFiles[@]}" ] ; do
@@ -635,7 +603,7 @@ case "$1" in
 			## Holders from the item and its live runs alone, the same for every asker.
 			if [ "$boardNoHeldTokens" != "true" ] ; then
 				type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.decl.include"
-				boardHeldRows="$( AgentsToolsBoardItemHandlerolders "$itemFile" 2> /dev/null )" || :
+				boardHeldRows="$( AgentsToolsBoardItemHandlerHolders "$itemFile" 2> /dev/null )" || :
 				if [ -n "$boardHeldRows" ] ; then
 					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | awk -F'\t' '{ printf "%s%s (%s)", listSep, $1, $2 ; listSep = ", " ; }' )"
 				fi

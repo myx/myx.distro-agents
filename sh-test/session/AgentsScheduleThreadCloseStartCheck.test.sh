@@ -97,27 +97,27 @@ rigThreadSays(){ ## fixed text -- how many lines of the log of the schedule thre
 	grep -c -F -- "$1" "$rigThreadDir/thread.log" 2> /dev/null || :
 }
 
-rigRun0="run0-${rigTmp##*.}" ; rigRun1="run1-${rigTmp##*.}" ; rigRun2="run2-${rigTmp##*.}"
-rigRec "$rigRun0" || rigRefuse "the record of the first run could not be written"
-rigRec "$rigRun1" || rigRefuse "the record of the second run could not be written"
-rigRec "$rigRun2" || rigRefuse "the record of the third run could not be written"
+rigRunOff="run0-${rigTmp##*.}" ; rigRunStart="run1-${rigTmp##*.}" ; rigRunNext="run2-${rigTmp##*.}"
+rigRec "$rigRunOff" || rigRefuse "the record of the first run could not be written"
+rigRec "$rigRunStart" || rigRefuse "the record of the second run could not be written"
+rigRec "$rigRunNext" || rigRefuse "the record of the third run could not be written"
 
 echo "-- 1. control: the thread switched off --"
-rigClose off "$rigRun0"
-rigAssert "the run is closed, and no folder of the schedule thread is made" "$( rigStatus "$rigRun0" ):$( [ -e "$rigThreadDir" ] && echo folder || echo none )" "spawn-succeeded:none"
+rigClose off "$rigRunOff"
+rigAssert "the run is closed, and no folder of the schedule thread is made" "$( rigStatus "$rigRunOff" ):$( [ -e "$rigThreadDir" ] && echo folder || echo none )" "spawn-succeeded:none"
 
 echo "-- 2. the close starts a dead thread --"
-rigClose on "$rigRun1"
+rigClose on "$rigRunStart"
 rigUpLeft=75
 while [ "$( rigThreadSays 'the thread runs as pid' )" -lt 1 ] && [ "$rigUpLeft" -gt 0 ] ; do sleep 0.2 ; rigUpLeft=$(( rigUpLeft - 1 )) ; done
 rigAssert "the run is closed, the lock names a process that lives, and the log says it runs, once" \
-	"$( rigStatus "$rigRun1" ):$( rigLockLive && echo lives ):$( rigThreadSays 'the thread runs as pid' ):$( rigThreadSays 'a thread is started here' )" "spawn-succeeded:lives:1:1"
+	"$( rigStatus "$rigRunStart" ):$( rigLockLive && echo lives ):$( rigThreadSays 'the thread runs as pid' ):$( rigThreadSays 'a thread is started here' )" "spawn-succeeded:lives:1:1"
 
 echo "-- 3. control: another close while the thread lives --"
-rigLock1="$( cat "$rigThreadDir/thread.lock" 2> /dev/null )"
-rigClose on "$rigRun2"
+rigLockStart="$( cat "$rigThreadDir/thread.lock" 2> /dev/null )"
+rigClose on "$rigRunNext"
 rigAssert "the run is closed, the lock is as it was, and the log still holds the one start" \
-	"$( rigStatus "$rigRun2" ):$( [ "$( cat "$rigThreadDir/thread.lock" 2> /dev/null )" = "$rigLock1" ] && echo same || echo changed ):$( rigThreadSays 'a thread is started here' )" "spawn-succeeded:same:1"
+	"$( rigStatus "$rigRunNext" ):$( [ "$( cat "$rigThreadDir/thread.lock" 2> /dev/null )" = "$rigLockStart" ] && echo same || echo changed ):$( rigThreadSays 'a thread is started here' )" "spawn-succeeded:same:1"
 
 echo "-- 4. nothing is left running, and nothing was asked of the network --"
 rigControlThreadsEnd "$rigTmp"

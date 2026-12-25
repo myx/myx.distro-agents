@@ -47,12 +47,7 @@ AgentsToolsMemberWaitAskDirectRead(){ ## member, record file, channel, floor, ad
 	awk 'NR == 1 && /^## target=/ { next ; } { print ; }' "$8.direct" \
 		| LC_ALL=C awk -v rootTs="${9:-$4}" -v askingUsers="$6" -v fromUsers="$5" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null \
-		| LC_ALL=C awk -v floorTs="$4" '
-			function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
-			function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
-			## what stands at or before the floor was delivered already: only the rows after it
-			/^[0-9]+\.[0-9]+ \| / { keepFlag = ( secOf($1) > secOf(floorTs) || ( secOf($1) == secOf(floorTs) && fracOf($1) > fracOf(floorTs) ) ) ; }
-			keepFlag { print ; }' > "$8.direct.out" 2> /dev/null || return 1
+		| LC_ALL=C awk -v floorTs="$4" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRowsAfter.awk" > "$8.direct.out" 2> /dev/null || return 1
 	AgentsToolsMemberWaitCoreOwnFile "$8.direct.out" || return 1
 	cat "$8.direct.out" >> "$8"
 }
@@ -79,7 +74,7 @@ AgentsToolsMemberWaitAsk(){
 	local probeMember="$1" probeTarget="$2" probeOut="$4" probeRecord probeLine
 	local probeStatus="" probeChannel="" probeTs="" probeThreadTs="" probeAddressees="" probeFollow=""
 	local probeAsking="" probeRevision="" probeKind="" probeSelect="" probeIdentity=""
-	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho="" probeAsBot=false probeFieldName probeFieldValue
+	local probeBySession="" probeClosedBy="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho="" probeAsBot=false probeFieldName probeFieldValue
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCore probeRecord "$probeTarget"
 	[ -f "$probeRecord" ] || return 2
@@ -98,6 +93,7 @@ AgentsToolsMemberWaitAsk(){
 			'ask-identity: '*) probeIdentity="${probeLine#ask-identity: }" ;;
 			'contact-member: '*) probeContactMember="${probeLine#contact-member: }" ;;
 			'answered-session: '*) probeBySession="${probeLine#answered-session: }" ;;
+			'closed-by: '*) probeClosedBy="${probeLine#closed-by: }" ;;
 			'# '*) break ;;
 		esac
 	done < "$probeRecord"
@@ -210,6 +206,11 @@ AgentsToolsMemberWaitAsk(){
 		: > "$probeOut" || return 2
 	fi
 	[ "$probeStatus" = "reply-pending" ] || { [ -n "$probeFollow" ] && [ -z "$probeByOperation" ] ; } || printf '# pending reply %s is closed: %s\n' "$probeTarget" "${probeStatus:-none}" >> "$probeOut" || return 2
+	## An answered ask watched from its follow floor says it is closed once too, unless its asker was told the answer: the asking harness marks that (`.answer-told`), and a readback is the asker's own close.
+	if [ "$probeStatus" != "reply-pending" ] && [ -n "$probeFollow" ] && [ -z "$probeByOperation" ] && [ "$probeClosedBy" != "readback" ] && [ ! -f "${probeRecord%.md}.answer-told" ] ; then
+		printf '# pending reply %s is closed: %s\n' "$probeTarget" "$probeStatus" >> "$probeOut" || return 2
+		: > "${probeRecord%.md}.answer-told" 2> /dev/null || :
+	fi
 	## The closed note above has now been shown once: a sibling marker, so the
 	## carry-forward below stops holding this ask in the stored wait once it has. The record
 	## itself is retained for good, never deleted, so its own existence is no signal of that.

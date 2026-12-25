@@ -195,7 +195,7 @@ AgentsToolsManagerTeamMemberSettingRows(){ ## member, set-up
 AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, member -- its name already known to be a bare one
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	local readOp="$1" readMember="$2" readOwn=$'\n' readName readWorkspace readKind readPath readRest readText readFile
-	local readLinkKind="-" readLinkPath="-" readHome="-" readDescription="-" readBullets="" readSessions readGrants readSettings readLive
+	local readLinkKind="-" readLinkPath="-" readHome="-" readDescription="-" readBullets="" readSessions readGrants readGrantSessions readSettings readLive
 	local ownRows="" sessionRows="" placedSetUp placedRoot placedWorkspace placedFolder
 	AgentsToolsManagerTeamMember "$readOp" || return 1
 	while read -r readName readRest ; do
@@ -235,43 +235,10 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 	fi
 	## The `description` header of SKILL.md, folded lines joined.
 	readFile="$placedRoot/$readMember/SKILL.md"
-	[ ! -f "$readFile" ] || readDescription="$( LC_ALL=C awk '
-		$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } next ; }
-		fenceCount != 1 { exit ; }
-		inText && ( $0 ~ /^[ \t]/ || $0 == "" ) {
-			textLine = $0 ; gsub( /^[ \t]+|[ \t\r]+$/, "", textLine ) ;
-			if ( textLine != "" ) { textAll = textAll ( textAll == "" ? "" : " " ) textLine ; }
-			next ;
-		}
-		inText { exit ; }
-		index( $0, "description:" ) == 1 {
-			textAll = substr( $0, 13 ) ; gsub( /^[ \t]+|[ \t\r]+$/, "", textAll ) ;
-			if ( textAll ~ /^[>|][+-]?$/ ) { textAll = "" ; }
-			inText = 1 ;
-		}
-		END { gsub( /[ \t\r]+/, "_", textAll ) ; print ( textAll == "" ? "-" : textAll ) ; }
-	' "$readFile" 2> /dev/null )" || readDescription="-"
+	[ ! -f "$readFile" ] || readDescription="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSkillDescription.awk" "$readFile" 2> /dev/null )" || readDescription="-"
 	## The `- **Name**: text` bullets of basic.md with their continuations.
 	readFile="$placedRoot/$readMember/$readMember.basic.md"
-	[ ! -f "$readFile" ] || readBullets="$( awk '
-		function bulletOut() {
-			if ( bulletName != "" ) {
-				gsub( /[ \t\r]+/, "_", bulletName ) ;
-				gsub( /^[ \t\r]+|[ \t\r]+$/, "", bulletText ) ; gsub( /[ \t\r]+/, "_", bulletText ) ;
-				print "bullet\t" bulletName "\t" ( bulletText == "" ? "-" : bulletText ) ;
-			}
-			bulletName = "" ; bulletText = "" ;
-		}
-		/^- \*\*[^*]+\*\*:/ {
-			bulletOut() ;
-			bulletName = $0 ; sub( /^- \*\*/, "", bulletName ) ; sub( /\*\*:.*$/, "", bulletName ) ;
-			bulletText = $0 ; sub( /^- \*\*[^*]+\*\*:[ \t]*/, "", bulletText ) ;
-			next ;
-		}
-		bulletName != "" && /^[ \t]+[^ \t\r]/ { bulletLine = $0 ; sub( /^[ \t]+/, "", bulletLine ) ; bulletText = bulletText " " bulletLine ; next ; }
-		{ bulletOut() ; }
-		END { bulletOut() ; }
-	' "$readFile" 2> /dev/null )" || readBullets=""
+	[ ! -f "$readFile" ] || readBullets="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerBasicBullets.awk" "$readFile" 2> /dev/null )" || readBullets=""
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	readGrants="$( DistroAgentsTools --list-permissions --member "$readMember" )" || {
 		echo "⛔ ERROR: $MDSC_CMD $readOp: the grants of $readMember could not be listed -- nothing is shown" >&2
@@ -280,22 +247,8 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 	## Sessions are those it has a run in and those its grants name.
 	readGrantSessions="$( printf '%s\n' "$readGrants" | LC_ALL=C awk -F'\t' 'match( $0, /session [^ ]+ (ends|runs)/ ) { heldSession = substr( $0, RSTART + 8 ) ; sub( / .*/, "", heldSession ) ; print heldSession ; }' )" || :
 	## Each session row then the member's runs, live sessions first.
-	readSessions="$( printf '%s\n' "$sessionRows" | awk -F'\t' -v wantMember="$readMember" -v wantGrants="$readGrantSessions" '
-		BEGIN { heldTotal = split( wantGrants, heldList, " " ) ; for ( heldAt = 1 ; heldAt <= heldTotal ; heldAt++ ) { wantSet[heldList[heldAt]] = 1 ; } ; }
-		$1 == "session" { sessionRow[$2] = $0 ; sessionOf[++sessionTotal] = $2 ; next ; }
-		$1 == "run" && $4 == wantMember { sessionRuns[$2] = sessionRuns[$2] $0 "\n" ; if ( $6 == "running" ) { sessionLive[$2] = 1 ; } ; }
-		END {
-			for ( livePass = 1 ; livePass >= 0 ; livePass-- ) {
-				for ( sessionAt = 1 ; sessionAt <= sessionTotal ; sessionAt++ ) {
-					sessionId = sessionOf[sessionAt] ;
-					if ( !( sessionId in wantSet ) && !( sessionId in sessionRuns ) ) { continue ; }
-					if ( ( ( sessionId in sessionLive ) ? 1 : 0 ) != livePass ) { continue ; }
-					print sessionRow[sessionId] ; printf "%s", sessionRuns[sessionId] ;
-				}
-			}
-		}
-	' )" || readSessions=""
-	readGrants="$( printf '%s\n' "$readGrants" | awk -F'\t' -v OFS='\t' 'NF { for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) { gsub( /[ ]+/, "_", $fieldAt ) ; if ( $fieldAt == "" ) { $fieldAt = "-" ; } ; } print "grant", $0 ; }' )" || :
+	readSessions="$( printf '%s\n' "$sessionRows" | awk -F'\t' -v wantMember="$readMember" -v wantGrants="$readGrantSessions" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerMemberSessions.awk" )" || readSessions=""
+	readGrants="$( printf '%s\n' "$readGrants" | awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerGrantRows.awk" )" || :
 	readSettings="$( AgentsToolsManagerTeamMemberSettingRows "$readMember" "$placedSetUp" )" || {
 		echo "⛔ ERROR: $MDSC_CMD $readOp: the settings of $readMember could not be read -- nothing is shown" >&2
 		return 1

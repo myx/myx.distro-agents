@@ -78,17 +78,19 @@ rigWaitFor(){ ## seconds, test command...
 }
 ## A served Write as one member's run: prints `written` when the file then holds the content, `refused <refusal id>` when the gate recorded a refusal, else `failed`.
 rigWrite(){ ## member, session, path, content
+	local writeId
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
 	printf '%s\n' "{\"file_path\":\"$3\",\"content\":\"$4\"}" > "$rigTmp/tool.args"
 	rigRun "$rigTmp/write.out" bash -c 'exec bash "$0" --intern-tool "$1" < "$2"' "$rigHarness" Write "$rigTmp/tool.args"
 	rigEnv=()
 	if [ -f "$3" ] && [ "$( < "$3" )" = "$4" ] ; then printf 'written' ; return 0 ; fi
-	local writeId="$( LC_ALL=C sed -n '/^REFUSAL-ID: refusal-[0-9a-f-]*$/{s/^REFUSAL-ID: //p;q;}' "$rigTmp/write.out" )"
+	writeId="$( LC_ALL=C sed -n '/^REFUSAL-ID: refusal-[0-9a-f-]*$/{s/^REFUSAL-ID: //p;q;}' "$rigTmp/write.out" )" || writeId=""
 	if [ -n "$writeId" ] ; then printf 'refused %s' "$writeId" ; else printf 'failed' ; fi
 }
 ## The refusal id of a served Write the gate refuses, or empty.
 rigRefusalOf(){ ## member, session, path
-	local refusalSaid="$( rigWrite "$1" "$2" "$3" rig-asked )"
+	local refusalSaid
+	refusalSaid="$( rigWrite "$1" "$2" "$3" rig-asked )" || refusalSaid=""
 	case "$refusalSaid" in 'refused '*) printf '%s' "${refusalSaid#refused }" ;; esac
 }
 rigGrantOpen(){ ## approver, session, refusal id, kind -- prints the GRANT line's kind, or empty

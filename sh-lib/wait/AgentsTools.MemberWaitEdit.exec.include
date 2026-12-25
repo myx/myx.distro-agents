@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitEdit.exec.include -- --wait-add and --wait-drop: the stored source list is changed and nothing is waited on. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals, and its status is the call's. A comment here is one line, since every Wait lexes them.
+
+			local editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp editRest editLock=""
+			## The state is read and written back under the lock a round's own write takes too, so neither lands between the other's read and rename.
+			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+			AgentsToolsLocalLockTakeInto editLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2
+			if [ -f "$waitStateDir/state" ] ; then
+				while IFS= read -r editLine ; do
+					case "$editLine" in
+						"sources: "*) editOld="${editLine#sources: }" ;;
+						"addressee: "*) editAddressee="${editLine#addressee: }" ;;
+						"include-own: "*) editIncludeOwn="${editLine#include-own: }" ;;
+						"floor "*) editFloors="$editFloors$editLine"$'\n' ;;
+						"mode "*|"ttl "*) editModes="$editModes$editLine"$'\n' ;;
+					esac
+				done < "$waitStateDir/state"
+			fi
+			for editSource in $editOld ; do
+				editIndex=$(( editIndex + 1 ))
+				if [ "$waitMode" = "drop" ] && case " $waitSources " in *" $editSource "*) true ;; *) false ;; esac ; then
+					rm -f "$waitStateDir/base.$editIndex"
+					editFloors="$( printf '%s' "$editFloors" | awk -v goneSource="$editSource" '$1 == "floor" && $2 == goneSource { next ; } { print ; }' )"
+					[ -z "$editFloors" ] || editFloors="$editFloors"$'\n'
+					editModes="$( printf '%s' "$editModes" | awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
+					[ -z "$editModes" ] || editModes="$editModes"$'\n'
+					continue
+				fi
+				editKept=$(( editKept + 1 ))
+				editNew="$editNew$editSource "
+				[ "$editKept" = "$editIndex" ] || [ ! -f "$waitStateDir/base.$editIndex" ] || mv -f "$waitStateDir/base.$editIndex" "$waitStateDir/base.$editKept"
+			done
+			if [ "$waitMode" = "add" ] ; then
+				for editSource in $waitSources ; do
+					case " $editNew " in *" $editSource "*) continue ;; esac
+					editKept=$(( editKept + 1 ))
+					editNew="$editNew$editSource "
+					rm -f "$waitStateDir/base.$editKept"
+				done
+				## The form an added source was added in is kept with it, a new one replacing an old.
+				for editSource in $waitSources ; do
+					case "$waitModes$waitTtls" in *" $editSource="*) ;; *) continue ;; esac
+					editModes="$( printf '%s' "$editModes" | awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
+					[ -z "$editModes" ] || editModes="$editModes"$'\n'
+					case "$waitModes" in *" $editSource="*) editRest="${waitModes#* $editSource=}" ; editModes="${editModes}mode $editSource ${editRest%% *}"$'\n' ;; esac
+					case "$waitTtls" in *" $editSource="*) editRest="${waitTtls#* $editSource=}" ; editModes="${editModes}ttl $editSource ${editRest%% *}"$'\n' ;; esac
+				done
+			fi
+			if [ -z "$editNew" ] ; then
+				rm -rf "$waitStateDir" 2>/dev/null || :
+			else
+				mkdir -p "$waitStateDir" && editTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
+					AgentsToolsLocalLockGive "$editLock"
+					echo "WAIT-RESULT: ERROR"
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the stored wait under $waitStateDir could not be written, so it is unchanged." >&2
+					set +e ; return 1
+				}
+				{
+					echo "sources: $editNew"
+					echo "addressee: $editAddressee"
+					echo "include-own: $editIncludeOwn"
+					printf '%s' "$editFloors"
+					printf '%s' "$editModes"
+				} > "$editTmp" && mv -f "$editTmp" "$waitStateDir/state" || {
+					rm -f "$editTmp"
+					AgentsToolsLocalLockGive "$editLock"
+					echo "WAIT-RESULT: ERROR"
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the stored wait under $waitStateDir could not be written, so it is unchanged." >&2
+					set +e ; return 1
+				}
+			fi
+			AgentsToolsLocalLockGive "$editLock"
+			[ "$waitMode" = "add" ] && echo "WAIT-RESULT: ADDED" || echo "WAIT-RESULT: DROPPED"
+			echo "WAIT-MODE: $waitMode"
+			echo "# member: $memberName"
+			echo "# sources: ${editNew% }"
+			return 0

@@ -37,6 +37,7 @@ AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, 
 	## The run's set (a rewind keeps the one it has): the team's armed file and the references of the routine its spawn record names, read before the lock is taken.
 	if [ -z "${4:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 		type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include" || return 1
+		type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include" || return 1
 		if AgentsToolsSessionRoutineFileInto cutRoutine "$MDAT_SPAWN_SESSION_ID" ; then
 			cutWanted="magic-team/magic-team.armed.md"
 			while IFS= read -r cutName ; do cutWanted="$cutWanted${cutName:+ $cutName}" ; done <<< "$( AgentsToolsRoutineRequirementsKeyLines "$cutRoutine" references )"
@@ -90,19 +91,7 @@ AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	local serveLock
 	AgentsToolsLocalLockTakeInto serveLock "rules-$serveKey" 10 || return 0
-	serveOut="$( LC_ALL=C awk -v cutCount="$serveCount" -v readKey="$1" -v readFirst="$serveFirst" -v readLast="$(( serveFirst + serveShown - 1 ))" -v readTotal="$serveTotal" -v alsoText="${3:-}" '
-		BEGIN { reachLine = 0 ; alsoCount = split( alsoText, alsoKey, " " ) ; for ( alsoAt = 1 ; alsoAt <= alsoCount ; alsoAt++ ) alsoSet[alsoKey[alsoAt]] = 1 ; }
-		$1 != cutCount { next ; }
-		$2 == readKey { if ( $4 == readTotal ) reachLine = $3 + 0 ; next ; }
-		{ rowText[++rowCount] = $0 ; rowName[rowCount] = $2 ; }
-		END {
-			if ( readFirst + 0 <= reachLine + 1 && readLast + 0 > reachLine ) reachLine = readLast + 0 ;
-			whole = ( reachLine >= readTotal + 0 ) ;
-			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) if ( ! ( whole && ( rowName[rowAt] in alsoSet ) ) ) print rowText[rowAt] ;
-			print cutCount, readKey, reachLine, readTotal ;
-			if ( whole ) for ( alsoAt = 1 ; alsoAt <= alsoCount ; alsoAt++ ) print cutCount, alsoKey[alsoAt], 1, 1 ;
-		}
-	' "$serveFile" )" && printf '%s\n' "$serveOut" > "$serveFile.new" && mv -f "$serveFile.new" "$serveFile"
+	serveOut="$( LC_ALL=C awk -v cutCount="$serveCount" -v readKey="$1" -v readFirst="$serveFirst" -v readLast="$(( serveFirst + serveShown - 1 ))" -v readTotal="$serveTotal" -v alsoText="${3:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionRulesServed.awk" "$serveFile" )" && printf '%s\n' "$serveOut" > "$serveFile.new" && mv -f "$serveFile.new" "$serveFile"
 	AgentsToolsLocalLockGive "$serveLock"
 	return 0
 }

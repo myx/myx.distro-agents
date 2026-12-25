@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.PendingReplyRemind.decl.include -- reminders for asks still waiting on a person. Definitions only: AgentsToolsPendingReplyRemindRun is an in-context helper that the main loop runs after its pending-reply collect, and a member's wait runs through AgentsToolsPendingReplyRemindWaitRun for the asks it stands for.
 ## Pure tooling, no model: it reads every record in .local/agents/pending/ still `status: reply-pending`, stamps the record it reminded about, and NEVER closes, expires or deletes one. The one nudge is at 30 minutes after the ask (after the forward, for an ask that went to the human-owner). A short second one goes 30 minutes after the asker reassessed the ask as still current (`--reassess-pending-reply`), and an ask still open 2 hours after that is forwarded one step up, once; until the asker reassesses, each run says REASSESS for it. A stamped stage is never due again.
@@ -7,28 +6,7 @@
 
 ## The question as it stands now: the posted body's first section after its kind heading, up to the first formal field (40 lines at most); of a question asked again, the latest revision (`## Revision <n>`).
 AgentsToolsPendingReplyRemind(){ ## record file
-	LC_ALL=C awk '
-		dashCount < 2 {
-			if ( $0 == "---" ) { dashCount++ ; }
-			else if ( index( $0, "revisions: " ) == 1 ) { liveHead = "## Revision " substr( $0, 12 ) ; }
-			next ;
-		}
-		liveHead != "" && $0 == liveHead { seenAsked = 1 ; bodyStarted = 0 ; bodyEnded = 0 ; lineCount = 0 ; next ; }
-		bodyEnded { next ; }
-		! seenAsked && $0 == "# Question asked" { seenAsked = 1 ; next ; }
-		! bodyStarted && /^# / { bodyStarted = 1 ; next ; }
-		/^\*\*/ { bodyEnded = 1 ; next ; }
-		{
-			if ( ! bodyStarted && $0 !~ /^[ \t]*$/ ) { bodyStarted = 1 ; }
-			if ( bodyStarted ) { lineList[++lineCount] = $0 ; }
-		}
-		END {
-			firstAt = 1 ; while ( firstAt <= lineCount && lineList[firstAt] ~ /^[ \t]*$/ ) { firstAt++ ; }
-			lastAt = lineCount ; while ( lastAt >= firstAt && lineList[lastAt] ~ /^[ \t]*$/ ) { lastAt-- ; }
-			if ( lastAt - firstAt >= 40 ) { lastAt = firstAt + 39 ; }
-			for ( lineNo = firstAt ; lineNo <= lastAt ; lineNo++ ) { print lineList[lineNo] ; }
-		}
-	' "$1" 2>/dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRemindQuestion.awk" "$1" 2>/dev/null
 }
 
 ## Stamps the stages sent, under the record's own lock (the one every close takes); a record closed meanwhile is left as it is. Held passes the stages with no send, failed (no stage) keeps only when the send failed, quiet writes the stages alone.
@@ -46,10 +24,10 @@ AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma 
 					30m) printf 'upsert\treminder-30m\t%s\n' "$5" ;;
 					2h) printf 'upsert\treminder-2h\t%s\n' "$5" ;;
 					daily) printf 'upsert\tlast-daily-reminder\t%s\n' "$6" ;;
-				short) printf 'upsert\treminder-short\t%s\n' "$5" ;;
-				none) printf 'upsert\tescalation-none\t%s\n' "$5" ;;
-				escalated) printf 'upsert\tforwarded-why\tunanswered after two reminders\n' ;;
-				reassess) printf 'upsert\treassessed-at\t%s\n' "$5" ;;
+					short) printf 'upsert\treminder-short\t%s\n' "$5" ;;
+					none) printf 'upsert\tescalation-none\t%s\n' "$5" ;;
+					escalated) printf 'upsert\tforwarded-why\tunanswered after two reminders\n' ;;
+					reassess) printf 'upsert\treassessed-at\t%s\n' "$5" ;;
 				esac
 			done
 			case "${7:-}" in
@@ -144,7 +122,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 
 	## Which asks are due, one tab-separated row each: person, ask epoch, id, file, stages, reminder number, owner, identity, channel, question ts, thread ts, asked-at, and the forward's addressees (-: the ask is where it was asked; none: it went up with no forward).
 	local remindFile remindKey remindValue remindId remindEpoch remindAge remindStages
-	local fStatus fOwner fChannel fQts fTts fAddr fIdentity fAskedAt f30 fCount
+	local fStatus fOwner fChannel fQts fTts fAddr fIdentity fAskedAt fHalfHour fCount
 	local fFwdChannel fFwdTs fFwdAddr fFwdBy fForward fFailedAt fRerouted fItem mootState mootReason fReassessed fShort fNone remindNoneWhy
 	: > "$remindWork/due"
 	## Which records are looked at: every open one, or those of the ids given.
@@ -158,7 +136,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	fi
 	while IFS= read -r remindFile ; do
 		[ -f "$remindFile" ] || continue
-		fStatus="" fOwner="" fChannel="" fQts="" fTts="" fAddr="" fIdentity="" fAskedAt="" f30="" fCount="" fReassessed="" fShort="" fNone=""
+		fStatus="" fOwner="" fChannel="" fQts="" fTts="" fAddr="" fIdentity="" fAskedAt="" fHalfHour="" fCount="" fReassessed="" fShort="" fNone=""
 		fFwdChannel="" fFwdTs="" fFwdAddr="" fFwdBy="" fForward="-" fFailedAt="" fRerouted="" fItem=""
 		while IFS=$'\t' read -r remindKey remindValue ; do
 			case "$remindKey" in
@@ -170,7 +148,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				address-to) fAddr="$remindValue" ;;
 				ask-identity) fIdentity="$remindValue" ;;
 				asked-at) fAskedAt="$remindValue" ;;
-				reminder-30m) f30="$remindValue" ;;
+				reminder-30m) fHalfHour="$remindValue" ;;
 				reminders) fCount="$remindValue" ;;
 				reassessed-at) fReassessed="$remindValue" ;;
 				reminder-short) fShort="$remindValue" ;;
@@ -230,7 +208,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		remindAge=$(( remindNow - remindEpoch ))
 		remindStages=""
 		## One reminder goes at 30 minutes; a second, short one only 30 minutes after the asker reassessed the ask as still current; an ask still open 2 hours after that is forwarded one step up, once.
-		if [ -z "$f30" ] ; then
+		if [ -z "$fHalfHour" ] ; then
 			[ "$remindAge" -lt 1800 ] || remindStages=",30m"
 		elif [ -z "$fReassessed" ] ; then
 			printf 'REASSESS %s | reminded once and still unanswered: say it is still current (DistroAgentsQuestions.fn.sh --reassess-pending-reply %s --still-current), revise it (AskQuestion pending_id=%s revise=true), or settle it with its reason (DistroAgentsSession.fn.sh --settle-pending-reply %s --reason <text>, with --withdraw where nothing waits on it any more)\n' "$remindId" "$remindId" "$remindId" "$remindId"
@@ -370,16 +348,7 @@ AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empt
 		esac
 		case "$waitCows" in *" $waitCow "*) ;; *) continue ;; esac
 		case "$waitIds " in *" $waitId "*) ;; *) waitIds="$waitIds $waitId" ;; esac
-	done < <( [ "${#waitFiles[@]}" -eq 0 ] || LC_ALL=C awk '
-		FNR == 1 { dashCount = 0 ; isOpen = 0 ; sessionId = "" ; }
-		$0 == "---" {
-			dashCount++ ;
-			if ( dashCount == 2 && isOpen && sessionId != "" ) { fileName = FILENAME ; sub( /^.*\//, "", fileName ) ; sub( /\.md$/, "", fileName ) ; printf "%s\t%s\n", fileName, sessionId ; }
-			next ;
-		}
-		dashCount == 1 && $0 == "status: reply-pending" { isOpen = 1 ; }
-		dashCount == 1 && index( $0, "session-id: " ) == 1 { sessionId = substr( $0, 13 ) ; }
-	' "${waitFiles[@]}" 2>/dev/null )
+	done < <( [ "${#waitFiles[@]}" -eq 0 ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRemindSessions.awk" "${waitFiles[@]}" 2>/dev/null )
 	[ -n "$waitIds" ] || return 0
 	AgentsToolsPendingReplyRemindRun $waitIds
 }

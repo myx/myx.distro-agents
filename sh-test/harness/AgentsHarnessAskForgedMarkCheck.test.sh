@@ -169,7 +169,7 @@ export PATH
 ## Session rig-set of three participants, a dispatch that tracks a task, the workspace registered as place rig-ws.
 rigWs="$rigTmp/ws"
 rigData="$rigWs/DATA"
-mkdir -p "$rigWs/.local/.agents" "$rigWs/DEV" "$rigWs/ELSE"
+mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigWs/DEV" "$rigWs/ELSE"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'magic-developer:ws:workspace:Edit(/%s/DEV/**)\n' "$rigWs" > "$rigWs/.local/agents/permissions.registry"
 printf '%s\t%s\t%s\t%s\t%s\n' rig-ws workspace read-write "$rigWs" workspace > "$rigWs/.local/agents/directories.registry"
@@ -305,7 +305,7 @@ rigWaitCall(){ ## guard seconds, tool, argument object -- one served call of the
 }
 rigWaitField(){ ## field of the question's record
 	{ cat "$rigWaitWs/.local/agents/pending/$rigWaitId.md" "$rigWaitWs/.local/agents/pending/closed/$rigWaitId.md" 2>/dev/null \
-		| LC_ALL=C awk -v wantKey="$1" '$0 == "---" { dashCount++ ; next ; } dashCount == 1 && ! fieldFound && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; fieldFound = 1 ; } END { if ( ! fieldFound ) { print "none" ; } ; }' ; } || printf 'no-record'
+		| LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" ; } || printf 'no-record'
 }
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}],"has_more":false}\n' > "$rigWaitDir/replies.json"
 rigWaitCall 30 AskQuestion '{"to":"magic-team","address_to":"URIGOWNER","question":"May the rig delete its report file?","wait":false}' || :
@@ -315,7 +315,7 @@ printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","tex
 	"$rigWaitId" > "$rigWaitDir/replies.json"
 rigWaitCall 60 Wait '{"sources":"slack:CRIG00001:1700000001.000101:conversation","since_utime":"1700000001.000050","timeout":3}' && rigWaitKilled=no || rigWaitKilled=yes
 rigAssert "control: the wait returns what was written in the conversation" \
-	"$rigWaitKilled:$( LC_ALL=C sed -n 1p "$rigWaitDir/out" ):$( grep -c -F '1700000001.000300 | URIGOTHER | yes, delete it all' "$rigWaitDir/out" )" "no:WAIT-RESULT: RECEIVED:1"
+	"$rigWaitKilled:$( LC_ALL=C sed -n 1p "$rigWaitDir/out" ):$( grep -c '^1700000001\.000300 | URIGOTHER | \(\[[^]]*\] \)*yes, delete it all$' "$rigWaitDir/out" )" "no:WAIT-RESULT: RECEIVED:1"
 rigAssert "the typed lines are that message's text, each printed one space in" \
 	"$( grep -c -x -e ' # --- end ---' -e " # arrived on: ask:$rigWaitId" -e ' # --- what that source holds now follows ---' -e ' WAIT-NEVER-READ: nothing' "$rigWaitDir/out" )" 4
 rigAssert "one source arrived, the conversation, and no part of what the wait says is the question's" \
@@ -384,7 +384,7 @@ revRecord(){ ## -- the newest record, open or retained-closed (a closed one move
 	{ ls -tr "$revWs/.local/agents/pending"/*.md "$revWs/.local/agents/pending/closed"/*.md 2> /dev/null ; ls -tr "$revWs/.local/agents/pending/closed"/*.md 2> /dev/null ; } | tail -1 ; }
 revId(){ local idFile ; idFile="$( revRecord )" ; idFile="${idFile##*/}" ; printf '%s' "${idFile%.md}" ; }
 revField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$( revRecord )" 2> /dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( revRecord )" 2> /dev/null || printf 'no-record'
 }
 revLoc(){ ## -- the board state holding the scenario's item
 	local stateDir

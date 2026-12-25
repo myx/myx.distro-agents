@@ -5,10 +5,13 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigScreen in "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py ; do break ; done
-[ -f "$rigScreen" ] || { echo "⛔ ERROR: the screen is not at the origin: $rigScreen -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" ] || { echo "⛔ ERROR: the driver of the screen tests is missing from check-fixtures -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" ] || { echo "⛔ ERROR: the stand-in for the dispatcher is missing from check-fixtures -- refusing to report a result" >&2 ; exit 1 ; }
-rigPython="$( command -v python3 )" || { echo "⛔ ERROR: no python3 on PATH -- refusing to report a result" >&2 ; exit 1 ; }
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+[ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" ] || rigRefuse "the driver of the screen tests is missing from check-fixtures"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" ] || rigRefuse "the stand-in for the dispatcher is missing from check-fixtures"
+rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenConsolesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -264,16 +267,7 @@ rigPty(){ ## the keys -- what the driver says of the run is kept in rigOut
 }
 ## What the trace says of a run, by where the stand-in said it was up and that it ends: how the mouse and the other screen stood when it came up, how many times the screen wrote either while it ran, what came after its end (the other screen entered, the mouse reported, the status line, the left window broken as 100 columns or 70 break it), and how the two stood at the very end.
 rigTraced(){
-	LC_ALL=C sed -n "/^pty.trace=/{s///p;q;}" <<< "$rigOut" | awk '{
-		for ( fieldNo = 1 ; fieldNo <= NF ; fieldNo++ ) {
-			if ( $fieldNo == "up" ) { phaseNo = 1 ; beforeText = mouseState "/" otherState ; continue ; }
-			if ( $fieldNo == "end" ) { phaseNo = 2 ; continue ; }
-			if ( $fieldNo == "on" || $fieldNo == "off" ) { mouseState = $fieldNo ; if ( phaseNo == 1 ) { duringCount++ ; } if ( phaseNo == 2 && $fieldNo == "on" ) { afterOnSeen = 1 ; } ; }
-			if ( $fieldNo == "in" || $fieldNo == "out" ) { otherState = $fieldNo ; if ( phaseNo == 1 ) { duringCount++ ; } if ( phaseNo == 2 && $fieldNo == "in" ) { afterInSeen = 1 ; } ; }
-			if ( phaseNo == 2 && afterInSeen && ( $fieldNo == "said" || $fieldNo == "wide" || $fieldNo == "narrow" ) ) { afterText = afterText " " $fieldNo ; }
-		}
-		print "up at " beforeText ", " duringCount + 0 " while it ran, then" ( afterInSeen ? " in" : "" ) ( afterOnSeen ? " on" : "" ) afterText ", at the end " mouseState "/" otherState ;
-	}'
+	LC_ALL=C sed -n "/^pty.trace=/{s///p;q;}" <<< "$rigOut" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenConsolesTraced.awk"
 }
 rigTrace='on=1000h|off=1000l|in=\e[?1049h|out=\e[?1049l|up=STANDIN-UP|end=STANDIN-END|said=ended with status 7|wide=echo foxtrot golf|narrow=hotel india juliet'
 rigPtyCase pty-exit exit

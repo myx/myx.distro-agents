@@ -87,9 +87,6 @@ rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
 rigAnswerCalls(){ ## how the stand-in was started for the answer, each word between brackets
 	LC_ALL=C grep -F -e '[--manager-pending-reply-answer]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
-rigRefuse2(){ ## the case never drew its dialog: nothing below would be measured
-	printf '%s\n' "$rigOut" | LC_ALL=C grep -m2 -e DRIVER-FAILED -e Traceback -e Error
-}
 
 echo "-- many: boxes, at least one checked, the numbers in their order, the words after --text --"
 rigCase many
@@ -113,7 +110,7 @@ get typed
 keys ENTER
 get asked
 RIGSCRIPT
-[ -n "$( rigVal dlg.dialog )" ] || rigRefuse "the dialog of the question that takes several was never drawn, so nothing below would be measured: $( rigRefuse2 )"
+[ -n "$( rigVal dlg.dialog )" ] || rigRefuse "the dialog of the question that takes several was never drawn, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep -m2 -e DRIVER-FAILED -e Traceback -e Error )"
 rigAssert "Enter opens the dialog of the answer, on the answers" "[$( rigVal dlg.dialog | LC_ALL=C cut -d'|' -f1 )]" "[answer-many:answers]"
 rigAssert "its answers are boxes, each with its number, its word and what it does, and a field for words" \
 	"$( rigBoxHolds mbox '║   [ ] 1. alpha: first  --  settles it' ) $( rigBoxHolds mbox '║   [ ] 3. gamma: third  --  settles it' ) $( rigBoxHolds mbox '║   Words to go with them, or none' )" "1 1 1"

@@ -65,7 +65,7 @@ AgentsToolsRigGatewayFrame(){ ## session id, contact id, client id, workspace, o
 
 ## The rig end of one connection, until the client says bye or the stream ends. rc 0 where it ran as asked, 1 where the first frame was no hello.
 AgentsToolsRigGateway(){ ## rig name
-	local gwName="$1" gwLine gwSession gwChallenge gwNonce gwExpires gwFingerprint gwSignature gwAnswer gwWord gwClient gwContact gwIdentity gwGate gwWorkspace="${MMDAPP##*/}"
+	local gwName="$1" gwLine gwSession gwChallenge gwNonce gwExpires gwFingerprint gwSignature gwAnswer gwWord gwClient gwContact gwIdentity gwWorkspace="${MMDAPP##*/}"
 	local gwMux=""
 	type AgentsToolsRigSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include"
 	type AgentsToolsRigProofVerify > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigProof.decl.include"

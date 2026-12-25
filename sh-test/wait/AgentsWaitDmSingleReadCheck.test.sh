@@ -4,7 +4,7 @@
 ## both probes read every direct conversation. The DM part of AgentsToolsMemberWaitMentionsProbeTagged
 ## (sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include, the part beginning `Every DM: nobody mentions anyone in a
 ## direct conversation`) opens each roster conversation on the argument that nobody mentions anyone in a DM.
-## AgentsToolsMemberWaitCoreCoveredSet (sh-lib/wait/AgentsTools.MemberWaitCore.decl.include) answers for a `slack:`, a `slack:*:*:conversation`
+## AgentsToolsMemberWaitCoreCoveredSet (sh-lib/wait/AgentsTools.MemberWaitCoreCoveredSet.decl.include) answers for a `slack:`, a `slack:*:*:conversation`
 ## and an `ask:` source, and for a `dms:<member>` source it answers nothing, so nothing defers and the round reads
 ## every DM twice.
 ## Held, one probe round per case over a stand-in roster and a counting read, offline:

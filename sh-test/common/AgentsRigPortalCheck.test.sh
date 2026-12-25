@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+## AgentsRigPortalCheck -- the API of the rig portal and its two carriers, run, not read: the service on the loopback, with stand-ins for the model, the tool and the sign-in programs of a rig.
+## The cases are in AgentsRigPortalCheck.py, beside this file. This part makes the stand-ins and the scratch tree, and ends the service with the check. Offline.
+set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
+rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/rig/AgentsRigPortalService.py" ] || rigRefuse "the service is not at the origin this workspace resolves"
+command -v python3 > /dev/null || rigRefuse "this machine has no python3"
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRigPortalCheck )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+
+## the model stand-in: the file the check writes, or a fault where there is none
+printf 'cat "%s/model.json"\n' "$rigTmp" > "$rigTmp/model.sh"
+## the tool stand-in: each call is one line in tool.log; `create-group` answers nothing, `leave-group` refuses, `device-status` breaks, and the rest answer a frame
+cat > "$rigTmp/tool.sh" <<RIG_TOOL
+read -r toolInput
+printf '%s %s\n' "\$1" "\$toolInput" >> "$rigTmp/tool.log"
+case "\$1" in
+	create-group) ;;
+	leave-group) echo "the last owner stays" >&2 ; exit 1 ;;
+	device-status) echo "secret inner path" >&2 ; exit 7 ;;
+	*) printf '{"command":"management-start","arguments":{"device":"s1"}}\n' ;;
+esac
+RIG_TOOL
+## the sign-in stand-in: the person is the file named by the word sent, and removing the file revokes the person
+cat > "$rigTmp/sign-in.sh" <<RIG_SIGN
+read -r signInput
+[ ! -e "$rigTmp/sign-in.broken" ] || exit 9
+case "\$1" in
+	challenge) printf '{"nonce":"%s"}\n' "\$2" ;;
+	verify) signName="\${signInput#*\"word\": \"}" ; cat "$rigTmp/person-\${signName%%\"*}.json" 2> /dev/null || { echo "no file for \$signName" >&2 ; exit 1 ; } ;;
+	check) signName="\${signInput#*\"account\": \"}" ; cat "$rigTmp/person-\${signName%%\"*}.json" 2> /dev/null || exit 1 ;;
+esac
+RIG_SIGN
+python3 "${0%/*}/AgentsRigPortalCheck.py" "$rigPackage/sh-lib/rig" "$rigTmp"

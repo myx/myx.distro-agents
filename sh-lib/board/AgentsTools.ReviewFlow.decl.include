@@ -83,17 +83,16 @@ AgentsToolsReviewFlowReviewItemOfSession(){ ## spawn id
 
 ## The spawn record of an item's child, by its spawn-id, else the one live record linking it; rc 1 for none or several.
 AgentsToolsReviewFlowReviewChildRecord(){ ## item path
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local childSpawn childCandidate childFolder childFound=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	childSpawn="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
 	if [ -n "$childSpawn" ] && [ "$childSpawn" != "-" ] ; then
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		AgentsToolsSessionStoreSessionRunRecordInto childCandidate "$childSpawn" || :
 		[ -f "${childCandidate:-}" ] || return 1
 		printf '%s\n' "$childCandidate"
 		return 0
 	fi
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
 	for childFolder in $( AgentsToolsSpawnSandboxSweepFoldersOfItem "$1" ) ; do
 		while IFS= read -r childCandidate ; do
@@ -108,7 +107,7 @@ AgentsToolsReviewFlowReviewChildRecord(){ ## item path
 
 ## rc 0 while the record's session runs, by the rule of AgentsToolsSpawnRuns; rc 1 with the reason printed.
 AgentsToolsReviewFlowReviewChildLive(){ ## record path
-	local liveSpawn="${1##*/}" liveStatus="" liveHost="" liveFieldLine liveFirst
+	local liveSpawn="${1##*/}" liveStatus="" liveHost="" liveFieldLine liveFirst=""
 	liveSpawn="${liveSpawn%.spawn.md}"
 	## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
 	while IFS= read -r liveFieldLine || [ -n "$liveFieldLine" ] ; do
@@ -129,8 +128,8 @@ AgentsToolsReviewFlowReviewChildLive(){ ## record path
 
 ## running -> review, and a blocked item's handback too; a handback is recorded whatever the state, and another spawn's id moves nothing.
 AgentsToolsReviewFlowReviewToReview(){ ## who, item file name, kind (handback|review), reason word, spawn id (may be empty), detail text (may be empty)
-	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	local toWho="$1" toItem="${2%.md}.md" toKind="$3" toReason="$4" toSpawn="${5:-}" toDetail="${6:-}" toPath toState toItemSpawn toDeliverables toDeliverableOps=()
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	toPath="$( AgentsToolsItemDecisions "$toItem" )" || { printf 'REVIEW: not moved: no board item %s\n' "${toItem%.md}" ; return 1 ; }
 	toState="${toPath%/*}" ; toState="${toState##*/}"
 	toItemSpawn="$( AgentsToolsItemDecisionsField "$toPath" spawn-id )"
@@ -186,8 +185,8 @@ AgentsToolsReviewFlowReviewEndChild(){ ## sending member, item path, reason, dis
 
 ## The state a verdict may start from, or an ERROR line and rc 1.
 AgentsToolsReviewFlowReviewVerdictPath(){ ## item name, allowed states (space-separated)
-	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	local vPath vState
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	vPath="$( AgentsToolsItemDecisions "$1" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${1%.md} in any board state" >&2 ; return 1 ; }
 	vState="${vPath%/*}" ; vState="${vState##*/}"
 	case " $2 " in
@@ -253,8 +252,8 @@ AgentsToolsReviewFlowReviewCliSetting(){ ## resolved cli
 
 ## CLI and setting a restart gets now, TAB-separated, off the old record; an unknown paying workspace reads as none.
 AgentsToolsReviewFlowReviewRecordCliNow(){ ## record path
+	local nowName="" nowPaid="" nowCli="" nowPreset="" nowFieldLine nowFirst=""
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	local nowName="" nowPaid="" nowCli="" nowPreset="" nowFieldLine nowFirst
 	## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
 	while IFS= read -r nowFieldLine || [ -n "$nowFieldLine" ] ; do
 		if [ -z "$nowFirst" ] ; then [ "$nowFieldLine" = "---" ] || break ; nowFirst=1 ; continue ; fi
@@ -281,7 +280,7 @@ AgentsToolsReviewFlowReviewRecordCliNow(){ ## record path
 
 ## rc 0 where the ended session can resume its native transcript; else rc 1 with the reason.
 AgentsToolsReviewFlowReviewResumeEligible(){ ## record path (may be empty)
-	local elRecord="$1" elSpawn elCli="" elNow elNowBoth elHost="" elCliSetting="" thisHost elJsonl elFound="" elFieldLine elFirst
+	local elRecord="$1" elSpawn elCli="" elNow elNowBoth elHost="" elCliSetting="" thisHost elJsonl elFound="" elFieldLine elFirst=""
 	[ -n "$elRecord" ] && [ -f "$elRecord" ] || { printf 'no spawn record of the old session' ; return 1 ; }
 	elSpawn="${elRecord##*/}" ; elSpawn="${elSpawn%.spawn.md}"
 	## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
@@ -315,12 +314,12 @@ AgentsToolsReviewFlowReviewResumeEligible(){ ## record path (may be empty)
 
 ## Starts a returned item's ended session again, resumed or new, and records which.
 AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), corrections text, who
-	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	local rsItem="${1%.md}.md" rsRecord="$2" rsText="${3:-}" rsWho="${4:-unknown}" rsMember="" rsTracking="" rsSession="" rsSessionNew="" rsThread="" rsPath rsOut rsRc=0
-	local rsFrom="" rsWhy="" rsPaying="" rsAsked="" rsParent="" rsStart="" rsReports="" rsInitiator="" rsReplaced="" rsFieldLine rsFirst
+	local rsFrom="" rsWhy="" rsPaying="" rsAsked="" rsParent="" rsStart="" rsReports="" rsInitiator="" rsReplaced="" rsFieldLine rsFirst="" rsContext="" rsContextWhy="" rsFresh
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	rsPath="$( AgentsToolsItemDecisions "$rsItem" )" || return 1
 	## Taken here and taken out of the environment: the run that is started must not inherit it.
-	local rsFresh="${MDAT_REVIEW_RESTART_FRESH:-}"
+	rsFresh="${MDAT_REVIEW_RESTART_FRESH:-}"
 	unset MDAT_REVIEW_RESTART_FRESH
 	if [ -n "$rsFresh" ] ; then
 		rsWhy="a fresh start was asked for"
@@ -328,7 +327,6 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 		rsFrom="${rsRecord##*/}" ; rsFrom="${rsFrom%.spawn.md}"
 	fi
 	## A universal-harness session resumes from its kept context; its reason replaces only a non-claude one.
-	local rsContext="" rsContextWhy=""
 	if [ -z "$rsFrom" ] && [ -z "$rsFresh" ] ; then
 		type AgentsToolsHarnessResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.HarnessResume.decl.include"
 		if rsContextWhy="$( AgentsReviewContextResumeEligible "$rsRecord" )" ; then
@@ -343,7 +341,6 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 	if [ -n "$rsRecord" ] && [ -f "$rsRecord" ] ; then
 		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 		## The record's frontmatter is read once and its fields taken from it, never a re-read per field.
-		rsMember="" ; rsTracking="" ; rsSession="" ; rsThread="" ; rsPaying="" ; rsAsked="" ; rsParent="" ; rsStart="" ; rsInitiator="" ; rsReports="" ; rsFirst=""
 		while IFS= read -r rsFieldLine || [ -n "$rsFieldLine" ] ; do
 			if [ -z "$rsFirst" ] ; then [ "$rsFieldLine" = "---" ] || break ; rsFirst=1 ; continue ; fi
 			[ "$rsFieldLine" != "---" ] || break
@@ -427,8 +424,14 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 
 ## Items in review for routine $1, and member $2's own or with no reviewer and a gone parent; `handback` adds its line.
 AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member whose duty reviews, where one is
-	type AgentsToolsBoardActiveItemsRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include"
 	local rfState rfName rfRead rfRecheck rfLast rfCondition rfRows="" rfBy rfMine rfSpawn rfRecord rfParent rfMember rfLive=" " rfGone=" " rfCount=0 rfHand
+	type AgentsToolsBoardActiveItemsRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include"
+	if [ -n "${2:-}" ] ; then
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	fi
+	[ "${3:-}" != handback ] || type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	AgentsToolsBoardActiveItemsRowsInto rfRows || { echo "⛔ ERROR: ${MDSC_CMD:-review}: the review items could not be read" >&2 ; return 1 ; }
 	## Read on descriptor 3: the route probe below runs commands that must not take the rows from stdin.
 	while IFS=$'\x1c' read -r rfState rfName rfRead rfRecheck rfLast rfCondition rfBy rfSpawn rfParent <&3 ; do
@@ -445,9 +448,6 @@ AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advanc
 				"$2") rfMine=yes ;;
 			esac
 			[ "$rfMine" = no ] && [ -n "$rfBy" ] && continue
-			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			AgentsToolsSessionStoreSessionRunRecordInto rfRecord "$rfSpawn" || :
 			[ -n "$rfParent" ] || [ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfParent "$rfRecord" "reports-to"
 			rfMember=""
@@ -485,7 +485,6 @@ AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advanc
 		[ "$rfMine" = yes ] || continue
 		rfHand=""
 		if [ "${3:-}" = handback ] ; then
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			rfHand="$( AgentsToolsItemDecisionsLines "$MDAT_DATA_ROOT/board/review/$rfName.md" 100000 | awk 'index( $0, " handback: " ) > 0 && ! lineSeen++ { sub( /^- /, "" ) ; print ; }' )"
 			[ -z "$rfHand" ] || rfHand=" | $( AgentsToolsItemDecisionsOneLine "$rfHand" 300 )"
 		fi
@@ -502,7 +501,7 @@ AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advanc
 
 ## The thread a handback to session-parent goes to, never a tracking thread; rc 1 for none.
 AgentsToolsReviewFlowToolsSpawnParentThread(){ ## parent session id, this spawn's own id
-	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless ptFieldLine ptFirst
+	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless ptFieldLine ptFirst=""
 	case "$ptParent" in ''|none|*/*|.|..) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
@@ -512,7 +511,6 @@ AgentsToolsReviewFlowToolsSpawnParentThread(){ ## parent session id, this spawn'
 	AgentsToolsSessionStoreSessionRunRecordInto ptRecord "$ptParent" || :
 	if [ -f "${ptRecord:-}" ] ; then
 		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
-		ptThread="" ; ptSession="" ; ptFirst=""
 		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
 			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
 			[ "$ptFieldLine" != "---" ] || break
@@ -616,7 +614,7 @@ AgentsToolsReviewFlowReviewPromptText(){ ## thread verdict output
 
 ## Withdraws an open review prompt and closes its post; best effort after the record is closed.
 AgentsToolsReviewFlowReviewPromptClose(){ ## record file, pending id, who closes it, why
-	local pcFile="$1" pcId="$2" pcWho="$3" pcWhy="$4" pcOwner pcChannel pcTs pcNote
+	local pcFile="$1" pcId="$2" pcWho="$3" pcWhy="$4" pcOwner pcChannel pcTs pcNote pcArgs=() pcTo
 	AgentsToolsReviewFlow --intern-op-pending-reply-close "$pcId" --if-open --status withdrawn --withdrawn-by "$pcWho" --withdraw-reason "$pcWhy" \
 		--no-decision --context "${MDSC_CMD:-review}" > /dev/null 2>&1 || return 0
 	## The close moves the record, so its fields are read from where it went.
@@ -629,7 +627,7 @@ AgentsToolsReviewFlowReviewPromptClose(){ ## record file, pending id, who closes
 	[ -n "$pcOwner" ] && [ -n "$pcChannel" ] && [ -n "$pcTs" ] || return 0
 	pcNote="$( ASKP_F_reason="$pcWhy" AgentsToolsReviewFlowReviewPromptFill block "Notes/settled" 2> /dev/null )" || :
 	## It carries the addressee of the prompt it follows, as the prompt named it.
-	local pcArgs=( "$pcOwner" "$pcChannel:$pcTs" --identity-bot --from-stdin ) pcTo
+	pcArgs=( "$pcOwner" "$pcChannel:$pcTs" --identity-bot --from-stdin )
 	pcTo="$( AgentsToolsItemDecisionsField "$pcFile" address-to )"
 	[ -z "$pcTo" ] || pcArgs=( ${pcArgs[@]+"${pcArgs[@]}"} --address-to "$pcTo" )
 	[ -z "$pcNote" ] || printf '%s\n' "$pcNote" | AgentsToolsReviewFlow --intern-op-comms-slack-send-message ${pcArgs[@]+"${pcArgs[@]}"} > /dev/null 2>&1 \
@@ -641,8 +639,8 @@ AgentsToolsReviewFlowReviewPromptClose(){ ## record file, pending id, who closes
 
 ## Closes an item's open prompts, all but the one giving the verdict (MDAT_REVIEW_PROMPT_GIVING).
 AgentsToolsReviewFlowReviewPromptSettle(){ ## who settled it, item file name, what was done, in a word
-	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	local psWho="$1" psItem="${2%.md}" psWord="$3" psFile psId
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
 	while IFS= read -r psFile ; do
 		[ -f "$psFile" ] || continue
@@ -656,8 +654,8 @@ AgentsToolsReviewFlowReviewPromptSettle(){ ## who settled it, item file name, wh
 
 ## Gives a prompt's verdict as the human-owner; rc 1 with one `# Returned` line where not given.
 AgentsToolsReviewFlowReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|reject), its text (may be empty), answered by (his account, or his name)
-	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	local pvFile="$1" pvId="$2" pvVerdict="$3" pvText="${4:-}" pvBy="$5" pvItem pvPath pvState="" pvOut pvRc=0 pvWhy pvClaim=()
+	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	pvItem="$( AgentsToolsItemDecisionsField "$pvFile" item )"
 	if ! AgentsToolsPermissionIsHumanOwner "$pvBy" ; then
@@ -697,7 +695,7 @@ AgentsToolsReviewFlowReviewPromptVerdict(){ ## record file, pending id, verdict 
 
 ## A closing executor dismisses the runs it brought in, and says so once in the session thread.
 AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, the member closing
-	local chRecord="$1" chBy="$2" chParent chChilds="" chChild chOwn chSeen=0 chKept=0 chThread="" chStatus
+	local chRecord="$1" chBy="$2" chParent chChilds="" chChild chOwn chSeen=0 chKept=0 chThread="" chStatus chText
 	[ -n "$chRecord" ] && [ -f "$chRecord" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	chParent="$( AgentsToolsFrontmatterKey "$chRecord" spawn-id )"
@@ -710,6 +708,7 @@ AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, 
 	## The children from the parent's list where the lists are marked complete, else one grep over all the records (AgentsToolsSpawnedChildRecords).
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	chChilds="$( AgentsToolsSpawnedChildRecords "$chParent" )" || :
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	while IFS= read -r chChild ; do
 		[ -n "$chChild" ] && [ -f "$chChild" ] || continue
 		chOwn="${chChild##*/}" ; chOwn="${chOwn%.spawn.md}"
@@ -717,7 +716,6 @@ AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, 
 		AgentsToolsFrontmatterKeyInto chStatus "$chChild" status
 		[ "$chStatus" = spawn-started ] || continue
 		chSeen=$(( chSeen + 1 ))
-		type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 		if AgentsToolsRunDismiss "$chOwn" "tooling (the close of $chParent)" > /dev/null ; then
 			chKept=$(( chKept + 1 ))
 			printf 'CHILDREN-CLOSE: %s dismissed\n' "$chOwn"
@@ -730,7 +728,6 @@ AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, 
 	[ "$chKept" -gt 0 ] || return 0
 	## The only place that says the participants were ended.
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
-	local chText
 	chText="$( ASKP_BLOCK="Session/children-closed" ASKP_F_member="$chBy" ASKP_F_count="$chKept" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 	[ -n "$chText" ] || { printf 'CHILDREN-CLOSE: the closing line could not be filled from its template, so nothing was posted\n' ; return 0 ; }
 	chThread="$( AgentsToolsFrontmatterKey "$chRecord" session-thread )"
@@ -752,7 +749,7 @@ AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, 
 
 ## Header ops that re-arm a red verify to the routine that produced the work.
 AgentsToolsReviewFlowReviewReworkHandlerOps(){ ## item path, item name
-	local reworkPath="$1" reworkItem="${2%.md}.md" reworkRoutine="" reworkProducer="" reworkPaths=()
+	local reworkPath="$1" reworkItem="${2%.md}.md" reworkRoutine="" reworkProducer=""
 	type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.decl.include"
 	reworkRoutine="$( AgentsToolsBoardItemHandler "$reworkPath" 2> /dev/null | awk -F '\t' '$1 == "routine" && ! lineSeen++ { print $2 ; }' )"
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
@@ -775,7 +772,7 @@ AgentsToolsReviewFlowReviewReworkHandlerOps(){ ## item path, item name
 ## The one entry of the review ops (AgentsTools.InternOpReview.exec.include), by verb.
 AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismiss (yes|no), claim lines (an accept's, one a line), read word (a recorded read's)
 	local opVerb="$1" opWho="$2" opItem="${3%.md}" opNew="${4%.md}" opText="$5" opReason="$6" opSession="$7" opDismiss="${8:-yes}" opChecked="${9:-}" opRead="${10:-}"
-	local opPath opState opRecord opWhy opOut opLine opWord opReads opSince opSinceKey opHandler="" opHandlerOps=()
+	local opPath opState opRecord opWhy opOut opLine opWord opReads opSince opSinceKey opHandler="" opHandlerOps=() agentsInquiryNotifyHeld
 	[ -z "$opItem" ] || opItem="$opItem.md"
 	case "$opVerb" in
 		next|request|shutdown) ;;
@@ -788,7 +785,6 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			opItem="$( AgentsToolsReviewFlowReviewItemOfSession "$opSession" )" || { printf 'REVIEW: nothing to move: session %s works no board item\n' "$opSession" ; return 0 ; }
 			## An item nobody reviews does not enter review: its handback is the run's report.
 			type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			if opPath="$( AgentsToolsItemDecisions "$opItem" )" && [ "$( AgentsToolsItemReviewer "$opPath" )" = none ] ; then
 				printf 'REVIEW: nothing to move: nobody reviews %s, so the handback is its report\n' "${opItem%.md}"
 				return 0
@@ -822,7 +818,6 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 				;;
 			esac
 			AgentsToolsReviewFlowReviewVerdictPath "$opItem" "review" > /dev/null || return 1
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			AgentsToolsItemDecisionsAppend "$opWho" "$opItem" review "$opRead: $opWho:${MDAT_SPAWN_SESSION_ID:-no-session}" "" "" "" || return 1
 			printf 'REVIEW-READ: %s %s read by %s\n' "${opItem%.md}" "$opRead" "$opWho"
 			return 0
@@ -846,7 +841,6 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			if [ "$opVerb" = accept ] ; then
 				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 				if ! AgentsToolsPermissionIsHumanOwner "$opWho" ; then
-					type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 					opSince="$( AgentsToolsItemDecisionsField "$opPath" review-since-epoch )"
 					case "$opSince" in
 						''|*[!0-9]*) opSinceKey="" ;;
@@ -867,7 +861,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			## In this context, never the reviewer's workspace: the item is on the spawner's board.
 			type AgentsToolsBoardMoves > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.decl.include"
 			## Held until the verdict is on the item, so the answer to an inquiry carries it.
-			local agentsInquiryNotifyHeld=1
+			agentsInquiryNotifyHeld=1
 			opOut="$( AgentsToolsBoardMoves "$opWho" "$opItem" --from-state:"$opState" 2>&1 )" || {
 				printf '%s\n' "$opOut" >&2
 				echo "$MDSC_CMD: ⛔ ERROR: the move of ${opItem%.md} to processed failed, so nothing was accepted" >&2
@@ -895,7 +889,6 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		;;
 		return)
 			[ -n "$opText" ] || { echo "$MDSC_CMD: ⛔ ERROR: the corrections are required, with --message <text> or --from-stdin" >&2 ; return 1 ; }
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			opPath="$( AgentsToolsItemDecisions "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 			## A return starts the run again, so the item is put into review first.
 			opState="${opPath%/*}" ; opState="${opState##*/}"
@@ -904,7 +897,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 				return 1
 			}
 			## A RED VERIFY IS RE-ARMED TO THE ROUTINE THAT PRODUCED THE WORK: the corrections run there, never on the default verify again.
-				while IFS= read -r opHandler ; do [ -z "$opHandler" ] || opHandlerOps+=( "$opHandler" ) ; done <<< "$( AgentsToolsReviewFlowReviewReworkHandlerOps "$opPath" "$opItem" )"
+			while IFS= read -r opHandler ; do [ -z "$opHandler" ] || opHandlerOps+=( "$opHandler" ) ; done <<< "$( AgentsToolsReviewFlowReviewReworkHandlerOps "$opPath" "$opItem" )"
 			AgentsToolsReviewFlowReviewMoveWithSection "$opItem" review running "## Review: returned ($( date -u +%Y-%m-%dT%H:%MZ ), $opWho)" "$opText" \
 				--header:remove:review-since-epoch --header:remove:review-reason ${opHandlerOps[@]+"${opHandlerOps[@]}"} > /dev/null 2>&1 || {
 				echo "$MDSC_CMD: ⛔ ERROR: the move of ${opItem%.md} back to running failed, so nothing was returned" >&2
@@ -932,7 +925,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			opPath="$( AgentsToolsReviewFlowReviewVerdictPath "$opItem" "review running" )" || return 1
 			opState="${opPath%/*}" ; opState="${opState##*/}"
 			## A RED VERIFY IS RE-ARMED TO THE ROUTINE THAT PRODUCED THE WORK: the corrections run there, never on the default verify again.
-				while IFS= read -r opHandler ; do [ -z "$opHandler" ] || opHandlerOps+=( "$opHandler" ) ; done <<< "$( AgentsToolsReviewFlowReviewReworkHandlerOps "$opPath" "$opItem" )"
+			while IFS= read -r opHandler ; do [ -z "$opHandler" ] || opHandlerOps+=( "$opHandler" ) ; done <<< "$( AgentsToolsReviewFlowReviewReworkHandlerOps "$opPath" "$opItem" )"
 			AgentsToolsReviewFlowReviewMoveWithSection "$opItem" "$opState" pending "## Review: rejected ($( date -u +%Y-%m-%dT%H:%MZ ), $opWho)" "$opText" \
 				--header:upsert:status:review-rejected --header:remove:review-since-epoch --header:remove:review-reason ${opHandlerOps[@]+"${opHandlerOps[@]}"} > /dev/null 2>&1 || {
 				echo "$MDSC_CMD: ⛔ ERROR: the move of ${opItem%.md} to pending failed, so nothing was rejected" >&2
@@ -950,7 +943,6 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		follow-up)
 			[ -n "$opNew" ] || { echo "$MDSC_CMD: ⛔ ERROR: <new-item-name> is required" >&2 ; return 1 ; }
 			[ -n "$opText" ] || { echo "$MDSC_CMD: ⛔ ERROR: the new item body is required, on stdin with --from-stdin" >&2 ; return 1 ; }
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			AgentsToolsItemDecisions "$opItem" > /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 			! AgentsToolsItemDecisions "$opNew" > /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: a board item ${opNew} already exists" >&2 ; return 1 ; }
 			mkdir -p "$MDAT_DATA_ROOT/board/pending" 2> /dev/null || :
@@ -965,7 +957,6 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		;;
 		end)
 			[ -n "$opReason" ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason <reason> is required" >&2 ; return 1 ; }
-			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			opPath="$( AgentsToolsItemDecisions "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 			AgentsToolsReviewFlowReviewEndChild "$opWho" "$opPath" "$opReason" "$opDismiss"
 			return 0

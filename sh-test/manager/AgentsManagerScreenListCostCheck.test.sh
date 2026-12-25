@@ -58,19 +58,19 @@ STAMP
 chmod +x "$rigStamp"
 
 ## One rig for every case: the fixtures, one session that runs with one agent, and nothing read yet.
-rigF="$rigTmp/fixtures"
-mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixtures"
+mkdir -p "$rigFixtureDir"
 {
 	rigRow session 11111111-0000-4000-8000-000000000001 daily_of_Monday running 2026-10-12_16:57_+0300 - 1 running=1 - - - '' - - - active
 	rigRow run 11111111-0000-4000-8000-000000000001 a1a1a1a1-0000-4000-8000-0000000000a1 magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
 	rigRow counters 1 1 1 0 0 0 0.42
-} > "$rigF/rows.--manager-session-active-list"
-echo rows > "$rigF/mode"
+} > "$rigFixtureDir/rows.--manager-session-active-list"
+echo rows > "$rigFixtureDir/mode"
 
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	: > "$MANAGER_SCREEN_RIG/stamps"

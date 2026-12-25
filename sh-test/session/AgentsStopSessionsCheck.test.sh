@@ -17,9 +17,7 @@
 ##   the holding gate at :192-195 deleted — row 1 fails on both its assertions, and row 2 on the flag it then never sets.
 
 ## RED RECIPE for row 4, measured on a copy on 2026-11-14: the list read's `|| { ... return 1 ; }` (DistroAgentsDispatcher.fn.sh:213-215)
-
 ##   replaced by `|| :` — the refused stop answers 0 with no cause line, and ends the thread.
-
 ## Offline: the dispatcher and a rig of its own; the thread is a sleeper of this check, ended through the shared helper.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -67,11 +65,6 @@ rigDispatcher(){ ## the operation and its words
 rigThreadLockLine(){ ## the pid -- `<pid> <start>` as the tooling's own reader gives it
 	printf '%s %s\n' "$1" "$( printf '%s\n' "$1" | MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunState.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include" ; AgentsToolsRunProcessesBegan' | awk '{ print $2 ; }' )"
 }
-rigThread(){ ## the lock line to write
-	python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
-	rigThreadPid="$!" ; rigProcNote "$rigThreadPid"
-	printf '%s\n' "$1" > "$rigThreadDir/thread.lock"
-}
 
 echo "-- 1. it refuses without holding --"
 rigDispatcher --stop-sessions
@@ -93,7 +86,9 @@ rigAssert "the thread it ended is the one its lock named" "$( printf '%s\n' "$ri
 rigAssert "and that process is gone" "$( kill -0 "$rigThreadPid" 2> /dev/null && printf alive || printf ended )" ended
 
 echo "-- 3. a lock naming nobody is left alone --"
-rigThread 999999
+python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
+rigThreadPid="$!" ; rigProcNote "$rigThreadPid"
+printf '%s\n' 999999 > "$rigThreadDir/thread.lock"
 rigDispatcher --stop-sessions
 rigAssert "the stop answers 0 with a stale lock too" "$rigRc" 0
 rigAssert "and reports no thread ended, since that number is no live thread" "$( printf '%s\n' "$rigOut" | grep -c '^thread	' )" 0

@@ -107,19 +107,7 @@ AgentsToolsInputScanCachedCall(){ ## scan words (one a line), session or spawn i
 
 ## rc 0 where the report holds nothing to work, FYI rows included; any other line is input, so a mistake only starts a run.
 AgentsToolsInputScanReportEmpty(){ ## the report file
-	LC_ALL=C awk '
-		/^[[:space:]]*$/ { next ; }
-		/^#/ { next ; }
-		/^\(none\)$/ { next ; }
-		/^scope: / { next ; }
-		/^cap: / { next ; }
-		/^\*\*NOTE:\*\* no new / { next ; }
-		/^Nothing new/ { next ; }
-		/^[0-9]+\.[0-9]+ \| [^|]*\|\[fyi: / { next ; }
-		## The zero board count is the empty scope line; any counted line is input.
-		/^0 open board items of / { next ; }
-		{ foundRow = 1 ; exit ; }
-		END { exit ( foundRow ? 1 : 0 ) ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsInputScanReportEmpty.awk" "$1" 2> /dev/null
 }
 
 ## One scan of a definition line run, its report into a file; a scan that fails leaves its failure in the report, which is input to whoever starts on it.
@@ -182,34 +170,7 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 ## The view a report is summed by: token counters, scan times, the waiting session's own row and item are left out.
 ## A duty waits on inquiries alone: of its inbox only they are summed.
 AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
-	LC_ALL=C awk -v reportFile="$1" -v ownSession="${2:-}" '
-		BEGIN {
-			while ( ownSession != "" && ( getline ownLine < reportFile ) > 0 ) {
-				if ( ownLine ~ /^## / ) { ownHeading = ownLine ; }
-				else if ( ownLine == "session-id: " ownSession && ownHeading ~ /^## (pending|running|review|blocked|parked)\// ) { ownHeads[ ownHeading ] = 1 ; }
-			}
-			close( reportFile ) ;
-		}
-		!sumFirst && /[^ \t]/ { sumFirst = 1 ; sumDuty = ( $0 ~ /^# Work duty input scan: / ) ; }
-		sumBodyLeft > 0 { sumBodyLeft-- ; if ( sumKeep && $0 ~ /[^ \t]/ ) print ; next ; }
-		sumHead && /^body-lines: [0-9]+$/ { sumHead = 0 ; sumBodyLeft = substr( $0, 13 ) + 0 ; if ( sumKeep ) print ; next ; }
-		sumHead && $0 !~ /^## / { if ( sumKeep && $0 ~ /[^ \t]/ ) print ; next ; }
-		{ sumHead = 0 ; }
-		sumDuty && /^## inbox\// { sumHead = 1 ; sumKeep = ( $0 ~ /^## inbox\/inquiry-/ ) ; if ( sumKeep ) print ; next ; }
-		/^## / { sumRows = ( $0 == "## spawned sessions" ) ; sumOwn = ( $0 in ownHeads ) ; if ( sumOwn ) { ownName = $0 ; sub( /^## [a-z]+\//, "", ownName ) ; ownNames[ ownName ] = 1 ; } ; }
-		sumOwn { next ; }
-		{ sumNamed = 0 ; for ( ownName in ownNames ) { if ( index( $0, ownName ) > 0 ) { sumNamed = 1 ; break ; } ; } ; }
-		sumNamed { next ; }
-		sumRows && ownSession != "" && ( $2 == ownSession || $8 == ownSession ) { next ; }
-		sumDuty && /^## / { sumCut = ( $0 == "## Current Inbox Reflections" || $0 == "## Current Inbox Notes" || $0 == "## Other Inbox Items" ) ; }
-		sumDuty && $0 == "-- (end of scan) --" { sumCut = 0 ; }
-		sumCut { next ; }
-		sumDuty && /^\*\*NOTE:\*\* no new Active Inbox Inquiry Items -- / { next ; }
-		sumDuty && /^- inbox\// && $0 !~ /^- inbox\/inquiry-/ { next ; }
-		/^tokens(-total)?: in=[0-9]+ cache-read=[0-9]+ cache-write=[0-9]+ out=[0-9]+( \(incl\. [0-9]+ sub-sessions?\))?$/ { next ; }
-		/^# Work duty input scan: [^,]+, taken [0-9]+-[0-9]+-[0-9]+ [0-9]+:[0-9]+ [+-][0-9]+$/ { sub( /, taken .*$/, "" ) ; }
-		/^## board dependencies \(recomputed [^)]*\)$/ { sub( / \(recomputed [^)]*\)$/, "" ) ; }
-		/[^ \t]/ { print ; }' "$1"
+	LC_ALL=C awk -v reportFile="$1" -v ownSession="${2:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsInputScanReportView.awk" "$1"
 }
 AgentsToolsInputScanReportSum(){ ## report file, the waiting session (optional)
 	local viewSum
@@ -240,10 +201,7 @@ AgentsToolsInputScanViewKeep(){ ## session, scan, team member, the file holding 
 ## The view's lines a kept view lacks; rc 1 where none is kept.
 AgentsToolsInputScanReportNew(){ ## report file, the waiting session (optional), the kept view file
 	[ -f "${3:-}" ] || return 1
-	AgentsToolsInputScanReportView "$1" "${2:-}" | awk -v keptFile="$3" '
-		BEGIN { while ( ( getline heldLine < keptFile ) > 0 ) { heldCount[ heldLine ]++ ; } close( keptFile ) ; }
-		heldCount[ $0 ] > 0 { heldCount[ $0 ]-- ; next ; }
-		{ print ; }'
+	AgentsToolsInputScanReportView "$1" "${2:-}" | awk -v keptFile="$3" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsInputScanReportNew.awk"
 }
 
 ## The spawner seeds the session's scan pointer, so the first idle wait sees only what is new.

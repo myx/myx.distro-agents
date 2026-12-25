@@ -19,7 +19,6 @@ rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin: $rigTool"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerSessionRestartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -71,7 +70,6 @@ rigRec sess-one run-z magic-tester spawn-succeeded "" ""
 rigRec sess-two sess-two magic-coordinator spawn-succeeded dispatch-rig-sess-two ""
 rigItem dispatch-rig-run-a keeper-rig run-a sess-one
 rigItem dispatch-rig-sess-two magic-coordinator sess-two sess-two
-rigRc=0
 rigRun(){ ## tool arguments... -- rc in rigRc, stdout in out, stderr in err
 	rigRc=0
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \

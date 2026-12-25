@@ -11,7 +11,7 @@
 ## again: `no-item`. One `restart` row, `session run member outcome detail`, the outcome `resumed`, `new-process`, `live`,
 ## `no-item` or `failed`, the detail the item and what the restart said, its tabs and line ends spaces; a `none` row where the id
 ## names no record of this workspace.
-		local restartOp="$1" restartId="" restartOwn="" restartBy restartRecord="" restartSpawn restartSession restartMember restartStatus restartItem="" restartOut="" restartOutcome restartDetail restartSyntax="--session-id <id> [--run]"
+		local restartOp="$1" restartId="" restartOwn="" restartBy restartRecord="" restartSpawn restartSession restartMember restartStatus restartItem="" restartOut="" restartOutcome restartDetail restartSyntax="--session-id <id> [--run]" restartPeer="" restartPeerLive=""
 		shift
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -59,7 +59,6 @@
 		fi
 		## ONE SESSION, ONE LIVE RUN: a session-id restart refuses a live peer, since six harnesses once shared one session; --run names one run.
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-		local restartPeer="" restartPeerLive=""
 		while IFS= read -r restartPeer ; do
 			[ -n "$restartPeer" ] && [ -f "$restartPeer" ] || continue
 			[ "$( AgentsToolsFrontmatterKey "$restartPeer" spawn-id )" != "$restartSpawn" ] || continue

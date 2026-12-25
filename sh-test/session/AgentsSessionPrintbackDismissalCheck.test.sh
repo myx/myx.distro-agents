@@ -18,7 +18,6 @@ done
 
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionPrintbackDismissalCheck )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -164,10 +163,7 @@ rigHeader(){ ## chat file, N -- the Nth header line without its time
 }
 rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at its end
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v wantBlock="$2" '
-		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { blockCount++ ; inBlock = ( blockCount == wantBlock ) ; if ( inBlock ) { next ; } ; }
-		inBlock { bodyLines[++lineCount] = $0 ; }
-		END { while ( lineCount > 0 && bodyLines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print bodyLines[lineAt] ; } ; }' "$1"
+	LC_ALL=C awk -v wantNo="$2" -f "$rigPackage/sh-test/session/AgentsChatBlockBody.awk" "$1"
 }
 rigIndexKind(){ ## chat file, N -- its index line without the header line number: block, ts, conversation, origin, seen
 	awk -F'\t' -v wantBlock="$2" '$1 == wantBlock { print $1, $2, $3, $4, $6 ; hasBlock = 1 ; exit ; } END { if ( ! hasBlock ) { print "no-such-block" ; } ; }' "$1.index" 2> /dev/null
@@ -249,27 +245,27 @@ rigAssert "a message ts after either name is refused, naming the kind" \
 	"$( rigResolve "$rigRootSession" "$rigSpawnId" "session-parent:1700000001.000001" | LC_ALL=C cut -c1-5 )" "rc=3 "
 
 ## the root takes its floor before the report exists: what is there at first contact is not new
-rigRootWait1="$rigTmp/wire-root-wait1"
-: > "$rigRootWait1"
-rigServerWire="$rigRootWait1"
+rigRootWaitEmpty="$rigTmp/wire-root-wait1"
+: > "$rigRootWaitEmpty"
+rigServerWire="$rigRootWaitEmpty"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigRootAdopt 2 "$rigRootSession" "$rigRootToken" )" 2
 	rigSend "$( rigWaitCall 3 0 )" 3
-} | rigServer "$rigRootWait1" "$rigWs" "$rigScn" ""
-rigStarted "$rigRootWait1" "the root's first wait server"
-rigAssert "the root's Wait on the empty record is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigRootWait1" 3 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
+} | rigServer "$rigRootWaitEmpty" "$rigWs" "$rigScn" ""
+rigStarted "$rigRootWaitEmpty" "the root's first wait server"
+rigAssert "the root's Wait on the empty record is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigRootWaitEmpty" 3 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
 
 ## the helper takes its floor too, before anything is addressed to it
-rigHelperWait1="$rigTmp/wire-helper-wait1"
-: > "$rigHelperWait1"
-rigServerWire="$rigHelperWait1"
+rigHelperWaitEmpty="$rigTmp/wire-helper-wait1"
+: > "$rigHelperWaitEmpty"
+rigServerWire="$rigHelperWaitEmpty"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigWaitCall 2 0 )" 2
-} | rigServer "$rigHelperWait1" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
-rigStarted "$rigHelperWait1" "the helper's first wait server"
-rigAssert "the helper's Wait on the empty record is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigHelperWait1" 2 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
+} | rigServer "$rigHelperWaitEmpty" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
+rigStarted "$rigHelperWaitEmpty" "the helper's first wait server"
+rigAssert "the helper's Wait on the empty record is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigHelperWaitEmpty" 2 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
 
 ## the report: the helper's own handback, to the parent session's channel by default
 rigHandbackWire="$rigTmp/wire-helper-handback"
@@ -299,33 +295,33 @@ rigAssert "the report's index names the conversation as the printback channel-id
 	"$( rigIndexKind "$rigChat" 2 )" "2 - printback:$rigRootSession printback -"
 
 ## the root's Wait now reads it
-rigRootWait2="$rigTmp/wire-root-wait2"
-: > "$rigRootWait2"
-rigServerWire="$rigRootWait2"
+rigRootWaitGot="$rigTmp/wire-root-wait2"
+: > "$rigRootWaitGot"
+rigServerWire="$rigRootWaitGot"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigRootAdopt 2 "$rigRootSession" "$rigRootToken" )" 2
 	rigSend "$( rigWaitCall 3 10 )" 3
-} | rigServer "$rigRootWait2" "$rigWs" "$rigScn" ""
-rigStarted "$rigRootWait2" "the root's second wait server"
-rigRootWait2Text="$( rigText "$( rigReply "$rigRootWait2" 3 )" )"
-rigAssert "the root's Wait returns the report RECEIVED" "$( rigFirstLine "$rigRootWait2Text" ):$( rigTextCount "$rigRootWait2Text" -F -- "$rigReportBody" )" "WAIT-RESULT: RECEIVED:1"
-rigAssert "and says it arrived on the printback kind" "$( rigTextCount "$rigRootWait2Text" -x -F -- '# arrived on: printback' )" 1
-rigAssert "and carries the block, addressed as the report was" "$( rigTextCount "$rigRootWait2Text" -F -- " $rigHelperMember -> $rigRootMember:" )" 1
+} | rigServer "$rigRootWaitGot" "$rigWs" "$rigScn" ""
+rigStarted "$rigRootWaitGot" "the root's second wait server"
+rigRootWaitGotText="$( rigText "$( rigReply "$rigRootWaitGot" 3 )" )"
+rigAssert "the root's Wait returns the report RECEIVED" "$( rigFirstLine "$rigRootWaitGotText" ):$( rigTextCount "$rigRootWaitGotText" -F -- "$rigReportBody" )" "WAIT-RESULT: RECEIVED:1"
+rigAssert "and says it arrived on the printback kind" "$( rigTextCount "$rigRootWaitGotText" -x -F -- '# arrived on: printback' )" 1
+rigAssert "and carries the block, addressed as the report was" "$( rigTextCount "$rigRootWaitGotText" -F -- " $rigHelperMember -> $rigRootMember:" )" 1
 
 ## delivered once: a later Wait of the root has nothing
-rigRootWait3="$rigTmp/wire-root-wait3"
-: > "$rigRootWait3"
-rigServerWire="$rigRootWait3"
+rigRootWaitAgain="$rigTmp/wire-root-wait3"
+: > "$rigRootWaitAgain"
+rigServerWire="$rigRootWaitAgain"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigRootAdopt 2 "$rigRootSession" "$rigRootToken" )" 2
 	rigSend "$( rigWaitCall 3 0 )" 3
-} | rigServer "$rigRootWait3" "$rigWs" "$rigScn" ""
-rigStarted "$rigRootWait3" "the root's third wait server"
-rigRootWait3Text="$( rigText "$( rigReply "$rigRootWait3" 3 )" )"
+} | rigServer "$rigRootWaitAgain" "$rigWs" "$rigScn" ""
+rigStarted "$rigRootWaitAgain" "the root's third wait server"
+rigRootWaitAgainText="$( rigText "$( rigReply "$rigRootWaitAgain" 3 )" )"
 rigAssert "the next Wait of the root returns TIMEOUT: the record is delivered once" \
-	"$( rigFirstLine "$rigRootWait3Text" | LC_ALL=C cut -c1-20 ):$( rigTextCount "$rigRootWait3Text" -F -- "$rigReportBody" )" "WAIT-RESULT: TIMEOUT:0"
+	"$( rigFirstLine "$rigRootWaitAgainText" | LC_ALL=C cut -c1-20 ):$( rigTextCount "$rigRootWaitAgainText" -F -- "$rigReportBody" )" "WAIT-RESULT: TIMEOUT:0"
 
 ## ---- 4. S2: the dismissal over printback, and the helper's DISMISSED ----
 echo "-- S2: the root's dismissal reaches the helper, and its wait returns DISMISSED --"
@@ -349,33 +345,33 @@ rigAssert "its body is the one word of a dismissal" "$( rigBody "$rigChat" 3 )" 
 rigAssert "its index line names the printback channel-id and the kind's origin" \
 	"$( rigIndexKind "$rigChat" 3 )" "3 - printback:$rigRootSession printback -"
 
-rigHelperWait2="$rigTmp/wire-helper-wait2"
-: > "$rigHelperWait2"
-rigServerWire="$rigHelperWait2"
+rigHelperWaitDismissed="$rigTmp/wire-helper-wait2"
+: > "$rigHelperWaitDismissed"
+rigServerWire="$rigHelperWaitDismissed"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigWaitCall 2 20 )" 2
-} | rigServer "$rigHelperWait2" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
-rigStarted "$rigHelperWait2" "the helper's dismissed wait server"
-rigHelperWait2Text="$( rigText "$( rigReply "$rigHelperWait2" 2 )" )"
-rigAssert "the helper's Wait returns DISMISSED" "$( rigFirstLine "$rigHelperWait2Text" )" "WAIT-RESULT: DISMISSED"
-rigAssert "and names the root as who dismissed it" "$( rigTextCount "$rigHelperWait2Text" -F -- "WAIT-DISMISSED-BY: " ):$( rigTextCount "$rigHelperWait2Text" -F -- " | $rigRootMember" )" "1:1"
-rigAssert "what arrived follows the outcome, as on RECEIVED" "$( rigTextCount "$rigHelperWait2Text" -x -F -- "DISMISSED" )" 1
+} | rigServer "$rigHelperWaitDismissed" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
+rigStarted "$rigHelperWaitDismissed" "the helper's dismissed wait server"
+rigHelperWaitDismissedText="$( rigText "$( rigReply "$rigHelperWaitDismissed" 2 )" )"
+rigAssert "the helper's Wait returns DISMISSED" "$( rigFirstLine "$rigHelperWaitDismissedText" )" "WAIT-RESULT: DISMISSED"
+rigAssert "and names the root as who dismissed it" "$( rigTextCount "$rigHelperWaitDismissedText" -F -- "WAIT-DISMISSED-BY: " ):$( rigTextCount "$rigHelperWaitDismissedText" -F -- " | $rigRootMember" )" "1:1"
+rigAssert "what arrived follows the outcome, as on RECEIVED" "$( rigTextCount "$rigHelperWaitDismissedText" -x -F -- "DISMISSED" )" 1
 rigAssert "the session keeps the dismissal on the helper's own store" \
 	"$( rigCount "$rigWs/.local/agents/sessions/$rigSpawnId/dismissed" "| $rigRootMember$" )" 1
 
 ## dismissed once: every later Wait is that dismissal, at once, and reads nothing
-rigHelperWait3="$rigTmp/wire-helper-wait3"
-: > "$rigHelperWait3"
-rigServerWire="$rigHelperWait3"
+rigHelperWaitAfter="$rigTmp/wire-helper-wait3"
+: > "$rigHelperWaitAfter"
+rigServerWire="$rigHelperWaitAfter"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigWaitCall 2 60 )" 2
-} | rigServer "$rigHelperWait3" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
-rigStarted "$rigHelperWait3" "the helper's after-dismissal wait server"
-rigHelperWait3Text="$( rigText "$( rigReply "$rigHelperWait3" 2 )" )"
+} | rigServer "$rigHelperWaitAfter" "$rigWs" "$rigScn" "$rigRootSession" "$rigSpawnId"
+rigStarted "$rigHelperWaitAfter" "the helper's after-dismissal wait server"
+rigHelperWaitAfterText="$( rigText "$( rigReply "$rigHelperWaitAfter" 2 )" )"
 rigAssert "the helper's next Wait returns DISMISSED at once, on its stored mark" \
-	"$( rigFirstLine "$rigHelperWait3Text" ):$( rigTextCount "$rigHelperWait3Text" -F -- 'dismissed before this call' )" "WAIT-RESULT: DISMISSED:1"
+	"$( rigFirstLine "$rigHelperWaitAfterText" ):$( rigTextCount "$rigHelperWaitAfterText" -F -- 'dismissed before this call' )" "WAIT-RESULT: DISMISSED:1"
 rigAssert "and reads nothing: the chat file still holds three blocks" "$( rigHeaders "$rigChat" )" 3
 
 ## ---- 5. a printback session that continues a conversation: the kind decides before any Slack source ----
@@ -415,15 +411,15 @@ printf '  ....  default sources with a conversation present: %s\n' "$rigConvSour
 rigAssert "a printback session that continues a conversation defaults to its chat file alone" "$rigConvSources" "chat:$rigConvSession"
 
 ## the floor is set before the dismissal, as a run's first Wait leaves it
-rigConvWait1="$rigTmp/wire-conv-wait1"
-: > "$rigConvWait1"
-rigServerWire="$rigConvWait1"
+rigConvWaitEmpty="$rigTmp/wire-conv-wait1"
+: > "$rigConvWaitEmpty"
+rigServerWire="$rigConvWaitEmpty"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigWaitCall 2 0 )" 2
-} | rigServer "$rigConvWait1" "$rigConvWs" "$rigConvScn" "$rigConvSession" "$rigConvSpawn" "$rigConvThread"
-rigStarted "$rigConvWait1" "the conversation fixture's first wait server"
-rigAssert "the helper's first Wait of that session is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigConvWait1" 2 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
+} | rigServer "$rigConvWaitEmpty" "$rigConvWs" "$rigConvScn" "$rigConvSession" "$rigConvSpawn" "$rigConvThread"
+rigStarted "$rigConvWaitEmpty" "the conversation fixture's first wait server"
+rigAssert "the helper's first Wait of that session is a TIMEOUT, not an error" "$( rigFirstLine "$( rigText "$( rigReply "$rigConvWaitEmpty" 2 )" )" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
 
 ## the dismissal, put on the chat by the root's own send
 rigConvDismissRc=0
@@ -434,17 +430,17 @@ rigConvDismissRc=0
 rigAssert "the dismissal is recorded on the printback channel" "$rigConvDismissRc:$( rigHeaders "$rigConvChat" )" "0:1"
 rigAssert "its header names the root and the helper" "$( rigHeader "$rigConvChat" 1 )" "$rigRootMember -> $rigHelperMember:"
 
-rigConvWait2="$rigTmp/wire-conv-wait2"
-: > "$rigConvWait2"
-rigServerWire="$rigConvWait2"
+rigConvWaitDismissed="$rigTmp/wire-conv-wait2"
+: > "$rigConvWaitDismissed"
+rigServerWire="$rigConvWaitDismissed"
 {
 	rigSend "$( rigInit )" 1
 	rigSend "$( rigWaitCall 2 20 )" 2
-} | rigServer "$rigConvWait2" "$rigConvWs" "$rigConvScn" "$rigConvSession" "$rigConvSpawn" "$rigConvThread"
-rigStarted "$rigConvWait2" "the conversation fixture's dismissed wait server"
-rigConvWait2Text="$( rigText "$( rigReply "$rigConvWait2" 2 )" )"
-rigConvFilters="$( printf '%s\n' "$rigConvWait2Text" | sed -n 's/^# filters: //p' | sed -n 1p )"
-rigAssert "with a conversation present, the helper's Wait still returns DISMISSED from the chat" "$( rigFirstLine "$rigConvWait2Text" )" "WAIT-RESULT: DISMISSED"
+} | rigServer "$rigConvWaitDismissed" "$rigConvWs" "$rigConvScn" "$rigConvSession" "$rigConvSpawn" "$rigConvThread"
+rigStarted "$rigConvWaitDismissed" "the conversation fixture's dismissed wait server"
+rigConvWaitDismissedText="$( rigText "$( rigReply "$rigConvWaitDismissed" 2 )" )"
+rigConvFilters="$( printf '%s\n' "$rigConvWaitDismissedText" | sed -n 's/^# filters: //p' | sed -n 1p )"
+rigAssert "with a conversation present, the helper's Wait still returns DISMISSED from the chat" "$( rigFirstLine "$rigConvWaitDismissedText" )" "WAIT-RESULT: DISMISSED"
 rigAssert "the wait's own filters name the chat file and no Slack source" "$( rigTextCount "$rigConvFilters" -F -- "chat:$rigConvSession" ):$( rigTextCount "$rigConvFilters" -F -- 'slack:' )" "1:0"
 rigAssert "the fixture's workspace holds one session chat file too" "$( rigChats "$rigConvWs" | grep -c . )" 1
 rigAssert "and it reached no Slack either: the fake curl is never reached" "$( rigSlackReached "$rigConvScn" )" none

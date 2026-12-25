@@ -9,9 +9,6 @@
 ##   3. run: the start of the console app (--manager, or --intern-manager before F2.5) starts python on a file in
 ##      sh-lib/manager/, handing it the workspace and the tools
 ## Red before F11.1: the screen is sh-lib/LocalManagerScreen.py, and the start names it there (every case fails).
-## Builder note: every screen check hands the driver sh-lib/LocalManagerScreen.py (check-fixtures/
-## manager-screen.driver.py and each `rigScreen=`), and manager/AgentsManagerBareOpCheck compares the start against it;
-## they are brought in line in the same change.
 ## Offline: a rig python3 that writes down how it was started and runs nothing.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -23,8 +20,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsManagerScreenFolderCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsManagerScreenFolderCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"

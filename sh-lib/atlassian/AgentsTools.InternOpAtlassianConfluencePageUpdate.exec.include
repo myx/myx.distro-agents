@@ -104,34 +104,7 @@
 		## write's in place of it, so one composed line ends any body. The awk hands back the body first
 		## and its own word on the last line: the body trimmed, and for one that already carried the
 		## line, without it. The body comes first because an empty body has no line of its own.
-		confPUComposeAnswer="$( printf '%s' "$confPUBodyStorage" | LC_ALL=C.UTF-8 awk '
-			{ bodyText = bodyText $0 "\n" ; }
-			END {
-				endAt = length(bodyText)
-				while (endAt > 0 && substr(bodyText, endAt, 1) ~ /[ \t\n]/) endAt--
-				trimmedText = substr(bodyText, 1, endAt)
-				restText = bodyText ; headingText = ""
-				while (match(restText, /<h2[^>]*>/)) {
-					restText = substr(restText, RSTART + RLENGTH)
-					headingText = restText
-					sub(/<\/h2>.*$/, "", headingText)
-				}
-				if (headingText == "") { print trimmedText ; print "keep" ; exit ; }
-				gsub(/<[^>]*>/, "", headingText)
-				gsub(/^[ \t]+|[ \t]+$/, "", headingText)
-				sub(/^[0-9]+[.)][ \t]*/, "", headingText)
-				headingText = tolower(headingText)
-				logEnds = 0
-				nameCount = split("change log\trevision log\t\320\266\321\203\321\200\320\275\320\260\320\273 \320\277\321\200\320\260\320\262\320\276\320\272", nameList, "\t")
-				for (atName = 1 ; atName <= nameCount ; atName++) { if (nameList[atName] == headingText) logEnds = 1 ; }
-				if (logEnds != 1) { print trimmedText ; print "keep" ; exit ; }
-				if (trimmedText ~ /<p[^>]*>v[0-9]+(\.[0-9]+)*<\/p>$/) {
-					sub(/[ \t\n]*<p[^>]*>[^<]*<\/p>$/, "", trimmedText)
-					print trimmedText ; print "replace"
-				} else {
-					print trimmedText ; print "append"
-				}
-			}' )"
+		confPUComposeAnswer="$( printf '%s' "$confPUBodyStorage" | LC_ALL=C.UTF-8 awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsAtlassianConfluenceBodyShape.awk" )"
 		local confPUComposeShape="${confPUComposeAnswer##*$'\n'}"
 		local confPUComposeBody="${confPUComposeAnswer%$'\n'*}"
 		case "$confPUComposeShape" in

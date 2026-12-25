@@ -120,9 +120,6 @@ AgentsToolsSessionChatDelivered "$rigSession" keeper-cov
 rigAssert "delivered"                                              "$( rigPointerOf keeper-cov )" 13
 
 echo "-- 5. the import --"
-rigStamp(){ ## epoch -- a touch -t stamp of it, BSD or GNU date
-	date -r "$1" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$1" +%Y%m%d%H%M.%S
-}
 rigNow="$( date +%s )"
 rigImportThread="CRIGIMP01:$(( rigNow - 400 )).000001"
 rigRender="$rigTmp/render.txt"
@@ -137,7 +134,7 @@ rigRender="$rigTmp/render.txt"
 printf 'human-owner=URIGOWN01=owner=Owner=Owner=d\n' >> "$MMDAPP/.local/agents/cache/slack-identities.cache"
 rigMarker="$rigTmp/launch.marker"
 : > "$rigMarker"
-touch -t "$( rigStamp $(( rigNow - 300 )) )" "$rigMarker"
+touch -t "$( date -r "$(( rigNow - 300 ))" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$(( rigNow - 300 ))" +%Y%m%d%H%M.%S )" "$rigMarker"
 AgentsToolsSessionChatPointerSet "$rigSession" read:keeper-imp 13
 rigBefore="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 MDAT_SPAWN_LAUNCH_MARKER="$rigMarker" AgentsToolsSessionChatImport "$rigSession" "$rigImportThread" "$rigRender" slack

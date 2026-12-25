@@ -76,7 +76,7 @@ rigRecordId(){
 	printf '%s' "${recordId%.md}"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v keyText="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyText ": " ) == 1 { print substr( $0, length( keyText ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 
 rigScenarioDir=""

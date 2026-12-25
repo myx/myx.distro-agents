@@ -112,8 +112,7 @@ rigLiveOp(){ ## the dispatcher itself, in the rig, as the console operator calls
 		bash "$rigFn" "$@" ) 2>&1
 }
 rigLiveSession(){ ## id, member
-	local liveId="$1" liveMember="${2:-magic-tester}" liveSession="$rigWs/.local/agents/sessions/$1" liveNow livePid
-	local MMDAPP="$rigWs"
+	local liveId="$1" liveMember="${2:-magic-tester}" liveSession="$rigWs/.local/agents/sessions/$1" liveNow livePid MMDAPP="$rigWs"
 	mkdir -p "$rigWs/.local/agents/spawned/$1" "$liveSession/control" || rigRefuse "the session and spawn record folders could not be made: $liveId"
 	liveNow="$( date '+%Y-%m-%d %H:%M %z' )"
 	printf 'state: running\nstate-at: %s\nreason: the rig says so\nseq: 1\n' "$liveNow" > "$liveSession/control/state" \
@@ -124,7 +123,6 @@ rigLiveSession(){ ## id, member
 			"$liveId" "$liveId" "$liveId" "$( hostname -s 2>/dev/null )" "$liveMember" "$liveNow" "$liveId" "$liveId"
 	} | AgentsSpawnRecordWrite "$liveId" "$liveId" || rigRefuse "the spawn record could not be written: $liveId"
 	## a command line that carries `--session-id <id>`: `bash -c 'sleep N'` alone execs the sleep and loses it, so `; :` keeps bash
-
 	bash -c 'sleep 600; :' "$liveId" --session-id "$liveId" > /dev/null 2>&1 &
 	livePid=$!
 	rigProcNote "$livePid"

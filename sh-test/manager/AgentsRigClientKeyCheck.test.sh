@@ -25,8 +25,8 @@ rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this mac
 rigTmp="$( rigTempDir AgentsRigClientKeyCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigHost="$rigTmp/etc-ssh"
-mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome" "$rigSkills" "$rigHost"
+rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigHostDir="$rigTmp/etc-ssh"
+mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome" "$rigSkills" "$rigHostDir"
 : > "$rigWs/.local/.agents/keeper-rig.agent.env" ; chmod 770 "$rigWs/.local/.agents" ; chmod 660 "$rigWs/.local/.agents"/*.agent.env
 [ "$rigHome" != "$HOME" ] || rigRefuse "the rig account is the real one"
 rigRealBefore="$( cksum < "$HOME/.ssh/id_ed25519.pub" 2> /dev/null || echo none ) $( cksum < "$HOME/.gitconfig" 2> /dev/null || echo none )"
@@ -39,7 +39,7 @@ rigAssert(){ ## what is asserted, got, want
 rigPre=(MDAT_WORKSPACE_MODE=rig-client)
 rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace as the rig account; rc in rigRc, stdout in out, stderr in err, both kept in all
 	rigRc=0
-	( cd "$rigWs" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_MANAGER_KEYS_HOST_DIR="$rigHost" ${rigPre[@]+"${rigPre[@]}"} \
+	( cd "$rigWs" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_MANAGER_KEYS_HOST_DIR="$rigHostDir" ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }

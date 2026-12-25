@@ -18,7 +18,6 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPackage="$rigOrigin/myx/myx.distro-agents"
-rigTreeList=""
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -42,27 +41,10 @@ rigPathPresent(){ ## relative path
 	[ -e "$rigPackage/$1" ]
 }
 
-## The number of lines in a file, printed, or `0` for one that is not there.
-rigLineCount(){ ## relative path
-	if [ -f "$rigPackage/$1" ] ; then wc -l < "$rigPackage/$1" | tr -d ' ' ; else printf '0' ; fi
-}
-
 ## Every citation of one page, one a line, as `<page line> C <path> <number>`: the full `path:NN` form, and the bare
 ## `:NN` continuation bound to the path cited before it on the same line.
 rigCitations(){ ## page
-	LC_ALL=C awk '
-	{
-		partCount = split($0, partList, "`")
-		curPath = ""
-		for (partIdx = 1 ; partIdx <= partCount ; partIdx++) {
-			partText = partList[partIdx]
-			if (partText ~ /^(sh-lib|sh-scripts)\/([A-Za-z0-9._\/-]+):[0-9]+$/) {
-				pathText = partText ; sub(/:[0-9]+$/, "", pathText) ; lineNum = partText ; sub(/^.*:/, "", lineNum)
-				curPath = pathText ; printf "%d C %s %s\n", NR, pathText, lineNum ; continue
-			}
-			if (partText ~ /^:[0-9]+$/ && curPath != "") { printf "%d C %s %s\n", NR, curPath, substr(partText, 2) ; }
-		}
-	}' "$rigPackage/$1"
+	LC_ALL=C awk -f "$rigPackage/sh-test/magic/AgentsDocBacktickCitations.awk" "$rigPackage/$1"
 }
 
 ## The first citation of each page line: `<page line> C <path> <number>`. A sentence's first citation gives the home of
@@ -73,13 +55,7 @@ rigFirstCitations(){ ## page
 
 ## Every `Agents*` symbol one page names in backticks, as `<page line> S <symbol>`.
 rigSymbols(){ ## page
-	LC_ALL=C awk '
-	{
-		partCount = split($0, partList, "`")
-		for (partIdx = 1 ; partIdx <= partCount ; partIdx++) {
-			if (partList[partIdx] ~ /^Agents[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, partList[partIdx] ; }
-		}
-	}' "$rigPackage/$1"
+	LC_ALL=C awk -f "$rigPackage/sh-test/magic/AgentsDocBacktickSymbols.awk" "$rigPackage/$1"
 }
 
 ## `<start> <end>` of one symbol in one file: the definition's own line down to its closing brace, and the header block
@@ -114,14 +90,6 @@ rigBareCitations(){ ## page
 		| LC_ALL=C grep -vE '^((sh-lib|sh-scripts)/[A-Za-z0-9._/-]+)?:[0-9]+$' | LC_ALL=C sort -u
 }
 
-## The files of the tree, relative to the package, one a line: built once for the whole run, so a bare citation
-## costs a lookup rather than a walk.
-rigTreeFiles(){
-	[ -n "${rigTreeList:-}" ] && { printf '%s\n' "$rigTreeList" ; return 0 ; }
-	rigTreeList="$( find "$rigPackage/sh-lib" "$rigPackage/sh-scripts" -type f 2>/dev/null | while IFS= read -r treePath ; do printf '%s\n' "${treePath#$rigPackage/}" ; done )"
-	printf '%s\n' "$rigTreeList"
-}
-
 ## The files of the tree a bare citation's name matches, relative to the package, one a line.
 rigNamed(){ ## bare name
 	printf '%s\n' "$rigTreeList" | awk -v wantName="$1" 'wantName != "" && $0 ~ ( "/" wantName "$" ) { print ; }'
@@ -140,8 +108,8 @@ rigAnswerFor(){ ## relative path
 
 ## `in-range`, `out-of-range` or `no-file`, for a cited path and line.
 rigInRange(){ ## relative path, line number
-	local count
-	count="$( rigLineCount "$1" )"
+	local count=0
+	[ ! -f "$rigPackage/$1" ] || count="$( wc -l < "$rigPackage/$1" | tr -d ' ' )"
 	[ "$count" -gt 0 ] || { printf 'no-file' ; return 0 ; }
 	[ "$2" -le "$count" ] && printf 'in-range' || printf 'out-of-range'
 }
@@ -170,7 +138,9 @@ rigAssert "a file defining no such symbol reads no-symbol" \
 	"$( rigInspan sh-lib/session/AgentsTools.SessionChat.decl.include AgentsToolsSessionTranscriptReplyFloor 545 )" "no-symbol"
 
 ## --- 5 to 11: every page, and every citation of it ---
-rigTreeFiles > /dev/null
+## The files of the tree, relative to the package, one a line: built once for the whole run, so a bare citation
+## costs a lookup rather than a walk.
+rigTreeList="$( find "$rigPackage/sh-lib" "$rigPackage/sh-scripts" -type f 2>/dev/null | while IFS= read -r treePath ; do printf '%s\n' "${treePath#$rigPackage/}" ; done )"
 for rigPage in $rigPages ; do
 	printf '## %s\n' "$rigPage"
 	rigAssert "the page is present" "$( rigPathPresent "$rigPage" && printf 'yes' || printf 'no' )" "yes"

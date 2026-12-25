@@ -102,7 +102,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 		unset agentsContextStoreEntry
 	fi
 	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ "$1" != "--owner-clear-just-agents" ] && [ -z "$agentsContextStoreHeld" ] ; then
-		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		type AgentsToolsTeamDataEnsureClone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataEnsureClone.decl.include"
 		AgentsToolsTeamDataEnsureClone "${1:-DistroAgentsTools}"
 	fi
 fi

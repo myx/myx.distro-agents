@@ -74,9 +74,9 @@ rigAssert "and counts nothing on a clean log" "$( grep -c -F 'command not found'
 echo "-- 2 and 3. every comms operation a console names --"
 ## tool file, operation, the status its implementation answers with, the words of its own line
 rigCase(){
-	local rigFile="$1" rigOp="$2" rigWantRc="$3" rigWantText="$4"
+	local rigFile="$1" rigOp="$2" rigWantRc="$3" rigWantText="$4" rigRc
 	shift 4
-	local rigRc ; rigRc="$( rigRun "$rigFile" "$rigOp" "$@" )"
+	rigRc="$( rigRun "$rigFile" "$rigOp" "$@" )"
 	rigAssert "$rigFile $rigOp leaves no command-not-found mark" "$( rigMarkCount )" 0
 	rigAssert "$rigFile $rigOp answers as its implementation does, not 127" "$rigRc" "$rigWantRc"
 	rigAssert "$rigFile $rigOp reaches its own implementation's line" \
@@ -114,7 +114,7 @@ rigAssert "the measured shell defines no dispatcher function" \
 
 ## The client operation is driven the console's own way, through its tool file: the include relies
 ## on the bare-name gate its caller has loaded, as every include of the family does.
-rigRc="$( rigRun AgentDispatcherTools --client-operation-run magic-coordinator --client-comms-trello-check client-rig )"
+rigRun AgentDispatcherTools --client-operation-run magic-coordinator --client-comms-trello-check client-rig > /dev/null
 rigAssert "MagicClient --client-operation-run leaves no command-not-found mark" "$( rigMarkCount )" 0
 rigAssert "and it reaches the client stub's own line" \
 	"$( grep -c -F 'TRELLO_KEY/TRELLO_TOKEN not fully set' "$rigTmp/call.out" )" 1
@@ -183,13 +183,7 @@ rigAssert "and the include reaches the stub itself, its own missing-credential l
 ## again what the `[ -n ... ]` test beside it says, and a shift that answers only whether a word remains cannot tell an empty
 ## one. Read from the file's text, so an arm that regains the shape is caught before a run.
 rigArmShiftGuards(){ ## file, arm name -- how many such guards that arm holds
-	awk -v armName="$2" '
-		{ lineText = $0 ; sub( /^[ \t]+/, "", lineText ) ; }
-		index( lineText, "--" armName ")" ) == 1 { insideFlag = 1 ; next ; }
-		insideFlag && lineText ~ /^;;/ { exit ; }
-		insideFlag && lineText !~ /^##/ && lineText ~ /shift \|\| \{/ { guardCount++ ; }
-		END { print guardCount + 0 ; }
-	' "$1"
+	awk -v armName="$2" -f "$rigPackage/sh-test/comms/AgentsConsoleArmShiftGuards.awk" "$1"
 }
 
 echo "-- 7. one guard an argument, in the two arms --"

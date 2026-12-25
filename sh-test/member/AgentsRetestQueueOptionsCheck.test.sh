@@ -4,7 +4,7 @@
 ## Run rather than read, on the machine of check-fixtures/rig-retest-machine.include.sh. The older behaviour of the queue is held by
 ## AgentsRetestQueueCheck. Held:
 ##   1. PRIORITY. A request is of the priority no-wait unless it is made with --wait, and the request says so; the last of the two flags counts.
-##   2. PROJECT. --project queues the tests the testbed has registered for that project, with any test named beside it and each test once; a project
+##   2. PROJECT. --project queues the tests the testbed has registered for that project, and no widening when the request names tests itself; a project
 ##      nothing is registered for is refused and queues nothing, and a row whose script has gone is left out and named once.
 ##   3. A WAITING CALL. A request made with --wait is the first the next drain takes, and takes alone: what waits without --wait is left for the one
 ##      after. The call stays until its request is run, then says how it came out and ends with rc 0 for a pass.
@@ -77,7 +77,7 @@ rigAsk "$rigTmp/j2b" --by rig-builder --why 'the project' --project "$rigProject
 rigAssert "the tests registered for the project are queued, and only those (RigThree is not registered)" "$rigRc [$( rigWaitingTests )]" "0 [RigOne RigTwo]"
 rm -f "$rigQueue"/waiting/*.request
 rigAsk "$rigTmp/j2c" --by rig-builder --why 'the project and one beside' --project "$rigProject" RigThree RigOne
-rigAssert "a test named beside it is queued too, each test once" "$rigRc [$( rigWaitingTests )]" "0 [RigOne RigThree RigTwo]"
+rigAssert "a test named beside it is queued alone: the project does not widen the request" "$rigRc [$( rigWaitingTests )]" "0 [RigOne RigThree]"
 rm -f "$rigQueue"/waiting/*.request
 rigAsk "$rigTmp/j2d" --by rig-builder --why 'a project that is not' --project other/project
 rigAssert "another project is another set of tests: none registered, refused" "$rigRc $( rigHolds waiting )" "1 0"

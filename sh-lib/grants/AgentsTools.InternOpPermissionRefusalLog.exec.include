@@ -3,7 +3,7 @@
 
 ## AgentsTools.InternOpPermissionRefusalLog.exec.include -- the operation `--intern-op-permission-refusal-log`, sourced by AgentsTools.InternOpPermission.exec.include with the operation's arguments.
 		shift
-		MDSC_CMD="$MDSC_CMD --intern-op-permission-refusal-log"
+		MDSC_CMD="${MDSC_CMD:-DistroAgentsTools} --intern-op-permission-refusal-log"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 		local refusalOwner="$1"
 		shift || :

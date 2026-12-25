@@ -99,15 +99,16 @@ rigServer(){ ## wire file, workspace, scenario
 		bash "$rigRigTool" --intern-mcp-server --run > "$1" 2> "$1.err" || :
 }
 rigSend(){ ## json line, id -- write it to the server, wait until that request is answered
+	local rigWaitAt=0
 	printf '%s\n' "$1"
-	rigWaitAt=0
 	while ! LC_ALL=C grep -q "\"id\":$2," "$rigServerWire" 2> /dev/null && [ "$rigWaitAt" -lt 4000 ] ; do
 		sleep 0.1
 		rigWaitAt=$(( rigWaitAt + 1 ))
 	done
 }
 rigStarted(){ ## wire file, label -- refuse when the server never answered initialize
-	local rigStartedAnswer="$( rigReply "$1" 1 )"
+	local rigStartedAnswer
+	rigStartedAnswer="$( rigReply "$1" 1 )" || rigStartedAnswer=""
 	[ -s "$rigStartedAnswer" ] || {
 		echo "-- $2: the server answered no initialize, so its stderr follows --" >&2
 		sed 's/^/    /' "$1.err" >&2
@@ -144,10 +145,7 @@ rigHeaders(){ ## chat file -- how many header lines it holds, `no-file` when the
 }
 rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at its end
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v wantBlock="$2" '
-		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { headerCount++ ; inBlock = ( headerCount == wantBlock ) ; if ( inBlock ) { next ; } ; }
-		inBlock { bodyLines[++lineCount] = $0 ; }
-		END { while ( lineCount > 0 && bodyLines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print bodyLines[lineAt] ; } ; }' "$1"
+	LC_ALL=C awk -v wantBlock="$2" -f "$rigPackage/sh-test/comms/AgentsSessionChatBlockBody.awk" "$1"
 }
 rigBlockOf(){ ## chat file, fixed text -- the number of the one block whose body holds it
 	[ -f "$1" ] || return 0
@@ -196,7 +194,8 @@ rigPostBody(){ ## scenario, fixed text -- the first posted payload holding the t
 	printf 'no-post'
 }
 rigPostField(){ ## scenario, fixed text, json key -- the first value of that key in the payload holding the text
-	local rigPostHit="$( rigPostBody "$1" "$2" )"
+	local rigPostHit
+	rigPostHit="$( rigPostBody "$1" "$2" )" || rigPostHit="no-post"
 	[ "$rigPostHit" != "no-post" ] || { printf 'no-post' ; return 0 ; }
 	sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostHit" | sed -n 1p
 }
@@ -239,7 +238,7 @@ rigMakeWorkspace(){ ## kind -- makes the workspace, its settings and its fake co
 	chmod +x "$rigWs/DistroAgentsConsole.sh"
 }
 rigMint(){ ## workspace, scenario -- mints one session; keeps rigSession and rigToken
-	local rigMintWs="$1" rigMintScn="$2"
+	local rigMintWs="$1" rigMintScn="$2" rigMintText
 	rigServerWire="$rigTmp/wire-mint-${rigMintWs##*/}"
 	: > "$rigServerWire"
 	{
@@ -247,7 +246,7 @@ rigMint(){ ## workspace, scenario -- mints one session; keeps rigSession and rig
 		rigSend "$( rigRootCall 2 mint )" 2
 	} | rigServer "$rigServerWire" "$rigMintWs" "$rigMintScn"
 	rigStarted "$rigServerWire" "the mint server of ${rigMintWs##*/}"
-	local rigMintText="$( rigText "$( rigReply "$rigServerWire" 2 )" )"
+	rigMintText="$( rigText "$( rigReply "$rigServerWire" 2 )" )" || rigMintText=""
 	rigSession="$( rigFieldOf "$rigMintText" SESSION )"
 	rigToken="$( rigFieldOf "$rigMintText" TOKEN )"
 	[ -n "$rigSession" ] && [ -n "$rigToken" ] || rigRefuse "the RootSession mint printed no session id and token, so nothing below would be measured: $rigMintText"

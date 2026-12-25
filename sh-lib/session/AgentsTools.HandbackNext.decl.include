@@ -17,11 +17,11 @@
 
 ## One frontmatter value of a file, trimmed, empty where absent.
 AgentsToolsHandbackNextKey(){ ## file, key
-	LC_ALL=C awk -v wantKey="$2" '
-		NR == 1 && $0 != "---" { exit ; }
-		$0 == "---" { fmCount++ ; if ( fmCount > 1 ) { exit ; } next ; }
-		fmCount == 1 && index( $0, wantKey ": " ) == 1 { fieldValue = substr( $0, length( wantKey ) + 3 ) ; gsub( /^[ \t]+|[ \t]+$/, "", fieldValue ) ; print fieldValue ; exit ; }
-	' "$1" 2> /dev/null || :
+	local keyValue
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	keyValue="$( AgentsToolsFrontmatterKey "$1" "$2" )"
+	keyValue="${keyValue#"${keyValue%%[![:space:]]*}"}"
+	printf '%s\n' "${keyValue%"${keyValue##*[![:space:]]}"}"
 }
 
 ## The file of a routine, by its exact file name: the skillset of the run, then the package's own. Nothing where there is none.

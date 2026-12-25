@@ -19,17 +19,20 @@
 case "$1" in
 
 	--intern-op-member-inbox-upsert)
+		local opContext="<no --context given>" ctxWanted="" ctxArg memberName itemName opType nameType memberSetRoot=""
+		local includeProcessed="no" existingPath="" noCommit="no" standingValue="" replyRequested="" replyValue="" targetPath="" fromMember
+		local bodyContent contentFromFile="false" bodyMode="" bodyModeCount=0 patchJson existingContent slotsBlock slotsType slotsFile
+		local existedBefore="false" writeNote="" openFrontmatter="false" createDefaults="" createType earlierBody movedFrom="" stampedNow="no"
+		local gateMode="change" gateLabel msgPrefix="+" msgAction="created" ctxForMsg commitPaths=()
 		shift
-		local opContext="<no --context given>"
-		local ctxWanted="" ctxArg
 		for ctxArg in "$@" ; do
 			if [ -n "$ctxWanted" ] ; then
 				opContext="$ctxArg" ; ctxWanted="" ; continue
 			fi
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
-		local memberName="$1"
-		local itemName="$2"
+		memberName="$1"
+		itemName="$2"
 		shift 2 || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: syntax is <member> <item-filename> [--from-member <member>] [--include-processed] [--standing yes|no] [--no-commit] -- bodyContent via stdin, --from-file <path>, --upsert-from-slots, or --edit-patch-from-stdin" >&2
@@ -50,7 +53,7 @@ case "$1" in
 		case "$opContext" in
 			--upsert-inbox-note|--upsert-inbox-inquiry|--upsert-inbox-reflection)
 				type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
-				local opType="${opContext#--upsert-inbox-}" nameType="$( AgentsToolsItemNameType "$itemName" )"
+				opType="${opContext#--upsert-inbox-}" ; nameType="$( AgentsToolsItemNameType "$itemName" )"
 				if [ -n "$nameType" ] && [ "$nameType" != "$opType" ] ; then
 					echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: $opContext writes $opType-* items only, and $itemName names a $nameType -- nothing was written" >&2
 					set +e ; return 1
@@ -66,7 +69,6 @@ case "$1" in
 		## view holds is found exactly as it always was.
 		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 		if ! AgentsToolsTeamRegistryDirectory "$memberName" > /dev/null ; then
-			local memberSetRoot=""
 			type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 			AgentsToolsMemberWorkspaceRoot memberSetRoot "${MMDAPP:-}"
 			echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: no member record of that name on this machine: $memberName -- nothing was written. Looked for its directory under $memberSetRoot, and for a row of it in the machine members index (${HOME:-}/.agents/magic-team/members.registry)." >&2
@@ -76,12 +78,9 @@ case "$1" in
 			echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local includeProcessed="no" existingPath="" noCommit="no" standingValue="" replyRequested="" replyValue=""
-		local targetPath=""
-		local bodyContent contentFromFile="false" bodyMode="" bodyModeCount=0
 		## Who is writing: the `from` a new item is stamped with when its bodyContent names none.
 		## A spawned session's own member when not given, else user-<account> for a person at a console.
-		local fromMember="${MDAT_SPAWN_AGENT:-}"
+		fromMember="${MDAT_SPAWN_AGENT:-}"
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-file)
@@ -184,7 +183,6 @@ case "$1" in
 			:note-*.md) targetPath="$( AgentsToolsInboxPlaceNotePath "$memberName" "$itemName" )" && mkdir -p "${targetPath%/*}" ;;
 		esac
 		if [ "$bodyMode" = "patch" ] ; then
-			local patchJson existingContent
 			patchJson="$( cat )"
 			if [ -f "$targetPath" ] ; then existingContent="$( < "$targetPath" )" ; else existingContent="" ; fi
 			bodyContent="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$opContext" )" || { set +e ; return 1 ; }
@@ -194,7 +192,6 @@ case "$1" in
 			## front matter is stamped by the creation defaults below, as on any create.
 			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 			type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
-			local slotsBlock slotsType slotsFile
 			slotsBlock="$( cat )"
 			slotsType="$( AgentsToolsItemNameType "$itemName" )"
 			[ -n "$slotsType" ] || { echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: --upsert-from-slots: the item name names no type: $itemName" >&2 ; set +e ; return 1 ; }
@@ -225,7 +222,6 @@ case "$1" in
 		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		## created vs updated is decided before the write, while the targetPath's
 		## prior presence still tells the two apart.
-		local existedBefore="false"
 		if [ -n "$existingPath" ] ; then existedBefore="true" ; fi
 
 		## A BODY THAT OPENS WITH A REQUIRED HEADER AND NO `---` IS WRAPPED IN ONE, before any header work. Stamping the
@@ -234,30 +230,13 @@ case "$1" in
 		## FIRST line is one of the five keys this writer stamps below or one of the three scope keys of the board items
 		## (`mdsc-select-projects`, `mdsc-project-selector`, `item-products`) -- so a body opening with ordinary prose, even
 		## prose that reads `note: ...`, is left exactly as it is. The caller's own keys then satisfy the defaults.
-		bodyContent="$( printf '%s\n' "$bodyContent" | awk '
-			BEGIN { hdrKey = "^(type|from|date|owner|document-contract|mdsc-select-projects|mdsc-project-selector|item-products):" ; inHdr = 0 ; wrapDone = 0 ; }
-			NR == 1 && $0 !~ hdrKey { wrapDone = 1 ; }
-			wrapDone { print ; next ; }
-			inHdr == 0 { print "---" ; inHdr = 1 ; }
-			$0 ~ hdrKey { print ; next ; }
-			{ print "---" ; wrapDone = 1 ; if ( $0 != "" ) print "" ; print ; next ; }
-			END { if (inHdr && !wrapDone) print "---" ; }
-		' )" || { set +e ; return 1 ; }
+		bodyContent="$( printf '%s\n' "$bodyContent" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxBodyHeaderWrap.awk" )" || { set +e ; return 1 ; }
 
 		## A REPLY APPENDS: a `--reply` filing onto the inquiry it answers adds its body under a dated heading, never over the item.
 		## The item stays whole, its front matter with it, and the reply contributes its body alone -- no front matter and not its title line.
 		## One pass reads the earlier item and the reply together, so this path forks once, as the write's other passes do.
-		local writeNote=""
 		if [ -n "$existingPath" ] && [ -n "$replyValue$replyRequested" ] ; then
-			bodyContent="$( printf '%s\n' "$bodyContent" | awk -v addedAt="$( date '+%Y-%m-%d %H:%M %z' )" '
-				NR == FNR { if ( heldSet ) print heldLine ; heldLine = $0 ; heldSet = 1 ; next ; }
-				!headingDone { headingDone = 1 ; if ( heldLine != "" ) print heldLine ; print "" ; print "## Added " addedAt ; print "" ; }
-				inFront { if ( $0 == "---" ) inFront = 0 ; next ; }
-				FNR == 1 && $0 == "---" { inFront = 1 ; next ; }
-				titleDone { if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print ; next ; }
-				/^# / { titleDone = 1 ; next ; }
-				{ if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print ; }
-			' "$existingPath" - )" || { set +e ; return 1 ; }
+			bodyContent="$( printf '%s\n' "$bodyContent" | awk -v addedAt="$( date '+%Y-%m-%d %H:%M %z' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxReplyAppend.awk" "$existingPath" - )" || { set +e ; return 1 ; }
 			writeNote=", its body appended under a dated heading"
 		fi
 		## A new item's required headers -- type, from, date, owner, document-contract -- stamped only where the
@@ -266,7 +245,6 @@ case "$1" in
 		## those are creation facts, and the one updating is not the one who created it.
 		## A body opening a frontmatter block it never closes gets no defaults: the header awk would refuse it,
 		## and the write gate refuses an inbox item with no complete block.
-		local openFrontmatter="false"
 		if [ "${bodyContent%%$'\n'*}" = "---" ] && [ "$( printf '%s\n' "$bodyContent" | LC_ALL=C awk -v fieldName=type -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" = "NONE" ] ; then
 			openFrontmatter="true"
 		fi
@@ -278,7 +256,6 @@ case "$1" in
 				fromMember="$( AgentsToolsCommonOptions )"
 				AgentsToolsBareName "$fromMember" "the team member" member-inbox-upsert 2>/dev/null || fromMember=""
 			fi
-			local createDefaults="" createType
 			type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 			createType="$( AgentsToolsItemNameType "$itemName" )"
 			[ -z "$createType" ] || createDefaults="default"$'\t'"type"$'\t'"$createType"$'\n'
@@ -331,32 +308,23 @@ case "$1" in
 		## earlier body still carried and says nothing. Only a write that loses it forks once to name each `## ` section it drops.
 		## A patch names its own change and is left out.
 		if [ -n "$existingPath" ] && [ "$bodyMode" != "patch" ] && [ "$writeNote" = "" ] ; then
-			local earlierBody="$( < "$existingPath" )"
+			earlierBody="$( < "$existingPath" )"
 			case "$earlierBody" in '---'$'\n'*) earlierBody="${earlierBody#---$'\n'*$'\n'---$'\n'}" ;; esac
 			case "$bodyContent" in
 				*"$earlierBody"*) ;;
-				*) writeNote="$( printf '%s\n' "$bodyContent" | awk '
-					NR == FNR { if ( $0 == "---" ) { fenceCount++ ; next ; } ; if ( fenceCount >= 2 && $0 ~ /^## / ) earlierList[++earlierCount] = $0 ; next ; }
-					{ if ( $0 ~ /^## / ) standsSet[$0] = 1 ; }
-					END {
-						for ( sectionAt = 1 ; sectionAt <= earlierCount ; sectionAt++ )
-							if ( !( earlierList[sectionAt] in standsSet ) ) goneText = goneText ( goneText == "" ? "" : ", " ) earlierList[sectionAt]
-						if ( goneText != "" ) print ", replacing the earlier body and dropping the sections: " goneText
-					}
-				' "$existingPath" - )" || writeNote=""
+				*) writeNote="$( printf '%s\n' "$bodyContent" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxDroppedSections.awk" "$existingPath" - )" || writeNote=""
 			;;
 			esac
 		fi
 		## The folder the item's stamp picks, as written: an item whose stamp changes its
 		## folder moves there, nothing of it left where it was.
-		local movedFrom="" stampedNow="no"
 		[ "$( printf '%s\n' "$bodyContent" | LC_ALL=C awk -v fieldName=processed-at -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" != "HAS" ] || stampedNow="yes"
 		if [ "$stampedNow" = "yes" ] ; then targetPath="$MDAT_DATA_ROOT/inboxes/$memberName/processed/$itemName" ; else targetPath="$MDAT_DATA_ROOT/inboxes/$memberName/incoming/$itemName" ; fi
 		[ -z "$existingPath" ] || [ "$existingPath" = "$targetPath" ] || movedFrom="$existingPath"
 		## THE WRITE GATE (AgentsTools.DocValidate.decl.include): the item as it would be, against the item as it is. A fault of
 		## its contract that this write introduces, and whose rule refuses, refuses the write and nothing is written; one
 		## whose rule reports is said and the write goes on.
-		local gateMode="change" gateLabel="$itemName"
+		gateLabel="$itemName"
 		[ -n "$existingPath" ] || { gateMode="create" ; gateLabel="new item" ; }
 		printf '%s\n' "$bodyContent" | AgentsToolsDocValidateGate member-inbox-upsert "$gateLabel" inbox "$itemName" "$existingPath" "$gateMode" whole || { set +e ; return 1 ; }
 		AgentsToolsInboxPlaceReady "$memberName" || { set +e ; return 1 ; }
@@ -374,9 +342,8 @@ case "$1" in
 
 		## The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
 		if [ "$noCommit" = "no" ] ; then
-			local msgPrefix="+" msgAction="created"
 			if [ "$existedBefore" = "true" ] ; then msgPrefix="*" ; msgAction="updated" ; fi
-			local ctxForMsg="$opContext" commitPaths=( "$targetPath" )
+			ctxForMsg="$opContext" ; commitPaths=( "$targetPath" )
 			if [ "$ctxForMsg" = "<no --context given>" ] ; then ctxForMsg="--intern-op-member-inbox-upsert" ; fi
 			[ -z "$movedFrom" ] || commitPaths+=( "$movedFrom" )
 			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"

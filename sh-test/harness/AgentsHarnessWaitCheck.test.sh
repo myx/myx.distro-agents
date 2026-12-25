@@ -577,12 +577,11 @@ rigOwnerPost(){ ## ts, text, thread ts
 }
 ## Guarded as rigOp is; an empty rigNewPoll leaves the poll env unset.
 rigNew(){ ## output basename, then the operation's own arguments
-	local opName="$1" opStart opEnd opPid opWatchPid
+	local opName="$1" opStart opEnd opPid opWatchPid opTool="$rigTool"
 	shift
 	rigNewOut="$rigNewDir/$opName.out"
 	rigNewErr="$rigNewDir/$opName.err"
 	rigNewStatus=0
-	local opTool="$rigTool"
 	[ -z "$rigNewOrigin" ] || opTool="$rigNewOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	opStart="$( date +%s )"
 	env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_WAIT_POLL_SECONDS \

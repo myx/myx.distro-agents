@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 ## The harness sets these before it loads the include; a check that loads it alone sets them the same way.
 . "$rigContextLib" > /dev/null 2>&1 || rigRefuse "the context include would not load"
 type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" > /dev/null 2>&1 || rigRefuse "the transcript include would not load"
-eval "$( awk '/^AgentsHarnessTaskBody\(\)/ { onFlag = 1 ; } onFlag { print ; } onFlag && /^}/ { exit ; }' "$rigRunLib" )"
+eval "$( awk -v fnName=AgentsHarnessTaskBody -f "$rigPkg/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigRunLib" )"
 type AgentsHarnessTaskBody > /dev/null 2>&1 || rigRefuse "the task body was not found in $rigRunLib"
 ## The stand-in tool: it ran 3000 ms, and keeps that span as every tool does.
 AgentsHarnessRunToolNow(){ AgentsHarnessContextToolRunMsKeep 3000 ; harnessResult="done" ; }

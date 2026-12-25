@@ -27,12 +27,7 @@ rigTmp="$( rigTempDir AgentsHarnessToolCallsReadCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The functions under test, lifted out of the harness and its model-round include by their own names.
-rigLift="$( awk '
-	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessFileText|AgentsHarnessToolCallsRead)\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 4 ) exit 1 ; }
-' <( rigHarnessCat ) )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.decl.include"
+rigLift="$( awk -v fnName="AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessFileText|AgentsHarnessToolCallsRead" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" <( rigHarnessCat ) )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.decl.include"
 
 rigPass=0
 rigFail=0

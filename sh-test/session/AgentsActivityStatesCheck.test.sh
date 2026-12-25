@@ -5,16 +5,16 @@
 ## Red before: a live run read `running` whatever it was doing, then `in-tool`, `awaiting-review` and `unknown-foreign`.
 ## Offline: the workspace, its board and its spawn records are this rig's own temp tree. No socket.
 set -u
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
+. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigPkg/sh-lib/team-data/AgentsTools.Registries.decl.include" ] || rigRefuse "the registries include is not at the origin"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsActivityStatesCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsActivityStatesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPids=""
 trap 'for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null ; done ; rm -rf -- "$rigTmp"' EXIT

@@ -8,6 +8,7 @@ case "$1" in
 
 	--rig-model-call)
 		shift
+		local rigModelSyntax rigModelMode rigModelSource rigModelProvider rigModelMethod rigModelPath rigModelHeaders rigModelBody
 		rigModelSyntax="⛔ ERROR: $MDSC_CMD --rig-model-call: syntax is <provider> <method> <path> [--header-file <file>] [--body-file <file>]"
 		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		read -r rigModelMode rigModelSource <<< "$( AgentsToolsTeamDataGateMode )"

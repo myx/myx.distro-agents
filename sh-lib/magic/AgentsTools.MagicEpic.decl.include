@@ -54,7 +54,7 @@ AgentsToolsMagicEpicCaller(){ ## the operation, write (the default) or read
 
 ## The path in the vault of the epic item a call names, rc 1 where the argument is no vault epic name.
 AgentsToolsMagicEpicVaultPath(){ ## the argument
-	local vaultName="$1"
+	local vaultName="$1" vaultNameFault=""
 	case "$vaultName" in
 		*/*|'') return 1 ;;
 		epic-blueprint-*.md) ;;
@@ -65,7 +65,6 @@ AgentsToolsMagicEpicVaultPath(){ ## the argument
 	esac
 	## A vault epic is reached only by a valid name of its contract (AgentsToolsDocValidateVaultItemName): an invalid one is refused, said once.
 	type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
-	local vaultNameFault=""
 	vaultNameFault="$( AgentsToolsDocValidateVaultItemName "$vaultName" )" || { echo "⛔ ERROR: $MDSC_CMD: $vaultNameFault" >&2 ; return 1 ; }
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
 	type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"

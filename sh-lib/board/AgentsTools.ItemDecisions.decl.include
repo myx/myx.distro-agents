@@ -56,22 +56,22 @@ AgentsToolsItemDecisionsKeep(){ ## stored item path, mode (keep|edit), label
 
 ## The section's lines, newest first, at most <cap> (default 30).
 AgentsToolsItemDecisionsLines(){ ## item path, cap
-	[ -f "$1" ] || return 0
 	local linesName="${1##*/}"
+	[ -f "$1" ] || return 0
 	awk -v shownCap="${2:-30}" -v ownMarker="<!-- decisions-of: ${linesName%.md} -->" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsLines.awk" "$1" 2> /dev/null
 }
 
 ## The section as a block headed `(from <item>)`, never taken for the own section where quoted; nothing when empty.
 AgentsToolsItemDecisionsBlock(){ ## item path, cap
-	local blockLine blockShown="" blockAll=0 blockName="${1##*/}"
+	local blockLine blockShown="" blockAll=0 blockName="${1##*/}" blockMore=""
 	while IFS= read -r blockLine ; do
 		[ -n "$blockLine" ] || continue
 		blockAll=$(( blockAll + 1 ))
 		[ "$blockAll" -gt "${2:-30}" ] || blockShown="$blockShown$blockLine"$'\n'
 	done <<< "$( AgentsToolsItemDecisionsLines "$1" 100000 )"
 	[ -n "$blockShown" ] || return 0
-	printf '### Decisions (from %s)\n\nBinding, newest first%s.\n\n' "${blockName%.md}" \
-		"$( [ "$blockAll" -le "${2:-30}" ] || printf ', %s of %s shown -- the rest are in the item' "${2:-30}" "$blockAll" )"
+	[ "$blockAll" -le "${2:-30}" ] || printf -v blockMore ', %s of %s shown -- the rest are in the item' "${2:-30}" "$blockAll"
+	printf '### Decisions (from %s)\n\nBinding, newest first%s.\n\n' "${blockName%.md}" "$blockMore"
 	printf '%s' "$blockShown"
 }
 
@@ -255,7 +255,8 @@ AgentsToolsItemDecisionsIsParty(){ ## item path, member
 AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend (1 or empty), answer ts
 	local decId="$1" decFile="$2" decStatus="$3" decAmend="$4" decAnswerTs="$5" decKey decValue
 	local decItem="" decKind="" decTag="" decVerdict="" decVerdictText="" decBy="" decTo="" decQts="" decTts="" decChannel="" decAmendBy="" decFirst="" decWithdrawnBy="" decWithdrawReason="" decClosedBy=""
-	local decLineKind decWho decText decMentions="" decDocument=""
+	local decLineKind decWho decText decMentions="" decDocument="" decAskKind decStruck decOwner decSource decUp decAsk=() decOut decSentUp decClear=() decWaiter decTracked=""
+	local revOwner revRows revNumber revAction revLine revKind revText revAt revSent revSession revEdit revReason
 	[ -f "$decFile" ] || return 0
 	while IFS=$'\t' read -r decKey decValue ; do
 		case "$decKey" in
@@ -277,23 +278,22 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 		esac
 	done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAskRecord.awk" "$decFile" 2>/dev/null )
 	## A decision's own readback lands that decision, or goes up where its party cannot decide, and writes nothing else.
-	local decAskKind decStruck
 	decAskKind="$( AgentsToolsItemDecisionsDecisionReadbackSlot "$decFile" decision-kind )"
 	if [ -n "$decAskKind" ] ; then
 		[ "$decStatus" = reply-received ] && [ -n "$decItem" ] || return 0
 		case "$decVerdict" in yes|edit) ;; *) return 0 ;; esac
 		decDocument="$( AgentsToolsItemDecisions "$decItem" 2> /dev/null )" || :
 		[ -z "$decDocument" ] || ! grep -q -F -- "(readback $decId," "$decDocument" 2> /dev/null || return 0
-		local decOwner decText decSource decUp decAsk=() decOut decSentUp
 		## A review applies its list line by line, or goes up with it where its answerer holds no rights over the item.
 		if [ "$decAskKind" = review ] ; then
 			[ -n "$decDocument" ] && ! grep -q -F -- "readback $decId," "$decDocument" 2> /dev/null || return 0
 			[ -z "$( AgentsToolsItemDecisionsDecisionReadbackSlot "$decFile" escalated )" ] || return 0
-			local revOwner revRows revNumber revAction revLine revKind revText revAt revSent revSession
 			revOwner="$( AgentsToolsItemDecisionsField "$decFile" owner )" ; revAt="$( date -u +%Y-%m-%dT%H:%MZ )"
 			revSession="$( AgentsToolsItemDecisionsField "$decFile" session-id )"
 			## The plan is the readback's decision-strike slot, kept escaped on one line; an edit's numbered words change its actions.
-			revRows="$( MDAT_REVIEW_EDIT="$( [ "$decVerdict" != edit ] || printf '%s' "$decVerdictText" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewRows.awk" "${decFile%.md}.fields" 2> /dev/null )"
+			revEdit=""
+			[ "$decVerdict" != edit ] || revEdit="$decVerdictText"
+			revRows="$( MDAT_REVIEW_EDIT="$revEdit" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewRows.awk" "${decFile%.md}.fields" 2> /dev/null )"
 			[ -n "$revRows" ] || { echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId holds no list, so nothing changed on $decItem" >&2 ; return 0 ; }
 			type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 			if ! AgentsToolsPermissionIsHumanOwner "${decBy:-}" && ! AgentsToolsItemDecisionsDecisionAccountDecides "${decBy:-}" "$decDocument" ; then
@@ -313,7 +313,9 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 							|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem was not confirmed" >&2
 					;;
 					prune|re-ask)
-						AgentsToolsItemDecisionsStrike "$revOwner" "$decItem" "$revLine" "$( [ "$revAction" = prune ] && echo 'pruned: no confirmation behind it' || echo 'asked again: no confirmation behind it' )" "readback $decId, confirmed by ${decBy:-unknown} at $revAt" > /dev/null \
+						revReason="pruned: no confirmation behind it"
+						[ "$revAction" = prune ] || revReason="asked again: no confirmation behind it"
+						AgentsToolsItemDecisionsStrike "$revOwner" "$decItem" "$revLine" "$revReason" "readback $decId, confirmed by ${decBy:-unknown} at $revAt" > /dev/null \
 							|| { echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem was not struck" >&2 ; continue ; }
 						[ "$revAction" = re-ask ] || continue
 						revKind="$( printf '%s\n' "$revLine" | awk '{ sub( /:$/, "", $4 ) ; print $4 ; }' )"
@@ -366,7 +368,7 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 	[ "$decClosedBy" != "readback" ] || decVerdict="$decVerdict (closed by the asker's readback)"
 	## A proposal's verdict is given to its document, so the line names it by its link.
 	if [ "${decKind:-question}:$decStatus" = "proposal:reply-received" ] ; then
-		decDocument="$( awk -F'\t' '$1 == "document" { print $2 ; exit ; }' "${decFile%.md}.fields" 2> /dev/null )"
+		decDocument="$( awk -F'\t' '$1 == "document" { print $2 ; exit ; }' "${decFile%.md}.fields" 2> /dev/null )" || :
 		[ -z "$decDocument" ] || decVerdict="$decVerdict (document: $decDocument)"
 	fi
 	if [ -n "$decAmend" ] ; then
@@ -374,7 +376,6 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 	fi
 	decText="${decTag:+$decTag }$( AgentsToolsItemDecisionsOneLine "$( printf '%s\n' "$decFirst" | awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
 	[ "$decStatus" != "reply-received" ] || [ -n "$decAmend" ] || decMentions="$decId $decQts $decTts"
-	local decClear=()
 	for decKey in $decMentions ; do decClear+=( --clear-if-mentions "$decKey" ) ; done
 	[ -z "$decItem" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$decWho" "$decItem" --kind "$decLineKind" --text "$decText" \
 		--source "$decId${decAnswerTs:+, ${decChannel:+$decChannel:}$decAnswerTs}" \
@@ -382,7 +383,6 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 		--context "${MDSC_CMD:-pending-reply-close}" > /dev/null \
 		|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: $decId is closed, but its outcome was not recorded on item $decItem's Decisions" >&2
 	## Every other open item waiting on the ask gets the same line and has that blocker cleared.
-	local decWaiter decTracked=""
 	[ -z "$decItem" ] || decTracked="$( AgentsToolsItemDecisionsTracked "$( AgentsToolsItemDecisions "$decItem" )" )" || :
 	for decWaiter in $( AgentsToolsItemDecisionsWaitersOf "$decId" "$decItem" "${decTracked##*/}" ) ; do
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
@@ -444,21 +444,20 @@ AgentsToolsItemDecisionsDecisionAccountDecides(){ ## account, item path (its pro
 
 ## A strike is asked the same way (kind strike, the struck line last): its reason is what is read back, and its answer strikes the line.
 AgentsToolsItemDecisionsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be empty), party, wait (true|false), the line to strike (strike only)
-	local roItem="${2##*/}" roJson roOut roId roFile roStatus roVerdict roBy roPath="" roTitle="" roSentUp
+	local roItem="${2##*/}" roJson roOut roId roFile roStatus roVerdict roBy roPath="" roTitle="" roSentUp roEscalate="" roRef roLine
 	roItem="${roItem%.md}"
 	## The person reads the item by its heading, which the About line of the post carries.
 	roPath="$( AgentsToolsItemDecisions "$roItem" 2> /dev/null )" || :
 	[ -z "$roPath" ] || roTitle="$( awk '/^# / { sub( /^# +/, "" ) ; print ; exit ; }' "$roPath" 2> /dev/null )"
 	roTitle="${roTitle:-the task in the context}"
 	## The human-owner, a party of the item and a contact with rights decide it; anyone else confirms, and it goes up to him.
-	local roEscalate=""
 	## The human-owner decides, by name or by his own account on this workspace (SLACK_CHANNEL_HUMAN_OWNER): a party that is his account is him.
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	if { [ -z "${8:-}" ] || [ "$3" = review ] ; } && ! AgentsToolsPermissionIsHumanOwner "$6" && ! { [ "$3" != review ] && [ -n "$roPath" ] && AgentsToolsItemDecisionsIsParty "$roPath" "$6" ; } && ! AgentsToolsItemDecisionsDecisionPartyDecides "$6" "$roPath" ; then
 		roEscalate="human-owner"
 	fi
 	## A person is told no internal id: the line to strike is said in plain words.
-	local roRef="Board item $roItem. " roLine="${8:-}"
+	roRef="Board item $roItem. " ; roLine="${8:-}"
 	case "$6" in contact:?*) roRef="" ;; *) ! AgentsToolsPermissionIsHumanOwner "$6" || roRef="" ;; esac
 	if [ -z "$roRef" ] ; then
 		type AgentsToolsAskAbout > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.decl.include"
@@ -665,11 +664,10 @@ AgentsToolsItemDecisionsAppend(){ ## who, item, kind, text, source, clear (all|e
 
 ## A strike keeps the line, marked, and adds a dismissed line naming its source, so one readback strikes once.
 AgentsToolsItemDecisionsStrike(){ ## who, item, the exact line, the reason, source (the confirming readback), the confirmation mark to set instead of a strike
-	local strikeWho="$1" strikeItem="$2" strikeLine strikeWhy
+	local strikeWho="$1" strikeItem="$2" strikeLine strikeWhy strikePath strikeState strikeName strikeLock="" strikeRc=0 strikeMark
 	## The line is matched whole, as long as it is: a cut copy matches no stored line.
 	strikeLine="${3//$'\n'/ }" ; strikeWhy="$( AgentsToolsItemDecisionsOneLine "$4" 160 )"
 	strikeWho="$( AgentsToolsItemDecisionsOneLine "$strikeWho" 80 )" ; strikeWho="${strikeWho%% *}"
-	local strikePath strikeState strikeName strikeLock="" strikeRc=0 strikeMark
 	[ -n "$strikeLine" ] || { echo "$MDSC_CMD: ⛔ ERROR: the line to strike is empty, so nothing was struck" >&2 ; return 1 ; }
 	[ -n "$strikeWhy" ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason is required to strike a recorded line" >&2 ; return 1 ; }
 	strikePath="$( AgentsToolsItemDecisions "$strikeItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item $strikeItem in any board state, so nothing was struck" >&2 ; return 1 ; }
@@ -736,13 +734,12 @@ AgentsToolsItemDecisionsDecisionSourceOwnerMessage(){ ## source
 
 ## An answered ask of the human-owner is his decision: prints its provenance; rc 1 for any other id.
 AgentsToolsItemDecisionsDecisionSourceOwnerVerdict(){ ## source (a pending id)
-	local sovId="${1%%,*}" sovFile sovKind sovStatus sovUser sovAt sovVerdict
+	local sovId="${1%%,*}" sovFile sovKind sovStatus sovUser sovAt sovVerdict sovLine
 	## The ask store resolver judges the id; here only one word with no path.
 	case "$sovId" in ''|*/*|*[[:space:]]*|.|..) return 1 ;; esac
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || return 1
 	AgentsToolsPendingPathsRecordPathInto sovFile "$sovId" || return 1
 	[ -f "$sovFile" ] || return 1
-	local sovLine
 	sovKind="" sovStatus="" sovUser="" sovAt="" sovVerdict=""
 	{ IFS= read -r sovLine && [ "$sovLine" = "---" ] && while IFS= read -r sovLine && [ "$sovLine" != "---" ] ; do
 		case "$sovLine" in

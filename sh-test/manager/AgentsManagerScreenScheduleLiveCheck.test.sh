@@ -56,9 +56,8 @@ rigLiveWhere flag
 
 ## The known positive of the same rig, straight at the dispatcher: the arm the dialog must call really works, so a missing
 ## call above is the screen's and not the operation's.
-rigLiveOpCall(){ rigLiveOp "$@" ; }
-rigArm="$( rigLiveOpCall --manager-schedule-override-flag learning )"
-rigLiveOpCall --manager-schedule-override-flag --no learning > /dev/null 2>&1 || :
+rigArm="$( rigLiveOp --manager-schedule-override-flag learning )"
+rigLiveOp --manager-schedule-override-flag --no learning > /dev/null 2>&1 || :
 
 rigAssert "the flag row is in the list and selected" \
 	"$( rigLiveVal ROW selected flag )" "learning"

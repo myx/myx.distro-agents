@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsCollect.decl.include -- a person or an organisation collected: created, or merged into its record.
@@ -9,10 +8,9 @@
 ## --collect-organisation --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]
 AgentsToolsContactsCollect(){ ## the operation, its arguments...
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	local colOp="$1" colId="" colName="" colDomain="" colNote="" colCorrect="" colFile colNew=no colBy colStamp colWas colNow colKeptLine
+	local colOp="$1" colId="" colName="" colDomain="" colNote="" colCorrect="" colFile colNew=no colBy colStamp colNow colKeptLine
 	shift
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--id|--name|--domain|--note)
@@ -28,7 +26,6 @@ AgentsToolsContactsCollect(){ ## the operation, its arguments...
 	[ "${#colName}" -le 200 ] && [ "${#colDomain}" -le 200 ] && [ "${#colNote}" -le 300 ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --name and --domain are at most 200 characters, --note at most 300" >&2 ; return 1 ; }
 	[ -n "$colName$colDomain$colNote" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing is given to record: --name, --domain or --note" >&2 ; return 1 ; }
 	AgentsToolsContactsRecord "$colOp" || return 1
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	colBy="$( AgentsToolsActingMember )"
 	colFile="$contactsOrgs/$colId.md"
 	AgentsToolsContactsRecordLock "$colOp" || return 1
@@ -63,7 +60,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
 	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop=""
-	local colBy colFile colNew=no colStamp colNow colItem colKeptLine colSyntax colTierBy colTierAnswered colScopeTier=""
+	local colBy colFile colNew=no colStamp colNow colItem colKeptLine colSyntax colTierAnswered colScopeTier="" colScopeAllowed="" colScopeEntry colScopeName="" colScopeAnswered="" colScopeOld colScopeNew colBefore colDropped=""
 	colSyntax="syntax is --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]"
 	shift
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
@@ -124,14 +121,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	if [ -n "$colTier" ] ; then
 		[ -n "$( AgentsToolsContactsTiers "$colTier" )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: $colTier" >&2 ; return 1 ; }
 		AgentsToolsContactsRecord "$colOp" || return 1
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-		colTierBy="$( AgentsToolsActingMember )"
-		if [ -z "$colTierBy" ] ; then
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-			colTierBy="user-$( AgentsToolsConsoleAccount )"
-		fi
-		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-		if ! AgentsToolsPermissionIsHumanOwner "$colTierBy" && ! AgentsToolsContactsTiersActorOwns "" ; then
+		if ! AgentsToolsContactsTiersCallerIsOwner && ! AgentsToolsContactsTiersActorOwns "" ; then
 			## A member's call writes a tier only where he has answered one ask about this contact and no tier has been set from that answer yet:
 			## the word he chose is the tier that is written, whatever word the caller proposed. Anything else asks him and writes nothing. The whole
 			## call is refused, so no other field of it is written either. That is said once, here, whatever the ask did. THE ANSWER IS MARKED AS USED
@@ -148,7 +138,6 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	if [ -n "$colScopeTier" ] ; then
 		AgentsToolsContactsRecord "$colOp" || return 1
 		## The human-owner writes a scope tier. So does a contact that owns every scope the call names, in its authenticated rig-client session: any number of contacts own scopes, each only its own.
-		local colScopeAllowed="" colScopeEntry
 		if AgentsToolsContactsTiersCallerIsOwner ; then
 			colScopeAllowed=yes
 		else
@@ -161,7 +150,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		if [ -z "$colScopeAllowed" ] ; then
 			## A member's scope tier is asked of him as a record tier is, one scope a call: his answer, once given and not yet used, is the tier written,
 			## whatever the member proposed. Anything else asks him and writes nothing, the whole call refused.
-			local colScopeName="${colScopeTier%%=*}" colScopeAnswered=""
+			colScopeName="${colScopeTier%%=*}"
 			case "$colScopeTier" in *,*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: a member asks one --scope-tier at a time" >&2 ; return 1 ;; esac
 			colScopeAnswered="$( AgentsToolsContactsTiersTierAnswerWord "$colId" "$colScopeName" )" || {
 				## The ask prints `ASKED` on standard output, as the --tier path does: the line is the answer a caller reads, so it is not folded into the error.
@@ -179,7 +168,6 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	fi
 	[ -z "$colSlack$colHandle$colConv$colMail$colDrop$colName$colOrg$colRole$colRel$colHow$colLanguage$colOwner$colTier$colScopeTier$colNote" ] \
 		&& { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing is given to record -- $colSyntax" >&2 ; return 1 ; }
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	colBy="$( AgentsToolsActingMember )"
 	if [ -n "$colBy" ] ; then
 		[ -z "$colMember" ] || [ "$colMember" = "$colBy" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --reached-by names another member than the one this session acts as ($colBy); it is for a call from no member's session" >&2 ; return 1 ; }
@@ -211,16 +199,15 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	AgentsToolsContactsRecordMerge crRel "relationship" "$colRel" "$colCorrect"
 	AgentsToolsContactsRecordMerge crOwner "is-owner" "$colOwner" "$colCorrect"
 	## The tier is the human-owner's own act, not a correction: each set replaces the word it stands at, and the log says which.
-	if [ -z "$colTier" ] || [ "$crTier" = "$colTier" ] ; then
-		:
-	elif [ -z "$crTier" ] ; then
-		crTier="$colTier" ; collectChanged="${collectChanged:+$collectChanged, }tier"
-	else
-		collectChanged="${collectChanged:+$collectChanged, }tier (was: $crTier)" ; crTier="$colTier"
+	if [ -n "$colTier" ] && [ "$crTier" != "$colTier" ] ; then
+		if [ -z "$crTier" ] ; then
+			crTier="$colTier" ; collectChanged="${collectChanged:+$collectChanged, }tier"
+		else
+			collectChanged="${collectChanged:+$collectChanged, }tier (was: $crTier)" ; crTier="$colTier"
+		fi
 	fi
 	## A scope's tier replaces the entry of that scope, and adds one where there is none.
 	if [ -n "$colScopeTier" ] ; then
-		local colScopeEntry colScopeOld colScopeNew
 		while IFS= read -r colScopeEntry ; do
 			[ -n "$colScopeEntry" ] || continue
 			colScopeOld="$( printf '%s' "$crScopeTiers" | LC_ALL=C tr ',' '\n' | awk -F= -v scopeName="${colScopeEntry%%=*}" '$1 == scopeName { print $2 ; }' )"
@@ -237,7 +224,6 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	AgentsToolsContactsRecordMerge crHow "how-to-meet" "$colHow" "$colCorrect"
 	AgentsToolsContactsRecordMerge crLanguage "language" "$colLanguage" "$colCorrect"
 	## the lists add what is new
-	local colBefore
 	colBefore="$crSlackId" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackId="$( AgentsToolsContactsRecordListAdd "$crSlackId" "$colItem" )" ; done <<< "$( printf '%s' "$colSlack" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 	[ "$colBefore" = "$crSlackId" ] || collectChanged="${collectChanged:+$collectChanged, }slack-id"
 	colBefore="$crSlackHandle" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackHandle="$( AgentsToolsContactsRecordListAdd "$crSlackHandle" "$colItem" )" ; done <<< "$( printf '%s' "$colHandle" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
@@ -248,7 +234,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	[ "$colBefore" = "$crEmail" ] || collectChanged="${collectChanged:+$collectChanged, }email"
 	## a coordinate dropped, by the value as it is written
 	if [ -n "$colDrop" ] ; then
-		local colDropped=""
+		colDropped=""
 		while IFS= read -r colItem ; do
 			[ -n "$colItem" ] || continue
 			colBefore="$crSlackId|$crSlackHandle|$crSlackConv|$crEmail"

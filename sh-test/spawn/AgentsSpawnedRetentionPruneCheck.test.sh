@@ -85,7 +85,7 @@ rigPrune(){ ## days, rows
 			"$rigHere/session/AgentsTools.SessionStore.Write.decl.include" \
 			"$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" "$1" <<< "$2" 2> /dev/null )
 }
-rigHere2(){ ## folder
+rigFolderThere(){ ## folder
 	[ -e "$rigStore/.local/agents/spawned/$1" ] && printf here || printf gone
 }
 ## What a folder's marker reads: `absent`, `held` or `missing`, from the reader the prune itself calls.
@@ -153,26 +153,26 @@ rigRows="$( printf '%s\n' \
 
 echo "-- 1. a settled folder past the cut-off goes --"
 rigSaid="$( rigPrune 14 "$rigRows" )" || :
-rigAssert "the settled old folder is gone" "$( rigHere2 settled-old )" "gone"
-rigAssert "the folder the tooling closed itself is gone" "$( rigHere2 tooling-closed )" "gone"
+rigAssert "the settled old folder is gone" "$( rigFolderThere settled-old )" "gone"
+rigAssert "the folder the tooling closed itself is gone" "$( rigFolderThere tooling-closed )" "gone"
 rigAssert "it printed a count" "$( printf '%s' "$rigSaid" | LC_ALL=C awk '/^[0-9]+$/ { print "yes" ; exit ; }' )" "yes"
 
 echo "-- 2. a row still started keeps its folder --"
-rigAssert "a folder a started row names stays" "$( rigHere2 running-old )" "here"
-rigAssert "a folder one settled row and one started row name stays" "$( rigHere2 mixed-rows )" "here"
+rigAssert "a folder a started row names stays" "$( rigFolderThere running-old )" "here"
+rigAssert "a folder one settled row and one started row name stays" "$( rigFolderThere mixed-rows )" "here"
 
 echo "-- 3. a folder the registry never names stays --"
-rigAssert "a folder of records with no row stays" "$( rigHere2 unnamed-old )" "here"
+rigAssert "a folder of records with no row stays" "$( rigFolderThere unnamed-old )" "here"
 
 echo "-- 4. the last write is the newest one at or beneath the folder --"
-rigAssert "a folder written inside, its own time set back, stays" "$( rigHere2 written-inside )" "here"
+rigAssert "a folder written inside, its own time set back, stays" "$( rigFolderThere written-inside )" "here"
 
 echo "-- 5. a promise of undo, and an open item the run names, keep the folder --"
 rigAssert "the marker of an open record reads held" "$( rigHoldWord undo-held )" "held"
 rigAssert "the marker of a settled record reads missing" "$( rigHoldWord undo-settled )" "missing"
-rigAssert "the folder an undo hold protects stays" "$( rigHere2 undo-held )" "here"
-rigAssert "the folder of a run naming an open board item stays" "$( rigHere2 open-item )" "here"
-rigAssert "the folder of a run naming a closed board item goes" "$( rigHere2 closed-item )" "gone"
+rigAssert "the folder an undo hold protects stays" "$( rigFolderThere undo-held )" "here"
+rigAssert "the folder of a run naming an open board item stays" "$( rigFolderThere open-item )" "here"
+rigAssert "the folder of a run naming a closed board item goes" "$( rigFolderThere closed-item )" "gone"
 
 echo "-- 6. the pass feeds the prune the registry rows, not a filtered view --"
 rigCaller="$( for rigFile in "$rigPackage"/sh-lib/*/AgentsTools.BoardHousekeeping.decl.include ; do [ -f "$rigFile" ] || continue ; printf '%s\n' "$rigFile" ; done )"
@@ -197,11 +197,11 @@ echo "-- 8. the seven-column sessions view is not the row shape --"
 rigRecord sessions-view spawn-succeeded ; rigAged sessions-view 202001010000
 rigSeven="$( printf '%s %s %s %s %s %s %s\n' sessions-view ws-rig macmyx14 magic-developer 1 - finished=1 )"
 rigSaid="$( rigPrune 14 "$rigSeven" )" || :
-rigAssert "fed seven-column rows, it deletes nothing and says nothing" "$rigSaid:$( rigHere2 sessions-view )" ":here"
+rigAssert "fed seven-column rows, it deletes nothing and says nothing" "$rigSaid:$( rigFolderThere sessions-view )" ":here"
 
 echo "-- control: the same rows with no settled folder leave a clean store alone --"
 rigSaid="$( rigPrune 14 "$( rigRow running-old spawn-started running busy )" )" || :
-rigAssert "a store of one running folder is untouched, and nothing is printed" "$rigSaid:$( rigHere2 running-old )" ":here"
+rigAssert "a store of one running folder is untouched, and nothing is printed" "$rigSaid:$( rigFolderThere running-old )" ":here"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SPAWNED RETENTION PRUNE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

@@ -53,14 +53,6 @@ AgentsToolsMemberWorkspaceSkillsetBring(){ ## member, operation
 	printf '%s\t%s\n' "$bringRoot" "$bringWorkspace"
 }
 
-## rc 0 when a member's session may select the workspace (--select-workspace, F2.2) given by its path: it is the one the member-workspace resolution above gives the
-## member (where it is set up, when that is not this one). The workspace the session is in is its own to select and is asked of nobody here.
-AgentsToolsMemberWorkspaceSelectable(){ ## member, workspace path
-	local selectTarget
-	selectTarget="$( AgentsToolsMemberWorkspaceResolve "$1" "--select-workspace" 2> /dev/null )" || return 1
-	[ -n "$selectTarget" ] && [ "$selectTarget" = "$2" ]
-}
-
 ## rc 0 when the member is invited here: set up only in another workspace on this machine.
 ## Silent: what stops an invited member's operation is said where its skillset is brought.
 AgentsToolsMemberWorkspaceInvited(){ ## member
@@ -85,23 +77,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	esac
 	[ -f "$resolveIndex" ] || return 0
 	resolveHere="$( cd "$MMDAPP" 2>/dev/null && pwd )" || resolveHere="${MMDAPP%/}"
-	resolveRows="$( awk -F'\t' -v memberName="$resolveMember" -v hereRoot="$resolveHere" '
-		NF < 5 { next ; }
-		$2 == hereRoot { trackedFlag = 1 ; }
-		$1 == memberName {
-			foundFlag = 1
-			if ( $3 == "source-declared" ) { next ; }
-			if ( $2 == hereRoot ) { presentFlag = 1 ; }
-			switchableFlag = 1 ; rowText = rowText $2 "\t" $3 "\n"
-		}
-		END {
-			if ( ! foundFlag ) { print "unknown" ; exit ; }
-			if ( ! trackedFlag ) { print "untracked" ; exit ; }
-			if ( presentFlag || ! switchableFlag ) { print "present" ; exit ; }
-			print "switch" ;
-			printf "%s", rowText ;
-		}
-	' "$resolveIndex" )"
+	resolveRows="$( awk -F'\t' -v memberName="$resolveMember" -v hereRoot="$resolveHere" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberWorkspaceRows.awk" "$resolveIndex" )"
 	[ "${resolveRows%%$'\n'*}" = "switch" ] || return 0
 	resolveRows="${resolveRows#*$'\n'}"
 	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
@@ -181,8 +157,8 @@ agentsMemberSettingSystems="SLACK EMAIL JIRA CONFLUENCE TRELLO GOOGLE"
 ## it is set up in, each by its key prefix. On stderr, once, and nothing where none is.
 AgentsToolsMemberWorkspaceSettingsBorrowedSay(){ ## member, operation, the workspace the member is set up in
 	local saySystem sayList=""
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for saySystem in $agentsMemberSettingSystems ; do
-		type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 		! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "${saySystem}_" || continue
 		AgentsToolsSettingsHoldsKeys "$3" "$1" "${saySystem}_" || continue
 		sayList="$sayList${sayList:+, }${saySystem}_*"

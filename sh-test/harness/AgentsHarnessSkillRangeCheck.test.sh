@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check that the Skill tool reaches all of a skillset file and names what a
 ## folder holds in the form it takes back: a line range past the byte cap, as Read gives
-## one, and a listing whose every line is a valid `file` argument.
+## one, and a listing whose every name line is a valid `file` argument. Every read ends with
+## the one footer line that states the lines shown and the file's length.
 ##
 ## Why it exists. The shared armed file runs to 160 KB and a client caps what one tool
 ## result may carry below that, so with no range the tail of a duty file was out of reach
@@ -72,9 +73,9 @@ rigAssert(){ ## what is asserted, got, want
 
 echo "-- a line range, as Read gives one --"
 ## The control that must differ from the range below: no range reads the whole file.
-rigAssert "no range reads the whole file" \
+rigAssert "no range reads the whole file and states the file length" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.armed.md"}' | tr '\n' ' ' )" \
-	"rig-line-1 rig-line-2 rig-line-3 rig-line-4 rig-line-5"
+	"rig-line-1 rig-line-2 rig-line-3 rig-line-4 rig-line-5 ... read 5 line(s) from line 1; the file has 5 lines ..."
 rigAssert "offset and limit read that range and state the file length" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.armed.md","offset":3,"limit":2}' | tr '\n' ' ' )" \
 	"rig-line-3 rig-line-4 ... read 2 line(s) from line 3; the file has 5 lines ..."
@@ -108,12 +109,12 @@ echo "-- section reads only the named headings --"
 printf '# Top\nintro\n## Alpha: one, two\na-1\n### Alpha child\na-2\n```\n# not a heading\n```\n## Beta\nb-1\n# Second top\n## Gamma\ng-1\n' > "$rigTmp/owners/rig-keeper/rig-keeper.sections.md"
 rigAssert "one section runs to the next heading of its level, children included" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Alpha: one, two"}' | tr '\n' ' ' )" \
-	'## Alpha: one, two a-1 ### Alpha child a-2 ``` # not a heading ```'
+	'## Alpha: one, two a-1 ### Alpha child a-2 ``` # not a heading ``` ... read 7 line(s) from line 1; the file has 7 lines ...'
 rigAssert "a top-level section stops at the next top-level heading only" \
-	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Top"}' | grep -c '' )" 11
+	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Top"}' | grep -c -v '^\.\.\. read ' )" 11
 rigAssert "several sections, | separated, come back in the order asked" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Gamma|Beta"}' | tr '\n' ' ' )" \
-	"## Gamma g-1  ## Beta b-1"
+	"## Gamma g-1  ## Beta b-1 ... read 5 line(s) from line 1; the file has 5 lines ..."
 rigAssert "an unknown section is ERROR naming it" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Beta|Delta"}' | head -1 )" \
 	"ERROR: Skill: no such section: Delta -- the headings in this file are:"
@@ -127,9 +128,9 @@ rm -f "$rigTmp/owners/rig-keeper/rig-keeper.sections.md"
 echo "-- a listing names what the file argument takes --"
 rigAssert "list prints names relative to the member folder" \
 	"$( rigSkill '{"name":"rig-keeper","list":true}' | LC_ALL=C sort | tr '\n' ' ' )" \
-	"SKILL.md reference/shell.md rig-keeper.armed.md "
+	"... read 3 line(s) from line 1; the file has 3 lines ... SKILL.md reference/shell.md rig-keeper.armed.md "
 rigAssert "a listed reference/ name reads back through file" \
-	"$( rigSkill '{"name":"rig-keeper","file":"reference/shell.md"}' )" "rig-reference"
+	"$( rigSkill '{"name":"rig-keeper","file":"reference/shell.md"}' )" "rig-reference"$'\n'"... read 1 line(s) from line 1; the file has 1 lines ..."
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SKILL RANGE CHECK FAILED: $rigFails assertion(s)" >&2

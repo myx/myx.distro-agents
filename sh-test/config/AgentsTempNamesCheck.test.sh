@@ -53,6 +53,7 @@ printf '%s\n' \
 		'sh-lib/comms/AgentsTools.OpSendDutyDispatch.exec.include|1|-duty-dispatch-$dutyCaller-$$.md|the name of one inquiry, written once by the one call of the operation, with the second and the caller beside the pid' \
 		'sh-lib/harness/AgentsHarnessContext.decl.include|3|"$$"|no file name: the pid of the writer of a context file, kept with its start and compared on a resume' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|1|"$$" > "$mcpScratchRoot/wire.holder"|no file name: the pid of the request that holds the wire, written into the holder file' \
+		'sh-lib/rig/AgentsTools.RigFlowClient.decl.include|1|"$$" > "$runDir/run.pid"|no file name: the pid of the one flow process of this client, written into its pid file so a next start and a stop can tell whether it lives' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|1|chainWalk="$$"|no file name: the walk up the chain of processes starts at this shell' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include|4|store.want.$$|the marker of the one process waiting for the store, named by its pid so a taker can tell whether it still lives' \
 		'sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|"$$" "$passBound"|no file name: the pid of the thread, said in the log line of the watcher that ends it' \
@@ -126,7 +127,6 @@ printf '%s\n' \
 		'sh-lib/run/AgentsTools.RunProcesses.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
-		'sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include|1|.conversation.read.$$|inside the input folder of one sandbox, which one start fills: two fills of one sandbox share that whole folder, whatever this is named' \
 		'sh-lib/wait/AgentsTools.MemberWait.decl.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' \
 		'sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include|1|queued-spawn-$$.md|no temp file: an inbox note name, unique by minute and pid' \
 		'sh-lib/harness/AgentsHarnessSkills.decl.include|3|$harnessToolSearchFloorFile.$$|inside the scratch folder this harness process made for itself by mktemp' > "$rigTmp/list"
@@ -256,8 +256,8 @@ rigAssert "and no temp file is left" "$( rigLeft mdat-comms-email-message )" "0"
 echo "-- 3f. the tracking posts of two sessions at once: the post each takes for its own --"
 ## The package's function with a stand-in post operation that stands until the other post is there too.
 rigTrack="$rigTmp/track" ; mkdir -p "$rigTrack/ws/.local/agents/sessions" "$rigTrack/ws/.local/.agents"
-	## The post gates on the event-track channel being set, read by the include straight from the scope file (not through the dispatcher): seed it so the stub below is reached.
-	printf 'SLACK_CHANNEL_EVENT_TRACK=C0RIGTRACK\n' > "$rigTrack/ws/.local/.agents/magic-team.agent.env"
+## The post gates on the event-track channel being set, read by the include straight from the scope file (not through the dispatcher): seed it so the stub below is reached.
+printf 'SLACK_CHANNEL_EVENT_TRACK=C0RIGTRACK\n' > "$rigTrack/ws/.local/.agents/magic-team.agent.env"
 (
 	MMDAPP="$rigTrack/ws" ; export MMDAPP
 	DistroAgentsTools(){
@@ -317,7 +317,7 @@ printf '%s\n' \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|1|rm -rf $rigNoTmpRoot/rig x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsWireStreamDiffCheck.test.sh|1|\"input_json_delta\",\"partial_json\"|data: a path inside a streamed tool call of a fixture, never a place written" \
 		"myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include|1|$rigNoTmpVar=\"\$embeddedBase/tmp\"|data: the temp-dir variable handed to uv's own process, set to the tmp folder of .local/embedded-python so that uv never writes in the system's" \
-		"myx.distro-agents/sh-test/session/AgentsSessionChatFloorForkCheck.test.sh|1|/ { n++ } END { print n + 0 }|data: a word an awk pattern counts in a trace, never a call" \
+		"myx.distro-agents/sh-test/session/AgentsSessionChatFloorForkCheck.test.sh|1|/ { procCount++ ; } END { print procCount + 0 ; }|data: a word an awk pattern counts in a trace, never a call" \
 		"myx.distro-agents/sh-test/mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|$rigNoTmpVar=\"\$runDir\" bash|data: the temp-dir variable handed to one spawned server, set to its own run folder under the rig's tmp so it never writes in the system's" > "$rigTmp/notmp-list"
 ## Rule 1: the root temp folder as a path of its own, also under /private or /var, or the variable's name.
 rigNoTmpPattern="(^|[^A-Za-z0-9_.})])$rigNoTmpRoot([^A-Za-z0-9_]|\$)|/private$rigNoTmpRoot([^A-Za-z0-9_]|\$)|/var$rigNoTmpRoot([^A-Za-z0-9_]|\$)|(^|[^A-Za-z0-9_])$rigNoTmpVar([^A-Za-z0-9_]|\$)"

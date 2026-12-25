@@ -87,11 +87,14 @@ echo "-- an authority request made by the tooling, filled again from the slots i
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig temp fixture is missing from the package: sh-test/check-fixtures/rig-temp.include.sh"
 rigTmp="$( rigTempDir AgentsPermissionPostFillCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+## The EXIT trap of this process is named as a tool process names its own, so a temp claim made inside a substitution never runs it.
+agentsTempProcessExit='chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"'
+trap "$agentsTempProcessExit" EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/.agents"
 cp "$rigPackage/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_WORKSPACE_DOMAIN=rig.slack.example\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
-rigOut="$( cd "$rigTmp/ws" && unset CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT MDAT_SESSION_ID harnessAgent harnessSessionId \
+## The tools run with nounset off, as their dispatchers run them.
+rigOut="$( set +u ; cd "$rigTmp/ws" && unset CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT MDAT_SESSION_ID harnessAgent harnessSessionId \
 	&& export PATH="$rigTmp/bin:$PATH" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/ws/DATA" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
 	&& [ "$( command -v curl )" = "$rigTmp/bin/curl" ] && agentsAuthorityCallerId=user-rig agentsAuthorityCallerKind=person agentsAuthorityCallerRun=rig-run \
 	&& . "$rigPackage/sh-lib/questions/AgentsTools.Authority.decl.include" && AgentsToolsAuthorityRequestOpen enqueue "" human-owner rig-session rig-original 'end session rig' "" end-session 2>&1 )" \

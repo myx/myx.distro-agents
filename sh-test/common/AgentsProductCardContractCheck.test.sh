@@ -26,7 +26,6 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 mkdir -p "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/agents" "$rigTmp/ws/.local/temp" "$rigTmp/home" "$rigTmp/data" "$rigTmp/bin"
-rigTab=$'\t'
 ## Section texts, one a variable, so a page is the sections it names, in the order it names them.
 rigSectionDoes='<h2>What it does</h2><ul><li>Generates things.</li></ul>'
 rigSectionFor='<h2>Who it is for</h2><ul><li>The factory.</li></ul>'

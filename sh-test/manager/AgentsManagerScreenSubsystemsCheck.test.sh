@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigRow(){ local rowText="$1" ; shift ; while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done ; printf '%s\n' "$rowText" ; }
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow subsystem .local installed base no no no
 	rigRow subsystem system installed shared no no no
@@ -53,17 +53,17 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow subsystem source missing - yes no no
 	rigRow subsystem remote installed - no yes yes
 	rigRow subsystem agents installed console no no yes
-} > "$rigF/rows.--manager-subsystem-list"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+} > "$rigFixtureDir/rows.--manager-subsystem-list"
+rigRow counters 0 0 0 0 0 0.42 > "$rigFixtureDir/rows"
 {
 	rigRow repository git@github.com:myx/myx.distro-deploy.git
 	rigRow readme /none/myx.distro-deploy/README.md
 	printf '%s\n' '# deploy manual' '' 'The deploy side'
-} > "$rigF/rows.--manager-subsystem-read deploy"
+} > "$rigFixtureDir/rows.--manager-subsystem-read deploy"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }

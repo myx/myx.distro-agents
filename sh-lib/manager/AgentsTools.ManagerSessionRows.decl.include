@@ -14,7 +14,6 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 	case "${1:-}" in
 		'')
 			## Only the sessions a thread holds have a control state, and the live list names them: the store is not walked.
-			type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 			if [ -s "${MMDAPP:-/nonexistent}/.local/agents/live-sessions" ] ; then
 				set --
 				while IFS= read -r controlsId ; do
@@ -51,24 +50,7 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 		controlsNamed="$controlsNamed$controlsLine$controlsNl"
 	done
 	[ -n "$controlsFound" ] || return 0
-	{ printf '%s' "$controlsNamed" | AgentsToolsRunProcessesBegan ; printf '=\n%s' "$controlsFound" ; } | LC_ALL=C awk -F "$controlsTab" '
-		$0 == "=" { controlsRead = 1 ; next ; }
-		! controlsRead { controlsNow[$0] = 1 ; next ; }
-		{
-			if (!( $1 in sessionAt )) { sessionAt[$1] = ++sessionTotal ; sessionOf[sessionTotal] = $1 ; }
-			namedPid = $2 ; sub( / .*/, "", namedPid ) ;
-			if (namedPid !~ /^[0-9]+$/) namedPid = "-" ;
-			if ($2 in controlsNow) { if (!( $1 in livePid )) livePid[$1] = namedPid ; }
-			else if (!( $1 in namedOf ) || namedOf[$1] == "-") namedOf[$1] = namedPid ;
-		}
-		END {
-			for (sessionNo = 1 ; sessionNo <= sessionTotal ; sessionNo++) {
-				sessionId = sessionOf[sessionNo] ;
-				if (sessionId in livePid) print sessionId, "alive", livePid[sessionId] ;
-				else print sessionId, "gone", namedOf[sessionId] ;
-			}
-		}
-	' || :
+	{ printf '%s' "$controlsNamed" | AgentsToolsRunProcessesBegan ; printf '=\n%s' "$controlsFound" ; } | LC_ALL=C awk -F "$controlsTab" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionControls.awk" || :
 	return 0
 }
 
@@ -76,11 +58,11 @@ AgentsToolsManagerSessionRowsControls(){ ## session id (every session of the wor
 ## The --manager-session-list rows, also the console's active list: fails, printing nothing, on a failed rebuild.
 AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for the active sessions only (may be empty)
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh=""
+	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh="" rowsKept rowsKeptAt rowsKeptNow
 	local rowsDated=()
 	[ "$rowsOp" != --schedule-learning ] || rowsLearn=1
 	## Active means non-closed, not live, so it takes the full read; the all and waiting lists do too.
-	local rowsKept="$MMDAPP/.local/agents/manager-sessions.ready.${rowsOp#--}${rowsActive:+.active}" rowsKeptAt rowsKeptNow
+	rowsKept="$MMDAPP/.local/agents/manager-sessions.ready.${rowsOp#--}${rowsActive:+.active}"
 	case "$rowsOp" in
 		--all-sessions|--active-sessions|--manager-session-list|--waiting-sessions) [ -n "$MMDAPP" ] || rowsKept="" ;;
 		*) rowsKept="" ;;
@@ -170,14 +152,13 @@ AgentsToolsManagerSessionRowsActiveRows(){ ## the operation as it was called, "a
 
 ## Closed sessions, one page of the append-only index with a runs block per row: nothing grows with the store.
 AgentsToolsManagerSessionRowsClosedRows(){ ## the operation as it was called, page
-	local closedPage="${2:-0}" closedRows closedText=""
+	local closedPage="${2:-0}" closedRows closedText="" closedOne closedRuns
 	type AgentsToolsSessionStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include"
 	closedRows="$( AgentsToolsSessionClosedWindow "$closedPage" 40 )" || :
 	[ -n "$closedRows" ] || return 0
 	closedText="$( printf '%s\n' "$closedRows" | awk -F'\t' '{
 		printf "%s - - %s - spawn-succeeded - %s - - - %s %s - finished - -\n", $2, $5, $2, $8, $6 ;
 	}' )"$'\n'
-	local closedOne closedRuns
 	while IFS=$'\t' read -r closedOne closedRuns ; do
 		case "$closedRuns" in ''|-) continue ;; esac
 		closedText="$closedText$( for closedOne in ${closedRuns//,/ } ; do
@@ -191,7 +172,7 @@ AgentsToolsManagerSessionRowsClosedRows(){ ## the operation as it was called, pa
 }
 
 ## Of registry rows on stdin: `entries` for each row's own record, `kept` the rows that have none.
-AgentsToolsManagerSessionRowsecordEntries(){ ## the store, spawned; entries or kept -- stdin: registry rows
+AgentsToolsManagerSessionRowsRecordEntries(){ ## the store, spawned; entries or kept -- stdin: registry rows
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 	local entriesStore="$1" entriesWant="$2" entriesLine entriesTracking entriesSession entriesSkip entriesSpawn entriesRest entriesFile
 	while IFS= read -r entriesLine ; do
@@ -272,9 +253,9 @@ AgentsToolsManagerSessionRowsScope(){ ## the operation as it was called, the id,
 	AgentsToolsSessionStorePaths scopeState "$scopeSession" control/state || scopeState=""
 	scopeReread="$( {
 			[ -z "$scopeState" ] || [ ! -f "$scopeState" ] || AgentsToolsRegistriesRowsEntry T "$scopeState"
-			AgentsToolsManagerSessionRowsecordEntries "$scopeStore" entries <<< "$scopeRows"
+			AgentsToolsManagerSessionRowsRecordEntries "$scopeStore" entries <<< "$scopeRows"
 		} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" )"
-	scopeRows="$( AgentsToolsManagerSessionRowsecordEntries "$scopeStore" kept <<< "$scopeRows" )$scopeNl$scopeReread"
+	scopeRows="$( AgentsToolsManagerSessionRowsRecordEntries "$scopeStore" kept <<< "$scopeRows" )$scopeNl$scopeReread"
 	## The measuring takes a registry file: this session's rows alone go into one of this call's own.
 	mkdir -p "$MMDAPP/.local/temp" && scopeTemp="$( mktemp "$MMDAPP/.local/temp/mdat-manager-session.XXXXXX" )" || {
 		echo "⛔ ERROR: $MDSC_CMD $scopeOp: could not create a scratch file under $MMDAPP/.local/temp -- $scopeNot" >&2
@@ -301,7 +282,6 @@ AgentsToolsManagerSessionRowsChecklistRows(){ ## session id
 	local listSpawn listRecord listSpawned="" listSessions=""
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto listSpawned "${MMDAPP:-}" || return 0
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSessionStoreDirInto listSessions "${MMDAPP:-}" || return 0
 	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
 	{
@@ -334,7 +314,7 @@ AgentsToolsManagerSessionRowsChecklistRows(){ ## session id
 	return 0
 }
 
-AgentsToolsManagerSessionRowseadRows(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty)
+AgentsToolsManagerSessionRowsReadRows(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty)
 	local readOp="$1" readId="$2" readOwn="${3:-}" readStores="" readSpawns="" readSkip readSpawn readRest
 	local scopeSession="" scopeRun="" scopeMeasured="" scopeListed="" scopeControl=""
 	AgentsToolsManagerSessionRowsScope "$readOp" "$readId" "$readOwn" || return 1

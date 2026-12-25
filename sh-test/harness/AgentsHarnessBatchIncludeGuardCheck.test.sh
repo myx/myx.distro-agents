@@ -54,18 +54,10 @@ rigScan(){ ## the files to read -- the scan's whole output
 	LC_ALL=C awk -v FAMILY_PATH="$rigFamily" -f "$rigScanFile" "$@" 2>&1
 }
 rigField(){ ## scan output, a field name of its one SCAN line -- that field's number, empty where there is no such line
-	LC_ALL=C awk -v fieldName="$2" '
-		$1 == "SCAN" { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) { if ( index( $(fieldAt), fieldName "=" ) == 1 ) { print substr( $(fieldAt), length( fieldName ) + 2 ) ; exit ; } ; } ; }
-	' <<< "$1"
+	LC_ALL=C awk -v fieldName="$2" -f "$rigHere/sh-test/harness/AgentsHarnessBatchIncludeGuardField.awk" <<< "$1"
 }
 rigRows(){ ## scan output, a row's first word -- its rows, each as `file scope called`, the file by its own name
-	LC_ALL=C awk -v rowKind="$2" -F'\t' '
-		$1 == rowKind {
-			partCount = split( $2, pathPart, "/" )
-			sub( /:[0-9]+$/, "", pathPart[partCount] )
-			print pathPart[partCount] " " $3 " " $4 ;
-		}
-	' <<< "$1"
+	LC_ALL=C awk -v rowKind="$2" -F'\t' -f "$rigHere/sh-test/harness/AgentsHarnessBatchIncludeGuardRows.awk" <<< "$1"
 }
 rigCutAbove(){ ## file, a substring of the line that load serves, a folder for the copy -- the copy's path
 	local cutFrom="$1" cutMarker="$2" cutDir="$3" cutTo="$3/$( basename "$1" )"

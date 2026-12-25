@@ -28,7 +28,9 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsManagerScreenManualsFoldersCheck.XXXXXX" )" || exit 1
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsManagerScreenManualsFoldersCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 export TZ=UTC
@@ -42,13 +44,13 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-printf 'subject\tworkspace\t1\tWorkspace_Paths\nline\tworkspace\tpaths\tworkspace-root\tset\t/rig/ws_rig\tWorkspace_Root\t-\tno:set_at_deployment\t-\t-\t-\t-\t-\tconfiguration\n' > "$rigF/rows.--manager-config-digest"
-printf '%s\t%s\n' DistroAgentsTools.fn.sh /rig/Workspaces/ws-one/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh > "$rigF/rows.--manager-command-list"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
+printf 'subject\tworkspace\t1\tWorkspace_Paths\nline\tworkspace\tpaths\tworkspace-root\tset\t/rig/ws_rig\tWorkspace_Root\t-\tno:set_at_deployment\t-\t-\t-\t-\t-\tconfiguration\n' > "$rigFixtureDir/rows.--manager-config-digest"
+printf '%s\t%s\n' DistroAgentsTools.fn.sh /rig/Workspaces/ws-one/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh > "$rigFixtureDir/rows.--manager-command-list"
 rigCase(){ ## name -- a fresh rig: a copy of the fixtures, no call noted yet
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }

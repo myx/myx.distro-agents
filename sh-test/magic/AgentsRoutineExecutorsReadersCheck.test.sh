@@ -50,7 +50,7 @@ rigShell(){ ## script, its arguments...
 		bash -c "$1" rig "${@:2}" ) 2> /dev/null
 }
 ## One members read, on the value given: the path taken as a marker, then the members it answers.
-rigMembers(){ ## value
+rigMembersRead(){ ## value
 	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 		out=""
 		case "$1" in
@@ -65,14 +65,7 @@ rigMembers(){ ## value
 ## awk reads no backslash of them.
 rigReader(){ ## file, function (may be empty), call pattern (ERE), old split text (may be empty)
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" awk '
-		BEGIN { funcName = ENVIRON["RIG_FUNCTION"] ; callPattern = ENVIRON["RIG_CALL"] ; oldText = ENVIRON["RIG_OLD"] ; inBody = ( funcName == "" ) ; funcSeen = ( funcName == "" ) ; }
-		funcName != "" && index( $0, funcName "(){" ) == 1 { inBody = 1 ; funcSeen = 1 ; next ; }
-		funcName != "" && inBody && $0 == "}" { inBody = 0 ; next ; }
-		!inBody { next ; }
-		{ if ( $0 ~ callPattern ) callCount++ ; if ( oldText != "" && index( $0, oldText ) > 0 ) splitCount++ ; }
-		END { if ( !funcSeen ) { printf "no-function" ; exit ; } printf "%d:%d", callCount, splitCount ; }
-	' "$1"
+	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" awk -f "$rigPackage/sh-test/magic/AgentsReaderCallProbe.awk" "$1"
 }
 
 echo "-- 1. each reader answers from the parse --"
@@ -139,11 +132,11 @@ rigAutorunRow=$'runs-at: daily 09:00\n'
 
 echo "-- 3. the members read's builtin path --"
 rigAssert "builtin path: a value with no parenthetical gives the same members as the parse" \
-	"$( rigMembers 'magic-developer, magic-tester' )" "builtin:magic-developer magic-tester"
+	"$( rigMembersRead 'magic-developer, magic-tester' )" "builtin:magic-developer magic-tester"
 rigAssert "builtin path: the same value through the parse's members mode gives the same members" \
 	"$( rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include" ; printf "parse:%s" "$( AgentsToolsRoutineExecutorsParse members "magic-developer, magic-tester" )"' )" "parse:magic-developer magic-tester"
 rigAssert "builtin path: magic-developer (easy) gives magic-developer without (easy)" \
-	"$( rigMembers 'magic-developer (easy)' )" "parse:magic-developer"
+	"$( rigMembersRead 'magic-developer (easy)' )" "parse:magic-developer"
 
 echo "-- 4. an entry with a parenthetical answers as it does without one --"
 rigAssert "validator: one member with a parenthetical raises no not-one-member row" \

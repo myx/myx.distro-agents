@@ -148,7 +148,7 @@ rigAssert "and the set-up itself pushes the work, its branch kept" "$( git -C "$
 echo "-- an empty root is cloned by git/clonePull at the first use --"
 rigScenario empty "$rigTmp/base.git"
 mkdir -p "$rigStore"
-rigRun "$rigDir/c" 'AgentsToolsTeamDataEnsureClone rig'
+rigRun "$rigDir/c" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataEnsureClone.decl.include" ; AgentsToolsTeamDataEnsureClone rig'
 rigAssert "the store is a clone holding the remote's content"    "$( git -C "$rigStore" rev-parse HEAD 2> /dev/null ):$( cat "$rigStore/README.md" 2> /dev/null )" "$( git -C "$rigTmp/base.git" rev-parse -q --verify refs/heads/main 2> /dev/null || printf none ):seed"
 
 echo "-- a folder with content and a filled remote: the storage step hands it to git/cloneSync, no file of it lost --"
@@ -226,7 +226,7 @@ rigAssert "the remote's main still holds the first's claim"      "$( git -C "$ri
 echo "-- control: with no remote set nothing of this happens --"
 rigScenario none ""
 rigInitStore master
-rigRun "$rigDir/p" 'AgentsToolsTeamDataEnsureClone rig ; AgentsToolsTeamDataPushIfAhead "rig close"'
+rigRun "$rigDir/p" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataEnsureClone.decl.include" ; AgentsToolsTeamDataEnsureClone rig ; AgentsToolsTeamDataPushIfAhead "rig close"'
 rigAssert "no word, no origin, no branch change"                 "$( cat "$rigDir/p" "$rigDir/p.err" | wc -c | LC_ALL=C tr -d ' ' ):$( git -C "$rigStore" remote | wc -l | LC_ALL=C tr -d ' ' ):$( git -C "$rigStore" symbolic-ref --short HEAD )" "0:0:master"
 
 echo "-- the ssh of the system was never started by any of it --"

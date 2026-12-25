@@ -29,6 +29,6 @@
 			set +e ; return 1
 		fi
 		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
-		AgentsToolsManagerSessionRowseadRows "$readOp" "$readId" "$readOwn" || { set +e ; return 1 ; }
+		AgentsToolsManagerSessionRowsReadRows "$readOp" "$readId" "$readOwn" || { set +e ; return 1 ; }
 		AgentsToolsManagerSessionRowsChecklistRows "$readId"
 		return 0

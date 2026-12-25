@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the claude-to-claude-native PRESET_CLI_SERVICE floor (S7 audit, sketch 14.8):
 ## the CLI-service wizard lists `claude-native` among its service types and writes the chosen
 ## service into PRESET_CLI_SERVICE. Offline: reads the wizard code and its check only.

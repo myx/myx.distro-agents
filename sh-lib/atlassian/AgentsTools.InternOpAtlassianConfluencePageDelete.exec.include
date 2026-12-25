@@ -2,8 +2,6 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpAtlassianConfluencePageDelete.exec.include -- the operation `--intern-op-atlassian-confluence-page-delete`, sourced by AgentsTools.InternOpAtlassianCall.exec.include with the operation's arguments.
-## An Atlassian operation name this file does not implement. Reported, never
-## swallowed. Never widen this glob -- see DUAL USE in this file's header.
 	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 		shift || :
 		local confPDMember="" confPDPageId="" confPDContext="intern-op-atlassian-confluence-page-delete" confPDFlag="" confPDValue=""

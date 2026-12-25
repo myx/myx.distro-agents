@@ -7,7 +7,7 @@
 ## prints it, n counting from 1. Refused where the file is not there, holds no such key, or cannot be written.
 ## One row `deleted`.
 		type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
-		local deleteOp="$1" deleteKey="${2:-}" deleteN="" deleteFile deleteMode deleteTmp deleteFound="" deleteType deleteText deleteComment deleteFinger delN delType delText delComment
+		local deleteOp="$1" deleteKey="${2:-}" deleteN="" deleteFile deleteMode deleteTmp deleteFound="" deleteType deleteText deleteComment deleteFinger delN
 		shift
 		[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: syntax is $deleteOp <trusted-<n>>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
 		case "$deleteKey" in
@@ -26,16 +26,7 @@
 		deleteFinger="$( AgentsToolsPublicKeysTrustedFinger "$deleteType" "$deleteText" )"
 		deleteMode="$( AgentsToolsPublicKeysMode "$deleteFile" )"
 		deleteTmp="$( mktemp "$deleteFile.delete.XXXXXX" 2> /dev/null )" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: a file for the new authorized keys could not be made beside it -- nothing was changed" >&2 ; set +e ; return 1 ; }
-		if ! LC_ALL=C awk -v keyNumber="$deleteN" '
-			/^[ \t]*(#|$)/ { print ; next ; }
-			{
-				for ( fieldIndex = 1 ; fieldIndex < NF ; fieldIndex++ ) { if ( $fieldIndex ~ /^(ssh-|ecdsa-|sk-)/ ) { break ; } ; }
-				if ( fieldIndex < NF && $fieldIndex ~ /^(ssh-|ecdsa-|sk-)/ && $(fieldIndex + 1) ~ /^[A-Za-z0-9+\/=]+$/ ) {
-					totalCount++
-					if ( totalCount == keyNumber ) { next ; }
-				}
-				print
-			}' "$deleteFile" > "$deleteTmp" ; then
+		if ! LC_ALL=C awk -v keyNumber="$deleteN" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerKeysDeleteNth.awk" "$deleteFile" > "$deleteTmp" ; then
 			rm -f -- "$deleteTmp"
 			echo "⛔ ERROR: $MDSC_CMD $deleteOp: the authorized keys could not be read -- nothing was changed" >&2
 			set +e ; return 1

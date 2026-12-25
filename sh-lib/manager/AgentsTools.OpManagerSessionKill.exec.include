@@ -5,7 +5,7 @@
 ## One run, or every live run of one session, ended the hard way, and one row a run saying
 ## what happened to it: TAB-separated rows a screen reads, their form the help entry's. It
 ## asks for no confirmation: that is the screen's.
-		local killOp="$1" killId="" killOwn="" killPlan="" killRows="" killRc=0 killEnded=""
+		local killOp="$1" killId="" killOwn="" killPlan="" killRows="" killRc=0 killEnded="" killRecord=""
 		shift
 		## The escalation words (F6.10, AgentsTools.Authority.decl.include), taken out wherever they stand.
 		type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
@@ -40,12 +40,10 @@
 			return 0
 		fi
 		## the authority to end it: a plan ends nothing, and an unknown id is refused below
-		local killRecord=""
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 		if [ -z "$killPlan" ] && { AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | sed -n 1p )" ] ; } ; then
 			killRecord=""
-			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 			if [ -n "$killOwn" ] ; then
 				AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :
 			else

@@ -101,8 +101,8 @@ git -C "$rigTmp/clone-host-b" merge --abort > /dev/null 2>&1 || :
 echo "-- 4. the declaration queue is the union of the day's files --"
 rigQueue="$rigTmp/clone-host-a/audit"
 rm -f "$rigQueue/declaration-${rigDay}T0000Z-"*
-awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 600 ; rowIndex++ ) printf "row\n" ; }' > "$rigQueue/declaration-${rigDay}T0000Z-output-style.md"
-awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 399 ; rowIndex++ ) printf "row\n" ; }' > "$rigQueue/declaration-${rigDay}T0000Z-host-b-output-style.md"
+awk -v headText= -v tailText= -v pieceText='row\n' -v repeatCount=600 -f "$rigOrigin/myx/myx.distro-agents/sh-test/common/AgentsRigRepeatText.awk" > "$rigQueue/declaration-${rigDay}T0000Z-output-style.md"
+awk -v headText= -v tailText= -v pieceText='row\n' -v repeatCount=399 -f "$rigOrigin/myx/myx.distro-agents/sh-test/common/AgentsRigRepeatText.awk" > "$rigQueue/declaration-${rigDay}T0000Z-host-b-output-style.md"
 rigWrite host-a declaration rig-a 1
 rigAssert "999 rows between a file of the days before the change and another machine's file: a declaration is still taken" "$rigWriteRc:$( grep -c 'THE DECLARATION QUEUE IS FULL' "$rigTmp/write.err" || : )" "0:0"
 rigWrite host-a declaration rig-a 1

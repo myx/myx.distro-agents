@@ -122,13 +122,14 @@ AgentsToolsManagerDashboardSessionCounts(){
 	return 0
 }
 
-## How many sessions keep a death that stands unanswered, in dashboardDeaths: a line of the
-## session's control/dead that is not settled and has one question more than answers, which
-## is how its own reader says an answer is awaited (AgentsToolsSessionControlDeathCount).
-## The folders are listed by the shell, and a file is read only where a session has one.
-AgentsToolsManagerDashboardDeaths(){
+## SESSIONS AND AGENTS. Left out where no list of sessions was read in this workspace yet.
+AgentsToolsManagerDashboardSessions(){
+	local sessionsLive sessionsLevel deathSession deathLine deathOpen
+	AgentsToolsManagerDashboardSessionCounts
+	[ "$dashboardSessions" = "read" ] || return 0
+	## HOW MANY SESSIONS KEEP A DEATH THAT STANDS UNANSWERED: a line of the session's control/dead that is not settled and has one question more than answers,
+	## which is how its own reader says an answer is awaited (AgentsToolsSessionControlDeathCount). The folders are listed by the shell, and a file is read only where a session has one.
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	local deathSession deathLine deathOpen
 	dashboardDeaths=0
 	for deathSession in $( AgentsToolsSessionStoreSessionDeathSessions ) ; do
 		type AgentsToolsSessionControlDeath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.decl.include"
@@ -141,15 +142,6 @@ AgentsToolsManagerDashboardDeaths(){
 		done <<< "$( AgentsToolsSessionStoreSessionDeathLines "$deathSession" )"
 		[ -z "$deathOpen" ] || dashboardDeaths=$(( dashboardDeaths + 1 ))
 	done
-	return 0
-}
-
-## SESSIONS AND AGENTS. Left out where no list of sessions was read in this workspace yet.
-AgentsToolsManagerDashboardSessions(){
-	local sessionsLive sessionsLevel
-	AgentsToolsManagerDashboardSessionCounts
-	[ "$dashboardSessions" = "read" ] || return 0
-	AgentsToolsManagerDashboardDeaths
 	LocalToolsManagerDashboardFigure sessions sessions-running "Sessions Running" "$sessionsRunning" count - ""
 	LocalToolsManagerDashboardFigure sessions sessions-waiting "Sessions Waiting" "$sessionsWaiting" count - ""
 	sessionsLevel="ok" ; [ "$sessionsUnclosed" = 0 ] || sessionsLevel="warn"
@@ -362,29 +354,6 @@ AgentsToolsManagerDashboardTeam(){
 	return 0
 }
 
-## THE SIZE OF A FOLDER, MEASURED AND KEPT, in dashboardSize, in bytes; empty where it is
-## not known. du(1) walks every file under the folder, which is the one slow thing here, so
-## what it said is kept (LocalToolsManagerDashboardKeep) and a call walks nothing while
-## that is of this folder and not older than agentsManagerDashboardSizeSeconds. With no
-## folder to keep the answer in, the folder is not measured at all: it is never walked at
-## every call.
-AgentsToolsManagerDashboardSize(){ ## folder
-	local sizeText="" sizeBlocks=""
-	dashboardSize=""
-	if LocalToolsManagerDashboardKept team-data-size "$agentsManagerDashboardSizeSeconds" "$1" ; then
-		sizeBlocks="$dashboardKept"
-	else
-		mkdir -p "${MMDAPP%/}/.local/temp" 2> /dev/null && [ -w "${MMDAPP%/}/.local/temp" ] || return 0
-		## du says what it could read and ends non-zero over what it could not: its figure is taken either way.
-		sizeText="$( LC_ALL=C du -sk "$1" 2> /dev/null )" || :
-		sizeBlocks="${sizeText%%[[:space:]]*}"
-	fi
-	case "$sizeBlocks" in ''|*[!0-9]*|????????????????*) return 0 ;; esac
-	[ -n "$dashboardKept" ] || LocalToolsManagerDashboardKeep team-data-size "$1" "$sizeBlocks" || return 0
-	dashboardSize=$(( sizeBlocks * 1024 ))
-	return 0
-}
-
 ## TEAM DATA: where its root is, as the context resolved it, the mode of the workspace as the
 ## gate's one reader says it (AgentsToolsTeamDataGateMode: a screen shows the team data of a team rig
 ## alone), and whether it is there; its size, kept; and the items of its board by state, which the
@@ -392,7 +361,8 @@ AgentsToolsManagerDashboardSize(){ ## folder
 ## here. NO git command is run: what only git knows of the team data, what is not committed and what
 ## is not pushed, is no figure here.
 AgentsToolsManagerDashboardTeamData(){
-	local dataRoot="${MDAT_DATA_ROOT:-}" dataCounts="" dataState dataCount dataLabel dataMode="" dataModeSource=""
+	local dataRoot="${MDAT_DATA_ROOT:-}" dataCounts="" dataState dataCount dataLabel dataMode="" dataModeSource="" sizeText="" sizeBlocks=""
+	local storesWords="" storesMonth storesAudit="- - -" storesVault="- -" storesItems storesThisMonth storesStamp storesCount storesNewest storesVaultFiles=()
 	[ -n "$dataRoot" ] || return 0
 	dataRoot="${dataRoot%/}"
 	LocalToolsManagerDashboardFigure team-data root "Team Data Root" "$dataRoot" - - ""
@@ -404,44 +374,34 @@ AgentsToolsManagerDashboardTeamData(){
 		return 0
 	fi
 	LocalToolsManagerDashboardFigure team-data present "Team Data Present" yes - ok ""
-	AgentsToolsManagerDashboardSize "$dataRoot"
+	## THE SIZE OF THE FOLDER, MEASURED AND KEPT, in bytes: du(1) walks every file under it, which is the one slow thing here, so what it said is kept
+	## (LocalToolsManagerDashboardKeep) and a call walks nothing while that is of this folder and not older than agentsManagerDashboardSizeSeconds.
+	dashboardSize=""
+	if LocalToolsManagerDashboardKept team-data-size "$agentsManagerDashboardSizeSeconds" "$dataRoot" ; then
+		sizeBlocks="$dashboardKept"
+	elif mkdir -p "${MMDAPP%/}/.local/temp" 2> /dev/null && [ -w "${MMDAPP%/}/.local/temp" ] ; then
+		## du says what it could read and ends non-zero over what it could not: its figure is taken either way.
+		sizeText="$( LC_ALL=C du -sk "$dataRoot" 2> /dev/null )" || :
+		sizeBlocks="${sizeText%%[[:space:]]*}"
+	fi
+	case "$sizeBlocks" in ''|*[!0-9]*|????????????????*) sizeBlocks="" ;; esac
+	[ -z "$sizeBlocks" ] || [ -n "$dashboardKept" ] || LocalToolsManagerDashboardKeep team-data-size "$dataRoot" "$sizeBlocks" || sizeBlocks=""
+	[ -z "$sizeBlocks" ] || dashboardSize=$(( sizeBlocks * 1024 ))
 	[ -z "$dashboardSize" ] || LocalToolsManagerDashboardFigure team-data size "Team Data Size" "$dashboardSize" bytes - ""
-	AgentsToolsManagerDashboardStores "$dataRoot"
-	[ -d "$dataRoot/board" ] || return 0
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-	dataCounts="$( AgentsToolsBoardStatesStateCounts $agentsBoardDisplayStates )"
-	[ -n "$dataCounts" ] || return 0
-	## The label of a state is its words, capitalised, after `Board Items`.
-	while read -r dataState dataCount dataLabel ; do
-		[ -n "$dataState" ] || continue
-		LocalToolsManagerDashboardFigure team-data "board-$dataState" "Board Items $dataLabel" "$dataCount" count - ""
-	done <<< "$( printf '%s\n' "$dataCounts" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardStateLabels.awk" )"
-	return 0
-}
-
-## THE AUDIT AND THE VAULT OF THE TEAM DATA, beside its board: of each of the two that is
-## there, how many items it holds and how long ago its newest came; of the audit, which
-## files its items by month, also how many came this month. An audit item is a file of
-## `audit/` or of a month folder of it, a record or a session's log, dated by the stamp of its
-## name, `<YYYYMMDD>T<HHMM>`,
-## which a checkout keeps; a vault item is any file of `vault/` or of a folder of it, whose
-## names are open, dated by the file, which the vault's own item walk counts (AgentsToolsVaultFilesInto).
-## No item is opened. Kept as the size is.
-AgentsToolsManagerDashboardStores(){ ## team data root
-	local storesRoot="$1" storesWords="" storesMonth storesAudit="- - -" storesVault="- -"
-	local storesItems storesThisMonth storesStamp storesCount storesNewest storesVaultFiles=()
+	## THE AUDIT AND THE VAULT, beside the board: of each of the two that is there, how many items it holds and how long ago its newest came; of the audit, which
+	## files its items by month, also how many came this month. No item is opened. Kept as the size is.
 	storesMonth="$( date -u '+%Y-%m' 2> /dev/null )" || :
-	if LocalToolsManagerDashboardKept team-data-stores "$agentsManagerDashboardSizeSeconds" "$storesRoot" ; then
+	if LocalToolsManagerDashboardKept team-data-stores "$agentsManagerDashboardSizeSeconds" "$dataRoot" ; then
 		storesWords="$dashboardKept"
 	else
-		if [ -d "$storesRoot/audit" ] ; then
-			storesAudit="$( cd "$storesRoot/audit" 2> /dev/null && for storesItems in * */* ; do [ -f "$storesItems" ] && printf '%s\n' "$storesItems" ; done | LC_ALL=C awk -v auditMonth="$storesMonth" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardAuditItems.awk" )" || storesAudit="- - -"
+		if [ -d "$dataRoot/audit" ] ; then
+			storesAudit="$( cd "$dataRoot/audit" 2> /dev/null && for storesItems in * */* ; do [ -f "$storesItems" ] && printf '%s\n' "$storesItems" ; done | LC_ALL=C awk -v auditMonth="$storesMonth" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardAuditItems.awk" )" || storesAudit="- - -"
 		fi
 		type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
 		AgentsToolsVaultFilesInto storesVaultFiles "" storesNewest
 		[ -z "$storesNewest" ] || storesVault="${#storesVaultFiles[@]} $storesNewest"
 		storesWords="$storesAudit $storesVault"
-		[ "$storesWords" = "- - - - -" ] || LocalToolsManagerDashboardKeep team-data-stores "$storesRoot" "$storesWords" || :
+		[ "$storesWords" = "- - - - -" ] || LocalToolsManagerDashboardKeep team-data-stores "$dataRoot" "$storesWords" || :
 	fi
 	read -r storesItems storesThisMonth storesStamp storesCount storesNewest <<< "$storesWords"
 	case "$storesItems" in ''|*[!0-9]*) ;; *)
@@ -458,6 +418,15 @@ AgentsToolsManagerDashboardStores(){ ## team data root
 			[ "$dashboardNow" -lt "$storesNewest" ] || LocalToolsManagerDashboardFigure team-data vault-newest "Vault Newest Item" "$(( dashboardNow - storesNewest ))" seconds - ""
 		;; esac
 	;; esac
+	[ -d "$dataRoot/board" ] || return 0
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	dataCounts="$( AgentsToolsBoardStatesStateCounts $agentsBoardDisplayStates )"
+	[ -n "$dataCounts" ] || return 0
+	## The label of a state is its words, capitalised, after `Board Items`.
+	while read -r dataState dataCount dataLabel ; do
+		[ -n "$dataState" ] || continue
+		LocalToolsManagerDashboardFigure team-data "board-$dataState" "Board Items $dataLabel" "$dataCount" count - ""
+	done <<< "$( printf '%s\n' "$dataCounts" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardStateLabels.awk" )"
 	return 0
 }
 

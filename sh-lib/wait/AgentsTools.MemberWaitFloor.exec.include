@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitFloor.exec.include -- the floor of a session's default or continued wait: its chat, its replies and the sources its routine names. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+			local floorChatKey=""
+			type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+			floorChatKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+			## The chat file is no substitute for the replies: a reply to one of the run's own posts elsewhere is the replies source's.
+			local floorOwnElsewhere="" floorOwnLine floorOwnThread=""
+			type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+			if AgentsToolsOwnPosts "$waitSessionId" ; then
+				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				floorOwnThread="$( AgentsToolsSessionStore "$waitSessionId" )" || :
+				while IFS= read -r floorOwnLine ; do
+					case "$floorOwnLine" in ''|' '*) continue ;; esac
+					[ "${floorOwnLine%% *}" != "$floorOwnThread" ] || continue
+					floorOwnElsewhere="true" ; break
+				done <<< "$( AgentsOwnPostsLines "$waitSessionId" )"
+			fi
+			if [ -n "$floorChatKey" ] && AgentsToolsSessionStorePathsToolsSessionChatDir "$floorChatKey" > /dev/null 2>&1 && { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionKnown "$floorChatKey" ; } ; then
+				case " $waitSources " in
+					*" chat:$floorChatKey "*) ;;
+					*) waitSources="chat:$floorChatKey $waitSources" ;;
+				esac
+			else
+				floorOwnElsewhere="true"
+			fi
+			if [ -n "$floorOwnElsewhere" ] ; then
+				case " $waitSources " in
+					*" replies:$waitSessionId "*) ;;
+					*) waitSources="replies:$waitSessionId $waitSources" ;;
+				esac
+			fi
+			## The member's DMs, mentions, wake marker, tags and inquiries join the floor only where the session's routine `wait-sources:` names them.
+			local floorWay floorRoutine="" floorFile floorLine floorHead floorFound="" waitDutyRun=""
+			type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include" || return 1
+			AgentsToolsSessionRoutineFileInto floorRoutine "$waitSessionId" || floorRoutine=""
+			## The words of the routine's own `wait-sources:` lines, read from its frontmatter by the shell; where it has none, its kind routine's.
+			floorFile="$floorRoutine"
+			while [ -n "$floorFile" ] ; do
+				floorHead=""
+				while IFS= read -r floorLine || [ -n "$floorLine" ] ; do
+					case "$floorHead:$floorLine" in
+						:---) floorHead=open ; continue ;;
+						:*|open:---) break ;;
+						"open:wait-sources: "*) ;;
+						*) continue ;;
+					esac
+					for floorWay in ${floorLine#wait-sources: } ; do
+						floorFound=yes
+						floorWay="${floorWay//\{\{team-member\}\}/$memberName}"
+						case "$floorWay" in
+							tagged:"$memberName") waitDutyRun="true" ;;
+							dms:"$memberName"|mentions:"$memberName"|wake:"$memberName"|inquiries:"$memberName") ;;
+							*) continue ;;
+						esac
+						case " $waitSources " in *" $floorWay "*) continue ;; esac
+						waitSources="$waitSources${waitSources:+ }$floorWay "
+					done
+				done 2> /dev/null < "$floorFile"
+				[ -z "$floorFound" ] && [ "$floorFile" = "$floorRoutine" ] || break
+				type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" || return 1
+				AgentsToolsSpawnRoutineKindPathInto floorFile "$floorRoutine"
+			done
+			return 0

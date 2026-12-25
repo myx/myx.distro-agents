@@ -166,20 +166,20 @@ chmod 644 "$rigStore/$rigChName/202611/events.txt"
 
 echo "-- a reader with no .user-id hands over its direct conversation and nothing by tag --"
 rm -f "$rigStore/.user-id-$rigOther.txt"
-rigOt2Name="slack-URIGOTHER1-D0RIGOT002"
-rigOt2Month="$( rigSource "$rigOt2Name" D0RIGOT002:1793600000.000030 "$rigOther" )"
-rigEvent "$rigOt2Month" 20261110T100700000Z-000008A01 msg 1793600000.000031 "$rigPersonId" RIG-OTHER-DM-TWO
-printf '20261110T100700000Z-000008A01\n' > "$rigStore/$rigOt2Name/.ingest.txt"
-rigCh2Name="slack-CRIGCH00001-1793600000.000040"
-rigCh2Month="$( rigSource "$rigCh2Name" CRIGCH00001:1793600000.000040 "$rigOther" )"
-rigEvent "$rigCh2Month" 20261110T100800000Z-000009A01 msg 1793600000.000032 "$rigPersonId" "RIG-TAG-<@$rigOtherId>"
-printf '20261110T100800000Z-000009A01\n' > "$rigStore/$rigCh2Name/.ingest.txt"
+rigOtSecondName="slack-URIGOTHER1-D0RIGOT002"
+rigOtSecondMonth="$( rigSource "$rigOtSecondName" D0RIGOT002:1793600000.000030 "$rigOther" )"
+rigEvent "$rigOtSecondMonth" 20261110T100700000Z-000008A01 msg 1793600000.000031 "$rigPersonId" RIG-OTHER-DM-TWO
+printf '20261110T100700000Z-000008A01\n' > "$rigStore/$rigOtSecondName/.ingest.txt"
+rigChSecondName="slack-CRIGCH00001-1793600000.000040"
+rigChSecondMonth="$( rigSource "$rigChSecondName" CRIGCH00001:1793600000.000040 "$rigOther" )"
+rigEvent "$rigChSecondMonth" 20261110T100800000Z-000009A01 msg 1793600000.000032 "$rigPersonId" "RIG-TAG-<@$rigOtherId>"
+printf '20261110T100800000Z-000009A01\n' > "$rigStore/$rigChSecondName/.ingest.txt"
 rigPass "$rigOther"
 rigAssert "the pass ran" "$?" 0
 ## The first pass seeds each source to its own newest, so it hands nothing over by design; a message that arrives after that seed is the one this row asks about, and its id sorts after the seed because the store mints ids in time order.
-rigEvent "$rigOt2Month" 20261110T100900000Z-00000BA01 msg 1793600000.000033 "$rigPersonId" RIG-OTHER-DM-THREE
-sleep 1 ; printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigOt2Name/.ingest.txt"
-printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigCh2Name/.ingest.txt"
+rigEvent "$rigOtSecondMonth" 20261110T100900000Z-00000BA01 msg 1793600000.000033 "$rigPersonId" RIG-OTHER-DM-THREE
+sleep 1 ; printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigOtSecondName/.ingest.txt"
+printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigChSecondName/.ingest.txt"
 rigPass "$rigOther"
 rigAssert "the pass ran" "$?" 0
 rigAssert "the direct conversation is handed over" "$( find "$rigData/inboxes/$rigOther/incoming" -mindepth 1 -maxdepth 1 2> /dev/null | sed 's|.*/||' | grep -c -F -e '-slack-1793600000.000033.md' )" 1

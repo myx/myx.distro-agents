@@ -441,7 +441,7 @@ case "$1" in
 		fi
 		if [ -n "$commsLock" ] ; then
 			type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.decl.include"
-			commsHeld="" ; AgentsToolsSessionCommsLiveockHolderInto commsHeld "$commsLock" || :
+			commsHeld="" ; AgentsToolsSessionCommsLiveLockHolderInto commsHeld "$commsLock" || :
 			[ "$commsHeld" != "$commsMe" ] || rm -f "$commsLock" 2> /dev/null
 		fi
 		## Ended on a code change, it starts again at once: nothing else would.

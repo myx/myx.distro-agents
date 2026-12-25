@@ -34,12 +34,7 @@ rigEndRigStarted(){
 	local rigRecordFile rigRecordPid
 	for rigRecordFile in "$rigWs/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$rigRecordFile" ] || continue
-		for rigRecordPid in $( LC_ALL=C awk '
-			$0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; }
-			fenceCount != 1 { next ; }
-			index( $0, "run-process: " ) == 1 || index( $0, "supervisor-process: " ) == 1 {
-				split( substr( $0, index( $0, ": " ) + 2 ), beganAt, " " ) ; print beganAt[1]
-			}' "$rigRecordFile" 2> /dev/null ) ; do
+		for rigRecordPid in $( LC_ALL=C awk -f "$rigPackage/sh-test/session/AgentsRecordProcessPids.awk" "$rigRecordFile" 2> /dev/null ) ; do
 			rigProcNote "$rigRecordPid"
 			rigProcSignalWithChildren KILL "$rigRecordPid"
 		done
@@ -74,6 +69,7 @@ rigPostedTo(){ ## channel id -- how many posts went to it
 	awk -v wantChannel="$1" '$2 == wantChannel' "$rigTmp/post-channels" | wc -l | LC_ALL=C tr -d ' '
 }
 rigMarkIn(){ ## file, mark name -- its value, or none
+	local rigMarkValue
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
 	rigMarkValue="$( LC_ALL=C sed -n "s/^$2: *//p" "$1" | head -1 )"
 	printf '%s\n' "${rigMarkValue:-none}"
@@ -167,9 +163,6 @@ rigDutyRecord(){ ## member -- its work-duty record
 	rigRec="$( LC_ALL=C grep -l -x "owner: $1" $rigRecs 2> /dev/null | head -1 )" || :
 	[ -z "$rigRec" ] || printf '%s\n' "$rigRec"
 }
-rigStartSaid(){ ## key -- the first error of that start, where it made a record for none
-	LC_ALL=C grep -m1 'ERROR' "$rigWs/.local/agents/schedule/starting/$1.out" 2> /dev/null | LC_ALL=C cut -c1-220 || :
-}
 ## The dispatch a duty's run was handed, as that run itself saw it: the console starts in the run's
 ## sandbox and copies `input/dispatch.md` to $rigTmp/dispatch.<member>. Its stdin is a run note,
 ## never the dispatch, so a mark read there answered none whatever the tool did.
@@ -199,7 +192,7 @@ echo "-- 1. a duty's start opens its session thread in the owner's conversation 
 rigSchedule first
 rigRecordOne="$( rigDutyRecord keeper-rig-01 )"
 rigAssert "the schedule started keeper-rig-01 its duty" "$( [ -n "$rigRecordOne" ] && printf yes || printf no )" "yes"
-[ -n "$rigRecordOne" ] || printf '  NOTE  the start itself did not complete: %s\n' "$( rigStartSaid work-duty.keeper-rig-01 )"
+[ -n "$rigRecordOne" ] || printf '  NOTE  the start itself did not complete: %s\n' "$( LC_ALL=C grep -m1 'ERROR' "$rigWs/.local/agents/schedule/starting/work-duty.keeper-rig-01.out" 2> /dev/null | LC_ALL=C cut -c1-220 || : )"
 rigAssert "the run was launched" "$( [ -f "$rigTmp/brief.keeper-rig-01" ] && printf yes || printf no )" "yes"
 ## One round starts a duty for every member that has work, so the count is read against the duty
 ## records this round made rather than against the one member the rest of this section follows.

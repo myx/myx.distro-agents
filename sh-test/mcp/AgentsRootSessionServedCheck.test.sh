@@ -20,7 +20,6 @@
 ##       the server's, not one tool's: an `execute` script sees `MDAT_SPAWN_SESSION_ID`.
 ##   S3. A server with no session executes every call as today: CheckList refuses on the call
 ##       ("this call belongs to no session yet ... no place to be kept"), its refusal a hint
-
 ##       that names `RootSession operation=mint` and `operation=adopt`, not a denial that the
 ##       tool is unoffered; Wait returns today's `--wait-default needs --wait-session-id`
 ##       refusal, Skill works, an `execute` script sees no session id, `ToolSearch` finds
@@ -259,7 +258,6 @@ rigChecklistFile(){ ## workspace, id -- where the session's owner keeps the chec
 rigSpawnRecords(){ ## workspace -- how many CONSOLE RUN records it holds
 	## A record of a console run, never a root-harness session's own: a mint writes one of those by the
 	##  (AgentsToolsRootSessionRecord), so counting every record would count
-
 	## the session this very check minted, and a row that says "no console run" would fail on its own subject.
 	local rigSpawnOne=""
 	for rigSpawnOne in "$1/.local/agents/spawned"/*/*.spawn.md ; do
@@ -483,7 +481,7 @@ rigAssert "CheckList is absent there: the whole floor is" "$( rigLists "$rigList
 
 ## ---- R2's harness side: the declarations are unconditional, the place is not ----
 echo "-- the harness side: CheckList is declared with no place, and refuses at execution --"
-rigMirrorOut="$( rigQuiet "$rigWsEmpty" bash "$rigMirror" "" "Bash WorkspaceContextExecute" 2> /dev/null )" || :
+rigMirrorOut="$( rigQuiet "$rigWsEmpty" bash "$rigMirror" "" "Bash" 2> /dev/null )" || :
 rigAssert "the MCP floor's own mirror renders CheckList" \
 	"$( rigHolds "$rigMirrorOut" '{"name":"CheckList",' )" yes
 rigWireOut="$( rigQuiet "$rigWsEmpty" bash -c '. "$1" ; printf "%s" "$harnessToolsJson"' _ "$rigWire" 2> /dev/null )" || :

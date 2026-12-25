@@ -121,8 +121,14 @@ rigHolds(){ ## member, tool, target, [session]
 	head -1 "$rigTmp/op.out"
 }
 rigRefusal(){ ## member, session, tool, target
+	local refusalLeft=150 refusalId
 	rigOp --intern-op-permission-refusal-log "$1" --session-id "$2" --tool "$3" --target "$4" --reason rig
-	LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/ { p ; q ; }' "$rigTmp/op.out"
+	## Once the track is on, the refusal's post is made by a job of its own and sent by the comms writer after the call returns: it is waited for until sent, so no later count meets it.
+	refusalId="$( LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/ { p ; q ; }' "$rigTmp/op.out" )"
+	while [ -n "$rigTrackOn" ] && [ -n "$refusalId" ] && [ "$refusalLeft" -gt 0 ] && ! grep -q -F -- "$refusalId" "$rigTmp"/post.[0-9]* 2> /dev/null ; do
+		refusalLeft=$(( refusalLeft - 1 )) ; command sleep 0.2
+	done
+	printf '%s\n' "$refusalId"
 }
 rigGrantRead(){ ## member, session, tool, target
 	rigOp --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
@@ -147,8 +153,8 @@ rigSaid(){ ## fixed text... -> how many posts hold every one of them
 ## A post into a thread is queued and drained apart, so every count first waits for an empty outbox.
 rigTrackOn=""
 rigTrackSettle(){
-	[ -n "$rigTrackOn" ] || return 0
 	local settleLeft=600
+	[ -n "$rigTrackOn" ] || return 0
 	while [ "$settleLeft" -gt 0 ] ; do
 		set -- "$rigWs"/.local/agents/event-track-send/*/[0-9]*
 		[ -e "$1" ] || return 0
@@ -473,7 +479,7 @@ rigAssert "the routine adds its allow rows for the member, participants and exec
 rigAssert "another member's row is not shown" "$( printf '%s' "$rigBlockOut" | grep -c 'RigNotMine' )" 0
 rigAssert "the ask line names RequestPermission and the human-owner, last" "$( printf '%s' "$rigBlockOut" | grep -c 'to ask for more: call RequestPermission .*human-owner decides.*|$' )" 1
 ## The block also names the seats read without asking, and the ask line stays last.
-rigAssert "a member with no deny row and no routine gets its seat line and then the ask line alone" "$( rigBlock magic-developer "" | sed -n 's/^free to read without asking: .*/a seat line/p' )" "a seat line"
+rigAssert "a member with no deny row and no routine gets its seat line and then the ask line alone" "$( printf '|%s' "$( rigBlock magic-developer "" )" | sed -n 's/.*|free to read without asking: [^|]*|to ask for more: .*/a seat line/p' )" "a seat line"
 rigAssert "and the ask line is still the last thing the block says" "$( rigBlock magic-developer "" | grep -c '|to ask for more: call RequestPermission[^|]*|$' )" 1
 rigAssert "the human-owner is never refused by a deny row" "$( rigHolds human-owner Edit "$rigWs/DNY/locked/a.txt" )" "HOLDS human-owner"
 rigAssert "its member holds Read, Grep and Glob there, standing" \
@@ -530,9 +536,9 @@ export -f date sleep
 rigTrackOn=1
 rigTrackFrom=0
 rigTrackMark(){
+	local markFile
 	rigTrackSettle
 	rigTrackFrom="$( cat "$rigTmp/posts" 2>/dev/null || echo 0 )"
-	local markFile
 	: > "$rigTmp/track.mark"
 	for markFile in "$rigWs"/.local/cache/comms/slack/*/outbox.messages.txt ; do
 		[ ! -f "$markFile" ] || printf '%s\t%s\n' "$( awk 'END { print NR + 0 ; }' "$markFile" )" "$markFile" >> "$rigTmp/track.mark"
@@ -559,7 +565,7 @@ rigOp --pass-permission --team-member magic-developer --to magic-tester --tool W
 RIG_OP_AGENT="" RIG_OP_SESSION=""
 rigAssert "a pass is written"                              "$( LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*/\1/p' "$rigTmp/op.out" )" session
 rigAssert "and said in one grant post: the call, who passed it, to whom, how far" \
-	"$( rigTrackPosts '✅ permission granted' 'tool: `Write`' "target: \`$rigWs/DEV/track/**\`" 'granted by: magic-developer · member: magic-tester · scope: session, passed on' ):$( rigTrackPosts '✅ permission granted' )" "1:1"
+	"$( rigTrackPosts '✅ permission granted' "· \`Write\` → \`$rigWs/DEV/track/**\`" 'granted by: magic-developer · 👤 magic-tester · scope: session, passed on' ):$( rigTrackPosts '✅ permission granted' )" "1:1"
 rigTrackThread="" ; { IFS= read -r rigTrackThread < "$rigWs/.local/agents/sessions/rig-cow/event-track.thread" ; } 2>/dev/null || :
 rigAssert "it opens the tracking-thread of the session the grant is written in, recorded once" "${rigTrackThread#*:}:$( grep -c -F '"thread_ts"' "$rigTmp/post.$(( rigTrackFrom + 1 ))" )" "1700000001.00010$(( rigTrackFrom + 1 )):0"
 rigTrackMark
@@ -581,7 +587,7 @@ rigAssert "a set applied"                                  "$( rigHas "$rigTmp/o
 rigAssert "is said in one grant post for each participant, in that same thread" \
 	"$( rigTrackPosts '✅ permission granted' "permission set $rigTrackSet, 1 permission(s)" "\"thread_ts\":\"${rigTrackThread#*:}\"" ):$( rigTrackPosts '✅ permission granted' )" "$rigTrackPartCount:$rigTrackPartCount"
 for rigTrackPart in $rigTrackParts ; do
-	rigAssert "one names $rigTrackPart, who granted it and how far" "$( rigTrackPosts "granted by: human-owner · member: $rigTrackPart · scope: set, task task-rig" )" 1
+	rigAssert "one names $rigTrackPart, who granted it and how far" "$( rigTrackPosts "granted by: human-owner · 👤 $rigTrackPart · scope: set, task task-rig" )" 1
 done
 rigAssert "and no denial post"                             "$( rigTrackPosts '❌ permission denied' )" 0
 rigTrackMark
@@ -594,7 +600,7 @@ rigTrackDenied="$( sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
 RIG_OP_SESSION=rig-human rigOp --answer-escalation --team-member human-owner "$rigTrackDenied" deny
 rigAssert "a set denied"                                   "$( rigHas "$rigTmp/op.out" "ESCALATION: $rigTrackDenied answered" ):$( rigField "$rigWs/.local/agents/pending/$rigTrackDenied.md" verdict )" "yes:deny"
 rigAssert "is said in one denial post in that same thread: the set, who denied it, who asked" \
-	"$( rigTrackPosts '❌ permission denied' "permission set $rigTrackDenied, 1 permission(s)" 'denied by: human-owner · member: magic-coordinator' "\"thread_ts\":\"${rigTrackThread#*:}\"" ):$( rigTrackPosts '❌ permission denied' )" "1:1"
+	"$( rigTrackPosts '❌ permission denied' "permission set $rigTrackDenied, 1 permission(s)" 'denied by: human-owner · 👤 magic-coordinator' "\"thread_ts\":\"${rigTrackThread#*:}\"" ):$( rigTrackPosts '❌ permission denied' )" "1:1"
 rigAssert "with no grant post, and no grant"               "$( rigTrackPosts '✅ permission granted' ):$( rigGrantRead magic-tester rig-tester cred rig-deny-token )" "0:"
 ## A target is shown as <place>:<relative path> where a registered place holds it; the rig registers only now.
 printf '%s\t%s\t%s\t%s\t%s\n' rig-ws workspace read-write "$rigWs" workspace > "$rigWs/.local/agents/directories.registry"
@@ -602,20 +608,20 @@ rigTrackMark
 rigPlaceRefusal="$( rigRefusal magic-tester rig-tester Write "$rigWs/ELSE/place.txt" )"
 [ -n "$rigPlaceRefusal" ] || rigRefuse "the rig logged no refusal in the registered place"
 rigAssert "a refusal in a registered place shows its target by the place, and no absolute path" \
-	"$( rigTrackPosts '🚫 refusal' 'target: `rig-ws:ELSE/place.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
+	"$( rigTrackPosts '🚫 refusal' '→ `rig-ws:ELSE/place.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
 rigAssert "its record keeps the exact target"              "$( rigField "$rigWs/.local/agents/sessions/rig-tester/$rigPlaceRefusal.md" target )" "$rigWs/ELSE/place.txt"
 rigTrackMark
 rigAssert "control: its grant is written from that record" "$( rigGrantOpen human-owner rig-tester "$rigPlaceRefusal" session )" "0 GRANT:"
 rigAssert "the grant post shows the place too, and no absolute path" \
-	"$( rigTrackPosts '✅ permission granted' 'target: `rig-ws:ELSE/place.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
+	"$( rigTrackPosts '✅ permission granted' '→ `rig-ws:ELSE/place.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
 rigAssert "and the grant admits the exact path"            "$( rigGrantRead magic-tester rig-tester Write "$rigWs/ELSE/place.txt" )" session
 rigTrackMark
 rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionAnswerPost denial magic-tester "$rigWs/.local/agents/sessions/rig-tester" rig-tester refusal-rig Write "$rigWs/ELSE/other.txt" magic-coordinator | rigOp --intern-mcp-execute
 rigAssert "a denial post shows the place too, and no absolute path" \
-	"$( rigTrackPosts '❌ permission denied' 'target: `rig-ws:ELSE/other.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
+	"$( rigTrackPosts '❌ permission denied' '→ `rig-ws:ELSE/other.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
 rigTrackMark
 rigRefusal magic-tester rig-tester Write /nowhere/rig-outside/x.txt > /dev/null
-rigAssert "a target in no registered place is shown as given" "$( rigTrackPosts '🚫 refusal' 'target: `/nowhere/rig-outside/x.txt`' )" 1
+rigAssert "a target in no registered place is shown as given" "$( rigTrackPosts '🚫 refusal' '→ `/nowhere/rig-outside/x.txt`' )" 1
 rm -f "$rigWs/.local/agents/directories.registry"
 rigAssert "the session still has the one tracking-thread"  "$( cat "$rigWs/.local/agents/sessions/rig-cow/event-track.thread" 2>/dev/null )" "$rigTrackThread"
 
@@ -660,12 +666,13 @@ rigAssert "five tools on one place are one line, two places two lines each with 
 	"$( awk -v sectionHead='**🔑 Asked for**' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsPermissionSetSection.awk" "$rigTmp/set.body" | grep '^- ' | LC_ALL=C tr '\n' '|' )" \
 	'- `rig-ws:SETP/**` — Read, Grep, Glob, Edit, Write|- `rig-ws:SETQ/**` — Read, Write|- `/nowhere/rig-set/**` — Read|'
 rigAssert "each purpose is right under its place, first after the question, and a place with none has no such line" \
-	"$( awk 'NR >= 3 && NR <= 10 { printf "%s|", $0 ; }' "$rigTmp/set.body" )" \
+	"$( awk '/^May the participants have these/ { askLines = 8 ; } askLines > 0 { printf "%s|", $0 ; askLines-- ; }' "$rigTmp/set.body" )" \
 	'May the participants have these, for this task only?||**🔑 Asked for**|- `rig-ws:SETP/**` — Read, Grep, Glob, Edit, Write|  - need to read some files|- `rig-ws:SETQ/**` — Read, Write|  - want to update vars there|- `/nowhere/rig-set/**` — Read|'
 rigAssert "what is held is grouped the same way, with its holder" \
 	"$( awk -v sectionHead='**✅ Already held, passed on by the holder**' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsPermissionSetSection.awk" "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" '- `rig-ws:DEV/held/**` — Edit (magic-developer)|'
+## The About group states the task title by the template, as the Task group does: no line is counted twice from the asked list on.
 rigAssert "no absolute path of the place is anywhere in the post, no separate list of places, and no line is written twice" \
-	"$( grep -c -F "$rigWs" "$rigTmp/set.body" ):$( grep -c -e 'Places' -e ' is rig-ws:' "$rigTmp/set.body" ):$( LC_ALL=C grep . "$rigTmp/set.body" | LC_ALL=C sort | LC_ALL=C uniq -d | grep -c . )" "0:0:0"
+	"$( grep -c -F "$rigWs" "$rigTmp/set.body" ):$( grep -c -e 'Places' -e ' is rig-ws:' "$rigTmp/set.body" ):$( LC_ALL=C awk '/^\*\*🔑 Asked for\*\*/ { askOn = 1 ; } askOn && NF' "$rigTmp/set.body" | LC_ALL=C sort | LC_ALL=C uniq -d | grep -c . )" "0:0:0"
 rigAssert "with a purpose given the task is its title with both names, and no longer text" \
 	"$( awk -v sectionHead='**🗂 Task**' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsPermissionSetSection.awk" "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" 'Fix the vars loader|`task-rig-set` · `dispatch-rig-set`|'
 rigAssert "the session: what the spawn that started it said it is for, first, then its short id and its thread" \
@@ -700,7 +707,7 @@ printf -- '---\nstatus: dispatch-started\nowner: magic-developer\nsession-id: ri
 rigSetId="$( rigSetAsk dispatch-rig-set --entry "Read:$rigWs/SETS/**" --scope session --session-id rig-set )"
 rigSetBody "$rigSetId" > "$rigTmp/set.body"
 rigAssert "the spawner's own description of the dispatch is that text where one was stored, and a session scope is said in its own words" \
-	"$( awk -v sectionHead='**🗂 Task**' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsPermissionSetSection.awk" "$rigTmp/set.body" | tail -n 1 ):$( sed -n 3p "$rigTmp/set.body" )" \
+	"$( awk -v sectionHead='**🗂 Task**' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsPermissionSetSection.awk" "$rigTmp/set.body" | tail -n 1 ):$( grep -m1 '^May the participants have these' "$rigTmp/set.body" )" \
 	'bring the loader in line with the vars file:May the participants have these, for this session only?'
 ## An item with no title, a request with no session: what there is, and no empty heading.
 rigOwnerBoardWrite running "task-rig-bare.md" -- '---\nstatus: task\nowner: magic-tester\n---\n\nno heading here.\n'

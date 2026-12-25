@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the lock a running reader loses, and the bound on its retakes
 ## (task-20261120T1710Z-comms-reader-drops-queued-posts, Done-when 2's second limb). Held:
 ##   1. A LOCK TAKEN AWAY IS RETAKEN, AND THE READER LIVES. A reader runs and holds its lock. The lock is then

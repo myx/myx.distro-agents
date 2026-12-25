@@ -9,8 +9,7 @@
 ## rig) and AgentsHarnessArmGateCheck.test.sh (env -i MDAT_WORKSPACE_MODE=team-rig isolated scenarios, rig tree only).
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
+rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigRealTemplate="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/spawn-brief.document.format.md"
 
@@ -26,9 +25,16 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnProxyRoutineCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+## The helpers a waited spawn leaves running after its proxy returns have the rig's workspace as their working folder: ended with what they started, as AgentsSpawnSessionThreadCheck does.
+rigTreeEnd(){
+	local treePids
+	treePids="$( PATH="$rigProcPath" lsof -a -d cwd -Fpn 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantRoot="$rigTmp/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsCwdPids.awk" )" || :
+	[ -z "$treePids" ] || { rigProcNote $treePids ; rigProcSignalWithChildren KILL $treePids ; }
+	return 0
+}
 ## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxInputSandboxFillInput's own
 ## read-only-by-mode contract), reached now that --intern-root-harness spawns for real.
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigTreeEnd ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
@@ -109,11 +115,7 @@ rigRootHarness(){ ## extra --intern-root-harness args...
 ## line, then the spawn context" shape S5 asks for, checked the same way regardless of
 ## what the spawn context itself looks like in a given source mode.
 rigBlankGapThenContent(){ ## file
-	awk '
-		$0 == "When done, hand back and Wait until dismissed." { baseLine = NR ; next ; }
-		baseLine && NR == baseLine + 1 { blankFlag = ( $0 == "" ) ; next ; }
-		baseLine && NR == baseLine + 2 { print ( blankFlag && $0 != "" ) ? "ok" : "bad" ; exit ; }
-	' "$1"
+	awk -f "$rigTest/session/AgentsBlankGapThenContent.awk" "$1"
 }
 
 rigPassCount=0

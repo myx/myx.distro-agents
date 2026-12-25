@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the shadow floor (S7 audit, sketch 14.3): where a slim shadow falls on a
 ## cell with a look, it keeps that cell's ground look and only overlays its own mark.
 ## Offline: runs the screen's own drawing through the stand-in terminal.
@@ -8,9 +6,12 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
-rigPython="$( command -v python3 )" || { echo "⛔ ERROR: no python3 on PATH" >&2 ; exit 1 ; }
-[ -f "$rigScreen" ] || { echo "⛔ ERROR: the screen is missing: $rigScreen" >&2 ; exit 1 ; }
-[ -f "$rigDriver" ] || { echo "⛔ ERROR: the driver is missing: $rigDriver" >&2 ; exit 1 ; }
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
+[ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
+[ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenShadowCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -36,7 +37,7 @@ try:
 except Exception as failure:
     print("shadowError=%s: %s" % (type(failure).__name__, failure))
 RIGPROBE
-rigOut="$( "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" 2>&1 )" || rigOut="$rigOut"
+rigOut="$( "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" 2>&1 )"
 printf '%s\n' "$rigOut"
 rigVal(){ ## name -- the first value of that name
 	printf '%s\n' "$rigOut" | sed -n "s/^$1=//p" | sed -n 1p

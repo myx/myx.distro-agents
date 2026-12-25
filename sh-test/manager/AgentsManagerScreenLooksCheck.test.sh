@@ -48,21 +48,21 @@ rigRow(){ ## the fields of one row, joined by TAB
 }
 ## Three sessions whose rows end with the total of their tokens, a number, a number with runs left out, and none;
 ## and one whose row is the short one, with no such field.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003 ; rigS4=44444444-0000-4000-8000-000000000004
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigSessionTwo=22222222-0000-4000-8000-000000000002 ; rigSessionThree=33333333-0000-4000-8000-000000000003 ; rigSessionFour=44444444-0000-4000-8000-000000000004
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 - - - 57147723 - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow session "$rigS2" the_retro finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 - - - 523000+ - - - closed
-	rigRow session "$rigS3" grooming finished 2026-10-10_14:28_+0000 2026-10-10_14:51_+0000 1 finished=1 - - - - - - - closed
-	rigRow session "$rigS4" an_old_one finished 2026-10-09_14:28_+0000 2026-10-09_14:51_+0000 1 finished=1 - - - '' - - - closed
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 - - - 57147723 - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow session "$rigSessionTwo" the_retro finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 - - - 523000+ - - - closed
+	rigRow session "$rigSessionThree" grooming finished 2026-10-10_14:28_+0000 2026-10-10_14:51_+0000 1 finished=1 - - - - - - - closed
+	rigRow session "$rigSessionFour" an_old_one finished 2026-10-09_14:28_+0000 2026-10-09_14:51_+0000 1 finished=1 - - - '' - - - closed
 	rigRow counters 1 0 0 1 0 0.42
-} > "$rigF/rows"
-{ rigRow source "$rigS1" magic-coordinator transcript /rig/audit/session-s1.log ; rigRow feed 2026-10-13T02:00:05Z "$rigS1" magic-coordinator member magic-coordinator '⏳ wait going idle' ; } > "$rigF/rows.--manager-session-transcript-read"
+} > "$rigFixtureDir/rows"
+{ rigRow source "$rigSessionOne" magic-coordinator transcript /rig/audit/session-s1.log ; rigRow feed 2026-10-13T02:00:05Z "$rigSessionOne" magic-coordinator member magic-coordinator '⏳ wait going idle' ; } > "$rigFixtureDir/rows.--manager-session-transcript-read"
 rigCase(){ ## name, what the stand-in does at every start, [the first word of an operation, what it does for that one]
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	printf '%s\n' "$2" > "$MANAGER_SCREEN_RIG/mode"
 	[ $# -lt 4 ] || printf '%s\n' "$4" > "$MANAGER_SCREEN_RIG/mode.$3"
@@ -135,7 +135,7 @@ rigAssert "nor does one whose read failed"                           "[$( rigVal
 echo "-- the log of an item waits for its lines under its head; a screen with no reader waits for nothing --"
 rigCase log rows --manager-session-transcript-read 'sleep 1'
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn
 wait sessions 30
 keys DOWN DOWN l
@@ -149,14 +149,14 @@ wait feed 30
 cells lLine 3 1 83
 show ls
 RIGSCRIPT
-rigAssert "its lines are being read"                                 "$( rigVal l.selected ) $( rigVal l.viewMode ) $( rigVal l.reading ) $( rigVal l.viewLines )" "transcript log feed:magic-team/activity/active-sessions/$rigS1/$rigS1|transcript:transcript 0"
+rigAssert "its lines are being read"                                 "$( rigVal l.selected ) $( rigVal l.viewMode ) $( rigVal l.reading ) $( rigVal l.viewLines )" "transcript log feed:magic-team/activity/active-sessions/$rigSessionOne/$rigSessionOne|transcript:transcript 0"
 rigAssert "under the head line the window says nothing of filling" "$( rigHolds ls 'Populating' )" "0"
 rigAssert "and no more once they have come"                          "[$( rigVal lLine )] $( rigHolds ls 'Populating' )" "[2026-10-13] 0"
 
 echo "-- v cycles the views of the left window: summary, log, raw, and summary again --"
 rigCase views rows --manager-session-transcript-read 'sleep 1'
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn
 wait sessions 30
 select transcript

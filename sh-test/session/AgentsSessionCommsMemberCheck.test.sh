@@ -14,12 +14,7 @@ rigRefuse(){
 }
 rigInclude="$( grep -l -E '^AgentsToolsSessionCommsMember\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
 case "$rigInclude" in ''|*$'\n'*) rigRefuse "AgentsToolsSessionCommsMember is defined in no one include of sh-lib/*/: ${rigInclude:-none}" ;; esac
-rigLift="$( awk '
-	/^AgentsToolsSessionCommsMember\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 1 ) exit 1 ; }
-' "$rigInclude" )" || rigRefuse "AgentsToolsSessionCommsMember was not found in $rigInclude"
+rigLift="$( awk -v fnName=AgentsToolsSessionCommsMember -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigInclude" )" || rigRefuse "AgentsToolsSessionCommsMember was not found in $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionCommsMemberCheck )" || exit 1
@@ -33,7 +28,9 @@ printf -- '---\nowner: rig-other-member\n---\n' | rigOwnerStore AgentsSpawnRecor
 MMDAPP="$rigWs"
 eval "$rigLift"
 ## The key reader answers a record's owner from the record, and notes the record it was handed; the list notes that it was asked.
+## The list's file is guarded by its gate, so the gate is stood in too, or the guard loads the file and its real list replaces the stand-in.
 AgentsToolsFrontmatterKey(){ printf '%s\n' "$1" >> "$rigTmp/read.log" ; LC_ALL=C sed -n "s/^$2: //p" "$1" | head -1 ; }
+AgentsToolsStartedRecords(){ :; }
 AgentsToolsSpawnedSessionRecords(){ printf 'list %s\n' "$1" >> "$rigTmp/read.log" ; }
 
 rigPass=0

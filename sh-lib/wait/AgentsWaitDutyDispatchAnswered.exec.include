@@ -9,15 +9,7 @@ local answeredStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" a
 type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 ## The store's one lock, shared with --send-duty-dispatch, is held from the read to the rename; awk exits 1 where it marked none, so nothing is rewritten.
 if AgentsToolsLocalLockTakeInto answeredLock "duty-dispatch-$memberName" 5 "the duty dispatches of $memberName" ; then
-	LC_ALL=C awk -F'\t' -v OFS='\t' -v nowEpoch="$waitEnd" -v storePath="$answeredStore" '
-		FILENAME != storePath && /^[0-9]+\.[0-9]+ \| / && match( $0, /\[sender: [a-z][a-z0-9-]*\]/ ) {
-			senderName = substr( $0, RSTART + 9, RLENGTH - 10 )
-			if ( match( $0, /\[reply-to: slack:[^]]+\]/ ) ) wantCount[substr( $0, RSTART + 11, RLENGTH - 12 ) "\t" senderName]++
-			next
-		}
-		FILENAME == storePath { if ( $5 !~ /^answered / && wantCount[$2 "\t" $3] > 0 ) { wantCount[$2 "\t" $3]-- ; $5 = "answered " nowEpoch ; markedCount++ ; } print ; }
-		END { exit ( markedCount ? 0 : 1 ) ; }
-	' "${owedFiles[@]}" "$answeredStore" > "$answeredStore.tmp" 2> /dev/null && mv -f "$answeredStore.tmp" "$answeredStore" || rm -f "$answeredStore.tmp"
+	LC_ALL=C awk -F'\t' -v OFS='\t' -v nowEpoch="$waitEnd" -v storePath="$answeredStore" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchAnswered.awk" "${owedFiles[@]}" "$answeredStore" > "$answeredStore.tmp" 2> /dev/null && mv -f "$answeredStore.tmp" "$answeredStore" || rm -f "$answeredStore.tmp"
 	AgentsToolsLocalLockGive "$answeredLock"
 else
 	echo "⛔ ERROR: the duty dispatches of $memberName stayed locked, so no reply of this wait marks one answered" >&2

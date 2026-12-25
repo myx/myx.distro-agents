@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitProbedFlush.decl.include -- the check times of a wait's costly sources, written to the session's probed file. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## Writes the check times of the wait's costly sources to the session's probed file, one line a source, where any changed. Run in the wait's own scope.
+AgentsToolsMemberWaitProbedFlush(){
+	[ -n "${waitProbedFile:-}" ] && [ -n "${waitProbedDirty:-}" ] || return 0
+	local flushTmp flushSource flushIndex=0 flushKeep="" flushLines=""
+	for flushSource in $waitSources ; do
+		flushIndex=$(( flushIndex + 1 ))
+		case "${flushSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac
+		case "${waitProbedAt[$flushIndex]:-}" in ''|*[!0-9]*) continue ;; esac
+		flushKeep="$flushKeep[$flushSource]"
+		flushLines="$flushLines$flushSource"$'\t'"${waitProbedAt[$flushIndex]}"$'\n'
+	done
+	if [ -n "$flushLines" ] && mkdir -p "$waitStateDir" 2> /dev/null && flushTmp="$( mktemp "$waitProbedFile.XXXXXX" 2> /dev/null )" ; then
+		{ awk -F'\t' -v keptKeys="$flushKeep" 'index(keptKeys, "[" $1 "]") == 0' "$waitProbedFile" 2> /dev/null ; printf '%s' "$flushLines" ; } > "$flushTmp" 2> /dev/null \
+			&& mv -f "$flushTmp" "$waitProbedFile" 2> /dev/null || rm -f "$flushTmp" 2> /dev/null
+	fi
+	waitProbedDirty="" waitProbedFlushedAt="$SECONDS"
+}

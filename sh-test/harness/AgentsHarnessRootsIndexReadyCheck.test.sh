@@ -88,7 +88,7 @@ rigAssert "a root made since the index was written is resolved now, not answered
 echo "-- 4. the index names the rows it leaves open --"
 ## The positions of the pairs with no resolution, read set then write set, as `OPEN <read> W <write>` names them.
 rigOpenOf(){ ## the ANSWER line
-	printf '%s\n' "$1" | awk '{ sub(/^ANSWER /, "") ; split($0, partList, " W:") ; for ( sideIdx = 1 ; sideIdx <= 2 ; sideIdx++ ) { pairCount = split(partList[sideIdx], pairList, "|") ; openOut = "" ; pairAt = 0 ; for ( pairIdx = 1 ; pairIdx < pairCount ; pairIdx++ ) { if ( pairList[pairIdx] ~ /=$/ ) openOut = openOut ( openOut == "" ? "" : " " ) pairAt ; pairAt++ ; } ; openList[sideIdx] = openOut ; } ; printf "OPEN %s W %s\n", openList[1], openList[2] ; }'
+	printf '%s\n' "$1" | awk -f "$rigPkg/sh-test/harness/AgentsHarnessRootsOpenPositions.awk"
 }
 rigAssert "with the origin and a member: the open rows are exactly the unresolved ones" "${rigMember##*	}" "$( rigOpenOf "$rigMemberAnswer" )"
 rigAssert "with a root made since: that row is open too, and no other" "${rigMadeAll##*	}" "$( rigOpenOf "$rigMade" )"

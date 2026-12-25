@@ -127,22 +127,6 @@ rigCall(){ ## id, operation, extra arguments JSON (empty for none) -- one tools/
 	fi
 }
 rigServerPid=""
-rigServer(){ ## wire file, workspace, pid file -- one real server run over its stdin
-	## Its pid goes to a file, never to a variable: on the right of a pipe this runs in a subshell,
-	## and a variable set there would never reach the check.
-	local srvWire="$1" srvWs="$2" srvPidFile="$3"
-	: > "$srvPidFile"
-	mkdir -p "$srvWs/.local/temp" || rigRefuse "cannot make the workspace $srvWs"
-	env -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SANDBOX_ROOT \
-		-u MDAT_SPAWN_LAUNCH_MARKER -u MDAT_DATA_ROOT -u MDAT_MCP_SERVED_MARKER -u MDAT_TEAM_MEMBER \
-		-u MDAT_WORKSPACE_MODE -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
-		MMDAPP="$srvWs" MDLT_ORIGIN="$rigOrigin" HOME="$rigTmp/home" RIG_CURL_LOG="$rigTmp/curl.log" \
-		PATH="$rigTmp/bin:$PATH" \
-		bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-server --run \
-		> "$srvWire" 2> "$srvWire.err" || :
-	rigServerPid="$( LC_ALL=C sed -n 's/.*scratch=.*\/agent-mcp\.\([0-9][0-9]*\).*/\1/p' "$srvWire.err" | head -n 1 )"
-	printf '%s\n' "$rigServerPid" > "$srvPidFile"
-}
 rigWaitAnswer(){ ## wire file, id, seconds -- waits until the wire holds that answer
 	local waWire="$1" waId="$2" waLeft=$(( ${3:-60} * 5 ))
 	while [ ! -s "$waWire" ] || ! LC_ALL=C grep -q "\"id\":$waId," "$waWire" 2> /dev/null ; do

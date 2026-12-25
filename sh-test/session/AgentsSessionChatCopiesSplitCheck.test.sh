@@ -3,7 +3,7 @@
 ## that does not call into the file). The session chat include is parsed by every served call, for its reply floor; the copies of a
 ## message sent into another session's thread are a send's feature, parsed only by the send that makes them. Held:
 ##   1. the session chat include holds none of the copies' functions, and the copies include holds all eight
-##   2. the copies include loads on its own, with the chat include it writes through
+##   2. the copies include loads on its own, and loads the chat include it writes through behind a guard where it calls it
 ##   3. every library file that calls a copies function loads the copies include
 ##   4. a served Read parses no copies include
 ## Red before the change: the copies were the session chat include's, parsed by every served call.
@@ -25,25 +25,28 @@ rigAssert(){ ## what, got, want
 }
 rigChat="$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include"
 rigCopies="$rigPkg/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
-rigNames='ThreadRoots|ThreadSessions|LiveRun|SessionMember|WakeCopies|DeliverCopy|DeliverStamp|CopiesKeep'
+rigNames='ThreadSessions|LiveRun|SessionMember|WakeCopies|DeliverCopy|DeliverStamp|Keep'
 
 echo "-- 1. the copies are a file of their own --"
 rigAssert "copies functions the session chat include holds" \
-	"$( LC_ALL=C grep -cE "^AgentsToolsSessionChat($rigNames)\(\)" "$rigChat" )" 0
+	"$( LC_ALL=C grep -cE "^AgentsToolsSessionChatCopies($rigNames)?\(\)" "$rigChat" )" 0
 rigAssert "copies functions the copies include holds" \
-	"$( LC_ALL=C grep -cE "^AgentsToolsSessionChat($rigNames)\(\)" "$rigCopies" 2> /dev/null )" 8
+	"$( LC_ALL=C grep -cE "^AgentsToolsSessionChatCopies($rigNames)?\(\)" "$rigCopies" 2> /dev/null )" 8
 
 echo "-- 2. the copies include loads on its own --"
 rigAssert "functions a fresh shell has after loading it" \
 	"$( env -i HOME="$HOME" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null 2>&1 || exit 1
-		n=0 ; for f in AgentsToolsSessionChatAppend AgentsToolsSessionChatCopiesDeliverCopy AgentsToolsSessionChatCopiesDeliverStamp AgentsToolsSessionChatCopiesWakeCopies AgentsToolsSessionChatCopiesKeep ; do
-			type "$f" > /dev/null 2>&1 && n=$(( n + 1 )) ; done ; echo "$n"' rig "$rigCopies" )" 5
+		haveCount=0 ; for funcName in AgentsToolsSessionChatCopies AgentsToolsSessionChatCopiesDeliverCopy AgentsToolsSessionChatCopiesDeliverStamp AgentsToolsSessionChatCopiesWakeCopies AgentsToolsSessionChatCopiesKeep ; do
+			type "$funcName" > /dev/null 2>&1 && haveCount=$(( haveCount + 1 )) ; done ; echo "$haveCount"' rig "$rigCopies" )" 5
+
+rigAssert "the copies include loads the session chat include it writes through, behind a guard" \
+	"$( [ "$( LC_ALL=C grep -cE 'type AgentsToolsSessionChat > /dev/null 2>&1 \|\| \. .*/AgentsTools\.SessionChat\.decl\.include' "$rigCopies" )" -ge 1 ] && printf guarded || printf missing )" guarded
 
 echo "-- 3. each caller loads it --"
 rigUnloaded=""
-for rigFile in $( LC_ALL=C grep -rlE "^[^#]*AgentsToolsSessionChat(WakeCopies|DeliverCopy|DeliverStamp|CopiesKeep) " "$rigPkg/sh-lib" 2> /dev/null ) ; do
+for rigFile in $( LC_ALL=C grep -rlE "^[^#]*AgentsToolsSessionChatCopies(WakeCopies|DeliverCopy|DeliverStamp|Keep) " "$rigPkg/sh-lib" 2> /dev/null ) ; do
 	[ "$rigFile" != "$rigCopies" ] || continue
-	grep -q 'AgentsTools\.SessionChatCopies\.include' "$rigFile" || rigUnloaded="$rigUnloaded ${rigFile##*/}"
+	grep -q 'AgentsTools\.SessionChatCopies\.decl\.include' "$rigFile" || rigUnloaded="$rigUnloaded ${rigFile##*/}"
 done
 rigAssert "callers that never load the copies include" "${rigUnloaded:-none}" none
 
@@ -54,9 +57,9 @@ printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID=
 printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID="" SHELLOPTS=xtrace PS4='+${BASH_SOURCE##*/}: ' \
 	"$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$rigServerPid" 900202 3> /dev/null > /dev/null 2> "$rigTmp/trace"
 rigAssert "session chat include parsed by the Read (the control)" \
-	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChat\.include" "$rigTmp/trace" | awk '{ print ( $1 > 0 ) ? "parsed" : "not parsed" ; }' )" parsed
+	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChat\.decl\.include" "$rigTmp/trace" | awk '{ print ( $1 > 0 ) ? "parsed" : "not parsed" ; }' )" parsed
 rigAssert "copies includes parsed by the Read" \
-	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChatCopies\.include" "$rigTmp/trace" )" 0
+	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChatCopies\.decl\.include" "$rigTmp/trace" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT COPIES SPLIT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

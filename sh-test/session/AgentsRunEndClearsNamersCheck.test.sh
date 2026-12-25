@@ -52,15 +52,7 @@ rigOtherRun=1a2b3c4d-5e6f-4a70-8192-a3b4c5d6e7f8
 
 ## A keyword in a field that decides the reading, and the one place a naming item is told from any other.
 rigFieldNames(){ ## item path, frontmatter key, run, other run -- `names`, `other` or `none`
-	awk -v fieldKey="$2: " -v fieldRun="$3" -v runHead="${3:0:8}" -v otherRun="$4" '
-		FNR == 1 { fenceCount = 0 ; fieldFound = "none" ; }
-		$0 == "---" { fenceCount++ ; next ; }
-		fenceCount == 1 && index( $0, fieldKey ) == 1 {
-			if ( index( $0, fieldRun ) || index( $0, runHead ) ) { fieldFound = "names" ; }
-			else if ( otherRun != "" && index( $0, otherRun ) ) { fieldFound = "other" ; }
-		}
-		END { print fieldFound ; }
-	' "$1" 2> /dev/null
+	awk -v fieldKey="$2: " -v fieldRun="$3" -v runHead="${3:0:8}" -v otherRun="$4" -f "$rigTest/session/AgentsItemFieldNames.awk" "$1" 2> /dev/null
 }
 rigCountOf(){ ## frontmatter key -- how many of the ten namer items name the run there
 	local countHits=0 countItem

@@ -107,7 +107,8 @@ trackSettle(){
 	return 0
 }
 trackLeftEnd(){
-	local leftPids="$( trackRunning )"
+	local leftPids
+	leftPids="$( trackRunning )" || leftPids=""
 	[ -z "$leftPids" ] || rigProcSignalWithChildren KILL $leftPids
 	return 0
 }

@@ -40,11 +40,11 @@ AgentsToolsCommsPrintbackSessionInUse(){ ## session
 	inUseDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$1" )" || return 1
 	[ -d "$inUseDir" ] || return 1
 	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
-		inUseKind="$( AgentsToolsRootHarnessKindRead "$1" 2> /dev/null )" || :
-		case "$inUseKind" in
-			none) return 0 ;;
-			track|full) return 1 ;;
-		esac
+	inUseKind="$( AgentsToolsRootHarnessKindRead "$1" 2> /dev/null )" || :
+	case "$inUseKind" in
+		none) return 0 ;;
+		track|full) return 1 ;;
+	esac
 	[ -f "$inUseDir/root-session.token" ] || return 1
 	[ ! -s "$inUseDir/session.thread" ] || return 1
 	return 0
@@ -282,37 +282,8 @@ AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
 	## this member has not seen, and the blocks it marked, which are appended to the stamps file below.
 	digestNew="$( mktemp "$digestIndex.digest.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$digestNew" ] ; then
-		digestText="$( awk -F'\t' -v OFS='\t' -v whereText="printback:$digestSession" -v memberName="$digestMember" -v newIndex="$digestNew" '
-			function hasSeen(listText,   partAt, partList, partCount) {
-				partCount = split(listText, partList, ",") ;
-				for (partAt = 1 ; partAt <= partCount ; partAt++) { if (partList[partAt] == memberName) { return 1 ; } ; }
-				return 0 ;
-			}
-			FILENAME == ARGV[1] {
-				rowCount++ ;
-				rowNumber[rowCount] = $1 ; rowStamp[rowCount] = $2 ; rowWhere[rowCount] = $3 ; rowOrigin[rowCount] = $4 ; rowLine[rowCount] = $5 ; rowSeen[rowCount] = $6 ;
-				next ;
-			}
-			{ bodyList[FNR] = $0 ; if (FNR > lastLine) { lastLine = FNR ; } ; }
-			END {
-				for (rowAt = 1 ; rowAt <= rowCount ; rowAt++) {
-					if (rowWhere[rowAt] != whereText || rowOrigin[rowAt] != "notice" || hasSeen(rowSeen[rowAt])) {
-						continue ;
-					}
-					endRow = (rowAt < rowCount) ? rowLine[rowAt + 1] - 1 : lastLine ;
-					noteText = "" ;
-					for (bodyRow = rowLine[rowAt] + 1 ; bodyRow <= endRow ; bodyRow++) {
-						lineText = bodyList[bodyRow] ;
-						sub(/^[ \t\r]+/, "", lineText) ; sub(/[ \t\r]+$/, "", lineText) ;
-						if (lineText == "") { continue ; }
-						noteText = (noteText == "") ? lineText : noteText " " lineText ;
-					}
-					if (noteText == "") { continue ; }
-					print noteText ;
-					print rowNumber[rowAt] "\t" rowStamp[rowAt] "\t" rowWhere[rowAt] "\t" memberName > newIndex ;
-				}
-			}
-		' <<< "$( AgentsToolsSessionChatResolvedStream "$digestSession" 2> /dev/null )" "$digestChat" 2> /dev/null )" || digestRc=$?
+		digestText="$( awk -F'\t' -v OFS='\t' -v whereText="printback:$digestSession" -v memberName="$digestMember" -v newIndex="$digestNew" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsPrintbackNotices.awk" \
+			- "$digestChat" 2> /dev/null <<< "$( AgentsToolsSessionChatResolvedStream "$digestSession" 2> /dev/null )" )" || digestRc=$?
 	fi
 	if [ "$digestRc" = "0" ] && [ -n "$digestNew" ] && [ -s "$digestNew" ] ; then
 		digestMarks="$( cat "$digestNew" 2> /dev/null )"

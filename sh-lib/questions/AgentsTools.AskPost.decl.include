@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.AskPost.decl.include -- the tools that ask a person, and the post each one makes.
@@ -68,7 +67,6 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 	## One ask post filled from a template. The slots travel in the caller's environment:
 	## ASKP_OPTIONS, ASKP_REVISED, ASKP_BLOCK, ASKP_SKELETON and ASKP_F_<slot> (AgentsAskPostFill.awk).
 	AgentsToolsAskPostFill(){ ## want (post|closed|reactions|block), template file name, answer form
-		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 		ASKP_WANT="$1" ASKP_FORM="$3" AgentsToolsToolingTemplateFill "$2" questions/AgentsAskPostFill.awk
 	}
 
@@ -103,7 +101,6 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		local skeletonName skeletonKind skeletonTemplate skeletonRest
 		while IFS='|' read -r skeletonName skeletonKind skeletonTemplate skeletonRest ; do
 			[ "$skeletonName" = "${1:-}" ] || continue
-			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 			[ -n "$skeletonKind" ] || [ -z "$skeletonTemplate" ] || AgentsToolsToolingTemplate "$skeletonTemplate"
 			return 0
 		done <<< "$agentsAskTools"

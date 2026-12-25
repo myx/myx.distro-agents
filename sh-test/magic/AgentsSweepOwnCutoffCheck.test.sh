@@ -63,8 +63,7 @@ rigLeg=""
 rigMyxRoot="$( myx.common which lib/catMarkdown 2> /dev/null )" ; rigMyxRoot="${rigMyxRoot%/bin/lib/catMarkdown*}"
 [ -n "$rigMyxRoot" ] || rigRefuse "myx.common answers no lib/catMarkdown, so the sweep could source no Parallel"
 rigRun(){ ## out-name, args...
-	local runName="$1" ; shift
-	local runRc=0
+	local runName="$1" runRc=0 ; shift
 	env -i MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDAT_DATA_ROOT="$rigDir/data" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" FIX_DIR="$rigDir" FIX_LATENCY="$rigLatency" FIX_DMS="$rigDms" FIX_TS="$rigNow" RIG_TMP="$rigTmp" \
 		${rigSession:+MDAT_SPAWN_AGENT="$rigSession"} ${rigLeg:+ENV_MAGIC_SWEEP_SLACK_LEG_SECONDS="$rigLeg"} \
@@ -78,10 +77,7 @@ rigRun(){ ## out-name, args...
 }
 ## One member's own part of a sweep document.
 rigPart(){ ## out-name, member
-	awk -v wantText="# Incoming Communications Sweep -- $2" '
-		/^# Incoming Communications Sweep -- / { inPart = ( $0 == wantText ) ; }
-		inPart { print ; }
-	' "$rigTmp/$1.out"
+	awk -v wantText="# Incoming Communications Sweep -- $2" -f "$rigPackage/sh-test/magic/AgentsSweepPartOf.awk" "$rigTmp/$1.out"
 }
 ## The team part: everything before the first client heading.
 rigTeamPart(){ ## out-name

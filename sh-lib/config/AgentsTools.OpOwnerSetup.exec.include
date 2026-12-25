@@ -9,6 +9,18 @@
 		local setupAllWorkspaces="" setupSetAsDefault="" setupOperation=""
 		local setupWorkspaceRoot=""
 		local setupValuesFromStdin="" setupOptionArgs=() setupBlock1Printed=""
+		local setupDeclareArgs=() setupRc setupCtxTag setupApplyRc=0 setupStillMissing="" setupRenderRc=0 setupFullCommand="" setupFullRc=0
+		local setupMissingModel="" setupScanI=0 setupMissingKey="" setupMissingLine="" setupMissingAny=""
+		local setupLegFile setupReflectValue="" setupKeptArgs=() setupSplitI=0
+		local setupReflectModel="" setupReflectPair="" setupReflectHalf="" setupReflectKey="" setupReflectShort=""
+		local setupLegWord setupLegLabel setupLegUpper setupLegCred setupCredValue="" setupCredential
+		local setupSitesOut="" setupSitesRc=0 setupHelperBad="" setupParseBad="" setupParseFile
+		local setupMirrorJson="" setupMirrorRc=0 setupAxiomOut="" setupAxiomRc=0
+		## setupSetupSteps holds only what --apply cannot do; what it closes sets setupNeedsApply.
+		local setupBlockers="" setupSetupSteps="" setupNeedsApply="" setupApplyDefault="" setupAuthLine=""
+		local setupKnownClis setupSpawnClis setupAutoCli setupCliName setupClaudeMissing="" setupTargets=""
+		local setupRoot setupDiagnosed=0 setupCliValue setupConsoleRc setupMemberSlot setupMemberReal setupGrant setupGrantReal
+		local setupReferenceOnly setupMemberPairs setupUncovered setupMemberCount setupGrantReals setupWillRun setupVerdict=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--values-from-stdin) setupValuesFromStdin="yes" ; shift ;;
@@ -103,7 +115,6 @@
 		fi
 		## The keys the chosen REFLECT_MODELS halves lack, supplied model else stored; rc 1 when any.
 		if [ "$setupOperation" = "--render-missing" ] && [ "$setupDomain" = "reflection" ] ; then
-			local setupMissingModel="" setupScanI=0 setupMissingKey=""
 			while [ "$setupScanI" -lt ${#setupOptionArgs[@]} ] ; do
 				if [ "${setupOptionArgs[$setupScanI]}" = "--value" ] ; then
 					case "${setupOptionArgs[$(( setupScanI + 1 ))]}" in REFLECT_MODELS=*) setupMissingModel="${setupOptionArgs[$(( setupScanI + 1 ))]#*=}" ;; esac
@@ -116,7 +127,6 @@
 				setupMissingModel="$( MMDAPP="$setupWorkspaceRoot" ; AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || :
 			fi
 			type AgentsToolsReflectSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.decl.include"
-			local setupMissingLine="" setupMissingAny=""
 			AgentsToolsReflectSetting "${setupMissingModel:-none}" > /dev/null || {
 				echo "REFLECT_MODELS: FAIL"
 				echo "  fail: a model of <board>+<documents> over the two closed lists, or none"
@@ -135,7 +145,6 @@
 			return 0
 		fi
 
-		local setupDeclareArgs=()
 		case "$setupDomain" in
 			claude|claude-native|copilot|copilot-native|grok|scaleway|deepseek)
 				## SPAWN_CLI_SERVICE is the workspace's: shared, never required, written by the service selection.
@@ -145,7 +154,6 @@
 					--install-probe "command -v $setupDomain"
 				)
 				## A harness leg has no binary: its file is the probe, and the last --install-probe wins.
-				local setupLegFile
 				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'a-z' 'A-Z' <<< "${setupDomain:0:1}" )${setupDomain:1}Harness.sh"
 				[ ! -f "$setupLegFile" ] || setupDeclareArgs+=( --install-probe "test -f $setupLegFile" )
 				## A -native domain probes the binary; --install-command only where myx.common has an installer.
@@ -209,7 +217,6 @@
 				fi
 
 				## REFLECT_MODELS is held back from this write until its halves pass their live read.
-				local setupReflectValue="" setupKeptArgs=() setupSplitI=0
 				if [ "$setupDomain" = "reflection" ] && [ "$setupOperation" = "--apply" ] ; then
 					while [ "$setupSplitI" -lt ${#setupOptionArgs[@]} ] ; do
 						if [ "${setupOptionArgs[$setupSplitI]}" = "--value" ] ; then
@@ -224,7 +231,6 @@
 					done
 					setupOptionArgs=( ${setupKeptArgs[@]+"${setupKeptArgs[@]}"} )
 				fi
-				local setupApplyRc=0
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.exec.include" --intern-op-owner-setup "$setupDomain" "${setupOperation/--print-apply-command/--render-full}" \
 					--workspace "$setupWorkspaceRoot" \
 					${setupDeclareArgs[@]+"${setupDeclareArgs[@]}"} \
@@ -299,9 +305,9 @@
 
 		[ "$setupOperation" != "--check" ] || echo "# $MDSC_CMD --owner-setup-$setupDomain --check: read-only diagnosis (nothing applied)"
 		## Each arm leaves its verdict here, so every domain reaches the pointer below.
-		local setupRc=0
+		setupRc=0
 		## A bare call renders its blocks below, so only --check prints per-key fix lines.
-		local setupCtxTag="bare"
+		setupCtxTag="bare"
 		[ "$setupOperation" != "--check" ] || setupCtxTag="check"
 		case "$setupDomain" in
 			slack)
@@ -355,8 +361,6 @@
 			;;
 			reflection)
 				type AgentsToolsOwnerSetupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupRows.decl.include"
-				local setupReflectModel="" setupReflectPair="" setupReflectHalf="" setupReflectKey=""
-				local setupReflectShort=""
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 				type AgentsToolsReflectSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.decl.include"
 				setupReflectModel="$( AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || :
@@ -402,7 +406,6 @@
 				type AgentsToolsOwnerSetupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupRows.decl.include"
 				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 				## A new service of this shape is a word in this pattern, never a copy of the arm.
-				local setupLegWord setupLegLabel setupLegUpper setupLegCred
 				case "$setupDomain" in
 					grok) setupLegWord="Grok" ; setupLegLabel="Grok" ; setupLegUpper="GROK" ; setupLegCred="XAI_API_KEY" ;;
 					*) setupLegWord="Deepseek" ; setupLegLabel="DeepSeek" ; setupLegUpper="DEEPSEEK" ; setupLegCred="DEEPSEEK_API_KEY" ;;
@@ -421,7 +424,6 @@
 					setupRc=1
 				fi
 				## The credential is read from the preset scope alone, only where it exists: --check writes nothing.
-				local setupCredValue=""
 				if AgentsToolsSettingsScopeHas "$setupWorkspaceRoot" "preset-$setupDomain" ; then
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.exec.include" --intern-op-check-configs "preset-$setupDomain" \
 						--optional "$setupLegCred:<key>" --expect-secret "$setupLegCred" \
@@ -461,8 +463,6 @@
 				fi
 				## --check only, as it spawns processes: the harness coheres and loads, then is run.
 				if [ "$setupOperation" = "--check" ] && [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" ] ; then
-					local setupSitesOut="" setupSitesRc=0 setupHelperBad=""
-					local setupParseBad="" setupParseFile
 					setupSitesOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" && rigHarnessCat | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessSelfCheck.test.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" - 2>&1 )" || setupSitesRc=$?
 					printf '%s\n' "$setupSitesOut"
 					if [ "$setupSitesRc" != "0" ] ; then
@@ -490,7 +490,6 @@
 					AgentsToolsOwnerSetupTestRun harness/AgentsHarnessToolsJsonCheck.test.sh "" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" || setupRc=1
 
 					## The MCP mirror, rendered from the wire declarations: MCP has no default for a missing inputSchema.
-					local setupMirrorJson="" setupMirrorRc=0
 					setupMirrorJson="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" )" || setupMirrorRc=$?
 					if [ "$setupMirrorRc" = "0" ] ; then
 						printf 'HARNESS_MCP_MIRROR: OK (%s tools rendered for MCP from the wire declarations)\n' \
@@ -534,7 +533,6 @@
 					fi
 
 					## The awks that reject a missing `;` before `}` are not on this box, so it is scanned for.
-					local setupAxiomOut="" setupAxiomRc=0
 					setupAxiomOut="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAwkAxiom.test.awk" \
 						"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" \
 						"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
@@ -659,8 +657,6 @@
         assertion" || setupRc=1
 				fi
 				## The key is read from preset-scaleway alone, and only where that preset exists.
-				local setupCredValue=""
-				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 				if AgentsToolsSettingsScopeHas "$setupWorkspaceRoot" "preset-scaleway" ; then
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.exec.include" --intern-op-check-configs preset-scaleway \
 						--optional "SCALEWAY_API_KEY:<key>" --expect-secret SCALEWAY_API_KEY \
@@ -683,8 +679,6 @@
 			;;
 			claude-native)
 				type AgentsToolsOwnerSetupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupRows.decl.include"
-				local setupBlockers="" setupSetupSteps="" setupNeedsApply="" setupApplyDefault=""
-				local setupAuthLine
 
 				## Asked of claude with nothing of ours in scope: this domain's whole point is the sign-in already on this machine.
 				setupAuthLine=""
@@ -757,9 +751,6 @@
 			copilot)
 				type AgentsToolsOwnerSetupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupRows.decl.include"
 				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-				## setupSetupSteps holds only what --apply cannot do; what it closes sets setupNeedsApply.
-				local setupBlockers="" setupSetupSteps="" setupNeedsApply="" setupApplyDefault=""
-				local setupCredential
 
 				## The subject is this package's own copilot leg file, not the vendor binary.
 				if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsCopilotHarness.sh" ] ; then
@@ -835,9 +826,9 @@
 				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 
 				## Must equal DAGC_KNOWN_CLIS/DAGC_NONINTERACTIVE_CLIS in AgentsConsoleShellScript.template.sh.
-				local setupKnownClis="copilot copilot-native claude claude-native grok grok-native scaleway"
-				local setupSpawnClis="copilot copilot-native claude claude-native grok scaleway"
-				local setupAutoCli="" setupCliName
+				setupKnownClis="copilot copilot-native claude claude-native grok grok-native scaleway"
+				setupSpawnClis="copilot copilot-native claude claude-native grok scaleway"
+				setupAutoCli=""
 				for setupCliName in $setupSpawnClis ; do
 					AgentsToolsSpawnCliPresent "$setupCliName" || continue
 					setupAutoCli="$setupCliName"
@@ -845,7 +836,6 @@
 				done
 
 				## The subject is this package's own claude leg file, not the vendor binary.
-				local setupClaudeMissing=""
 				if [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeHarness.sh" ] ; then
 					setupRc=1
 					setupClaudeMissing="yes"
@@ -862,7 +852,6 @@
 					AgentsToolsOwnerSetupRows "Claude harness leg" "installed"
 				fi
 
-				local setupTargets=""
 				if [ -z "$setupAllWorkspaces" ] ; then
 					setupTargets="$setupWorkspaceRoot"$'\n'
 				else
@@ -887,13 +876,7 @@
 					[ "$setupOperation" != "--check" ] || echo "WORKSPACE_REGISTRY: OK"
 				fi
 
-				local setupRoot setupDiagnosed=0
-				local setupCliValue setupConsoleRc setupAuthLine
-				local setupMemberSlot setupMemberReal setupGrant setupGrantReal setupReferenceOnly setupMemberPairs
-				local setupUncovered setupMemberCount setupGrantReals
-				## setupSetupSteps holds only what --apply cannot do; what it closes sets setupNeedsApply.
-				local setupWillRun setupBlockers setupVerdict="" setupSetupSteps
-				local setupNeedsApply setupApplyDefault
+				type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 
 				while IFS= read -r setupRoot ; do
 					[ -n "$setupRoot" ] || continue
@@ -943,7 +926,6 @@
 
 					## Read only where the scope exists: a --select creates the file it reads.
 					setupCliValue=""
-					type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 					if AgentsToolsSettingsScopeHas "$setupRoot" "magic-team" ; then
 						setupCliValue="$( MMDAPP="$setupRoot" MDAT_SPAWN_PRESET="" ; type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || exit 1 ; AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 					fi
@@ -1026,12 +1008,14 @@
 					if [ -z "$setupClaudeMissing" ] ; then
 						setupAuthLine="$(
 							MMDAPP="$setupRoot"
-							! AgentsToolsSettingsScopeHas "$setupRoot" "preset-claude" || for setupAuthKey in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
+							if AgentsToolsSettingsScopeHas "$setupRoot" "preset-claude" ; then
 								type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-								setupAuthValue="$( AgentsToolsConfigOption preset-claude --select "$setupAuthKey" 2>/dev/null || : )"
-								[ -n "$setupAuthValue" ] || continue
-								export "$setupAuthKey=$setupAuthValue"
-							done
+								for setupAuthKey in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
+									setupAuthValue="$( AgentsToolsConfigOption preset-claude --select "$setupAuthKey" 2>/dev/null || : )"
+									[ -n "$setupAuthValue" ] || continue
+									export "$setupAuthKey=$setupAuthValue"
+								done
+							fi
 							claude auth status --json </dev/null 2>/dev/null || :
 						)"
 					fi
@@ -1093,7 +1077,7 @@
 						setupNeedsApply="yes"
 						setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
 						setupRc=1
-					elif [ ! -s "$setupRoot/.claude/copilot-add-dir.fragment" ] && { [ -f "${setupRoot%/}/.local/agents/grants.index" ] || ( type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include" && AgentsToolsGrantsIndexText "$setupRoot" > /dev/null 2>&1 ) ; } ; then
+					elif [ ! -s "$setupRoot/.claude/copilot-add-dir.fragment" ] && { [ -f "${setupRoot%/}/.local/agents/grants.index" ] || ( AgentsToolsGrantsIndexText "$setupRoot" > /dev/null 2>&1 ) ; } ; then
 						[ "$setupOperation" != "--check" ] || {
 							echo "CLIENT_ACCESS_ROOTS: WARN"
 							echo "  warn: no access fragment: a spawn gets its member roots off grants.index,"
@@ -1210,7 +1194,6 @@
 
 		if [ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] && [ ${#setupDeclareArgs[@]} -ne 0 ] ; then
 			[ -n "$setupBlock1Printed" ] || { echo "" ; echo "Block 1:" ; }
-			local setupStillMissing="" setupRenderRc=0
 			setupStillMissing="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.exec.include" --intern-op-owner-setup "$setupDomain" --render-missing \
 				--workspace "$setupWorkspaceRoot" ${setupDeclareArgs[@]+"${setupDeclareArgs[@]}"} )" || setupRenderRc=$?
 			if [ "$setupRenderRc" -ne 0 ] ; then
@@ -1223,7 +1206,6 @@
 				echo "No configuration values are missing."
 			fi
 
-			local setupFullCommand="" setupFullRc=0
 			setupFullCommand="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.exec.include" --intern-op-owner-setup "$setupDomain" --render-full \
 				--workspace "$setupWorkspaceRoot" ${setupDeclareArgs[@]+"${setupDeclareArgs[@]}"} )" || setupFullRc=$?
 			echo ""

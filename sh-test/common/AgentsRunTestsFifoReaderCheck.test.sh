@@ -49,40 +49,11 @@ rigAssert(){ ## what is asserted, got, want
 ## such a fifo: `exec 0<` inside its own script, or `<` redirecting it in. A door is a descriptor the same
 ## file holds writing that very fifo, `exec N<>` or `exec N>`, which the kernel closes whenever the file's
 ## process ends.
-rigAwkReaders='
-FNR == 1 { delete fifo ; nFifo = 0 ; }
-{
-	rest = $0
-	while ( match( rest, /mkfifo[[:space:]]+("[^"]*"|[^[:space:];|&]+)/ ) ) {
-		seg = substr( rest, RSTART, RLENGTH )
-		sub( /^mkfifo[[:space:]]+/, "", seg ) ; gsub( /"/, "", seg )
-		fifo[ ++nFifo ] = seg
-		rest = substr( rest, RSTART + RLENGTH )
-	}
-	text[ FNR ] = $0
-}
-END {
-	for ( i = 1 ; i <= FNR ; i++ ) {
-		line = text[ i ]
-		if ( line ~ /^[[:space:]]*#/ ) continue
-		if ( line !~ /&[[:space:]]*\)?[[:space:]]*$/ ) continue
-		reader = 0
-		if ( line ~ /exec[[:space:]]+0[[:space:]]*</ ) reader = 1
-		if ( line ~ /(^|[^0-9&>])<[[:space:]]*"/ ) reader = 1
-		if ( !reader ) continue
-		for ( k = 1 ; k <= nFifo ; k++ ) if ( index( line, fifo[ k ] ) ) { print i "\t" fifo[ k ] ; break ; }
-	}
-}'
-rigAwkDoor='
-BEGIN { want = ENVIRON[ "RIG_WANT" ] ; }
-$0 ~ /^[[:space:]]*#/ { next ; }
-/exec[[:space:]]+[0-9]+[[:space:]]*(<>|>)/ && index( $0, want ) { found = 1 ; }
-END { if ( found ) print 1 ; }'
 rigReaders(){ ## file -- each background fifo reader of that file as <line><tab><the fifo text its line names>
-	LC_ALL=C awk "$rigAwkReaders" "$1" 2> /dev/null
+	LC_ALL=C awk -f "$rigShTest/common/AgentsRunTestsFifoReaders.awk" "$1" 2> /dev/null
 }
 rigDoor(){ ## file, fifo text -- 1 where that file holds a writing end on that fifo, empty otherwise
-	RIG_WANT="$2" LC_ALL=C awk "$rigAwkDoor" "$1" 2> /dev/null
+	RIG_WANT="$2" LC_ALL=C awk -f "$rigShTest/common/AgentsRunTestsFifoDoor.awk" "$1" 2> /dev/null
 }
 ## The one allowance, and the reason it is one. The leak check's subject IS a process left running, so a
 ## door there would end the reader the moment the test's own shell closed and leave the net nothing to catch.
@@ -159,17 +130,17 @@ echo "-- 3. the mechanism, run rather than read: a door ends its reader, and a b
 ##   bare -- there was no such descriptor, so the reader waits in open() for a writer that never comes.
 ## The reader is noted through the package's helper, so the arm's own cleanup signals only what it started.
 rigArmTry(){ ## door|bare -- prints "gone" or "alive", one read of the reader after the arm's own event
-	local shape="$1" d readerPid
-	d="$rigTmp/arm-$shape" ; mkdir -p "$d" || return 1
-	rm -f "$d/held.fifo" ; mkfifo "$d/held.fifo" || return 1
-	if [ "$shape" = door ] ; then
-		exec 45<> "$d/held.fifo" || return 1
-		bash -c 'exec 0<"$1" ; IFS= read -r rigLine' rig-fifo-arm "$d/held.fifo" 45>&- > /dev/null 2>&1 < /dev/null &
+	local armShape="$1" armDir readerPid
+	armDir="$rigTmp/arm-$armShape" ; mkdir -p "$armDir" || return 1
+	rm -f "$armDir/held.fifo" ; mkfifo "$armDir/held.fifo" || return 1
+	if [ "$armShape" = door ] ; then
+		exec 45<> "$armDir/held.fifo" || return 1
+		bash -c 'exec 0<"$1" ; IFS= read -r rigLine' rig-fifo-arm "$armDir/held.fifo" 45>&- > /dev/null 2>&1 < /dev/null &
 		readerPid=$! ; rigProcNote "$readerPid"
 		sleep 1
 		exec 45>&-
 	else
-		bash -c 'exec 0<"$1" ; IFS= read -r rigLine' rig-fifo-arm "$d/held.fifo" > /dev/null 2>&1 < /dev/null &
+		bash -c 'exec 0<"$1" ; IFS= read -r rigLine' rig-fifo-arm "$armDir/held.fifo" > /dev/null 2>&1 < /dev/null &
 		readerPid=$! ; rigProcNote "$readerPid"
 		sleep 1
 	fi

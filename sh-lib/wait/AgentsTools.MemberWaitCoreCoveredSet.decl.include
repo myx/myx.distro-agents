@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitCoreCoveredSet.decl.include -- what the other sources of a wait read, for a probe to leave to them. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## What the other sources of a wait read, for the floor to leave to them.
+AgentsToolsMemberWaitCoreCoveredSet(){ ## member, sources...
+	local coverMember="$1" coverSource coverName coverResolved coverRecord coverLine coverChannel coverThread coverList=""
+	shift
+	for coverSource in "$@" ; do
+		case "${coverSource/#slack:client:/slack:}" in
+			slack:*:*:conversation)
+				coverName="${coverSource#slack:}"
+				coverList="$coverList ${coverName%:conversation}"
+			;;
+			slack:*:*) ;;
+			slack:?*)
+				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+				coverResolved="$( AgentsToolsCommsResolveTargetAddress "${coverSource#slack:}" "$coverMember" 2> /dev/null )" || continue
+				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
+				AgentsToolsCommsResolveTargetField coverChannel "$coverResolved" CHANNEL
+				[ -z "$coverChannel" ] || coverList="$coverList $coverChannel"
+			;;
+			ask:*)
+				type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+				AgentsToolsMemberWaitCore coverRecord "${coverSource#ask:}"
+				[ -f "$coverRecord" ] || continue
+				coverChannel="" coverThread=""
+				while IFS= read -r coverLine ; do
+					case "$coverLine" in
+						'channel: '*) coverChannel="${coverLine#channel: }" ;;
+						'thread-ts: '*) coverThread="${coverLine#thread-ts: }" ;;
+						'# '*) break ;;
+					esac
+				done < "$coverRecord"
+				[ -z "$coverChannel" ] || [ -z "$coverThread" ] || coverList="$coverList $coverChannel:$coverThread"
+			;;
+		esac
+	done
+	printf '%s\n' "${coverList# }"
+}

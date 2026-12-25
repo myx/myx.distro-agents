@@ -29,7 +29,6 @@ rigSid="rig-withdraw-record"
 rigChannel="CRIG00001"
 rigAskTs="1700000100.000100"
 rigControlText="RIG-WITHDRAW-CONTROL-LINE"
-rigReason="rig no longer needs an answer"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -134,7 +133,7 @@ rigAssert "the ask is open, asked by the acting member" "$( rigField "$rigAskFil
 echo "-- withdrawn: the withdraw reports itself done --"
 rigLinesBefore="$( rigLines )"
 rigWithdrawRc=0
-rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigAskId" --reason "$rigReason" --withdraw \
+rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigAskId" --reason "rig no longer needs an answer" --withdraw \
 	< /dev/null > "$rigTmp/withdraw.out" 2> "$rigTmp/withdraw.err" || rigWithdrawRc=$?
 rigAssert "the withdraw says what it did" "$( grep -c -x -F "WITHDRAWN $rigAskId" "$rigTmp/withdraw.out" )" 1
 rigAssert "and the call ends 0" "$rigWithdrawRc" 0

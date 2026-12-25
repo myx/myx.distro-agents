@@ -135,7 +135,7 @@ AgentsToolsMemberWaitDms(){
 					## A conversation the member's own account lists is its own DM, whichever listing is read first.
 					local probeWhat="$probeParty"
 					if [ "$probeIdentity" = "bot" ] && [ "$probeMember" != magic-coordinator ] ; then
-						AgentsToolsMemberWaitCoreRosterListsUser "$probeRoster" "$probeConv" || probeWhat="dm-mentions"
+						{ type AgentsToolsMemberWaitCoreRosterListsUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreRosterListsUser.decl.include" ; AgentsToolsMemberWaitCoreRosterListsUser "$probeRoster" "$probeConv" ; } || probeWhat="dm-mentions"
 					fi
 					probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
 					type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"

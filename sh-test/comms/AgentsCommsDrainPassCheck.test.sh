@@ -62,8 +62,8 @@ rigOnePass(){ ## root, bound -- posts made by one pass, in a shell of its own so
 	MMDAPP="$1" bash -c '. "$1" > /dev/null 2>&1 || exit 9 ; AgentsToolsSessionCommsPost(){ return 0 ; } ; AgentsToolsCommsCachePushAll 1700001000 "$2" > /dev/null 2>&1 ; printf "%s\n" "$agentsCommsCachePushAllMade"' \
 		rig-push "$rigCacheInclude" "$2" 2> /dev/null || return 1
 }
-rigHeld(){ ## root -- records still queued, from the outbox's own record count less the pointer's sent count
-	local hdDir="$1/.local/cache/comms/slack/slack-CRIG" hdSent=0 hdTotal=0 hdSkip
+rigHeld(){ ## channel folder -- records still queued, from the outbox's own record count less the pointer's sent count
+	local hdDir="$1" hdSent=0 hdTotal=0 hdSkip
 	[ ! -f "$hdDir/.push.txt" ] || { read -r hdSent hdSkip hdSkip < "$hdDir/.push.txt" ; } 2> /dev/null || :
 	case "$hdSent" in ''|*[!0-9]*) hdSent=0 ;; esac
 	[ ! -f "$hdDir/outbox.pushing.txt" ] || hdTotal="$( awk 'END { print NR ; }' "$hdDir/outbox.pushing.txt" )"
@@ -74,24 +74,17 @@ echo "-- one pass over an outbox smaller than the bound drains it to nothing --"
 rigStore "$rigTmp/forty" 40
 rigMade="$( rigOnePass "$rigTmp/forty" "$rigBound" )" || rigMade="error"
 rigAssert "one pass posts all forty records, ending when its outbox is empty and not at a smaller round bound" "$rigMade" 40
-rigAssert "and nothing of the outbox is left queued" "$( rigHeld "$rigTmp/forty" )" 0
+rigAssert "and nothing of the outbox is left queued" "$( rigHeld "$rigTmp/forty/.local/cache/comms/slack/slack-CRIG" )" 0
 
 echo "-- the same pass over a backlog drains exactly its bound --"
 rigStore "$rigTmp/twohundred" 200
 rigMade="$( rigOnePass "$rigTmp/twohundred" "$rigBound" )" || rigMade="error"
 rigAssert "one pass posts exactly its bound of 48 and no more" "$rigMade" 48
-rigAssert "and the backlog it did not reach still stands, so passes share the work" "$( rigHeld "$rigTmp/twohundred" )" 152
+rigAssert "and the backlog it did not reach still stands, so passes share the work" "$( rigHeld "$rigTmp/twohundred/.local/cache/comms/slack/slack-CRIG" )" 152
 
 echo "-- a backlog behind the rig's own many near-empty folders --"
 ## The live rig holds 105 channel folders, and one of them holds almost the whole backlog. A pass that spends its bound one post
 ## on each folder drains that backlog a record a pass, so the backlog never clears and the ask path stays slow.
-rigFeedHeld(){ ## root -- the backlog folder's own unsent records
-	local fdDir="$1/.local/cache/comms/slack/slack-C000FEED" fdSent=0 fdTotal=0 fdSkip
-	[ ! -f "$fdDir/.push.txt" ] || { read -r fdSent fdSkip fdSkip < "$fdDir/.push.txt" ; } 2> /dev/null || :
-	case "$fdSent" in ''|*[!0-9]*) fdSent=0 ;; esac
-	[ ! -f "$fdDir/outbox.pushing.txt" ] || fdTotal="$( awk 'END { print NR ; }' "$fdDir/outbox.pushing.txt" )"
-	printf '%s' "$(( fdTotal - fdSent ))"
-}
 rigMany="$rigTmp/many"
 rm -rf "$rigMany"
 mkdir -p "$rigMany/.local/cache/comms/slack" "$rigMany/.local/temp" "$rigMany/.local/agents/comms" || exit 1
@@ -109,7 +102,7 @@ for rigAt in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 2
 done
 rigMade="$( rigOnePass "$rigMany" "$rigBound" )" || rigMade="error"
 rigAssert "the pass spends its whole bound on the backlog it can reach" "$rigMade" 48
-rigAssert "so the backlog folder drains by the whole bound, not one post of it" "$( rigFeedHeld "$rigMany" )" 152
+rigAssert "so the backlog folder drains by the whole bound, not one post of it" "$( rigHeld "$rigFeed" )" 152
 
 echo "-- a pass with nothing to drain --"
 rigStore "$rigTmp/empty" 0

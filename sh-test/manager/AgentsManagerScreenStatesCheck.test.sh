@@ -18,10 +18,8 @@ set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigCorePackage="$MDLT_ORIGIN/myx/myx.distro-.local"
-rigScreen="$rigCorePackage/sh-lib/manager/LocalManagerScreen.py"
-rigFixtures="$rigPackage/sh-test/check-fixtures"
+rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
 rigRefuse(){
@@ -51,34 +49,34 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigS1=11111111-0000-4000-8000-000000000001 ; rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
-rigA1=a1a1a1a1-0000-4000-8000-0000000000a1 ; rigA2=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigA3=a3a3a3a3-0000-4000-8000-0000000000a3
-rigA4=a4a4a4a4-0000-4000-8000-0000000000a4
-rigB1=b1b1b1b1-0000-4000-8000-0000000000b1 ; rigC1=c1c1c1c1-0000-4000-8000-0000000000c1
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigSessionTwo=22222222-0000-4000-8000-000000000002 ; rigSessionThree=33333333-0000-4000-8000-000000000003
+rigAgentOne=a1a1a1a1-0000-4000-8000-0000000000a1 ; rigAgentTwo=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigAgentThree=a3a3a3a3-0000-4000-8000-0000000000a3
+rigAgentFour=a4a4a4a4-0000-4000-8000-0000000000a4
+rigParkedAgent=b1b1b1b1-0000-4000-8000-0000000000b1 ; rigClosedAgent=c1c1c1c1-0000-4000-8000-0000000000c1
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 ## Three sessions, the newest first. The first is named, in a chapter, and has six agents, one for each word of a state: it thinks, it is in a
 ## tool, it waits in a Wait, it has nothing to do, one handed back and left, one has ended. The second has no chapter, and its one agent handed back and left. The
 ## third has ended.
 {
-	rigRow session "$rigS1" Rig_work running 2026-10-12_16:57_+0300 - 5 thinking=1,tool=1,waiting=1,idling=1,parked=1,finished=1 - - alive 1500000 - - Writing_the_dispatch active
-	rigRow run "$rigS1" "$rigA1" magic-coordinator spawn-started running thinking 2026-10-12_16:57_+0300 - rig-host ws-rig working
-	rigRow run "$rigS1" "$rigA2" magic-tester spawn-started running tool 2026-10-12_17:05_+0300 - rig-host ws-rig working
-	rigRow run "$rigS1" "$rigA3" magic-librarian spawn-started running waiting 2026-10-12_17:06_+0300 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigA4" magic-architect spawn-started running idling 2026-10-12_17:07_+0300 - rig-host ws-rig -
-	rigRow run "$rigS1" - keeper-myx spawn-succeeded gone parked 2026-10-12_17:07_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
-	rigRow run "$rigS1" - keeper-sou spawn-succeeded gone finished 2026-10-12_17:08_+0300 2026-10-12_18:10_+0300 rig-host ws-rig -
-	rigRow session "$rigS2" Handed_back parked 2026-10-12_09:00_+0300 - 1 parked=1 - - none 40000 - - - active
-	rigRow run "$rigS2" "$rigB1" magic-developer spawn-succeeded gone parked 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
-	rigRow session "$rigS3" Ended finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - none 9000000 - - - closed
-	rigRow run "$rigS3" "$rigC1" magic-devops spawn-succeeded gone finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionOne" Rig_work running 2026-10-12_16:57_+0300 - 5 thinking=1,tool=1,waiting=1,idling=1,parked=1,finished=1 - - alive 1500000 - - Writing_the_dispatch active
+	rigRow run "$rigSessionOne" "$rigAgentOne" magic-coordinator spawn-started running thinking 2026-10-12_16:57_+0300 - rig-host ws-rig working
+	rigRow run "$rigSessionOne" "$rigAgentTwo" magic-tester spawn-started running tool 2026-10-12_17:05_+0300 - rig-host ws-rig working
+	rigRow run "$rigSessionOne" "$rigAgentThree" magic-librarian spawn-started running waiting 2026-10-12_17:06_+0300 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" "$rigAgentFour" magic-architect spawn-started running idling 2026-10-12_17:07_+0300 - rig-host ws-rig -
+	rigRow run "$rigSessionOne" - keeper-myx spawn-succeeded gone parked 2026-10-12_17:07_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
+	rigRow run "$rigSessionOne" - keeper-sou spawn-succeeded gone finished 2026-10-12_17:08_+0300 2026-10-12_18:10_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionTwo" Handed_back parked 2026-10-12_09:00_+0300 - 1 parked=1 - - none 40000 - - - active
+	rigRow run "$rigSessionTwo" "$rigParkedAgent" magic-developer spawn-succeeded gone parked 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionThree" Ended finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - none 9000000 - - - closed
+	rigRow run "$rigSessionThree" "$rigClosedAgent" magic-devops spawn-succeeded gone finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
 	rigRow counters 1 0 2 1 2 0.42
-} > "$rigF/rows.--manager-session-list"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+} > "$rigFixtureDir/rows.--manager-session-list"
+rigRow counters 0 0 0 0 0 0.42 > "$rigFixtureDir/rows"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -126,7 +124,7 @@ cells r2 4 85 119
 at @activity closed-sessions
 rowids closed
 RIGSCRIPT
-rigAssert "the active sessions: the one at work, and the one awaiting review; the finished one is closed" "$( rigVal active ) | $( rigVal closed )" ".. $rigS1 $rigS2 | .. $rigS3"
+rigAssert "the active sessions: the one at work, and the one awaiting review; the finished one is closed" "$( rigVal active ) | $( rigVal closed )" ".. $rigSessionOne $rigSessionTwo | .. $rigSessionThree"
 rigAssert "a session shows its title, the chapter after it, and its state; one with no chapter shows its title alone, and its state parked" "[$( rigVal r1 )][$( rigVal r2 )]" \
 	"[ Rig work — Writ… running   1.5M ►][ Handed back       parked    40K ►]"
 
@@ -161,7 +159,7 @@ rowids closed
 RIGSCRIPT
 rigAssert "Active Agents: the one that thinks, the one in a tool, the one with nothing to do, and the two that handed back; Waiting Agents: the one in a Wait; Closed Agents: the two that ended" \
 	"$( rigVal active ) | $( rigVal waiting ) | $( rigVal closed )" \
-	".. $rigA1 $rigA2 $rigA4 -$rigS1.4 $rigB1 | .. $rigA3 | .. -$rigS1.5 $rigC1"
+	".. $rigAgentOne $rigAgentTwo $rigAgentFour -$rigSessionOne.4 $rigParkedAgent | .. $rigAgentThree | .. -$rigSessionOne.5 $rigClosedAgent"
 
 echo "-- the count --"
 if [ "$rigFailCount" -eq 0 ] ; then

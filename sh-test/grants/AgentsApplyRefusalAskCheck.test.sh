@@ -61,13 +61,13 @@ rigLive="$rigRunWs/source/myx/p/d/a.sh"
 
 ## The apply tool's plan: the member's own tree as its repository, MMDAPP pinned to the scratch tree, and
 ## the session folder the spawn proxy hands every run.
-rigPlan(){
+rigPlan(){ ## repository, scratch folder, output file
 	( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF \
 		MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
 		MDAT_APPLY_REVIEW_STUB="$rigPinWs/scratch/reviewer.sh" \
 		"$BASH" -c '. "$1" ; shift ; DistroAgentsTesting --apply-tool plan --repository "$@"' _ \
-		"$rigApplyTool" "$rigRunWs" --scratch "$rigPinWs/scratch" ) > "$rigTmp/plan.out" 2>&1
+		"$rigApplyTool" "$1" --scratch "$2" ) > "$3" 2>&1
 }
 ## The ask's own reader, resolved the way the ask resolves it.
 rigFind(){ ## id
@@ -80,7 +80,7 @@ rigFind(){ ## id
 ## One RequestPermission by refusal id, through the harness's served path.
 rigAsk(){ ## output file, refusal id, session
 	: > "$rigTmp/curl.log"
-	rm -f "$rigTmp/posts"
+	rm -f "$rigTmp/posts" "$rigTmp"/post.*
 	( cd "$rigRunWs" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u MDAT_DATA_ROOT_OF \
 		MDAT_WORKSPACE_MODE=team-rig RIG_SCENARIO="$rigTmp" PATH="$rigTmp/bin:$PATH" RIG_CURL_LOG="$rigTmp/curl.log" \
 		MMDAPP="$rigRunWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$3" MDAT_SPAWN_AGENT="$rigActor" MDAT_HARNESS_WAIT_TIMEOUT=1 \
@@ -88,7 +88,8 @@ rigAsk(){ ## output file, refusal id, session
 		bash "$rigHarness" --intern-tool RequestPermission <<< \
 		"{\"to\":\"human-owner\",\"question\":\"May this run write the tree the apply refused?\",\"address_to\":\"human-owner\",\"refusal_id\":\"$2\",\"reason\":\"the apply of the staged lane\",\"task_ref\":\"rig check\"}" ) > "$1" 2> "$1.err"
 }
-rigPosts(){ awk 'END { print $0 + 0 ; }' "$rigTmp/posts" 2> /dev/null || printf 0 ; }
+## The permission requests posted: found by their title, since a wait may post a reminder of its own beside them.
+rigPosts(){ grep -l -F -- '# 🔐 Permission' "$rigTmp"/post.* 2> /dev/null | awk 'END { print NR ; }' ; }
 ## The grant an answer writes, opened directly as the human-owner's, and then the apply's own scan of it.
 rigGrant(){ ## refusal id
 	( cd "$rigRunWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF \
@@ -106,7 +107,7 @@ rigScanHolds(){
 }
 
 echo "-- the apply tool refuses a live path, with MMDAPP pinned to a scratch tree --"
-rigPlan
+rigPlan "$rigRunWs" "$rigPinWs/scratch" "$rigTmp/plan.out"
 rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/plan.out" | head -1 )"
 rigAssert "it prints one refusal id of its own shape" "$( [ -n "$rigId" ] && printf yes || printf no )" yes
 rigAssert "and the refusal is a GRANT REFUSED line for that path" \
@@ -129,7 +130,7 @@ rigAssert "and is not answered 'no refusal is recorded for this session'" \
 	"$( LC_ALL=C grep -c "no refusal $rigId is recorded for this session" "$rigTmp/ask.out" )" 0
 rigAssert "the grant is written for that refusal" "$( rigGrant "$rigId" | grep -c -x -F "GRANT: session $rigId" )" 1
 rigAssert "and the apply tool's own grant scan then holds the path" "$( rigScanHolds )" HOLDS
-rigPlan
+rigPlan "$rigRunWs" "$rigPinWs/scratch" "$rigTmp/plan.out"
 rigAssert "and the refused call's own gate no longer refuses it" \
 	"$( grep -c -x -F "GRANT REFUSED: $rigLive -- $rigActor holds no grant for it" "$rigTmp/plan.out" )" 0
 
@@ -146,12 +147,7 @@ sed 's/^two$/two MINE/' "$rigFloorRepo/source/myx/p/d/a.sh" > "$rigFloorScratch/
 printf 'myx/p/d/a.sh\n' > "$rigFloorScratch/changed-files.txt"
 cp -p "$rigFloorScratch/changed-files.txt" "$rigFloorScratch/apply-order.txt"
 printf 'myx/p\n' > "$rigFloorScratch/packages.txt"
-( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF \
-	MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
-	MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
-	MDAT_APPLY_REVIEW_STUB="$rigPinWs/scratch/reviewer.sh" \
-	"$BASH" -c '. "$1" ; shift ; DistroAgentsTesting --apply-tool plan --repository "$@"' _ \
-	"$rigApplyTool" "$rigFloorRepo" --scratch "$rigFloorScratch" ) > "$rigTmp/floor.out" 2>&1
+rigPlan "$rigFloorRepo" "$rigFloorScratch" "$rigTmp/floor.out"
 rigAssert "the control: the plan reads that file" \
 	"$( grep -c '^at base: myx/p/d/a.sh' "$rigTmp/floor.out" )" 1
 rigAssert "and a path the member holds by the floor row is not refused" \
@@ -161,7 +157,7 @@ rigAssert "an unknown id is refused, so no green above came from a reader that f
 	"$( grep -c 'is recorded for this session' "$rigTmp/none.out" )" 1
 rigAssert "a session that is not this run's own still resolves from the workspace" \
 	"$( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDAT_SESSION_ID="$rigOther" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
+		MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigOther" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
 		"$BASH" -c '. "$1" ; if AgentsToolsSessionStoreSessionFolderInto d "$MMDAPP" "$2" ; then printf "%s" "$d" ; fi' _ \
 		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigOther" 2>/dev/null )" \
 	"$rigPinWs/.local/agents/sessions/$rigOther"

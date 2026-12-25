@@ -16,8 +16,6 @@
 AgentsToolsSlackSenderMark(){
 	local markAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" markIn markOwner="" markMap="" markId markRow markOwn="" markIds=""
 	local MDAT_SENDER_MARKING=1 ; export MDAT_SENDER_MARKING
-	## The known-not-added list is the contacts machinery's (AgentsToolsContactsContactedByNotAddedGet): an account held there is not asked again.
-	type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
 	local markHeld=""
 	markIn="$( cat )"
 	if [ ! -f "$markAwk" ] || [ -z "$markIn" ] || ! mkdir -p "${MMDAPP:-/nonexistent}/.local/temp" 2> /dev/null || ! markMap="$( mktemp "$MMDAPP/.local/temp/mdat-sender-mark.XXXXXX" 2> /dev/null )" ; then
@@ -38,7 +36,7 @@ AgentsToolsSlackSenderMark(){
 	}
 	markKnown="$( markLoad )"
 	## The accounts the read shows, taken once for the two passes below.
-	markIds="$( LC_ALL=C awk '{ while ( match($0, /^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/) ) { split( substr($0, RSTART, RLENGTH), fieldParts, " " ) ; if ( !seenIds[fieldParts[3]]++ ) { print fieldParts[3] ; } ; $0 = substr($0, RSTART+RLENGTH) ; } ; while ( match($0, /"user":"U[A-Z0-9]+"/) ) { userId = substr($0, RSTART+8, RLENGTH-9) ; if ( !seenIds[userId]++ ) { print userId ; } ; $0 = substr($0, RSTART+RLENGTH) ; } ; }' <<< "$markIn" )"
+	markIds="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSenderMarkIds.awk" <<< "$markIn" )"
 	## A person with no record is recorded here, on contact, by --contacted-by (its Slack profile), once; the store is read again after.
 	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
@@ -67,13 +65,7 @@ AgentsToolsSlackSenderMark(){
 	done
 	if [[ "$markIn" == *'"user":"U'* ]] ; then
 		## A raw JSON read: the record goes beside the account, as a JSON string the reader cannot miss.
-		printf '%s\n' "$markIn" | LC_ALL=C awk -v mapFile="$markMap" 'BEGIN { FS = "\t" ; while ( ( getline mapLine < mapFile ) > 0 ) { split( mapLine, fieldParts, "\t" ) ; gsub( /["\\]/, "", fieldParts[2] ) ; recordText[fieldParts[1]] = fieldParts[2] ; } ; FS = " " ; }
-			{ outText = "" ; restText = $0
-			  while ( match( restText, /"user":"U[A-Z0-9]+"/ ) ) {
-				userId = substr( restText, RSTART + 8, RLENGTH - 9 ) ; outText = outText substr( restText, 1, RSTART + RLENGTH - 1 )
-				if ( userId in recordText ) outText = outText ",\"user_record\":\"" recordText[userId] "\""
-				restText = substr( restText, RSTART + RLENGTH ) ; }
-			  print outText restText ; }' 2> /dev/null || printf '%s\n' "$markIn"
+		printf '%s\n' "$markIn" | LC_ALL=C awk -v mapFile="$markMap" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSenderMarkRecords.awk" 2> /dev/null || printf '%s\n' "$markIn"
 	else
 		LC_ALL=C grep -v 'not added to the contacts' "$markMap" > "$markMap.known" 2> /dev/null || :
 		printf '%s\n' "$markIn" | LC_ALL=C awk -v labelMapFile="$markMap.known" -v ownerId="$markOwner" -f "$markAwk" 2> /dev/null || printf '%s\n' "$markIn"
@@ -139,7 +131,6 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	sigOwn="$( AgentsToolsSlackIdentitiesSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' )"
-	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	sigOwner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )"
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 	[ "$( AgentsToolsScheduleFlagsCurrentFlags --current-flags 2> /dev/null | sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes
@@ -210,8 +201,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		## is this post's names the ask, and a number emoji names the option. The run is told to take the verdict now, with the one call that
 		## reads the click; until it does, the ask stands open and nothing it gates moves.
 		local sigAsk="" sigOption=""
-		type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
-		sigAsk="$( { AgentsToolsPendingPathsKeys ids "status: reply-pending" ; printf '\n' ; AgentsToolsPendingPathsKeys ids "question-ts: $sigTs" ; } | awk 'NF == 0 { readTsIds = 1 ; next ; } readTsIds == 0 { openAskIds[$0] = 1 ; next ; } foundAsk == "" && ( $0 in openAskIds ) { foundAsk = $0 ; print ; }' )"
+		sigAsk="$( { AgentsToolsPendingPathsKeys ids "status: reply-pending" ; printf '\n' ; AgentsToolsPendingPathsKeys ids "question-ts: $sigTs" ; } | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackReactionOpenAsk.awk" )"
 		case "$sigEmoji" in one) sigOption=1 ;; two) sigOption=2 ;; three) sigOption=3 ;; four) sigOption=4 ;; five) sigOption=5 ;; six) sigOption=6 ;; seven) sigOption=7 ;; eight) sigOption=8 ;; nine) sigOption=9 ;; keycap_ten) sigOption=10 ;; esac
 		if [ -n "$sigPoster" ] ; then
 			case "$sigAsk:$sigOption" in

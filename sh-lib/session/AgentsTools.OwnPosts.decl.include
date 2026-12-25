@@ -26,7 +26,6 @@ AgentsOwnPostsAdd(){ ## session, line
 		{ printf '%s\n' "$2" ; [ ! -f "$addFile" ] || cat "$addFile" ; } >| "$addTmp" 2> /dev/null \
 			&& mv -f "$addTmp" "$addFile" 2> /dev/null || rm -f "$addTmp"
 	fi
-	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	[ -z "$ownLock" ] || AgentsToolsLocalLockGive "$ownLock"
 	return 0
 }
@@ -38,21 +37,9 @@ AgentsOwnPostsReplace(){ ## session, a file of lines
 	AgentsToolsLocalLockTakeInto ownLock "own-posts-$1" 5 "the record of the run's own posts" 2> /dev/null || :
 	replaceTmp="$( mktemp "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$replaceTmp" ] ; then
-		awk -v advanceFile="$2" '
-			BEGIN {
-				while ( ( getline lineText < advanceFile ) > 0 ) {
-					split(lineText, wordParts, " ")
-					replacedLines[wordParts[1] " " wordParts[2]] = lineText
-				}
-			}
-			{
-				split($0, wordParts, " ")
-				keyName = wordParts[1] " " wordParts[2]
-				print ( keyName in replacedLines ? replacedLines[keyName] : $0 )
-			}' "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" >| "$replaceTmp" 2> /dev/null \
+		awk -v advanceFile="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsOwnPostsReplace.awk" "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" >| "$replaceTmp" 2> /dev/null \
 			&& mv -f "$replaceTmp" "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" 2> /dev/null || rm -f "$replaceTmp"
 	fi
-	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	[ -z "$ownLock" ] || AgentsToolsLocalLockGive "$ownLock"
 	return 0
 }

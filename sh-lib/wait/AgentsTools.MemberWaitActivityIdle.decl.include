@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitActivityIdle.decl.include -- the mark of a run that waits on its floor alone, rewritten as idle. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## A wait on its floor alone is idle: the mark of its run is rewritten as idle in the round it holds.
+AgentsToolsMemberWaitActivityIdle(){ ## the sources of the wait, as they stand after the floor is added
+	local idleRound="" idleEpoch="" idleWord="" idleDefaults idleOne idleBusy
+	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
+	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionActivityInto idleEpoch idleWord "$MDAT_SPAWN_SESSION_ID" "" idleRound || return 0
+	[ "$idleWord" = "tool Wait" ] || return 0
+	type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
+	idleDefaults="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
+	idleDefaults=" slack:magic-team slack:human-owner ${idleDefaults//$'\n'/ } "
+	for idleOne in $1 ; do
+		case "$idleOne" in replies:*|chat:*|dms:*|mentions:*|wake:*|scan:*|tagged:*|inbox:*|inquiries:*|board:*|checklist*) continue ;; esac
+		case "$idleDefaults" in *" $idleOne "*) continue ;; esac
+		return 0
+	done
+	## A run with open work on its own list is waiting on that work, never idle.
+	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "${MDAT_SPAWN_AGENT:-}"
+	[ -z "$idleBusy" ] || return 0
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+	AgentsToolsSessionStoreWriteActivityWrite "$MDAT_SPAWN_SESSION_ID" "$idleRound $( date +%s 2> /dev/null ) idle"
+	return 0
+}

@@ -362,8 +362,8 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 	local seatsWs="${1%/}" seatsSession="$2" seatsRecord seatsFront seatsLine seatsOwn="" seatsRefs=""
 	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState
 	case "$seatsSession" in ''|*/*|.|..) return 1 ;; esac
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	[ -n "$seatsWs" ] || return 1
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto seatsRecord "$seatsSession" "$seatsWs" || :
 	for seatsRecord in ${seatsRecord:+"$seatsRecord"} ; do
@@ -421,7 +421,7 @@ AgentsToolsGrantsSessionEnded(){ ## session id, workspace (default MMDAPP)
 
 ## The same verdict for a store whose folder the caller already holds: the granted stores of a member's own runs, one a loop.
 AgentsToolsGrantsStoreEnded(){ ## session store directory
-	local endedStore="${1%/}" endedRoot endedId endedRecord endedLine endedFront endedSeen="" endedOwn endedFresh
+	local endedStore="${1%/}" endedRoot endedId endedRecord endedLine endedFront endedSeen="" endedOwn endedFresh endedOther endedOtherLine
 	endedRoot="$endedStore"
 	endedId="${endedRoot##*/}" ; endedRoot="${endedRoot%/*}" ; endedRoot="${endedRoot%/*}/spawned"
 	case "$endedId" in ''|.|..) return 1 ;; esac
@@ -436,7 +436,6 @@ AgentsToolsGrantsStoreEnded(){ ## session store directory
 				## A session whose first launch failed may run on under a later spawn of its own folder: it has not ended while one is started.
 				'1:status: spawn-'*)
 					## Read by the shell: a gate check comes here, and starts no program for it.
-					local endedOther endedOtherLine
 					for endedOther in "$endedRoot/$endedId"/*.spawn.md ; do
 						[ -f "$endedOther" ] || continue
 						while IFS= read -r endedOtherLine || [ -n "$endedOtherLine" ] ; do
@@ -513,11 +512,9 @@ AgentsToolsGrantsItemRunsLines(){ ## the session's own stores, one per line; tas
 }
 
 AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input, sandbox output, origin skillset
-	local textStore textRest textFiles=() agentsGrantsEnded="" agentsGrantsStores agentsGrantsItemRuns="" agentsGrantsRunSeats=""
-	local textOwn=""
+	local textStore textRest textFiles=() agentsGrantsEnded="" agentsGrantsStores agentsGrantsItemRuns="" agentsGrantsRunSeats="" textOwn="" agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionFolderInto textOwn "$1" "$3" || :
-	local agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
 	[ -z "$6" ] || agentsGrantsOrigin="$( cd "$6" 2> /dev/null && pwd -P )" || :
 	agentsGrantsStores="$( AgentsToolsGrantsSessionStores "$1" "$3" )"
 	## This run's review seats, as floor rows: a reviewer reads what it reviews with no ask.
@@ -772,8 +769,8 @@ AgentsToolsGrantsStoreTouchDir(){ ## session store directory
 }
 
 AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
-	local listWs="${1%/}" listStores listStore listUsed listFiles=() listTtl listRest listKind listRun listItem listCow listShared="" listRecords=()
-	local agentsGrantsEnded="" agentsGrantsUsed="" agentsGrantsBoard="" agentsGrantsItemRuns=""
+	local listWs="${1%/}" listStores listStore listUsed listFiles=() listTtl listRest listKind listRun listItem listCow listShared=""
+	local agentsGrantsEnded="" agentsGrantsUsed="" agentsGrantsBoard="" agentsGrantsItemRuns="" agentsGrantsOpenStates=""
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesRootInto agentsGrantsBoard || :
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -812,8 +809,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	case "$listTtl" in ''|*[!0-9]*) listTtl=300 ;; esac
 	[ "$listTtl" -gt 0 ] || listTtl=300
 	## The open states are read where a board is: the list keeps a task grant only while its item is open.
-	[ -z "$agentsGrantsBoard" ] || type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || return 1
-	local agentsGrantsOpenStates="${agentsBoardOpenStates:-}"
+	agentsGrantsOpenStates="${agentsBoardOpenStates:-}"
 	export agentsGrantsEnded agentsGrantsUsed agentsGrantsBoard agentsGrantsOpenStates agentsGrantsItemRuns
 	{ [ -n "$agentsGrantsIndexFile" ] || printf '%s\n' "$agentsGrantsIndexText" ; } \
 		| LC_ALL=C awk -v runMode=list -v memberName="$2" -v nowEpoch="$( date -u +%s )" -v onceTtl="$listTtl" \

@@ -96,6 +96,8 @@ chmod +x "$rigTmp/rig-hook.sh"
 	. "$rigHere/harness/AgentsHarnessHooksLoad.decl.include" && AgentsHarnessHooksLoadRecordsComputed \
 		&& AgentsHarnessHooksLoadIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\tWrite|Edit\t'"$rigTmp/rig-hook.sh"$'\t\n'
 ) > "$rigTmp/.local/agents/harness.hooks.index" || rigRefuse "the rig's harness hook index could not be written"
+## A call that computes its roots rewrites the hook index from the policy behind it, unless a rewrite marker under five minutes old stands: the marker keeps the rig's own record in.
+: > "$rigTmp/.local/agents/harness.indices.rebuilding" || rigRefuse "the rig's index rewrite marker could not be written"
 printf '{"hooks":{"PreToolUse":[{"matcher":"Write|Edit","hooks":[{"type":"command","command":"cat >> %s/settings-hook.log"}]}]}}\n' "$rigTmp" > "$rigTmp/.claude/settings.json"
 
 ## A client memory store inside a write root, so only the policy's memory guard (class all) can refuse it.

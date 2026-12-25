@@ -1,3 +1,4 @@
+#!/usr/bin/env awk
 ## Takes the rows of a session read (-F TAB); gives the four token figures of every store row, then their sums
 ## over the rows whose four are all numbers: `<run>=in,read,write,out ... / in read write out`.
 $1 == "store" {

@@ -54,34 +54,19 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The names of the steps of a section of the kind's own file, in order: its sections below the heading (## and deeper), a space between them.
 rigFileSteps(){ ## file, heading
-	awk -v wantText="$2" '
-		/^# / { onFlag = ( $0 == wantText ) ; next ; }
-		onFlag && /^##+ / { stepName = $0 ; sub( /^#+ /, "", stepName ) ; printf "%s%s", sepText, stepName ; sepText = " " ; }
-	' "$1" 2> /dev/null
+	awk -v wantText="$2" -f "$rigPackage/sh-test/magic/AgentsMixedHeadingSteps.awk" "$1" 2> /dev/null
 }
 ## The names of the steps of one section of a mixed text, in order: the sections of depth 3 and below (the kind's steps, the engine's form) and the
 ## numbered root steps `N. **name**` (a routine's own), a space between them. The section is named by its whole heading line.
 rigSteps(){ ## file, heading
-	LC_ALL=C awk -v wantText="$2" '
-		/^# / { onFlag = ( $0 == wantText ) ; next ; }
-		onFlag && /^###+ / { stepName = $0 ; sub( /^#+ /, "", stepName ) ; printf "%s%s", sepText, stepName ; sepText = " " ; next ; }
-		onFlag && /^[0-9]+\. \*\*[^*]+\*\*/ { stepName = $0 ; sub( /^[0-9]+\. \*\*/, "", stepName ) ; sub( /\*\*.*$/, "", stepName ) ; printf "%s%s", sepText, stepName ; sepText = " " ; }
-	' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2" -f "$rigPackage/sh-test/magic/AgentsMixedSectionSteps.awk" "$1" 2> /dev/null
 }
 rigLine(){ ## file, heading -- the line number of that heading, or 0
 	LC_ALL=C grep -n -x -F -- "$2" "$1" 2> /dev/null | sed -n '1s/:.*//p' | awk '{ print ( $1 == "" ) ? 0 : $1 ; }'
 }
 ## The same without one step and everything under it (a skipped group takes its steps with it).
 rigFileStepsWithout(){ ## file, heading, step
-	awk -v wantText="$2" -v skipName="$3" '
-		/^# / { onFlag = ( $0 == wantText ) ; skippingFlag = 0 ; next ; }
-		onFlag && /^##+ / {
-			stepName = $0 ; levelNumber = match( $0, /[^#]/ ) - 1 ; sub( /^#+ /, "", stepName )
-			if ( skippingFlag && levelNumber <= skipLevel ) { skippingFlag = 0 ; }
-			if ( stepName == skipName ) { skippingFlag = 1 ; skipLevel = levelNumber ; }
-			if ( ! skippingFlag ) { printf "%s%s", sepText, stepName ; sepText = " " ; }
-		}
-	' "$1" 2> /dev/null
+	awk -v wantText="$2" -v skipName="$3" -f "$rigPackage/sh-test/magic/AgentsMixedStepsWithout.awk" "$1" 2> /dev/null
 }
 rigKindOpening="$( rigFileSteps "$rigKind" '# Opening steps' )"
 rigKindClosure="$( rigFileSteps "$rigKind" '# Closure steps' )"

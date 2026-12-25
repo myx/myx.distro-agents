@@ -17,14 +17,14 @@ printf '%s\n' 'magic-team ⚛️ Conclave conclave' 'magic-coordinator 🐭 Magi
 printf '%s\t%s\n' magic-team "$rigWs/.local/agents/members/magic-team" magic-coordinator "$rigWs/.local/agents/members/magic-coordinator" > "$rigTmpHome/.agents/magic-team/members.registry"
 cat > "$rigTmp/bin/curl" <<'STUB'
 #!/bin/sh
-for a in "$@" ; do case "$a" in https://slack.com/api/*) m="${a#https://slack.com/api/}" ;; esac ; done
-printf '%s\n' "$m" >> "$RIG_SCENARIO/calls.log"
-case "$m" in
+for rigArg in "$@" ; do case "$rigArg" in https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ;; esac ; done
+printf '%s\n' "$rigMethod" >> "$RIG_SCENARIO/calls.log"
+case "$rigMethod" in
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 	conversations.replies|conversations.history) printf '{"ok":true,"messages":[{"ts":"1700000000.000911","user":"%s","text":"a rig question about two models"}],"has_more":false}\n' "${RIG_ACTOR:-URIGTLKA01}" ;;
 	chat.postMessage)
-		p=""
-		for a in "$@" ; do [ "$p" != "--data-binary" ] || cat "${a#@}" > "$RIG_SCENARIO/post.body" ; p="$a" ; done
+		rigPrev=""
+		for rigArg in "$@" ; do [ "$rigPrev" != "--data-binary" ] || cat "${rigArg#@}" > "$RIG_SCENARIO/post.body" ; rigPrev="$rigArg" ; done
 		printf '{"ok":true,"channel":"CRIGTLKB01","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}\n'
 	;;
 	*) printf '{"ok":true}\n' ;;

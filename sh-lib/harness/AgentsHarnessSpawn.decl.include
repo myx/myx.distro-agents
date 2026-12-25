@@ -51,52 +51,17 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 	[ "${#dispatchFiles[@]}" -gt 0 ] || return 0
 	if [ "${2:-}" = "every" ] ; then
 		## The first session-id and the first spawn-id of each frontmatter, compared as text.
-		MDAT_HARNESS_WANT_ID="$handleText" awk '
-			function itemSaid() {
-				if ( itemFile == "" ) { return ; }
-				if ( itemSpawn == wantId ) { print "own " itemFile ; }
-				else if ( itemSession == wantId ) { print ( itemSpawn == "" ? "sole " : "shared " ) itemFile ; }
-				itemFile = "" ;
-			}
-			BEGIN { wantId = ENVIRON["MDAT_HARNESS_WANT_ID"] "" ; }
-			FNR == 1 { itemSaid() ; itemFile = FILENAME ; itemSpawn = "" ; itemSession = "" ; inFront = ($0 == "---") ; next ; }
-			!inFront { next ; }
-			$0 == "---" { inFront = 0 ; next ; }
-			/^session-id:/ && itemSession == "" { itemSession = $0 ; sub(/^session-id:[ \t]*/, "", itemSession) ; itemSession = itemSession "" ; }
-			/^spawn-id:/ && itemSpawn == "" { itemSpawn = $0 ; sub(/^spawn-id:[ \t]*/, "", itemSpawn) ; itemSpawn = itemSpawn "" ; }
-			END { itemSaid() ; }
-		' ${dispatchFiles[@]+"${dispatchFiles[@]}"}
+		MDAT_HARNESS_WANT_ID="$handleText" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDispatchOwn.awk" ${dispatchFiles[@]+"${dispatchFiles[@]}"}
 		return 0
 	fi
 	## Matched inside the frontmatter only; the value travels in ENVIRON, which decodes no backslash.
-	MDAT_HARNESS_WANT_ID="$handleText" awk '
-		FNR == 1 { inFront = ($0 == "---") ; next ; }
-		!inFront { next ; }
-		$0 == "---" { inFront = 0 ; next ; }
-		/^session-id:/ {
-			idValue = $0
-			sub(/^session-id:[ \t]*/, "", idValue)
-			if (idValue == ENVIRON["MDAT_HARNESS_WANT_ID"]) { print FILENAME ; exit ; }
-		}
-	' ${dispatchFiles[@]+"${dispatchFiles[@]}"}
+	MDAT_HARNESS_WANT_ID="$handleText" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDispatchSession.awk" ${dispatchFiles[@]+"${dispatchFiles[@]}"}
 	return 0
 }
 
 ## One frontmatter field of a dispatch item, or empty.
 AgentsHarnessDispatchField(){ ## item path, field name
-	MDAT_HARNESS_WANT_FIELD="$2" LC_ALL=C awk '
-		NR == 1 { if ($0 != "---") exit ; next ; }
-		$0 == "---" { exit ; }
-		{
-			fieldName = ENVIRON["MDAT_HARNESS_WANT_FIELD"]
-			if (index($0, fieldName ":") == 1) {
-				fieldValue = substr($0, length(fieldName) + 2)
-				sub(/^[ \t]+/, "", fieldValue)
-				print fieldValue
-				exit
-			}
-		}
-	' "$1" 2>/dev/null || :
+	MDAT_HARNESS_WANT_FIELD="$2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDispatchField.awk" "$1" 2>/dev/null || :
 }
 
 ## The items of a list of paths as one phrase, name (owner, spawn-id), for a refusal that asks for one of them.
@@ -270,35 +235,13 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	local registryRun registrySpawn logPath
 	[ -f "$registryInclude" ] || { printf 'error the spawned-sessions registry reader is missing at %s, so this handle cannot be resolved through it\n' "$registryInclude" ; return 0 ; }
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
-	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 	registryRun="$( { type AgentsToolsRegistries > /dev/null 2>&1 || . "$registryInclude"
 		## The registry as it stands: rebuilt only where a record landed since, never from every record.
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || { printf 'error the spawned-sessions registry reader could not be loaded, so this handle was not looked up in it\n' ; exit 0 ; }
 		AgentsToolsSpawnedRegistryFileInto registryStanding 2> /dev/null
 		[ -n "$registryStanding" ] || { printf 'error the spawned-sessions registry at %s could not be read, so this handle was not looked up in it\n' "$MMDAPP/.local/agents/spawned-sessions.registry" ; exit 0 ; }
 		AgentsToolsRegistryMeasureRows "$registryStanding" "" "" 14
-		printf '%s' "$measuredDated" | MDAT_HARNESS_WANT_ID="$1" awk '
-			NF != 16 { next ; }
-			{
-				rowCount++
-				rowSession[rowCount] = $2
-				rowSpawn[rowCount] = $8
-				rowLive[rowCount] = $12
-				rowState[rowCount] = $13
-				rowStarted[rowCount] = $14
-				if ($2 == ENVIRON["MDAT_HARNESS_WANT_ID"] || $8 == ENVIRON["MDAT_HARNESS_WANT_ID"]) { wantSession = $2 ; }
-			}
-			END {
-				if (wantSession == "") { exit ; }
-				for (rowIdx = 1 ; rowIdx <= rowCount ; rowIdx++) {
-					if (rowSession[rowIdx] != wantSession) { continue ; }
-					runCount++
-					if (pickIdx > 0 && rowStarted[rowIdx] < pickStart) { continue ; }
-					pickIdx = rowIdx ; pickStart = rowStarted[rowIdx] ;
-				}
-				printf "run %s\nlive %s\nstate %s\nhow the spawned-sessions registry (session %s, its newest run %s of %s)\n", rowSpawn[pickIdx], rowLive[pickIdx], rowState[pickIdx], wantSession, rowSpawn[pickIdx], runCount
-			}
-		'
+		printf '%s' "$measuredDated" | MDAT_HARNESS_WANT_ID="$1" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRegistryRunPick.awk"
 	} 2>&1 )" || { printf 'error the spawned-sessions registry could not be read for this handle\n' ; return 0 ; }
 	case "$registryRun" in
 		'') return 0 ;;
@@ -306,7 +249,9 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	esac
 	registrySpawn="$( sed -n 's/^run //p' <<< "$registryRun" )"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	local logRecord="" ; AgentsToolsSessionStoreSessionRunRecordInto logRecord "$registrySpawn" || : ; logPath="$( AgentsHarnessDispatchField "$logRecord" output-file )"
+	local logRecord=""
+	AgentsToolsSessionStoreSessionRunRecordInto logRecord "$registrySpawn" || :
+	logPath="$( AgentsHarnessDispatchField "$logRecord" output-file )"
 	if [ ! -f "$logPath" ] ; then
 		AgentsToolsSessionStoreSessionLogInto logPath "$registrySpawn" || logPath=""
 	fi

@@ -61,7 +61,6 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 		routeOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 	fi
-	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 	type AgentsToolsSessionTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.decl.include"
 	if [ "$( AgentsToolsSessionTierRead "$( AgentsToolsSessionCurrentId 2> /dev/null )" 2> /dev/null )" = public ] ; then
 		## A PUBLIC SESSION SENDS NOTHING TO A TEAM STORE, its report included: a refusal, never a reroute, and the caller reads the flag.
@@ -230,6 +229,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 						*$'\n'"$toolBare"$'\n'*) toolOther="$toolOther$toolLine"$'\n' ; toolOthers=$(( toolOthers + 1 )) ; continue ;;
 					esac
 				fi
+				AgentsHarnessCheckListLineState "$toolBare" || [ "$?" != 1 ] || continue
 				if AgentsHarnessCheckListNamesHandback "${toolBare#'- [ ] '}" ; then continue ; fi
 				toolOther="$toolOther$toolLine"$'\n'
 				toolOthers=$(( toolOthers + 1 ))
@@ -273,6 +273,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		&& { type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" ; } \
 		&& AgentsToolsSessionStorePaths toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
 		type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+		type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include"
 		if AgentsToolsSessionRoutineFileInto toolRecheckRoutine "$MDAT_SPAWN_SESSION_ID" ; then
 			while IFS= read -r toolRecheckLine ; do
 				case "$toolRecheckLine" in
@@ -290,7 +291,6 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 				mkdir -p "${toolRecheckFile%/*}" 2> /dev/null || :
 				printf '%s\n' "$toolRecheckSentinel" > "$toolRecheckFile" || :
 			fi
-			type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 			while IFS= read -r toolRecheckRef ; do
 				[ -z "$toolRecheckRef" ] || toolRecheckRefs="$toolRecheckRefs${toolRecheckRefs:+, }$toolRecheckRef"
 			done <<< "$( AgentsToolsRoutineRequirementsKeyLines "$toolRecheckRoutine" references )"
@@ -413,7 +413,7 @@ AgentsHarnessToolPostHandback(){
 ## Where the routine hands over, the outcome's `next-routine:` line starts the next one; silent, never fails.
 AgentsHarnessHandbackNext(){ ## the outcome field
 	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$1" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include" --intern-op-review-next "$harnessAgent" \
-		--session-id "$MDAT_SPAWN_SESSION_ID" --from-stdin > /dev/null 
+		--session-id "$MDAT_SPAWN_SESSION_ID" --from-stdin > /dev/null
 	return 0
 }
 

@@ -31,12 +31,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## The function under test, cut out of the runner whole: from its own first line to the line holding its closing brace at
 ## column one. A cut that finds no such function refuses, so a stage that reached nothing never reports a result.
 rigCut(){ ## function name, the file to write
-	awk -v wantText="$1" '
-		$0 == wantText "(){" || $0 ~ ( "^" wantText "\\(\\)\\{" ) { insideFlag = 1 ; }
-		insideFlag { print ; }
-		insideFlag && $0 == "}" { doneFlag = 1 ; exit ; }
-		END { exit ( doneFlag ? 0 : 1 ) ; }
-	' "$rigRunner" > "$2" || rigRefuse "the runner holds no whole function named $1"
+	awk -v fnName="$1" -f "$rigPkg/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigRunner" > "$2" || rigRefuse "the runner holds no whole function named $1"
 	[ -s "$2" ] || rigRefuse "the function $1 was cut to an empty file"
 }
 rigLaneCountText="$rigTmp/lane-count.sh"
@@ -60,11 +55,11 @@ rigAssert(){ ## what is asserted, got, want
 ## them as the real one does, `<root><TAB><owner>` a line, so the reading of their measures is the function's and the rig list is
 ## not this check's. One NAME=value pair a case wants in the environment goes after the case's own arguments.
 rigRoot="$rigTmp/rigs"
-rigMeasure_(){ ## rig name, the measure's age in seconds, its median, its calls: the measure as the schedule keeps it
+rigMeasureWrite(){ ## rig name, the measure's age in seconds, its median, its calls: the measure as the schedule keeps it
 	mkdir -p "$rigRoot/$1/.local/agents/schedule"
 	printf '%s 300 %s %s\n' "$(( $( date +%s ) - $2 ))" "$3" "$4" > "$rigRoot/$1/.local/agents/schedule/pace.measure"
 }
-rigReset_(){ ## the lane maximum, or nothing for no lane maximum file
+rigRigsReset(){ ## the lane maximum, or nothing for no lane maximum file
 	rm -rf "$rigRoot" "$rigLanes/count" "$rigLanes/max"
 	mkdir -p "$rigRoot/ws-a" "$rigRoot/ws-b"
 	[ -z "${1:-}" ] || printf '%s\n' "$1" > "$rigLanes/max"
@@ -82,80 +77,80 @@ rigLaneWord(){ ## the same, the lane count alone
 rigAgeless(){ LC_ALL=C sed 's/, [0-9]*s old/, Ns old/' ; }
 
 echo "-- 1. control, both directions --"
-rigReset_ 3 ; rigMeasure_ ws-a 10 9000 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 10 9000 50
 rigAssert "a measure over the gate gives one lane" "$( rigLaneWord )" "1"
 printf '2\n' > "$rigLanes/count"
 rigAssert "and a count set by hand is that count, whatever the pace" "$( rigLaneWord )" "2"
-rigReset_ 3 ; rigMeasure_ ws-a 10 2000 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 10 2000 50
 rigAssert "a measure under the gate gives the lane maximum" "$( rigLaneWord )" "3"
 printf '1\n' > "$rigLanes/count"
 rigAssert "and a count set by hand is that count there too" "$( rigLaneWord )" "1"
 
 echo "-- 2. the gate --"
-rigReset_ 3 ; rigMeasure_ ws-a 10 3999 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 10 3999 50
 rigAssert "a median just under the gate gives the lane maximum" "$( rigLaneWord )" "3"
-rigMeasure_ ws-a 10 4000 50
+rigMeasureWrite ws-a 10 4000 50
 rigAssert "a median at the gate gives one lane, as a duty start is held at it" "$( rigLaneWord )" "1"
-rigAssert "a gate set in MDAT_TOOL_PACE_MS is read: 2000 ms against a gate of 1000 gives one lane" "$( rigMeasure_ ws-a 10 2000 50 ; rigLaneWord MDAT_TOOL_PACE_MS=1000 )" "1"
-rigAssert "and 4500 ms against a gate of 5000 gives the lane maximum" "$( rigMeasure_ ws-a 10 4500 50 ; rigLaneWord MDAT_TOOL_PACE_MS=5000 )" "3"
-rigAssert "a gate that is no number is the gate of 4000 ms" "$( rigMeasure_ ws-a 10 4500 50 ; rigLaneWord MDAT_TOOL_PACE_MS=abc )" "1"
+rigAssert "a gate set in MDAT_TOOL_PACE_MS is read: 2000 ms against a gate of 1000 gives one lane" "$( rigMeasureWrite ws-a 10 2000 50 ; rigLaneWord MDAT_TOOL_PACE_MS=1000 )" "1"
+rigAssert "and 4500 ms against a gate of 5000 gives the lane maximum" "$( rigMeasureWrite ws-a 10 4500 50 ; rigLaneWord MDAT_TOOL_PACE_MS=5000 )" "3"
+rigAssert "a gate that is no number is the gate of 4000 ms" "$( rigMeasureWrite ws-a 10 4500 50 ; rigLaneWord MDAT_TOOL_PACE_MS=abc )" "1"
 
 echo "-- 3. the lane maximum --"
-rigReset_ 5 ; rigMeasure_ ws-a 10 2000 50
+rigRigsReset 5 ; rigMeasureWrite ws-a 10 2000 50
 rigAssert "suite-lanes/max is the lane maximum" "$( rigLaneWord )" "5"
-rigReset_ "" ; rigMeasure_ ws-a 10 2000 50
+rigRigsReset "" ; rigMeasureWrite ws-a 10 2000 50
 rigAssert "with no max file, MDAT_SUITE_LANES is" "$( rigLaneWord MDAT_SUITE_LANES=4 )" "4"
 rigAssert "with neither, it is 3" "$( rigLaneWord MDAT_SUITE_LANES= )" "3"
-rigReset_ abc ; rigMeasure_ ws-a 10 2000 50
+rigRigsReset abc ; rigMeasureWrite ws-a 10 2000 50
 rigAssert "a max file that is no number falls to MDAT_SUITE_LANES, and that to 3" "$( rigLaneWord MDAT_SUITE_LANES=xyz )" "3"
-rigReset_ 0 ; rigMeasure_ ws-a 10 2000 50
+rigRigsReset 0 ; rigMeasureWrite ws-a 10 2000 50
 rigAssert "a lane maximum of zero is one lane, never none" "$( rigLaneWord )" "1"
-rigReset_ 3 ; printf '9\n' > "$rigLanes/count"
+rigRigsReset 3 ; printf '9\n' > "$rigLanes/count"
 rigAssert "a count set by hand is held to the lane maximum" "$( rigLaneWord )" "3"
 printf '0\n' > "$rigLanes/count"
 rigAssert "and is at least one lane" "$( rigLaneWord )" "1"
 
 echo "-- 4. too little to judge is allowed --"
-rigReset_ 3 ; rigMeasure_ ws-a 10 9000 2
+rigRigsReset 3 ; rigMeasureWrite ws-a 10 9000 2
 rigAssert "a measure of 2 calls over the gate gives the lane maximum" "$( rigLaneWord )" "3"
-rigMeasure_ ws-a 10 9000 3
+rigMeasureWrite ws-a 10 9000 3
 rigAssert "and a measure of 3 calls over the gate gives one lane" "$( rigLaneWord )" "1"
-rigMeasure_ ws-a 10 - 0
+rigMeasureWrite ws-a 10 - 0
 rigAssert "a measure of no calls, whose median is a dash, gives the lane maximum" "$( rigLaneWord )" "3"
-rigMeasure_ ws-a 10 abc 50
+rigMeasureWrite ws-a 10 abc 50
 rigAssert "a median that is no number gives the lane maximum" "$( rigLaneWord )" "3"
-rigMeasure_ ws-a 55 9000 50
+rigMeasureWrite ws-a 55 9000 50
 rigAssert "a measure a few seconds short of its TTL still counts: one lane" "$( rigLaneWord )" "1"
-rigMeasure_ ws-a 61 9000 50
+rigMeasureWrite ws-a 61 9000 50
 rigAssert "a measure older than its TTL is too old to judge: the lane maximum" "$( rigLaneWord )" "3"
-rigAssert "a TTL set in MDAT_TOOL_PACE_CACHE_SECONDS is read: 90 s old against a TTL of 120 gives one lane" "$( rigMeasure_ ws-a 90 9000 50 ; rigLaneWord MDAT_TOOL_PACE_CACHE_SECONDS=120 )" "1"
-rigMeasure_ ws-a -30 9000 50
+rigAssert "a TTL set in MDAT_TOOL_PACE_CACHE_SECONDS is read: 90 s old against a TTL of 120 gives one lane" "$( rigMeasureWrite ws-a 90 9000 50 ; rigLaneWord MDAT_TOOL_PACE_CACHE_SECONDS=120 )" "1"
+rigMeasureWrite ws-a -30 9000 50
 rigAssert "a measure dated ahead of the clock is not read: the lane maximum" "$( rigLaneWord )" "3"
-rigReset_ 3
+rigRigsReset 3
 rigAssert "no measure on any rig gives the lane maximum" "$( rigLaneWord )" "3"
 mkdir -p "$rigRoot/ws-a/.local/agents/schedule" && printf 'garbage\n' > "$rigRoot/ws-a/.local/agents/schedule/pace.measure" || rigRefuse "the rig's measure could not be written"
 rigAssert "a measure file that is no measure gives the lane maximum" "$( rigLaneWord )" "3"
 
 echo "-- 5. the freshest measure of the rigs decides --"
-rigReset_ 3 ; rigMeasure_ ws-a 40 9000 50 ; rigMeasure_ ws-b 5 2000 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 40 9000 50 ; rigMeasureWrite ws-b 5 2000 50
 rigAssert "an older rig over the gate and a fresher one under it gives the lane maximum" "$( rigLaneWord )" "3"
-rigReset_ 3 ; rigMeasure_ ws-a 5 9000 50 ; rigMeasure_ ws-b 40 2000 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 5 9000 50 ; rigMeasureWrite ws-b 40 2000 50
 rigAssert "the reverse gives one lane" "$( rigLaneWord )" "1"
-rigReset_ 3 ; rigMeasure_ ws-a 40 9000 50 ; rigMeasure_ ws-b 5 9000 1
+rigRigsReset 3 ; rigMeasureWrite ws-a 40 9000 50 ; rigMeasureWrite ws-b 5 9000 1
 rigAssert "a fresher rig of too few calls decides over an older one over the gate: the lane maximum" "$( rigLaneWord )" "3"
-rigReset_ 3 ; rigMeasure_ ws-a 100 2000 50 ; rigMeasure_ ws-b 30 9000 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 100 2000 50 ; rigMeasureWrite ws-b 30 9000 50
 rigAssert "a stale rig is skipped, and the fresh one over the gate gives one lane" "$( rigLaneWord )" "1"
-rigReset_ 3 ; rigMeasure_ ws-a 100 9000 50 ; rigMeasure_ ws-b 30 2000 50
+rigRigsReset 3 ; rigMeasureWrite ws-a 100 9000 50 ; rigMeasureWrite ws-b 30 2000 50
 rigAssert "and the reverse gives the lane maximum" "$( rigLaneWord )" "3"
 
 echo "-- 6. the line says the count, then why --"
-rigReset_ 3 ; rigMeasure_ ws-a 40 9000 50 ; rigMeasure_ ws-b 5 2000 61
+rigRigsReset 3 ; rigMeasureWrite ws-a 40 9000 50 ; rigMeasureWrite ws-b 5 2000 61
 rigAssert "under the gate: the count, the rig read, its age, its median and calls, the gate" "$( rigLaneLine | rigAgeless )" "3 pace of ws-b, Ns old: median 2000 ms machinery a call over 61 calls, under the 4000 ms gate"
-rigMeasure_ ws-b 5 4000 61
+rigMeasureWrite ws-b 5 4000 61
 rigAssert "at or over the gate" "$( rigLaneLine | rigAgeless )" "1 pace of ws-b, Ns old: median 4000 ms machinery a call over 61 calls, at or over the 4000 ms gate"
-rigMeasure_ ws-b 5 4000 2
+rigMeasureWrite ws-b 5 4000 2
 rigAssert "too few calls" "$( rigLaneLine | rigAgeless )" "3 pace of ws-b, Ns old: 2 calls in its window, too few to judge"
-rigReset_ 3
+rigRigsReset 3
 rigAssert "no measure" "$( rigLaneLine )" "3 no pace measure of a rig is under 60s old, too little to judge"
 printf '2\n' > "$rigLanes/count"
 rigAssert "a count set by hand says so" "$( rigLaneLine )" "2 set by hand in $rigLanes/count"
@@ -165,7 +160,7 @@ echo "-- 7. the duty gate's verdict, and no probe of its own --"
 ## a walk, as the measure is within its TTL and its window, so the two verdicts are the one pace line read twice.
 rigDutyVerdict(){ ## the median, the calls: allowed or held, by the duty gate
 	local dutyLine
-	rigReset_ 3 ; rigMeasure_ ws-a 10 "$1" "$2"
+	rigRigsReset 3 ; rigMeasureWrite ws-a 10 "$1" "$2"
 	dutyLine="$( bash -c '. "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include" ; . "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ; MMDAPP="$2" ; AgentsToolsScheduleFlagsPaceText' rig "$MDLT_ORIGIN" "$rigRoot/ws-a" 2>&1 )"
 	case "$dutyLine" in *'a duty start is allowed'*) printf 'allowed' ;; *'a duty start is held'*) printf 'held' ;; *) printf 'unread: %s' "$dutyLine" ;; esac
 }

@@ -8,7 +8,7 @@ case "$1" in
 
 	--intern-op-work-duty-input-scan)
 		shift
-		local workMember="${1:-}" workSession="${MDAT_SESSION_ID:-}" workFloor=work-duty workWindow workWork workInboxRc=0 workBoardRc=0 workState workSeed workReady workAsks workAskRows workPass workAskKey workAskOwner workAskSession workAskItem workAskQuestion workSlackLean
+		local workMember="${1:-}" workSession="${MDAT_SESSION_ID:-}" workFloor=work-duty workWindow workWork workInboxRc=0 workBoardRc=0 workState workSeed workReady workAsks workAskRows workPass workAskKey workAskOwner workAskSession workAskItem workAskQuestion workSlackLean workTraceAt workReflections workBoardOwn workLean=() workSince="" workInqFolder="" workInqFile workInqCount=0 workPointer
 		if [ -z "$workMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-work-duty-input-scan: syntax is <team-member> [--session-id <id>] [--floor work-duty|off-duty]" >&2
 			set +e ; return 1
@@ -57,7 +57,7 @@ case "$1" in
 		}
 
 		## MDAT_SCAN_TRACE=1: the seconds each section took, one line each on stderr, so a slow scan names its slow part.
-		local workTraceAt="$( date +%s )"
+		workTraceAt="$( date +%s )"
 		workTrace(){ ## section name
 			[ -n "${MDAT_SCAN_TRACE:-}" ] || [ -n "${MDAT_SCAN_TRACE_FILE:-}" ] || return 0
 			local traceNow="$( date +%s )"
@@ -79,10 +79,10 @@ case "$1" in
 		fi
 
 		## REFLECTIONS ARE READ ONLY WHILE LEARNING IS ON: the schedule's `learning` flag, read as the schedule reads it, from one setting. With it off the section is not in the scan.
-		local workReflections=--no-inbox-reflections
+		workReflections=--no-inbox-reflections
 		[ -z "$( AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_LEARNING "$( date +%s )" )" ] || workReflections=--do-inbox-reflections
 		## The inbox is the member's incoming/ items; a member gets its own pending and running board tasks here (--do-board-related-startable), the coordinator's are in its board digest below.
-		local workBoardOwn=--do-board-related-startable workLean=() workSince=""
+		workBoardOwn=--do-board-related-startable
 		[ "$workMember" != magic-coordinator ] || workBoardOwn=--no-board-related
 		## A member's scan is lean: one-line notes, whole only when written or changed since the previous scan (the session's kept view, else the schedule's hand-over), and board entries with no run records or tokens.
 		if [ "$workMember" != magic-coordinator ] ; then
@@ -94,7 +94,7 @@ case "$1" in
 		## EACH SECTION IS WRITTEN TO A FILE OF THE WORKING FOLDER AND JOINED AT THE END (THE JOIN, below): the order of a scan is the join's, not the order the sections are read in.
 		{
 			printf '## Inbox: items not yet processed\n\n'
-						MDAT_SCAN_HEADER_CAP=300 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$workMember" --all-types \
+			MDAT_SCAN_HEADER_CAP=300 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$workMember" --all-types \
 				"$workReflections" --do-inbox-notes --do-inbox-inquiry-active --do-inbox-other \
 				--no-slack --no-email --no-trello "$workBoardOwn" \
 				--header type --header owner --header mark --header restart-session --header status --header condition --header approved-by --header recheck-date --header references \
@@ -108,37 +108,7 @@ case "$1" in
 			else
 				## The coordinator's inbox is a line an item, its first body line cut at the 300 bytes a board header is cut at (MDAT_SCAN_HEADER_CAP); its standing state-and-lock notes stay whole, in lock.sec, to open the scan.
 				printf 'Each item is one line: file name, sender, date and first body line. A body is read with --get-inbox-item <file name>.\n\n'
-				LC_ALL=C awk -v lockFile="$workWork/lock.sec" '
-					BEGIN { printf "" > lockFile ; }
-					pendingBlank { pendingBlank = 0 ; if ( $0 !~ /^## inbox\// ) { print "" ; } ; }
-					inBlock == 3 {
-						if ( blockLock ) { print > lockFile ; }
-						else {
-							if ( length( blockFirst ) > 300 ) { blockFirst = substr( blockFirst, 1, 300 ) ; sub( /[\300-\377][\200-\277]*$/, "", blockFirst ) ; }
-							printf "- %s | from %s | %s | %s\n", blockName, blockFrom, blockDate, blockFirst ; pendingBlank = 1 ;
-						}
-						inBlock = 0 ; next ;
-					}
-					inBlock == 2 {
-						if ( blockLock ) { print > lockFile ; }
-						if ( blockFirst == "-" && $0 ~ /[^ \t]/ ) { blockFirst = $0 ; }
-						bodyLeft-- ; if ( bodyLeft == 0 ) { inBlock = 3 ; }
-						next ;
-					}
-					inBlock == 1 {
-						if ( blockLock ) { print > lockFile ; }
-						if ( $0 ~ /^body-lines: / ) { bodyLeft = substr( $0, 13 ) + 0 ; inBlock = ( bodyLeft > 0 ) ? 2 : 3 ; }
-						else if ( $0 ~ /^from: / ) { blockFrom = substr( $0, 7 ) ; }
-						else if ( $0 ~ /^date: / ) { blockDate = substr( $0, 7 ) ; }
-						next ;
-					}
-					/^## inbox\// {
-						blockName = substr( $0, 4 ) ; blockFrom = "-" ; blockDate = "-" ; blockFirst = "-" ; inBlock = 1 ;
-						blockLock = ( blockName ~ /^inbox\/note-.*-state-and-lock\.md$/ ) ;
-						if ( blockLock ) { print > lockFile ; }
-						next ;
-					}
-					{ print ; }' "$workWork/inbox.out"
+				LC_ALL=C awk -v lockFile="$workWork/lock.sec" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsWorkDutyInboxLines.awk" "$workWork/inbox.out"
 			fi
 		} > "$workWork/inbox.sec"
 		workTrace inbox
@@ -152,7 +122,6 @@ case "$1" in
 		} > "$workWork/ready.sec"
 		## The inquiries standing in the member's inbox are unhandled input too, with a `# ready: <N>` line of their own that the same Wait reads.
 		{
-			local workInqFolder="" workInqFile workInqCount=0
 			type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 			AgentsToolsInboxPlaceFolderInto workInqFolder "$workMember" incoming 2> /dev/null || workInqFolder=""
 			for workInqFile in "$workInqFolder"/inquiry-*.md ; do
@@ -171,7 +140,6 @@ case "$1" in
 		if [ "$workMember" = "magic-coordinator" ] ; then
 			## The floor decides the sources: off-duty leaves the external owners' due items to the work-duty, and neither floor reads Email or Trello.
 			{
-				type AgentsToolsEpicDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.EpicDecisions.decl.include"
 				AgentsToolsEpicDecisionsStepsSection "$workMember" || printf '\n(the open steps of the active epics could not be read)\n'
 			} > "$workWork/steps.sec"
 			workTrace epic-steps
@@ -183,7 +151,7 @@ case "$1" in
 					workTrace external-owner-items
 					printf '\n'
 				fi
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-escalation-input-scan "$workMember" || printf '## permission asks addressed to permission-escalation.routine\n\n(the permission asks could not be read)\n'
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-escalation-input-scan "$workMember" || printf '## permission asks addressed to permission-escalation.routine\n\n(the permission asks could not be read)\n'
 				workTrace permission-asks
 				## The open asks addressed to magic-coordinator, from the kept pending-replies registry, each with its item and the first 200 bytes of its question.
 				type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
@@ -230,19 +198,14 @@ case "$1" in
 		## Slack: the tags immediately, the team channel over the window; a new duty's tagged and mentions collects resume from the member's previous pointer (schedule/handed-from/<member>) unless the session keeps its own.
 		if [ -n "$workSession" ] ; then
 			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-			if ! AgentsToolsSessionChatPointer "$workSession" "collect:$workMember:tagged:$workMember" > /dev/null 2>&1 ; then
-				workSeed=""
-				[ ! -f "$MMDAPP/.local/agents/schedule/handed-from/$workMember" ] || read -r workSeed < "$MMDAPP/.local/agents/schedule/handed-from/$workMember" || :
-				case "${workSeed%%.*}" in ''|*[!0-9]*) workSeed="" ;; esac
-				[ -z "$workSeed" ] || AgentsToolsSessionChatPointerSet "$workSession" "collect:$workMember:tagged:$workMember" "$workSeed"
-			fi
 			## The mentions source resumes from the same handed pointer where the session keeps none of its own.
-			if ! AgentsToolsSessionChatPointer "$workSession" "mentions:$workMember" > /dev/null 2>&1 ; then
+			for workPointer in "collect:$workMember:tagged:$workMember" "mentions:$workMember" ; do
+				! AgentsToolsSessionChatPointer "$workSession" "$workPointer" > /dev/null 2>&1 || continue
 				workSeed=""
 				[ ! -f "$MMDAPP/.local/agents/schedule/handed-from/$workMember" ] || read -r workSeed < "$MMDAPP/.local/agents/schedule/handed-from/$workMember" || :
 				case "${workSeed%%.*}" in ''|*[!0-9]*) workSeed="" ;; esac
-				[ -z "$workSeed" ] || AgentsToolsSessionChatPointerSet "$workSession" "mentions:$workMember" "$workSeed"
-			fi
+				[ -z "$workSeed" ] || AgentsToolsSessionChatPointerSet "$workSession" "$workPointer" "$workSeed"
+			done
 		fi
 		{
 			## A member's Slack is what is addressed to it, whole, and two counts of the team channel besides; the coordinator's section is the team channel itself.
@@ -257,33 +220,13 @@ case "$1" in
 			if [ -n "${MDAT_SCAN_SEED_QUIET:-}" ] ; then
 				: > "$workWork/collect.out" ; : > "$workWork/collect.err"
 			else
-								## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
+				## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
 				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
 			fi
 			if grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A team-channel message that names someone else is kept for the member to know of, and labelled as another's to answer.
 				type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-				LC_ALL=C awk -v leanMode="$workSlackLean" -v memberName="$workMember" -v memberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$workMember" 2> /dev/null )" -v pairText="$( AgentsToolsSlackIdentitiesSlackIdentityPairs | LC_ALL=C tr '\n' ' ' )" '
-					BEGIN { pairCount = split( pairText, pairList, " " ) ; for ( pairNo = 1 ; pairNo <= pairCount ; pairNo++ ) { split( pairList[pairNo], pairParts, "=" ) ; nameOf[pairParts[1]] = pairParts[2] ; } ; }
-					/^# arrived on: / { rowsShown = 1 ; teamRow = ( index( $0, "slack:magic-team" ) > 0 ) ; }
-					/^# in / { teamRow = 0 ; }
-					!rowsShown || $0 ~ /^# (--- what that source holds now follows ---|--- end ---)$/ || $0 ~ /^(WAIT-|# returned: )/ { next ; }
-					leanMode && teamRow && /^[0-9]+\.[0-9]+ \| / {
-						if ( ( memberId != "" && index( $0, "<@" memberId ">" ) > 0 ) || index( $0, "@" memberName ) > 0 ) { print ; next ; }
-						if ( index( $0, "<@" ) > 0 ) { knowCount++ ; } else { plainCount++ ; }
-						next ;
-					}
-					teamRow && /^[0-9]+\.[0-9]+ \| / && index( $0, "<@" ) > 0 && ( memberId == "" || index( $0, "<@" memberId ">" ) == 0 ) && index( $0, "@" memberName ) == 0 {
-						nameText = "" ; restText = $0
-						while ( match( restText, /<@[A-Z0-9]+>/ ) ) { mentionId = substr( restText, RSTART + 2, RLENGTH - 3 ) ; nameText = nameText ( nameText == "" ? "" : ", " ) ( mentionId in nameOf ? nameOf[mentionId] : mentionId ) ; restText = substr( restText, RSTART + RLENGTH ) ; }
-						print "# addressed to " nameText ": for your knowledge, not yours to answer"
-					}
-					{ print ; }
-					END {
-						if ( ! leanMode ) { exit ; }
-						printf "# team-channel rows left out: %d -- they name nobody; read the channel with --slack-read magic-team\n", plainCount ;
-						printf "# for-your-knowledge rows left out: %d -- they name other members; read the channel with --slack-read magic-team\n", knowCount ;
-					}' "$workWork/collect.out"
+				LC_ALL=C awk -v leanMode="$workSlackLean" -v memberName="$workMember" -v memberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$workMember" 2> /dev/null )" -v pairText="$( AgentsToolsSlackIdentitiesSlackIdentityPairs | LC_ALL=C tr '\n' ' ' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsWorkDutySlackRows.awk" "$workWork/collect.out"
 			else
 				printf 'Nothing new in Slack.\n'
 			fi
@@ -297,22 +240,14 @@ case "$1" in
 			cat "$workWork/slack.sec" "$workWork/ready.sec" "$workWork/standing.sec"
 			printf '\n'
 			for workPass in queue rest ; do
-				awk -v passName="$workPass" '
-					$0 == "## review items addressed to advance.routine" { inQueue = 1 ; }
-					$0 == "## recheck dates due" { inQueue = 0 ; }
-					( inQueue ? "queue" : "rest" ) == passName' "$workWork/board.raw"
+				awk -v passName="$workPass" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsWorkDutyBoardPass.awk" "$workWork/board.raw"
 			done
 			cat "$workWork/epic.sec" "$workWork/steps.sec" "$workWork/due.sec"
 			printf '\n'
 			cat "$workWork/inbox.sec"
 		else
 			## A member's scan puts what is acted on first: handbacks, inquiries, what is addressed to it, its board items, then notes, reflections, other items and the epic Decisions.
-			awk -v folderPath="$workWork" '
-				$0 == "## Current Inbox Reflections" { inboxPart = "reflections" ; }
-				$0 == "## Current Inbox Notes" { inboxPart = "notes" ; }
-				$0 == "## Other Inbox Items" { inboxPart = "other" ; }
-				$0 == "## Board Items" { inboxPart = "board" ; }
-				{ print > ( folderPath "/inbox." ( inboxPart == "" ? "inquiry" : inboxPart ) ) ; }' "$workWork/inbox.sec"
+			awk -v folderPath="$workWork" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsWorkDutyInboxSplit.awk" "$workWork/inbox.sec"
 			cat "$workWork/ready.sec" 2> /dev/null || :
 			printf '\n'
 			cat "$workWork/inbox.inquiry" "$workWork/standing.sec" "$workWork/slack.sec" 2> /dev/null || :

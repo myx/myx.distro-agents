@@ -71,17 +71,17 @@ AgentsToolsSpawnProxyHandbackMissing(){ ## record file (may be empty), spawn id 
 ## "its final answer") stop this. Leaves the last round's exit code in spawnProxyContinueExitCode, so what runs
 ## after it sees that round, never the first.
 AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue(){ ## session thread, session id, the sandbox tracking record, the output file (may be empty), the exit code so far, cli args...
+	local contThread="$1" contSessionId="$2" contTracking="$3" contLog="$4" contRounds=0 contPid contCliArgs=()
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
 	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
-	local contThread="$1" contSessionId="$2" contTracking="$3" contLog="$4" contRounds=0 contPid
 	spawnProxyContinueExitCode="${5:-0}"
 	shift 5 2>/dev/null || shift $#
-	local contCliArgs=( "$@" )
+	contCliArgs=( "$@" )
 	[ ${#contCliArgs[@]} -gt 0 ] || contCliArgs=( --cli-configured )
 	[ -n "$contLog" ] && [ -f "$contLog" ] || return 0
+	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
 	while [ "$spawnProxyContinueExitCode" = 0 ] && [ "$contRounds" -lt 1000 ] ; do
-		type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
 		AgentsToolsDutyRoutine "$( AgentsToolsFrontmatterKey "$contTracking" routine 2>/dev/null )" || return 0
 		! AgentsToolsSessionStoreSessionMarked "$contSessionId" dismissed || return 0
 		## A DUTY A LATER LEG OF ITS SESSION HAS TAKEN OVER IS NOT RESUMED HERE: two runs of it would write the one context (AgentsToolsSpawnProxyRecordOwn).
@@ -101,13 +101,13 @@ AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue(){ ## session thread, sessi
 }
 
 AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
-	local warnThread="$1" warnMember="$2" warnLog="$3" warnSessionId="$4" warnTrack="${5:-}" warnTell="${6:-}" warnClosed=""
+	local warnThread="$1" warnMember="$2" warnLog="$3" warnSessionId="$4" warnTrack="${5:-}" warnTell="${6:-}" warnClosed="" warnCliArgs=() warnRetryPid warnWatchPid warnRetryRc
 	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	## Whether a handback is still missing when this returns: what AgentsToolsSpawnProxyHandbackMissingHandbackNotice says.
 	agentsSpawnProxyHandbackMissing=""
 	shift 6 2>/dev/null || shift $#
-	local warnCliArgs=( "$@" )
+	warnCliArgs=( "$@" )
 	[ ${#warnCliArgs[@]} -gt 0 ] || warnCliArgs=( --cli-configured )
 	[ -n "$warnThread$warnTrack" ] && [ -n "$warnLog" ] && [ -f "$warnLog" ] || return 0
 	[ -z "$( AgentsToolsSpawnProxyNoticesHandbacks "${MDAT_SPAWN_SESSION_ID:-}" "$warnLog" )" ] || return 0
@@ -124,7 +124,6 @@ AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
 	## the console (AgentsConsoleShellScript.template.sh), so a resume that
 	## cannot really happen is never silently reported as one.
 	if [ -z "$warnClosed" ] && [ -x "$MMDAPP/DistroAgentsConsole.sh" ] ; then
-		local warnRetryPid warnWatchPid warnRetryRc
 		## Started with the broken pipe at its default: a waiting shell ignores it while it closes
 		## its run, and what it starts must not take that over.
 		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
@@ -193,10 +192,9 @@ AgentsToolsSpawnProxyHandbackMissingHandbackNotice(){ ## session thread, member,
 	[ "${agentsSpawnProxyHandbackMissing:-}" = "yes" ] || return 0
 	agentsSpawnProxyHandbackMissing=""
 	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
-		[ -z "${3:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$2" "$3" --kind handback --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+	[ -z "${3:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$2" "$3" --kind handback --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field handback="none posted -- no PostHandback call seen in its output" 2>&1 > /dev/null \
-	  | awk 'index( $0, "⛔" ) == 1 && ! warnedFlag { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: handback-missing notice not posted " $0 > "/dev/stderr" ; warnedFlag = 1 ; }' \
-	  
+		| awk -v warnText="handback-missing notice not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
 	AgentsToolsSpawnProxyNotices "$1" "$2" "${4:-}" handback-missing
 	return 0
 }
@@ -215,11 +213,10 @@ AgentsToolsSpawnProxyHandbackMissingOpenQuestionWarn(){
 	[ -n "$warnThread$warnTrack" ] || return 0
 	warnOpenLines="$( printf '%s\n' "$3" | LC_ALL=C grep -E '^(OPEN|UNMATCHED|UNREADABLE) ' || : )"
 	[ -n "$warnOpenLines" ] || return 0
-		[ -z "$warnTrack" ] || printf '%s\n' "$warnOpenLines" \
-	  | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$warnMember" "$warnTrack" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+	[ -z "$warnTrack" ] || printf '%s\n' "$warnOpenLines" \
+		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$warnMember" "$warnTrack" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field what="ended with its own question still open, never answered" --from-stdin 2>&1 > /dev/null \
-	  | awk 'index( $0, "⛔" ) == 1 && ! warnedFlag { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: open-question notice not posted " $0 > "/dev/stderr" ; warnedFlag = 1 ; }' \
-	  
+		| awk -v warnText="open-question notice not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
 	AgentsToolsSpawnProxyNotices "$warnThread" "$warnMember" "$warnTell" question-open "$( printf '%s\n' "$warnOpenLines" | awk 'END { print NR + 0 ; }' )"
 	return 0
 }

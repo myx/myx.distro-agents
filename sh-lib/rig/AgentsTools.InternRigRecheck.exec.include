@@ -8,6 +8,7 @@ case "$1" in
 
 	--intern-rig-recheck)
 		shift
+		local rigRecheckAnswer
 		[ $# -eq 5 ] || { echo "⛔ ERROR: $MDSC_CMD --intern-rig-recheck: syntax is <session id> <contact id> <workspace> <op word> <provider>" >&2 ; set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-rig-recheck: MDAT_DATA_ROOT or MMDAPP is not set" >&2 ; set +e ; return 1 ; }
 		type AgentsToolsRigSessionRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigSession.decl.include" || { set +e ; return 1 ; }

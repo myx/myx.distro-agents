@@ -13,6 +13,7 @@
 ##   5. AN EMPTY CHECKLIST IS SAID IN WORDS, in the member's own name, in the session's summary as in the participant's.
 ##   6. A PROVIDER-REFUSAL FLAG ITS RUN HAS GONE ON PAST IS DROPPED. One that still holds is shown with the time it was set.
 ##   7. THE SECOND LOOK SHOWS THE SAME LINES as the first: a refresh never drops a section the first view showed.
+set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
@@ -49,41 +50,41 @@ rigRow(){ ## the fields of one row, joined by TAB
 ## The rig's clock is 2026-12-04 20:00Z. The founder waits on its stored wait, written at 18:00Z, and last called a tool at
 ## 19:40Z. The second member works, last called a tool at 19:58Z, and keeps no feed line at all. Neither keeps a CheckList.
 ## The session's row keeps the refusal wording of the founder, whose flag was written at 15:00Z while its run went on to 19:40Z.
-rigS1=dddddddd-0000-4000-8000-00000000000d
-rigR1=eeeeeeee-0000-4000-8000-00000000000e
-rigR2=ffffffff-0000-4000-8000-00000000000f
+rigSessionOne=dddddddd-0000-4000-8000-00000000000d
+rigRunOne=eeeeeeee-0000-4000-8000-00000000000e
+rigRunTwo=ffffffff-0000-4000-8000-00000000000f
 rigLimit='stopped on the provider usage limit: reopens 2026-12-04 15:00 UTC'
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-rigSessionRow(){ rigRow session "$rigS1" duty_of_keeper-ae3 running 2026-12-04_18:00_+0000 - 2 running=2 - - alive 1500000 "$rigLimit" - - active ; }
-rigRunR1(){ rigRow run "$rigS1" "$rigR1" keeper-ae3 spawn-started running waiting 2026-12-04_18:00_+0000 - rig-host ws-rig waiting ; }
-rigRunR2(){ rigRow run "$rigS1" "$rigR2" keeper-ndm spawn-started running tool 2026-12-04_18:05_+0000 - rig-host ws-rig working ; }
-rigStoreR1(){ rigRow store "$rigR1" store deepseek-v4 1200 4200000 310000 52000 - - 2026-12-04T18:00:00Z 'wait going idle' 'slack:C0RIG:1791000000.000100:conversation' - "/rig/sessions/$rigR1/session.log" - 'tool Wait' 41 1796407200 1796407200 1796396400 ; }
-rigStoreR2(){ rigRow store "$rigR2" store deepseek-v4 500 900000 8000 900 - - 2026-12-04T19:58:00Z 'tool call' - - "/rig/sessions/$rigR2/session.log" - 'tool Bash' 36 1796414280 - - ; }
-rigEventR1(){ rigRow event "$rigR1" '2026-12-04T19:30:00Z TOOL Glob g=*.md -> ok 10B/1L' ; rigRow event "$rigR1" '2026-12-04T19:40:00Z TOOL Read path=/rig/a -> ok 40B/2L' ; }
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
+rigSessionRow(){ rigRow session "$rigSessionOne" duty_of_keeper-ae3 running 2026-12-04_18:00_+0000 - 2 running=2 - - alive 1500000 "$rigLimit" - - active ; }
+rigRunRowOne(){ rigRow run "$rigSessionOne" "$rigRunOne" keeper-ae3 spawn-started running waiting 2026-12-04_18:00_+0000 - rig-host ws-rig waiting ; }
+rigRunRowTwo(){ rigRow run "$rigSessionOne" "$rigRunTwo" keeper-ndm spawn-started running tool 2026-12-04_18:05_+0000 - rig-host ws-rig working ; }
+rigStoreRowOne(){ rigRow store "$rigRunOne" store deepseek-v4 1200 4200000 310000 52000 - - 2026-12-04T18:00:00Z 'wait going idle' 'slack:C0RIG:1791000000.000100:conversation' - "/rig/sessions/$rigRunOne/session.log" - 'tool Wait' 41 1796407200 1796407200 1796396400 ; }
+rigStoreRowTwo(){ rigRow store "$rigRunTwo" store deepseek-v4 500 900000 8000 900 - - 2026-12-04T19:58:00Z 'tool call' - - "/rig/sessions/$rigRunTwo/session.log" - 'tool Bash' 36 1796414280 - - ; }
+rigEventRowOne(){ rigRow event "$rigRunOne" '2026-12-04T19:30:00Z TOOL Glob g=*.md -> ok 10B/1L' ; rigRow event "$rigRunOne" '2026-12-04T19:40:00Z TOOL Read path=/rig/a -> ok 40B/2L' ; }
 {
-	rigSessionRow ; rigRunR1 ; rigRunR2
+	rigSessionRow ; rigRunRowOne ; rigRunRowTwo
 	rigRow counters 1 0 1 1 0 0.42
-} > "$rigF/rows.--manager-session-active-list"
+} > "$rigFixtureDir/rows.--manager-session-active-list"
 {
 	rigSessionRow
-	rigRow dispatch "$rigS1" record magic-coordinator magic-team.work-duty.routine.md - C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The duty of keeper-ae3.'
-	rigRow tokens "$rigS1" 1718 56165137 853380 127488 2 2 so-far 0
-	rigRunR1 ; rigRow header "$rigR1" cli deepseek ; rigStoreR1 ; rigEventR1
-	rigRow tool "$rigR1" '2026-12-04T19:40:00Z TOOL Read path=/rig/a -> ok 40B/2L'
-	rigRunR2 ; rigRow header "$rigR2" cli deepseek ; rigStoreR2
-	rigRow tool "$rigR2" '2026-12-04T19:58:00Z TOOL Bash cmd="make" -> ok 90B/3L'
-} > "$rigF/rows.--manager-session-read"
+	rigRow dispatch "$rigSessionOne" record magic-coordinator magic-team.work-duty.routine.md - C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The duty of keeper-ae3.'
+	rigRow tokens "$rigSessionOne" 1718 56165137 853380 127488 2 2 so-far 0
+	rigRunRowOne ; rigRow header "$rigRunOne" cli deepseek ; rigStoreRowOne ; rigEventRowOne
+	rigRow tool "$rigRunOne" '2026-12-04T19:40:00Z TOOL Read path=/rig/a -> ok 40B/2L'
+	rigRunRowTwo ; rigRow header "$rigRunTwo" cli deepseek ; rigStoreRowTwo
+	rigRow tool "$rigRunTwo" '2026-12-04T19:58:00Z TOOL Bash cmd="make" -> ok 90B/3L'
+} > "$rigFixtureDir/rows.--manager-session-read"
 {
 	rigSessionRow
-	rigRow dispatch "$rigS1" record magic-coordinator magic-team.work-duty.routine.md - C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The duty of keeper-ae3.'
-	rigRunR1 ; rigRow header "$rigR1" cli deepseek ; rigStoreR1 ; rigEventR1
-	rigRow tool "$rigR1" '2026-12-04T19:40:00Z TOOL Read path=/rig/a -> ok 40B/2L'
-} > "$rigF/rows.--manager-session-read --session-id $rigR1 --run"
+	rigRow dispatch "$rigSessionOne" record magic-coordinator magic-team.work-duty.routine.md - C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The duty of keeper-ae3.'
+	rigRunRowOne ; rigRow header "$rigRunOne" cli deepseek ; rigStoreRowOne ; rigEventRowOne
+	rigRow tool "$rigRunOne" '2026-12-04T19:40:00Z TOOL Read path=/rig/a -> ok 40B/2L'
+} > "$rigFixtureDir/rows.--manager-session-read --session-id $rigRunOne --run"
 
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -126,7 +127,7 @@ rigAssert "a provider-refusal flag its run has gone on past is dropped: neither 
 echo "-- 2. a participant's own Summary says the same of it --"
 rigCase participant
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionOne
 turn
 wait sessions 30
 keys DOWN
@@ -155,7 +156,7 @@ wait view 30
 get g
 show g
 RIGSCRIPT
-rigAssert "the selection was on the session both times, having gone up and come back" "$( rigVal f.selected ) $( rigVal g.selected )" "$rigS1 $rigS1"
+rigAssert "the selection was on the session both times, having gone up and come back" "$( rigVal f.selected ) $( rigVal g.selected )" "$rigSessionOne $rigSessionOne"
 rigAssert "the first look holds the activity lines of the session" \
 	"$( rigPaneHolds f 'work  keeper-ae3 tool Wait, round 41, 2h ago' ) $( rigPaneHolds f 'CheckList of keeper-ae3' ) $( rigPaneHolds f 'keeper-ndm kept no events.' )" "1 1 1"
 rigAssert "the second look, back on the session, holds the same lines" \
@@ -163,8 +164,8 @@ rigAssert "the second look, back on the session, holds the same lines" \
 
 echo "-- 4. a provider-refusal flag that still holds is shown, with the time it was set --"
 rigCase held
-awk -F'\t' 'BEGIN { OFS = "\t" ; } $1 == "store" && $2 == "'"$rigR1"'" { $21 = "1796410800" ; } { print; }' \
-	"$rigF/rows.--manager-session-read" > "$MANAGER_SCREEN_RIG/rows.--manager-session-read"
+awk -F'\t' 'BEGIN { OFS = "\t" ; } $1 == "store" && $2 == "'"$rigRunOne"'" { $21 = "1796410800" ; } { print; }' \
+	"$rigFixtureDir/rows.--manager-session-read" > "$MANAGER_SCREEN_RIG/rows.--manager-session-read"
 rigScript <<RIGSCRIPT
 at @activity active-sessions
 wait sessions 30

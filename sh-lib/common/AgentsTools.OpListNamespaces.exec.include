@@ -5,12 +5,13 @@
 ## AgentsTools.OpListNamespaces.exec.include -- the --list-namespaces operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.exec.include.
 ##
 
+local nsWant nsSelected="" nsStatus=0
 shift
 if [ $# -gt 1 ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --list-namespaces: syntax is [<namespace>]" >&2
 	set +e ; return 1
 fi
-local nsWant="${1:-}" nsSelected="" nsStatus=0
+nsWant="${1:-}"
 type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 [ -z "$nsWant" ] || AgentsToolsBareName "$nsWant" "<namespace>" list-namespaces || { set +e ; return 1 ; }
 if ! AgentsContext --distro-from-source ; then

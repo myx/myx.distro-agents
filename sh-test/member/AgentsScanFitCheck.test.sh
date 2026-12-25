@@ -332,7 +332,7 @@ rigAssert "the entry has the newest three lines of its Decisions, and not the ol
 rigAssert "the handbacks ready for the duty carry the first 300 bytes of the handback line, and the ready line is as it was" "$( rigSection "$rigKeep" '## Handbacks ready for the duty' | LC_ALL=C grep -F -- '- task-20261121T0200Z-rig-rev-duty [review-by: keeper-rig.work-duty.routine] | ' | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' ):$( rigSection "$rigKeep" '## Handbacks ready for the duty' | grep -c -x -F '# ready: 1' || : )" "300:1"
 
 echo "-- I. the order of a member's scan --"
-rigOrder="$( awk 'BEGIN { wantCount = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", headList, "|" ) ; } { for ( rigAt = 1 ; rigAt <= wantCount ; rigAt++ ) { if ( ! seenMap[rigAt] && $0 ~ headList[rigAt] ) { seenMap[rigAt] = NR ; } ; } ; } END { for ( rigAt = 1 ; rigAt <= wantCount ; rigAt++ ) { if ( ! seenMap[rigAt] || ( rigAt > 1 && seenMap[rigAt] < seenMap[rigAt - 1] ) ) { print "out-of-order-at:" headList[rigAt] ; exit ; } ; } print "in-order" ; }' "$rigKeep" )"
+rigOrder="$( awk -v headingText='^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$' -f "$rigTest/member/AgentsWorkDutyHeadingOrder.awk" "$rigKeep" )"
 rigAssert "handbacks ready, inquiries, what is addressed to the member, board items, notes, then the Decisions of the epics" "$rigOrder" in-order
 
 echo "-- H. the process-inbox scan --"
@@ -357,12 +357,7 @@ rigAssert "the sweep names its bound once, as one number, and passes it" "$( rig
 
 ## The size of each scan of this rig, section by section, as measured lines of the log: no assertion rests on them.
 rigMeasure(){ ## label, scan file
-	LC_ALL=C awk -v rigLabel="$1" '
-		function rigFlush() { if ( rigName != "" ) { printf "  measured: %s | %s | %d bytes\n", rigLabel, rigName, rigBytes ; } ; }
-		BEGIN { rigName = "(opening)" ; }
-		/^## (Active Inbox|Current Inbox|Other Inbox|Board Items|Handbacks|Inquiries standing|Slack|Decisions of|Open steps|review items|board digest|recheck|board dependencies|External owners|permission asks|open asks|spawned sessions|pending replies|team members|running items|Inbox:)/ { rigFlush() ; rigName = $0 ; rigBytes = 0 ; }
-		{ rigBytes += length( $0 ) + 1 ; }
-		END { rigFlush() ; }' "$2"
+	LC_ALL=C awk -v measureLabel="$1" -f "$rigTest/member/AgentsScanFitSectionBytes.awk" "$2"
 }
 rigMeasure coordinator "$rigCoord"
 rigMeasure member "$rigKeep"

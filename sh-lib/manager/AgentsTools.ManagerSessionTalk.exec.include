@@ -37,7 +37,7 @@ case "$1" in
 	--manager-session-message)
 		local messageOp="$1" messageId="" messageTo="" messageBody="" messageFrom messageThread messageDir messageKept messageAll messageOne messageKnown messageArgs=()
 		local messageSyntax="--session-id <id> [--to <participant>]... < message"
-		local scopeSession="" scopeRun="" scopeMeasured="" scopeListed="" scopeControl="" messageTab=$'\t' messageKind messageRest messageMember
+		local scopeSession="" scopeRun="" scopeMeasured="" scopeListed="" scopeControl="" messageTab=$'\t' messageKind messageRest messageMember messageLead messageLeads="" messageLeadOwner messageLeadSession
 		shift
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -100,7 +100,6 @@ case "$1" in
 		if [ "$messageKnown" = " " ] ; then
 			## The runs this session started, from the kept per-session list (the records naming it as parent-session-id): each runs under its own
 			## session id, and that id is where a message reaches its lead. Named here, so the console is told the id and not only the rule.
-			local messageLead messageLeads="" messageLeadOwner messageLeadSession
 			type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 			type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 			for messageLead in $( AgentsToolsSpawnedSessionRecords "$scopeSession" parent 2> /dev/null ) ; do

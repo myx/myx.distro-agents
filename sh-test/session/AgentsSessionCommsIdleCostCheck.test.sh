@@ -57,7 +57,7 @@ mkdir -p "$rigTmp/shim" "$rigTmp/bin" "$rigTmp/skills/keeper-rig" || exit 1
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 cp "$rigFixtures/session-comms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
 chmod +x "$rigTmp/bin/curl"
-LC_ALL=C awk '{ wordCount = split( $0, wordList, /[^A-Za-z0-9_.-]+/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) if ( wordList[wordAt] != "" ) print wordList[wordAt] ; }' \
+LC_ALL=C awk -f "$rigHere/sh-test/session/AgentsTextWords.awk" \
 	"$rigHere"/sh-lib/session/AgentsTools.SessionComms.decl.include "$rigHere"/sh-lib/session/AgentsTools.InternSessionComms.exec.include \
 	"$rigHere"/sh-lib/session/AgentsTools.SessionControlStart.decl.include "$rigHere"/sh-lib/comms/AgentsTools.CommsCache.decl.include 2> /dev/null \
 	| LC_ALL=C sort -u > "$rigTmp/words.txt" || exit 1
@@ -81,7 +81,7 @@ rigPath="$rigTmp/shim:$rigTmp/bin:$PATH"
 
 echo "-- 1. the instrument --"
 : > "$rigTmp/ctl.forks"
-( export FORKLOG="$rigTmp/ctl.forks" PATH="$rigPath" ; rigN=0 ; while [ "$rigN" -lt 5 ] ; do date +%s > /dev/null ; rigN=$(( rigN + 1 )) ; done )
+( export FORKLOG="$rigTmp/ctl.forks" PATH="$rigPath" ; rigDateNo=0 ; while [ "$rigDateNo" -lt 5 ] ; do date +%s > /dev/null ; rigDateNo=$(( rigDateNo + 1 )) ; done )
 rigAssert "the shim counts the five date calls a rig makes"          "$( rigCount "$rigTmp/ctl.forks" )" 5
 
 ## The scene: `<name> <closed sessions beside it>`; one live session, its thread, its record, its settings.
@@ -155,9 +155,9 @@ echo "-- 2. one idle pass --"
 rigScene pass 0
 rigRun "$rigDir/f1" 6 short
 rigRun "$rigDir/f2" 26 long
-rigForks1="$( rigCount "$rigDir/f1" )" ; rigForks2="$( rigCount "$rigDir/f2" )"
-rigOver=$(( rigForks2 - rigForks1 ))
-rigAssert "the shim saw the reader's own processes"                  "$( [ "$rigForks1" -ge 5 ] && printf yes )" yes
+rigForksShort="$( rigCount "$rigDir/f1" )" ; rigForksLong="$( rigCount "$rigDir/f2" )"
+rigOver=$(( rigForksLong - rigForksShort ))
+rigAssert "the shim saw the reader's own processes"                  "$( [ "$rigForksShort" -ge 5 ] && printf yes )" yes
 [ "$rigOver" -le 20 ] || printf '  the words the longer run forked, by count:\n%s\n' "$( LC_ALL=C sort "$rigDir/f2" | LC_ALL=C uniq -c | LC_ALL=C sort -rn | head -8 )"
 rigAssert "one idle pass forks at most one process, over 20 passes"  "$( [ "$rigOver" -le 20 ] && printf yes || printf '%s forks' "$rigOver" )" yes
 

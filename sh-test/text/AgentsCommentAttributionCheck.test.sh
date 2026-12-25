@@ -24,16 +24,7 @@ rigScan(){ ## root
 	LC_ALL=C grep -rInE '^[[:space:]]*#[^!].*(owner|red|green|still|then stood|20[0-9][0-9]-[0-9][0-9]-[0-9][0-9])' \
 		--include='*.sh' --include='*.include' --include='*.awk' --include='*.py' "$1" 2> /dev/null \
 		| LC_ALL=C grep -v '/check-fixtures/' \
-		| LC_ALL=C awk -F: '{
-			scanLine = $0 ; sub( /^[^:]*:[0-9]*:/, "", scanLine ) ; scanLow = tolower( scanLine )
-			if ( scanLow ~ /(^|[^a-z])(red|green)[[:space:]]+still([^a-z]|$)/ || scanLow ~ /(^|[^a-z])still[[:space:]]+(red|green)([^a-z]|$)/ || index( scanLow, "as it then stood" ) > 0 ) { print $1 ":" $2 ":" scanLine ; next ; }
-			if ( scanLow ~ /20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]([^0-9T]|$)/ && scanLow ~ /(^|[^a-z])(red|green)([^a-z]|$)/ ) { print $1 ":" $2 ":" scanLine ; next ; }
-			## An owner, then a bare date starting within 80 characters and before any closing paren: the two rules the grep beside states as `[^)]{0,80}`.
-			if ( match( scanLine, /(human-)?owner/ ) ) {
-				scanRest = substr( scanLine, RSTART + RLENGTH, 95 ) ; sub( /\).*/, "", scanRest )
-				if ( match( scanRest, /20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]([^0-9T]|$)/ ) && RSTART <= 81 ) print $1 ":" $2 ":" scanLine
-			}
-		}'
+		| LC_ALL=C awk -F: -f "$rigHere/AgentsCommentAttributionScan.awk"
 	LC_ALL=C grep -rInE '(human-)?owner[^)]{0,80}20[0-9]{2}-[0-9]{2}-[0-9]{2}([^0-9T]|$)' \
 		--include='MAGIC.md' --include='*.basic.md' --include='*.armed.md' --include='*.routine.md' --include='*.format.md' "$1" 2> /dev/null \
 		| LC_ALL=C grep -v '/check-fixtures/'
@@ -45,13 +36,7 @@ rigScan(){ ## root
 
 ## A scanned path with no row on the list, and a row the scan no longer finds.
 rigUnlisted(){ ## list file, scanned paths file
-	awk -F'|' '
-		FILENAME == ARGV[1] { listedRows[$1] = 1 ; next ; }
-		{ foundRows[$1] = 1 ; }
-		END {
-			for ( scanPath in foundRows ) if ( ! ( scanPath in listedRows ) ) print "NOT ON THE LIST: " scanPath ;
-			for ( scanPath in listedRows ) if ( ! ( scanPath in foundRows ) ) print "CLEAN ROW: " scanPath ;
-		}' "$1" "$2" | LC_ALL=C sort
+	awk -F'|' -f "$rigHere/AgentsCommentAttributionUnlisted.awk" "$1" "$2" | LC_ALL=C sort
 }
 
 rigFails=0 rigPasses=0
@@ -111,7 +96,6 @@ rigScan "$rigFamily" | LC_ALL=C awk -v rootPrefix="$rigFamily/" '{ scanPath = $0
 ## The list. One line a file, its path under the family, and the reason it still carries the shape. A file carrying the shape with no row
 ## fails the check. The rework pass drops a row as it cleans that file.
 printf '%s\n' \
-	'myx.distro-agents/MAGIC.md|@ruling' \
 	'myx.distro-agents/sh-test/atlassian/AgentsBoardJiraReflectKeepCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/board/AgentsBoardItemsContextCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/board/AgentsReviewRestartJoinCheck.test.sh|@rework' \
@@ -128,14 +112,13 @@ printf '%s\n' \
 	'myx.distro-agents/sh-test/session/AgentsDutyScanStartableCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsMemberRootCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsScheduleHoldingFlagCheck.test.sh|@rework' \
-	'myx.distro-agents/sh-test/session/AgentsScheduleManualSupervisionCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsScheduleStartReportCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsScheduleTermStartCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsSpawnedRecordRowsBoundCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsStopSessionsCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsTranscriptLastToolCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/spawn/AgentsSpawnJoinSessionIdCheck.test.sh|@rework' \
-	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-lib/session/AgentsTools.ScheduleThread.decl.include|@archive' \
+	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-lib/session/AgentsTools.ScheduleThread.include|@archive' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-test/session/AgentsSpawnBriefFloorCheck.test.sh|@archive' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-test/session/AgentsSpawnDataRootCheck.test.sh|@archive' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/tests-comms/recovered-files/myx.distro-agents/sh-test/comms/AgentsCommsCacheCleanupCheck.test.sh|@archive' \

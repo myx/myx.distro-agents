@@ -22,11 +22,11 @@
 ## (AgentsToolsSessionChatFloor, agentsSessionChatFilter), and what the call delivered beyond a block the floor still owes is marked
 ## delivered to the member at the commit, so nothing is lost and nothing comes twice.
 AgentsToolsMemberWaitChatTopUp(){ ## member, session, thread (channel:ts), a name for the read's files
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	local topNow topLast topNewest topQuiet=0 topTtl topReader
 	## Its TTL is 3 at least, so it is weighed at most every 5 seconds: a tick in between starts no process here.
 	[ -z "${agentsWaitTopUpAt:-}" ] || [ $(( SECONDS - agentsWaitTopUpAt )) -ge 5 ] || return 0
 	agentsWaitTopUpAt="$SECONDS"
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	topNow="${roundNow:-}"
 	case "$topNow" in ''|*[!0-9]*) topNow="$( date +%s )" ;; esac
 	topLast="$( AgentsToolsSessionChatPointer "$2" "topup:$3" )" || topLast=0
@@ -55,7 +55,7 @@ AgentsToolsMemberWaitChat(){
 	AgentsToolsBareName "$probeSession" "<session-id>" chat > /dev/null 2>&1 || return 2
 	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 2
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-	[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$probeMember" $agentsWaitCoverSources )"
+	[ "$agentsWaitCovered" != "?" ] || { type AgentsToolsMemberWaitCoreCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreCoveredSet.decl.include" ; agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$probeMember" $agentsWaitCoverSources )" ; }
 	## The member's pointer first: what the file holds before this wait reads anything into it is not new to the member. Once a wait.
 	case " ${agentsWaitChatInit:-} " in
 		*" $probeSession "*) ;;
@@ -87,7 +87,6 @@ AgentsToolsMemberWaitChat(){
 	for probeSeen in ${agentsSessionChatSeen:-} ; do probeNewestText="${probeNewestText}seen $probeSeen"$'\n' ; done
 	## The messages this read handed over, each `<conversation>:<ts>`: the eyes reaction is put on them.
 	for probeSeen in ${agentsSessionChatEyes:-} ; do probeNewestText="${probeNewestText}eye $probeSeen"$'\n' ; done
-	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCorePut "$probeOut.newest" "$probeNewestText" || :
 	return 0
 }
@@ -103,7 +102,6 @@ AgentsToolsMemberWaitChatCommit(){ ## session, member, the file holding the numb
 	while IFS= read -r commitLine ; do
 		case "$commitLine" in "seen "[0-9]*) commitSeen="$commitSeen${commitLine#seen } " ;; esac
 	done < "$3"
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	[ -z "$commitSeen" ] || AgentsToolsSessionChatSeen "$1" "$2" $commitSeen
 	return 0
 }
@@ -116,6 +114,7 @@ AgentsToolsMemberWaitChatScanInputKeep(){ ## scan, the file holding the report
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$keepDir" ] && [ -f "$2" ] || return 0
 	keepFile="$keepDir/input-scan.md"
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include" || return 1
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include"
 	AgentsToolsSessionRoutineFileInto keepRoutine "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || keepRoutine=""
 	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
 	if [ -n "$keepRoutine" ] ; then
@@ -148,12 +147,11 @@ AgentsToolsMemberWaitChatScanInputKeep(){ ## scan, the file holding the report
 ## already. The run's own file of the scan is still kept current. A report that says `# ready: <N>` above 0, and a read that waits for no session -- a
 ## mode once, a call with no mode, the wait of a start with no session -- return the report as they always did.
 AgentsToolsMemberWaitChatProbeScan(){
-	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored="" probeViewFile="" probeNames=""
+	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored="" probeViewFile="" probeNames="" probeScanRc=0
 	type AgentsToolsInputScanDef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include" || return 2
 	probeNames="$( AgentsToolsInputScanDef )"
 	case $'\n'"$probeNames"$'\n' in *$'\n'"$probeScan"$'\n'*) ;; *) return 2 ;; esac
 	## The scan's own include, never the dispatcher, which is no command on a console.
-	local probeScanRc=0
 	case "$probeScan" in
 		grooming) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.exec.include" --intern-op-grooming-input-scan "$probeMember" > "$probeOut.reply" 2> "$probeOut.err" || probeScanRc=$? ;;
 		sweep) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweep.decl.include" --intern-op-sweep-input-scan "$probeMember" > "$probeOut.reply" 2> "$probeOut.err" || probeScanRc=$? ;;

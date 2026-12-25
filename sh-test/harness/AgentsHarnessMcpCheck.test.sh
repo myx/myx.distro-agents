@@ -210,21 +210,7 @@ rigAssert "an unchanged set is reported as no change"       "$( rigHolds "$rigSc
 ## `tool_choice`, so it is the last `"tools":[` ahead of the first `],"tool_choice":`
 ## -- message text may carry the same key, escaped, earlier in the body.
 rigToolsOf(){ ## request file
-	LC_ALL=C awk '
-		{ bodyText = bodyText $0 ; }
-		END {
-			## The wire now writes `tools` first and `messages` after it (a stable prefix for the provider cache), so the
-			## array ends where `],"messages":[` begins; the older order, `tools` right before `tool_choice`, still reads.
-			endPos = index( bodyText, "}],\"messages\":[" )
-			if ( endPos ) endPos++
-			else endPos = index( bodyText, "],\"tool_choice\":" )
-			if ( !endPos ) exit
-			headText = substr( bodyText, 1, endPos )
-			startPos = 0
-			while ( ( foundPos = index( substr( headText, startPos + 1 ), "\"tools\":[" ) ) > 0 ) startPos = startPos + foundPos
-			if ( startPos ) print substr( headText, startPos )
-		}
-	' "$1" 2>/dev/null
+	LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessMcpToolsOf.awk" "$1" 2>/dev/null
 }
 rigAssert "an unchanged set sends the same tools bytes"      "$( [ -n "$( rigToolsOf "$rigScenarioDir/req.1" )" ] && [ "$( rigToolsOf "$rigScenarioDir/req.1" )" = "$( rigToolsOf "$rigScenarioDir/req.3" )" ] && printf same || printf differ )" same
 rigAssert "the server was called once"                      "$( rigServerSaw call )" 1
@@ -339,7 +325,7 @@ rigAssert "two rounds were requested"                       "$rigRoundCount" 2
 ## built-in count is read off the same request, so a built-in added or removed does not stale it.
 rigToolsDeclared="$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C grep -o '"type":"function","function":{"name":"[A-Za-z_]*"' | grep -v -c '"name":"mcp__' || : )"
 rigAssert "control: the built-ins offered were counted" "$( [ "$rigToolsDeclared" -gt 5 ] && printf yes || printf no )" yes
-rigAssert "every built-in declares the optional description" "$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C awk -v wantText="$rigIntentParam" '{ bodyText = bodyText $0 ; } END { while ( ( foundAt = index( bodyText, wantText ) ) > 0 ) { seenCount++ ; bodyText = substr( bodyText, foundAt + length( wantText ) ) ; } ; print seenCount + 0 ; }' )" "$rigToolsDeclared"
+rigAssert "every built-in declares the optional description" "$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C awk -v wantText="$rigIntentParam" -f "$rigTest/harness/AgentsHarnessMcpTextCount.awk" )" "$rigToolsDeclared"
 rigAssert "the server's own tool is declared as it sent it, no description added" \
 	"$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C awk -v wantText="$rigIntentParam" '{ bodyText = bodyText $0 ; } END { foundAt = index( bodyText, "\"name\":\"mcp__rigmcp__ping\"" ) ; if ( !foundAt ) { print "absent" ; exit ; } ; print ( index( substr( bodyText, foundAt ), wantText ) ? "added" : "as sent" ) ; }' )" "as sent"
 rigAssert "a built-in called with one answers exactly as without" "$( rigToolResult "$rigScenarioDir/req.2" rig-glob-intent )" "$( rigToolResult "$rigScenarioDir/req.2" rig-glob-bare )"

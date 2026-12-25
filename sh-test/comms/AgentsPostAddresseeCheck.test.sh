@@ -77,10 +77,9 @@ rigStart(){ ## scenario directory name
 }
 ## The session's spawn records: its own, naming the session that started it, and that session's, naming the member it acts as; each sits in a folder named for neither id.
 rigRecords(){ ## parent id in the child's record (none for no parent), owner in the parent's record (empty: the record names none; no-record: the parent has no record), the member the child's record says made the spawn call (optional: a record written before that line has none)
-	local spawnDir="$rigScenarioDir/ws/.local/agents/spawned"
+	local spawnDir="$rigScenarioDir/ws/.local/agents/spawned" childSession=""
 	mkdir -p "$spawnDir/child-folder" "$spawnDir/parent-folder"
 	## The parent's id names its run and the session it founded alike.
-	local childSession=""
 	[ "$1" = none ] || childSession="parent-session-id: $1"$'\n'
 	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: %s\n%s%sparent-thread: %s\nowner: %s\n---\n\nparent-member: rig-body-line\n' "$1" "$childSession" "${3:+parent-member: $3
 }" "$rigParent" "$rigMember" > "$spawnDir/child-folder/rig-child-id.spawn.md"

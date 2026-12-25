@@ -12,7 +12,7 @@
 ## follow --install-skillset-symlinks' own form. Needs no VS Code. Internal step of
 ## --install-vscode-integrations, out of help. See MAGIC.md.
 		shift
-		local panelWorkspace="${1:-$MMDAPP}"
+		local panelWorkspace="${1:-$MMDAPP}" panelSum panelRc=0 panelHomeSlot="$HOME/.vscode/extensions/magic-team-panel"
 		local panelSource="$MDLT_ORIGIN/myx/myx.distro-agents/vscode/magic-team"
 		local panelSkillset="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team"
 		local panelHome="$panelWorkspace/.local/agents/vscode-magic-team-panel"
@@ -27,7 +27,6 @@
 		done
 		## The payload in a fixed order: the sum decides a rewrite, so a changed team text
 		## reaches the panel with no version bump.
-		local panelSum
 		panelSum="$( cat ${panelFiles[@]+"${panelFiles[@]}"} | cksum )" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-vscode-magic-team-panel: could not sum the panel payload" >&2
 			set +e ; return 1
@@ -38,7 +37,6 @@
 			## Assembled beside the copy and swapped in by two renames, the old copy restored if
 			## the second fails, so a failure never leaves the workspace with no panel. A crashed
 			## earlier run's build siblings are swept first.
-			local panelRc=0
 			(
 				mkdir -p "${panelHome%/*}" || exit 1
 				rm -rf "${panelHome%/*}"/.vscode-magic-team-panel.* || exit 1
@@ -62,7 +60,6 @@
 			set +e ; return 1
 		fi
 		## Also linked into $HOME: a .code-workspace file is opened directly, without start.sh (MAGIC.md).
-		local panelHomeSlot="$HOME/.vscode/extensions/magic-team-panel"
 		mkdir -p "$HOME/.vscode/extensions" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-vscode-magic-team-panel: cannot create $HOME/.vscode/extensions" >&2
 			set +e ; return 1

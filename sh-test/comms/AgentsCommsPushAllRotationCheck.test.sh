@@ -15,8 +15,8 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 [ -f "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.decl.include" ] || { echo "⛔ ERROR: the comms cache include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
-mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsCommsPushAllRotationCheck.XXXXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsCommsPushAllRotationCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what, got, want

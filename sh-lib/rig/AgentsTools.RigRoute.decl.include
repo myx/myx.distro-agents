@@ -42,8 +42,8 @@ AgentsToolsRigRoutePost(){ ## operation, words...
 		;;
 		*) return 9 ;;
 	esac
-	postMatter="$( LC_ALL=C awk -v kindName="$postTitle" 'BEGIN { prefixText = "# " kindName ": " ; } NR == 1 && $0 == "---" { frontFlag = 1 ; next ; } frontFlag && $0 == "---" { frontFlag = 0 ; next ; } frontFlag { next ; } index( $0, prefixText ) == 1 { print substr( $0, length( prefixText ) + 1 ) ; exit ; }' "$postSrc" )"
-	postBody="$( LC_ALL=C awk -v kindName="$postTitle" 'BEGIN { prefixText = "# " kindName ": " ; } NR == 1 && $0 == "---" { frontFlag = 1 ; next ; } frontFlag && $0 == "---" { frontFlag = 0 ; next ; } frontFlag { next ; } !titledFlag && index( $0, prefixText ) == 1 { titledFlag = 1 ; next ; } titledFlag { if ( !begunFlag && $0 == "" ) { next ; } begunFlag = 1 ; print ; }' "$postSrc" )"
+	postMatter="$( LC_ALL=C awk -v kindName="$postTitle" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigRoutePostMatter.awk" "$postSrc" )"
+	postBody="$( LC_ALL=C awk -v kindName="$postTitle" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigRoutePostBody.awk" "$postSrc" )"
 	[ -z "$postTemp" ] || rm -f "$postTemp"
 	type AgentsToolsRigLinkPostUrl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
 	AgentsToolsRigLinkPostUrl "$postKind" "$postTo" "$postName" "$postMatter" "$postBody"

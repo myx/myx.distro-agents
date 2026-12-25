@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the Server Keys trusted add/delete floor (S7 audit, sketch 14.8):
 ## the Console's keys list binds `A` to the wizard that adds a trusted key and `D` to the wizard
 ## that deletes one, each acts on the keys-we-trust group and the trusted record.

@@ -14,7 +14,7 @@ AgentsToolsSpawnProxyClose(){
 	local reviewReason="${8:-ended-without-handback}"
 	## Optional: why the child ended, shown on the Result the reviewer reads.
 	local childEndReason="${9:-}"
-	local currentBody actualState reviewHeaders=()
+	local currentBody actualState reviewHeaders=() reviewNone="" reviewItemFile="" closeItemLock=""
 	## Moves only an item still where the caller left it; one a verdict moved stays, one in review gets its Result.
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemHeadersInto "$itemName" actualState || :
@@ -26,8 +26,6 @@ AgentsToolsSpawnProxyClose(){
 		itemState=review ; itemTargetState=review
 	fi
 	## An item nobody reviews closes straight to processed, and says so in its Decisions.
-	local reviewNone="" reviewItemFile=""
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemInto reviewItemFile "$itemName" || :
 	if [ "$itemState" = running ] && [ "$itemTargetState" = review ] && [ -n "$reviewItemFile" ] \
 		&& { type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include" ; } \
@@ -38,7 +36,6 @@ AgentsToolsSpawnProxyClose(){
 	[ "$itemState" != running ] || [ "$itemTargetState" != review ] \
 		|| reviewHeaders=( --header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$reviewReason" )
 	## Under the Decisions appenders' per-item lock, so a decision recorded meanwhile is not overwritten.
-	local closeItemLock=""
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockTakeInto closeItemLock "decisions-${itemName%.md}" 30 "the Decisions of $itemName" \
 		|| echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the Decisions lock on $itemName could not be taken; closing without it" >&2
@@ -50,7 +47,6 @@ AgentsToolsSpawnProxyClose(){
 	else
 		currentBody="$briefBody"
 	fi
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStates || {
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the board's state folders could not be made, so dispatch item $itemName was not closed" >&2
 		return 0
@@ -108,7 +104,6 @@ AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 	printf 'DISMISS: %s dismissed by %s\n' "$disSpawn" "$disBy"
 	[ -n "$disSession" ] || return 0
 	## The block is recorded under the session's own thread, never the run's: that is the thread its floor reads.
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	disThread="$( AgentsToolsSessionStore "$disSession" )"
 	[ -n "$disThread" ] || AgentsToolsSessionStoreSessionRunHeadersInto "$disSession" disThread=session-thread || :
 	case "$disThread" in ''|-) disThread="local" ;; esac
@@ -122,9 +117,8 @@ AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 
 ## An item moved to processed dismisses its own live run; never fails the move, prints one ACCEPT-DISMISS line.
 AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
+	local sendBy="$1" itemPath="$2" itemSpawn recordPath="" recordCandidate folderName childStatus childMember sendOut childOthers=""
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	local sendBy="$1" itemPath="$2" itemSpawn recordPath="" recordCandidate folderName
-	local childStatus childMember sendOut
 	itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
 	if [ -n "$itemSpawn" ] && [ "$itemSpawn" != "-" ] ; then
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -155,7 +149,6 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	[ -n "$childMember" ] || { printf 'ACCEPT-DISMISS: not done: spawn %s names no owner member to dismiss\n' "$itemSpawn" ; return 0 ; }
 	[ "$childMember" != "$sendBy" ] || { printf 'ACCEPT-DISMISS: not done: the accepting member %s is the child member itself\n' "$sendBy" ; return 0 ; }
 	## Held while runs that need it still run, and given at its first Wait after.
-	local childOthers=""
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
 		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
@@ -300,7 +293,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 
 ## At a close each open question is read, answers delivered to the asker's inbox, the rest withdrawn (MAGIC.md).
 AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
-	local askRun askFile askList askId askOwner askReason="" askRc=0 askWarned="" askSeen=""
+	local askRun askFile askList askId askOwner askReason="" askRc=0 askWarned="" askSeen="" askFiles=()
 	## The reader takes typed records by this switch, as the main loop's pass does.
 	local collectTyped=1
 	[ -f "${1:-}" ] || return 0
@@ -310,28 +303,13 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	askRun="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
 	case "$askRun" in ''|'-') askRun="$( AgentsToolsFrontmatterKey "$1" session-id )" ;; esac
 	case "$askRun" in ''|-|.|..|*/*) return 0 ;; esac
-	local askFiles=()
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
 	while IFS= read -r askFile ; do
 		[ -z "$askFile" ] || [ ! -f "$askFile" ] || askFiles[${#askFiles[@]}]="$askFile"
 	done <<< "$( AgentsToolsPendingPathsKeys files "session-id: $askRun" )"
 	[ "${#askFiles[@]}" -gt 0 ] || return 0
 	## The open ones, with the member that asked each: its record read once, its header fields only.
-	askList="$( LC_ALL=C awk '
-		FNR == 1 { fenceCount = 0 ; askStatus = "" ; askKind = "" ; askOwnerName = "" ; askName = FILENAME ; sub( /^.*\//, "", askName ) ; sub( /\.md$/, "", askName ) ; }
-		$0 == "---" {
-			if ( ++fenceCount == 2 ) {
-				sub( /[[:space:]]+$/, "", askOwnerName ) ;
-				sub( /[[:space:]]+$/, "", askStatus ) ;
-				sub( /[[:space:]]+$/, "", askKind ) ;
-				if ( askStatus == "reply-pending" && askKind != "review" ) printf "%s\t%s\n", askName, askOwnerName ;
-			}
-			next ;
-		}
-		fenceCount == 1 && index( $0, "status: " ) == 1 { askStatus = substr( $0, 9 ) ; }
-		fenceCount == 1 && index( $0, "kind: " ) == 1 { askKind = substr( $0, 7 ) ; }
-		fenceCount == 1 && index( $0, "owner: " ) == 1 { askOwnerName = substr( $0, 8 ) ; }
-	' ${askFiles[@]+"${askFiles[@]}"} 2> /dev/null )" || askList=""
+	askList="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyOpenAsks.awk" ${askFiles[@]+"${askFiles[@]}"} 2> /dev/null )" || askList=""
 	[ -n "$askList" ] || return 0
 	## Why a question is withdrawn: a line of the note template's `# Reasons`, never a text written here.
 	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
@@ -402,15 +380,14 @@ AgentsToolsSpawnProxyStaleParkClear(){
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
 	AgentsToolsSessionStorePathsSessionStoreDirInto staleStore "$MMDAPP" || return 0
 	[ -d "$staleStore" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	for staleRun in $( AgentsToolsSessionStoreSessionsMarked parked ) ; do
 		staleMark=""
 		AgentsToolsSessionStorePaths staleMark "$staleRun" parked || continue
 		[ -f "$staleMark" ] || continue
 		staleRecord=""
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		AgentsToolsSessionStoreSessionRunRecordInto staleRecord "$staleRun" || :
 		[ -f "$staleRecord" ] || continue
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		case "$( AgentsToolsFrontmatterKey "$staleRecord" end-reason )" in
 			*"the accept of "*) ;;
 			*) continue ;;
@@ -481,6 +458,7 @@ AgentsToolsSpawnProxyCloseSettled(){ ## tracking file
 }
 
 AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end reason (optional)
+	local viewLock=""
 	[ -f "$1" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	## Park mark first: the settled guard below would end this close before it could go.
@@ -508,7 +486,6 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 		## Copies go when the folder's last record settles.
 		type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
 		AgentsToolsSpawnSandboxSweepReleaseCopies "${1%/*}" || :
-		local viewLock=""
 		## The running registry changed: ask the schedule; a live thread costs a read and a kill -0.
 		[ "${MDAT_SCHEDULE_THREAD:-}" = off ] || { IFS= read -r viewLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$viewLock" ] ; } 2> /dev/null || viewLock=""
 		if [ "${MDAT_SCHEDULE_THREAD:-}" != off ] && { [ -z "$viewLock" ] || ! kill -0 "${viewLock%% *}" 2> /dev/null ; } ; then

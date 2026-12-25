@@ -41,7 +41,6 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 		case "$rootChannel" in
 			U[A-Z0-9]*|W[A-Z0-9]*)
 				rootDmUser="$rootChannel"
-				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				rootResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$rootMember" --api conversations.open --identity bot --form "users=$rootDmUser" \
 					--context --intern-op-agent-spawn-proxy 2> /dev/null )" || rootResponse=""
 				rootChannel="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v jsonPath=channel.id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
@@ -58,7 +57,6 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 		return 0
 	fi
 	rootPayload="{\"channel\":\"$rootChannel\",\"text\":\"$( printf '%s' "$rootText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )\"${rootThread:+,\"thread_ts\":\"$rootThread\"},\"metadata\":{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"magic-team\",\"tracking\":\"session-root\"${MDAT_SPAWN_SESSION_ID:+,\"session\":\"$MDAT_SPAWN_SESSION_ID\"}}}}"
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	while : ; do
 		rootRc=0
 		rootResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api chat.postMessage --identity bot --json-body "$rootPayload" \
@@ -175,21 +173,20 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 		--field cli="$( AgentsToolsSpawnProxyLaunchExecutedCli "$closeMarker" )" --field armed="$closeArmed" --field setup="$closeSetup" \
 		--field timed-out-after="$( [ "$closeTimedOut" = "0" ] || printf '%s' "$closeTimeout" )" --field tokens="$closeTokens" \
 		--field ended-at="$closeEndedAt" < /dev/null 2>&1 > /dev/null \
-		| awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track close not posted " $0 > "/dev/stderr" ; warnedOnce = 1 ; }'
+		| awk -v warnText="event-track close not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
 	[ -n "$closeStart" ] || return 0
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	AgentsToolsMemberCommsSlack --intern-op-comms-slack-react "$closeMember" "$closeStart" checkered_flag --identity-bot 2>&1 > /dev/null \
-		| awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track finish flag not added " $0 > "/dev/stderr" ; warnedOnce = 1 ; }' \
+		| awk -v warnText="event-track finish flag not added" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk" \
 		|| :
 	return 0
 }
 
 ## Batched per-operation lines to the event-track thread for the length of a --wait spawn, only where MDAT_SPAWN_PROXY_OWN_ACTIVITY is set: the log's new tool-call lines (AgentsSessionToolRows.awk) as one Slack message per interval; silent when no thread was opened, killed by the caller when the child exits.
 AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
-	local batchThread="$1" batchMember="$2" batchLog="$3"
+	local batchThread="$1" batchMember="$2" batchLog="$3" batchLineCount=0 batchRead batchNew batchLines
 	## The comms service thread posts a run's new log lines each minute (AgentsToolsSessionComms), so a run keeps a poller of its own only where MDAT_SPAWN_PROXY_OWN_ACTIVITY is set.
 	[ -n "${MDAT_SPAWN_PROXY_OWN_ACTIVITY:-}" ] || return 0
-	local batchLineCount=0 batchRead batchNew batchLines
 	[ -n "$batchThread" ] || return 0
 	while : ; do
 		sleep 60
@@ -209,8 +206,8 @@ AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
 
 ## A fact the start post could not know, said once as a reply in its thread: the CLI that really launched, where it is not the one resolved before the start post. The flag beside the launch marker claims the reply, so the poller and the close never both post it; silent with no thread, before a launch and when the two agree; never fails the spawn.
 AgentsToolsSpawnProxyEventTrackLaunchedPost(){ ## thread, member, marker file, the CLI the start post names
-	type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 	local launchedThread="$1" launchedMember="$2" launchedMarker="$3" launchedResolved="$4" launchedCli
+	type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 	[ -n "$launchedThread" ] && AgentsToolsSpawnProxyLaunch "$launchedMarker" || return 0
 	[ ! -e "$launchedMarker.noticed" ] || return 0
 	: > "$launchedMarker.noticed" 2> /dev/null || return 0
@@ -218,16 +215,16 @@ AgentsToolsSpawnProxyEventTrackLaunchedPost(){ ## thread, member, marker file, t
 	[ -n "$launchedCli" ] && [ "$launchedCli" != "$launchedResolved" ] || return 0
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$launchedMember" "$launchedThread" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field what="launched on $launchedCli, not on $launchedResolved as resolved for the start post" < /dev/null 2>&1 > /dev/null \
-		| awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track launched-cli reply not posted " $0 > "/dev/stderr" ; warnedOnce = 1 ; }'
+		| awk -v warnText="event-track launched-cli reply not posted" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnProxyFirstFault.awk"
 	return 0
 }
 
 ## Waits for the launch, then posts what it showed (AgentsToolsSpawnProxyEventTrackLaunchedPost) while the child still runs; not gated by outputFile; the caller kills it when the child ends and posts once itself for a launch this had no time to see; once posting, it ignores that kill.
 AgentsToolsSpawnProxyEventTrackLaunched(){ ## thread, member, marker file, the CLI the start post names
+	local launchedSelf launchedStarter launchedNow
 	[ -n "$1" ] || return 0
 	type AgentsToolsSpawnProxyLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 	## Its starter, the proxy whose kill ends it, read once: once its parent is no longer that shell, it ends by itself.
-	local launchedSelf launchedStarter launchedNow
 	launchedSelf="$( exec sh -c 'echo "$PPID"' )"
 	launchedStarter="$( ps -o ppid= -p "$launchedSelf" 2> /dev/null )"
 	launchedStarter="${launchedStarter// /}"

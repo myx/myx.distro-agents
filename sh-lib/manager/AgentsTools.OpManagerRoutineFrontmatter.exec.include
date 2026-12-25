@@ -16,16 +16,5 @@
 			echo "⛔ ERROR: $MDSC_CMD $fmOp: no such routine: $fmSelector" >&2
 			set +e ; return 1
 		}
-		LC_ALL=C awk '
-			NR == 1 && $0 == "---" { frontFlag = 1 ; next ; }
-			frontFlag && $0 == "---" { exit ; }
-			frontFlag {
-				colonAt = index( $0, ": " )
-				if ( colonAt == 0 ) next
-				keyName = substr( $0, 1, colonAt - 1 )
-				valueText = substr( $0, colonAt + 2 )
-				sub( /[ \t]+$/, "", valueText )
-				print "fm\t" keyName "\t" valueText
-			}
-		' "$fmFile"
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerRoutineFrontmatter.awk" "$fmFile"
 		return 0

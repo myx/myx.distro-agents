@@ -7,6 +7,7 @@ case "$1" in
 
 	--rig-flow)
 		shift
+		local rigFlowMode rigFlowSource rigFlowDir rigFlowWait rigFlowOut rigFlowAcked rigFlowCursor rigFlowLost rigFlowFile
 		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		read -r rigFlowMode rigFlowSource <<< "$( AgentsToolsTeamDataGateMode )"
 		[ "$rigFlowMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-flow: this operation is for a workspace in rig-client mode, and the mode of this one is ${rigFlowMode:-just-agents}, so it has no rig -- nothing was done" >&2 ; set +e ; return 1 ; }

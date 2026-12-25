@@ -7,7 +7,7 @@
 ##
 ## It owns no store and no row of its own. The session lists call the very function --manager-session-list calls
 ## (AgentsToolsManagerSessionRows), and a session's record the function --manager-session-read calls
-## (AgentsToolsManagerSessionRowseadRows), both in AgentsTools.ManagerSessionRows.decl.include, which the family --manager-*
+## (AgentsToolsManagerSessionRowsReadRows), both in AgentsTools.ManagerSessionRows.decl.include, which the family --manager-*
 ## keeps for the console alone: what a run shows is decided there once, and a row is the same row whoever asks.
 ## The kind of a session is read from the routine its run records, `requires-session-kind:` of that routine's
 ## file; a run that records none is an ad-hoc start. A kind is a filter on the lists and no column of theirs.
@@ -20,9 +20,7 @@
 ## they cannot be loaded.
 AgentsToolsDispatcher(){
 	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
-	command -v AgentsToolsManagerSessionRows > /dev/null 2>&1 && command -v AgentsToolsManagerSessionRowseadRows > /dev/null 2>&1 && return 0
-	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
-	command -v AgentsToolsManagerSessionRows > /dev/null 2>&1 && command -v AgentsToolsManagerSessionRowseadRows > /dev/null 2>&1 && return 0
+	command -v AgentsToolsManagerSessionRows > /dev/null 2>&1 && command -v AgentsToolsManagerSessionRowsReadRows > /dev/null 2>&1 && return 0
 	echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsDispatcher}: the functions of the runs could not be loaded from AgentsTools.ManagerSessionRows.decl.include -- nothing is shown" >&2
 	return 1
 }
@@ -31,9 +29,9 @@ AgentsToolsDispatcher(){
 ## routine's file names, `ad-hoc` where no run of the session records one, `-` where the routine is recorded and its file
 ## is nowhere (a kind nothing can be said of). Printed as `<session><TAB><kind>` for each session of the rows given.
 AgentsToolsDispatcherKinds(){ ## the list's rows, as text
+	local kindsKind kindsSession kindsSpawn kindsRest kindsRecord kindsRoutine kindsFile kindsKnown="" kindsOf kindsDone=$'\n' kindsAll=$'\n'
 	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
 	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
-	local kindsKind kindsSession kindsSpawn kindsRest kindsRecord kindsRoutine kindsFile kindsKnown="" kindsOf kindsDone=$'\n' kindsAll=$'\n'
 	while IFS=$'\t' read -r kindsKind kindsSession kindsSpawn kindsRest ; do
 		[ "$kindsKind" = "run" ] || continue
 		kindsAll="$kindsAll$kindsSession"$'\n'
@@ -69,34 +67,13 @@ AgentsToolsDispatcherKinds(){ ## the list's rows, as text
 ## whose founding run was spawned by a run of this session, read from the spawn records' run tree
 ## (parent-spawn-id), to any depth. Prints the session itself first, then its sub-sessions.
 AgentsToolsDispatcherSubSessions(){ ## session id
-	local subSession="$1" subSpawned="$MMDAPP/.local/agents/spawned"
+	local subSession="$1" subSpawned="$MMDAPP/.local/agents/spawned" subFiles=()
 	case "$subSession" in ''|.|..|*/*) return 1 ;; esac
 	[ -d "$subSpawned" ] || return 1
-	local subFiles=( "$subSpawned"/*/*.spawn.md )
+	subFiles=( "$subSpawned"/*/*.spawn.md )
 	[ ${#subFiles[@]} -gt 0 ] || return 1
 	printf '%s\n' "$subSession"
-	LC_ALL=C awk -v wantSession="$subSession" '
-		FNR == 1 { inFront = 0 ; recSession = "" ; recSpawn = "" ; recParent = "" ; }
-		$0 == "---" {
-			inFront++ ;
-			if ( inFront == 2 && recSpawn != "" ) { spawnSession[recSpawn] = recSession ; spawnParent[recSpawn] = recParent ; }
-			next ;
-		}
-		inFront == 1 && index( $0, "session-id: " ) == 1 { recSession = substr( $0, 13 ) ; }
-		inFront == 1 && index( $0, "spawn-id: " ) == 1 { recSpawn = substr( $0, 11 ) ; }
-		inFront == 1 && index( $0, "parent-spawn-id: " ) == 1 { recParent = substr( $0, 18 ) ; }
-		END {
-			for (spawnKey in spawnSession) if (spawnSession[spawnKey] == wantSession) rootMap[spawnKey] = 1 ;
-			changedFlag = 1 ;
-			while ( changedFlag ) {
-				changedFlag = 0 ;
-				for (spawnKey in spawnParent) if ( !( spawnKey in rootMap ) && ( spawnParent[spawnKey] in rootMap ) ) { rootMap[spawnKey] = 1 ; changedFlag = 1 ; }
-			}
-			printedMap[wantSession] = 1 ;
-			for (spawnKey in rootMap) if ( spawnSession[spawnKey] != "" && !( spawnSession[spawnKey] in printedMap ) ) printedMap[spawnSession[spawnKey]] = 1 ;
-			for (sessionKey in printedMap) if (sessionKey != wantSession) print sessionKey ;
-		}
-	' ${subFiles[@]+"${subFiles[@]}"}
+	LC_ALL=C awk -v wantSession="$subSession" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherSubSessions.awk" ${subFiles[@]+"${subFiles[@]}"}
 }
 
 ## --camunda-diagram-sync-stale <definitions-dir> <diagrams-dir>: the BPMN/DMN diagrams older than the newest definition file.
@@ -104,7 +81,7 @@ AgentsToolsDispatcherSubSessions(){ ## session id
 ## diagrams directory (a .bpmn or a .dmn) older than it is printed, one path a line, rc 0 with none. Read-only, nothing changed.
 AgentsToolsDispatcherCamundaDiagramSyncStale(){ ## the operation, its arguments...
 	local camOp="$1" camDefs="${2:-}" camDiags="${3:-}" camFile camM camDefNew=""
-	shift 3
+	shift 3 2> /dev/null || shift $#
 	[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: syntax is $camOp <definitions-dir> <diagrams-dir>, got a stray argument: $1" >&2 ; return 1 ; }
 	[ -d "$camDefs" ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: no such definitions directory: ${camDefs:-<nothing>}" >&2 ; return 1 ; }
 	[ -d "$camDiags" ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: no such diagrams directory: ${camDiags:-<nothing>}" >&2 ; return 1 ; }
@@ -178,7 +155,6 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 	else
 		scopeCoordinator=yes
 	fi
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	scopeSession="$( AgentsToolsActingSession )"
 	## The scope, given or default: a member's own runs, else any user's.
 	[ -n "$sessionsScope" ] || sessionsScope="$([ -n "$scopeCoordinator" ] && printf all || printf own)"
@@ -204,11 +180,9 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 	AgentsToolsRegistryHousekeepingDue > /dev/null 2>&1 || :
 	AgentsToolsDispatcher || return 1
 	if [ -z "$sessionsKind$sessionsWaiting" ] && [ "$sessionsScope" = all ] ; then
-		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 		AgentsToolsManagerSessionRows "$sessionsOp" "$sessionsActive"
 		return $?
 	fi
-	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 	sessionsRows="$( AgentsToolsManagerSessionRows "$sessionsOp" "$sessionsActive" )" || return 1
 	if [ -n "$sessionsKind" ] ; then
 		keptKind="$( AgentsToolsDispatcherKinds "$sessionsRows" | awk -F'\t' -v wantKind="$sessionsKind" '$2 == wantKind { printf "%s\n", $1 ; }' )"
@@ -231,26 +205,7 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 			## A session whose thread ended minutes ago is still active: its line is the minute it ended, and only the grace keeps it.
 		;;
 	esac
-	printf '%s\n' "$sessionsRows" | DISPATCH_LIVE="$sessionsLive" DISPATCH_STATE="$sessionsWaiting" DISPATCH_KIND="$sessionsKind" DISPATCH_KEPT="$sessionsKept" DISPATCH_SCOPE_ALL="$scopeAll" DISPATCH_SCOPE_KEPT="$keptScope" awk -F'\t' '
-		BEGIN {
-			wantState = ENVIRON["DISPATCH_STATE"] ; wantKind = ENVIRON["DISPATCH_KIND"] ;
-			scopeAll = ENVIRON["DISPATCH_SCOPE_ALL"] ;
-			keptCount = split( ENVIRON["DISPATCH_KEPT"], keptList, "\n" ) ;
-			for (keptAt = 1 ; keptAt <= keptCount ; keptAt++) if (keptList[keptAt] != "") kindOf[keptList[keptAt]] = 1 ;
-			scopeCount = split( ENVIRON["DISPATCH_SCOPE_KEPT"], scopeList, "\n" ) ;
-			for (scopeAt = 1 ; scopeAt <= scopeCount ; scopeAt++) if (scopeList[scopeAt] != "") scopeOf[scopeList[scopeAt]] = 1 ;
-		}
-		$1 == "session" {
-			## The ten-minute grace survives the live filter: a session whose thread has left is still in the active list while its own row says
-			## it ended a moment ago.
-			if ( ENVIRON["DISPATCH_LIVE"] != "" && index( ENVIRON["DISPATCH_LIVE"], " " $2 " " ) == 0 && $16 != "ended" ) next ;
-			sessionKept = ( ( wantState == "" || $4 == wantState ) && ( wantKind == "" || ( $2 in kindOf ) ) && ( scopeAll == "yes" || ( $2 in scopeOf ) ) ) ;
-			if (sessionKept) { keptSession[$2] = 1 ; print ; }
-			next ;
-		}
-		$1 == "run" { if ($2 in keptSession) print ; next ; }
-		{ print ; }
-	'
+	printf '%s\n' "$sessionsRows" | DISPATCH_LIVE="$sessionsLive" DISPATCH_STATE="$sessionsWaiting" DISPATCH_KIND="$sessionsKind" DISPATCH_KEPT="$sessionsKept" DISPATCH_SCOPE_ALL="$scopeAll" DISPATCH_SCOPE_KEPT="$keptScope" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherSessionsKept.awk"
 	return 0
 }
 
@@ -281,7 +236,7 @@ AgentsToolsDispatcherRecord(){ ## the operation as it was called, its arguments.
 	fi
 	AgentsToolsDispatcher || return 1
 	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
-	AgentsToolsManagerSessionRowseadRows "$recordOp" "$recordId" "$recordOwn"
+	AgentsToolsManagerSessionRowsReadRows "$recordOp" "$recordId" "$recordOwn"
 }
 
 ## The run history, asked of the spawn records of this workspace: the one run of a routine that closed `spawn-succeeded` in a stretch of

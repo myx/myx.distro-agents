@@ -15,7 +15,7 @@
 ##   5. discarded: the tooling takes its own two off the root
 ## Red before F9.4: the template places no emoji (1, 2 and 5 fail; 3 and 4 hold today, by the reader, and must stay).
 ## Offline: a Slack-shaped fake curl is first on PATH, and every scenario runs in its own workspace under this
-## check's temp tree, in $MMDAPP/.local/temp.
+## check's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -30,8 +30,8 @@ rigRefuse(){
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsProposeApproveReactionsCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsProposeApproveReactionsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
@@ -72,9 +72,7 @@ rigReactedElsewhere(){
 	awk '$1 != "1700000001.000101" { print $1 ; }' "$rigScenarioDir/reactions" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 rigScenarioDir=""
-rigScenarioName=""
 rigStart(){ ## scenario directory name
-	rigScenarioName="$1"
 	rigScenarioDir="$rigTmp/$1"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents" "$rigScenarioDir/ws/IN" "$rigScenarioDir/data"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
@@ -99,7 +97,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	callReads="$( rigCalls conversations.replies )"
 	set -m
 	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
-		MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SPAWN_SESSION_ID="rig-react-$rigScenarioName" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 MDAT_WAIT_REMIND=off \
+		MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SPAWN_SESSION_ID="rig-react-${rigScenarioDir##*/}" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 MDAT_WAIT_REMIND=off \
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
@@ -119,8 +117,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	fi
 	wait "$callPid" 2>/dev/null || :
 }
-rigLink='https://example.invalid/wiki/PRO-007'
-rigPropose="\"to\":\"magic-team\",\"level\":\"scope\",\"question\":\"Do we retire the old sync on Friday?\",\"proposal\":\"Retire the old sync on Friday.\",\"document\":\"$rigLink\""
+rigPropose="\"to\":\"magic-team\",\"level\":\"scope\",\"question\":\"Do we retire the old sync on Friday?\",\"proposal\":\"Retire the old sync on Friday.\",\"document\":\"https://example.invalid/wiki/PRO-007\""
 
 echo "-- 1. the template names the emoji it places --"
 rigAssert "x, then white_check_mark, under # Reactions, for approve" \
@@ -154,8 +151,7 @@ rigThread 000101 ",\"reactions\":[$rigOwnPlaced]" "$( rigMessage 000101 000201 U
 rigCall 60 ProposeApprove "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"superseded by a wider proposal\"}"
 rigAssert "it is withdrawn, and the two are taken off the root"  "$( awk 'NR == 1' "$rigScenarioDir/out" ):$( rigReactedSet reactions.removed 000101 )" "ASK-RESULT: WITHDRAWN:white_check_mark x"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
-rigAssert "no request went anywhere but a Slack method"          "$rigUnknown" 0
+rigAssert "no request went anywhere but a Slack method"          "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PROPOSE APPROVE REACTIONS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

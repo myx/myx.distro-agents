@@ -8,11 +8,11 @@ BEGIN { keyWanted[ "approved-by" ] = 1 ; keyWanted[ "recheck-date" ] = 1 ; keyWa
 	while ( ( getline itemLine < itemPath ) > 0 ) {
 		if ( inFrontmatter == 0 ) { if ( itemLine != "---" ) { break ; } inFrontmatter = 1 ; continue ; }
 		if ( itemLine == "---" ) { break ; }
-		for ( keyName in keyWanted ) { if ( ! ( keyName in keySeen ) && index( itemLine, keyName ": " ) == 1 ) { keySeen[ keyName ] = 1 ; keyValue[ keyName ] = substr( itemLine, length( keyName ) + 3 ) ; } }
+		for ( keyName in keyWanted ) { if ( ! ( keyName in keySeen ) && index( itemLine, keyName ": " ) == 1 ) { keySeen[ keyName ] = 1 ; keyValue[ keyName ] = substr( itemLine, length( keyName ) + 3 ) ; } ; }
 	}
 	close( itemPath ) ;
 	if ( keyValue[ "approved-by" ] == "" ) { next ; }
 	itemKey = itemPath ; sub( /.*\//, "", itemKey ) ; sub( /\.md$/, "", itemKey ) ;
-	runNames = 0 ; for ( descriptionAt = 1 ; descriptionAt <= descriptionCount ; descriptionAt++ ) { if ( index( runDescription[ descriptionAt ], "Board item " itemKey ) ) { runNames = 1 ; break ; } }
+	runNames = 0 ; for ( descriptionAt = 1 ; descriptionAt <= descriptionCount ; descriptionAt++ ) { if ( index( runDescription[ descriptionAt ], "Board item " itemKey ) ) { runNames = 1 ; break ; } ; }
 	printf "%s\037%s\037%s\037%s\037%s\n", itemKey, keyValue[ "recheck-date" ], keyValue[ "handler-routine" ], runNames, keyValue[ "condition" ] ;
 }

@@ -94,17 +94,17 @@ rigRoutine(){ ## name, runs-at value ("" for no key), runs-after value ("" for n
 		printf -- '---\n# rig-member.%s.routine\n\n# Opening steps\n\n1. **open**: open.\n\n# Steps\n\n1. **work**: work.\n\n# Closure steps\n\n1. **close**: close.\n\n# Routine'"'"'s local procedures\n\nNone.\n' "$1"
 	} > "$rigDir/rig-member.$1.routine.md"
 }
-rigRun_n=0
+rigRunCount=0
 rigRecord(){ ## routine name, status, started-at, resolved-at ("" for none) -- one spawn record of the rig's history
-	rigRun_n=$(( rigRun_n + 1 ))
-	mkdir -p "$rigWs/.local/agents/spawned/rig-sess-$rigRun_n"
+	rigRunCount=$(( rigRunCount + 1 ))
+	mkdir -p "$rigWs/.local/agents/spawned/rig-sess-$rigRunCount"
 	{
-		printf -- '---\nsession-id: rig-sess-%s\nspawn-id: rig-run-%s\nparent-spawn-id: none\nstart-context: spawned\nhost: rig\nworkspace: rigws\nowner: rig-member\nstatus: %s\nstarted-at: %s\n' "$rigRun_n" "$rigRun_n" "$2" "$3"
+		printf -- '---\nsession-id: rig-sess-%s\nspawn-id: rig-run-%s\nparent-spawn-id: none\nstart-context: spawned\nhost: rig\nworkspace: rigws\nowner: rig-member\nstatus: %s\nstarted-at: %s\n' "$rigRunCount" "$rigRunCount" "$2" "$3"
 		[ -z "${4:-}" ] || printf 'resolved-at: %s\n' "$4"
-		printf 'routine: rig-member.%s.routine.md\n---\n\n# Spawn session: rig-run-%s\n' "$1" "$rigRun_n"
-	} > "$rigWs/.local/agents/spawned/rig-sess-$rigRun_n/rig-run-$rigRun_n.spawn.md"
+		printf 'routine: rig-member.%s.routine.md\n---\n\n# Spawn session: rig-run-%s\n' "$1" "$rigRunCount"
+	} > "$rigWs/.local/agents/spawned/rig-sess-$rigRunCount/rig-run-$rigRunCount.spawn.md"
 }
-rigClearRecords(){ rm -rf "$rigWs/.local/agents/spawned" ; rigRun_n=0 ; }
+rigClearRecords(){ rm -rf "$rigWs/.local/agents/spawned" ; rigRunCount=0 ; }
 rigDue(){ ## name -- one --routine-due call (with --read-only where rigReadOnly is set), the answer in `<rc>|<stdout lines joined>`
 	rigRun "$rigDispatcher" --routine-due ${rigReadOnly:+--read-only} "rig-member.$1.routine.md"
 	printf '%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )"

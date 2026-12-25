@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the type kinds of the one validator, `--intern-doc-validate <store>-item.<type> <file|--from-stdin>` (sh-lib/team-data/AgentsTools.DocValidate.decl.include and AgentsDocTypeCheck.awk): the rule set of a team-data type is its contract (magic-team/contracts/<kind>.contract.format.md), read by one reader. A row is `<file>:<line>: <rule>: <text>`; the rule of a reporting row starts `report-` and refuses nothing (exit 0), a refusing row exits non-zero; the disposition is the one table, per rule and call site.
-## Held: every type with a contract is a kind and the reader understands every unmarked rule of every contract (a document with no key is answered as the contract's own `## Keys` section says); a document that meets its contract passes and each required key absent or empty refuses, naming the key; a value outside its key's form, a wrong literal and `type` against the file name refuse; what is only said (a key the contract does not name, two keys that appear together, no frontmatter, the body of an audit table, a snapshot's file name) refuses nothing, and a mixed document refuses; `blocks` is required on an approval and `references` of an audit or vault item never names a board item; the same rule is the same at the check and the write site;
+## Held: every type with a contract is a kind and the reader understands every unmarked rule of every contract (a document with no key is answered as the contract's own `## Keys` section says); a document that meets its contract passes and each required key absent or empty refuses, naming the key; a value outside its key's form, a wrong literal and `type` against the file name refuse; what is only said (two keys that appear together, no frontmatter, the body of an audit table, a snapshot's file name) refuses nothing, and a key the contract does not name refuses, and a mixed document refuses; `blocks` is required on an approval and `references` of an audit or vault item never names a board item; the same rule is the same at the check and the write site;
 ## another contract at the skillset root of the run gives another verdict; the contracts say what the writers enforce (the owner of a board item is required, no shape shows an optional owner); a pure rule set (the same rows twice, and --from-stdin the same rows, the file name rule excepted). Offline: rig files only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -47,12 +47,7 @@ for rigContract in "$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-t
 	case "$rigKind" in confluence-item.*) continue ;; esac
 	printf '%s\n' '---' '---' > "$rigDocsDir/${rigKind#*.}-20261001T1000Z-a.md"
 	rigWant=1
-	[ "$( awk '
-		/^## Keys$/ { inKeys = 1 ; next ; }
-		inKeys && /^## / { inKeys = 0 ; }
-		inKeys && /^\| `[^`]+` \|/ { keyRows++ ; }
-		END { print keyRows + 0 ; }
-	' "$rigContract" )" -ne 0 ] || rigWant=0
+	[ "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/team-data/AgentsRigKeyRowCount.awk" "$rigContract" )" -ne 0 ] || rigWant=0
 	rigRun "$rigKind" "$rigDocsDir/${rigKind#*.}-20261001T1000Z-a.md" ; rigRc=$?
 	[ "$rigRc" -eq "$rigWant" ] || { rigKindFaults=$(( rigKindFaults + 1 )) ; rigKindFaultsSeen="$rigKindFaultsSeen $rigKind(rc=$rigRc,want=$rigWant)" ; }
 	rigUnread=$(( rigUnread + $( grep -c -F -- 'contract-rule-unread' "$rigTmp/said.out" || : ) ))
@@ -136,7 +131,7 @@ rigAssert "a planning status outside the enum refuses the key" "$rigRc:$( rigRul
 echo "-- said and refusing nothing; a mixed document refuses --"
 rigTask task-20261001T1011Z-a.md 'advance-reassess-note-20261001T1011Z: looked again'
 rigRun board-item.task "$rigDocsDir/task-20261001T1011Z-a.md" ; rigRc=$?
-rigAssert "a key the contract does not name is said (report-), exit 0" "$rigRc:$( rigRules )" "0:report-contract-unknown-key"
+rigAssert "a key the contract does not name is refused, exit 1" "$rigRc:$( rigRules )" "1:contract-unknown-key"
 rigTask task-20261001T1012Z-a.md 'approved-by: magic-coordinator (rig-session, 2026-10-01T10:00:00Z)'
 rigRun board-item.task "$rigDocsDir/task-20261001T1012Z-a.md" ; rigRc=$?
 rigAssert "approved-by without approved-at is said, exit 0" "$rigRc:$( rigRules )" "0:report-contract-pair"
@@ -148,7 +143,7 @@ rigRun board-item.task "$rigDocsDir/task-20261001T1014Z-a.md" ; rigRc=$?
 rigAssert "a document with no frontmatter block is said, exit 0" "$rigRc:$( rigRules )" "0:report-contract-frontmatter"
 printf '%s\n' '---' 'document-contract: board-item.task' 'type: task' 'from: keeper-rig' 'date: 2026-10-01' 'owner: keeper-rig' 'advance-reassess-note: x' '---' '# Task: a matter' > "$rigDocsDir/task-20261001T1015Z-a.md"
 rigRun board-item.task "$rigDocsDir/task-20261001T1015Z-a.md" ; rigRc=$?
-rigAssert "a refusing fault and a reported one in one document: both rows, exit 1" "$rigRc:$( rigRules )" "1:contract-form report-contract-unknown-key"
+rigAssert "a refusing fault and an unknown key in one document: both rows, exit 1" "$rigRc:$( rigRules )" "1:contract-form contract-unknown-key"
 printf '%s\n' '---' 'document-contract: audit-item.declaration' 'type: declaration' 'topic: output-style text-group declarations' '---' '' '# Declarations: text sent as not message group' '' $'date-time\tkind\tmember\tgroup\tdestination\ttext' $'2026-10-01T10:00:00Z\tdeclaration\tkeeper-rig\tstatus\tslack\tone' $'2026-10-01T10:01:00Z\tdeclaration\tkeeper-rig\tmessage\tslack\ttwo' $'2026-10-01T10:02:00Z\tdeclaration\tkeeper-rig' > "$rigDocsDir/declaration-20261001T0000Z-output-style.md"
 rigRun audit-item.declaration "$rigDocsDir/declaration-20261001T0000Z-output-style.md" ; rigRc=$?
 rigAssert "an audit table: a short row and a row of the group message are said, exit 0" "$rigRc:$( rigRules ):$( grep -c -F -- 'the row has 3 tab-separated columns, and the contract says 6' "$rigTmp/said.out" || : ):$( grep -c -F -- 'a declaration is never of the group message' "$rigTmp/said.out" || : )" "0:report-contract-body report-contract-body:1:1"
@@ -165,7 +160,7 @@ rigRun board-item.approval "$rigDocsDir/approval-20261001T1021Z-a.md" ; rigRc=$?
 rigAssert "with blocked-by it passes" "$rigRc:$( rigRules )" "0:"
 printf '%s\n' '---' 'document-contract: board-item.approval' 'type: approval' 'from: keeper-rig' 'date: 2026-10-01 10:23 +0300' 'owner: keeper-rig' 'blocks: task-20261001T1000Z-ok' '---' '# Approval: gate' > "$rigDocsDir/approval-20261001T1023Z-a.md"
 rigRun board-item.approval "$rigDocsDir/approval-20261001T1023Z-a.md" ; rigRc=$?
-rigAssert "the old key blocks is no longer named: it is said as unknown, and refuses nothing" "$rigRc:$( rigRules )" "0:report-contract-unknown-key"
+rigAssert "the old key blocks is no longer named: it is said as unknown and refuses" "$rigRc:$( rigRules )" "1:contract-unknown-key"
 printf '%s\n' '---' 'document-contract: audit-item.transcript' 'type: transcript' 'references: task-20261001T1000Z-ok, audit-item-x' '---' '' 'keeper-rig (2026-10-01T10:22:00Z):' '' '> hello' > "$rigDocsDir/transcript-20261001T1022Z-a.md"
 rigRun audit-item.transcript "$rigDocsDir/transcript-20261001T1022Z-a.md" ; rigRc=$?
 rigAssert "an audit item that names a board item refuses" "$rigRc:$( rigRules ):$( grep -c -F -- 'names a board item: task-20261001T1000Z-ok' "$rigTmp/said.out" || : )" "1:contract-references:1"
@@ -194,7 +189,7 @@ rigTable="$( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/
 	for ruleName in contract-key contract-form contract-type contract-references contract-unknown-key contract-pair contract-frontmatter contract-body contract-filename contract-rule-unread contract-name contract-store contract-duplicate-key ; do
 		printf "%s=%s/%s " "$ruleName" "$( AgentsToolsDocValidateDisposition "$ruleName" check )" "$( AgentsToolsDocValidateDisposition "$ruleName" write )"
 	done' )"
-rigAssert "the contract refuses, at both sites; what is only said is said at both" "$rigTable" "contract-key=refuse/refuse contract-form=refuse/refuse contract-type=refuse/refuse contract-references=refuse/refuse contract-unknown-key=report/report contract-pair=report/report contract-frontmatter=report/report contract-body=report/report contract-filename=report/report contract-rule-unread=report/report contract-name=report/report contract-store=report/report contract-duplicate-key=refuse/refuse "
+rigAssert "the contract refuses, at both sites; what is only said is said at both" "$rigTable" "contract-key=refuse/refuse contract-form=refuse/refuse contract-type=refuse/refuse contract-references=refuse/refuse contract-unknown-key=refuse/refuse contract-pair=report/report contract-frontmatter=report/report contract-body=report/report contract-filename=report/report contract-rule-unread=report/report contract-name=report/report contract-store=report/report contract-duplicate-key=refuse/refuse "
 
 echo "-- the contract is the rule set --"
 mkdir -p "$rigSkills/magic-team/contracts"
@@ -220,7 +215,7 @@ rigRun board-item.task "$rigDocsDir/task-20261001T1096Z-epic.md" ; rigRc=$?
 rigAssert "a task naming its epic: the key is named, and the document passes" "$rigRc:$( rigRules )" "0:"
 rigTask task-20261001T1097Z-epic.md 'epic-owner: magic-coordinator'
 rigRun board-item.task "$rigDocsDir/task-20261001T1097Z-epic.md" ; rigRc=$?
-rigAssert "control: a key no contract names still reports" "$rigRc:$( rigRules )" "0:report-contract-unknown-key"
+rigAssert "control: a key no contract names is refused" "$rigRc:$( rigRules )" "1:contract-unknown-key"
 
 echo "-- a pure rule set --"
 rigRun board-item.task "$rigDocsDir/task-20261001T1015Z-a.md" ; rigRc=$?
@@ -228,7 +223,7 @@ cp "$rigTmp/said.out" "$rigTmp/first.out"
 rigRun board-item.task "$rigDocsDir/task-20261001T1015Z-a.md" ; rigRc=$?
 rigAssert "the same document gives the same rows" "$( cmp -s "$rigTmp/said.out" "$rigTmp/first.out" && echo same || echo differ )" "same"
 rigStdin="$rigDocsDir/task-20261001T1015Z-a.md" rigRun board-item.task --from-stdin ; rigRc=$?
-rigAssert "--from-stdin gives the same rules, shown as <stdin>" "$( rigRules ):$( grep -c '^<stdin>:' "$rigTmp/said.out" )" "contract-form report-contract-unknown-key:2"
+rigAssert "--from-stdin gives the same rules, shown as <stdin>" "$( rigRules ):$( grep -c '^<stdin>:' "$rigTmp/said.out" )" "contract-form contract-unknown-key:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DOC TYPE VALIDATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

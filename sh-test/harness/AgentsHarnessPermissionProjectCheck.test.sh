@@ -88,20 +88,23 @@ rigRecordFile(){ ## which, counting from 1
 	rigRecordFiles | LC_ALL=C sed -n "${1:-1}p"
 }
 rigRecordField(){ ## field, which record (default the first)
-	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; hasKey = 1 ; exit ; } END { if ( ! hasKey ) { print "none" ; } ; }' "$( rigRecordFile "${2:-1}" )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile "${2:-1}" )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){ ## which record (default the first)
-	local recordId="$( rigRecordFile "${1:-1}" )" ; recordId="${recordId##*/}"
+	local recordId
+	recordId="$( rigRecordFile "${1:-1}" )" || recordId=""
+	recordId="${recordId##*/}"
 	printf '%s' "${recordId%.md}"
 }
 rigSetFile(){ ## which record (default the first)
-	local setFile="$( rigRecordFile "${1:-1}" )"
+	local setFile
+	setFile="$( rigRecordFile "${1:-1}" )" || setFile=""
 	printf '%s' "${setFile%.md}.set"
 }
 ## The text a post, or an edit of one, carries: the JSON string of its body, as sent.
 rigTextOf(){ ## body file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk '{ textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; } restText = substr( $0, textAt + 8 ) ; endAt = 0 ; markList[1] = "\",\"thread_ts\":" ; markList[2] = "\",\"ts\":" ; markList[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( restText, markList[markNo] ) ; if ( markAt > 0 && ( endAt == 0 || markAt < endAt ) ) { endAt = markAt ; } ; } if ( endAt > 0 ) { print substr( restText, 1, endAt - 1 ) ; } exit ; }' "$1"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskTextOf.awk" "$1"
 }
 ## Whether that text holds one line exactly: the line stands between two line breaks of it.
 rigTextLine(){ ## body file, line
@@ -112,7 +115,7 @@ rigTextLine(){ ## body file, line
 }
 ## How often that text holds one piece of text.
 rigTextCount(){ ## body file, text
-	rigTextOf "$1" | LC_ALL=C awk -v wantText="$2" '{ restText = $0 ; while ( ( textAt = index( restText, wantText ) ) > 0 ) { hitCount++ ; restText = substr( restText, textAt + length( wantText ) ) ; } ; } END { print hitCount + 0 ; }'
+	rigTextOf "$1" | LC_ALL=C awk -v wantText="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessPermissionSetAskCount.awk"
 }
 
 rigBotToken="rig-bot-token-TEAM"
@@ -281,7 +284,7 @@ rigAssert "under how to answer the plain answers and the folder line stand as be
 	"yes:yes:yes:yes"
 rigAssert "the project stands on the post once, by its place, and no path of this machine is shown" \
 	"$( rigTextCount "$rigScenarioDir/post.1" 'rig-ws:source/rig/proj-a/**' ):$( rigTextCount "$rigScenarioDir/post.1" "$rigTmp" )" "1:0"
-rigAssert "the project emoji is placed after the folder one, by the bot; answered, it gets the answered mark, and the bot takes its own answer emoji off it" "$( rigEmoji 1 )" "x one repeat file_folder building_construction white_check_mark|x one repeat file_folder building_construction"
+rigAssert "the project emoji is placed after the folder one, by the bot; answered, it gets the answered mark, and the bot takes its own answer emoji off it but for the chosen one, which stays so the answer still shows" "$( rigEmoji 1 )" "x one repeat file_folder building_construction white_check_mark|x one repeat file_folder"
 rigAssert "the request is still a single permission, closed with that verdict" "$( rigRecordCount ):$( rigRecordField kind ):$( rigRecordField status ):$( rigRecordField verdict )" "1:permission:reply-received:allow-project"
 rigAssert "what was granted is one entry of a set of the session, for the member whose call was refused: the tool for that project" \
 	"$( rigLines "$( rigSetFile )" 'scope: session' ):$( rigLines "$( rigSetFile )" "session-id: $rigSession" ):$( rigLines "$( rigSetFile )" "participants: $rigMember" ):$( rigStarts "$( rigSetFile )" 'entry: ' ):$( rigLines "$( rigSetFile )" "entry: Write:$rigProjectA/**" )" \

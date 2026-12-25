@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpPendingReply.exec.include -- the pending-reply store.
@@ -38,13 +37,7 @@ AgentsToolsPendingReplyFloorNotice(){ ## record file, pending id, verdict (may b
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionKnown "$noticeSession" || return 1
 	## The question: the first line of text under `# Question asked` that is no heading.
-	noticeQuestion="$( awk '
-		$0 == "---" { dashCount++ ; next ; }
-		dashCount < 2 { next ; }
-		$0 == "# Question asked" { inQuestion = 1 ; next ; }
-		inQuestion && /^#/ { next ; }
-		inQuestion && /[^[:space:]]/ { print ; exit ; }
-	' "$1" 2> /dev/null | cut -c1-300 )" || noticeQuestion=""
+	noticeQuestion="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAskedQuestion.awk" "$1" 2> /dev/null | cut -c1-300 )" || noticeQuestion=""
 	noticeBody="ASK-ANSWERED $2 (${noticeKind:-question})"
 	[ "${5:-}" != "amended" ] || noticeBody="ASK-AMENDED $2 (${noticeKind:-question}): the answer given before is replaced by this one"
 	[ -z "$noticeQuestion" ] || noticeBody="$noticeBody"$'\n'"QUESTION: $noticeQuestion"

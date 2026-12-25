@@ -5,12 +5,12 @@
 ## AgentsTools.OpDirectoryRegister.exec.include -- the --intern-directory-register operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.exec.include.
 ##
 
+local registerWs registerSelected="" registerDeclares="" registerStatus=0 registerTrusted="true" registerRows
 shift
 if [ $# -gt 0 ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: takes no arguments" >&2
 	set +e ; return 1
 fi
-local registerWs registerSelected="" registerDeclares="" registerStatus=0 registerTrusted="true" registerRows
 registerWs="$( cd "${MMDAPP%/}" 2> /dev/null && pwd )" || {
 	echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: workspace not found: $MMDAPP" >&2
 	set +e ; return 1

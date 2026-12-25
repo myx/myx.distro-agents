@@ -55,7 +55,7 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 	local lookMember="$1" lookNow="$2" lookOut="$4" lookFile="$4.post.$5" lookRc=0
 	local lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest
 	local lookChannel lookThread lookActivity lookQuiet lookTtlQuiet lookFrom lookDeliver=1 lookChannelCovered="" lookFound="" lookSide lookNew
-	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart lookId="" lookAsBot="" lookWho
+	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart lookId="" lookAsBot="" lookWho lookUntil
 	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest <<< "$3"
 	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
@@ -82,7 +82,7 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 	[ $(( lookNow - lookChecked )) -ge $(( 5 + lookTtlQuiet / 20 )) ] || return 1
 	## What the other sources of this wait read, found once for the call and the first post that needs it.
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-	[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$lookMember" $agentsWaitCoverSources )"
+	[ "$agentsWaitCovered" != "?" ] || { type AgentsToolsMemberWaitCoreCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreCoveredSet.decl.include" ; agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$lookMember" $agentsWaitCoverSources )" ; }
 	## A post in a thread another source reads is not read from Slack again.
 	case " $agentsWaitCovered " in *" $lookChannel:$lookThread "*) return 1 ;; esac
 	## Nor one in the session thread, while the chat source reads that thread from the session's file (sketch 12.1).
@@ -154,29 +154,16 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 		## A top-level message belongs to the latest post of the run above it.
 		type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
 		if [ -n "${waitSessionId:-}" ] && AgentsToolsOwnPosts "$waitSessionId" ; then
-			local lookUntil
-			lookUntil="$( LC_ALL=C awk -v channelId="$lookChannel" -v afterTs="$lookTs" '
-				function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
-				function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
-				function newerThan(firstTs, otherTs) { return ( secOf(firstTs) > secOf(otherTs) || ( secOf(firstTs) == secOf(otherTs) && fracOf(firstTs) > fracOf(otherTs) ) ) ; }
-				{ split($1, wherePart, ":") ; if ( wherePart[1] == channelId && wherePart[2] == $2 && newerThan($2, afterTs) && ( bestTs == "" || newerThan(bestTs, $2) ) ) { bestTs = $2 ; } ; }
-				END { print bestTs ; }' 2> /dev/null <<< "$( AgentsOwnPostsLines "$waitSessionId" )" )" || lookUntil=""
+			lookUntil="$( LC_ALL=C awk -v channelId="$lookChannel" -v afterTs="$lookTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSlackStampFunctions.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRepliesUntil.awk" 2> /dev/null <<< "$( AgentsOwnPostsLines "$waitSessionId" )" )" || lookUntil=""
 			if [ -n "$lookUntil" ] ; then
-				LC_ALL=C awk -v untilTs="$lookUntil" '
-					function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
-					function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
-					/^[0-9]+\.[0-9]+ \| / { keepLine = ( secOf(untilTs) > secOf($1) || ( secOf(untilTs) == secOf($1) && fracOf(untilTs) > fracOf($1) ) ) ; }
-					NR == 1 && /^## target=/ { print ; next ; }
-					keepLine || NR == 1 { print ; }' < "$lookFile.chan" > "$lookFile.chan.cut" 2> /dev/null && mv -f "$lookFile.chan.cut" "$lookFile.chan" || rm -f "$lookFile.chan.cut"
+				LC_ALL=C awk -v untilTs="$lookUntil" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSlackStampFunctions.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRepliesCut.awk" < "$lookFile.chan" > "$lookFile.chan.cut" 2> /dev/null && mv -f "$lookFile.chan.cut" "$lookFile.chan" || rm -f "$lookFile.chan.cut"
 			fi
 		fi
 		## A message after another run's post answers that post; team ids are read once a wait.
 		if [ -z "${agentsWaitRepliesTeamIdsSeen:-}" ] ; then
 			agentsWaitRepliesTeamIdsSeen="yes"
-			type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include" || return 2
 			AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto agentsWaitRepliesTeamIds --not-owner
 		fi
-		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 		LC_ALL=C awk -v readMode=channel -v teamIds="$agentsWaitRepliesTeamIds" -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addresseeList="${lookAddr//,/ }" \
 			-v siblingCount="$lookSibs" -v siblingsMax="$agentsWaitRepliesSiblings" -v mentionsOnly="$lookMentionsOnly" -v sideFile="$lookFile.chan.side" \
 			-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$lookMember" )" \
@@ -216,8 +203,7 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 
 ## Every due post, longest due first; unreadable only where every look failed.
 AgentsToolsMemberWaitReplies(){
-	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
-	local probeLines=()
+	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched probeLines=() probeInfo probeOrder probeCovered=" "
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCoreClear "$probeOut" || return 2
 	AgentsToolsMemberWaitCoreClear "$probeOut.advance" || return 2
@@ -235,35 +221,7 @@ AgentsToolsMemberWaitReplies(){
 	probeTake="${agentsWaitRepliesWatched:-3}"
 	## Posts not due take no place of the three; a post another line of its thread covers is passed over, a top post never.
 	## One awk gives both: covered indexes, then the order.
-	local probeCovered=" " probeInfo probeOrder
-	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v nowEpoch="$probeNow" '
-		function newerThan( firstTs, otherTs ) { return ( firstTs + 0 > otherTs + 0 ) ; }
-		NF >= 2 {
-			rowCount++ ; whereOf[rowCount] = $1 ; tsOf[rowCount] = $2 ; addrOf[rowCount] = ( $3 == "" ? "-" : $3 ) ; threadPart = $1 ; sub( /^.*:/, "", threadPart )
-			fromOf[rowCount] = $2 ; if ( $4 != "-" && $4 != "" && newerThan( $4, $2 ) ) fromOf[rowCount] = $4
-			isTop[rowCount] = ( threadPart == $2 )
-			quietFrom = int( $2 ) ; if ( $4 ~ /^[0-9]/ && int( $4 ) > quietFrom ) quietFrom = int( $4 ) ; if ( $5 ~ /^[0-9]/ && int( $5 ) > quietFrom ) quietFrom = int( $5 )
-			quietFor = nowEpoch - quietFrom ; if ( quietFor < 0 ) quietFor = 0 ; if ( quietFor > 1900 ) quietFor = 1900
-			dueAt[rowCount] = ( $8 ~ /^[0-9]+$/ && $8 + 0 > 0 ? $8 + 5 + int( quietFor / 20 ) : 0 )
-		}
-		END {
-			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
-				if ( isTop[rowAt] ) continue
-				for ( otherAt = 1 ; otherAt <= rowCount ; otherAt++ ) {
-					if ( otherAt == rowAt || whereOf[otherAt] != whereOf[rowAt] ) continue
-					if ( ! isTop[otherAt] && addrOf[otherAt] != addrOf[rowAt] ) continue
-					if ( newerThan( fromOf[otherAt], fromOf[rowAt] ) ) continue
-					if ( fromOf[otherAt] == fromOf[rowAt] && otherAt > rowAt ) continue
-					printf "%d ", rowAt ; break
-				}
-			}
-			printf "\n"
-			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
-				for ( otherAt = rowAt - 1 ; otherAt >= 1 && dueAt[rowOrder[otherAt]] > dueAt[rowAt] ; otherAt-- ) rowOrder[otherAt + 1] = rowOrder[otherAt]
-				rowOrder[otherAt + 1] = rowAt
-			}
-			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) printf "%d ", rowOrder[rowAt]
-	}' 2> /dev/null )"
+	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v nowEpoch="$probeNow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitRepliesWatch.awk" 2> /dev/null )"
 	probeCovered=" ${probeInfo%%$'\n'*} " ; probeOrder="${probeInfo#*$'\n'}"
 	probeWatched=0
 	for probeStart in $probeOrder ; do

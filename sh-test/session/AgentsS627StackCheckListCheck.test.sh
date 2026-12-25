@@ -67,7 +67,7 @@ rigStack "$( printf 'routine-stack: rig-a.routine.md:current\n' )"
 printf -- '- [ ] frame-one\n- [ ] frame-two\n' > "$rigList"
 rigIn "AgentsToolsCheckListFrameSave '$rigList' 1" > /dev/null 2>&1 || :
 printf -- '- [ ] later-one\n' > "$rigList"
-rigOut="$( rigIn "AgentsToolsCheckListFrameRestore '$rigList' 1" )"
+rigIn "AgentsToolsCheckListFrameRestore '$rigList' 1" > /dev/null 2>&1 || :
 rigAssert "the return restores the frame's own list"           "$( rigLines "$rigList" )" "- [ ] frame-one | - [ ] frame-two"
 rigAssert "and the frame's copy is kept, for the next return"  "$( [ -f "$( rigFrameCopy 1 )" ] && printf kept || printf gone )" "kept"
 rigAssert "a frame with no saved copy leaves the list as it is" "$( rigIn "AgentsToolsCheckListFrameRestore '$rigList' 2 > /dev/null || printf rc1" )" "rc1"

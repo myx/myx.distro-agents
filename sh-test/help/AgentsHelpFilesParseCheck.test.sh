@@ -71,21 +71,7 @@ rigScanManual(){ ## root, file below myx/
 		rigRow "$2" 1 render-spans "the renderer ends with status $scanRc: $( LC_ALL=C sed -n 1p "$rigTmp/render.err" | LC_ALL=C cut -c1-120 )"
 	else
 		## each row is its text, a TAB and its spans, `<byte offset>+<bytes>+<look>` separated by commas, each inside the text and of a look the renderer has
-		LC_ALL=C awk '
-			{
-				cutIndex = 0 ;
-				for ( charAt = length( $0 ); charAt > 0; charAt-- ) if ( substr( $0, charAt, 1 ) == "\t" ) { cutIndex = charAt ; break ; }
-				if ( cutIndex == 0 ) { print "no TAB between the text and its spans\t" $0 ; next ; }
-				lineText = substr( $0, 1, cutIndex - 1 ) ; spanText = substr( $0, cutIndex + 1 ) ;
-				if ( spanText == "" ) next ;
-				spanCount = split( spanText, entryList, "," ) ;
-				for ( spanAt = 1; spanAt <= spanCount; spanAt++ ) {
-					if ( entryList[spanAt] !~ /^[0-9]+[+][0-9]+[+][a-z0-9]+$/ ) { print "span " entryList[spanAt] " is not offset+bytes+look\t" lineText ; break ; }
-					split( entryList[spanAt], partList, "+" ) ;
-					if ( index( " h1 h2 h3 strong em code quote rule meta item head link ", " " partList[3] " " ) == 0 ) { print "span " entryList[spanAt] " has a look the renderer does not have\t" lineText ; break ; }
-					if ( partList[1] + partList[2] > length( lineText ) ) { print "span " entryList[spanAt] " is beyond its " length( lineText ) " bytes\t" lineText ; break ; }
-				}
-			}' "$scanOut" > "$rigTmp/spans.bad"
+		LC_ALL=C awk -f "$rigPackage/sh-test/help/AgentsHelpFilesSpanCheck.awk" "$scanOut" > "$rigTmp/spans.bad"
 		while IFS= read -r scanRow ; do
 			[ -n "$scanRow" ] || continue
 			scanReason="${scanRow%%$'\t'*}" ; scanText="${scanRow#*$'\t'}" ; scanText="$( printf '%s' "$scanText" | sed -e 's/^ *//' -e 's/ *$//' )"
@@ -93,16 +79,7 @@ rigScanManual(){ ## root, file below myx/
 		done < "$rigTmp/spans.bad"
 	fi
 	## the lines: a front matter that closes, code fences that close, no control character but TAB, a syntax line that names its command
-	LC_ALL=C awk -v fileName="$2" '
-		NR == 1 && $0 == "---" { frontState = 1 ; next ; }
-		frontState == 1 && $0 == "---" { frontState = 2 ; next ; }
-		$0 ~ /^```/ { if ( fenceLine ) fenceLine = 0 ; else fenceLine = NR ; }
-		$0 ~ /[\001-\010\013-\037\177]/ { printf "%s:%d: control-char: a control character (such as a carriage return) is in the line\n", fileName, NR ; }
-		$0 ~ /^📘 syntax:/ && $0 !~ /^📘 syntax: [A-Za-z][A-Za-z0-9_.-]*( |$)/ { printf "%s:%d: syntax-line: the syntax line names no command: %s\n", fileName, NR, substr( $0, 1, 80 ) ; }
-		END {
-			if ( frontState == 1 ) printf "%s:1: front-matter: the front matter opened on line 1 is never closed\n", fileName ;
-			if ( fenceLine ) printf "%s:%d: code-fence: the code fence opened here is never closed\n", fileName, fenceLine ;
-		}' "$scanFile" >> "$rigRows"
+	LC_ALL=C awk -v fileName="$2" -f "$rigPackage/sh-test/help/AgentsHelpFilesLineCheck.awk" "$scanFile" >> "$rigRows"
 }
 ## The rows of one include: it parses; run as `--help` runs it, it says no error of bash, prints its syntax lines in the right shape and renders only
 ## a manual that is there.

@@ -2,7 +2,6 @@
 ## or skipped), [ "CHECKLIST_FORM" ] (the present-continuous form of an item in progress), [ "CHECKLIST_REASON" ] (why a step was skipped), [ "CHECKLIST_OUT" ] (the file the
 ## changed list is written to) and [ "CHECKLIST_WHOSE" ] (whose list it is, for the sentence). Finds the item, writes the list with that one line changed, and says the outcome
 ## as one line: `OK: ...` or `ERROR: ... Nothing was written.`
-function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; return lineText ; }
 { lineList[++lineNo] = $0 ; if ( $0 ~ /^- \[[ x~-]\] / ) { itemAt[++itemNo] = lineNo ; itemSay[itemNo] = itemText( $0 ) ; } ; }
 END {
 	wantText = ENVIRON["CHECKLIST_WANT"] ; whoseText = ENVIRON["CHECKLIST_WHOSE"] ; pickNo = 0

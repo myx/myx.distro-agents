@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the two console call sites of the installed-model reader: the free-prompt
 ## operation and the feature list both ask AgentsToolsManagerFeatureCheck, the one reader the family
 ## uses, instead of running a feature's command from the source tree to learn its state.

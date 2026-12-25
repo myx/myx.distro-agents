@@ -5,10 +5,8 @@
 ## check starts is ended by it.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
-rigTest="$rigPackage/sh-test"
-rigFixtures="$rigTest/check-fixtures"
+rigPackage="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
+rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the team tooling is not at the origin: $rigTool"
@@ -75,11 +73,14 @@ done
 printf 'user-myx -> magic-coordinator:\nRIG-CONSOLE-BODY\n' > "$rigSessDir/chat.inbox/20261105T130450Z.AAAA.msg"
 
 ## One pass: the reader over this workspace, forced, and no daemon left behind.
-( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD \
-	-u MDAT_COMMS_IDLE_SECONDS "PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" \
-	"MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_COMMS_READER=off" \
-	bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/pass-1.out" 2> "$rigDir/pass-1.err"
-rigRc=$?
+rigPassRun(){ ## output name -- one pass, its output and errors in that name's files, its status in rigRc
+	( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD \
+		-u MDAT_COMMS_IDLE_SECONDS "PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" \
+		"MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_COMMS_READER=off" \
+		bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/$1.out" 2> "$rigDir/$1.err"
+	rigRc=$?
+}
+rigPassRun pass-1
 rigCalls(){ ## method -- how many calls of it the log holds
 	awk -v methodWant="$1" '$2 == methodWant { callCount++ ; } END { print callCount + 0 ; }' "$rigDir/api.log"
 }
@@ -104,27 +105,17 @@ rigAssert "the pass posts the console's message and no more than its own share o
 rigAssert "and the rest of the backlog waits for the next pass"  "$( rigLeftInCache )" "$(( rigShare + 4 ))"
 
 echo "-- 2. the next pass drains more, and takes no console message there is none of --"
-( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD \
-	-u MDAT_COMMS_IDLE_SECONDS "PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" \
-	"MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_COMMS_READER=off" \
-	bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/pass-2.out" 2> "$rigDir/pass-2.err"
-rigRc=$?
+rigPassRun pass-2
 rigAssert "the second pass ends well"                            "$rigRc" 0
 rigAssert "and the backlog is shorter by that share again"       "$( rigLeftInCache )" "4"
 rigAssert "so a backlog drains over passes, and no pass is the long one" "$( rigCalls chat.postMessage )" "$(( rigShare * 2 + 1 ))"
 
 echo "-- 3. the session's own outbox is bounded the same way --"
-printf 'RIG-QUEUED-ONE' > /dev/null
 for rigBlock in 1 2 3 4 ; do
 	printf 'keeper-rig\tuser\tchat.postMessage\n-\n{"channel":"CRIGSES01","text":"RIG-QUEUED-%s","thread_ts":"%s"}\n' "$rigBlock" "$rigRoot" > "$rigSessDir/chat.outbox/$rigBlock.retry"
 done
 printf 'user-myx -> magic-coordinator:\nRIG-SECOND-CONSOLE\n' > "$rigSessDir/chat.inbox/20261105T130550Z.BBBB.msg"
-rigBefore="$( rigCalls chat.postMessage )"
-( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD \
-	-u MDAT_COMMS_IDLE_SECONDS "PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" \
-	"MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_COMMS_READER=off" \
-	bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/pass-3.out" 2> "$rigDir/pass-3.err"
-rigRc=$?
+rigPassRun pass-3
 rigAssert "a session's own outbox holds two posts back for the next pass" "$( ls "$rigSessDir/chat.outbox" 2> /dev/null | grep -c '\.retry$' )" 2
 rigAssert "and the console's message of that pass is posted all the same" "$( grep -c -F RIG-SECOND-CONSOLE "$rigSessDir/session.chat" )" 1
 rigAssert "the pass still ends well"                             "$rigRc" 0

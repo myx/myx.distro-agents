@@ -1,4 +1,4 @@
-#!/usr/bin/awk -f
+#!/usr/bin/env awk
 ##
 ## AgentsDismissalMatch.awk -- function library, no rules of its own: load it with a
 ## second `-f` before the program that calls it. Shared by AgentsHarnessWaitDismissed.awk

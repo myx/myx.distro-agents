@@ -46,6 +46,10 @@ cat > "$rigTmp/rigPauseCall.sh" <<'RIGCALL'
 #!/usr/bin/env bash
 ## $1 the include to source, $2 the tool function, $3 the Run function to stub (may be empty), the rest the call's arguments.
 set -u
+## The entry script sets these before it sources a tool, and Read's access gate reads them: with no roots the gate refuses the path, so the call reads nothing.
+harnessReadCap=75000 ; harnessRoots="" ; harnessAgent="" ; harnessGateIndexed=""
+## Bash's cwd and read-only gates sit ahead of its pause envelope and need the entry's roots: a batched call has passed them already, and this rig measures the envelope.
+export MDAT_REPLY_IN_BATCH=1
 rigInclude="$1" ; rigTool="$2" ; rigStub="$3" ; shift 3
 rigMarked(){
 	printf 'ran\n' > "$RIG_MARK"
@@ -63,7 +67,7 @@ chmod +x "$rigTmp/rigPauseCall.sh"
 ## The one shape every case below takes: a call in the background, a flag that stands for a moment and then goes, and what
 ## the call did in that time.
 rigCase(){ ## name, the flag's folder (`-` for none), the include, the tool, the Run function to stub, the call's arguments...
-	local caseName="$1" caseFlagDir="$2" caseInclude="$3" caseTool="$4" caseStub="$5"
+	local caseName="$1" caseFlagDir="$2" caseInclude="$3" caseTool="$4" caseStub="$5" heldYet=no doneYet=no markedYet=no
 	shift 5
 	rm -f "$rigTmp/marks"/*
 	[ "$caseFlagDir" = "-" ] || : > "$caseFlagDir/paused"
@@ -73,13 +77,10 @@ rigCase(){ ## name, the flag's folder (`-` for none), the include, the tool, the
 		bash "$rigTmp/rigPauseCall.sh" "$caseInclude" "$caseTool" "$caseStub" "$@" ) > "$rigTmp/marks/out" 2>&1 &
 	rigCasePid=$!
 	sleep 2
-	local heldYet=no
 	[ ! -f "$rigTmp/marks/call.returned" ] && heldYet=yes
 	[ "$caseFlagDir" = "-" ] || rm -f "$caseFlagDir/paused"
 	wait "$rigCasePid" 2> /dev/null || :
-	local doneYet=no
 	[ -f "$rigTmp/marks/call.returned" ] && doneYet=yes
-	local markedYet=no
 	[ ! -f "$rigTmp/marks/call" ] || markedYet=yes
 	printf '%s\t%s\t%s\t%s\n' "$heldYet" "$doneYet" "$markedYet" "$( head -3 "$rigTmp/marks/out" | LC_ALL=C tr '\n' ' ' )"
 }

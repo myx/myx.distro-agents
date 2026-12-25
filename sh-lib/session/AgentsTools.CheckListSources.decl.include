@@ -22,11 +22,7 @@ AgentsToolsCheckListSourcesList(){ ## the list file
 	local sourcesStore
 	sourcesStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$sourcesStore" ] && [ -f "$sourcesStore" ] || sourcesStore="/dev/null"
-	CHECKLIST_STORE="$sourcesStore" LC_ALL=C awk '
-		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { markOf[substr( $0, tabAt + 1 )] = substr( $0, 1, tabAt - 1 ) ; } ; next ; }
-		/^- \[[ x~-]\] / { textValue = itemText( $0 ) ; print ( textValue in markOf ? markOf[textValue] : "own" ) ; }
-	' "$sourcesStore" "$1" 2> /dev/null
+	CHECKLIST_STORE="$sourcesStore" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListMarkLoad.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesList.awk" "$sourcesStore" "$1" 2> /dev/null
 }
 
 ## A list as a reader of it sees it: its own text, with the source of each item that is not the member's own shown beside
@@ -35,11 +31,7 @@ AgentsToolsCheckListSourcesTagged(){ ## the list file
 	local taggedStore
 	taggedStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$taggedStore" ] && [ -f "$taggedStore" ] || taggedStore="/dev/null"
-	CHECKLIST_STORE="$taggedStore" LC_ALL=C awk '
-		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { markOf[substr( $0, tabAt + 1 )] = substr( $0, 1, tabAt - 1 ) ; } ; next ; }
-		{ if ( $0 ~ /^- \[[ x~-]\] / ) { textValue = itemText( $0 ) ; if ( ( textValue in markOf ) && markOf[textValue] != "own" ) { print $0 " [" markOf[textValue] "]" ; next ; } ; } ; print ; }
-	' "$taggedStore" "$1" 2> /dev/null
+	CHECKLIST_STORE="$taggedStore" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListMarkLoad.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesTagged.awk" "$taggedStore" "$1" 2> /dev/null
 }
 
 ## Every open item a parent set, as the list holds it, one a line: the work a whole-list write keeps and no text-shaped
@@ -48,11 +40,7 @@ AgentsToolsCheckListSourcesOpenParents(){ ## the list file
 	local parentsStore
 	parentsStore="$( AgentsToolsCheckListSources "$1" )"
 	[ -n "$parentsStore" ] && [ -f "$parentsStore" ] || parentsStore="/dev/null"
-	CHECKLIST_STORE="$parentsStore" LC_ALL=C awk '
-		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { markOf[substr( $0, tabAt + 1 )] = substr( $0, 1, tabAt - 1 ) ; } ; next ; }
-		/^- \[[ ~]\] / { textValue = itemText( $0 ) ; if ( ( textValue in markOf ) && markOf[textValue] == "parent" ) { print $0 ; } ; }
-	' "$parentsStore" "$1" 2> /dev/null
+	CHECKLIST_STORE="$parentsStore" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListMarkLoad.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesOpenParents.awk" "$parentsStore" "$1" 2> /dev/null
 }
 
 ## Writes the marks of a list as it now stands, and drops a mark whose item has left the list: a member that deletes
@@ -67,23 +55,7 @@ AgentsToolsCheckListSourcesMark(){ ## the list file, the step names (a line each
 	[ -n "$sourcesStore" ] && [ -f "$1" ] || return 1
 	: >> "$sourcesStore" 2> /dev/null || return 1
 	sourcesTemp="$( mktemp "$sourcesStore.XXXXXX" 2> /dev/null )" || return 1
-	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" CHECKLIST_RETURN="${4:-}" LC_ALL=C awk '
-		function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }
-		FILENAME == ENVIRON["CHECKLIST_STORE"] { tabAt = index( $0, "\t" ) ; if ( tabAt > 1 ) { heldLine[++heldCount] = $0 ; heldText[heldCount] = substr( $0, tabAt + 1 ) ; } ; next ; }
-		/^- \[[ x~-]\] / { itemNo++ ; itemLine[itemNo] = itemText( $0 ) ; }
-		END {
-			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) { presentSet[itemLine[rowAt]] = 1 ; }
-			for ( rowAt = 1 ; rowAt <= heldCount ; rowAt++ ) { if ( heldText[rowAt] in presentSet ) { print heldLine[rowAt] ; markedSet[heldText[rowAt]] = 1 ; } ; }
-			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) {
-				if ( itemLine[rowAt] in markedSet ) { continue ; }
-				if ( ENVIRON["CHECKLIST_RETURN"] != "" && itemLine[rowAt] == ENVIRON["CHECKLIST_RETURN"] ) { print "return\t" itemLine[rowAt] ; continue ; }
-				if ( tolower( itemLine[rowAt] ) ~ /hand ?back/ ) { print "handback\t" itemLine[rowAt] ; continue ; }
-				if ( index( "\n" ENVIRON["CHECKLIST_STEPS"] "\n", "\n" itemLine[rowAt] "\n" ) ) { print "step\t" itemLine[rowAt] ; continue ; }
-				if ( index( "\n" ENVIRON["CHECKLIST_ADDED"] "\n", "\n" itemLine[rowAt] "\n" ) ) { print "parent\t" itemLine[rowAt] ; continue ; }
-				print "own\t" itemLine[rowAt]
-			}
-		}
-	' "$sourcesStore" "$1" > "$sourcesTemp" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
+	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" CHECKLIST_RETURN="${4:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListSourcesMark.awk" "$sourcesStore" "$1" > "$sourcesTemp" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
 	mv -f "$sourcesTemp" "$sourcesStore" 2> /dev/null || { rm -f "$sourcesTemp" ; return 1 ; }
 	return 0
 }
@@ -105,35 +77,7 @@ AgentsToolsCheckListReplace(){ ## the list file, the step names of the routine n
 	replaceTemp="$( mktemp "$replaceFile.XXXXXX" 2> /dev/null )" || :
 	replaceMarkTemp="$( mktemp "$replaceStore.XXXXXX" 2> /dev/null )" || :
 	replaceShape="$( CHECKLIST_STEPS="${2:-}" CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$replaceFile" )" \
-		CHECKLIST_LIST_OUT="$replaceTemp" CHECKLIST_MARKS_OUT="$replaceMarkTemp" awk '
-		function itemText( lineText ) { sub( /^- \[[ x~]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; return lineText ; }
-		{
-			if ( $0 ~ /^- \[[ x~]\] / ) { itemNo++ ; itemLine[itemNo] = $0 ; itemSay[itemNo] = itemText( $0 ) ; next ; }
-			otherLine[++otherNo] = $0
-		}
-		END {
-			markCount = split( ENVIRON["CHECKLIST_MARKS"], markLine, "\n" )
-			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) { itemMark[rowAt] = ( rowAt <= markCount && markLine[rowAt] != "" ) ? markLine[rowAt] : "own" ; }
-			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) { if ( itemMark[rowAt] != "step" ) { keptSet[itemSay[rowAt]] = 1 ; keptCount++ ; } ; }
-			stepCount = split( ENVIRON["CHECKLIST_STEPS"], stepLine, "\n" )
-			stepOut = "" ; markOut = ""
-			for ( rowAt = 1 ; rowAt <= stepCount ; rowAt++ ) {
-				if ( stepLine[rowAt] == "" || ( stepLine[rowAt] in keptSet ) || ( stepLine[rowAt] in addedSet ) ) { continue ; }
-				addedSet[stepLine[rowAt]] = 1 ; addedCount++
-				stepOut = stepOut "- [ ] " stepLine[rowAt] "\n"
-				markOut = markOut "step\t" stepLine[rowAt] "\n"
-			}
-			for ( rowAt = 1 ; rowAt <= otherNo ; rowAt++ ) { bodyOut = bodyOut otherLine[rowAt] "\n" ; }
-			for ( rowAt = 1 ; rowAt <= itemNo ; rowAt++ ) {
-				if ( itemMark[rowAt] == "step" ) { droppedCount++ ; continue ; }
-				bodyOut = bodyOut itemLine[rowAt] "\n"
-				markOut = markOut itemMark[rowAt] "\t" itemSay[rowAt] "\n"
-			}
-			printf "%s", stepOut bodyOut > ENVIRON["CHECKLIST_LIST_OUT"]
-			printf "%s", markOut > ENVIRON["CHECKLIST_MARKS_OUT"]
-			printf "%d %d %d\n", droppedCount, addedCount, keptCount
-		}
-	' "$replaceFile" 2> /dev/null )" || replaceShape=""
+		CHECKLIST_LIST_OUT="$replaceTemp" CHECKLIST_MARKS_OUT="$replaceMarkTemp" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListReplaceShape.awk" "$replaceFile" 2> /dev/null )" || replaceShape=""
 	if [ -z "$replaceShape" ] || [ -z "$replaceTemp" ] || [ -z "$replaceMarkTemp" ] \
 		|| ! mv -f "$replaceTemp" "$replaceFile" 2> /dev/null || ! mv -f "$replaceMarkTemp" "$replaceStore" 2> /dev/null ; then
 		rm -f "$replaceTemp" "$replaceMarkTemp" 2> /dev/null

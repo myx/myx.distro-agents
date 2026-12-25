@@ -26,6 +26,7 @@ AgentsToolsExecutorQueue(){ ## the operation's arguments
 			;;
 		esac
 	done
+	local executorSeatSession executorSeatCaller executorSeatFounder executorSeatMember
 	type AgentsToolsExecutorSeat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorSeat.decl.include"
 	AgentsToolsExecutorSeat --executor-queue "$queueSession" || return 1
 	type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include"

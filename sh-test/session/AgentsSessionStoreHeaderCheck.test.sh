@@ -31,32 +31,7 @@ scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
 ## (`<...>` or `--...`), so a sentence naming a function is no claim. A defined name is a definition line at any indent,
 ## bare or after `function`. `scanNames <file> missing|documented` prints the names of that half, one a line.
 scanNames(){
-	LC_ALL=C awk -v wantText="$2" '
-		function docName(lineText,   restText, nameText, tailText) {
-			if (lineText !~ /^## Agents[A-Za-z0-9]+/) return ""
-			restText = lineText ; sub(/^## /, "", restText) ; sub(/^[A-Za-z0-9]+/, "", restText)
-			if (restText != "" && restText !~ /^ /) return ""
-			nameText = lineText ; sub(/^## /, "", nameText) ; sub(/[ ].*/, "", nameText)
-			tailText = restText ; sub(/^ +/, "", tailText)
-			if (tailText == "" || tailText ~ /^(--|<)/) return nameText
-			return ""
-		}
-		function defName(lineText,   wordText) {
-			wordText = lineText
-			if (wordText ~ /^[ \t]*#/) return ""
-			sub(/^[ \t]*/, "", wordText) ; sub(/^function[ \t]+/, "", wordText)
-			if (wordText !~ /^[A-Za-z_][A-Za-z0-9_]*[ \t]*\(\)/) return ""
-			sub(/[ \t]*\(\).*/, "", wordText)
-			return wordText
-		}
-		{ defText = defName($0) ; if (defText != "") { defSet[defText] = 1 ; next ; } ; docText = docName($0) ; if (docText != "") docSet[docText] = 1 ; }
-		END {
-			for (docText in docSet) {
-				if (wantText == "documented") { print docText ; continue ; }
-				if (docText in defSet) continue
-				print docText
-			}
-		}' "$1" | LC_ALL=C sort
+	LC_ALL=C awk -v wantText="$2" -f "$scanPackage/sh-test/session/AgentsSessionStoreHeaderNames.awk" "$1" | LC_ALL=C sort
 }
 
 scanPassCount=0

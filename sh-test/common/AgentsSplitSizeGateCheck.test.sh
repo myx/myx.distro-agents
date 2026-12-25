@@ -33,8 +33,9 @@ rigRefuse(){
 }
 rigPackage="$MDLT_ORIGIN/$rigPackageRel"
 [ -f "$rigPackage/sh-lib/slack/$rigRouter" ] || rigRefuse "no router at the origin this workspace resolves: $rigPackage/sh-lib/slack/$rigRouter"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSplitSizeGateCheck.XXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSplitSizeGateCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 rigPassCount=0
@@ -65,8 +66,8 @@ rigVerbsIn(){ ## file -- the methods of the list it writes in code (a comment li
 }
 
 echo "-- 4. the instrument: the counter and the verb reader on files made by hand --"
-awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 1500 ; rowIndex++ ) print "x" ; }' > "$rigTmp/at-limit.txt"
-awk 'BEGIN { for ( rowIndex = 1 ; rowIndex <= 1501 ; rowIndex++ ) print "x" ; }' > "$rigTmp/over-limit.txt"
+awk -v headText= -v tailText= -v pieceText='x\n' -v repeatCount=1500 -f "$rigPackage/sh-test/common/AgentsRigRepeatText.awk" > "$rigTmp/at-limit.txt"
+awk -v headText= -v tailText= -v pieceText='x\n' -v repeatCount=1501 -f "$rigPackage/sh-test/common/AgentsRigRepeatText.awk" > "$rigTmp/over-limit.txt"
 printf 'one\ntwo' > "$rigTmp/no-newline.txt"
 : > "$rigTmp/empty.txt"
 printf 'a\nreactions.add\nb\n' > "$rigTmp/has-verb.txt"

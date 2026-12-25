@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Behavioural check on the scan's `leftover-group` kind: a process group of an ended run that still holds a process. Held:
 ##   1. a record whose kept leader is gone, and whose group still holds a process, reads `leftover-group <ws> <id> pid=<n> age=<n>m`
 ##   2. the control: a record whose kept leader still lives reads none, its run not ended

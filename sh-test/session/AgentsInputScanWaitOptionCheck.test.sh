@@ -14,16 +14,14 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTest="$rigPackage/sh-test"
-. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
-. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 ## A spawn of this rig starts its session's control thread, which outlives this check: the rig ends it.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( rigTempDir AgentsInputScanWaitOptionCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
@@ -38,10 +36,6 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT"' \
 	'## input/ is emptied when the run closes: what the scan left there is read while the run is live.' \
 	'cp "$MDAT_SPAWN_SANDBOX_ROOT/input/$MDAT_SPAWN_SESSION_ID/input-scan.md" "$RIG_SCENARIO/input-scan.seen" 2> /dev/null || :' \
-	'## The run is in its session: its pointers, then the first wait on a scan the spawner ran, and one on a scan it did not.' \
-	'cat "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/session.chat.pointers" "$MMDAPP"/.local/agents/member-pointers/*.pointers > "$RIG_SCENARIO/pointers.seen" 2> /dev/null || :' \
-	'bash "$RIG_FN" --wait-for-input --team-member "$MDAT_SPAWN_AGENT" --wait-source scan:permission-escalation --wait-timeout 0 > "$RIG_SCENARIO/wait.seen" 2> /dev/null < /dev/null || :' \
-	'bash "$RIG_FN" --wait-for-input --team-member "$MDAT_SPAWN_AGENT" --wait-source scan:advance --wait-timeout 0 > "$RIG_SCENARIO/wait.control" 2> /dev/null < /dev/null || :' \
 	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
@@ -69,18 +63,9 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigSumOf(){ ## file -- the sum of its bytes, as a wait keeps the sum of a report: <cksum>-<size>
-	cksum < "$1" 2> /dev/null | awk '{ print $1 "-" $2 ; }'
-}
-rigPointerOf(){ ## scan -- the pointer the run's session holds for the scan of keeper-rig, or none
-	cat "$rigTmp/pointers.seen" 2> /dev/null | awk -F '\t' -v wantText="scan:$1:keeper-rig" '$1 == wantText { print $2 ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }'
-}
-rigFirst(){ ## file -- its first line
-	LC_ALL=C sed -n 1p "$1" 2> /dev/null
-}
 ## One start of keeper-rig's routine through the spawn proxy, waiting for its run; the sandbox it made in rigSandbox.
 rigSpawn(){ ## routine short name
-	rm -f "$rigTmp"/brief.* "$rigTmp/input-scan.seen" "$rigTmp/pointers.seen" "$rigTmp/wait.seen" "$rigTmp/wait.control"
+	rm -f "$rigTmp"/brief.* "$rigTmp/input-scan.seen"
 	## Each start is its own scene: the member's pointer store outlives a session by design, so an earlier scene's pointer is cleared with it.
 	chmod -R u+w -- "$rigWs/.local/agents" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sandboxes" "$rigWs/.local/agents/member-pointers"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \

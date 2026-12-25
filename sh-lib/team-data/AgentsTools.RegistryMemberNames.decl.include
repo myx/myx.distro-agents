@@ -94,6 +94,7 @@ AgentsToolsRegistryMemberNamesRead(){ ## member
 		case "$readName" in *" "*) readFamily="${readName#* }" ;; esac
 	fi
 	readRow="${readMark:--}"
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	for readKey in first-name family-name alias ; do
 		readScopeKey="$( printf '%s' "${readKey//-/_}" | LC_ALL=C tr 'a-z' 'A-Z' )"
 		case "$readKey" in
@@ -101,7 +102,6 @@ AgentsToolsRegistryMemberNamesRead(){ ## member
 			family-name) readValue="$readFamily" ;;
 			alias) readValue="$readAlias" ;;
 		esac
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		readOverride="$( AgentsToolsConfigOption "$readMember" --select "$readScopeKey" 2>/dev/null )" || :
 		[ -z "$readOverride" ] || readValue="$readOverride"
 		[ "$readValue" != "not decided yet" ] || readValue=""

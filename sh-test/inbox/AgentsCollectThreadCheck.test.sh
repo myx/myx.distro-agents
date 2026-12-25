@@ -22,7 +22,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the team tooling is not at the origin this workspace resolves: $rigTool"
-for rigFixture in collect-sources.imaplib.stub.py collect-sources.curl.stub.sh rig-processes.include.sh rig-control-threads.include.sh rig-temp.include.sh ; do
+for rigFixture in collect-sources.imaplib.stub.py collect-sources.curl.stub.sh collect-sources.git.stub.sh rig-processes.include.sh rig-control-threads.include.sh rig-temp.include.sh ; do
 	[ -f "$rigFixtures/$rigFixture" ] || rigRefuse "the fixture $rigFixture is missing from the package"
 done
 . "$rigFixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
@@ -33,7 +33,8 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
 trap 'rigControlThreadsEnd "$rigTmp" ; rigProcSignalWithChildren KILL $rigStarted ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
-mkdir -p "$rigTmp/bin" "$rigTmp/py"
+mkdir -p "$rigTmp/bin" "$rigTmp/gitbin" "$rigTmp/py"
+cp "$rigFixtures/collect-sources.git.stub.sh" "$rigTmp/gitbin/git" && chmod +x "$rigTmp/gitbin/git"
 cp "$rigFixtures/collect-sources.imaplib.stub.py" "$rigTmp/py/imaplib.py"
 cp "$rigFixtures/collect-sources.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl"
 rigPath="$rigTmp/bin:/usr/bin:/bin"
@@ -153,7 +154,6 @@ rigScanOp scan-one
 rigAssert "a scan that used the one source of the one member it acts for starts nothing" "$rigRc:$( [ -e "$rigDir/ws/.local/agents/collect/thread.lock" ] && printf lock ):$( rigCount "$rigDir/scan-one.out" '^## email-message (201|202)$' )" "0::2"
 rigScene s-two two
 rigScanOp scan-two
-rigPid2="$( rigLockPid )"
 rigWaitFor 20 test -e "$rigDir/ws/.local/agents/collect/thread.lock"
 rigPid2="$( rigLockPid )"
 rigNote "$rigPid2"
@@ -237,11 +237,11 @@ rm -f "$rigFix/login-fails"
 rigOp one-pass --one --force
 rigAssert "--one makes one pass under the lock and ends, saying what it did" "$rigRc:$( rigCount "$rigDir/one-pass.err" 'mail:rig-member: 2 new' ):$( [ -e "$rigDir/ws/.local/agents/collect/thread.lock" ] && printf held ):$( rigNotes rig-member )" "0:1::2"
 rigScene o-git conf
-git init -q "$rigDir/ws/.local/agents/team-data-root" && git -C "$rigDir/ws/.local/agents/team-data-root" config user.name rig && git -C "$rigDir/ws/.local/agents/team-data-root" config user.email rig@rig.invalid
-git -C "$rigDir/ws/.local/agents/team-data-root" commit -q -m base --allow-empty > /dev/null 2>&1
 printf '801 unseen\n802 unseen\n803 unseen\n' > "$rigFix/mailbox"
+rigPath="$rigTmp/gitbin:$rigPath"
 rigOp one-git --one --force
-rigAssert "a pass of three mails is one commit, holding the three notes" "$rigRc:$(( $( git -C "$rigDir/ws/.local/agents/team-data-root" rev-list --count HEAD ) - 1 )):$( git -C "$rigDir/ws/.local/agents/team-data-root" show --name-only --format= HEAD | grep -c -- '-email-u80[123]\.md' )" "0:1:3"
+rigPath="${rigPath#"$rigTmp/gitbin:"}"
+rigAssert "a pass of three mails is one commit, holding the three notes" "$rigRc:$( rigCount "$rigFix/git.log" '^commit'$'\t' ):$( rigCount "$rigFix/git.log" '^commit-path'$'\t''.*-email-u80[123]\.md$' )" "0:1:3"
 rigOp mode-none
 rigAssert "no mode: a usage, and a failure" "$( [ "$rigRc" != 0 ] && printf failed ):$( grep -c -F -e '--run' "$rigDir/mode-none.err" | awk '{ print ( $1 > 0 ) ? "usage" : "none" ; }' )" "failed:usage"
 rigAssert "the main loop checks it on every iteration, as it checks the control threads" "$( grep -c -F 'AgentsToolsCollectThreadCheck main-loop' "$rigHere/magic/AgentsTools.InternMainLoop.exec.include" )" 1

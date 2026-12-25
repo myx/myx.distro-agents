@@ -5,7 +5,7 @@
 ## Credentials reach one child's environment only. A processed note is never collected again; the pointer is the last UID without a gap. Functions only.
 
 ## What AgentsToolsCollectOne and the collectors left: the line, the notes made, why it failed.
-agentsCollectLine="" agentsCollectNew=0 agentsCollectWhy=""
+agentsCollectLine="" agentsCollectNew=0 agentsCollectWhy="" agentsCollectAuth=""
 ## Notes not yet committed; Defer=yes leaves the commit to the caller, so a pass is one commit.
 agentsCollectWritten=() agentsCollectDefer="no"
 
@@ -15,7 +15,6 @@ AgentsToolsCollect(){ ## kind, member, key
 }
 
 ## Sets keys of a source's state: key, value, key, value ...; an empty value removes the key. Written whole, then renamed.
-
 AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
 	local setKind="$1" setMember="$2" setPath setDir setTmp setPairs=""
 	shift 2
@@ -26,11 +25,7 @@ AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
 	printf -v setPath '%s/%s.%s.state' "$MMDAPP/.local/agents/collect" "$setKind" "$setMember" ; setDir="${setPath%/*}"
 	mkdir -p "$setDir" || return 1
 	setTmp="$( mktemp "$setDir/.state.XXXXXX" )" || return 1
-	{ [ ! -f "$setPath" ] || cat "$setPath" ; } | SET_PAIRS="$setPairs" LC_ALL=C awk '
-		BEGIN { rowCount = split( ENVIRON["SET_PAIRS"], pairRows, "\n" ) ; for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { if ( pairRows[rowAt] == "" ) { continue ; } split( pairRows[rowAt], pairFields, "\t" ) ; wantValue[pairFields[1]] = pairFields[2] ; keyOrder[++keyCount] = pairFields[1] ; } ; }
-		{ lineKey = $1 ; if ( lineKey in wantValue ) { if ( ! ( lineKey in keyDone ) && wantValue[lineKey] != "" ) { print lineKey " " wantValue[lineKey] ; } keyDone[lineKey] = 1 ; next ; } print ; }
-		END { for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) { if ( ! ( keyOrder[keyAt] in keyDone ) && wantValue[keyOrder[keyAt]] != "" ) { print keyOrder[keyAt] " " wantValue[keyOrder[keyAt]] ; keyDone[keyOrder[keyAt]] = 1 ; } ; } ; }
-	' > "$setTmp" && mv -f "$setTmp" "$setPath" || { rm -f "$setTmp" ; return 1 ; }
+	{ [ ! -f "$setPath" ] || cat "$setPath" ; } | SET_PAIRS="$setPairs" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectStateSet.awk" > "$setTmp" && mv -f "$setTmp" "$setPath" || { rm -f "$setTmp" ; return 1 ; }
 	return 0
 }
 
@@ -90,7 +85,7 @@ AgentsToolsCollectConfigured(){ ## kind, member
 
 ## Written with --no-commit; only warnings and refusals of the write gate are passed on.
 AgentsToolsCollectItemWrite(){ ## member, item name, channel id, block file
-	local itemMember="$1" itemName="$2" itemChannel="$3" itemBlock="$4" itemErr itemRc=0
+	local itemMember="$1" itemName="$2" itemChannel="$3" itemBlock="$4" itemErr itemRc=0 itemPath=""
 	mkdir -p "$MMDAPP/.local/temp" && itemErr="$( mktemp "$MMDAPP/.local/temp/mdat-collect-item.XXXXXX" )" || return 1
 	{
 		printf -- '---\ntype: note\nfrom: %s\nowner: %s\n' "$itemMember" "$itemMember"
@@ -100,7 +95,6 @@ AgentsToolsCollectItemWrite(){ ## member, item name, channel id, block file
 		} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$itemMember" "$itemName" --no-commit --context --intern-op-collect-sources > /dev/null 2> "$itemErr" || itemRc=$?
 	LC_ALL=C grep -e 'WARNING' -e 'ERROR' -e 'nothing was written' -e 'contract-' "$itemErr" >&2 || :
 	rm -f "$itemErr"
-	local itemPath=""
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 	[ "$itemRc" -ne 0 ] || { AgentsToolsInboxPlaceItemInto itemPath "$itemMember" "$itemName" && agentsCollectWritten+=( "$itemPath" ) ; }
 	return "$itemRc"
@@ -119,12 +113,11 @@ AgentsToolsCollectCommit(){ ## what, push (yes|no)
 
 ## The ids a member's notes carry, incoming and processed: UIDs for mail, notification ids for trello.
 AgentsToolsCollectKnown(){ ## kind, member
-	local knownKind="$1" knownMember="$2" knownFile knownId knownOut="" knownMark="-email-u"
+	local knownKind="$1" knownMember="$2" knownFile knownId knownOut="" knownMark="-email-u" knownFiles=()
 	[ "$knownKind" = "trello" ] && knownMark="-trello-"
 	## A collect is one member's: an empty member names no inbox, never every member's.
 	[ -n "$knownMember" ] || { printf '\n' ; return 0 ; }
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	local knownFiles=()
 	AgentsToolsInboxPlaceFilesInto knownFiles "$knownMember" yes
 	for knownFile in ${knownFiles[@]+"${knownFiles[@]}"} ; do
 		case "${knownFile##*/}" in note-*"$knownMark"*.md) ;; *) continue ;; esac
@@ -136,14 +129,12 @@ AgentsToolsCollectKnown(){ ## kind, member
 
 ## Blocks of the collected notes, oldest first from <since>, up to <cap>; unread mails are said, never dropped; the total counts pending too.
 AgentsToolsCollectBlocks(){ ## kind, member, since, cap, blocks variable, total variable
-	local blkKind="$1" blkMember="$2" blkSince="${3:-}" blkCap="$4" blkVarBlocks="$5" blkVarTotal="$6" blkMark="-email-u" blkFile blkName blkDate blkCount=0 blkTotal=0 blkText="" blkBody blkOne blkPending
+	local blkKind="$1" blkMember="$2" blkSince="${3:-}" blkCap="$4" blkVarBlocks="$5" blkVarTotal="$6" blkMark="-email-u" blkFile blkName blkDate blkCount=0 blkTotal=0 blkText="" blkBody blkOne blkPending blkFiles=() LC_COLLATE=C
 	[ "$blkKind" = "trello" ] && blkMark="-trello-"
 	## A collect is one member's: an empty member names no inbox, never every member's.
 	[ -n "$blkMember" ] || { printf -v "$blkVarBlocks" '%s' "" ; printf -v "$blkVarTotal" '%s' 0 ; return 0 ; }
 	## The notes by the shell's own glob, sorted in the byte order a sort of the names gave: no ls and no sort, no process a collect.
-	local LC_COLLATE=C
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	local blkFiles=()
 	AgentsToolsInboxPlaceFilesInto blkFiles "$blkMember" no
 	for blkFile in ${blkFiles[@]+"${blkFiles[@]}"} ; do
 		case "${blkFile##*/}" in note-*"$blkMark"*.md) ;; *) continue ;; esac
@@ -151,7 +142,7 @@ AgentsToolsCollectBlocks(){ ## kind, member, since, cap, blocks variable, total 
 		if [ -n "$blkSince" ] && [ "$blkDate" \< "$blkSince" ] ; then continue ; fi
 		blkTotal=$(( blkTotal + 1 ))
 		[ "$blkCount" -lt "$blkCap" ] || continue
-		blkBody="$( awk 'fenceCount < 2 && $0 == "---" { fenceCount++ ; next ; } fenceCount >= 2 && ( NF || bodyStarted ) { bodyStarted = 1 ; print ; }' "$blkFile" )"
+		blkBody="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectNoteBody.awk" "$blkFile" )"
 		blkText="$blkText$blkBody"$'\n\n'
 		blkCount=$(( blkCount + 1 ))
 	done
@@ -199,12 +190,13 @@ AgentsToolsCollectMail(){ ## member, since
 		return 1
 	fi
 	mailPass=""
-	mailUids="$( printf '%s\n' "$mailOut" | awk '{ sub( /\r$/, "" ) ; } /^\* SEARCH/ { searchSeen = 1 ; for ( fieldAt = 3 ; fieldAt <= NF ; fieldAt++ ) { print $fieldAt ; } ; } END { if ( ! searchSeen ) { exit 1 ; } ; }' )" || {
+	mailUids="$( printf '%s\n' "$mailOut" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectImapUids.awk" )" || {
 		agentsCollectWhy="the IMAP session returned no search answer"
 		rm -rf "$mailWork"
 		return 1
 	}
 	mailLast="$mailPointer"
+	type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
 	for mailUid in $mailUids ; do
 		[ "$mailUid" -gt "$mailPointer" ] || continue
 		case " $mailKnown " in
@@ -227,7 +219,6 @@ AgentsToolsCollectMail(){ ## member, since
 		case "$mailDate" in ????????T????Z) ;; *) mailDate="$( date -u +%Y%m%dT%H%MZ )" ;; esac
 		mailName="note-$mailDate-email-u$mailUid.md"
 		mailItemRc=0
-		type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
 		AgentsToolsCollectItemWrite "$mailMember" "$mailName" "$( AgentsToolsCommsChannelMessageId email "$mailUser" "$mailUid" )" "$mailWork/$mailUid.block" || mailItemRc=$?
 		if [ "$mailItemRc" -ne 0 ] ; then
 			mailGap=1 ; mailPending=$(( mailPending + 1 ))
@@ -267,11 +258,7 @@ AgentsToolsCollectTrello(){ ## member
 	}
 	trJson=""
 	## One file for each notification, oldest first, and the ids in that order.
-	LC_ALL=C awk -v dirPath="$trWork" '
-		/^## trello-notification / { if ( filePath != "" ) { close( filePath ) ; } blockId = $3 ; if ( blockId !~ /^[A-Za-z0-9]+$/ ) { filePath = "" ; next ; } filePath = dirPath "/" blockId ".block" ; print blockId >> ( dirPath "/ids" ) ; }
-		filePath != "" { print > filePath ; }
-		END { if ( filePath != "" ) { close( filePath ) ; } ; }
-	' "$trWork/blocks"
+	LC_ALL=C awk -v dirPath="$trWork" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectTrelloBlocks.awk" "$trWork/blocks"
 	trKnown="$( AgentsToolsCollectKnown trello "$trMember" )"
 	if [ -f "$trWork/ids" ] ; then
 		while IFS= read -r trId ; do
@@ -383,10 +370,10 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 
 ## What a scan needs, collected if its TTL passed. rc as AgentsToolsCollectOne.
 AgentsToolsCollectEnsure(){ ## member, kind, since (dd-Mon-yyyy, or empty)
-	local ensureRc=0
+	local ensureRc=0 ensureLine ensureNew ensureWhy
 	AgentsToolsCollectOne "$2" "$1" no "${3:-}" yes || ensureRc=$?
 	## The scan used a source, so the thread is wanted; asked at most once a minute a process.
-	local ensureLine="$agentsCollectLine" ensureNew="$agentsCollectNew" ensureWhy="$agentsCollectWhy"
+	ensureLine="$agentsCollectLine" ; ensureNew="$agentsCollectNew" ; ensureWhy="$agentsCollectWhy"
 	## At most once a minute a process: a Wait round scans every ten seconds, and the thread counts a want over ten minutes.
 	if [ -z "${agentsCollectCheckedAt:-}" ] || [ $(( SECONDS - agentsCollectCheckedAt )) -ge 60 ] ; then
 		agentsCollectCheckedAt="$SECONDS"

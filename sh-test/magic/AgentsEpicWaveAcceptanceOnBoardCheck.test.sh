@@ -33,37 +33,15 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The number of the step that carries a named step, in the `# Steps` region, or `none`.
 rigStepNumber(){ ## routine file, step name
-	LC_ALL=C awk -v wantName="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. \*\*/ {
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( index( $0, "**" wantName "**" ) > 0 ) { print stepNumber ; foundFlag = 1 ; exit ; }
-		}
-		END { if ( ! foundFlag ) { print "none" ; } ; }
-	' "$1"
+	LC_ALL=C awk -v wantName="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepNumber.awk" "$1"
 }
 ## The lines of one numbered step region: the step's own line and its tabled sub-lines.
 rigStepLines(){ ## routine file, step number
-	LC_ALL=C awk -v wantStep="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. / {
-			if ( takingFlag ) { exit ; }
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; }
-			next
-		}
-		takingFlag { print ; }
-	' "$1"
+	LC_ALL=C awk -v wantStep="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepLines.awk" "$1"
 }
 ## The lines of a named `# ` or `## ` section, its heading left out.
 rigSectionLines(){ ## routine file, heading text
-	awk -v wantHeading="$2" '
-		$0 == wantHeading { takingFlag = 1 ; next ; }
-		takingFlag && /^#/ { exit ; }
-		takingFlag { print ; }
-	' "$1"
+	awk -v wantHeading="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineSectionLines.awk" "$1"
 }
 ## How many of a region's lines name a word.
 rigCountIn(){ ## region lines, word

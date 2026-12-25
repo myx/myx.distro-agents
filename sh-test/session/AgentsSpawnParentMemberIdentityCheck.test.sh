@@ -15,8 +15,7 @@
 ## Offline: a fake console, a fake curl that answers Slack; every run an `env -i` child.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
+rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -73,14 +72,11 @@ rigSpawn(){ ## the calling identity's env assignments (space-separated NAME=valu
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$1" --dispatch-doc:none --wait --context rig-spawn-parent-member
 		' rig-spawn "$2" <<< "RIG-TASK-TEXT" > "$rigTmp/out.log" 2>&1
 }
-rigRecord(){ ## -- the run record the last spawn made
-	ls -t "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | head -1
-}
 rigHeader(){ ## header -- its value in the run record, or `-` where it has none
 	local headerFile headerValue
-	headerFile="$( rigRecord )"
+	headerFile="$( ls -t "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | head -1 )"
 	[ -n "$headerFile" ] || { printf 'no-record' ; return 0 ; }
-	headerValue="$( LC_ALL=C awk -v wantField="$1" 'NR == 1 && $0 != "---" { exit ; } $0 == "---" { dashCount++ ; if (dashCount == 2) exit ; next ; } index($0, wantField ": ") == 1 { print substr($0, length(wantField) + 3) ; exit ; }' "$headerFile" )"
+	headerValue="$( LC_ALL=C awk -v wantField="$1" -f "$rigTest/check-fixtures/AgentsFrontmatterValue.awk" "$headerFile" )"
 	printf '%s' "${headerValue:--}"
 }
 

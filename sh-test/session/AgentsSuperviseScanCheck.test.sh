@@ -92,19 +92,9 @@ rigStand(){ ## run id -- a process carrying the id, so the run reads live
 	rigPids="$rigPids $!"
 	disown "$!" 2> /dev/null || :
 }
-rigChat(){ ## run id, seconds ago, who, text
-	printf '%s %s -> all: %s\n' "$( rigIso $(( rigNow - $2 )) )" "$3" "$4" >> "$rigAgents/sessions/$1/session.chat"
-}
-rigPlan(){ ## run id, member, the item in progress
-	printf -- '- [~] %s (in progress: %s)\n- [ ] another item\n' "$3" "$3" > "$rigAgents/spawned/$1/$2.checklist.md"
-}
 rigAsk(){ ## run id, owner, address-to (magic-coordinator where not given) -- its question, still unanswered
 	printf -- '---\nstatus: reply-pending\nowner: %s\nkind: question\naddress-to: %s\nsession-id: %s\nquestion-ts: %s.000000\nasked-at: %s\n---\n' \
 		"$2" "${3:-magic-coordinator}" "$1" "$rigNow" "$( date '+%Y-%m-%d %H:%M %z' )" > "$rigAgents/pending/rig-ask-$1.md"
-}
-rigAskOwner(){ ## run id -- a question of that run to the human-owner, its own file so it never shares a name
-	printf -- '---\nstatus: reply-pending\nowner: magic-coordinator\nkind: question\naddress-to: human-owner\nsession-id: %s\nquestion-ts: %s.000000\nasked-at: %s\n---\n' \
-		"$1" "$rigNow" "$( date '+%Y-%m-%d %H:%M %z' )" > "$rigAgents/pending/owner-ask-$1.md"
 }
 ## The scan, run by the dispatcher of the origin under test, or from RIG_INCLUDE where one names an include to try first.
 rigScan(){
@@ -142,8 +132,8 @@ rigStand rigwait
 rigRun rigwork magic-developer
 rigTool rigwork 2400 Read
 rigMark rigwork 30 "tool Bash"
-rigChat rigwork 60 magic-developer "still on the scan"
-rigPlan rigwork magic-developer "Run the checks you touch"
+printf '%s %s -> all: %s\n' "$( rigIso $(( rigNow - 60 )) )" magic-developer "still on the scan" >> "$rigAgents/sessions/rigwork/session.chat"
+printf -- '- [~] %s (in progress: %s)\n- [ ] another item\n' "Run the checks you touch" "Run the checks you touch" > "$rigAgents/spawned/rigwork/magic-developer.checklist.md"
 rigAsk rigwork magic-developer
 rigStand rigwork
 ## The stuck run: live, not in Wait, and no tool call in twenty minutes.
@@ -281,7 +271,7 @@ echo "-- 6. a standing ask to the owner costs no walk over the records --"
 ## The owner holds open questions in every working rig, and most of them name a session no record carries. Answering each one
 ## by walking the whole record folder for the asking run and again for its parent would cost the records times the asks. The
 ## record table is read once, and this is the count that holds it: the same ask over a rig with twice the closed records costs the same.
-rigAskOwner rigowner
+printf -- '---\nstatus: reply-pending\nowner: magic-coordinator\nkind: question\naddress-to: human-owner\nsession-id: rigowner\nquestion-ts: %s.000000\nasked-at: %s\n---\n' "$rigNow" "$( date '+%Y-%m-%d %H:%M %z' )" > "$rigAgents/pending/owner-ask-rigowner.md"
 rigOut="$( rigScan )"
 rigAskFewForks="$( rigForkCount )"
 rigAssert "the owner's standing ask is read beside the coordinator's own" "$( rigKind ask )" "2"

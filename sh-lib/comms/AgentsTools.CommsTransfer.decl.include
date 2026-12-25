@@ -30,7 +30,7 @@
 ## THE KEPT LIST, REBUILT ONLY WHEN THE STORE'S SHAPE MAY HAVE MOVED: no list at all, the store folder newer than it, or the list
 ## over an hour old. A rebuild reads every source's `.state.txt` in the shell, with no process a source.
 AgentsToolsCommsTransfer(){ ## the list path, the store folder
-	local listPath="$1" listStore="$2" listSource listFresh listLine listMember listRows=""
+	local listPath="$1" listStore="$2" listSource listFresh listLine listMember listRows="" listTemp
 	if [ -f "$listPath" ] && [ ! "$listStore" -nt "$listPath" ] ; then
 		listFresh="$( find "$listPath" -mmin -60 2> /dev/null )"
 		[ -z "$listFresh" ] || return 0
@@ -51,7 +51,6 @@ AgentsToolsCommsTransfer(){ ## the list path, the store folder
 		listRows="$listRows$listMember"$'\t'"${listSource%/.state.txt}"$'\n'
 	done
 	listRows="$( printf '%s' "$listRows" | LC_ALL=C sort )" || return 1
-	local listTemp
 	## The list's folder is made here, where it is first needed: the collect thread keeps the list before any reader's pass,
 	## and a reader's pass was the only maker of it, so on a fresh workspace no list and no pass ever came.
 	mkdir -p "${listPath%/*}" 2> /dev/null || return 1
@@ -100,7 +99,7 @@ AgentsToolsCommsTransferCursorSet(){ ## the source key, the id
 AgentsToolsCommsTransferSlack(){ ## member
 	local passMember="${1:-}" passDir passList passPointer passMark="" passId="" passStore passLine passKey
 	local passSource passPath passMoved="false" passFile passMonth passRows passKind passEvent passMessage passChannel passStamp passRoot passAuthor passText
-	local passName passWork passItemRc=0 passSeed passCursor passAt passMax passLines passTeam=""
+	local passName passWork passItemRc=0 passSeed passCursor passAt passMax passLines passTeam="" passCursorKeys=() passCursors=()
 	case "$passMember" in ''|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: the transfer takes one member name, got: $passMember" >&2 ; set +e ; return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the transfer needs a workspace" >&2 ; set +e ; return 1 ; }
 	passStore="$MMDAPP/.local/cache/comms/slack"
@@ -115,7 +114,6 @@ AgentsToolsCommsTransferSlack(){ ## member
 	fi
 	case "$passId" in U[A-Z0-9]*) ;; *) passId="" ; echo "# the transfer: no .user-id file names $passMember, so only its direct conversations are handed over" >&2 ;; esac
 	## THE POINTER READ WHOLE: the reader's own mark and one cursor a source.
-	local passCursorKeys=() passCursors=()
 	if [ -f "$passPointer" ] ; then
 		while IFS= read -r passLine ; do
 			case "$passLine" in

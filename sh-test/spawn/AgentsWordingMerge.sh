@@ -30,19 +30,7 @@ for mergePair in "$@" ; do
 	for mergeFile in "$mergeFrom"/world/*.md ; do cp "$mergeFile" "$mergeOut/world/$mergeTopic-${mergeFile##*/}" || mergeRefuse "copy failed" ; done
 
 	## each message with the number it gets in the long scenario ahead of it, sorted into place after the last topic
-	mergeLines="$mergeLines$( LC_ALL=C awk -v nameList="$( printf '%s' "$mergeNames" | tr '\n' ' ' )" -v topicName="$mergeTopic" -v topicIndex="$mergeK" -v topicTotal="$mergeN" '
-		function renamedText( sourceText, nameWord,   outText, nameAt, beforeChar ) {
-			outText = ""
-			while ( ( nameAt = index( sourceText, nameWord ) ) > 0 ) {
-				beforeChar = nameAt > 1 ? substr( sourceText, nameAt - 1, 1 ) : substr( outText, length( outText ), 1 )
-				outText = outText substr( sourceText, 1, nameAt - 1 ) ( beforeChar ~ /[A-Za-z0-9-]/ ? nameWord : topicName "-" nameWord )
-				sourceText = substr( sourceText, nameAt + length( nameWord ) )
-			}
-			return outText sourceText
-		}
-		BEGIN { countValue = split( nameList, nameWord, " " ) ; }
-		{ for ( nameAt = 1 ; nameAt <= countValue ; nameAt++ ) $0 = renamedText( $0, nameWord[nameAt] ) ; printf "%d\t(about the %s files) %s\n", ( NR - 1 ) * topicTotal + topicIndex, topicName, $0 ; }
-	' "$mergeFrom/turns.txt" )
+	mergeLines="$mergeLines$( LC_ALL=C awk -v nameList="$( printf '%s' "$mergeNames" | tr '\n' ' ' )" -v topicName="$mergeTopic" -v topicIndex="$mergeK" -v topicTotal="$mergeN" -f "$mergeHere/AgentsWordingMergeTurns.awk" "$mergeFrom/turns.txt" )
 "
 
 	awk -F'\t' -v OFS='\t' -v topicLabel="$mergeTopic" -v topicIndex="$mergeK" -v countValue="$mergeN" 'NF {

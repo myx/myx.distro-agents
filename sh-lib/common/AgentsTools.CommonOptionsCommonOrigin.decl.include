@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.CommonOptionsCommonOrigin.decl.include -- the origin --tooling-origin names and whether a member session may run from it, read only by a call that names one. Sourced, never run.
+
+## The origin --tooling-origin names, absolute: `source` or `.local` (of the workspace now selected), or an absolute path that holds this tooling.
+AgentsToolsCommonOptionsCommonOrigin(){ ## operation, value, workspace
+	local originPath originAbs
+	case "$2" in
+		source|.local) originPath="${3%/}/$2" ;;
+		--run-from-source) originPath="${3%/}/source" ;;
+		--run-from-.local) originPath="${3%/}/.local" ;;
+		/*) originPath="$2" ;;
+		*) echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --tooling-origin: $2 is neither source, .local nor an absolute path -- nothing was done" >&2 ; return 1 ;;
+	esac
+	originAbs="$( AgentsToolsCommonOptionsCommonAbsolute "$originPath" )" || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --tooling-origin: $originPath is no directory -- nothing was done" >&2 ; return 1 ; }
+	[ -f "$originAbs/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --tooling-origin: $originAbs holds no myx.distro-agents tooling -- nothing was done" >&2 ; return 1 ; }
+	printf '%s' "$originAbs"
+}
+
+## A member session's origin: the one it runs from, or the origin (`source` or `.local`) of a workspace this machine knows.
+AgentsToolsCommonOptionsCommonOriginKnown(){ ## absolute origin
+	local originRoot originKnown
+	[ "$1" != "$( AgentsToolsCommonOptionsCommonAbsolute "${MDLT_ORIGIN:-/nonexistent}" 2> /dev/null )" ] || return 0
+	originRoot="${1%/*}"
+	case "${1##*/}" in source|.local) ;; *) return 1 ;; esac
+	originKnown="$( AgentsToolsCommonOptionsCommonAbsolute "$originRoot" )" || return 1
+	AgentsToolsCommonOptionsCommonWorkspaceKnown "$originKnown"
+}

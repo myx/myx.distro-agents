@@ -17,12 +17,7 @@ for rigFile in "$rigHere/harness/AgentsHarnessMcpClient.sh" "$rigHere/harness/Ag
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 ## The function from its own `Name(){` line to the first line that is a lone `}`.
-rigLift="$( awk '
-	/^AgentsHarnessMcpReply\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 1 ) exit 1 ; }
-' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
+rigLift="$( awk -v fnName=AgentsHarnessMcpReply -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
 . "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" || rigRefuse "AgentsHarnessMcpConfig.decl.include does not load"
 eval "$rigLift"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

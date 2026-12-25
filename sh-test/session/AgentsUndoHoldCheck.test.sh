@@ -7,7 +7,7 @@ set -u
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigSweepLib="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigSweepLib="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -36,11 +36,11 @@ rigHost="$( hostname -s 2>/dev/null || echo unknown )"
 ## own, since it refuses while ANY hold of the workspace is open.
 rigNew(){ ## name
 	rigWs="$rigTmp/$1/ws"
-	rigD="$rigTmp/$1/data"
+	rigDataRoot="$rigTmp/$1/data"
 	rigSp="$rigWs/.local/agents/spawned"
 	mkdir -p "$rigWs/.local/agents/members/magic-coordinator" "$rigWs/.local/temp"
-	rigBoardStates "$rigD" processed
-	rigInboxReady "$rigD" magic-coordinator
+	rigBoardStates "$rigDataRoot" processed
+	rigInboxReady "$rigDataRoot" magic-coordinator
 	printf '# magic-coordinator\n' > "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
 }
 rigNew main
@@ -68,12 +68,12 @@ rigSweep(){ ## result file -- the sweep against this rig, as a rig
 	printf '%s' "$?" > "$1.rc"
 }
 rigItem(){ ## session id, held (yes|no) -- an aged processed dispatch item naming that spawn
-	printf -- '---\ntype: dispatch\nowner: rig-member\nspawn-id: %s\n---\n\nrig item\n' "$1" | rigStoreItem "$rigD" board processed dispatch-$1.md
-	touch -t 202001010000 "$rigD/board/processed/dispatch-$1.md"
+	printf -- '---\ntype: dispatch\nowner: rig-member\nspawn-id: %s\n---\n\nrig item\n' "$1" | rigStoreItem "$rigDataRoot" board processed dispatch-$1.md
+	touch -t 202001010000 "$rigDataRoot/board/processed/dispatch-$1.md"
 	rigMake "$1" "$2"
 }
 rigGc(){ ## result file
-	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigD" \
+	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigDataRoot" \
 		bash "$rigTool" --intern-team-data-final-gc-deletion magic-coordinator ) > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
@@ -96,8 +96,8 @@ echo "-- the GC --"
 rigItem riguh-gc-held yes
 rigItem riguh-gc-plain no
 rigGc "$rigTmp/gc.out"
-rigAssert "a held folder keeps the item and the folder" "$( [ -f "$rigD/board/processed/dispatch-riguh-gc-held.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/riguh-gc-held" )" "kept present"
-rigAssert "a folder with no marker is deleted with its item" "$( [ -f "$rigD/board/processed/dispatch-riguh-gc-plain.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/riguh-gc-plain" )" "deleted gone"
+rigAssert "a held folder keeps the item and the folder" "$( [ -f "$rigDataRoot/board/processed/dispatch-riguh-gc-held.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/riguh-gc-held" )" "kept present"
+rigAssert "a folder with no marker is deleted with its item" "$( [ -f "$rigDataRoot/board/processed/dispatch-riguh-gc-plain.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/riguh-gc-plain" )" "deleted gone"
 rigAssert "the summary names one removed folder"      "$( grep -c -F ' 1 sandbox-folders removed.' "$rigTmp/gc.out" || : )" 1
 
 echo "-- the purge --"

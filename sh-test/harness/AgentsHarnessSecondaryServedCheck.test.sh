@@ -79,9 +79,7 @@ done
 [ "$rigAt" -gt 0 ] || rigRefuse "the file parsed and declared no tool at all, so there is nothing to check against"
 
 ## Every name served over MCP, from the mirror the server renders its own catalogue with.
-rigMcpNames="$( bash "$rigMirror" 2>/dev/null | LC_ALL=C awk '
-	{ lineText = $0 ; while (match(lineText, /\{"name":"[A-Za-z]+"/)) { partText = substr(lineText, RSTART, RLENGTH) ; sub(/.*"name":"/, "", partText) ; sub(/"$/, "", partText) ; print partText ; lineText = substr(lineText, RSTART + RLENGTH) ; } ; }
-' )"
+rigMcpNames="$( bash "$rigMirror" 2>/dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessMcpNames.awk" )"
 ## One name a word, so the membership test below reads both lists the same way. An empty mirror is not
 ## a rig that could not reach its subject: the mirror is half of what the parity assertion is about, so
 ## it fails there rather than stopping the run.

@@ -55,7 +55,7 @@ rigAssert "the stub is one of the family, never refused as no operation" "$( gre
 rigAssert "and it reports the validator's own row for that file" \
 	"$( grep -c 'frontmatter:' "$rigTmp/stub.out" "$rigTmp/stub.err" 2> /dev/null | awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "1"
 
- echo "-- 3. a name outside the family is refused --"
+echo "-- 3. a name outside the family is refused --"
 rigOutside=0
 "$rigTool" --tester-nonsense > /dev/null 2> "$rigTmp/outside.err" || rigOutside=$?
 rigAssert "a name the family does not hold is refused" "$( [ "$rigOutside" != "0" ] && echo refused || echo ran )" "refused"

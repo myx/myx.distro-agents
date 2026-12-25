@@ -34,11 +34,7 @@ if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
 		local undoSetFile="$1/record" undoSetTmp
 		[ -f "$undoSetFile" ] || : > "$undoSetFile" || return 1
 		undoSetTmp="$( mktemp "$undoSetFile.XXXXXX" 2> /dev/null )" || return 1
-		UNDO_SET_KEY="$2" UNDO_SET_VALUE="$3" LC_ALL=C awk '
-			BEGIN { setKey = ENVIRON["UNDO_SET_KEY"] ; setLine = setKey ": " ENVIRON["UNDO_SET_VALUE"] ; }
-			{ if ( index( $0, setKey ": " ) == 1 ) { if ( ! lineWritten ) { print setLine ; lineWritten = 1 ; } ; next ; } print ; }
-			END { if ( ! lineWritten ) { print setLine ; } ; }
-		' "$undoSetFile" > "$undoSetTmp" || { rm -f "$undoSetTmp" ; return 1 ; }
+		UNDO_SET_KEY="$2" UNDO_SET_VALUE="$3" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsUndoRecordSet.awk" "$undoSetFile" > "$undoSetTmp" || { rm -f "$undoSetTmp" ; return 1 ; }
 		mv -f "$undoSetTmp" "$undoSetFile"
 	}
 
@@ -55,8 +51,8 @@ if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
 
 	## A part's verdict word, or empty where the epic has judged nothing about it yet.
 	AgentsToolsUndoPartVerdict(){ ## part folder
-		[ -f "$1/verdict" ] || return 0
 		local verdictWord="" verdictRest
+		[ -f "$1/verdict" ] || return 0
 		read -r verdictWord verdictRest 2> /dev/null < "$1/verdict" || :
 		printf '%s' "$verdictWord"
 	}
@@ -290,14 +286,7 @@ if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
 			[ -f "$undoBodyPartDir/base" ] && [ -f "$undoBodyPartDir/result" ] && ! cmp -s "$undoBodyPartDir/base" "$undoBodyPartDir/result" || continue
 			LC_ALL=C diff -U3 "$undoBodyPartDir/base" "$undoBodyPartDir/result" 2> /dev/null | awk 'NR > 2' > "$undoBodyPartDir/change.diff"
 			## The cut: lines, bytes, and the bytes of one line, as the change prompt keeps them.
-			undoBodyPartCounts="$( LC_ALL=C awk -v maxLines=60 -v maxBytes=6000 -v maxLine=2000 '
-				{
-					lineTotal++ ;
-					if ( ! cutHere && shownLines < maxLines && length( $0 ) <= maxLine && shownBytes + length( $0 ) + 1 <= maxBytes ) { shownLines++ ; shownBytes += length( $0 ) + 1 ; }
-					else { cutHere = 1 ; }
-				}
-				END { print lineTotal + 0, shownLines + 0 ; }
-			' "$undoBodyPartDir/change.diff" 2> /dev/null )" || undoBodyPartCounts=""
+			undoBodyPartCounts="$( LC_ALL=C awk -v maxLines=60 -v maxBytes=6000 -v maxLine=2000 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsUndoDiffCut.awk" "$undoBodyPartDir/change.diff" 2> /dev/null )" || undoBodyPartCounts=""
 			undoBodyPartTotal="${undoBodyPartCounts%% *}" ; undoBodyPartShown="${undoBodyPartCounts##* }"
 			[ "${undoBodyPartTotal:-0}" != "0" ] || { printf 'the act changed its file and no diff of the change could be read, so its prompt is not posted\n' >&2 ; return 1 ; }
 			[ "${undoBodyPartShown:-0}" = "0" ] || undoBodyChange="$undoBodyChange$undoBodyPartLabel$( LC_ALL=C sed -n "1,${undoBodyPartShown}p" "$undoBodyPartDir/change.diff" )"$'\n'
@@ -316,7 +305,7 @@ if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
 
 	## Posts the one prompt and records it as the ask; prints the pending id, rc 1 means no promise.
 	AgentsToolsUndoAskOpen(){ ## record folder, acting member, session id
-		local undoAskDir="$1" undoAskBy="$2" undoAskSession="$3" undoAskBody="" undoAskOut="" undoAskChannel="" undoAskTs="" undoAskAddressees="" undoAskAsking="" undoAskFields="" undoAskPending="" undoAskTemplate undoAskThread=""
+		local undoAskDir="$1" undoAskBy="$2" undoAskSession="$3" undoAskBody="" undoAskOut="" undoAskChannel="" undoAskTs="" undoAskAddressees="" undoAskAsking="" undoAskFields="" undoAskPending="" undoAskTemplate undoAskThread="" undoAskLine
 		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 		AgentsToolsAskKindRow undo || { printf 'the prompt cannot be filled: undo is not a kind the table of asks names\n' >&2 ; return 1 ; }
 		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
@@ -326,7 +315,6 @@ if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
 		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 		undoAskOut="$( printf '%s\n' "$undoAskBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$undoAskBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 			printf 'the prompt could not be posted, so nothing is promised: %s\n' "$( LC_ALL=C grep -m1 'ERROR' <<< "$undoAskOut" )" >&2 ; return 1 ; }
-		local undoAskLine
 		while IFS= read -r undoAskLine ; do
 			case "$undoAskLine" in
 				SENT_MESSAGE_CHANNEL=*) [ -n "$undoAskChannel" ] || undoAskChannel="${undoAskLine#*=}" ;;
@@ -344,7 +332,6 @@ if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
 			--addressees "$undoAskAddressees" ${undoAskAsking:+--asking-accounts " $undoAskAsking"} --ask-identity bot --fields "$undoAskFields" --context undo-record )" || undoAskPending=""
 		[ -n "$undoAskPending" ] || { printf 'the prompt was posted, but its ask could not be recorded, so its answer could not be read\n' >&2 ; return 1 ; }
 		## Its click answers, the names its template gives, placed as the identity that posted it.
-		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 		AgentsToolsAskPostReact "$undoAskBy" "$undoAskChannel:$undoAskTs" bot add $( AgentsToolsUndoAskFill reactions "$undoAskTemplate" "$agentsAskRowForm" )
 		printf '%s' "$undoAskPending"
 	}

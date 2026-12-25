@@ -92,15 +92,7 @@ rigBoundOf(){ ## scenario name
 ## Every frame on the wire is one whole JSON-RPC line, the progress values strictly rise,
 ## and nothing follows the result.
 rigWireShape(){ ## scenario name
-	LC_ALL=C awk '
-		!/^\{"jsonrpc":"2\.0",.*\}$/ { badFlag = 1 ; }
-		/"id":2,/ { doneFlag = 1 ; next ; }
-		/notifications\/progress/ {
-			if ( doneFlag ) { badFlag = 1 ; }
-			valueText = $0 ; sub(/.*"progress":/, "", valueText) ; sub(/[^0-9].*/, "", valueText)
-			if ( valueText + 0 <= lastValue ) { badFlag = 1 ; } ; lastValue = valueText + 0
-		}
-		END { print ( badFlag ? "broken" : "whole" ) ; }' "$rigTmp/$1.wire"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/mcp/AgentsRigProgressWireShape.awk" "$rigTmp/$1.wire"
 }
 
 echo "-- no progressToken: no frame, the safe bound --"

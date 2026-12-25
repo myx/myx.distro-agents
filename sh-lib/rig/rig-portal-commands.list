@@ -1,0 +1,29 @@
+## The commands of the rig portal's API, declared once: a row a command, three fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
+##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
+##   kind            api: answered by the API itself; tool: by the tool program of the rig
+##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
+restore-session	api	-
+sign-in-challenge	api	-
+sign-in-verify	api	-
+invalidate-session	api	tier-moot
+create-group	tool	tier-contact
+leave-group	tool	tier-contact
+group-invite-member	tool	tier-client
+drop-membership	tool	tier-client
+actions-drop	tool	tier-contact
+try-link	tool	tier-contact
+link-device	tool	tier-client
+link-device-accept	tool	tier-client
+unlink-device	tool	tier-client
+drop-device	tool	tier-client
+device-status	tool	tier-contact
+try-manage	tool	tier-contact
+execute-action:message	tool	tier-client
+execute-action:pause	tool	tier-admin
+execute-action:resume	tool	tier-admin
+execute-action:launch	tool	tier-owner
+execute-action:stop	tool	tier-owner
+api-tokens	tool	tier-contact
+api-token-add	tool	tier-contact
+api-token-drop	tool	tier-contact
+drop-account	tool	tier-contact

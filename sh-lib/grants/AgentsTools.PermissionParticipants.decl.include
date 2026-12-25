@@ -13,13 +13,13 @@
 ## scan's caller first when it does, then the participants, the human-owner last), and the open
 ## permission-set asks of the same item or session. Read against the ask's own workspace.
 AgentsToolsPermissionParticipantsEscalationAsk(){ ## caller, workspace root, pending id, asked-at
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	local eaBy="$1" eaRoot="${2%/}" eaId="$3" eaAt="$4" eaFile eaLine eaOwner="" eaSession="" eaRefusal="" eaItem="" eaTaskRef="" eaReason=""
 	local eaRecord="" eaTool="" eaTarget="" eaPlace="" eaHolders="" eaSets="" eaSetFile eaSetItem eaSetSession eaSetEntries
 	eaFile="$eaRoot/.local/agents/pending/$eaId.md"
 	[ -f "$eaFile" ] || return 0
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	while IFS= read -r eaLine ; do
 		case "$eaLine" in
 			'owner: '*) eaOwner="${eaLine#owner: }" ;;
@@ -86,7 +86,6 @@ AgentsToolsPermissionParticipantsEscalationAsk(){ ## caller, workspace root, pen
 ## Who holds one permission among a session's and a task's participants, one
 ## `HOLDER: <member> <layer>` line each, `HOLDER: human-owner human-owner` always last.
 AgentsToolsPermissionHoldersPrint(){ ## <tool> <target> [--session-id <id>] [--task <item>] [--exclude <member>]...
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	local MDSC_CMD='DistroAgentsTools permission-holders'
 	local holdersTool="${1:-}" holdersTarget="${2:-}" holdersSession="" holdersTask="" holdersExclude="" holdersLine
 	shift 2 2> /dev/null || shift $#
@@ -107,6 +106,7 @@ AgentsToolsPermissionHoldersPrint(){ ## <tool> <target> [--session-id <id>] [--t
 	fi
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$holdersTool" "<tool>" permission-holders || { set +e ; return 1 ; }
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	while IFS= read -r holdersLine ; do
 		[ -z "$holdersLine" ] || printf 'HOLDER: %s\n' "$holdersLine"
 	done <<< "$( AgentsToolsPermissionHolders "$holdersTool" "$holdersTarget" "$holdersSession" "$holdersTask" "$holdersExclude" )"
@@ -118,18 +118,17 @@ AgentsToolsPermissionHoldersPrint(){ ## <tool> <target> [--session-id <id>] [--t
 ## Who can be reached there: a member with no live run in the session sees nothing that is
 ## posted in it, so nothing is sent up to it and nothing counts as held by it.
 AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the coworking session's)
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	local runCow
+	local runCow runRegistry measuredRows="" measuredDated="" measuredAny="false" runRecord="" runAgentless=""
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 	runCow="$( AgentsToolsPermissionShareStore "${1:-}" )"
 	[ -n "$runCow" ] || return 0
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || return 1
 	## The registry as it stands (AgentsToolsSpawnedRegistryFileInto), measured for this session's rows: this
 	## runs on each ask routed, so it never rebuilds the registry from every record itself. The measure is
 	## the render's own (AgentsToolsRegistryMeasureRows): one process list, live is never stored.
-	local runRegistry measuredRows="" measuredDated="" measuredAny="false" runRecord="" runAgentless=""
 	AgentsToolsSpawnedRegistryFileInto runRegistry
 	[ -n "$runRegistry" ] || return 0
 	AgentsToolsRegistryMeasureRows "$runRegistry" "" "$runCow"
@@ -153,8 +152,8 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 ## the item's and not its session's: a run of the same item in another session is given it too, so
 ## the item is asked once whichever run asks (the optional item, as the run works it).
 AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target, optional board item the run works
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	local oaMember="$1" oaSession="$2" oaTool="$3" oaTarget="$4" oaItem="${5:-}" oaFile oaId oaKind oaLine oaCow oaSetSession oaSetScope oaSetItem oaParts oaHit oaEntry oaRefusal oaRecord oaAskTool oaAskTarget
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
@@ -206,12 +205,12 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target, op
 ## The thread of a coworking session, `<channel>:<ts>`, or nothing: the one its starter's
 ## spawn record names, else the session's own record of it (sessions/<id>/session.thread).
 AgentsToolsPermissionSessionThread(){ ## session id (a spawn's own, or the coworking session's)
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	type AgentsToolsPermissionSetPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include"
 	local threadCow threadIs=""
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	threadCow="$( AgentsToolsPermissionShareStore "${1:-}" )"
 	[ -n "$threadCow" ] || return 0
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsToolsPermissionSetPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include"
 	threadIs="$( AgentsToolsPermissionSetSpawnHeader "$threadCow" "" session-thread )"
 	[ -n "$threadIs" ] || threadIs="$( AgentsToolsSessionStore "$threadCow" )" || :
 	case "$threadIs" in ?*:?*) printf '%s' "$threadIs" ;; esac

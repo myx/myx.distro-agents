@@ -57,11 +57,7 @@ AgentsToolsSessionChatCopiesThreadSessions(){ ## conversation:thread, the sendin
 AgentsToolsSessionChatCopiesLiveRun(){ ## workspace root, session, member
 	local liveRecord=""
 	for liveRecord in $( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null ) ; do
-		awk -v wantMember="$3" '
-			$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { exit ; } ; next ; }
-			$0 == "owner: " wantMember { ownerMatch = 1 ; }
-			$0 == "status: spawn-started" { startedMatch = 1 ; }
-			END { exit ( ownerMatch && startedMatch ) ? 0 : 1 ; }' "$liveRecord" 2> /dev/null || continue
+		awk -v wantMember="$3" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionRecordOwnerStarted.awk" "$liveRecord" 2> /dev/null || continue
 		liveRecord="${liveRecord##*/}"
 		printf '%s' "${liveRecord%.spawn.md}"
 		return 0
@@ -127,7 +123,6 @@ AgentsToolsSessionChatCopiesDeliverCopy(){ ## sending session (may be empty), me
 				fi
 			;;
 		esac
-		type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 		copyNo="$( printf '%s' "$5" | MMDAPP="$copyRoot" AgentsToolsSessionChatAppend "$copySession" "$copyFrom" "$copyTo" - "$4" delivered 2> /dev/null )" || continue
 		[ -z "$copyNo" ] || printf '%s\t%s\t%s\t%s\n' "$copyRoot" "$copySession" "$copyNo" "$4"
 	done <<< "$copyRows"

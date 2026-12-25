@@ -47,16 +47,12 @@ rigDispatch(){ ## sandbox, out name
 ## Every non-blank, non-heading line of a file that the merged text does not hold, one a line: the detector of the third claim, and one that
 ## answers for a line planted nowhere as readily as for a real one.
 rigLostLines(){ ## source file, merged text
-	awk 'NR == 1 && $0 == "---" { frontFlag = 1 ; next ; } frontFlag { if ( $0 == "---" ) { frontFlag = 0 ; } ; next ; } /^#+ / { next ; } $0 == "" { next ; } { print ; }' "$1" \
+	awk -f "$rigPackage/sh-test/session/AgentsRigPartContentLines.awk" "$1" \
 		| while IFS= read -r rigLine ; do grep -qxF -- "$rigLine" "$2" || printf '%s\n' "$rigLine" ; done
-}
-## The captions of a merged text's headings, one a line, in order.
-rigCaptions(){ ## merged text
-	awk '/^#+ / { sub( /^#+ /, "" ) ; print ; }' "$1"
 }
 ## The headings whose level sits more than one below the heading above them: a merge that reworks levels never makes such a jump.
 rigLevelJumps(){ ## merged text
-	LC_ALL=C awk '/^#+ / { levelCount = 0 ; headText = $0 ; while ( substr( headText, levelCount + 1, 1 ) == "#" ) levelCount++ ; if ( prevLevel > 0 && levelCount > prevLevel + 1 ) printf "%s at %d after %d\n", $0, levelCount, prevLevel ; prevLevel = levelCount ; }' "$1"
+	LC_ALL=C awk -f "$rigPackage/sh-test/session/AgentsMergedLevelJumps.awk" "$1"
 }
 
 echo "-- 0. control: the lost-line detector can fail --"

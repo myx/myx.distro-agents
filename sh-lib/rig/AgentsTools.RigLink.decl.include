@@ -319,7 +319,7 @@ AgentsToolsRigLinkHttpUrl(){ ## provider, method, path, header file, body file
 
 ## The resident holder of this workspace for the carrier words given: started where none runs for those words, and waited for until it holds a connection. rc 0, or the refusal said and rc 1.
 AgentsToolsRigLinkHolderStart(){ ## carrier words...
-	local holdRig="${@:$#}" holdDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/link" holdKey="${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" holdSeconds="${MDAT_RIG_LINK_SECONDS:-30}" holdPid="" holdKept="" holdState="" holdCode holdDetail holdWait=0
+	local holdRig="${@:$#}" holdDir="${MMDAPP:-/nonexistent}/.local/agents/rig-client/link" holdKey="${MMDAPP:-/nonexistent}/.local/agents/rig-client/key" holdSeconds="${MDAT_RIG_LINK_SECONDS:-30}" holdPid="" holdKept="" holdState holdCode holdDetail holdWait=0
 	case "$holdSeconds" in ''|0|*[!0-9]*) holdSeconds=30 ;; esac
 	{ IFS= read -r holdPid ; } 2> /dev/null < "$holdDir/holder.pid" || :
 	{ IFS= read -r holdKept ; } 2> /dev/null < "$holdDir/carrier.words" || :

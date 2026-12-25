@@ -17,18 +17,16 @@
 ## The rows of the external owners' items, one a line: `<folder>/<item file> TAB <owner> TAB <recheck-date> TAB <why>`, `why` being `recheck-passed`,
 ## `changed` or, for `all`, `-`. `due` (the default) keeps the items that are due; `all` every one.
 AgentsToolsExternalOwnerItems(){ ## due|all
-	local extWhich="${1:-due}" extMarker="${MMDAPP%/}/.local/agents/schedule/duty/magic-coordinator" extMembers extFiles extState extFile extRow extOwner extRecheck extEpoch extNow extWhy extChanged=""
+	local extWhich="${1:-due}" extMarker="${MMDAPP%/}/.local/agents/schedule/duty/magic-coordinator" extMembers extFiles extState extFile extRow extOwner extRecheck extEpoch extNow extWhy extChanged="" extInbox=() extOne extFileItems
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	extMembers="$( AgentsToolsTeamRegistryDirectoryText 2> /dev/null | awk -F'\t' '$1 != "human-owner" { print $1 ; }' )"
 	extFiles=()
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	local extInbox=() extOne
 	AgentsToolsInboxPlaceFilesInto extInbox magic-coordinator no
 	for extOne in ${extInbox[@]+"${extInbox[@]}"} ; do extFiles+=( "$extOne" ) ; done
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	for extState in $agentsBoardOpenStates ; do
-		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-		local extFileItems ; AgentsToolsBoardStatesItemsInto extFileItems "" "$extState"
+		AgentsToolsBoardStatesItemsInto extFileItems "" "$extState"
 		for extFile in ${extFileItems[@]+"${extFileItems[@]}"} ; do [ -f "$extFile" ] && extFiles+=( "$extFile" ) ; done
 	done
 	[ "${#extFiles[@]}" -gt 0 ] || return 0
@@ -53,15 +51,7 @@ AgentsToolsExternalOwnerItems(){ ## due|all
 		extRow="${extFile#"$MDAT_DATA_ROOT"/}"
 		case "$extRow" in inboxes/magic-coordinator/incoming/*) extRow="incoming/${extRow##*/}" ;; board/*) extRow="${extRow#board/}" ;; esac
 		printf '%s\t%s\t%s\t%s\n' "$extRow" "$extOwner" "${extRecheck:--}" "$extWhy"
-	done <<< "$( EXT_MEMBERS="$extMembers" LC_ALL=C awk '
-		BEGIN { memberCount = split( ENVIRON["EXT_MEMBERS"], memberList, "\n" ) ; for ( memberIndex = 1 ; memberIndex <= memberCount ; memberIndex++ ) knownSet[memberList[memberIndex]] = 1 ; }
-		FNR == 1 { inFront = ( $0 == "---" ) ? 1 : 0 ; ownerName = "" ; recheckDate = "" ; doneFlag = 0 ; next ; }
-		inFront == 1 && !doneFlag {
-			if ( $0 == "---" ) { doneFlag = 1 ; if ( ownerName != "" && !( ownerName in knownSet ) ) print FILENAME "\t" ownerName "\t" recheckDate ; next ; }
-			if ( index( $0, "owner: " ) == 1 ) ownerName = substr( $0, 8 ) ;
-			else if ( index( $0, "recheck-date: " ) == 1 ) recheckDate = substr( $0, 15 ) ;
-		}
-	' ${extFiles[@]+"${extFiles[@]}"} )"
+	done <<< "$( EXT_MEMBERS="$extMembers" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsExternalOwnerRows.awk" ${extFiles[@]+"${extFiles[@]}"} )"
 	return 0
 }
 

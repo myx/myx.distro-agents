@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the paths a spawn brief names: every sandbox path a brief names must hold a readable file.
 ## A brief is the only place a run is told which file is its input, so a brief naming a path nothing writes sends
 ## the run looking where nothing is. (sh-lib/templates/spawn-brief.document.format.md, AgentsToolsSpawnSandboxInputSandboxFillInput)
@@ -44,28 +42,7 @@ PATH="$rigTmp/bin:$PATH"
 ## input folder` or `of your sandbox`, and a path written under `input/`. A name the brief only reads through the
 ## skillset reader is no sandbox path and is not in the population.
 rigProbe(){ ## brief, the run's own input folder, the sandbox root -- `ok|missing<TAB>token<TAB>resolved`, one per path
-	LC_ALL=C awk -v ownPath="$2" -v boxPath="$3" '
-	function emitRow(whereName, tokenText, pathText) {
-		if (tokenText in seenSet) { return ; }
-		seenSet[tokenText] = 1
-		printf "%s\t%s\t%s\n", whereName, tokenText, pathText
-	}
-	{
-		lastName = ""
-		wordCount = split($0, wordList, /[^A-Za-z0-9_.\/-]+/)
-		for (wordAt = 1; wordAt <= wordCount; wordAt++) {
-			namedText = wordList[wordAt]
-			## The full stop that ends a sentence is no part of the name it ends.
-			sub(/^[.,]+/, "", namedText) ; sub(/[.,]+$/, "", namedText)
-			if (namedText ~ /^input\/[A-Za-z0-9_.\/-]+\.md$/) { emitRow("box", namedText, boxPath "/" namedText) ; }
-			if (namedText ~ /^[A-Za-z0-9_.-]+\.md$/) { lastName = namedText ; continue ; }
-			## The name stands right before the words that place it, and nowhere else on the line.
-			if (namedText == "your" && lastName != "") {
-				if (wordList[wordAt + 1] == "own" && wordList[wordAt + 2] == "input" && wordList[wordAt + 3] == "folder") { emitRow("own", lastName, ownPath "/" lastName) ; lastName = "" ; continue ; }
-				if (wordList[wordAt + 1] == "sandbox") { emitRow("box", lastName, boxPath "/" lastName) ; lastName = "" ; continue ; }
-			}
-		}
-	}' "$1" | LC_ALL=C sort -u | while IFS=$'\t' read -r rigWhere rigToken rigPath ; do
+	LC_ALL=C awk -v ownPath="$2" -v boxPath="$3" -f "$rigTest/session/AgentsSandboxPathProbe.awk" "$1" | LC_ALL=C sort -u | while IFS=$'\t' read -r rigWhere rigToken rigPath ; do
 		if [ -f "$rigPath" ] && [ -r "$rigPath" ] ; then
 			printf 'ok\t%s\t%s\n' "$rigToken" "$rigPath"
 		else

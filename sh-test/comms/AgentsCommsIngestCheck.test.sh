@@ -37,8 +37,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## THE THREAD THE RIG STARTS IS THE RIG'S TO END. Its idle bound is short, so it goes by itself; one still there is noted
 ## and signalled the one safe way sh-test signals a process it did not start.
 rigThreadPids(){
-	awk '/the thread runs as pid/ { for (fieldIndex = 1 ; fieldIndex < NF ; fieldIndex++) if ($fieldIndex == "pid") { print $(fieldIndex + 1) ; } ; }' \
-		"$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ':,' | LC_ALL=C awk '/^[0-9]+$/'
+	awk -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsThreadLogPids.awk" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null
 }
 rigEndThreads(){
 	local rigWaited=0 rigAlive=1 rigPid
@@ -167,14 +166,7 @@ rigLater="$( rigEvents "$rigCacheDir" | awk -F'\t' '$3 == "1793600009.000001" { 
 rigAssert "the second pass wrote its one new message" "$( printf '%s\n' "$rigLater" | awk 'NF' | awk 'END { print NR ; }' )" 1
 ## THE ORDER COMES FROM THE THREAD, ONE WAY OR THE OTHER: inside one millisecond the sequence carries on past what the
 ## earlier batch used, and a thread whose clock has turned starts again at nought under a later millisecond.
-rigAssert "and the later id either carries the sequence on or takes a later millisecond" "$( rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' -v laterId="$rigLater" '
-	$1 == laterId { newMs = substr($1, 1, 19) ; newSeq = substr($1, 21, 6) + 0 ; next ; }
-	{ thisMs = substr($1, 1, 19) ; if (thisMs > lastMs) lastMs = thisMs ; lastSeq = substr($1, 21, 6) + 0 ; }
-	END {
-		if (newMs == "" || lastMs == "") { print "broken" ; exit ; }
-		if (newMs == lastMs) { print (newSeq == lastSeq + 1 ? "ordered" : "broken") ; exit ; }
-		print (newMs > lastMs && newSeq == 0 ? "ordered" : "broken")
-	}' )" ordered
+rigAssert "and the later id either carries the sequence on or takes a later millisecond" "$( rigEvents "$rigCacheDir" | LC_ALL=C awk -v laterId="$rigLater" -f "$rigOrigin/myx/myx.distro-agents/sh-test/comms/AgentsCommsIngestIdOrder.awk" )" ordered
 rigAssert "every id of the later pass is greater than every id of the earlier one" "$( printf '%s\n' "$rigLater" | awk -v floorId="$( printf '%s\n' "$rigEarlier" | LC_ALL=C sort | tail -1 )" '{ if (!($0 > floorId)) badFlag = 1 ; } END { print (badFlag ? "no" : "yes") ; }' )" yes
 rigAssert "and no id of the two passes repeats" "$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C uniq -d | awk 'END { print NR ; }' )" 0
 

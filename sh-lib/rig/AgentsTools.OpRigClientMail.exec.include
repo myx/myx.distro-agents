@@ -8,6 +8,7 @@ case "$1" in
 
 	--rig-client-mail)
 		shift
+		local rigMailMode rigMailSource
 		type AgentsToolsTeamDataGateMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		read -r rigMailMode rigMailSource <<< "$( AgentsToolsTeamDataGateMode )"
 		[ "$rigMailMode" = "rig-client" ] || { echo "⛔ ERROR: $MDSC_CMD --rig-client-mail: this workspace is no rig client (its mode is ${rigMailMode:-just-agents}), so it has no mailbox on a rig -- nothing was asked" >&2 ; set +e ; return 1 ; }

@@ -143,38 +143,25 @@ AgentsToolsCoordinatorSurfaceOrders(){
 	local ordersNote
 	ordersNote="$( AgentsToolsCoordinatorSurface )"
 	[ -f "$ordersNote" ] || return 0
-	LC_ALL=C awk -v headingText="$agentsSurfaceHeading" '
-		$0 == headingText { onSection = 1 ; next ; }
-		onSection && /^# / { onSection = 0 ; }
-		onSection && /^- / {
-			itemLine = substr( $0, 3 ) ; partCount = split( itemLine, partList, " \\| " )
-			if ( partCount < 4 ) { next ; }
-			orderText = partList[4] ; for ( partIndex = 5 ; partIndex <= partCount ; partIndex++ ) { orderText = orderText " | " partList[partIndex] ; }
-			setText = partList[2] ; sub( /^set /, "", setText ) ; expiresText = partList[3] ; sub( /^expires-at: /, "", expiresText )
-			printf "%s\t%s\t%s\t%s\n", partList[1], setText, expiresText, orderText
-		}
-	' "$ordersNote"
+	LC_ALL=C awk -v headingText="$agentsSurfaceHeading" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsCoordinatorOrdersRows.awk" "$ordersNote"
 }
 
 ## --standing-directives [--all]: the standing directives in force, a row each: `warning <item> <state>`, `note <item> <heading>`, `order <id> <set> <expires-at> <text>`.
 ## --all shows the expired orders too, marked `expired`. Reads only.
 AgentsToolsCoordinatorSurfaceStanding(){ ## the operation, its arguments...
-	local standingOp="$1" standingAll="" standingState standingFile standingId standingSet standingExpires standingText standingHead
+	local standingOp="$1" standingAll="" standingState standingFile standingId standingSet standingExpires standingText standingHead standingItems=() standingFiles=()
 	shift
 	case "${1:-}" in --all) standingAll=yes ; shift ;; esac
 	[ $# -eq 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $standingOp: syntax is [--all] -- got: $1" >&2 ; return 1 ; }
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $standingOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
-	local standingItems=()
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	for standingState in $agentsBoardOpenStates ; do
-		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 		AgentsToolsBoardStatesItemsInto standingItems warning- "$standingState"
 		for standingFile in ${standingItems[@]+"${standingItems[@]}"} ; do
 			printf 'warning\t%s\t%s\n' "${standingFile##*/}" "$standingState"
 		done
 	done
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-	local standingFiles=()
 	AgentsToolsInboxPlaceFilesInto standingFiles magic-coordinator no
 	for standingFile in ${standingFiles[@]+"${standingFiles[@]}"} ; do
 		case "${standingFile##*/}" in note-*.md) ;; *) continue ;; esac
@@ -195,7 +182,7 @@ AgentsToolsCoordinatorSurfaceStanding(){ ## the operation, its arguments...
 ## What a spawn is given of them, for its brief: the orders in force and the coordinator notes, a line each; (none in force) where there are none. The open
 ## warnings have their own lines in the brief.
 AgentsToolsCoordinatorSurfaceBriefText(){
-	local briefRows briefLine
+	local briefRows
 	briefRows="$( AgentsToolsCoordinatorSurfaceStanding briefing 2> /dev/null | awk -F'\t' '
 		$1 == "order" { printf "- order %s%s: %s\n", $2, ( $4 == "none" ? "" : " (until " $4 ")" ), $5 ; }
 		$1 == "note" { printf "- note %s: %s\n", $2, $3 ; }' )" || briefRows=""
@@ -231,14 +218,7 @@ AgentsToolsCoordinatorSurfaceLockGive(){ ## the operation
 
 ## The note with only its `# Standing directives` section changed: the section's lines (given in the environment as SURFACE_LINES) replace it, or are appended.
 AgentsToolsCoordinatorSurfaceRewrite(){ ## the note path
-	SURFACE_LINES="$SURFACE_LINES" awk -v headingText="$agentsSurfaceHeading" '
-		BEGIN { newText = ENVIRON["SURFACE_LINES"] ; }
-		$0 == headingText { onSection = 1 ; seenFlag = 1 ; print ; print "" ; if ( newText != "" ) { print newText ; print "" ; } ; next ; }
-		onSection && /^# / { onSection = 0 ; }
-		onSection { next ; }
-		{ print ; }
-		END { if ( ! seenFlag && newText != "" ) { print "" ; print headingText ; print "" ; print newText ; } ; }
-	' "$1" | LC_ALL=C awk '{ if ( $0 == "" ) { blankCount++ ; next ; } while ( blankCount > 0 ) { print "" ; blankCount-- ; } blankCount = 0 ; print ; }'
+	SURFACE_LINES="$SURFACE_LINES" awk -v headingText="$agentsSurfaceHeading" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsCoordinatorSectionRewrite.awk" "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsCoordinatorBlankRuns.awk"
 }
 
 ## The whole write: the lock, then the orders read again under it (another session may have held the note and the section may have changed while this waited), the

@@ -92,7 +92,6 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigThreadEndMarked(){ [ -f "$rigThreadLock" ] && printf held || printf given ; }
 ## The store's thread ends by itself once no entry comes for the idle seconds the rig gives it, and the
 ## lock it leaves behind is signalled only while it is still the process that took it.
 rigClaimThreadEnd(){

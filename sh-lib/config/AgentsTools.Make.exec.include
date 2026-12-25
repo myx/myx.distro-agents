@@ -7,7 +7,7 @@ case "$1" in
 	## for those who call it: this same arm, so the same build under either name, and a
 	## line it prints names the operation as it was called.
 	--make-agents-indices|--make-harness-indices)
-		local makeOp="$1"
+		local makeOp="$1" indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
 		shift
 		type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 		## What it builds, by name, in the order it is built: the registries by their own one
@@ -55,11 +55,9 @@ case "$1" in
 			type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 		;; esac
 		case "$makeWanted" in *" permissions "*)
-			type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 			( AgentsToolsGrantsRegistryWrite "$MMDAPP" "$MDSC_CMD $makeOp" ) || { set +e ; return 1 ; }
 		;; esac
 		case "$makeWanted" in *" grants "*)
-			type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
 			AgentsToolsGrantsIndexWrite "$MMDAPP" || {
 				echo "$MDSC_CMD: ⛔ ERROR: $makeOp: could not write $MMDAPP/.local/agents/grants.index" >&2
 				set +e ; return 1
@@ -85,7 +83,6 @@ case "$1" in
 		## stale one costs time, never a different answer.
 		## The children lists are not this op's: the spawn proxy appends each child and the
 		## main loop repairs them (AgentsTools.ChildrenIndex.decl.include).
-		local indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
 		mkdir -p "$indexDir" || { set +e ; return 1 ; }
 		case "$makeWanted" in *" harness.roots "*)
 			type AgentsHarnessRootsIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include"
@@ -138,6 +135,7 @@ case "$1" in
 
 	--make-workspace-integrations)
 		shift
+		local makeThreadLock makeThreadHolder makeScheduleRestart="" makeInstallPart=""
 
 		if [ -z "$MDLT_ORIGIN" ] || [ "$MDLT_ORIGIN" = "$MMDAPP/.local" ] ; then
 			mkdir -p "$MMDAPP/.agents"
@@ -148,7 +146,6 @@ case "$1" in
 		## Nothing can stop the installer/updater: kill the stale threads (each thread.lock names
 		## <pid> <start>, verified so a reused pid is never killed), then clear the stale index.
 		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
-		local makeThreadLock makeThreadHolder makeScheduleRestart=""
 		for makeThreadLock in "$MMDAPP"/.local/agents/*/thread.lock ; do
 			[ -f "$makeThreadLock" ] || continue
 			makeThreadHolder=""
@@ -166,7 +163,7 @@ case "$1" in
 		## is named in makeInstallPart, a local of this run, which the install reads in this
 		## same call and no other ever sees. First the part the indices are made from: the MCP
 		## registration, and the member links, which write the member registry.
-		local makeInstallPart="before-indices"
+		makeInstallPart="before-indices"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-workspace-integrations "$@" || { set +e ; return 1 ; }
 		## After the member registry is written: the members of registered workspaces without
 		## agents, and every member's home (AgentsTools.MemberHomes.decl.include).
@@ -209,7 +206,7 @@ case "$1" in
 		## Same directory on purpose, against this family's .local/temp convention:
 		## rename is atomic only within a filesystem, and nothing guarantees .local is
 		## the same one. Same-directory needs no such assumption.
-		local consoleTempFile="$( mktemp "$MMDAPP/DistroAgentsConsole.sh.XXXXXX" )"
+		local consoleOne consoleTempFile="$( mktemp "$MMDAPP/DistroAgentsConsole.sh.XXXXXX" )"
 		cat "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" \
 		> "$consoleTempFile"
 
@@ -235,7 +232,7 @@ case "$1" in
 		if [ "$1" != "--quiet" ] ; then
 			printf \
 				"\nNote: DistroAgentsConsole.sh created, now you can run:\n%s\n\n" \
-				"$( ls $MMDAPP/Distro*Console.sh | sed 's|^|	|g' )" \
+				"$( for consoleOne in "$MMDAPP"/Distro*Console.sh ; do printf '\t%s\n' "$consoleOne" ; done )" \
 			>&2
 		fi
 

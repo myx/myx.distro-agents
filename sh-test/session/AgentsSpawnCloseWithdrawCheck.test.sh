@@ -104,13 +104,6 @@ echo deliverable > "$MDAT_SPAWN_SANDBOX_ROOT/output/result.txt"
 RIGCLI
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 
-## ONE CALL OF THE TOOLING IN THE RIG, its stdout in stdin order and its stderr dropped: the same `env -i` the
-## checks of this package use, so nothing of the host's own tooling reaches this rig.
-rigRun(){ ## tool arguments...
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
-		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
-		bash "$rigTool" "$@" ) 2> "$rigTmp/err"
-}
 rigAsked(){ ## pending id, header -- its value, from the live store or from the one a close moved it to
 	if [ -f "$rigPend/$1.md" ] ; then
 		rigHeader "$rigPend/$1.md" "$2"
@@ -119,7 +112,7 @@ rigAsked(){ ## pending id, header -- its value, from the live store or from the 
 	fi
 }
 rigBlockLine(){ ## block heading under `# Reasons` -- the one line of its code fence in the note template
-	awk -v headText="## $1" '$0 == headText { sectionOn = 1 ; next ; } sectionOn && /^```/ { fenceFlag = ! fenceFlag ; next ; } sectionOn && fenceFlag && NF { print ; exit ; }' "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
+	awk -v headText="## $1" -f "$rigPackage/sh-test/check-fixtures/AgentsNoteReasonLine.awk" "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
 }
 rigHeader(){ ## record file, header -- its value in the frontmatter, empty where absent
 	[ -f "$1" ] || return 0
@@ -174,7 +167,9 @@ echo "-- 3. the state follows the store: an open ask waits, and nothing is hidde
 rigAssert "the session reads finished once its only run has ended, and the open ask is counted where nothing is hidden (S21.4, read with S7.29: an open question does not hold a session whose runs have all ended)" \
 	"$( rigState "$rigRunId" ) $( rigState "$rigRunId" --active ) $( rigHeader "$rigRecord" status )" "finished not-listed spawn-succeeded"
 rigAssert "and the counters count that one open ask, from the store" "$( rigRows counters | awk '{ print $6 ; }' ) $( grep -l -x -F 'status: reply-pending' "$rigPend"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1 1"
-( rigRun --settle-pending-reply --team-member rig-member "$rigReview" --reason "the review prompt no longer needs an answer in this check" --withdraw ) > /dev/null || \
+( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
+		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
+		bash "$rigTool" --settle-pending-reply --team-member rig-member "$rigReview" --reason "the review prompt no longer needs an answer in this check" --withdraw ) > /dev/null 2> "$rigTmp/err" || \
 	echo "   (the withdraw of the review prompt reported: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/err" 2> /dev/null ))" >&2
 rigAssert "the review prompt is withdrawn by the one withdraw, and the store holds no open ask at all" \
 	"$( rigAsked "$rigReview" status ) $( grep -l -x -F 'status: reply-pending' "$rigPend"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "withdrawn 0"

@@ -9,6 +9,7 @@ AgentsToolsCoordinatorCommsSlack(){
 	local listMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
 	case "$listMax" in ''|*[!0-9]*|0) listMax=20 ;; esac
 	local listCursor="" listIndex=0 listBody="" listRc=0 listFieldRc=0 listArgs=()
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	while : ; do
 		listIndex=$(( listIndex + 1 ))
 		listArgs=( "$listMember" --api "$listApi" --identity "$listIdentity" --form "limit=1000" )
@@ -20,7 +21,6 @@ AgentsToolsCoordinatorCommsSlack(){
 		fi
 		listArgs+=( --context "$listContext (page $listIndex)" )
 		listRc=0
-		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		listBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${listArgs[@]+"${listArgs[@]}"} )" || listRc=$?
 		if [ "$listRc" != "0" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: $listApi under the $listIdentity identity failed on page $listIndex. Pages 1..$(( listIndex - 1 )) are DISCARDED rather than returned: an inventory missing its tail reads as a workspace with fewer conversations than it has." >&2
@@ -55,18 +55,19 @@ AgentsToolsCoordinatorCommsSlack(){
 
 AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--channel-name <name>]... [--raw] | --print-required-scopes
 	local MDSC_CMD='DistroAgentsTools'
+	local memberName="$1" userNamesCsv="" channelNamesCsv="" rawWanted="false" slackToken="" tokenSource botTokenLine="" authHeader authResp authUserId="" authUserName="" authUserIdRc=0 authUserNameRc=0 usersJson="" channelsJson="" usersOk="not-requested" channelsOk="not-requested" usersOkRc=0 channelsOkRc=0
+	local userSearchCsv="" userTerm userTermRest userInfoResp userInfoRc userInfoOk userInfoErr userInfoUser userInfoRow aliasEach aliasResolved aliasRc aliasChannel aliasInfo aliasInfoOk aliasInfoErr aliasName aliasNamePath aliasInfoOkRc=0 aliasInfoErrRc=0 aliasNameRc=0
+	local -a userTerms userInfoCells
 	if [ "$1" = "--print-required-scopes" ] ; then
 		printf '%s\n' users:read channels:read groups:read im:read im:write mpim:read mpim:write
 		return 0
 	fi
-	local memberName="$1"
 	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-resolve-ids: syntax is <team-member> [--user-name <name>]... [--channel-name <name>]... [--raw]" >&2
 		set +e ; return 1
 	fi
 
-	local userNamesCsv="" channelNamesCsv="" rawWanted="false"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--user-name)
@@ -102,16 +103,14 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		set +e ; return 1
 	fi
 
-	local slackToken="" tokenSource
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	! AgentsToolsCommsSide "$memberName" || slackToken="$( AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )"
 	if [ -n "$slackToken" ] ; then
 		tokenSource="member-user-token"
 	else
 		## Names its own source, so `token_source=` below stays truthful.
-		local botTokenLine=""
-		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		botTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
 		read -r tokenSource slackToken <<< "$botTokenLine"
 	fi
@@ -121,13 +120,11 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	fi
 
 	echo "## op=slack-resolve-ids member=$memberName token_source=$tokenSource"
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	AgentsToolsEmitRequestDetailHeader "$memberName" "<none>"
 
 	## Token on curl's stdin, never argv -- keeps it out of ps.
-	local authHeader="Authorization: Bearer $slackToken"
+	authHeader="Authorization: Bearer $slackToken"
 
-	local authResp
 	authResp="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$authHeader" )"
 	printf 'AUTH_JSON=%s\n' "$authResp"
 	if ! [[ "$authResp" == *'"ok":true'* ]] ; then
@@ -135,7 +132,6 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		set +e ; return 1
 	fi
 
-	local authUserId="" authUserName="" authUserIdRc=0 authUserNameRc=0
 	authUserId="$( LC_ALL=C awk -v jsonPath=user_id -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$authResp" )" || authUserIdRc=$?
 	if [ "$authUserIdRc" != "0" ] || [ -z "$authUserId" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-resolve-ids: auth.test returned ok:true but no readable top-level user_id (reader rc=$authUserIdRc) -- refusing to report an empty AUTH_USER_ID" >&2
@@ -151,14 +147,8 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		printf 'AUTH_USER_NAME=%s\n' '-'
 	fi
 
-	local usersJson="" channelsJson="" usersOk="not-requested" channelsOk="not-requested"
-	local usersOkRc=0 channelsOkRc=0
-
 	if [ -n "$userNamesCsv" ] ; then
 		## A user id is not a search term: id-shaped terms go to users.info, one call each.
-		local userSearchCsv="" userTerm userTermRest
-		local userInfoResp userInfoRc userInfoOk userInfoErr userInfoUser userInfoRow
-		local -a userTerms userInfoCells
 		IFS=',' read -r -a userTerms <<< "$userNamesCsv"
 		for userTerm in ${userTerms[@]+"${userTerms[@]}"} ; do
 			[ -n "$userTerm" ] || continue
@@ -220,15 +210,13 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 			python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackResolveChannelMatches.py"
 	fi
 
-	local aliasEach aliasResolved aliasRc aliasChannel aliasInfo aliasInfoOk aliasInfoErr aliasName aliasNamePath
+	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
 	for aliasEach in magic-team human-owner event-track event-alert ; do
-		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 		aliasResolved="$( AgentsToolsCommsResolveTargetAddress "$aliasEach" )" && aliasRc=0 || aliasRc=$?
 		if [ "$aliasRc" != "0" ] ; then
 			echo "ALIAS|$aliasEach|configured=false|reachable=false|error=unresolved"
 			continue
 		fi
-		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
 		AgentsToolsCommsResolveTargetField aliasChannel "$aliasResolved" CHANNEL
 		case "$aliasChannel" in
 			U*|W*)
@@ -240,7 +228,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 				aliasNamePath=channel.name
 			;;
 		esac
-		local aliasInfoOkRc=0 aliasInfoErrRc=0 aliasNameRc=0
+		aliasInfoOkRc=0 ; aliasInfoErrRc=0 ; aliasNameRc=0
 		aliasInfoOk=""
 		aliasInfoErr=""
 		aliasName=""
@@ -296,11 +284,11 @@ AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty
 ## The conversations that exist for this member now, per identity, from Slack on every call: no cache, so a first-time correspondent is never invisible.
 AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print-required-scopes
 	local MDSC_CMD='DistroAgentsTools'
+	local memberName="$1" rosterIdentities="user bot" rosterTypes="im,mpim" memberUserToken="" memberHasUserToken rosterIdentity rosterOkCount=0 rosterFailCount=0 rosterAuthResp rosterAuthRc=0 rosterAuthId rosterAuthName rosterAuthIdRc=0 rosterAuthNameRc=0 rosterConvPages rosterConvRc=0 rosterLines rosterLinesRc=0 rosterCounterpartyIds rosterHandles rosterInfoId rosterInfoResp rosterInfoName rosterEmitted rosterCount
 	if [ "$1" = "--print-required-scopes" ] ; then
 		printf '%s\n' users:read channels:read groups:read im:read mpim:read
 		return 0
 	fi
-	local memberName="$1"
 	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-conversations-roster: syntax is <team-member> [--identity user|bot|both] [--types <csv>]" >&2
@@ -309,7 +297,6 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	AgentsToolsBareName "$memberName" "<team-member>" slack-conversations-roster || { set +e ; return 1 ; }
 
-	local rosterIdentities="user bot" rosterTypes="im,mpim"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--identity)
@@ -342,23 +329,21 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 	echo "## op=slack-conversations-roster member=$memberName types=$rosterTypes"
 
 	## Presence only: a member with no user token is `no-token`, no failure.
-	local memberUserToken=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	memberUserToken="$( AgentsToolsCommsSide "$memberName" && AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )" || :
-	local memberHasUserToken="false"
+	memberHasUserToken="false"
 	[ -z "$memberUserToken" ] || memberHasUserToken="true"
 	memberUserToken=""
 
-	local rosterIdentity rosterOkCount=0 rosterFailCount=0
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	for rosterIdentity in $rosterIdentities ; do
 		if [ "$rosterIdentity" = "user" ] && [ "$memberHasUserToken" != "true" ] ; then
 			echo "IDENTITY|identity=user|auth=-|handle=-|status=no-token|conversations=0"
 			continue
 		fi
 
-		local rosterAuthResp="" rosterAuthRc=0
-		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+		rosterAuthRc=0
 		rosterAuthResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api auth.test \
 			--identity "$rosterIdentity" \
 			--context "--slack-conversations-roster ($rosterIdentity identity)" )" || rosterAuthRc=$?
@@ -367,7 +352,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			rosterFailCount=$(( rosterFailCount + 1 ))
 			continue
 		fi
-		local rosterAuthId="" rosterAuthName="" rosterAuthIdRc=0 rosterAuthNameRc=0
+		rosterAuthIdRc=0 ; rosterAuthNameRc=0
 		rosterAuthId="$( LC_ALL=C awk -v jsonPath=user_id \
 			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthIdRc=$?
 		if [ "$rosterAuthIdRc" != "0" ] || [ -z "$rosterAuthId" ] ; then
@@ -379,7 +364,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthNameRc=$?
 		[ "$rosterAuthNameRc" = "0" ] && [ -n "$rosterAuthName" ] || rosterAuthName='-'
 
-		local rosterConvPages="" rosterConvRc=0
+		rosterConvRc=0
 		rosterConvPages="$( AgentsToolsCoordinatorCommsSlack "$memberName" "$rosterIdentity" conversations.list "$rosterTypes" \
 			"--slack-conversations-roster ($rosterIdentity identity, conversations)" )" || rosterConvRc=$?
 		if [ "$rosterConvRc" != "0" ] ; then
@@ -388,7 +373,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			continue
 		fi
 
-		local rosterLines="" rosterLinesRc=0
+		rosterLinesRc=0
 		rosterLines="$( printf '%s\n' "$rosterConvPages" \
 			| LC_ALL=C awk -v arrayPath=channels -v wantCsv=id,is_im,is_mpim,user,is_user_deleted,is_member,latest \
 				-v readMode=records -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || rosterLinesRc=$?
@@ -400,9 +385,8 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		fi
 
 		## Handles come from the identity that listed, one users.info per distinct counterparty; an unnamed one reads as `-`.
-		local rosterCounterpartyIds=""
 		rosterCounterpartyIds="$( printf '%s\n' "$rosterLines" | awk -F '\t' '$4 != "" && !seenSet[$4]++ { print $4 ; }' )"
-		local rosterHandles="" rosterInfoId rosterInfoResp rosterInfoName
+		rosterHandles=""
 		for rosterInfoId in $rosterCounterpartyIds ; do
 			## Past the caller's leg bound, where one is set, handles stop and say so.
 			case "${ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE:-}" in
@@ -412,7 +396,6 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 						break
 					fi ;;
 			esac
-			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			rosterInfoResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api users.info --identity "$rosterIdentity" \
 				--form "user=$rosterInfoId" --context "--slack-conversations-roster ($rosterIdentity identity, one counterparty)" )" || continue
 			rosterInfoName="$( LC_ALL=C awk -v jsonPath=user.name -v optionalFlag=1 \
@@ -421,43 +404,12 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		done
 
 		## The map travels in ENVIRON: one-true-awk rejects a newline in a -v value.
-		local rosterEmitted=""
-		rosterEmitted="$( printf '%s\n' "$rosterLines" | ROSTER_HANDLES="$rosterHandles" awk -F '\t' \
-			-v identityName="$rosterIdentity" -v authUserId="$rosterAuthId" -v personaName="$rosterAuthName" '
-			BEGIN {
-				rowCount = split(ENVIRON["ROSTER_HANDLES"], handleRows, "\n")
-				for (rowAt = 1; rowAt <= rowCount; rowAt++) {
-					if (handleRows[rowAt] == "") continue
-					split(handleRows[rowAt], handleFields, "\t")
-					handleOf[handleFields[1]] = handleFields[2]
-				}
-				convCount = 0
-			}
-			$1 == "" { next ; }
-			{
-				kindName = ($3 == "true") ? "mpim" : (($2 == "true") ? "im" : "other")
-				## A channel this identity can see but is not in is not ours.
-				if (kindName == "other" && $6 != "true") next
-				whoName = ($4 == "") ? "-" : $4
-				handleName = (whoName in handleOf && handleOf[whoName] != "") ? handleOf[whoName] : "-"
-				printf("CONV|identity=%s|auth=%s|id=%s|kind=%s|counterparty=%s|handle=%s|counterparty-deleted=%s|latest=%s\n", \
-					identityName, authUserId, $1, kindName, whoName, handleName, ($5 == "" ? "-" : $5), ($7 == "" ? "-" : $7))
-				if (handleName != "-" && !(whoName in namedMap)) { namedMap[whoName] = handleName ; namedOrder[++namedCount] = whoName ; }
-				convCount++
-			}
-			END {
-				## Only the parties this roster names, from the same fetch.
-				if (!(authUserId in namedMap) && authUserId != "" && personaName != "" && personaName != "-") { printf("USER|%s|%s\n", authUserId, personaName) ; }
-				for (namedAt = 1; namedAt <= namedCount; namedAt++) printf("USER|%s|%s\n", namedOrder[namedAt], namedMap[namedOrder[namedAt]])
-				printf("COUNT=%d\n", convCount)
-			}
-		' )" || rosterEmitted=""
+		rosterEmitted="$( printf '%s\n' "$rosterLines" | ROSTER_HANDLES="$rosterHandles" awk -F '\t' -v identityName="$rosterIdentity" -v authUserId="$rosterAuthId" -v personaName="$rosterAuthName" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSlackRosterConversations.awk" )" || rosterEmitted=""
 		if [ -z "$rosterEmitted" ] ; then
 			echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=FAILED|reason=the roster records were read but could not be rendered -- treat as NOT ENUMERATED, never as empty"
 			rosterFailCount=$(( rosterFailCount + 1 ))
 			continue
 		fi
-		local rosterCount=""
 		rosterCount="$( sed -n 's/^COUNT=//p' <<< "$rosterEmitted" )"
 		echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=ok|conversations=${rosterCount:-0}"
 		printf '%s\n' "$rosterEmitted" | LC_ALL=C grep -E '^(CONV|USER)\|' || :

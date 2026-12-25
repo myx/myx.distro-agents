@@ -36,7 +36,7 @@ rigWcs(){ LC_ALL=C grep -cx wc "$rigForks" 2> /dev/null || echo 0 ; }
 
 echo "-- 1. twenty calls in processes of their own measure once --"
 : > "$rigLog" ; : > "$rigForks" ; rm -f "$rigDir/transcript.size"
-rigI=0 ; while [ "$rigI" -lt 20 ] ; do rigCall 8388608 ; rigI=$(( rigI + 1 )) ; done
+rigCallNo=0 ; while [ "$rigCallNo" -lt 20 ] ; do rigCall 8388608 ; rigCallNo=$(( rigCallNo + 1 )) ; done
 rigAssert "the part measured by twenty processes" "$( rigWcs )" 1
 
 echo "-- 2. the lines land --"

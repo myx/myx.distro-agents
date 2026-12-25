@@ -33,73 +33,73 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## one running session of four runs (founder waiting, tester working, keeper ended, one with no id) and one lone run
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigR3=a3a3a3a3-0000-4000-8000-0000000000a3
-rigS2=22222222-0000-4000-8000-000000000002
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-rigSessionS1(){ rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 4 running=2,finished=2 ; }
-rigDispatchS1(){ rigRow dispatch "$rigS1" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday:\nwhat moved, what is stuck.' ; }
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigRunTwo=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigRunThree=a3a3a3a3-0000-4000-8000-0000000000a3
+rigSessionTwo=22222222-0000-4000-8000-000000000002
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
+rigRowSessionOne(){ rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 4 running=2,finished=2 ; }
+rigRowDispatchOne(){ rigRow dispatch "$rigSessionOne" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday:\nwhat moved, what is stuck.' ; }
 ## a live run's state is the word the registry derives from its activity: `waiting`, `tool`
-rigRunS1(){ rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting ; }
-rigRunR2(){ rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working ; }
-rigRunR3(){ rigRow run "$rigS1" "$rigR3" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig - ; }
-rigRunR4(){ rigRow run "$rigS1" - magic-developer spawn-failed no-spawn-id finished 2026-10-12_17:10_+0000 2026-10-12_17:11_+0000 rig-host ws-rig - ; }
-rigStoreS1(){ rigRow header "$rigS1" cli claude ; rigRow store "$rigS1" store claude-opus-5 1200 4200000 310000 52000 q1,q2 - 2026-10-13T02:10:00Z 'wait going idle' 'slack:C0RIG:1791000000.000100:conversation' - "/rig/sessions/$rigS1/session.log" /rig/audit/session-s1.log ; }
-rigStoreR2(){ rigRow header "$rigR2" cli claude ; rigRow store "$rigR2" store claude-sonnet-5 414 42780073 307896 0 - - 2026-10-13T02:29:00Z 'tool call' - - "/rig/sessions/$rigR2/session.log" /rig/audit/session-r2.log ; }
-rigStoreR3(){ rigRow header "$rigR3" cli copilot ; rigRow store "$rigR3" store gpt-rig 104 9185064 235484 75488 - dismissed,ended 2026-10-12T18:00:00Z end - magic-coordinator "/rig/sessions/$rigR3/session.log" - ; }
-rigFeedR2(){ ## count -- that many lines of the tester, a second apart
+rigRowRunOne(){ rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting ; }
+rigRowRunTwo(){ rigRow run "$rigSessionOne" "$rigRunTwo" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working ; }
+rigRowRunThree(){ rigRow run "$rigSessionOne" "$rigRunThree" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig - ; }
+rigRowRunFour(){ rigRow run "$rigSessionOne" - magic-developer spawn-failed no-spawn-id finished 2026-10-12_17:10_+0000 2026-10-12_17:11_+0000 rig-host ws-rig - ; }
+rigRowStoreOne(){ rigRow header "$rigSessionOne" cli claude ; rigRow store "$rigSessionOne" store claude-opus-5 1200 4200000 310000 52000 q1,q2 - 2026-10-13T02:10:00Z 'wait going idle' 'slack:C0RIG:1791000000.000100:conversation' - "/rig/sessions/$rigSessionOne/session.log" /rig/audit/session-s1.log ; }
+rigRowStoreTwo(){ rigRow header "$rigRunTwo" cli claude ; rigRow store "$rigRunTwo" store claude-sonnet-5 414 42780073 307896 0 - - 2026-10-13T02:29:00Z 'tool call' - - "/rig/sessions/$rigRunTwo/session.log" /rig/audit/session-r2.log ; }
+rigRowStoreThree(){ rigRow header "$rigRunThree" cli copilot ; rigRow store "$rigRunThree" store gpt-rig 104 9185064 235484 75488 - dismissed,ended 2026-10-12T18:00:00Z end - magic-coordinator "/rig/sessions/$rigRunThree/session.log" - ; }
+rigRowFeedTwo(){ ## count -- that many lines of the tester, a second apart
 	local feedNumber=1
 	while [ "$feedNumber" -le "$1" ] ; do
-		rigRow feed "$( printf '2026-10-13T02:00:%02dZ' "$feedNumber" )" "$rigR2" magic-tester member magic-tester "$( printf '💻 step %02d of the tester — execute job %d · 1 s' "$feedNumber" "$feedNumber" )"
+		rigRow feed "$( printf '2026-10-13T02:00:%02dZ' "$feedNumber" )" "$rigRunTwo" magic-tester member magic-tester "$( printf '💻 step %02d of the tester — execute job %d · 1 s' "$feedNumber" "$feedNumber" )"
 		feedNumber=$(( feedNumber + 1 ))
 	done
 }
-rigLogR3(){ rigRow log "$rigR3" keeper-myx 'starting keeper-myx' ; rigRow log "$rigR3" keeper-myx '  -> tool: read the index — Read' ; rigRow log "$rigR3" keeper-myx '  answering: done.' ; }
+rigRowLogThree(){ rigRow log "$rigRunThree" keeper-myx 'starting keeper-myx' ; rigRow log "$rigRunThree" keeper-myx '  -> tool: read the index — Read' ; rigRow log "$rigRunThree" keeper-myx '  answering: done.' ; }
 {
-	rigSessionS1 ; rigRunS1 ; rigRunR2 ; rigRunR3 ; rigRunR4
-	rigRow session "$rigS2" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1
-	rigRow run "$rigS2" "$rigS2" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
+	rigRowSessionOne ; rigRowRunOne ; rigRowRunTwo ; rigRowRunThree ; rigRowRunFour
+	rigRow session "$rigSessionTwo" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1
+	rigRow run "$rigSessionTwo" "$rigSessionTwo" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
 	rigRow counters 1 0 1 1 3 0.42
-} > "$rigF/rows"
+} > "$rigFixtureDir/rows"
 ## the token row: summed over the three runs that have a store, so far, the run with no id left out
-{ rigSessionS1 ; rigDispatchS1 ; rigRow tokens "$rigS1" 1718 56165137 853380 127488 3 2 so-far 1 ; rigRunS1 ; rigStoreS1 ; rigRunR2 ; rigStoreR2 ; rigRunR3 ; rigStoreR3 ; rigRunR4 ; } > "$rigF/rows.--manager-session-read --session-id $rigS1"
-{ rigSessionS1 ; rigDispatchS1 ; rigRunS1 ; rigStoreS1 ; } > "$rigF/rows.--manager-session-read --session-id $rigS1 --run"
-{ rigSessionS1 ; rigDispatchS1 ; rigRunR2 ; rigStoreR2 ; } > "$rigF/rows.--manager-session-read --session-id $rigR2 --run"
-{ rigSessionS1 ; rigDispatchS1 ; rigRunR3 ; rigStoreR3 ; } > "$rigF/rows.--manager-session-read --session-id $rigR3 --run"
+{ rigRowSessionOne ; rigRowDispatchOne ; rigRow tokens "$rigSessionOne" 1718 56165137 853380 127488 3 2 so-far 1 ; rigRowRunOne ; rigRowStoreOne ; rigRowRunTwo ; rigRowStoreTwo ; rigRowRunThree ; rigRowStoreThree ; rigRowRunFour ; } > "$rigFixtureDir/rows.--manager-session-read --session-id $rigSessionOne"
+{ rigRowSessionOne ; rigRowDispatchOne ; rigRowRunOne ; rigRowStoreOne ; } > "$rigFixtureDir/rows.--manager-session-read --session-id $rigSessionOne --run"
+{ rigRowSessionOne ; rigRowDispatchOne ; rigRowRunTwo ; rigRowStoreTwo ; } > "$rigFixtureDir/rows.--manager-session-read --session-id $rigRunTwo --run"
+{ rigRowSessionOne ; rigRowDispatchOne ; rigRowRunThree ; rigRowStoreThree ; } > "$rigFixtureDir/rows.--manager-session-read --session-id $rigRunThree --run"
 {
-	rigRow session "$rigS2" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1
-	rigRow dispatch "$rigS2" no-record - - - - - -
-	rigRow tokens "$rigS2" 90 0 0 10 1 0 final 0
-	rigRow run "$rigS2" "$rigS2" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
-} > "$rigF/rows.--manager-session-read --session-id $rigS2"
+	rigRow session "$rigSessionTwo" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1
+	rigRow dispatch "$rigSessionTwo" no-record - - - - - -
+	rigRow tokens "$rigSessionTwo" 90 0 0 10 1 0 final 0
+	rigRow run "$rigSessionTwo" "$rigSessionTwo" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
+} > "$rigFixtureDir/rows.--manager-session-read --session-id $rigSessionTwo"
 {
-	rigRow source "$rigS1" magic-coordinator transcript /rig/audit/session-s1.log
-	rigRow source "$rigR2" magic-tester transcript /rig/audit/session-r2.log
-	rigRow source "$rigR3" keeper-myx session-log "/rig/sessions/$rigR3/session.log"
-	rigLogR3
-	rigRow feed 2026-10-12T16:57:10Z "$rigS1" magic-coordinator member magic-coordinator '🚀 start · claude-opus-5'
-	rigRow feed 2026-10-12T17:05:30Z "$rigR2" magic-tester member magic-tester '🧠 round 1 · in 2 · cache 334K · out 0'
-	rigRow feed 2026-10-13T02:00:05Z "$rigS1" magic-coordinator member magic-coordinator '✉️ to *magic-tester*: please run the named tests once more against live and say exactly which ones you ran, by name'
-	rigRow feed 2026-10-13T02:00:40Z "$rigR2" magic-tester member magic-tester '💻 run the named tests — execute job 7 · 31 s'
-	rigRow feed 2026-10-13T02:10:00Z "$rigS1" magic-coordinator member magic-coordinator '⏳ wait going idle'
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigS1"
-{ rigRow source "$rigS1" magic-coordinator transcript /rig/audit/session-s1.log ; rigRow feed 2026-10-13T02:10:00Z "$rigS1" magic-coordinator member magic-coordinator '⏳ wait going idle' ; } > "$rigF/rows.--manager-session-transcript-read --session-id $rigS1 --run"
-{ rigRow source "$rigR2" magic-tester transcript /rig/audit/session-r2.log ; rigFeedR2 40 ; } > "$rigF/rows.--manager-session-transcript-read --session-id $rigR2 --run"
-{ rigRow source "$rigR2" magic-tester transcript /rig/audit/session-r2.log ; rigFeedR2 42 ; } > "$rigF/more.rows"
+	rigRow source "$rigSessionOne" magic-coordinator transcript /rig/audit/session-s1.log
+	rigRow source "$rigRunTwo" magic-tester transcript /rig/audit/session-r2.log
+	rigRow source "$rigRunThree" keeper-myx session-log "/rig/sessions/$rigRunThree/session.log"
+	rigRowLogThree
+	rigRow feed 2026-10-12T16:57:10Z "$rigSessionOne" magic-coordinator member magic-coordinator '🚀 start · claude-opus-5'
+	rigRow feed 2026-10-12T17:05:30Z "$rigRunTwo" magic-tester member magic-tester '🧠 round 1 · in 2 · cache 334K · out 0'
+	rigRow feed 2026-10-13T02:00:05Z "$rigSessionOne" magic-coordinator member magic-coordinator '✉️ to *magic-tester*: please run the named tests once more against live and say exactly which ones you ran, by name'
+	rigRow feed 2026-10-13T02:00:40Z "$rigRunTwo" magic-tester member magic-tester '💻 run the named tests — execute job 7 · 31 s'
+	rigRow feed 2026-10-13T02:10:00Z "$rigSessionOne" magic-coordinator member magic-coordinator '⏳ wait going idle'
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne"
+{ rigRow source "$rigSessionOne" magic-coordinator transcript /rig/audit/session-s1.log ; rigRow feed 2026-10-13T02:10:00Z "$rigSessionOne" magic-coordinator member magic-coordinator '⏳ wait going idle' ; } > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne --run"
+{ rigRow source "$rigRunTwo" magic-tester transcript /rig/audit/session-r2.log ; rigRowFeedTwo 40 ; } > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigRunTwo --run"
+{ rigRow source "$rigRunTwo" magic-tester transcript /rig/audit/session-r2.log ; rigRowFeedTwo 42 ; } > "$rigFixtureDir/more.rows"
 {
-	rigRow source "$rigR2" magic-tester session-log "/rig/sessions/$rigR2/session.log"
-	rigNumber=1 ; while [ "$rigNumber" -le 30 ] ; do rigRow log "$rigR2" magic-tester "$( printf '  -> tool: log line %02d' "$rigNumber" )" ; rigNumber=$(( rigNumber + 1 )) ; done
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigR2 --run --log"
-{ rigRow source "$rigR3" keeper-myx session-log "/rig/sessions/$rigR3/session.log" ; rigLogR3 ; } > "$rigF/rows.--manager-session-transcript-read --session-id $rigR3 --run"
+	rigRow source "$rigRunTwo" magic-tester session-log "/rig/sessions/$rigRunTwo/session.log"
+	rigNumber=1 ; while [ "$rigNumber" -le 30 ] ; do rigRow log "$rigRunTwo" magic-tester "$( printf '  -> tool: log line %02d' "$rigNumber" )" ; rigNumber=$(( rigNumber + 1 )) ; done
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigRunTwo --run --log"
+{ rigRow source "$rigRunThree" keeper-myx session-log "/rig/sessions/$rigRunThree/session.log" ; rigRowLogThree ; } > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigRunThree --run"
 {
-	rigRow source "$rigS1" magic-coordinator session-log /rig/s1.log ; rigRow source "$rigR2" magic-tester session-log /rig/r2.log ; rigRow source "$rigR3" keeper-myx none -
-	rigRow log "$rigS1" magic-coordinator 'coordinator log 1' ; rigRow log "$rigS1" magic-coordinator 'coordinator log 2' ; rigRow log "$rigR2" magic-tester 'tester log 1'
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigS1 --log"
-{ rigRow source "$rigS2" magic-devops none - ; } > "$rigF/rows.--manager-session-transcript-read --session-id $rigS2"
+	rigRow source "$rigSessionOne" magic-coordinator session-log /rig/s1.log ; rigRow source "$rigRunTwo" magic-tester session-log /rig/r2.log ; rigRow source "$rigRunThree" keeper-myx none -
+	rigRow log "$rigSessionOne" magic-coordinator 'coordinator log 1' ; rigRow log "$rigSessionOne" magic-coordinator 'coordinator log 2' ; rigRow log "$rigRunTwo" magic-tester 'tester log 1'
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne --log"
+{ rigRow source "$rigSessionTwo" magic-devops none - ; } > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionTwo"
 ## a fresh rig for one case: a copy of the fixtures, no call noted yet
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -146,14 +146,14 @@ get lKey
 show sl
 RIGSCRIPT
 rigAssert "nothing of one session is read until one is selected"     "[$( rigVal before.reading )]" "[]"
-rigAssert "selecting it reads its facts, as a call of its own, and l, the key of the log, changes nothing: a session has no log of its own, the Transcript of each of its agents has" "$( rigVal asked.reading ) $( rigVal lKey.reading ) $( rigVal s.viewMode ) $( rigVal lKey.viewMode )" "view:magic-team/activity/active-sessions|record:$rigS1  summary summary"
-rigAssert "by its id, once; no line of its log is read"               "$( rigCalled "--manager-session-read --session-id $rigS1" ) $( rigCalled "--manager-session-transcript-read --session-id $rigS1" ) $( rigCalls )" "1 0 2"
+rigAssert "selecting it reads its facts, as a call of its own, and l, the key of the log, changes nothing: a session has no log of its own, the Transcript of each of its agents has" "$( rigVal asked.reading ) $( rigVal lKey.reading ) $( rigVal s.viewMode ) $( rigVal lKey.viewMode )" "view:magic-team/activity/active-sessions|record:$rigSessionOne  summary summary"
+rigAssert "by its id, once; no line of its log is read"               "$( rigCalled "--manager-session-read --session-id $rigSessionOne" ) $( rigCalled "--manager-session-transcript-read --session-id $rigSessionOne" ) $( rigCalls )" "1 0 2"
 rigAssert "the summary shows its name, its state, the line of its control thread, of which these rows say nothing, and when it started" "[$( rigPane s 3 )][$( rigPane s 4 )][$( rigPane s 5 )][$( rigPane s 6 )]" "[ daily of Monday][  state    running][  control  -][  started  2026-10-12 16:57 +0000 (9h ago)]"
 rigAssert "the tokens the session has eaten so far, summed by its read, and how many runs are not counted in them" "[$( rigPane s 7 )][$( rigPane s 8 )]" \
 	"[  tokens   in 2K, cache read 56.2M, cache write 853K, out 127K, so far, 1 run not][           counted]"
 rigAssert "its dispatch: by whom, the routine and the item" "[$( rigPane s 9 )][$( rigPane s 10 )]" \
 	"[  founded  by magic-coordinator, routine magic-coordinator.daily.routine.md, item][           dispatch-20261012T165700Z-daily-1]"
-rigAssert "its id is in the pane, and no thread of Slack: they tell nobody anything here" "$( rigPaneHolds s "$rigS1" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | grep -c -e 'C0TRK' -e 'C0RIG:1791000000.000100,' )" "1 0"
+rigAssert "its id is in the pane, and no thread of Slack: they tell nobody anything here" "$( rigPaneHolds s "$rigSessionOne" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | grep -c -e 'C0TRK' -e 'C0RIG:1791000000.000100,' )" "1 0"
 rigAssert "its agents as a table under a heading: one row for each participant, with its state, since when or until when, the tokens of its store, its CLI and its model" "[$( rigPane s 12 )][$( rigPane s 13 | LC_ALL=C tr -s ' ' )][$( rigPane s 14 | LC_ALL=C tr -s ' ' )][$( rigPane s 15 | LC_ALL=C tr -s ' ' )][$( rigPane s 16 | LC_ALL=C tr -s ' ' )][$( rigPane s 18 | LC_ALL=C tr -s ' ' )]" \
 	"[ Agents][ MEMBER STATE SINCE TOKENS CLI MODEL][ magic-coordinator waiting 2026-10-12 16:57 +0000 4.6M claude claude-opus-5][ magic-tester tool 2026-10-12 17:05 +0000 43.1M claude claude-sonnet-5][ keeper-myx finished until 2026-10-12 18:00 9.5M copilot gpt-rig][ magic-developer finished until 2026-10-12 17:11 - - -]"
 rigAssert "under them what it was started for, its dispatch, whole, under a heading" "[$( rigPane s 21 )][$( rigPane s 22 )][$( rigPane s 23 )]" "[ Dispatch][ The daily of Monday:][ what moved, what is stuck.]"
@@ -162,7 +162,7 @@ rigAssert "the summary holds no line of a log, and its title names no mode: it h
 echo "-- an agent selected: its status, what it waits on, its model and tokens; its Transcript: its own lines only --"
 rigCase agent
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionOne
 turn 1
 wait sessions 30
 keys DOWN
@@ -173,7 +173,7 @@ keys DOWN
 wait view 30
 get a
 show a
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn
 keys DOWN DOWN
 wait view 30
@@ -182,13 +182,13 @@ wait feed 30
 get al
 show al
 RIGSCRIPT
-rigAssert "the founder's own run is read with --run, since its id is its session's; its lines are not read, the log is its Transcript's" "$( rigVal f.selected ) $( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-transcript-read --session-id $rigS1 --run" )" "$rigS1 1 0"
+rigAssert "the founder's own run is read with --run, since its id is its session's; its lines are not read, the log is its Transcript's" "$( rigVal f.selected ) $( rigCalled "--manager-session-read --session-id $rigSessionOne --run" ) $( rigCalled "--manager-session-transcript-read --session-id $rigSessionOne --run" )" "$rigSessionOne 1 0"
 rigAssert "the founder: what it waits on, and its open asks" "[$( rigPane f 7 )][$( rigPane f 8 )]" "[  waits on   slack:C0RIG:1791000000.000100:conversation for 20m][  asks       2 open: q1, q2]"
 rigAssert "its model, its token counts and its last milestone" "[$( rigPane f 9 )][$( rigPane f 10 )][$( rigPane f 11 )]" "[  model      claude-opus-5, cli claude][  tokens     in 1K, cache read 4.2M, cache write 310K, out 52K][  last       wait going idle, 20m ago]"
-rigAssert "the tester is read by its own id, with --run, once: a second look takes the answer already given" "$( rigVal a.selected ) $( rigCalled "--manager-session-read --session-id $rigR2 --run" )" "$rigR2 1"
+rigAssert "the tester is read by its own id, with --run, once: a second look takes the answer already given" "$( rigVal a.selected ) $( rigCalled "--manager-session-read --session-id $rigRunTwo --run" )" "$rigRunTwo 1"
 rigAssert "its status" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )]" "[  state      tool][  status     spawn-started][  process    running][  started    2026-10-12 17:05 +0000 (9h ago)]"
 rigAssert "its model and token counts, shortened for the eye" "[$( rigPane a 7 )][$( rigPane a 8 )][$( rigPane a 9 )]" "[  model      claude-sonnet-5, cli claude][  tokens     in 414, cache read 42.8M, cache write 308K, out 0][  last       tool call, 1m ago]"
-rigAssert "l, at its Transcript, shows its log, whose head line says where its lines come from" "$( rigVal al.viewMode ) [$( rigPane al 2 )] [$( rigPane al 3 )] $( rigCalled "--manager-session-transcript-read --session-id $rigR2 --run" )" "log [ Transcript [log] [wrap]] [ lines     the feed, from its transcript] 1"
+rigAssert "l, at its Transcript, shows its log, whose head line says where its lines come from" "$( rigVal al.viewMode ) [$( rigPane al 2 )] [$( rigPane al 3 )] $( rigCalled "--manager-session-transcript-read --session-id $rigRunTwo --run" )" "log [ Transcript [log] [wrap]] [ lines     the feed, from its transcript] 1"
 rigAssert "its own entries only, each under its head, the newest in view at the end" "[$( rigPane al 4 )][$( rigPane al 37 )][$( rigPane al 38 )] $( rigVal al.viewLines ) $( rigVal al.viewTop ) $( rigVal al.follow )" \
 	"[          💻 step 23 of the tester — execute job 23 · 1 s][ 02:00:40 magic-tester:][          💻 step 40 of the tester — execute job 40 · 1 s] 81 46 yes"
 rigAssert "no line of another member of the session"                 "$( rigPaneHolds al 'magic-coordinator' ) $( rigPaneHolds al 'wait going idle' )" "0 0"
@@ -197,7 +197,7 @@ echo "-- moving the selection replaces the pane; a run with no transcript; a run
 rigCase move
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn 1
 keys DOWN DOWN
 wait view 30
@@ -206,7 +206,7 @@ keys DOWN
 get asked
 show early
 wait view 30
-at @activity active-sessions $rigS1 $rigR3
+at @activity active-sessions $rigSessionOne $rigRunThree
 turn
 keys DOWN DOWN
 wait view 30
@@ -216,7 +216,7 @@ show k
 keys b
 turn
 show ks
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionOne
 turn
 keys DOWN DOWN DOWN DOWN
 turn 3
@@ -235,7 +235,7 @@ rigCase late
 echo "sleep 2" > "$MANAGER_SCREEN_RIG/mode.--manager-session-transcript-read"
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn 1
 keys DOWN DOWN
 advance 1
@@ -254,13 +254,13 @@ echo "-- new lines come into view at the end; a pane that was scrolled up stays 
 rigCase follow
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn 1
 keys DOWN DOWN
 wait view 30
 wait feed 30
 get a
-copy $rigTmp/follow/more.rows $rigTmp/follow/rows.--manager-session-transcript-read --session-id $rigR2 --run
+copy $rigTmp/follow/more.rows $rigTmp/follow/rows.--manager-session-transcript-read --session-id $rigRunTwo --run
 advance 11
 wait feed 30
 get b
@@ -276,14 +276,14 @@ rigAssert "with the focus on the pane, Up three times scrolls it up, and it foll
 rigCase stay
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn 1
 keys DOWN DOWN
 wait view 30
 wait feed 30
 keys TAB UP UP UP
 get up
-copy $rigTmp/stay/more.rows $rigTmp/stay/rows.--manager-session-transcript-read --session-id $rigR2 --run
+copy $rigTmp/stay/more.rows $rigTmp/stay/rows.--manager-session-transcript-read --session-id $rigRunTwo --run
 advance 11
 wait feed 30
 get b
@@ -301,7 +301,7 @@ echo "-- g switches the left pane to the raw log, and l back to the log --"
 rigCase log
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn 1
 keys DOWN DOWN
 wait view 30
@@ -322,7 +322,7 @@ keys UP
 get other
 wait feed 30
 RIGSCRIPT
-rigAssert "g on a Transcript takes the feed away at once, and asks for the raw log of that run, each time it is pressed for it" "$( rigVal pressed.rawLog ) $( rigVal pressed.viewLines ) $( rigPaneHolds pressed 'step' ) $( rigVal pressed.reading | LC_ALL=C tr ',' '\n' | grep -c '^feed:' ) $( rigCalled "--manager-session-transcript-read --session-id $rigR2 --run --log" )" "yes 0 0 1 2"
+rigAssert "g on a Transcript takes the feed away at once, and asks for the raw log of that run, each time it is pressed for it" "$( rigVal pressed.rawLog ) $( rigVal pressed.viewLines ) $( rigPaneHolds pressed 'step' ) $( rigVal pressed.reading | LC_ALL=C tr ',' '\n' | grep -c '^feed:' ) $( rigCalled "--manager-session-transcript-read --session-id $rigRunTwo --run --log" )" "yes 0 0 1 2"
 rigAssert "the pane shows the end of the raw log, and says what it shows" "$( rigVal raw.viewLines ) $( rigVal raw.follow ) [$( rigPane raw 2 )][$( rigPane raw 3 )][$( rigPane raw 33 )]" "30 yes [ Transcript [raw] [wrap]][ lines     the raw log, its session log][   -> tool: log line 30]"
 rigAssert "l shows the feed again"                                   "$( rigVal back.rawLog ) [$( rigPane back 3 )][$( rigPane back 38 )]" "no [ lines     the feed, from its transcript][          💻 step 40 of the tester — execute job 40 · 1 s]"
 rigAssert "the raw log is the choice of the user for the run of the screen: another item of the folder, which has no log, leaves it so" "$( rigVal other.selected ) $( rigVal other.rawLog )" "checklist.md yes"
@@ -335,7 +335,7 @@ keys DOWN g
 turn
 get s
 RIGSCRIPT
-rigAssert "g on a session or on an agent of it changes nothing: a raw log is a Transcript's" "$( rigVal s.selected ) $( rigVal s.rawLog ) $( rigVal s.viewMode )" "$rigS1 no summary"
+rigAssert "g on a session or on an agent of it changes nothing: a raw log is a Transcript's" "$( rigVal s.selected ) $( rigVal s.rawLog ) $( rigVal s.viewMode )" "$rigSessionOne no summary"
 
 echo "-- the left pane names the keys of the selected item --"
 rigCase keys
@@ -363,16 +363,16 @@ keys DOWN
 wait view 30
 get lone
 show lone
-at @activity closed-sessions $rigS2 $rigS2
+at @activity closed-sessions $rigSessionTwo $rigSessionTwo
 turn
 keys DOWN DOWN l
 wait feed 30
 show loneLog
 RIGSCRIPT
-rigAssert "a running session is selected: the pane names the key that acts on it, kill; the keys of the modes stand in the status line alone" "$( rigVal session.selected ) [$( rigKeysNamed sessionKeys )]" "$rigS1 [keys: k kill]"
+rigAssert "a running session is selected: the pane names the key that acts on it, kill; the keys of the modes stand in the status line alone" "$( rigVal session.selected ) [$( rigKeysNamed sessionKeys )]" "$rigSessionOne [keys: k kill]"
 rigAssert "and the same with another handler in the place of the kill" "[$( rigKeysNamed builtKeys )]" "[keys: k kill]"
 rigAssert "Launchpad has neither"                               "$( rigVal launch.selected ) [$( rigVal launchKeys )]" "launch []"
-rigAssert "a session a client founded says that its founder left no record, and the Transcript of its agent that it has no lines" "$( rigVal lone.selected ) $( rigPaneHolds lone 'founded  by a client, whose founder left no record' ) $( rigPaneHolds loneLog 'lines     none: this run has neither a transcript nor a session log' )" "$rigS2 1 1"
+rigAssert "a session a client founded says that its founder left no record, and the Transcript of its agent that it has no lines" "$( rigVal lone.selected ) $( rigPaneHolds lone 'founded  by a client, whose founder left no record' ) $( rigPaneHolds loneLog 'lines     none: this run has neither a transcript nor a session log' )" "$rigSessionTwo 1 1"
 rigAssert "a finished session shows the total of the tokens it has eaten" "$( rigPaneHolds lone 'tokens   in 90, cache read 0, cache write 0, out 10, total' )" "1"
 
 echo "-- a small pane: the head of a log is the line about its lines, and the summary scrolls --"
@@ -380,7 +380,7 @@ rigCase small
 rigSize="120 16"
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn 1
 keys DOWN DOWN
 wait view 30
@@ -408,7 +408,7 @@ at @activity active-sessions
 turn 1
 wait sessions 30
 get up
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionOne
 turn
 keys DOWN
 get moved
@@ -426,15 +426,15 @@ wait view 30
 wait feed 30
 RIGSCRIPT
 rigAssert "a row with nothing to read of it needs no rest"           "$( rigVal up.selected ) $( rigVal up.restLeft ) $( rigVal up.keyWait )" ".. 0.00 0.200"
-rigAssert "the selection comes onto an agent: nothing of it is read yet, a quarter of a second is left" "$( rigVal moved.selected ) [$( rigVal moved.reading )] $( rigVal moved.restLeft )" "$rigS1 [] 0.25"
+rigAssert "the selection comes onto an agent: nothing of it is read yet, a quarter of a second is left" "$( rigVal moved.selected ) [$( rigVal moved.reading )] $( rigVal moved.restLeft )" "$rigSessionOne [] 0.25"
 rigAssert "after a fifth of a second still nothing, and the screen waits for a key no longer than the rest lasts" "[$( rigVal early.reading )] $( rigVal early.restLeft ) $( rigVal early.keyWait )" "[] 0.05 0.055"
-rigAssert "the selection moves on before the rest is over: the next item rests from then" "$( rigVal passed.selected ) [$( rigVal passed.reading )] $( rigVal passed.restLeft )" "$rigR2 [] 0.05"
-rigAssert "once it has rested, its facts are read"                   "$( rigVal rested.reading ) $( rigVal rested.restLeft ) $( rigVal rested.keyWait )" "view:magic-team/activity/active-sessions/$rigS1|record:$rigR2 0.00 0.125"
-rigAssert "the agent the selection ran over was never read"          "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-read --session-id $rigR2 --run" )" "0 1"
+rigAssert "the selection moves on before the rest is over: the next item rests from then" "$( rigVal passed.selected ) [$( rigVal passed.reading )] $( rigVal passed.restLeft )" "$rigRunTwo [] 0.05"
+rigAssert "once it has rested, its facts are read"                   "$( rigVal rested.reading ) $( rigVal rested.restLeft ) $( rigVal rested.keyWait )" "view:magic-team/activity/active-sessions/$rigSessionOne|record:$rigRunTwo 0.00 0.125"
+rigAssert "the agent the selection ran over was never read"          "$( rigCalled "--manager-session-read --session-id $rigSessionOne --run" ) $( rigCalled "--manager-session-read --session-id $rigRunTwo --run" )" "0 1"
 rigCase fro
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionOne
 turn 1
 wait sessions 30
 keys DOWN DOWN DOWN UP DOWN UP DOWN UP
@@ -446,15 +446,15 @@ turn
 get again
 wait view 30
 RIGSCRIPT
-rigAssert "a selection that goes to and fro between two agents starts nothing while it moves" "$( rigVal back.selected ) [$( rigVal back.reading )] $( rigVal back.restLeft )" "$rigR2 [] 0.05"
-rigAssert "where it comes to rest, that item is read"                "$( rigVal again.reading )" "view:magic-team/activity/active-sessions/$rigS1|record:$rigR2"
-rigAssert "that one alone, once, for all those keys"                 "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-read --session-id $rigR2 --run" ) $( rigCalled "--manager-session-read --session-id $rigR3 --run" ) $( rigCalls )" "0 1 0 2"
+rigAssert "a selection that goes to and fro between two agents starts nothing while it moves" "$( rigVal back.selected ) [$( rigVal back.reading )] $( rigVal back.restLeft )" "$rigRunTwo [] 0.05"
+rigAssert "where it comes to rest, that item is read"                "$( rigVal again.reading )" "view:magic-team/activity/active-sessions/$rigSessionOne|record:$rigRunTwo"
+rigAssert "that one alone, once, for all those keys"                 "$( rigCalled "--manager-session-read --session-id $rigSessionOne --run" ) $( rigCalled "--manager-session-read --session-id $rigRunTwo --run" ) $( rigCalled "--manager-session-read --session-id $rigRunThree --run" ) $( rigCalls )" "0 1 0 2"
 
 echo "-- an item selected again takes the answer it already gave within the period --"
 rigCase again
 rigScript <<RIGSCRIPT
 mode log
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn 1
 keys DOWN DOWN
 wait view 30
@@ -478,20 +478,16 @@ RIGSCRIPT
 rigAssert "a Transcript is selected and read, then the folder after it"  "$( rigVal first.selected ) $( rigVal first.viewLines ) $( rigVal away.selected )" "transcript 3 permissions"
 rigAssert "the first is selected again, within the period of its read: its pane is new and empty" "$( rigVal back.selected ) $( rigVal back.viewLines )" "transcript 0"
 rigAssert "it is read again at once, and shows its lines"            "$( rigVal read.viewLines ) $( rigPaneHolds r 'wait going idle' ) $( rigPaneHolds r 'lines     the feed, from its transcript' )" "3 1 1"
-rigAssert "each read was asked once: the shared answer fills the pane again, and no more while it stays selected inside the period" "$( rigCalled "--manager-session-read --session-id $rigS1 --run" ) $( rigCalled "--manager-session-transcript-read --session-id $rigS1 --run" ) [$( rigVal later.reading )]" "1 1 []"
+rigAssert "each read was asked once: the shared answer fills the pane again, and no more while it stays selected inside the period" "$( rigCalled "--manager-session-read --session-id $rigSessionOne --run" ) $( rigCalled "--manager-session-transcript-read --session-id $rigSessionOne --run" ) [$( rigVal later.reading )]" "1 1 []"
 
 echo "-- a wider session row and a control row change nothing else the pane shows --"
 ## the wider forms: three more fields on each `session` row, and one `control` row after each `dispatch` row
 rigWideDrawn(){ ## the case, "wide" for the wider rows -- what the screen draws of a session selected, then of an agent of it, then of a session with no record of its founder
-	rigCase "$1"
 	local widenFile
+	rigCase "$1"
 	for widenFile in "$MANAGER_SCREEN_RIG/rows" "$MANAGER_SCREEN_RIG"/rows.--manager-session-read* ; do
 		[ "${2:-}" = "wide" ] && [ -f "$widenFile" ] || continue
-		LC_ALL=C awk -F'\t' '
-			$1 == "session" { storedFields = ( $4 == "running" ? "running\t2026-10-12_16:58_+0000\talive" : "finished\t2026-10-11_14:51_+0000\tnone" ) ; print $0 "\t" storedFields ; sessionId = $2 ; next ; }
-			{ print ; }
-			$1 == "dispatch" { print "control\t" sessionId "\t" storedFields "\t" ( storedFields ~ /alive$/ ? "4242" : "-" ) ; }
-		' "$widenFile" > "$widenFile.wide" && mv -f "$widenFile.wide" "$widenFile"
+		LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenPaneWiden.awk" "$widenFile" > "$widenFile.wide" && mv -f "$widenFile.wide" "$widenFile"
 	done
 	rigScript <<RIGSCRIPT
 at @activity active-sessions

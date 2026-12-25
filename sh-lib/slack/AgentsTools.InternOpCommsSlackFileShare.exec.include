@@ -97,7 +97,6 @@ case "$1" in
 			shareResolved="$( AgentsToolsCommsResolveTargetAddress "$shareTarget" "$memberName" )" || shareResolveRc=$?
 			case "$shareResolveRc" in
 				0)
-					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
 					AgentsToolsCommsResolveTargetField shareChannel "$shareResolved" CHANNEL
 					AgentsToolsCommsResolveTargetField shareThreadTs "$shareResolved" THREAD_TS
 				;;
@@ -225,10 +224,8 @@ case "$1" in
 				set +e ; return 1
 			fi
 			## ---- step 3 of 3: complete the upload into the conversation ----
-			local shareTitleForJson="$shareFilename"
-			[ -z "$shareTitle" ] || shareTitleForJson="$shareTitle"
 			local shareEscapedTitle=""
-			shareEscapedTitle="$( printf '%s' "$shareTitleForJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+			shareEscapedTitle="$( printf '%s' "$shareFilename" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 			local shareStep3Args=( "$memberName" --api files.completeUploadExternal --form "files=[{\"id\":\"$shareFileId\",\"title\":\"$shareEscapedTitle\"}]" --form "channel_id=$shareConversation" )
 			[ -z "$shareParentTs" ] || shareStep3Args+=( --form "thread_ts=$shareParentTs" )
 			[ "$shareAsBot" = "false" ] || shareStep3Args+=( --identity bot )

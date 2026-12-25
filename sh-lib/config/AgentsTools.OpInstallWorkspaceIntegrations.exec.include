@@ -4,7 +4,8 @@
 ## AgentsTools.OpInstallWorkspaceIntegrations.exec.include -- the operation `--install-workspace-integrations`, sourced by AgentsTools.Install.decl.include with the operation's arguments.
 		shift
 
-		local scope workspaceArg
+		local scope workspaceArg workspace integrationsPart ownsReport="false" ownsPrescan="false" installStatus=0 scanMemberNames scanMemberSources scanDiscoveryTrusted scanDiscoveryError
+		local claudeDir settingsFile allowSettingsTmp allowRetiredEntries
 		while [ "$#" -gt 0 ] ; do
 			case "$1" in
 				## accepted and ignored: the step narration it used to drop is gone
@@ -32,7 +33,7 @@
 			esac
 		done
 
-		local workspace="${workspaceArg:-$MMDAPP}"
+		workspace="${workspaceArg:-$MMDAPP}"
 		if [ ! -d "$workspace" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: workspace not found: $workspace" >&2
 			set +e ; return 1
@@ -45,19 +46,16 @@
 		## and the member links, which write the member registry. `after-indices` is what reads
 		## them: the trust, the permissions, the settings and the copilot access. Run by itself
 		## it is both, as it always was.
-		local integrationsPart="${makeInstallPart:-}"
+		integrationsPart="${makeInstallPart:-}"
 		if [ "$integrationsPart" != "after-indices" ] ; then
-						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-vscode-integrations --workspace "$workspace" || { set +e ; return 1 ; }
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-vscode-integrations --workspace "$workspace" || { set +e ; return 1 ; }
 
-			local ownsReport="false"
 			if [ -z "$MDSC_SKILLSET_REPORT" ] ; then
 				MDSC_SKILLSET_REPORT="$MMDAPP/.local/temp/magic-skillset-report.$$"
 				mkdir -p "$MMDAPP/.local/temp" && : > "$MDSC_SKILLSET_REPORT" || { set +e ; return 1 ; }
 				export MDSC_SKILLSET_REPORT ; ownsReport="true"
 			fi
-			local ownsPrescan="false" installStatus=0
 			if [ -z "$MDSC_SKILLSET_PRESCAN" ] ; then
-				local scanMemberNames scanMemberSources scanDiscoveryTrusted scanDiscoveryError
 				AgentsToolsInstall "$workspace" "false" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team"
 				export MDSC_SKILLSET_MEMBERNAMES="$scanMemberNames"
 				export MDSC_SKILLSET_MEMBERSOURCES="$scanMemberSources"
@@ -66,9 +64,9 @@
 				export MDSC_SKILLSET_PRESCAN="1" ; ownsPrescan="true"
 			fi
 			if [ -n "$scope" ] ; then
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope "$scope" --workspace "$workspace" || installStatus=1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope "$scope" --workspace "$workspace" || installStatus=1
 			else
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope user-home --workspace "$workspace" || installStatus=1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope user-home --workspace "$workspace" || installStatus=1
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-symlinks --scope workspace --workspace "$workspace" || installStatus=1
 			fi
 			type AgentsToolsDutyNoteInstall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.DutyNoteInstall.decl.include"
@@ -82,7 +80,7 @@
 				unset MDSC_SKILLSET_PRESCAN MDSC_SKILLSET_MEMBERNAMES MDSC_SKILLSET_MEMBERSOURCES MDSC_SKILLSET_DISCOVERY_TRUSTED MDSC_SKILLSET_DISCOVERY_ERROR
 			fi
 			if [ "$ownsReport" = "true" ] ; then
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-report-render
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-skillset-report-render
 				rm -f "$MDSC_SKILLSET_REPORT" ; unset MDSC_SKILLSET_REPORT
 			fi
 			[ "$installStatus" = "0" ] || { set +e ; return 1 ; }
@@ -90,21 +88,20 @@
 		[ "$integrationsPart" != "before-indices" ] || return 0
 
 		## must follow --install-vscode-integrations, which creates $HOME/.claude.json when missing
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-claude-workspace-trust --workspace "$workspace" || { set +e ; return 1 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-claude-workspace-trust --workspace "$workspace" || { set +e ; return 1 ; }
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-claude-permissions --workspace "$workspace" || { set +e ; return 1 ; }
 
-		local claudeDir="$workspace/.claude"
+		claudeDir="$workspace/.claude"
 		mkdir -p "$claudeDir" || { echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: cannot create $claudeDir" >&2 ; set +e ; return 1 ; }
-		local settingsFile="$claudeDir/settings.json"
+		settingsFile="$claudeDir/settings.json"
 		if [ ! -f "$settingsFile" ] ; then
 			printf '{}\n' > "$settingsFile" || { echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: cannot create $settingsFile" >&2 ; set +e ; return 1 ; }
 		fi
-		local allowSettingsTmp="$settingsFile.tmp.$$"
+		allowSettingsTmp="$settingsFile.tmp.$$"
 		## No allow grant is added any more -- the PreToolUse hooks decide every call --
 		## so this merge only drops the Read entries earlier runs added, each on an exact
 		## match (AgentsToolsClientToolPolicyRetiredAllowEntries).
 		type AgentsToolsClientToolPolicy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.decl.include"
-		local allowRetiredEntries
 		allowRetiredEntries="$( AgentsToolsClientToolPolicyRetiredAllowEntries "$workspace" )" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: the allow entries earlier installs wrote could not be named, so $settingsFile is left untouched" >&2
 			set +e ; return 1
@@ -143,14 +140,14 @@
 		## and their settings entries come from the policy as it stands now. The hook index is the mark,
 		## written only by --install-workspace-restrictions.
 		if [ -f "$workspace/.local/agents/harness.hooks.index" ] ; then
-						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-workspace-restrictions --workspace "$workspace" || { set +e ; return 1 ; }
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-workspace-restrictions --workspace "$workspace" || { set +e ; return 1 ; }
 		fi
 
 		## Prepare the copilot launch fragment from the same single access-root
 		## source, so a workspace set up here has copilot's --add-dir access
 		## ready for the generated console -- installer prepares it, launcher
 		## uses it. Copilot only; harmless where copilot is never run.
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-copilot-access-fragment --workspace "$workspace" || { set +e ; return 1 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-copilot-access-fragment --workspace "$workspace" || { set +e ; return 1 ; }
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-copilot-agent-files || { set +e ; return 1 ; }
 
 		echo "✅ workspace integrations installed" >&2

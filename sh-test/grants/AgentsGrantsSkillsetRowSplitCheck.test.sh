@@ -116,17 +116,7 @@ rigOwnSkillset(){ ## index, workspace
 	awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $6 ~ /:skillset$/ { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
 }
 rigSeat(){ ## index, verb, glob
-	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
-		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { memberSet[$1] = 1 ; }
-		$2 == seatVerb && $3 == seatGlob { heldCount[$1]++ ; }
-		END {
-			allCount = 0 ; for ( memberId in memberSet ) allCount++
-			if ( allCount == 0 ) { print "no-member" ; exit ; }
-			seatedCount = 0
-			for ( memberId in memberSet ) if ( ( memberId in heldCount ) && heldCount[memberId] == 1 ) seatedCount++
-			if ( seatedCount == allCount ) { print "all-one" ; exit ; }
-			printf "%d/%d\n", seatedCount, allCount
-		}' "$1"
+	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" -f "$rigPackage/sh-test/grants/AgentsGrantsRowSeat.awk" "$1"
 }
 
 rigRun "$rigWsA" --make-agents-indices

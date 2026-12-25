@@ -24,7 +24,7 @@ case "$1" in
 		local emitLabel="magic-bootstrap"
 		local taskLocalPath="" taskFromStdin="false" remoteWorkspace=""
 		local payloadNames=() payloadPaths=()
-		local emitPair emitRelativeName emitLocalPath emitSegment emitSegmentRest
+		local emitPair emitRelativeName emitLocalPath emitSegment emitSegmentRest emitIndex emitBlockTag emitBodyFile emitCount taskStagedName="bootstrap-task.sh" taskFromStdinBody
 
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -54,13 +54,13 @@ case "$1" in
 					## gate, so '..', a leading '/' and a leading '-' are all refused here rather
 					## than reaching a mkdir on the target host.
 					emitSegmentRest="$emitRelativeName"
+					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 					while [ -n "$emitSegmentRest" ] ; do
 						emitSegment="${emitSegmentRest%%/*}"
 						case "$emitSegmentRest" in
 							*/*) emitSegmentRest="${emitSegmentRest#*/}" ;;
 							*) emitSegmentRest="" ;;
 						esac
-						type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 						AgentsToolsBareName "$emitSegment" "<relative-name> segment" remote-bootstrap-emit || { set +e ; return 1 ; }
 					done
 					if [ ! -e "$emitLocalPath" ] ; then
@@ -127,12 +127,10 @@ case "$1" in
 
 		## The task joins the payload list as its own last entry, so one emit loop
 		## below covers both and the task needs no second spelling of the same block.
-		local taskStagedName="bootstrap-task.sh"
 		if [ "$taskFromStdin" = "true" ] ; then
 			## stdin is read into a variable rather than staged as a file: this
 			## operation writes nothing to disk, so it has nothing to clean up and
 			## never installs an EXIT trap that would replace its caller's.
-			local taskFromStdinBody
 			taskFromStdinBody="$( cat )"
 			## Measured, never refused. This op is not told who called it, so the
 			## acting member is left empty rather than guessed.
@@ -144,7 +142,6 @@ case "$1" in
 			fi
 		fi
 
-		local emitIndex emitBlockTag emitBodyFile emitCount
 		emitCount="${#payloadNames[@]}"
 
 		printf '%s\n' \

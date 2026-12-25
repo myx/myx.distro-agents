@@ -29,11 +29,10 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" ] || rigRefuse "the fake curl fixture is missing from the package"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
-. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPendingReplyLateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap '[ -n "${RIG_KEEP:-}" ] || rm -rf -- "$rigTmp"' EXIT
-rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data" rigAs="$rigMember" rigOrigin="$MDLT_ORIGIN"
+rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/pending" "$rigTmp/bin" "$rigData" || rigRefuse "could not create the rig"
 ## The members these calls name, in a skillset root of the rig's own.
 for rigNeed in "$rigMember" magic-coordinator magic-team ; do
@@ -122,24 +121,24 @@ echo "-- the item the questions belong to, written by the board's own writer --"
 rigOwnerBoardWrite running "$rigItem.md" -- '---\ntype: task\nowner: rig\n---\n\nrig item\n' || rigRefuse "the board item could not be written"
 
 echo "-- a question asked inside its thread, then withdrawn: its note says nothing waits, and an answer is welcome --"
-rigRootA="1700000100.000100" rigAskA="1700000100.000200"
-rigThread "$rigRootA" ',{"ts":"1700000100.000200","user":"URIGSELF1","text":"RIG-ASK-A","thread_ts":"1700000100.000100"}'
-rigIdA="$( rigAsk "$rigRootA" "$rigAskA" --item "$rigItem" --session-id rig-asker-run )"
-[ -n "$rigIdA" ] && [ -f "$rigWs/.local/agents/pending/$rigIdA.md" ] || rigRefuse "the first question was not opened: $( head -2 "$rigTmp/open.err" )"
-rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigIdA" --reason "the rig went on by itself" --withdraw < /dev/null > "$rigTmp/withdraw.out" 2> "$rigTmp/withdraw.err" || :
-rigAssert "the question is withdrawn" "$( rigField "$rigIdA" status )" withdrawn
+rigRootFirst="1700000100.000100" rigAskFirst="1700000100.000200"
+rigThread "$rigRootFirst" ',{"ts":"1700000100.000200","user":"URIGSELF1","text":"RIG-ASK-A","thread_ts":"1700000100.000100"}'
+rigIdFirst="$( rigAsk "$rigRootFirst" "$rigAskFirst" --item "$rigItem" --session-id rig-asker-run )"
+[ -n "$rigIdFirst" ] && [ -f "$rigWs/.local/agents/pending/$rigIdFirst.md" ] || rigRefuse "the first question was not opened: $( head -2 "$rigTmp/open.err" )"
+rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigIdFirst" --reason "the rig went on by itself" --withdraw < /dev/null > "$rigTmp/withdraw.out" 2> "$rigTmp/withdraw.err" || :
+rigAssert "the question is withdrawn" "$( rigField "$rigIdFirst" status )" withdrawn
 rigAssert "the note in its thread says nothing waits on an answer" "$( rigPostHolding 'nothing waits on one' )" 1
 rigAssert "and that an answer or a criticism is still welcome and will be read" "$( rigPostHolding 'An answer or a criticism is still welcome here, and it will be read.' )" 1
 
 echo "-- a question closed with an answer, as the asker's own wait closes it --"
-rigRootB="1700000300.000100"
-rigThread "$rigRootB" ',{"ts":"1700000300.000200","user":"URIGOWNER","text":"yes, keep them","thread_ts":"1700000300.000100"}'
-rigIdB="$( rigAsk "$rigRootB" "$rigRootB" --item "$rigItem" --session-id rig-asker-run )"
-[ -n "$rigIdB" ] && [ -f "$rigWs/.local/agents/pending/$rigIdB.md" ] || rigRefuse "the second question was not opened: $( head -2 "$rigTmp/open.err" )"
-rigEnv bash "$rigTool" --intern-op-pending-reply-close "$rigIdB" --if-open --status reply-received --verdict "yes, keep them" --answered-by URIGOWNER --answer-ts 1700000300.000200 --context rig \
+rigRootSecond="1700000300.000100"
+rigThread "$rigRootSecond" ',{"ts":"1700000300.000200","user":"URIGOWNER","text":"yes, keep them","thread_ts":"1700000300.000100"}'
+rigIdSecond="$( rigAsk "$rigRootSecond" "$rigRootSecond" --item "$rigItem" --session-id rig-asker-run )"
+[ -n "$rigIdSecond" ] && [ -f "$rigWs/.local/agents/pending/$rigIdSecond.md" ] || rigRefuse "the second question was not opened: $( head -2 "$rigTmp/open.err" )"
+rigEnv bash "$rigTool" --intern-op-pending-reply-close "$rigIdSecond" --if-open --status reply-received --verdict "yes, keep them" --answered-by URIGOWNER --answer-ts 1700000300.000200 --context rig \
 	< /dev/null > "$rigTmp/close.out" 2> "$rigTmp/close.err" || :
-rigAssert "the question is closed with the answer" "$( rigField "$rigIdB" status ):$( rigField "$rigIdB" verdict )" "reply-received:yes, keep them"
-rigAssert "the close kept one row for each closed question" "$( [ -f "$rigWs/.local/agents/pending-late/$rigIdA" ] && [ -f "$rigWs/.local/agents/pending-late/$rigIdB" ] && printf yes || printf no )" yes
+rigAssert "the question is closed with the answer" "$( rigField "$rigIdSecond" status ):$( rigField "$rigIdSecond" verdict )" "reply-received:yes, keep them"
+rigAssert "the close kept one row for each closed question" "$( [ -f "$rigWs/.local/agents/pending-late/$rigIdFirst" ] && [ -f "$rigWs/.local/agents/pending-late/$rigIdSecond" ] && printf yes || printf no )" yes
 
 echo "-- a pass before any reply delivers nothing --"
 rigReadsBefore="$( rigReads )"
@@ -148,18 +147,18 @@ rigAssert "it read both threads and delivered nothing" "$( tail -1 "$rigTmp/pass
 rigAssert "the coordinator's inbox holds no note" "$( rigNotes '' )" 0
 
 echo "-- a late reply in each thread reaches the coordinator --"
-rigThread "$rigRootA" ',{"ts":"1700000100.000200","user":"URIGSELF1","text":"RIG-ASK-A","thread_ts":"1700000100.000100"},{"ts":"1700000100.000900","user":"URIGOWNER","text":"RIG-LATE-WORD-A, I would still say yes","thread_ts":"1700000100.000100"}'
-rigThread "$rigRootB" ',{"ts":"1700000300.000200","user":"URIGOWNER","text":"yes, keep them","thread_ts":"1700000300.000100"},{"ts":"1700000300.000400","user":"URIGOWNER","text":"RIG-LATE-WORD-B, on second thought no","thread_ts":"1700000300.000100"}'
+rigThread "$rigRootFirst" ',{"ts":"1700000100.000200","user":"URIGSELF1","text":"RIG-ASK-A","thread_ts":"1700000100.000100"},{"ts":"1700000100.000900","user":"URIGOWNER","text":"RIG-LATE-WORD-A, I would still say yes","thread_ts":"1700000100.000100"}'
+rigThread "$rigRootSecond" ',{"ts":"1700000300.000200","user":"URIGOWNER","text":"yes, keep them","thread_ts":"1700000300.000100"},{"ts":"1700000300.000400","user":"URIGOWNER","text":"RIG-LATE-WORD-B, on second thought no","thread_ts":"1700000300.000100"}'
 rigPass pass1
 rigAssert "the pass delivered one note for each" "$( tail -1 "$rigTmp/pass1.out" )" "LATE: read=2 delivered=2 unreadable=0 dropped=0"
 rigAssert "two notes stand in the coordinator's inbox" "$( rigNotes '' )" 2
 rigAssert "the withdrawn question's note names the question, its item, the run that asked and the words" \
-	"$( rigNotes "$rigIdA" ):$( rigNotes "$rigItem" ):$( rigNotes 'rig-asker-run' ):$( rigNotes 'RIG-LATE-WORD-A' )" "1:2:2:1"
+	"$( rigNotes "$rigIdFirst" ):$( rigNotes "$rigItem" ):$( rigNotes 'rig-asker-run' ):$( rigNotes 'RIG-LATE-WORD-A' )" "1:2:2:1"
 rigAssert "the closed question's note names its question and the words, and not the answer that closed it" \
-	"$( rigNotes "$rigIdB" ):$( rigNotes 'RIG-LATE-WORD-B' ):$( rigNotes 'yes, keep them' )" "1:1:0"
+	"$( rigNotes "$rigIdSecond" ):$( rigNotes 'RIG-LATE-WORD-B' ):$( rigNotes 'yes, keep them' )" "1:1:0"
 rigAssert "the withdrawn question's note says how it closed" "$( rigNotes 'withdrawn by magic-tester (the rig went on by itself)' )" 1
 rigAssert "the late reply is kept on the withdrawn question's record" \
-	"$( grep -c -F -- '- 1700000100.000900 URIGOWNER: RIG-LATE-WORD-A' "$rigWs/.local/agents/pending/closed/$rigIdA.md" )" 1
+	"$( grep -c -F -- '- 1700000100.000900 URIGOWNER: RIG-LATE-WORD-A' "$rigWs/.local/agents/pending/closed/$rigIdFirst.md" )" 1
 
 echo "-- the same replies are not delivered twice --"
 rigReadsBefore="$( rigReads )"
@@ -168,12 +167,12 @@ rigAssert "a second pass read both threads again and delivered nothing" "$( tail
 rigAssert "the coordinator's inbox still holds two notes" "$( rigNotes '' )" 2
 
 echo "-- a withdrawn question past the kept window is not looked at --"
-rigRootC="1700000500.000100" rigAskC="1700000500.000200"
-rigThread "$rigRootC" ',{"ts":"1700000500.000200","user":"URIGSELF1","text":"RIG-ASK-C","thread_ts":"1700000500.000100"}'
-rigIdC="$( rigAsk "$rigRootC" "$rigAskC" --item "$rigItem" --session-id rig-asker-run )"
-[ -n "$rigIdC" ] && [ -f "$rigWs/.local/agents/pending/$rigIdC.md" ] || rigRefuse "the third question was not opened: $( head -2 "$rigTmp/open.err" )"
-rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigIdC" --reason "the rig went on by itself" --withdraw < /dev/null > "$rigTmp/withdrawC.out" 2> "$rigTmp/withdrawC.err" || :
-rigThread "$rigRootC" ',{"ts":"1700000500.000200","user":"URIGSELF1","text":"RIG-ASK-C","thread_ts":"1700000500.000100"},{"ts":"1700000500.000900","user":"URIGOWNER","text":"RIG-LATE-WORD-C","thread_ts":"1700000500.000100"}'
+rigRootThird="1700000500.000100" rigAskThird="1700000500.000200"
+rigThread "$rigRootThird" ',{"ts":"1700000500.000200","user":"URIGSELF1","text":"RIG-ASK-C","thread_ts":"1700000500.000100"}'
+rigIdThird="$( rigAsk "$rigRootThird" "$rigAskThird" --item "$rigItem" --session-id rig-asker-run )"
+[ -n "$rigIdThird" ] && [ -f "$rigWs/.local/agents/pending/$rigIdThird.md" ] || rigRefuse "the third question was not opened: $( head -2 "$rigTmp/open.err" )"
+rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigIdThird" --reason "the rig went on by itself" --withdraw < /dev/null > "$rigTmp/withdrawC.out" 2> "$rigTmp/withdrawC.err" || :
+rigThread "$rigRootThird" ',{"ts":"1700000500.000200","user":"URIGSELF1","text":"RIG-ASK-C","thread_ts":"1700000500.000100"},{"ts":"1700000500.000900","user":"URIGOWNER","text":"RIG-LATE-WORD-C","thread_ts":"1700000500.000100"}'
 sleep 2
 rigReadsBefore="$( rigReads )"
 rigPass pass3 MDAT_PENDING_LATE_DAYS=0
@@ -182,8 +181,7 @@ rigAssert "no note names the old question's reply" "$( rigNotes 'RIG-LATE-WORD-C
 rigAssert "the rows are gone" "$( find "$rigWs/.local/agents/pending-late" -type f | awk 'END { print NR + 0 ; }' )" 0
 
 echo "-- no Wait round and no harness file names the pass or its rows --"
-rigNamed="$( grep -l -E 'pending-late|pending-reply-late|PendingReplyLate' "$rigPackage"/sh-lib/wait/* "$rigPackage"/sh-lib/harness/* 2> /dev/null | awk 'END { print NR + 0 ; }' )"
-rigAssert "none of the Wait or harness files names it" "$rigNamed" 0
+rigAssert "none of the Wait or harness files names it" "$( grep -l -E 'pending-late|pending-reply-late|PendingReplyLate' "$rigPackage"/sh-lib/wait/* "$rigPackage"/sh-lib/harness/* 2> /dev/null | awk 'END { print NR + 0 ; }' )" 0
 rigAssert "the control: the main loop does name the pass" "$( grep -c -F -- '--intern-op-pending-reply-late' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.exec.include" )" 1
 rigAssert "the pass globs its own rows folder and no store of records" \
 	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage/sh-lib/questions/AgentsTools.InternOpPendingReplyLate.exec.include" | grep -c -E '/(pending|pending/closed)"?/\*' || : )" 0

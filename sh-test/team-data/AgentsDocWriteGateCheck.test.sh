@@ -116,11 +116,11 @@ rigAssert "a refusing fault the write introduces refuses it: ERROR, the item as 
 rigE4Rule="$( LC_ALL=C grep '⛔ ERROR: ' "$rigTmp/e4" | LC_ALL=C grep -v 'place(s)' | sed -n 1p | LC_ALL=C sed "s/.*$rigStoredTask: //" | LC_ALL=C cut -d: -f1 )"
 rigAssert "the closing line names the breach by its rule, so a caller that keeps the last line has its cause" "$( [ -n "$rigE4Rule" ] && LC_ALL=C grep 'place(s) the write introduces' "$rigTmp/e4" | grep -c -F -- "nothing was written: $rigE4Rule: " )" 1
 rigOp "$rigTmp/e5" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:upsert:own-note:looked
-rigAssert "a reporting fault is said as a WARNING and the write goes on" "$(< "$rigTmp/e5.rc"):$( rigField "$rigData/board/review/$rigStoredTask" own-note ):$( rigHolds "$rigTmp/e5" 'board-upsert-move-edit: ⚠️ WARNING: ' ):$( rigHolds "$rigTmp/e5" 'the key own-note is not named by the contract' )" "0:looked:yes:yes"
+rigAssert "an unknown key the write introduces is refused, the item as it was" "$(< "$rigTmp/e5.rc"):$( rigField "$rigData/board/review/$rigStoredTask" own-note ):$( rigHolds "$rigTmp/e5" 'board-upsert-move-edit: ⚠️ WARNING: ' ):$( rigHolds "$rigTmp/e5" 'the key own-note is not named by the contract' )" "1::no:yes"
 rigOp "$rigTmp/e6" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:upsert:own-note:looked
-rigAssert "the fault it already has is not said again" "$(< "$rigTmp/e6.rc"):$( rigHolds "$rigTmp/e6" 'WARNING' )" "0:no"
+rigAssert "the same refused key is refused again, without a warning" "$(< "$rigTmp/e6.rc"):$( rigHolds "$rigTmp/e6" 'WARNING' )" "1:no"
 rigOp "$rigTmp/e7" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:upsert:owner:rig-member --header:upsert:document-contract:board-item.task --header:upsert:date:"2026-07-01 10:00 +0000"
-rigAssert "an edit that fixes the faults is written" "$(< "$rigTmp/e7.rc"):$( rigMeets board-item.task "$rigData/board/review/$rigStoredTask" )" "0:0:1"
+rigAssert "an edit that fixes the faults is written" "$(< "$rigTmp/e7.rc"):$( rigMeets board-item.task "$rigData/board/review/$rigStoredTask" )" "0:0:0"
 rigOp "$rigTmp/e8" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:remove:owner
 rigAssert "an edit that takes a required key out of a sound item is refused, the item as it was" "$(< "$rigTmp/e8.rc"):$( rigField "$rigData/board/review/$rigStoredTask" owner ):$( rigHolds "$rigTmp/e8" 'the key owner is required and absent' )" "1:rig-member:yes"
 rigStoreItem "$rigTmp" "$rigData" "$rigWs" rig-member "board running task-20261001T1021Z-moved.md" "$( rigStoreBody "$( printf -- '---\ntype: task\nfrom: rig-member\ndate: 2026-07-01\nstatus: open\n---\n# Task: a stored task\n' )" )" \
@@ -136,7 +136,7 @@ printf 'misfiled\n' | RIG_AGENT=rig-member rigOp "$rigTmp/u2" --intern-op-member
 rigAssert "a type in the wrong store is a rule of the gate: a WARNING line of the same form, the item written" \
 	"$(< "$rigTmp/u2.rc"):$( rigHolds "$rigTmp/u2" 'member-inbox-upsert: ⚠️ WARNING: new item: warning-20261001T1030Z-misfiled.md is not an inbox type' )" "0:yes"
 rigAssert "there is no second mechanism: the naming check function is gone, and the two primitives ask the one gate" \
-	"$( grep -r -l 'AgentsToolsItemNameShapeCheck' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" )" "0:2:2"
+	"$( grep -r -l 'AgentsToolsItemNameShapeCheck' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" | grep -c 'AgentsToolsDocValidateGate ' ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" | grep -c 'AgentsToolsDocValidateGate ' )" "0:1:1"
 
 echo "-- 5. the inbox --"
 printf 'a note\n' | RIG_AGENT=rig-member rigOp "$rigTmp/i1" --upsert-inbox-note --team-member rig-member note-20261001T1040Z-own.md

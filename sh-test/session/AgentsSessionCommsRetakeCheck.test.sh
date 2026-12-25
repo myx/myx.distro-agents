@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the bounded retake a running communications reader makes of its own lost lock (S12.19).
 ## Held:
 ##   1. A READER WHOSE LOCK IS TAKEN AWAY RETAKES IT AND GOES ON RUNNING. Its lock is removed, and inside the retake bound the reader
@@ -197,8 +195,8 @@ printf '%s' "$rigStandBegan" > "$rigTakenComms/lock.next"
 mv -f "$rigTakenComms/lock.next" "$rigTakenComms/lock" || rigRefuse "the lock could not be given to the stand-in process"
 rigTakenAt="$( date +%s )"
 rigSleepTo $(( rigTakenAt + 3 ))
-rigTakenAt3="$( rigAlive "$rigTakenPid" )"
-rigAloneAt3="$( rigAlive "$rigAlonePid" )"
+rigTakenEarly="$( rigAlive "$rigTakenPid" )"
+rigAloneEarly="$( rigAlive "$rigAlonePid" )"
 rigTakenSpent=0
 while : ; do
 	rigTakenSpent=$(( $( date +%s ) - rigTakenAt ))
@@ -208,13 +206,13 @@ while : ; do
 done
 rigTakenEnded="$( rigAlive "$rigTakenPid" )"
 rigAloneThen="$( rigAlive "$rigAlonePid" )"
-rigAssert "the reader whose lock another live process holds is still alive 3 s into its retakes" "$rigTakenAt3" "alive"
+rigAssert "the reader whose lock another live process holds is still alive 3 s into its retakes" "$rigTakenEarly" "alive"
 rigAssert "and it ends, $rigTakenSpent s after the lock was taken, inside the 45 s watch" "$rigTakenEnded" "gone"
 rigAssert "and the end came after the $rigBound one-second retakes, not before them" \
 	"$( [ "$rigTakenSpent" -ge "$rigBound" ] && printf after || printf before )" "after"
 rigAssert "and its own log line names that $rigBound retakes did not win the lock back" \
 	"$( rigLogHits "$rigTakenComms" "its lock was taken by another process, and $rigBound retakes did not win it back" )" 1
-rigAssert "control: the reader whose lock is left alone is still alive 3 s in" "$rigAloneAt3" "alive"
+rigAssert "control: the reader whose lock is left alone is still alive 3 s in" "$rigAloneEarly" "alive"
 rigAssert "control: and still alive $rigTakenSpent s in, when the other reader ended, so the end is the lost lock's and not the clock's" \
 	"$rigAloneThen" "alive"
 [ "$rigFailCount" = "$rigTakenBefore" ] || rigSayFailure "$rigTakenComms"

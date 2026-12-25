@@ -458,31 +458,6 @@ AgentsToolsPermissionGrantLayer(){ ## ref
 	esac
 }
 
-## The routine file's basename a session runs: its record's `routine:`, else its coworking session's, or empty.
-AgentsToolsPermissionSessionRoutine(){ ## session id
-	local srSession="$1" srCow="" srRoutine=""
-	case "$srSession" in ''|*/*|.|..) return 0 ;; esac
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionRunHeadersInto "$srSession" srRoutine=routine srCow=session-id || :
-	## A root-harness session's record names no routine and no other session: the routine its mint kept in its folder is the one it runs.
-	if [ -z "$srRoutine" ] && { [ -z "$srCow" ] || [ "$srCow" = "$srSession" ] ; } ; then
-		type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
-		srRoutine="$( AgentsToolsRoutineRootHarnessRead "$srSession" 2> /dev/null )" || :
-	fi
-	if [ -z "$srRoutine" ] && [ -n "$srCow" ] && [ "$srCow" != "$srSession" ] ; then
-		case "$srCow" in
-			*/*|.|..) ;;
-			*) AgentsToolsSessionStoreSessionRunHeadersInto "$srCow" srRoutine=routine || : ;;
-		esac
-	fi
-	case "$srRoutine" in
-		*.routine.md) ;;
-		*) srRoutine="" ;;
-	esac
-	case "$srRoutine" in */*) srRoutine="" ;; esac
-	printf '%s' "$srRoutine"
-}
-
 ## Rows of one kind as `<who>:<tool>[:<target>]`: write is Edit and Write, read is Read, Grep, Glob; a malformed row is dropped.
 AgentsToolsPermissionAccessEntries(){ ## access-control value, allow|deny
 	local accRest="${1:-}" accKind="${2:-}" accRow accWho accVerb accValue accEntry accOut=""
@@ -510,6 +485,7 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 	local rhMember="$1" rhTool="$2" rhWant="$3" rhSession="$4" rhRoutine rhFile="" rhMember2 rhDir rhLine
 	local rhMemberList="" rhExecutors="" rhMaintainers="" rhAllows="" rhEntry rhWho rhRest rhEntryTool rhEntryTarget rhOne rhApproved rhParticipants=""
 	[ -n "$rhMember" ] && [ -n "$rhTool" ] && [ -n "$rhSession" ] && [ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSessionRoutine.decl.include"
 	rhRoutine="$( AgentsToolsPermissionSessionRoutine "$rhSession" )"
 	[ -n "$rhRoutine" ] || return 1
 	## The routine file by its exact name, in every member's folder.
@@ -602,6 +578,7 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 	local dnMember="$1" dnTool="$2" dnWant="$3" dnSession="$4" dnRoutine dnFile="" dnMember2 dnDir dnLine
 	local dnMemberList="" dnExecutors="" dnDenies="" dnEntry dnWho dnRest dnEntryTool dnEntryTarget dnParticipants=""
 	[ -n "$dnMember" ] && [ -n "$dnTool" ] && [ -n "$dnSession" ] && [ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSessionRoutine.decl.include"
 	dnRoutine="$( AgentsToolsPermissionSessionRoutine "$dnSession" )"
 	[ -n "$dnRoutine" ] || return 1
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"

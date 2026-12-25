@@ -41,13 +41,13 @@ rigAssert "a 300 KiB log is cut to its last 64 KiB, with the line the bound says
 
 echo "-- 2. control: one size read within the minute --"
 : > "$rigLog" ; rigFill 10 ; : > "$rigTmp/forks"
-rigShell 'i=0 ; while [ $i -lt 50 ] ; do AgentsToolsSessionCommsLogBound ; i=$(( i + 1 )) ; done'
+rigShell 'passNo=0 ; while [ $passNo -lt 50 ] ; do AgentsToolsSessionCommsLogBound ; passNo=$(( passNo + 1 )) ; done'
 rigAssert "fifty passes read the size once" "$( LC_ALL=C grep -cx wc "$rigTmp/forks" )" 1
 
 echo "-- 3. control: the thread's own says past the bound are cut at once --"
 : > "$rigLog" ; rigFill 100
 rigShell 'AgentsToolsSessionCommsLogBound
-	i=0 ; while [ $i -lt 400 ] ; do AgentsToolsSessionCommsSay "$( printf "%0100d" $i )" ; i=$(( i + 1 )) ; done
+	passNo=0 ; while [ $passNo -lt 400 ] ; do AgentsToolsSessionCommsSay "$( printf "%0100d" $passNo )" ; passNo=$(( passNo + 1 )) ; done
 	AgentsToolsSessionCommsLogBound'
 rigAssert "a log the says grew past 128 KiB is cut" "$( [ "$( rigSize )" -le 131072 ] && echo cut || echo "$( rigSize ) bytes" )" cut
 

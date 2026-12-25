@@ -31,17 +31,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The text of `# Steps` from one numbered step up to the next, the step's own numbering removed.
 rigStepText(){ ## routine file, step number
-	LC_ALL=C awk -v wantStep="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. / {
-			if ( takingFlag ) { exit ; }
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; }
-			next
-		}
-		takingFlag { print ; }
-	' "$1"
+	LC_ALL=C awk -v wantStep="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepLines.awk" "$1"
 }
 
 echo "-- 1. control: the Steps region is read, and its first numbered step is found --"

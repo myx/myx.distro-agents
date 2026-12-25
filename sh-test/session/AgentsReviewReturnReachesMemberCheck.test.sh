@@ -44,14 +44,13 @@ rigTmp="$( rigTempDir AgentsReviewReturnReachesMemberCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigScn="$rigTmp/scn"
-mkdir -p "$rigTmp/bin" "$rigWs/.local/temp" "$rigWs/.local/agents/spawned" "$rigScn" \
+mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/spawned" "$rigScn" \
 	"$rigTmp/skills/keeper-addr" "$rigTmp/skills/keeper-other"
 for rigMember in keeper-addr keeper-other ; do printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md" ; done
 cp "$rigFixtures/session-chat.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:$PATH" command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on its PATH"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env" 2> /dev/null \
-	|| { mkdir -p "$rigWs/.local/.agents" ; printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env" ; }
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-ADDR\n' > "$rigWs/.local/.agents/keeper-addr.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-OTHER\n' > "$rigWs/.local/.agents/keeper-other.agent.env"
 

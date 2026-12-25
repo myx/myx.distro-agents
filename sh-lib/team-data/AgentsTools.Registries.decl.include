@@ -52,19 +52,7 @@ AgentsToolsRegistriesRebuild(){ ## registry name
 ## a value that needed spaces would be detail, and detail is not in a registry.
 AgentsToolsRegistriesHeader(){ ## frontmatter text, header name
 	local headerValue
-	headerValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v wantName="$2" '
-		{
-			lineText = $0
-			colonPos = index(lineText, ":")
-			if (colonPos < 2) next
-			keyName = substr(lineText, 1, colonPos - 1)
-			if (keyName != wantName) next
-			valueText = substr(lineText, colonPos + 1)
-			gsub(/^[ \t]+|[ \t]+$/, "", valueText)
-			gsub(/[ \t]+/, "_", valueText)
-			if (valueText != "") { print valueText ; exit ; }
-		}
-	' )" || headerValue=""
+	headerValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v wantName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistriesHeader.awk" )" || headerValue=""
 	[ -n "$headerValue" ] || headerValue="-"
 	printf '%s\n' "$headerValue"
 }

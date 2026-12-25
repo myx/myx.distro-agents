@@ -21,10 +21,9 @@ AgentsToolsSpawnSandboxInput(){ ## text
 
 ## The nearest MAGIC.md above a path, never above $MMDAPP/source.
 AgentsToolsSpawnSandboxInputSandboxNearestMagic(){ ## path
-	local magicDir="$1"
+	local magicDir="$1" sourceRoot
 	[ -d "$magicDir" ] || magicDir="${magicDir%/*}"
 	magicDir="$( cd "$magicDir" 2>/dev/null && pwd -P )" || return 0
-	local sourceRoot
 	sourceRoot="$( cd "$MMDAPP/source" 2>/dev/null && pwd -P )" || return 0
 	while [ -n "$magicDir" ] ; do
 		case "$magicDir/" in "$sourceRoot"/*) ;; *) return 0 ;; esac
@@ -112,19 +111,7 @@ AgentsToolsSpawnSandboxInputConversationThreadValid(){ ## channel:ts
 ## a relayed Wait result's own "# arrived on: slack:<channel>:<ts>[:conversation]" line,
 ## and a Slack permalink carrying thread_ts. Nothing else in a brief is read as one.
 AgentsToolsSpawnSandboxInputConversationDerive(){ ## brief text
-	printf '%s\n' "$1" | LC_ALL=C awk '
-		match( $0, /^# arrived on: slack:[A-Z0-9]+:[0-9]+\.[0-9]+/ ) {
-			threadKey = substr( $0, 21, RLENGTH - 20 ) ; if ( ! ( threadKey in seenKeys ) ) { seenKeys[threadKey] = 1 ; print threadKey ; }
-		}
-		{
-			restText = $0
-			while ( match( restText, /\/archives\/[A-Z0-9]+\/p[0-9]+\?[^ >)]*thread_ts=[0-9]+\.[0-9]+/ ) ) {
-				linkText = substr( restText, RSTART, RLENGTH ) ; restText = substr( restText, RSTART + RLENGTH )
-				channelId = linkText ; sub( /^\/archives\//, "", channelId ) ; sub( /\/.*/, "", channelId )
-				threadTs = linkText ; sub( /.*thread_ts=/, "", threadTs )
-				threadKey = channelId ":" threadTs ; if ( ! ( threadKey in seenKeys ) ) { seenKeys[threadKey] = 1 ; print threadKey ; }
-			}
-		}'
+	printf '%s\n' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxConversationThreads.awk"
 }
 
 ## input/conversation.md: the recent history of each conversation thread this spawn continues,
@@ -138,37 +125,23 @@ AgentsToolsSpawnSandboxInputConversationHistory(){ ## output file, member, threa
 	historyMax="${MDAT_CONVERSATION_HISTORY_MAX:-50}"
 	case "$historyMax" in ''|*[!0-9]*|0) historyMax=50 ;; esac
 	[ -n "$historyThreads" ] || return 0
-	historyRead="${historyFile%/*}/.conversation.read.$$"
+	historyRead="$( mktemp "${historyFile%/*}/.conversation.read.XXXXXX" )" || return 0
 	## Its own item, the one that tracks, and the items its earlier sessions in this sandbox asked under.
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	historyDecisions="$( AgentsToolsItemDecisionsRelatedPaths "$historyItem" "${historyFile%/input/*}" | while IFS= read -r historyThread ; do
 		AgentsToolsItemDecisionsBlock "$historyThread" 30 && printf '\n'
 	done )" || historyDecisions=""
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	{
 		printf '%s\n' "# Conversation history" ""
 		[ -z "$historyDecisions" ] || printf '%s\n\n' "$historyDecisions"
 		printf '%s\n' "The conversation this session continues: read it before acting. Newest $historyMax messages per thread, oldest first, one \`<ts> | <user> | <text>\` head per message. (own) marks a post by $historyMember, (team: <name>) one by another team member."
 		for historyThread in $historyThreads ; do
 			printf '\n## Thread %s\n\n' "$historyThread"
-			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 			if AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$historyMember" "$historyThread" --thread > "$historyRead" 2>/dev/null \
 				&& LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" < "$historyRead" > "$historyRead.fmt" 2>/dev/null ; then
-				LC_ALL=C awk -v maxCount="$historyMax" -v memberName="$historyMember" '
-					{ lineList[NR] = $0 ; if ( $0 ~ /^[0-9]+\.[0-9]+ \| / ) { headList[++headCount] = NR ; } ; }
-					END {
-						if ( headCount == 0 ) { print "(no messages)" ; exit ; }
-						fromIndex = ( headCount > maxCount ) ? headList[headCount - maxCount + 1] : headList[1]
-						if ( headCount > maxCount ) { printf( "(%d older messages not shown)\n", headCount - maxCount ) ; }
-						for ( lineIndex = fromIndex ; lineIndex <= NR ; lineIndex++ ) {
-							lineText = lineList[lineIndex]
-							if ( lineText ~ /^[0-9]+\.[0-9]+ \| / && match( lineText, /\[sender: [A-Za-z0-9_.-]+\]/ ) ) {
-								senderName = substr( lineText, RSTART + 9, RLENGTH - 10 )
-								lineText = ( senderName == memberName ? "(own) " : "(team: " senderName ") " ) lineText
-							}
-							print lineText
-						}
-					}' "$historyRead.fmt"
+				LC_ALL=C awk -v maxCount="$historyMax" -v memberName="$historyMember" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxConversationTail.awk" "$historyRead.fmt"
 			else
 				printf '%s\n' "(could not be read -- unknown, not empty; read it with the slack read tool)"
 				echo "⚠️ WARNING: $MDSC_CMD: conversation history of $historyThread could not be read for $historyMember" >&2

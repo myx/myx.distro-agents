@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.AskAbout.decl.include -- what an ask says it is about, and what its question may not
@@ -90,27 +89,13 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 	## A caller that asks for a place, and says so, may name that place in its words: the file path is not refused.
 	AgentsToolsAskPlainCheck(){ ## tool name, text, field (question), where the detail goes (in the context), person (yes or empty), place (yes or empty)
 		local plainName="${1:-ask}" plainText="${2:-}" plainField="${3:-question}" plainWhere="${4:-in the context}" plainPerson="${5:-}" plainPlace="${6:-}" plainPath="" plainId="" plainClock=""
-		plainPath="$( printf '%s\n' "$plainText" | awk '
-			{
-				wordTotal = split( $0, wordList, " " ) ;
-				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					if ( wordList[wordNo] ~ /^[~]?\// ) { print wordList[wordNo] ; exit ; }
-				}
-			}
-		' )"
+		plainPath="$( printf '%s\n' "$plainText" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPlainPath.awk" )"
 		[ -z "$plainPlace" ] || plainPath=""
 		if [ -n "$plainPath" ] ; then
 			printf 'CORRECTION: %s: the %s carries a file path ("%s"), which names nothing to the person reading it, so say the %s in plain words and put the path %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainPath" "$plainField" "$plainWhere"
 			return 1
 		fi
-		plainPath="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
-			{
-				wordTotal = split( $0, wordList, " " ) ;
-				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					if ( wordList[wordNo] ~ /^[A-Za-z0-9_.-]+\.[A-Za-z0-9]+:[0-9]+[,.:;]?$/ ) { print wordList[wordNo] ; exit ; }
-				}
-			}
-		' )"
+		plainPath="$( printf '%s\n' "$plainText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPlainFileLine.awk" )"
 		if [ -n "$plainPath" ] ; then
 			printf 'CORRECTION: %s: the %s carries a file name and line ("%s"), which names nothing to the person reading it, so say the %s in plain words and put the file and line %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainPath" "$plainField" "$plainWhere"
 			return 1
@@ -121,39 +106,14 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 				return 1
 			;;
 		esac
-		plainId="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
-			## An internal id is its prefix and a date or a hex run: `task-20261114T0902Z-...`,
-			## `refusal-f76d9a57`, `session-<uuid>`. A bare uuid is one too, as a permission
-			## request showed. A prefix alone is ordinary English, so `session-level` and
-			## `task-force` are no id and are left alone.
-			{
-				wordTotal = split( $0, wordList, " " ) ;
-				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					wordText = wordList[wordNo] ;
-					gsub( /[][(),.:;]/ , "", wordText ) ;
-					if ( wordText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ ) { print wordText ; exit ; }
-					if ( wordText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && wordText ~ /[a-f]/ ) { print wordText ; exit ; }
-					if ( wordText !~ /^(ask|refusal|task|dispatch|epic|inquiry|interview|note|reflection|warning|transcript|session|board)-/ ) { continue ; }
-					if ( wordText ~ /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][TZ]/ || wordText ~ /-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]($|-)/ ) { print wordText ; exit ; }
-				}
-			}
-		' )"
+		plainId="$( printf '%s\n' "$plainText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPlainId.awk" )"
 		if [ -n "$plainId" ] ; then
 			printf 'CORRECTION: %s: the %s carries an internal id ("%s"), which names nothing to the person reading it, so say what it is in plain words and put the id %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainId" "$plainWhere"
 			return 1
 		fi
 		[ -n "$plainPerson" ] || return 0
 		## A clock time is HH:MM, with a zone after it or none: `11:53`, `11:53 UTC`, `11:53Z`, `T11:53:00`.
-		plainClock="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
-			{
-				wordTotal = split( $0, wordList, " " ) ;
-				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					wordText = wordList[wordNo] ;
-					gsub( /^[[(]+/ , "", wordText ) ; gsub( /[]),.;!?]+$/ , "", wordText ) ;
-					if ( match( wordText, /(^|[^0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9]($|[^0-9])/ ) ) { print wordText ; exit ; }
-				}
-			}
-		' )"
+		plainClock="$( printf '%s\n' "$plainText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPlainClock.awk" )"
 		if [ -n "$plainClock" ] ; then
 			printf 'CORRECTION: %s: the %s carries a clock time ("%s"), which names nothing to the person reading it, so say when in plain words and put the time %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainClock" "$plainWhere"
 			return 1
@@ -166,16 +126,7 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 	## the CORRECTION line and returns 1 for the first, and nothing at all where there is none.
 	AgentsToolsAskDecisionsCheck(){ ## tool name, options (one per line)
 		local decisionName="${1:-ask}" decisionOptions="${2:-}" decisionWord=""
-		decisionWord="$( printf '%s\n' "$decisionOptions" | LC_ALL=C awk '
-			{
-				lineText = $0 ;
-				sub( /^[ \t]*(-|\*|•)?[ \t]*/ , "", lineText ) ;
-				sub( /^[0-9]+[.):]?[ \t]+/ , "", lineText ) ;
-				split( lineText, wordList, /[ \t]+/ ) ;
-				wordText = wordList[1] ; gsub( /[,.:;!?]+$/ , "", wordText ) ;
-				if ( tolower( wordText ) == "both" || tolower( wordText ) == "neither" ) { print wordText ; exit ; }
-			}
-		' )"
+		decisionWord="$( printf '%s\n' "$decisionOptions" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskDecisionWord.awk" )"
 		if [ -n "$decisionWord" ] ; then
 			printf 'CORRECTION: %s: an option begins with "%s", so this ask holds two decisions. Ask each alone, and before asking check each against the records, the routine that owns the work and the member whose grants cover it. Nothing was sent.\n' "$decisionName" "$decisionWord"
 			return 1
@@ -201,7 +152,7 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 		AgentsToolsAskPlainCheck "$fieldsName" "$fieldsQuestion" question "$fieldsWhere" yes "$fieldsPlace" || return 1
 		[ -z "$fieldsOptions" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsOptions" option "$fieldsWhere" yes || return 1
 		[ -z "$fieldsContext" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsContext" context "$fieldsWhere" yes "$fieldsPlace" || return 1
-		fieldsCount="$( printf '%s\n' "$fieldsContext" | awk '{ for ( wordNo = 1 ; wordNo <= NF ; wordNo++ ) { wordSum++ ; if ( wordSum == 61 ) { overText = $wordNo ; } ; } ; } END { printf "%d\t%s", wordSum, overText ; }' )"
+		fieldsCount="$( printf '%s\n' "$fieldsContext" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskContextWords.awk" )"
 		fieldsOver="${fieldsCount#*$'\t'}" ; fieldsCount="${fieldsCount%%$'\t'*}"
 		if [ "$fieldsCount" -gt 60 ] ; then
 			printf 'CORRECTION: %s: the context holds %d words, which is more than the 60 a person reads, and its first word over that is "%s", so say it in 60 words or fewer and put the evidence %s. Nothing was sent.\n' "$fieldsName" "$fieldsCount" "$fieldsOver" "$fieldsWhere"
@@ -213,22 +164,7 @@ if ! type AgentsToolsAskAbout > /dev/null 2>&1 ; then
 	## A value said in words a cold reader parses: an internal id and a bare uuid are replaced by
 	## what they stand for, since the record keeps them and a post need not show them.
 	AgentsToolsAskWordsPlain(){ ## value
-		printf '%s\n' "${1:-}" | LC_ALL=C awk '
-			{
-				outText = "" ; wordTotal = split( $0, wordList, " " ) ;
-				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
-					wordText = wordList[wordNo] ; bareText = wordText ; gsub( /[][(),.:;?]/ , "", bareText ) ;
-					saidText = wordText ;
-					if ( bareText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ ) { saidText = "that one" ; }
-					else if ( bareText ~ /^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$/ && bareText ~ /[a-f]/ ) { saidText = "that one" ; }
-					else if ( bareText ~ /^(ask|refusal|task|dispatch|epic|inquiry|interview|note|reflection|warning|transcript|session|board)-/ ) {
-						if ( bareText ~ /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][TZ]/ || bareText ~ /-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]($|-)/ ) { saidText = "that one" ; }
-					}
-					outText = outText ( outText == "" ? "" : " " ) saidText ;
-				}
-				print outText ;
-			}
-		'
+		printf '%s\n' "${1:-}" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskWordsPlain.awk"
 	}
 
 fi

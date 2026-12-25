@@ -61,22 +61,6 @@ AgentsToolsRoutineRequirementsKeyLines(){ ## routine file path, key
 	[ -z "$linesValue" ] || printf '%s\n' "$linesValue"
 }
 
-## The routine file a session runs: its spawn record's `routine:` (or its coworking session's) found in the team members' folders; its path into the variable named, rc 1 with it empty where there is none.
-AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
-	local fileRoutine fileDir
-	printf -v "$1" '%s' ""
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" || return 1
-	fileRoutine="$( AgentsToolsPermissionSessionRoutine "$2" )"
-	[ -n "$fileRoutine" ] || return 1
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || return 1
-	while IFS=$'\t' read -r _ fileDir ; do
-		[ -n "$fileDir" ] && [ -f "$fileDir/$fileRoutine" ] || continue
-		printf -v "$1" '%s' "$fileDir/$fileRoutine"
-		return 0
-	done <<< "$( AgentsToolsTeamRegistryDirectoryText 2> /dev/null )"
-	return 1
-}
-
 ## The deliverables in force for a session: the `deliverables:` lines of the routine its stack has on top, else of the routine its record names, so a handback and a review carry the routine's own declaration; nothing where there is none.
 AgentsToolsRoutineRequirementsDeliverablesInForce(){ ## session id
 	local dlSession="$1" dlFrame="" dlPath=""
@@ -86,7 +70,7 @@ AgentsToolsRoutineRequirementsDeliverablesInForce(){ ## session id
 		type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 		dlPath="$( AgentsToolsSpawnRoutineResolve "$dlFrame" 2> /dev/null )" || :
 	fi
-	[ -n "$dlPath" ] || AgentsToolsSessionRoutineFileInto dlPath "$dlSession" || :
+	[ -n "$dlPath" ] || { type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include" ; AgentsToolsSessionRoutineFileInto dlPath "$dlSession" ; } || :
 	[ -n "$dlPath" ] || return 0
 	AgentsToolsRoutineRequirementsKeyLines "$dlPath" deliverables
 }
@@ -117,6 +101,7 @@ AgentsToolsRoutineRequirementsOverrideAsk(){ ## the requirement, the routine fil
 ## One requirement of a routine at one site. Prints `<verb><TAB><why>`; rc 1 for reject, else 0. The fact a site knows is its fourth word: at `spawn`, `item=attached|none` for tracking-item and `context=spawned|inline|joined` for start-context (joined counts as spawned); a caller that already read the requirement's key passes its value as the fifth word and the key is not read again.
 AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|start), routine file path, [fact], [pre-read value]
 	local reqName="$1" reqSite="$2" reqFile="$3" reqFact="${4:-}" reqValue reqLine reqMissing=""
+	local opsPrefix opsExecutorList opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound="" dlBad="" dlLine dlScope=0 closureText closureLine
 	if [ $# -ge 5 ] ; then
 		reqValue="$5"
 	else
@@ -171,20 +156,14 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 		operations)
 			## One line a finding, `<verb><TAB><why>`; rc 1 where one is a reject. Reported, never enforced: this row predicts another system's refusal, so no site stops a start on it, and it is not overridable.
 			[ -n "$reqValue" ] || { printf 'validate\t%s\n' "operations is left out, which means any" ; return 0 ; }
-			local opsPrefix opsExecutorList opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
 			type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+			type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 			AgentsToolsRoutineExecutorsMembersInto opsExecutorList "$( AgentsToolsRoutineRequirementsKey "$reqFile" executors )"
 			opsTooling="$( LC_ALL=C awk -v sectionName="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 			## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a trailing `*` taken off).
 			opsKnown="$(
 				LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[a-z0-9-]*\).*/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
-				LC_ALL=C awk '
-					/^\t\t--[a-z0-9]/ && /\)[ \t]*$/ {
-						armText = $0 ; sub( /^[ \t]+/, "", armText ) ; sub( /\)[ \t]*$/, "", armText ) ;
-						altCount = split( armText, altWords, "|" ) ;
-						for ( altNo = 1 ; altNo <= altCount ; altNo++ ) { altWord = altWords[altNo] ; sub( /\*$/, "", altWord ) ; if ( altWord ~ /^--/ ) { print altWord ; } ; }
-					}
-				' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineRequirementsArmWords.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			)"
 			for opsPrefix in ${reqValue//,/ } ; do
 				case "$opsPrefix" in
@@ -213,8 +192,7 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 					opsHolds="yes"
 					case "${opsPrefix%\*}" in
 						--client-*) case "$opsExecutor" in client-*) ;; *) opsHolds="no" ;; esac ;;
-						*) type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
-							[ "$( AgentsContextFrontTablePrefixAudience "${opsPrefix%\*}" )" != coordinator ] || [ "$opsExecutor" = "magic-coordinator" ] || opsHolds="no" ;;
+						*) [ "$( AgentsContextFrontTablePrefixAudience "${opsPrefix%\*}" )" != coordinator ] || [ "$opsExecutor" = "magic-coordinator" ] || opsHolds="no" ;;
 					esac
 					[ "$opsHolds" = "yes" ] || {
 						case "${opsPrefix%\*}" in
@@ -270,7 +248,6 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 
 		deliverables)
 			## One item a line, and no item holds the separator `;` (a review joins and splits the items by it): the routine's own lines are read here with builtins only, as a start is a call path, and a kind routine's lines need no second read, as that file is a routine itself and this requirement is asked of it where it is saved.
-			local dlBad="" dlLine dlScope=0
 			while IFS= read -r dlLine ; do
 				case "$dlLine" in
 					'---') dlScope=$(( dlScope + 1 )) ; [ "$dlScope" -lt 2 ] || break ; continue ;;
@@ -303,7 +280,6 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 						printf 'validate\t%s\n' "start-context is left out, which means any"
 						return 0
 					fi
-					local closureText closureLine
 					closureText="$( LC_ALL=C awk -v sectionName="Closure steps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 					while IFS= read -r closureLine ; do
 						[ -n "$closureLine" ] || continue

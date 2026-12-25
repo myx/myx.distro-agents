@@ -152,7 +152,9 @@ rigKindCount(){ ## file, kind word -- how many lines hold it
 	awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { lineCount++ ; } END { print lineCount + 0 ; }' "$1" 2> /dev/null || printf '0'
 }
 rigOrderVerdict(){ ## file -- first-tool-after-review | first-review-after-tool | review-missing | tool-missing
-	local reviewAt="$( rigOrderOf "$1" REVIEW )" toolAt="$( rigOrderOf "$1" TOOL )"
+	local reviewAt toolAt
+	reviewAt="$( rigOrderOf "$1" REVIEW )"
+	toolAt="$( rigOrderOf "$1" TOOL )"
 	[ "$reviewAt" != 0 ] || { printf 'review-missing' ; return 0 ; }
 	[ "$toolAt" != 0 ] || { printf 'tool-missing' ; return 0 ; }
 	[ "$reviewAt" -lt "$toolAt" ] && printf 'first-tool-after-review' || printf 'first-review-after-tool'
@@ -232,6 +234,7 @@ rigAssert "8. and its MSG-OUT line, from the message the call carried" "$( rigKi
 rigAssert "8. the MSG-OUT line carries the message itself, as quoted lines" "$( rigHas "$rigServedT" '> rig served hello' )" 1
 rigSessLog=""
 type AgentsToolsSessionStore > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionStore.decl.include"
+type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionStore.Write.decl.include"
 AgentsToolsSessionStoreWriteLogAppend "$rigServedSid" "rig debug line"
 AgentsToolsSessionStoreSessionPartInto rigSessLog "$MMDAPP" "$rigServedSid" "session.log" || rigRefuse "the session store names no log for the rig session"
 rigAssert "8. the run's own session.log gains no audit line of its own, for either harness" "$( rigKindCount "$rigSessLog" TOOL )$( rigKindCount "$rigSessLog" ROUND )$( rigKindCount "$rigSessLog" MSG-OUT )" 000

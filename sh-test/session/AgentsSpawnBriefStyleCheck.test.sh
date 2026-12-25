@@ -42,27 +42,17 @@ rigFaults(){ ## textGroup, file -- how many fault lines the one checker prints, 
 ## The block as each harness receives it: from SPAWN-PREPARE-BRIEF to its closing line, the tag of the other harness's
 ## lines dropped and the emitted harness's tags stripped.
 rigBlock(){ ## harness (own|native), output file
-	awk -v wantText="$1" '
-		/^SPAWN-PREPARE-BRIEF: / { inBlock = 1 ; print ; next ; }
-		!inBlock { next ; }
-		/^When done, hand back/ { print ; exit ; }
-		/^\[native\] / { if ( wantText == "native" ) { sub( /^\[native\] /, "" ) ; print ; } ; next ; }
-		/^\[own\] / { if ( wantText == "own" ) { sub( /^\[own\] /, "" ) ; print ; } ; next ; }
-		{ sub( /^\[(lock|scan)\] /, "" ) ; print ; }
-	' "$rigTemplate" > "$2"
+	awk -v wantText="$1" -f "$rigPackage/sh-test/session/AgentsSpawnBriefBlock.awk" "$rigTemplate" > "$2"
 }
 rigBlock own "$rigTmp/own"
 rigBlock native "$rigTmp/native"
 
 ## The access block's ask line, from the function that writes it, over an empty workspace: that line is always printed.
-rigAskLine(){ ## output file
-	( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig MDAT_DATA_ROOT="$rigTmp/data" \
-		bash -c '. "$1" ; AgentsToolsPermissionAccessBlock "$2" ""' _ "$rigHolds" magic-developer ) 2> "$rigTmp/holds.err" > "$1.full"
-	LC_ALL=C grep '^to ask for more:' "$1.full" > "$1"
-	[ -s "$1" ] || rigRefuse "the access block prints no ask line, so there is nothing to measure: $( head -2 "$rigTmp/holds.err" )"
-}
 mkdir -p "$rigTmp/ws/.local" "$rigTmp/data"
-rigAskLine "$rigTmp/ask"
+( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig MDAT_DATA_ROOT="$rigTmp/data" \
+	bash -c '. "$1" ; AgentsToolsPermissionAccessBlock "$2" ""' _ "$rigHolds" magic-developer ) 2> "$rigTmp/holds.err" > "$rigTmp/ask.full"
+LC_ALL=C grep '^to ask for more:' "$rigTmp/ask.full" > "$rigTmp/ask"
+[ -s "$rigTmp/ask" ] || rigRefuse "the access block prints no ask line, so there is nothing to measure: $( head -2 "$rigTmp/holds.err" )"
 
 echo "-- 1. the brief's mechanical block, measured by the one checker --"
 rigAssert "the universal-harness block draws no fault" "$( rigFaults brief "$rigTmp/own" )" "0 0"

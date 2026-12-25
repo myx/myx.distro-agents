@@ -34,6 +34,7 @@ rigRefuse(){
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigAsker/$rigAsker.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigAsker"
 
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskTaggedWakeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'for rigHold in "$rigTmp"/*/hold ; do [ ! -f "$rigHold" ] || : > "${rigHold%hold}release" ; done ; sleep 1 ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -49,7 +50,11 @@ cat > "$rigTmp/bin/curl" <<'RIGCURL'
 for rigArg in "$@" ; do
 	case "$rigArg" in
 		*conversations.history*)
+			## The call sends each value in its own file (channel@<file>), never in the URL.
 			rigCh="${rigArg##*channel=}" ; rigCh="${rigCh%%&*}"
+			for rigPart in "$@" ; do
+				case "$rigPart" in channel@*) rigCh="$( cat "${rigPart#channel@}" 2>/dev/null )" ;; esac
+			done
 			[ -z "${RIG_SCENARIO:-}" ] || [ ! -f "$RIG_SCENARIO/history.$rigCh.json" ] || { cat "$RIG_SCENARIO/history.$rigCh.json" ; exit 0 ; }
 			printf '{"ok":true,"messages":[],"has_more":false}\n' ; exit 0
 		;;
@@ -93,7 +98,7 @@ rigHolds(){ ## file, text
 rigField(){ ## record file, field
 	local fieldFile="$1"
 	[ -f "$fieldFile" ] || { printf 'no-record' ; return 0 ; }
-	LC_ALL=C awk -v keyName="$2" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$fieldFile" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$2" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$fieldFile" 2>/dev/null || printf 'no-record'
 }
 
 ## One scenario: its own workspace, its own fake Slack folder, its own session. The asker's session runs a
@@ -112,8 +117,9 @@ rigStart(){ ## scenario name
 		> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-ASKER\n' > "$rigScenarioDir/ws/.local/.agents/$rigAsker.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-SENDER\n' > "$rigScenarioDir/ws/.local/.agents/$rigSender.agent.env"
-	printf '%s=URIGASK1=rig-coord=rig coord=rig=rig.example\n%s=URIGSEND1=rig-tester=rig tester=rig=rig.example\n' \
-		"$rigAsker" "$rigSender" > "$rigScenarioDir/ws/.local/.agents/slack-mention-ids.cache"
+	## The Slack account cache, by its store's own writer: its first line is the lock generation the store compares (the checksum of no notes here), or the store empties its rows at the first post.
+	printf '%s\n' "$( printf '' | cksum )" "$rigAsker=URIGASK1=rig-coord=rig coord=rig=rig.example" "$rigSender=URIGSEND1=rig-tester=rig tester=rig=rig.example" \
+		| ( rigOwnerWs="$rigScenarioDir/ws" rigOwnerIdentityPut ) || exit 1
 	## THE RUN'S OWN RECORD, at the path the wait's floor reads it by: spawned/<session>/<session>.spawn.md.
 	## Its routine line is what puts the tags in a duty's floor (AgentsTools.MemberWaitSources.exec.include:226).
 	mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/$rigSession"
@@ -164,6 +170,8 @@ rigAsk(){ ## guard seconds, arrival delay, arrival text, marker state
 	## The arrival, once the call is waiting: the message lands, then the marker is written, in that order --
 	## the marker says "something for you is there", so what it announces must already be there.
 	if [ "$askDelay" -ge 0 ] ; then
+		## The call is waiting once its wait has published its nap pointer (AgentsToolsWakeMarkerPoke reads it); the delay counts from there, so a slow start never lands the message and writes the marker before the wait's first look takes the marker as its baseline.
+		while [ -z "$( ls "$rigScenarioDir/ws/.local/temp/mdat-member-wait.$rigAsker"/nap.run.* 2>/dev/null )" ] && kill -0 "$askPid" 2>/dev/null && [ $(( $( date +%s ) - askStarted )) -lt "$askLeft" ] ; do sleep 1 ; done
 		sleep "$askDelay"
 		[ -z "$askText" ] || { rigTagLands "$askText" ; rigArrivedAt="$( date +%s )" ; rigMarkerTouch "$askMarker" ; }
 	else

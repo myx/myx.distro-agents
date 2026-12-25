@@ -44,106 +44,12 @@ AgentsToolsMemberHomes(){ ## workspace
 	)
 }
 
-## How completely those declares (on stdin) name each member, `member<TAB>count`: a
-## team-member line by its folder's name, a permissions line by its member field; `*`
-## counted under `*`.
-AgentsToolsMemberHomesWeights(){
-	awk '
-		{
-			restText = $0 ; sub( /^[^ ]* /, "", restText ) ; partCount = split( restText, partList, ":" )
-			if ( partList[1] == "team-member" && partCount >= 3 ) {
-				homePath = partList[2] ; for ( partIndex = 3 ; partIndex < partCount ; partIndex++ ) homePath = homePath ":" partList[partIndex]
-				sub( /\/+$/, "", homePath ) ; sub( /.*\//, "", homePath )
-				if ( homePath != "" ) memberCount[homePath]++
-			} else if ( partList[1] == "permissions" && partCount >= 5 && partList[5] != "" ) {
-				memberCount[partList[5]]++
-			}
-		}
-		END { for ( memberName in memberCount ) print memberName "\t" memberCount[memberName] ; }
-	'
-}
-
-## What the copies of one member are, from its candidate rows on stdin (workspace, link
-## kind, member directory). A copy is one folder, compared physically, however many rows
-## name it: a source copy where a source-symlink or source-declared row names it, else a
-## copy under a workspace's .local where a .local-symlink row does, else neither. Prints:
-##   one            every row names the one folder;
-##   source-local   one source copy, and every other copy under a workspace's .local;
-##   all-local      no source copy, and every copy under a workspace's .local;
-##   differ         anything else, the one state warned of: two source copies, or a copy
-##                  of neither kind.
-## Told by the rows alone: no content is read.
-AgentsToolsMemberHomesCopies(){
-	local copiesRoot copiesKind copiesDir copiesReal copiesRows=""
-	while IFS=$'\t' read -r copiesRoot copiesKind copiesDir ; do
-		[ -n "$copiesDir" ] || continue
-		copiesReal="$( cd -P "$copiesDir" 2> /dev/null && pwd -P )" || copiesReal="$copiesDir"
-		copiesRows="$copiesRows$copiesKind"$'\t'"$copiesReal"$'\n'
-	done
-	printf '%s' "$copiesRows" | awk -F'\t' '
-		!( $2 in rankMap ) { rankMap[$2] = 0 ; copyCount++ ; }
-		$1 == "source-symlink" || $1 == "source-declared" { rankMap[$2] = 2 ; next ; }
-		$1 == ".local-symlink" && rankMap[$2] < 1 { rankMap[$2] = 1 ; }
-		END {
-			for ( copyDir in rankMap ) rankCount[rankMap[copyDir]]++
-			if ( copyCount < 2 ) print "one"
-			else if ( rankCount[0] || rankCount[2] > 1 ) print "differ"
-			else if ( rankCount[2] ) print "source-local"
-			else print "all-local"
-		}
-	'
-}
-
-## The modification time, in seconds, and the path of every folder and file in the folders
-## given, one a line. The greatest of a member's folder is when that copy was last changed:
-## the folder's own time moves only when an entry comes or goes, so the whole tree is read,
-## and no content is. One find and one stat(1) run for all the folders. Prints nothing where
-## date -r FILE reads each mtime the same way on all three platforms, so no stat flavour is probed.
-AgentsToolsMemberHomesChanged(){ ## folder...
-	find "$@" 2> /dev/null | while IFS= read -r changedPath ; do printf '%s %s\n' "$( date -r "$changedPath" +%s 2> /dev/null )" "$changedPath" ; done
-}
-
-## Of the candidate rows given, those of the copy changed last
-## (AgentsToolsMemberHomesChanged, each folder read physically): several rows where copies
-## are of one age, and every row where a copy cannot be dated, so that the rules of the home
-## choose among them as they always have. stat(1) differs by platform, and its flavour is
-## probed once, against `/`.
-AgentsToolsMemberHomesNewest(){ ## candidate rows
-	local newestRoot newestKind newestDir newestDirs
-	{
-		newestDirs=()
-		while IFS=$'\t' read -r newestRoot newestKind newestDir ; do
-			[ -n "$newestDir" ] || continue
-			printf 'row\t%s\t%s\t%s\n' "$newestRoot" "$newestKind" "$newestDir"
-			newestDirs[${#newestDirs[@]}]="$newestDir/."
-		done <<< "$1"
-		[ "${#newestDirs[@]}" -eq 0 ] || AgentsToolsMemberHomesChanged ${newestDirs[@]+"${newestDirs[@]}"}
-	} | LC_ALL=C awk -F'\t' '
-		$1 == "row" { rowCount++ ; rowMap[rowCount] = $2 "\t" $3 "\t" $4 ; dirMap[rowCount] = $4 ; knownMap[$4] = 1 ; next ; }
-		{
-			## a time and a path: the path belongs to the longest folder that begins it
-			gapIndex = index( $0, " " ) ; whenEpoch = substr( $0, 1, gapIndex - 1 ) ; pathText = substr( $0, gapIndex + 1 )
-			if ( whenEpoch !~ /^[0-9]+$/ ) next
-			foundFlag = 0
-			for ( knownDir in knownMap ) if ( substr( pathText, 1, length( knownDir ) + 2 ) == knownDir "/." && ( !foundFlag || length( knownDir ) > length( hitDir ) ) ) { hitDir = knownDir ; foundFlag = 1 ; }
-			if ( foundFlag && ( !( hitDir in lastMap ) || whenEpoch + 0 > lastMap[hitDir] ) ) lastMap[hitDir] = whenEpoch + 0
-		}
-		END {
-			for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) {
-				if ( !( dirMap[rowIndex] in lastMap ) ) undatedFlag = 1
-				else if ( lastMap[dirMap[rowIndex]] > newestEpoch ) newestEpoch = lastMap[dirMap[rowIndex]]
-			}
-			for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) if ( undatedFlag || lastMap[dirMap[rowIndex]] == newestEpoch ) print rowMap[rowIndex]
-		}
-	'
-}
-
 ## Chooses the home of every member found in more than one workspace and rewrites the homes
 ## file under its lock. A workspace's declares are read only where the first rule leaves a
 ## tie, and once. One warning per member whose copies can conflict.
 AgentsToolsMemberHomesWrite(){
 	local homesRegistry homesFile homesRows homesMembers homesMember homesCands homesTied homesRoot homesDone=$'\n'
-	local homesWeights="" homesChoice homesOut="" homesState homesTry=0 homesRc=0
+	local homesWeights="" homesChoice homesOut="" homesState homesTry=0 homesRc=0 homesKind homesDir homesReal homesDirs homesPath
 	homesRegistry="${HOME:-}/.agents/magic-team/members.registry"
 	homesFile="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$homesRegistry" ] || return 0
@@ -152,38 +58,37 @@ AgentsToolsMemberHomesWrite(){
 	while IFS= read -r homesMember ; do
 		[ -n "$homesMember" ] || continue
 		homesCands="$( printf '%s\n' "$homesRows" | awk -F'\t' -v memberName="$homesMember" '$1 == memberName { print $2 "\t" $3 "\t" $4 ; }' )"
-		## what its copies are; of copies under .local with no source copy, only the newest are candidates
-		homesState="$( AgentsToolsMemberHomesCopies <<< "$homesCands" )"
-		[ "$homesState" != "all-local" ] || homesCands="$( AgentsToolsMemberHomesNewest "$homesCands" )"
+		## what its copies are: one folder each, compared physically, told by the rows alone
+		homesState="$( while IFS=$'\t' read -r homesRoot homesKind homesDir ; do
+				[ -n "$homesDir" ] || continue
+				homesReal="$( cd -P "$homesDir" 2> /dev/null && pwd -P )" || homesReal="$homesDir"
+				printf '%s\t%s\n' "$homesKind" "$homesReal"
+			done <<< "$homesCands" | awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHomesCopyState.awk" )"
+		## of copies under .local with no source copy, only the copy changed last is a candidate: several rows where copies are of one age, and every row where a copy cannot be dated
+		if [ "$homesState" = "all-local" ] ; then
+			homesCands="$( {
+				homesDirs=()
+				while IFS=$'\t' read -r homesRoot homesKind homesDir ; do
+					[ -n "$homesDir" ] || continue
+					printf 'row\t%s\t%s\t%s\n' "$homesRoot" "$homesKind" "$homesDir"
+					homesDirs[${#homesDirs[@]}]="$homesDir/."
+				done <<< "$homesCands"
+				[ "${#homesDirs[@]}" -eq 0 ] || find "${homesDirs[@]}" 2> /dev/null | while IFS= read -r homesPath ; do printf '%s %s\n' "$( date -r "$homesPath" +%s 2> /dev/null )" "$homesPath" ; done
+			} | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHomesNewest.awk" )"
+		fi
 		## the workspaces left tied after rule 1, whose declares rule 2 reads
-		homesTied="$( printf '%s\n' "$homesCands" | awk -F'\t' '
-			NF >= 3 { rowCount++ ; workspaceMap[rowCount] = $1 ; kindMap[rowCount] = $2 ; if ( $2 != "source-declared" ) installedFlag++ ; }
-			END { for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) if ( !installedFlag || kindMap[rowIndex] != "source-declared" ) { tiedCount++ ; outText = outText workspaceMap[rowIndex] "\n" ; } if ( tiedCount > 1 ) printf( "%s", outText ) ; }
-		' )"
+		homesTied="$( printf '%s\n' "$homesCands" | awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHomesTied.awk" )"
 		while IFS= read -r homesRoot ; do
 			[ -n "$homesRoot" ] || continue
 			case "$homesDone" in *$'\n'"$homesRoot"$'\n'*) continue ;; esac
 			homesDone="$homesDone$homesRoot"$'\n'
 			[ -d "$homesRoot" ] || continue
-			homesWeights="$homesWeights$( AgentsToolsMemberHomes "$homesRoot" | AgentsToolsMemberHomesWeights | awk -v workspaceRoot="$homesRoot" '{ print workspaceRoot "\t" $0 ; }' )"$'\n'
+			homesWeights="$homesWeights$( AgentsToolsMemberHomes "$homesRoot" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHomesWeights.awk" | awk -v workspaceRoot="$homesRoot" '{ print workspaceRoot "\t" $0 ; }' )"$'\n'
 		done <<< "$homesTied"
-		homesChoice="$( awk -F'\t' -v memberName="$homesMember" '
-			FILENAME == ARGV[1] { if ( NF >= 3 && ( $2 == memberName || $2 == "*" ) ) weightMap[$1] += $3 ; next ; }
-			NF >= 3 { rowCount++ ; workspaceMap[rowCount] = $1 ; kindMap[rowCount] = $2 ; dirMap[rowCount] = $3 ; if ( $2 != "source-declared" ) installedFlag++ ; }
-			END {
-				bestWeight = -1
-				for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) if ( !( installedFlag && kindMap[rowIndex] == "source-declared" ) && weightMap[workspaceMap[rowIndex]] + 0 > bestWeight ) bestWeight = weightMap[workspaceMap[rowIndex]] + 0
-				for ( rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++ ) {
-					if ( installedFlag && kindMap[rowIndex] == "source-declared" ) continue
-					if ( weightMap[workspaceMap[rowIndex]] + 0 != bestWeight ) continue
-					if ( !pickIndex || ( kindMap[rowIndex] == "source-symlink" && kindMap[pickIndex] != "source-symlink" ) ) pickIndex = rowIndex
-				}
-				if ( pickIndex ) print workspaceMap[pickIndex] "\t" dirMap[pickIndex]
-			}
-		' <( printf '%s' "$homesWeights" ) - <<< "$homesCands" )"
+		homesChoice="$( awk -F'\t' -v memberName="$homesMember" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberHomesChoice.awk" <( printf '%s' "$homesWeights" ) - <<< "$homesCands" )"
 		[ -n "$homesChoice" ] || continue
 		homesOut="$homesOut$homesMember"$'\t'"${homesChoice%%$'\t'*}"$'\n'
-		## said only of copies that can conflict (AgentsToolsMemberHomesCopies)
+		## said only of copies that can conflict
 		if [ "$homesState" = "differ" ] ; then
 			echo "🙋 WARNING: member $homesMember has copies in $( printf '%s\n' "$homesCands" | awk -F'\t' 'NF >= 3 { printf( "%s%s", sepText, $1 ) ; sepText = ", " ; }' ) -- its home is the copy in ${homesChoice%%$'\t'*}: ${homesChoice#*$'\t'}" >&2
 		fi

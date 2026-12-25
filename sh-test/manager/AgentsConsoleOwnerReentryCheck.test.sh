@@ -74,13 +74,13 @@ rigAssert "a path with no slash does not re-enter: no sudo call" "$rigReentryRc 
 
 echo "-- on a rig the console runs with the HOME of the account that owns the workspace (mdci), not the caller's --"
 ## a sudo that does what sudo does with -H: the command runs as the account asked, with HOME that account's home; without -H the caller's HOME stays.
-rigBin2="$rigTmp/bin2" rigOwnerHome="$rigTmp/owner-home"
-mkdir -p "$rigBin2" "$rigOwnerHome"
-printf '#!/bin/sh\nwhile [ $# -gt 0 ] ; do case "$1" in -u) shift 2 ;; -H) HOME="$RIG_OWNER_HOME" ; export HOME ; shift ;; *) break ;; esac ; done\nexec "$@"\n' > "$rigBin2/sudo"
+rigBinSudo="$rigTmp/bin2" rigOwnerHome="$rigTmp/owner-home"
+mkdir -p "$rigBinSudo" "$rigOwnerHome"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ] ; do case "$1" in -u) shift 2 ;; -H) HOME="$RIG_OWNER_HOME" ; export HOME ; shift ;; *) break ;; esac ; done\nexec "$@"\n' > "$rigBinSudo/sudo"
 printf '#!/bin/sh\necho "HOME=$HOME"\n' > "$rigWs/launcher.sh"
-chmod +x "$rigBin2/sudo" "$rigWs/launcher.sh"
+chmod +x "$rigBinSudo/sudo" "$rigWs/launcher.sh"
 rigHomeAfter(){ ## the HOME the launcher sees after the re-entry, the caller being myx and the owner acct
-	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigBin2:$rigBin:$PATH" RIG_EFFECTIVE=myx RIG_STAT_NONE=0 RIG_STAT_OWNER=acct RIG_OWNER_HOME="$rigOwnerHome" \
+	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigBinSudo:$rigBin:$PATH" RIG_EFFECTIVE=myx RIG_STAT_NONE=0 RIG_STAT_OWNER=acct RIG_OWNER_HOME="$rigOwnerHome" \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleOwner.decl.include" ; AgentsToolsConsoleOwnerReentry "$@"' _ "$rigWs/launcher.sh" ) 2> /dev/null
 }

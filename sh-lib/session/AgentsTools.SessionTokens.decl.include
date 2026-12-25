@@ -80,7 +80,8 @@ AgentsToolsSessionTokensSessionTokensHeaderUpdate(){ ## session id
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemInto updatePath "$updateItem" || :
 	[ -n "$updatePath" ] || return 0
-	updateNow="$( LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 && index( $0, "tokens: " ) == 1 { print substr( $0, 9 ) ; exit ; }' "$updatePath" 2>/dev/null )"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	updateNow="$( AgentsToolsFrontmatterKey "$updatePath" tokens )"
 	[ "$updateNow" != "$updateValue" ] || return 0
 	updateItem="${updatePath##*/}"
 	updateState="${updatePath%/*}"
@@ -114,7 +115,6 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 	fi
 	## EVERY BOARD ITEM AND EVERY RUN RECORD, BY GLOB: the sum of an item takes in the items that track it
 	## or follow it up and the records whose parent is its session, relations only the files carry. This walk fills the index.
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	AgentsToolsBoardStatesItemsInto rollupItems ""
 	[ -z "${MMDAPP:-}" ] || AgentsToolsSpawnedAllRecordsInto rollupRecords
@@ -129,7 +129,7 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 	fi
 	for rollupWant in "$@" ; do
 		rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
-		printf '%s\n' "$rollupRows" | awk -F'\t' -v itemName="$rollupWant" '$1 == itemName { print ; exit ; }'
+		AgentsToolsSessionTokensSessionTokensRollupRowOf "$rollupRows" "$rollupWant"
 	done
 	return 0
 }

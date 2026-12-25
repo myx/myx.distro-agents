@@ -24,7 +24,7 @@ rigTmp="$( rigTempDir AgentsSpawnSessionThreadCheck )" || exit 1
 ## ends every process whose working folder is in the rig's tree, read, noted and signalled at once
 rigTreeEnd(){
 	local treePids
-	treePids="$( PATH="$rigProcPath" lsof -a -d cwd -Fpn 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantRoot="$rigTmp/" '/^p/ { treePid = substr( $0, 2 ) ; } /^n/ { if ( index( substr( $0, 2 ) "/", wantRoot ) == 1 ) print treePid ; }' )" || :
+	treePids="$( PATH="$rigProcPath" lsof -a -d cwd -Fpn 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantRoot="$rigTmp/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsCwdPids.awk" )" || :
 	[ -z "$treePids" ] || { rigProcNote $treePids ; rigProcSignalWithChildren KILL $treePids ; }
 	return 0
 }

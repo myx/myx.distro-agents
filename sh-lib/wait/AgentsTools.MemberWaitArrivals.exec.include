@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitArrivals.exec.include -- what a RECEIVED wait returns: each hit with its reply address, the owed replies, the sender marks, the order and the last ts. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		local waitNowLine waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile waitHitLine waitHitMode waitHitConv waitAddrInvocation="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitReplyAddress.awk"
+		local owedFiles=() owedHit owedIndex owedInboxMember owedInboxFolder owedInboxName owedInboxLine owedInboxBase owedInboxLines owedInboxAddr owedInboxUser owedInboxText owedInboxState owedInboxRead owedInboxHaveBase owedInboxBound owedInboxEpoch owedInboxNoted=""
+		local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderIndex="" waitSenderKept=" "
+		local waitChatGiven="$waitDir/chat.given" waitGivenHits="" waitGivenRc waitInboxLine="" waitCutOne
+				## Every message carries its reply address, else it is answered at the top of a conversation, never in its thread.
+				type AgentsToolsMemberWaitAddressConvInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitAddressConvInto.decl.include"
+				for waitHit in $waitHits ; do
+					waitHitIndex="${waitHit%%=*}"
+					waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
+					AgentsToolsMemberWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
+					LC_ALL=C awk -v sourceName="${waitHit#*=}" -v sourceKind="$waitHitKind" -v conversationId="$waitHitConv" -f "$waitAddrInvocation" < "$waitDir/now.$waitHitIndex" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
+					[ -f "$waitDir/addr.$waitHitIndex" ] || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex"
+				done
+				## Owed replies are noted once, before the sender mark hides a person's message; only an inbox item new to the hit.
+				if [ -n "$waitMode" ] || [ -n "$waitCollect" ] ; then
+					for owedHit in $waitHits ; do
+						owedIndex="${owedHit%%=*}" ; owedSource="${owedHit#*=}"
+						case "${owedSource%%:*}" in
+							slack|replies|chat|dms|mentions|channel|thread) [ ! -f "$waitDir/addr.$owedIndex" ] || owedFiles[${#owedFiles[@]}]="$waitDir/addr.$owedIndex" ;;
+							inbox|inquiries)
+								owedInboxMember="${owedSource#"${owedSource%%:*}"}" ; owedInboxMember="${owedInboxMember#:}"
+								[ -n "$owedInboxMember" ] || owedInboxMember="$memberName"
+								type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include" || echo "⛔ ERROR: the inbox include could not be loaded, so no inbox item shows its reply address" >&2
+								AgentsToolsInboxPlaceFolderInto owedInboxFolder "$owedInboxMember" incoming 2> /dev/null || continue
+								[ -f "$waitDir/now.$owedIndex" ] || continue
+								## An item is new where the baseline of this hit lacks its name. With no baseline only an item younger than the bound is new, so no old item is noted.
+								owedInboxBase=$'\n' ; owedInboxHaveBase=""
+								if [ -s "$waitDir/base.$owedIndex" ] ; then
+									owedInboxHaveBase="yes"
+									while IFS= read -r owedInboxLine || [ -n "$owedInboxLine" ] ; do owedInboxBase="$owedInboxBase$owedInboxLine"$'\n' ; done < "$waitDir/base.$owedIndex"
+								fi
+								owedInboxBound="${MDAT_OWED_REPLY_SECONDS:-1800}"
+								case "$owedInboxBound" in ''|*[!0-9]*) owedInboxBound=1800 ;; esac
+								owedInboxBound=$(( owedInboxBound * 3 ))
+								owedInboxLines=""
+								while IFS= read -r owedInboxName || [ -n "$owedInboxName" ] ; do
+									[ -n "$owedInboxName" ] || continue
+									case "$owedInboxBase" in *$'\n'"$owedInboxName"$'\n'*) owedInboxLines="$owedInboxLines$owedInboxName"$'\n' ; continue ;; esac
+									if [ -z "$owedInboxHaveBase" ] ; then
+										owedInboxEpoch="${owedInboxName##*-slack-}" ; owedInboxEpoch="${owedInboxEpoch%%.*}"
+										case "$owedInboxEpoch" in ''|*[!0-9]*) owedInboxEpoch=0 ;; esac
+										if [ "$owedInboxEpoch" -lt $(( waitEnd - owedInboxBound )) ] ; then owedInboxLines="$owedInboxLines$owedInboxName"$'\n' ; continue ; fi
+									fi
+									owedInboxAddr="" ; owedInboxUser="" ; owedInboxText="" ; owedInboxState=0 ; owedInboxRead=0
+									if [ -f "$owedInboxFolder/$owedInboxName" ] ; then
+										while { IFS= read -r owedInboxLine || [ -n "$owedInboxLine" ] ; } && [ "$owedInboxRead" -lt 40 ] ; do
+											owedInboxRead=$(( owedInboxRead + 1 ))
+											case "$owedInboxState:$owedInboxLine" in
+												0:---) owedInboxState=1 ;;
+												1:---) owedInboxState=2 ;;
+												1:'communication-channel-id: '*) owedInboxAddr="${owedInboxLine#communication-channel-id: }" ;;
+												2:'author: '*) owedInboxUser="${owedInboxLine#author: }" ;;
+												2:|2:'## '*|2:'source: '*|2:'channel: '*|2:'ts: '*) ;;
+												2:*) owedInboxText="$owedInboxLine" ; break ;;
+											esac
+										done < "$owedInboxFolder/$owedInboxName"
+									fi
+									case "$owedInboxAddr" in
+										*[!A-Za-z0-9:.]*|*:*:*:*|*.*.*) owedInboxAddr="" ;;
+										slack:[[:upper:][:digit:]]*:[[:digit:]]*.[[:digit:]]*) ;;
+										*) owedInboxAddr="" ;;
+									esac
+									owedInboxLines="$owedInboxLines$owedInboxName"$'\n'
+									[ -z "$owedInboxAddr" ] || owedInboxLines="$owedInboxLines# reply-to: $owedInboxAddr"$'\n'
+									[ -z "$owedInboxAddr" ] || [ "$owedInboxMember" != "$memberName" ] || owedInboxNoted="$owedInboxNoted${owedInboxAddr##*:} | ${owedInboxUser:-inbox} | [reply-to: $owedInboxAddr] $owedInboxText [inbox: $owedInboxMember]"$'\n'
+								done < "$waitDir/now.$owedIndex"
+								printf '%s' "$owedInboxLines" > "$waitDir/addr.$owedIndex"
+							;;
+						esac
+					done
+					[ -z "$owedInboxNoted" ] || { printf '%s' "$owedInboxNoted" > "$waitDir/owed.inbox" && owedFiles[${#owedFiles[@]}]="$waitDir/owed.inbox" ; } || echo "⛔ ERROR: the inbox arrivals of this wait could not be written, so none is noted as owed" >&2
+					type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include"
+					## Noted as owed only by a wait whose sources hold the member's DMs or mentions: the session whose routine reads them owes the reply.
+					case " $waitSources " in
+						*" dms:$memberName "*|*" mentions:$memberName "*) [ "${#owedFiles[@]}" -eq 0 ] || cat "${owedFiles[@]}" 2> /dev/null | AgentsToolsOwedRepliesNote "$memberName" "$waitEnd" ;;
+					esac
+					## A reply of a dispatched member in its dispatch's thread answers that duty dispatch.
+					[ "${#owedFiles[@]}" -eq 0 ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchAnswered.exec.include"
+				fi
+				## A person outside the team is marked with who they are, asked of the contact store once per account.
+				if [ -f "$waitSenderMark" ] ; then
+					## The owner's account is the rig's own, as the send reads it: magic-team's SLACK_CHANNEL_HUMAN_OWNER where that is an account id, else the mention cache.
+					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
+					case "$waitSenderOwner" in [UW][[:upper:][:digit:]]*) ;; *) type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include" ; waitSenderOwner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )" ;; esac
+					: > "$waitSenderMap" ; waitSenderKept=" "
+					type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 1
+					type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include" || return 1
+					waitSenderIndex="$( AgentsToolsContactsQuerySlackIndex 2>/dev/null )" || :
+					for waitHit in $waitHits ; do
+						waitHitIndex="${waitHit%%=*}"
+						waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
+						case "$waitHitKind" in slack|channel|thread|dms|mentions|replies) ;; *) continue ;; esac
+						for waitSenderId in $( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/ && ! ( $3 in senderSeen ) { senderSeen[$3] ; if ( ++senderCount <= 8 ) { print $3 ; } ; }' "$waitDir/addr.$waitHitIndex" 2> /dev/null ) ; do
+							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
+							case "$waitSenderKept" in *" $waitSenderId "*) continue ;; esac
+							## The mark record and scope, looked up in the kept index read once above, never a per-sender walk of the contacts.
+							waitSenderRow="$( LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' <<< "$waitSenderIndex" )"
+							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
+							if [ -z "$waitSenderRow" ] ; then
+								## In a subshell: the recorder keeps the contact store's state in globals, which stay out of the wait.
+								if ( AgentsToolsContactsContactedByNotAddedFresh --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
+									waitSenderIndex="$( AgentsToolsContactsQuerySlackIndex 2>/dev/null )" || :
+									waitSenderRow="$( LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' <<< "$waitSenderIndex" )"
+									[ -z "$waitSenderRow" ] || waitSenderRow="$waitSenderRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $waitSenderId gives the rules and the next step"
+								fi
+							fi
+							[ -z "$waitSenderRow" ] || { printf '%s\t%s\n' "$waitSenderId" "$waitSenderRow" >> "$waitSenderMap" ; waitSenderKept="$waitSenderKept$waitSenderId " ; }
+						done
+						LC_ALL=C awk -v labelMapFile="$waitSenderMap" -v ownerId="$waitSenderOwner" -f "$waitSenderMark" < "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.sender" 2> /dev/null && mv -f "$waitDir/addr.$waitHitIndex.sender" "$waitDir/addr.$waitHitIndex" 2> /dev/null || rm -f "$waitDir/addr.$waitHitIndex.sender"
+					done
+				fi
+				## A message the session chat handed over is dropped from a Slack source of this return, which may then be no arrival.
+				: > "$waitChatGiven"
+				for waitHit in $waitHits ; do
+					case "${waitHit#*=}" in chat:*) sed -n 's/^eye //p' "$waitDir/now.${waitHit%%=*}.newest" >> "$waitChatGiven" 2> /dev/null || : ;; esac
+				done
+				if [ -s "$waitChatGiven" ] ; then
+					for waitHit in $waitHits ; do
+						waitHitIndex="${waitHit%%=*}"
+						waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
+						case "$waitHitKind" in
+							slack|channel|thread)
+								AgentsToolsMemberWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
+								LC_ALL=C awk -v givenFile="$waitChatGiven" -v convId="$waitHitConv" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitChatGivenDrop.awk" "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.given" 2> /dev/null && waitGivenRc=0 || waitGivenRc=$?
+								case "$waitGivenRc" in
+									0) mv -f "$waitDir/addr.$waitHitIndex.given" "$waitDir/addr.$waitHitIndex" ; waitGivenHits="$waitGivenHits $waitHit" ;;
+									3) rm -f "$waitDir/addr.$waitHitIndex.given" ;;
+									*) rm -f "$waitDir/addr.$waitHitIndex.given" ; waitGivenHits="$waitGivenHits $waitHit" ;;
+								esac
+							;;
+							*) waitGivenHits="$waitGivenHits $waitHit" ;;
+						esac
+					done
+					waitHits="${waitGivenHits# }"
+				fi
+				rm -f "$waitChatGiven"
+				## The floor kinds first, then the rest in one group sorted by time (AgentsWaitArrivalsOrder.awk).
+				: > "$waitDir/rest.manifest"
+				for waitHit in $waitHits ; do
+					waitHitIndex="${waitHit%%=*}"
+					waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
+					## An ended task is delivered once: marked here, it renders as nothing to later waits.
+					if [ "$waitHitKind" = process ] && [ -n "${waitStateDir:-}" ] && [ -d "$waitStateDir" ] ; then
+						waitHitLine="" ; { IFS= read -r waitHitLine < "$waitDir/now.$waitHitIndex" ; } 2> /dev/null || :
+						case "$waitHitLine" in 'State: FINISHED'*|'State: STOPPED'*|'State: CLOSED'*) : > "$waitStateDir/delivered.${waitHit#*=process:}" 2> /dev/null || : ;; esac
+					fi
+					case " $agentsWaitKindFloor " in
+						*" $waitHitKind "*)
+							if [ "$waitHitKind" = "chat" ] ; then
+								## The messages of the session thread come each behind the source it is of (`# via <source>`).
+								LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitChatArrivals.awk" "$waitDir/addr.$waitHitIndex"
+							else
+								echo "# arrived on: ${waitHit#*=}"
+								echo "# --- what that source holds now follows ---"
+								## A source's own line never reads as the wait's: a section mark, `# arrived on: ` or `WAIT-` goes one space in.
+								awk '{ print ( $0 ~ /^(WAIT-|# --- |# arrived on: )/ ? " " $0 : $0 ) ; }' "$waitDir/addr.$waitHitIndex"
+								echo "# --- end ---"
+							fi
+						;;
+						*)
+							## A source added in its short or its full form is served as that (AgentsToolsMemberWaitSourceModeApply).
+							waitHitFile="$waitDir/now.$waitHitIndex"
+							waitHitMode=""
+							case "$waitModes" in *" ${waitHit#*=}="*) waitHitMode="${waitModes#* ${waitHit#*=}=}" ; waitHitMode="${waitHitMode%% *}" ;; esac
+							if [ -n "$waitHitMode" ] && { type AgentsToolsMemberWaitSourceModeApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourceModeApply.decl.include" ; } && AgentsToolsMemberWaitSourceModeApply "$memberName" "${waitHit#*=}" "$waitHitMode" "$waitHitFile" "$waitDir/mode.$waitHitIndex" ; then
+								waitHitFile="$waitDir/mode.$waitHitIndex"
+								AgentsToolsMemberWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
+								LC_ALL=C awk -v sourceName="${waitHit#*=}" -v sourceKind="$waitHitKind" -v conversationId="$waitHitConv" -f "$waitAddrInvocation" < "$waitHitFile" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
+							fi
+							printf '%s\t%s\t%s\n' "$waitHitIndex" "${waitHit#*=}" "$waitDir/addr.$waitHitIndex" >> "$waitDir/rest.manifest"
+						;;
+					esac
+				done
+				## An inbox block closes with its instruction, read only where an inbox source arrived.
+				case " $waitHits " in *"=inbox:"*|*"=inquiries:"*)
+					type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
+					waitInboxLine="$( AgentsToolsInboxPlaceInstruction )"
+				;;
+				esac
+				## The inbox line goes by environment, not -v, which decodes backslashes; the human-owner's messages come first.
+				if [ -s "$waitDir/rest.manifest" ] ; then
+					type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+					INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifestFile="$waitDir/rest.manifest" -v ownerId="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner 2> /dev/null )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null
+				fi
+				## The line that reads a cut message in full stands once in a return, not once for each message.
+				for waitCutOne in "$waitDir"/mode.*.cut ; do
+					[ -e "$waitCutOne" ] || break
+					echo "# short forms: read one in full with --slack-read $memberName <source>:<ts> --thread, the source and ts as the message shows them"
+					break
+				done
+				## The last ts of each Slack source named; every commit was made before the result was said.
+				for waitHit in $waitHits ; do
+					waitHitIndex="${waitHit%%=*}"
+					## The newest ts of a Slack rendering is the floor a continued wait takes; other listings name none.
+					case "${waitHit#*=}" in
+						slack:*)
+							waitLastTs="" ; while IFS= read -r waitNowLine ; do case "$waitNowLine" in [0-9]*.[0-9]*' | '*) waitLastTs="${waitNowLine%% *}" ;; esac ; done < "$waitDir/now.$waitHitIndex"
+							[ -n "$waitLastTs" ] || continue
+							waitFloorNew[$waitHitIndex]="$waitLastTs"
+							## One hit reads as it always did; several name the source each ts belongs to.
+							if [ -z "${waitHits#* }" ] ; then
+								waitLastLines="WAIT-LAST-TS: $waitLastTs"
+							else
+								waitLastLines="${waitLastLines}WAIT-LAST-TS: ${waitHit#*=} $waitLastTs"$'\n'
+							fi
+						;;
+					esac
+				done
+				[ -z "$waitLastLines" ] || printf '%s\n' "${waitLastLines%$'\n'}"
+				## A collect keeps `collect:<member>:<source>`, the pointer the next collect resumes from.
+				if [ -n "$waitCollect" ] && [ -n "$collectKey" ] ; then
+					for waitHit in $waitHits ; do
+						waitHitIndex="${waitHit%%=*}"
+						case "${waitHit#*=}" in slack:*|tagged:*) ;; *) continue ;; esac
+						waitLastTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( newestStamp == "" || $1 + 0 > newestStamp + 0 ) { newestStamp = $1 ; } ; } END { if (newestStamp != "") print newestStamp; }' "$waitDir/now.$waitHitIndex" )"
+						type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+						[ -z "$waitLastTs" ] || AgentsToolsSessionChatPointerSet "$collectKey" "collect:$memberName:${waitHit#*=}" "$waitLastTs"
+					done
+				fi
+				return 0

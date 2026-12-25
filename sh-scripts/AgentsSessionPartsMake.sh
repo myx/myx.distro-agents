@@ -30,8 +30,6 @@ makeParts="$makeRoot/sh-lib/session/AgentsSessionParts.decl.include"
 [ -f "$makeStore" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no store include at $makeStore" >&2 ; exit 1; }
 
 ## The four blocks, by their names: the leaf and the store-dir builder are the Paths include's, the other two the store include's.
-type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 makeBlocks="agentsSessionStoreLeaf AgentsToolsSessionStorePathsSessionStoreDirInto AgentsToolsSessionStoreSessionFolderInto AgentsToolsSessionStoreSessionPartInto"
 IFS= read -r -d '' makeHeader <<'HEADER' || :
 #!/usr/bin/env bash
@@ -47,24 +45,8 @@ HEADER
 
 ## Each block whole, from the file that defines it; then the store's names, swapped for this file's, so no name is defined in
 ## two files and a reader can tell which of the two builders it holds.
-makeText="$( makeHeader="$makeHeader" LC_ALL=C awk -v wantText="$makeBlocks" '
-	BEGIN { blockCount = split(wantText, blockList, " ") ; for (blockIndex = 1 ; blockIndex <= blockCount ; blockIndex++) wantedMap[blockList[blockIndex]] = 1 ; }
-	/^[A-Za-z_][A-Za-z0-9_]*(\(\)|=)/ {
-		blockName = $0 ; sub(/[\(\)=].*/, "", blockName)
-		if (blockName in wantedMap) {
-			if (printedMap[blockName]++) next
-			if (printedAny) print ""
-			printedAny = 1
-			if (index($0, "()") > 0) insideFlag = 1
-			print
-			next
-		}
-	}
-	!insideFlag { next ; }
-	{ print ; }
-	$0 == "}" { insideFlag = 0 ; }
-	END { printf "" ; }
-' "$makeRoot/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" "$makeStore" )"
+makeText="$( makeHeader="$makeHeader" LC_ALL=C awk -v wantText="$makeBlocks" -f "$makeRoot/sh-lib/session/AgentsSessionPartsBlocks.awk" \
+	"$makeRoot/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" "$makeStore" )"
 [ -n "$makeText" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: $makeStore gave none of: $makeBlocks" >&2 ; exit 1; }
 makeText="$( printf '%s\n%s\n' "$makeHeader" "$makeText" | sed -e 's/agentsSessionStoreLeaf/agentsSessionPartsLeaf/g' \
 	-e 's/AgentsToolsSessionStorePathsSessionStoreDirInto/AgentsSessionParts/g' \

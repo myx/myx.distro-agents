@@ -58,7 +58,7 @@ for rigPair in $rigDefaults ; do
 done
 
 echo "-- 2. the console's model export, as the console runs it --"
-rigFunction="$( awk '/^DagcHarnessModelExport\(\)\{/ { onFlag = 1 ; } onFlag { print ; } onFlag && /^}/ { exit ; }' "$rigTemplate" )"
+rigFunction="$( awk -v fnName=DagcHarnessModelExport -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigTemplate" )"
 rigAssert "the console defines it"                                          "$( printf '%s' "$rigFunction" | grep -c -e '^DagcHarnessModelExport(){' )" 1
 rigExport(){ ## env assignments for the call -- `light=<value|unset> main=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
@@ -87,7 +87,7 @@ rigAssert "a vendor CLI is passed no model option"                            "$
 rigAssert "the harness gate takes light, normal, heavy as it did"             "$( grep -c -F -e 'light|normal|heavy) harnessTier="$2" ;;' "$rigPackage/sh-lib/harness/AgentsUniversalHarness.sh" )" 1
 
 echo "-- 4. the console's export of the lifetime the preset asks of the input cache --"
-rigFunction="$( awk '/^DagcHarnessCacheTimeExport\(\)\{/ { onFlag = 1 ; } onFlag { print ; } onFlag && /^}/ { exit ; }' "$rigTemplate" )"
+rigFunction="$( awk -v fnName=DagcHarnessCacheTimeExport -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigTemplate" )"
 rigAssert "the console defines it"                                          "$( printf '%s' "$rigFunction" | grep -c -e '^DagcHarnessCacheTimeExport(){' )" 1
 rigTimeExport(){ ## env assignments for the call -- `time=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
@@ -112,7 +112,7 @@ rigAssert "the team's tier setting is the preset where the spawn names none"   "
 rigAssert "the call is for a harness leg, in the console, once, beside the models" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessCacheTimeExport$/ { if ( gateLine > 0 && gateLine == NR - 2 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
 
 echo "-- 5. the console's export of the restart threshold the preset names --"
-rigFunction="$( awk '/^DagcHarnessContextExport\(\)\{/ { onFlag = 1 ; } onFlag { print ; } onFlag && /^}/ { exit ; }' "$rigTemplate" )"
+rigFunction="$( awk -v fnName=DagcHarnessContextExport -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigTemplate" )"
 rigAssert "the console defines it"                                          "$( printf '%s' "$rigFunction" | grep -c -e '^DagcHarnessContextExport(){' )" 1
 rigContextExport(){ ## env assignments for the call -- `context=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
@@ -136,7 +136,7 @@ rigAssert "the team's tier setting is the preset where the spawn names none"   "
 rigAssert "the call is for a harness leg, in the console, once, beside the models and the cache" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessContextExport$/ { if ( gateLine > 0 && gateLine == NR - 3 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
 
 echo "-- 6. the console's export of the endpoint the preset names --"
-rigFunction="$( awk '/^DagcHarnessEndpointExport\(\)\{/ { onFlag = 1 ; } onFlag { print ; } onFlag && /^}/ { exit ; }' "$rigTemplate" )"
+rigFunction="$( awk -v fnName=DagcHarnessEndpointExport -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigTemplate" )"
 rigAssert "the console defines it"                                          "$( printf '%s' "$rigFunction" | grep -c -e '^DagcHarnessEndpointExport(){' )" 1
 rigEndpointExport(){ ## env assignments for the call -- `endpoint=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \

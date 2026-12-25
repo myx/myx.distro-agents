@@ -36,6 +36,7 @@ AgentsToolsExecutorAppend(){ ## the operation's arguments
 		esac
 	done
 	[ "${#appendItems[@]}" -gt 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: --executor-checklist-append: give at least one --item, its text. Nothing was written." >&2 ; return 1 ; }
+	local executorSeatSession executorSeatCaller executorSeatFounder executorSeatMember
 	type AgentsToolsExecutorSeat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorSeat.decl.include"
 	AgentsToolsExecutorSeat --executor-checklist-append "$appendSession" || return 1
 	appendNamed="${appendNamed:-$executorSeatMember}"

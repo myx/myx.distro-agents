@@ -16,12 +16,12 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigSandboxInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigMarksInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigSandboxInclude" ] || rigRefuse "the include this check measures is not at the origin: $rigSandboxInclude"
+[ -f "$rigMarksInclude" ] || rigRefuse "the include this check measures is not at the origin: $rigMarksInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 ## And every thread a scene of this rig starts, by its log or its lock, ended before the rig goes.
@@ -102,7 +102,7 @@ rigInRig(){ ## function, arguments...
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" SLACK_BOT_TOKEN=rig-bot-token-TEAM RIG_SCENARIO="$rigSlack" \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigSandboxInclude" "$rigFn" "$@" 2>&1
+		bash -c '. "$1" ; shift ; "$@"' rig "$rigMarksInclude" "$rigFn" "$@" 2>&1
 }
 ## A session of this rig's own: its store, its root message, and one run of it that is still open.
 rigSession(){ ## session id, its root message (may be empty: no thread)
@@ -242,9 +242,9 @@ rigProcSignal TERM "$rigPauseThread" 2> /dev/null || :
 echo "-- 9. the marks are the magic-team account's, never a member's --"
 ## Who reacts: the team account, under the bot identity. Every reaction this file makes is counted against that, so a call
 ## that names a member instead fails here.
-rigCalls="$( grep -c 'intern-op-comms-slack-react' "$rigSandboxInclude" || : )"
-rigTeam="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | grep -c '^[[:space:]]*DistroAgentsTools --intern-op-comms-slack-react magic-team ' || : )"
-rigBot="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | grep -c -- '--identity-bot' || : )"
+rigCalls="$( grep -c 'intern-op-comms-slack-react' "$rigMarksInclude" || : )"
+rigTeam="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigMarksInclude" | grep -c '^[[:space:]]*AgentsToolsMemberCommsSlack --intern-op-comms-slack-react magic-team ' || : )"
+rigBot="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigMarksInclude" | grep -c -- '--identity-bot' || : )"
 rigAssert "there is at least one reaction call to measure" "$( [ "$rigCalls" -gt 0 ] && echo yes || echo no )" "yes"
 rigAssert "every reaction call names magic-team" "$rigTeam" "$rigCalls"
 rigAssert "every reaction call runs under the bot identity" "$rigBot" "$rigCalls"

@@ -8,9 +8,9 @@
 
 ## Renders the posts into a directory, each as its files (000001.blocks, 000001.text, 000001.plain.001, ...); rc 3 for a kind the template has no block for, 1 when nothing could be rendered.
 AgentsToolsEventTrackPost(){ ## kind, member, session id, out dir, lines file, name=value...
-	local renderKind="$1" renderMember="$2" renderSession="$3" renderDir="$4" renderLines="$5" renderFields="" renderField
+	local renderKind="$1" renderMember="$2" renderSession="$3" renderDir="$4" renderLines="$5" renderFields="" renderField renderTemplate renderWaitState=""
 	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
-	local renderTemplate="$( AgentsToolsToolingTemplate event-track.post.format.md )"
+	renderTemplate="$( AgentsToolsToolingTemplate event-track.post.format.md )" || renderTemplate=""
 	[ -f "$renderTemplate" ] || return 1
 	## One field per line: a newline or CR in a value is sent as %0A or %0D, so it can never open another field.
 	for renderField in "${@:6}" ; do
@@ -28,7 +28,6 @@ AgentsToolsEventTrackPost(){ ## kind, member, session id, out dir, lines file, n
 		agentsEventTrackPostRenderMemo="${MMDAPP:-}|${MDAT_SKILLSET_ROOT:-}|${HOME:-}"
 	fi
 	## A feed post's session keeps its previous Wait set beside its feed, so a Wait shows what it waited on only where that changed (AgentsTools.EventTrackFeed.decl.include); only for a session whose directory is already there.
-	local renderWaitState=""
 	case "$renderSession" in ''|*/*|.|..|*' '*) ;; *)
 		if [ "$renderKind" = "feed" ] ; then
 			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -111,14 +110,12 @@ AgentsToolsEventTrackPostPack(){ ## out dir, .blocks files...
 
 ## One window of a run's activity, rendered in this process and appended to the comms outbox of its thread, with no queue of its own, collection window or process (called once for a run in a window by AgentsToolsSessionComms); rc 1 where nothing could be rendered or appended.
 AgentsToolsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines file, kind (activity or feed; activity where none is given)
-	local queueMember="$1" queueSession="$2" queueChannel="$3" queueThread="$4" queueLines="$5" queueKind="${6:-activity}" queueDir queueFile queueText queuePayload queueMeta queueNo="$( date +%s )$$" queueCount=0
+	local queueMember="$1" queueSession="$2" queueChannel="$3" queueThread="$4" queueLines="$5" queueKind="${6:-activity}" queueDir queueFile queueText queuePayload queueMeta queueNo="$( date +%s )$$" queueCount=0 queueOrigin="" queueCacheDir=""
 	queueDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-event-track-queue.XXXXXX" )" || return 1
 	mkdir -p "$queueDir/posts"
-	local queueOrigin=""
 	AgentsToolsEventTrackPostOriginInto queueOrigin "$queueSession" || { rm -rf "$queueDir" ; return 1 ; }
 	AgentsToolsEventTrackPost "$queueKind" "$queueMember" "$queueSession" "$queueDir/posts" "$queueLines" ${queueOrigin:+"origin=$queueOrigin"} || { rm -rf "$queueDir" ; return 1 ; }
 	type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
-	local queueCacheDir=""
 	AgentsToolsCommsCacheSlackDirInto queueCacheDir "$queueMember" true "$queueChannel" "$queueThread" || { rm -rf "$queueDir" ; return 1 ; }
 	queueMeta="{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"$queueMember\",\"tracking\":\"$queueKind\"${queueSession:+,\"session\":\"$queueSession\"}${queueOrigin:+,\"origin\":\"$queueOrigin\"}}}"
 	for queueFile in "$queueDir/posts"/*.blocks ; do
@@ -134,9 +131,12 @@ AgentsToolsEventTrackPostQueueLines(){ ## member, session id, channel, thread, l
 
 ## The sender of the outbox: one queued record, rendered and posted, its output on stdout and stderr and its rc the post op's own; called by the drain (AgentsToolsEventTrackSendDrain), so each post here waits and notes the window the drain chose.
 AgentsToolsEventTrackPostSend(){ ## record dir
-	type AgentsToolsEventTrackSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
 	local postRec="$1" postMember="" postKind="" postSession="" postTarget="" postChannel="" postThread=""
-	local postDir="" postRc=0 postLineCount postLine postFields=()
+	local postDir="" postRc=0 postLineCount postLine postFields=() postDirPosts postOrigin="" postPosts=() postFile postMetaSession postMetadata postCacheDir="" postQueueNo postQueued=0
+	local postAlsoDir postAlsoMember postAlsoKind postAlsoSession postAlsoFields postAlsoAt=0 postAlsoParts=() postAlsoFile postAlsoOrigin
+	local postIndex=0 postText postPayload postResponse postCallRc postJoined="false" postTs postError postErrorName
+	local postSends=() postSendAt postSendFile postAsText postBlocksRefused postSentAny="false"
+	type AgentsToolsEventTrackSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
 	[ -n "$postRec" ] && [ -f "$postRec/meta" ] || {
 		echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: no such queued post: ${postRec:-none}" >&2
 		return 1
@@ -153,16 +153,13 @@ AgentsToolsEventTrackPostSend(){ ## record dir
 		return 1
 	}
 	mkdir -p "$postDir/posts"
-	local postDirPosts="$postDir/posts"
+	postDirPosts="$postDir/posts"
 	## What the log row says of the window: how many lines it held and how many parts it was cut into, so a window that passes Slack's size limit shows.
 	postLineCount="$( awk 'END { print NR + 0 ; }' "$postRec/lines" )"
 	## The origin is of the run the post is about: the one --session-id gave, else the calling run.
-	local postOrigin=""
 	AgentsToolsEventTrackPostOriginInto postOrigin "${postSession:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-}}}" || postRc=$?
 	AgentsToolsEventTrackPost "$postKind" "$postMember" "$postSession" "$postDir/posts" "$postRec/lines" ${postFields[@]+"${postFields[@]}"} ${postOrigin:+"origin=$postOrigin"} || postRc=$?
 	## The records the drain collected behind this one, in arrival order: each rendered as itself, the parts of all packed into messages up to Slack's block limit.
-	local postAlsoDir postAlsoMember postAlsoKind postAlsoSession postAlsoLines postAlsoFields postAlsoAt=0 postAlsoParts=() postAlsoFile
-	local postAlsoOrigin
 	if [ -d "$postRec/also" ] && [ "$postRc" = "0" ] ; then
 		for postAlsoFile in "$postDir/posts"/*.blocks ; do
 			[ ! -f "$postAlsoFile" ] || postAlsoParts+=( "$postAlsoFile" )
@@ -190,32 +187,28 @@ AgentsToolsEventTrackPostSend(){ ## record dir
 			[ "$postRc" != "0" ] || postDirPosts="$postDir/packed"
 		fi
 	fi
-	local postPosts=()
-	local postFile
 	for postFile in "$postDirPosts"/*.blocks ; do
 		[ ! -f "$postFile" ] || postPosts+=( "$postFile" )
 	done
 	if [ "$postRc" != "0" ] || [ "${#postPosts[@]}" -eq 0 ] ; then
 		rm -rf "$postDir"
+		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 		if [ "$postRc" = "3" ] ; then
-			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the template has no block for kind '$postKind': $( AgentsToolsToolingTemplate event-track.post.format.md )" >&2
 		else
-			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the post could not be rendered from $( AgentsToolsToolingTemplate event-track.post.format.md ) (rc $postRc)" >&2
 		fi
 		return 1
 	fi
 
 	## One post per part, as Slack blocks beside the short text a notification shows; refused blocks go once more as plain text, cut to Slack's `text` limit, with a warning; a post to a conversation opens a thread that what follows goes into. The session is as `--session-id` gave it, else the run's own: `[session: <id>]` on a read.
-	local postMetaSession="${postSession:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-}}}"
-	local postMetadata="{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"$postMember\",\"tracking\":\"$postKind\"${postMetaSession:+,\"session\":\"$postMetaSession\"}${postOrigin:+,\"origin\":\"$postOrigin\"}}}"
+	postMetaSession="${postSession:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-}}}"
+	postMetadata="{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"$postMember\",\"tracking\":\"$postKind\"${postMetaSession:+,\"session\":\"$postMetaSession\"}${postOrigin:+,\"origin\":\"$postOrigin\"}}}"
 	## A post into a thread goes to the comms-cache outbox of that thread's channel (AgentsTools.CommsCache.decl.include), each part as its chat.postMessage payload, and the call returns: the one comms loop pushes it; only a root post, whose ts opens the thread, is sent here and waited for.
 	if [ -n "$postThread" ] ; then
 		type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
-		local postCacheDir=""
 		AgentsToolsCommsCacheSlackDirInto postCacheDir "$postMember" true "$postChannel" "$postThread"
-		local postQueueNo="$( date +%s )$$" postQueued=0 postText postPayload
+		postQueueNo="$( date +%s )$$"
 		for postFile in ${postPosts[@]+"${postPosts[@]}"} ; do
 			postText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" < "${postFile%.blocks}.text" )"
 			postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( < "$postFile" ),\"thread_ts\":\"$postThread\",\"metadata\":$postMetadata}"
@@ -230,8 +223,7 @@ AgentsToolsEventTrackPostSend(){ ## record dir
 		rm -rf "$postDir"
 		return 0
 	fi
-	local postIndex=0 postText postPayload postResponse postCallRc postJoined="false" postTs postError postErrorName
-	local postSends=() postSendAt postSendFile postAsText postBlocksRefused postSentAny="false"
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	for postFile in ${postPosts[@]+"${postPosts[@]}"} ; do
 		postIndex=$(( postIndex + 1 ))
 		## What goes for this post: its blocks; refused, its plain text parts in their place.
@@ -252,7 +244,6 @@ AgentsToolsEventTrackPostSend(){ ## record dir
 			AgentsToolsEventTrackSendPace "${agentsEventTrackSendQueue:-}"
 			while : ; do
 				postCallRc=0
-				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				postResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$postMember" --api chat.postMessage --identity bot --json-body "$postPayload" \
 					--context --intern-op-event-track-post 2> "$postDir/call.err" )" || postCallRc=$?
 				## The shared call's own warnings (a rate limit waited out) are said here too.

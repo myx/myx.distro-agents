@@ -106,7 +106,7 @@ AgentsToolsManagerSettingsLine(){ ## subject, group, key, state, value (may be e
 			esac
 		done
 		lineField="${lineField//[[:space:]]/_}"
-		lineRow="$lineRow	${lineField:--}"
+		lineRow="$lineRow"$'\t'"${lineField:--}"
 	done
 	printf '%s\n' "$lineRow"
 }
@@ -135,8 +135,8 @@ AgentsToolsManagerSettingsMode(){
 
 ## The CLI services: what the workspace asks of them, then each CLI and harness leg with its credentials and usability.
 AgentsToolsManagerSettingsCli(){
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	local cliKnown cliVendor cliLegs="" cliLeg cliName cliFile cliKey cliKeys cliValue cliPath cliUsable
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	type AgentsToolsCliService > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.decl.include"
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	for cliKey in SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS WAIT_COLLECT_SECONDS WAIT_MENTIONS_SEARCHER ; do
@@ -310,9 +310,9 @@ AgentsToolsManagerSettingsUserDrop(){ ## key
 
 ## What a setting takes; `@origins` is made now, from registered workspaces holding the three files a console loads first.
 AgentsToolsManagerSettingsSettingOffers(){ ## what its row says it takes
+	local originsName originsKind originsCeiling originsPath originsRest originsSource="" originsLocal="" originsSeen=$'\n' originsHere="${MMDAPP%/}"
 	if [ "$1" != "@origins" ] ; then printf '%s\n' "$1" ; return 0 ; fi
 	type LocalToolsPlacesMergedText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-	local originsName originsKind originsCeiling originsPath originsRest originsSource="" originsLocal="" originsSeen=$'\n' originsHere="${MMDAPP%/}"
 	while IFS=$'\t' read -r originsName originsKind originsCeiling originsPath originsRest ; do
 		[ "$originsKind" = "workspace" ] || continue
 		originsPath="${originsPath%/}"

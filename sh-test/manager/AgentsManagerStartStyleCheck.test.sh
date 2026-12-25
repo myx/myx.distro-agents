@@ -19,11 +19,9 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigCoreHere="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib"
-rigScreen="$rigCoreHere/manager/LocalManagerScreen.py"
+rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigOp="--manager"
 rigKey="MDLT_MANAGER_STYLE"
 
@@ -72,15 +70,7 @@ rigStart(){ ## words after the operation... -- one start from the rig workspace;
 		bash "$rigTool" "$rigOp" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigHanded(){ ## -- what the last start handed the screen after its workspace and its tools: `nothing`, or the words, a space between them; `other-start` where the screen was not started as the start starts it, `starts:<n>` where it was not started once
-	awk -F'\t' -v wantScreen="$rigScreen" -v wantWs="$rigWs" -v wantTool="$rigTool" '
-		$1 == "start" {
-			startCount++
-			if ( $2 != "-I" || $3 != "-B" || $4 != wantScreen || $5 != "--workspace" || $6 != wantWs || $7 != "--tools" || $8 != wantTool ) { saidText = "other-start" ; next ; }
-			saidText = ""
-			for ( fieldIndex = 9 ; fieldIndex <= NF ; fieldIndex++ ) saidText = saidText ( saidText == "" ? "" : " " ) $fieldIndex
-			if ( saidText == "" ) saidText = "nothing"
-		}
-		END { print ( startCount == 1 ) ? saidText : "starts:" startCount + 0 ; }' "$rigTmp/starts"
+	awk -F'\t' -v wantScreen="$rigScreen" -v wantWs="$rigWs" -v wantTool="$rigTool" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerStartStyleHanded.awk" "$rigTmp/starts"
 }
 rigSeen(){ ## -- the variable of the environment as the screen saw it in the last start, `none` where it was not set
 	awk -F'\t' '$1 == "environment" { print $2 ; }' "$rigTmp/starts"

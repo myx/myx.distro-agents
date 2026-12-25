@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Escalation.decl.include -- a typed question's verdict, read, given or forwarded; every verdict is applied here.
@@ -506,10 +505,8 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	## The verdict, with its text, on the ask's item, where a reopened task reads it: once.
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" verdict
-	if [ -n "$finishItem" ] && finishPath="$( AgentsToolsItemDecisions "$finishItem" 2>/dev/null )" \
-		&& askMark="($finishId" verdictMark=" -> $finishValue" awk 'index( $0, ENVIRON["askMark"] ) && index( $0, ENVIRON["verdictMark"] ) { verdictFound = 1 ; exit ; } END { exit ! verdictFound ; }' "$finishPath" 2>/dev/null ; then
-		:
-	else
+	if ! { [ -n "$finishItem" ] && finishPath="$( AgentsToolsItemDecisions "$finishItem" 2>/dev/null )" \
+		&& askMark="($finishId" verdictMark=" -> $finishValue" awk 'index( $0, ENVIRON["askMark"] ) && index( $0, ENVIRON["verdictMark"] ) { verdictFound = 1 ; exit ; } END { exit ! verdictFound ; }' "$finishPath" 2>/dev/null ; } ; then
 		AgentsToolsItemDecisionsFromPending "$finishId" "$finishFile" reply-received "" ""
 	fi
 	mv -f "$finishNote" "$finishNote.applied" 2>/dev/null || :
@@ -872,7 +869,6 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	[ ! -f "${threadFile%.md}.options" ] || threadOptions="$( < "${threadFile%.md}.options" )"
 	## In a shared thread an unnumbered reply answers only where one ask stood open.
 	local threadStanding="" threadAnswers=""
-	type AgentsToolsAskThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.decl.include"
 	threadStanding="$( AgentsToolsAskThread "$threadChannel" "$threadQuestion" )"
 	local threadOthers=""
 	[ "${threadStanding#*$'\t'}" = "0" ] || [ "${threadStanding#*$'\t'}" = "1" ] || threadOthers="$( AgentsToolsAskThreadOthers "$threadChannel" "$threadQuestion" )"

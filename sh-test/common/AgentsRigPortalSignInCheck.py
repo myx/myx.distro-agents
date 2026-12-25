@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+## AgentsRigPortalSignInCheck.py <package folder> <scratch folder> -- the cases of AgentsRigPortalSignInCheck.test.sh, which makes the scratch rig and its environment. One line a case, and exit 1 with any failed.
+
+import base64
+import hashlib
+import http.client
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import urllib.parse
+
+packageFolder, scratchFolder = sys.argv[1:3]
+rigFolder = os.path.join(packageFolder, "sh-lib/rig")
+caseCounts = {"PASS": 0, "FAIL": 0}
+
+
+def check(caseText, gotValue, wantValue):
+    caseWord = "PASS" if gotValue == wantValue else "FAIL"
+    caseCounts[caseWord] += 1
+    print("  %s  %s" % (caseWord, caseText) + ("" if caseWord == "PASS" else "\n        got:  %r\n        want: %r" % (gotValue, wantValue)), flush=True)
+
+
+def scratchPath(fileName):
+    return os.path.join(scratchFolder, fileName)
+
+
+def runWords(commandWords, inputBytes=b""):
+    return subprocess.run(commandWords, input=inputBytes, capture_output=True, check=True).stdout
+
+
+def contacts(*operationWords, inputText=""):
+    runResult = subprocess.run(["bash", os.path.join(packageFolder, "sh-scripts/DistroAgentsContacts.fn.sh"), *operationWords], input=inputText, capture_output=True, text=True)
+    return runResult.returncode, runResult.stdout.strip()
+
+
+def runKeyProgram(operationName, peerId, inputData):
+    ## the person or the challenge, or the exit status of a refusal
+    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalSignInKey.sh"), operationName, peerId, "key"], input=json.dumps(inputData), capture_output=True, text=True)
+    return json.loads(runResult.stdout) if runResult.returncode == 0 else runResult.returncode
+
+
+def packText(*partList):
+    return b"".join(struct.pack(">I", len(partValue)) + partValue for partValue in (partValue.encode() if isinstance(partValue, str) else partValue for partValue in partList))
+
+
+def signProof(publicBlob, signBytes, challengeData, signedRig=None):
+    ## the proof of a key: the five lines, in the SSHSIG form
+    fingerprint = "SHA256:" + base64.b64encode(hashlib.sha256(publicBlob).digest()).decode().rstrip("=")
+    proofText = "rig-client-auth 1\n%s\n%s\n%s\n%s\n" % (challengeData["session"], challengeData["nonce"], fingerprint, signedRig or challengeData["rig"])
+    signedParts = packText("rig-client-auth", "", "sha512")
+    signature = signBytes(b"SSHSIG" + signedParts + packText(hashlib.sha512(proofText.encode()).digest()))
+    signatureBlob = b"SSHSIG" + struct.pack(">I", 1) + packText(publicBlob) + signedParts + packText(signature)
+    return {"nonce": challengeData["nonce"], "fingerprint": fingerprint, "signature": base64.b64encode(signatureBlob).decode()}
+
+
+def makeKey(fileName, algorithmWords):
+    runWords(["openssl", "genpkey", *algorithmWords, "-out", scratchPath(fileName)])
+    return runWords(["openssl", "pkey", "-in", scratchPath(fileName), "-pubout", "-outform", "DER"])
+
+
+def signWithPasskey(challengeBytes, hostName="rig.example"):
+    ## what a browser and its authenticator make of a challenge, then the form OpenSSH has for it
+    clientData = json.dumps({"type": "webauthn.get", "challenge": base64.urlsafe_b64encode(challengeBytes).decode().rstrip("="), "origin": "https://rig.example", "crossOrigin": False}, separators=(",", ":")).encode()
+    with open(scratchPath("passkey.signed"), "wb") as signedStream:
+        signedStream.write(hashlib.sha256(hostName.encode()).digest() + b"\x1d\0\0\0\0" + hashlib.sha256(clientData).digest())
+    derBytes = runWords(["openssl", "dgst", "-sha256", "-sign", scratchPath("passkey.pem"), scratchPath("passkey.signed")])
+    secondAt = 4 + derBytes[3]
+    return packText("webauthn-sk-ecdsa-sha2-nistp256@openssh.com", packText(derBytes[4:secondAt], derBytes[secondAt + 2:])) + b"\x1d\0\0\0\0" + packText("https://rig.example", clientData, b"")
+
+
+print("-- 1. the keys --")
+check("the contact is recorded", contacts("--collect-contact", "--id", "ada", "--name", 'Ada "Q"', "--email", "ada@example.org", "--tier", "tier-admin", "--reached-by", "keeper-x")[0], 0)
+adaPerson = {"account": "ada", "name": 'Ada "Q"', "email": "ada@example.org", "tier": "tier-admin"}
+passkeyBlob = packText("sk-ecdsa-sha2-nistp256@openssh.com", "nistp256", makeKey("passkey.pem", ["-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"])[-65:], "rig.example")
+runWords(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", scratchPath("browser")])
+with open(scratchPath("browser.pub"), encoding="ascii") as publicStream:
+    browserLine = publicStream.read()
+
+
+def signWithBrowserKey(challengeData):
+    fingerprint = runWords(["ssh-keygen", "-l", "-f", scratchPath("browser.pub")]).decode().split()[1]
+    proofText = "rig-client-auth 1\n%s\n%s\n%s\n%s\n" % (challengeData["session"], challengeData["nonce"], fingerprint, challengeData["rig"])
+    signatureText = runWords(["ssh-keygen", "-Y", "sign", "-q", "-n", "rig-client-auth", "-f", scratchPath("browser")], proofText.encode()).decode()
+    return {"nonce": challengeData["nonce"], "fingerprint": fingerprint, "signature": "".join(signatureText.splitlines()[1:-1])}
+
+
+check("a key nobody registered is refused", runKeyProgram("verify", "p1", signWithBrowserKey(runKeyProgram("challenge", "p1", {}))), 1)
+check("the owner registers it", contacts("--collect-rig-client", "--contact", "ada", "--workspace", "Phone", inputText=browserLine), (0, "RIG-CLIENT: ada-phone created"))
+browserProof = signWithBrowserKey(runKeyProgram("challenge", "p1", {}))
+check("a proof for one connection is refused on another", runKeyProgram("verify", "p2", browserProof), 1)
+browserPerson = runKeyProgram("verify", "p1", browserProof)
+check("a browser key signs its person in", browserPerson, dict(adaPerson, credential="ada-phone"))
+check("the same proof again is refused", runKeyProgram("verify", "p1", browserProof), 1)
+
+passkeyLine = "sk-ecdsa-sha2-nistp256@openssh.com " + base64.b64encode(passkeyBlob).decode()
+check("the owner registers a passkey", contacts("--collect-rig-client", "--contact", "ada", "--workspace", "Passkey", inputText=passkeyLine), (0, "RIG-CLIENT: ada-passkey created"))
+check("a passkey signs its person in", runKeyProgram("verify", "p3", signProof(passkeyBlob, signWithPasskey, runKeyProgram("challenge", "p3", {}))), dict(adaPerson, credential="ada-passkey"))
+check("a passkey reply made for another host is refused", runKeyProgram("verify", "p3", signProof(passkeyBlob, lambda signedBytes: signWithPasskey(signedBytes, "evil.example"), runKeyProgram("challenge", "p3", {}))), 1)
+check("a passkey reply to another challenge is refused", runKeyProgram("verify", "p3", signProof(passkeyBlob, lambda signedBytes: signWithPasskey(b"other"), runKeyProgram("challenge", "p3", {}))), 1)
+check("a proof that names another rig is refused", runKeyProgram("verify", "p3", signProof(passkeyBlob, signWithPasskey, runKeyProgram("challenge", "p3", {}), "other.example")), 1)
+check("another kind of key is not registered", contacts("--collect-rig-client", "--contact", "ada", "--workspace", "Other", inputText="ecdsa-sha2-nistp256 AAAA")[0], 1)
+check("the person is known at a later look", runKeyProgram("check", "-", browserPerson), browserPerson)
+check("the owner lowers the tier", contacts("--collect-contact", "--id", "ada", "--tier", "tier-contact", "--reached-by", "keeper-x")[0], 0)
+check("and with the tier of today", runKeyProgram("check", "-", browserPerson).get("tier"), "tier-contact")
+contacts("--revoke-rig-client", "ada-phone")
+check("a revoked key ends it", runKeyProgram("check", "-", browserPerson), 1)
+check("and signs nobody in", runKeyProgram("verify", "p1", signWithBrowserKey(runKeyProgram("challenge", "p1", {}))), 1)
+
+print("-- 2. single sign-on, by redirects alone --")
+
+
+def writeText(fileName, fileText):
+    with open(scratchPath(fileName), "w", encoding="utf-8") as fileStream:
+        fileStream.write(fileText)
+
+
+def startListener(commandWords):
+    startedProcess = subprocess.Popen(commandWords, stdout=subprocess.PIPE, stderr=open(scratchPath("listener.err"), "a"), text=True)
+    return startedProcess, int(startedProcess.stdout.readline().split()[1])
+
+
+def fetch(targetUrl, cookieText=""):
+    urlParts = urllib.parse.urlsplit(targetUrl)
+    httpConnection = http.client.HTTPConnection(urlParts.netloc, timeout=30)
+    httpConnection.request("GET", "%s?%s" % (urlParts.path, urlParts.query), headers={"Cookie": cookieText})
+    httpAnswer = httpConnection.getresponse()
+    httpAnswer.read()
+    httpConnection.close()
+    return httpAnswer.getheader("Location"), httpAnswer.getheader("Set-Cookie") or ""
+
+
+def signOn(wrongClaims=None, startQuery="", wrongState=False):
+    ## a whole sign-in as a browser with no JavaScript does it: the last answer, the address the provider sent back to, and the session cookie
+    writeText("claims.json", json.dumps(wrongClaims or {}))
+    providerUrl, sessionCookie = fetch("http://127.0.0.1:%d/api/sign-in/google%s" % (portalPort, startQuery))
+    returnUrl = fetch(providerUrl)[0].replace("https://rig.example", "http://127.0.0.1:%d" % portalPort)
+    if wrongState:
+        returnUrl = re.sub("state=[0-9a-f]+", "state=00", returnUrl)
+    return fetch(returnUrl, sessionCookie.split(";")[0]), returnUrl, sessionCookie
+
+
+writeText("model.sh", "echo '{}'\n")
+writeText("tool.sh", "cat > /dev/null\n")
+providerProcess, providerPort = startListener(["python3", os.path.join(packageFolder, "sh-test/check-fixtures/rig-portal-provider.py"), scratchPath("claims.json")])
+writeText("providers/google.conf", 'issuer: http://127.0.0.1:%d\nclient-id: portal client\nclient-secret: se"cr\\et\nreturn-url: https://rig.example/api/sign-in-return\n' % providerPort)
+portalProcess, portalPort = startListener(["python3", os.path.join(rigFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(rigFolder, "rig-portal-commands.list"),
+                                           "--state-root", scratchPath("state"), "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"),
+                                           "--sign-in", "google=" + os.path.join(rigFolder, "AgentsRigPortalSignInOidc.sh")])
+refusedAnswer = ("/?sign-in=refused", "")
+try:
+    (lastUrl, tokenCookie), returnUrl, sessionCookie = signOn()
+    check("the sign-in ends on the first page, with the token kept for the visit", (lastUrl, re.sub("=[A-Za-z0-9_-]{43};", "=TOKEN;", tokenCookie)), ("/", "portal-token=TOKEN; SameSite=Strict; Path=/api; HttpOnly; Secure"))
+    check("the same return again is refused", fetch(returnUrl, sessionCookie.split(";")[0]), refusedAnswer)
+    httpConnection = http.client.HTTPConnection("127.0.0.1", portalPort, timeout=30)
+    httpConnection.request("POST", "/api", '{"serial":1,"frame":{"sequence":1,"command":"restore-session"}}', {"Cookie": tokenCookie.split(";")[0]})
+    httpAnswer = httpConnection.getresponse()
+    httpAnswer.read()
+    httpConnection.request("GET", "/api", headers={"X-Portal-Session": httpAnswer.getheader("X-Portal-Session")})
+    check("the kept token restores the person of the address", json.loads(httpConnection.getresponse().read())["frame"]["arguments"]["user"]["account"], "ada")
+    check("kept for a week where that was asked", "Max-Age=604800" in signOn(startQuery="?keep=week")[0][1], True)
+    check("a return with no session is refused", fetch(returnUrl), refusedAnswer)
+    check("another state is refused", signOn(wrongState=True)[0], refusedAnswer)
+    for claimName, claimValue in (("email_verified", False), ("email", "eve@example.org"), ("email", ""), ("aud", "other"), ("exp", 1), ("nonce", "x"), ("iss", "https://evil.example")):
+        check("a token with %s %r is refused" % (claimName, claimValue), signOn({claimName: claimValue})[0], refusedAnswer)
+    contacts("--collect-contact", "--id", "bob", "--name", "Bob", "--email", "ada@example.org", "--reached-by", "keeper-x")
+    check("an address two contacts hold is refused", signOn()[0], refusedAnswer)
+    check("a provider that is not offered is refused", fetch("http://127.0.0.1:%d/api/sign-in/nobody" % portalPort), refusedAnswer)
+finally:
+    portalProcess.kill()
+    providerProcess.kill()
+
+with open(scratchPath("listener.err"), encoding="utf-8") as errorStream:
+    errorText = errorStream.read()
+check("no error was left unhandled", "Traceback" in errorText, False)
+check("the log names why each was refused", all(reasonText in errorText for reasonText in ("for another sign-in", "not proved the address", "no contact matches", "another client", "is over", "another issuer", "no address", "not one contact")), True)
+print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
+sys.exit(1 if caseCounts["FAIL"] else 0)

@@ -22,7 +22,7 @@ AgentsHarnessSearchTopics(){ ## response JSON, array path, heading, entry count,
 			topicsSkipped=$(( topicsSkipped + 1 ))
 			continue
 		fi
-		if ! SEARCH_URL="$topicsUrl" SEARCH_ALLOWED="$5" SEARCH_BLOCKED="$6" SEARCH_ALWAYS="$( WEB_URL="$topicsUrl" WEB_ALLOW="$8" WEB_DENY="$7" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk" ; then
+		if ! AgentsHarnessSearchUrlKept "$topicsUrl" "$5" "$6" "$7" "$8" ; then
 			topicsDropped=$(( topicsDropped + 1 ))
 			continue
 		fi
@@ -157,8 +157,8 @@ AgentsHarnessSearchNativeXai(){ ## query, allowed domains, blocked domains, deni
 
 ## The service's own search, where its wrapper has one (HARNESS_WEB_SEARCH=anthropic:<tool type>, deepseek:search or xai:web_search): one request; rc 1 and an ERROR line on failure.
 AgentsHarnessSearchNative(){ ## query, allowed domains, blocked domains, denied prefixes, default allow prefixes
-	local nativeQuery="$1" nativeTool nativeToolJson nativeAllowedJson="" nativeBlockedJson="" nativeDomain nativeStatus nativeRc=0 nativeBody nativeKind nativeCount nativeAt=0 nativeInnerCount nativeInnerAt nativeUrl nativeTitle nativeCode
-	local nativeText="" nativeSources="" nativeShown=0 nativeDropped=0 nativeAuth
+	local nativeQuery="$1" nativeTool nativeToolJson nativeAllowedJson="" nativeBlockedJson="" nativeDomain nativeStatus nativeBody nativeKind nativeCount nativeAt=0 nativeInnerCount nativeInnerAt nativeUrl nativeTitle nativeCode
+	local nativeText="" nativeSources="" nativeShown=0 nativeDropped=0
 	case "${HARNESS_WEB_SEARCH:-}" in
 		deepseek:search) AgentsHarnessSearchNativeDeepseek "$@" ; return ;;
 		xai:web_search) AgentsHarnessSearchNativeXai "$@" ; return ;;
@@ -180,19 +180,7 @@ AgentsHarnessSearchNative(){ ## query, allowed domains, blocked domains, denied 
 	elif [ -n "$nativeBlockedJson" ] ; then nativeToolJson="$nativeToolJson,\"blocked_domains\":[$nativeBlockedJson]" ; fi
 	nativeToolJson="$nativeToolJson}"
 	printf '%s' '{"model":"'"$harnessModel"'","max_tokens":2048,"tools":['"$nativeToolJson"'],"messages":[{"role":"user","content":"Search the web for: '"$( AgentsWireJsonEscape "$nativeQuery" )"'\n\nReply with the findings only: for each result its title, its URL and one line of what it says."}]}' > "$harnessScratch/search.native.request"
-	type AgentsHarnessModelRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelRound.decl.include"
-	AgentsHarnessModelRound
-	nativeAuth="Authorization: Bearer $harnessBearer"
-	[ -z "$harnessExtraHeaders" ] || nativeAuth="$nativeAuth"$'\n'"$harnessExtraHeaders"
-	nativeStatus="$( curl -sS --connect-timeout 10 --max-time 120 -X POST "$harnessEndpoint" -H @- -H "Content-type: application/json" \
-		-o "$harnessScratch/search.native.body" -w '%{http_code}' --data-binary "@$harnessScratch/search.native.request" <<< "$nativeAuth" 2>"$harnessScratch/search.native.err" )" || nativeRc=$?
-	if [ "$nativeRc" != "0" ] ; then
-		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$nativeRc" "$( cat "$harnessScratch/search.native.err" 2>/dev/null )" ; return 1
-	fi
-	nativeBody="$( cat "$harnessScratch/search.native.body" 2>/dev/null )"
-	if [ "$nativeStatus" != "200" ] ; then
-		printf 'ERROR: the service search answered HTTP %s%s, so it was NOT searched.\n' "$nativeStatus" "$( nativeCode="$( AgentsHarnessSearch "$nativeBody" error.message )" ; [ -z "$nativeCode" ] || printf ' (%s)' "$nativeCode" )" ; return 1
-	fi
+	AgentsHarnessSearchPost "$harnessEndpoint" "$harnessScratch/search.native.request" || return 1
 	nativeCount="$( AgentsHarnessSearch "$nativeBody" content.__count )"
 	case "$nativeCount" in ''|*[!0-9]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no content blocks, so nothing could be read.\n' ; return 1 ;; esac
 	while [ "$nativeAt" -lt "$nativeCount" ] ; do
@@ -304,47 +292,47 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		fi
 	fi
 	if [ -n "$searchInstantOk" ] ; then
-	printf '... DuckDuckGo Instant Answer for: %s ...\n' "$toolQuery"
-	## AbstractText is the prose without markup; Abstract is the fallback
-	searchAbstract="$( AgentsHarnessSearch "$searchBody" AbstractText )"
-	[ -n "$searchAbstract" ] || searchAbstract="$( AgentsHarnessSearch "$searchBody" Abstract )"
-	searchAbstractSource="$( AgentsHarnessSearch "$searchBody" AbstractSource )"
-	searchAbstractUrl="$( AgentsHarnessSearch "$searchBody" AbstractURL )"
-	if [ -n "$searchAbstract" ] ; then
-		searchEmitted=$(( searchEmitted + 1 ))
-		if [ -n "$searchAbstractUrl" ] && ! SEARCH_URL="$searchAbstractUrl" SEARCH_ALLOWED="$searchAllowed" SEARCH_BLOCKED="$searchBlocked" SEARCH_ALWAYS="$( WEB_URL="$searchAbstractUrl" WEB_ALLOW="$searchDefaults" WEB_DENY="$searchDenied" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk" ; then
-			printf 'Abstract: dropped by allowed_domains or blocked_domains\n'
-		else
-			printf 'Abstract%s: %s\n' "${searchAbstractSource:+ ($searchAbstractSource)}" "$searchAbstract"
-			[ -z "$searchAbstractUrl" ] || printf '  %s\n' "$searchAbstractUrl"
+		printf '... DuckDuckGo Instant Answer for: %s ...\n' "$toolQuery"
+		## AbstractText is the prose without markup; Abstract is the fallback
+		searchAbstract="$( AgentsHarnessSearch "$searchBody" AbstractText )"
+		[ -n "$searchAbstract" ] || searchAbstract="$( AgentsHarnessSearch "$searchBody" Abstract )"
+		searchAbstractSource="$( AgentsHarnessSearch "$searchBody" AbstractSource )"
+		searchAbstractUrl="$( AgentsHarnessSearch "$searchBody" AbstractURL )"
+		if [ -n "$searchAbstract" ] ; then
+			searchEmitted=$(( searchEmitted + 1 ))
+			if [ -n "$searchAbstractUrl" ] && ! AgentsHarnessSearchUrlKept "$searchAbstractUrl" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults" ; then
+				printf 'Abstract: dropped by allowed_domains or blocked_domains\n'
+			else
+				printf 'Abstract%s: %s\n' "${searchAbstractSource:+ ($searchAbstractSource)}" "$searchAbstract"
+				[ -z "$searchAbstractUrl" ] || printf '  %s\n' "$searchAbstractUrl"
+			fi
 		fi
-	fi
-	searchAnswer="$( AgentsHarnessSearch "$searchBody" Answer )"
-	searchAnswerType="$( AgentsHarnessSearch "$searchBody" AnswerType )"
-	if [ -n "$searchAnswer" ] ; then
-		searchEmitted=$(( searchEmitted + 1 ))
-		printf 'Answer%s: %s\n' "${searchAnswerType:+ ($searchAnswerType)}" "$searchAnswer"
-	fi
-	searchDefinition="$( AgentsHarnessSearch "$searchBody" Definition )"
-	searchDefinitionUrl="$( AgentsHarnessSearch "$searchBody" DefinitionURL )"
-	if [ -n "$searchDefinition" ] ; then
-		searchEmitted=$(( searchEmitted + 1 ))
-		if [ -n "$searchDefinitionUrl" ] && ! SEARCH_URL="$searchDefinitionUrl" SEARCH_ALLOWED="$searchAllowed" SEARCH_BLOCKED="$searchBlocked" SEARCH_ALWAYS="$( WEB_URL="$searchDefinitionUrl" WEB_ALLOW="$searchDefaults" WEB_DENY="$searchDenied" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk" ; then
-			printf 'Definition: dropped by allowed_domains or blocked_domains\n'
-		else
-			printf 'Definition: %s\n' "$searchDefinition"
-			[ -z "$searchDefinitionUrl" ] || printf '  %s\n' "$searchDefinitionUrl"
+		searchAnswer="$( AgentsHarnessSearch "$searchBody" Answer )"
+		searchAnswerType="$( AgentsHarnessSearch "$searchBody" AnswerType )"
+		if [ -n "$searchAnswer" ] ; then
+			searchEmitted=$(( searchEmitted + 1 ))
+			printf 'Answer%s: %s\n' "${searchAnswerType:+ ($searchAnswerType)}" "$searchAnswer"
 		fi
-	fi
-	## the counts decide the found-nothing sentence below
-	searchCount="$( AgentsHarnessSearch "$searchBody" Results.__count )"
-	case "$searchCount" in ''|*[!0-9]*) searchCount=0 ;; esac
-	[ "$searchCount" = 0 ] || searchEmitted=$(( searchEmitted + 1 ))
-	AgentsHarnessSearchTopics "$searchBody" Results "Results" "$searchCount" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
-	searchCount="$( AgentsHarnessSearch "$searchBody" RelatedTopics.__count )"
-	case "$searchCount" in ''|*[!0-9]*) searchCount=0 ;; esac
-	[ "$searchCount" = 0 ] || searchEmitted=$(( searchEmitted + 1 ))
-	AgentsHarnessSearchTopics "$searchBody" RelatedTopics "Related topics" "$searchCount" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
+		searchDefinition="$( AgentsHarnessSearch "$searchBody" Definition )"
+		searchDefinitionUrl="$( AgentsHarnessSearch "$searchBody" DefinitionURL )"
+		if [ -n "$searchDefinition" ] ; then
+			searchEmitted=$(( searchEmitted + 1 ))
+			if [ -n "$searchDefinitionUrl" ] && ! AgentsHarnessSearchUrlKept "$searchDefinitionUrl" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults" ; then
+				printf 'Definition: dropped by allowed_domains or blocked_domains\n'
+			else
+				printf 'Definition: %s\n' "$searchDefinition"
+				[ -z "$searchDefinitionUrl" ] || printf '  %s\n' "$searchDefinitionUrl"
+			fi
+		fi
+		## the counts decide the found-nothing sentence below
+		searchCount="$( AgentsHarnessSearch "$searchBody" Results.__count )"
+		case "$searchCount" in ''|*[!0-9]*) searchCount=0 ;; esac
+		[ "$searchCount" = 0 ] || searchEmitted=$(( searchEmitted + 1 ))
+		AgentsHarnessSearchTopics "$searchBody" Results "Results" "$searchCount" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
+		searchCount="$( AgentsHarnessSearch "$searchBody" RelatedTopics.__count )"
+		case "$searchCount" in ''|*[!0-9]*) searchCount=0 ;; esac
+		[ "$searchCount" = 0 ] || searchEmitted=$(( searchEmitted + 1 ))
+		AgentsHarnessSearchTopics "$searchBody" RelatedTopics "Related topics" "$searchCount" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
 	fi
 	if [ -n "$searchRows" ] ; then
 		printf '... DuckDuckGo web results for: %s ...\n' "$toolQuery"

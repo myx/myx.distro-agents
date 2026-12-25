@@ -125,15 +125,14 @@ AgentsToolsDocValidateVaultKind(){ ## type word
 }
 
 ## Whether the row of a rule refuses or reports at a site: `check` (the validator called) or `write` (a writer's gate). The
-## ONE table. A key the contract does not name is said, since writers of the team (the advance routine's
-## `advance-reassess-note-<stamp>`) keep keys of their own; two keys that appear together are said, since the writer of
+## ONE table. A key the contract does not name is not the contract, and refuses; two keys that appear together are said, since the writer of
 ## `--recheck-in` writes `recheck-date` alone and 33 stored items stand so; a body that opens a frontmatter block it never
 ## closes is written as it was outside an inbox, since a create that wrote before must not start refusing (its keys cannot be read); the
 ## body, the file name, a contract rule this reader does not know, a name off the naming Rule and a type in the wrong
 ## store are said. Everything else is the contract, and refuses.
 AgentsToolsDocValidateDisposition(){ ## rule, site
 	case "$1:$2" in
-		contract-unknown-key:check|contract-unknown-key:write|contract-pair:check|contract-pair:write) printf 'report' ;;
+		contract-pair:check|contract-pair:write) printf 'report' ;;
 		contract-frontmatter:check|contract-frontmatter:write) printf 'report' ;;
 		contract-body:check|contract-body:write|contract-filename:check|contract-filename:write) printf 'report' ;;
 		contract-rule-unread:check|contract-rule-unread:write|contract-name:check|contract-name:write|contract-store:check|contract-store:write) printf 'report' ;;
@@ -194,7 +193,7 @@ AgentsToolsDocValidateType(){ ## file, file as shown, kind, site (check|write)
 ##   kind     the kind to ask it of, where the store's items are not named by their type (a contact record is named by its id), or empty
 AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, kind
 	local gateOp="$1" gateLabel="$2" gateStore="$3" gateName="$4" gateBefore="${5:-}" gateMode="${6:-change}" gateRules="${7:-}"
-	local gateAfter gateKind gateContract gateAfterRows gateBeforeIds gateNew gateRule gateText gateDetail gateShown gateRefused=0 gateFault gateBreaches=""
+	local gateAfter gateKind gateContract gateAfterRows gateBeforeIds gateNew gateRule gateText gateDetail gateShown gateRefused=0 gateFault gateBreaches="" gateLogSkip=""
 	gateAfter="$( cat )"
 	type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 	gateKind="${8:-$gateStore-item.$( AgentsToolsItemNameType "$gateName" )}"
@@ -204,7 +203,6 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, ki
 	## and its `-part<N>` rolls are checked against `audit-item.transcript`, and the two rules the log cannot carry -- the type
 	## word, which is `session` here, and the frontmatter block, which a roll has none of -- are not asked of it. Every other
 	## rule of the contract still is.
-	local gateLogSkip=""
 	case "$gateStore" in
 		audit)
 			case "$gateName" in
@@ -227,7 +225,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, ki
 	fi
 	[ -z "$gateContract" ] || gateAfterRows="$gateAfterRows$( printf '%s\n' "$gateAfter" | AgentsToolsDocValidateTypeRows "$gateContract" "$gateName" | LC_ALL=C cut -f 2- )"
 	if [ -n "$gateLogSkip" ] && [ -n "$gateAfterRows" ] ; then
-		gateAfterRows="$( printf '%s' "$gateAfterRows" | awk -v skipList="$gateLogSkip" 'BEGIN { skipCount = split( skipList, skipParts, " " ) ; for ( skipIndex = 1 ; skipIndex <= skipCount ; skipIndex++ ) dropWords[skipParts[skipIndex]]++ ; } !( $1 in dropWords )' )"
+		gateAfterRows="$( printf '%s' "$gateAfterRows" | awk -v skipList="$gateLogSkip" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocValidateDropRules.awk" )"
 	fi
 	## The faults the item has now, by rule and text.
 	gateBeforeIds=""
@@ -239,14 +237,11 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules, ki
 	if [ "$gateStore" = inbox ] ; then
 		[ "$gateRules" != whole ] || gateBeforeIds="$( printf '%s\n' "$gateBeforeIds" | LC_ALL=C grep -v -E $'^contract-(frontmatter|key)\t' || : )"
 		[ -n "$gateContract" ] || { [ "$gateRules" != whole ] && [ "$gateMode" != create ] ; } \
-			|| printf '%s\n' "$gateAfter" | awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { closedFm = 1 ; exit ; } END { exit !closedFm ; }' \
+			|| printf '%s\n' "$gateAfter" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocFrontmatterClosed.awk" \
 			|| gateAfterRows="${gateAfterRows}contract-frontmatter"$'\t'"the document has no complete frontmatter block"$'\t'$'\n'
 	fi
 	## The faults the write introduces: those after it that the item did not already have, a repeated fault counted as often as it is.
-	gateNew="$( printf '%s\n' "$gateAfterRows" | sed '/^$/d' | OLD="$gateBeforeIds" awk -F'\t' '
-		BEGIN { oldCount = split( ENVIRON["OLD"], oldRows, "\n" ) ; for ( oldIdx = 1 ; oldIdx <= oldCount ; oldIdx++ ) haveCounts[oldRows[oldIdx]]++ ; }
-		{ rowKey = $1 "\t" $2 ; if ( haveCounts[rowKey] > 0 ) { haveCounts[rowKey]-- ; next ; } print ; }
-	' )"
+	gateNew="$( printf '%s\n' "$gateAfterRows" | sed '/^$/d' | OLD="$gateBeforeIds" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocValidateGateNew.awk" )"
 	[ -n "$gateNew" ] || return 0
 	while IFS=$'\t' read -r gateRule gateText gateDetail ; do
 		[ -n "$gateRule" ] || continue

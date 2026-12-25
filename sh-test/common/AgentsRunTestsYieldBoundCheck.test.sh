@@ -27,7 +27,7 @@ rigTmp="$( rigTempDir AgentsRunTestsYieldBoundCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Only what this shell started and knows to be running still is ever signalled, with what is under it, read at that moment.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" '{ parentOf[ $1 ] = $2 ; } END { for ( procId in parentOf ) { topId = procId ; hopCount = 0 ; while ( ( topId in parentOf ) && topId != rootPid && hopCount++ < 64 ) topId = parentOf[ topId ] ; if ( topId == rootPid && procId != rootPid ) print procId ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsProcessTree.awk"
 }
 rigStop(){ ## pid of a background job of this shell that is running -- it and everything under it ended at once, a stopped process too
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -120,7 +120,6 @@ rigRun a -w 1 --wait -t 300 RigTiny ; rigJobA=$rigLast
 rigUntilIn 1 'BEGIN a.1' "$rigTmp/log" 120 a || rigRefuse "the first check of the run never began, so nothing below would be measured"
 ## The run behind joins the line while the one ahead holds the only lane of the machine.
 rigRun b -w 1 --wait -t 300 RigTiny ; rigJobB=$rigLast
-rigUntilIn 2 '' /dev/null 0 || :
 rigLineLeft=600
 while [ "$( rigTickets )" -lt 2 ] && [ "$rigLineLeft" -gt 0 ] && [ ! -s "$rigTmp/a.rc" ] && [ ! -s "$rigTmp/b.rc" ] ; do sleep 0.2 ; rigLineLeft=$(( rigLineLeft - 1 )) ; done
 [ "$( rigTickets )" -ge 2 ] || rigRefuse "the run behind never joined the machine's line, so nothing below would be measured"

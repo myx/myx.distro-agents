@@ -147,7 +147,7 @@ rigStart(){ ## scenario directory name
 	: > "$RIG_CURL_LOG"
 }
 rigThread(){ ## later messages (rigMessage words; may be empty) -- the session thread, the question in it
-	printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$1" > "$rigScenarioDir/replies.json"
+	printf '{"ok":true,"messages":[{"ts":"1700000000.000001","user":"URIGSELF1","text":"the session thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$1" > "$rigScenarioDir/replies.json"
 }
 rigCalls(){ ## method -> how many calls of it the scenario's fake curl has taken
 	[ -f "$rigScenarioDir/calls" ] || { printf 0 ; return 0 ; }
@@ -183,7 +183,7 @@ rigRecordField(){ ## field of the scenario's one record
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		LC_ALL=C awk -v keyText="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyText ": " ) == 1 { print substr( $0, length( keyText ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$recordFile"
+		LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$recordFile"
 		return 0
 	done
 	printf 'no-record'

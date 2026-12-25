@@ -10,7 +10,7 @@
 ## EVERY RUN HAS ITS OWN RECORD in spawned/, under the calling session, so the console app lists it, live while it runs and closed
 ## once it ends; its progress lines go to that run's session.log.
 AgentsToolsPlainAgentAnswer(){ ## variable, the dispatch, preset, effort, tools-off, calling session, its security tier
-	local answerOut answerRc=0 answerText="" answerRun answerLog answerFields answerPid answerBegan answerTask answerWatch=""
+	local answerOut answerRc=0 answerText="" answerRun answerLog answerFields answerPid answerBegan answerTask answerWatch="" answerRecord=""
 	answerRun="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 	[ -n "$answerRun" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: uuidgen produced no run id, so the run could not be recorded. Nothing was started." >&2 ; return 1 ; }
 	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || return 1
@@ -50,7 +50,6 @@ AgentsToolsPlainAgentAnswer(){ ## variable, the dispatch, preset, effort, tools-
 	rm -f "$answerOut"
 	## A START THAT DIED IS AN END TOO: every item that named this run stops waiting on it
 	## in this same pass, whether its console succeeded or failed, since the record above already reads its end.
-	local answerRecord=""
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto answerRecord "$answerRun" || answerRecord=""
 	if [ -n "$answerRecord" ] ; then

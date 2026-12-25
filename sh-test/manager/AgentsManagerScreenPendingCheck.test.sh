@@ -84,7 +84,7 @@ rigCase(){ ## name, the fixture the stand-in prints, what it does at every start
 	cp "$rigTmp/$2" "$MANAGER_SCREEN_RIG/rows"
 	printf '%s\n' "$3" > "$MANAGER_SCREEN_RIG/mode"
 	shift 3
-	local caseStart=0
+	local caseStart=0 caseMode
 	for caseMode in "$@" ; do
 		caseStart=$(( caseStart + 1 ))
 		printf '%s\n' "$caseMode" > "$MANAGER_SCREEN_RIG/mode.$caseStart"

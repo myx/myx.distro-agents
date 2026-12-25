@@ -19,7 +19,6 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 
 rigRefuse(){
@@ -153,7 +152,7 @@ rigAssert "a reply that is none does not end the reading: the next one that answ
 
 echo "-- the tools: his words come with the verdict, and a reply that is none comes back whole --"
 mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/fixture-curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/fixture-curl" || rigRefuse "the fake curl fixture is missing from the package"
 cat > "$rigTmp/bin/curl" <<'RIG_CURL'
 #!/usr/bin/env bash
 ## The package's fake curl, with one thing added: a thread that grows. After the first read of
@@ -263,8 +262,7 @@ rigAssert "the verdict is given, and his next reply with it or by the next Wait,
 	"${rigGrowsFirst%:*}:$rigToolKilled:$rigGrowsReached:$( [ -f "$rigToolDir/replies.next.json" ] && printf unread || printf read )" \
 	"no:VERDICT: beta|none|0:no:1:read"
 
-rigUnknown="$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2> /dev/null )"
-rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
+rigAssert "no request went anywhere but a Slack method" "$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2> /dev/null )" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 
 if [ "$rigFailCount" -ne 0 ] ; then

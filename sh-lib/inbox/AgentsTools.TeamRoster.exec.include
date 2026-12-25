@@ -13,7 +13,7 @@
 case "$1" in
 
 	--roster-upsert)
-		local callingMember="$2"
+		local callingMember="$2" stateDir target content contentFromFile="false" bodyMode="" bodyModeCount=0 patchJson existingContent
 		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --roster-upsert: syntax is <team-member> -- content via stdin, --from-file <path>, or --edit-patch-from-stdin" >&2
@@ -23,13 +23,12 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --roster-upsert: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local stateDir="$MDAT_DATA_ROOT/inboxes/magic-coordinator/incoming"
+		stateDir="$MDAT_DATA_ROOT/inboxes/magic-coordinator/incoming"
 		mkdir -p "$stateDir" || {
 			echo "⛔ ERROR: $MDSC_CMD --roster-upsert: can't create inbox directory: $stateDir" >&2
 			set +e ; return 1
 		}
-		local target="$stateDir/note-20260804T0000Z-team-roster.md"
-		local content contentFromFile="false" bodyMode="" bodyModeCount=0
+		target="$stateDir/note-20260804T0000Z-team-roster.md"
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-file)
@@ -59,7 +58,6 @@ case "$1" in
 			set +e ; return 1
 		fi
 		if [ "$bodyMode" = "patch" ] ; then
-			local patchJson existingContent
 			patchJson="$( cat )"
 			if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
 			content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
@@ -83,7 +81,7 @@ case "$1" in
 	;;
 
 	--get-roster)
-		local callingMember="$2"
+		local callingMember="$2" target
 		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-roster: <team-member> required" >&2
@@ -99,7 +97,7 @@ case "$1" in
 		}
 		## Same fixed literal filename as --roster-upsert above --
 		## must match exactly, since this is a read of the SAME document.
-		local target="$MDAT_DATA_ROOT/inboxes/magic-coordinator/incoming/note-20260804T0000Z-team-roster.md"
+		target="$MDAT_DATA_ROOT/inboxes/magic-coordinator/incoming/note-20260804T0000Z-team-roster.md"
 		if [ -f "$target" ] ; then
 			cat "$target"
 		else

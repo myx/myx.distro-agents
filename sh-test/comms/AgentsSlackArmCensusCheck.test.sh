@@ -54,65 +54,10 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The readers. One census line per arm, and whether an include answers a word.
 rigCensus(){ ## router file -- one line per arm: <label> <load>...
-	LC_ALL=C awk '
-		function noteLoads(atDepth, loadText) {
-			while ( match(loadText, /\$MDLT_ORIGIN[^"]*\.include/) ) {
-				loadCountAt[atDepth]++
-				loadAt[atDepth, loadCountAt[atDepth]] = substr(loadText, RSTART, RLENGTH)
-				loadText = substr(loadText, RSTART + RLENGTH)
-			}
-		}
-		function flushArm(atDepth,   loadPos, armLine) {
-			if ( atDepth < 1 || labelAt[atDepth] == "" ) { return ; }
-			armLine = labelAt[atDepth]
-			for ( loadPos = 1 ; loadPos <= loadCountAt[atDepth] ; loadPos++ ) { armLine = armLine " " loadAt[atDepth, loadPos] ; }
-			printf "%s\n", armLine
-			labelAt[atDepth] = ""
-			loadCountAt[atDepth] = 0
-		}
-		{
-			lineText = $0
-			sub(/[ \t]+$/, "", lineText)
-			if ( lineText ~ /^[ \t]*$/ ) { next ; }
-			if ( lineText ~ /^[ \t]*#/ ) { next ; }
-			if ( lineText ~ /^[ \t]*case[ \t]/ ) { flushArm(depthLevel) ; depthLevel++ ; next ; }
-			if ( lineText ~ /^[ \t]*esac[ \t]*$/ ) { flushArm(depthLevel) ; depthLevel-- ; if ( depthLevel < 0 ) { depthLevel = 0 ; } ; next ; }
-			if ( depthLevel < 1 ) { next ; }
-			if ( labelAt[depthLevel] == "" && match(lineText, /^[ \t]*[^) \t][^)]*\)/) ) {
-				labelAt[depthLevel] = substr(lineText, 1, RLENGTH)
-				sub(/^[ \t]*/, "", labelAt[depthLevel])
-				sub(/\)$/, "", labelAt[depthLevel])
-				loadCountAt[depthLevel] = 0
-				noteLoads(depthLevel, substr(lineText, RLENGTH + 1))
-				next
-			}
-			if ( labelAt[depthLevel] != "" ) {
-				## an arm ends at its `;;`, wherever on the line it stands
-				closesHere = 0
-				if ( lineText ~ /^[ \t]*;;[ \t]*$/ ) { closesHere = 1 ; lineText = "" ; }
-				else if ( lineText ~ /;;[ \t]*$/ ) { closesHere = 1 ; sub(/;;[ \t]*$/, "", lineText) ; }
-				if ( lineText != "" ) { noteLoads(depthLevel, lineText) ; }
-				if ( closesHere == 1 ) { flushArm(depthLevel) ; }
-			}
-		}
-		END { flushArm(depthLevel) ; }
-	' "$1"
+	LC_ALL=C awk -f "$rigPackage/sh-test/comms/AgentsSlackArmCensus.awk" "$1"
 }
 rigAnswers(){ ## include file, word, exact|prefix -- rc 0 where the file holds a case arm that word names
-	awk -v wordText="$2" -v modeName="$3" '
-		/^[[:space:]]*#/ { next ; }
-		/^[[:space:]]*--/ {
-			labelText = $0
-			sub(/^[[:space:]]*/, "", labelText)
-			sub(/\).*$/, "", labelText)
-			labelParts = split(labelText, partList, "|")
-			for ( partAt = 1 ; partAt <= labelParts ; partAt++ ) {
-				if ( modeName == "exact" && partList[partAt] == wordText ) { foundFlag = 1 ; exit ; }
-				if ( modeName == "prefix" && index(partList[partAt], wordText) == 1 ) { foundFlag = 1 ; exit ; }
-			}
-		}
-		END { exit foundFlag ? 0 : 1 ; }
-	' "$1"
+	awk -v wordText="$2" -v modeName="$3" -f "$rigPackage/sh-test/comms/AgentsSlackArmAnswers.awk" "$1"
 }
 rigUnanswered(){ ## include file, arm label -- each word the label admits that the file does not answer, one a line
 	local unansweredFile="$1" unansweredWord unansweredMode unansweredWords

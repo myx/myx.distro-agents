@@ -181,7 +181,9 @@ case "$1" in
 			## and the preset chosen for the member it is for, as the spawn chooses it, so the brief and the spawn read one CLI
 			local -x MDAT_SPAWN_PRESET=""
 			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
-			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$targetMember" )" || :
+			local briefDeclTier="" briefDeclEffort=""
+			AgentsToolsPresetDeclaredSpec briefDeclTier briefDeclEffort "$routineExecutors" "$targetMember"
+			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$targetMember" "$briefDeclTier" )" || :
 			briefCliService="$( AgentsToolsPresetSpawnCli 2>/dev/null )" || :
 		fi
 		local briefHarness="own"

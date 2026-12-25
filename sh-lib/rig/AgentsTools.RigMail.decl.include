@@ -52,13 +52,16 @@ AgentsToolsRigMail(){ ## contact id, client id, workspace, frame line
 		list)
 			for mailFile in "$mailDir"/*.md ; do
 				[ -f "$mailFile" ] || continue
-				mailOut="$mailOut$( LC_ALL=C awk -v mailId="${mailFile##*/}" 'BEGIN { sub( /\.md$/, "", mailId ) ; } NR == 1 { next ; } /^---$/ { bodyFlag = 1 ; next ; } !bodyFlag && /^from: / { fromText = substr( $0, 7 ) ; } !bodyFlag && /^at: / { atText = substr( $0, 5 ) ; } bodyFlag && firstLine == "" { firstLine = $0 ; } END { gsub( /[ \t]/, "_", firstLine ) ; printf "%s\t%s\t%s\t%s\n", mailId, fromText, atText, firstLine ; }' "$mailFile" )"$'\n'
+				mailOut="$mailOut$( LC_ALL=C awk -v mailId="${mailFile##*/}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigMailRow.awk" "$mailFile" )"$'\n'
 			done
 		;;
 		fetch|ack)
 			{ AgentsToolsRigMailIdOk "$mailMsg" && [ -f "$mailDir/$mailMsg.md" ] ; } || { printf '%s\n' '{"frameOp":"denied","refuseCode":"not-found"}' ; return 0 ; }
-			if [ "$mailDo" = fetch ] ; then mailOut="$( LC_ALL=C awk 'NR == 1 { next ; } /^---$/ && !bodyFlag { bodyFlag = 1 ; next ; } bodyFlag { print ; }' "$mailDir/$mailMsg.md" )"$'\n'
-			else mkdir -p "$mailDir/read" && mv "$mailDir/$mailMsg.md" "$mailDir/read/$mailMsg.md" || mailRc=1 ; fi
+			if [ "$mailDo" = fetch ] ; then
+				mailOut="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigMailBody.awk" "$mailDir/$mailMsg.md" )"$'\n'
+			else
+				mkdir -p "$mailDir/read" && mv "$mailDir/$mailMsg.md" "$mailDir/read/$mailMsg.md" || mailRc=1
+			fi
 		;;
 		*) printf '%s\n' '{"frameOp":"denied","refuseCode":"not-listed"}' ; return 0 ;;
 	esac

@@ -44,7 +44,7 @@ AgentsToolsRigBoardCallItemFile(){ ## call word, item name
 ## The answer to one `call` frame, on standard output: a `result` frame with the return code of the rig’s own operation, its standard output and its standard error, or a `denied` frame.
 ## The caller has already seen to the session. The operation and every word of it must be on the list, and the contact must pass the gate.
 AgentsToolsRigBoardCall(){ ## contact id, session id, workspace, frame line
-	local callContact="$1" callSession="$2" callWorkspace="$3" callFrame="$4" callOp callRow callNames callOptions callMemberOpt callWord callScope callItem callFile callMember callCount callIndex=0 callArg callWant="" callGiven=0 callEntry callGate callRc=0 callOut callErr
+	local callContact="$1" callSession="$2" callWorkspace="$3" callFrame="$4" callOp callRow callNames callOptions callMemberOpt callWord callScope callItem="" callFile callMember callCount callIndex=0 callArg callWant="" callGiven=0 callEntry callGate callRc=0 callOut callErr
 	local callArgs=() callEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 	callOp="$( AgentsToolsRigBoardCallField "$callFrame" operationName )"
 	callRow="$( LC_ALL=C awk -F'\t' -v opName="$callOp" '/^#/ || NF == 0 { next ; } $1 == opName { print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 ; exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/rig-board-calls.list" )"

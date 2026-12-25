@@ -94,17 +94,7 @@ hookTokensWrite(){ ## log
 	[ -d "$hookFolder" ] && [ -f "$1" ] || return 0
 	tokensFile="$hookFolder/tokens"
 	tokensTmp="$( mktemp "$tokensFile.XXXXXX" 2> /dev/null )" || return 0
-	LC_ALL=C awk '
-		function numRead(keyName,    atPos, restText) { atPos = index(usageText, "\"" keyName "\":") ; if (atPos == 0) return 0 ; restText = substr(usageText, atPos + length(keyName) + 3) ; sub(/^ */, "", restText) ; return restText + 0 ; }
-		index($0, "\"type\":\"assistant\"") && index($0, "\"usage\":{") {
-			if (!match($0, /"id":"msg_[^"]*"/)) next
-			msgId = substr($0, RSTART, RLENGTH)
-			usageText = substr($0, index($0, "\"usage\":{"))
-			if (!(msgId in seenSet)) { seenSet[msgId] = 1 ; orderList[++rowCount] = msgId ; }
-			tokensIn[msgId] = numRead("input_tokens") ; tokensCacheRead[msgId] = numRead("cache_read_input_tokens") ; tokensCacheWrite[msgId] = numRead("cache_creation_input_tokens") ; tokensOut[msgId] = numRead("output_tokens")
-		}
-		END { for (rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++) { msgKey = orderList[rowIndex] ; sumIn += tokensIn[msgKey] ; sumCacheRead += tokensCacheRead[msgKey] ; sumCacheWrite += tokensCacheWrite[msgKey] ; sumOut += tokensOut[msgKey] ; } ; if (rowCount > 0) printf "%d %d %d %d\n", sumIn, sumCacheRead, sumCacheWrite, sumOut ; }
-	' "$1" > "$tokensTmp" 2> /dev/null && [ -s "$tokensTmp" ] && mv -f "$tokensTmp" "$tokensFile" 2> /dev/null || rm -f "$tokensTmp"
+	LC_ALL=C awk -f "${MDLT_ORIGIN:-$hookWs/.local}/myx/myx.distro-agents/sh-lib/client-hooks/AgentsNativeTranscriptTokens.awk" "$1" > "$tokensTmp" 2> /dev/null && [ -s "$tokensTmp" ] && mv -f "$tokensTmp" "$tokensFile" 2> /dev/null || rm -f "$tokensTmp"
 	return 0
 }
 

@@ -11,7 +11,7 @@ rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] && [ -f "$rigTools" ] || rigRefuse "the tool is not at the origin this workspace resolves"
-rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this machine has no ssh-keygen"
+PATH=/usr/bin:/bin command -v ssh-keygen > /dev/null || rigRefuse "this machine has no ssh-keygen"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigProxyCallCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -78,7 +78,6 @@ printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n' > "$hdr"
 if [ -f "$RIG_TMP/answer" ] ; then cat "$RIG_TMP/answer" ; else printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' ; fi
 RIG_CURL
 chmod +x "$rigTmp/rbin/curl"
-printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' > "$rigTmp/canned"
 cat > "$rigTmp/carrier.sh" <<RIG_CARRIER
 #!/usr/bin/env bash
 cd "$rigTmp/rig/ws" && exec env -i MDAT_WORKSPACE_MODE=team-rig MDAT_RIG_CALL_MEMBER=keeper-x RIG_TMP="$rigTmp" HOME="$rigTmp/rig/home" PATH="$rigTmp/rbin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/rig/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \\
@@ -88,19 +87,6 @@ chmod +x "$rigTmp/carrier.sh"
 printf '#!/usr/bin/env bash\nexec bash "%s/carrier.sh"\n' "$rigTmp" > "$rigTmp/bin/ssh"
 chmod +x "$rigTmp/bin/ssh"
 rigField(){ printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" || : ; }
-rigRaw(){ ## client side, frame text -- the link run with the frame sent as it stands, every frame the rig answers with, one a line, in frames.out; ends at `end` or `denied`
-	local rawSide="$1" ; printf '%s' "$2" > "$rigTmp/frame.txt" ; rigAs "$rawSide" rig-client bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
-		RawHandler(){ local rawLine ; printf "%s\n" "$( cat "$RIG_TMP/frame.txt" )" >&3 ; while IFS= read -r -t 20 -u 4 rawLine ; do printf "%s\n" "$rawLine" ; case "$rawLine" in "{\"frameOp\":\"end\""*|"{\"frameOp\":\"denied\""*) break ;; esac ; done ; printf "{\"frameOp\":\"bye\"}\n" >&3 ; }
-		AgentsToolsRigLinkOpen rig.example RawHandler "$RIG_TMP/carrier.sh"'
-	cp "$rigTmp/out" "$rigTmp/frames.out"
-}
-rigFrame(){ ## provider, method, path, body, the header lines... -- the text of an `http` frame
-	local frProv="$1" frMeth="$2" frPath="$3" frBody="$4" frHeads="" frH ; shift 4
-	for frH in "$@" ; do frHeads="$frHeads${frHeads:+,}\"$frH\"" ; done
-	printf '{"frameOp":"http","providerName":"%s","httpMethod":"%s","requestPath":"%s","headerLines":[%s],"bodyText":"%s"}' "$frProv" "$frMeth" "$frPath" "$frHeads" "$frBody"
-}
-rigCalls(){ [ -f "$rigTmp/curl.calls" ] && awk 'END { print NR ; }' "$rigTmp/curl.calls" || echo 0 ; }
-rigBodyText='{\"model\":\"m\",\"stream\":true}'
 
 rigMux(){ ## client side, frame lines... -- every frame sent at once on one link with multiplexMode, every frame the rig answers with in frames.out, until each of the requests has a closing frame
 	local muxSide="$1" ; shift
@@ -111,9 +97,6 @@ rigMux(){ ## client side, frame lines... -- every frame sent at once on one link
 			while [ "$muxEnded" -lt "$muxWant" ] && IFS= read -r -t 20 -u 4 muxLine ; do printf "%s\n" "$muxLine" ; case "$muxLine" in "{\"frameOp\":\"end\""*|"{\"frameOp\":\"result\""*|"{\"frameOp\":\"denied\""*) muxEnded=$(( muxEnded + 1 )) ;; esac ; done ; printf "{\"frameOp\":\"bye\"}\n" >&3 ; }
 		AgentsToolsRigLinkOpen rig.example MuxHandler "$RIG_TMP/carrier.sh"'
 	cp "$rigTmp/out" "$rigTmp/frames.out"
-}
-rigFrameAt(){ ## request id, frame op -- the line number in frames.out of the first frame of that request with that op
-	awk -v wantId="$1" -v wantOp="$2" 'index( $0, "\"requestId\":\"" wantId "\"" ) > 0 && index( $0, "\"frameOp\":\"" wantOp "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
 }
 rigRunFrame(){ ## request id, tool, operation, member -- the text of a `run` frame
 	printf '{"requestId":"%s","frameOp":"run","toolName":"%s","operationName":"%s","callArgs":[]%s}' "$1" "$2" "$3" "${4:+,\"actingMember\":\"$4\"}"

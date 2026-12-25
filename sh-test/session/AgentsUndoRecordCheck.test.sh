@@ -8,7 +8,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigSweepLib="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigSweepLib="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
 rigCurl="$rigPackage/sh-test/check-fixtures/change-approval.curl.stub.sh"
 
 rigRefuse(){
@@ -39,7 +39,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHost="$( hostname -s 2>/dev/null || echo unknown )"
-AgentsToolsUndoFieldRig(){ ## record id, key
+rigUndoField(){ ## record id, key
 	LC_ALL=C awk -v wantKey="$2" '$0 == "---" { exit ; } index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; exit ; }' \
 		"$rigWs/.local/agents/sessions/rigrun/undo/$1/record" 2> /dev/null
 }
@@ -62,12 +62,8 @@ rigNew(){ ## name
 	printf -- '---\nsession-id: rigrun\nspawn-id: rigrun\nhost: %s\nstatus: spawn-succeeded\n---\n' "$rigHost" | rigOwnerSpawnPut rigrun
 	touch -t 202001010000 "$rigRun/rigrun.spawn.md"
 }
-rigToolCall(){ ## arguments... -- the tool against this rig, rc in rigRc
-	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
-		MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_SANDBOX_ROOT="$rigRun" MDAT_SPAWN_SESSION_ID=rigrun MDAT_SPAWN_AGENT=rig-member \
-		bash "$rigTool" "$@" ) > "$rigTmp/call.out" 2>&1
-	rigRc=$?
+rigToolCall(){ ## arguments... -- the tool against this rig as rig-member, rc in rigRc
+	rigToolCallAs rig-member "$@"
 }
 rigToolCallAs(){ ## acting member, arguments... -- the tool as that member, rc in rigRc
 	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -158,7 +154,7 @@ rigAnswer "$rigId" reject
 rigToolCall --undo-run "$rigId" --session-id rigrun
 rigAssert "the base is put back" "$(< "$rigRun/output/live.txt")" "one"
 rigAssert "the record closes as done, and the hold it made is released" \
-	"$( AgentsToolsUndoFieldRig "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "done:released"
+	"$( rigUndoField "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "done:released"
 rigToolCall --undo-run "$rigId" --session-id rigrun
 rigAssert "a second run takes no step twice" \
 	"$( grep -c '^made' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/steps" ):$( grep -c 'nothing to do' "$rigTmp/call.out" )" "1:1"
@@ -168,7 +164,7 @@ rigNew purge
 rigRecord one two
 rigToolCall --undo-purge "$rigId" --session-id rigrun
 rigAssert "a purge with no answer is refused, and the record and its hold stand" \
-	"$rigRc:$( AgentsToolsUndoFieldRig "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "1:open:held"
+	"$rigRc:$( rigUndoField "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "1:open:held"
 rigAnswer "$rigId" accept "" rig-member
 rigToolCall --undo-purge "$rigId" --session-id rigrun
 rigAssert "an answer that is not his is refused, and nothing is released" \
@@ -179,7 +175,7 @@ rigAssert "his reject does not carry a purge" "$rigRc" 1
 rigAnswer "$rigId" accept
 rigToolCall --undo-purge "$rigId" --session-id rigrun
 rigAssert "an accept closes the record, and the hold it made is released" \
-	"$( AgentsToolsUndoFieldRig "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "accepted:released"
+	"$( rigUndoField "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "accepted:released"
 
 echo "-- 7. the rework --"
 rigNew rework
@@ -187,11 +183,11 @@ rigRecord one two
 rigAnswer "$rigId" rework "" 
 rigToolCall --undo-rework "$rigId" --session-id rigrun
 rigAssert "a rework with no words is no verdict, and nothing moves" \
-	"$rigRc:$( AgentsToolsUndoFieldRig "$rigId" state )" "1:open"
+	"$rigRc:$( rigUndoField "$rigId" state )" "1:open"
 rigAnswer "$rigId" rework "do it as a copy first, and tell me"
 rigToolCall --undo-rework "$rigId" --session-id rigrun
 rigAssert "his words are kept as he wrote them, and the record moves to rework-asked" \
-	"$( AgentsToolsUndoFieldRig "$rigId" state ):$( AgentsToolsUndoFieldRig "$rigId" rework-text )" "rework-asked:do it as a copy first, and tell me"
+	"$( rigUndoField "$rigId" state ):$( rigUndoField "$rigId" rework-text )" "rework-asked:do it as a copy first, and tell me"
 rigAssert "and the hold stands, because the promise does" \
 	"$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "held"
 
@@ -264,14 +260,11 @@ rigRecord one two
 rigToolCall --undo-settle "$rigId" --by magic-coordinator --text "judged"
 rigAssert "a member's own settle is refused, and no verdict is written" \
 	"$rigRc:$( grep -c "an epic's judgement is magic-coordinator's alone" "$rigTmp/call.out" ):$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" ] && printf present || printf none )" "1:1:none"
-rigToolCallNoMember(){ ## arguments... -- the tool under no member's session, rc in rigRc
-	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT -u MDAT_SPAWN_AGENT HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
-		MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_SANDBOX_ROOT="$rigRun" MDAT_SPAWN_SESSION_ID=rigrun \
-		bash "$rigTool" "$@" ) > "$rigTmp/call.out" 2>&1
-	rigRc=$?
-}
-rigToolCallNoMember --undo-settle "$rigId" --by magic-coordinator --text "judged"
+( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT -u MDAT_SPAWN_AGENT HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
+	MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_SANDBOX_ROOT="$rigRun" MDAT_SPAWN_SESSION_ID=rigrun \
+	bash "$rigTool" --undo-settle "$rigId" --by magic-coordinator --text "judged" ) > "$rigTmp/call.out" 2>&1
+rigRc=$?
 rigAssert "a settle from no member's session is refused, so silence never settles" \
 	"$rigRc:$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" ] && printf present || printf none )" "1:none"
 rigToolCallAs magic-coordinator --undo-settle "$rigId" --by magic-coordinator --text "judged"
@@ -290,10 +283,10 @@ rigEpicSettle(){ ## record id, feature id, words
 }
 rigEpicSettle "$rigId" S13.19 "judged by the epic"
 rigAssert "the epic's own path keeps the pair on the change and lands the verdict" \
-	"$rigRc:$( AgentsToolsUndoFieldRig "$rigId" epic ):$( AgentsToolsUndoFieldRig "$rigId" feature ):$( awk -F'\t' '{ printf "%s|%s|%s", $1, $2, $4 ; }' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" 2> /dev/null )" \
+	"$rigRc:$( rigUndoField "$rigId" epic ):$( rigUndoField "$rigId" feature ):$( awk -F'\t' '{ printf "%s|%s|%s", $1, $2, $4 ; }' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" 2> /dev/null )" \
 	"0:epic-rig.md:S13.19:settled|magic-coordinator|judged by the epic"
 rigAssert "a change every part of which is settled closes settled, and its hold goes" \
-	"$( AgentsToolsUndoFieldRig "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "settled:released"
+	"$( rigUndoField "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "settled:released"
 rigEpicSettle "$rigId" S13.19 "judged again"
 rigAssert "a second settle on a closed change does nothing, and says so" \
 	"$rigRc:$( grep -c 'the change is settled already' "$rigTmp/call.out" )" "0:1"

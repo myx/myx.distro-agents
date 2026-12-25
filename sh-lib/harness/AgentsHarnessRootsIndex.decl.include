@@ -42,9 +42,9 @@ AgentsHarnessRootsIndexFingerprint(){ ## workspace, variable name
 		printGrants+=( "grants:$printGrantRoot/.local/agents/permissions.registry" )
 	done
 	for printEntry in \
-		"producer:$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" \
-		"index:$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" \
-		"team:$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" \
+		"producer:${BASH_SOURCE[0]%/*}/../client/AgentsTools.ClientAccessRoots.decl.include" \
+		"index:${BASH_SOURCE[0]}" \
+		"team:${BASH_SOURCE[0]%/*}/../team-data/AgentsTools.TeamRegistry.decl.include" \
 		"members:$printWorkspace/.local/agents/members.index" \
 		"pointers:${HOME:-}/.agents/magic-team/permissions.registry" \
 		"places:$printWorkspace/.local/agents/directories.registry" \

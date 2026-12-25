@@ -30,14 +30,13 @@ magic-team TEAM_DATA_BRANCH
 magic-team TEAM_DATA_GIT_USER_NAME
 magic-team TEAM_DATA_GIT_USER_EMAIL
 magic-team MDAT_WORKSPACE_MODE"
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		while read -r clearScope clearKey ; do
 			clearAll=$(( clearAll + 1 ))
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			AgentsToolsConfigOption "$clearScope" --select-all 2> /dev/null < /dev/null | LC_ALL=C grep -q -- "^$clearKey=" || continue
 			clearSet=$(( clearSet + 1 ))
 			echo "SETTING: $clearScope $clearKey set"
 			[ "$clearApply" = "yes" ] || continue
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			AgentsToolsConfigOption "$clearScope" --delete "$clearKey" > /dev/null 2>&1 < /dev/null || :
 			if AgentsToolsConfigOption "$clearScope" --select-all 2> /dev/null < /dev/null | LC_ALL=C grep -q -- "^$clearKey=" ; then
 				echo "⛔ ERROR: $MDSC_CMD --owner-clear-just-agents: $clearScope $clearKey is still set after its delete" >&2

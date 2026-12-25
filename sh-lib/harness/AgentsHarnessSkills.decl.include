@@ -309,10 +309,10 @@ AgentsHarnessSkillsSkill(){ ## name, file, list, offset, limit, skill, args, sec
 		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillArgumentsFill.awk" "$skillPath" > "$harnessScratch/skill.out"
 		local skillFirst=""
 		IFS= read -r skillFirst < "$harnessScratch/skill.out" || :
+		case "$skillFirst" in ERROR:*) cat "$harnessScratch/skill.out" ; return 0 ;; esac
 		## a member's skill is served as one bundle, its and the team's basic and armed files; reference-only is served as is
 		local skillMember="${skillDir##*/}" skillTeamDir="" skillMixins=()
 		if [ -f "$skillDir/$skillMember.basic.md" ] && [ -f "$skillDir/$skillMember.armed.md" ] \
-			&& [ "${skillFirst#ERROR:}" = "$skillFirst" ] \
 			&& [ "$( awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } /^status:[ \t]*reference-only[ \t\r]*$/ { print "yes" ; exit ; }' "$skillPath" )" != yes ] ; then
 			type AgentsToolsInternMergeMdFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.decl.include"
 			skillMixins=( --mixin "$skillDir/$skillMember.basic.md" "$skillMember.basic.md" --mixin "$skillDir/$skillMember.armed.md" "$skillMember.armed.md" )

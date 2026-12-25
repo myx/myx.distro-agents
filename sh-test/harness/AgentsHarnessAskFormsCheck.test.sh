@@ -406,7 +406,7 @@ rigAssert "the second update ran to its answer"        "$rigKilled" 0
 rigAssert "the update before it is removed"            "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/deleted" )" "1700000001.000201 "
 rigAssert "the root is still marked once"              "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 ## The chosen answer's emoji stays on the root; a name taken off twice is one name here.
-rigAssert "the emoji that no longer answer leave the root, and of the live form the one not chosen" "$( rigReacted reactions.removed 000101 | awk '{ for ( nameAt = 1 ; nameAt <= NF ; nameAt++ ) { if ( ! seenName[$nameAt]++ ) { nameList = nameList ( nameList == "" ? "" : " " ) $nameAt ; } ; } print nameList ; }' )" "one two three four ok x"
+rigAssert "the emoji that no longer answer leave the root, and of the live form the one not chosen" "$( rigReacted reactions.removed 000101 | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskNamesUnique.awk" )" "one two three four ok x"
 rigAssert "and the missing ones are placed on it"      "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "+1" || $1 == "x" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 2
 rigAssert "a click on the root answers the live version" "$( rigVerdictLine )" "VERDICT: yes"
 rigAssert "the same record and id throughout"          "$( rigRecordCount ):$( rigRecordId )" "1:$rigRootId"

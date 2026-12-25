@@ -4,7 +4,9 @@
 ## AgentsTools.OpInstallWorkspaceRestrictions.exec.include -- the operation `--install-workspace-restrictions`, sourced by AgentsTools.Install.decl.include with the operation's arguments.
 		shift
 
-		local workspaceArg
+		local workspaceArg workspace wsRootWalk wsRootFound claudeDir hooksDir settingsFile hooksFailed=0 hookSrcDir hookRecords hookRecord hookInstallName hookInstallNames="" hookSrcFile hookDstFile hookDstTmp
+		local nsListed="" nsRoot nsLink nsDir nsWorkspaceReal denyAddJson settingsTmp retiredAllowEntries hooksRetiredNames denyRetiredEntries restrictionsState hookRetired
+		local restrictionsHookKeys restrictionsVerify restrictionsSetting restrictionsFlat hookScriptList hookScriptEntry hookScriptPath
 		while [ "$#" -gt 0 ] ; do
 			case "$1" in
 				--workspace)
@@ -21,7 +23,7 @@
 			esac
 		done
 
-		local workspace="${workspaceArg:-$MMDAPP}"
+		workspace="${workspaceArg:-$MMDAPP}"
 		if [ ! -d "$workspace" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: workspace not found: $workspace" >&2
 			set +e ; return 1
@@ -29,7 +31,7 @@
 		workspace="$( cd "$workspace" && pwd )"
 
 		if [ ! -d "$workspace/.local" ] ; then
-			local wsRootWalk="$workspace" wsRootFound=""
+			wsRootWalk="$workspace" wsRootFound=""
 			while [ "$wsRootWalk" != "/" ] ; do
 				wsRootWalk="${wsRootWalk%/*}"
 				if [ -d "$wsRootWalk/.local" ] ; then
@@ -44,22 +46,20 @@
 			set +e ; return 1
 		fi
 
-		local claudeDir="$workspace/.claude"
-		local hooksDir="$claudeDir/hooks"
+		claudeDir="$workspace/.claude"
+		hooksDir="$claudeDir/hooks"
 		mkdir -p "$hooksDir" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: cannot create $hooksDir" >&2
 			set +e ; return 1
 		}
 
-		local settingsFile="$claudeDir/settings.json"
+		settingsFile="$claudeDir/settings.json"
 		if [ ! -f "$settingsFile" ] ; then
 			printf '{}\n' > "$settingsFile" || {
 				echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: cannot create $settingsFile" >&2
 				set +e ; return 1
 			}
 		fi
-
-		local hooksFailed=0
 
 		## The one place a client tool policy is stated. Both hook scripts
 		## below take their decision and their redirect text from it, and the
@@ -83,8 +83,7 @@
 		## merged into settings.json are generated from that index -- so what a *-native
 		## client runs and what our harness runs can never disagree, and nothing of ours
 		## reads settings.json back as a source.
-		local hookSrcDir="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client-hooks"
-		local hookRecords hookRecord hookInstallName hookInstallNames="" hookSrcFile hookDstFile hookDstTmp
+		hookSrcDir="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client-hooks"
 		hookRecords="$(
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include" || exit 1
 			AgentsHarnessHooksLoadIndexWrite "$workspace" || exit 1
@@ -134,7 +133,6 @@
 		## root -- so a workspace `.claude` no folder carries never loads, and the
 		## deny rules and hooks above are silently not in force. A relative
 		## symlink keeps the one generated `.claude` the single source of truth.
-		local nsListed="" nsRoot nsLink nsDir nsWorkspaceReal
 		## Require loads by origin path -- Distro() alone resolves through PATH, which only a console session carries.
 		Require DistroSourceTools || :
 		if [ "$workspace" = "$MMDAPP" ] ; then
@@ -204,15 +202,14 @@
 		## No blanket "Bash": the reroute hook governs it, denying a *-native session
 		## and letting our own spawned ones through, which a static deny cannot do.
 		## Installs that wrote it lose it through the retired-deny list below.
-		local denyAddJson='["Bash(mv *)", "Bash(python3*)", "Bash(rm *)"]'
+		denyAddJson='["Bash(mv *)", "Bash(python3*)", "Bash(rm *)"]'
 
-		local settingsTmp="$settingsFile.tmp.$$"
+		settingsTmp="$settingsFile.tmp.$$"
 
 		type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 
 		## No file grant is written: the PreToolUse hooks decide every call. The Read and
 		## Edit entries earlier installs wrote are dropped, each on an exact match.
-		local retiredAllowEntries
 		retiredAllowEntries="$( AgentsToolsClientToolPolicyRetiredAllowEntries "$workspace" )" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: the allow entries earlier installs wrote could not be named, so $settingsFile is left untouched" >&2
 			set +e ; return 1
@@ -231,10 +228,10 @@
 		## The hooks earlier installs wrote and this one retires. The merge drops
 		## their entries, and only after settings.json is rewritten are the files
 		## deleted, so no run leaves an entry running a script it removed.
-		local hooksRetiredNames="$( AgentsToolsClientToolPolicyRetiredHookNames )"
+		hooksRetiredNames="$( AgentsToolsClientToolPolicyRetiredHookNames )" || hooksRetiredNames=""
 		## The permissions.deny entries earlier installs wrote and this one retires,
 		## removed on an exact match so a user's own rule stays.
-		local denyRetiredEntries="Bash"
+		denyRetiredEntries="Bash"
 
 		## The hooks description is the merge .awk's own MYX_WSRESTRICT_HOOKS_FILE
 		## input and has to be a real path. It lives inside this subshell, so its
@@ -281,7 +278,7 @@
 			set +e ; return 1
 		fi
 
-		local restrictionsState="installed"
+		restrictionsState="installed"
 		if cmp -s "$settingsTmp" "$settingsFile" ; then
 			rm -f "$settingsTmp"
 			restrictionsState="already current"
@@ -291,7 +288,6 @@
 			set +e ; return 1
 		fi
 
-		local hookRetired
 		while IFS= read -r hookRetired ; do
 			[ -n "$hookRetired" ] && [ -f "$hooksDir/$hookRetired" ] || continue
 			rm -f "$hooksDir/$hookRetired" || {
@@ -308,7 +304,6 @@
 		## would otherwise take as an empty key -- and an empty key reports OK
 		## against any non-empty PreToolUse, which is the one way this check
 		## could pass while asserting nothing.
-		local restrictionsHookKeys restrictionsVerify
 		restrictionsHookKeys="$( AgentsToolsClientToolPolicyHookKeys )" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: the client tool policy names no hook keys, so the hooks written into $settingsFile could not be verified" >&2
 			set +e ; return 1
@@ -329,7 +324,6 @@
 		}
 
 		## Every fixed top-level setting the policy names, read back with its value.
-		local restrictionsSetting restrictionsFlat
 		restrictionsFlat="$( tr -d ' \t\n\r' < "$settingsFile" )"
 		while IFS= read -r restrictionsSetting ; do
 			[ -n "$restrictionsSetting" ] || continue
@@ -345,7 +339,6 @@
 		## Every command hook settings.json runs out of .claude/hooks has to exist
 		## and be executable, this package's or not: a missing one exits 127, and
 		## the harness refuses every call that hook matches.
-		local hookScriptList hookScriptEntry hookScriptPath
 		hookScriptList="$( MYX_CLAUDEVERIFY_LIST_HOOK_SCRIPTS=1 \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeSettingsVerify.awk" \
 			< "$settingsFile" )" || {

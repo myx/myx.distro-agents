@@ -100,8 +100,8 @@ echo "-- 3 and 4. the refusal names the item, and separates it from the member's
 ## THE MARKER IS NOT THIS CHECK'S TO CHOOSE. The refusal has to say that this item is the parent's, and the wording
 ## the fix picks is the architect's. So any of the words such a refusal carries is taken, and the rig asks only that
 ## a parent item's answer carries one of them and an own item's answer carries none.
-rigMarks2='parent|mandatory|not yours to close'
-rigSaysParent(){ LC_ALL=C grep -c -i -E -e "$rigMarks2" "$1" 2>/dev/null ; }
+rigMarkWords='parent|mandatory|not yours to close'
+rigSaysParent(){ LC_ALL=C grep -c -i -E -e "$rigMarkWords" "$1" 2>/dev/null ; }
 rigAssert "the refusal names the item it refuses over"    "$( grep -c -F -- 'RIG-SEEDED-TASK' "$rigTmp/out" )" 1
 rigAssert "and says the item is the parent's, and so is not the run's to close" "$( rigSaysParent "$rigTmp/out" )" 1
 ## THE CONTROL FOR THAT CLAIM: an open item of the member's own is answered with no such word, so the word is the

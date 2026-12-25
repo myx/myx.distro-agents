@@ -66,12 +66,12 @@ rigLook(){ ## budget, force, members within flags...
 				return 0
 			fi
 			case "$1" in
-				--slack-conversations-roster) echo r >> "$RIG_TMP/rosters" ; c=1 ; while [ "$c" -le "$RIG_CONVS" ] ; do printf "CONV|identity=user|id=D%s%s|kind=im\n" "$3" "$c" ; c=$(( c + 1 )) ; done ;;
+				--slack-conversations-roster) echo r >> "$RIG_TMP/rosters" ; convNo=1 ; while [ "$convNo" -le "$RIG_CONVS" ] ; do printf "CONV|identity=user|id=D%s%s|kind=im\n" "$3" "$convNo" ; convNo=$(( convNo + 1 )) ; done ;;
 				--intern-op-comms-slack-read)
 					## Each read holds a token in inflight/ while it runs; the most held at once is kept in most.
-					t="$( mktemp -d "$RIG_TMP/inflight/r.XXXXXX" )"
-					n="$( find "$RIG_TMP/inflight" -mindepth 1 -maxdepth 1 | wc -l | LC_ALL=C tr -d " " )" ; m="$( cat "$RIG_TMP/most" 2> /dev/null || echo 0 )" ; [ "$n" -le "$m" ] || printf "%s\n" "$n" > "$RIG_TMP/most"
-					sleep "$RIG_SLEEP" ; printf "%s\n" "1794237000.000100 | UPERSON | hello $2" ; echo r >> "$RIG_TMP/reads" ; rmdir "$t" ;;
+					tokenDir="$( mktemp -d "$RIG_TMP/inflight/r.XXXXXX" )"
+					heldCount="$( find "$RIG_TMP/inflight" -mindepth 1 -maxdepth 1 | wc -l | LC_ALL=C tr -d " " )" ; heldMost="$( cat "$RIG_TMP/most" 2> /dev/null || echo 0 )" ; [ "$heldCount" -le "$heldMost" ] || printf "%s\n" "$heldCount" > "$RIG_TMP/most"
+					sleep "$RIG_SLEEP" ; printf "%s\n" "1794237000.000100 | UPERSON | hello $2" ; echo r >> "$RIG_TMP/reads" ; rmdir "$tokenDir" ;;
 			esac
 			return 0
 		}
@@ -79,10 +79,10 @@ rigLook(){ ## budget, force, members within flags...
 		AgentsToolsDispatcherScheduleDmTags "$RIG_MEMBERS" "" "$RIG_FORCE"
 		printf "reads=%s\n" "$( wc -l < "$RIG_TMP/reads" 2> /dev/null | LC_ALL=C tr -d " " )"
 		printf "rosters=%s most=%s\n" "$( wc -l < "$RIG_TMP/rosters" 2> /dev/null | LC_ALL=C tr -d " " )" "$( cat "$RIG_TMP/most" 2> /dev/null )"
-		for m in $RIG_MEMBERS ; do
-			if [ -f "$RIG_TMP/.local/agents/schedule/dm-looked/$m" ] ; then s=yes ; else s=no ; fi
-			if [ -f "$RIG_TMP/.local/agents/schedule/dms/$m" ] ; then f="$( cat "$RIG_TMP/.local/agents/schedule/dms/$m" )" ; else f="-" ; fi
-			printf "stamp:%s=%s floor:%s=%s\n" "$m" "$s" "$m" "$f"
+		for memberName in $RIG_MEMBERS ; do
+			if [ -f "$RIG_TMP/.local/agents/schedule/dm-looked/$memberName" ] ; then stampWord=yes ; else stampWord=no ; fi
+			if [ -f "$RIG_TMP/.local/agents/schedule/dms/$memberName" ] ; then floorText="$( cat "$RIG_TMP/.local/agents/schedule/dms/$memberName" )" ; else floorText="-" ; fi
+			printf "stamp:%s=%s floor:%s=%s\n" "$memberName" "$stampWord" "$memberName" "$floorText"
 		done
 		cat "$RIG_TMP/notes" 2> /dev/null
 	' 2>&1

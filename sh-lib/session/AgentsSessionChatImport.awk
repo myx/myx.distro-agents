@@ -61,7 +61,7 @@ function addresseesOf(headText,   restText, foundNames, addresseeName) {
 }
 
 # Writes the pending message, if there is one.
-function flushMessage(   bodyLast, lineAt, lineText, headerLine, arrowAt, toPart, endPos, toNames, firstText, hasHeader) {
+function flushMessage(   bodyLast, lineAt, lineText, headerLine, arrowAt, toPart, endPos, toNames, firstText, hasHeader, heldKey, fromName, lineCount) {
 	if ( ! pendingMessage ) { return ; }
 	pendingMessage = 0 ;
 	# Our own post as the comms cache stored it before Slack had it (`[local: <id>]`, ts <epoch>.000000) is no Slack message: it is held by its Slack ts.
@@ -105,7 +105,7 @@ function flushMessage(   bodyLast, lineAt, lineText, headerLine, arrowAt, toPart
 	print "" >> chatOut ;
 	# A tracking post of the tooling (`[tracking: <kind>]`) is held for whoever reads the thread and is never new to a floor, as history is: it tells
 	# nobody anything the tooling did not already do. News are `handback`, a run reporting to the run that started it, and what the tooling sent that is
-# addressed to someone (`tooling` with a header naming its addressees: DISMISSED among it): that always reaches the one it is for.
+	# addressed to someone (`tooling` with a header naming its addressees: DISMISSED among it): that always reaches the one it is for.
 	printf "%d\t%s\t%s\t%s\t%d\t%s\n", startNo, msgTs, threadWhere, ( secOf(msgTs) <= historyBefore + 0 || ( msgTracking != "" && msgTracking != "handback" && ! ( msgTracking == "tooling" && toNames != "all" ) ) ) ? "history" : blockOrigin, startLine, waitMember >> indexOut ;
 	startNo++ ;
 	startLine += lineCount + 1 ;

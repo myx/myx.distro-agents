@@ -15,7 +15,6 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigNote="tooling-note.post.format.md"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -93,10 +92,7 @@ rigHeader(){ ## record file, header -- its value in the frontmatter, empty where
 	LC_ALL=C awk -v wantText="$2" '$0 == "---" { if ( ++dashCount > 1 ) exit ; next ; } dashCount == 1 && index( $0, wantText ": " ) == 1 { print substr( $0, length( wantText ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigBlockLine(){ ## block heading under `# Reasons` -- the one line of its code fence in the note template
-	awk -v headText="## $1" '$0 == headText { sectionOn = 1 ; next ; } sectionOn && /^```/ { fenceFlag = ! fenceFlag ; next ; } sectionOn && fenceFlag && NF { print ; exit ; }' "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
-}
-rigPosts(){ ## the posts made so far
-	grep -c 'chat.postMessage' "$rigTmp/curl.log" 2> /dev/null || printf '0'
+	awk -v headText="## $1" -f "$rigPackage/sh-test/check-fixtures/AgentsNoteReasonLine.awk" "$rigPackage/sh-lib/templates/tooling-note.post.format.md" 2> /dev/null
 }
 rigSaid(){ ## text -- how many posts carry it, over the whole run of this check
 	grep -l -F -- "$2" "$rigTmp"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
@@ -108,7 +104,7 @@ rigAsk rig-asked-answer 1700000000.000101 rig-run-answer
 ## The thread the close reads: the run's question, and the owner's answer under it.
 printf '{"ok":true,"messages":[{"ts":"1700000000.000101","user":"URIGSELF1","text":"Q"},{"ts":"1700000000.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000000.000101"}],"has_more":false}\n' > "$rigTmp/replies.json"
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/posts "$rigTmp"/post.*
-rigOut="$( rigClose rig-run-answer )"
+rigClose rig-run-answer > /dev/null
 rigAssert "control: the run's record is closed" "$( rigHeader "$rigWs/.local/agents/spawned/rig-run-answer/rig-run-answer.spawn.md" status )" "spawn-succeeded"
 rigAssert "the question is not withdrawn: it closed as answered, with the answer that stood in its thread" \
 	"$( rigAsked rig-asked-answer status ) [$( rigAsked rig-asked-answer verdict )] [$( rigAsked rig-asked-answer withdraw-reason )]" \
@@ -126,7 +122,7 @@ rigAsk rig-asked-quiet 1700000000.000301 rig-run-quiet
 ## is served from the comms cache of that thread, and this one has none.
 printf '{"ok":true,"messages":[{"ts":"1700000000.000301","user":"URIGSELF1","text":"Q"}],"has_more":false}\n' > "$rigTmp/replies.json"
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/posts "$rigTmp"/post.*
-rigOut2="$( rigClose rig-run-quiet )"
+rigClose rig-run-quiet > /dev/null
 rigAssert "the run's record is closed" "$( rigHeader "$rigWs/.local/agents/spawned/rig-run-quiet/rig-run-quiet.spawn.md" status )" "spawn-succeeded"
 rigAssert "the unanswered question is withdrawn, with the reason of the note template" \
 	"$( rigAsked rig-asked-quiet status ) [$( rigAsked rig-asked-quiet withdraw-reason )]" \
@@ -139,7 +135,7 @@ rigAsk rig-asked-typed 1700000000.000401 rig-run-typed decision
 ## Its own thread again, and the owner's answer under the question.
 printf '{"ok":true,"messages":[{"ts":"1700000000.000401","user":"URIGSELF1","text":"Q"},{"ts":"1700000000.000500","user":"URIGOWNER","text":"yes","thread_ts":"1700000000.000401"}],"has_more":false}\n' > "$rigTmp/replies.json"
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/posts "$rigTmp"/post.*
-rigOut3="$( rigClose rig-run-typed )"
+rigClose rig-run-typed > /dev/null
 rigAssert "the run's record is closed" "$( rigHeader "$rigWs/.local/agents/spawned/rig-run-typed/rig-run-typed.spawn.md" status )" "spawn-succeeded"
 rigAssert "a typed question is not withdrawn either: it closed with the verdict its thread held" \
 	"$( rigAsked rig-asked-typed status ) [$( rigAsked rig-asked-typed verdict )] [$( rigAsked rig-asked-typed withdraw-reason )]" \

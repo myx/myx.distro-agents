@@ -33,8 +33,11 @@ rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigHome="$rigTmp/home"
 rigAgentsDir="$rigWs/.local/agents"
 rigDataRoot="$rigTmp/team-data"
 ## The Slack include read below is the router and the include of each operation, as one text.
-cat "$rigInclude" "$rigHere"/*/AgentsTools.InternOpCommsSlack*.include > "$rigTmp/slack-family.include" || rigRefuse "the Slack includes could not be read together"
+cat "$rigInclude" "$rigHere"/*/AgentsTools.InternOpCommsSlack*.include "$rigHere"/*/AgentsTools.CommsSlackPresentation.decl.include > "$rigTmp/slack-family.include" || rigRefuse "the Slack includes could not be read together"
 rigInclude="$rigTmp/slack-family.include"
+## The registries are one include of the mechanics and one of each registry's own rows, read as one text.
+cat "$rigRegInclude" "$rigHere"/*/AgentsTools.RegistryMemberNames.decl.include "$rigHere"/*/AgentsTools.RegistryTeamMembers.decl.include > "$rigTmp/registries-family.include" || rigRefuse "the registries includes could not be read together"
+rigRegInclude="$rigTmp/registries-family.include"
 rigNamesFile="$rigAgentsDir/$rigNamesName.registry"
 rigMembersFile="$rigAgentsDir/team-members.registry"
 rigLinkedFile="$rigWs/.local/agents/members.registry"
@@ -88,8 +91,8 @@ rigBuild(){ ## options... -- the registries build in the rig workspace; its stat
 		bash "$rigTool" "$rigOpName" "$@" ) > "$rigTmp/build.out" 2> "$rigTmp/build.err" < /dev/null
 }
 rigWorld(){ ## -- a fresh default workspace and skillset: built once, kept, and rsynced back with times and links, so registries stay current
+	local keptPart contactsMember
 	if [ -d "$rigTmp/world.kept/ws" ] ; then
-		local keptPart
 		for keptPart in ws skills team-data home ; do
 			rm -rf "$rigTmp/$keptPart" ; mkdir -p "$rigTmp/$keptPart"
 			rsync -rtpl --delete "$rigTmp/world.kept/$keptPart/" "$rigTmp/$keptPart/" || rigRefuse "the kept default world could not be put back: $keptPart"
@@ -113,7 +116,6 @@ rigWorld(){ ## -- a fresh default workspace and skillset: built once, kept, and 
 	printf 'SLACK_USER_TOKEN=rig-user-token-KEEPER\n' > "$rigWs/.local/.agents/keeper-myx.agent.env"
 	: > "$rigTmp/post-answers"
 ## An external send passes the contact gate only to a contact the client holds, kept outside .local/agents.
-	local contactsMember
 	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 	rm -rf "$rigDataRoot"
 	for contactsMember in client-nrt client-sou ; do
@@ -125,7 +127,6 @@ rigWorld(){ ## -- a fresh default workspace and skillset: built once, kept, and 
 		rigContactSeed "$rigDataRoot" "$contactsMember" rig-account URIGACCT -
 	done
 	rigBuild || return $?
-	local keptPart
 	for keptPart in ws skills team-data home ; do
 		mkdir -p "$rigTmp/world.kept/$keptPart" "$rigTmp/$keptPart"
 		rsync -rtpl --delete "$rigTmp/$keptPart/" "$rigTmp/world.kept/$keptPart/" || rigRefuse "the default world could not be kept: $keptPart"
@@ -199,7 +200,7 @@ rigAssert "no client identifier anywhere in the posted payload"            "$( r
 rigAssert "and no metadata key at all"                                     "$( rigBodyHas '"metadata"' )" 0
 rigAssert "and nothing of the client's own bullets or the decoy frontmatter" "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' ) $( rigBodyHas 'clientdecoy' ) $( rigBodyHas '🦊' )" "0 0 0 0"
 rigSendOut client-nrt URIGOWNER
-rigAssert "to the human-owner, with its own token: the same header, no relay" "$( rigPostToken ) $( rigText )" 'rig-user-token-NRT 🐭 *_Magic Vane_* @dispatchr → <@URIGOWNER>.\nRIG-BODY'
+rigAssert "to the human-owner, with its own token: the same header, no relay" "$( rigPostToken ) $( rigText )" 'rig-user-token-NRT 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigSend keeper-myx magic-team
 rigAssert "control: a non-client member's header is its own row alias and mark, with its member name" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
 rigAssert "control: no decoy frontmatter value there either"               "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' )" "0 0"
@@ -723,9 +724,9 @@ rigFnCut(){ ## file, function name -- that function's text, from its first line 
 	awk -v wantName="$2" -f "$rigTest/comms/AgentsSlackPersonaFunctionCut.awk" "$1"
 }
 rigAssert "the Slack include names no basic.md path in code"               "$( rigNamers "$rigInclude" '[.]basic[.]md' )" ""
-rigAssert "the registries include names a basic.md path in the marks function and the Name bullet function only" "$( rigNamers "$rigRegInclude" '[.]basic[.]md' )" "AgentsToolsRegistryMemberNames AgentsToolsRegistryMemberNameBullet "
-rigAssert "the registries include reads a member's scope in one function only" "$( rigNamers "$rigRegInclude" '--agents-config-option' )" "AgentsToolsRegistryMemberNamesRead "
-rigAssert "the Slack include names no presentation scope key at all"       "$( grep -c -E 'FIRST_NAME|FAMILY_NAME|--select[ \"]*ALIAS' "$rigInclude" || : )" 0
+rigAssert "the registries include names a basic.md path in the marks function and the Name bullet function only" "$( rigNamers "$rigRegInclude" '[.]basic[.]md' )" "AgentsToolsRegistryMemberNameBullet AgentsToolsRegistryMemberNames "
+rigAssert "the registries include reads a member's scope in one function only" "$( rigNamers "$rigRegInclude" 'AgentsToolsConfigOption "|--agents-config-option' )" "AgentsToolsRegistryMemberNamesRead "
+rigAssert "the Slack include names no presentation scope key at all"       "$( grep -c -E '(^|[^A-Z_])(FIRST_NAME|FAMILY_NAME)([^A-Z_]|$)|--select[ \"]*ALIAS' "$rigInclude" || : )" 0
 printf 'F(){\n\tx="$d/.basic.md"\n}\nG(){\n\ty="$d/.basic.md"\n}\n# the .basic.md again in a comment\n' > "$rigTmp/sample.include"
 rigAssert "control: a sample with two functions naming a basic.md is caught, a comment is not" "$( rigNamers "$rigTmp/sample.include" '[.]basic[.]md' )" "F G "
 rigReadFn="$( rigFnCut "$rigInclude" AgentsToolsCommsSlackPresentationMemberPresentation )"
@@ -754,11 +755,11 @@ rigWsArm="$( awk -f "$rigTest/comms/AgentsSlackPersonaArmCut.awk" "$rigHere"/*/A
 rigAssert "control: the make-workspace-integrations arm was cut out of the Make include, with its calls of the install, one a part" "$( printf '%s\n' "$rigWsArm" | grep -c -F -- '--install-workspace-integrations' || : )" 2
 rigAssert "the arm calls the build once"                                   "$( printf '%s\n' "$rigWsArm" | awk -v wantCall="$rigBuilderCall" '! /^[[:space:]]*#/ && index( $0, wantCall ) { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "the call is a whole line, with the failure return and no \"\$@\""  "$( printf '%s\n' "$rigWsArm" | grep -c -x -F -- $'\t\t'"DistroAgentsTools $rigBuilderCall || { set +e ; return 1 ; }" || : )" 1
-rigAssert "the arm starts with the places registration, which the grants read, then the console command" "$( printf '%s\n' "$rigWsArm" | awk '/^\t\tDistroAgentsTools / && ! lineSeen++ { print $2 ; }' ) $( printf '%s\n' "$rigWsArm" | awk '/^\t\tDistroAgentsTools / && $2 != "--intern-directory-register" && ! lineSeen++ { print $2 ; }' )" "--intern-directory-register --make-console-command"
-rigAssert "and the build comes after the part of the install that writes the member registry and after the member homes, and before the part that reads the indices" "$( printf '%s\n' "$rigWsArm" | awk -f "$rigTest/comms/AgentsSlackPersonaBuildOrder.awk" )" ordered
+rigAssert "the arm starts with the places registration, which the grants read, then the console command" "$( printf '%s\n' "$rigWsArm" | awk '/^\t\t[^#]/ { if ( index( $0, " --intern-directory-register " ) ) { print "--intern-directory-register" ; } else if ( index( $0, "DistroAgentsTools --make-console-command " ) ) { print "--make-console-command" ; } }' | LC_ALL=C tr '\n' ' ' )" "--intern-directory-register --make-console-command "
+rigAssert "and the build comes after the part of the install that writes the member registry and after the member homes, and before the part that reads the indices" "$( printf '%s\n' "$rigWsArm" | sed 's|\. "[^"]*/AgentsTools[.]Install[.]decl[.]include" --|DistroAgentsTools --|' | awk -f "$rigTest/comms/AgentsSlackPersonaBuildOrder.awk" )" ordered
 rigAssert "control: a sample with the build ahead of the install is not ordered" "$( printf '\t\tDistroAgentsTools --make-harness-indices || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n\t\tDistroAgentsTools --intern-member-home-register || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n' | awk -f "$rigTest/comms/AgentsSlackPersonaBuildOrder.awk" )" "not ordered"
 rigRunBuilder(){ ## agents scripts directory on the path or none -- the builder run as the source-prepare build runs it, the rig workspace as the workspace; its status the builder's rc
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="${1:+$1:}$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" sh "$rigBuilder" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="${1:+$1:}$( printf '%s\n' "$PATH" | tr ':' '\n' | while IFS= read -r pathDir ; do [ -e "$pathDir/DistroAgentsTools.fn.sh" ] || printf '%s\n' "$pathDir" ; done | paste -sd: - )" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" sh "$rigBuilder" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigWorld ; rm -f "$rigNamesFile" "$rigMembersFile"
 rigRunBuilder "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts" ; rigRc=$?

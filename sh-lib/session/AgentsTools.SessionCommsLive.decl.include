@@ -27,14 +27,14 @@ AgentsToolsSessionCommsLive(){
 	local liveDir liveLine="" liveRc=0
 	[ -n "${MMDAPP:-}" ] || return 1 ; liveDir="$MMDAPP/.local/agents/comms"
 	[ -e "$liveDir/lock" ] || [ -L "$liveDir/lock" ] || return 1
-	AgentsToolsSessionCommsLiveockHolderInto liveLine "$liveDir/lock" || return 1
+	AgentsToolsSessionCommsLiveLockHolderInto liveLine "$liveDir/lock" || return 1
 	AgentsToolsSessionCommsLiveHolderLives "$liveLine" || liveRc=$?
 	[ "$liveRc" != 1 ] || return 1
 	printf '%s\n' "${liveLine%% *}"
 }
 
 ## The holder a comms lock names, into the variable: the lock file's own text, or the target of the link an older release made. Empty where it names nobody.
-AgentsToolsSessionCommsLiveockHolderInto(){ ## variable, lock path
+AgentsToolsSessionCommsLiveLockHolderInto(){ ## variable, lock path
 	printf -v "$1" '%s' ""
 	if [ -L "$2" ] ; then printf -v "$1" '%s' "$( readlink "$2" 2> /dev/null )" ; return 0 ; fi
 	{ IFS= read -r "$1" < "$2" || [ -n "${!1}" ] ; } 2> /dev/null

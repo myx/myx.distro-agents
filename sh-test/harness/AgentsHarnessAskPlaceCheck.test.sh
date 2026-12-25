@@ -98,7 +98,7 @@ rigRecordFile(){
 	printf '%s' "$rigScenarioDir/no-record"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v keyName="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -127,10 +127,10 @@ rigStart(){ ## scenario directory name, optional no-account
 	: > "$RIG_CURL_LOG"
 }
 
-## One thread as conversations.replies returns it: its first message with what the scenario
-## puts on it, then the later messages.
+## One thread as conversations.replies returns it: the session thread's own root (a reply under a thread is sent only
+## after the root is read back from its conversation), then the first message with what the scenario puts on it, then the later messages.
 rigThread(){ ## first message ts suffix, its extra fields (may be empty), later messages (may be empty)
-	printf '{"ok":true,"messages":[{"ts":"1700000001.%s","user":"URIGSELF1","text":"first"%s}%s],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"1700000000.000001","user":"URIGSELF1","text":"the session thread"},{"ts":"1700000001.%s","user":"URIGSELF1","text":"first"%s}%s],"has_more":false}\n' \
 		"$1" "$2" "$3" > "$rigScenarioDir/replies.json"
 }
 rigBoth='"URIGSELF1","URIGOWNER"'
@@ -260,7 +260,8 @@ rigWithdrawnId="$( rigRecordId )"
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigWithdrawnId\",\"withdraw\":\"the rig asked it the wrong way\"}"
 rigAssert "control: withdrawn" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "ASK-RESULT: WITHDRAWN:withdrawn"
 rigPostsBefore="$( cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 )"
-rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
+## Worded anew: the send refuses the same words to the same place within half an hour of the first ask.
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do after the withdrawn question?","wait":false}'
 rigAssert "asked again: posted, as a new message of its own in the owner's conversation, never under the withdrawn one" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( cat "$rigScenarioDir/posts" 2>/dev/null )" "ASK-RESULT: POSTED:URIGOWNER:top:$(( rigPostsBefore + 1 ))"
 rigAssert "and it is a record of its own, open, beside the withdrawn one" \
@@ -273,13 +274,12 @@ rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
 rigOp --intern-op-pending-reply-collect --id "$( rigRecordId )" --context rig
 rigAssert "control: the first one was answered and is closed" "$( rigRecordField status )" "reply-received"
 rigPostsBefore="$( cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 )"
-## From another session: the session that asked it holds its answer, and asks nothing again.
+## From another session of the same asker: the question has its answer, so nothing is posted and the earlier answer comes back.
 rigSession="rig-askplace-second"
 rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigSession=""
-## The fake Slack names every conversation it answers for CRIG00001, so that is the thread's.
-rigAssert "accepted sibling: asked again after it was answered, it still goes into its own thread" \
-	"$( rigPostedTo "$(( rigPostsBefore + 1 ))" )" "CRIG00001:1700000001.000101"
+rigAssert "accepted sibling: asked again after it was answered, it is not asked again: nothing posted, the earlier answer given" \
+	"$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( rigFirstLine "$rigScenarioDir/out" ):$( grep -c '^NOT ASKED AGAIN' "$rigScenarioDir/out" )" "no-such-post:ASK-RESULT: RECEIVED:1"
 
 rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0

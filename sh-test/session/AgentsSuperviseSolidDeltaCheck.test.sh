@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Behavioural check on the scan's `solid-delta` kind: the live SOLID gate's kept total, and the files the tree changed since it
 ## last read 0. Held:
 ##   1. the control: a workspace whose gate kept no reading reads no `solid-delta` line
@@ -48,11 +47,11 @@ rigAssert "and names no files, since there is no instant to measure from" "$( ri
 ## The owner's two directions, on a folder of its own so the reading above stands as it was.
 rigOwnerWs="$rigTmp/ownerws"
 mkdir -p "$rigOwnerWs" || rigRefuse "the owner's workspace could not be made"
-AgentsToolsSuperviseSolidDeltaolidGateMarkerWrite "$rigOwnerWs" 0 "$rigPkgTree" || rigRefuse "the owner refused to keep a zero reading"
+AgentsToolsSuperviseSolidDeltaSolidGateMarkerWrite "$rigOwnerWs" 0 "$rigPkgTree" || rigRefuse "the owner refused to keep a zero reading"
 rigOwnerMarker="$rigOwnerWs/.local/agents/solid-gate.last"
 rigKeptZero="$( awk '$1 == "zero-at" { print $2 ; }' "$rigOwnerMarker" )"
 rigAssert "a reading of 0 records the instant it read 0" "$( [ -n "$rigKeptZero" ] && [ "$rigKeptZero" != "-" ] && echo kept )" kept
-AgentsToolsSuperviseSolidDeltaolidGateMarkerWrite "$rigOwnerWs" 5 "$rigPkgTree" || rigRefuse "the owner refused to keep a reading of rows"
+AgentsToolsSuperviseSolidDeltaSolidGateMarkerWrite "$rigOwnerWs" 5 "$rigPkgTree" || rigRefuse "the owner refused to keep a reading of rows"
 rigAssert "a later reading of rows leaves that instant standing" "$( awk '$1 == "zero-at" { print $2 ; }' "$rigOwnerMarker" )" "$rigKeptZero"
 rigAssert "and keeps the total it was given" "$( awk '$1 == "total" { print $2 ; }' "$rigOwnerMarker" )" "5"
 

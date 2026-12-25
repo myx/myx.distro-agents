@@ -61,7 +61,7 @@ AgentsToolsWordingQueueUpdateArms(){ ## operation, update request name, work fol
 AgentsToolsWordingQueueRequest(){ ## operation, member, arguments... (--why <text> (--arm <name>=<path> ...|--update-request <name>) [--case <name>]... [--preset <name>]... [--runs <n>] [--about <scratch-folder>])
 	local reqOp="$1" reqMember="$2" ; shift 2
 	local reqSyntax="syntax is --why <text> (--arm <name>=<team-text-file> ... | --update-request <name>) [--case <name>]... [--preset <name>]... [--runs <n>] [--about <scratch-folder>]"
-	local reqWhy="" reqUpdate="" reqAbout="" reqRuns="" reqArms="" reqCases="" reqPresets="" reqName reqValue reqRoot reqDir reqId reqArg
+	local reqWhy="" reqUpdate="" reqAbout="" reqRuns="" reqArms="" reqCases="" reqPresets="" reqName reqValue reqRoot reqDir reqId
 	reqSyntax="⛔ ERROR: $MDSC_CMD $reqOp: $reqSyntax"
 	type AgentsToolsRetestQueueOneLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
 	while [ $# -gt 0 ] ; do
@@ -149,13 +149,7 @@ AgentsToolsWordingQueueFinish(){ ## operation, request file, id, cause, compare 
 	elif [ ! -f "$finOut/scores.tsv" ] ; then
 		finWhyNot="the comparison exited $finRc with no report"
 	else
-		finCounts="$( LC_ALL=C awk -F'\t' '
-			{ runTotal++ ; armName = $3 ; if ( $5 == "-" || $5 == "cut" ) countedArm[armName]++ ; else { markedCount++ ; if ( $5 == "capped" ) cappedCount++ ; else if ( $5 == "markup" ) markupCount++ ; else errorCount++ ; } armSet[armName] = 1 ; }
-			END {
-				missingText = ""
-				for ( armKey in armSet ) if ( !( armKey in countedArm ) ) missingText = missingText ( missingText != "" ? ", " : "" ) armKey
-				printf "%d\t%d\t%s\t%d\t%d\t%d\n", runTotal, markedCount, missingText, cappedCount, markupCount, errorCount
-			}' "$finOut/scores.tsv" 2> /dev/null )"
+		finCounts="$( LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsWordingScoreCounts.awk" "$finOut/scores.tsv" 2> /dev/null )"
 		finTotal="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
 		finMarked="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
 		finMissing="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
@@ -211,7 +205,7 @@ AgentsToolsWordingQueueOvertakes(){ ## source root of the copy, waiting request 
 
 ## Runs one wording comparison of the queue to its end: interrupted by a test request that waits, stopped by --retest-cancel, or ended with the report the comparison wrote.
 AgentsToolsWordingQueueRun(){ ## operation, request file
-	local runOp="$1" runFile="$2" runId runRoot runWork runOut runCompare runArgs=() runLine runUpdate runArms runRuns runGroup runPath runRc runCause finCause
+	local runOp="$1" runFile="$2" runId runRoot runWork runOut runCompare runArgs=() runLine runUpdate runArms runRuns runGroup runRc runCause finCause
 	type AgentsToolsRetestQueueRunRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
 	runId="$( LC_ALL=C sed -n '/^id: /{ s/^id: //p; q; }' "$runFile" )"
 	runRoot="$( LC_ALL=C sed -n '/^origin: /{ s/^origin: //p; q; }' "$runFile" )"

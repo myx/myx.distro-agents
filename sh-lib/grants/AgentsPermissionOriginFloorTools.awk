@@ -9,4 +9,4 @@
 		}
 	}
 }
-END { if ( floorList != "" ) { print floorList " " ; } }
+END { if ( floorList != "" ) { print floorList " " ; } ; }

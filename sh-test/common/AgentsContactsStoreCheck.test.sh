@@ -187,12 +187,12 @@ echo "-- 6. two calls at once --"
 rigAs=client-nrt
 rigRun "$rigTmp/s0" --collect-contact --id shared-one --name "Shared One" --email shared@example.com
 ( rigAs=client-nrt ; rigRun "$rigTmp/s1" --collect-contact --id shared-one --slack client-nrt:USHARED1 ) &
-rigPid1=$!
+rigPidOne=$!
 ( rigAs=keeper-x ; rigRun "$rigTmp/s2" --collect-contact --id shared-one --slack keeper-x:USHARED2 --email shared2@example.com ) &
-rigPid2=$!
+rigPidTwo=$!
 ( rigAs=keeper-y ; rigRun "$rigTmp/s3" --collect-contact --id shared-two --name "Shared Two" --email two@example.com ) &
-rigPid3=$!
-wait "$rigPid1" "$rigPid2" "$rigPid3"
+rigPidThree=$!
+wait "$rigPidOne" "$rigPidTwo" "$rigPidThree"
 rigAssert "both members' coordinates are in the record, and who holds it" "$( sed -n 's/^slack-id: //p' "$rigPerson/shared-one.md" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) | $( sed -n 's/^reached-by: //p' "$rigPerson/shared-one.md" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "client-nrt:USHARED1 keeper-x:USHARED2  | client-nrt keeper-x "
 rigAssert "the third, of another record, was written too, and the lock is given back" "$( ls "$rigPerson" | LC_ALL=C tr '\n' ' ' ) $( ls "$rigWs/.local/agents/locks" 2> /dev/null | grep -c contacts-store )" "shared-one.md shared-two.md  0"
 

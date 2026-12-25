@@ -3,7 +3,7 @@
 ## path needs; a caller loads the file that defines what it calls). AgentsTools.SessionTranscript.decl.include is parsed on every tool call;
 ## a transcript opened, noted and closed, the harness loop's own events, and a supervisor's reads of it are not on that path. Held:
 ##   1. each part defines its own functions, and the transcript include none of them
-##   2. each part loads alone: the transcript's own functions are there after it
+##   2. each part loads alone and parses none of the transcript include: a call into the part loads it, and the transcript's own functions are there after
 ##   3. every file that calls a function of a part loads that part
 ## Red before the change: every one of these functions was the transcript include's, parsed by every tool call.
 ## Offline: the includes alone; nothing is requested.
@@ -31,10 +31,19 @@ while IFS=: read -r rigPart rigFns ; do
 	rigAssert "and the transcript include none of them" "${rigOut:-none}" none
 done <<< "$rigParts"
 
-echo "-- 2. each part loads alone --"
+echo "-- 2. each part loads alone, and its first call loads the transcript --"
 for rigPart in Life Loop Read ; do
-	rigAssert "the $rigPart part alone brings the transcript's own functions" \
-		"$( bash -c '. "$1" || exit 1 ; type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && echo there' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.decl.include" 2> /dev/null )" there
+	rigAssert "the $rigPart part alone has none of the transcript's functions, and its call brings them" \
+		"$( env -u MMDAPP bash -c '
+			. "$1" || exit 1
+			! type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && printf absent: || printf there:
+			case "$2" in
+				Life) AgentsToolsSessionTranscriptLifeStart rig-session "" "" rig-member ;;
+				Loop) AgentsToolsSessionTranscriptLoop ;;
+				Read) AgentsToolsSessionTranscriptRead rig-session ;;
+			esac
+			type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && echo there
+		' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.decl.include" "$rigPart" 2> /dev/null )" absent:there
 done
 
 echo "-- 3. every caller loads the part it calls --"

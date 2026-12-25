@@ -11,75 +11,18 @@ set -u
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -d "$rigPkg/sh-lib" ] || rigRefuse "the package is not at the origin: $rigPkg"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsAwkValueNewlineCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsAwkValueNewlineCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
-## The sites found in the files given, one `<file>:<line> <name> <shape>` a line. The $'\n' token is built in BEGIN, since a quote
-## cannot stand in the program's own text.
+## The sites found in the files given, one `<file>:<line> <name> <shape>` a line.
 rigScan(){ ## files...
-	LC_ALL=C awk '
-		BEGIN { quoteChar = sprintf( "%c", 39 ) ; nlToken = "$" quoteChar "\\n" quoteChar ; }
-		## The word an assignment gives: up to the first blank or ; outside quotes and $( ), as the shell ends it.
-		function wordOf( wordText,   charIndex, charText, inDouble, inSingle, parenDepth ) {
-			inDouble = 0 ; inSingle = 0 ; parenDepth = 0
-			for ( charIndex = 1 ; charIndex <= length( wordText ) ; charIndex++ ) {
-				charText = substr( wordText, charIndex, 1 )
-				if ( inSingle ) { if ( charText == quoteChar ) inSingle = 0 ; continue ; }
-				if ( charText == "\\" ) { charIndex++ ; continue ; }
-				if ( charText == "\"" ) { inDouble = ! inDouble ; continue ; }
-				if ( charText == "$" && substr( wordText, charIndex + 1, 1 ) == "(" ) { parenDepth++ ; charIndex++ ; continue ; }
-				if ( charText == ")" && parenDepth > 0 ) { parenDepth-- ; continue ; }
-				if ( charText == quoteChar && ! inDouble ) { inSingle = 1 ; continue ; }
-				if ( ! inDouble && parenDepth == 0 && ( charText == " " || charText == "\t" || charText == ";" || charText == ")" ) ) return substr( wordText, 1, charIndex - 1 )
-			}
-			return wordText
-		}
-		function settleSites(   siteAt ) {
-			for ( siteAt = 1 ; siteAt <= siteCount ; siteAt++ ) if ( siteVar[ siteAt ] in newlineVar ) print siteWhere[ siteAt ] " " siteName[ siteAt ] " variable:" siteVar[ siteAt ]
-			siteCount = 0 ; split( "", newlineVar )
-		}
-		FNR == 1 { settleSites() ; }
-		{
-			lineText = $0
-			## A variable given a newline: `name=` or `name+=`, its value holding the token and no cut at a newline.
-			restText = lineText
-			while ( match( restText, /[A-Za-z_][A-Za-z0-9_]*\+?=/ ) ) {
-				nameText = substr( restText, RSTART, RLENGTH ) ; sub( /\+?=$/, "", nameText )
-				beforeChar = substr( restText, RSTART - 1, 1 )
-				valueText = substr( restText, RSTART + RLENGTH )
-				restText = valueText
-				if ( RSTART > 1 && beforeChar ~ /[A-Za-z0-9_]/ ) continue
-				## The name of a -v site is no assignment of the shell.
-				if ( RSTART > 3 && substr( lineText, length( lineText ) - length( restText ) - RLENGTH - 2, 3 ) ~ /^-v[ \t]$/ ) continue
-				valueText = wordOf( valueText )
-				if ( index( valueText, nlToken ) && ! index( valueText, "%" nlToken ) && ! index( valueText, "#*" nlToken ) && ! index( valueText, "%%" nlToken ) ) newlineVar[ nameText ] = 1
-			}
-			## The -v sites of the line.
-			restText = lineText
-			while ( match( restText, /-v[ \t]+[A-Za-z_][A-Za-z0-9_]*=/ ) ) {
-				nameText = substr( restText, RSTART, RLENGTH ) ; sub( /^-v[ \t]+/, "", nameText ) ; sub( /=$/, "", nameText )
-				valueText = substr( restText, RSTART + RLENGTH )
-				restText = valueText
-				if ( substr( valueText, 1, 2 ) == "$" quoteChar ) {
-					literalText = substr( valueText, 3 ) ; literalEnd = index( literalText, quoteChar )
-					if ( literalEnd && index( substr( literalText, 1, literalEnd - 1 ), "\\n" ) ) print FILENAME ":" FNR " " nameText " literal"
-					continue
-				}
-				if ( substr( valueText, 1, 1 ) == "\"" ) valueText = substr( valueText, 2 )
-				if ( substr( valueText, 1, 1 ) != "$" ) continue
-				valueText = substr( valueText, 2 ) ; bracedFlag = ( substr( valueText, 1, 1 ) == "{" ) ; if ( bracedFlag ) valueText = substr( valueText, 2 )
-				if ( ! match( valueText, /^[A-Za-z_][A-Za-z0-9_]*/ ) ) continue
-				varText = substr( valueText, 1, RLENGTH )
-				if ( bracedFlag && index( substr( valueText, 1, index( valueText, "}" ) ), nlToken ) ) continue
-				siteCount++ ; siteWhere[ siteCount ] = FILENAME ":" FNR ; siteName[ siteCount ] = nameText ; siteVar[ siteCount ] = varText
-			}
-		}
-		END { settleSites() ; }
-	' "$@"
+	LC_ALL=C awk -f "$rigPkg/sh-test/config/AgentsAwkValueNewlineSites.awk" "$@"
 }
 ## Red: a planted file of each shape, beside one that cuts its value at a newline and one fed a single line.
 rigQ="'"

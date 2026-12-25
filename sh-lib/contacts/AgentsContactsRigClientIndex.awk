@@ -14,11 +14,11 @@ indexFront != 1 { next ; }
 /^type: / { indexKind = substr($0, 7) ; next ; }
 /^client-id: / { clientId = substr($0, 12) ; next ; }
 /^contact-id: / { contactId = substr($0, 13) ; next ; }
-/^indexState: / { indexState = substr($0, 8) ; next ; }
-/^indexFingerprint: / { indexFingerprint = substr($0, 14) ; next ; }
-/^indexWorkspace: / { indexWorkspace = substr($0, 12) ; next ; }
-/^indexTier: / { indexTier = substr($0, 7) ; next ; }
-/^indexScope-tiers: / { indexScope = substr($0, 14) ; next ; }
+/^state: / { indexState = substr($0, 8) ; next ; }
+/^fingerprint: / { indexFingerprint = substr($0, 14) ; next ; }
+/^workspace: / { indexWorkspace = substr($0, 12) ; next ; }
+/^tier: / { indexTier = substr($0, 7) ; next ; }
+/^scope-tiers: / { indexScope = substr($0, 14) ; next ; }
 END {
 	indexFlush() ;
 	for ( indexAt = 1 ; indexAt <= indexCount ; indexAt++ ) {

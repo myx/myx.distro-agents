@@ -27,6 +27,7 @@ case "$1" in
 		fi
 
 		local setupMode="" setupWorkspace="" setupForceDefault="" setupFromStdin=""
+		local setupLine setupKey setupSpec setupScope setupHint setupSecret setupHowTo setupCurrent setupCommand setupHelp="" setupSecretPart="" setupAnyMissing="" setupMissingRequired="" setupMissingAll="" setupGroup setupGroupKey setupGroupHave setupGroupMiss
 		local setupServiceKey="" setupServiceValue=""
 		local setupRequired="" setupAllowed="" setupShared="" setupValues=""
 		local setupInstallProbe="" setupInstallCommand="" setupVerifyCommand="" setupTogether=""
@@ -96,7 +97,6 @@ case "$1" in
 		## carries one stream, so one value per invocation would make a
 		## multi-secret domain impossible to set up without putting a secret in
 		## argv, where the process table would show it.
-		local setupLine setupKey setupSpec setupScope setupHint setupSecret setupHowTo setupCurrent
 		if [ -n "$setupFromStdin" ] ; then
 			while IFS= read -r setupLine ; do
 				case "$setupLine" in
@@ -125,10 +125,10 @@ case "$1" in
 			esac
 		done <<< "$setupValues"
 
-		local setupCommand="  DistroAgentsTools.fn.sh --owner-setup-$setupDomain"
-		local setupHelp="" setupSecretPart="" setupAnyMissing="" setupMissingRequired="" setupMissingAll=""
+		setupCommand="  DistroAgentsTools.fn.sh --owner-setup-$setupDomain"
 		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include"
 		type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		for setupKey in $setupAllowed ; do
 			setupSpec="$( AgentsToolsOwnerSetupOptionSpec "$setupKey" )"
 			if [ -z "$setupSpec" ] ; then
@@ -152,7 +152,6 @@ case "$1" in
 			## through --agents-config-option creates the file it reads.
 			setupCurrent=""
 			if AgentsToolsSettingsScopeHas "$setupWorkspace" "$setupScope" ; then
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 				setupCurrent="$( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --select "$setupKey" || : )"
 			fi
 			if [ -n "$setupCurrent" ] && [ "$setupMode" != "--render-full" ] ; then
@@ -246,7 +245,6 @@ case "$1" in
 		## Values a domain declares as only meaningful together: all present or
 		## none, counting what is already configured as present. Checked before
 		## any write, so an incoherent call changes nothing.
-		local setupGroup setupGroupKey setupGroupHave setupGroupMiss
 		while IFS= read -r setupGroup ; do
 			[ -n "$setupGroup" ] || continue
 			setupGroupHave="" ; setupGroupMiss=""
@@ -255,7 +253,6 @@ case "$1" in
 				setupScope="${setupSpec%%|*}"
 				setupCurrent=""
 				if AgentsToolsSettingsScopeHas "$setupWorkspace" "$setupScope" ; then
-					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 					setupCurrent="$( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --select "$setupGroupKey" || : )"
 				fi
 				## What this call does to the key decides, over what is stored: a
@@ -306,7 +303,6 @@ case "$1" in
 		## that selection would make it, and an existing block is left exactly as
 		## it stands: nothing here overwrites a preset.
 		if [ -n "$setupServiceKey" ] && ! AgentsToolsSettingsScopeHas "$setupWorkspace" "preset-$setupServiceValue" ; then
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			printf '%s' "$setupServiceValue" | ( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "preset-$setupServiceValue" --upsert-from-stdin PRESET_CLI_SERVICE ) || {
 				echo "$MDSC_CMD: owner-setup: ⛔ ERROR: could not make the preset $setupServiceValue in $setupWorkspace" >&2
 				set +e ; return 1
@@ -320,7 +316,6 @@ case "$1" in
 			setupScope="${setupSpec%%|*}"
 			setupCurrent=""
 			if AgentsToolsSettingsScopeHas "$setupWorkspace" "$setupScope" ; then
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 				setupCurrent="$( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --select "$setupKey" || : )"
 			fi
 			## A set removes a setting by naming it with no value: KEY= is the one
@@ -334,7 +329,6 @@ case "$1" in
 					echo "# $MDSC_CMD --owner-setup-$setupDomain --apply: $setupKey is not set"
 					continue
 				fi
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 				( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --delete "$setupKey" ) || {
 					echo "$MDSC_CMD: owner-setup: ⛔ ERROR: could not remove $setupKey from the $setupScope scope of $setupWorkspace" >&2
 					set +e ; return 1
@@ -349,7 +343,6 @@ case "$1" in
 			## Written through stdin whatever its kind: the value never reaches
 			## argv, so nothing distinguishes a secret from a plain value in the
 			## process table.
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			printf '%s' "${setupLine#*=}" | ( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --upsert-from-stdin "$setupKey" ) || {
 				echo "$MDSC_CMD: owner-setup: ⛔ ERROR: could not write $setupKey into the $setupScope scope of $setupWorkspace" >&2
 				set +e ; return 1
@@ -365,7 +358,6 @@ case "$1" in
 			setupScope="${setupSpec%%|*}"
 			setupCurrent=""
 			if AgentsToolsSettingsScopeHas "$setupWorkspace" "$setupScope" ; then
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 				setupCurrent="$( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --select "$setupServiceKey" || : )"
 			fi
 			if [ "$setupCurrent" = "$setupServiceValue" ] ; then
@@ -377,7 +369,6 @@ case "$1" in
 				## before the values, so that a credential has its block to be written
 				## in -- and the team's SPAWN_TIER_NORMAL pointing at it. SPAWN_CLI_SERVICE
 				## is no setting, so nothing is written under that name.
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 				printf '%s' "$setupServiceValue" | ( MMDAPP="$setupWorkspace" ; AgentsToolsConfigOption "$setupScope" --upsert-from-stdin SPAWN_TIER_NORMAL ) || {
 					echo "$MDSC_CMD: owner-setup: ⛔ ERROR: could not write SPAWN_TIER_NORMAL into the $setupScope scope of $setupWorkspace" >&2
 					set +e ; return 1

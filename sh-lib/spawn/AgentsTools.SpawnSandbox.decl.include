@@ -17,10 +17,7 @@
 ## The dispatcher is loaded on its first call, never at load: most loads of this file never call it.
 type DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"&& DistroAgentsTools "$@" ; }
 
-## THE PARTS, each one concern, split by concern; sourced here so every caller of this include keeps every function.
-
 ## The sandbox a run's record stands in, into the named variable: the name of its folder in the spawn store. rc 1 where the run has no record.
-
 AgentsToolsSpawnSandbox(){ ## variable, run
 	local sandboxRecord=""
 	printf -v "$1" '%s' ""
@@ -61,13 +58,7 @@ AgentsToolsSpawnSandboxSessionSandboxChecklist(){ ## sandbox, member
 		AgentsToolsFileMtime listAt "$listDir/${2:-}.checklist.md" || listAt="-"
 	fi
 	[ ${#listFiles[@]} -gt 0 ] || { printf 'no\t-\t0\tno\t\n' ; return 0 ; }
-	awk -v ownList="$listDir/${2:-}.checklist.md" -v listKept="$listKept" -v listAt="${listAt:--}" '
-		/^- \[ \]/ { anyOpen = 1 ; }
-		FILENAME != ownList { next ; }
-		/^- \[ \] / { openCount++ ; }
-		/^- \[~\] / && doingText == "" { doingText = $0 ; sub( /^- \[~\] /, "", doingText ) ; sub( / \(in progress: .*/, "", doingText ) ; }
-		END { printf "%s\t%s\t%d\t%s\t%s\n", listKept, listAt, openCount, ( anyOpen ? "yes" : "no" ), doingText ; }
-	' "${listFiles[@]}" 2> /dev/null
+	awk -v ownList="$listDir/${2:-}.checklist.md" -v listKept="$listKept" -v listAt="${listAt:--}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxChecklistDigest.awk" "${listFiles[@]}" 2> /dev/null
 }
 
 ## A member's CheckList in a spawn sandbox, its lines: first the name of the file it is kept in, then each line as a reader of
@@ -117,6 +108,7 @@ AgentsToolsSpawnSandboxSessionOwnChecklistLines(){ ## native session id (may be 
 	done
 	return 0
 }
+
 ## The write that can fail is a redirection on a subshell, stderr silenced first, since a failed redirection on a special builtin ends a POSIX shell.
 ## fd 4 closed or not writable falls back to stderr.
 AgentsToolsSpawnSandboxToolsDaemonLine(){ ## text...
@@ -129,14 +121,14 @@ AgentsToolsSpawnSandboxToolsHousekeepingReport(){ ## member, lines
 	local reportThread="" reportLine
 	[ -n "$2" ] || return 0
 	while IFS= read -r reportLine ; do
+		[ -n "$reportLine" ] || continue
 		AgentsToolsSpawnSandboxToolsDaemonLine "$reportLine"
 	done <<< "$2"
 	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
-	reportThread=""
 	AgentsToolsEventTrackThreadOfInto reportThread "${MDAT_SPAWN_SESSION_ID:-}"
 	[ -n "$reportThread" ] || return 0
-		printf '%s\n' "$2" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$1" "$reportThread" --kind activity --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
-		--field what="board housekeeping" --from-stdin > /dev/null 
+	printf '%s\n' "$2" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$1" "$reportThread" --kind activity --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
+		--field what="board housekeeping" --from-stdin > /dev/null
 	return 0
 }
 
@@ -145,11 +137,10 @@ AgentsToolsSpawnSandboxToolsHousekeepingReport(){ ## member, lines
 ## path, so its list is kept in schedule/supervise.rig-pids and reread within MDAT_SUPERVISE_RIG_WALK_SECONDS (900, 0 for a walk in every call). A list past
 ## that bound is renewed by one walk in the background while the call answers from the list it has; its caller still tests the pid and the record.
 AgentsToolsSpawnSandboxSessionRigControlRows(){
-	local rigKept="${MMDAPP:-/nonexistent}/.local/agents/schedule/supervise.rig-pids" rigStore=""
+	local rigKept="${MMDAPP:-/nonexistent}/.local/agents/schedule/supervise.rig-pids" rigStore="" rigTtl="${MDAT_SUPERVISE_RIG_WALK_SECONDS:-900}" rigAt=0 rigFile rigPid rigRest rigSandbox rigWalker="" rigWalk=yes
 	[ -n "${MMDAPP:-}" ] || return 0
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto rigStore "$MMDAPP" || return 0
-	local rigTtl="${MDAT_SUPERVISE_RIG_WALK_SECONDS:-900}" rigAt=0 rigFile rigPid rigRest rigSandbox rigWalker="" rigWalk=yes
 	case "$rigTtl" in ''|*[!0-9]*) rigTtl=900 ;; esac
 	if [ "$rigTtl" -gt 0 ] && [ -f "$rigKept" ] ; then
 		type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
@@ -175,14 +166,10 @@ AgentsToolsSpawnSandboxSessionRigControlRows(){
 			( rigStart="$( date '+%Y%m%d%H%M.%S' )"
 				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 				rigWalkNames=()
-				rigNames="$( find "$MMDAPP/.local/agents/spawned" -mindepth 1 -maxdepth 1 -type d 2> /dev/null )"
 				while IFS= read -r rigOne ; do
 					[ -z "$rigOne" ] || rigWalkNames+=( "$rigOne" )
-				done <<< "$( AgentsToolsSpawnedRecordRows "$MMDAPP" status | RIG_NAMES="$rigNames" RIG_KEPT="$rigKept" RIG_STORE="$rigStore/" \
-					LC_ALL=C awk -F '\t' -v sinceEpoch="$(( rigAt - rigTtl ))" '
-					BEGIN { while ( ( getline keptLine < ENVIRON["RIG_KEPT"] ) > 0 ) if ( index( keptLine, ENVIRON["RIG_STORE"] ) == 1 ) { keptName = substr( keptLine, length( ENVIRON["RIG_STORE"] ) + 1 ) ; sub( /\/.*/, "", keptName ) ; listedNames[keptName] = 1 ; } ; }
-					{ recordedNames[$1] = 1 ; if ( $4 == "spawn-started" || $3 + 0 >= sinceEpoch + 0 ) openNames[$1] = 1 ; }
-					END { dirCount = split( ENVIRON["RIG_NAMES"], dirName, "\n" ) ; for ( dirIndex = 1 ; dirIndex <= dirCount ; dirIndex++ ) { sub( /.*\//, "", dirName[dirIndex] ) ; if ( dirName[dirIndex] != "" && ( !( dirName[dirIndex] in recordedNames ) || ( dirName[dirIndex] in openNames ) || ( dirName[dirIndex] in listedNames ) ) ) print dirName[dirIndex] ; } ; }' )"
+				done <<< "$( AgentsToolsSpawnedRecordRows "$MMDAPP" status | RIG_NAMES="$( find "$MMDAPP/.local/agents/spawned" -mindepth 1 -maxdepth 1 -type d 2> /dev/null )" RIG_KEPT="$rigKept" RIG_STORE="$rigStore/" \
+					LC_ALL=C awk -F '\t' -v sinceEpoch="$(( rigAt - rigTtl ))" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxRigWalkNames.awk" )"
 				: > "$rigKept.tmp"
 				[ ${#rigWalkNames[@]} -eq 0 ] || ( cd "$rigStore" && find "${rigWalkNames[@]}" -mindepth 5 -maxdepth 13 \( -name .git -o -name node_modules \) -prune -o -path '*/output/*' -path '*/control/pid' -type f -print 2> /dev/null ) \
 					| RIG_STORE="$rigStore/" awk '{ print ENVIRON["RIG_STORE"] $0 ; }' > "$rigKept.tmp"

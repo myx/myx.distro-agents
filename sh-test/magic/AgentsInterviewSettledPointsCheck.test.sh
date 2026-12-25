@@ -31,29 +31,11 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The number of the step that carries a named step, in the `# Steps` region, or `none`.
 rigStepNumber(){ ## routine file, step name
-	LC_ALL=C awk -v wantName="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. \*\*/ {
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( index( $0, "**" wantName "**" ) > 0 ) { print stepNumber ; foundFlag = 1 ; exit ; }
-		}
-		END { if ( ! foundFlag ) { print "none" ; } ; }
-	' "$1"
+	LC_ALL=C awk -v wantName="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepNumber.awk" "$1"
 }
 ## The tab-separated tabs of the numbered step region: the step's own tabs and its numbered sub-tabs.
 rigStepLines(){ ## routine file, step number
-	LC_ALL=C awk -v wantStep="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. / {
-			if ( takingFlag ) { exit ; }
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; }
-			next
-		}
-		takingFlag { print ; }
-	' "$1"
+	LC_ALL=C awk -v wantStep="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepBody.awk" "$1"
 }
 
 echo "-- 1. control: the reassess step is named, and it comes after the gathering step --"

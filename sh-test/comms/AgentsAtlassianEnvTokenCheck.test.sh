@@ -10,8 +10,8 @@ set +u
 rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 
-pass=0 fail=0
-check(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; pass=$((pass+1)) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; fail=$((fail+1)) ; fi ; }
+rigPass=0 rigFail=0
+check(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$((rigPass+1)) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$((rigFail+1)) ; fi ; }
 
 ## The scope reader fails loudly if reached; the environment branch must not touch it.
 DistroAgentsTools(){ echo "scope-read reached" >&2 ; return 1 ; }
@@ -21,6 +21,7 @@ AgentsToolsConfigOption(){ echo "scope-read reached" >&2 ; return 1 ; }
 AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
 AgentsToolsCommsSide(){ return 0 ; }
+AgentsToolsCommsClientSide(){ return 1 ; }
 ## curl stands in for the real request; a clean 200 answers, so a resolved credential runs to the end.
 curl(){ cat >/dev/null 2>&1 ; printf '\n200\n' ; return 0 ; }
 
@@ -59,5 +60,5 @@ esac
 check "with no environment key it falls back to the scope" "$noEnvHit" "reached"
 check "and reports the missing credentials (rc 6) rather than calling out" "$noEnvRc" "6"
 
-if [ "$fail" = 0 ] ; then printf 'ATLASSIAN_ENV_TOKEN: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi
-printf '⛔ ATLASSIAN ENV TOKEN CHECK FAILED: %s of %s assertion(s)\n' "$fail" "$((pass+fail))" ; exit 1
+if [ "$rigFail" = 0 ] ; then printf 'ATLASSIAN_ENV_TOKEN: OK (%s assertions, offline)\n' "$rigPass" ; exit 0 ; fi
+printf '⛔ ATLASSIAN ENV TOKEN CHECK FAILED: %s of %s assertion(s)\n' "$rigFail" "$((rigPass+rigFail))" ; exit 1

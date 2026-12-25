@@ -32,14 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 ## The pattern and the text travel by the environment, so awk reads no backslash of them.
 rigReader(){ ## file, function (may be empty), call pattern (ERE), old split text (may be empty)
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" awk '
-		BEGIN { funcName = ENVIRON["RIG_FUNCTION"] ; callPattern = ENVIRON["RIG_CALL"] ; oldText = ENVIRON["RIG_OLD"] ; inBody = ( funcName == "" ) ; funcSeen = ( funcName == "" ) ; }
-		funcName != "" && index( $0, funcName "(){" ) == 1 { inBody = 1 ; funcSeen = 1 ; next ; }
-		funcName != "" && inBody && $0 == "}" { inBody = 0 ; next ; }
-		!inBody { next ; }
-		{ if ( $0 ~ callPattern ) callCount++ ; if ( oldText != "" && index( $0, oldText ) > 0 ) splitCount++ ; }
-		END { if ( !funcSeen ) { printf "no-function" ; exit ; } printf "%d:%d", callCount, splitCount ; }
-	' "$1"
+	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" awk -f "$rigPackage/sh-test/board/AgentsParticipantsReaderCount.awk" "$1"
 }
 
 echo "-- 1. each reader answers from the parse --"
@@ -59,7 +52,7 @@ the party test~board/AgentsTools.ItemDecisions.decl.include~AgentsToolsItemDecis
 the owner and parent test~board/AgentsTools.ItemDecisions.decl.include~AgentsToolsItemDecisionsIsOwnerOrParent~AgentsToolsParticipantsHas ~AgentsToolsItemDecisionsMemberListHas
 the routine executor test~board/AgentsTools.ItemDecisions.decl.include~AgentsToolsItemDecisionsRoutineIsExecutor~AgentsToolsParticipantsHas ~AgentsToolsItemDecisionsMemberListHas
 the decision owner tests~board/AgentsTools.InternOpDecisions.exec.include~~AgentsToolsParticipantsHas ~AgentsToolsItemDecisionsMemberListHas
-the active epics a member may read~board/AgentsTools.EpicDecisions.decl.include~AgentsToolsEpicDecisions~participantsHas~listHas(
+the active epics a member may read~board/AgentsEpicDecisions.awk~~participantsHas~listHas(
 the open permission asks~grants/AgentsTools.PermissionParticipants.decl.include~AgentsToolsPermissionOpenAsks~AgentsToolsParticipantsHas ~*" $oaMember "*)
 the participants of a session or task~grants/AgentsTools.PermissionParticipants.decl.include~AgentsToolsPermissionParticipants~AgentsToolsParticipantsInto partNames ~IFS=', ' read -r -a partNames
 the item runs scan~grants/AgentsTools.PermissionHolds.decl.include~AgentsToolsPermissionItemRunsScan~AgentsToolsParticipantsHas ~runsTakes//,/
@@ -71,7 +64,7 @@ the permission add to an open set~questions/AgentsTools.InternOpEscalationPermis
 the wait source of a permission set~wait/AgentsTools.MemberWaitSources.exec.include~~AgentsToolsParticipantsHas ~case " $( sed -n '/^participants: /
 the executor seat members~session/AgentsTools.ExecutorSeat.decl.include~AgentsToolsExecutorSeatMembers~AgentsToolsParticipantsInto seatLine ~
 the uninvited participants of a session~session/AgentsTools.SessionSeats.decl.include~AgentsToolsSessionParticipantsUninvited~AgentsToolsParticipantsInto uninvitedLine ~
-the live holders of an item~board/AgentsTools.BoardItemHandler.decl.include~AgentsToolsBoardItemHandlerolders~AgentsToolsParticipantsInto holdMembers ~split(memberList, partList, ",")
+the live holders of an item~board/AgentsTools.BoardItemHandler.decl.include~AgentsToolsBoardItemHandlerHolders~AgentsToolsParticipantsInto holdMembers ~split(memberList, partList, ",")
 the grant read tracking an item~grants/AgentsTools.InternOpPermissionGrantRead.exec.include~~AgentsToolsParticipantsHas ~readTracksTakes//,/
 RIG_READERS
 rigAssert "the census read its readers at all" "$( [ "$rigReaderCount" -gt 0 ] && echo read || echo none )" "read"

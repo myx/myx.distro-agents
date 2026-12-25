@@ -22,17 +22,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigStepText(){ ## routine file, step number -- that numbered step of `# Steps`, its numbering removed
-	LC_ALL=C awk -v wantStep="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. / {
-			if ( takingStep ) { exit ; }
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { takingStep = 1 ; print ; }
-			next
-		}
-		takingStep { print ; }
-	' "$1"
+	LC_ALL=C awk -v wantStep="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepLines.awk" "$1"
 }
 
 mkdir -p "$rigTmp/ws/.local/temp" "$rigTmp/ws/.local/.agents" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/magic-coordinator" "$rigTmp/skills/magic-tester" "$rigTmp/site" "$rigTmp/bin"

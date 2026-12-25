@@ -223,6 +223,7 @@ AgentsToolsThisSessionDispatchText(){ ## the operation's arguments (none)
 AgentsToolsThisSessionRoutineAllows(){ ## operation
 	local allowsRoutine allowsFile="" allowsOwner allowsDir allowsLine allowsAllows="" allowsExecutors="" allowsEntry allowsWho allowsRest allowsMemberList
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSessionRoutine.decl.include"
 	allowsRoutine="$( AgentsToolsPermissionSessionRoutine "${MDAT_SPAWN_SESSION_ID:-}" )"
 	[ -n "$allowsRoutine" ] || return 1
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
@@ -494,6 +495,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 			*" opening "*|*" armed "*)
 				type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 				type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+				type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include"
 				if AgentsHarnessWorkDuty && AgentsToolsSessionRoutineFileInto idleDutyFile "$MDAT_SPAWN_SESSION_ID" && [ -n "$idleDutyFile" ] && AgentsToolsThisSessionSingleParticipant "$idleDutyFile" ; then
 					idleDutyOpen="$idleOpenCount"
 					idleLeft=" To end the cycle with these items open, write your state line, then call your idle wait with checklist_pending_count set to $idleDutyOpen."
@@ -508,11 +510,12 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		fi
 	fi
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.SessionRoutineFileInto.decl.include"
 	AgentsToolsSessionRoutineFileInto idleFile "$MDAT_SPAWN_SESSION_ID" || idleFile=""
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSessionRoutine.decl.include"
 	if [ -n "$( AgentsToolsPermissionSessionRoutine "$MDAT_SPAWN_SESSION_ID" )" ] ; then
 		if [ -z "$idleFile" ] || ! AgentsToolsThisSessionSingleParticipant "$idleFile" ; then idleSignal=yes ; fi
-		type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 		## The scans the routine declares, by name: the options of a definition are the spawner's, and a scan named twice is one source.
 		while IFS= read -r idleLine ; do
 			idleScan="${idleLine%%[[:space:]]*}"

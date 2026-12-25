@@ -52,14 +52,14 @@ rigLines(){ ## line [line...]
 ## A whole fixture document under the given awk against its expected HTML,
 ## with a diff on a mismatch rather than two pages of got and want.
 rigDocument(){ ## what is asserted, fixture name, awk command words...
-	local what="$1" doc="$2"
+	local docWhat="$1" docName="$2"
 	shift 2
-	LC_ALL=C "$@" -f "$rigAwk" < "$rigFixtures/markdown-html-document.$doc.md" > "$rigTmp/$doc.got" 2>&1
-	if cmp -s "$rigTmp/$doc.got" "$rigFixtures/markdown-html-document.$doc.html" ; then
-		printf '  PASS  %s\n' "$what" ; rigPassCount=$(( rigPassCount + 1 ))
+	LC_ALL=C "$@" -f "$rigAwk" < "$rigFixtures/markdown-html-document.$docName.md" > "$rigTmp/$docName.got" 2>&1
+	if cmp -s "$rigTmp/$docName.got" "$rigFixtures/markdown-html-document.$docName.html" ; then
+		printf '  PASS  %s\n' "$docWhat" ; rigPassCount=$(( rigPassCount + 1 ))
 	else
-		printf '  FAIL  %s\n' "$what"
-		diff "$rigFixtures/markdown-html-document.$doc.html" "$rigTmp/$doc.got" | sed 's/^/        /'
+		printf '  FAIL  %s\n' "$docWhat"
+		diff "$rigFixtures/markdown-html-document.$docName.html" "$rigTmp/$docName.got" | sed 's/^/        /'
 		rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }

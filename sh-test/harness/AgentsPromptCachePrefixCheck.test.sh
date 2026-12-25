@@ -117,23 +117,7 @@ rigToolNames(){ ## file -- the names of the declared tools in the order of the r
 	sed -e 's/.*"tools":\[//' -e 's/\],"tool_choice".*//' "$1" | LC_ALL=C grep -o '{"name":"[A-Za-z0-9_]*","description"' | sed -e 's/{"name":"//' -e 's/","description"//'
 }
 rigHourlyTool(){ ## file -- the tool whose marker asks the hour, in the tools array alone
-	LC_ALL=C awk '
-		{ bodyText = bodyText $0 ; }
-		END {
-			markText = "\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}"
-			fromAt = index( bodyText, "\"tools\":[" )
-			stopAt = index( bodyText, "\"tool_choice\"" )
-			if ( fromAt == 0 || stopAt == 0 || stopAt <= fromAt ) { print "no-tools" ; exit ; }
-			markAt = index( substr( bodyText, fromAt, stopAt - fromAt ), markText )
-			if ( markAt == 0 ) { print "no-hourly-marker" ; exit ; }
-			headText = substr( bodyText, fromAt, markAt - 1 )
-			nameAt = 0 ; cursorAt = 1
-			while ( ( stepAt = index( substr( headText, cursorAt ), "{\"name\":\"" ) ) > 0 ) { nameAt = cursorAt + stepAt - 1 ; cursorAt = nameAt + 1 ; }
-			if ( nameAt == 0 ) { print "no-name" ; exit ; }
-			restText = substr( headText, nameAt + 9 )
-			print substr( restText, 1, index( restText, "\"" ) - 1 )
-		}
-	' "$1"
+	LC_ALL=C awk -f "$rigTest/harness/AgentsPromptCacheHourlyTool.awk" "$1"
 }
 rigPassCount=0
 rigFailCount=0

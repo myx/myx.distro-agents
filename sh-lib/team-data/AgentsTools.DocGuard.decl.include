@@ -95,19 +95,7 @@ AgentsToolsDocGuardValidateText(){ ## kind, shown path, text
 ## line that moves is the same fault. The delta below subtracts before rows from after rows by that
 ## identity and keeps each surviving full row, so the message names the rule and the line.
 AgentsToolsDocGuardDelta(){ ## before rows, after rows, path -- one `rule TAB full row` per fault the write introduces
-	GPATH="$3" LC_ALL=C awk '
-		FNR == 1 { fileNo++ ; }
-		{
-			rowId = $0
-			pathPrefix = ENVIRON["GPATH"] ":"
-			if (index(rowId, pathPrefix) == 1) rowId = substr(rowId, length(pathPrefix) + 1)
-			sub(/^[0-9]+: /, "", rowId)
-			ruleName = rowId ; sub(/:.*$/, "", ruleName)
-			if (fileNo == 1) { haveSet[rowId]++ ; next ; }
-			if (haveSet[rowId] > 0) { haveSet[rowId]-- ; next ; }
-			print ruleName "\t" $0
-		}
-	' <( printf '%s\n' "$1" ) <( printf '%s\n' "$2" )
+	GPATH="$3" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocGuardDelta.awk" <( printf '%s\n' "$1" ) <( printf '%s\n' "$2" )
 }
 
 ## THE DECISION: may the write of the new text to the path go on. rc 0 allow, 1 refuse. The default branch

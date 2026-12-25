@@ -110,9 +110,9 @@ gamma │ six                 │                    3
 RIGNARROW
 rigAssert "narrower than it is, at 50: its columns fitted, its cells wrapped at their words, the header marked by a rule, a rule above and under the row that wraps and none between rows of one line" "$( rigTable --width 50 | rigSum )" "$( rigSum < "$rigTmp/narrow.txt" )"
 rigWidest=""
-for rigW in 30 31 32 33 34 35 36 38 40 44 48 52 56 60 66 72 80 90 100 ; do
-	rigMax="$( rigTable --width "$rigW" | "$rigPython" -I -B -c 'import sys; print(max(len(line.rstrip("\n")) for line in sys.stdin))' )"
-	[ "$rigMax" -le "$rigW" ] || rigWidest="$rigWidest $rigW:$rigMax"
+for rigWidth in 30 31 32 33 34 35 36 38 40 44 48 52 56 60 66 72 80 90 100 ; do
+	rigMax="$( rigTable --width "$rigWidth" | "$rigPython" -I -B -c 'import sys; print(max(len(line.rstrip("\n")) for line in sys.stdin))' )"
+	[ "$rigMax" -le "$rigWidth" ] || rigWidest="$rigWidest $rigWidth:$rigMax"
 done
 rigAssert "at every width from 30 to 100 no line of the table is wider than it" "[$rigWidest]" "[]"
 rigAssert "the rest of the text is as it was: nothing before the table or after it is reflowed" "$( rigCatMd --width 50 | awk '/^Name / { skipFlag = 1 ; } !skipFlag' | rigSum ) $( rigCatMd --width 50 | awk '/^echo / { onFlag = 1 ; } onFlag' | rigSum )" "$( rigCatMd | awk '/^Name / { skipFlag = 1 ; } !skipFlag' | rigSum ) $( rigCatMd | awk '/^echo / { onFlag = 1 ; } onFlag' | rigSum )"
@@ -215,8 +215,8 @@ rigDiffering=""
 for rigForm in "--width=50" "--use-ansi --width=40" "--spans --width=40" "--spans" "--use-ansi" "" ; do
 	rigFirst=""
 	for rigWho in $rigAwks ; do
-		rigHere="$( rigAwkRun "$rigWho" $rigForm | rigSum )"
-		if [ -z "$rigFirst" ] ; then rigFirst="$rigHere" ; elif [ "$rigHere" != "$rigFirst" ] ; then rigDiffering="$rigDiffering [$rigForm:$rigWho]" ; fi
+		rigGotSum="$( rigAwkRun "$rigWho" $rigForm | rigSum )"
+		if [ -z "$rigFirst" ] ; then rigFirst="$rigGotSum" ; elif [ "$rigGotSum" != "$rigFirst" ] ; then rigDiffering="$rigDiffering [$rigForm:$rigWho]" ; fi
 	done
 done
 rigAssert "the awks of this machine (${rigAwks# }) agree on the text, laid out and not, in the codes and for a program" "[$rigDiffering]" "[]"

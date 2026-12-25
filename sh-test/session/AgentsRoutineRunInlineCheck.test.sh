@@ -86,11 +86,7 @@ rigHas(){ ## name, fixed string -- how many lines of the output hold it
 }
 rigSteps(){ ## name, heading -- the names of the steps of one section of the output (the engine's form: a mixin named `<section> of <file stem>`), joined: the numbered
 	## root steps `N. **name**` of a routine's own, and the sections of depth 3 and below of the kind's
-	LC_ALL=C awk -v wantText="$2" '
-		/^# / { sectionOn = ( $0 == wantText ) ; next ; }
-		sectionOn && /^###+ / { stepName = $0 ; sub( /^#+ /, "", stepName ) ; printf "%s%s", joinText, stepName ; joinText = " " ; next ; }
-		sectionOn && /^[0-9]+\. \*\*[^*]+\*\*/ { stepName = $0 ; sub( /^[0-9]+\. \*\*/, "", stepName ) ; sub( /\*\*.*$/, "", stepName ) ; printf "%s%s", joinText, stepName ; joinText = " " ; }
-	' "$rigTmp/$1.out"
+	LC_ALL=C awk -v wantText="$2" -f "$rigPackage/sh-test/magic/AgentsMixedSectionSteps.awk" "$rigTmp/$1.out"
 }
 
 echo "-- 1. the text of a routine run inline --"
@@ -145,11 +141,7 @@ rigSkillset="$rigPackage/skillset/magic-team"
 ## The callers are read from the routines as they stand, never from a kept list: a routine that names `--routine-run-inline <routine>`
 ## in its steps lists the operation in its tooling too. One awk pass over every routine; the controls are two rig routines.
 rigInlineMissing(){ ## routine files... -- the callers that name a callee and do not list the operation, each followed by a space
-	LC_ALL=C awk '
-		FNR == 1 { if ( namedFlag && ! listedFlag ) printf "%s ", shortName ; namedFlag = 0 ; listedFlag = 0 ; shortName = FILENAME ; sub( /.*\//, "", shortName ) ; }
-		/--routine-run-inline [a-z]/ { namedFlag = 1 ; }
-		/^- `--routine-run-inline <routine>`( \(`[A-Za-z]+`\))?$/ { listedFlag = 1 ; }
-		END { if ( namedFlag && ! listedFlag ) printf "%s ", shortName ; }' "$@"
+	LC_ALL=C awk -f "$rigPackage/sh-test/session/AgentsInlineCallersMissing.awk" "$@"
 }
 mkdir -p "$rigTmp/inline-controls" || rigRefuse "could not make the inline controls"
 printf '%s\n' '1. **step**: run `--routine-run-inline magic-team.rig.routine`.' > "$rigTmp/inline-controls/rig-bad.routine.md"

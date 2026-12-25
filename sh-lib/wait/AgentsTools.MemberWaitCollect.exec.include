@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitCollect.exec.include -- a collect resumes each Slack source and the tags from the pointer the session kept for it. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			collectKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+			if [ -n "$collectKey" ] ; then
+				for checkSource in $waitSources ; do
+					case "$checkSource" in slack:*|tagged:*) ;; *) continue ;; esac
+					AgentsToolsSessionChatPointerInto collectStored "$collectKey" "collect:$memberName:$checkSource" 2> /dev/null || continue
+					waitFloors="$waitFloors$checkSource=$collectStored "
+				done
+			fi
+			return 0

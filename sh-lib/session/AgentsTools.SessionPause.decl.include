@@ -17,7 +17,6 @@ AgentsToolsSessionPause(){ ## run id, session id (may be empty)
 	[ -n "$pauseRun$pauseSession" ] || return 1
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	[ -z "$pauseRun" ] || [ ! -f "$( AgentsToolsSessionStorePathsSessionMarkerFile "$pauseRun" paused )" ] || return 0
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	[ -z "$pauseSession" ] || [ "$pauseSession" = "$pauseRun" ] || [ ! -f "$( AgentsToolsSessionStorePathsSessionMarkerFile "$pauseSession" paused )" ] || return 0
 	return 1
 }
@@ -45,6 +44,8 @@ AgentsToolsSessionPauseSet(){ ## id, by
 	{ printf '%s %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$setPauseBy" > "$setPauseAside" \
 		&& mv -f "$setPauseAside" "$( AgentsToolsSessionStorePathsSessionMarkerFile "$setPauseId" paused )" ; } 2> /dev/null \
 		|| { rm -f "$setPauseAside" 2> /dev/null ; return 1 ; }
+	## The console's kept session lists read no pause flag for their freshness, so a flag change drops them.
+	rm -f "$MMDAPP/.local/agents"/manager-sessions.ready.* 2> /dev/null
 	printf '%s\n' "$( AgentsToolsSessionStorePathsSessionMarkerFile "$setPauseId" paused )"
 }
 
@@ -52,7 +53,7 @@ AgentsToolsSessionPauseSet(){ ## id, by
 AgentsToolsSessionPauseClear(){ ## id
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
-	rm -f "$( AgentsToolsSessionStorePathsSessionMarkerFile "$1" paused )" 2> /dev/null
+	rm -f "$( AgentsToolsSessionStorePathsSessionMarkerFile "$1" paused )" "$MMDAPP/.local/agents"/manager-sessions.ready.* 2> /dev/null
 	return 0
 }
 

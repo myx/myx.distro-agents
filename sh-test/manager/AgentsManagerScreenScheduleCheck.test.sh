@@ -34,7 +34,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigRow(){ local rowText="$1" ; shift ; while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done ; printf '%s\n' "$rowText" ; }
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 ## the week the operation would print: worktime on weekdays from 09 to 17, the weekend on Saturday and Sunday; it is Tuesday 03:02 and worktime starts in 21438 seconds
 {
 	rigRow now 1793062935 tue 03:02 host
@@ -51,7 +51,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 			rigRow cell "$rigDay" "$rigHour" "$rigCell"
 		done
 	done
-} > "$rigF/rows.--manager-schedule-read"
+} > "$rigFixtureDir/rows.--manager-schedule-read"
 {
 	## four that start by themselves and one that does not: A at 10:00, B at 09:00, C right after A, D at 09:30 after B, and E never
 	rigAuto(){ ## name, auto, runs-at, runs-after
@@ -62,12 +62,12 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigAuto owner.charlie yes - owner.alpha.routine.md
 	rigAuto owner.delta yes workdays_09:30 owner.bravo.routine.md
 	rigAuto owner.echo no none -
-} > "$rigF/rows.--manager-routine-list --facts-only"
-{ rigRow block team-data Team_Data 1 ; rigRow figure team-data present Team_Data_Present yes - ok - ; } > "$rigF/rows.--manager-dashboard-read team-data"
+} > "$rigFixtureDir/rows.--manager-routine-list --facts-only"
+{ rigRow block team-data Team_Data 1 ; rigRow figure team-data present Team_Data_Present yes - ok - ; } > "$rigFixtureDir/rows.--manager-dashboard-read team-data"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
 rigScript(){

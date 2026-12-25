@@ -150,12 +150,7 @@ rigStarted "nosuch" "$( rigPayload Read "$rigMemory/MEMORY.md" )" "$rigLib/clien
 rigAssert "control: started by its path, a hook whose first line names an interpreter that is not there cannot run: status 126 or 127, no answer" \
 	"$( case "$( cat "$rigTmp/nosuch.rc" )" in (126|127) echo not-startable ;; (*) cat "$rigTmp/nosuch.rc" ;; esac ) [$( cat "$rigTmp/nosuch.out" )]" "not-startable []"
 ## The argument-table functions the refusal reads through, lifted out of the harness.
-rigLift="$( awk '
-	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 3 ) exit 1 ; }
-' <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
+rigLift="$( awk -v fnName='AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue' -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
 rigRefusal(){ ## run name, timeout command or "", tool name, raw arguments -- the harness's own decision, its hooks from the rig's copy of sh-lib
 	local refusalDir="$rigTmp/$1"
 	mkdir -p "$refusalDir" ; : > "$refusalDir/asked"

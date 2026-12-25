@@ -282,7 +282,7 @@ fi
 if [ -n "$recordWs" ] ; then
 	scanTotal="$( printf '%s\n' "$scanRows" | awk 'NF { rowTotal++ ; } END { print rowTotal + 0 ; }' )"
 	. "$scanHere/../../sh-lib/supervise/AgentsTools.SuperviseSolidDelta.decl.include"
-	AgentsToolsSuperviseSolidDeltaolidGateMarkerWrite "$recordWs" "$scanTotal" "$( pwd -P )" \
+	AgentsToolsSuperviseSolidDeltaSolidGateMarkerWrite "$recordWs" "$scanTotal" "$( pwd -P )" \
 		|| { echo "⛔ ERROR: AgentsSolidBreachScan.sh: the reading could not be kept at ${recordWs%/}/.local/agents/solid-gate.last" >&2 ; exit 1 ; }
 fi
 exit 0

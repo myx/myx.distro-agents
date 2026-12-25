@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitKept.exec.include -- the working folder a session keeps for a member across Waits, unless a live Wait holds it. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+			waitDirKept="$waitStateDir/work.$memberName"
+			if [ -f "$waitDirKept/.held" ] ; then
+				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+				local heldBy=""
+				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || :
+				case "$heldBy" in
+					[[:digit:]]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | awk -v wantProcess="$heldBy" '$0 == wantProcess' )" ] || waitDirKept="" ;;
+				esac
+			fi
+			return 0

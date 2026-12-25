@@ -4,7 +4,9 @@
 ## AgentsTools.OpInstallVscodeIntegrations.exec.include -- the operation `--install-vscode-integrations`, sourced by AgentsTools.Install.decl.include with the operation's arguments.
 		shift
 
-		local workspaceArg
+		local workspaceArg workspace localContextMarker failed=0 distroSkipped="" mcpRoot="" serverScript="" vscodeMcpDir mcpTarget mcpFile mcpWorkspaceReal homeSetup mcpEntryCmd mcpEntryArgsJson mcpEntryEnvJson
+		local mcpCommonCmd mcpCommonArgsJson mcpCommonEnvJson mcpKey mcpSource mcpTmp mcpErr mcpRc=0 mcpVerdict distroServerScript distroUpsert distroArgsJson distroEnvJson distroTarget
+		local distroFile distroKey distroTmp distroErr distroRc=0 wsRegenRc=0 wsFile vscodeRootItem
 		while [ "$#" -gt 0 ] ; do
 			case "$1" in
 				--workspace)
@@ -17,7 +19,6 @@
 			esac
 		done
 
-		local workspace
 		workspace="${workspaceArg:-$MMDAPP}"
 		if [ ! -d "$workspace" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: workspace not found: $workspace" >&2
@@ -25,28 +26,25 @@
 		fi
 		workspace="$( cd "$workspace" && pwd )"
 
-		local localContextMarker="$workspace/.local/myx/myx.distro-.local/sh-lib/LocalContext.include"
+		localContextMarker="$workspace/.local/myx/myx.distro-.local/sh-lib/LocalContext.include"
 		if [ ! -f "$localContextMarker" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: not a set-up myx.distro workspace (missing $localContextMarker)" >&2
 			set +e ; return 1
 		fi
 
-		local failed=0
 		## Carried to the closing line: a mid-run WARNING scrolls away and the op
 		## still reports success, so a workspace left with no myx.distro MCP reads
 		## as a clean install.
-		local distroSkipped=""
 
 		echo "# workspace: $workspace" >&2
 
 		## The tooling's own myx.common, from the one resolver AgentsHarnessMcpConfigServersPrimary
 		## composes with, so an install run outside a console still names this server.
-		local mcpRoot="" serverScript=""
 		type AgentsHarnessMcpConfig > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.decl.include"
 		serverScript="$( AgentsHarnessMcpConfigCommonServerScript "$workspace" )" || :
 		mcpRoot="${serverScript%/bin/lib/agentMcpServer.Common}"
 
-		local vscodeMcpDir="$workspace/.vscode"
+		vscodeMcpDir="$workspace/.vscode"
 		mkdir -p "$vscodeMcpDir"
 
 		if [ -z "$serverScript" ] ; then
@@ -60,7 +58,6 @@
 				echo "🙋 WARNING: --install-vscode-integrations: the MCP server of myx.common is not installed on this machine (no bin/lib/agentMcpServer.Common under ${mcpRoot:-the origin}), so no MCP server is configured here -- install the tooling and run this again" >&2
 			fi
 		else
-			local mcpTarget mcpFile mcpWorkspaceReal
 			mcpWorkspaceReal="$( cd -P "$workspace" && pwd -P )"
 			for mcpTarget in "$workspace/.local/agents/mcp.servers.json:mcpServers" "$vscodeMcpDir/mcp.json:servers" "$workspace/.mcp.json:mcpServers" ; do
 				mcpFile="${mcpTarget%%:*}"
@@ -83,7 +80,7 @@
 					failed=1
 				fi
 			done
-			local homeSetup="$mcpRoot/bin/setup/agentMcp.Common"
+			homeSetup="$mcpRoot/bin/setup/agentMcp.Common"
 			if [ ! -x "$homeSetup" ] ; then
 				echo "⛔ ERROR: mcp-home not present/executable, ~/.claude.json local scope NOT registered: $homeSetup" >&2
 				failed=1
@@ -107,7 +104,6 @@
 			}
 			echo "🔌 harness MCP index written: .local/agents/mcp.servers.index" >&2
 			## One registered server's command, args JSON and env JSON, read from that index.
-			local mcpEntryCmd mcpEntryArgsJson mcpEntryEnvJson
 			AgentsToolsInstallMcpEntryFromIndex(){ ## server name
 				local entryOut
 				entryOut="$(
@@ -130,7 +126,6 @@
 				mcpEntryCmd="${entryOut%%$'\n'*}" ; entryOut="${entryOut#*$'\n'}"
 				mcpEntryArgsJson="${entryOut%%$'\n'*}" ; mcpEntryEnvJson="${entryOut#*$'\n'}"
 			}
-			local mcpCommonCmd mcpCommonArgsJson mcpCommonEnvJson
 			if ! AgentsToolsInstallMcpEntryFromIndex "myx.common" || [ "$mcpEntryCmd" != "$serverScript" ] ; then
 				echo "⛔ ERROR: mcp-index .local/agents/mcp.servers.index does not register myx.common at $serverScript" >&2
 				set +e ; return 1
@@ -140,15 +135,14 @@
 			## Ours first, the native two after it. All three are output we publish for
 			## external tools, generated from the index above; our own harness reads that
 			## index, never any of these.
-			local mcpTarget
 			for mcpTarget in \
 				"$workspace/.local/agents/mcp.servers.json:mcpServers" \
 				"$vscodeMcpDir/mcp.json:servers" \
 				"$workspace/.mcp.json:mcpServers" \
 			; do
-				local mcpFile="${mcpTarget%%:*}"
-				local mcpKey="${mcpTarget#*:}"
-				local mcpSource mcpTmp mcpErr mcpRc=0
+				mcpFile="${mcpTarget%%:*}"
+				mcpKey="${mcpTarget#*:}"
+				mcpRc=0
 				mcpSource="$mcpFile"
 				[ -f "$mcpSource" ] || mcpSource=/dev/null
 				mcpTmp="$mcpFile.tmp.$$"
@@ -189,7 +183,6 @@
 						continue
 					fi
 				fi
-				local mcpVerdict
 				mcpVerdict="$( MYX_MCPVERIFY_TOPKEY="$mcpKey" MYX_MCPVERIFY_COMMAND="$serverScript" \
 					LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpServerJsonVerify.awk" "$mcpFile" )"
 				if [ "$mcpVerdict" = "OK" ] ; then
@@ -201,8 +194,8 @@
 			done
 
 			## The tooling is $MDLT_ORIGIN, as AgentsHarnessMcpConfigServersPrimary composes it.
-			local distroServerScript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			local distroUpsert="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpServerJsonUpsert.awk"
+			distroServerScript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			distroUpsert="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpServerJsonUpsert.awk"
 			if [ "$workspace" != "$MMDAPP" ] ; then
 				distroSkipped=" -- WITHOUT the myx.distro MCP server, which registers only when run from its own workspace, so $workspace has none"
 				echo "🙋 WARNING: myx.distro skipped, it registers only when run from its own workspace" >&2
@@ -213,16 +206,15 @@
 				echo "⛔ ERROR: mcp-index .local/agents/mcp.servers.index does not register myx.distro at $distroServerScript" >&2
 				failed=1
 			else
-				local distroArgsJson="$mcpEntryArgsJson" distroEnvJson="$mcpEntryEnvJson"
-				local distroTarget
+				distroArgsJson="$mcpEntryArgsJson" distroEnvJson="$mcpEntryEnvJson"
 				for distroTarget in \
 					"$workspace/.local/agents/mcp.servers.json:mcpServers" \
 					"$vscodeMcpDir/mcp.json:servers" \
 					"$workspace/.mcp.json:mcpServers" \
 				; do
-					local distroFile="${distroTarget%%:*}"
-					local distroKey="${distroTarget#*:}"
-					local distroTmp distroErr distroRc=0
+					distroFile="${distroTarget%%:*}"
+					distroKey="${distroTarget#*:}"
+					distroRc=0
 					distroTmp="$distroFile.tmp.$$"
 					distroErr="$( MYX_MCPUPSERT_TOPKEY="$distroKey" \
 						MYX_MCPUPSERT_ENTRYKEY="myx.distro" \
@@ -285,7 +277,7 @@
 		## The generator works on $MMDAPP, so another --workspace is regenerated by its own
 		## console, non-interactively -- the way the generator itself asks a workspace for its
 		## namespace roots.
-		local wsRegenRc=0
+		wsRegenRc=0
 		if [ ! -x "$workspace/DistroSourceConsole.sh" ] ; then
 			:
 		elif [ "$workspace" = "$MMDAPP" ] ; then
@@ -299,7 +291,7 @@
 			echo "⛔ ERROR: code-workspace regeneration (DistroSourceTools --make-code-workspace) failed for $workspace" >&2
 			failed=1
 		else
-			local wsFile="$workspace/${workspace##*/}.code-workspace"
+			wsFile="$workspace/${workspace##*/}.code-workspace"
 			if grep -q 'chat\.agentSkillsLocations' "$wsFile" 2>/dev/null ; then
 				echo "🧰 code-workspace regenerated: ${wsFile#$workspace/}" >&2
 			else
@@ -313,7 +305,6 @@
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-vscode-magic-team-panel "$workspace" || failed=1
 		## What VS Code reads per folder, authoritative at the workspace root, which is never a
 		## VS Code folder: linked into every listed folder by the one helper (MAGIC.md).
-		local vscodeRootItem
 		for vscodeRootItem in .agents/skills .claude/skills .vscode/mcp.json ; do
 			AgentsToolsVscodeFolderLinks "$workspace" "$workspace/$vscodeRootItem" "$vscodeRootItem" install-vscode-integrations || failed=1
 		done

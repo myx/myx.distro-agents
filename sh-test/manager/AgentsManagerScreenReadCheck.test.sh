@@ -57,7 +57,7 @@ rigCase(){ ## name, what the stand-in does at every start, then what it does at 
 	printf '%s\n' "$2" > "$MANAGER_SCREEN_RIG/mode"
 	printf 's1\talpha\trunning\ns2\tbeta\tfinished\ns3\tgamma\tfinished\n' > "$MANAGER_SCREEN_RIG/rows"
 	shift 2
-	local caseStart=0
+	local caseStart=0 caseMode
 	for caseMode in "$@" ; do
 		caseStart=$(( caseStart + 1 ))
 		printf '%s\n' "$caseMode" > "$MANAGER_SCREEN_RIG/mode.$caseStart"

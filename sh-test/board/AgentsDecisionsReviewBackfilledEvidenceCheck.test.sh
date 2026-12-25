@@ -117,11 +117,7 @@ rigPlanLines="$( printf '%s' "$rigPlan" | awk '{ gsub( /\\n/, "\n" ) ; print ; }
 ## The action listed for the line whose text holds the phrase, or `absent`: each row reads
 ## `1. confirm: <who>, <kind>, <day>` and the row after it carries the decision's own text.
 rigActionOf(){ ## a phrase of the line's own text -> the action listed for it
-	printf '%s\n' "$rigPlanLines" | LC_ALL=C awk -v wantPhrase="$1" '
-		/^[0-9]+\. / { actionName = $2 ; sub( /:$/, "", actionName ) ; next ; }
-		/^> / { if ( index( $0, wantPhrase ) > 0 ) { print actionName ; foundFlag = 1 ; exit ; } ; }
-		END { if ( ! foundFlag ) { printf "absent\n" ; } ; }
-	'
+	printf '%s\n' "$rigPlanLines" | LC_ALL=C awk -v wantPhrase="$1" -f "$rigPackage/sh-test/board/AgentsDecisionsReviewActionOf.awk"
 }
 
 echo "-- 0. control: the list is drawn, and holds every unconfirmed line and no confirmed one --"

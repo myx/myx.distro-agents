@@ -13,11 +13,12 @@ for rigHooksFile in "$rigHere"/*/AgentsHarnessHooksLoad.decl.include ; do break 
 for rigAccessFile in "$rigHere"/*/AgentsTools.ClientAccessRoots.decl.include ; do break ; done
 for rigPolicyFile in "$rigHere"/*/AgentsTools.ClientToolPolicy.decl.include ; do break ; done
 for rigChildrenFile in "$rigHere"/*/AgentsTools.ChildrenIndex.decl.include ; do break ; done
+for rigTeamFile in "$rigHere"/*/AgentsTools.TeamRegistry.decl.include ; do break ; done
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHarness" "$rigRootsFile" "$rigHooksFile" "$rigAccessFile" "$rigPolicyFile" "$rigChildrenFile" ; do
+for rigFile in "$rigHarness" "$rigRootsFile" "$rigHooksFile" "$rigAccessFile" "$rigPolicyFile" "$rigChildrenFile" "$rigTeamFile" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -56,6 +57,8 @@ rigUnit(){
 		export HOME="$rigHome" MDAT_SKILLSET_ROOT="$rigSkills"
 		. "$rigAccessFile"
 		. "$rigRootsFile"
+		## What the two load on demand from MDLT_ORIGIN is loaded here, before a row names an origin that holds only a skillset or none.
+		. "$rigTeamFile"
 		"$@"
 	)
 }
@@ -195,7 +198,10 @@ rigHarnessRun(){ ## label
 	cp "$rigWs/req.1" "$rigTmp/$1.req" 2> /dev/null || : > "$rigTmp/$1.req"
 }
 rm -f "$rigWs/.local/agents/harness.roots.index" "$rigWs/.local/agents/harness.hooks.index"
+## A run that computes starts the index rewrite behind a five-minute marker and says so: a fresh marker keeps this run to the compute alone, and its report to what the indexed run reports.
+: > "$rigWs/.local/agents/harness.indices.rebuilding"
 rigHarnessRun computed
+rm -f "$rigWs/.local/agents/harness.indices.rebuilding"
 ## The indexes as the installer writes them: --make-harness-indices' own section writers.
 (
 	set +u

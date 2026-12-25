@@ -23,8 +23,8 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A spawn of this rig starts its session's control thread, which outlives this check: the rig ends it.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRoutineLockOwnOpsCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRoutineLockOwnOpsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
@@ -41,7 +41,7 @@ rigAdvance="note-20260809T154715Z-advance-state-and-lock.md"
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT"' \
-	'for n in note-20260811T120000Z-daily-state-and-lock.md note-20260809T154332Z-grooming-state-and-lock.md note-20260809T154715Z-advance-state-and-lock.md ; do cp "$RIG_INBOX/$n" "$RIG_SCENARIO/seen.$n" 2> /dev/null || : ; done' \
+	'for noteName in note-20260811T120000Z-daily-state-and-lock.md note-20260809T154332Z-grooming-state-and-lock.md note-20260809T154715Z-advance-state-and-lock.md ; do cp "$RIG_INBOX/$noteName" "$RIG_SCENARIO/seen.$noteName" 2> /dev/null || : ; done' \
 	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"

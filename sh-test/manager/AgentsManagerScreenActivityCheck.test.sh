@@ -37,72 +37,72 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigS1=11111111-0000-4000-8000-000000000001 ; rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
-rigS4=44444444-0000-4000-8000-000000000004 ; rigS5=55555555-0000-4000-8000-000000000005
-rigA1=a1a1a1a1-0000-4000-8000-0000000000a1 ; rigA2=a2a2a2a2-0000-4000-8000-0000000000a2
-rigB1=b1b1b1b1-0000-4000-8000-0000000000b1 ; rigB2=b2b2b2b2-0000-4000-8000-0000000000b2
-rigD1=d1d1d1d1-0000-4000-8000-0000000000d1 ; rigE1=e1e1e1e1-0000-4000-8000-0000000000e1
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigSessionTwo=22222222-0000-4000-8000-000000000002 ; rigSessionThree=33333333-0000-4000-8000-000000000003
+rigSessionFour=44444444-0000-4000-8000-000000000004 ; rigSessionFive=55555555-0000-4000-8000-000000000005
+rigAgentOne=a1a1a1a1-0000-4000-8000-0000000000a1 ; rigAgentTwo=a2a2a2a2-0000-4000-8000-0000000000a2
+rigAgentThree=b1b1b1b1-0000-4000-8000-0000000000b1 ; rigAgentFour=b2b2b2b2-0000-4000-8000-0000000000b2
+rigAgentFive=d1d1d1d1-0000-4000-8000-0000000000d1 ; rigAgentSix=e1e1e1e1-0000-4000-8000-0000000000e1
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 ## Five sessions, newest first, with their tokens as the list gives them: a named running one (agents waiting, working, ended), an unnamed waiting one (a run not counted in), a finished lone run, one of another host, an unclosed lone run.
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0300 - 3 running=2,finished=1 - - alive 1500000 - - - active
-	rigRow run "$rigS1" "$rigA1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigA2" magic-tester spawn-started running thinking 2026-10-12_17:05_+0300 - rig-host ws-rig working
-	rigRow run "$rigS1" - keeper-myx spawn-succeeded no-spawn-id finished 2026-10-12_17:06_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
-	rigRow session "$rigS2" - waiting 2026-10-12_09:00_+0300 - 2 finished=2 - - none 40000+ - - - active
-	rigRow run "$rigS2" "$rigB1" magic-librarian spawn-succeeded no-process finished 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
-	rigRow run "$rigS2" "$rigB2" magic-developer spawn-failed no-process finished 2026-10-12_09:10_+0300 2026-10-12_09:20_+0300 rig-host ws-rig -
-	rigRow session "$rigS3" - finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - none 9000000 - - - closed
-	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
-	rigRow session "$rigS4" far_away unknown-foreign 2026-10-10_08:00_+0300 - 1 unknown-foreign=1 - - none - - - - closed
-	rigRow run "$rigS4" "$rigD1" keeper-sou spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
-	rigRow session "$rigS5" - unclosed 2026-09-30_10:34_+0300 - 1 unclosed=1 - - none 500 - - - active
-	rigRow run "$rigS5" "$rigE1" keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0300 - 3 running=2,finished=1 - - alive 1500000 - - - active
+	rigRow run "$rigSessionOne" "$rigAgentOne" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" "$rigAgentTwo" magic-tester spawn-started running thinking 2026-10-12_17:05_+0300 - rig-host ws-rig working
+	rigRow run "$rigSessionOne" - keeper-myx spawn-succeeded no-spawn-id finished 2026-10-12_17:06_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionTwo" - waiting 2026-10-12_09:00_+0300 - 2 finished=2 - - none 40000+ - - - active
+	rigRow run "$rigSessionTwo" "$rigAgentThree" magic-librarian spawn-succeeded no-process finished 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
+	rigRow run "$rigSessionTwo" "$rigAgentFour" magic-developer spawn-failed no-process finished 2026-10-12_09:10_+0300 2026-10-12_09:20_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionThree" - finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - none 9000000 - - - closed
+	rigRow run "$rigSessionThree" "$rigSessionThree" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionFour" far_away unknown-foreign 2026-10-10_08:00_+0300 - 1 unknown-foreign=1 - - none - - - - closed
+	rigRow run "$rigSessionFour" "$rigAgentFive" keeper-sou spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
+	rigRow session "$rigSessionFive" - unclosed 2026-09-30_10:34_+0300 - 1 unclosed=1 - - none 500 - - - active
+	rigRow run "$rigSessionFive" "$rigAgentSix" keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
 	rigRow counters 1 0 1 1 3 0.42
-} > "$rigF/rows.--manager-session-list"
+} > "$rigFixtureDir/rows.--manager-session-list"
 ## The read of the run that sits in a Wait on an ask since 21:00 UTC, an hour and a half before the time of the rig: the run, its store and its check list.
 {
-	rigRow run "$rigS1" "$rigA1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
-	rigRow store "$rigA1" store claude 10 20 30 40 - - 2026-10-12T21:00:00Z wait-going-idle ask-7-of-keeper-myx - - -
-	rigRow checklist "$rigS1" magic-coordinator '- [x] the first thing is done'
-	rigRow checklist "$rigS1" magic-coordinator '- [ ] the second thing is not'
-} > "$rigF/rows.--manager-session-read"
+	rigRow run "$rigSessionOne" "$rigAgentOne" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
+	rigRow store "$rigAgentOne" store claude 10 20 30 40 - - 2026-10-12T21:00:00Z wait-going-idle ask-7-of-keeper-myx - - -
+	rigRow checklist "$rigSessionOne" magic-coordinator '- [x] the first thing is done'
+	rigRow checklist "$rigSessionOne" magic-coordinator '- [ ] the second thing is not'
+} > "$rigFixtureDir/rows.--manager-session-read"
 ## The transcript of that run, a log line, and the feed.
 {
-	rigRow source "$rigA1" magic-coordinator transcript /rig/transcript.jsonl
-	rigRow log "$rigA1" magic-coordinator 'the_raw_line_one'
-	rigRow feed 2026-10-12T21:00:00Z "$rigA1" magic-coordinator tool - 'the_feed_line_one'
-} > "$rigF/rows.--manager-session-transcript-read"
-printf '# Check list\n\n- [x] the first thing is done\n- [ ] the second thing is not\n' > "$rigF/rows.--manager-session-checklist-read"
+	rigRow source "$rigAgentOne" magic-coordinator transcript /rig/transcript.jsonl
+	rigRow log "$rigAgentOne" magic-coordinator 'the_raw_line_one'
+	rigRow feed 2026-10-12T21:00:00Z "$rigAgentOne" magic-coordinator tool - 'the_feed_line_one'
+} > "$rigFixtureDir/rows.--manager-session-transcript-read"
+printf '# Check list\n\n- [x] the first thing is done\n- [ ] the second thing is not\n' > "$rigFixtureDir/rows.--manager-session-checklist-read"
 ## One member whole: its sessions and runs, its grants (a session that runs, a session that has finished, a standing one) and the digest of its scope.
 {
 	rigRow member magic-coordinator - - - - - here here active - 
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0300 - 1 running=1 - - - '' - - - active
-	rigRow run "$rigS1" "$rigA1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0300 - 1 running=1 - - - '' - - - active
+	rigRow run "$rigSessionOne" "$rigAgentOne" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
 	rigRow grant standing read /rig/ws_rig/docs docs:. standing_by_owner none
-	rigRow grant session read /rig/ws_rig/a - "ref-1_by_magic-coordinator" "until_session_${rigS1}_ends"
-	rigRow grant session write /rig/ws_rig/b - "ref-2_by_magic-coordinator" "until_session_${rigS3}_ends"
-	rigRow grant session read /rig/ws_rig/c - "ref-3_by_magic-coordinator" "until_session_${rigS2}_ends"
-} > "$rigF/rows.--manager-team-member-read"
-rigRow member magic-coordinator - - - - - here here active - > "$rigF/rows.--manager-team-member-list"
+	rigRow grant session read /rig/ws_rig/a - "ref-1_by_magic-coordinator" "until_session_${rigSessionOne}_ends"
+	rigRow grant session write /rig/ws_rig/b - "ref-2_by_magic-coordinator" "until_session_${rigSessionThree}_ends"
+	rigRow grant session read /rig/ws_rig/c - "ref-3_by_magic-coordinator" "until_session_${rigSessionTwo}_ends"
+} > "$rigFixtureDir/rows.--manager-team-member-read"
+rigRow member magic-coordinator - - - - - here here active - > "$rigFixtureDir/rows.--manager-team-member-list"
 ## The grants that apply to that member in the first session: the standing one, one of the session, one of a session that has finished.
 {
 	rigRow standing read /rig/ws_rig/docs docs:. "standing by owner" none
-	rigRow session read /rig/ws_rig/a - "ref-1 by magic-coordinator" "until session ${rigS1} ends"
-	rigRow session write /rig/ws_rig/b - "ref-2 by magic-coordinator" "until session ${rigS3} ends"
-} > "$rigF/rows.--list-permissions --member magic-coordinator --session-id ${rigS1}"
+	rigRow session read /rig/ws_rig/a - "ref-1 by magic-coordinator" "until session ${rigSessionOne} ends"
+	rigRow session write /rig/ws_rig/b - "ref-2 by magic-coordinator" "until session ${rigSessionThree} ends"
+} > "$rigFixtureDir/rows.--list-permissions --member magic-coordinator --session-id ${rigSessionOne}"
 {
 	rigRow subject scopes 2
 	rigRow line scopes magic-coordinator EMAIL_USER set coordinator@rig.example Email_User 'The_address_it_writes_from.' yes text user default - /rig/user.env settings
 	rigRow line scopes magic-coordinator SLACK_BOT_TOKEN secret-set - Slack_bot_token - 'no:set_at_deployment' - - - - - configuration
 	rigRow line scopes magic-tester OTHER_KEY set elsewhere - - 'no:x' - - - - - settings
-} > "$rigF/rows.--manager-config-digest"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+} > "$rigFixtureDir/rows.--manager-config-digest"
+rigRow counters 0 0 0 0 0 0.42 > "$rigFixtureDir/rows"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -184,10 +184,10 @@ at @activity top-tokens
 rowids top
 RIGSCRIPT
 rigAssert "Active Sessions are those that are not closed: the running one, the waiting one, the one of another host and the one whose record is open, in the order of the list" \
-	"$( rigVal active )" ".. $rigS1 $rigS2 $rigS4 $rigS5"
-rigAssert "Closed Sessions are the finished ones" "$( rigVal closed )" ".. $rigS3"
+	"$( rigVal active )" ".. $rigSessionOne $rigSessionTwo $rigSessionFour $rigSessionFive"
+rigAssert "Closed Sessions are the finished ones" "$( rigVal closed )" ".. $rigSessionThree"
 rigAssert "Top Tokens are the sessions whose tokens are known, the ones that ate most first; the one with no figure is left out, one counted with a + keeps its number" \
-	"$( rigVal top )" ".. $rigS3 $rigS1 $rigS2 $rigS5"
+	"$( rigVal top )" ".. $rigSessionThree $rigSessionOne $rigSessionTwo $rigSessionFive"
 rigAssert "one read of the list of the sessions makes them all" "$( rigCalled --manager-session-active-list )" "1"
 rigAssert "a session shows by its name and its state, with its tokens at the end" "[$( rigVal r1 )][$( rigVal r2 )][$( rigVal r3 )][$( rigVal r4 )]" \
 	"[ daily of Monday  running   1.5M ►][ 22222222-0000-4… waiting   40K+ ►][ far away unknown-foreign      - ►][ keeper-app 555… unclosed    500 ►]"
@@ -212,10 +212,10 @@ rigBoth="" ; rigActiveIds=" $( rigVal active ) "
 for rigOne in $( rigVal waiting ) ; do
 	if [ "$rigOne" != ".." ] && [ "${rigActiveIds#*" $rigOne "}" != "$rigActiveIds" ] ; then rigBoth="$rigBoth $rigOne" ; fi
 done
-rigAssert "Active Agents are the runs that work, not the one that waits; the lists of Active and Waiting Agents share no run" "$( rigVal active ) /$rigBoth" ".. $rigA2 $rigD1 $rigE1 /"
-rigAssert "Waiting Agents are the ones that sit in a Wait" "$( rigVal waiting )" ".. $rigA1"
+rigAssert "Active Agents are the runs that work, not the one that waits; the lists of Active and Waiting Agents share no run" "$( rigVal active ) /$rigBoth" ".. $rigAgentTwo $rigAgentFive $rigAgentSix /"
+rigAssert "Waiting Agents are the ones that sit in a Wait" "$( rigVal waiting )" ".. $rigAgentOne"
 rigAssert "Closed Agents are the ones whose run is finished, one with no id of its own by the session it is in and its place there" \
-	"$( rigVal closed )" ".. -$rigS1.2 $rigB1 $rigB2 $rigS3"
+	"$( rigVal closed )" ".. -$rigSessionOne.2 $rigAgentThree $rigAgentFour $rigSessionThree"
 rigAssert "an agent shows by its member and the session it works in, with its state" "[$( rigVal r1 )][$( rigVal r2 )]" \
 	"[ magic-tester  daily o… thinking ►][ keeper-sou  fa… unknown-foreign ►]"
 rigAssert "the left pane shows the table of the agents of that list" "[$( rigVal head )]" "[ AGENT         STATE            SESSION              AGE]"
@@ -235,16 +235,16 @@ turn
 waitinfo 5
 show a1
 RIGSCRIPT
-rigAssert "Enter on a session lists its agents, and stays in the tree of Activity" "$( rigVal in.path ) | $( rigVal ids )" "magic-team/activity/active-sessions/$rigS1 | .. $rigA1 $rigA2 -2"
+rigAssert "Enter on a session lists its agents, and stays in the tree of Activity" "$( rigVal in.path ) | $( rigVal ids )" "magic-team/activity/active-sessions/$rigSessionOne | .. $rigAgentOne $rigAgentTwo -2"
 rigAssert "the Summary of the one that waits says what it waits on and for how long" "$( rigPaneHolds a1 'waits on   ask-7-of-keeper-myx for 5h' )" "1"
 rigAssert "and it holds its own CheckList, as the session Summary holds the lists of its members" "$( rigPaneHolds a1 'CheckList' ) $( rigPaneHolds a1 'the first thing is done' ) $( rigPaneHolds a1 'the second thing is not' )" "1 1 1"
-rigAssert "the read of that agent asks for that one run" "$( rigCalled "--manager-session-read --session-id $rigA1 --run" )" "1"
+rigAssert "the read of that agent asks for that one run" "$( rigCalled "--manager-session-read --session-id $rigAgentOne --run" )" "1"
 rigAssert "the agent and the session have their Summary alone: the keys of the modes are not in the status line" "$( rigPaneHolds a1 ' l Log' ) $( rigPaneHolds a1 ' k Kill' )" "0 1"
 
 echo "-- 6. a participant is a folder of CheckList, Transcript, Permissions --"
 rigCase folder
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigA1
+at @activity active-sessions $rigSessionOne $rigAgentOne
 turn
 rowids items
 cells i1 3 85 119
@@ -255,11 +255,11 @@ advance 0.3
 turn
 waittext 5
 show chk
-at @activity active-agents $rigA1
+at @activity active-agents $rigAgentOne
 advance 0.3
 turn
 rowids items2
-at @team magic-coordinator sessions $rigS1 $rigA1
+at @team magic-coordinator sessions $rigSessionOne $rigAgentOne
 turn
 rowids items3
 get memberFolder
@@ -269,14 +269,14 @@ rigAssert "which show by those names, the last a folder" "[$( rigVal i1 )][$( ri
 rigAssert "the same folder is under an agent of a list of agents, and under a session of a member" "$( rigVal items2 ) | $( rigVal items3 )" ".. checklist.md transcript permissions | .. checklist.md transcript permissions"
 ## The level of that folder is the member folder `MEMBER_FOLDERS` declares (Roots.py): the participant under a member's session stands at the same depth, under that folder's own id.
 rigAssert "the folder under a member's session stands under the member folder MEMBER_FOLDERS declares" \
-	"$( rigVal memberFolder.path )" "magic-team/team/magic-coordinator/sessions/$rigS1/$rigA1"
-rigAssert "CheckList asks for the check list of that member in that session" "$( rigCalled "--manager-session-checklist-read --session-id $rigS1 magic-coordinator" )" "1"
+	"$( rigVal memberFolder.path )" "magic-team/team/magic-coordinator/sessions/$rigSessionOne/$rigAgentOne"
+rigAssert "CheckList asks for the check list of that member in that session" "$( rigCalled "--manager-session-checklist-read --session-id $rigSessionOne magic-coordinator" )" "1"
 rigAssert "and shows it as Markdown: the text of its heading and its items, without the marks that write them" "$( rigPaneHolds chk 'Check list' ) $( rigPaneHolds chk '[x] the first thing is done' ) $( rigPaneHolds chk '# Check list' )" "1 1 0"
 ## One member of that session kept no check list: the pane says so in the member's own name, not `no data`.
 rigCase kept none
-: > "$MANAGER_SCREEN_RIG/rows.--manager-session-checklist-read --session-id $rigS1 magic-tester"
+: > "$MANAGER_SCREEN_RIG/rows.--manager-session-checklist-read --session-id $rigSessionOne magic-tester"
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigA2
+at @activity active-sessions $rigSessionOne $rigAgentTwo
 advance 0.3
 turn
 waitrows 2 5
@@ -285,7 +285,7 @@ advance 0.3
 turn
 waittext 5
 show none
-at @activity active-sessions $rigS1 $rigA1
+at @activity active-sessions $rigSessionOne $rigAgentOne
 advance 0.3
 turn
 keys DOWN
@@ -300,7 +300,7 @@ rigAssert "guard: a participant who kept one shows its items, and no such senten
 echo "-- 7. Transcript is the log and the raw log, switchable from the Summary --"
 rigCase transcript
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigA1
+at @activity active-sessions $rigSessionOne $rigAgentOne
 turn
 turn
 waitrows 4 5
@@ -326,14 +326,14 @@ RIGSCRIPT
 rigAssert "Transcript opens at the Summary of the participant, with the waiting it shows, and the status line offers the log and the raw log" \
 	"$( rigVal t1 ) $( rigPaneHolds s1 'waits on' ) $( rigPaneHolds s1 ' l Log' ) $( rigPaneHolds s1 ' g Raw log' )" "Transcript [summary] [wrap] 1 1 1"
 rigAssert "l shows the log, the feed of that run, and the status line offers the Summary" "$( rigVal t2 ) $( rigPaneHolds s2 'the_feed_line_one' ) $( rigPaneHolds s2 ' b Summary' )" "Transcript [log] [wrap] 1 1"
-rigAssert "g shows the raw log, which asks for the lines of the session log besides" "$( rigVal t3 ) $( rigCalled "--manager-session-transcript-read --session-id $rigA1 --run --log" )" "Transcript [raw] [wrap] 1"
+rigAssert "g shows the raw log, which asks for the lines of the session log besides" "$( rigVal t3 ) $( rigCalled "--manager-session-transcript-read --session-id $rigAgentOne --run --log" )" "Transcript [raw] [wrap] 1"
 rigAssert "b is back at the Summary" "$( rigVal t4 )" "Transcript [summary] [wrap]"
-rigAssert "the feed of the run is asked for by the run alone" "$( rigCalled "--manager-session-transcript-read --session-id $rigA1 --run" )" "1"
+rigAssert "the feed of the run is asked for by the run alone" "$( rigCalled "--manager-session-transcript-read --session-id $rigAgentOne --run" )" "1"
 
 echo "-- 8. Permissions of a participant: the member's grants, a session grant shows the status of its session --"
 rigCase permissions
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigA1 permissions
+at @activity active-sessions $rigSessionOne $rigAgentOne permissions
 wait list 30
 turn
 rowids perm
@@ -342,7 +342,7 @@ RIGSCRIPT
 rigAssert "the grants of the member stand under a heading for each kind, as they are read" "$( rigVal perm )" ".. kind:standing 0 kind:session 1 2"
 rigAssert "a grant of a session shows the status of that session, active or finished, and not the condition; a standing one shows what it showed" \
 	"$( rigPaneHolds pp '/rig/ws_rig/a  read    ref-1 by magic-coordinator  active' ) $( rigPaneHolds pp '/rig/ws_rig/b  write   ref-2 by magic-coordinator  finished' ) $( rigPaneHolds pp 'until session' ) $( rigPaneHolds pp 'docs:.         read    standing by owner           none' ) $( rigPaneHolds pp '/rig/ws_rig/c' )" "1 1 0 1 0"
-rigAssert "the grants are those that apply to the member of that participant in its session, not all it holds: asked for that session once, never for the member alone, and the whole read of the member is not made for it" "$( rigCalled "--list-permissions --member magic-coordinator --session-id $rigS1" ) $( rigCalled "--list-permissions --member magic-coordinator" ) $( rigCalled "--manager-team-member-read --full magic-coordinator" )" "1 0 0"
+rigAssert "the grants are those that apply to the member of that participant in its session, not all it holds: asked for that session once, never for the member alone, and the whole read of the member is not made for it" "$( rigCalled "--list-permissions --member magic-coordinator --session-id $rigSessionOne" ) $( rigCalled "--list-permissions --member magic-coordinator" ) $( rigCalled "--manager-team-member-read --full magic-coordinator" )" "1 0 0"
 rigCase memberpermissions
 rigScript <<RIGSCRIPT
 at @team magic-coordinator permissions
@@ -377,7 +377,7 @@ get dlg
 RIGSCRIPT
 rigAssert "Team Members stands under Magic-Team (Agents), and lists the members" "$( rigVal tg.path ) | $( rigVal team )" "magic-team/team | .. magic-coordinator"
 rigAssert "a member holds its folders, Member Settings before Member Help" "$( rigVal member )" ".. permissions files sessions settings help"
-rigAssert "Enter on a session of a member stays in the tree of the member, and lists the agents of that session" "$( rigVal ses.path ) | $( rigVal sesids )" "magic-team/team/magic-coordinator/sessions/$rigS1 | .. $rigA1"
+rigAssert "Enter on a session of a member stays in the tree of the member, and lists the agents of that session" "$( rigVal ses.path ) | $( rigVal sesids )" "magic-team/team/magic-coordinator/sessions/$rigSessionOne | .. $rigAgentOne"
 rigAssert "Member Settings lists the lines of the scope of that member, and none of another" "$( rigVal setids )" ".. EMAIL_USER SLACK_BOT_TOKEN"
 rigAssert "as a table of the settings, a credential only as configured" "$( rigPaneHolds st 'Email User       coordinator@rig.example  default  EMAIL_USER' ) $( rigPaneHolds st 'Slack bot token  configured' )" "1 1"
 rigAssert "Enter on a line opens the form of that setting, on its value" "$( rigVal dlg.dialog ) | $( rigVal dlg.dialogTitle )" "setting-text:words|coordinator@rig.example | Email User"

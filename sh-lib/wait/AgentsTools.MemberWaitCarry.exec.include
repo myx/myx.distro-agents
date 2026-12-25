@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitCarry.exec.include -- the sources a default wait carries over from its stored wait: the open asks, and the rest where it names none. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+			local carrySource carryRecord
+			type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+			for carrySource in $waitStoredSources ; do
+				case " $waitSources " in *" $carrySource "*) continue ;; esac
+				case "$carrySource" in
+					ask:*)
+						AgentsToolsMemberWaitCore carryRecord "${carrySource#ask:}"
+						[ -f "$carryRecord" ] || continue
+						## A closed ask is closed for good once its note has been shown once, as its record is retained forever.
+						[ ! -f "${carryRecord%.md}.closed-delivered" ] || continue
+					;;
+					*)
+						## A named source replaces the stored set; an ask above is the one thing it never takes out.
+						if [ -n "$waitSources" ] ; then continue ; fi
+						case "$carrySource" in
+							## the floor adds these itself, below, in its own order
+							replies:*|chat:*|dms:*|mentions:*|wake:*) continue ;;
+							## a thread source answers by the addressee of the wait that stored it
+							slack:*:*:conversation) ;;
+							slack:*:*)
+								[ -n "$waitAddressee" ] || waitAddressee="$waitStoredAddressee"
+								[ -n "$waitAddressee" ] || continue
+							;;
+						esac
+					;;
+				esac
+				waitSources="$waitSources$carrySource "
+			done
+			return 0

@@ -118,8 +118,6 @@ rigLiveSession(){ ## root, sandbox name, session id, started-at
 		|| rigRefuse "a session of the fixture could not be made: $seId"
 	printf 'state: running\nstate-at: %s\nreason: the rig says so\nseq: 1\n' "$seAt" \
 		> "$seWs/.local/agents/sessions/$seId/control/state"
-	printf 'state: running\nstate-at: %s\nreason: the rig says so\nseq: 1\n' "$seAt" \
-		> "$rigTmp/record.$$"
 	rigStoreWrite "$seWs" "{
 		printf -- '---\nsession-id: $seId\nspawn-id: $seBox\nhost: $rigHost\nworkspace: ws-rig\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: $seAt\n'
 		printf -- '---\n\n# Spawn session: $seId\n'

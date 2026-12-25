@@ -107,9 +107,9 @@ echo "-- with a live process that runs as the session id --"
 printf '900001 rig-run --session-id %s\n900002 rig-run --session-id rig-sess-waiting\n' "$rigSession" > "$rigTmp/ps.list"
 rigList "$rigTmp/l1" MMDAPP="$rigWs"
 ## Full row, all thirteen fields: the empty-sandbox row's own columns, then
-	## live (unknown, since it carries no spawn-id at all) and state
-	## (unclosed: not finished, not running/remote, no open ask to wait on).
-	rigAssert "an empty sandbox is listed with no session record" "$( grep -c -x 'rig-empty - - - - no-session-record - - - - - unknown unclosed' "$rigTmp/l1" || : )" 1
+## live (unknown, since it carries no spawn-id at all) and state
+## (unclosed: not finished, not running/remote, no open ask to wait on).
+rigAssert "an empty sandbox is listed with no session record" "$( grep -c -x 'rig-empty - - - - no-session-record - - - - - unknown unclosed' "$rigTmp/l1" || : )" 1
 rigAssert "this host's record with its process is running" "$( rigRow "$rigTmp/l1" rig-local )" running
 rigAssert "another host's record is remote"            "$( rigRow "$rigTmp/l1" rig-remote )" remote
 rigAssert "a board item alone is not a listed session" "$( rigRow "$rigTmp/l1" dispatch-rig-board-only.md )" no-row

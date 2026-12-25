@@ -11,16 +11,15 @@ rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/member
 [ -n "$rigReportsTo" ] || { echo "⛔ ERROR: the package names no field for where a run reports to (agentsRunRouteField) -- nothing is read from a record without its own header name" >&2 ; exit 1 ; }
 rigMember="magic-tester"
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package: sh-test/check-fixtures/rig-copy.include.sh"
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to read under"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsPendingReplyCollectCheck.XXXXXX" )" || exit 1
+rigTmp="$( rigTempDir AgentsPendingReplyCollectCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
+mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 ## A model call anywhere would reach one of these first, and it only logs.
 for rigModel in claude codex ; do
@@ -117,29 +116,29 @@ rigField(){ ## id, field
 rigReacted(){ ## "<ts> <name>" -- how many times that reaction was asked for
 	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2>/dev/null || :
 }
-rigQ1=22222222-0000-0000-0000-000000000001
-rigQ2=22222222-0000-0000-0000-000000000002
+rigIdFirst=22222222-0000-0000-0000-000000000001
+rigIdSecond=22222222-0000-0000-0000-000000000002
 
 echo "-- a question nobody waited on is answered: its session's collect closes it --"
 rigStart answered
-rigRecord "$rigQ1" 1700000001.000101 Q1 rig-sess-a "" 1700000001.000101
+rigRecord "$rigIdFirst" 1700000001.000101 Q1 rig-sess-a "" 1700000001.000101
 rigOwnReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --session-id rig-sess-a
 rigHolds "$rigScenarioDir/out" 'COLLECT: ' | grep -q yes || rigRefuse "the collect never answered: $( grep -m1 ERROR "$rigScenarioDir/out.err" )"
-rigAssert "it says answered, with the answer"             "$( rigHolds "$rigScenarioDir/out" "ANSWERED $rigQ1 Q1 | May the rig keep report Q1? | yes, keep it" )" yes
-rigAssert "the record is closed as received"              "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "with the answer as its verdict"                "$( rigField "$rigQ1" verdict )" "yes, keep it"
-rigAssert "answered by the addressee"                     "$( rigField "$rigQ1" answered-by )" URIGOWNER
+rigAssert "it says answered, with the answer"             "$( rigHolds "$rigScenarioDir/out" "ANSWERED $rigIdFirst Q1 | May the rig keep report Q1? | yes, keep it" )" yes
+rigAssert "the record is closed as received"              "$( rigStatus "$rigIdFirst" )" reply-received
+rigAssert "with the answer as its verdict"                "$( rigField "$rigIdFirst" verdict )" "yes, keep it"
+rigAssert "answered by the addressee"                     "$( rigField "$rigIdFirst" answered-by )" URIGOWNER
 rigAssert ":eyes: on the reply taken"                     "$( rigReacted '1700000001.000200 eyes' )" 1
 rigAssert ":white_check_mark: once on the question, its own thread root" "$( rigReacted '1700000001.000101 white_check_mark' )" 1
 
 ## a typed question's read acknowledges the person's own message (ANSWER-TS), by the asking member's account
 echo "-- a typed question answered in its thread: the read acknowledges HIS message --"
 rigStart readback-ack
-rigRecord "$rigQ1" 1700000001.000101 Q1 rig-sess-rb readback 1700000001.000101
+rigRecord "$rigIdFirst" 1700000001.000101 Q1 rig-sess-rb readback 1700000001.000101
 rigOwnReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'
 rigCollect readback --ended
-rigAssert "the readback is answered and closed"            "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "the readback is answered and closed"            "$( rigStatus "$rigIdFirst" )" reply-received
 rigAssert ":eyes: on the reply he sent, not on the question" "$( rigReacted '1700000001.000200 eyes' ):$( rigReacted '1700000001.000101 eyes' )" "1:0"
 rigAssert ":white_check_mark: on the question, once"       "$( rigReacted '1700000001.000101 white_check_mark' )" 1
 rigAssert "the acknowledgement is placed by his own member's account, not the bot's" \
@@ -147,22 +146,22 @@ rigAssert "the acknowledgement is placed by his own member's account, not the bo
 
 echo "-- a thread from before questions were their own roots: one answered and one open --"
 rigStart ended
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-b ""
-rigRecord "$rigQ2" 1700000001.000103 Q2 rig-sess-b ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-sess-b ""
+rigRecord "$rigIdSecond" 1700000001.000103 Q2 rig-sess-b ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes","thread_ts":"1700000001.000101"}'
 rigCollect out --session-id rig-sess-b --mark-ended
-rigAssert "Q1 is answered"                                "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "Q2 is still open"                              "$( rigStatus "$rigQ2" )" reply-pending
-rigAssert "and reported open"                             "$( rigHolds "$rigScenarioDir/out" "OPEN $rigQ2 Q2" )" yes
-rigAssert "Q2 is marked for the main loop"                "$( rigField "$rigQ2" collect )" ended
+rigAssert "Q1 is answered"                                "$( rigStatus "$rigIdFirst" )" reply-received
+rigAssert "Q2 is still open"                              "$( rigStatus "$rigIdSecond" )" reply-pending
+rigAssert "and reported open"                             "$( rigHolds "$rigScenarioDir/out" "OPEN $rigIdSecond Q2" )" yes
+rigAssert "Q2 is marked for the main loop"                "$( rigField "$rigIdSecond" collect )" ended
 rigAssert "the opener is left alone while Q2 is open"     "$( rigReacted '1700000001.000101 white_check_mark' )" 0
 rigAssert "the count line says so"                        "$( tail -1 "$rigScenarioDir/out" )" "COLLECT: answered=1 unmatched=0 open=1 unreadable=0"
 
 echo "-- the main loop's pass: a later answer closes Q2 and reaches the asker's inbox --"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes","thread_ts":"1700000001.000101"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"go ahead","thread_ts":"1700000001.000101"}'
 rigCollect ended --ended
-rigAssert "Q2 is answered"                                "$( rigStatus "$rigQ2" )" reply-received
-rigAssert "with the later reply"                          "$( rigField "$rigQ2" verdict )" "go ahead"
+rigAssert "Q2 is answered"                                "$( rigStatus "$rigIdSecond" )" reply-received
+rigAssert "with the later reply"                          "$( rigField "$rigIdSecond" verdict )" "go ahead"
 rigAssert "an inquiry is in the inbox of the asker, which holds a duty" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' )" 1
 rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'go ahead' )" 1
 rigAssert "and now the opener is marked"                  "$( rigReacted '1700000001.000101 white_check_mark' )" 1
@@ -170,12 +169,12 @@ rigAssert "and now the opener is marked"                  "$( rigReacted '170000
 
 echo "-- the main loop's pass also reads a stale ask no spawn close ever marked, a typed one included --"
 rigStart stale
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-native-sess ""
-rigRecord "$rigQ2" "$( date +%s ).000103" Q2 rig-native-sess ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-native-sess ""
+rigRecord "$rigIdSecond" "$( date +%s ).000103" Q2 rig-native-sess ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "a fresh unmarked ask is left to its session"   "$( rigStatus "$rigQ2" )$( rigHolds "$rigScenarioDir/out" "$rigQ2" )" reply-pendingno
+rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigIdFirst" )" reply-received
+rigAssert "a fresh unmarked ask is left to its session"   "$( rigStatus "$rigIdSecond" )$( rigHolds "$rigScenarioDir/out" "$rigIdSecond" )" reply-pendingno
 rigAssert "its answer is an inquiry in the inbox of the asker, which holds a duty, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'keep it' ):$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^note-' || : )" "1:1:0"
 rigCollect again --ended
 rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
@@ -187,59 +186,59 @@ rigStart stale-noduty
 mkdir -p "$rigScenarioDir/skills/$rigDutyless" "$rigScenarioDir/skills/human-owner"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigScenarioDir/skills/$rigDutyless/$rigDutyless.basic.md"
 printf 'SLACK_USER_TOKEN=rig-user-token-PARTNER\n' > "$rigScenarioDir/ws/.local/.agents/$rigDutyless.agent.env"
-rigMember=$rigDutyless ; rigRecord "$rigQ1" 1700000001.000102 Q1 rig-native-sess "" ; rigMember=magic-tester
+rigMember=$rigDutyless ; rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-native-sess "" ; rigMember=magic-tester
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes, keep it","thread_ts":"1700000001.000101"}'
 rigEnv env MDAT_SKILLSET_ROOT="$rigScenarioDir/skills" bash "$rigTool" --intern-op-pending-reply-collect --ended > "$rigScenarioDir/noduty" 2> "$rigScenarioDir/noduty.err"
-rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigIdFirst" )" reply-received
 rigAssert "one inquiry is in the coordinator's inbox, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'keep it' )" "1:1"
 rigAssert "and none in the asker's own"                   "$( ls "$rigScenarioDir/data/inboxes/$rigDutyless/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^(inquiry|note)-' || : )" 0
 rigEnv env MDAT_SKILLSET_ROOT="$rigScenarioDir/skills" bash "$rigTool" --intern-op-pending-reply-collect --ended > "$rigScenarioDir/noduty2" 2> "$rigScenarioDir/noduty2.err"
 rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
 rigStart staleTyped
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-native-sess readback
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-native-sess readback
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "a stale readback gets its verdict applied"     "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" reply-received/yes
-rigAssert "and is reported answered"                      "$( rigHolds "$rigScenarioDir/out" "ANSWERED $rigQ1 Q1" )" yes
+rigAssert "a stale readback gets its verdict applied"     "$( rigStatus "$rigIdFirst" )/$( rigField "$rigIdFirst" verdict )" reply-received/yes
+rigAssert "and is reported answered"                      "$( rigHolds "$rigScenarioDir/out" "ANSWERED $rigIdFirst Q1" )" yes
 
 echo "-- an unreadable thread stays open --"
 rigStart unreadable
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-c ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-sess-c ""
 rigCollect out --session-id rig-sess-c
-rigAssert "it says unreadable"                            "$( rigHolds "$rigScenarioDir/out" "UNREADABLE $rigQ1" )" yes
-rigAssert "and the record stays open"                     "$( rigStatus "$rigQ1" )" reply-pending
+rigAssert "it says unreadable"                            "$( rigHolds "$rigScenarioDir/out" "UNREADABLE $rigIdFirst" )" yes
+rigAssert "and the record stays open"                     "$( rigStatus "$rigIdFirst" )" reply-pending
 
 echo "-- a readback is never collected --"
 rigStart readback
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-d readback
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-sess-d readback
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'
 rigCollect out --session-id rig-sess-d
-rigAssert "nothing is reported for it"                    "$( rigHolds "$rigScenarioDir/out" "$rigQ1" )" no
-rigAssert "it stays open"                                 "$( rigStatus "$rigQ1" )" reply-pending
+rigAssert "nothing is reported for it"                    "$( rigHolds "$rigScenarioDir/out" "$rigIdFirst" )" no
+rigAssert "it stays open"                                 "$( rigStatus "$rigIdFirst" )" reply-pending
 rigAssert "and no reaction goes out"                      "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 
 echo "-- a collect racing a settle closes the record once --"
 rigStart race
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-e ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-sess-e ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'
 ( rigCollect raceCollect --session-id rig-sess-e ) &
-( rigEnv env MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigQ1" --reason "settled in the race" > "$rigScenarioDir/raceSettle" 2>&1 ) &
+( rigEnv env MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigIdFirst" --reason "settled in the race" > "$rigScenarioDir/raceSettle" 2>&1 ) &
 wait
-rigAssert "one closer closed it"                          "$( cat "$rigScenarioDir/raceCollect" "$rigScenarioDir/raceSettle" | LC_ALL=C grep -c -E "^(ANSWERED $rigQ1|SETTLED $rigQ1)" )" 1
-rigAssert "the other found it closed"                     "$( cat "$rigScenarioDir/raceCollect" "$rigScenarioDir/raceSettle" | LC_ALL=C grep -c "^ALREADY-CLOSED $rigQ1" )" 1
+rigAssert "one closer closed it"                          "$( cat "$rigScenarioDir/raceCollect" "$rigScenarioDir/raceSettle" | LC_ALL=C grep -c -E "^(ANSWERED $rigIdFirst|SETTLED $rigIdFirst)" )" 1
+rigAssert "the other found it closed"                     "$( cat "$rigScenarioDir/raceCollect" "$rigScenarioDir/raceSettle" | LC_ALL=C grep -c "^ALREADY-CLOSED $rigIdFirst" )" 1
 
 echo "-- a refused reaction leaves the close intact --"
 rigStart refused
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-f ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-sess-f ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'
 touch "$rigScenarioDir/react-refuse"
 rigCollect out --session-id rig-sess-f
-rigAssert "the record is closed"                          "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "and says answered"                             "$( rigHolds "$rigScenarioDir/out" "ANSWERED $rigQ1" )" yes
+rigAssert "the record is closed"                          "$( rigStatus "$rigIdFirst" )" reply-received
+rigAssert "and says answered"                             "$( rigHolds "$rigScenarioDir/out" "ANSWERED $rigIdFirst" )" yes
 
 echo "-- a handback carries what the tooling collected --"
 rigStart handback
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-h ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-sess-h ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 ## The run reports to the team channel: a handback's route is the address on its own run record, never a word of the call.
 mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder" || rigRefuse "cannot make the run record's folder"
@@ -249,16 +248,15 @@ printf '%s' '{"outcome":"rig done"}' | rigEnv env MDAT_SPAWN_SESSION_ID=rig-sess
 rigAssert "the handback is posted"                        "$( ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' ' )" 1
 rigAssert "with the collected field"                      "$( rigHolds "$rigScenarioDir/post.1" '**📬 Answers collected, and questions still open**' )" yes
 rigAssert "carrying the answer"                           "$( rigHolds "$rigScenarioDir/post.1" 'yes, keep it' )" yes
-rigAssert "and the record is closed"                      "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "and the record is closed"                      "$( rigStatus "$rigIdFirst" )" reply-received
 rigAssert "control: the body names its channel as this check reads it" "$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' )" yes
 
 ## The addressee of a handback, and of the tools that share its send path. The child's record
 ## sits in a folder named for neither id, so only a lookup by record name can find it.
 rigSpawnRecords(){ ## parent id for the child record, the parent's thread (empty for none), the address the child reports to (optional)
-	local spawnDir="$rigScenarioDir/ws/.local/agents/spawned"
+	local spawnDir="$rigScenarioDir/ws/.local/agents/spawned" childLines=""
 	mkdir -p "$spawnDir/child-folder" "$spawnDir/parent-folder" "$spawnDir/prefix-folder"
 	## The parent's id names its run and the session it founded alike.
-	local childLines=""
 	[ "$1" = none ] || childLines="parent-session-id: $1"$'\n'
 	[ -z "${3:-}" ] || childLines="$childLines$rigReportsTo: $3"$'\n'
 	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: %s\n%s---\n' "$1" "$childLines" > "$spawnDir/child-folder/rig-child-id.spawn.md"
@@ -444,7 +442,6 @@ rigLinked(){ ## id, question ts, tag, session
 	rigRecord "$1" "$2" "$3" "$4" ""
 	awk -v itemName="$rigLiveItem" '{ print ; } $0 == "host: rig" { print "item: " itemName ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md" > "$rigScenarioDir/linked.tmp" \
 		&& mv -f "$rigScenarioDir/linked.tmp" "$rigScenarioDir/ws/.local/agents/pending/$1.md"
-	:  ## the store folders are made by the write that fills them
 	rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite blocked "$rigLiveItem.md" -- '---\ntype: task\nowner: %s\ncondition: has the human-owner answered pending reply %s?\n---\n\n# Rig live task\n' "$rigMember" "$1"
 }
 rigSpawnSession(){ ## session, status, spawn id
@@ -463,26 +460,26 @@ printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" > "$rigTmp/ps.list"
 
 echo "-- the stale pass, session still running: closed silently --"
 rigStart staleLive
-rigLinked "$rigQ1" 1700000001.000102 Q1 rig-live-sess
+rigLinked "$rigIdFirst" 1700000001.000102 Q1 rig-live-sess
 rigSpawnSession rig-live-sess spawn-started "$rigLiveSpawn"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it live","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "the live session's ask is answered"            "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" "reply-received/yes, keep it live"
+rigAssert "the live session's ask is answered"            "$( rigStatus "$rigIdFirst" )/$( rigField "$rigIdFirst" verdict )" "reply-received/yes, keep it live"
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 rigAssert "the condition naming it is cleared"            "$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 0
 rigAssert "no answer inquiry for a run that lives"         "$( rigNotes )" 0
 rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 rigCollect again --ended
-rigAssert "a second pass: nothing reported for it"        "$( rigHolds "$rigScenarioDir/again" "$rigQ1" )" no
+rigAssert "a second pass: nothing reported for it"        "$( rigHolds "$rigScenarioDir/again" "$rigIdFirst" )" no
 rigAssert "no second Decisions line, no answer inquiry"   "$( rigDecisionLines )/$( rigNotes )" 1/0
 
 echo "-- the stale pass, session really ended: note and reactions --"
 rigStart staleEnded
-rigLinked "$rigQ1" 1700000001.000102 Q1 rig-gone-sess
+rigLinked "$rigIdFirst" 1700000001.000102 Q1 rig-gone-sess
 rigSpawnSession rig-gone-sess spawn-succeeded rig-gone-spawn-never-running
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "the ended session's ask is answered"           "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "the ended session's ask is answered"           "$( rigStatus "$rigIdFirst" )" reply-received
 rigAssert "one answer inquiry in the asker's inbox"       "$( rigNotes )" 1
 rigAssert ":white_check_mark: on the question"            "$( rigReacted '1700000001.000102 white_check_mark' )" 1
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
@@ -497,48 +494,47 @@ printf '900002 rig-run --add-dir /rig/.local/agents/spawned/rig-cow-sess/input -
 
 echo "-- the stale pass, the ask of a member that joined a session and lives: closed silently --"
 rigStart staleJoinedLive
-rigLinked "$rigQ1" 1700000001.000102 Q1 "$rigJoinedLive"
+rigLinked "$rigIdFirst" 1700000001.000102 Q1 "$rigJoinedLive"
 rigSpawnSession rig-cow-sess spawn-succeeded rig-cow-sess
 rigSpawnSession rig-cow-sess spawn-started "$rigJoinedLive"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it joined","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "the live joined member's ask is answered"      "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" "reply-received/yes, keep it joined"
+rigAssert "the live joined member's ask is answered"      "$( rigStatus "$rigIdFirst" )/$( rigField "$rigIdFirst" verdict )" "reply-received/yes, keep it joined"
 rigAssert "its Decisions line is recorded, its condition cleared" "$( rigDecisionLines )/$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 1/0
 rigAssert "no answer inquiry: its asker lives" "$( rigNotes )" 0
 rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 
 echo "-- the stale pass, the ask of a member that joined a session and whose run has ended: note and reactions, as before --"
 rigStart staleJoinedGone
-rigLinked "$rigQ1" 1700000001.000102 Q1 rig-joined-gone
+rigLinked "$rigIdFirst" 1700000001.000102 Q1 rig-joined-gone
 rigSpawnSession rig-cow-sess spawn-succeeded rig-cow-sess
 rigSpawnSession rig-cow-sess spawn-succeeded rig-joined-gone
 ## a member of that session still lives: the ask is its asker's, and its asker is gone
 rigSpawnSession rig-cow-sess spawn-started "$rigJoinedLive"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "the ended member's ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "the ended member's ask is answered"            "$( rigStatus "$rigIdFirst" )" reply-received
 rigAssert "one answer inquiry in the asker's inbox, though a member of its session lives" "$( rigNotes ):$( grep -c -F -- "--session-id $rigJoinedLive" "$rigTmp/ps.list" )" 1:1
 rigAssert ":white_check_mark: on the question"            "$( rigReacted '1700000001.000102 white_check_mark' )" 1
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 
 echo "-- the stale pass, an unclosed member that joined and has no process: ended, note and reactions --"
 rigStart staleJoinedUnclosed
-rigLinked "$rigQ1" 1700000001.000102 Q1 rig-joined-unclosed
+rigLinked "$rigIdFirst" 1700000001.000102 Q1 rig-joined-unclosed
 rigSpawnSession rig-cow-sess spawn-succeeded rig-cow-sess
 rigSpawnSession rig-cow-sess spawn-started rig-joined-unclosed
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
-rigAssert "a record still open is no live asker: answer inquiry and reaction" "$( rigStatus "$rigQ1" )/$( rigNotes )/$( rigReacted '1700000001.000102 white_check_mark' )" reply-received/1/1
+rigAssert "a record still open is no live asker: answer inquiry and reaction" "$( rigStatus "$rigIdFirst" )/$( rigNotes )/$( rigReacted '1700000001.000102 white_check_mark' )" reply-received/1/1
 
 echo "-- the stale pass is capped --"
 rigStart staleCap
-rigRecord "$rigQ1" 1700000001.000102 Q1 rig-cap-sess ""
-rigRecord "$rigQ2" 1700000001.000103 Q2 rig-cap-sess ""
+rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-cap-sess ""
+rigRecord "$rigIdSecond" 1700000001.000103 Q2 rig-cap-sess ""
 rigRecord 22222222-0000-0000-0000-000000000003 1700000001.000104 Q3 rig-cap-sess ""
 MDAT_PENDING_COLLECT_STALE_MAX=2 rigCollect out --ended
 rigAssert "at most MDAT_PENDING_COLLECT_STALE_MAX examined" "$( grep -c -E '^(ANSWERED|UNMATCHED|OPEN|UNREADABLE) ' "$rigScenarioDir/out" )" 2
 rigAssert "oldest first: the newest is left"              "$( rigHolds "$rigScenarioDir/out" 22222222-0000-0000-0000-000000000003 )" no
-: > "$rigTmp/ps.list"
 
 echo "-- no model was called anywhere --"
 rigAssert "no claude or codex call"                       "$( cat "$rigTmp/model-calls" 2>/dev/null | wc -l | tr -d ' ' )" 0

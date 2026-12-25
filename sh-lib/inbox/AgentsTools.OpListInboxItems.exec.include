@@ -6,9 +6,9 @@
 ## `<state> <item> <type> <from> <date> <title>`, newest first, of the one kind --type names and no other; --of <member> lists another member's inbox, --include-processed its
 ## processed items too, --grep <text> keeps the items whose title or name holds the text. Read only. An item is read whole with
 ## --get-inbox-item, several at once in one BatchTools call.
+		local listMember="" listOf="" listProcessed="no" listGrep="" listType="" listFolder listState
 		type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
 		shift
-		local listMember="" listOf="" listProcessed="no" listGrep="" listType="" listFolder listState
 		case "${1:-}" in ''|-*) ;; *) listMember="$1" ; shift ;; esac
 		[ -n "$listMember" ] || listMember="$( AgentsToolsCommonOptions 2> /dev/null )" || :
 		while [ $# -gt 0 ] ; do
@@ -34,15 +34,6 @@
 		while IFS= read -r listFolder ; do
 			[ -d "$listFolder" ] || continue
 			listState="${listFolder##*/}"
-			LC_ALL=C awk -v stateName="$listState" -v wantText="$( printf '%s' "$listGrep" | LC_ALL=C tr 'A-Z' 'a-z' )" '
-				function emitRow() { if ( itemName == "" ) return ; rowLine = stateName "\t" itemName "\t" ( itemType != "" ? itemType : "-" ) "\t" ( fromName != "" ? fromName : "-" ) "\t" ( dateText != "" ? dateText : "-" ) "\t" ( titleText != "" ? titleText : "-" )
-					if ( wantText == "" || index( tolower( itemName "\t" titleText ), wantText ) ) print rowLine ; }
-				FNR == 1 { emitRow() ; itemName = FILENAME ; sub( /.*\//, "", itemName ) ; itemType = "" ; fromName = "" ; dateText = "" ; titleText = "" ; headerCount = 0 ; }
-				/^---$/ { headerCount++ ; next ; }
-				headerCount == 1 && /^type: / { itemType = substr( $0, 7 ) ; }
-				headerCount == 1 && /^from: / { fromName = substr( $0, 7 ) ; }
-				headerCount == 1 && /^date: / { dateText = substr( $0, 7, 16 ) ; }
-				headerCount >= 2 && titleText == "" && /^# / { titleText = substr( $0, 3 ) ; }
-				END { emitRow() ; }' "$listFolder"/"$listType"-*.md 2> /dev/null || :
+			LC_ALL=C awk -v stateName="$listState" -v wantText="$( printf '%s' "$listGrep" | LC_ALL=C tr 'A-Z' 'a-z' )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemRows.awk" "$listFolder"/"$listType"-*.md 2> /dev/null || :
 		done < <( AgentsToolsInboxPlace "$listMember" "$listProcessed" ) | LC_ALL=C sort -t $'\t' -k5,5r
 		return 0

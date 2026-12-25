@@ -178,9 +178,9 @@ rigTool "$rigTmp/a5" --contact-access nobody-at-all --tool dispatch --target x
 rigTool "$rigTmp/a6" --contact-access alice-one --tool dispatch
 rigTool "$rigTmp/a7" --contact-access alice-two
 rigAssert "a contact that is not recorded, a tool without its target: refused; a contact with nothing standing lists none" "$( grep -c 'no contact nobody-at-all is recorded' "$rigTmp/a5.err" ) $( grep -c -- '--tool and --target come together' "$rigTmp/a6.err" ) $( LC_ALL=C grep -c . "$rigTmp/a7.out" ) $( cat "$rigTmp/a7.rc" 2> /dev/null )" "1 1 0 "
-rigOp "$rigTmp/a8" --intern-op-permission-contact-holds keeper-x ; rigRc8="$rigRc"
+rigOp "$rigTmp/a8" --intern-op-permission-contact-holds keeper-x ; rigRcHolds="$rigRc"
 rigOp "$rigTmp/a9" --intern-op-permission-contact-holds contact:nobody-at-all
-rigAssert "the chain's listing refuses a name that is no contact, and one that is not recorded" "$rigRc8 $( grep -c 'contact:<id>' "$rigTmp/a8.err" ) $rigRc $( grep -c 'not recorded' "$rigTmp/a9.err" )" "1 1 1 1"
+rigAssert "the chain's listing refuses a name that is no contact, and one that is not recorded" "$rigRcHolds $( grep -c 'contact:<id>' "$rigTmp/a8.err" ) $rigRc $( grep -c 'not recorded' "$rigTmp/a9.err" )" "1 1 1 1"
 
 echo "-- 6. --escalate-contact --"
 rigAs=client-nrt ; rigSid=sess-e

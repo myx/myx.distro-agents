@@ -61,15 +61,7 @@ rigMerge(){ ## result name, arguments... -- one merge, from the md folder; out a
 ## The heading lines of a result, joined by |, read as the engine reads them: a `#` line inside a code fence is no heading, so this
 ## reader keeps the fence's own opening character and length rather than counting every `^#+ ` line.
 rigHeads(){ ## result name -- its heading lines, joined by |
-	LC_ALL=C awk '
-		/^[ \t]*(```|~~~)/ {
-			runText = $0 ; sub( /^[ \t]*/, "", runText ) ; openChar = substr( runText, 1, 1 ) ; runLen = 0 ;
-			while ( substr( runText, runLen + 1, 1 ) == openChar ) runLen++ ;
-			if ( !fencedFlag ) { fencedFlag = 1 ; fencedAt = openChar ; fencedLen = runLen ; } else if ( openChar == fencedAt && runLen >= fencedLen ) { fencedFlag = 0 ; } ;
-			next ;
-		}
-		!fencedFlag && /^#+ / { printf "%s|", $0 ; }
-	' "$rigTmp/$1.out" 2> /dev/null | LC_ALL=C sed 's/|$//'
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsMergeMdHeads.awk" "$rigTmp/$1.out" 2> /dev/null | LC_ALL=C sed 's/|$//'
 }
 rigHas(){ ## result name, fixed text -- yes or no
 	grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null && printf yes || printf no
@@ -110,16 +102,7 @@ echo "-- 5. --do-index: a Contents section first, the captions nested, to the ca
 rigMerge m5 --do-index --mixin "$rigTmp/md/alpha.md" "Section A" --mixin "$rigTmp/md/beta.md" "Section B"
 rigAssert "the first heading is Contents, at the prefix level" "$( rigHeads m5 | LC_ALL=C cut -d'|' -f1 )" "# Contents"
 rigAssert "it lists the captions in order, nested by depth, none past the limit" \
-	"$( awk '
-		/^#+ / { headingCount++ ; if ( headingCount == 2 ) exit ; next ; }
-		headingCount == 1 && /^[ \t]*[-*+] / {
-			indentWidth = match( $0, /[^ \t]/ ) - 1 ; captionText = $0 ; sub( /^[ \t]*[-*+] +/, "", captionText ) ; gsub( /[][]/, "", captionText ) ; sub( /\(.*$/, "", captionText )
-			itemCount++ ; indentMap[ itemCount ] = indentWidth ; captionMap[ itemCount ] = captionText ; widthSet[ indentWidth ] = 1
-		}
-		END {
-			for ( widthKey in widthSet ) { rankCount = 0 ; for ( otherWidth in widthSet ) if ( otherWidth + 0 < widthKey + 0 ) rankCount++ ; depthMap[ widthKey ] = rankCount ; }
-			for ( itemPos = 1 ; itemPos <= itemCount ; itemPos++ ) printf "%d:%s|", depthMap[ indentMap[ itemPos ] ], captionMap[ itemPos ]
-		}' "$rigTmp/m5.out" )" \
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsMergeMdContentsDepths.awk" "$rigTmp/m5.out" )" \
 	"0:Section A|1:Alpha one|2:Alpha two|0:Section B|1:Beta top|2:Beta under|"
 
 echo "-- 6. --section-exclude and --section-include --"

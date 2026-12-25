@@ -141,16 +141,7 @@ AgentsToolsPublicKeysTrusted(){
 	local trustedFile
 	trustedFile="${HOME%/}/.ssh/authorized_keys"
 	[ -f "$trustedFile" ] && [ -r "$trustedFile" ] || return 1
-	LC_ALL=C awk '
-		/^[ \t]*(#|$)/ { next ; }
-		{
-			for ( keyAt = 1 ; keyAt < NF ; keyAt++ ) { if ( $keyAt ~ /^(ssh-|ecdsa-|sk-)/ ) { break ; } ; }
-			if ( keyAt >= NF || $keyAt !~ /^(ssh-|ecdsa-|sk-)/ || $(keyAt + 1) !~ /^[A-Za-z0-9+\/=]+$/ ) { next ; }
-			commentText = "" ;
-			for ( restAt = keyAt + 2 ; restAt <= NF ; restAt++ ) { commentText = commentText ( commentText == "" ? "" : " " ) $restAt ; }
-			printf "%d|%s|%s|%s\n", ++keyTotal, $keyAt, $(keyAt + 1), commentText ;
-		}
-	' "$trustedFile"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsPublicKeysTrusted.awk" "$trustedFile"
 }
 
 ## The `key` row of one trusted key, as the row of an own key has it: always `present`, the line as it stands in the file (type, key, comment).
@@ -289,8 +280,8 @@ AgentsToolsPublicKeysDone(){ ## what happened, key, private file
 ## the input is not exactly one such line: a key type, then the key in the letters of base64, then anything, with no
 ## control character and no second line.
 AgentsToolsPublicKeysTrustedLine(){
-	keysLine="" ; keysType="" ; keysText="" ; keysComment=""
 	local trustAll
+	keysLine="" ; keysType="" ; keysText="" ; keysComment=""
 	## Read from the standard input with the shell itself: no unbounded reader is used here, and
 	## the include opens no file of its own for it.
 	trustAll="$( < /dev/stdin )" || return 1

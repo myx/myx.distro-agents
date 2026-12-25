@@ -14,7 +14,6 @@ rigTmp="$( rigTempDir AgentsManagerScreenPlanningProgressRowsLiveCheck )" || exi
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 export TZ=UTC
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.live-rig.include.sh" || exit 1
 rigLiveSetup
 rigOwnerWs="$rigWs" rigOwnerData="$rigStore" rigOwnerHome="$rigHome" rigOwnerOrigin="$MDLT_ORIGIN"
@@ -209,7 +208,7 @@ rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line
 	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/screen-rows.out" | sed -n 1p
 }
 rigSorted(){ ## words -- the words one to a line, sorted, one line
-	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C awk '{ if ( $0 != "" ) { printf "%s%s", sepText, $0 ; sepText = " " ; } ; }'
+	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C grep -v '^$' | paste -s -d ' ' -
 }
 
 rigAssert "Planning documents stands beside Epics and sprints under Planning and Progress" \

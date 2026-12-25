@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+##
+## AgentsRigPortalApi.py -- the API of the rig portal, and nothing of what carries it. A carrier makes an ApiPeer for each client, gives every text it receives to PortalApi.handleText, and sends what the peer gives it.
+## A frame, both ways, is one JSON object: {"sequence": n, "command": "...", "arguments": {...}}. A reply has the sequence of its request, a notification has 0, and a failure is `notify-error` with `message` and `detail`.
+## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
+##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": []}
+##   the tool program      `<program> <command>`, with {"person", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`
+##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", ...}
+## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
+##
+
+import hashlib
+import json
+import os
+import secrets
+import subprocess
+import sys
+import threading
+import time
+
+TIER_RANKS = {"-": -1, "tier-moot": 0, "tier-contact": 1, "tier-client": 2, "tier-admin": 3, "tier-owner": 4}
+MODEL_LISTS = ("groups", "members", "links", "status", "inbox")
+SESSION_SECONDS = 7 * 24 * 3600
+READ_SECONDS = 3
+CHECK_SECONDS = 60
+SIGN_IN_TRIES = 20
+
+
+class ApiRefusal(Exception):
+    pass
+
+
+class ApiFault(ApiRefusal):
+    ## a program that broke or did not answer: it refused nobody
+    pass
+
+
+def runProgram(programWords, inputData, limitSeconds):
+    try:
+        runResult = subprocess.run(["bash"] + programWords, input=json.dumps(inputData), capture_output=True, text=True, timeout=limitSeconds)
+    except subprocess.TimeoutExpired:
+        raise ApiFault("no answer in %d seconds" % limitSeconds)
+    if runResult.returncode == 1:
+        raise ApiRefusal((runResult.stderr.strip() or "refused").splitlines()[-1])
+    if runResult.returncode != 0:
+        sys.stderr.write("rig portal: %s: exit %d: %s\n" % (programWords[0], runResult.returncode, runResult.stderr.strip()))
+        raise ApiFault("the rig could not answer")
+    if not runResult.stdout.strip():
+        return {}
+    try:
+        answerData = json.loads(runResult.stdout)
+    except ValueError:
+        answerData = None
+    if not isinstance(answerData, dict):
+        raise ApiFault("the answer of the rig is no JSON object")
+    return answerData
+
+
+def readCommandRows(listPath):
+    commandRows = {}
+    with open(listPath, encoding="utf-8") as listFile:
+        for listLine in listFile:
+            if listLine.strip() and not listLine.startswith("#"):
+                commandName, commandKind, minimumTier = listLine.rstrip("\n").split("\t")
+                if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS:
+                    raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
+                commandRows[commandName] = (commandKind, minimumTier)
+    return commandRows
+
+
+def hashToken(sessionToken):
+    ## the store keeps the hash alone, so its file opens no session
+    return hashlib.sha256(sessionToken.encode("utf-8", "replace")).hexdigest()
+
+
+class ApiPeer:
+    ## sendText takes one frame as text and never blocks: a slow client is its carrier’s matter. keptToken is the session token the carrier holds for the client, used by a restore that names none
+    def __init__(self, sendText, keptToken=""):
+        self.sendText = sendText
+        self.keptToken = keptToken
+        self.peerId = secrets.token_hex(16)
+        self.sessionHash = None
+        self.personData = None
+        self.sentModel = None
+        self.signInCount = 0
+        self.peerLock = threading.RLock()
+
+    def sendFrame(self, commandName, argumentData, sequenceNumber=0):
+        self.sendText(json.dumps({"sequence": sequenceNumber, "command": commandName, "arguments": argumentData}, separators=(",", ":")))
+
+
+class PortalApi:
+    def __init__(self, listPath, stateRoot, modelProgram, toolProgram, signInPrograms):
+        self.commandRows = readCommandRows(listPath)
+        self.sessionFile = os.path.join(stateRoot, "sessions.json")
+        self.modelProgram = modelProgram
+        self.toolProgram = toolProgram
+        self.signInPrograms = signInPrograms
+        self.apiLock = threading.RLock()
+        self.readLock = threading.Lock()
+        self.peerSet = set()
+        self.modelData = {listName: [] for listName in MODEL_LISTS}
+        self.modelMoment = 0
+        self.modelFault = ""
+        self.wakeEvent = threading.Event()
+        os.makedirs(stateRoot, mode=0o700, exist_ok=True)
+        self.sessionMap = {}
+        if os.path.exists(self.sessionFile):
+            with open(self.sessionFile, encoding="utf-8") as sessionStream:
+                self.sessionMap = json.load(sessionStream)
+        threading.Thread(target=self.watchLoop, daemon=True).start()
+
+    ## the sessions
+
+    def writeSessions(self):
+        nowSeconds = time.time()
+        self.sessionMap = {sessionHash: sessionData for sessionHash, sessionData in self.sessionMap.items() if sessionData["expires"] > nowSeconds}
+        with open(os.open(self.sessionFile + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as sessionStream:
+            json.dump(self.sessionMap, sessionStream)
+        os.replace(self.sessionFile + ".new", self.sessionFile)
+
+    def endSession(self, sessionHash, reasonText):
+        ## every peer of the session is told, with a notification
+        with self.apiLock:
+            if self.sessionMap.pop(sessionHash, None) is not None:
+                self.writeSessions()
+            endedPeers = [apiPeer for apiPeer in self.peerSet if apiPeer.sessionHash == sessionHash]
+            self.peerSet.difference_update(endedPeers)
+        for apiPeer in endedPeers:
+            with apiPeer.peerLock:
+                apiPeer.sessionHash = apiPeer.personData = apiPeer.sentModel = None
+                self.expectAccount(apiPeer, reasonText)
+
+    def expectAccount(self, apiPeer, reasonText, sequenceNumber=0):
+        apiPeer.sendFrame("account-expected", {"code": 401, "message": reasonText, "providers": sorted(self.signInPrograms)}, sequenceNumber)
+
+    def checkPerson(self, sessionHash):
+        ## the person of a session as the rig knows them now: a key or a contact that was revoked raises ApiRefusal
+        with self.apiLock:
+            sessionData = self.sessionMap.get(sessionHash)
+        if sessionData is None or sessionData["expires"] <= time.time() or sessionData["provider"] not in self.signInPrograms:
+            raise ApiRefusal("the session has ended")
+        personData = runProgram([self.signInPrograms[sessionData["provider"]], "check", "-", sessionData["provider"]], sessionData["person"], 20)
+        if personData.get("account") != sessionData["person"]["account"] or TIER_RANKS.get(personData.get("tier"), -1) < 0:
+            raise ApiRefusal("the person is not known")
+        sessionData["person"] = personData
+        return personData
+
+    def startSession(self, apiPeer, sessionToken, personData, sequenceNumber):
+        if time.time() - self.modelMoment > 2 * READ_SECONDS:
+            self.readModel()
+        with apiPeer.peerLock:
+            with self.apiLock:
+                sessionData = self.sessionMap.get(hashToken(sessionToken))
+                if sessionData is None:
+                    raise ApiRefusal("the session has ended")
+                sessionData["expires"] = time.time() + SESSION_SECONDS
+                self.writeSessions()
+                self.peerSet.add(apiPeer)
+            apiPeer.sessionHash = hashToken(sessionToken)
+            apiPeer.personData = personData
+            apiPeer.sentModel = self.visibleModel(personData)
+            apiPeer.sendFrame("session-data", dict(apiPeer.sentModel, session=sessionToken, expire=int(sessionData["expires"]), user=self.userData(personData)), sequenceNumber)
+            if self.modelFault:
+                apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault})
+
+    def userData(self, personData):
+        return {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"]}
+
+    ## the model: one reader for all the peers, and to each peer only what it may see and what changed
+
+    def readModel(self):
+        with self.readLock:
+            startMoment = time.time()
+            try:
+                answerData = runProgram([self.modelProgram], {}, 60)
+                newModel = {listName: answerData.get(listName, []) for listName in MODEL_LISTS}
+                for listName, listRows in newModel.items():
+                    if not isinstance(listRows, list) or not all(isinstance(rowData, dict) for rowData in listRows):
+                        raise ApiFault("`%s` is no list of objects" % listName)
+                self.modelData = newModel
+                self.modelFault = ""
+            except ApiRefusal as refusalError:
+                ## the last good model stays, and the peers are told that it is old
+                self.modelFault = str(refusalError)
+            self.modelMoment = startMoment
+
+    def visibleModel(self, personData):
+        modelData = self.modelData
+        if personData["tier"] == "tier-owner":
+            groupIds = {groupData.get("id") for groupData in modelData["groups"]}
+        else:
+            groupIds = {memberData.get("group") for memberData in modelData["members"] if memberData.get("account") == personData["account"]}
+        linkRows = [linkData for linkData in modelData["links"] if linkData.get("group") in groupIds]
+        deviceIds = {linkData.get("device") for linkData in linkRows}
+        return {
+            "groups": [groupData for groupData in modelData["groups"] if groupData.get("id") in groupIds],
+            "members": [memberData for memberData in modelData["members"] if memberData.get("group") in groupIds],
+            "links": linkRows,
+            "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds],
+            "inbox": [actionData for actionData in modelData["inbox"] if actionData.get("account") == personData["account"]],
+        }
+
+    def sendChanges(self, apiPeer):
+        with apiPeer.peerLock:
+            if apiPeer.personData is None:
+                return
+            oldModel, newModel = apiPeer.sentModel, self.visibleModel(apiPeer.personData)
+            apiPeer.sentModel = newModel
+            if oldModel["groups"] != newModel["groups"]:
+                apiPeer.sendFrame("notify-groups", {"groups": newModel["groups"]})
+            for listName, rowName, keyName in (("members", "member", "account"), ("links", "link", "device")):
+                oldRows = {(rowData.get("group"), rowData.get(keyName)): rowData for rowData in oldModel[listName]}
+                newRows = {(rowData.get("group"), rowData.get(keyName)): rowData for rowData in newModel[listName]}
+                for rowKey, rowData in oldRows.items():
+                    if rowKey not in newRows:
+                        apiPeer.sendFrame("notify-%s-del" % rowName, {rowName: rowData})
+                for rowKey, rowData in newRows.items():
+                    if oldRows.get(rowKey) != rowData:
+                        apiPeer.sendFrame("notify-%s-add" % rowName, {rowName: rowData})
+            oldStatus = {statusData.get("device"): statusData for statusData in oldModel["status"]}
+            for statusData in newModel["status"]:
+                if oldStatus.get(statusData.get("device")) != statusData:
+                    apiPeer.sendFrame("notify-status", statusData)
+            if oldModel["inbox"] != newModel["inbox"]:
+                apiPeer.sendFrame("notify-inbox", {"inbox": newModel["inbox"]})
+
+    def watchLoop(self):
+        checkMoment = time.time()
+        while True:
+            self.wakeEvent.wait(READ_SECONDS)
+            self.wakeEvent.clear()
+            try:
+                with self.apiLock:
+                    peerList = list(self.peerSet)
+                if not peerList:
+                    continue
+                if time.time() - checkMoment >= CHECK_SECONDS:
+                    checkMoment = time.time()
+                    self.checkSessions(peerList)
+                oldFault = self.modelFault
+                self.readModel()
+                for apiPeer in peerList:
+                    self.sendChanges(apiPeer)
+                    if self.modelFault != oldFault:
+                        apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault or "read again"})
+            except Exception as loopError:
+                ## one bad row must not end the updates of everyone
+                sys.stderr.write("rig portal: a round of updates failed: %r\n" % loopError)
+
+    def checkSessions(self, peerList):
+        for sessionHash in {apiPeer.sessionHash for apiPeer in peerList} - {None}:
+            try:
+                personData = self.checkPerson(sessionHash)
+            except ApiFault:
+                continue
+            except ApiRefusal as refusalError:
+                self.endSession(sessionHash, str(refusalError))
+                continue
+            for apiPeer in peerList:
+                with apiPeer.peerLock:
+                    if apiPeer.sessionHash == sessionHash and apiPeer.personData != personData:
+                        apiPeer.personData = personData
+                        apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
+
+    ## the commands
+
+    def handleText(self, apiPeer, frameText):
+        sequenceNumber, commandName = 0, ""
+        try:
+            try:
+                frameData = json.loads(frameText)
+            except ValueError:
+                raise ApiRefusal("the frame is no JSON")
+            if not isinstance(frameData, dict) or type(frameData.get("sequence")) is not int or not isinstance(frameData.get("command"), str) or not isinstance(frameData.get("arguments", {}), dict):
+                raise ApiRefusal("a frame is an object with a whole number `sequence`, a text `command` and an object `arguments`")
+            sequenceNumber, commandName, argumentData = frameData["sequence"], frameData["command"], frameData.get("arguments", {})
+            actionName = argumentData.get("action")
+            commandRow = self.commandRows.get("%s:%s" % (commandName, actionName) if isinstance(actionName, str) else commandName)
+            if commandRow is None:
+                raise ApiRefusal("the command is not served")
+            commandKind, minimumTier = commandRow
+            with apiPeer.peerLock:
+                personData, sentModel = apiPeer.personData, apiPeer.sentModel
+            if minimumTier != "-":
+                if personData is None:
+                    self.expectAccount(apiPeer, "sign in", sequenceNumber)
+                    return
+                if TIER_RANKS[personData["tier"]] < TIER_RANKS[minimumTier]:
+                    raise ApiRefusal("this needs %s" % minimumTier)
+            if commandKind == "tool":
+                ## a group or a device the person cannot see is answered as one that does not exist
+                for argumentName, listName, keyName in (("group", "groups", "id"), ("device", "links", "device")):
+                    argumentValue = argumentData.get(argumentName)
+                    if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
+                        raise ApiRefusal("no such %s" % argumentName)
+                argumentData.pop("session", None)
+                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "arguments": argumentData}), daemon=True).start()
+            elif commandName == "restore-session":
+                sessionToken = argumentData.get("session") or apiPeer.keptToken
+                if not isinstance(sessionToken, str) or not sessionToken:
+                    self.expectAccount(apiPeer, "sign in", sequenceNumber)
+                    return
+                try:
+                    personData = self.checkPerson(hashToken(sessionToken))
+                except ApiFault:
+                    raise
+                except ApiRefusal as refusalError:
+                    self.endSession(hashToken(sessionToken), str(refusalError))
+                    self.expectAccount(apiPeer, str(refusalError), sequenceNumber)
+                    return
+                self.startSession(apiPeer, sessionToken, personData, sequenceNumber)
+            elif commandName == "invalidate-session":
+                with apiPeer.peerLock:
+                    endedHash = apiPeer.sessionHash
+                    apiPeer.sessionHash = apiPeer.personData = apiPeer.sentModel = None
+                self.dropPeer(apiPeer)
+                self.expectAccount(apiPeer, "signed out", sequenceNumber)
+                self.endSession(endedHash, "signed out")
+            else:
+                self.signIn(apiPeer, commandName, argumentData, sequenceNumber)
+        except ApiRefusal as refusalError:
+            apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
+
+    def signIn(self, apiPeer, commandName, argumentData, sequenceNumber):
+        providerName = argumentData.get("provider")
+        if not isinstance(providerName, str) or providerName not in self.signInPrograms:
+            raise ApiRefusal("no such way to sign in")
+        apiPeer.signInCount += 1
+        if apiPeer.signInCount > SIGN_IN_TRIES:
+            raise ApiRefusal("too many tries on this connection")
+        try:
+            answerData = runProgram([self.signInPrograms[providerName], commandName.rpartition("-")[2], apiPeer.peerId, providerName], argumentData, 20)
+        except ApiFault:
+            raise
+        except ApiRefusal as refusalError:
+            ## a stranger learns no reason; the log of the rig has it
+            sys.stderr.write("rig portal: %s by %s refused: %s\n" % (commandName, providerName, refusalError))
+            raise ApiRefusal("refused")
+        if commandName == "sign-in-challenge":
+            apiPeer.sendFrame("sign-in-challenge", dict(answerData, provider=providerName), sequenceNumber)
+            return
+        if not answerData.get("account") or TIER_RANKS.get(answerData.get("tier"), -1) < 0:
+            raise ApiRefusal("refused")
+        sessionToken = secrets.token_urlsafe(32)
+        with self.apiLock:
+            self.sessionMap[hashToken(sessionToken)] = {"provider": providerName, "person": answerData, "expires": time.time() + SESSION_SECONDS}
+        self.startSession(apiPeer, sessionToken, answerData, sequenceNumber)
+
+    def runTool(self, apiPeer, sequenceNumber, commandName, inputData):
+        try:
+            answerData = runProgram([self.toolProgram, commandName], inputData, 120) or {"command": "command-done", "arguments": {"command": commandName}}
+            if not isinstance(answerData.get("command"), str) or not isinstance(answerData.get("arguments"), dict):
+                raise ApiFault("the answer of the rig is no frame")
+            apiPeer.sendFrame(answerData["command"], answerData["arguments"], sequenceNumber)
+        except ApiRefusal as refusalError:
+            apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
+        self.wakeEvent.set()
+
+    def dropPeer(self, apiPeer):
+        with self.apiLock:
+            self.peerSet.discard(apiPeer)

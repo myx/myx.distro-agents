@@ -53,7 +53,7 @@ AgentsToolsKnowledgeStoreInstall(){ ## the arguments after the operation word
 case "$1" in
 	--install-knowledge-store)
 		shift
-		knowledgeStoreRc=0
+		local knowledgeStoreRc=0
 		( set +e ; AgentsToolsKnowledgeStoreInstall "$@" ) || knowledgeStoreRc=$?
 		[ "$knowledgeStoreRc" = 0 ] || { set +e ; return "$knowledgeStoreRc" ; }
 		return 0

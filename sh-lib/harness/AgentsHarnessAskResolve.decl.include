@@ -100,7 +100,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag (unused), wai
 	fi
 	type AgentsHarnessAskPending > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.decl.include"
 	## A typed kind's verdict, and a plain question's with an answer form (select), is read and applied by the escalation operation, the one place that does it.
-	local askVerdict="" askReadLines="" askReason="" askForm="" askRecord=""
+	local askVerdict="" askReadLines="" askReason="" askForm="" askRecord="" askToldRecord=""
 	## An ask that offers answers of its own takes only one of them, whatever its `select` field says (AgentsTools.PendingReplyOptionAsk.decl.include); a closed record is read where it lies.
 	if [ "$toolKind" = "question" ] ; then
 		type AgentsToolsPendingReplyOptionAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.decl.include"
@@ -195,6 +195,9 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag (unused), wai
 	if [ -n "$askPendingId" ] && [ "$( AgentsHarnessAskResolvecordField "$askPendingId" status )" != "reply-pending" ] ; then
 		if [ "$( AgentsHarnessAskResolvecordField "$askPendingId" status )" = "reply-received" ] && [ -n "$( AgentsHarnessAskResolvecordField "$askPendingId" follow-floor )" ] ; then
 			AgentsHarnessAskResolveWaitItem add "$askPendingId" || :
+			## The answer is told to its asker here, so a later Wait does not announce it as closed again (AgentsToolsMemberWaitAsk).
+			type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+			! AgentsToolsPendingPathsRecordPathInto askToldRecord "$askPendingId" || : > "${askToldRecord%.md}.answer-told" 2> /dev/null || :
 			printf 'Pending reply %s stays in your Wait set, and its thread stays watched: a later message there arrives on Wait as ASK-RESULT: CLARIFIED, kept with the answer.\n' "$askPendingId"
 		else
 			AgentsHarnessAskResolveWaitItem drop "$askPendingId" || :

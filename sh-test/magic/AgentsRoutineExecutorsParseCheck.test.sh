@@ -59,7 +59,7 @@ rigParseSet(){ ## executors value
 }
 ## The two readings the tree made before the parse, for the regression table.
 rigOldValidatorSet(){ ## executors value
-	printf '%s\n' "$1" | LC_ALL=C awk '{ partCount = split( $0, partList, /[, \t]+/ ) ; for ( partIdx = 1 ; partIdx <= partCount ; partIdx++ ) if ( partList[partIdx] != "" ) print partList[partIdx] ; }' | LC_ALL=C sort
+	printf '%s\n' "$1" | LC_ALL=C tr ', \t' '\n\n\n' | LC_ALL=C grep -v '^$' | LC_ALL=C sort
 }
 rigOldSpawnerSet(){ ## executors value
 	printf '%s\n' "$1" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | LC_ALL=C grep -v '^$' | LC_ALL=C sort
@@ -83,13 +83,7 @@ rigValidateRows(){ ## routine file
 ## How many times a split of the executors value appears in one function's own body, and whether the function calls
 ## the parse: `<splits>:<parse-calls>`.
 rigFunctionProbe(){ ## file, function name, the split's own text
-	awk -v funcName="$2" -v splitText="$3" '
-		index( $0, funcName "(){" ) == 1 { inBody = 1 ; next ; }
-		inBody && $0 == "}" { inBody = 0 ; next ; }
-		!inBody { next ; }
-		{ if ( index( $0, splitText ) > 0 ) splitCount++ ; if ( index( $0, "AgentsToolsRoutineExecutorsParse " ) > 0 && index( $0, "type AgentsToolsRoutineExecutorsParse " ) == 0 ) callCount++ ; }
-		END { printf "%d:%d", splitCount, callCount ; }
-	' "$1"
+	awk -v funcName="$2" -v splitText="$3" -f "$rigPackage/sh-test/magic/AgentsFunctionBodyProbe.awk" "$1"
 }
 ## A routine complete by the contract, its executors as given, on line 3.
 rigRoutine(){ ## name, executors value
@@ -127,14 +121,7 @@ rigAssert "--spawn-session holds no split of that line of its own" \
 rigAssert "the executors roster splits nothing itself, and calls the parse" \
 	"$( rigFunctionProbe "$rigPackage/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" AgentsToolsSpawnRoutineExecutorsRoster "IFS=','" )" "0:1"
 rigAssert "the validator's executors loop splits nothing itself, and calls the parse" \
-	"$( awk '
-		/for routineKeyName in executors invitees maintainers/ { inLoop = 1 ; }
-		inLoop { print ; }
-		inLoop && $0 == "\tdone" { inLoop = 0 ; }
-	' "$rigPackage/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include" | LC_ALL=C awk '
-		{ if ( index( $0, "routineLine//,/ }" ) > 0 ) splitCount++ ; if ( index( $0, "AgentsToolsRoutineExecutorsParse members " ) > 0 ) callCount++ ; }
-		END { printf "%d:%d", splitCount, callCount ; }
-	' )" "0:1"
+	"$( LC_ALL=C awk -f "$rigPackage/sh-test/magic/AgentsExecutorsLoopProbe.awk" "$rigPackage/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include" )" "0:1"
 
 echo "-- 5. a space-separated value --"
 rigAssert "the names parse names both"                          "$( rigParseSet 'magic-tester magic-librarian' )" "magic-librarian

@@ -14,12 +14,11 @@ rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
 rigLib="$rigPackage/sh-lib"
 rigShared="$rigLib/core/AgentsFrontmatterHeaderValues.awk"
 rigSession="$rigLib/session/AgentsTools.SessionStore.decl.include"
-rigItem="$rigLib/board/AgentsTools.ItemDecisions.decl.include"
-rigStatesFile="$rigLib/board/AgentsTools.BoardStates.decl.include"
+rigItem="$rigLib/board/AgentsTools.BoardStates.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigOne in "$rigSession" "$rigItem" "$rigStatesFile" ; do
+for rigOne in "$rigSession" "$rigItem" ; do
 	[ -f "$rigOne" ] || rigRefuse "not in this package: $rigOne"
 done
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -58,11 +57,11 @@ rigAssert "the run-record reader names it, in one call" \
 rigAssert "the board item reader names it, in one call" \
 	"$( grep -c 'awk -v fmKeys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigItem" || : )" 1
 rigAssert "the run-record reader carries no copy of the program" \
-	"$( grep -c 'index( \$0, k\[i\]' "$rigSession" || : )" 0
+	"$( grep -c 'index( \$0, fmKey\[fmAt\]' "$rigSession" || : )" 0
 rigAssert "the board item reader carries no copy either" \
-	"$( grep -c 'index( \$0, k\[i\]' "$rigItem" || : )" 0
+	"$( grep -c 'index( \$0, fmKey\[fmAt\]' "$rigItem" || : )" 0
 rigAssert "the one program's body stands once in the package" \
-	"$( cat "$rigSession" "$rigItem" "$rigShared" 2> /dev/null | grep -c 'index( \$0, k\[i\]' || : )" 1
+	"$( cat "$rigSession" "$rigItem" "$rigShared" 2> /dev/null | grep -c 'index( \$0, fmKey\[fmAt\]' || : )" 1
 
 echo "-- 2. both readers answer the same values for the same keys --"
 printf -- '---\nspawn-id: rig-run-1\nmember: rig-fixture\nstatus: spawn-started\nsession-comment: a run of this rig\n---\nmark: this body line is no header\n' | rigOwnerSpawnPut rig-run-1 \
@@ -75,7 +74,7 @@ rigRunOut="$( rigRead '
 	printf "%s|%s|%s" "$readMember" "$readAbsent" "$readMark"
 ' )" || rigRefuse "the run-record reader did not answer"
 rigItemOut="$( rigRead '
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include" || exit 1
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 1
 	AgentsToolsBoardStatesItemHeadersInto note-20261117T0000Z-rig.md readState readMark=mark readType=type readAbsent=nosuchkey || exit 1
 	printf "%s|%s|%s|%s" "$readState" "$readMark" "$readType" "$readAbsent"
 ' )" || rigRefuse "the board item reader did not answer"
@@ -94,7 +93,7 @@ for rigState in $rigAllStates ; do
 	printf -- '---\ntype: note\n---\nrig body\n' | rigStoreItem "$rigData" board "$rigState" "note-20261117T0000Z-$rigState.md" \
 		|| rigRefuse "the owner did not write the item of $rigState"
 	rigFound="$rigFound$( rigRead '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 1
 		AgentsToolsBoardStatesItemInto readPath "'"note-20261117T0000Z-$rigState.md"'" || exit 1
 		printf "%s" "${readPath%/*}"
 	' | sed 's|^.*/board/||' ) "
@@ -110,7 +109,7 @@ for rigState in backlog running ; do
 done
 rigAssert "a name a live state and the backlog both hold answers the live one" \
 	"$( rigRead '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 1
 		AgentsToolsBoardStatesItemInto readPath note-20261117T0000Z-two-states.md || exit 1
 		printf "%s" "${readPath%/*}"
 	' | sed 's|^.*/board/||' )" "running"
@@ -126,7 +125,6 @@ rigAssert "a state appended to the one list is made and found with no further co
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || exit 1
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include" || exit 1
 		printf -- "---\ntype: note\n---\nrig body\n" | AgentsToolsInternOpItemUpsert rig-fixture --from-board rig-new-state note-20261117T0000Z-appended.md --upsert-from-stdin --context rig || exit 1
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include" || exit 1
 		AgentsToolsBoardStatesItemInto readPath note-20261117T0000Z-appended.md || exit 1
 		printf "%s" "${readPath%/*}"
 	' | sed 's|^.*/board/||' )" "rig-new-state"

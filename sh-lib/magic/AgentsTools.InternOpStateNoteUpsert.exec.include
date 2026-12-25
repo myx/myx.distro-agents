@@ -2,11 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpStateNoteUpsert.exec.include -- the operation `--intern-op-state-note-upsert`, sourced by AgentsTools.MagicCoordinatorState.exec.include with the operation's arguments.
-	type AgentsToolsCoordinatorReads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorReads.decl.include"
-	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include"
-	type AgentsToolsInternOpItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
 
-		local callingMember="$2"
+		local callingMember="$2" target="" content bodyMode="" bodyModeCount=0 lockFields callerFields callerBody stampLines="" carriedTestSent
 
 		shift 2 || :
 		if [ -z "$callingMember" ] ; then
@@ -23,7 +20,6 @@
 			set +e ; return 1
 		}
 		type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-		local target=""
 		target="$( AgentsToolsInboxPlaceNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
 		mkdir -p "${target%/*}" || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: can't create inbox directory: ${target%/*}" >&2
@@ -37,7 +33,6 @@
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: $target does not exist -- acquire the lock first (--state-note-lock-acquire)" >&2
 			set +e ; return 1
 		fi
-		local content contentFromFile="false" bodyMode="" bodyModeCount=0
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-file)
@@ -46,7 +41,6 @@
 						set +e ; return 1
 					fi
 					content="$( < "$2" )"
-					contentFromFile="true"
 					bodyMode="file"
 					bodyModeCount=$(( bodyModeCount + 1 ))
 					shift 2
@@ -67,12 +61,9 @@
 			set +e ; return 1
 		fi
 		if [ "$bodyMode" = "patch" ] ; then
-			local patchJson existingContent
-			patchJson="$( cat )"
-			if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
-			content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
+			content="$( printf '%s%s' "$( cat )" "$( < "$target" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
 		else
-			[ "$contentFromFile" = "true" ] || content="$( cat )"
+			[ "$bodyMode" = "file" ] || content="$( cat )"
 			## Reported, never refused, and this one is not a tier choice. This
 			## note's own active-project field runs well past the word cap, and it
 			## is rewritten at every state write, so no count of it stays true.
@@ -108,14 +99,7 @@
 		## unioned alongside them. A duplicate key also breaks every reader
 		## here that takes the first match and stops (see session-id's own
 		## awk above), so the stale copy would silently win forever.
-		local lockFields callerFields callerBody
-		lockFields="$( awk '
-			NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
-			inFM {
-				if ($0=="---") exit
-				if ($0 ~ /^(type|from|date|owner|state|recheck-date|session-id): /) print
-			}
-		' "$target" )"
+		lockFields="$( awk -v lockOwned=yes -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsStateNoteFrontmatterFields.awk" "$target" )"
 		if [ -z "$lockFields" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: $target has no readable frontmatter -- refusing to overwrite a document in an unexpected shape" >&2
 			set +e ; return 1
@@ -125,13 +109,8 @@
 		## Only while the note says heartbeat-running (the stored value of a held lock): a
 		## finished or foreign state is carried over untouched.
 		if printf '%s\n' "$lockFields" | grep -qx 'state: heartbeat-running' ; then
-			local refreshDate
-			refreshDate="$( AgentsToolsRecheckDate 15 )"
-			lockFields="$( printf '%s\n' "$lockFields" | awk -v recheckText="recheck-date: $refreshDate" '
-				/^recheck-date: / { print recheckText ; doneFlag = 1 ; next ; }
-				{ print ; }
-				END { if (!doneFlag) print recheckText ; }
-			' )"
+			type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include"
+			lockFields="$( printf '%s\n' "$lockFields" | awk -v recheckText="recheck-date: $( AgentsToolsRecheckDate 15 )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsStateNoteRecheckSet.awk" )"
 		fi
 		## Excludes the same lock-owned allowlist $lockFields already carries,
 		## not just "print everything" -- --edit-patch-from-stdin's own body
@@ -142,25 +121,11 @@
 		## one of them alongside $lockFields below (measured). No live caller
 		## uses --edit-patch-from-stdin on this op today, but the op accepts
 		## it, so this excludes rather than trusts the caller never to.
-		callerFields="$( printf '%s\n' "$content" | awk '
-			NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
-			inFM {
-				if ($0=="---") exit
-				if ($0 !~ /^(type|from|date|owner|state|recheck-date|session-id): /) print
-			}
-		' )"
+		callerFields="$( printf '%s\n' "$content" | awk -v lockOwned=no -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsStateNoteFrontmatterFields.awk" )"
 		## A caller supplying no frontmatter at all (just body) is a valid
 		## input -- callerFields alone empty is fine. This is NOT the same
 		## check as the "both empty" guard below.
-		callerBody="$( printf '%s\n' "$content" | awk '
-			NR==1 { if ($0=="---") { hasFm=1 ; } ; }
-			hasFm {
-				if ($0=="---") { delimCount++ ; next ; }
-				if (delimCount >= 2) print
-				next
-			}
-			{ print ; }
-		' )"
+		callerBody="$( printf '%s\n' "$content" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsStateNoteBody.awk" )"
 		## Strip callerBody's own leading blank line(s) before splicing --
 		## $mergedContent below always adds exactly one separating blank line
 		## of its own. Without this strip, feeding a full previously-read
@@ -171,10 +136,7 @@
 		## round-trip. Normalizing to zero leading blanks here, then always
 		## adding exactly one, makes the separator idempotent regardless of
 		## how many blank lines the input happened to carry.
-		callerBody="$( printf '%s\n' "$callerBody" | awk '
-			BEGIN { startedFlag = 0 ; }
-			{ if (!startedFlag && $0 == "") next ; startedFlag = 1 ; print ; }
-		' )"
+		callerBody="$( printf '%s\n' "$callerBody" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsStateNoteBodyTrim.awk" )"
 		## Defense in depth: whatever the cause (a future edge case, not only
 		## the two fixed above), extraction producing nothing at all from a
 		## non-empty $content must never fall through to a silent lock-only
@@ -186,12 +148,12 @@
 		## The date and time of the write are the tooling's to stamp; a value the caller
 		## gives wins. last-test-email-sent belongs to --send-report,
 		## so a caller that leaves it out keeps the stored one.
-		local stampLines="" carriedTestSent
 		case $'\n'"$callerFields" in *$'\n''last-iteration-date: '*) ;; *) stampLines="${stampLines}last-iteration-date: $( date +%Y-%m-%d )"$'\n' ;; esac
 		case $'\n'"$callerFields" in *$'\n''last-iteration-timestamp: '*) ;; *) stampLines="${stampLines}last-iteration-timestamp: $( date -u +%Y-%m-%dT%H:%M:%SZ )"$'\n' ;; esac
 		case $'\n'"$callerFields" in
 			*$'\n''last-test-email-sent: '*) ;;
 			*)
+				type AgentsToolsCoordinatorReads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorReads.decl.include"
 				carriedTestSent="$( AgentsToolsCoordinatorReads "$target" last-test-email-sent )"
 				[ -z "$carriedTestSent" ] || stampLines="${stampLines}last-test-email-sent: $carriedTestSent"$'\n'
 			;;
@@ -199,14 +161,13 @@
 		if [ -n "$stampLines" ] ; then
 			if [ -n "$callerFields" ] ; then callerFields="$callerFields"$'\n'"${stampLines%$'\n'}" ; else callerFields="${stampLines%$'\n'}" ; fi
 		fi
-		local mergedContent
-		printf -v mergedContent -- '---\n%s\n%s\n---\n\n%s' "$lockFields" "$callerFields" "$callerBody"
+		type AgentsToolsInternOpItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
 		## Delegates to the same git-backed, session-id-checked primitive the
 		## lock note already uses -- the target now genuinely carries a
 		## session-id (it is the same document), so the stale/stolen-lock
 		## check this primitive already does applies to this write too,
 		## which it never could when this was a separate, lock-blind file.
-		printf '%s\n' "$mergedContent" | AgentsToolsInternOpItemUpsert magic-coordinator \
+		printf -- '---\n%s\n%s\n---\n\n%s\n' "$lockFields" "$callerFields" "$callerBody" | AgentsToolsInternOpItemUpsert magic-coordinator \
 			note-20260809T155000Z-heartbeat-state-and-lock.md \
 			--upsert-from-stdin \
 			--commit-message "* main-loop, state-note, $( date -u +%Y-%m-%dT%H:%M:%SZ )" \

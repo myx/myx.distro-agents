@@ -575,8 +575,8 @@
 			*'"user":"U'*)
 				if [ -z "${MDAT_SENDER_MARKING:-}" ] ; then
 					type AgentsToolsSlackSenderMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.decl.include"
-						printf '%s\n' "$response" | MDAT_SENDER_MARKING=1 AgentsToolsSlackSenderMark
-						return 0
+					printf '%s\n' "$response" | MDAT_SENDER_MARKING=1 AgentsToolsSlackSenderMark
+					return 0
 				fi
 			;;
 		esac

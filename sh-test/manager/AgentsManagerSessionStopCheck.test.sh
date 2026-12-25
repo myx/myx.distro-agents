@@ -44,7 +44,6 @@ rigRec sess-one run-a keeper-rig spawn-started
 rigRec sess-one run-z magic-tester spawn-succeeded
 rigRec sess-two sess-two magic-coordinator spawn-started
 rigRec sess-two run-x keeper-rig spawn-started
-rigRc=0
 rigRun(){ ## tool arguments... -- rc in rigRc, stdout in out, stderr in err
 	rigRc=0
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \

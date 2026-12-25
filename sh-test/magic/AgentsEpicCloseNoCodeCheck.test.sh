@@ -31,17 +31,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## Every line of one numbered step, its continuation lines included, from the step's line up to the next step.
 rigStepLines(){ ## routine file, step number
-	LC_ALL=C awk -v wantStep="$2" '
-		/^# Steps$/ { inSteps = 1 ; next ; }
-		inSteps && /^# / { exit ; }
-		inSteps && /^[0-9]+\. / {
-			if ( takingFlag ) { exit ; }
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; next ; }
-			next
-		}
-		takingFlag { print ; }
-	' "$1"
+	LC_ALL=C awk -v wantStep="$2" -f "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/AgentsRoutineStepLines.awk" "$1"
 }
 ## How many of steps 1 to 4 carry the skip, and whether step 5 does.
 rigSkipCount(){ ## routine file

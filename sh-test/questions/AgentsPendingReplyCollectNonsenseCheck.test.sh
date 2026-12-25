@@ -32,7 +32,8 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to read under"
 
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsPendingReplyCollectNonsenseCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsPendingReplyCollectNonsenseCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
@@ -65,7 +66,7 @@ rigStart(){ ## scenario directory name
 ## An ask, the options beside it, and its thread's messages. <select> empty writes no `select`
 ## field at all, which is what a revise back to free text leaves.
 rigAsk(){ ## id, tag, select, options
-	local askFile="$rigScenarioDir/ws/.local/agents/pending/$1.md" rigOptFile=""
+	local askFile="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	{
 		printf -- '---\nstatus: reply-pending\nowner: %s\nhost: rig\n' "$rigMember"
 		printf 'communication-channel-id: slack:human-owner\nblocked-on: reply from human-owner\n'
@@ -95,60 +96,59 @@ rigRecordFile(){ ## id
 rigStatus(){ awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$1" )" ; }
 rigField(){ LC_ALL=C awk -v keyName="$2" 'index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$( rigRecordFile "$1" )" ; }
 
-rigQ1=33333333-0000-0000-0000-000000000001
+rigAskId=33333333-0000-0000-0000-000000000001
 rigOptions='Switch: turn the rig left
 Finish: run it to its end
 Other-session-owns: hand it to another session'
 
 echo "-- A. an ask with options and a form, answered by a word no option names --"
 rigStart wordNamingNoOption
-rigAsk "$rigQ1" Q1 one "$rigOptions"
+rigAsk "$rigAskId" Q1 one "$rigOptions"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"asdf","thread_ts":"1700000001.000100"}'
 rigCollect
-rigAssert "the record stays open"                        "$( rigStatus "$rigQ1" )" reply-pending
-rigAssert "and no nonsense is recorded as its answer"     "$( rigField "$rigQ1" verdict )" ""
+rigAssert "the record stays open"                        "$( rigStatus "$rigAskId" )" reply-pending
+rigAssert "and no nonsense is recorded as its answer"     "$( rigField "$rigAskId" verdict )" ""
 
 echo "-- B. the same ask answered by its own first option --"
 rigStart wordNamingItsOption
-rigAsk "$rigQ1" Q1 one "$rigOptions"
+rigAsk "$rigAskId" Q1 one "$rigOptions"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Switch","thread_ts":"1700000001.000100"}'
 rigCollect
-rigAssert "the record is answered"                        "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "with the option it names"                      "$( rigField "$rigQ1" verdict )" switch
+rigAssert "the record is answered"                        "$( rigStatus "$rigAskId" )" reply-received
+rigAssert "with the option it names"                      "$( rigField "$rigAskId" verdict )" switch
 
 echo "-- C. an ask whose options stand beside it with no answer form --"
 rigStart optionsWithoutForm
-rigAsk "$rigQ1" Q1 "" "$rigOptions"
+rigAsk "$rigAskId" Q1 "" "$rigOptions"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"asdf","thread_ts":"1700000001.000100"}'
 rigCollect
-rigAssert "a word naming none of its options is no answer" "$( rigField "$rigQ1" verdict )" ""
-rigAssert "so the record stays open"                       "$( rigStatus "$rigQ1" )" reply-pending
+rigAssert "a word naming none of its options is no answer" "$( rigField "$rigAskId" verdict )" ""
+rigAssert "so the record stays open"                       "$( rigStatus "$rigAskId" )" reply-pending
 
 echo "-- D. the same ask answered by its own first option: the control on C --"
 rigStart optionsWithoutFormItsOption
-rigAsk "$rigQ1" Q1 "" "$rigOptions"
+rigAsk "$rigAskId" Q1 "" "$rigOptions"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Switch","thread_ts":"1700000001.000100"}'
 rigCollect
-rigAssert "its option still answers"                      "$( rigField "$rigQ1" verdict )" switch
-rigAssert "and the record closes"                         "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "its option still answers"                      "$( rigField "$rigAskId" verdict )" switch
+rigAssert "and the record closes"                         "$( rigStatus "$rigAskId" )" reply-received
 
 echo "-- E. the same ask, and a reaction line naming no answer mark --"
 rigStart reactionNamingNoAnswer
-rigAsk "$rigQ1" Q1 "" "$rigOptions"
+rigAsk "$rigAskId" Q1 "" "$rigOptions"
 rigReplies ''
-printf '{"ok":true,"messages":[{"ts":"1700000001.000100","user":"URIGSELF1","text":"the question"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 printf 'reaction on the question: [reactions: eyes x1 (URIGOWNER)]\n' >> "$rigScenarioDir/replies.json"
 rigCollect
-rigAssert "a seen mark is no answer"                      "$( rigField "$rigQ1" verdict )" ""
-rigAssert "and the record stays open"                      "$( rigStatus "$rigQ1" )" reply-pending
+rigAssert "a seen mark is no answer"                      "$( rigField "$rigAskId" verdict )" ""
+rigAssert "and the record stays open"                      "$( rigStatus "$rigAskId" )" reply-pending
 
 echo "-- F. a free-text question, answered in words: the control --"
 rigStart freeTextWords
-rigAsk "$rigQ1" Q1 "" ""
+rigAsk "$rigAskId" Q1 "" ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"asdf, why not","thread_ts":"1700000001.000100"}'
 rigCollect
-rigAssert "a free-text ask takes the reply as typed"       "$( rigField "$rigQ1" verdict )" "asdf, why not"
-rigAssert "and closes as received"                         "$( rigStatus "$rigQ1" )" reply-received
+rigAssert "a free-text ask takes the reply as typed"       "$( rigField "$rigAskId" verdict )" "asdf, why not"
+rigAssert "and closes as received"                         "$( rigStatus "$rigAskId" )" reply-received
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PENDING REPLY COLLECT NONSENSE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

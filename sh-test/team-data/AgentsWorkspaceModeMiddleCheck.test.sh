@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the settings of the `rig-client` mode: a rig URL and the key of the workspace, asked by the configuration check (`--config-check`) in that mode and in no other. A client proves itself by a key
 ## pair and holds no token, so no token is asked or known. Held:
 ##   1. in `rig-client` mode with no URL set, the check fails and names the URL once, and names no token

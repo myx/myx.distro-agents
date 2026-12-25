@@ -26,7 +26,7 @@ type AgentsToolsGrantsMemberRows > /dev/null 2>&1 || rigRefuse "AgentsToolsGrant
 rigIndex="$rigTmp/grants.index"
 ## The index freshness is the generator's own question: here the rig's index is the current one.
 AgentsToolsGrantsIndexEnsure(){ agentsGrantsIndexFile="$rigIndex" ; agentsGrantsIndexText="" ; return 0 ; }
-mkdir -p "$rigTmp/bin" "$rigIndex.by-member" || rigRefuse "the rig folders could not be made"
+mkdir -p "$rigIndex.by-member" || rigRefuse "the rig folders could not be made"
 ## Two members and a row for every member, in the index's own shape: `who verb glob pattern from`.
 for rigN in $( seq 1 40 ) ; do
 	printf 'rig-alpha\tread\t/rig/a/%s/**\t/rig/a/%s/*\tstanding\n' "$rigN" "$rigN"
@@ -62,7 +62,6 @@ rigNow="$( date +%s )"
 touch -t "$( rigStamp $(( rigNow - 60 )) )" "$rigIndex"
 touch -t "$( rigStamp $(( rigNow - 30 )) )" "$rigIndex.by-member/rig-alpha"
 echo "-- 2. a fresh slice is read, never the whole index --"
-: > "$rigTmp/cat.log"
 rigGot="$( AgentsToolsGrantsMemberRows "$rigTmp" rig-alpha )"
 rigAssert "the rows are the slice's, the sentinel last, never the whole index" "$rigGot" "$rigWant"$'\n'"$rigSentinel"
 

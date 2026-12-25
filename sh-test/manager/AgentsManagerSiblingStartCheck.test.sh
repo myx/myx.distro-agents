@@ -9,9 +9,8 @@
 ## workspace is read or written. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigCoreHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-.local/sh-lib"
-rigPackages="${rigHere%/myx.distro-agents/sh-lib}"
+rigPackages="${MDLT_ORIGIN:=$MMDAPP/.local}/myx"
+rigCoreHere="$rigPackages/myx.distro-.local/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py" ] || rigRefuse "the screen is not at the origin this workspace resolves"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

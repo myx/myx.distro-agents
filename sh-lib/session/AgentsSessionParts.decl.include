@@ -24,7 +24,7 @@ AgentsSessionPartsFolderInto(){ ## variable, workspace, session
 		printf -v "$1" '%s' "${MDAT_SESSION_FOLDER%/}" ; return 0
 	fi
 	case "${2:-}" in ''|/) return 1 ;; esac
-	printf -v "$1" '%s/%s/%s' "${2%/}" "$agentsSessionPartsLeaf" "$3"
+	printf -v "$1" '%s/%s/%s' "${2%/}" ".local/agents/sessions" "$3"
 }
 
 AgentsSessionPartsPartInto(){ ## variable, workspace, session, part name

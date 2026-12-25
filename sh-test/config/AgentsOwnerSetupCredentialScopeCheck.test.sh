@@ -115,10 +115,10 @@ rigCksum(){ ## file -- its checksum, or no-file
 ## the home setup and the JSON escaper. Nothing of the machine's own myx.common is read.
 rigSerial=0
 rigMakeWs(){ ## -- sets rigWs and rigHome
+	local linkName
 	rigSerial=$(( rigSerial + 1 ))
 	rigWs="$rigTmp/ws$rigSerial" ; rigHome="$rigTmp/home$rigSerial"
 	mkdir -p "$rigWs/.local/myx" "$rigWs/.local/.agents" "$rigWs/source" "$rigHome"
-	local linkName
 	for linkName in myx.distro-agents myx.distro-system myx.distro-.local myx.distro-source ; do
 		ln -s "$rigToolOrigin/myx/$linkName" "$rigWs/.local/myx/$linkName" || rigRefuse "cannot link $linkName into the rig workspace"
 	done

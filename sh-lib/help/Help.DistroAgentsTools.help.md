@@ -7990,7 +7990,8 @@
 		--collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>] < <public key line>
 			Contacts' operation (DistroAgentsContacts.fn.sh). Registers the key a rig-client
 			workspace proves itself with, as `contacts/rig-clients/<client-id>.md`: the client id is
-			the contact's id and the slug of the workspace label. The one `ssh-ed25519` public key line
+			the contact's id and the slug of the workspace label. The one public key line, of type
+			`ssh-ed25519` or, for a passkey, `sk-ecdsa-sha2-nistp256@openssh.com`,
 			is read from the standard input, never from a word of the call. The record holds the
 			fingerprint, the key without its comment, `state: active`, the access in words and a
 			log. A contact holds any number of keys. Refused, nothing written, for a key held

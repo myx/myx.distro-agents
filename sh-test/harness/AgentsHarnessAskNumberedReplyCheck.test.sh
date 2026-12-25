@@ -127,7 +127,7 @@ rigWaitId(){ ## -> the pending id the last call left to wait on
 rigFieldOf(){ ## pending id, field -- a closed record is retained in pending/closed/, so both paths are tried
 	local fieldFile="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	if [ ! -f "$fieldFile" ] && [ -f "$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" ] ; then fieldFile="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" ; fi
-	LC_ALL=C awk -v wantField="$2" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' \
+	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" \
 		"$fieldFile" 2>/dev/null || printf 'no-record'
 }
 

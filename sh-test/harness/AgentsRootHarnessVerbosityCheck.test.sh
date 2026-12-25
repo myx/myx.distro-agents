@@ -196,8 +196,8 @@ rigServer(){ ## wire file, workspace, scenario, helper's coworking session (empt
 		bash "$rigRigTool" --intern-mcp-server --run > "$1" 2> "$1.err" || :
 }
 rigSend(){ ## json line, id -- write it to the server, wait until that request is answered
+	local rigWaitAt=0
 	printf '%s\n' "$1"
-	rigWaitAt=0
 	while ! LC_ALL=C grep -q "\"id\":$2," "$rigServerWire" 2> /dev/null && [ "$rigWaitAt" -lt 4000 ] ; do
 		sleep 0.1
 		rigWaitAt=$(( rigWaitAt + 1 ))

@@ -14,7 +14,9 @@ rigAwkFile="$rigPackage/sh-lib/harness/AgentsHarnessContextTranscript.awk"
 rigJson="$rigPackage/sh-lib/harness/AgentsHarnessJsonField.awk"
 [ -f "$rigAwkFile" ] || { echo "⛔ ERROR: no $rigAwkFile" >&2 ; exit 1 ; }
 [ -f "$rigJson" ] || { echo "⛔ ERROR: no $rigJson" >&2 ; exit 1 ; }
-rigTmp="$( mktemp -d "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp/AgentsHarnessContextGapCheck.XXXXXX" )" || exit 1
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsHarnessContextGapCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPassCount=0

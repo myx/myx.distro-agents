@@ -259,8 +259,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		return 0
 	fi
 	## a plain Wait holds the replies to the run's own posts, where the send reported where it went
-	awk '/^SENT_MESSAGE_CHANNEL=./ { hasChannel = 1 ; } /^SENT_MESSAGE_TS=./ { hasPostTs = 1 ; } /^SENT_MESSAGE_THREAD_TS=./ { hasThread = 1 ; }
-		END { exit ! ( hasChannel && hasPostTs && hasThread ) ; }' "$harnessScratch/send.out" || return 0
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSendReported.awk" "$harnessScratch/send.out" || return 0
 	printf 'NEXT: call Wait\n'
 }
 
@@ -352,7 +351,7 @@ AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call
 
 ## a served `DISMISSED [member]` dismisses that member's run here, under authority; rc 0 refused or asked, rc 1 it may go
 AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
-	local dismissBody dismissMember="" dismissRun="" dismissCandidate dismissSession
+	local dismissBody dismissMember="" dismissRun="" dismissCandidate dismissSession dismissRecord=""
 	case "$2" in *DISMISSED*) ;; *) return 1 ;; esac
 	dismissBody="$( printf '%s' "$2" | LC_ALL=C tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' )"
 	case "$dismissBody" in
@@ -366,7 +365,7 @@ AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
 	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include" || return 1
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	dismissSession="${MDAT_SESSION_ID:-}"
-	[ -n "$dismissSession" ] || { local dismissRecord="" ; AgentsToolsSessionStoreSessionRunRecordInto dismissRecord "${MDAT_SPAWN_SESSION_ID:-}" && dismissSession="$( AgentsToolsAuthority "$dismissRecord" session-id 2> /dev/null )" ; } || :
+	[ -n "$dismissSession" ] || { AgentsToolsSessionStoreSessionRunRecordInto dismissRecord "${MDAT_SPAWN_SESSION_ID:-}" && dismissSession="$( AgentsToolsAuthority "$dismissRecord" session-id 2> /dev/null )" ; } || :
 	[ -n "$dismissSession" ] || return 1
 	dismissRun="$( AgentsToolsSessionSeatHolder "$dismissSession" "$dismissMember" )" || :
 	if [ -z "$dismissRun" ] ; then

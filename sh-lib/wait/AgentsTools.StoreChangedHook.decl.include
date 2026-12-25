@@ -21,7 +21,7 @@ AgentsToolsStoreChangedHook(){ ## kind, then that kind's own arguments
 			AgentsToolsWakeMarkerPoke "${1:-}"
 		;;
 		floor)
-			type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+			type AgentsToolsMemberWaitCoreFloorAdvance > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreFloorAdvance.decl.include"
 			AgentsToolsMemberWaitCoreFloorAdvance "$1" "slack:$2:conversation" "$3"
 		;;
 		mentions)

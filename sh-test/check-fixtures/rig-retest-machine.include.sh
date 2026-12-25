@@ -3,7 +3,6 @@
 ##
 ## The rig of the checks of the testing system (AgentsTestbedCheck, AgentsRetestQueueOptionsCheck, AgentsRequestTestsCheck): a machine of its own,
 ## built under $rigTmp -- a HOME, whose .agents/magic-team/retest-queue is the machine's one queue; a workspace whose own tree (source/) is a copy of
-
 ## the tooling as it stands at the origin, with three tiny tests and the test runner in place of the package's tests, and beside it a scratch copy with
 ## two; a team data root with the inbox of magic-tester and of two members; and a skillset root with those members. Every call goes through one
 ## `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's tree, so nothing reaches outside it.

@@ -70,21 +70,7 @@ AgentsHarnessAskOptionsSplit(){ ## -- rewrites the caller's toolOptions
 	case "$toolOptions" in
 		"["*"]")
 			if [ "$( awk '$0 != "" { rowCount++ ; } END { print rowCount + 0 ; }' <<< "$toolOptions" )" = "1" ] ; then
-				toolOptions="$( printf '%s' "$toolOptions" | LC_ALL=C awk '
-					{
-						listText = $0 ; sub( /^[[:space:]]*\[[[:space:]]*/, "", listText ) ; sub( /[[:space:]]*\][[:space:]]*$/, "", listText )
-						itemCount = 0 ; inStr = 0 ; curText = ""
-						for ( charAt = 1 ; charAt <= length( listText ) ; charAt++ ) {
-							charText = substr( listText, charAt, 1 )
-							if ( inStr ) {
-								if ( charText == "\\" && charAt < length( listText ) ) { charAt++ ; escText = substr( listText, charAt, 1 ) ; curText = curText ( escText == "n" ? " " : escText ) ; }
-								else if ( charText == "\"" ) { inStr = 0 ; itemList[++itemCount] = curText ; curText = "" ; }
-								else curText = curText charText
-							} else if ( charText == "\"" ) inStr = 1
-						}
-						for ( charAt = 1 ; charAt <= itemCount ; charAt++ ) print itemList[charAt]
-					}
-				' )"
+				toolOptions="$( printf '%s' "$toolOptions" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskOptionsList.awk" )"
 			fi
 		;;
 	esac
@@ -125,7 +111,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 						printf 'ERROR: %s: select %s needs options, one per line, each starting with the word that answers it. Nothing was sent.\n' "$harnessAskName" "$toolSelect" ; return 1
 					}
 					## The verdict names an option by its first word, so two alike would make it a guess.
-					if [ -n "$( printf '%s\n' "$toolOptions" | LC_ALL=C awk '{ sub( /^- /, "" ) ; optionWord = tolower( $1 ) ; if ( optionWord != "" && seenWord[optionWord]++ ) { print optionWord ; exit ; } ; }' )" ] ; then
+					if [ -n "$( printf '%s\n' "$toolOptions" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskOptionsDuplicate.awk" )" ] ; then
 						printf 'ERROR: %s: select %s needs each option to start with a different word, and two start with the same one. Nothing was sent.\n' "$harnessAskName" "$toolSelect" ; return 1
 					fi
 				;;
@@ -150,7 +136,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 				printf 'ERROR: %s: kind decision needs options, one per line, each starting with the word that answers it. Nothing was sent.\n' "$harnessAskName" ; return 1
 			}
 			## Two options answered by the same word would make the verdict a guess.
-			if [ -n "$( printf '%s\n' "$toolOptions" | LC_ALL=C awk '{ sub( /^- /, "" ) ; optionWord = tolower( $1 ) ; if ( optionWord != "" && seenWord[optionWord]++ ) { print optionWord ; exit ; } ; }' )" ] ; then
+			if [ -n "$( printf '%s\n' "$toolOptions" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskOptionsDuplicate.awk" )" ] ; then
 				printf 'ERROR: %s: kind decision needs each option to start with a different word, and two start with the same one. Nothing was sent.\n' "$harnessAskName" ; return 1
 			fi
 			## A plain "ok" takes the recommended option, so at most one may be marked.

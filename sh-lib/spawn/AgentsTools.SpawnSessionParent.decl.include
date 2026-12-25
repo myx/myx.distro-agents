@@ -7,8 +7,8 @@
 ##
 ## rc 1, nothing changed, while a child is open or queued or the record is closed; else its status summed from theirs, stamped, and its handback posted.
 AgentsToolsSpawnSessionParentClose(){ ## parent record
-	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
 	local closeRecord="$1" closeChild closeChildRecord closeStatus closeOutcome="succeeded" closeList="" closeText closeThread closeFailed
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
 	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = spawn-started ] || return 1
@@ -27,13 +27,7 @@ AgentsToolsSpawnSessionParentClose(){ ## parent record
 		closeOutcome="failed" ; closeList="$closeList${closeList:+, }$closeFailed start-failed"
 	done
 	[ -n "$closeList" ] || { closeOutcome="failed" ; closeList="no child was started" ; }
-	closeText="$( awk -v newOutcome="$closeOutcome" -v resolvedStamp="$( date +"%Y-%m-%d %H:%M %z" )" '
-		NR == 1 { print ; next ; }
-		$0 == "---" && !isStamped { print "resolved-at: " resolvedStamp ; print ; isStamped = 1 ; next ; }
-		$0 == "status: spawn-started" { print "status: spawn-" newOutcome ; next ; }
-		{ print ; }
-	' "$closeRecord" )" && [ -n "$closeText" ] || return 1
-	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+	closeText="$( awk -v newOutcome="$closeOutcome" -v resolvedStamp="$( date +"%Y-%m-%d %H:%M %z" )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSessionParentResolve.awk" "$closeRecord" )" && [ -n "$closeText" ] || return 1
 	printf '%s\n' "$closeText" | AgentsSpawnRecordWrite "$closeRecord" || return 1
 	## this close writes the record itself, so an item naming the parent stops waiting here
 	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
@@ -41,9 +35,9 @@ AgentsToolsSpawnSessionParentClose(){ ## parent record
 	## Its handback, in the caller's thread, where the parent has one. Best-effort, never the parent's outcome.
 	closeThread="$( AgentsToolsFrontmatterKey "$closeRecord" session-thread )"
 	[ -n "$closeThread" ] || return 0
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$( AgentsToolsFrontmatterKey "$closeRecord" owner )" "$closeThread" --kind handback \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include" --intern-op-event-track-post "$( AgentsToolsFrontmatterKey "$closeRecord" owner )" "$closeThread" --kind handback \
 		--session-id "$( AgentsToolsFrontmatterKey "$closeRecord" session-id )" \
-		--field handback="agent-less parent: all spawned sessions are done ($closeOutcome): $closeList" < /dev/null 2>&1 > /dev/null 
+		--field handback="agent-less parent: all spawned sessions are done ($closeOutcome): $closeList" < /dev/null 2>&1 > /dev/null
 	return 0
 }
 
@@ -60,12 +54,12 @@ AgentsToolsSpawnSessionRecordNote(){ ## spawn record file
 		[ -n "$noteSeen" ] || break
 		noteBody="$( printf '%s' "$noteSeen" | LC_ALL=C awk -v opsFile="$noteOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" 2> /dev/null )" || :
 		[ -n "$noteBody" ] || break
-		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
 		printf '%s\n' "$noteBody" | AgentsSpawnRecordWrite "$noteFile" "" "$noteSeen" && { rm -f "$noteOps" ; return 0 ; }
 	done
 	rm -f "$noteOps"
 	return 1
 }
+
 ## The founding record of a session this call started, given the lines; a warning, never a stop, where it cannot be.
 AgentsToolsSpawnSessionNoteSession(){ ## session id, the lines (`<header><TAB><value>` a line)
 	local noteRecord
@@ -125,8 +119,8 @@ AgentsToolsSpawnDiskFreeRefused(){
 
 ## Files a turned-away spawn as an inquiry to magic-coordinator and onto its running work-duty's CheckList; rc 1 where it could not be filed.
 AgentsToolsSpawnQueue(){ ## the limit line, the routine, the members, the description, the task text
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local queueName queueFile queueBy queueDuty queueSession="" queueCount="" queueRest="" queueRuns=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	queueName="inquiry-$( date -u +%Y%m%dT%H%MZ )-queued-spawn-$$.md"
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 	queueFile="$( mktemp "$MMDAPP/.local/temp/spawn-queue.XXXXXX" )" || return 1
@@ -139,7 +133,7 @@ AgentsToolsSpawnQueue(){ ## the limit line, the routine, the members, the descri
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	queueBy="$( AgentsToolsActingMember 2> /dev/null )" || :
 	[ -n "$queueBy" ] || queueBy="magic-coordinator"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" --upsert-inbox-inquiry magic-coordinator "$queueName" --from-member "$queueBy" --from-file "$queueFile" > /dev/null || { rm -f "$queueFile" ; return 1 ; }
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" --upsert-inbox-inquiry magic-coordinator "$queueName" --from-member "$queueBy" --from-file "$queueFile" > /dev/null || { rm -f "$queueFile" ; return 1 ; }
 	rm -f "$queueFile"
 	type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 	queueDuty="$( AgentsToolsDispatcherScheduleWorkDutyRecord magic-coordinator 2> /dev/null )" || :
@@ -223,9 +217,8 @@ AgentsToolsSpawnSessionParentPost(){ ## parent record, mark, --intern-op-event-t
 
 ## rc 0: the child's run is dead and left to the parent: open, of this host, no process, no waiting question or held death, unchanged 15 minutes.
 AgentsToolsSpawnSessionParentChildDead(){ ## child record
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	type AgentsToolsRegistryPendingReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryPendingReplies.decl.include"
 	local deadId deadSession deadHost
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	deadId="${1##*/}" ; deadId="${deadId%.spawn.md}"
 	[ "$( AgentsToolsFrontmatterKey "$1" status )" = spawn-started ] || return 1
 	deadSession="$( AgentsToolsFrontmatterKey "$1" session-id )"
@@ -233,6 +226,7 @@ AgentsToolsSpawnSessionParentChildDead(){ ## child record
 	[ -z "$deadHost" ] || [ "$deadHost" = "$( hostname -s 2> /dev/null || echo unknown )" ] || return 1
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
 	! AgentsToolsSpawnRuns "$deadId" "$1" || return 1
+	type AgentsToolsRegistryPendingReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryPendingReplies.decl.include"
 	! AgentsToolsRegistryPendingReplies "$deadSession" || return 1
 	type AgentsToolsSessionControlDeath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.decl.include" || return 1
 	! AgentsToolsSessionControlDeathHeld "$deadSession" "$deadId" 2> /dev/null || return 1
@@ -244,9 +238,9 @@ AgentsToolsSpawnSessionParentChildDead(){ ## child record
 
 ## One watcher pass: close dead children, start queued ones while there is room and a caller, then close the parent; rc 0 when it ends.
 AgentsToolsSpawnSessionParentTick(){ ## parent record
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local tickRecord="$1" tickId tickChildren="" tickOpen="" tickFile tickChild tickStatus tickPending tickWorkers tickEntry tickRest
 	local tickStarted tickFailed tickRoute tickCount tickKnown tickStartPending tickStartWorkers tickOne
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	[ -f "$tickRecord" ] && [ "$( AgentsToolsFrontmatterKey "$tickRecord" status )" = spawn-started ] || return 0
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	tickId="${tickRecord##*/}" ; tickId="${tickId%.spawn.md}"
@@ -342,8 +336,9 @@ AgentsToolsSpawnSessionParentLaunch(){ ## parent session id
 	AgentsToolsSessionStoreSessionParentLogInto launchLog "$MMDAPP" "$1" || return 1
 	mkdir -p "${launchLog%/*}" 2> /dev/null || :
 	set -m
-	( trap '' HUP
-	  exec "$BASH" -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; AgentsToolsSpawnSessionParent "$1"' agent-less-parent "$1"
+	(
+		trap '' HUP
+		exec "$BASH" -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" ; AgentsToolsSpawnSessionParent "$1"' agent-less-parent "$1"
 	) < /dev/null >> "$launchLog" 2>&1 &
 	launchPid=$!
 	set +m

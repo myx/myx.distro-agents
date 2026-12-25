@@ -7,6 +7,7 @@ case "$1" in
 
 	--intern-rig-handler)
 		shift
+		local rigHandlerLine
 		[ $# -eq 4 ] || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-rig-handler: syntax is <session id> <contact id> <client id> <workspace>" >&2
 			set +e ; return 1

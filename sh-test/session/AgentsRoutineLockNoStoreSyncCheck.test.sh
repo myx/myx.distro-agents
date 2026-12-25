@@ -115,6 +115,10 @@ rigAcquire(){ ## the store, a name for this run
 			AgentsToolsConfigOption(){ printf "%s\n" "$RIG_REMOTE" ; }
 			AgentsToolsTeamDataGate(){ return 0 ; }
 			AgentsToolsTeamDataGateRefuse(){ return 0 ; }
+			## The gates of the files whose functions are stubbed here: with a gate undefined the acquire loads the real file over the stub.
+			AgentsToolsInternOpItem(){ return 0 ; }
+			AgentsToolsInboxPlace(){ return 0 ; }
+			AgentsToolsTeamDataThread(){ return 0 ; }
 			AgentsToolsInboxPlaceNotePath(){ printf "%s\n" "$RIG_ITEM_NOTE" ; }
 			AgentsToolsInboxPlaceNoteProcessed(){ return 0 ; }
 			AgentsToolsRoutineLockHolderHeaders(){ return 0 ; }

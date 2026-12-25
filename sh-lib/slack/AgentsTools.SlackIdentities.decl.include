@@ -106,7 +106,6 @@ AgentsToolsSlackIdentitiesCommsSlackMentionAccountColumns(){ ## member, user id,
 		columnsValue="$( printf '%s\n' "$columnsResp" | LC_ALL=C awk -v jsonPath="$columnsPath" -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
 		columnsLine="$columnsLine${columnsValue:--}="
 	done
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	columnsValue="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2> /dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
 	printf '%s%s\n' "$columnsLine" "${columnsValue:--}"
 }
@@ -126,7 +125,6 @@ AgentsToolsSlackIdentitiesCommsSlackMentionRowBackfill(){ ## member, user id
 ## "A member name renders as a real Slack mention".
 AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
-	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 	## A client-* member's only account is the other organisation's: on our own side it has
 	## none, and nothing is read or cached for it (AgentsToolsCommsSide).
 	AgentsToolsCommsSide "$1" || return 0
@@ -161,6 +159,7 @@ AgentsToolsSlackIdentitiesCommsSlackMentionUserId(){
 		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2> /dev/null )" || :
 		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v jsonPath=user_id -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 	elif [ "$1" = "human-owner" ] ; then
+		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 		memberId="$( AgentsToolsCommsResolveTargetAddress human-owner | sed -n 's/^CHANNEL=//p' )" || :
 		## Only a user id, U… or W…, is an account. A DM conversation id is not one, and
 		## the member degrades to plain text rather than mentioning a channel.

@@ -47,24 +47,24 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigS1=11111111-0000-4000-8000-000000000001
+rigSessionOne=11111111-0000-4000-8000-000000000001
 rigCase(){ ## name members -- a rig of its own: that many team members, and a Markdown file for the case of a left window that is no table
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
 	( cd "$MANAGER_SCREEN_RIG" || exit 1
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active > "rows"
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting >> "rows"
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active > "rows"
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting >> "rows"
 	rigRow counters 1 0 1 0 1 0.42 >> "rows"
 	{
 		rigRow member keeper-rig :triangular_ruler: Sage Bourne cronjob keeper ws-rig here active running
-		for rigN in $( seq 1 "$2" ) ; do rigRow member "member-$( printf '%02d' "$rigN" )" :ear_of_rice: Thea Vance farmhand keeper ws-far elsewhere active no-process ; done
+		for rigItemNo in $( seq 1 "$2" ) ; do rigRow member "member-$( printf '%02d' "$rigItemNo" )" :ear_of_rice: Thea Vance farmhand keeper ws-far elsewhere active no-process ; done
 	} > "rows.--manager-team-member-list"
 	rigMember="$( rigRow member keeper-rig - Rig Keeper - keeper /rig/ws here active no-process - )"
 	printf '%s\ninfo\tdescription\tA_rig_keeper\n' "$rigMember" > "rows.--manager-team-member-read --full keeper-rig"
 	{ rigRow file SKILL.md 900 yes ; } > "rows.--manager-team-member-files keeper-rig"
 	{
 		printf -- '---\nname: keeper-rig\n---\n# The rig keeper\n\n'
-		for rigN in $( seq 1 150 ) ; do printf -- '- item %d of the list\n' "$rigN" ; done
+		for rigItemNo in $( seq 1 150 ) ; do printf -- '- item %d of the list\n' "$rigItemNo" ; done
 	} > "rows.--manager-team-member-files keeper-rig SKILL.md"
 	: > "calls" ; : > "words"
 	echo rows > "mode" )

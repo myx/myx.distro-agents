@@ -34,23 +34,23 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigS1=11111111-0000-4000-8000-000000000001 ; rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
-rigS4=44444444-0000-4000-8000-000000000004 ; rigS5=55555555-0000-4000-8000-000000000005
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigSessionTwo=22222222-0000-4000-8000-000000000002 ; rigSessionThree=33333333-0000-4000-8000-000000000003
+rigSessionFour=44444444-0000-4000-8000-000000000004 ; rigSessionFive=55555555-0000-4000-8000-000000000005
 ## Five sessions, newest first: running, waiting, a finished lone run, another host's, an unclosed lone run; then counters.
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0300 - 3 running=2,finished=1 - - - '' - - - active
-	rigRow run "$rigS1" a1a1a1a1-0000-4000-8000-0000000000a1 magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
-	rigRow run "$rigS1" a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running thinking 2026-10-12_17:05_+0300 - rig-host ws-rig working
-	rigRow run "$rigS1" - keeper-myx spawn-succeeded no-spawn-id finished 2026-10-12_17:06_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
-	rigRow session "$rigS2" - waiting 2026-10-12_09:00_+0300 - 2 finished=2 - - - '' - - - active
-	rigRow run "$rigS2" b1b1b1b1-0000-4000-8000-0000000000b1 magic-librarian spawn-succeeded no-process finished 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
-	rigRow run "$rigS2" b2b2b2b2-0000-4000-8000-0000000000b2 magic-developer spawn-failed no-process finished 2026-10-12_09:10_+0300 2026-10-12_09:20_+0300 rig-host ws-rig -
-	rigRow session "$rigS3" - finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - - '' - - - closed
-	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
-	rigRow session "$rigS4" far_away unknown-foreign 2026-10-10_08:00_+0300 - 1 unknown-foreign=1 - - - '' - - - closed
-	rigRow run "$rigS4" d1d1d1d1-0000-4000-8000-0000000000d1 keeper-sou spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
-	rigRow session "$rigS5" - unclosed 2026-09-30_10:34_+0300 - 1 unclosed=1 - - - '' - - - active
-	rigRow run "$rigS5" e1e1e1e1-0000-4000-8000-0000000000e1 keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0300 - 3 running=2,finished=1 - - - '' - - - active
+	rigRow run "$rigSessionOne" a1a1a1a1-0000-4000-8000-0000000000a1 magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running thinking 2026-10-12_17:05_+0300 - rig-host ws-rig working
+	rigRow run "$rigSessionOne" - keeper-myx spawn-succeeded no-spawn-id finished 2026-10-12_17:06_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionTwo" - waiting 2026-10-12_09:00_+0300 - 2 finished=2 - - - '' - - - active
+	rigRow run "$rigSessionTwo" b1b1b1b1-0000-4000-8000-0000000000b1 magic-librarian spawn-succeeded no-process finished 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
+	rigRow run "$rigSessionTwo" b2b2b2b2-0000-4000-8000-0000000000b2 magic-developer spawn-failed no-process finished 2026-10-12_09:10_+0300 2026-10-12_09:20_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionThree" - finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - - '' - - - closed
+	rigRow run "$rigSessionThree" "$rigSessionThree" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
+	rigRow session "$rigSessionFour" far_away unknown-foreign 2026-10-10_08:00_+0300 - 1 unknown-foreign=1 - - - '' - - - closed
+	rigRow run "$rigSessionFour" d1d1d1d1-0000-4000-8000-0000000000d1 keeper-sou spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
+	rigRow session "$rigSessionFive" - unclosed 2026-09-30_10:34_+0300 - 1 unclosed=1 - - - '' - - - active
+	rigRow run "$rigSessionFive" e1e1e1e1-0000-4000-8000-0000000000e1 keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
 	rigRow counters 1 0 1 1 3 0.42
 } > "$rigTmp/five.rows"
 ## What --active gives of them: the one that runs, and the same row of counters.
@@ -178,7 +178,7 @@ get back
 keys RIGHT
 get again
 RIGSCRIPT
-rigAssert "Enter on a session shows its level, titled by the session, in the tree of Activity" "$( rigVal in.path ) [$( rigVal title )]" "magic-team/activity/active-sessions/$rigS1 [daily of Monday]"
+rigAssert "Enter on a session shows its level, titled by the session, in the tree of Activity" "$( rigVal in.path ) [$( rigVal title )]" "magic-team/activity/active-sessions/$rigSessionOne [daily of Monday]"
 rigAssert "its three agents stand under the row that goes up, each by its member" "$( rigVal in.rows ) [$( rigVal row1 )][$( rigVal row5 )]" "4 [>..][]"
 rigAssert "a live agent with its state, the word of what it is doing: waiting or thinking" "[$( rigVal row2 )][$( rigVal row3 )]" "[ magic-coordinator       waiting ►][ magic-tester           thinking ►]"
 rigAssert "one that has ended with its state alone"                  "[$( rigVal row4 )]" "[ keeper-myx               finished]"
@@ -188,7 +188,7 @@ rigAssert "the left pane shows the selected agent: state, status, process, dates
 	"a2a2a2a2-0000-4000-8000-0000000000a2 [  state      thinking][  status     spawn-started][  process    running][  started    2026-10-12 17:05 +0300 (9h ago)]"
 rigAssert "its host, its workspace and its own id; its session is the folder it stands in, and not said again" "[$( rigPane s 7 )][$( rigPane s 8 )][$( rigPane s 9 )][$( rigPane s 10 )]" \
 	"[  host       rig-host][  workspace  ws-rig][  run        a2a2a2a2-0000-4000-8000-0000000000a2][]"
-rigAssert "Backspace returns onto the session it came from"               "$( rigVal back.path ) $( rigVal back.selected )" "magic-team/activity/active-sessions $rigS1"
+rigAssert "Backspace returns onto the session it came from"               "$( rigVal back.path ) $( rigVal back.selected )" "magic-team/activity/active-sessions $rigSessionOne"
 rigAssert "Right dives nowhere: it pages down in the list"          "$( rigVal again.path )" "magic-team/activity/active-sessions"
 
 echo "-- the left pane shows the selected session, from the same rows --"
@@ -213,9 +213,9 @@ advance 0.3
 turn
 show u
 RIGSCRIPT
-rigAssert "one read gave all of it"                                  "$( rigListCalls ) $( rigVal a.selected )" "1 $rigS1"
+rigAssert "one read gave all of it"                                  "$( rigListCalls ) $( rigVal a.selected )" "1 $rigSessionOne"
 rigAssert "its name, its state, the line of its control thread, of which these rows say nothing, and when it started" "[$( rigPane s 2 )][$( rigPane s 3 )][$( rigPane s 4 )][$( rigPane s 5 )][$( rigPane s 6 )]" "[ daily of Monday [wrap]][ daily of Monday][  state    running][  control  -][  started  2026-10-12 16:57 +0300 (9h ago)]"
-rigAssert "its id last, under its agents"                            "[$( rigPane s 13 )][$( rigPane s 14 )]" "[][  session  $rigS1]"
+rigAssert "its id last, under its agents"                            "[$( rigPane s 13 )][$( rigPane s 14 )]" "[][  session  $rigSessionOne]"
 rigAssert "each agent with its state, in a table under a heading, a column no agent has a word for left out" "[$( rigPane s 8 )][$( rigPane s 9 )][$( rigPane s 10 )][$( rigPane s 11 )][$( rigPane s 12 )]" \
 	"[ Agents][  MEMBER             STATE     SINCE][  magic-coordinator  waiting   2026-10-12 16:57 +0300][  magic-tester       thinking  2026-10-12 17:05 +0300][  keeper-myx         finished  until 2026-10-12 18:00 +0300]"
 rigAssert "a lone run says that it is one, and when it ended"        "[$( rigPane t 3 )][$( rigPane t 4 )][$( rigPane t 7 )]" \
@@ -246,11 +246,11 @@ advance 0.3
 turn
 get closed
 RIGSCRIPT
-rigAssert "the named session is selected, the first row, and holds its three agents"  "$( rigVal before.selected ) $( rigVal inNamed.rows )" "$rigS1 4"
-rigAssert "back from it, the selection is on it"                      "$( rigVal named.selected ) $( rigVal named.index )" "$rigS1 1"
+rigAssert "the named session is selected, the first row, and holds its three agents"  "$( rigVal before.selected ) $( rigVal inNamed.rows )" "$rigSessionOne 4"
+rigAssert "back from it, the selection is on it"                      "$( rigVal named.selected ) $( rigVal named.index )" "$rigSessionOne 1"
 rigAssert "read again in another order, the selection stays on that session" "$( rigVal after.selected ) $( rigVal after.index ) $( rigVal after.rows ) [$( rigVal row2 )][$( rigVal row3 )]" \
-	"$rigS1 2 5 [ 22222222-0000-4000-800… waiting ►][>daily of Monday         running ►]"
-rigAssert "the last session is the last row"                         "$( rigVal end.selected ) $( rigVal end.index )" "$rigS5 4"
+	"$rigSessionOne 2 5 [ 22222222-0000-4000-800… waiting ►][>daily of Monday         running ►]"
+rigAssert "the last session is the last row"                         "$( rigVal end.selected ) $( rigVal end.index )" "$rigSessionFive 4"
 rigAssert "the session that is gone from the list is gone from Closed Sessions as well" "$( rigVal closed.rows )" "1"
 
 echo "-- five hundred sessions --"
@@ -299,7 +299,7 @@ keys LEFT$( rigKeys PGUP 20 )
 get first
 RIGSCRIPT
 rigCpuMark after
-rigSecondsTaken="$( awk 'function secondsOf( timeText,   timeParts ) { split( timeText, timeParts, /[ms]/ ) ; return timeParts[1] * 60 + timeParts[2] ; } FNR == 2 { cpuTotal[ FILENAME ] = secondsOf( $1 ) + secondsOf( $2 ) ; } END { print int( cpuTotal[ ARGV[ 2 ] ] - cpuTotal[ ARGV[ 1 ] ] ) ; }' "$rigTmp/cpu.before" "$rigTmp/cpu.after" )"
+rigSecondsTaken="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenSessionsCpu.awk" "$rigTmp/cpu.before" "$rigTmp/cpu.after" )"
 rigAssert "the pane has thirty lines, and the level five hundred sessions under its first row" "$( rigVal a.listHeight ) $( rigVal a.rows )" "29 501"
 rigAssert "four hundred times Down moves the selection four hundred rows, with its row in view" "$( rigVal moved.index ) $( rigVal moved.top ) [$( rigVal movedRow )]" "400 372 [>session 101            finished ►]"
 rigAssert "PageDown reaches the last one"                            "$( rigVal last.index ) $( rigVal last.top ) [$( rigVal lastRow )]" "500 472 [>session 001            finished ►]"
@@ -310,13 +310,7 @@ rigAssert "all those keys were taken in a few seconds"               "$( [ "$rig
 
 echo "-- a session row of eight fields still draws, and the three more fields change nothing else that is drawn --"
 ## Each session row gets the three control fields: alive, gone, ended in order, and two with none.
-awk -F'\t' 'BEGIN { OFS = "\t" ; }
-	$1 != "session" { print ; next ; }
-	{ sessionNo++ ; threeFields = ( sessionNo == 1 ? "running\t2026-10-12_16:58_+0300\talive" : sessionNo == 2 ? "member-dead\t2026-10-12_09:40_+0300\tgone" : sessionNo == 3 ? "finished\t2026-10-11_14:51_+0300\tnone" : "-\t-\tnone" )
-	  for ( fieldAt = 1 ; fieldAt <= 8 ; fieldAt++ ) printIt = printIt ( fieldAt == 1 ? "" : OFS ) $fieldAt
-	  for ( fieldAt = NF - 4 ; fieldAt <= NF ; fieldAt++ ) tailPart = tailPart ( fieldAt == NF - 4 ? "" : OFS ) $fieldAt
-	  print printIt OFS threeFields OFS tailPart ; printIt = "" ; tailPart = "" ; }
-' "$rigTmp/five.rows" > "$rigTmp/wide.rows"
+awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenSessionsWiden.awk" "$rigTmp/five.rows" > "$rigTmp/wide.rows"
 rigAssert "control: each of the five session rows of the fixture has the three appended fields now, and every other row is as it was" "$( awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 ) wideRows++ ; } END { print sessionRows + 0 ":" wideRows + 0 ; }' "$rigTmp/wide.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/five.rows" ) && echo same )" "5:5 same"
 rigWideDrawn(){ ## the fixture -- what the screen draws of it: the list, the left pane of a session, its level, the left pane of an agent, and of a closed session
 	rigCase "wide-$1" "$1"
@@ -351,7 +345,7 @@ RIGSCRIPT
 }
 rigDrawnEight="$( rigWideDrawn five.rows )"
 rigDrawnEleven="$( rigWideDrawn wide.rows )"
-rigAssert "control: the screen was driven through the list, a session, its level and an agent, and drew each" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^l|' -e '^s|' -e '^i|' -e '^t|' -e '^u|' | awk '{ print ( $1 >= 200 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | sed -n 's/^a\.rows=//p' ) $( printf '%s\n' "$rigDrawnEight" | sed -n 's/^in\.path=//p' ) $( printf '%s\n' "$rigDrawnEight" | grep -c 'DRIVER-FAILED' )" "drawn 5 magic-team/activity/active-sessions/$rigS1 0"
+rigAssert "control: the screen was driven through the list, a session, its level and an agent, and drew each" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^l|' -e '^s|' -e '^i|' -e '^t|' -e '^u|' | awk '{ print ( $1 >= 200 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | sed -n 's/^a\.rows=//p' ) $( printf '%s\n' "$rigDrawnEight" | sed -n 's/^in\.path=//p' ) $( printf '%s\n' "$rigDrawnEight" | grep -c 'DRIVER-FAILED' )" "drawn 5 magic-team/activity/active-sessions/$rigSessionOne 0"
 rigLeftOf(){ ## a drawing -- its lines as they are, but of each line of a screen the left pane alone, without the spaces at its end, and of that nothing where it speaks of a control thread, nor anything of the left pane of the list (l), whose table of the sessions marks a thread that is gone; how many lines the pane holds is left out, and how many writes a drawing took, since the line of a control thread is drawn in the colour of its state, and how many times the screen was drawn, which is as many as the turns it waited for a call, by the clock of the host
 	printf '%s\n' "$1" | LC_ALL=C grep -v -e '\.viewLines=' -e '\.frames=' -e '\.puts=' | LC_ALL=C awk '{ lineRest = substr( $0, 6 ) ; cutAt = index( lineRest, "│" ) ; if ( substr( $0, 2, 1 ) != "|" || substr( $0, 3, 3 ) != "│" || ! cutAt ) { print ; next ; } leftText = substr( $0, 1, 5 ) substr( lineRest, 1, cutAt - 1 ) ; sub( / +$/, "", leftText ) ; if ( leftText ~ /control/ || substr( $0, 1, 1 ) == "l" ) leftText = substr( $0, 1, 5 ) ; print leftText ; }'
 }
@@ -365,10 +359,7 @@ rigAssert "everything else is read by position as before: but for what it says o
 
 echo "-- a session one of whose runs the provider refused for its usage limit --"
 ## The waiting session's row gets its tokens and the usage-limit wording; every other row gets `-`.
-awk -F'\t' 'BEGIN { OFS = "\t" ; }
-	$1 != "session" { print ; next ; }
-	{ sessionNo++ ; $12 = ( sessionNo == 2 ? "100" : "-" ) ; $13 = ( sessionNo == 2 ? "stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC" : "-" ) ; print ; }
-' "$rigTmp/wide.rows" > "$rigTmp/limit.rows"
+awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenSessionsLimit.awk" "$rigTmp/wide.rows" > "$rigTmp/limit.rows"
 rigAssert "control: the one flagged session row carries its tokens and its usage-limit flag, and every other row is as it was" "$( awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 && $13 != "-" ) flaggedRows++ ; } END { print sessionRows + 0 ":" flaggedRows + 0 ; }' "$rigTmp/limit.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/limit.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" ) && echo same )" "5:1 same"
 rigCase limit limit.rows
 rigScript <<'RIGSCRIPT'
@@ -393,14 +384,14 @@ rigAssert "and the left pane says the two facts with the date, the one wording o
 
 echo "-- a partitioned spawn: the parent row and its member rows carry one identifying part and one short id --"
 ## Names as the spawner writes them; the list draws them as they are.
-rigQ1=66666666-0000-4000-8000-000000000006 ; rigQ2=77777777-0000-4000-8000-000000000007 ; rigQ3=88888888-0000-4000-8000-000000000008
+rigPartOne=66666666-0000-4000-8000-000000000006 ; rigPartTwo=77777777-0000-4000-8000-000000000007 ; rigPartThree=88888888-0000-4000-8000-000000000008
 {
-	rigRow session "$rigQ1" "non-agent_parent_of_magic-team.verify.routine.md_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:00_+0300 - 2 running=2 - - - '' - - - active
-	rigRow run "$rigQ1" q1q1q1q1-0000-4000-8000-0000000000f1 magic-coordinator spawn-started running waiting 2026-10-13_09:00_+0300 - rig-host ws-rig waiting
-	rigRow session "$rigQ2" "magic-developer,_verify_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:01_+0300 - 1 running=1 - - - '' - - - active
-	rigRow run "$rigQ2" q2q2q2q2-0000-4000-8000-0000000000f2 magic-developer spawn-started running thinking 2026-10-13_09:01_+0300 - rig-host ws-rig working
-	rigRow session "$rigQ3" "magic-tester,_verify_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:02_+0300 - 1 running=1 - - - '' - - - active
-	rigRow run "$rigQ3" q3q3q3q3-0000-4000-8000-0000000000f3 magic-tester spawn-started running thinking 2026-10-13_09:02_+0300 - rig-host ws-rig working
+	rigRow session "$rigPartOne" "non-agent_parent_of_magic-team.verify.routine.md_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:00_+0300 - 2 running=2 - - - '' - - - active
+	rigRow run "$rigPartOne" q1q1q1q1-0000-4000-8000-0000000000f1 magic-coordinator spawn-started running waiting 2026-10-13_09:00_+0300 - rig-host ws-rig waiting
+	rigRow session "$rigPartTwo" "magic-developer,_verify_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:01_+0300 - 1 running=1 - - - '' - - - active
+	rigRow run "$rigPartTwo" q2q2q2q2-0000-4000-8000-0000000000f2 magic-developer spawn-started running thinking 2026-10-13_09:01_+0300 - rig-host ws-rig working
+	rigRow session "$rigPartThree" "magic-tester,_verify_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:02_+0300 - 1 running=1 - - - '' - - - active
+	rigRow run "$rigPartThree" q3q3q3q3-0000-4000-8000-0000000000f3 magic-tester spawn-started running thinking 2026-10-13_09:02_+0300 - rig-host ws-rig working
 	rigRow counters 3 0 2 1 0 0.10
 } > "$rigTmp/partition.rows"
 rigCase partition partition.rows

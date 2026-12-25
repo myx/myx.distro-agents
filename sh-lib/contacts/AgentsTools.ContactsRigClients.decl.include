@@ -84,7 +84,7 @@ AgentsToolsContactsRigClients(){ ## the operation, its arguments...
 	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: registering a rig client is the human-owner’s: nothing was written" >&2 ; return 1 ; }
 	type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
 	AgentsToolsPublicKeysTrustedLine || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: the standard input is not exactly one public key line -- nothing was written" >&2 ; return 1 ; }
-	[ "$keysType" = "ssh-ed25519" ] || { echo "$MDSC_CMD: ⛔ ERROR: $regOp: the key is not an ssh-ed25519 key -- nothing was written" >&2 ; return 1 ; }
+	case "$keysType" in ssh-ed25519|sk-ecdsa-sha2-nistp256@openssh.com) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $regOp: the key is neither an ssh-ed25519 key nor a passkey -- nothing was written" >&2 ; return 1 ;; esac
 	rclPrint="$( AgentsToolsPublicKeysTrustedFinger "$keysType" "$keysText" )"
 	case "$rclPrint" in SHA256:*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $regOp: ssh-keygen gave no fingerprint of the key -- nothing was written" >&2 ; return 1 ;; esac
 	AgentsToolsContactsRecord "$regOp" || return 1

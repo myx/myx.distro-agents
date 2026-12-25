@@ -24,7 +24,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigTmp/home" "$rigTmp/sandbox/i
 printf 'MDLT_CONSOLE_ORIGIN=%s\n' "$MDLT_ORIGIN" > "$rigWs/.local/MDLT.settings.env"
 printf 'SPAWN_TIER_NORMAL=claude-native\n' > "$rigWs/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigWs/.local/.agents/preset-claude-native.agent.env"
 ## The stub claude is signed in, and records the argv it was started with.
-printf '#!/bin/sh\nif [ "$1" = auth ] ; then echo "{\\"loggedIn\\":true}" ; exit 0 ; fi\nfor a in "$@" ; do printf "%%s\\n" "$a" ; done > "%s/claude.argv"\n' "$rigTmp" > "$rigTmp/bin/claude"
+printf '#!/bin/sh\nif [ "$1" = auth ] ; then echo "{\\"loggedIn\\":true}" ; exit 0 ; fi\nfor argWord in "$@" ; do printf "%%s\\n" "$argWord" ; done > "%s/claude.argv"\n' "$rigTmp" > "$rigTmp/bin/claude"
 chmod +x "$rigTmp/bin/claude"
 
 rigPassCount=0
@@ -71,8 +71,8 @@ mkdir -p "$rigWs/.local/agents" "$rigWs/source/rig" "$rigTmp/granted" "$rigTmp/p
 printf '%s\t%s\t%s\t%s\t%s\n' "ws" workspace read-write "$rigWs" workspace "ro" directory read-only "$rigTmp/places/ro" owner > "$rigWs/.local/agents/directories.registry"
 printf 'rig-member:ws:workspace:Edit(/%s/granted/**)\nrig-member:ws:directory:Read(/%s/places/**)\nrig-member:ws:directory:Read(/%s/places/ro/**)\nrig-other:ws:workspace:Edit(/%s/others/**)\n' \
 	"$rigTmp" "$rigTmp" "$rigTmp" "$rigTmp" > "$rigWs/.local/agents/permissions.registry"
-printf '#!/bin/sh\nfor a in "$@" ; do printf "%%s\\n" "$a" ; done > "%s/copilot.argv"\n' "$rigTmp" > "$rigTmp/bin/copilot"
-printf '#!/bin/sh\nfor a in "$@" ; do printf "%%s\\n" "$a" ; done > "%s/leg.argv"\n' "$rigTmp" > "$rigTmp/bin/rig-leg.sh"
+printf '#!/bin/sh\nfor argWord in "$@" ; do printf "%%s\\n" "$argWord" ; done > "%s/copilot.argv"\n' "$rigTmp" > "$rigTmp/bin/copilot"
+printf '#!/bin/sh\nfor argWord in "$@" ; do printf "%%s\\n" "$argWord" ; done > "%s/leg.argv"\n' "$rigTmp" > "$rigTmp/bin/rig-leg.sh"
 chmod +x "$rigTmp/bin/copilot" "$rigTmp/bin/rig-leg.sh"
 rigMemberConsole(){ ## cli -- a spawn of rig-member, the claude leg being the rig stub
 	env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
@@ -121,7 +121,7 @@ rigAssert "the harness read from input/ is not refused"   "$( grep -c 'not in th
 
 echo "-- the harness scratch directory nests under the spawn sandbox when one is set --"
 rigRealMktemp="$( command -v mktemp )"
-printf '#!/bin/sh\nfor a in "$@" ; do printf "%%s\\n" "$a" ; done >> "%s/mktemp.argv"\nexec "%s" "$@"\n' "$rigTmp" "$rigRealMktemp" > "$rigTmp/bin/mktemp"
+printf '#!/bin/sh\nfor argWord in "$@" ; do printf "%%s\\n" "$argWord" ; done >> "%s/mktemp.argv"\nexec "%s" "$@"\n' "$rigTmp" "$rigRealMktemp" > "$rigTmp/bin/mktemp"
 chmod +x "$rigTmp/bin/mktemp"
 rm -f "$rigTmp/mktemp.argv"
 rigHarnessTool Read "{\"path\":\"$rigTmp/sandbox/input/x.txt\"}"

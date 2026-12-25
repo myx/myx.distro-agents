@@ -33,7 +33,7 @@ rigFiles="$rigTmp/files"
 mkdir -p "$rigFiles" || rigRefuse "cannot make the rig folder"
 rigSection=""
 if [ -f "$rigTemplate" ] ; then
-rigSection="$( awk -f "$rigPackage/sh-test/config/AgentsDutyNoteSectionText.awk" "$rigTemplate" )"
+	rigSection="$( awk -f "$rigPackage/sh-test/config/AgentsDutyNoteSectionText.awk" "$rigTemplate" )"
 fi
 [ ! -f "$rigInclude" ] || . "$rigInclude" || rigRefuse "the duty note include could not be loaded: $rigInclude"
 
@@ -172,12 +172,7 @@ LC_ALL=C tail -n "+$(( rigSectionLines + 2 ))" "$rigFiles/case5.md" > "$rigTmp/c
 rigAssert "the lines after the section are the file's own bytes" "$( rigSame "$rigTmp/case5.before" "$rigTmp/case5.after" )" same
 
 echo "-- 10. no marker line appears in any result --"
-rigScan="$( LC_ALL=C awk '
-	FNR == 1 { if ( fileName != "" && headingCount != 1 ) badCount++ ; fileName = FILENAME ; headingCount = 0 ; }
-	$0 == "# Magic-Team duty note" { headingCount++ ; }
-	/\001/ { markerCount++ ; }
-	END { if ( fileName != "" && headingCount != 1 ) badCount++ ; printf "%d %d\n", badCount + 0, markerCount + 0 ; }
-' "$rigFiles/case1/CLAUDE.md" "$rigFiles"/case?.md )"
+rigScan="$( LC_ALL=C awk -f "$rigPackage/sh-test/config/AgentsDutyNoteMarkerScan.awk" "$rigFiles/case1/CLAUDE.md" "$rigFiles"/case?.md )"
 rigAssert "every result holds one heading line and no marker byte" "$rigScan" "0 0"
 
 echo "-- 11. a template that cannot be read gives rc 1, one error line, and no file written --"

@@ -49,36 +49,36 @@ rigRow(){ ## the fields of one row, joined by TAB
 ## One session that runs, with two agents: its founder, whose id is the session's, and a tester. The Transcript of the
 ## founder holds a short entry, a second, a long one, one whose text looks like a head, and two of the same member
 ## in the same minute; that of the tester holds its own.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigRunTwo=a2a2a2a2-0000-4000-8000-0000000000a2
 rigLong='✉️ to *magic-tester*: please run the named tests once more against live and say exactly which ones you ran, by name, and then wait for the next word from me before anything else is started'
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 2 running=2 - - - '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 2 running=2 - - - '' - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" "$rigRunTwo" magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
 	rigRow counters 1 0 1 1 0 0.42
-} > "$rigF/rows"
+} > "$rigFixtureDir/rows"
 {
-	rigRow source "$rigS1" magic-coordinator transcript /rig/audit/session-s1.log
-	rigRow feed 2026-10-13T02:00:05Z "$rigS1" magic-coordinator member magic-coordinator '🧠 round 98 · in 37K · cache 163K · out 56'
-	rigRow feed 2026-10-13T02:00:40Z "$rigS1" magic-coordinator member magic-coordinator '💻 run the named tests — execute job 7 · 31 s'
-	rigRow feed 2026-10-13T02:01:10Z "$rigS1" magic-coordinator member magic-coordinator "$rigLong"
-	rigRow feed 2026-10-13T02:01:20Z "$rigS1" magic-coordinator member magic-coordinator '12:34:56 nobody: a text that looks like a head'
-	rigRow feed 2026-10-13T02:01:30Z "$rigS1" magic-coordinator member magic-coordinator '⏳ wait going idle'
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigS1 --run"
+	rigRow source "$rigSessionOne" magic-coordinator transcript /rig/audit/session-s1.log
+	rigRow feed 2026-10-13T02:00:05Z "$rigSessionOne" magic-coordinator member magic-coordinator '🧠 round 98 · in 37K · cache 163K · out 56'
+	rigRow feed 2026-10-13T02:00:40Z "$rigSessionOne" magic-coordinator member magic-coordinator '💻 run the named tests — execute job 7 · 31 s'
+	rigRow feed 2026-10-13T02:01:10Z "$rigSessionOne" magic-coordinator member magic-coordinator "$rigLong"
+	rigRow feed 2026-10-13T02:01:20Z "$rigSessionOne" magic-coordinator member magic-coordinator '12:34:56 nobody: a text that looks like a head'
+	rigRow feed 2026-10-13T02:01:30Z "$rigSessionOne" magic-coordinator member magic-coordinator '⏳ wait going idle'
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne --run"
 {
-	rigRow source "$rigR2" magic-tester transcript /rig/audit/session-r2.log
-	rigRow feed 2026-10-13T02:00:40Z "$rigR2" magic-tester member magic-tester '💻 run the named tests — execute job 7 · 31 s'
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigR2 --run"
+	rigRow source "$rigRunTwo" magic-tester transcript /rig/audit/session-r2.log
+	rigRow feed 2026-10-13T02:00:40Z "$rigRunTwo" magic-tester member magic-tester '💻 run the named tests — execute job 7 · 31 s'
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigRunTwo --run"
 {
-	rigRow source "$rigS1" magic-coordinator session-log /rig/s1.log
-	rigRow log "$rigS1" magic-coordinator 'coordinator log 1' ; rigRow log "$rigS1" magic-coordinator '  -> tool: 02:00:05 magic-coordinator: no head'
-	rigRow log "$rigS1" magic-coordinator 'coordinator log 3'
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigS1 --run --log"
+	rigRow source "$rigSessionOne" magic-coordinator session-log /rig/s1.log
+	rigRow log "$rigSessionOne" magic-coordinator 'coordinator log 1' ; rigRow log "$rigSessionOne" magic-coordinator '  -> tool: 02:00:05 magic-coordinator: no head'
+	rigRow log "$rigSessionOne" magic-coordinator 'coordinator log 3'
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne --run --log"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -100,7 +100,7 @@ rigBody(){ ## the tags of the lines of one body, in their order -- its lines joi
 echo "-- the log of a session: every entry a head line and its body under it --"
 rigCase session
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn
 wait sessions 30
 keys DOWN DOWN l
@@ -138,7 +138,7 @@ rigAssert "a head is drawn paler than a body, and the day line as a body is" "[$
 echo "-- the indent is the same at another width of the window --"
 rigCase narrow
 rigSize="80 24" rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn
 wait sessions 30
 keys DOWN DOWN l
@@ -164,7 +164,7 @@ rigAssert "and holds every word"                                     "[$( rigBod
 echo "-- the log of one agent names its member in the head too --"
 rigCase agent
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigR2
+at @activity active-sessions $rigSessionOne $rigRunTwo
 turn
 wait sessions 30
 keys DOWN DOWN l
@@ -173,13 +173,13 @@ get a
 cells a4 4 1 83
 cells a5 5 1 83
 RIGSCRIPT
-rigAssert "the Transcript of another agent is selected, in the mode that was chosen" "$( rigVal a.path ) $( rigVal a.selected ) $( rigVal a.viewMode )" "magic-team/activity/active-sessions/$rigS1/$rigR2 transcript log"
+rigAssert "the Transcript of another agent is selected, in the mode that was chosen" "$( rigVal a.path ) $( rigVal a.selected ) $( rigVal a.viewMode )" "magic-team/activity/active-sessions/$rigSessionOne/$rigRunTwo transcript log"
 rigAssert "its entry is a head with its member and a body"           "[$( rigVal a4 )][$( rigVal a5 )]" "[02:00:40 magic-tester:][         💻 run the named tests — execute job 7 · 31 s]"
 
 echo "-- the raw mode shows the raw lines as they are --"
 rigCase raw
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn
 wait sessions 30
 keys DOWN DOWN g

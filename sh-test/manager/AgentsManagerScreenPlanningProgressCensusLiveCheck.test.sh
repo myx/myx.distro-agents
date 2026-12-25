@@ -14,7 +14,6 @@ rigTmp="$( rigTempDir AgentsManagerScreenPlanningProgressCensusLiveCheck )" || e
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 export TZ=UTC
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.live-rig.include.sh" || exit 1
 rigLiveSetup
 rigOwnerWs="$rigWs" rigOwnerData="$rigStore" rigOwnerHome="$rigHome" rigOwnerOrigin="$MDLT_ORIGIN"
@@ -62,16 +61,10 @@ rigViewText(){ ## tag, drive -- the lines inside the left window frame, its bord
 	LC_ALL=C sed -n "s/^$1|│//p" "$rigTmp/screen-$( rigLiveTag "$2" ).out" | LC_ALL=C sed -e 's/│.*$//' -e 's/[[:space:]]*$//'
 }
 rigCensusNames(){ ## drive -- the state words of the board census, in their printed order
-	rigViewText CENSUS "$1" | LC_ALL=C awk '
-		/^Board items by state[[:space:]]*$/ { censusSeen = 1 ; next ; }
-		censusSeen && $2 ~ /^[0-9]+$/ { printf "%s%s", sepText, $1 ; sepText = " " ; }
-		END { print "" ; }'
+	rigViewText CENSUS "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenPlanningCensusRows.awk"
 }
 rigCensusMeasures(){ ## drive -- every census row as state=count, in their printed order
-	rigViewText CENSUS "$1" | LC_ALL=C awk '
-		/^Board items by state[[:space:]]*$/ { censusSeen = 1 ; next ; }
-		censusSeen && $2 ~ /^[0-9]+$/ { printf "%s%s=%s", sepText, $1, $2 ; sepText = " " ; }
-		END { print "" ; }'
+	rigViewText CENSUS "$1" | LC_ALL=C awk -v showCount=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerScreenPlanningCensusRows.awk"
 }
 rigPaneLineCount(){ ## tag, drive, text -- how many lines of the left window hold the text
 	rigViewText "$1" "$2" | LC_ALL=C grep -c -F -x -- "$3" || :

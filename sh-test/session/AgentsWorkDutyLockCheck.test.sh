@@ -41,11 +41,11 @@ cp "$rigRoutineFile" "$rigSkills/magic-team/magic-team.work-duty.routine.md"
 ## The console stand-in: it records the brief and the run's lock note, says it is live, and holds until the rig releases it.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
-	'rigN="$( find "$RIG_SCENARIO" -maxdepth 1 -name "brief.*" | wc -l | LC_ALL=C tr -d " " )"' \
-	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$rigN"' \
-	'cat "$RIG_DATA/inboxes/$MDAT_SPAWN_AGENT/processed/note-20261020T000000Z-work-duty-state-and-lock.md" > "$RIG_SCENARIO/seen.$MDAT_SPAWN_AGENT.$rigN" 2> /dev/null || :' \
+	'rigBriefNo="$( find "$RIG_SCENARIO" -maxdepth 1 -name "brief.*" | wc -l | LC_ALL=C tr -d " " )"' \
+	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$rigBriefNo"' \
+	'cat "$RIG_DATA/inboxes/$MDAT_SPAWN_AGENT/processed/note-20261020T000000Z-work-duty-state-and-lock.md" > "$RIG_SCENARIO/seen.$MDAT_SPAWN_AGENT.$rigBriefNo" 2> /dev/null || :' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	': > "$RIG_SCENARIO/live.$MDAT_SPAWN_AGENT.$rigN"' \
+	': > "$RIG_SCENARIO/live.$MDAT_SPAWN_AGENT.$rigBriefNo"' \
 	'rigWaited=0 ; while [ ! -e "$RIG_SCENARIO/release" ] && [ "$rigWaited" -lt 120 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done' \
 	'printf "📦 PostHandback\n"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
@@ -106,9 +106,6 @@ rigAssert "live: work-duty-running, with a session id" "$( rigField "$rigTmp/see
 rigAssert "the keeper's incoming/ holds nothing: the lock is no work, no demand" "$( find "$rigKeeperIncoming" -mindepth 1 -maxdepth 1 2> /dev/null | grep -c . || : )" 0
 ## The wait of the run keeps the lock held: nothing while the last write is young, a fresh recheck-date once it is older than half the hold.
 rigSpawnId="$( find "$rigWs/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' 2> /dev/null | LC_ALL=C sort | sed -n '1s#.*/##p' | sed 's#\.spawn\.md$##' )"
-rigEpochOf(){ ## a recheck-date
-	printf '%s\n' "$1" | awk -f "$rigPackage/../myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null
-}
 rigWaitOnce(){ ## one wait of the live run, as its own process
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SPAWN_SESSION_ID="$rigSpawnId" MDAT_SPAWN_AGENT=rig-keeper python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 60 -- bash "$rigTool" --wait-for-input rig-keeper --wait-timeout 1 < /dev/null > /dev/null 2>&1 )
@@ -120,7 +117,7 @@ rigAssert "a wait while the lock is young changes nothing" "$( cksum < "$rigLock
 rigAhead="$( env -i MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include" ; AgentsToolsRecheckDate 10' 2> /dev/null )"
 sed -i.bak "s/^recheck-date: .*/recheck-date: $rigAhead/" "$rigLockNote" && rm -f "$rigLockNote.bak"
 rigWaitOnce
-rigAfterLeft=$(( $( rigEpochOf "$( rigField "$rigLockNote" recheck-date )" ) - $( date +%s ) ))
+rigAfterLeft=$(( $( printf '%s\n' "$( rigField "$rigLockNote" recheck-date )" | awk -f "$rigPackage/../myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null ) - $( date +%s ) ))
 rigAssert "a wait once the last write is older than half the hold puts the recheck-date a hold ahead again (to more than 100 minutes)" "$( [ "$rigAfterLeft" -gt 6000 ] && echo refreshed || echo "left:$rigAfterLeft" ):$( rigField "$rigLockNote" state )" "refreshed:work-duty-running"
 rigStart="$( date +%s )"
 rigSpawn rig-keeper second

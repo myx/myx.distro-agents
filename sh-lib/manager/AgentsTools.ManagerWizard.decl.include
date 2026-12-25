@@ -70,7 +70,6 @@ AgentsToolsManagerWizardCredentials(){
 	local credService credKey
 	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 	for credService in $agentsPresetCliServices ; do
-		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 		for credKey in $( AgentsToolsPresetCredentialKeys "$credService" ) ; do
 			printf 'credential\t%s\t%s\n' "$credService" "$credKey"
 		done
@@ -147,7 +146,6 @@ AgentsToolsManagerWizardGitValue(){ ## git key
 	git config --global --get "$1" 2> /dev/null || :
 }
 
-type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 case "$1" in
 
 	## What the form of a wizard needs: the choices and what stands now, as rows. Its form is the help entry's.
@@ -164,14 +162,13 @@ case "$1" in
 				## The local preset's own form chooses its model from the installed list, never a free
 				## text field: every chat model of the local AI feature that this host already has, read the same way --manager-feature-models reads an installed state,
 				## never by guessing from the tsv alone.
+				type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 				if AgentsToolsManagerFeatureNames 2> /dev/null | grep -q -x -F -- setup.feature-local-ai ; then
-					type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 					readLocalCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai 2> /dev/null )" || :
 					readLocalTsv="$MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data/local-ai/models.tsv"
 					if [ -n "$readLocalCheck" ] && [ -f "$readLocalTsv" ] ; then
 						while IFS= read -r readLocalModel ; do
 							[ -n "$readLocalModel" ] || continue
-							type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 							readLocalState="$( printf '%s\n' "$readLocalCheck" | AgentsToolsManagerFeaturePartState setup.feature-local-ai "$readLocalModel" 2> /dev/null )" || readLocalState="unknown"
 							[ "$readLocalState" = installed ] || continue
 							printf 'option\tlocal-model\t%s\t%s\n' "$readLocalModel" "$readLocalModel"
@@ -215,7 +212,6 @@ case "$1" in
 					case "$readSeen" in *$'\n'"$readFile"$'\n'*) continue ;; esac
 					readSeen="$readSeen$readFile"$'\n'
 					printf 'option\tssh-key\t%s\t%s\n' "$( AgentsToolsManagerWizard "$readFile" )" "$( AgentsToolsManagerWizard "$readLabel" )"
-				type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
 				done <<< "$( AgentsToolsPublicKeysDeclared )"
 				return 0
 			;;

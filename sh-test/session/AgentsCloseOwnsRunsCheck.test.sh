@@ -13,6 +13,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigCloser="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 rigHarnessWait="$rigPkg/sh-lib/harness/AgentsHarnessWait.decl.include"
 rigMatch="$rigPkg/sh-lib/questions/AgentsDismissalMatch.awk"
 rigMatcher="$rigPkg/sh-lib/harness/AgentsHarnessWaitDismissed.awk"
@@ -22,7 +23,7 @@ rigTool="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigSandbox" "$rigHarnessWait" "$rigMatch" "$rigMatcher" "$rigFixture" ; do
+for rigFile in "$rigSandbox" "$rigCloser" "$rigHarnessWait" "$rigMatch" "$rigMatcher" "$rigFixture" ; do
 	[ -f "$rigFile" ] || rigRefuse "a file this check measures is not at the origin: $rigFile"
 done
 [ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin: $rigTool"
@@ -61,9 +62,9 @@ rigInRig(){ ## the function, then its arguments
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigSandbox" "$rigFn" "$@" 2>&1
+		bash -c '. "$1" ; . "$2" ; shift 2 ; "$@"' rig "$rigSandbox" "$rigCloser" "$rigFn" "$@" 2>&1
 }
-rigClose(){ ## record path, the closing member
+rigClose(){ ## record path
 	rigInRig AgentsToolsSpawnProxyCloseSandbox "$1" succeeded 0 "the rig ended it"
 }
 rigMark(){ ## spawn id -- what its tooling dismissal mark holds, or `none`
@@ -153,7 +154,7 @@ sleep 2
 
 echo "-- 2. the chair's close is the one that dismisses, and all three are its own runs --"
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/post.*
-rigOut="$( rigClose "$rigSpawned/$rigChair/$rigChair.spawn.md" magic-coordinator )"
+rigOut="$( rigClose "$rigSpawned/$rigChair/$rigChair.spawn.md" )"
 rigAssert "the chair's record closes"                   "$( rigHeader "$rigSpawned/$rigChair/$rigChair.spawn.md" status )" "spawn-succeeded"
 rigAssert "all three runs are marked by the tooling"    "$( rigMark "$rigPartA" ):$( rigMark "$rigPartB" ):$( rigMark "$rigPartC" )" \
 	"tooling (the close of $rigChair):tooling (the close of $rigChair):tooling (the close of $rigChair)"
@@ -187,7 +188,7 @@ rigLive "$rigOwn" ; rigLive "$rigPeer"
 rigWaits "$rigSession2" magic-tester
 sleep 2
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/post.*
-rigOut="$( rigClose "$rigSpawned/$rigOwn/$rigOwn.spawn.md" magic-librarian )"
+rigOut="$( rigClose "$rigSpawned/$rigOwn/$rigOwn.spawn.md" )"
 rigAssert "the closing participant's record closes"     "$( rigHeader "$rigSpawned/$rigOwn/$rigOwn.spawn.md" status )" "spawn-succeeded"
 rigAssert "it marks no peer"                            "$( rigMark "$rigPeer" )" "none"
 rigAssert "it marks no run of its own"                  "$( rigMark "$rigOwn" )" "none"
@@ -209,7 +210,7 @@ rigRecord "$rigWaitPart" "$rigWaitSession" rig-part-a "$rigWaitChair" joined C3C
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/post.*
 rigRealWaitStart
 sleep 4
-rigOut="$( rigClose "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" magic-coordinator )"
+rigOut="$( rigClose "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" )"
 rigLeft=40
 while [ "$rigLeft" -gt 0 ] && [ ! -s "$rigTmp/realwait.out" ] ; do
 	sleep 1 ; rigLeft=$(( rigLeft - 1 ))
@@ -222,7 +223,7 @@ rigAssert "the wait ended well inside its bound"        "$( [ -n "$rigWaited" ] 
 
 echo "-- 7. a second close of a settled record says nothing and ends nothing --"
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/post.*
-rigOut2="$( rigClose "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" magic-coordinator )"
+rigOut2="$( rigClose "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" )"
 rigAssert "the settled record keeps its status"         "$( rigHeader "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" status )" "spawn-succeeded"
 rigAssert "the second close posts nothing"              "$( rigPosts )" "0"
 rigAssert "and it says the record had settled"          "$( printf '%s' "$rigOut2" | grep -c 'is already settled as spawn-succeeded' )" "1"

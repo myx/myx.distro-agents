@@ -43,7 +43,6 @@ rigRun(){ ## tool arguments...
 	rigRc=0
 	( cd "$rigWs" && printf '%s' "${rigIn:-}" | env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
-	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }
 
 rigPassCount=0

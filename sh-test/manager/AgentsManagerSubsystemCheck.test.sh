@@ -19,8 +19,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigLocal="$MDLT_ORIGIN/myx/myx.distro-.local"
 rigLocalTool="$rigLocal/sh-scripts/DistroLocalTools.fn.sh"

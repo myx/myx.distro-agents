@@ -14,7 +14,8 @@ rigTmp="$( rigTempDir AgentsDutyPointerStartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rigSpawnLeftEnd ; rm -rf -- "$rigTmp"' EXIT
 rigSpawnLeftEnd(){ ## -- ends this check's own proxies and the processes they started
-	local leftPids="$( ps -A -ww -o pid= -o args= 2> /dev/null | awk '/DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy rig-keeper/ && /--context rig-duty-pointer/ { print $1 ; }' )"
+	local leftPids
+	leftPids="$( ps -A -ww -o pid= -o args= 2> /dev/null | awk '/DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy rig-keeper/ && /--context rig-duty-pointer/ { print $1 ; }' )" || leftPids=""
 	if [ -n "$leftPids" ] ; then
 		rigProcNote $leftPids
 		rigProcSignalWithChildren KILL $leftPids
@@ -25,9 +26,9 @@ rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigSkills/rig-keeper" "$rigSkills/magic-coordinator" || rigRefuse "cannot make the rig"
 cat > "$rigTmp/bin/curl" <<'CURL'
 #!/bin/sh
-for a in "$@" ; do case "$a" in https://slack.com/api/*) m="${a#https://slack.com/api/}" ;; esac ; done
-printf '%s\n' "$m" >> "$RIG_SCENARIO/calls"
-case "$m" in
+for argText in "$@" ; do case "$argText" in https://slack.com/api/*) apiName="${argText#https://slack.com/api/}" ;; esac ; done
+printf '%s\n' "$apiName" >> "$RIG_SCENARIO/calls"
+case "$apiName" in
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 	conversations.replies|conversations.history) printf '{"ok":true,"messages":[{"ts":"1700000000.000500","bot_id":"BRIG00001","text":"rig"}],"has_more":false}\n' ;;
 	chat.postMessage) printf '{"ok":true,"channel":"CRIGREQ01","ts":"1700000000.000600","message":{"ts":"1700000000.000600","user":"URIGBOT01"}}\n' ;;
@@ -40,8 +41,8 @@ PATH="$rigTmp/bin:$PATH"
 cp "$rigPackage/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" "$rigSkills/magic-team/magic-team.work-duty.routine.md"
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
-	'rigN="$( find "$RIG_SCENARIO" -maxdepth 1 -name "brief.*" | wc -l | LC_ALL=C tr -d " " )"' \
-	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$rigN"' \
+	'briefNo="$( find "$RIG_SCENARIO" -maxdepth 1 -name "brief.*" | wc -l | LC_ALL=C tr -d " " )"' \
+	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$briefNo"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
 	'printf "📦 PostHandback\n"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"

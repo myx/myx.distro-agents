@@ -13,7 +13,8 @@ rigRefuse(){
 rigGitLib="$( grep -l '^AgentsToolsGitGuardMake()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 rigLinkLib="$( grep -l '^AgentsToolsLnGuardMake()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigGitLib" ] && [ -f "$rigLinkLib" ] || rigRefuse "no include of the package defines the guard makers"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsGuardKeptNoForkCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsGuardKeptNoForkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0

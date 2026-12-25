@@ -19,6 +19,7 @@
 case "$1" in
 
 	--manager-help-read)
+		local helpName helpFile helpFolder helpReadOut='--intern- --librarian- --client- --routine- --console-'
 		shift
 		if [ $# -gt 1 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --manager-help-read: syntax is [<Name>.fn.sh], got: $*" >&2
@@ -32,7 +33,7 @@ case "$1" in
 		## there. The command is one --manager-command-list lists, its folder that of the file it
 		## resolves to there; a name it does not list is refused.
 		if [ $# -eq 1 ] ; then
-			local helpName="$1" helpFile helpFolder
+			helpName="$1"
 			helpFile="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.exec.include" --manager-command-list | awk -F'\t' -v commandName="$helpName" '$1 == commandName { print $2 ; exit ; }' )"
 			if [ -z "$helpFile" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --manager-help-read: no tooling command of that name: $helpName" >&2
@@ -42,12 +43,7 @@ case "$1" in
 			helpFolder="${helpFile%/*}"
 			helpFolder="${helpFolder%/*}/sh-lib/help/Help.${helpName%.fn.sh}"
 			if [ -f "$helpFolder.include" ] ; then
-				awk -v helpPath="$helpFolder.help.md" '
-					BEGIN { while ((getline helpLine < helpPath) > 0) heldMap[helpLine] = 1 ; }
-					/^[ \t]*echo "📘 syntax: / {
-						syntaxText = $0 ; sub(/^[ \t]*echo "/, "", syntaxText) ; sub(/"[^"]*$/, "", syntaxText)
-						if (!(syntaxText in heldMap) && !(syntaxText in seenMap)) { seenMap[syntaxText] = 1 ; print syntaxText ; }
-					}' "$helpFolder.include" || { set +e ; return 1 ; }
+				awk -v helpPath="$helpFolder.help.md" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerHelpSyntaxHeld.awk" "$helpFolder.include" || { set +e ; return 1 ; }
 			fi
 			[ ! -f "$helpFolder.help.md" ] || cat "$helpFolder.help.md" || { set +e ; return 1 ; }
 			return 0
@@ -56,15 +52,7 @@ case "$1" in
 		## the help, each once in its order, but those of the families named here, the internal
 		## ones and those the agents call (a member's, the librarian's, the coordinator's, a
 		## client's, a routine's, a console channel's). The rule is this one line.
-		local helpReadOut='--intern- --librarian- --client- --routine- --console-'
-		awk -v outList="$helpReadOut" '
-			BEGIN { outCount = split(outList, outParts, " ") ; }
-			/^echo "📘 syntax: DistroAgentsTools\.fn\.sh \[?--/ {
-				syntaxText = $0 ; sub(/^echo "/, "", syntaxText) ; sub(/" >&2$/, "", syntaxText)
-				optionName = syntaxText ; sub(/^📘 syntax: DistroAgentsTools\.fn\.sh \[?/, "", optionName)
-				for (outIndex = 1; outIndex <= outCount; outIndex++) { if (index(optionName, outParts[outIndex]) == 1) { next ; } ; }
-				if (!(syntaxText in seenMap)) { seenMap[syntaxText] = 1 ; print syntaxText ; }
-			}' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include" || { set +e ; return 1 ; }
+		awk -v outList="$helpReadOut" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerHelpSyntaxKept.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include" || { set +e ; return 1 ; }
 		echo
 		## Every operation, as --member-help prints those of a member: `--*` puts each on the list.
 		local -x MDAT_MEMBER_HELP_NAMES='--*'
@@ -75,10 +63,7 @@ case "$1" in
 		## option, the heading of the options the last of them, or `foot` for one after the options,
 		## then the line as it is written. The syntax lines that open the file are not among them; the
 		## options are where the entries above are read from (AgentsMemberHelpEntriesRender.awk).
-		awk '
-			/^## / { inOptions = ( $0 ~ /^##  Options:/ ) ; if ( inOptions ) { print "chapter\thead\t" $0 ; pastFlag = 1 ; next ; } ; }
-			inOptions || ( !pastFlag && /^📘 syntax:/ ) { next ; }
-			{ print "chapter\t" ( pastFlag ? "foot" : "head" ) "\t" $0 ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" || { set +e ; return 1 ; }
+		awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerHelpChapters.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" || { set +e ; return 1 ; }
 		return 0
 	;;
 

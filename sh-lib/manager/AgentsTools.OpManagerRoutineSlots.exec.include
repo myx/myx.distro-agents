@@ -6,7 +6,7 @@
 ## (AgentsToolsSpawnRoutineEntryMembers), for a form's required selects: `slot<TAB><executors|participants><TAB><entry><TAB><kind><TAB><member>...`,
 ## the kind choose (a <type>-?, every candidate, even one), all (a <type>-*), named or present (all-present-members), or the entry and
 ## `none` where it has no candidate. Reads only; starts nothing.
-		local slotsOp="$1" slotsFile slotsContract slotsExec slotsInv slotsSide slotsLine slotsList slotsEntry slotsKind slotsOut
+		local slotsOp="$1" slotsFile slotsContract slotsExec slotsInv slotsSide slotsLine slotsParams slotsEntry slotsKind slotsOut
 		shift
 		if [ $# -ne 1 ] || [ -z "$1" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $slotsOp: syntax is <routine selector>, got: $*" >&2

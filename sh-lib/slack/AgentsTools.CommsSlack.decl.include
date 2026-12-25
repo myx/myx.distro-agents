@@ -596,18 +596,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 						break
 					fi
 					local legTagged="" legTagRc=0
-					legTagged="$( LC_ALL=C awk -v dmId="$legDm" -v legIndex="$legIndex" '
-						{
-							if ( $0 ~ /^[0-9][0-9]*\.[0-9][0-9]* \| / ) {
-								recTs = $0;
-								sub(/ .*/, "", recTs);
-								recKind = "H";
-							} else {
-								recKind = "C";
-							}
-							print recTs "\t" legIndex "\t" NR "\t" dmId "\t" recKind "\t" $0;
-						}
-					' <<< "$legFmt" )" || legTagRc=$?
+					legTagged="$( LC_ALL=C awk -v dmId="$legDm" -v legIndex="$legIndex" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegTag.awk" <<< "$legFmt" )" || legTagRc=$?
 					if [ "$legTagRc" != "0" ] ; then
 						legReason="the response was read and formatted but could not be tagged with its own DM for the merge"
 						break
@@ -641,14 +630,7 @@ AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-tra
 					echo "$MDSC_CMD: slack-check: ⛔ ERROR: the DM lines read could not be sorted into one chronological conversation (sort rc=$?). Nothing was printed as the conversation, and nothing is concluded from this call." >&2
 					set +e ; return 1
 				}
-				awk -F "$tabChar" '
-						{
-							lineBody = $6;
-							for ( fieldAt = 7 ; fieldAt <= NF ; fieldAt++ ) { lineBody = lineBody "\t" $fieldAt; }
-							if ( $5 == "H" ) { print $4 " | " lineBody; }
-							else { print lineBody; }
-						}
-					' <<< "$legSorted" || {
+				awk -F "$tabChar" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegRender.awk" <<< "$legSorted" || {
 					echo "$MDSC_CMD: slack-check: ⛔ ERROR: the DM lines read were sorted but could not be rendered, so what is above is not the answer. Nothing is concluded from this call." >&2
 					set +e ; return 1
 				}

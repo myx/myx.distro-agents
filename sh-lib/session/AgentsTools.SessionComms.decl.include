@@ -159,7 +159,7 @@ AgentsToolsSessionCommsLockTake(){ ## holder variable, taken-over variable
 			return 0
 		fi
 		type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.decl.include" || return 2
-		AgentsToolsSessionCommsLiveockHolderInto takeHolder "$commsLock" || takeHolder=""
+		AgentsToolsSessionCommsLiveLockHolderInto takeHolder "$commsLock" || takeHolder=""
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$commsMe" ] || return 0
 		takeTold=0 ; AgentsToolsSessionCommsLiveHolderLives "$takeHolder" || takeTold=$?
@@ -167,7 +167,7 @@ AgentsToolsSessionCommsLockTake(){ ## holder variable, taken-over variable
 		## Claimed by rename, so of two breakers only one moves it; a fresh lock moved by mistake is put back for its holder.
 		takeStale="$( mktemp "$commsLock.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$commsLock" "$takeStale" 2> /dev/null ; then
-			AgentsToolsSessionCommsLiveockHolderInto takeMoved "$takeStale" || takeMoved=""
+			AgentsToolsSessionCommsLiveLockHolderInto takeMoved "$takeStale" || takeMoved=""
 			rm -f "$takeStale"
 			if [ "$takeMoved" = "$takeHolder" ] ; then
 				printf -v "$2" '%s' "$takeHolder"
@@ -503,7 +503,6 @@ AgentsToolsSessionCommsOutboxMark(){ ## session, outbox file `<n>.retry`, state 
 	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	AgentsToolsSessionChatStamp "$1" "$markNo" - "$3"
 	case "$markLine" in ''|*[!a-zA-Z0-9_-]*) return 0 ;; esac
-	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	printf '%s\n' "your post of block $markNo was not posted, $3: ${markWhy:-no reason was given}" \
 		| AgentsToolsSessionChatAppend "$1" tooling "$markLine" - "printback:$1" own > /dev/null 2>&1 || :
 	return 0

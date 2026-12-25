@@ -4,7 +4,7 @@
 ## AgentsTools.OpInstallClaudePermissions.exec.include -- the operation `--install-claude-permissions`, sourced by AgentsTools.Install.decl.include with the operation's arguments.
 		shift
 
-		local workspaceArg
+		local workspaceArg workspace workspaceName settingsFile grantsFile projectedFile settingsTmp memberCount settingsState
 		while [ "$#" -gt 0 ] ; do
 			case "$1" in
 				--workspace)
@@ -23,15 +23,15 @@
 
 		## The workspace this run acts FOR: the grant set is read from its registries, and
 		## what it projected is recorded beside them, so it must be the caller's workspace.
-		local workspace="${workspaceArg:-$MMDAPP}"
+		workspace="${workspaceArg:-$MMDAPP}"
 		if [ ! -d "$workspace" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: workspace not found: $workspace" >&2
 			set +e ; return 1
 		fi
 		workspace="$( cd "$workspace" && pwd )"
-		local workspaceName="${workspace##*/}"
+		workspaceName="${workspace##*/}"
 
-		local settingsFile="$HOME/.claude/settings.json"
+		settingsFile="$HOME/.claude/settings.json"
 		if [ ! -f "$settingsFile" ] ; then
 			mkdir -p "$HOME/.claude" && printf '{}\n' > "$settingsFile" || {
 				echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: cannot create $settingsFile" >&2
@@ -47,8 +47,8 @@
 		type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 		type AgentsToolsClientToolPolicy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.decl.include"
 		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-		local grantsFile="$MMDAPP/.local/temp/mdat-claude-permissions-grants.$$"
-		local projectedFile="$workspace/.local/agents/claude-permissions.projected"
+		grantsFile="$MMDAPP/.local/temp/mdat-claude-permissions-grants.$$"
+		projectedFile="$workspace/.local/agents/claude-permissions.projected"
 		mkdir -p "$MMDAPP/.local/temp" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: cannot create $MMDAPP/.local/temp" >&2
 			set +e ; return 1
@@ -57,10 +57,7 @@
 		## earlier run projected, where it left no record. Field 4 is taken whole by offset, never
 		## by splitting, so a grant carrying its own colons is reproduced exactly. Tool rows and
 		## unresolved rows name no path; deny rows are no grant, so none is projected into client settings.
-		if ! AgentsToolsTeamGrantRows "$workspace" permissions.registry | LC_ALL=C awk -F: '$3 != "tool" && $3 != "unresolved" && $3 != "deny" && $4 !~ /^Deny(Edit|Read)\(/ {
-			grantText = substr( $0, length($1) + length($2) + length($3) + 4 )
-			if ( grantText != "" && !seenGrant[grantText]++ ) print grantText
-		}' > "$grantsFile" ; then
+		if ! AgentsToolsTeamGrantRows "$workspace" permissions.registry | LC_ALL=C awk -F: -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsClaudePermissionsGrantRows.awk" > "$grantsFile" ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: the permissions registries could not be read for workspace $workspaceName" >&2
 			rm -f "$grantsFile"
 			set +e ; return 1
@@ -71,7 +68,7 @@
 			cp "$grantsFile" "$grantsFile.prev" || { rm -f "$grantsFile" "$grantsFile.prev" ; set +e ; return 1 ; }
 		fi
 
-		local settingsTmp="$settingsFile.tmp.$$"
+		settingsTmp="$settingsFile.tmp.$$"
 
 		## Member real dirs come from the single access-root source
 		## (AgentsTools.ClientAccessRoots.decl.include), shared with the copilot launch
@@ -80,7 +77,6 @@
 		## never disarm the caller's, and it is armed before the file exists. The
 		## merge output goes to $settingsTmp, a file, so the only thing that has to
 		## escape is the member count on stdout.
-		local memberCount
 		memberCount="$(
 			memberPathsFile="$MMDAPP/.local/temp/mdat-claude-permissions-members.$$"
 			trap 'rm -f "$memberPathsFile"' EXIT
@@ -103,7 +99,7 @@
 			set +e ; return 1
 		}
 
-		local settingsState="installed"
+		settingsState="installed"
 		if cmp -s "$settingsTmp" "$settingsFile" ; then
 			rm -f "$settingsTmp"
 			settingsState="already current"

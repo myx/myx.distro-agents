@@ -191,7 +191,7 @@ echo "-- the same client to the other organisation: its persona, and nothing of 
 printf '%s\n' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENTHERE' > "$rigWork/ws-here/.local/.agents/client-rig.agent.env"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-rig rig-client-team CCLIENT001 -
-rigRunIn ws-here --client-comms-slack-send-message client-rig CCLIENT001 RIG-BODY
+rigRunIn ws-here --client-comms-slack-send-message --team-member client-rig CCLIENT001 RIG-BODY
 [ "$rigRc" = 0 ] || sed 's/^/        err: /' "$rigTmp/err"
 rigAssert "a --client- send: the mark, names and alias of its persona row, and no member name of ours" \
 	"$rigRc $( rigText ) $( grep -c -e 'client-rig' -e '👥' "$rigTmp/bodies" )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'

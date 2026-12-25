@@ -22,6 +22,7 @@ AgentsToolsKnowledge(){ ## ListDistroProjects selector words...
 ## The text files of the sources added, absolute, one a line, each once. Arguments: the sources added, then `--` and the selector words.
 AgentsToolsKnowledgeFiles(){ ## sources, -- selector words...
 	local filesSources="" filesWs="${MMDAPP%/}" filesData="${MDAT_DATA_ROOT%/}" filesIds="" filesRepo filesFolder filesFile filesMember
+	local filesInbox=() filesInboxRoot="" filesInboxMember filesInboxFolders=() filesInboxFolder filesInboxFile
 	while [ $# -gt 0 ] && [ "$1" != "--" ] ; do filesSources="$filesSources $1" ; shift ; done
 	shift
 	case "$filesSources" in *" --add-source-docs"*) filesIds="$( AgentsToolsKnowledge "$@" )" || return 1 ;; esac
@@ -55,7 +56,6 @@ AgentsToolsKnowledgeFiles(){ ## sources, -- selector words...
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 				filesMember="$( AgentsToolsActingMember )"
 				type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
-				local filesInbox=() filesInboxRoot="" filesInboxMember filesInboxFolders=() filesInboxFolder filesInboxFile
 				if [ -n "$filesMember" ] ; then
 					AgentsToolsInboxPlaceFilesInto filesInbox "$filesMember" yes
 				elif AgentsToolsInboxPlaceRootInto filesInboxRoot && [ -d "$filesInboxRoot" ] ; then
@@ -106,6 +106,10 @@ AgentsToolsKnowledgeStoreDump(){ ## store-dir, out-file
 ## The query: the --add-* options, the selector and the query terms, as the tool is called, after the output format (md or json); rc 1, a line on stderr, for anything refused, with nothing read.
 AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 	local knowFormat="$1" knowSources="" knowSelector=() knowQuery="" knowDepth=0 knowTerms=0 knowOp="${MDSC_CMD:-DistroAgentsKnowledge}"
+	local knowFiles knowRows knowGroups knowArgs=() knowPath knowRef knowPre knowCaps knowCaption knowUnread="" knowScanRc=0
+	local knowStoreMap="" knowStoreList="" knowStoreScratch="" knowStoreDir knowStoreRef knowStoreCount=0 knowStoreOut knowStoreOn=""
+	local knowProjWords="" knowProjSession="" knowIndex="" knowIndexRc=0 knowIndexScratch="" knowIndexModel knowIndexModelDir knowIndexText knowIndexHits
+	local knowIndexFile knowIndexRef knowIndexStore knowIndexScore knowIndexPath knowIndexAllowed knowIndexGroups knowIndexDropped=0 knowIndexSources=""
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -158,13 +162,10 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 			if [ -z "${MDAT_DATA_ROOT:-}" ] ; then echo "$knowOp: ⛔ ERROR: no team data root (MDAT_DATA_ROOT) -- nothing was read" >&2 ; return 1 ; fi
 		;;
 	esac
-	local knowFiles knowRows knowGroups knowArgs=() knowPath knowRef knowPre knowCaps knowCaption knowUnread="" knowScanRc=0
-	local knowStoreMap="" knowStoreList="" knowStoreScratch="" knowStoreDir knowStoreRef knowStoreCount=0 knowStoreOut
 	if [ ${#knowSelector[@]} -eq 0 ] ; then
 		case "$knowSources" in
 			*" --add-source-docs"*)
 				## The default selector words come from the session registration: the calling session's words, as AgentsToolsActingSession names it, and every project for a session with none.
-				local knowProjWords="" knowProjSession=""
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || return 1
 				knowProjSession="$( AgentsToolsActingSession )"
 				if [ -n "$knowProjSession" ] ; then
@@ -185,10 +186,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 		echo "# $knowOp: the sources added hold no file to read" >&2
 		return 0
 	fi
-	local knowIndex="" knowIndexRc=0 knowIndexScratch="" knowIndexModel knowIndexModelDir knowIndexText knowIndexHits knowIndexLine
-	local knowIndexFile knowIndexRef knowIndexStore knowIndexScore knowIndexPath knowIndexAllowed knowIndexGroups knowIndexDropped=0
 	## The index stands when the store's Python stands and the index resolver's own root holds a table, the rows the fused call ranks then being the answer; with it uninstalled or absent, the text alone answers.
-	local knowStoreOn=""
 	! AgentsToolsKnowledgeStorePython > /dev/null 2>&1 || knowStoreOn="true"
 	if [ -n "$knowStoreOn" ] ; then
 		## both includes are asked here, the place include carrying the index's own root and stamps and the store include the model, each loaded for the function this path calls so a query never depends on what else a caller happened to load

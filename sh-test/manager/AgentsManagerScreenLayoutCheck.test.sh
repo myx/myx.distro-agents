@@ -52,25 +52,25 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## One session that runs, with two agents, and its feed: a short entry and a long one.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigRunTwo=a2a2a2a2-0000-4000-8000-0000000000a2
 rigLong='✉️ to *magic-tester*: please run the named tests once more against live and say exactly which ones you ran, by name, and then wait for the next word from me before anything else is started'
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 2 running=2 - - - '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 2 running=2 - - - '' - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" "$rigRunTwo" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working
 	rigRow counters 1 0 1 1 0 0.42
-} > "$rigF/rows"
+} > "$rigFixtureDir/rows"
 {
-	rigRow source "$rigS1" magic-coordinator transcript /rig/audit/session-s1.log
-	rigRow feed 2026-10-13T02:00:05Z "$rigS1" magic-coordinator member magic-coordinator '🧠 round 98 · in 37K · cache 163K · out 56'
-	rigRow feed 2026-10-13T02:01:10Z "$rigS1" magic-coordinator member magic-coordinator "$rigLong"
-} > "$rigF/rows.--manager-session-transcript-read --session-id $rigS1"
-cp "$rigF/rows.--manager-session-transcript-read --session-id $rigS1" "$rigF/rows.--manager-session-transcript-read --session-id $rigS1 --run"
+	rigRow source "$rigSessionOne" magic-coordinator transcript /rig/audit/session-s1.log
+	rigRow feed 2026-10-13T02:00:05Z "$rigSessionOne" magic-coordinator member magic-coordinator '🧠 round 98 · in 37K · cache 163K · out 56'
+	rigRow feed 2026-10-13T02:01:10Z "$rigSessionOne" magic-coordinator member magic-coordinator "$rigLong"
+} > "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne"
+cp "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne" "$rigFixtureDir/rows.--manager-session-transcript-read --session-id $rigSessionOne --run"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -214,7 +214,7 @@ rigAssert "behind a dialog the border is not taken"                   "[$( rigVa
 echo "-- the left window wraps its long lines, or cuts them and scrolls sideways --"
 rigCase wrap
 rigScript <<RIGSCRIPT
-at @activity active-sessions $rigS1 $rigS1
+at @activity active-sessions $rigSessionOne $rigSessionOne
 turn
 wait sessions 30
 keys DOWN DOWN l
@@ -280,7 +280,7 @@ rigAssert "and on: a body whose start is out of view is marked too"   "$( rigVal
 rigAssert "no further than the end of the widest line"               "$( rigVal end.viewLeft ) [$( rigVal e7 | LC_ALL=C sed -e 's/^.* \([a-z]* [a-z]* [a-z]*\)$/\1/' )] $( rigVal end.spills )" "115 [else is started] 0"
 rigAssert "and Left back to its start"                               "$( rigVal start.viewLeft )" "0"
 rigAssert "the choice is kept when the selection moves, and the place sideways is the item's" "$( rigVal moved.wrap ) $( rigVal moved.selected ) $( rigVal moved.viewLeft )" "no transcript 0"
-rigAssert "and inside the folder of an agent, where Left and Right in the list are the list's own: Left pages up there" "$( rigVal dived.wrap ) $( rigVal dived.path ) [$( rigVal up.path )] $( rigVal up.selected ) $( rigVal up.wrap )" "no magic-team/activity/active-sessions/$rigS1/$rigS1 [magic-team/activity/active-sessions/$rigS1/$rigS1] .. no"
+rigAssert "and inside the folder of an agent, where Left and Right in the list are the list's own: Left pages up there" "$( rigVal dived.wrap ) $( rigVal dived.path ) [$( rigVal up.path )] $( rigVal up.selected ) $( rigVal up.wrap )" "no magic-team/activity/active-sessions/$rigSessionOne/$rigSessionOne [magic-team/activity/active-sessions/$rigSessionOne/$rigSessionOne] .. no"
 rigAssert "w wraps them again"                                       "$( rigVal again.wrap ) $( rigVal again.viewLines ) [$( rigVal againTitle )]" "yes 7 [Transcript [log] [wrap]]"
 rigAssert "wrapped, nothing stands to the side: Left says so"         "$( rigVal refused.viewLeft ) [$( rigVal refused.notice )]" "0 [Scroll: the lines are wrapped, none is cut]"
 

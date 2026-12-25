@@ -30,7 +30,6 @@ rigRefuse(){
 [ -f "$rigBase" ] || rigRefuse "the fake curl fixture is missing: $rigBase"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig's temp helper is missing from the package"
-. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's owner writes are missing from the package"
 rigTmp="$( rigTempDir AgentsAskRecordsRealThreadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLivePids=""

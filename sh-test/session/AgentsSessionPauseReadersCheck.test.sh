@@ -134,18 +134,10 @@ rigRunWord(){ ## run id, field -- that field of its `run` line
 	rigScan | awk -v wantText="$1" -v fieldIndex="$2" '$1 == "run" && $3 == wantText { print $fieldIndex ; }' | head -1
 }
 rigDerived(){ ## run id -- the registry's own word for it
-	rigWantRun="$1"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ) 2>&1 \
-		| awk -v wantText="$rigWantRun" 'NF == 13 && $8 == wantText { print $13 ; }' | head -1
-}
-rigJudged(){ ## session id -- what the control thread's own judging says of it
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$1" ; . "$2" ; AgentsToolsRegistryRenderSpawnedSessions agents | LC_ALL=C awk "NF == 13 && \$2 != \"-\"" | AgentsToolsSessionControlStartJudged' \
-			rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.decl.include" ) 2>&1 \
-		| awk -v wantText="$1" '$1 == wantText { print $2 ; }' | head -1
+		| awk -v wantText="$1" 'NF == 13 && $8 == wantText { print $13 ; }' | head -1
 }
 rigReacted(){ LC_ALL=C tr '\n' ' ' < "$rigSlack/react" 2> /dev/null || : ; }
 rigSection(){ : > "$rigSlack/react" ; }
@@ -174,7 +166,11 @@ rigAssert "the control beside it is unchanged" "$( rigRunWord freerun 8 )" "paus
 
 echo "-- 3. the registry, and the control thread's own judging --"
 rigAssert "the registry derives the word paused for the held run" "$( rigDerived pausrun )" "paused"
-rigAssert "the thread judges its session running, so nothing calls it finished" "$( rigJudged pause-sess )" "running"
+rigAssert "the thread judges its session running, so nothing calls it finished" "$( ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+	bash -c '. "$1" ; . "$2" ; AgentsToolsRegistryRenderSpawnedSessions agents | LC_ALL=C awk "NF == 13 && \$2 != \"-\"" | AgentsToolsSessionControlStartJudged' \
+		rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.decl.include" ) 2>&1 \
+	| awk -v wantText=pause-sess '$1 == wantText { print $2 ; }' | head -1 )" "running"
 rigAssert "and the control beside it derives its own activity word, never paused" "$( rigDerived freerun )" "tool"
 
 echo "-- 4. the pause mark is placed for that same flag --"
@@ -182,7 +178,7 @@ rigInRig(){
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" SLACK_BOT_TOKEN=rig-bot-token-TEAM RIG_SCENARIO="$rigSlack" \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$@" ) 2>&1
+		bash -c '. "$1" ; shift ; "$@"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.decl.include" "$@" ) 2>&1
 }
 rigSection
 rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks pause-sess > /dev/null
@@ -203,14 +199,11 @@ rigAssert "the release step's own guard says held while the flag stands" "$( rig
 mkdir -p "$rigStores/pause-sess/control"
 rigBoardStates "$rigData" processed
 printf -- '---\ntype: dispatch\nowner: magic-developer\nstatus: dispatch-processed\nspawn-id: pausrun\nsession-id: pause-sess\n---\n' | rigStoreItem "$rigData" board processed dispatch-pausrun.md
-rigRelease(){ ## -- one pass of the release step over the paused run, as the control thread makes it
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '. "$1" ; . "$2" ; controlDir="$3" ; controlClosing=0 ; controlRows="$( printf "pausrun %s - %s magic-developer spawn-started - pausrun - - %s - running - -\n" pause-sess "$rigHost" "$rigWs" )" ; AgentsToolsSessionControlRelease' \
 			rig "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.decl.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.decl.include" "$rigStores/pause-sess/control" ) > /dev/null 2>&1
-}
-rigRelease
 rigAssert "a paused run whose item is processed is left alone: no release mark" "$( find "$rigStores/pause-sess/control" -maxdepth 1 -name 'release.*' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "0"
 rm -f "$rigStores/pause-sess/paused"
 rigAssert "and with the flag gone the same guard says free, so the pause is what turned it away" "$( rigPauseHeld pausrun pause-sess )" "free"

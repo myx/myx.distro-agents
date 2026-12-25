@@ -258,14 +258,14 @@ rigQueueTurn(){ ## -- waits its turn in the machine's line; says once in one lin
 ## A rig's comms service thread: a check whose Wait reads a fake Slack starts it first, with the rig's own environment as NAME=value words, so the thread pulls through that Slack and the Wait's probes are served within their bound; rigCommsThreadEnd ends it, from the trap.
 rigCommsThreadPids=""
 rigCommsThreadStart(){ ## env words, NAME=value, the rig's own
+	local threadPid threadMmdapp="" threadWord threadLeft=40
 	type rigProcNote > /dev/null 2>&1 || . "$( dirname "${BASH_SOURCE[0]}" )/rig-processes.include.sh" || return 1
 	env -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS -u CLAUDE_CODE_SESSION_ID "$@" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-session-comms --run >> "$rigTmp/rig-comms-thread.log" 2>&1 < /dev/null &
-	local threadPid=$!
+	threadPid=$!
 	rigCommsThreadPids="$rigCommsThreadPids $threadPid"
 	rigProcNote "$threadPid"
 	## The thread is up once it holds its lock and has written its first pass, so a want that follows wakes it and is no second start racing it for the lock.
-	local threadMmdapp="" threadWord threadLeft=40
 	for threadWord in "$@" ; do case "$threadWord" in MMDAPP=*) threadMmdapp="${threadWord#MMDAPP=}" ;; esac ; done
 	while [ "$threadLeft" -gt 0 ] ; do
 		[ -n "$threadMmdapp" ] && [ -e "$threadMmdapp/.local/agents/comms/lock" ] && grep -q 'runs as pid' "$threadMmdapp/.local/agents/comms/log" 2> /dev/null && break

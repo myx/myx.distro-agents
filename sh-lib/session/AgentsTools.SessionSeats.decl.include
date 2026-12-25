@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionSeats.decl.include -- who sits in a session: its seats and their lock, the run records, presence, the executor, the names a run goes by, and the dismiss and limit holds. Split out of AgentsTools.SpawnSandbox.decl.include by concern, its functions unchanged. Sourced, never
+## AgentsTools.SessionSeats.decl.include -- who sits in a session: its seats and their lock, the run records, presence, the executor, the names a run goes by, and the dismiss and limit holds. Sourced, never
 ## run; it relies on what AgentsTools.SpawnSandbox.decl.include sources for it.
 ##
 
@@ -328,7 +328,7 @@ AgentsToolsSessionParticipantsUninvited(){ ## session id
 		uninvitedRecord=""
 	done
 	[ -n "$uninvitedRecord" ] || return 1
-	awk '$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) exit ; next ; } fenceCount == 1 && /^participants: / { foundFlag = 1 ; } END { exit !foundFlag ; }' "$uninvitedRecord" 2> /dev/null || return 1
+	awk -v wantKey=participants -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsFrontmatterHasKey.awk" "$uninvitedRecord" 2> /dev/null || return 1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	uninvitedLine="$( AgentsToolsFrontmatterKey "$uninvitedRecord" participants )"
 	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"

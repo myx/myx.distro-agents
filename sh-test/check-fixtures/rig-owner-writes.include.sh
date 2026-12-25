@@ -321,7 +321,7 @@ rigStoreWorkspace(){ ## data-root
 ## The state folders of the board, made by the board's own maker: those named, or every state of the one list when none
 ## is named.
 rigBoardStates(){ ## data-root, state...
-	local readyData="$1" readyAll=""
+	local readyData="$1" readyAll="" readyState
 	shift
 	rigStoreIsRig "$readyData" || return 1
 	for readyState in "$@" ; do readyAll="$readyAll $readyState" ; done

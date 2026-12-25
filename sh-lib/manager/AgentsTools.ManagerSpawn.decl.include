@@ -28,7 +28,6 @@ AgentsToolsManagerSpawn(){ ## operation, member
 	fi
 	## Nothing runs as an identity record: the check every start makes, which the spawn proxy asks again (AgentsToolsTeamRegistryStartCheck). Asked here first, so the refusal
 	## carries this operation's name and the prompt is not read for it.
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	AgentsToolsTeamRegistryStartCheck "$checkMember" "$spawnFolder" "$checkOp" || return 1
 	return 0
 }
@@ -40,6 +39,7 @@ case "$1" in
 	## the help entry's.
 	--manager-spawn-member)
 		local spawnOp="$1" spawnMember="${2:-}" spawnSource="" spawnFile="" spawnName="" spawnDescription="" spawnKind="coworking" spawnAlso="" spawnGoal="" spawnGoalSet="" spawnFolder=""
+		local spawnMembers=() spawnAlsoOne spawnAlsoList=() spawnEach spawnDutyRoutine="" spawnDutyRecord="" spawnPrompt="" spawnRoutineArgs=( --routine-default ) spawnArgs spawnOut spawnSession="" spawnItem spawnKept
 		local spawnSyntax="<target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]"
 		case "$spawnMember" in
 			''|-*)
@@ -110,7 +110,7 @@ case "$1" in
 		fi
 
 		## Every member is asked before the first is started, so a name that is wrong starts nobody.
-		local spawnMembers=( "$spawnMember" ) spawnAlsoOne spawnAlsoList=()
+		spawnMembers=( "$spawnMember" )
 		[ -z "$spawnAlso" ] || IFS=, read -r -a spawnAlsoList <<< "$spawnAlso"
 		for spawnAlsoOne in ${spawnAlsoList[@]+"${spawnAlsoList[@]}"} ; do
 			case " ${spawnMembers[*]} " in
@@ -121,7 +121,6 @@ case "$1" in
 			esac
 			spawnMembers+=( "$spawnAlsoOne" )
 		done
-		local spawnEach spawnDutyRoutine="" spawnDutyRecord=""
 		for spawnEach in ${spawnMembers[@]+"${spawnMembers[@]}"} ; do
 			AgentsToolsManagerSpawn "$spawnOp" "$spawnEach" || { set +e ; return 1 ; }
 			## A work-duty is one a member: where the member's duty runs already, no second is started.
@@ -139,7 +138,6 @@ case "$1" in
 		## ahead of it is never empty, so an empty prompt is refused here and not there. A
 		## work-duty has none of its own (its input is what its scan finds): it reads standard
 		## input or a file only where asked to, and --goal is its comments or scope.
-		local spawnPrompt=""
 		if [ -n "$spawnGoalSet" ] ; then
 			spawnPrompt="$spawnGoal"
 		elif [ "$spawnSource" = "file" ] ; then
@@ -163,13 +161,11 @@ case "$1" in
 		## it; the standalone routine; the member's duty routine; or none for a free prompt, which
 		## loads the floor of the member and no instruction of a session kind. A dispatch item is
 		## what lists, reads and stops the run; and no wait.
-		local spawnRoutineArgs=( --routine-default )
 		case "$spawnKind" in
 			standalone) spawnRoutineArgs=( --routine magic-team.standalone.routine.md ) ;;
 			work-duty) spawnRoutineArgs=( --routine "$spawnDutyRoutine" ) ;;
 			free) spawnRoutineArgs=() ;;
 		esac
-		local spawnArgs spawnOut spawnSession="" spawnItem spawnKept
 		for spawnEach in ${spawnMembers[@]+"${spawnMembers[@]}"} ; do
 			spawnArgs=( "$spawnEach" --from-stdin --dispatch-doc:create )
 			if [ -z "$spawnSession" ] ; then spawnArgs+=( --session-new ) ; else spawnArgs+=( --session-id "$spawnSession" ) ; fi

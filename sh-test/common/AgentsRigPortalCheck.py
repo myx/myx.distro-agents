@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+## AgentsRigPortalCheck.py <folder of the rig code> <scratch folder> -- the cases of AgentsRigPortalCheck.test.sh, which makes the stand-in programs in the scratch folder. One line a case, and exit 1 with any failed.
+
+import http.client
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+codeFolder, scratchFolder = sys.argv[1:3]
+sys.path.insert(0, codeFolder)
+import AgentsRigWebSocket
+
+caseCounts = {"PASS": 0, "FAIL": 0}
+
+
+def check(caseText, gotValue, wantValue):
+    caseWord = "PASS" if gotValue == wantValue else "FAIL"
+    caseCounts[caseWord] += 1
+    print("  %s  %s" % (caseWord, caseText) + ("" if caseWord == "PASS" else "\n        got:  %r\n        want: %r" % (gotValue, wantValue)), flush=True)
+
+
+def scratchPath(fileName):
+    return os.path.join(scratchFolder, fileName)
+
+
+def writeJson(fileName, fileData):
+    with open(scratchPath(fileName + ".new"), "w", encoding="utf-8") as fileStream:
+        json.dump(fileData, fileStream)
+    os.replace(scratchPath(fileName + ".new"), scratchPath(fileName))
+
+
+def startService(guestSeconds="600"):
+    serviceProcess = subprocess.Popen(
+        [sys.executable, os.path.join(codeFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(codeFolder, "rig-portal-commands.list"),
+         "--state-root", scratchPath("state"), "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--sign-in", "word=" + scratchPath("sign-in.sh"),
+         "--allow-origin", "https://rig.example"],
+        stdout=subprocess.PIPE, stderr=open(scratchPath("service.err"), "a"), text=True, env=dict(os.environ, MDAT_RIG_PORTAL_GUEST_SECONDS=guestSeconds))
+    return serviceProcess, int(serviceProcess.stdout.readline().split()[1])
+
+
+class SocketClient:
+    def __init__(self, portNumber):
+        self.webSocket = AgentsRigWebSocket.connectClient("ws://127.0.0.1:%d/api" % portNumber)
+        self.sequenceNumber = 0
+        self.noticeList = []
+
+    def ask(self, commandName, argumentData=None):
+        self.sequenceNumber += 1
+        self.webSocket.sendText(json.dumps({"sequence": self.sequenceNumber, "command": commandName, "arguments": argumentData or {}}))
+        while True:
+            frameData = self.readFrame(20)
+            if frameData is None or frameData["sequence"] == self.sequenceNumber:
+                return frameData
+            self.noticeList.append(frameData)
+
+    def readFrame(self, waitSeconds):
+        self.webSocket.wrappedSocket.settimeout(waitSeconds)
+        try:
+            messageText = self.webSocket.receiveMessage()
+        except TimeoutError:
+            return None
+        return json.loads(messageText) if messageText else None
+
+    def readNotices(self, waitSeconds):
+        ## every notification until the socket is quiet that long
+        frameData = self.readFrame(waitSeconds)
+        while frameData is not None:
+            self.noticeList.append(frameData)
+            frameData = self.readFrame(1)
+        foundNotices, self.noticeList = self.noticeList, []
+        return foundNotices
+
+
+def signIn(portNumber, personWord):
+    socketClient = SocketClient(portNumber)
+    return socketClient, socketClient.ask("sign-in-verify", {"provider": "word", "word": personWord})
+
+
+def request(portNumber, methodName, headerMap=None, serialRows=None, bodyText=None, requestPath="/api"):
+    httpConnection = http.client.HTTPConnection("127.0.0.1", portNumber, timeout=40)
+    if serialRows is not None:
+        bodyText = "".join(json.dumps({"serial": serialNumber, "frame": frameData}) + "\n" for serialNumber, frameData in serialRows)
+    httpConnection.request(methodName, requestPath, body=bodyText, headers=headerMap or {})
+    httpAnswer = httpConnection.getresponse()
+    answerText = httpAnswer.read().decode("utf-8")
+    httpConnection.close()
+    return httpAnswer.status, dict((headerName.lower(), headerValue) for headerName, headerValue in httpAnswer.getheaders()), answerText
+
+
+def frameOf(sequenceNumber, commandName, argumentData=None):
+    return {"sequence": sequenceNumber, "command": commandName, "arguments": argumentData or {}}
+
+
+def poll(portNumber, sessionName, afterSerial, waitSeconds=5):
+    statusCode, _, answerText = request(portNumber, "GET", {"X-Portal-Session": sessionName, "X-Portal-After": str(afterSerial), "X-Portal-Wait": str(waitSeconds)})
+    return statusCode, [json.loads(answerLine) for answerLine in answerText.splitlines()]
+
+
+def errorOf(frameData):
+    return (frameData["command"], frameData["arguments"].get("message"), frameData["arguments"].get("detail"))
+
+
+def commandsOf(frameList):
+    return sorted(frameData["command"] for frameData in frameList)
+
+
+def toolCalls():
+    if not os.path.exists(scratchPath("tool.log")):
+        return []
+    with open(scratchPath("tool.log"), encoding="utf-8") as logStream:
+        return logStream.read().splitlines()
+
+
+modelData = {
+    "groups": [{"id": "g1", "name": "One"}, {"id": "g2", "name": "Two"}],
+    "members": [{"account": "ada", "group": "g1", "role": "admin"}, {"account": "dan", "group": "g2", "role": "guest"}],
+    "links": [{"device": "s1", "group": "g1", "name": "Session 1"}, {"device": "s2", "group": "g2", "name": "Session 2"}],
+    "status": [{"device": "s1", "version": "1"}, {"device": "s2", "version": "1"}],
+    "inbox": [{"id": "q1", "account": "ada", "desc": "a question"}, {"id": "q2", "account": "dan", "desc": "another"}],
+}
+writeJson("model.json", modelData)
+for accountName, tierName in (("ada", "tier-admin"), ("dan", "tier-contact"), ("boss", "tier-owner")):
+    writeJson("person-%s.json" % accountName, {"account": accountName, "name": accountName.title(), "email": accountName + "@example.org", "tier": tierName})
+
+serviceProcess, portNumber = startService()
+try:
+    print("-- 1. frames and rights --")
+    guestClient = SocketClient(portNumber)
+    guestClient.webSocket.sendText("not json")
+    check("no JSON is an error, and the connection stays", errorOf(guestClient.readFrame(5)), ("notify-error", "", "the frame is no JSON"))
+    guestClient.webSocket.sendText('{"sequence":true,"command":"restore-session"}')
+    check("a sequence that is no number is an error", guestClient.readFrame(5)["command"], "notify-error")
+    check("a command with no row is refused", errorOf(guestClient.ask("run-anything")), ("notify-error", "run-anything", "the command is not served"))
+    guestClient.webSocket.sendText('{"sequence":90,"command":"\\ud800"}')
+    check("half a character pair in a name does no harm", guestClient.readFrame(5)["sequence"], 90)
+    check("restore with no session: sign in, with the ways offered", guestClient.ask("restore-session")["arguments"], {"code": 401, "message": "sign in", "providers": ["word"]})
+    check("a guest calls no tool", (guestClient.ask("create-group", {"name": "x"})["command"], toolCalls()), ("account-expected", []))
+    challengeFrame = guestClient.ask("sign-in-challenge", {"provider": "word"})
+    check("a challenge names its way", (challengeFrame["command"], challengeFrame["arguments"]["provider"], len(challengeFrame["arguments"]["nonce"])), ("sign-in-challenge", "word", 32))
+    check("a wrong proof is refused, with no reason given", errorOf(guestClient.ask("sign-in-verify", {"provider": "word", "word": "eve"})), ("notify-error", "sign-in-verify", "refused"))
+    check("a way that is not offered is refused", errorOf(guestClient.ask("sign-in-verify", {"provider": "../x"}))[2], "no such way to sign in")
+    for tryNumber in range(20):
+        lastFrame = guestClient.ask("sign-in-verify", {"provider": "word", "word": "eve"})
+    check("the tries of one connection are bounded", errorOf(lastFrame)[2], "too many tries on this connection")
+
+    print("-- 2. what a person sees --")
+    adaClient, adaData = signIn(portNumber, "ada")
+    check("the reply has the sequence of the request", (adaData["sequence"], adaData["command"]), (1, "session-data"))
+    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-admin"})
+    check("the session lives 7 days", abs(adaData["arguments"]["expire"] - time.time() - 7 * 86400) < 60, True)
+    check("only the own groups, with their members, links and status, and the own inbox",
+          [[rowData.get("id") or rowData.get("device") or rowData.get("account") for rowData in adaData["arguments"][listName]] for listName in ("groups", "members", "links", "status", "inbox")],
+          [["g1"], ["ada"], ["s1"], ["s1"], ["q1"]])
+    bossClient, bossData = signIn(portNumber, "boss")
+    check("the owner sees every group", [groupData["id"] for groupData in bossData["arguments"]["groups"]], ["g1", "g2"])
+
+    print("-- 3. tools --")
+    danClient, danData = signIn(portNumber, "dan")
+    check("a tool answers with its frame, under the sequence of the request", (adaClient.ask("try-manage", {"device": "s1"})["command"]), "management-start")
+    check("a device of another group is no device", errorOf(adaClient.ask("try-manage", {"device": "s2"})), ("notify-error", "try-manage", "no such device"))
+    check("a tier too low is refused", errorOf(danClient.ask("execute-action", {"action": "stop", "device": "s2"}))[2], "this needs tier-owner")
+    check("an action with no row is refused, for the owner too", errorOf(bossClient.ask("execute-action", {"action": "format", "device": "s2"}))[2], "the command is not served")
+    check("the command with no action is refused too", errorOf(bossClient.ask("execute-action", {"device": "s2"}))[2], "the command is not served")
+    check("none of the refused reached the tool", len(toolCalls()), 1)
+    check("a tool that says nothing: done", adaClient.ask("create-group", {"name": "x", "session": "TOKEN"})["arguments"], {"command": "create-group"})
+    check("the tool gets the person, and never the token", ('"account": "ada"' in toolCalls()[-1], "TOKEN" in toolCalls()[-1]), (True, False))
+    check("a refusal of the tool gives its reason", errorOf(adaClient.ask("leave-group", {"group": "g1"}))[2], "the last owner stays")
+    check("a broken tool gives no inner detail", errorOf(adaClient.ask("device-status", {"device": "s1"}))[2], "the rig could not answer")
+
+    print("-- 4. changes --")
+    for socketClient in (adaClient, danClient, bossClient):
+        socketClient.readNotices(1)
+    check("no change, no notification", adaClient.readNotices(5), [])
+    modelData["links"].append({"device": "s3", "group": "g1", "name": "Session 3"})
+    modelData["status"][0]["version"] = "2"
+    writeJson("model.json", modelData)
+    adaNotices = adaClient.readNotices(8)
+    check("a new device and a new status, each alone", (commandsOf(adaNotices), {noticeData["sequence"] for noticeData in adaNotices}), (["notify-link-add", "notify-status"], {0}))
+    check("the other group is told nothing", danClient.readNotices(1), [])
+    modelData["members"] = [memberData for memberData in modelData["members"] if memberData["account"] != "ada"]
+    writeJson("model.json", modelData)
+    check("a person taken out of a group loses all of it", commandsOf(adaClient.readNotices(8)), ["notify-groups", "notify-link-del", "notify-link-del", "notify-member-del"])
+    check("and the devices are out of reach at once", errorOf(adaClient.ask("try-manage", {"device": "s1"}))[2], "no such device")
+    os.rename(scratchPath("model.json"), scratchPath("model.away"))
+    check("a model that is not read is said once, and the old one stays", [errorOf(noticeData)[:2] for noticeData in danClient.readNotices(8)], [("notify-error", "model")])
+    os.rename(scratchPath("model.away"), scratchPath("model.json"))
+    check("and so is its return", [errorOf(noticeData)[2] for noticeData in danClient.readNotices(8)], ["read again"])
+
+    print("-- 5. sessions --")
+    danToken = danData["arguments"]["session"]
+    with open(scratchPath("state/sessions.json"), encoding="utf-8") as sessionStream:
+        check("the file holds no token, and is the service’s alone", (danToken in sessionStream.read(), oct(os.stat(scratchPath("state/sessions.json")).st_mode & 0o777)), (False, "0o600"))
+    serviceProcess.send_signal(signal.SIGTERM)
+    serviceProcess.wait()
+    serviceProcess, portNumber = startService()
+    danClient = SocketClient(portNumber)
+    check("a session outlives a restart", danClient.ask("restore-session", {"session": danToken})["command"], "session-data")
+    open(scratchPath("sign-in.broken"), "w").close()
+    check("a sign-in program that broke is an error", errorOf(SocketClient(portNumber).ask("restore-session", {"session": danToken}))[2], "the rig could not answer")
+    os.unlink(scratchPath("sign-in.broken"))
+    check("and it ended nobody’s session", SocketClient(portNumber).ask("restore-session", {"session": danToken})["command"], "session-data")
+    secondClient = SocketClient(portNumber)
+    secondClient.ask("restore-session", {"session": danToken})
+    check("signing out answers once", (secondClient.ask("invalidate-session")["command"], secondClient.readNotices(1)), ("account-expected", []))
+    check("and signs out every window of the session", commandsOf(danClient.readNotices(3)), ["account-expected"])
+    check("a session that ended restores nothing", danClient.ask("restore-session", {"session": danToken})["command"], "account-expected")
+    danClient, danData = signIn(portNumber, "dan")
+    os.unlink(scratchPath("person-dan.json"))
+    check("a revoked person is refused at the next restore", SocketClient(portNumber).ask("restore-session", {"session": danData["arguments"]["session"]})["command"], "account-expected")
+    check("and the open window is signed out", commandsOf(danClient.readNotices(3)), ["account-expected"])
+
+    print("-- 6. the HTTPS wrapper --")
+    statusCode, headerMap, answerText = request(portNumber, "POST", serialRows=[(1, frameOf(7, "sign-in-verify", {"provider": "word", "word": "boss"}))])
+    sessionName = headerMap["x-portal-session"]
+    check("a first post opens a session", (statusCode, json.loads(answerText), len(sessionName)), (200, {"received": 1, "missing": []}, 64))
+    check("the cookie is out of reach of scripts and of other sites", all(flagText in headerMap["set-cookie"] for flagText in ("HttpOnly", "Secure", "SameSite=Lax")), True)
+    pollStatus, pollRows = poll(portNumber, sessionName, 0)
+    socketData = signIn(portNumber, "boss")[1]
+    for frameData in (pollRows[0]["frame"], socketData):
+        for fieldName in ("session", "expire"):
+            frameData["arguments"].pop(fieldName)
+    check("the reply is the one the socket gives", (pollRows[0]["serial"], pollRows[0]["frame"]), (1, dict(socketData, sequence=7)))
+    check("frames nobody confirmed are answered again", [rowData["serial"] for rowData in poll(portNumber, sessionName, 0)[1]], [1])
+    startMoment = time.time()
+    check("a poll with nothing to say ends at its wait: 204", (poll(portNumber, sessionName, 1, 2)[0], time.time() - startMoment >= 2), (204, True))
+    pollResults = []
+    pollThread = threading.Thread(target=lambda: pollResults.append((poll(portNumber, sessionName, 1, 20), time.time())))
+    pollThread.start()
+    time.sleep(1)
+    startMoment = time.time()
+    callCount = len(toolCalls())
+    sessionHeader = {"X-Portal-Session": sessionName}
+    request(portNumber, "POST", sessionHeader, [(2, frameOf(8, "create-group", {"name": "y"}))])
+    check("a post goes through beside a waiting poll", time.time() - startMoment < 5, True)
+    pollThread.join()
+    check("and the poll brings its answer", (pollResults[0][0][1][0]["frame"]["sequence"], pollResults[0][1] - startMoment < 5), (8, True))
+    check("a post sent again is answered the same", json.loads(request(portNumber, "POST", sessionHeader, [(2, frameOf(8, "create-group", {"name": "y"}))])[2]), {"received": 2, "missing": []})
+    check("and is not run again", len(toolCalls()) - callCount, 1)
+    check("a post that came too early says what is missing", json.loads(request(portNumber, "POST", sessionHeader, [(5, frameOf(11, "run-c"))])[2]), {"received": 2, "missing": [3, 4]})
+    check("and is run once the rest is there", json.loads(request(portNumber, "POST", sessionHeader, [(3, frameOf(9, "run-a")), (4, frameOf(10, "run-b"))])[2]), {"received": 5, "missing": []})
+    check("in the order of the serials", [rowData["frame"]["sequence"] for rowData in poll(portNumber, sessionName, 2)[1]], [9, 10, 11])
+    check("the cookie names the session as well", request(portNumber, "GET", {"Cookie": "portal-session=" + sessionName, "X-Portal-After": "2"})[0], 200)
+    check("the address does not", request(portNumber, "GET", requestPath="/api?portal-session=" + sessionName)[0], 400)
+    check("a wrong line is 400", request(portNumber, "POST", sessionHeader, bodyText='{"serial":0,"frame":{}}')[0], 400)
+    check("another site is refused: post, poll and socket",
+          [request(portNumber, methodName, dict(sessionHeader, Origin="https://evil.example", **extraHeaders), bodyText=bodyText)[0]
+           for methodName, extraHeaders, bodyText in (("POST", {}, ""), ("GET", {}, None), ("GET", {"Upgrade": "websocket", "Connection": "Upgrade", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "eA=="}, None))],
+          [403, 403, 403])
+    check("the origin of the rig is not", request(portNumber, "POST", dict(sessionHeader, Origin="https://rig.example"), [])[0], 200)
+    bossToken = signIn(portNumber, "boss")[1]["arguments"]["session"]
+    statusCode, headerMap, _ = request(portNumber, "POST", {"X-Portal-Keep": "week"}, bodyText=bossToken)
+    check("a kept token goes into a cookie no script reads, for a week", (statusCode, headerMap["set-cookie"]), (204, "portal-token=%s; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=604800" % bossToken))
+    keptName = request(portNumber, "POST", {"Cookie": "portal-token=" + bossToken}, [(1, frameOf(1, "restore-session"))])[1]["x-portal-session"]
+    check("and restores the session with none named", poll(portNumber, keptName, 0)[1][0]["frame"]["command"], "session-data")
+    check("a text that is no token is not kept", request(portNumber, "POST", {"X-Portal-Keep": "week"}, bodyText="x; Domain=evil")[0], 400)
+    check("another site cannot set it", request(portNumber, "POST", {"X-Portal-Keep": "week", "Origin": "https://evil.example"}, bodyText=bossToken)[0], 403)
+    check("another path is 404", request(portNumber, "GET", requestPath="/etc/passwd")[0], 404)
+    request(portNumber, "POST", dict(sessionHeader, **{"X-Portal-Close": "1"}), [])
+    check("a closed session is gone: 410", (poll(portNumber, sessionName, 0)[0], request(portNumber, "POST", sessionHeader, [])[0]), (410, 410))
+
+    print("-- 7. how long an HTTP session lives --")
+    serviceProcess.send_signal(signal.SIGTERM)
+    serviceProcess.wait()
+    serviceProcess, portNumber = startService(guestSeconds="2")
+    guestName = request(portNumber, "POST", serialRows=[])[1]["x-portal-session"]
+    memberName = request(portNumber, "POST", serialRows=[(1, frameOf(1, "sign-in-verify", {"provider": "word", "word": "boss"}))])[1]["x-portal-session"]
+    time.sleep(5)
+    check("a silent guest is ended", poll(portNumber, guestName, 0, 0)[0], 410)
+    check("a person who signed in is not", poll(portNumber, memberName, 0, 0)[0], 200)
+    request(portNumber, "POST", {"X-Portal-Session": memberName}, [(2, frameOf(2, "restore-session"))])
+    for guestNumber in range(260):
+        guestStatus = request(portNumber, "POST", serialRows=[])[0]
+    check("a flood of guests locks nobody out", (guestStatus, poll(portNumber, memberName, 0, 0)[0]), (200, 200))
+finally:
+    serviceProcess.kill()
+
+with open(scratchPath("service.err"), encoding="utf-8") as errorStream:
+    check("no error was left unhandled", "Traceback" in errorStream.read(), False)
+print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
+sys.exit(1 if caseCounts["FAIL"] else 0)

@@ -107,7 +107,8 @@ rigWrite(){ ## member, session, path, content
 }
 ## The refusal id of a served Write the gate refuses, or empty.
 rigRefusalOf(){ ## member, session, path
-	local refusalSaid="$( rigWrite "$1" "$2" "$3" rig-asked )"
+	local refusalSaid
+	refusalSaid="$( rigWrite "$1" "$2" "$3" rig-asked )" || refusalSaid=""
 	case "$refusalSaid" in 'refused '*) printf '%s' "${refusalSaid#refused }" ;; esac
 }
 ## How many times the last served call said its session index could not be built.
@@ -120,9 +121,10 @@ rigGrantOpen(){ ## approver, session, refusal id, kind -- prints the GRANT line'
 }
 ## The native client's PreToolUse hook asked about a Write, as one member's run, deciding by the session index alone: `allow <what admitted it>`, `none` when no row does, else `deny`.
 rigHookWrite(){ ## member, session, path
+	local hookOut
 	printf '{"session_id":"%s","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"%s","content":"rig"}}' "$2" "$rigWs" "$3" > "$rigTmp/hook.in"
-	local hookOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" bash "$rigHook" < "$rigTmp/hook.in" 2> "$rigTmp/hook.err" )"
+	hookOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" bash "$rigHook" < "$rigTmp/hook.in" 2> "$rigTmp/hook.err" )" || :
 	case "$hookOut" in
 		'') printf 'none' ;;
 		*'"permissionDecision": "allow"'*) printf 'allow %s' "$( printf '%s\n' "$hookOut" | LC_ALL=C sed -n "s/.*\"permissionDecisionReason\": \"granted to $1: \\(.*\\)\"\$/\\1/p" )" ;;
@@ -131,7 +133,7 @@ rigHookWrite(){ ## member, session, path
 }
 ## One kind of rows of a run's session index, its fields after the first joined by `|`, a `;` after each row.
 rigRows(){ ## session, member, kind
-	awk -F'\t' -v rowKind="$3" '$1 == rowKind { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) printf "%s%s", ( fieldAt > 2 ? "|" : "" ), $fieldAt ; printf ";" ; }' "$rigSessions/$1/permissions.$2.index" 2> /dev/null
+	awk -F'\t' -v rowKind="$3" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsSessionIndexKindRows.awk" "$rigSessions/$1/permissions.$2.index" 2> /dev/null
 }
 ## The runs rows of a run's session index without their pattern: tool|grant|item|coworking session store, a `;` after each.
 rigRunsRows(){ ## session, member

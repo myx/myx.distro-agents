@@ -118,8 +118,8 @@ rigStarted(){ ## wire file, label -- refuse when the server never answered initi
 	}
 }
 rigSend(){ ## json line, id -- write it to the server, wait until that request is answered
+	local rigWaitAt=0
 	printf '%s\n' "$1"
-	rigWaitAt=0
 	while ! LC_ALL=C grep -q "\"id\":$2," "$rigServerWire" 2> /dev/null && [ "$rigWaitAt" -lt 6000 ] ; do
 		sleep 0.1
 		rigWaitAt=$(( rigWaitAt + 1 ))
@@ -168,11 +168,7 @@ rigPrintbackCount(){ ## chat file -- index lines whose conversation is a printba
 rigNoticeBody(){ ## workspace, session, notice number (1-based among the notice blocks) -- its body, one line
 	local rigBodyIndex="$1/.local/agents/sessions/$2/session.chat.index" rigBodyChat="$1/.local/agents/sessions/$2/session.chat"
 	[ -f "$rigBodyIndex" ] && [ -f "$rigBodyChat" ] || { printf 'no-file' ; return 0 ; }
-	awk -F'\t' -v chatWhere="printback:$2" -v wantNum="$3" '
-		FILENAME == ARGV[1] { if ( $3 == chatWhere && $4 == "notice" ) { noticeSeen++ ; if ( noticeSeen == wantNum ) { headLine = $5 ; foundNotice = 1 ; } ; } next ; }
-		foundNotice && FNR >= headLine { if ( FNR == headLine ) { bodyText = "" ; next ; } if ( $0 ~ /^[ \t]*$/ ) { if ( bodyText != "" ) { exit ; } next ; } bodyText = ( bodyText == "" ) ? $0 : bodyText " " $0 ; }
-		END { print ( bodyText == "" ) ? "no-body" : bodyText ; }
-	' "$rigBodyIndex" "$rigBodyChat"
+	awk -F'\t' -v chatWhere="printback:$2" -v wantNum="$3" -f "$rigPackage/sh-test/harness/AgentsHarnessNoticeBody.awk" "$rigBodyIndex" "$rigBodyChat"
 }
 rigWaitNotices(){ ## workspace, session, count, tries -- yes when the chat index has that many notice blocks
 	local rigWaitTries="${4:-80}" rigWaitAt=0
@@ -240,7 +236,7 @@ rigMint(){ ## workspace, scenario -- mints one session, on a root server left op
 	rigChat="$1/.local/agents/sessions/$rigSession/session.chat"
 }
 rigSpawn(){ ## workspace, scenario, session, `wait` or `detach` -- a real spawn proxy run, fake console, no model
-	local rigSpawnWs="$1" rigSpawnScn="$2" rigSpawnSession="$3" rigSpawnOut="$rigTmp/spawn-${1##*/}.out" rigSpawnWait="" rigSpawnAt=0
+	local rigSpawnWs="$1" rigSpawnScn="$2" rigSpawnSession="$3" rigSpawnOut="$rigTmp/spawn-${1##*/}.out" rigSpawnWait="" rigSpawnAt=0 rigSettleAt=0
 	[ "$4" != "wait" ] || rigSpawnWait="--wait"
 	( cd "$rigSpawnWs" && env -i PATH="$rigBin:/usr/bin:/bin" HOME="$rigHome" MMDAPP="$rigSpawnWs" MDLT_ORIGIN="$rigOrigin" \
 		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigSpawnScn" RIG_CHAT="$rigSpawnScn/chat" \
@@ -256,7 +252,6 @@ rigSpawn(){ ## workspace, scenario, session, `wait` or `detach` -- a real spawn 
 	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the spawn was not exercised: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
 	rigSpawnSessionOut="$( sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
 	## A post into the tracking channel is queued and drained apart by a job of its own, which outlives the spawn call.
-	local rigSettleAt=0
 	while compgen -G "$rigSpawnWs/.local/agents/event-track-send/*/[0-9]*" > /dev/null && [ "$rigSettleAt" -lt 600 ] ; do
 		sleep 0.2
 		rigSettleAt=$(( rigSettleAt + 1 ))

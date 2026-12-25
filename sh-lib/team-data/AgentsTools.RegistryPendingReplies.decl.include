@@ -30,19 +30,7 @@ AgentsToolsRegistryPendingReplies(){ ## session-id
 	## a run that joined a session is an ask against that session too, found through
 	## that run's own row of spawned-sessions, read first where the file is there:
 	## spawn-id, field 8, is the run, and session-id, field 2, the session it joined.
-	awk -v wantSession="$wantSession" -v haveRuns="$spawnedFile" '
-		haveRuns != "" && FILENAME == ARGV[1] {
-			if ( ( $2 "" ) == ( wantSession "" ) && $8 != "" && $8 != "-" ) { runIds[++runCount] = $8 ; }
-			next ;
-		}
-		( $2 == "ask" && $5 == "reply-pending" ) || $2 == "board-item" {
-			if ( $3 == wantSession ) { foundFlag = 1 ; exit ; }
-			for ( runIdx = 1 ; runIdx <= runCount ; runIdx++ ) {
-				if ( $3 == runIds[runIdx] ) { foundFlag = 1 ; exit ; }
-			}
-		}
-		END { exit ( foundFlag ? 0 : 1 ) ; }
-	' ${spawnedFile:+"$spawnedFile"} "$pendingFile"
+	awk -v wantSession="$wantSession" -v haveRuns="$spawnedFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryPendingRepliesOpen.awk" ${spawnedFile:+"$spawnedFile"} "$pendingFile"
 }
 
 ## The session ids of a spawned-sessions registry that AgentsToolsRegistryPendingReplies
@@ -56,16 +44,5 @@ AgentsToolsRegistryPendingOpenSessions(){ ## spawned-sessions registry file
 	local openPending="$MMDAPP/.local/agents/pending-replies.registry"
 	printf '\n'
 	[ -f "$openPending" ] && [ -f "$1" ] || return 0
-	awk '
-		FILENAME == ARGV[1] {
-			if ( ( $2 == "ask" && $5 == "reply-pending" ) || $2 == "board-item" ) { openIds[++openCount] = $3 ; }
-			next ;
-		}
-		$2 == "" || $2 == "-" || index($2, "\\") > 0 { next ; }
-		{
-			for (openIdx = 1 ; openIdx <= openCount ; openIdx++) {
-				if ($2 == openIds[openIdx] || ($8 != "" && $8 != "-" && $8 == openIds[openIdx])) { print $2 ; break ; }
-			}
-		}
-	' "$openPending" "$1" 2>/dev/null || :
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryPendingOpenSessions.awk" "$openPending" "$1" 2>/dev/null || :
 }

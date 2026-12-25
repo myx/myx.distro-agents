@@ -368,28 +368,7 @@ agentsReplyLongBytes=4096
 ## The preview and the pointer of a kept result; writes nothing. For a Read, the hint names the file read, not the copy.
 AgentsToolsSessionTranscriptReplyRef(){ ## file, the file a Read read (optional)
 	[ -f "$1" ] || return 1
-	refPath="$1" refOrigin="${2:-}" LC_ALL=C awk -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." '
-		{ byteTotal += length( $0 ) + 1 ; if ( NR > 10 && byteTotal > 3584 ) { next ; } ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; if ( byteTotal <= 3584 ) { capLines = NR ; } ; keptLine[ NR ] = $0 ; seenLines = NR ; }
-		END {
-			refPath = ENVIRON["refPath"] ; refOrigin = ENVIRON["refOrigin"] ; refLines = NR ;
-			shownLines = ( fitLines > 10 ) ? fitLines : 10 ; if ( shownLines > seenLines ) { shownLines = seenLines ; } ; if ( shownLines > capLines ) { shownLines = capLines ; } ;
-			for ( lineNo = 1 ; lineNo <= shownLines ; lineNo++ ) { print keptLine[ lineNo ] ; }
-			if ( shownLines == 0 && seenLines > 0 ) {
-				print substr( keptLine[ 1 ], 1, 1024 )
-				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- its line 1 is too long to show, and its first 1024 bytes are shown above ...\n", refBytes, refLines, refPath
-				if ( refOrigin != "" ) { printf "... read it by line range: Read file_path=%s offset=1 limit=1 ...\n", refOrigin ; }
-				else { printf "... read it by line range: Read file_path=%s offset=1 limit=%d ...\n", refPath, refLines ; }
-				print refMore ;
-			} else if ( shownLines >= refLines ) {
-				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- all of it is shown above ...\n", refBytes, refLines, refPath
-			} else {
-				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- lines 1 to %d are shown above ...\n", refBytes, refLines, refPath, shownLines
-				nextLine = shownLines + 1 ; if ( match( keptLine[ shownLines ], /^ *[0-9]+\t/ ) ) { nextLine = substr( keptLine[ shownLines ], 1, RLENGTH - 1 ) + 1 ; }
-				if ( refOrigin != "" ) { printf "... read the rest from the file itself, by line range: Read file_path=%s offset=%d ...\n", refOrigin, nextLine ; }
-				else { printf "... read the rest, lines %d to %d, by line range: Read file_path=%s offset=%d limit=%d ...\n", shownLines + 1, refLines, refPath, shownLines + 1, refLines - shownLines ; }
-				print refMore ;
-			}
-		}' "$1"
+	refPath="$1" refOrigin="${2:-}" LC_ALL=C awk -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptReplyRef.awk" "$1"
 }
 
 ## The closing lines a reply keeps last: NEXT:, the `pending_id` call, the batch summary.

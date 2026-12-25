@@ -41,6 +41,7 @@ rigPendingId(){
 }
 ## an escalation to a member with no Slack account, left waiting: only the team operation can end it
 rigAskMember(){ ## session id, refusal id, addressee member
+	local waitLeft=120
 	rm -f "$rigScenarioDir/posts"
 	set -m
 	rigTool "$1" RequestPermission "{\"to\":\"magic-team\",\"question\":\"May this task write the refused file?\",\"address_to\":\"$3\",\"refusal_id\":\"$2\",\"reason\":\"the task report goes there\",\"task_ref\":\"dispatch-rig\"}" &
@@ -49,7 +50,6 @@ rigAskMember(){ ## session id, refusal id, addressee member
 	rigAskAll="$rigAskAll $rigAskPid"
 	set +m
 	## a bound for a loaded machine, left the moment the record is there
-	local waitLeft=120
 	while [ -z "$( rigPendingId )" ] && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
 }
 ## the holder's live run in rig-session: a spawn it owns and a line of the rig's process list under that spawn id
@@ -158,7 +158,7 @@ rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskP
 rigAskFinish 0 > /dev/null
 rigVerdict "no self-answer through the operation"
 
-## 18b. the coordinator answers on a member's behalf only with authority over the asking run, and its allow grants nothing
+## 18b. the root coordinator is on every ladder (AgentsToolsAuthorityHolds), so it answers on a member's behalf for any run, and its allow grants nothing
 rigStart answer-on-behalf no
 ## the developer holds the rig workspace by a standing row, and runs in the asking session
 printf 'magic-developer:ws:workspace:Edit(/%s/**)\n' "$rigScenarioDir/ws" >> "$rigScenarioDir/ws/.local/agents/permissions.registry"
@@ -172,14 +172,14 @@ rigIdB="$( rigRefusalId )"
 rigAskMember rig-session "$rigIdB" magic-developer
 rigPending="$( rigPendingId )"
 rigAssert "control: the question stays with the member named, who holds the call and runs in the session" "$( awk -F': ' '$1 == "address-to" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" magic-developer
-## the asking run reports elsewhere first, so the coordinator holds no authority over it
+## the asking run reports elsewhere first: the coordinator still holds the authority over it, and holds no write
 printf -- '---\nsession-id: rig-session\nspawn-id: rig-session\nhost: %s\nowner: %s\nreports-to: magic-architect\nstatus: spawn-started\n---\n\n# Spawn session\n' \
 	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
 	|| rigRefuse "the asking run's record could not be written, so the authority over it would not be measured"
 RIG_OP_AGENT=magic-coordinator
 rigOp --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
-rigAssert "the coordinator, not the addressee, answers only where it holds the authority over the run that asked: before that, the authority is asked for and nothing is done" "$( rigHolds "$rigScenarioDir/op.err" 'which magic-coordinator does not hold, so nothing was done' )" yes
-## reporting to the coordinator gives it the authority to answer on behalf
+rigAssert "the coordinator answers for a run reporting elsewhere: the authority is not asked for, and its allow, holding no write, goes up" "$( rigHolds "$rigScenarioDir/op.err" 'does not hold, so nothing was done' ):$( rigHolds "$rigScenarioDir/op.out" "ESCALATION: $rigPending rerouted" )" no:yes
+## the run reporting to the coordinator changes nothing about it
 printf -- '---\nsession-id: rig-session\nspawn-id: rig-session\nhost: %s\nowner: %s\nreports-to: magic-coordinator\nstatus: spawn-started\n---\n\n# Spawn session\n' \
 	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
 	|| rigRefuse "the asking run's record could not be rewritten, so the authority over it would not be measured"
@@ -229,6 +229,7 @@ rigPendingIdOf(){ ## refusal id -- the pending record asking for it
 	done
 }
 rigAskRoutine(){ ## session id, refusal id, question
+	local waitLeft=120
 	set -m
 	rigTool "$1" RequestPermission "{\"to\":\"permission-escalation.routine\",\"question\":\"$3\",\"refusal_id\":\"$2\",\"reason\":\"the task report goes there\",\"task_ref\":\"dispatch-rig\"}" &
 	rigAskPid=$!
@@ -236,7 +237,6 @@ rigAskRoutine(){ ## session id, refusal id, question
 	rigAskAll="$rigAskAll $rigAskPid"
 	set +m
 	## a bound for a loaded machine, left the moment the record is there
-	local waitLeft=120
 	while [ -z "$( rigPendingIdOf "$2" )" ] && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
 }
 rigTargetE="$rigScenarioDir/ws/OUT/e.txt"

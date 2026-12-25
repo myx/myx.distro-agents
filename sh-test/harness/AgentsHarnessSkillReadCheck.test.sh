@@ -90,6 +90,7 @@ rigCall(){ ## tool, argument object
 	case "$rigOut" in
 		*'could not be computed'*)                           printf 'refused-with-reason' ;;
 		*'not in the allowed access-root set'*)              printf 'refused-not-granted' ;;
+		*'ERROR: Skill: no such skill folder: '*)            printf 'refused-no-such-skill' ;;
 		*rig-keeper-armed*)                                  printf 'read-armed' ;;
 		*rig-keeper-boot*)                                   printf 'read-boot' ;;
 		*rig-team-armed*)                                    printf 'read-team' ;;
@@ -100,6 +101,9 @@ rigCall(){ ## tool, argument object
 }
 
 rigFails=0
+rigFoot(){ ## line count -- the footer a whole read of that many lines ends with
+	printf '\n... read %s line(s) from line 1; the file has %s lines ...' "$1" "$1"
+}
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
 		printf '  PASS  %s\n' "$1"
@@ -130,7 +134,7 @@ rigAssert "Skill <member> reads a member only the machine-wide registry publishe
 ## The control that can return zero for the row above: a reader that answers every name
 ## passes that row and fails this one.
 rigAssert "Skill <member> refuses a name no registry row and no folder publishes" \
-	"$( rigCall Skill '{"name":"rig-nosuch"}' | cut -c1-36 )" "ERROR: Skill: no such skill folder: "
+	"$( rigCall Skill '{"name":"rig-nosuch"}' )" "refused-no-such-skill"
 
 ## skill as the native tool takes it: the workspace skillset, a synced skill, a synced
 ## plugin holding skills and a command, and a working directory holding a project skill
@@ -168,27 +172,27 @@ echo "-- Skill by skill, every name form --"
 rigAssert "Skill with neither skill nor name is refused" \
 	"$( rigSkill '{}' | cut -c1-13 )" "ERROR: Skill:"
 rigAssert "Skill name still reads the file raw, frontmatter and all" \
-	"$( rigSkill '{"name":"rig-folder"}' )" "---"$'\n'"name: rig-named"$'\n'"---"$'\n'"rig-folder-body"
+	"$( rigSkill '{"name":"rig-folder"}' )" "---"$'\n'"name: rig-named"$'\n'"---"$'\n'"rig-folder-body$( rigFoot 4 )"
 rigAssert "skill <bare> renders from the workspace skillset" \
-	"$( rigSkill '{"skill":"rig-bare"}' )" "Base directory for this skill: $rigWsSkills/rig-bare"$'\n'"rig-bare-one"$'\n'"rig-bare-two"
+	"$( rigSkill '{"skill":"rig-bare"}' )" "Base directory for this skill: $rigWsSkills/rig-bare"$'\n'"rig-bare-one"$'\n'"rig-bare-two$( rigFoot 3 )"
 rigAssert "skill <bare> finds a folder by its frontmatter name" \
-	"$( rigSkill '{"skill":"rig-named"}' )" "Base directory for this skill: $rigWsSkills/rig-folder"$'\n'"rig-folder-body"
+	"$( rigSkill '{"skill":"rig-named"}' )" "Base directory for this skill: $rigWsSkills/rig-folder"$'\n'"rig-folder-body$( rigFoot 2 )"
 rigAssert "skill <bare> reads a member another workspace publishes, from the member index" \
-	"$( rigSkill '{"skill":"rig-keeper"}' )" "Base directory for this skill: $rigWsSkills/rig-keeper"$'\n'"rig-keeper-boot"
+	"$( rigSkill '{"skill":"rig-keeper"}' )" "Base directory for this skill: $rigWsSkills/rig-keeper"$'\n'"rig-keeper-boot$( rigFoot 2 )"
 rigAssert "skill <bare> never reads a link in \$HOME/.claude/skills" \
 	"$( rigSkill '{"skill":"rig-vendor-only"}' | cut -c1-29 )" "ERROR: Skill: no such skill: "
 rigAssert "Skill name never reads a link in \$HOME/.claude/skills" \
 	"$( rigSkill '{"name":"rig-vendor-only"}' | cut -c1-36 )" "ERROR: Skill: no such skill folder: "
 rigAssert "skill <bare> still reads a real folder a user put in \$HOME/.claude/skills" \
-	"$( rigSkill '{"skill":"rig-user-own"}' )" "Base directory for this skill: $rigTmp/home/.claude/skills/rig-user-own"$'\n'"rig-user-own-boot"
+	"$( rigSkill '{"skill":"rig-user-own"}' )" "Base directory for this skill: $rigTmp/home/.claude/skills/rig-user-own"$'\n'"rig-user-own-boot$( rigFoot 2 )"
 rigAssert "skill anthropic-skills:<S> reads a synced skill" \
-	"$( rigSkill '{"skill":"anthropic-skills:rig-synced"}' )" "Base directory for this skill: $rigTmp/home/.claude/skills/synced/rig-bucket/rig-synced"$'\n'"rig-synced-body"
+	"$( rigSkill '{"skill":"anthropic-skills:rig-synced"}' )" "Base directory for this skill: $rigTmp/home/.claude/skills/synced/rig-bucket/rig-synced"$'\n'"rig-synced-body$( rigFoot 2 )"
 rigAssert "skill <plugin>:<S> finds a plugin by its plugin.json name, a skill by its frontmatter name" \
-	"$( rigSkill '{"skill":"rig-plugin:rig-ps-named"}' )" "Base directory for this skill: $rigPlugin/skills/rig-ps-folder"$'\n'"rig-ps-folder-body"
+	"$( rigSkill '{"skill":"rig-plugin:rig-ps-named"}' )" "Base directory for this skill: $rigPlugin/skills/rig-ps-folder"$'\n'"rig-ps-folder-body$( rigFoot 2 )"
 rigAssert "skill <plugin>:<S> reads a plugin command" \
-	"$( rigSkill '{"skill":"rig-plugin:rig-cmd"}' )" "Base directory for this skill: $rigPlugin/commands"$'\n'"rig-cmd-body"
+	"$( rigSkill '{"skill":"rig-plugin:rig-cmd"}' )" "Base directory for this skill: $rigPlugin/commands"$'\n'"rig-cmd-body$( rigFoot 2 )"
 rigAssert "skill <dir>:<S> reads <dir>/.claude/skills under the working directory" \
-	"$( rigSkill '{"skill":"rig-proj:rig-local"}' )" "Base directory for this skill: $rigTmp/cwd/rig-proj/.claude/skills/rig-local"$'\n'"rig-local-body"
+	"$( rigSkill '{"skill":"rig-proj:rig-local"}' )" "Base directory for this skill: $rigTmp/cwd/rig-proj/.claude/skills/rig-local"$'\n'"rig-local-body$( rigFoot 2 )"
 rigAssert "skill :<S> is refused" \
 	"$( rigSkill '{"skill":":rig-bare"}' )" "ERROR: Skill: skill has an empty prefix before the colon: :rig-bare"
 
@@ -204,28 +208,28 @@ rigAssert "skill <dir>:<S> not found" \
 
 echo "-- Skill by skill, disable-model-invocation --"
 rigAssert "Skill name reads the file that sets it" \
-	"$( rigSkill '{"name":"rig-manual"}' )" "---"$'\n'"disable-model-invocation: true"$'\n'"---"$'\n'"rig-manual-body"
+	"$( rigSkill '{"name":"rig-manual"}' )" "---"$'\n'"disable-model-invocation: true"$'\n'"---"$'\n'"rig-manual-body$( rigFoot 4 )"
 rigAssert "skill refuses a skill that sets it" \
 	"$( rigSkill '{"skill":"rig-manual"}' | cut -d, -f1 )" "ERROR: Skill: rig-manual sets disable-model-invocation: true"
 
 echo "-- Skill by skill, args --"
 rigAssert "args fill full, indexed and shorthand places, an escaped one stays, the skill dir expands" \
-	"$( rigSkill '{"skill":"rig-args","args":"x y"}' )" "Base directory for this skill: $rigWsSkills/rig-args"$'\n'"all=[x y] first=[x] second=[y] esc=[\$1] dir=[$rigWsSkills/rig-args]"
+	"$( rigSkill '{"skill":"rig-args","args":"x y"}' )" "Base directory for this skill: $rigWsSkills/rig-args"$'\n'"all=[x y] first=[x] second=[y] esc=[\$1] dir=[$rigWsSkills/rig-args]$( rigFoot 2 )"
 rigAssert "args split on an unescaped space only" \
-	"$( rigSkill '{"skill":"rig-args","args":"a\\ b c"}' )" "Base directory for this skill: $rigWsSkills/rig-args"$'\n'"all=[a\\ b c] first=[a b] second=[c] esc=[\$1] dir=[$rigWsSkills/rig-args]"
+	"$( rigSkill '{"skill":"rig-args","args":"a\\ b c"}' )" "Base directory for this skill: $rigWsSkills/rig-args"$'\n'"all=[a\\ b c] first=[a b] second=[c] esc=[\$1] dir=[$rigWsSkills/rig-args]$( rigFoot 2 )"
 rigAssert "args fill named places, and a place past them stays" \
-	"$( rigSkill '{"skill":"rig-issue","args":"42"}' )" "Base directory for this skill: $rigWsSkills/rig-issue"$'\n''i=[42] b=[] x=[$2] d=[\\42] cost=$1.00'
+	"$( rigSkill '{"skill":"rig-issue","args":"42"}' )" "Base directory for this skill: $rigWsSkills/rig-issue"$'\n''i=[42] b=[] x=[$2] d=[\\42] cost=$1.00'"$( rigFoot 2 )"
 rigAssert "a skill with no place gets no ARGUMENTS line without args" \
-	"$( rigSkill '{"skill":"rig-noph"}' )" "Base directory for this skill: $rigWsSkills/rig-noph"$'\n'"rig-noph-body"
+	"$( rigSkill '{"skill":"rig-noph"}' )" "Base directory for this skill: $rigWsSkills/rig-noph"$'\n'"rig-noph-body$( rigFoot 2 )"
 rigAssert "a skill with no place gets args appended" \
-	"$( rigSkill '{"skill":"rig-noph","args":"x y"}' )" "Base directory for this skill: $rigWsSkills/rig-noph"$'\n'"rig-noph-body"$'\n'$'\n'"ARGUMENTS: x y"
+	"$( rigSkill '{"skill":"rig-noph","args":"x y"}' )" "Base directory for this skill: $rigWsSkills/rig-noph"$'\n'"rig-noph-body"$'\n'$'\n'"ARGUMENTS: x y$( rigFoot 4 )"
 
 echo "-- Skill by skill, plugin variables --"
 rigAssert "a plugin skill wins over a same-named directory, expands its root, and its data stays literal with no marketplace" \
-	"$( rigSkill '{"skill":"rig-plugin:rig-ps"}' )" "Base directory for this skill: $rigPlugin/skills/rig-ps"$'\n'"root=[$rigPlugin] data=[\${CLAUDE_PLUGIN_DATA}]"
+	"$( rigSkill '{"skill":"rig-plugin:rig-ps"}' )" "Base directory for this skill: $rigPlugin/skills/rig-ps"$'\n'"root=[$rigPlugin] data=[\${CLAUDE_PLUGIN_DATA}]$( rigFoot 2 )"
 printf '%s\n' '{"marketplace_name":"rig-market"}' > "$rigTmp/home/.claude/plugins/synced/rig-bucket/rig-plugin-dir.meta.json"
 rigAssert "a plugin skill expands its data once the marketplace is known" \
-	"$( rigSkill '{"skill":"rig-plugin:rig-ps"}' )" "Base directory for this skill: $rigPlugin/skills/rig-ps"$'\n'"root=[$rigPlugin] data=[$rigTmp/home/.claude/plugins/data/rig-plugin-rig-market]"
+	"$( rigSkill '{"skill":"rig-plugin:rig-ps"}' )" "Base directory for this skill: $rigPlugin/skills/rig-ps"$'\n'"root=[$rigPlugin] data=[$rigTmp/home/.claude/plugins/data/rig-plugin-rig-market]$( rigFoot 2 )"
 
 echo "-- Skill by skill, paging --"
 rigAssert "offset and limit page the rendered skill" \

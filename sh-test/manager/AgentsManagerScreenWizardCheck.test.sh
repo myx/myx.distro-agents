@@ -46,14 +46,14 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 ## The preset `rig`, as the two reads give it: its row of the list (a scope's six fields, then what it extends, its service,
 ## its model, its effort and by whom it is used), and what the wizard reads of it. Its effort is `default`, a word written
 ## before the list of the efforts was narrowed, which the tooling still takes and the choices of the form do not name.
 rigPresetRow(){ ## model -- the row of the list, as it stands after an edit
 	rigRow preset 'agents:preset-rig' 'Agents:_preset-rig' 4 yes yes '/rig/ws_rig/.local/.agents/preset-rig.agent.env' - claude-native "$1" default 'preset-rig'
 }
-rigPresetRow old-model > "$rigF/rows.--manager-preset-list"
+rigPresetRow old-model > "$rigFixtureDir/rows.--manager-preset-list"
 ## What the form of the wizard cannot know: the choices of a service, of an effort and of a cache lifetime, the credentials
 ## each service reads, and what the preset and the team hold now.
 rigWizardRead(){ ## model -- the rows of `--manager-wizard-read cli-service`
@@ -72,14 +72,14 @@ rigWizardRead(){ ## model -- the rows of `--manager-wizard-read cli-service`
 	rigRow preset rig PRESET_EFFORT set default
 	rigRow team SPAWN_TIER_NORMAL set rig
 }
-rigWizardRead old-model > "$rigF/rows.--manager-wizard-read cli-service"
+rigWizardRead old-model > "$rigFixtureDir/rows.--manager-wizard-read cli-service"
 ## The same two reads once the tooling holds the edit: the model new-model, the effort still default.
 rigPresetRow new-model > "$rigTmp/preset-after.rows"
 rigWizardRead new-model > "$rigTmp/wizard-after.rows"
-rigRow counters 0 0 0 0 1 0.42 > "$rigF/rows.--manager-preset-tiers"
+rigRow counters 0 0 0 0 1 0.42 > "$rigFixtureDir/rows.--manager-preset-tiers"
 export MANAGER_SCREEN_RIG="$rigTmp/edit"
 mkdir -p "$MANAGER_SCREEN_RIG"
-cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 : > "$MANAGER_SCREEN_RIG/calls"
 : > "$MANAGER_SCREEN_RIG/words"
 echo rows > "$MANAGER_SCREEN_RIG/mode"

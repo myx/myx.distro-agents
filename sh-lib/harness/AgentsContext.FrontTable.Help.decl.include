@@ -80,25 +80,7 @@ AgentsContextFrontTableHelpToolsFrontHelp(){ ## entry function name, what the to
 AgentsContextFrontTableHelpToolsFrontSyntaxLines(){ ## entry function name, a name or a prefix (optional), first-form|operation-word (optional)
 	local synManual="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$1.help.md"
 	[ -f "$synManual" ] || synManual="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include"
-	LC_ALL=C awk -v toolName="$1.fn.sh" -v wantText="${2:-}" -v formName="${3:-}" '
-		{
-			lineText = $0 ; sub( /^echo "/, "", lineText ) ; sub( /" >&2$/, "", lineText )
-			if ( index( lineText, "📘 syntax: " ) != 1 ) next
-			wordCount = split( substr( lineText, length( "📘 syntax: " ) + 1 ), wordList, " " ) ; opName = wordList[2] ; gsub( /[][]/, "", opName )
-			if ( wordList[1] != toolName ) next
-			if ( wantText != "" ) {
-				wantNamed = 0 ; groupDepth = 0 ; leadDone = 0
-				for ( wordAt = 2 ; wordAt <= wordCount && ! leadDone ; wordAt++ ) {
-					altText = wordList[wordAt] ; gsub( /[][()<>]/, "", altText ) ; sub( /\.\.\.$/, "", altText ) ;
-					altCount = split( altText, altWords, "|" ) ;
-					for ( altAt = 1 ; altAt <= altCount ; altAt++ ) { if ( altWords[altAt] ~ /^--/ && ( altWords[altAt] == wantText || ( formName != "operation-word" && wantText ~ /-$/ && index( altWords[altAt], wantText ) == 1 ) ) ) wantNamed = 1 ; } ;
-					if ( formName == "operation-word" ) { if ( groupDepth == 0 && substr( wordList[wordAt], 1, 1 ) != "[" ) leadDone = 1 ; groupDepth += gsub( /\[/, "[", wordList[wordAt] ) - gsub( /\]/, "]", wordList[wordAt] ) ; } ;
-				}
-				if ( ! wantNamed ) next
-			}
-			if ( formName == "first-form" ) { if ( opName in listedSet ) next ; listedSet[opName] = 1 ; }
-			print lineText
-		}' "$synManual"
+	LC_ALL=C awk -v toolName="$1.fn.sh" -v wantText="${2:-}" -v formName="${3:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContextFrontTableSyntaxLines.awk" "$synManual"
 }
 
 ## `--help-syntax [<name>]` of a tool file: those lines on stderr, or the refusal of a word that names none.

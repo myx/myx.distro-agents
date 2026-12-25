@@ -80,10 +80,10 @@ rigScene(){ ## scenario name -- a workspace of its own with a session, its threa
 	: > "$rigScn/calls"
 	printf '%s\n' "$rigThread" > "$rigChat/session.thread"
 }
-## One block of the chat file, as the write path leaves it: from, to, ts, where, origin, body, seen (default none).
 rigGuard(){ ## nothing of the rig is written outside the rig's own tree
 	case "$rigWs" in "$rigTmp"/*) ;; *) rigRefuse "the rig's workspace is outside its tree: $rigWs" ;; esac
 }
+## One block of the chat file, as the write path leaves it: from, to, ts, where, origin, body, seen (default none).
 rigBlock(){
 	rigGuard
 	printf '%s' "$6" | ( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatAppend "$rigSession" "$1" "$2" "$3" "$4" "$5" "" "${7:--}" > /dev/null )
@@ -95,8 +95,11 @@ rigPointerSet(){ ## reader, value
 rigPointer(){ ## reader
 	awk -F'\t' -v wantBlock="$1" '$1 == wantBlock { print $2 ; foundFlag = 1 ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$rigChat/session.chat.pointers" 2> /dev/null || printf 'no-pointers'
 }
-rigSeenOf(){ ## block number -- the seen field of its index line
-	awk -F'\t' -v wantBlock="$1" '$1 == wantBlock { print $6 ; foundFlag = 1 ; } END { if ( ! foundFlag ) { print "no-such-block" ; } ; }' "$rigChat/session.chat.index" 2> /dev/null || printf 'no-index'
+rigEffective(){ ## the effective index: the index lines with the stamps over them, where the thread and the seen marks are kept
+	( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatResolve "$rigChat/session.chat.index" "$rigChat/session.chat.stamps" ) 2> /dev/null || printf 'no-index\n'
+}
+rigSeenOf(){ ## block number -- the seen field of its effective index line
+	rigEffective | awk -F'\t' -v wantBlock="$1" '$1 == wantBlock { print $6 ; foundFlag = 1 ; } END { if ( ! foundFlag ) { print "no-such-block" ; } ; }'
 }
 ## The thread as the wait scenes leave it: block 1 is old, and the pointer of the member is just past it.
 rigSeedWait(){
@@ -131,9 +134,6 @@ rigMarks(){ ## the RIG- marks the last output holds, comma-joined, in order
 rigFloor(){ ## member, role (executor|participant) -- what the floor of the member delivers now, the pointer moved once it is
 	( export MMDAPP="$rigWs" ; unset MDAT_SPAWN_SESSION_ID ; [ "$2" != participant ] || export MDAT_SPAWN_SESSION_ID=rig-spawn-participant ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" \
 		&& AgentsToolsSessionChatFloor "$rigSession" "$1" "" deliver ) | awk '/^RIG-/ { printf "%s%s", ( rowCount++ ? "," : "" ), $1 ; }'
-}
-rigHolds(){ ## fixed string -- how many lines of the last output hold it
-	grep -c -F -- "$1" "$rigOut" || :
 }
 rigErrHolds(){ ## fixed string -- how many lines of the last error output hold it
 	grep -c -F -- "$1" "$rigErr" || :
@@ -177,7 +177,7 @@ rigAssert "it posts, once"                                          "$rigRc:$( c
 rigAssert "to the session thread: its channel and its thread ts"    "$( grep -c -F -e '"channel":"CRIG00001"' -e '"thread_ts":"1760000000.000050"' "$rigScn/post.1" )" 1
 rigAssert "with the words as its text"                              "$( grep -c 'RIG-POST-ONE hello' "$rigScn/post.1" )" 1
 rigAssert "recorded first in the session chat file, from the member, to all" "$( sed -n '1s/^[^ ]* //p' "$rigChat/session.chat" )" "rig-member -> all:"
-rigAssert "and indexed by the session thread"                       "$( awk -F'\t' '$1 == 1 { print $3 ; }' "$rigChat/session.chat.index" )" "$rigThread"
+rigAssert "and indexed by the session thread"                       "$( rigEffective | awk -F'\t' '$1 == 1 { print $3 ; }' )" "$rigThread"
 printf 'RIG-POST-TWO from stdin\n' > "$rigScn/stdin.txt"
 rigStdin="$rigScn/stdin.txt"
 rigCall post-2 rig-member executor --post-session-channel --address-to rig-part --from-stdin
@@ -343,8 +343,8 @@ rm -f "$rigWs/.local/agents/spawned/rig-spawn/input/rig-spawn/dispatch.md"
 rigAssert "a sandbox with no dispatch: a plain line, nothing printed" "$?:$( wc -c < "$rigScn/d-4.out" | LC_ALL=C tr -d ' ' ):$( grep -c 'no dispatch' "$rigScn/d-4.err" )" "1:0:1"
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" "PATH=/usr/bin:/bin:/usr/sbin:/sbin" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
 	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 60 -- bash "$rigSessionFn" --get-dispatch-text ) > "$rigScn/d-5.out" 2> "$rigScn/d-5.err" < /dev/null
-rigD5Rc=$?
-rigAssert "from no spawned session: a plain line"                   "$rigD5Rc:$( grep -c 'no spawned session' "$rigScn/d-5.err" )" "1:1"
+rigNoSpawnRc=$?
+rigAssert "from no spawned session: a plain line"                   "$rigNoSpawnRc:$( grep -c 'no spawned session' "$rigScn/d-5.err" )" "1:1"
 
 echo "-- 7. the line of it, and the help --"
 rigBlockOf(){ ## routine file -- the lines of its # Routine-specific tooling block

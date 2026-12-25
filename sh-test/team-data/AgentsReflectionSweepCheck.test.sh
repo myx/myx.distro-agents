@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-#!/usr/bin/env bash
 ## Behavioural check on the 35-day reflection sweep (T4, --intern-team-data-reflection-sweep). Held, against temp stores only:
 ##   1. WHAT IS SWEPT: a reflection in incoming/ whose date (the `date:` header's, else the NAME's, in the new name form and the old one) is
 ##      before the cutoff goes to processed/ of its own inbox with `processed-at` (the same all day), `disposition: discarded` and `discarded-by`

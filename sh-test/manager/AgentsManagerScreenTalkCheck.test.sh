@@ -44,7 +44,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigRow(){ local rowText="$1" ; shift ; while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done ; printf '%s\n' "$rowText" ; }
 ## The sessions: one that runs, one that is stuck (an open record, nothing alive), one that waits, and one that has finished, each with its runs.
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow session s-run run-session running 2026-10-13_10:00_+0000 - 1 running=1 - - none 10 - - - active
 	rigRow run s-run r-run keeper-rig spawn-started running running 2026-10-13_10:00_+0000 - rig ws working
@@ -57,18 +57,18 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow run s-fin r-fi1 keeper-rig spawn-succeeded no finished 2026-10-12_08:00_+0000 2026-10-12_08:30_+0000 rig ws -
 	rigRow run s-fin r-fi2 magic-coordinator spawn-succeeded no finished 2026-10-12_08:05_+0000 2026-10-12_09:00_+0000 rig ws -
 	rigRow counters 1 0 1 0 0 0.42 rig
-} > "$rigF/rows.--manager-session-list"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
-rigRow message s-stuck user-rig all thread m.msg > "$rigF/rows.--manager-session-message --session-id s-stuck"
-rigRow message s-stuck user-rig keeper-two thread m.msg > "$rigF/rows.--manager-session-message --session-id s-stuck --to keeper-two"
-rigRow message s-stuck user-rig keeper-rig chat-file 3 > "$rigF/rows.--manager-session-message --session-id s-stuck --to keeper-rig"
-rigRow join s-stuck magic-coordinator dispatch-rig.md > "$rigF/rows.--manager-session-join --session-id s-stuck"
-rigRow join s-fin magic-coordinator dispatch-rig2.md > "$rigF/rows.--manager-session-join --session-id s-fin"
-rigRow join s-wait magic-coordinator dispatch-rig3.md > "$rigF/rows.--manager-session-join --session-id s-wait"
+} > "$rigFixtureDir/rows.--manager-session-list"
+rigRow counters 0 0 0 0 0 0.42 > "$rigFixtureDir/rows"
+rigRow message s-stuck user-rig all thread m.msg > "$rigFixtureDir/rows.--manager-session-message --session-id s-stuck"
+rigRow message s-stuck user-rig keeper-two thread m.msg > "$rigFixtureDir/rows.--manager-session-message --session-id s-stuck --to keeper-two"
+rigRow message s-stuck user-rig keeper-rig chat-file 3 > "$rigFixtureDir/rows.--manager-session-message --session-id s-stuck --to keeper-rig"
+rigRow join s-stuck magic-coordinator dispatch-rig.md > "$rigFixtureDir/rows.--manager-session-join --session-id s-stuck"
+rigRow join s-fin magic-coordinator dispatch-rig2.md > "$rigFixtureDir/rows.--manager-session-join --session-id s-fin"
+rigRow join s-wait magic-coordinator dispatch-rig3.md > "$rigFixtureDir/rows.--manager-session-join --session-id s-wait"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }

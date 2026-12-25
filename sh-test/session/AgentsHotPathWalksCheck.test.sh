@@ -93,68 +93,7 @@ rigList(){
 ## A comment line and a `type ... ||` load guard are none. A glob that names one file, and a `case`
 ## pattern that reads nothing, are none: they cost no process.
 rigWalks(){ ## file (relative to the package)
-	LC_ALL=C awk -v fileName="$1" '
-## A walk is matched by function; a top-level walk keeps an empty function.
-/^[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{/ { functionName = $0 ; sub( /\(\).*/, "", functionName ) ; split( "", pendingVar ) ; split( "", vaultReadVar ) ; split( "", vaultRootVar ) ; next ; }
-/^\}/ { functionName = "" ; split( "", pendingVar ) ; split( "", vaultReadVar ) ; split( "", vaultRootVar ) ; next ; }
-/^[ \t]*(#|type )/ { next ; }
-
-{
-
-	lineText = $0
-	## A walk written through the leaf variable of a store is a walk of that store: `"$agentsSpawnedStoreLeaf"/*/` reads every folder as the literal does.
-	if ( lineText ~ /\$agents(Spawned|Session)StoreLeaf"?\/\*\// ) { print fileName "|" functionName ; next ; }
-
-	## pending-store walks: a glob, recursive grep or find over the store or its closed/ folder, named literally or by a variable holding it.
-	pendingLine = lineText
-	while ( match( pendingLine, /[A-Za-z_][A-Za-z0-9_]*="[^"]*\/\.local\/agents\/pending"/ ) ) {
-		pendingName = substr( pendingLine, RSTART, RLENGTH ) ; sub( /=.*/, "", pendingName ) ; pendingVar[pendingName] = 1
-		pendingLine = substr( pendingLine, RSTART + RLENGTH )
-	}
-	if ( lineText ~ /(agents|")\/pending(\/closed)?(\/"|"\/|\/)\*[^ ]*\)/ ) { next ; }
-	if ( lineText ~ /(agents|")\/pending(\/closed)?(\/"|"\/|\/)\*/ ) { print fileName "|" functionName ; next ; }
-	if ( lineText ~ /(grep -[A-Za-z]*r[A-Za-z]* |find )[^|;]*agents\/pending"/ ) { print fileName "|" functionName ; next ; }
-	pendingHit = 0
-	for ( pendingName in pendingVar ) {
-		pendingRef = "\"\\$\\{?" pendingName "\\}?\""
-		if ( lineText ~ ( pendingRef "/(closed\"?/)?\\*" ) || lineText ~ ( "(grep -[A-Za-z]*r[A-Za-z]* |find )[^|;]*" pendingRef ) ) { pendingHit = 1 ; break ; }
-	}
-	if ( pendingHit ) { print fileName "|" functionName ; next ; }
-
-	## vault walks through the place roots: a store path built from the loop variable of a roots walk, then
-	## tested as a file. The vault the data root names is no walk of other vaults.
-	vaultLine = lineText
-	while ( match( vaultLine, /read -r[ \t]+[A-Za-z_][A-Za-z0-9_]*/ ) ) {
-		vaultRead = substr( vaultLine, RSTART, RLENGTH ) ; sub( /.*[ \t]/, "", vaultRead ) ; vaultReadVar[vaultRead] = 1
-		vaultLine = substr( vaultLine, RSTART + RLENGTH )
-	}
-	if ( lineText ~ /^[ \t]*[A-Za-z_][A-Za-z0-9_]*=/ ) {
-		vaultName = lineText ; sub( /^[ \t]*/, "", vaultName ) ; sub( /=.*/, "", vaultName )
-		for ( vaultRead in vaultReadVar ) { if ( lineText ~ ("[$][{]?" vaultRead "[%]") ) { vaultRootVar[vaultName] = 1 ; break ; } ; }
-	}
-	if ( lineText ~ /\[[^]]*-(f|d)[ \t]/ ) {
-		for ( vaultName in vaultRootVar ) { if ( lineText ~ ("[$][{]?" vaultName "[}]?/vault/") ) { print fileName "|" functionName ; next ; } ; }
-	}
-
-	## spawned store walks.
-	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:%\/-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print fileName "|" functionName ; next ; }
-	if ( lineText ~ /spawned"?\/\*\/"? *(;|do)/ ) { print fileName "|" functionName ; next ; }
-	## A stat, ls or test that takes a glob over every folder of a store: one syscall per folder, on each call.
-	if ( lineText ~ /(^|[^A-Za-z0-9_.-])(stat|ls|test|\[)[ \t][^|;]*(spawned|agents\/sessions|inboxes|board)"?\/\*\/"?([ )\x27]|$)/ ) { print fileName "|" functionName ; next ; }
-	## A helper whose whole job is such a walk is a walk at each of its callers, where the cost lands.
-	if ( lineText ~ /AgentsSpawnedStoreNewestInto([^A-Za-z]|$)/ ) { print fileName "|" functionName ; next ; }
-	## board store walks.
-	if ( lineText ~ /board"?\/(\*|[a-z-]+|"?\$[a-zA-Z{}:-]+"?)\/[a-z.-]*\*[a-z.-]*\.md|board"?\/\*\/"?\*[" ;]|find "?\$\{?MDAT_DATA_ROOT[^ ]*board/ ) { print fileName "|" functionName ; next ; }
-	## session-store and inbox walks; a case pattern or a one-file glob is none.
-	if ( lineText ~ /agents\/sessions"?\/\*\/[^ ]*\)/ ) { next ; }
-	if ( lineText ~ /sessions"?\/\*\/[a-z.]*\/?"?\$/ ) { next ; }
-	if ( lineText ~ /inboxes"?\/\*\/([a-z.]+\/)?"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(\.[a-z]+)?"([^\/*]|$)/ ) { next ; }
-	if ( lineText ~ /inboxes"?\/\*\/[^ ]*\)|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*[^ ]*\)/ ) { next ; }
-	if ( lineText ~ /agents\/sessions"?\/\*\/|inboxes"?\/\*\/|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*|find "?\$\{?MMDAPP[^ ]*\/(sessions|inboxes)|find "?\$\{?MDAT_DATA_ROOT[^ ]*inboxes\/|grep -[A-Za-z]*r[A-Za-z]* [^|;]*inboxes/ ) { print fileName "|" functionName ; next ; }
-	## registry rebuilds over the spawned store, read whole by design.
-	if ( lineText ~ /AgentsToolsRegistrySpawnedSessionsRebuild|AgentsToolsRegistrySpawnedSessions([^A-Za-z]|$)|AgentsToolsRegistryRenderSpawnedSessions([^A-Za-z]|$)/ ) { print fileName "|" functionName ; }
-}
-	' "$rigPackage/$1"
+	LC_ALL=C awk -v fileName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsHotPathWalks.awk" "$rigPackage/$1"
 }
 
 echo "-- 1. every walk of the tooling is on the list, as often as it says, with a named reason --"
@@ -166,14 +105,7 @@ rigAssert "control: the tooling's files are read, many of them" "$( [ "$( wc -l 
 while IFS= read -r rigFile ; do
 	rigWalks "$rigFile" >> "$rigTmp/walks"
 done < "$rigTmp/files"
-rigGuard="$( awk -F'|' '
-	FILENAME == ARGV[1] { if ( $0 == "" ) next ; wantRow[$1 "|" $2] = $3 + 0 ; reasonText[$1 "|" $2] = $4 ; next ; }
-	{ gotCount[$0]++ ; }
-	END {
-		for ( keyName in gotCount ) { if ( ! ( keyName in wantRow ) ) print "NOT ON THE LIST: " keyName " (" gotCount[keyName] " walk(s))" ; }
-		for ( keyName in wantRow ) { if ( ( keyName in gotCount ? gotCount[keyName] : 0 ) != wantRow[keyName] ) print "LIST: " keyName " holds " ( keyName in gotCount ? gotCount[keyName] : 0 ) " walk(s), the list says " wantRow[keyName] ; }
-	}
-' "$rigTmp/list" "$rigTmp/walks" | LC_ALL=C sort )"
+rigGuard="$( awk -F'|' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsHotPathWalksGuard.awk" "$rigTmp/list" "$rigTmp/walks" | LC_ALL=C sort )"
 rigAssert "every read of every run record is on the list, and every row stands in the code as often as it says" "${rigGuard:-none}" none
 rigAssert "every row's reason is a named one" "$( awk -F'|' 'FNR == NR { namedReason[$1] = 1 ; next ; } { if ( ! ( $4 in namedReason ) ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/reasons" "$rigTmp/list" )" 0
 rigAssert "every named reason is used by a row" "$( awk -F'|' 'FNR == NR { usedReason[$4] = 1 ; next ; } { if ( ! ( $1 in usedReason ) ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/list" "$rigTmp/reasons" )" 0

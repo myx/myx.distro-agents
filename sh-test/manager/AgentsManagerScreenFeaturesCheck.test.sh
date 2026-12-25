@@ -41,7 +41,7 @@ rigRow(){ local rowText="$1" ; shift ; while [ $# -gt 0 ] ; do rowText="$rowText
 rigAi=setup.feature-local-ai
 rigLance=setup.feature-lancedb
 rigCmd="DistroAgentsTools.fn.sh --manager-feature-part"
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow feature "$rigLance" - not-installed - - - "$rigCmd install $rigLance lancedb" - - platform=macOS_arm64
 	rigRow feature "$rigAi" - installed 2687365743 2790000000 yes - - - host.os=Darwin
@@ -50,13 +50,13 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow part "$rigAi" qwen3-8b-q4_k_m not-installed 0 5865747402 no "$rigCmd install $rigAi qwen3-8b-q4_k_m" - - part=chat
 	rigRow part "$rigAi" stt-engine installed - - yes - "$rigCmd update $rigAi stt-engine" "$rigCmd uninstall $rigAi stt-engine" part=engine
 	rigRow part "$rigAi" chat-engine installed - - yes - "$rigCmd update $rigAi chat-engine" "$rigCmd uninstall $rigAi chat-engine" part=engine
-} > "$rigF/rows.--manager-feature-list"
+} > "$rigFixtureDir/rows.--manager-feature-list"
 {
 	rigRow plan install "$rigAi" qwen3-8b-q4_k_m 5027783488 - 234767114240 5865747402 17179869184 no -
 	rigRow need package_llama.cpp
 	rigRow need model_qwen3-8b-q4_k_m_5027783488
-} > "$rigF/rows.--manager-feature-part install $rigAi qwen3-8b-q4_k_m"
-rigRow plan install "$rigLance" lancedb - - 1000 - 17179869184 yes "less_than_1_GB_free" > "$rigF/rows.--manager-feature-part install $rigLance lancedb"
+} > "$rigFixtureDir/rows.--manager-feature-part install $rigAi qwen3-8b-q4_k_m"
+rigRow plan install "$rigLance" lancedb - - 1000 - 17179869184 yes "less_than_1_GB_free" > "$rigFixtureDir/rows.--manager-feature-part install $rigLance lancedb"
 ## the agreed set: the plan for the host's profile, a plan that is blocked (the operation prints its rows, one error line and ends 1), and the work with --yes
 {
 	rigRow set shared-cpu 3 profile
@@ -64,26 +64,26 @@ rigRow plan install "$rigLance" lancedb - - 1000 - 17179869184 yes "less_than_1_
 	rigRow model "$rigAi" qwen3.5-4b-q8_0 chat not-installed 4482403488 yes
 	rigRow model "$rigLance" lancedb embedding not-installed - yes
 	rigRow total 5056444683 166094671872 no
-} > "$rigF/rows.--manager-feature-models"
+} > "$rigFixtureDir/rows.--manager-feature-models"
 {
 	rigRow set gpu 3 profile
 	rigRow model "$rigAi" qwen3.8-27b-q8_0 chat not-installed 29100000000 yes
 	rigRow total 29100000000 1000 yes
-} > "$rigF/rows.--manager-feature-models --profile gpu"
-echo fail-rows > "$rigF/mode.--manager-feature-models --profile gpu"
+} > "$rigFixtureDir/rows.--manager-feature-models --profile gpu"
+echo fail-rows > "$rigFixtureDir/mode.--manager-feature-models --profile gpu"
 {
 	rigRow result "$rigAi" qwen3.5-4b-q8_0 installed
 	rigRow end 1 0 2
-} > "$rigF/rows.--manager-feature-models --yes"
-printf '%s\n' "Hello from the model" > "$rigF/rows.--manager-feature-ask qwen3-4b-q4_k_m"
-printf '%s\n' "hello world" > "$rigF/rows.--manager-feature-stt-test"
-rigRow created agents:preset-local qwen3-4b-q4_k_m > "$rigF/rows.--manager-feature-preset qwen3-4b-q4_k_m"
-rigRow created agents:preset-mine qwen3-4b-q4_k_m > "$rigF/rows.--manager-feature-preset qwen3-4b-q4_k_m --name mine"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+} > "$rigFixtureDir/rows.--manager-feature-models --yes"
+printf '%s\n' "Hello from the model" > "$rigFixtureDir/rows.--manager-feature-ask qwen3-4b-q4_k_m"
+printf '%s\n' "hello world" > "$rigFixtureDir/rows.--manager-feature-stt-test"
+rigRow created agents:preset-local qwen3-4b-q4_k_m > "$rigFixtureDir/rows.--manager-feature-preset qwen3-4b-q4_k_m"
+rigRow created agents:preset-mine qwen3-4b-q4_k_m > "$rigFixtureDir/rows.--manager-feature-preset qwen3-4b-q4_k_m --name mine"
+rigRow counters 0 0 0 0 0 0.42 > "$rigFixtureDir/rows"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -92,9 +92,6 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 }
 rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
-}
-rigBoxHas(){ ## tag, text -- how many lines of that drawing of a dialog hold the text
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
@@ -317,8 +314,8 @@ wait action 30
 turn
 get made
 RIGSCRIPT
-rigAssert "the forms to choose from name the local one" "$( rigBoxHas fm 'a local preset' )" "1"
-rigAssert "the local form lists the chat models that are installed, and no model that is not, no speech model, and no other service" "[$( rigVal lf.dialog )] $( rigBoxHas lf 'qwen3-4b-q4_k_m' ) $( rigBoxHas lf 'qwen3-8b-q4_k_m' ) $( rigBoxHas lf 'stt-whisper' ) $( rigBoxHas lf 'choose one' )" "[preset-local:model|] 1 0 0 1"
+rigAssert "the forms to choose from name the local one" "$( rigHolds fm 'a local preset' )" "1"
+rigAssert "the local form lists the chat models that are installed, and no model that is not, no speech model, and no other service" "[$( rigVal lf.dialog )] $( rigHolds lf 'qwen3-4b-q4_k_m' ) $( rigHolds lf 'qwen3-8b-q4_k_m' ) $( rigHolds lf 'stt-whisper' ) $( rigHolds lf 'choose one' )" "[preset-local:model|] 1 0 0 1"
 rigAssert "with the model chosen, Make asks the operation of the local preset with that model alone, and the form is closed" "[$( rigVal made.dialog )] [$( LC_ALL=C grep -F -- '[--manager-feature-preset]' "$MANAGER_SCREEN_RIG/words" )]" "[] [[--manager-feature-preset][qwen3-4b-q4_k_m]]"
 
 rigCase voice
@@ -354,7 +351,7 @@ keys ESC
 turn
 get esc
 RIGSCRIPT
-rigAssert "i asks the operation for the plan of the host's profile, without --yes, and shows each part with its state and size, the total against the free space" "$( rigCalled '--manager-feature-models' ) $( rigVal opened.dialogTitle ) $( rigBoxHas p 'qwen3.5-4b-q8_0, not installed, 4.2G (default)' ) $( rigBoxHas p 'to fetch' ) $( rigBoxHas p 'blocked' )" "1 Install the agreed set 1 1 1"
+rigAssert "i asks the operation for the plan of the host's profile, without --yes, and shows each part with its state and size, the total against the free space" "$( rigCalled '--manager-feature-models' ) $( rigVal opened.dialogTitle ) $( rigHolds p 'qwen3.5-4b-q8_0, not installed, 4.2G (default)' ) $( rigHolds p 'to fetch' ) $( rigHolds p 'blocked' )" "1 Install the agreed set 1 1 1"
 rigAssert "Esc closes it and nothing was installed" "[$( rigVal esc.dialog )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 rigCase setrun
 rigScript <<'RIGSCRIPT'
@@ -372,7 +369,7 @@ turn
 get ended
 box e
 RIGSCRIPT
-rigAssert "Install runs the same operation with --yes, once, in the output dialog, which shows the rows the operation printed" "$( rigCalled '--manager-feature-models --yes' ) $( rigVal ran.dialogTitle ) $( rigBoxHas e 'result' ) $( rigBoxHas e 'end' )" "1 Install the agreed set 1 1"
+rigAssert "Install runs the same operation with --yes, once, in the output dialog, which shows the rows the operation printed" "$( rigCalled '--manager-feature-models --yes' ) $( rigVal ran.dialogTitle ) $( rigHolds e 'result' ) $( rigHolds e 'end' )" "1 Install the agreed set 1 1"
 rigCase setblocked
 rigScript <<'RIGSCRIPT'
 at @features
@@ -390,7 +387,7 @@ keys BACKTAB ENTER
 turn
 get pressed
 RIGSCRIPT
-rigAssert "another profile asks for its own plan; one that does not fit is shown as blocked" "$( rigCalled '--manager-feature-models --profile gpu' ) $( rigBoxHas b 'blocked' ) $( rigBoxHas b 'it does not fit' )" "1 1 1"
+rigAssert "another profile asks for its own plan; one that does not fit is shown as blocked" "$( rigCalled '--manager-feature-models --profile gpu' ) $( rigHolds b 'blocked' ) $( rigHolds b 'it does not fit' )" "1 1 1"
 rigAssert "Install on a blocked plan does nothing: the dialog says so and the operation is never called with --yes" "[$( rigVal pressed.dialogSays )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[the plan is blocked: nothing can be installed] 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then

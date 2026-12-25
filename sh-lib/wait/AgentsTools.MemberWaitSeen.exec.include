@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitSeen.exec.include -- the eyes put on the messages the member is handed, once each. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		local seenIds="" seenOk=0 seenOne seenFile seenKind seenSource seenOwnId="" seenThese="" seenNoted=""
+			type AgentsToolsSeenReaction > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SeenReaction.decl.include"
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+			seenOwnId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$memberName" 2> /dev/null )" || :
+			for seenOne in $waitHits ; do
+				seenSource="${seenOne#*=}" ; seenKind="${seenSource%%:*}" ; seenFile="$waitDir/now.${seenOne%%=*}"
+				case "$seenKind" in slack|ask|replies|chat|tagged|dms|mentions) ;; *) continue ;; esac
+				## The asking call's own source is the one it marks itself.
+				[ -z "${MDAT_WAIT_SEEN_OWN:-}" ] || [ "$seenSource" != "${MDAT_WAIT_SEEN_OWN_SOURCE:-}" ] || continue
+				[ -f "$seenFile" ] || continue
+				type AgentsToolsMemberWaitSeenIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSeenIds.decl.include"
+				seenThese="$( AgentsToolsMemberWaitSeenIds "$memberName" "$seenSource" "$seenFile" "$seenOwnId" )"
+				seenIds="$seenIds$seenThese "
+				## What the session thread hands over, the member has: a mentions read leaves it out from now on (AgentsToolsSeenReactionWaitSessionReceivedNote).
+				if [ "$seenKind" = chat ] ; then
+					for seenNoted in $seenThese ; do AgentsToolsSeenReactionWaitSessionReceivedNote "$memberName" "$seenNoted" ; done
+				fi
+			done
+			for seenOne in $( printf '%s\n' $seenIds | LC_ALL=C sort -u ) ; do
+				## The store of seen messages (AgentsTools.SeenReaction.decl.include): a message handed over before, by a Wait or a collect, is not reacted to again.
+				if AgentsToolsSeenReactionToolsSeenReact "$memberName" "$seenOne" ; then
+					seenOk=$(( seenOk + 1 ))
+				else
+					seenFailed="$seenFailed$seenOne "
+				fi
+			done
+			return 0

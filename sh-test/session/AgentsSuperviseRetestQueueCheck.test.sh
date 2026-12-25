@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Behavioural check on the scan's `retest-queue` kind: the waiting count, the oldest request's asked stamp, and whether the drain
 ## lock's holder is alive. Held:
 ##   1. requests waiting read `retest-queue <ws> waiting=<n> oldest=<asked stamp> holder=<alive|stale|none>`

@@ -21,12 +21,11 @@
 
 ## The board digest, the review items addressed to advance.routine and the registries. rc: that of the digest.
 AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called as (for the log), the session of the duty reading it (its own run is no news to it)
-	local roundRc=0 roundRows roundFiles=() roundHeld="" roundSessions roundNamed roundState roundName roundType roundOwner roundSession roundSpawn roundOn roundRest roundLive roundWord roundKey roundSource roundAsker roundBlocked roundOpen roundLine roundTo roundItem roundQuestion roundShown roundSettled
+	local roundRc=0 roundRows roundFiles=() roundHeld="" roundSessions roundNamed roundState roundName roundType roundOwner roundSession roundSpawn roundOn roundRest roundLive roundWord roundKey roundSource roundAsker roundBlocked roundOpen roundLine roundTo roundItem roundQuestion roundShown roundSettled roundTypeTable roundLiveHolders
 	## One scan of the type table and of the real spawned/ tree, for this one round -- not kept past this call, and not visible to any
-	## caller of AgentsToolsBoardItemHandlerTypeTable/AgentsToolsBoardItemHandlerolders that does not itself set these two variables.
+	## caller of AgentsToolsBoardItemHandlerTypeTable/AgentsToolsBoardItemHandlerLiveHolders that does not itself set these two variables.
 	## Computed into plain locals FIRST: declaring the AGENTS_BOARD_*_CACHE locals before they hold a real value would
 	## already read as "set" to the very call below that is supposed to compute them, short-circuiting it to empty.
-	local roundTypeTable roundLiveHolders
 	type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.decl.include"
 	roundTypeTable="$( AgentsToolsBoardItemHandlerTypeTable )" || :
 	roundLiveHolders="$( AgentsToolsBoardItemHandlerLiveHolders )" || :
@@ -37,7 +36,7 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 	## pending-trello-update records check-pending-comms-actions reads) in its first section, and a second print of the notes was 56 KB of the
 	## scan's 190. Inquiries, reflections and the client-* inboxes are read by --intern-op-grooming-input-scan.
 	printf '\n%s\n\n' "## board digest"
-		## THE ITEMS ARE LISTED BY THE HEADERS A ROUND DECIDES ON, each cut at 300 characters (MDAT_SCAN_HEADER_CAP): the whole frontmatter of every item, status histories
+	## THE ITEMS ARE LISTED BY THE HEADERS A ROUND DECIDES ON, each cut at 300 characters (MDAT_SCAN_HEADER_CAP): the whole frontmatter of every item, status histories
 	## included, was 365 KB a round on a board of 200 items, and a duty reads all of it before it acts. An item's whole text is one --get-board-item away.
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	MDAT_SCAN_HEADER_CAP=300 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include" --intern-op-session-context-scan "$1" \
@@ -64,17 +63,7 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 	while IFS=$'\x1c' read -r roundState roundName roundRest ; do
 		case "$roundState" in running|review|blocked|parked) roundFiles+=( "$MDAT_DATA_ROOT/board/$roundState/$roundName" ) ;; esac
 	done <<< "$roundRows"
-	[ ${#roundFiles[@]} -eq 0 ] || roundHeld="$( LC_ALL=C awk '
-		function heldRow() { if ( heldPath != "" ) { printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", heldState, heldName, heldType, heldOwner, heldSession, heldSpawn, heldOn ; } ; }
-		FNR == 1 { heldRow() ; fenceCount = 0 ; heldPath = FILENAME ; partCount = split( FILENAME, heldPart, "/" ) ; heldName = heldPart[partCount] ; heldState = heldPart[partCount - 1] ; heldType = "-" ; heldOwner = "-" ; heldSession = "-" ; heldSpawn = "-" ; heldOn = "-" ; }
-		$0 == "---" { fenceCount++ ; next ; }
-		fenceCount != 1 { next ; }
-		index( $0, "type: " ) == 1 { heldType = substr( $0, 7 ) ; next ; }
-		index( $0, "owner: " ) == 1 { heldOwner = substr( $0, 8 ) ; next ; }
-		index( $0, "session-id: " ) == 1 { heldSession = substr( $0, 13 ) ; next ; }
-		index( $0, "spawn-id: " ) == 1 { heldSpawn = substr( $0, 11 ) ; next ; }
-		index( $0, "blocked-on: " ) == 1 { heldOn = substr( $0, 13 ) ; gsub( /[^A-Za-z0-9._-]+/, " ", heldOn ) ; if ( heldOn ~ /^ *$/ ) { heldOn = "-" ; } next ; }
-		END { heldRow() ; }' "${roundFiles[@]}" )"
+	[ ${#roundFiles[@]} -eq 0 ] || roundHeld="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardRoundHeld.awk" "${roundFiles[@]}" )"
 	roundNamed="$( printf '%s\n' "$roundHeld" | awk -F'\t' 'NF { printf " %s %s %s", $5, $6, $7 ; }' )"
 	## ONE READING OF THE TABLE OF SESSIONS, for the run state of the running items and for the table itself: the copy kept for a pass.
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
@@ -95,18 +84,7 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 		[ -z "$roundWord" ] || roundWord=" | $( AgentsToolsItemDecisionsOneLine "$roundWord" 300 )"
 		printf -- '- running/%s | %s %s | session %s %s%s\n' "$roundName" "$roundType" "$roundOwner" "$roundSession" "$roundLive" "$roundWord"
 		roundShown=$(( roundShown + 1 ))
-	done <<< "$roundHeld" 3<<< "$( printf '%s\n@@held\n%s\n' "$roundSessions" "$roundHeld" | awk '
-		$0 == "@@held" { stateInHeld = 1 ; next ; }
-		! stateInHeld && NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ { stateBySpawn[$8] = $0 ; stateBySession[$2] = $0 ; next ; }
-		! stateInHeld || NF == 0 { next ; }
-		{
-			split( $0, stateHeld, "\t" ) ;
-			stateRow = ( stateHeld[6] in stateBySpawn ? stateBySpawn[stateHeld[6]] : stateBySession[stateHeld[5]] ) ;
-			if ( stateRow == "" ) { print "no session row" ; next ; }
-			split( stateRow, stateField, " " ) ;
-			if ( stateField[12] == "running" || stateField[13] == "waiting" ) { print "live (" stateField[13] ")" ; }
-			else { print "ended (" stateField[13] ": " stateField[6] ", exit " stateField[7] ")" ; }
-		}' )"
+	done <<< "$roundHeld" 3<<< "$( printf '%s\n@@held\n%s\n' "$roundSessions" "$roundHeld" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardRoundRunState.awk" )"
 	[ "$roundShown" -gt 0 ] || printf '(none)\n'
 	## All three registries ride in the scan's output because the round that reads the board also needs to know who can be spawned, what is
 	## actually running and what is waiting on an answer. The rescan is what keeps each one a cache rather than a record anyone maintains by
@@ -115,28 +93,7 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 	printf '\n'
 	AgentsToolsRegistriesRenderPlain "team members" team-members "member workspace link-kind skillset-path" || :
 	## THE TABLE OF SESSIONS shows every live session and each session a running, review, blocked or parked item names (by its blocked-on, for the last two), newest first; the ended ones nothing names are one counted line.
-	printf '%s\n' "$roundSessions" | awk -v namedText="$roundNamed " -v registryPath="$MMDAPP/.local/agents/spawned-sessions.registry" '
-		BEGIN { while ( ( getline registryLine < registryPath ) > 0 ) { split( registryLine, registryField, " " ) ; startedAt[ registryField[8] ] = registryField[12] ; } close( registryPath ) ; namedText = " " namedText ; }
-		NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ {
-			if ( rowSlot == 0 ) { rowSlot = ++lineCount ; lineText[lineCount] = "" ; }
-			if ( $12 == "running" || $13 == "waiting" || index( namedText, " " $2 " " ) > 0 || index( namedText, " " $8 " " ) > 0 ) { rowCount++ ; rowStart[rowCount] = startedAt[$8] ; rowText[rowCount] = $0 ; }
-			else { leftOut++ ; }
-			next ;
-		}
-		{ lineText[++lineCount] = $0 ; }
-		END {
-			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { rowOrder[rowAt] = rowAt ; }
-			for ( rowAt = 2 ; rowAt <= rowCount ; rowAt++ ) {
-				movingRow = rowOrder[rowAt] ; sortAt = rowAt - 1 ;
-				while ( sortAt >= 1 && rowStart[rowOrder[sortAt]] < rowStart[movingRow] ) { rowOrder[sortAt + 1] = rowOrder[sortAt] ; sortAt-- ; }
-				rowOrder[sortAt + 1] = movingRow ;
-			}
-			for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) {
-				if ( lineAt != rowSlot ) { print lineText[lineAt] ; continue ; }
-				for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { print rowText[rowOrder[rowAt]] ; }
-				if ( leftOut > 0 ) { printf "... and %d ended sessions not shown: no board item in running, review, blocked or parked names them\n", leftOut ; }
-			}
-		}' || :
+	printf '%s\n' "$roundSessions" | awk -v namedText="$roundNamed " -v registryPath="$MMDAPP/.local/agents/spawned-sessions.registry" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardRoundSessions.awk" || :
 	## THE OPEN ASKS ALONE, each with its asker (the member that owns the ask), addressee, item and the first 200 bytes of its question; the settled ones are one counted line.
 	printf '## pending replies\n\n'
 	## Brought current, not rebuilt whole: the rows are read again only where an ask or a listed board item changed since they were written.
@@ -170,7 +127,7 @@ AgentsToolsBoardRoundScan(){ ## calling member, the operation the scan is called
 ## never an empty set: the duty reads this section, and a silent `(none)` over an unreadable board would read as a
 ## sweep with nothing to do. The items are read from the kept list of the active items (AgentsTools.BoardActiveItemsRowsInto.decl.include).
 AgentsToolsBoardRecheckDueSection(){
-	local dueState dueName dueRead dueCondition dueRest dueKept="" dueFile dueRows="" dueUnread="" dueLabel dueRecheck dueLast dueCount=0 dueBlind=0 dueRc=0
+	local dueState dueName dueRead dueCondition dueRest dueKept="" dueFile dueDue dueWhy dueRows="" dueUnread="" dueLabel dueRecheck dueLast dueCount=0 dueBlind=0 dueRc=0
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	type AgentsToolsBoardActiveItemsRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include"
 	printf '\n%s\n\n' "## recheck dates due"

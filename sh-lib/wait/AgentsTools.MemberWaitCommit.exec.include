@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitCommit.exec.include -- the floors stored before a result is said, one for each hit. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+
+		local commitHit commitIndex commitTs waitNowLine
+			for commitHit in $waitHits ; do
+				commitIndex="${commitHit%%=*}"
+				case "${commitHit#*=}" in
+					replies:*) type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+						AgentsOwnPostsReplace "${commitHit#*=replies:}" "$waitDir/now.$commitIndex.advance" ;;
+					chat:*)
+						type AgentsToolsMemberWaitChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include"
+						AgentsToolsMemberWaitChatCommit "${commitHit#*=chat:}" "$memberName" "$waitDir/now.$commitIndex.newest" ;;
+					scan:*)
+						type AgentsToolsMemberWaitChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include"
+						AgentsToolsMemberWaitChatScanCommit "$memberName" "${commitHit#*=scan:}" "$waitDir/now.$commitIndex.sum" ;;
+					mentions:*) type AgentsToolsMemberWaitMentions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include" ; AgentsToolsMemberWaitMentionsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
+					dms:*) type AgentsToolsMemberWaitDms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include" ; AgentsToolsMemberWaitDmsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
+					slack:*)
+						commitTs="" ; while IFS= read -r waitNowLine ; do case "$waitNowLine" in [0-9]*.[0-9]*' | '*) commitTs="${waitNowLine%% *}" ;; esac ; done < "$waitDir/now.$commitIndex"
+						[ -z "$commitTs" ] || waitFloorNew[$commitIndex]="$commitTs"
+					;;
+				esac
+			done
+			return 0

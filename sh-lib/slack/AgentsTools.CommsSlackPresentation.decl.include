@@ -7,25 +7,18 @@
 ## size gate with them inside it.
 ##
 
-## A member's alias stands beside its name only where it is another word: `@<alias>`, and nothing where the alias is the name itself,
-## which the line then says once. The one rule for a sender and for a member a message is addressed to, whoever it is: a client inside
-## our team, a member with no alias of its own, a routine. What reads the line takes both forms (memberSendHeaderLength,
-## AgentsDismissalMatch.awk): a member is known by its name, between `*_` and `_*`, never by its alias.
+## A member's alias stands beside its name as `@<alias>` only where it is another word, for a sender and an addressee alike. A member is known by its name between `*_` and `_*`, never by its alias.
 AgentsToolsCommsSlackPresentation(){ ## name as the line shows it, alias
 	[ "$2" = "$1" ] || printf '@%s' "$2"
 }
 
-## One field, counted from 1, of a tab-separated presentation line. Empty
-## fields count, which a plain `read` would collapse.
+## One field, counted from 1, of a tab-separated presentation line, empty fields counted, which a plain `read` would collapse.
 AgentsToolsCommsSlackPresentationField(){ ## number, line
 	local fieldLine="$2" fieldN="${1:-1}"
 	while [ "$fieldN" -gt 1 ] ; do fieldLine="${fieldLine#*$'\t'}" ; fieldN=$(( fieldN - 1 )) ; done
 	printf '%s\n' "${fieldLine%%$'\t'*}"
 }
-## One member's row of one team-members-names registry, as "<mark> TAB <first> TAB
-## <family> TAB <alias>", an absent value empty. A registry that is not there, or holds
-## no row for the member, returns 1. The registry holds a name's spaces as underscores,
-## so they are turned back here for the two name fields.
+## One member's row of one team-members-names registry as `<mark> TAB <first> TAB <family> TAB <alias>`, an absent value empty, 1 for no registry or no row.
 AgentsToolsCommsSlackPresentationMemberPresentationRow(){ ## member, registry file
 	[ -f "$2" ] || return 1
 	awk -v memberName="$1" '
@@ -40,13 +33,7 @@ AgentsToolsCommsSlackPresentationMemberPresentationRow(){ ## member, registry fi
 		END { exit foundFlag ? 0 : 1 ; }
 	' "$2"
 }
-## A member's presentation, in that form. It reads a team-members-names registry and
-## nothing else: no member file, no config, no check that the registry is current. Its
-## mark and alias come from the workspace the member is set up in: the registry of the
-## workspace this runs from holds that workspace's own members, so a member invited here,
-## set up only in another workspace on this machine, is read from that workspace's registry
-## (AgentsToolsMemberWorkspaceInvitedWorkspace, AgentsTools.MemberWorkspace.decl.include). A member with
-## no row in either, or no registry at all, returns 1.
+## A member's presentation in that form, from the names registry of this workspace, else from that of the workspace the member is set up in. Returns 1 with no row in either.
 AgentsToolsCommsSlackPresentationMemberPresentation(){ ## member
 	local presentationRoot="$MMDAPP"
 	while : ; do
@@ -57,10 +44,7 @@ AgentsToolsCommsSlackPresentationMemberPresentation(){ ## member
 		presentationRoot="$( AgentsToolsMemberWorkspaceInvitedWorkspace "$1" )" || return 1
 	done
 }
-## Whether an alias is one a member of this workspace already goes by: the alias of another
-## member's row in this workspace's names registry, or another member's own name there. A
-## client's row is not asked for its alias: that one is its persona's, for the other
-## organisation, and inside our team a client goes by its member name.
+## Whether an alias is one a member of this workspace already goes by. A client's alias is its persona's for the other organisation, so it is not asked.
 AgentsToolsCommsSlackPresentationAliasTakenHere(){ ## alias, the member that would take it
 	awk -v wantAlias="$1" -v memberName="$2" '
 		$1 == memberName { next ; }
@@ -68,20 +52,7 @@ AgentsToolsCommsSlackPresentationAliasTakenHere(){ ## alias, the member that wou
 		END { exit takenFlag ? 0 : 1 ; }
 	' "$MMDAPP/.local/agents/team-members-names.registry" 2> /dev/null
 }
-## A member as our own team sees it, "<mark> TAB <alias>", neither ever empty: what the
-## author line of a message shows for its sender, and for a member it is addressed to, in
-## every send that is not a client's presentation to the other organisation. Its mark and
-## alias are those of its row (AgentsToolsCommsSlackPresentationMemberPresentation), which no rule here
-## changes, read under the rules of our own team:
-##   - a member's own mark is the one shown. Only a member with no mark at all, no row or
-##     a row without one, is shown with the default icon of its prefix group, from the one
-##     list of them (AgentsToolsTeamRegistry, the member table's);
-##   - every client-* member goes by its own member name here. The alias of its row is its
-##     persona's, for the other organisation alone, so here no alias names two members;
-##   - a member invited from another workspace whose alias a member here already goes by
-##     is shown by its member name, and one line on stderr says so;
-##   - a member with no row anywhere is shown by its member name, and for a sender one
-##     line on stderr says so.
+## A member as our own team sees it, `<mark> TAB <alias>`, neither empty. A member with no mark gets its prefix group's icon, and a client or an invited member whose alias is taken here goes by its member name.
 AgentsToolsCommsSlackPresentationMemberTeamPresentation(){ ## member, its part in the send (sender|addressee)
 	local teamPres teamMark="" teamAlias=""
 	if teamPres="$( AgentsToolsCommsSlackPresentationMemberPresentation "$1" )" ; then
@@ -108,13 +79,7 @@ AgentsToolsCommsSlackPresentationMemberTeamPresentation(){ ## member, its part i
 	fi
 	printf '%s\t%s\n' "$teamMark" "${teamAlias:-$1}"
 }
-## Which addressees have no live run, printed as SENT_MESSAGE_UNREACHABLE_MEMBERS where there are any. A message
-## addressed to a member reaches a run of that member's; one with none reads it at its next start. Saying so where the
-## message is sent shows the fault then, not hours later at the far end, and changes nothing about the post.
-## Where the cost is paid, and why it is one read: every message of every member takes this path, so the open runs of all the
-## addressees are one read of the spawned-sessions registry (AgentsToolsSpawnedOpenRecordsOf), and only the records of an addressee
-## still open are asked to be live. Only a workspace with no registry reads every record, once for all the addressees.
-## A scan per addressee would make a post to three members cost three reads of the whole sandbox.
+## Which addressees have no live run, printed as SENT_MESSAGE_UNREACHABLE_MEMBERS. The post stays as it is, and one read of the spawned-sessions registry answers for all addressees.
 AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sending member
 	local reportMembers="$1" reportSender="$2" reportMember reportLive=" " reportRecord reportRecords="" reportOut="" reportHost
 	[ -n "$reportMembers" ] || return 0
@@ -126,29 +91,14 @@ AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sen
 		reportHost="$reportHost$reportMember "
 	done
 	[ "$reportHost" != " " ] || return 0
-	## One read for every addressee: the records that are still open, a row `<owner> TAB <record>` each. A record that has closed
-	## is no run of anybody's. Its status is the registry's column, which the writer of the records keeps; with no registry, it is
-	## the record's own word.
+	## One read for every addressee: the open records as `<owner> TAB <record>`, by the registry's status column, else by the record's own status.
 	local reportAll=()
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	reportRecords="$( AgentsToolsSpawnedOpenRecordsOf "$reportHost" )" || {
 		AgentsToolsSpawnedAllRecordsInto reportAll
-		reportRecords="$( LC_ALL=C awk -v wantedMembers="$reportHost" '
-			function flushRecord( ) {
-				if ( ownerName != "" && statusText == "spawn-started" && index( wantedMembers, " " ownerName " " ) ) { print ownerName "\t" recordPath ; }
-				ownerName = "" ; statusText = "" ; fenceCount = 0 ;
-			}
-			FNR == 1 { flushRecord() ; recordPath = FILENAME ; }
-			$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { next ; } ; next ; }
-			fenceCount != 1 { next ; }
-			index( $0, "owner: " ) == 1 && ownerName == "" { ownerName = substr( $0, 8 ) ; next ; }
-			index( $0, "status: " ) == 1 && statusText == "" { statusText = substr( $0, 9 ) ; next ; }
-			END { flushRecord() ; }
-		' ${reportAll[@]+"${reportAll[@]}"} /dev/null 2> /dev/null )" || reportRecords=""
+		reportRecords="$( LC_ALL=C awk -v wantedMembers="$reportHost" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackPresentationOpenOwners.awk" ${reportAll[@]+"${reportAll[@]}"} /dev/null 2> /dev/null )" || reportRecords=""
 	}
-	## Its own tree, the tooling's one reading of a run's liveness, asked of the records that may still be live: a member
-	## with one is not named, and the rest of its records are never read. The list keeps a blank at each end, so the same
-	## whole-word test finds the first member as the last.
+	## The tooling's reading of a run's liveness is asked of the open records only: a member with a live run is not named.
 	[ -z "$reportRecords" ] || while IFS=$'\t' read -r reportMember reportRecord ; do
 		[ -n "$reportMember" ] && [ -n "$reportRecord" ] || continue
 		case "$reportLive" in *" $reportMember "*) continue ;; esac
@@ -165,9 +115,7 @@ AgentsToolsCommsSlackPresentationUnreachableReport(){ ## the addressees, the sen
 	[ -z "$reportOut" ] || printf 'NOTE: no live run of %s: the message was posted, and is read at that member’s next start\n' "$( printf '%s' "${reportOut% }" | sed 's/ /, /g' )"
 }
 
-## The last sends of this run, kept by the send that makes them: one message is sent once, which is the sender's problem.
-## The store answers every path into a session's folder (AgentsToolsSessionStoreSessionFolderInto), so no part of it is built here, and the
-## repeat guard reads them with no process.
+## The last sends of this run are kept by the send that makes them, in the session's folder the store answers.
 
 ## A run's last sends into the named variable, a line each: `<epoch>\t<place>\t<cksum of the body>`. Nothing for none.
 AgentsToolsCommsSlackPresentationSessionSentRecentInto(){ ## variable, session

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the Config Checker read floor (S7 audit, sketch 14.8): the screen's checker
 ## read runs `--manager-check-run` without `--local`, so its sign-in and token-connectivity checks
 ## are not skipped. The separate live check covers the actual installation.

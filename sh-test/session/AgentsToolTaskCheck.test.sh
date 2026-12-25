@@ -50,7 +50,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## One call of AgentsToolsToolTaskCall in a clean shell: the result, as `detached|rc|handle` then the text, and the stderr on a file.
 rigCall(){ ## env words (NAME=value)..., then label, background, timeout, action, body (a shell command line the task runs)
-	local rigEnvWords=() rigWord
+	local rigEnvWords=()
 	while [ $# -gt 5 ] ; do rigEnvWords+=( "$1" ) ; shift ; done
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_TOOL_TASK_CEILING=60 "${rigEnvWords[@]+"${rigEnvWords[@]}"}" \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsToolTaskCall "$1" "$2" "$3" "$4" rigBody "$5" ; printf "%s|%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskHandle" "$agentsTaskOut"' rig "$@" 2> "$rigTmp/err"

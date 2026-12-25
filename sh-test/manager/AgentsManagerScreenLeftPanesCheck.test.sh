@@ -46,19 +46,19 @@ rigAssert(){ ## what is asserted, got, want
 export MANAGER_SCREEN_RIG="$rigTmp/rig"
 mkdir -p "$MANAGER_SCREEN_RIG"
 cd "$MANAGER_SCREEN_RIG" || exit 1
-rigT=$'\t'
+rigTabChar=$'\t'
 ## the fixtures, one read each, as the operations print them
 {
 	printf 'block\tteam-data\tTeam_Data\t6\n'
-	printf 'figure\tteam-data\t%s\n' "root${rigT}Team_Data_Root${rigT}/rig/td${rigT}-${rigT}-${rigT}-" "present${rigT}Team_Data_Present${rigT}yes${rigT}-${rigT}ok${rigT}-" \
-		"size${rigT}Team_Data_Size${rigT}1048576${rigT}bytes${rigT}-${rigT}-" "audit-items${rigT}Audit_Items${rigT}7${rigT}count${rigT}-${rigT}-" \
-		"board-running${rigT}Board_Items_Running${rigT}2${rigT}count${rigT}-${rigT}-" "board-review${rigT}Board_Items_Review${rigT}1${rigT}count${rigT}-${rigT}-"
+	printf 'figure\tteam-data\t%s\n' "root${rigTabChar}Team_Data_Root${rigTabChar}/rig/td${rigTabChar}-${rigTabChar}-${rigTabChar}-" "present${rigTabChar}Team_Data_Present${rigTabChar}yes${rigTabChar}-${rigTabChar}ok${rigTabChar}-" \
+		"size${rigTabChar}Team_Data_Size${rigTabChar}1048576${rigTabChar}bytes${rigTabChar}-${rigTabChar}-" "audit-items${rigTabChar}Audit_Items${rigTabChar}7${rigTabChar}count${rigTabChar}-${rigTabChar}-" \
+		"board-running${rigTabChar}Board_Items_Running${rigTabChar}2${rigTabChar}count${rigTabChar}-${rigTabChar}-" "board-review${rigTabChar}Board_Items_Review${rigTabChar}1${rigTabChar}count${rigTabChar}-${rigTabChar}-"
 } > "rows.--manager-dashboard-read"
 {
 	cat "rows.--manager-dashboard-read"
 	printf 'block\tteam-data-git\tTeam_Data_Git\t4\n'
-	printf 'figure\tteam-data-git\t%s\n' "repository${rigT}Team_Data_Repository${rigT}yes${rigT}-${rigT}-${rigT}-" "branch${rigT}Team_Data_Branch${rigT}main${rigT}-${rigT}-${rigT}-" \
-		"upstream${rigT}Team_Data_Upstream${rigT}origin/main${rigT}-${rigT}-${rigT}-" "ahead${rigT}Commits_Ahead${rigT}2${rigT}count${rigT}warn${rigT}-"
+	printf 'figure\tteam-data-git\t%s\n' "repository${rigTabChar}Team_Data_Repository${rigTabChar}yes${rigTabChar}-${rigTabChar}-${rigTabChar}-" "branch${rigTabChar}Team_Data_Branch${rigTabChar}main${rigTabChar}-${rigTabChar}-${rigTabChar}-" \
+		"upstream${rigTabChar}Team_Data_Upstream${rigTabChar}origin/main${rigTabChar}-${rigTabChar}-${rigTabChar}-" "ahead${rigTabChar}Commits_Ahead${rigTabChar}2${rigTabChar}count${rigTabChar}warn${rigTabChar}-"
 	printf 'block\tloop\tMain_Loop\t1\nfigure\tloop\tmain-loop-outcome\tMain_Loop_Last_Outcome\tfailed\t-\tbad\t-\n'
 } > "rows.--manager-dashboard-read team-data team-data-git loop"
 {
@@ -254,9 +254,6 @@ rigHeading(){ ## tag, text -- 1 where a line of the left pane is that text alone
 }
 rigFirstHas(){ ## tag, pattern -- 1 where the first line of the left pane holds it (an extended expression), else 0
 	rigPane "$1" | sed -n 1p | LC_ALL=C grep -c -E -- "$2" | awk '{ print ( $1 > 0 ) ; }'
-}
-rigStatus(){ ## tag -- the last line of that screen, the status line
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | tail -1
 }
 rigCountAt(){ ## tag, text -- where the text stands on that screen: bottom:<how many lines hold it> where every line that does is the bottom border of the left frame, a corner of it first, else the lines that hold it, or none
 	local countAll countBottom

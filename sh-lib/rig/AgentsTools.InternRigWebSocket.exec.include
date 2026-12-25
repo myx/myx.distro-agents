@@ -9,6 +9,7 @@ case "$1" in
 
 	--intern-rig-websocket)
 		shift
+		local rigSocketPath rigSocketOrigins rigSocketSyntax rigSocketListen rigSocketName
 		rigSocketPath="/rig/link" rigSocketOrigins=()
 		rigSocketSyntax="syntax is --listen <host:port|unix:/path> --rig-name <name> [--path <path>] [--allow-origin <origin>]..."
 		[ "${1:-}" = "--listen" ] && [ -n "${2:-}" ] && [ "${3:-}" = "--rig-name" ] && [ -n "${4:-}" ] || {

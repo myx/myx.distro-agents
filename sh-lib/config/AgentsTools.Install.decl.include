@@ -5,7 +5,7 @@
 
 AgentsToolsInstall(){
 	local scanWorkspace="$1" scanRemoveMode="$2" scanBundleRoot="$3"
-	local scanMemberDir
+	local scanMemberDir selectedProjects="" selectStatus declaredMembers="" declaredStatus scanSwitch="" dLine dProject dRest dSkillsetPath dHostGlob dMember dHostShort dHostFull
 
 	scanMemberNames=""
 	scanMemberSources=""
@@ -23,13 +23,10 @@ AgentsToolsInstall(){
 		)"
 	fi
 
-	local selectedProjects selectStatus declaredMembers declaredStatus
-
 	if [ "$scanRemoveMode" = "true" ] ; then
 		scanMemberSources=""
 	else
 		## In-process, tier set here: a spawn drops MDSC_*, and no or a lagging index drops declares. Another workspace: a subshell.
-		local scanSwitch=""
 		[ "$scanWorkspace" = "$MMDAPP" ] || scanSwitch="$scanWorkspace"
 		if [ -z "$scanSwitch" ] && ! AgentsContext --distro-from-source ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: COULD-NOT-CHECK declared team-members: cannot establish an input spec for workspace $scanWorkspace" >&2
@@ -76,7 +73,6 @@ AgentsToolsInstall(){
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: COULD-NOT-CHECK declared team-members: ListDistroDeclares --filter-and-cut exited $declaredStatus for workspace $scanWorkspace" >&2
 			scanDiscoveryError="true" ; scanDiscoveryTrusted="false"
 		else
-			local dLine dProject dRest dSkillsetPath dHostGlob dMember dHostShort dHostFull
 			dHostShort="$( hostname -s 2>/dev/null )" || :
 			dHostFull="$( hostname 2>/dev/null )" || :
 			while IFS= read -r dLine ; do
@@ -116,18 +112,18 @@ AgentsToolsInstall(){
 ## Links one path into every folder of the generated .code-workspace. Rules: MAGIC.md, "VS Code folder links"; rc 1 if a slot is unsettled.
 AgentsToolsVscodeFolderLinks(){
 	local linkWorkspace="$1" linkTarget="$2" linkRelative="$3" linkContext="$4" linkAlsoRoot="$5"
-	local linkWsFile="$linkWorkspace/${linkWorkspace##*/}.code-workspace"
+	local linkWsFile="$linkWorkspace/${linkWorkspace##*/}.code-workspace" linkFolder linkSlot linkHadError="false" linkNew="" linkKept="" linkWorkspaceReal
 	if [ ! -f "$linkWsFile" ] ; then
 		echo "🙋 WARNING: $MDSC_CMD --$linkContext: no generated workspace file at $linkWsFile, so no VS Code folder gets $linkRelative yet -- the next integrations run links them" >&2
 		return 0
 	fi
-	local linkFolder linkSlot linkHadError="false" linkNew="" linkKept="" linkWorkspaceReal
 	if [ ! -e "$linkTarget" ] ; then
 		echo "# $MDSC_CMD --$linkContext: $linkTarget does not exist yet, so no VS Code folder gets $linkRelative -- the next integrations run links it" >&2
 		return 0
 	fi
 	linkWorkspaceReal="$( cd -P "$linkWorkspace" && pwd -P )" || {
 		echo "⛔ ERROR: $MDSC_CMD --$linkContext: cannot resolve the workspace $linkWorkspace" >&2 ; return 1 ; }
+	type AgentsToolsSandboxLinks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include"
 	while IFS= read -r linkFolder ; do
 		[ -n "$linkFolder" ] || continue
 		linkFolder="${linkFolder%/}"
@@ -159,13 +155,12 @@ AgentsToolsVscodeFolderLinks(){
 			rm -rf -- "$linkSlot" || { echo "⛔ ERROR: $MDSC_CMD --$linkContext: failed to remove $linkSlot" >&2 ; linkHadError="true" ; continue ; }
 			echo "# $MDSC_CMD --$linkContext: removed: $linkSlot" >&2
 		fi
-		type AgentsToolsSandboxLinks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include"
 		if ! { mkdir -p "${linkSlot%/*}" && AgentsToolsLinkMake "$linkTarget" "$linkSlot" ; } ; then
 			echo "⛔ ERROR: $MDSC_CMD --$linkContext: failed to create symlink: $linkSlot" >&2
 			linkHadError="true" ; continue
 		fi
 		linkNew="$linkNew." ; echo "🔗 linked: $linkSlot" >&2
-	done < <( { [ -z "$linkAlsoRoot" ] || printf '%s\n' "$linkWorkspace" ; LC_ALL=C awk '{ restText = $0 ; while ( match( restText, /"path"[ \t]*:[ \t]*"[^"]*"/ ) ) { pathValue = substr( restText, RSTART, RLENGTH ) ; sub( /^"path"[ \t]*:[ \t]*"/, "", pathValue ) ; sub( /"$/, "", pathValue ) ; print pathValue ; restText = substr( restText, RSTART + RLENGTH ) ; } ; }' "$linkWsFile" ; } )
+	done < <( { [ -z "$linkAlsoRoot" ] || printf '%s\n' "$linkWorkspace" ; LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsInstallWorkspacePaths.awk" "$linkWsFile" ; } )
 	echo "# $MDSC_CMD --$linkContext: $linkRelative: ${#linkNew} folder(s) newly linked, ${#linkKept} already linked" >&2
 	[ "$linkHadError" = "false" ]
 }

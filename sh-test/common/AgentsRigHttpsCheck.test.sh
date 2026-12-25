@@ -13,7 +13,7 @@ rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] && [ -f "$rigTools" ] || rigRefuse "the tool is not at the origin this workspace resolves"
-rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this machine has no ssh-keygen"
+PATH=/usr/bin:/bin command -v ssh-keygen > /dev/null || rigRefuse "this machine has no ssh-keygen"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigHttpsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -94,7 +94,6 @@ rigPostFrame(){ ## id, item name -- the text of a `post` frame, with the id when
 rigFound(){ ## fragment -- the inquiries of the rig’s data whose name holds it
 	find "$rigTmp/rig/data" -type f -name "inquiry-*$1*.md" 2> /dev/null | awk 'END { print NR ; }'
 }
-rigLastFrame(){ tail -1 "$rigTmp/frames.out" ; }
 rigFlow(){ rigAs client-boss rig-client bash "$rigTools" --rig-flow "$@" ; }
 
 echo "-- 1. the requests --"

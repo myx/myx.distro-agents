@@ -6,7 +6,9 @@ set -u
 scanAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxMarkScan.awk"
 oneAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk"
 [ -f "$scanAwk" ] && [ -f "$oneAwk" ] || { echo "⛔ ERROR: the awk scripts are not at the origin" >&2 ; exit 1 ; }
-scanTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsInboxMarkScanCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+scanTmp="$( rigTempDir AgentsInboxMarkScanCheck )" || exit 1
+scanTmp="$( cd "$scanTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$scanTmp"' EXIT
 printf -- '---\nmark: important\ntype: note\n---\nbody\n' > "$scanTmp/note-a.md"
 printf -- '---\nmark: emergency\n---\n' > "$scanTmp/note-b.md"
@@ -19,15 +21,15 @@ scanAssert(){ ## what, got, want
 }
 scanBatch="$( LC_ALL=C awk -f "$scanAwk" "$scanTmp"/*.md 2> /dev/null )"
 scanOne=""
-for f in "$scanTmp"/*.md ; do
-	m="$( LC_ALL=C awk -f "$oneAwk" "$f" 2> /dev/null | sed -n 's/^mark: //p' | tail -n 1 )"
-	[ -z "$m" ] || scanOne="$scanOne$f	$m
+for scanFile in "$scanTmp"/*.md ; do
+	scanMark="$( LC_ALL=C awk -f "$oneAwk" "$scanFile" 2> /dev/null | sed -n 's/^mark: //p' | tail -n 1 )"
+	[ -z "$scanMark" ] || scanOne="$scanOne$scanFile	$scanMark
 "
 done
 scanMismatch=0
-for f in "$scanTmp"/*.md ; do
-	batchMark="$( printf '%s\n' "$scanBatch" | awk -F'\t' -v wantFile="$f" '$1 == wantFile { print $2 ; }' )"
-	oneMark="$( printf '%s' "$scanOne" | awk -F'\t' -v wantFile="$f" '$1 == wantFile { print $2 ; }' )"
+for scanFile in "$scanTmp"/*.md ; do
+	batchMark="$( printf '%s\n' "$scanBatch" | awk -F'\t' -v wantFile="$scanFile" '$1 == wantFile { print $2 ; }' )"
+	oneMark="$( printf '%s' "$scanOne" | awk -F'\t' -v wantFile="$scanFile" '$1 == wantFile { print $2 ; }' )"
 	[ "$batchMark" = "$oneMark" ] || scanMismatch=$(( scanMismatch + 1 ))
 done
 scanAssert "the one pass answers each file exactly as one awk a file answered" "$scanMismatch" "0"

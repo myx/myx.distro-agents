@@ -30,12 +30,9 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome" "$rigSkills" 
 : > "$rigWs/.local/.agents/keeper-rig.agent.env" ; chmod 770 "$rigWs/.local/.agents" ; chmod 660 "$rigWs/.local/.agents"/*.agent.env
 [ "$rigHome" != "$HOME" ] || rigRefuse "the rig account is the real one"
 rigRealBefore="$( cksum < "$HOME/.ssh/authorized_keys" 2> /dev/null || echo none )"
-## two keys made up for the rig, whose public lines are what is added and what is trusted, with the real ssh-keygen
 "$rigKeygen" -q -t ed25519 -N '' -C rig-trust-one -f "$rigTmp/trust-one" < /dev/null > /dev/null 2>&1 || rigRefuse "a made-up key could not be made"
-"$rigKeygen" -q -t ed25519 -N '' -C rig-trust-two -f "$rigTmp/trust-two" < /dev/null > /dev/null 2>&1 || rigRefuse "a made-up key could not be made"
-rigOne="$( cat "$rigTmp/trust-one.pub" )" ; rigTwo="$( cat "$rigTmp/trust-two.pub" )"
+rigOne="$( cat "$rigTmp/trust-one.pub" )"
 rigOnePrint="$( "$rigKeygen" -l -f "$rigTmp/trust-one.pub" | awk '{ print $2 ; }' )"
-rigTwoPrint="$( "$rigKeygen" -l -f "$rigTmp/trust-two.pub" | awk '{ print $2 ; }' )"
 rigFile="$rigHome/.ssh/authorized_keys"
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want

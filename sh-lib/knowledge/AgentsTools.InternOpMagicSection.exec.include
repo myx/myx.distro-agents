@@ -68,35 +68,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	## One awk over the file: the section's body (from its heading line to the next `## ` or `# ` line, or the end) is replaced
 	## by the text given, with one blank line before the next heading and none after the body where the section ends the file; a file with no such section gets it at its end. The
 	## word printed at the end says which.
-	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk '
-		BEGIN { headingLine = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; titleLine = "# " ENVIRON["MDAT_MAGIC_HEADING"] ; bodyText = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", bodyText ) ; inSection = 0 ; foundFlag = 0 ; titleSeen = 0 ; levelOneCount = 0 ; repairedFlag = 0 ; }
-		function emitBody() { print "" ; print bodyText ; }
-		{
-			if ( inSection ) {
-				if ( $0 ~ /^## / || $0 ~ /^# / ) { inSection = 0 ; print "" ; print ; }
-				next ;
-			}
-			## A level-1 heading below the first is a stray: the one named is written as the section it should be.
-			if ( $0 == titleLine && levelOneCount > 0 ) { print headingLine ; foundFlag = 1 ; repairedFlag = 1 ; inSection = 1 ; emitBody() ; next ; }
-			print ;
-			lastBlank = ( $0 == "" ) ? 1 : 0 ;
-			if ( $0 == headingLine ) { foundFlag = 1 ; inSection = 1 ; emitBody() ; }
-			if ( $0 == titleLine ) { titleSeen = 1 ; }
-			if ( $0 ~ /^# / ) { levelOneCount++ ; }
-		}
-		END {
-			if ( ! foundFlag && titleSeen ) {
-				print "TITLE-HEADING" > "/dev/stderr" ;
-			} else if ( ! foundFlag ) {
-				## An added section ends the file: one blank before its heading where the file does not end on one, then the heading, a blank, the body.
-				if ( NR > 0 && lastBlank != 1 ) print "" ;
-				print headingLine ; print "" ; print bodyText ;
-				print "ADDED" > "/dev/stderr" ;
-			} else {
-				print ( repairedFlag ? "REPAIRED" : "UPDATED" ) > "/dev/stderr" ;
-			}
-		}
-	' "$upsertPath" 2>&1 > "$upsertTemp" )" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
+	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsMagicSectionUpsert.awk" "$upsertPath" 2>&1 > "$upsertTemp" )" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
 	## The title is no section here: adding it as one would copy that part of the file.
 	case "$upsertWord" in *TITLE-HEADING*)
 		rm -f "$upsertTemp"

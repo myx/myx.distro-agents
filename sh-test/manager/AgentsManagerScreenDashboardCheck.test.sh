@@ -5,10 +5,13 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigScreen in "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib"/*/LocalManagerScreen.py ; do break ; done
-[ -f "$rigScreen" ] || { echo "⛔ ERROR: the screen is not at the origin: $MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" ] || { echo "⛔ ERROR: the driver of the screen tests is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" ] || { echo "⛔ ERROR: the stand-in for the dispatcher is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh -- refusing to report a result" >&2 ; exit 1 ; }
-rigPython="$( command -v python3 )" || { echo "⛔ ERROR: no python3 on PATH -- refusing to report a result" >&2 ; exit 1 ; }
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+[ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" ] || rigRefuse "the driver of the screen tests is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" ] || rigRefuse "the stand-in for the dispatcher is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh"
+rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenDashboardCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1

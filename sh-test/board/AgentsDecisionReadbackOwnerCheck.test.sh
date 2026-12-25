@@ -54,20 +54,8 @@ rigOp(){ ## output name, op, arguments...
 		bash "$rigTool" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 	return 0
 }
-rigField(){ ## record file, field -- an open record, else its closed one
-	[ -f "$1" ] || set -- "${1%/*}/closed/${1##*/}" "$2"
-	LC_ALL=C awk -v keyName="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$1" 2> /dev/null
-}
-rigSlot(){ ## record id, slot -- one slot of the post as kept beside the record
-	local slotFile="$rigStore/$1.fields"
-	[ -f "$slotFile" ] || slotFile="$rigStore/closed/$1.fields"
-	LC_ALL=C awk -F'\t' -v keyName="$2" '$1 == keyName { print substr( $0, length( keyName ) + 2 ) ; exit ; }' "$slotFile" 2> /dev/null
-}
 rigSection(){ ## item file -> its Decisions lines, in file order
 	awk '/^## Decisions[ \t]*$/ { onFlag = 1 ; next ; } onFlag && /^##? / { onFlag = 0 ; } onFlag && /^- / { print ; }' "$1"
-}
-rigId(){ ## output name -> the first pending id the call printed
-	LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | head -1
 }
 rigRecords(){ ## how many readback records the store holds, open and closed
 	LC_ALL=C ls "$rigStore"/*.md "$rigStore"/closed/*.md 2> /dev/null | wc -l | tr -d ' '

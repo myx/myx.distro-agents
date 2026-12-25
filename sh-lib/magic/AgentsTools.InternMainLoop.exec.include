@@ -8,10 +8,12 @@
 case "$1" in
 
 	--intern-main-loop)
+		local mainLoopMode='' mainLoopOptionSpec mainLoopReadyItems mainLoopReadyScope mainLoopReadyItem mainLoopReadyArgs mainLoopReadyPairs mainLoopCli="" sleepSeconds mainLoopRc nextDelaySeconds maxDelaySeconds mainLoopDataRemote mainLoopDataBranch
+		local mainLoopTeamData="skipped" mainLoopTeamDataFailures=0 mainLoopStateFile="$MMDAPP/.local/agents/main-loop.state" mainLoopConsecutiveFailures=0 mainLoopInterrupted="false"
+		local mainLoopPidFile="$MMDAPP/.local/agents/main-loop.pid" mainLoopOtherPid="" mainLoopOtherAt=""
 		shift
 
 		## Never run without a mode: an accidental invocation hangs forever.
-		local mainLoopMode=''
 		case "$1" in
 			--run) mainLoopMode='--run' ;;
 			--one) mainLoopMode='--one' ;;
@@ -42,15 +44,13 @@ case "$1" in
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		## each catalogue option takes its scope from the catalogue
 		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include"
-		local mainLoopOptionSpec
 
 		## Readiness, to stderr: the floor is the team data root, Basic comms and SPAWN_TIER_NORMAL; the awk's exit (PIPESTATUS[1]) is the gate.
 		{
 			## without TEAM_DATA_DIRECTORY the resolver gives the workspace's own store
 			[ -z "${MDAT_DATA_ROOT:-}" ] || echo "TEAM_DATA_DIRECTORY: OK"
 			## One probe per distinct catalogue scope, each carrying the keys that scope holds.
-			local mainLoopReadyItems="SLACK_CHANNEL_MAGIC_TEAM:<channel-id> SLACK_CHANNEL_HUMAN_OWNER:<user-id> SLACK_CHANNEL_EVENT_TRACK:<channel-id> SLACK_CHANNEL_EVENT_ALERT:<channel-id> SPAWN_TIER_NORMAL:<preset>[:<effort>]"
-			local mainLoopReadyScope mainLoopReadyItem mainLoopReadyArgs mainLoopReadyPairs
+			mainLoopReadyItems="SLACK_CHANNEL_MAGIC_TEAM:<channel-id> SLACK_CHANNEL_HUMAN_OWNER:<user-id> SLACK_CHANNEL_EVENT_TRACK:<channel-id> SLACK_CHANNEL_EVENT_ALERT:<channel-id> SPAWN_TIER_NORMAL:<preset>[:<effort>]"
 			## one `scope=item` a key; split unquoted below: every item is one word
 			mainLoopReadyPairs="$(
 				for mainLoopReadyItem in $mainLoopReadyItems ; do
@@ -68,7 +68,6 @@ case "$1" in
 					--context --intern-main-loop 2>&1
 			done
 			## The CLI's sign-in state, asked with the stored credential exported as the console does; reported, never gating, SKIP where it cannot tell.
-			local mainLoopCli=""
 			mainLoopCli="$(
 				type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 				AgentsToolsReviewFlowReviewCliResolved ""
@@ -97,7 +96,6 @@ case "$1" in
 			return 1
 		fi
 
-		local sleepSeconds mainLoopRc nextDelaySeconds maxDelaySeconds
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		sleepSeconds="$( AgentsToolsConfigOption magic-coordinator --select-default MAIN_LOOP_RESTART_DELAY_SECONDS 29 )"
 		case "$sleepSeconds" in *[!0-9]*|'') sleepSeconds=29 ;; esac
@@ -106,27 +104,18 @@ case "$1" in
 			echo "# $MDSC_CMD --intern-main-loop: MAIN_LOOP_RESTART_DELAY_SECONDS=$sleepSeconds is a spin, not a delay; the loop runs at 1s" >&2
 			sleepSeconds=1
 		fi
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		maxDelaySeconds="$( AgentsToolsConfigOption magic-coordinator --select-default MAIN_LOOP_RESTART_DELAY_MAX_SECONDS 1200 )"
 		case "$maxDelaySeconds" in *[!0-9]*|'') maxDelaySeconds=1200 ;; esac
 		nextDelaySeconds="$sleepSeconds"
 
 		## The branch is never empty: clonePull deletes a checkout on another branch and re-clones it at every iteration.
-		local mainLoopDataRemote mainLoopDataBranch
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE )"
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		mainLoopDataRemote="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_BRANCH )"
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 		mainLoopDataBranch="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select-default TEAM_DATA_BRANCH main )"
 		[ -n "$mainLoopDataBranch" ] || mainLoopDataBranch="main"
-		local mainLoopTeamData="skipped" mainLoopTeamDataFailures=0
 
 		## read by a health check from outside: world-readable, written atomically, nothing secret
-		local mainLoopStateFile="$MMDAPP/.local/agents/main-loop.state"
-		local mainLoopConsecutiveFailures=0
-
-		local mainLoopInterrupted="false"
 		## One Ctrl-C stops the loop outright: the iteration in flight ends at its next step and the loop returns.
 		trap 'mainLoopInterrupted="true"' INT TERM
 		type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
@@ -155,6 +144,7 @@ case "$1" in
 
 		## Non-fatal: the loop serves its local copy; staleness is reported in the state file, not by a longer backoff.
 		AgentsToolsMainLoopSyncTeamData() {
+			local syncCommand mainLoopMergeRc mainLoopStoreHeld mainLoopStoreEntry
 			[ -n "$mainLoopDataRemote" ] || { mainLoopTeamData="skipped" ; return 0 ; }
 			type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
 			if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/clonePull.Common" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
@@ -163,7 +153,7 @@ case "$1" in
 				return 0
 			fi
 			## A store with content and no clone is adopted by cloneSync into an empty remote; init.defaultBranch puts its first commit on the tracked branch.
-			local syncCommand="clonePull"
+			syncCommand="clonePull"
 			## the remote is set first: clonePull's `remote set-url` fails on a repository with none
 			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 			[ ! -e "$MDAT_DATA_ROOT/.git" ] || AgentsToolsTeamDataRemoteAlign "main-loop iteration" "$mainLoopDataRemote" || :
@@ -179,7 +169,7 @@ case "$1" in
 			fi
 			## A store already a clone takes the merge, as the close push and the repair do: origin merged in, its own commits kept.
 			if [ -e "$MDAT_DATA_ROOT/.git" ] ; then
-				local mainLoopMergeRc=0
+				mainLoopMergeRc=0
 				( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false \
 					"$MYXROOT/bin/git/cloneSync.Common" --no-push "$MDAT_DATA_ROOT" "$mainLoopDataRemote" "$mainLoopDataBranch" >&2 ) || mainLoopMergeRc=$?
 				if [ "$mainLoopMergeRc" -ne 0 ] ; then
@@ -202,7 +192,6 @@ case "$1" in
 				[ "$syncCommand" != "cloneSync" ] || echo "# $MDSC_CMD --intern-main-loop: $MDAT_DATA_ROOT holds local content and is not a clone: it is adopted only into an empty remote, so merge it with $mainLoopDataRemote by hand" >&2
 			fi
 			## After the pull: commits still local from earlier closes go out here.
-			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 			AgentsToolsTeamDataPushIfAhead "main-loop iteration"
 			return 0
 		}
@@ -232,6 +221,7 @@ case "$1" in
 
 		## One iteration; the schedule's steps run only when the configuration check passed. The result is left in $mainLoopRc.
 		AgentsToolsMainLoopIteration() {
+			local mainLoopConfigOk="" mainLoopHouse="" mainLoopHouseLine mainLoopLate="" mainLoopControl="" mainLoopControlSession mainLoopControlWord mainLoopControlPid mainLoopControlWhy mainLoopControlStarted="" mainLoopControlCount=0 mainLoopCollect="" mainLoopSchedule="" mainLoopScheduleLine mainLoopScheduleAsk=""
 			mainLoopRc=0
 			## A passive team rig starts and keeps nothing by itself: the setting is read anew at each iteration.
 			agentsRigHostKept=""
@@ -241,7 +231,6 @@ case "$1" in
 			type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 			AgentsToolsTeamDataGateActive || { echo "# $MDSC_CMD --intern-main-loop: this host is not the rig host (MDAT_RIG_HOST), so this iteration starts and keeps nothing" >&2 ; return 0 ; }
 			[ ! -e "$MMDAPP/.local/agents/mdci-daemon-disabled.flag" ] || { echo "# $MDSC_CMD --intern-main-loop: the daemon is disabled on this host (mdci-daemon-disabled.flag), so this iteration starts and keeps nothing" >&2 ; return 0 ; }
-			local mainLoopConfigOk=""
 			if AgentsToolsMainLoopConfigCheck ; then mainLoopConfigOk="yes" ; else mainLoopRc=1 ; fi
 			AgentsToolsMainLoopSyncTeamData
 			type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.decl.include"
@@ -252,7 +241,6 @@ case "$1" in
 				&& echo "# $MDSC_CMD --intern-main-loop: children lists rebuilt under .local/agents/children" >&2 \
 				|| echo "# $MDSC_CMD --intern-main-loop: the children lists could not be rebuilt -- every harness scans every spawn record until an iteration rebuilds them" >&2
 			## the board's housekeeping, before the coordinator's work-duty reads the board; never fatal
-			local mainLoopHouse="" mainLoopHouseLine
 			mainLoopHouse="$(
 				set +e
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" || exit 1
@@ -288,12 +276,10 @@ case "$1" in
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-remind.last" )" >&2 \
 				|| { rm -f "$MMDAPP/.local/agents/pending-remind.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply reminders could not run" >&2 ; }
 			## replies in the thread of a closed question, to magic-coordinator's inbox
-			local mainLoopLate=""
 			mainLoopLate="$( DistroAgentsTools --intern-op-pending-reply-late --context --intern-main-loop 2>/dev/null )" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $mainLoopLate" >&2 \
 				|| echo "# $MDSC_CMD --intern-main-loop: the late-reply pass could not run" >&2
 			## the control thread of each unfinished session that has none is started, detached; never fatal
-			local mainLoopControl="" mainLoopControlSession mainLoopControlWord mainLoopControlPid mainLoopControlWhy mainLoopControlStarted="" mainLoopControlCount=0
 			if mainLoopControl="$(
 				set +e
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" || exit 1
@@ -311,7 +297,6 @@ case "$1" in
 				echo "# $MDSC_CMD --intern-main-loop: the control threads of the sessions could not be checked -- the iteration goes on" >&2
 			fi
 			## the source collector an input scan reads: started where none lives; never fatal
-			local mainLoopCollect=""
 			mainLoopCollect="$(
 				set +e
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CollectThread.decl.include" || exit 1
@@ -321,7 +306,6 @@ case "$1" in
 				started*|failed*) echo "# $MDSC_CMD --intern-main-loop: the source collector: $mainLoopCollect" >&2 ;;
 			esac
 			## with the schedule thread on it only makes sure the thread runs; with MDAT_SCHEDULE_THREAD=off the steps run here
-			local mainLoopSchedule="" mainLoopScheduleLine mainLoopScheduleAsk=""
 			[ "$mainLoopInterrupted" = "false" ] || return 0
 			if [ -n "$mainLoopConfigOk" ] ; then
 				if [ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] ; then
@@ -363,7 +347,6 @@ case "$1" in
 		fi
 
 		## One loop a workspace, held by the pid file: two make a machine unusable; a loop that ends removes its own line.
-		local mainLoopPidFile="$MMDAPP/.local/agents/main-loop.pid" mainLoopOtherPid="" mainLoopOtherAt=""
 		{ read -r mainLoopOtherPid mainLoopOtherAt < "$mainLoopPidFile" ; } 2> /dev/null || mainLoopOtherPid=""
 		case "$mainLoopOtherPid" in ''|*[!0-9]*) mainLoopOtherPid="" ;; esac
 		## Decided by a builtin alone and failing closed: a pid this shell can signal is a loop, whatever the process table would say.

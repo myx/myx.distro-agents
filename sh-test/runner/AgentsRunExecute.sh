@@ -9,7 +9,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 runTestDir="${MDAT_SUITE_TESTDIR:?⛔ ERROR: AgentsRunTests.sh: MDAT_SUITE_TESTDIR is not set -- run this through AgentsRunTests.sh}"
-runWorkers="" runTimeout=900 runStallMargin=120 runYieldBound=120 runWait=""
+runWorkers="" runTimeout=900 runStallMargin=120 runYieldBound=120 runWait="" runAll=""
 ## The arguments as given, for the run that goes on detached.
 runArgs=( "$@" )
 while [ $# -gt 0 ] ; do
@@ -20,12 +20,14 @@ while [ $# -gt 0 ] ; do
 			case "$2" in ''|*[!0-9]*) echo "⛔ ERROR: AgentsRunTests.sh: --stall-margin takes a number of seconds: $2" >&2 ; exit 1 ;; esac
 			runStallMargin="$2" ; shift 2
 		;;
+		--all) runAll=1 ; shift ;;
 		--wait) runWait=1 ; shift ;;
 		--) shift ; break ;;
 		-*) echo "⛔ ERROR: AgentsRunTests.sh: unknown option: $1" >&2 ; exit 1 ;;
 		*) break ;;
 	esac
 done
+[ -z "$runAll" ] || set --
 
 runQueueDir="${HOME:-}/.agents/magic-team/suite-queue"
 ## The line's fifo: a move wakes every waiter at once, so a pass forks nothing.
@@ -355,7 +357,12 @@ AgentsRunLaneFree(){ ## lane number -- rc 0 while that lane may be taken (its ho
 			'checks='*) case "${laneLine#checks=}" in ''|*[!0-9]*) ;; *) laneChecks="${laneLine#checks=}" ;; esac ;;
 		esac
 	done 2> /dev/null < "$laneRecord"
-	## a lock taken by hand, one with no runner-pid in it, is a live session's and is never given back here
+	## A numbered lane whose record carries no pid line, or has no record, is given back; lane 1's hand lock stays.
+	if [ "$1" != 1 ] && [ -z "$laneHeld" ] ; then
+		echo "# AgentsRunTests.sh: gave lane $1 back: its record carries no pid line" >&2
+		AgentsRunLaneGive "$1"
+		return 0
+	fi
 	[ -n "$laneHeld" ] || return 1
 	case "$laneHeld" in
 		*[!0-9]*) AgentsRunLaneGive "$1" ; return 0 ;;
@@ -697,6 +704,10 @@ if [ -f "$runKnownFile" ] ; then
 	exit 1
 fi
 
+## A name matching no test is refused before the machine's line is joined.
+runCount="$( AgentsRunNames "$@" | grep -c . || : )"
+[ "$runCount" -gt 0 ] || { echo "⛔ ERROR: AgentsRunTests.sh: no test matches the names given -- give one or more test names (a substring of the name), or --all for the whole suite" >&2 ; exit 1 ; }
+
 ## Every run waits its turn, a run of named tests as the whole suite does.
 AgentsRunQueueTurn $( AgentsRunNames "$@" )
 
@@ -715,7 +726,7 @@ AgentsRunNames "$@" | while IFS= read -r runName ; do
 	printf '%s %s\n' "$runName" "$runTimeout"
 done > "$runList"
 runCount="$( grep -c . "$runList" || : )"
-[ "$runCount" -gt 0 ] || { echo "⛔ ERROR: AgentsRunTests.sh: no test matches" >&2 ; exit 1 ; }
+[ "$runCount" -gt 0 ] || { echo "⛔ ERROR: AgentsRunTests.sh: no test matches the names given -- give one or more test names (a substring of the name), or --all for the whole suite" >&2 ; exit 1 ; }
 ## Each held lane names the folder and count, so a finished run's lane can be given back.
 for runLane in $runLaneMine ; do
 	runLaneRecord="$runHandLock/holder.txt"

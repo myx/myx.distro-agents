@@ -34,7 +34,7 @@ case "$BASH" in
 esac
 
 DistroAgentsTools(){
-	local MDSC_CMD='DistroAgentsTools'
+	local MDSC_CMD='DistroAgentsTools' agentsEarlierNow="" agentsToolOperations formatOut formatRc=0 commonRc=0 memberBrought agentsTesterOperations testerOperation knowledgeStoreFn knowledgeStoreRc=0 routineLockFn
 	## service threads start cheap: their own include alone, no front table, options or context
 	case "${1:-}" in
 		--intern-session-control)
@@ -60,7 +60,6 @@ DistroAgentsTools(){
 	## A prefixed name, `--<audience>-<group>-<object>-<verb>`, is a thin stub over the operation of the tool file its row names; one with no operation left is refused with the reason.
 	case "${1:-}" in
 		--member-*|--magic-*|--review-*)
-			local agentsEarlierNow=""
 			type AgentsContextFrontTablePrefixed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Prefixed.decl.include"
 			AgentsContextFrontTablePrefixed agentsEarlierNow "$1" || :
 			case "$agentsEarlierNow" in
@@ -80,7 +79,7 @@ DistroAgentsTools(){
 		;;
 	esac
 	if [ "${1:-}" = "--mdat-output-format" ] ; then
-		local agentsToolOperations="--intern-mcp-execute --intern-op-agent-spawn-proxy --intern-op-escalation-permission-add --intern-op-escalation-read
+		agentsToolOperations="--intern-mcp-execute --intern-op-agent-spawn-proxy --intern-op-escalation-permission-add --intern-op-escalation-read
 			--intern-op-pending-reply-clarify --intern-op-pending-reply-collect --intern-op-permission-folder --intern-op-permission-grant-consume
 			--intern-op-permission-place --intern-op-permission-route --intern-op-permission-set-ask --intern-op-permission-single-asks
 			--intern-op-review-end --intern-op-review-handback --intern-op-review-next --intern-op-slack-call --intern-op-spawn-prepare-brief --intern-op-tool-index"
@@ -90,7 +89,6 @@ DistroAgentsTools(){
 		esac
 		case " $agentsToolOperations " in
 			*" ${1:-} "*)
-				local formatOut formatRc=0
 				formatOut="$( DistroAgentsTools "$@" )" || formatRc=$?
 				printf '{"operation":"%s","status":%s,"result":"%s"}\n' "$1" "$formatRc" "$( printf '%s' "$formatOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 				return "$formatRc"
@@ -100,7 +98,6 @@ DistroAgentsTools(){
 	## common options after the operation are taken here and the call made again; rc 9 is "nothing to do"
 	case "${agentsCommonFronted:-}:${1:-}:${2:-}" in
 		:--intern-context-show:--team-member|:--intern-context-show:--session-id|:--intern-context-show:--spawn-id|:--intern-context-show:--select-workspace|:--intern-context-show:--tooling-origin)
-			local commonRc=0
 			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
 			AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
 			[ "$commonRc" = 9 ] || return "$commonRc"
@@ -108,7 +105,6 @@ DistroAgentsTools(){
 		## The internal operations are the tooling's own plumbing, with options of their own (--intern-op-permission-grant-consume --session-id): not commands of the set.
 		:--intern-*) ;;
 		:*)
-			local commonRc=0
 			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
 			AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
 			[ "$commonRc" = 9 ] || return "$commonRc"
@@ -122,7 +118,6 @@ DistroAgentsTools(){
 		--*:*)
 			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 			## nothing carries the member's folder: each reader resolves it from the member registries
-			local memberBrought
 			memberBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$2" "$1" )" || { set +e ; return 1 ; }
 			[ -z "$memberBrought" ] || AgentsToolsMemberWorkspaceSettingsBorrowedSay "$2" "$1" "${memberBrought#*$'\t'}"
 		;;
@@ -245,8 +240,8 @@ DistroAgentsTools(){
 		## --tester-<operation> is DistroAgentsTesting.fn.sh --<operation>; a name outside the list is refused with it
 		--tester-*)
 			## One line, so every name in it is matched by the space-bounded test below.
-			local agentsTesterOperations="apply-tool retest-cancel retest-drain retest-queue retest-result run-all-nightly-regressions run-oldest-untested send-report skillset-validate-routine test-invalidate test-list test-register test-unregister test-update"
-			local testerOperation="${1#--tester-}"
+			agentsTesterOperations="apply-tool retest-cancel retest-drain retest-queue retest-result run-all-nightly-regressions run-oldest-untested send-report skillset-validate-routine test-invalidate test-list test-register test-unregister test-update"
+			testerOperation="${1#--tester-}"
 			case " $agentsTesterOperations " in
 				*" $testerOperation "*) ;;
 				*)
@@ -334,7 +329,6 @@ DistroAgentsTools(){
 		## The librarian's spread and retire of the knowledge store, beside the installer, and the build of its index.
 		--knowledge-store-spread|--knowledge-store-retire|--knowledge-index-build)
 			type AgentsToolsKnowledgeStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.decl.include" || return 1
-			local knowledgeStoreFn knowledgeStoreRc=0
 			case "$1" in --knowledge-store-spread) knowledgeStoreFn=AgentsToolsKnowledgeStoreSpread ;; --knowledge-store-retire) knowledgeStoreFn=AgentsToolsKnowledgeStoreRetire ;; *) knowledgeStoreFn=AgentsToolsKnowledgeIndexBuild ;; esac
 			shift
 			( set +e ; "$knowledgeStoreFn" "$@" ) || knowledgeStoreRc=$?
@@ -724,7 +718,6 @@ DistroAgentsTools(){
 
 		## <routine word> <team-member> [<owner label>]: the spawner's standing routine lock, for the shell and checks
 		--intern-op-routine-lock-take|--intern-op-routine-lock-close)
-			local routineLockFn
 			case "$1" in
 				--intern-op-routine-lock-take) routineLockFn=AgentsToolsRoutineLockTakeOwn ;;
 				*) routineLockFn=AgentsToolsRoutineLockCloseOwn ;;

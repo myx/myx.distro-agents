@@ -28,7 +28,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigValidate(){ ## executors value, invitees value, optional maintainers value -> the validator's rows with the file name cut off, one line a row joined by |
 	local copy="$rigTmp/magic-team.rig-copy.routine.md"
-	awk -v executorsText="$1" -v inviteesText="$2" -v maintainersText="${3:-}" 'NR == 1 && $0 == "---" { frontFlag = 1 ; print ; next ; } frontFlag && $0 == "---" { frontFlag = 0 ; } frontFlag && index( $0, "executors: " ) == 1 { print "executors: " executorsText ; next ; } frontFlag && index( $0, "invitees: " ) == 1 { print "invitees: " inviteesText ; next ; } frontFlag && maintainersText != "" && index( $0, "maintainers: " ) == 1 { print "maintainers: " maintainersText ; next ; } { print ; }' "$rigSource" > "$copy"
+	awk -v executorsText="$1" -v inviteesText="$2" -v maintainersText="${3:-}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/team-data/AgentsRigRoutineHeadSwap.awk" "$rigSource" > "$copy"
 	( cd "$rigWs" && env -i HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigMembers" bash "$rigTool" --intern-doc-validate routine "$copy" 2>&1 ) \
 		| LC_ALL=C grep -E '\.routine\.md:[0-9]+: ' | sed 's|^[^ ]*: ||' | LC_ALL=C tr '\n' '|'
 }

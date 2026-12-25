@@ -57,7 +57,6 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's store writers are missing from the package"
 rigRec(){ ## sandbox, record name, session id, spawn id ("" for none), host, owner, status, started-at ("" for none), resolved-at ("" for none), session-comment ("" for none)
 	{
 		printf -- '---\nsession-id: %s\n' "$3"

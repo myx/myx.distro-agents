@@ -24,7 +24,6 @@ rigMake "$rigHome/.ssh/id_ed25519" ed25519 rig-generated
 rigMake "$rigTmp/named-key" ed25519 rig-named
 rigMake "$rigHost/ssh_host_ed25519_key" ed25519 rig-host
 rigMake "$rigHost/ssh_host_ecdsa_key" ecdsa rig-host
-mkdir -p "$rigHome/.ssh"
 rigMake "$rigHome/.ssh/id_ecdsa" ecdsa rig-out-first
 rigNumber=0
 for rigOne in "$rigHome/deploy-keys/$rigAccount" "$rigHome/.ssh/id_ed25519" "$rigTmp/named-key" "$rigHost/ssh_host_ed25519_key" "$rigHost/ssh_host_ecdsa_key" "$rigHome/.ssh/id_ed25519" "$rigHome/.ssh/id_ecdsa" ; do
@@ -159,7 +158,6 @@ rigRun --manager-keys-read trusted-9 ; rigRc=$?
 rigAssert "a trusted key that is not there is refused by name, rc 1" "$rigRc $( grep -c -x -F -- "⛔ ERROR: DistroAgentsTools --manager-keys-read: no key is named 'trusted-9' -- nothing is shown. The keys are those --manager-keys-list prints" "$rigTmp/err" 2> /dev/null || : )" "1 1"
 rigRun --manager-keys-regenerate trusted-1 ; rigRc=$?
 rigAssert "they are only listed: made, replaced or removed, they are refused, nothing done" "$rigRc $( grep -c 'no key is named' "$rigTmp/err" )" "1 1"
-rigRun "$rigList" ; rigRc=$?
 rm -f "$rigHome/.ssh/authorized_keys"
 
 if [ "$rigFails" -ne 0 ] ; then

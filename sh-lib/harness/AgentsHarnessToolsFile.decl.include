@@ -296,23 +296,19 @@ AgentsHarnessToolWriteRun(){
 	fi
 	## A kept Write replaces the whole file: applied only over the one it was shown against, or still none.
 	if [ -n "$harnessChangeApply" ] && ! { if [ -f "$harnessChangeApply/base" ] ; then cmp -s "$harnessChangeApply/base" "$toolPath" ; else [ ! -e "$toolPath" ] ; fi ; } ; then
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		AgentsToolsLocalLockGive "$toolLock"
 		printf 'STALE: %s has changed since this change was shown, and a Write replaces the whole file, so nothing was written\n' "$toolPath" ; return 0
 	fi
 	## Replaced by rename, so a reader sees the old file or the new one; `cp -p` gives the temp the target's mode.
 	toolTemp="$( mktemp "${toolPath%/*}/.${toolPath##*/}.mdat-write.XXXXXX" 2>/dev/null )" && rm -f "$toolTemp" || toolTemp=""
 	if [ -e "$toolPath" ] && ! cp -p "$toolPath" "$toolTemp" 2>/dev/null ; then
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"
 		printf 'ERROR: could not write: %s\n' "$toolPath" ; return 0
 	fi
 	if ! printf '%s' "$toolContent" > "$toolTemp" || ! mv -f "$toolTemp" "$toolPath" ; then
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"
 		printf 'ERROR: could not write: %s\n' "$toolPath" ; return 0
 	fi
-	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockGive "$toolLock"
 	printf 'OK: wrote %s\n' "$toolPath"
 }
@@ -407,25 +403,21 @@ AgentsHarnessToolEditRun(){
 		[ -n "$toolCount" ] || toolCount=0
 		## A kept change is applied only where each edit matches what it matched when it was shown.
 		if [ -n "$harnessChangeApply" ] && [ "$toolCount" != "$( AgentsHarnessChangeMatched "$editsIndex" )" ] ; then
-			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'STALE: %s has changed since this change was shown: %sits old_string matched %s place(s) then and matches %s now, so nothing was written\n' \
 				"$toolPath" "${editsListed:+edit $(( editsIndex + 1 )) of $editsCount, }" "$( AgentsHarnessChangeMatched "$editsIndex" )" "$toolCount" ; return 0
 		fi
 		editsSeen="$editsSeen${editsSeen:+ }$toolCount"
 		if [ "$toolCount" = "0" ] ; then
-			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'ERROR: %sold_string not found in %s -- nothing was written\n' "$editsWhere" "$toolPath" ; return 0
 		fi
 		if [ -z "${editsAll[$editsIndex]}" ] && [ "$toolCount" != "1" ] ; then
-			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'ERROR: %sold_string occurs %s times in %s -- it must identify exactly one place. Nothing was written; extend old_string until it is unique, or pass replace_all to change every occurrence.\n' "$editsWhere" "$toolCount" "$toolPath" ; return 0
 		fi
 		## Never `print`: its ORS would give a file that ended without a newline one.
 		if ! EDIT_OLD="${editsOld[$editsIndex]}" EDIT_NEW="${editsNew[$editsIndex]}" EDIT_ALL="${editsAll[$editsIndex]}" LC_ALL=C awk -v RS=$'\001' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessEditReplace.awk" "$editsSource" > "$editsOut" 2>/dev/null ; then
-			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'ERROR: %scould not rewrite: %s -- nothing was written\n' "$editsWhere" "$toolPath" ; return 0
 		fi
@@ -435,7 +427,6 @@ AgentsHarnessToolEditRun(){
 	done
 	## A MAGIC.md CHANGES THROUGH ITS OPERATION ALONE, as for Write: refused by its name, nothing written.
 	case "${toolPath##*/}" in MAGIC.md)
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		AgentsToolsLocalLockGive "$toolLock"
 		AgentsHarnessRefusal Edit "$toolPath" "ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert <path> --section <heading> alone, one section a call, never Write or Edit -- nothing was written: $toolPath" ; return 0
 	;; esac
@@ -444,7 +435,6 @@ AgentsHarnessToolEditRun(){
 		*/skillset/magic-team/*/incoming/*|*/skillset/magic-team/*/processed/*) ;;
 		*/skillset/magic-team/*)
 			case "${harnessAgent:-}" in magic-librarian|magic-coordinator|'') ;; *)
-				type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 				AgentsToolsLocalLockGive "$toolLock"
 				AgentsHarnessRefusal Edit "$toolPath" "ERROR: a skillset file changes by its maintainers' agreement and magic-librarian writes it: put the change, with what it measured, into an inquiry to magic-librarian -- nothing was written: $toolPath" ; return 0
 			;; esac
@@ -457,11 +447,9 @@ AgentsHarnessToolEditRun(){
 	## Held: the change is kept with the file as it stands under the lock, which it was worked out from.
 	if [ -n "$toolHeld" ] ; then
 		if ! cp "$toolPath" "$harnessScratch/change.base" 2>/dev/null || ! cp "$editsSource" "$harnessScratch/change.result" 2>/dev/null ; then
-			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'ERROR: could not keep the change to hold it, so nothing is held and nothing was written: %s\n' "$toolPath" ; return 0
 		fi
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		AgentsToolsLocalLockGive "$toolLock"
 		AgentsHarnessChangeHold Edit "$toolPath" "$harnessScratch/change.base" "$harnessScratch/change.result" "$6" "$editsSeen"
 		return 0
@@ -469,11 +457,9 @@ AgentsHarnessToolEditRun(){
 	## Replaced by rename, as Write does, so no reader ever sees a half-written file.
 	toolTemp="$( mktemp "${toolPath%/*}/.${toolPath##*/}.mdat-edit.XXXXXX" 2>/dev/null )" && rm -f "$toolTemp" || toolTemp=""
 	if ! cp -p "$toolPath" "$toolTemp" 2>/dev/null || ! cat "$editsSource" > "$toolTemp" || ! mv -f "$toolTemp" "$toolPath" ; then
-		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"
 		printf 'ERROR: could not write: %s\n' "$toolPath" ; return 0
 	fi
-	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockGive "$toolLock"
 	if [ -n "$editsListed" ] ; then
 		printf 'OK: applied %s edit(s) in %s%s\n' "$editsCount" "$toolPath" "${editsNote:+ -- $editsNote}"

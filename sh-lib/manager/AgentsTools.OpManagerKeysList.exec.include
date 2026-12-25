@@ -5,7 +5,7 @@
 ## The public keys of this server, one row each: TAB-separated rows a screen reads. Their
 ## form is the help entry's.
 		type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
-		local listOp="$1" listKey listLabel listGroup listFor listFile listWhy listAll listNow="" listRows listNote keysLine keysType keysText listShown listTrusted listN listType listText listComment listFileOf
+		local listOp="$1" listKey listLabel listGroup listFor listFile listWhy listAll listNow="" listRows listNote listShown listTrusted listN listType listText listComment listFileOf
 		shift
 		if [ $# -gt 0 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is $listOp, got $# argument(s) -- nothing is shown" >&2

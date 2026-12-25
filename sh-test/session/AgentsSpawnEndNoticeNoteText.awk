@@ -1,3 +1,4 @@
+#!/usr/bin/env awk
 ## Takes the posted bodies, a line each, and -v wantText; gives the text of the first post holding it, after its author
 ## line, as it was sent; tracking boxes aside.
 index( $0, wantText ) == 0 || index( $0, "\"channel\":\"CRIGTRACK\"" ) > 0 { next ; }

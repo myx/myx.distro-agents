@@ -13,8 +13,8 @@ function participantsMembers( participantsValue,    restText, entryPiece, parenD
 		pieceLength = length( entryPiece )
 		for ( charAt = 1 ; charAt <= pieceLength ; charAt++ ) {
 			charText = substr( entryPiece, charAt, 1 )
-			if ( charText == "(" ) { parenDepth++ ; continue }
-			if ( charText == ")" ) { if ( parenDepth > 0 ) parenDepth-- ; continue }
+			if ( charText == "(" ) { parenDepth++ ; continue ; }
+			if ( charText == ")" ) { if ( parenDepth > 0 ) parenDepth-- ; continue ; }
 			if ( charText == "," && parenDepth == 0 ) break
 		}
 		restText = ( charAt <= pieceLength ) ? substr( entryPiece, charAt + 1 ) : ""
@@ -43,7 +43,7 @@ function participantsHas( participantsValue, memberName,    memberNames, memberL
 
 BEGIN {
 	if ( parseMode == "" ) { }
-	else if ( parseMode == "members" ) { print participantsMembers( ENVIRON["PARTICIPANTS_VALUE"] ) ; exit 0 }
-	else if ( parseMode == "has" ) { print participantsHas( ENVIRON["PARTICIPANTS_VALUE"], ENVIRON["PARTICIPANTS_MEMBER"] ) ; exit 0 }
-	else { exit 2 }
+	else if ( parseMode == "members" ) { print participantsMembers( ENVIRON["PARTICIPANTS_VALUE"] ) ; exit 0 ; }
+	else if ( parseMode == "has" ) { print participantsHas( ENVIRON["PARTICIPANTS_VALUE"], ENVIRON["PARTICIPANTS_MEMBER"] ) ; exit 0 ; }
+	else { exit 2 ; }
 }

@@ -42,20 +42,20 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigRunTwo=a2a2a2a2-0000-4000-8000-0000000000a2
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
-	rigRow session "$rigS1" daily_of_Monday unclosed 2026-10-12_16:57_+0000 - 2 unclosed=1,running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started gone unclosed 2026-10-12_16:57_+0000 - rig-host ws-rig -
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow session "$rigSessionOne" daily_of_Monday unclosed 2026-10-12_16:57_+0000 - 2 unclosed=1,running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started gone unclosed 2026-10-12_16:57_+0000 - rig-host ws-rig -
+	rigRow run "$rigSessionOne" "$rigRunTwo" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working
 	rigRow counters 0 0 1 0 1 0.42
-} > "$rigF/rows"
-rigRow restart "$rigS1" "$rigS1" magic-coordinator resumed "dispatch-20261012T165700Z-daily-1: restarted magic-coordinator on dispatch-20261012T165700Z-daily-1, session $rigS1, sandbox daily-1, resuming $rigS1" > "$rigF/rows.--manager-session-restart --session-id $rigS1"
-rigRow restart "$rigS1" "$rigR2" magic-tester live "the run still lives: stop or kill it first" > "$rigF/rows.--manager-session-restart --session-id $rigR2 --run"
+} > "$rigFixtureDir/rows"
+rigRow restart "$rigSessionOne" "$rigSessionOne" magic-coordinator resumed "dispatch-20261012T165700Z-daily-1: restarted magic-coordinator on dispatch-20261012T165700Z-daily-1, session $rigSessionOne, sandbox daily-1, resuming $rigSessionOne" > "$rigFixtureDir/rows.--manager-session-restart --session-id $rigSessionOne"
+rigRow restart "$rigSessionOne" "$rigRunTwo" magic-tester live "the run still lives: stop or kill it first" > "$rigFixtureDir/rows.--manager-session-restart --session-id $rigRunTwo --run"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -89,8 +89,8 @@ get answered
 show a
 wait sessions 30
 RIGSCRIPT
-rigAssert "R opens no line to type in: the restart is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:restart:$rigS1 [restart asked of the tooling: the session daily of Monday]"
-rigAssert "the operation is called once, with the id of that session and nothing more" "[$( rigWords )] $( rigElse )" "[[--manager-session-restart][--session-id][$rigS1]] 0"
+rigAssert "R opens no line to type in: the restart is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:restart:$rigSessionOne [restart asked of the tooling: the session daily of Monday]"
+rigAssert "the operation is called once, with the id of that session and nothing more" "[$( rigWords )] $( rigElse )" "[[--manager-session-restart][--session-id][$rigSessionOne]] 0"
 rigAssert "the notice says the row in words: the outcome, the member and the run" "[$( rigVal answered.notice )]" "[restart: resumed: magic-coordinator 11111111]"
 rigAssert "the same stands at the head of the left pane, its detail under it" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 | LC_ALL=C cut -c1-60 )]" "[ the restart, answered 02:30:00:][   resumed: magic-coordinator 11111111][     dispatch-20261012T165700Z-daily-1: restarted magic-coor]"
 rigAssert "then the list is read again" "$( grep -c -- '^--manager-session-active-list' "$MANAGER_SCREEN_RIG/calls" )" 2
@@ -108,7 +108,7 @@ get asked
 wait action 30
 get answered
 RIGSCRIPT
-rigAssert "the restart of that run is asked with --run" "$( rigVal asked.reading ) [$( rigWords )]" "action:restart:$rigR2 [[--manager-session-restart][--session-id][$rigR2][--run]]"
+rigAssert "the restart of that run is asked with --run" "$( rigVal asked.reading ) [$( rigWords )]" "action:restart:$rigRunTwo [[--manager-session-restart][--session-id][$rigRunTwo][--run]]"
 rigAssert "and its answer names that run, live" "[$( rigVal answered.notice )]" "[restart: live: magic-tester a2a2a2a2]"
 
 if [ "$rigFailCount" -ne 0 ] ; then

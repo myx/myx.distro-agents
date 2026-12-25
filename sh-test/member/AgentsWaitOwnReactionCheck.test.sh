@@ -42,10 +42,9 @@ rigAssert(){ ## what is asserted, got, want
 
 ## One rendering of a thread in which the run's own post is the root, and the reactions on it are those named.
 rigRender(){ ## reactions annotation (may be empty), then a reply line...
-	local rigAnn="$1"
+	local rigAnn="$1" rigLine
 	shift
 	printf '%s | URIGSELF |%s ROOT POST\n' "1760000000.000001" "${rigAnn:+ $rigAnn}"
-	local rigLine
 	for rigLine in "$@" ; do printf '%s\n' "$rigLine" ; done
 }
 ## THE ACCOUNTS THE TOOLING REACTS AS, as live resolves them: the rig holds the same two files the workspace keeps, the send's own

@@ -6,7 +6,7 @@
 ## is given and the state folders it walks.
 ##
 ## A dry read is the default and prints what would change. `--apply` writes; each item is
-## rewritten to `<item>.tmp.$$` and renamed onto `<item>`, so a half-written item is never
+## rewritten to a file made by mktemp beside it and renamed onto `<item>`, so a half-written item is never
 ## read as one. The key is the frontmatter line `status: ` and nothing else: a `status: ` line
 ## inside an item's body is a different thing and is left alone.
 ##

@@ -43,7 +43,7 @@ AgentsToolsBoardJiraReflectLabelsNext(){ ## <current labels> <state label>
 
 ## A comma-separated label list as the JSON object a Jira write carries.
 AgentsToolsBoardJiraLabelsJson(){ ## <comma separated labels>
-	awk -F, '{ printf "{\"labels\":[" ; for (fieldIndex = 1 ; fieldIndex <= NF ; fieldIndex++) if ($fieldIndex != "") printf "%s\"%s\"", (labelCount++ ? "," : ""), $fieldIndex ; printf "]}\n" ; }' <<< "$1"
+	awk -F, -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsBoardJiraLabelsJson.awk" <<< "$1"
 }
 
 ## THE KEY A RESOLVED ISSUE IS KEPT UNDER, so no later write of the same item pays the search again:
@@ -60,14 +60,13 @@ AgentsToolsBoardJiraKeyKeep(){ ## item filename, key
 ## THE BOARD WRITE'S OWN STEP: one entry for this item, and no site call at all. The entry is named by the
 ## item, so a later move of the same item before the next drain replaces it and the drain sends the last state.
 AgentsToolsBoardJiraReflect(){ ## <team-member> <item filename> <board state> [create]
-	local reflectMember="$1" reflectItem="$2" reflectState="$3" reflectIsNew="${4:-}" reflectFolder="$MMDAPP/.local/agents/board-jira-reflect" reflectTemp=""
+	local reflectMember="$1" reflectItem="$2" reflectState="$3" reflectIsNew="${4:-}" reflectFolder="$MMDAPP/.local/agents/board-jira-reflect" reflectTemp="" reflectHalves=""
 	case "$reflectState" in ''|*/*|.|..) return 0 ;; esac
 	case "$reflectItem" in ''|.|..|*/*) return 0 ;; esac
 	## A console write names no member, and magic-coordinator is the board's only writer, so it is the
 	## identity the site is asked under when the caller's own context names nobody.
 	case "$reflectMember" in ''|-*|*/*) reflectMember="magic-coordinator" ;; esac
 	type AgentsToolsReflectSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.decl.include"
-	local reflectHalves=""
 	reflectHalves="$( AgentsToolsReflectSetting "$( AgentsToolsReflectSettingKeyValue REFLECT_MODELS )" 2> /dev/null )" || return 0
 	[ "${reflectHalves%% *}" = "jira" ] || return 0
 	mkdir -p "$reflectFolder" 2> /dev/null || return 0
@@ -98,7 +97,7 @@ AgentsToolsBoardJiraReflectDrain(){ ## --
 }
 
 AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now carries this state, else the entry stays
-	local sendItem="" sendState="" sendMember="" sendIsNew=""
+	local sendItem="" sendState="" sendMember="" sendIsNew="" sendHalves="" sendProject sendFn sendLabel sendPrefix sendStatus="Backlog" sendIndex sendKeyKept="" sendFound="" sendSearchRc=0 sendRow sendKey sendStatusNow="" sendHave="" sendWant="" sendFields="" sendRaw="" sendStatusHave="" sendSaid="" sendRc=0 sendType
 	IFS=$'\t' read -r sendItem sendState sendMember sendIsNew < "$1" || :
 	## The entry's own name is the item, so a line that lost a field still names its subject.
 	[ -n "$sendItem" ] || sendItem="${1##*/}"
@@ -107,30 +106,27 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 	## A caller's own option front marks its environment, and each site call below starts a front again.
 	unset agentsCommonFronted
 	type AgentsToolsReflectSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.decl.include"
-	local sendHalves=""
 	sendHalves="$( AgentsToolsReflectSetting "$( AgentsToolsReflectSettingKeyValue REFLECT_MODELS )" 2> /dev/null )" || return 0
 	[ "${sendHalves%% *}" = "jira" ] || return 0
-	local sendProject="$( AgentsToolsReflectSettingKeyValue REFLECT_JIRA_PROJECT )"
+	sendProject="$( AgentsToolsReflectSettingKeyValue REFLECT_JIRA_PROJECT )"
 	if [ -z "$sendProject" ] ; then
 		printf '🙋 WARNING: board-jira-reflect: REFLECT_JIRA_PROJECT is empty, so %s was moved on the board and not on Jira\n' "$sendItem" >&2
 		return 1
 	fi
 	## The state lists are read only here, so the board write's own path never parses them.
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-	local sendFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
-	local sendLabel="magic-item-$( printf '%s' "${sendItem%.md}" | LC_ALL=C awk '{ print tolower($0) ; }' )"
-	local sendPrefix="${sendItem%%-*}"
-	local sendStatus="Backlog"
+	sendFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
+	sendLabel="magic-item-$( printf '%s' "${sendItem%.md}" | LC_ALL=C awk '{ print tolower($0) ; }' )"
+	sendPrefix="${sendItem%%-*}"
 	## running and review sit In Progress, and backlog, pending, blocked and parked sit Backlog.
 	case " $agentsBoardWorkStates " in *" $sendState "*) sendStatus="In Progress" ;; esac
 	case " $agentsBoardConcludedStates " in *" $sendState "*) sendStatus="Done" ;; esac
 	## A KEY THIS INDEX HOLDS IS ASKED FOR DIRECTLY: the issue read happens either way, and the search
 	## runs only for an item whose key is not kept yet.
-	local sendIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" sendKeyKept=""
+	sendIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index"
 	[ ! -s "$sendIndex" ] || sendKeyKept="$( awk -F'\t' -v wantText="$sendItem" '$1 == wantText { print $2 ; exit ; }' "$sendIndex" 2> /dev/null )" || :
 	## A NEW ITEM HAS NO ISSUE YET, so its first write goes straight to the create: a search there can
 	## only answer nothing, and it costs a site round-trip.
-	local sendFound="" sendSearchRc=0
 	if [ -z "$sendKeyKept" ] && [ "$sendIsNew" != "create" ] ; then
 		sendFound="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-search \
 			"project = $sendProject AND labels = \"$sendLabel\"" --limit 1 2> /dev/null )" || sendSearchRc=$?
@@ -140,8 +136,8 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 		fi
 	fi
 	## The table's first real row, of this project: its diagnostic lines all start with `#`.
-	local sendRow="$( printf '%s\n' "$sendFound" | LC_ALL=C awk -F'\t' -v projectText="$sendProject" '$1 ~ /^[A-Za-z]/ && index($1, projectText "-") == 1 { print $1 "\t" $3 ; exit ; }' )"
-	local sendKey="$sendKeyKept" sendStatusNow="" sendHave="" sendWant="" sendFields="" sendRaw="" sendStatusHave="" sendSaid="" sendRc=0
+	sendRow="$( printf '%s\n' "$sendFound" | LC_ALL=C awk -F'\t' -v projectText="$sendProject" '$1 ~ /^[A-Za-z]/ && index($1, projectText "-") == 1 { print $1 "\t" $3 ; exit ; }' )" || :
+	sendKey="$sendKeyKept"
 	if [ -z "$sendKeyKept" ] && [ -n "$sendRow" ] ; then
 		sendKey="${sendRow%%$'\t'*}"
 		sendStatusNow="${sendRow#*$'\t'}"
@@ -150,7 +146,7 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 		AgentsToolsBoardJiraKeyKeep "$sendItem" "$sendKey" || :
 	fi
 	if [ -z "$sendKey" ] ; then
-		local sendType="Task"
+		sendType="Task"
 		case "$sendPrefix" in
 			project) sendType="Epic" ;;
 			warning) sendType="Bug" ;;

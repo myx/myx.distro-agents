@@ -131,17 +131,17 @@ echo "-- the note that a question is withdrawn carries the addressee of the ques
 rigStart withdrawOwner
 rigId="$( rigAsk question human-owner 1700000001.000101 )"
 [ -n "$rigId" ] || rigRefuse "no ask could be put on record, so nothing below would be measured: $( head -2 "$RIG_SCENARIO/op.err" )"
-RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigAsker" "$rigId" --reason "the task was cancelled" --withdraw
+RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigId" --reason "the task was cancelled" --withdraw
 grep -q -x -F "WITHDRAWN $rigId" "$RIG_SCENARIO/op.out" || rigRefuse "the withdraw never answered: $( head -2 "$RIG_SCENARIO/op.err" )"
 rigAssert "asked of the human-owner: one note, in the thread of the question, addressed to him by name" \
 	"$( rigCount "Withdrawn by $rigAsker: the task was cancelled" ):$( rigThreadOf 'Withdrawn by' ):$( rigHeader 'Withdrawn by' )" "1:1700000001.000101:$( rigTo "$rigAsker" "$rigOwner" )"
 rigStart withdrawMember
 rigId="$( rigAsk question "$rigAnswerer" 1700000001.000201 )"
-RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigAsker" "$rigId" --reason "asked the wrong member" --withdraw
+RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigId" --reason "asked the wrong member" --withdraw
 rigAssert "asked of a member: addressed to that member"             "$( rigCount 'Withdrawn by' ):$( rigHeader 'Withdrawn by' )" "1:$( rigTo "$rigAsker" "$( rigNamed "$rigAnswerer" )" )"
 rigStart withdrawNobody
 rigId="$( rigAsk question "" 1700000001.000301 )"
-RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigAsker" "$rigId" --reason "no longer needed" --withdraw
+RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigId" --reason "no longer needed" --withdraw
 rigAssert "a record that names nobody: the note is posted as it always was" "$( rigCount 'Withdrawn by' ):$( rigHeader 'Withdrawn by' )" "1:$( rigTo "$rigAsker" '@here' )"
 
 echo "-- an answer given through the team operation: its confirmation, and no line of the answering member's own --"

@@ -97,7 +97,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 				writeTracking="${writeRecord%/*}" ; writeTracking="${writeTracking##*/}"
 				AgentsToolsSpawnRowsBlockWrite "$writeTracking" || :
 				## A standing records.kept list grows with its record; none is started here, or earlier records would drop out.
-				writeSession="$( LC_ALL=C awk 'FNR == 1 { fenceCount = 0 ; } $0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, "session-id: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$writeRecord" 2> /dev/null )" || :
+				AgentsToolsFrontmatterKeyInto writeSession "$writeRecord" session-id
 				case "$writeSession" in ''|*/*|'.'|'..'|*[[:space:]]*) writeSession="" ;; esac
 				if [ -n "$writeSession" ] && [ -d "${MMDAPP:-}/.local/agents/sessions/$writeSession" ] ; then
 					writeKept="${MMDAPP:-}/.local/agents/sessions/$writeSession/records.kept"
@@ -108,9 +108,9 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 						AgentsToolsTempFiles "$writeKeptTemp"
 						## A list that cannot grow is dropped, never left trusted without this record: the next read walks.
 						[ -n "$writeKeptTemp" ] && {
-								case "$writeStamp" in ''|*[!0-9]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
-								awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
-							} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
+							case "$writeStamp" in ''|*[!0-9]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
+							awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
+						} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
 							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null
 					fi
 				fi
@@ -207,7 +207,7 @@ AgentsToolsSessionLivePrune(){
 
 AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawned-sessions registry. days: handed by the caller.
 	local pruneDays="${1:-}" pruneMost="${2:-20}" pruneRun pruneFolder pruneFresh pruneHold pruneDone=0
-	local pruneRecord pruneField pruneItem pruneResolved pruneOpen
+	local pruneRecord pruneField pruneItem pruneResolved pruneOpen pruneState
 	case "$pruneDays" in ''|*[!0-9]*) return 0 ;; esac
 	case "$pruneMost" in ''|*[!0-9]*|0) pruneMost=20 ;; esac
 	[ "$pruneDays" -gt 0 ] || return 0
@@ -252,14 +252,7 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 		[ -z "$pruneOpen" ] || continue
 		AgentsSpawnRecordRemove "$pruneRun" 2> /dev/null || continue
 		pruneDone=$(( pruneDone + 1 ))
-	done <<< "$( awk '
-		## A folder goes only where every row naming it is finished or failed.
-		NF >= 13 && $1 != "" {
-			if ( $13 == "finished" || $13 == "failed" ) settledFolders[$1] = 1 ;
-			else unsettledFolders[$1] = 1 ;
-		}
-		END { for ( goneFolder in settledFolders ) if ( ! ( goneFolder in unsettledFolders ) ) print goneFolder ; }
-	' | LC_ALL=C sort -u )"
+	done <<< "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRetentionFolders.awk" | LC_ALL=C sort -u )"
 	[ "$pruneDone" -eq 0 ] || printf '%s\n' "$pruneDone"
 	return 0
 }
@@ -318,7 +311,7 @@ AgentsSpawnRecordRemove(){ ## folder
 	printf -v removeFolder '%s/%s/%s' "$MMDAPP" ".local/agents/spawned" "$1"
 	[ -e "$removeFolder" ] || return 0
 	## Sessions whose kept lists name these records are read before they go.
-	removeSessions="$( LC_ALL=C awk 'FNR == 1 { fenceCount = 0 ; } $0 == "---" { if ( ++fenceCount > 1 ) nextfile ; next ; } fenceCount == 1 && ( index( $0, "session-id: " ) == 1 || index( $0, "parent-session-id: " ) == 1 ) { sub( /^[a-z-]*: /, "" ) ; print ; }' "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
+	removeSessions="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedRecordSessionIds.awk" "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
 	chmod -R u+w "$removeFolder" 2> /dev/null || :
 	rm -rf -- "$removeFolder" 2> /dev/null || :
 	[ ! -e "$removeFolder" ] || return 1

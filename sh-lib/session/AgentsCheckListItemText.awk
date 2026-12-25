@@ -1,0 +1,3 @@
+## The text of a checklist item, as its mark is kept by: the list's `- [<state>] ` start taken off, and the read's own endings (in progress, skipped, due, and the source words `[step]`, `[parent]`, `[return]`, `[handback]`).
+## One function for every awk that reads a list beside its marks; run it first with `-f`.
+function itemText( lineText ) { sub( /^- \[[ x~-]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(skipped: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; sub( / \[return\]$/, "", lineText ) ; sub( / \[handback\]$/, "", lineText ) ; return lineText ; }

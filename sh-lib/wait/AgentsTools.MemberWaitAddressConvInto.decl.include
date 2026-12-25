@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitAddressConvInto.decl.include -- the conversation a message's reply address is built in. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## The conversation a message's reply address is built in, for a source whose own name is not one. Empty where the source names none.
+AgentsToolsMemberWaitAddressConvInto(){ ## variable, member, source -- the conversation of a source, into the variable; empty for none
+	local addrTarget="${3#slack:}"
+	printf -v "$1" '%s' ""
+	case "$3" in slack:*) ;; *) return 0 ;; esac
+	case "$addrTarget" in
+		[CDG][[:upper:][:digit:]]*:*|[CDG][[:upper:][:digit:]]*) printf -v "$1" '%s' "${addrTarget%%:*}" ; return 0 ;;
+		client:*) return 0 ;;
+	esac
+	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+	addrTarget=$'\n'"$( AgentsToolsCommsResolveTargetAddress "$addrTarget" "$2" 2> /dev/null )" || :
+	case "$addrTarget" in *$'\n'CHANNEL=*) addrTarget="${addrTarget#*$'\n'CHANNEL=}" ; printf -v "$1" '%s' "${addrTarget%%$'\n'*}" ;; esac
+}

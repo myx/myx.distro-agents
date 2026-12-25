@@ -44,14 +44,14 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-rigWs="$rigTmp/ws-a" rigWs2="$rigTmp/ws-b" rigWs3="$rigTmp/ws-c" rigHome="$rigTmp/home" rigData="$rigTmp/data" rigSkills="$rigTmp/skills" rigEvil="$rigTmp/evil"
-mkdir -p "$rigWs/.local/temp" "$rigWs/.local/agents" "$rigWs2/.local/temp" "$rigWs2/.local/agents/spawned/sess-b" "$rigWs3/.local/temp" "$rigHome/.agents/magic-team" "$rigData" "$rigSkills/magic-rig" "$rigSkills/magic-team" "$rigEvil" "$rigWs2/source"
+rigWs="$rigTmp/ws-a" rigWsSecond="$rigTmp/ws-b" rigWsThird="$rigTmp/ws-c" rigHome="$rigTmp/home" rigData="$rigTmp/data" rigSkills="$rigTmp/skills" rigEvil="$rigTmp/evil"
+mkdir -p "$rigWs/.local/temp" "$rigWs/.local/agents" "$rigWsSecond/.local/temp" "$rigWsSecond/.local/agents/spawned/sess-b" "$rigWsThird/.local/temp" "$rigHome/.agents/magic-team" "$rigData" "$rigSkills/magic-rig" "$rigSkills/magic-team" "$rigEvil" "$rigWsSecond/source"
 printf '# rig armed\n' > "$rigSkills/magic-rig/magic-rig.armed.md"
-rigCopyTree "$MDLT_ORIGIN/myx" "$rigEvil/myx" ; rigCopyTree "$MDLT_ORIGIN/myx" "$rigWs2/source/myx"
-printf -- '---\nsession-id: sess-b\nspawn-id: run-b\nstart-context: spawned\nworkspace: ws-b\nowner: magic-rig\nstatus: spawn-started\nstarted-at: 2026-10-20 10:00 +0300\n---\n\n# Spawn session: run-b\n' > "$rigWs2/.local/agents/spawned/sess-b/run-b.spawn.md"
+rigCopyTree "$MDLT_ORIGIN/myx" "$rigEvil/myx" ; rigCopyTree "$MDLT_ORIGIN/myx" "$rigWsSecond/source/myx"
+printf -- '---\nsession-id: sess-b\nspawn-id: run-b\nstart-context: spawned\nworkspace: ws-b\nowner: magic-rig\nstatus: spawn-started\nstarted-at: 2026-10-20 10:00 +0300\n---\n\n# Spawn session: run-b\n' > "$rigWsSecond/.local/agents/spawned/sess-b/run-b.spawn.md"
 ## The machine: ws-a (here) and ws-b are workspaces it knows (a place of ws-a's registry names ws-b); ws-c it does not. magic-rig is set up here, keeper-other only in ws-b.
-printf 'ws-b-place\tworkspace\tread-write\t%s\tworkspace\n' "$rigWs2" > "$rigWs/.local/agents/directories.registry"
-printf 'magic-rig\t%s\tsource-link\tmyx/pkg/skillset/magic-rig\t%s\nkeeper-other\t%s\tsource-link\tmyx/pkg/skillset/keeper-other\t%s\n' "$rigWs" "$rigTmp/x1" "$rigWs2" "$rigTmp/x2" > "$rigHome/.agents/magic-team/members.registry"
+printf 'ws-b-place\tworkspace\tread-write\t%s\tworkspace\n' "$rigWsSecond" > "$rigWs/.local/agents/directories.registry"
+printf 'magic-rig\t%s\tsource-link\tmyx/pkg/skillset/magic-rig\t%s\nkeeper-other\t%s\tsource-link\tmyx/pkg/skillset/keeper-other\t%s\n' "$rigWs" "$rigTmp/x1" "$rigWsSecond" "$rigTmp/x2" > "$rigHome/.agents/magic-team/members.registry"
 rigRc=0
 rigRun(){ ## result prefix, VAR=value..., --, words... -- one call of the tool; rc in rigRc
 	local runOut="$1" runEnv=() ; shift
@@ -83,12 +83,12 @@ rigAssert "the spawn id is the child's and the session id the native one, two fa
 echo "-- 3. the options override them at the console --"
 rigRun "$rigTmp/c1" -- --intern-context-show --team-member user-rigacct --session-id s-7 --spawn-id c-8
 rigAssert "team-member, session-id and spawn-id" "$rigRc $( rigLine team-member "$rigTmp/c1.out" ) $( rigLine session-id "$rigTmp/c1.out" ) $( rigLine spawn-id "$rigTmp/c1.out" )" "0 user-rigacct s-7 c-8"
-rigRun "$rigTmp/c2" -- --intern-context-show --select-workspace "$rigWs2"
+rigRun "$rigTmp/c2" -- --intern-context-show --select-workspace "$rigWsSecond"
 rigRun "$rigTmp/c3" -- --intern-context-show --select-workspace ws-b-place
-rigAssert "a workspace by absolute path and by place name, the call made there" "$( rigLine select-workspace "$rigTmp/c2.out" ) $( rigLine select-workspace "$rigTmp/c3.out" ) $( rigLine MMDAPP "$rigTmp/c2.out" )" "$rigWs2 $rigWs2 <none>"
-rigRun "$rigTmp/c4" -- --intern-context-show --select-workspace "$rigWs2" --tooling-origin source
+rigAssert "a workspace by absolute path and by place name, the call made there" "$( rigLine select-workspace "$rigTmp/c2.out" ) $( rigLine select-workspace "$rigTmp/c3.out" ) $( rigLine MMDAPP "$rigTmp/c2.out" )" "$rigWsSecond $rigWsSecond <none>"
+rigRun "$rigTmp/c4" -- --intern-context-show --select-workspace "$rigWsSecond" --tooling-origin source
 rigRun "$rigTmp/c5" -- --intern-context-show --tooling-origin "$rigEvil"
-rigAssert "an origin by spec (source of the workspace selected) and by absolute path, the call made from it" "$( rigLine tooling-origin "$rigTmp/c4.out" ) $( rigLine select-workspace "$rigTmp/c4.out" ) $( rigLine tooling-origin "$rigTmp/c5.out" ) $( rigLine MDLT_ORIGIN "$rigTmp/c5.out" )" "$rigWs2/source $rigWs2 $rigEvil $rigEvil"
+rigAssert "an origin by spec (source of the workspace selected) and by absolute path, the call made from it" "$( rigLine tooling-origin "$rigTmp/c4.out" ) $( rigLine select-workspace "$rigTmp/c4.out" ) $( rigLine tooling-origin "$rigTmp/c5.out" ) $( rigLine MDLT_ORIGIN "$rigTmp/c5.out" )" "$rigWsSecond/source $rigWsSecond $rigEvil $rigEvil"
 rigRun "$rigTmp/c6" -- --intern-context-show --team-member user-rigacct
 rigAssert "an option alone leaves the others implied" "$( rigLine team-member "$rigTmp/c6.out" ) $( rigLine session-id "$rigTmp/c6.out" ) $( rigLine spawn-id "$rigTmp/c6.out" ) $( rigLine select-workspace "$rigTmp/c6.out" )" "user-rigacct  shell-console $rigWs"
 rigRun "$rigTmp/c7" MDAT_SPAWN_SESSION_ID=child-9 -- --intern-context-show --spawn-id shell-console
@@ -155,21 +155,21 @@ rigRun "$rigTmp/i1" MDAT_SPAWN_AGENT=magic-rig MDAT_SESSION_ID=native-1 MDAT_SPA
 rigRun "$rigTmp/i2" MDAT_SPAWN_AGENT=magic-rig MDAT_SESSION_ID=native-1 MDAT_SPAWN_SESSION_ID=child-9 -- --intern-context-show --spawn-id child-8
 rigRun "$rigTmp/i3" MDAT_SPAWN_AGENT=magic-rig MDAT_SESSION_ID=native-1 MDAT_SPAWN_SESSION_ID=child-9 -- --intern-context-show --session-id native-1 --spawn-id child-9
 rigAssert "another session's id or spawn id is refused; its own is restated" "$( rigHas 'not its own (native-1)' "$rigTmp/i1.err" ) $( rigHas 'not its own (child-9)' "$rigTmp/i2.err" ) $( rigLine session-id "$rigTmp/i3.out" ) $( rigLine spawn-id "$rigTmp/i3.out" )" "1 1 native-1 child-9"
-rigRun "$rigTmp/j1" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --select-workspace "$rigWs3"
-rigRun "$rigTmp/j2" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --select-workspace "$rigWs2"
+rigRun "$rigTmp/j1" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --select-workspace "$rigWsThird"
+rigRun "$rigTmp/j2" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --select-workspace "$rigWsSecond"
 rigRun "$rigTmp/j3" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --select-workspace "$rigWs"
-rigRun "$rigTmp/j4" MDAT_SPAWN_AGENT=keeper-other -- --intern-context-show --select-workspace "$rigWs2"
+rigRun "$rigTmp/j4" MDAT_SPAWN_AGENT=keeper-other -- --intern-context-show --select-workspace "$rigWsSecond"
 rigAssert "a workspace the machine does not know: refused" "$( rigHas 'which this machine does not know as a workspace' "$rigTmp/j1.err" ) $( [ ! -s "$rigTmp/j1.out" ] && printf none )" "1 none"
 rigAssert "a known workspace the member is not set up in: refused; the one it is in: accepted" "$( rigHas 'which is not the workspace it is in nor the one it is set up in' "$rigTmp/j2.err" ) $( [ ! -s "$rigTmp/j2.out" ] && printf none ) $( rigLine select-workspace "$rigTmp/j3.out" )" "1 none $rigWs"
-rigAssert "the workspace the member-workspace resolution gives a member set up elsewhere: accepted" "$rigRc $( rigLine select-workspace "$rigTmp/j4.out" )" "0 $rigWs2"
+rigAssert "the workspace the member-workspace resolution gives a member set up elsewhere: accepted" "$rigRc $( rigLine select-workspace "$rigTmp/j4.out" )" "0 $rigWsSecond"
 rigRun "$rigTmp/k1" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigEvil"
-rigRun "$rigTmp/k2" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigWs2/source"
+rigRun "$rigTmp/k2" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigWsSecond/source"
 rigRun "$rigTmp/k3" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$MDLT_ORIGIN"
-rigRun "$rigTmp/k4" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigWs3/source"
-mkdir -p "$rigWs3/source" ; rigCopyTree "$MDLT_ORIGIN/myx" "$rigWs3/source/myx"
-rigRun "$rigTmp/k5" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigWs3/source"
+rigRun "$rigTmp/k4" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigWsThird/source"
+mkdir -p "$rigWsThird/source" ; rigCopyTree "$MDLT_ORIGIN/myx" "$rigWsThird/source/myx"
+rigRun "$rigTmp/k5" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --tooling-origin "$rigWsThird/source"
 rigAssert "an arbitrary path (a tree with the tooling the member controls) is refused, and so is the source of a workspace the machine does not know" "$( rigHas 'not the origin of a workspace this machine knows' "$rigTmp/k1.err" ) $( [ ! -s "$rigTmp/k1.out" ] && printf none ) $( rigHas 'not the origin of a workspace this machine knows' "$rigTmp/k5.err" ) $( [ ! -s "$rigTmp/k5.out" ] && printf none )" "1 none 1 none"
-rigAssert "the origin of a known workspace is accepted, and so is the one the session runs from" "$( rigLine tooling-origin "$rigTmp/k2.out" ) $( rigLine tooling-origin "$rigTmp/k3.out" )" "$rigWs2/source $MDLT_ORIGIN"
+rigAssert "the origin of a known workspace is accepted, and so is the one the session runs from" "$( rigLine tooling-origin "$rigTmp/k2.out" ) $( rigLine tooling-origin "$rigTmp/k3.out" )" "$rigWsSecond/source $MDLT_ORIGIN"
 
 echo "-- 9. every tool takes the options --"
 for rigT in DistroAgentsTools DistroAgentsDispatcher DistroAgentsSession DistroAgentsContacts DistroAgentsTesting AgentLibrarianTools AgentTestingTools AgentDispatcherTools ; do
@@ -179,7 +179,7 @@ for rigT in DistroAgentsTools DistroAgentsDispatcher DistroAgentsSession DistroA
 done
 rigAssert "each of the eight consumes the options and then meets the operation: its error names the operation (1) and never the option (0)" "$( cat "$rigTmp/t-all" )" "DistroAgentsTools:0:1 DistroAgentsDispatcher:0:1 DistroAgentsSession:0:1 DistroAgentsContacts:0:1 DistroAgentsTesting:0:1 AgentLibrarianTools:0:1 AgentTestingTools:0:1 AgentDispatcherTools:0:1 "
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" USER=rigacct PATH="$rigTmp/idbin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" \
-	bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --all-sessions --select-workspace "$rigWs2" ) > "$rigTmp/n1.out" 2> "$rigTmp/n1.err" < /dev/null
+	bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --all-sessions --select-workspace "$rigWsSecond" ) > "$rigTmp/n1.out" 2> "$rigTmp/n1.err" < /dev/null
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" USER=rigacct PATH="$rigTmp/idbin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" \
 	bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --all-sessions ) > "$rigTmp/n2.out" 2> "$rigTmp/n2.err" < /dev/null
 rigAssert "a call under --select-workspace reads that workspace (its run), the call without reads this one (none)" "$( rigHas 'run-b' "$rigTmp/n1.out" ) $( rigHas 'run-b' "$rigTmp/n2.out" )" "1 0"
@@ -249,21 +249,7 @@ rigAssert "control: the dispatcher's FrontDoor does not judge the same forwarded
 rigDoor="$( grep -l 'THE TEAM MEMBER OPTION STANDS ANYWHERE' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigDoor" ] || rigRefuse "no one include of the package holds the hoist of --team-member: ${rigDoor:-none}"
 ## Each hoist runs from its first comment line to the end of its case, read without its indentation.
-rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.exec.include, line for line" "$( awk '
-	FNR == 1 { fileIndex++ ; blockOn = 0 ; linesLeft = 0 ; }
-	/THE TEAM MEMBER OPTION STANDS ANYWHERE/ { blockOn = 1 ; }
-	blockOn {
-		sub( /^[ \t]+/, "" ) ; hoistBlock[fileIndex] = hoistBlock[fileIndex] $0 "\n"
-		if ( $0 ~ /^set -- "\$hoistOperation"/ ) linesLeft = 3
-		if ( linesLeft > 0 && --linesLeft == 0 ) nextfile
-	}
-	END {
-		blockFound = ( hoistBlock[1] != "" ? "found" : "" )
-		if ( hoistBlock[1] == hoistBlock[2] ) { printf "%s same", blockFound ; exit ; }
-		doorCount = split( hoistBlock[1], doorLines, "\n" ) ; split( hoistBlock[2], contactLines, "\n" ) ; lineIndex = 1
-		while ( lineIndex <= doorCount && doorLines[lineIndex] == contactLines[lineIndex] ) lineIndex++
-		printf "%s DIFF:line %d: %s ~ %s", blockFound, lineIndex, doorLines[lineIndex], contactLines[lineIndex]
-	}' "$rigDoor" "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" )" "found same"
+rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.exec.include, line for line" "$( awk -f "$rigPackage/sh-test/common/AgentsCommonOptionsHoistBlock.awk" "$rigDoor" "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" )" "found same"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ COMMON OPTIONS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -16,11 +16,11 @@
 ##
 
 ## One instant the tooling keeps, as epoch seconds: no portable date(1) prints one, so both spellings are tried.
-AgentsToolsSuperviseSolidDeltaolidGateEpochOf(){ ## an instant ending in Z -- its epoch seconds, empty where it does not read
+AgentsToolsSuperviseSolidDeltaSolidGateEpochOf(){ ## an instant ending in Z -- its epoch seconds, empty where it does not read
 	date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$1" +%s 2> /dev/null || date -u -d "$1" +%s 2> /dev/null
 }
 
-AgentsToolsSuperviseSolidDeltaolidGateMarkerWrite(){ ## workspace path, total, package root -- the gate's own reading, kept for the scan; rc 1 where it is not kept
+AgentsToolsSuperviseSolidDeltaSolidGateMarkerWrite(){ ## workspace path, total, package root -- the gate's own reading, kept for the scan; rc 1 where it is not kept
 	local gateMarker gateTotal gatePackage gateZero gateNow gateTemp
 	gateMarker="${1%/}/.local/agents/solid-gate.last"
 	gateTotal="$2" ; gatePackage="$3"
@@ -53,13 +53,13 @@ AgentsToolsSuperviseSolidDelta(){ ## workspace path, now (epoch) -- one `solid-d
 	deltaZero="$( awk '$1 == "zero-at" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	deltaPackage="$( awk '$1 == "package" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	if [ -n "$deltaAt" ] ; then
-		deltaAtEpoch="$( AgentsToolsSuperviseSolidDeltaolidGateEpochOf "$deltaAt" )" || :
+		deltaAtEpoch="$( AgentsToolsSuperviseSolidDeltaSolidGateEpochOf "$deltaAt" )" || :
 		case "$deltaAtEpoch" in ''|*[!0-9]*) ;; *) deltaAtAge="$(( ( deltaNow - deltaAtEpoch ) / 60 ))m" ;; esac
 	fi
 	case "$deltaZero" in
 		''|-) ;;
 		*)
-			deltaZeroEpoch="$( AgentsToolsSuperviseSolidDeltaolidGateEpochOf "$deltaZero" )" || :
+			deltaZeroEpoch="$( AgentsToolsSuperviseSolidDeltaSolidGateEpochOf "$deltaZero" )" || :
 			case "$deltaZeroEpoch" in
 				''|*[!0-9]*) ;;
 				*)

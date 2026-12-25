@@ -47,7 +47,7 @@ rigRefuse(){
 [ -f "$rigEngine" ] || rigRefuse "the JSON engine is not at the origin this workspace resolves: $rigEngine"
 [ -x "$rigTools" ] || rigRefuse "dispatcher not found at the origin this workspace resolves: $rigTools"
 for rigName in AgentsSlackMessagesFormat AgentsSlackMessageSelect AgentsSlackHistoryThreadTargets AgentsSlackConversationCounterparty AgentsSlackSearchMatches ; do
-	[ -f "$rigHere/slack/$rigName.awk" ] || rigRefuse "a comms reader is missing: $rigHere/comms/$rigName.awk"
+	[ -f "$rigHere/slack/$rigName.awk" ] || rigRefuse "a comms reader is missing: $rigHere/slack/$rigName.awk"
 	[ -f "$rigTest/check-fixtures/$rigName.legacy.awk" ] || rigRefuse "the kept original of $rigName is missing from check-fixtures"
 done
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
@@ -69,17 +69,7 @@ rigAssert(){ ## what is asserted, got, want
 ## THE BODY: Slack's own conversations.replies shape, one JSON document on one line, its
 ## messages carrying the fields these five readers read -- text, a nested block, a
 ## reaction, a file, metadata, reply counts -- and each message padded towards 2 MB.
-LC_ALL=C awk '
-	BEGIN {
-		bodyText = "" ; rowCount = 0
-		while (length(bodyText) < 2000000) {
-			rowText = sprintf("reply %d: a message of ordinary length, padded out so the body reaches the size this check needs. ", rowCount)
-			tsText = sprintf("17937%05d.%06d", 10000 + rowCount, rowCount * 7 % 1000000)
-			bodyText = bodyText (rowCount == 0 ? "" : ",") "{\"type\":\"message\",\"user\":\"U0BODY\",\"text\":\"" rowText "\",\"ts\":\"" tsText "\",\"thread_ts\":\"1793710000.000100\",\"reply_count\":2,\"latest_reply\":\"1793710002.000014\",\"reply_users\":[\"U0BODY\",\"U0OTHER\"],\"reactions\":[{\"name\":\"thumbsup\",\"users\":[\"U0OTHER\"],\"count\":1}],\"blocks\":[{\"type\":\"rich_text\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"" rowText "\"}]}]}],\"files\":[{\"id\":\"F0BODY\",\"name\":\"a report.pdf\",\"size\":1234,\"mimetype\":\"application/pdf\"}],\"metadata\":{\"event_type\":\"t\",\"event_payload\":{\"sender\":\"U0SENDER\",\"tracking\":\"event\",\"session\":\"s-1\"}}}"
-			rowCount++
-		}
-		printf "{\"ok\":true,\"messages\":[%s],\"has_more\":false}\n", bodyText
-	}' > "$rigTmp/body/replies.json" || rigRefuse "the 2 MB body could not be built"
+LC_ALL=C awk -f "$rigTest/comms/AgentsSlackJsonBodyBuild.awk" > "$rigTmp/body/replies.json" || rigRefuse "the 2 MB body could not be built"
 rigSize="$( wc -c < "$rigTmp/body/replies.json" | LC_ALL=C tr -d ' ' )"
 [ "$rigSize" -ge 2000000 ] || rigRefuse "the body came out at $rigSize bytes, not the 2 MB this check needs"
 rigLastTs="$( LC_ALL=C awk -v readMode=records -v arrayPath=messages -v wantCsv=ts -v jsonDialect=slack -f "$rigEngine" < "$rigTmp/body/replies.json" | tail -1 )"
@@ -245,7 +235,7 @@ MDAT_SLACK_READ_BOUND_SECONDS="$5" AgentsToolsCommsSlackReadBounded "$3" "$4" "$
 echo "rc=$?" > "$3.rc"
 PROBE
 chmod +x "$rigTmp/helperProbe.sh"
-rigSleep="$( mktemp "$MMDAPP/.local/temp/agents-read-probe.XXXXXX" 2> /dev/null )" || :
+rigSleep="$rigTmp/agents-read-probe.sh"
 printf '#!/bin/sh\n# A stand-in for a read of this check alone: it writes one line to stderr, then waits.\necho probe-stderr >&2\nexec sleep 600\n' > "$rigSleep"
 chmod +x "$rigSleep"
 ## The bound: five seconds, so the read is ended at it.

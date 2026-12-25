@@ -51,8 +51,8 @@ rigAssert(){ ## what is asserted, got, want
 . "$rigPackage/sh-test/check-fixtures/rig-schedule-loop.include.sh" || rigRefuse "the schedule rig fixture is missing from the package"
 rigScheduleSetup 1
 ## Monday 2026-10-19 in Etc/GMT-3: 13:00, inside worktime.
-rigMon13=1792404000
-rigAt "$rigMon13"
+rigWorkNow=1792404000
+rigAt "$rigWorkNow"
 cp "$rigPackage/skillset/magic-team/magic-coordinator/$rigRoutine" "$rigSkills/magic-coordinator/$rigRoutine" \
 	|| rigRefuse "the supervision routine could not be put in the rig skillset"
 
@@ -72,14 +72,12 @@ rigReadSchedule(){ ## -- the console's own read of the schedule, in the rig
 rigFlagLine(){ ## flag -- its line of --current-flags
 	rigDispatchFlag --current-flags | awk -v wantFlag="$1" 'index( $0, wantFlag ": " ) == 1 { print ; exit ; }'
 }
-rigFlagNames(){ rigDispatchFlag --current-flags | awk -F': ' '/^(worktime|weekend|holidays|emergency|overtime|learning|supervised): / { printf "%s ", $1 ; }' ; }
 rigSettingOf(){ ## key -- the rig's own stored value, or -
 	local settingValue
 	settingValue="$( LC_ALL=C sed -n "s/^$1=//p" "$rigWs/.local/.agents/magic-team.agent.env" 2> /dev/null | head -1 )"
 	printf '%s\n' "${settingValue:--}"
 }
 rigSuperRecords(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
-rigSuperRecord(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | head -1 ; }
 rigHeader(){ ## record, key -- that field of the record's frontmatter
 	LC_ALL=C awk -v wantKey="$2" '$0 == "---" { if ( ++fenceCount > 1 ) exit ; next ; } fenceCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
@@ -115,7 +113,7 @@ rigDismissedCount(){ ## the supervisor's session chat: one DISMISSED block is on
 }
 
 echo "-- 1. the flag is one of the schedule's --"
-rigAssert "supervised is a flag of --current-flags, after learning" "$( rigFlagNames )" "worktime weekend holidays emergency overtime learning supervised "
+rigAssert "supervised is a flag of --current-flags, after learning" "$( rigDispatchFlag --current-flags | awk -F': ' '/^(worktime|weekend|holidays|emergency|overtime|learning|supervised): / { printf "%s ", $1 ; }' )" "worktime weekend holidays emergency overtime learning supervised "
 rigAssert "and it reads no until it is set" "$( rigFlagLine supervised )" "supervised: no"
 rigBefore="$( cksum < "$rigWs/.local/.agents/magic-team.agent.env" )"
 rigDispatchFlag --current-flags > /dev/null
@@ -152,7 +150,7 @@ rigDispatchFlag --override-flag supervised > /dev/null
 rigOneRun on1 ; rigWaitStarts
 rigAssert "one line says a supervisor was started" "$( rigSaid on1 'supervision: started' )" "1"
 rigAssert "and exactly one record names the supervision routine" "$( rigSuperRecords )" "1"
-rigSuperRec="$( rigSuperRecord )"
+rigSuperRec="$( LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | head -1 )"
 rigAssert "it is the coordinator's own run of it" "$( rigHeader "$rigSuperRec" owner )" "magic-coordinator"
 rigAssert "it runs on the rig's own preset, which the start never names" "$( rigHeader "$rigSuperRec" preset )" "rig-cli"
 rigAssert "the rig's console was started again for the coordinator" \

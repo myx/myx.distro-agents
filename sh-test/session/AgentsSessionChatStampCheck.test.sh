@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
 ## Behavioural check on the session chat index's append-only stamps (S1 item 11, stage 2): a stamp and a seen mark add a line
 ## and rewrite nothing, and every reader still sees the file it saw before. Held:
 ##   1. a stamp leaves session.chat.index byte for byte as it was, and adds one line to the stamps file
@@ -15,7 +14,11 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigChat="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
-[ -f "$rigChat" ] || { echo "⛔ ERROR: the session chat is not at the origin this workspace resolves: $rigChat" >&2 ; exit 1 ; }
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+[ -f "$rigChat" ] || rigRefuse "the session chat is not at the origin this workspace resolves: $rigChat"
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 
 rigPasses=0
 rigFails=0
@@ -26,8 +29,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSessionChatStampCheck.XXXXXX" )" || exit 1
+rigTmp="$( rigTempDir AgentsSessionChatStampCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 ## The session lives in a workspace of the rig's own, never in the store of the workspace the check runs from; its appends take the direct path, so no writer thread is started.
 export MMDAPP="$rigTmp/ws" MDAT_SESSION_CHAT_WRITER=off
@@ -46,11 +48,11 @@ rigStampsLines(){ if [ -f "$rigDir/session.chat.stamps" ] ; then wc -l < "$rigDi
 echo "-- 1 and 2. a stamp adds a line, and neither the index's bytes nor its mtime move --"
 rigBefore="$( rigIndexBytes )"
 type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
-AgentsToolsFileMtime rigIndexMtime "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+AgentsToolsFileMtime rigIndexMtime "$rigDir/session.chat.index" || rigRefuse "the time of $rigDir/session.chat.index could not be read"
 sleep 1
 AgentsToolsSessionChatStamp "$rigSess" 2 1794900000.000200 "C0RIG:1794900000.000200"
 rigAssert "the index is byte for byte as it was after a stamp" "$( rigIndexBytes )" "$rigBefore"
-AgentsToolsFileMtime rigIndexNow "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+AgentsToolsFileMtime rigIndexNow "$rigDir/session.chat.index" || rigRefuse "the time of $rigDir/session.chat.index could not be read"
 rigAssert "and its mtime is unmoved, so the write this stage removes is really gone" "$rigIndexNow" "$rigIndexMtime"
 rigAssert "and the stamps file holds one line" "$( rigStampsLines )" 1
 rigAssert "the line names that block and its ts" "$( awk -F'\t' '$1 == 2 && $2 == "1794900000.000200" { print "yes" ; }' "$rigDir/session.chat.stamps" 2> /dev/null )" yes
@@ -58,8 +60,7 @@ AgentsToolsSessionChatStamp "$rigSess" 1 1794800000.000300 "C0RIG:1794800000.000
 rigAssert "a second stamp leaves the index as it was too" "$( rigIndexBytes )" "$rigBefore"
 rigAssert "and the stamps file holds two lines" "$( rigStampsLines )" 2
 
-
- echo "-- 3. a seen mark adds a line and rewrites nothing --"
+echo "-- 3. a seen mark adds a line and rewrites nothing --"
 AgentsToolsSessionChatSeen "$rigSess" keeper-rig 2
 rigAssert "the index is byte for byte as it was after a seen mark" "$( rigIndexBytes )" "$rigBefore"
 rigAssert "and the stamps file holds three lines: two stamps and this seen mark" "$( rigStampsLines )" 3

@@ -43,7 +43,8 @@ rigServe(){ ## name, arguments JSON -- one served BatchTools call; its reply in 
 }
 ## One BatchTools call through the MCP server; its decoded text in <name>.out, the seconds it took in <name>.seconds.
 rigMcp(){ ## name, arguments JSON
-	local mcpStart="$( date +%s )"
+	local mcpStart
+	mcpStart="$( date +%s )" || mcpStart=0
 	printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"BatchTools","arguments":%s}}\n' "$2" \
 		| ( cd "$rigFix" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" HOME="$rigTmp/home" \
 		CLAUDE_CODE_SESSION_ID=rig-batch-client bash "$rigTool" --intern-mcp-server --run ) 2> "$rigTmp/$1.err" | LC_ALL=C grep '^{"jsonrpc":"2.0","id":2,' > "$rigTmp/$1.wire"
@@ -160,16 +161,7 @@ rigShell o4 --mdat-output-format json --agents-config-option magic-team --select
 rigAssert "control: the plain config read prints its default" "$( grep -c -x -F 'rig-default-value' "$rigTmp/o3.out" )" 1
 rigAssert "an operation that implements no tool prints exactly as without it" "$( cmp -s "$rigTmp/o3.out" "$rigTmp/o4.out" && printf same || printf different )" same
 ## The list beside the option is the operations the harness runs through the dispatcher, but its settings read, and the one behind execute: each word the harness's own functions run is on it, and nothing else is.
-rigHarnessOps="$( LC_ALL=C awk '
-	/^AgentsHarness[A-Za-z]*\(\) *\{/ { insideFn = 1 ; next ; }
-	/^}/ { insideFn = 0 ; next ; }
-	insideFn && /DistroAgentsTools(\.fn\.sh"?)? +--/ {
-		lineText = $0
-		while ( match( lineText, /DistroAgentsTools(\.fn\.sh"?)? +--[a-z][a-z0-9-]+/ ) ) {
-			wordText = substr( lineText, RSTART, RLENGTH ) ; sub( /.* /, "", wordText ) ; print wordText
-			lineText = substr( lineText, RSTART + RLENGTH )
-		}
-	}' <( rigHarnessCat ) | LC_ALL=C grep -v -x -e '--agents-config-option' ; printf '%s\n' --intern-mcp-execute )"
+rigHarnessOps="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessOperationWords.awk" <( rigHarnessCat ) | LC_ALL=C grep -v -x -e '--agents-config-option' ; printf '%s\n' --intern-mcp-execute )"
 ## The operations of the tool files carry the wrapper in their own door (their list is in the table of the tool files); the dispatcher's own, in its list.
 rigListedOps="$( { sed -n '/^[[:space:]]*\(local \)\{0,1\}agentsToolOperations="/,/"[[:space:]]*$/p' "$rigTool" ; sed -n '/^agentsFrontJsonOps="/,/"[[:space:]]*$/p' "$rigHere/harness/AgentsContext.FrontTable.decl.include" ; } | LC_ALL=C tr -s ' \t"' '\n' | LC_ALL=C grep -E '^--[a-z]' )"
 rigAssert "the list beside the option is exactly the operations behind the tools" \

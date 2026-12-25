@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.CommonOptionsCommonWorkspace.decl.include -- the workspace --select-workspace names, read only by a call that names one. Sourced, never run.
+
+## The workspace --select-workspace names, absolute: a place name of the registry (a workspace), or an absolute path. Nothing, rc 1, with the reason said.
+AgentsToolsCommonOptionsCommonWorkspace(){ ## operation, value
+	local wsPath="" wsAbs
+	case "$2" in
+		/*) wsPath="$2" ;;
+		*)
+			type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+			wsPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$2" 2> /dev/null )" || :
+			[ -n "$wsPath" ] || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --select-workspace: $2 is no place this machine knows and no absolute path -- nothing was done" >&2 ; return 1 ; }
+		;;
+	esac
+	wsAbs="$( AgentsToolsCommonOptionsCommonAbsolute "$wsPath" )" || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --select-workspace: $wsPath is no directory -- nothing was done" >&2 ; return 1 ; }
+	printf '%s' "$wsAbs"
+}

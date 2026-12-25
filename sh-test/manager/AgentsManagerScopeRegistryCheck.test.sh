@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the subsystem registration floor of Scope Settings (S7 audit, sketch 14.7):
 ## the agents console registers its scope sources, known and unlisted globs, the describe hook and the
 ## other line kinds through its scope-settings.list rather than a list kept in the screen.

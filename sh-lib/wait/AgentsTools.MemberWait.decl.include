@@ -26,190 +26,12 @@ agentsWaitKindArrivalsOnly="inbox inquiries"
 agentsWaitFloorAhead=300
 
 
-## Writes the check times of the wait's costly sources to the session's probed file, one line a source, where any changed. Run in the wait's own scope.
-AgentsToolsMemberWaitProbedFlush(){
-	[ -n "${waitProbedFile:-}" ] && [ -n "${waitProbedDirty:-}" ] || return 0
-	local flushTmp flushSource flushIndex=0 flushKeep="" flushLines=""
-	for flushSource in $waitSources ; do
-		flushIndex=$(( flushIndex + 1 ))
-		case "${flushSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac
-		case "${waitProbedAt[$flushIndex]:-}" in ''|*[!0-9]*) continue ;; esac
-		flushKeep="$flushKeep[$flushSource]"
-		flushLines="$flushLines$flushSource"$'\t'"${waitProbedAt[$flushIndex]}"$'\n'
-	done
-	if [ -n "$flushLines" ] && mkdir -p "$waitStateDir" 2> /dev/null && flushTmp="$( mktemp "$waitProbedFile.XXXXXX" 2> /dev/null )" ; then
-		{ awk -F'\t' -v keptKeys="$flushKeep" 'index(keptKeys, "[" $1 "]") == 0' "$waitProbedFile" 2> /dev/null ; printf '%s' "$flushLines" ; } > "$flushTmp" 2> /dev/null \
-			&& mv -f "$flushTmp" "$waitProbedFile" 2> /dev/null || rm -f "$flushTmp" 2> /dev/null
-	fi
-	waitProbedDirty="" waitProbedFlushedAt="$SECONDS"
-}
-
-## A wait on its floor alone is idle: the mark of its run is rewritten as idle in the round it holds.
-AgentsToolsMemberWaitActivityIdle(){ ## the sources of the wait, as they stand after the floor is added
-	local idleRound="" idleEpoch="" idleWord="" idleDefaults idleOne idleBusy
-	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
-	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionActivityInto idleEpoch idleWord "$MDAT_SPAWN_SESSION_ID" "" idleRound || return 0
-	[ "$idleWord" = "tool Wait" ] || return 0
-	type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
-	idleDefaults="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
-	idleDefaults=" slack:magic-team slack:human-owner ${idleDefaults//$'\n'/ } "
-	for idleOne in $1 ; do
-		case "$idleOne" in replies:*|chat:*|dms:*|mentions:*|wake:*|scan:*|tagged:*|inbox:*|inquiries:*|board:*|checklist*) continue ;; esac
-		case "$idleDefaults" in *" $idleOne "*) continue ;; esac
-		return 0
-	done
-	## A run with open work on its own list is waiting on that work, never idle.
-	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "${MDAT_SPAWN_AGENT:-}"
-	[ -z "$idleBusy" ] || return 0
-	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
-	AgentsToolsSessionStoreWriteActivityWrite "$MDAT_SPAWN_SESSION_ID" "$idleRound $( date +%s 2> /dev/null ) idle"
-	return 0
-}
-
 AgentsToolsMemberWait(){
-	AgentsToolsMemberWaitProbedFlush
+	[ -z "${waitProbedFile:-}" ] || [ -z "${waitProbedDirty:-}" ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
 	if [ -n "$waitMode" ] ; then
-		local waitStateTmp
-		mkdir -p "$waitStateDir" && waitStateTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
-			echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
-			return 1
-		}
-			## What is stored is what is still open: a closed ask leaves the stored wait, and a kept source keeps its base and floor files.
-			local waitKeepList waitKeepAt waitKeepCount=0 storeIndex=0 storeAsk="" storeSource storeRest
-			for storeSource in $waitSources ; do
-				storeIndex=$(( storeIndex + 1 ))
-				case "$storeSource" in
-					ask:*)
-						type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-						AgentsToolsMemberWaitCore storeAsk "${storeSource#ask:}"
-						## An answered ask whose thread is still watched from its follow floor stays in the wait, as an open one does.
-						storeAsk="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index($0, "status: ") == 1 { askStatus = substr($0, 9) ; } index($0, "follow-floor: ") == 1 && length($0) > 14 { askFollow = "+follow" ; } END { print askStatus askFollow ; }' \
-							"$storeAsk" 2> /dev/null )" || storeAsk=""
-						if [ "$storeAsk" != "reply-pending" ] && [ "$storeAsk" != "reply-received+follow" ] ; then
-							## A closed ask the caller named is stored with its own base, so a later call naming it again stays quiet.
-							case " $waitNamedSources " in *" $storeSource "*) ;; *) continue ;; esac
-						fi
-					;;
-				esac
-				waitKeepCount=$(( waitKeepCount + 1 ))
-				waitKeepList[$waitKeepCount]="$storeSource"
-				waitKeepAt[$waitKeepCount]="$storeIndex"
-			done
-			{
-				printf 'sources:'
-				storeIndex=0
-				while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
-					storeIndex=$(( storeIndex + 1 ))
-					printf ' %s' "${waitKeepList[$storeIndex]}"
-				done
-				printf '\n'
-				echo "addressee: $waitAddressee"
-				echo "include-own: $waitIncludeOwn"
-				storeIndex=0
-				while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
-					storeIndex=$(( storeIndex + 1 ))
-					storeSource="${waitKeepList[$storeIndex]}"
-					case "$waitModes" in *" $storeSource="*) storeRest="${waitModes#* $storeSource=}" ; echo "mode $storeSource ${storeRest%% *}" ;; esac
-					case "$waitTtls" in *" $storeSource="*) storeRest="${waitTtls#* $storeSource=}" ; echo "ttl $storeSource ${storeRest%% *}" ;; esac
-				done
-				storeIndex=0
-				while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
-					storeIndex=$(( storeIndex + 1 ))
-					storeSource="${waitKeepList[$storeIndex]}"
-					case "$storeSource" in
-						slack:*) echo "floor $storeSource ${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}" ;;
-						## A tag, a DM and a mention keep their floor here too, or each call starts at its own start.
-						tagged:*|dms:*|mentions:*)
-							local storeNewestTs=""
-							storeNewestTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( newestTs == "" || $1 + 0 > newestTs + 0 ) { newestTs = $1 ; } ; } END { if ( newestTs != "" ) { print newestTs ; } ; }' "$waitDir/now.${waitKeepAt[$storeIndex]}" 2> /dev/null )" || :
-							echo "floor $storeSource ${storeNewestTs:-${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}}"
-						;;
-						## The replies keep their words in the record of the run's own posts, the chat file's reader in its pointers, not here.
-						replies:*|chat:*) ;;
-						*)
-							if [ -f "$waitDir/now.${waitKeepAt[$storeIndex]}" ] ; then
-								AgentsToolsMemberWaitCopy "$waitDir/now.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex"
-							elif [ -f "$waitDir/base.${waitKeepAt[$storeIndex]}" ] ; then
-								AgentsToolsMemberWaitCopy "$waitDir/base.${waitKeepAt[$storeIndex]}" "$waitStateDir/base.$storeIndex"
-							fi
-						;;
-					esac
-				done
-				## A floor lives only for a source of the set stored above: none of a source that is not in it is written again.
-			} > "$waitStateTmp"
-		mv -f "$waitStateTmp" "$waitStateDir/state"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitStore.exec.include" || return $?
 	fi
 	return 0
-}
-
-## The conversation a message's reply address is built in, for a source whose own name is not one. Empty where the source names none.
-AgentsToolsMemberWaitAddressConvInto(){ ## variable, member, source -- the conversation of a source, into the variable; empty for none
-	local addrTarget="${3#slack:}"
-	printf -v "$1" '%s' ""
-	case "$3" in slack:*) ;; *) return 0 ;; esac
-	case "$addrTarget" in
-		[CDG][[:upper:][:digit:]]*:*|[CDG][[:upper:][:digit:]]*) printf -v "$1" '%s' "${addrTarget%%:*}" ; return 0 ;;
-		client:*) return 0 ;;
-	esac
-	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-	addrTarget=$'\n'"$( AgentsToolsCommsResolveTargetAddress "$addrTarget" "$2" 2> /dev/null )" || :
-	case "$addrTarget" in *$'\n'CHANNEL=*) addrTarget="${addrTarget#*$'\n'CHANNEL=}" ; printf -v "$1" '%s' "${addrTarget%%$'\n'*}" ;; esac
-}
-
-## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
-AgentsToolsMemberWaitSeenIds(){ ## member, source, the rendering file, the member's own Slack id
-	local seenChannel=""
-	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers, and answers before any channel is worked out.
-	case "$2" in chat:*) sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
-	case "${2/#slack:client:/slack:}" in
-		slack:[CDG][[:upper:][:digit:]]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
-		slack:*) type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
-			seenChannel=$'\n'"$( AgentsToolsCommsResolveTargetAddress "${2#slack:}" "$1" 2> /dev/null )" || :
-			case "$seenChannel" in *$'\n'CHANNEL=*) seenChannel="${seenChannel#*$'\n'CHANNEL=}" ; seenChannel="${seenChannel%%$'\n'*}" ;; *) seenChannel="" ;; esac
-		;;
-		ask:*)
-			local seenRecord
-			type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-			AgentsToolsMemberWaitCore seenRecord "${2#ask:}"
-			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
-		;;
-		esac
-	SEEN_CHANNEL="$seenChannel" LC_ALL=C awk -v ownUser="$4" '
-		BEGIN { convId = ENVIRON["SEEN_CHANNEL"] ; }
-		function convOf( nameWord ) { return ( nameWord ~ /^[CDG][A-Z0-9]+$/ ) ? nameWord : "" ; }
-		/^# in / { headWord = $3 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
-		/^# via slack:/ { headWord = $3 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
-		## `# replies to your post <conversation>:<ts>`: the conversation is its sixth word, the fifth being `post`.
-		/^# replies to your post / { headWord = $6 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
-		/^[0-9]+\.[0-9]+ \| / { split( $0, lineField, " \\| " ) ; if ( convId != "" && lineField[2] ~ /^[UW][A-Z0-9]+$/ && lineField[2] != ownUser ) { print convId ":" $1 ; } ; }' "$3"
-}
-
-## The rendering <in> of a source in its form, into <out>. rc 1, <out> not made, where the source is to be served as it is.
-AgentsToolsMemberWaitSourceModeApply(){ ## member, source, form, in, out
-	local applyTarget="${2#slack:}" applyRef applySlug applyKey applyDir="" applyIndex="" applySession="" applyKeepDir=""
-	applyRef="$applyTarget"
-	case "$applyTarget" in
-		client:*:*.*) applyRef="${applyTarget#client:}" ; applyRef="client:${applyRef%%:*}" ;;
-		*:[[:digit:]]*.*) applyRef="${applyTarget%%:*}" ;;
-	esac
-	applySlug="${2//[!A-Za-z0-9_.-]/_}"
-	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
-	applyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-	if [ -n "$applyKey" ] && applySession="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$applyKey" )" && mkdir -p "$applySession/sources" 2> /dev/null ; then
-		applyIndex="$applySession/sources/$applySlug.md"
-		applyDir="$applySession/messages/$applySlug"
-	fi
-	if [ "$3" = "full" ] && [ -z "$applyDir" ] ; then
-		echo "# --wait-for-input: $2#full: this call has no session folder to keep the messages in, so each is returned whole" >&2
-		return 1
-	fi
-	## The kept-messages folder is passed empty in every other mode: decided in the shell, never by a command substitution in the awk's arguments.
-	[ "$3" != "full" ] || applyKeepDir="$applyDir"
-	LC_ALL=C awk -v outputMode="$3" -v sourceRef="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v keepDir="$applyKeepDir" -v indexFile="$applyIndex" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSourceMode.awk" < "$4" > "$5" 2> /dev/null || return 1
-	[ -f "$5" ]
 }
 
 ## Two renderings hold the same bytes, rc 0 when they do, read by builtin in place of a cmp process a tick.
@@ -257,20 +79,16 @@ AgentsToolsMemberWaitRemind(){ ## session id (may be empty), sources, the wait's
 AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for the record (agentsWaitFolderShell)
 	local sweepDir sweepOwner sweepHere="" sweepSelf="" sweepBegan sweepNow="" sweepAged sweepList="" sweepPids sweepLine
 	agentsWaitFolderShell=""
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 	## This shell's own process: `$$` at the top of the process, else the parent of a child, as `$$` names no subshell.
 	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
 	case "$sweepSelf" in ''|*[!0-9]*) return 0 ;; esac
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
-		sweepOwner="$( LC_ALL=C awk '
-			index( $0, "host: " ) == 1 { ownerHost = substr( $0, 7 ) ; }
-			index( $0, "process: " ) == 1 { ownerProcess = substr( $0, 10 ) ; }
-			END { if ( ownerHost != "" && ownerProcess ~ /^[0-9]+ [^ ]+$/ ) { print ownerHost "\t" ownerProcess ; } ; }
-		' "$sweepDir/owner" 2>/dev/null )" || sweepOwner=""
+		sweepOwner="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitFolderOwner.awk" "$sweepDir/owner" 2>/dev/null )" || sweepOwner=""
 		[ ! -f "$sweepDir/kept" ] || sweepOwner=""
 		if [ -z "$sweepOwner" ] ; then
-			type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 			AgentsToolsFileMtime sweepAged "$sweepDir" || sweepAged=""
 			[ -n "$sweepNow" ] || sweepNow="$( date +%s )"
 			case "$sweepAged" in ''|*[!0-9]*) continue ;; esac

@@ -40,7 +40,7 @@ AgentsToolsCommsIngestCommsEventIdNext(){ ## how many
 ## The thread's operation: `--run` serves it on the shared on-demand thread. The last time and the last sequence are this
 ## process's memory across every request, which is why the id comes from a thread and never from a file.
 AgentsToolsCommsIngestToolsInternCommsEventId(){ ## --run
-	local eventIdMode="${1:-}"
+	local eventIdMode="${1:-}" eventIdDir
 	shift
 	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
 	case "$eventIdMode" in
@@ -53,15 +53,11 @@ AgentsToolsCommsIngestToolsInternCommsEventId(){ ## --run
 			set +e ; return 1
 		;;
 	esac
-	local eventIdDir
 	eventIdDir="$( AgentsToolsCommsIngest )" || return 1
 	mkdir -p "$eventIdDir" 2> /dev/null || return 1
 	## The origin is read once, here: three hex characters of the workspace's own name, so two stores never mint the same
 	## id. One value for the thread's whole life, never one recomputed per id.
-	commsIdOriginHex="$( LC_ALL=C awk -v baseName="${MMDAPP##*/}" 'BEGIN {
-		for (charAt = 1 ; charAt <= length(baseName) ; charAt++) hashSum = (hashSum * 31 + index("abcdefghijklmnopqrstuvwxyz0123456789", substr(baseName, charAt, 1))) % 4096
-		printf "%03X", hashSum
-	}' )"
+	commsIdOriginHex="$( LC_ALL=C awk -v baseName="${MMDAPP##*/}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsIngestOriginHex.awk" )"
 	exec < /dev/null >> "$eventIdDir/thread.log" 2>&1
 	cd / 2> /dev/null
 	AgentsToolsOnDemandThreadServe "$eventIdDir" "$agentsCommsEventIdle" AgentsToolsCommsIngestCommsEventIdHandler - no
@@ -102,18 +98,7 @@ AgentsToolsCommsIngestCommsEventIdHandler(){ ## how many ids
 ## A millisecond as the id's date-time part, `yyyyMMddTHHmmssSSSZ`, by the civil-from-days rule: no date process, and the
 ## same answer on every platform this runs on.
 AgentsToolsCommsIngestCommsEventIdStamp(){ ## milliseconds since the epoch
-	awk -v millisCount="${1:-0}" 'BEGIN {
-		dayCount = int(millisCount / 86400000) + 719468 ; secOfDay = int((millisCount % 86400000) / 1000)
-		eraValue = int(dayCount / 146097) ; dayOfEra = dayCount - eraValue * 146097
-		yearOfEra = int((dayOfEra - int(dayOfEra / 1460) + int(dayOfEra / 36524) - int(dayOfEra / 146096)) / 365)
-		yearValue = yearOfEra + eraValue * 400
-		dayOfYear = dayOfEra - (365 * yearOfEra + int(yearOfEra / 4) - int(yearOfEra / 100))
-		monthPrime = int((5 * dayOfYear + 2) / 153)
-		dayValue = dayOfYear - int((153 * monthPrime + 2) / 5) + 1
-		monthValue = monthPrime < 10 ? monthPrime + 3 : monthPrime - 9
-		if (monthValue <= 2) yearValue++
-		printf "%04d%02d%02dT%02d%02d%02d%03dZ", yearValue, monthValue, dayValue, int(secOfDay / 3600), int((secOfDay % 3600) / 60), secOfDay % 60, millisCount % 1000
-	}'
+	awk -v millisCount="${1:-0}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsIngestEventIdStamp.awk"
 }
 
 ## One pass of the ingest for one slack source, and nothing else: the history read from the pointer's floor, one read of
@@ -122,6 +107,7 @@ AgentsToolsCommsIngestCommsEventIdStamp(){ ## milliseconds since the epoch
 ## could not be read, and then the pointer is where it was.
 AgentsToolsCommsIngestCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>] [--floor <slack ts>]
 	local ingestMember="$1" ingestChannel="$2" ingestAsBot="false" ingestFolder="" ingestFloor=""
+	local ingestDir="" ingestRows ingestHistory=() ingestBody ingestTarget ingestTargets="" ingestStateAt ingestStateFrom pagedPages=()
 	shift 2
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -134,13 +120,10 @@ AgentsToolsCommsIngestCommsIngestSlack(){ ## member, the channel id, [--as-bot] 
 	case "$ingestChannel" in ''|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: the ingest takes one channel id, got: $ingestChannel" >&2 ; return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the ingest needs a workspace" >&2 ; return 1 ; }
 	type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
-	local ingestDir=""
 	AgentsToolsCommsCacheSlackDirInto ingestDir "$ingestMember" "$ingestAsBot" "$ingestChannel" || { echo "⛔ ERROR: the ingest could not resolve the cache folder of $ingestChannel" >&2 ; return 1 ; }
 	## A caller that knows the folder hands it: a bot read resolves a folder of its own, and a source listed from one folder must write back
 	## to that folder, or its events, its pointer and its pass's due test sit in two places.
 	[ -z "$ingestFolder" ] || ingestDir="$ingestFolder"
-	local ingestRows ingestHistory=() ingestBody ingestTarget ingestTargets="" ingestStateAt ingestStateFrom
-	local pagedPages=()
 	if [ -z "$ingestFloor" ] && [ -f "$ingestDir/.ingest.txt" ] ; then
 		IFS= read -r ingestFloor 2> /dev/null < "$ingestDir/.ingest.txt" || ingestFloor=""
 	fi
@@ -225,14 +208,7 @@ AgentsToolsCommsIngestCommsIngestAppend(){ ## the cache folder, the rows
 	## One event a line, one line an event: a thread read repeats its parent, so one message arrives from two reads of one
 	## pass. The rows are made distinct on the identity the kind's own columns give it, and the first copy wins, because the
 	## history read is the authority on a message and the thread read repeats it without the thread's own count.
-	appendDistinct="$( LC_ALL=C awk -F'\t' 'NF {
-			if ($1 == "rx" || $1 == "rx-" || $1 == "att") keyText = $1 "\036" $2 "\036" $3 "\036" $6
-			else if ($1 == "fl") keyText = $1 "\036" $2 "\036" $4
-			else if ($1 == "thr") keyText = $1 "\036" $2
-			else keyText = $1 "\036" $2 "\036" $3
-			if (keyText in seenSet) next
-			seenSet[keyText] = 1 ; print
-		}' "$appendRows" 2> /dev/null )" || return 1
+	appendDistinct="$( LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsIngestDistinctRows.awk" "$appendRows" 2> /dev/null )" || return 1
 	[ -n "$appendDistinct" ] || return 0
 	appendCount="$( printf '%s\n' "$appendDistinct" | awk 'END { print NR ; }' )"
 	## One batch of ids from the thread, and no fallback: a process minting its own ids restarts the sequence at nought every
@@ -248,18 +224,7 @@ AgentsToolsCommsIngestCommsIngestAppend(){ ## the cache folder, the rows
 		[ -n "$appendLast" ] || return 1
 		appendMonth="$( printf '%s' "$appendLast" | LC_ALL=C cut -c1-6 )"
 		mkdir -p "$appendDir/$appendMonth" 2> /dev/null || return 1
-		printf '%s\n' "$appendLine" | LC_ALL=C awk -v eventId="$appendLast" -v dirPath="$appendDir/$appendMonth" -v lineBytes="${agentsCommsCacheLineCap:-2000}" -v headBytes=400 -F'\t' '
-			{
-				## The line and its body: a text over the threshold keeps a short head, and the whole of it
-				## goes beside the line, in a file the last column names after the message own id.
-				if ( length($6) > lineBytes ) {
-					$15 = $3 ".body.txt"
-					printf "%s\n", $6 > (dirPath "/" $15) ; close(dirPath "/" $15)
-					$6 = substr($6, 1, headBytes)
-				}
-				outText = $1 ; for (colAt = 2 ; colAt <= NF ; colAt++) outText = outText "\t" $colAt
-				printf "%s\t%s\n", eventId, outText
-			}' >> "$appendDir/$appendMonth/events.txt" || return 1
+		printf '%s\n' "$appendLine" | LC_ALL=C awk -v eventId="$appendLast" -v dirPath="$appendDir/$appendMonth" -v lineBytes="${agentsCommsCacheLineCap:-2000}" -v headBytes=400 -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsIngestEventLine.awk" >> "$appendDir/$appendMonth/events.txt" || return 1
 	done <<< "$appendDistinct"
 	## The pointer is rewritten whole, through a temp beside it made by mktemp.
 	appendPointerTmp="$( mktemp "$appendDir/.ingest.txt.XXXXXX" 2> /dev/null )" || return 1
@@ -278,16 +243,5 @@ AgentsToolsCommsIngestCommsIngestSlackTs(){ ## the last id seen
 		[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-*) ;;
 		*) printf '%s\n' "$1" ; return 0 ;;
 	esac
-	LC_ALL=C awk -v stampText="${1%%-*}" -v boundSeconds="$tsBound" 'BEGIN {
-		yearValue = substr(stampText, 1, 4) + 0 ; monthValue = substr(stampText, 5, 2) + 0 ; dayValue = substr(stampText, 7, 2) + 0
-		hourValue = substr(stampText, 10, 2) + 0 ; minuteValue = substr(stampText, 12, 2) + 0 ; secondValue = substr(stampText, 14, 2) + 0
-		milliValue = substr(stampText, 16, 3) + 0
-		if (monthValue <= 2) { yearValue-- ; monthValue += 12 ; }
-		eraValue = int(yearValue / 400) ; yearOfEra = yearValue - eraValue * 400
-		dayOfEra = int((153 * (monthValue - 3) + 2) / 5) + dayValue - 1
-		dayCount = eraValue * 146097 + yearOfEra * 365 + int(yearOfEra / 4) - int(yearOfEra / 100) + dayOfEra - 719468
-		floorSecond = dayCount * 86400 + hourValue * 3600 + minuteValue * 60 + secondValue - boundSeconds
-		if (floorSecond < 0) floorSecond = 0
-		printf "%d.%06d\n", floorSecond, milliValue * 1000
-	}'
+	LC_ALL=C awk -v stampText="${1%%-*}" -v boundSeconds="$tsBound" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsIngestSlackTs.awk"
 }

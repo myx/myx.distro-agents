@@ -11,7 +11,7 @@ rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] && [ -f "$rigTools" ] || rigRefuse "the tool is not at the origin this workspace resolves"
-rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this machine has no ssh-keygen"
+PATH=/usr/bin:/bin command -v ssh-keygen > /dev/null || rigRefuse "this machine has no ssh-keygen"
 rigPython="$( command -v python3 )" || rigRefuse "this machine has no python3"
 rigCurl="$( command -v curl )" || rigRefuse "this machine has no curl"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -35,9 +35,6 @@ rigSide(){ ## side, [url] -- a workspace of that name: its tree, the owner’s c
 	printf 'rig\n' > "$rigTmp/$1/ws/.local/agents/members/keeper-x/keeper-x.basic.md"
 }
 rigPath="$rigTmp/bin:${rigPython%/*}:/usr/bin:/bin:/usr/sbin:/sbin" rigIn=""
-rigEnv(){ ## side, mode -- the clean environment of a call of that side, one word a line, for env
-	printf '%s\n' "MDAT_WORKSPACE_MODE=$2" "HOME=$rigTmp/$1/home" "PATH=$rigPath" "MMDAPP=$rigTmp/$1/ws" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDLT_OPTION=--run-from-path $MDLT_ORIGIN" "MDAT_DATA_ROOT=$rigTmp/$1/data" "RIG_TMP=$rigTmp"
-}
 rigAs(){ ## side, mode, words... -- one call as a clean child of that side, on the PATH rigPath: stdout in out, stderr in err
 	local asSide="$1" asMode="$2" ; shift 2
 	( cd "$rigTmp/$asSide/ws" && env -i MDAT_WORKSPACE_MODE="$asMode" HOME="$rigTmp/$asSide/home" PATH="$rigPath" MMDAPP="$rigTmp/$asSide/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -111,13 +108,13 @@ rigAssert "the status, the content type and the body are the provider’s, byte 
 rigAssert "the provider saw the rig’s credential and none of the listener’s token" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" ) $( grep -c "$rigKey" "$rigTmp/curl.argv" "$rigTmp/curl.config" | awk -F: '{ hitCount += $2 ; } END { print hitCount ; }' )" "1 0"
 
 echo "-- 2b. a body of 5 MB --"
-awk 'BEGIN { printf "{\"model\":\"m\",\"pad\":\"" ; for ( padAt = 0 ; padAt < 500000 ; padAt++ ) printf "abcdefghij" ; printf "\"}" ; }' > "$rigTmp/b5"
+awk -v headText='{"model":"m","pad":"' -v pieceText='abcdefghij' -v tailText='"}' -v repeatCount=500000 -f "$rigPackage/sh-test/common/AgentsRigRepeatText.awk" > "$rigTmp/b5"
 rigBigStart=$SECONDS
 "$rigCurl" -sS -o /dev/null -H "x-api-key: $rigKey" -X POST --data-binary "@$rigTmp/b5" "$rigBase/anthropic/v1/messages"
 rigAssert "a body of 5 MB reaches the provider byte for byte, in under 6 seconds" "$( cmp -s "$rigTmp/b5" "$rigTmp/curl.body" && echo same ) $(( SECONDS - rigBigStart < 6 ))" "same 1"
 
 echo "-- 2c. an answer of 7 MB --"
-awk 'BEGIN { for ( eventAt = 0 ; eventAt < 62500 ; eventAt++ ) printf "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"abcdefghijklmnopqrstuvwxyz\"}}\n\n" ; }' > "$rigTmp/curl.big"
+awk -v headText= -v tailText= -v pieceText='event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"text":"abcdefghijklmnopqrstuvwxyz"}}\n\n' -v repeatCount=62500 -f "$rigPackage/sh-test/common/AgentsRigRepeatText.awk" > "$rigTmp/curl.big"
 rigBigStart=$SECONDS
 "$rigCurl" -sS -N -o "$rigTmp/b2c" -H "x-api-key: $rigKey" -X POST --data-binary '{"model":"m","stream":true}' "$rigBase/anthropic/v1/messages"
 rigBigSeconds=$(( SECONDS - rigBigStart ))

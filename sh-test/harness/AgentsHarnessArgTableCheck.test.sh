@@ -22,12 +22,7 @@ for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessArgTable.awk" "$rigH
 done
 
 ## Each function from its own `Name(){` line to the first line that is a lone `}`.
-rigLift="$( awk '
-	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue|AgentsHarnessArgExact)\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 4 ) exit 1 ; }
-' <( rigHarnessCat ) )" || rigRefuse "the four argument-table functions were not all found in $rigHarness"
+rigLift="$( awk -v fnName="AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue|AgentsHarnessArgExact" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" <( rigHarnessCat ) )" || rigRefuse "the four argument-table functions were not all found in $rigHarness"
 harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound="" harnessArgExact=""
 eval "$rigLift"
 
@@ -140,12 +135,7 @@ rigAssert "and is held as harnessArgV_description, absent without one" "${harnes
 ## The per-line mode, as the MCP client's AgentsHarnessMcpReply reads a server's stdout:
 ## the last whole line whose `id` is the awaited one, exactly as the one-awk-per-line loop
 ## it replaced found it.
-rigReplyLift="$( awk '
-	/^AgentsHarnessMcpReply\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 1 ) exit 1 ; }
-' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
+rigReplyLift="$( awk -v fnName=AgentsHarnessMcpReply -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
 . "$rigHere/harness/AgentsHarnessMcpConfig.decl.include"
 eval "$rigReplyLift"
 rigReplyRef(){ ## request id -- the loop as it was

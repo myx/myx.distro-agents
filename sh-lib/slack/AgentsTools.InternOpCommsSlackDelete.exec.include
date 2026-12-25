@@ -94,10 +94,7 @@ case "$1" in
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
-				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
 				AgentsToolsCommsResolveTargetField slackChannel "$resolvedLine" CHANNEL
-				local targetUserId=""
-				AgentsToolsCommsResolveTargetField targetUserId "$resolvedLine" USER_ID
 				AgentsToolsCommsResolveTargetField threadTs "$resolvedLine" THREAD_TS
 				if [ -z "$threadTs" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"

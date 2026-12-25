@@ -56,7 +56,6 @@ rigList="$( rigLine "$rigTmp/wire" 2 )"
 rigAssert "AgentDispatcherTools is listed, once" "$( printf '%s' "$rigList" | LC_ALL=C grep -o '"name":"AgentDispatcherTools"' | wc -l | LC_ALL=C tr -d ' ' )" "1"
 
 echo "-- 2. the root-harness session is held to its profile --"
-rigHint='root-harness'
 for rigCase in "4:execute" "5:Read" "6:DistroAgentsSlack" ; do
 	rigAnswer="$( rigLine "$rigTmp/wire" "${rigCase%%:*}" )"
 	rigAssert "${rigCase#*:} is refused, naming the profile, the owner and how to ask" \
@@ -110,7 +109,7 @@ rigAssert "the console and the coordinator (a standing row) may; a member with n
 rigAssert "the Agent tool is kept as a stub that makes the same spawn and says where it went" "$( grep -c -F 'MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run' "$rigHere/harness/AgentsHarnessRun.decl.include" )" "1"
 rigAssert "the coordinator's standing row is declared in the package" "$( grep -c -F 'allow-tool:magic-coordinator:AgentDispatcherTools' "$rigHere/../project.inf" )" "1"
 rigDeclared="$( LC_ALL=C grep -o -e 'magic-team:permissions:workspace:\*:deny-[a-z]*:magic-coordinator:[A-Za-z*]*' "$rigHere/../project.inf" | sed 's/.*workspace:\*://' | LC_ALL=C tr '\n' ' ' )"
-rigAssert "the coordinator's deny rows are declared in the package: no shell, no disk but its sandbox" "$rigDeclared" "deny-read:magic-coordinator:** deny-write:magic-coordinator:** deny-tool:magic-coordinator:Bash deny-tool:magic-coordinator:execute deny-tool:magic-coordinator:WorkspaceContextExecute "
+rigAssert "the coordinator's deny rows are declared in the package: no shell tool, no write but its sandbox" "$rigDeclared" "deny-write:magic-coordinator:** deny-tool:magic-coordinator:Bash deny-tool:magic-coordinator:execute "
 
 echo "-- 6. a session RootSession did not mint is held to none of this --"
 mkdir -p "$rigTmp/plain/.local"
@@ -127,17 +126,18 @@ rigRoutineFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-coo
 rigRows="$( sed -n 's/^access-control: //p' "$rigRoutineFile" | head -1 )"
 rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsHarnessTools.json" | sed 's/.*"name":"//; s/"//' ) execute"
 rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.Help.decl.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
-rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
+## WebFetch is a floor tool of the members and is denied to a root-harness session by its own row, so it is outside this profile's floor.
+rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C grep -v -x -e WebFetch | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""
-for rigTool7 in $rigServed $rigSecondary ; do
-	case " $rigFloor RootSession AgentDispatcherTools CheckList BatchTools " in *" $rigTool7 "*) continue ;; esac
-	case ", $rigRows," in *", participants:deny-tool:$rigTool7,"*) ;; *) rigEscaped="$rigEscaped $rigTool7" ;; esac
+for rigServedTool in $rigServed $rigSecondary ; do
+	case " $rigFloor RootSession AgentDispatcherTools CheckList BatchTools " in *" $rigServedTool "*) continue ;; esac
+	case ", $rigRows," in *", participants:deny-tool:$rigServedTool,"*) ;; *) rigEscaped="$rigEscaped $rigServedTool" ;; esac
 done
 rigAssert "every served tool outside the floor, RootSession, AgentDispatcherTools, CheckList and BatchTools is denied by a row" "[${rigEscaped# }]" "[]"
 rigAllowedDenied=""
-for rigTool7 in $rigFloor RootSession AgentDispatcherTools CheckList BatchTools ; do
+for rigServedTool in $rigFloor RootSession AgentDispatcherTools CheckList BatchTools ; do
 	case ", $rigRows," in
-		*":deny-tool:$rigTool7,"*) rigAllowedDenied="$rigAllowedDenied $rigTool7" ;;
+		*":deny-tool:$rigServedTool,"*) rigAllowedDenied="$rigAllowedDenied $rigServedTool" ;;
 	esac
 done
 rigAssert "and no row denies a tool the profile allows" "[${rigAllowedDenied# }]" "[]"

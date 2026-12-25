@@ -65,14 +65,7 @@ rigAssert(){ ## label, got, want
 
 ## An `image-install:context-variable:<name>:define:<value>` row's value.
 rigPin(){ ## file, variable name
-	awk -v rigWant="$2" '
-		index($0, "context-variable:" rigWant ":define:") {
-			rigLine = $0
-			sub(/^.*:define:/, "", rigLine)
-			sub(/[[:space:]\\]+$/, "", rigLine)
-			print rigLine
-			exit
-		}' "$1"
+	awk -v pinName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsMgpuContextPin.awk" "$1"
 }
 ## How many lines of a file carry a string.
 rigHaving(){ ## file, fixed string
@@ -95,10 +88,7 @@ rigManifestBytes(){ ## file
 }
 ## The globs of the step's own `case "${SERVED_NAME}" in` window gate.
 rigArmList(){ ## file
-	awk '
-		/^[[:space:]]*case "\$\{SERVED_NAME\}" in/ { rigArm = 1 ; next ; }
-		rigArm && /\)/ { rigLine = $0 ; sub(/^[[:space:]]*/, "", rigLine) ; sub(/\).*/, "", rigLine) ; print rigLine ; exit ; }
-	' "$1"
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsMgpuArmGlobs.awk" "$1"
 }
 ## Whether one of a `|`-separated list of globs matches a name.
 rigArmMatches(){ ## glob list, name
@@ -163,12 +153,7 @@ rigHintValue(){ ## file, assignment start
 }
 ## The order of two lines inside the step's vllm arm: `before` or `after`, or `missing`.
 rigArmOrder(){ ## file, string that comes first, string that comes second
-	awk -v rigFirst="$2" -v rigSecond="$3" '
-		/^vllm\)/ { rigArm = 1 ; }
-		rigArm && index($0, rigFirst) { rigA = NR ; }
-		rigArm && index($0, rigSecond) && !rigB { rigB = NR ; }
-		END { print (rigA && rigB) ? (rigA < rigB ? "before" : "after") : "missing" ; }
-	' "$1"
+	awk -v firstText="$2" -v secondText="$3" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsMgpuArmOrder.awk" "$1"
 }
 
 echo "-- 4. the engine install line --"

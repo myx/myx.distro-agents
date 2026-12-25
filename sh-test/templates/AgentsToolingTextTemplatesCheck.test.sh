@@ -208,7 +208,7 @@ rigOp(){ ## operation and its arguments
 ## The body of the scenario's n-th post: the text it carries, as sent, after its author line.
 rigBodyOf(){ ## post number
 	[ -f "$rigScenarioDir/post.$1" ] || { printf 'no-such-post' ; return 0 ; }
-	LC_ALL=C awk '{ textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; } restText = substr( $0, textAt + 8 ) ; endAt = 0 ; markList[1] = "\",\"thread_ts\":" ; markList[2] = "\",\"ts\":" ; markList[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( restText, markList[markNo] ) ; if ( markAt > 0 && ( endAt == 0 || markAt < endAt ) ) { endAt = markAt ; } ; } if ( endAt > 0 ) { restText = substr( restText, 1, endAt - 1 ) ; } headEnd = index( restText, "\\n" ) ; print ( headEnd ? substr( restText, headEnd + 2 ) : restText ) ; exit ; }' "$rigScenarioDir/post.$1"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/templates/AgentsToolingTextTemplatesBodyOf.awk" "$rigScenarioDir/post.$1"
 }
 rigPosts(){
 	cat "$rigScenarioDir/posts" 2>/dev/null || printf 0

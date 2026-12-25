@@ -74,7 +74,6 @@ rigStreams(){ ## the two rounds: a Glob call, then the answer
 rigRun(){ ## harness arguments before the task; RIG_AFTER_ROUND_1 as the scenario sets it
 	RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" MDAT_SESSION_ID=rig-cowork \
 		"$rigHarness" --session-id rig-run --access-root "$rigScenarioDir" "$@" RIG-TASK-MARKER > "$rigScenarioDir/out" 2> "$rigScenarioDir/err"
-	rigRunStatus=$?
 	[ "$( cat "$rigScenarioDir/round" )" != 0 ] || rigRefuse "the harness issued no request at all -- its stderr: $( head -5 "$rigScenarioDir/err" )"
 }
 rigHolds(){ ## file, text

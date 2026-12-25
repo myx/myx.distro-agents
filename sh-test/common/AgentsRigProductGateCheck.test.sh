@@ -20,7 +20,7 @@ rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigItems="$rigPackage/sh-scripts/DistroAgentsItems.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] && [ -f "$rigTools" ] && [ -f "$rigItems" ] || rigRefuse "the tool is not at the origin this workspace resolves"
-rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this machine has no ssh-keygen"
+PATH=/usr/bin:/bin command -v ssh-keygen > /dev/null || rigRefuse "this machine has no ssh-keygen"
 rigCommon="$( command -v myx.common )" || rigRefuse "myx.common is not on the path of this check"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigProductGateCheck )" || exit 1

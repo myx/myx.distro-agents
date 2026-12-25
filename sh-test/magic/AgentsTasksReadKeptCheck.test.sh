@@ -41,6 +41,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
 . "$RIG_INCLUDE" || exit 1
+AgentsToolsCoordinatorReads(){ return 0 ; }
 AgentsToolsBoardCounts(){ printf 'count\n' >> "$RIG_CALLS" ; printf 'running: 1\n' ; }
 AgentsToolsBoardActiveItems(){ printf 'active\n' >> "$RIG_CALLS" ; printf 'running/rig-item.md\n' ; }
 PRELUDE

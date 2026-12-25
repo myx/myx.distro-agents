@@ -182,6 +182,12 @@ rigAgentEnv=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigAssert "the human-owner's own accept is taken"     "$( cat "$rigTmp/a8.rc" ):$( rigWhere dispatch-rig-owner.md )" "0:processed"
 rigAssert "with neither read recorded"              "$( rigReads dispatch-rig-owner.md conventions | wc -l | tr -d ' ' ):$( rigReads dispatch-rig-owner.md code | wc -l | tr -d ' ' )" "0:0"
 
+echo "-- 9. a late read on an item already discharged is refused, naming the state --"
+rigOp "$rigTmp/r9" --record-review-read --team-member magic-coordinator dispatch-rig-both.md --read code
+rigAssert "a read on a processed item is refused"   "$( cat "$rigTmp/r9.rc" )" 1
+rigAssert "and the refusal names processed"        "$( grep -c 'is in processed' "$rigTmp/r9" )" 1
+rigAssert "and says which state it applies to"      "$( grep -c 'applies to an item in: review' "$rigTmp/r9" )" 1
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW READS GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

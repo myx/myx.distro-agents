@@ -151,8 +151,8 @@ rigAssert "the same name is kept for that" "$( rigKept "$rigBoundary" SolidBound
 
 echo "-- 6. the scan's classes: trivial at P4, every other class at its priority --"
 rigClassOf(){ ## class -- the priority the scan gives it, from its own table
-	LC_ALL=C grep -o 'p\["[a-z-]*"\] = "P[0-9]"' "$rigScan" |
-		sed -e 's/^p\["//' -e 's/"\] = "/ /' -e 's/"$//' |
+	LC_ALL=C grep -o 'slotItem\["[a-z-]*"\] = "P[0-9]"' "$rigScan" |
+		sed -e 's/^slotItem\["//' -e 's/"\] = "/ /' -e 's/"$//' |
 		awk -v wantName="$1" '$1 == wantName { print $2 ; exit ; }'
 }
 rigAssert "trivial is a class of the scan" "$( rigClassOf trivial )" "P4"

@@ -121,10 +121,9 @@ function mentionsRun(lineText,   restText, arrowAt, toPart, endPos) {
 
 ## Whether a reaction is ours: every user it holds is one of our own accounts (-v oursReactIds, and the run's -v callerId). The
 ## author decides, never the emoji. Users are comma-joined, and a space is accepted too. With no list known, nothing is ours.
-function reactionIsOurs(annText,   restText, userText, userCount, userWord, wordAt) {
+function reactionIsOurs(annText,   userText, userCount, userWord, wordAt) {
 	if ( oursReactIds == "" && callerId == "" ) { return 0 ; }
-	restText = annText
-	userText = restText
+	userText = annText
 	sub(/^.*\(/, "", userText)
 	sub(/\)\]$/, "", userText)
 	userCount = split(userText, userWord, /[, ]+/)

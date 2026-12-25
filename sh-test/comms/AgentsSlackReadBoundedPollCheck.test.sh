@@ -16,12 +16,7 @@ rigRefuse(){
 }
 [ -f "$rigInclude" ] || rigRefuse "the Slack comms include is not in the package: $rigInclude"
 ## The function from its own `Name(){` line to the first line that is a lone `}`.
-rigLift="$( awk '
-	/^AgentsToolsCommsSlackReadBounded\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 1 ) exit 1 ; }
-' "$rigInclude" )" || rigRefuse "AgentsToolsCommsSlackReadBounded was not found in $rigInclude"
+rigLift="$( awk -v fnName=AgentsToolsCommsSlackReadBounded -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigInclude" )" || rigRefuse "AgentsToolsCommsSlackReadBounded was not found in $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackReadBoundedPollCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT

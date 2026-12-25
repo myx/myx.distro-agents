@@ -19,11 +19,11 @@ AgentsToolsSpawnSandboxSweep(){ ## where
 	local sweepRoot="" sweepDir sweepHold
 	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 	AgentsToolsSessionStorePathsSpawnedStoreDirInto sweepRoot "$MMDAPP" || return 0
-	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
 	[ -d "$sweepRoot" ] || return 0
-	type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
 	## A process list that cannot be read says nothing of any run: nothing is touched then.
 	ps -A -ww -o args= > /dev/null 2>&1 || return 0
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
 	for sweepDir in "$sweepRoot"/*/ ; do
 		sweepDir="${sweepDir%/}"
 		[ -d "$sweepDir/input" ] || continue
@@ -65,38 +65,21 @@ AgentsToolsSpawnSandboxSweepFoldersOfItem(){ ## item path
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	AgentsToolsSpawnedAllRecordsInto itemRecords "$MMDAPP"
 	[ ${#itemRecords[@]} -gt 0 ] || return 0
-	awk -v wantStem="$itemStem" -v wantSpawn="$itemSpawn" '
-		FNR == 1 {
-			fmCount = 0 ;
-			folderName = FILENAME ; sub( /\/[^\/]*$/, "", folderName ) ; sub( /^.*\//, "", folderName ) ;
-			recordName = FILENAME ; sub( /^.*\//, "", recordName ) ;
-			if ( wantSpawn != "" && wantSpawn != "-" && recordName == wantSpawn ".spawn.md" ) { print folderName ; }
-		}
-		$0 == "---" { fmCount++ ; next ; }
-		fmCount == 1 && ( index( $0, "spawns: " ) == 1 || index( $0, "spawned-by: " ) == 1 ) {
-			linkText = $0 ; sub( /^[^:]*: /, "", linkText ) ;
-			partCount = split( linkText, linkParts, / *, */ ) ;
-			for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) {
-				linkStem = linkParts[partIndex] ; sub( /\.md$/, "", linkStem ) ;
-				if ( linkStem == wantStem ) { print folderName ; break ; }
-			}
-		}
-	' ${itemRecords[@]+"${itemRecords[@]}"} 2> /dev/null | LC_ALL=C sort -u || :
+	awk -v wantStem="$itemStem" -v wantSpawn="$itemSpawn" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxFoldersOfItem.awk" ${itemRecords[@]+"${itemRecords[@]}"} 2> /dev/null | LC_ALL=C sort -u || :
 }
 
 ## Whether a sandbox folder may be removed for one item that is going: `open` (a record still started or without a status),
 ## `shared` (another board item still links to it, or the folder is not a plain directory under the spawned root),
 ## `held` (its root carries the marker a promise of undo writes, so no cleaner may remove it), else `removable`.
 AgentsToolsSpawnSandboxSweepFolderState(){ ## folder name, item stem going away
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local folderName="$1" skipStem="$2" spawnFolder=""
 	local recordPath recordStatus recordSpawn linkField linkText linkStem boardPath boardFiles=() spawnIds="" sharedHold
-	type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
 	case "$folderName" in ''|.|..|*/*) echo shared ; return 0 ;; esac
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSpawnRecordInto recordPath "$MMDAPP" "$folderName" "$folderName" || { echo shared ; return 0 ; }
 	spawnFolder="${recordPath%/*}"
 	[ -d "$spawnFolder" ] && [ ! -L "$spawnFolder" ] || { echo shared ; return 0 ; }
+	type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
 	## A marker naming no open record keeps the folder as a marker naming one does: the
 	## cleaner cannot tell a promise it cannot see from no promise, so it deletes nothing.
 	sharedHold="$( AgentsToolsUndoHold "$spawnFolder/undo.hold" )"
@@ -105,6 +88,7 @@ AgentsToolsSpawnSandboxSweepFolderState(){ ## folder name, item stem going away
 		missing) echo "# $MDSC_CMD: kept sandbox $folderName, whose undo.hold names no open record: $( AgentsToolsUndoHoldUnresolved "$spawnFolder/undo.hold" | LC_ALL=C tr '\n' ' ' )" >&2 ; echo held ; return 0 ;;
 		*) echo held ; return 0 ;;
 	esac
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	for recordPath in "$spawnFolder"/*.spawn.md ; do
 		[ -f "$recordPath" ] || continue
 		recordStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
@@ -119,22 +103,13 @@ AgentsToolsSpawnSandboxSweepFolderState(){ ## folder name, item stem going away
 			for linkStem in ${linkText//,/ } ; do
 				linkStem="${linkStem%.md}"
 				[ "$linkStem" != "$skipStem" ] || continue
-				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 				AgentsToolsBoardStatesItemInto boardPath "$linkStem" && { echo shared ; return 0 ; }
 			done
 		done
 	done
-	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	AgentsToolsBoardStatesItemsInto boardFiles
 	[ ${#boardFiles[@]} -gt 0 ] || { echo removable ; return 0 ; }
-	if LC_ALL=C awk -v wantIds="$spawnIds" -v skipStem="$skipStem" '
-		BEGIN { idCount = split( wantIds, idParts, " " ) ; for ( idIndex = 1 ; idIndex <= idCount ; idIndex++ ) { idSet[idParts[idIndex]] = 1 ; } ; }
-		FNR == 1 { fmCount = 0 ; fileBase = FILENAME ; sub( /^.*\//, "", fileBase ) ; skipFile = ( fileBase == skipStem ".md" ) ; }
-		skipFile { next ; }
-		$0 == "---" { fmCount++ ; next ; }
-		fmCount == 1 && index( $0, "spawn-id: " ) == 1 && ( substr( $0, 11 ) in idSet ) { foundFlag = 1 ; exit ; }
-		END { exit ( foundFlag ? 0 : 1 ) ; }
-	' ${boardFiles[@]+"${boardFiles[@]}"} 2> /dev/null ; then
+	if LC_ALL=C awk -v wantIds="$spawnIds" -v skipStem="$skipStem" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxItemLinked.awk" ${boardFiles[@]+"${boardFiles[@]}"} 2> /dev/null ; then
 		echo shared ; return 0
 	fi
 	echo removable
@@ -192,7 +167,6 @@ AgentsToolsSpawnSandboxSweepWorkActive(){ ## sandbox folder
 	for workStem in ${workLinks//,/ } ; do
 		workStem="${workStem%.md}"
 		case "$workStem" in ''|-*) continue ;; esac
-		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 		AgentsToolsBoardStatesItemInto workItem "$workStem" || continue
 		workState="${workItem%/*}"
 		workState="${workState##*/}"

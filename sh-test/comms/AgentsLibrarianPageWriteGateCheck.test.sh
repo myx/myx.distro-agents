@@ -96,12 +96,7 @@ AgentsToolsCallerRefusalId(){ printf ' REFUSAL-ID: %s' 'rig-no-recorder' ; }
 export -f AgentsToolsCallerRefusalId
 exec bash "$RIG_REAL_TOOL" "$@"
 RIGSTANDIN
-cat > "$rigBin/rig-trello" <<'RIGSTANDIN'
-#!/usr/bin/env bash
-AgentsToolsCallerRefusalId(){ printf ' REFUSAL-ID: %s' 'rig-no-recorder' ; }
-export -f AgentsToolsCallerRefusalId
-exec bash "$RIG_REAL_TOOL" "$@"
-RIGSTANDIN
+cp "$rigBin/rig-atlassian" "$rigBin/rig-trello" || rigRefuse "the Trello tool stand-in could not be copied"
 chmod +x "$rigBin/rig-atlassian" "$rigBin/rig-trello" || rigRefuse "a tool stand-in could not be made executable"
 
 rigPageId="7000000001" rigParentId="7000000002" rigCardId="RIGCARD0001"

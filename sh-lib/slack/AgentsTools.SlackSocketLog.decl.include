@@ -35,7 +35,6 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		AgentsToolsEmitRequestDetailHeader "$memberName" "<none>"
 
 		## The scope holding the app-level token IS the app, one to one, so it is
@@ -115,7 +114,6 @@ case "$1" in
 			return 0
 		fi
 
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 		SOCKET_MODE_APP_TOKEN="$socketToken" \
 			SOCKET_MODE_TOOL_PATH="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 			SOCKET_MODE_LOG_DIR="$MMDAPP/.local/agents" \

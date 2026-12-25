@@ -28,12 +28,7 @@ rigTmp="$( rigTempDir AgentsHarnessHooksDiffCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The argument-table functions the refusal reads through, lifted out of the harness.
-rigLift="$( awk '
-	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
-	inFn { print ; }
-	inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-	END { if ( seenCount != 3 ) exit 1 ; }
-' <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
+rigLift="$( awk -v fnName="AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFunctionLift.awk" <( rigHarnessCat ) )" || rigRefuse "the argument-table functions were not all found in $rigHarness"
 
 ## A workspace whose one hook records its stdin and answers with the canned document.
 ## The directory name carries a quote, a backslash and a space, so cwd needs escaping.

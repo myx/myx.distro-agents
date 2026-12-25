@@ -90,7 +90,7 @@ DistroAgentsSessionMoved(){
 }
 
 DistroAgentsSession(){
-	local MDSC_CMD='DistroAgentsSession'
+	local MDSC_CMD='DistroAgentsSession' commonRc=0 checkpointOp=""
 	## The family's context, here and in this file's arm, for a console that calls this function.
 	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
@@ -115,7 +115,6 @@ DistroAgentsSession(){
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
-			local commonRc=0
 			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
 			AgentsToolsCommonOptionsCommonRun DistroAgentsSession DistroAgentsSession.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
@@ -195,9 +194,6 @@ DistroAgentsSession(){
 			return $?
 		;;
 
-		## The participants the session's record names that have no run in it yet: the executor's own front,
-		## AgentExecutorTools.fn.sh. DistroAgentsSessionMoved keeps the name as its stub.
-
 		## THE ROUTINE STACK'S MOVES: one of --push <routine>, --replace <routine>, --rewind,
 		## --return or --return-to <frame>, with --reason <text> and --by <chair|routine|tool>. A move
 		## changes the frames of this session's record and appends one line of its own; its result
@@ -233,7 +229,7 @@ DistroAgentsSession(){
 		## write a request that the harness of the run reads at the end of the round; in the run of a native client, or where the routine does
 		## not allow them, they take no checkpoint and say so.
 		--executor-checkpoint-push|--executor-checkpoint-rewind|--executor-checkpoint-exit)
-			local checkpointOp="${1#--executor-checkpoint-}"
+			checkpointOp="${1#--executor-checkpoint-}"
 			shift
 			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionCheckpoint "$checkpointOp" "$@"
@@ -281,9 +277,6 @@ DistroAgentsSession(){
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpAddSessionProducts.exec.include"
 			return $?
 		;;
-
-		## The session's title and chapter (T4): the executor's own front, AgentExecutorTools.fn.sh.
-		## DistroAgentsSessionMoved keeps both names as its stubs.
 
 		## The standing directives in force, and an order of the human-owner entered or taken out, magic-coordinator's
 		## (AgentsTools.CoordinatorSurface.decl.include). AgentDispatcherTools.fn.sh keeps the three names as stubs of these.

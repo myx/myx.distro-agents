@@ -96,7 +96,8 @@ rigSettle(){
 	return 0
 }
 rigSpawnLeftEnd(){
-	local rigLeftPids="$( rigSpawnRunning )"
+	local rigLeftPids
+	rigLeftPids="$( rigSpawnRunning )" || rigLeftPids=""
 	[ -z "$rigLeftPids" ] || rigProcSignalWithChildren KILL $rigLeftPids
 	return 0
 }

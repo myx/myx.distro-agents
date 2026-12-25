@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpPendingReplyClose.exec.include -- the operation `--intern-op-pending-reply-close`, sourced by AgentsTools.InternOpPendingReply.exec.include with the operation's arguments.
 		shift
@@ -258,6 +257,7 @@
 		## an answer either: only an addressee's reaction answers.
 		if [ "$pendingStatus" = "reply-received" ] && [ -z "$pendingAmend" ] && [ "$pendingQuiet" != "1" ] ; then
 			local reactOwner="" reactChannel="" reactQuestion="" reactThread="" reactTo="" reactKind="" reactIdentity="" reactKey reactValue
+			type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 			while IFS=$'\t' read -r reactKey reactValue ; do
 				case "$reactKey" in
 					owner) reactOwner="$reactValue" ;;
@@ -268,13 +268,7 @@
 					ask-identity) reactIdentity="$reactValue" ;;
 					communication-channel-id) reactTo="${reactValue#slack:}" ;;
 				esac
-			done < <( LC_ALL=C awk '
-				$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } next ; }
-				dashCount == 1 {
-					colonAt = index($0, ": ") ;
-					if ( colonAt > 1 ) { printf "%s\t%s\n", substr($0, 1, colonAt - 1), substr($0, colonAt + 2) ; }
-				}
-			' "$pendingFile" )
+			done < <( AgentsToolsPendingReplyCollect "$pendingFile" )
 			if [ -n "$reactOwner" ] && [ -n "$reactChannel" ] ; then
 				[ -z "$pendingAnswerTs" ] || AgentsToolsPendingReplyReact "$reactOwner" "$reactChannel:$pendingAnswerTs" eyes "$pendingId" "$reactIdentity"
 				## Never a mark on the root of a proposal: a check mark there is the human-owner's own

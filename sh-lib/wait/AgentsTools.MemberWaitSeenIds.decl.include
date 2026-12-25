@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitSeenIds.decl.include -- the ids of the messages a person wrote that a wait returned. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
+AgentsToolsMemberWaitSeenIds(){ ## member, source, the rendering file, the member's own Slack id
+	local seenChannel="" seenRecord
+	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers, and answers before any channel is worked out.
+	case "$2" in chat:*) sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
+	case "${2/#slack:client:/slack:}" in
+		slack:[CDG][[:upper:][:digit:]]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
+		slack:*) type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+			seenChannel=$'\n'"$( AgentsToolsCommsResolveTargetAddress "${2#slack:}" "$1" 2> /dev/null )" || :
+			case "$seenChannel" in *$'\n'CHANNEL=*) seenChannel="${seenChannel#*$'\n'CHANNEL=}" ; seenChannel="${seenChannel%%$'\n'*}" ;; *) seenChannel="" ;; esac
+		;;
+		ask:*)
+			type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+			AgentsToolsMemberWaitCore seenRecord "${2#ask:}"
+			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
+		;;
+		esac
+	SEEN_CHANNEL="$seenChannel" LC_ALL=C awk -v ownUser="$4" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSeenIds.awk" "$3"
+}

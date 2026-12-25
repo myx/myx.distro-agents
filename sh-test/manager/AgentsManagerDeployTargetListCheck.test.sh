@@ -34,7 +34,6 @@ rigRun(){ ## words... -- the deploy console's call from the rig workspace; rc in
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$runPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash "$rigDeployTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
-rigTab="$( printf '\t' )"
 
 echo "-- the target the workspace declares, one line a target --"
 rigRun --manager-deploy-target-list

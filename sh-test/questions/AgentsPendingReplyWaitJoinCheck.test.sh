@@ -48,19 +48,19 @@ rigLines(){ ## session, source -- how many times the source stands in the `sourc
 }
 
 echo "-- 1. a question opened for a session joins its stored wait at once --"
-rigIdA1="$( rigOpen rig-sess-a )"
-rigAssert "control: the operation printed an id, and wrote its record" "$( [ -n "$rigIdA1" ] && [ -f "$rigWs/.local/agents/pending/$rigIdA1.md" ] && echo yes || echo no )" yes
-rigAssert "the session's stored wait holds ask:<id>, once" "$( rigLines rig-sess-a "ask:$rigIdA1" )" 1
+rigIdFirst="$( rigOpen rig-sess-a )"
+rigAssert "control: the operation printed an id, and wrote its record" "$( [ -n "$rigIdFirst" ] && [ -f "$rigWs/.local/agents/pending/$rigIdFirst.md" ] && echo yes || echo no )" yes
+rigAssert "the session's stored wait holds ask:<id>, once" "$( rigLines rig-sess-a "ask:$rigIdFirst" )" 1
 
 echo "-- 2. a second question adds its own and keeps the first --"
-rigIdA2="$( rigOpen rig-sess-a )"
-rigAssert "control: a second, other id" "$( [ -n "$rigIdA2" ] && [ "$rigIdA2" != "$rigIdA1" ] && echo yes || echo no )" yes
-rigAssert "both asks stand in the wait, once each" "$( rigLines rig-sess-a "ask:$rigIdA1" ):$( rigLines rig-sess-a "ask:$rigIdA2" )" "1:1"
+rigIdSecond="$( rigOpen rig-sess-a )"
+rigAssert "control: a second, other id" "$( [ -n "$rigIdSecond" ] && [ "$rigIdSecond" != "$rigIdFirst" ] && echo yes || echo no )" yes
+rigAssert "both asks stand in the wait, once each" "$( rigLines rig-sess-a "ask:$rigIdFirst" ):$( rigLines rig-sess-a "ask:$rigIdSecond" )" "1:1"
 
 echo "-- 3. another session's question joins that session's wait only --"
-rigIdB1="$( rigOpen rig-sess-b )"
-rigAssert "control: the question was opened" "$( [ -n "$rigIdB1" ] && echo yes || echo no )" yes
-rigAssert "session b holds its own ask, and session a holds none of b's" "$( rigLines rig-sess-b "ask:$rigIdB1" ):$( rigLines rig-sess-a "ask:$rigIdB1" )" "1:0"
+rigIdOther="$( rigOpen rig-sess-b )"
+rigAssert "control: the question was opened" "$( [ -n "$rigIdOther" ] && echo yes || echo no )" yes
+rigAssert "session b holds its own ask, and session a holds none of b's" "$( rigLines rig-sess-b "ask:$rigIdOther" ):$( rigLines rig-sess-a "ask:$rigIdOther" )" "1:0"
 
 echo "-- 4. no session, no stored wait --"
 rigBefore="$( find "$rigWs/.local/agents/sessions" -name state | LC_ALL=C sort | tr '\n' ' ' )"

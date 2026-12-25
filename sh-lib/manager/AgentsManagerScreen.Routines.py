@@ -116,7 +116,6 @@ def routineHistoryLines(state, row):
     ], state.viewWidth)
 
 
-## The routine's own text, as the `text` action reads it (`--manager-routine-text`): the file whole, broken to the pane. While it is being read, one line says so.
 ROUTINE_VERDICT_MARK = "# --- verdicts of the routine ---"
 
 
@@ -128,6 +127,7 @@ def routineTextOnly(text):
     return text if at < 0 else text[:at].rstrip("\n")
 
 
+## The routine's own text, as the `text` action reads it (`--manager-routine-text`): the file whole, broken to the pane. While it is being read, one line says so.
 def routineTextLines(state, row):
     text = routineTextOnly(state.view.get("text"))
     if text is None:

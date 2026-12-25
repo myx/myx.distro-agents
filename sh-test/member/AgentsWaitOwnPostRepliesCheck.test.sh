@@ -351,7 +351,7 @@ rigAssert "the Wait says the source could not run"              "$( rigHolds 'pr
 echo "-- 4. limit 2: ten siblings --"
 ## The siblings after the root post: the first of an addressee, the others of a bystander, then one of an addressee.
 rigSiblings(){ ## how many siblings, the text of the first one's addressee message, the text of the one after the last
-	local sibIndex=1 sibOut="" sibText
+	local sibIndex=1 sibOut=""
 	while [ "$sibIndex" -le "$1" ] ; do
 		if [ "$sibIndex" = 1 ] ; then
 			sibOut="$sibOut${sibOut:+,}$( rigMsg "$( rigAt $(( 300 - sibIndex )) 100 )" URIGADDR1 "$2" )"

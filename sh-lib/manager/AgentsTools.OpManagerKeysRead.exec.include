@@ -5,7 +5,7 @@
 ## One key by its name: its row, the line as one pastes it, and for the key for git the
 ## repositories the rig keeps a list of. Its form is the help entry's.
 		type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
-		local readOp="$1" readKey readLabel readGroup readFor readFile readFound="" readHost readProject readUrl keysLine keysType keysText
+		local readOp="$1" readKey readLabel readGroup readFor readFile readFound="" readHost readProject readUrl
 		shift
 		if [ $# -ne 1 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $readOp: syntax is $readOp <key>, got $# argument(s) -- nothing is shown" >&2

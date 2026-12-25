@@ -13,12 +13,11 @@ rigInc="$rigPackage/sh-lib/questions/AgentsTools.Authority.decl.include"
 . "$rigInc"
 rigFails=0 rigPasses=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi ; }
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsEscalationWaitTrapCheck.XXXXXX" )" || exit 1 ; trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
-field(){ ## file, field
-	LC_ALL=C awk -v keyName="$2" '
-		$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } next ; }
-		dashCount == 1 && index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }
-	' "$1" 2>/dev/null
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsEscalationWaitTrapCheck )" || exit 1
+trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+rigField(){ ## file, field
+	LC_ALL=C awk -v wantField="$2" -f "$rigPackage/sh-test/check-fixtures/AgentsFrontmatterValue.awk" "$1" 2>/dev/null
 }
 
 echo "-- the withdraw post: WITHDREW where the record names a channel and a thread --"
@@ -39,27 +38,25 @@ rigStoreRecord(){ ## id
 ## One signal against a fresh wait: the waiter runs in a subshell that sources the include, the
 ## signal arrives after a short sleep, and the loop then finds it and withdraws within a second.
 rigWaitSignal(){ ## id, signal
+	local waitPid
 	rigStoreRecord "$1"
 	( export MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_AUTHORITY_WAIT_READ_SECONDS=9999 MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS=9999 \
 		; . "$rigInc" ; AgentsToolsAuthorityRequestWait "$1" "" ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" &
-	local waitPid=$!
+	waitPid=$!
 	sleep 1
 	kill -"$2" "$waitPid" 2>/dev/null || :
 	wait "$waitPid" 2>/dev/null
-	local waitRc=$?
-	printf '%s' "$waitRc"
+	printf '%s' "$?"
 }
 
 echo "-- a wait interrupted by TERM discards its request --"
-rigRcTerm="$( rigWaitSignal trap-term TERM )"
-rigAssert "TERM ends the wait with rc 130" "$rigRcTerm" "130"
-rigAssert "the request is marked withdrawn" "$( field "$rigWs/.local/questions/trap-term.md" status )" "withdrawn"
-rigAssert "by the tooling, not by an answer" "$( field "$rigWs/.local/questions/trap-term.md" withdrawn-by )" "tooling (the wait was cancelled)"
+rigAssert "TERM ends the wait with rc 130" "$( rigWaitSignal trap-term TERM )" "130"
+rigAssert "the request is marked withdrawn" "$( rigField "$rigWs/.local/questions/trap-term.md" status )" "withdrawn"
+rigAssert "by the tooling, not by an answer" "$( rigField "$rigWs/.local/questions/trap-term.md" withdrawn-by )" "tooling (the wait was cancelled)"
 
 echo "-- a wait interrupted by HUP discards its request --"
-rigRcHup="$( rigWaitSignal trap-hup HUP )"
-rigAssert "HUP ends the wait with rc 130" "$rigRcHup" "130"
-rigAssert "the request is marked withdrawn" "$( field "$rigWs/.local/questions/trap-hup.md" status )" "withdrawn"
+rigAssert "HUP ends the wait with rc 130" "$( rigWaitSignal trap-hup HUP )" "130"
+rigAssert "the request is marked withdrawn" "$( rigField "$rigWs/.local/questions/trap-hup.md" status )" "withdrawn"
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ ESCALATION_WAIT_TRAP FAILED: $rigFails of $(( rigPasses + rigFails ))" >&2 ; exit 1 ; fi
 printf 'ESCALATION_WAIT_TRAP: OK (%d assertions)\n' "$rigPasses"

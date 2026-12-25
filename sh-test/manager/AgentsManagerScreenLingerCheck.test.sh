@@ -40,16 +40,16 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## Three sessions, each with the phase the list gives it: one running, active; one finished at the wall clock's minute, ended; one finished ten minutes before it, closed.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
+rigSessionOne=11111111-0000-4000-8000-000000000001 ; rigSessionTwo=22222222-0000-4000-8000-000000000002 ; rigSessionThree=33333333-0000-4000-8000-000000000003
 export MANAGER_SCREEN_RIG="$rigTmp/rig"
 mkdir -p "$MANAGER_SCREEN_RIG"
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 alive - - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow session "$rigS2" just_ended finished 2026-10-13_02:00_+0000 2026-10-13_02:30_+0000 1 finished=1 finished 2026-10-13_02:30_+0000 none - - - - ended
-	rigRow run "$rigS2" "$rigS2" magic-tester spawn-succeeded no-process finished 2026-10-13_02:00_+0000 2026-10-13_02:30_+0000 rig-host ws-rig -
-	rigRow session "$rigS3" long_ended finished 2026-10-13_01:00_+0000 2026-10-13_02:20_+0000 1 finished=1 finished 2026-10-13_02:20_+0000 none - - - - closed
-	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-13_01:00_+0000 2026-10-13_02:20_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 alive - - - - active
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow session "$rigSessionTwo" just_ended finished 2026-10-13_02:00_+0000 2026-10-13_02:30_+0000 1 finished=1 finished 2026-10-13_02:30_+0000 none - - - - ended
+	rigRow run "$rigSessionTwo" "$rigSessionTwo" magic-tester spawn-succeeded no-process finished 2026-10-13_02:00_+0000 2026-10-13_02:30_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionThree" long_ended finished 2026-10-13_01:00_+0000 2026-10-13_02:20_+0000 1 finished=1 finished 2026-10-13_02:20_+0000 none - - - - closed
+	rigRow run "$rigSessionThree" "$rigSessionThree" magic-devops spawn-succeeded no-process finished 2026-10-13_01:00_+0000 2026-10-13_02:20_+0000 rig-host ws-rig -
 	rigRow counters 1 0 1 0 1 0.42
 } > "$MANAGER_SCREEN_RIG/rows"
 : > "$MANAGER_SCREEN_RIG/calls"

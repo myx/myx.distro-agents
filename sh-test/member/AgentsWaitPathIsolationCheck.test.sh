@@ -199,7 +199,7 @@ export RIG_HELD_LIST
 
 echo "-- 1. the kinds: one wait of each --"
 rigKind(){ ## kind, source
-	local kindName="$1" kindPieces kindPiece
+	local kindName="$1" kindPieces
 	kindPieces="$( rigPiecesOfKind "$kindName" )"
 	rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ; echo "wait-rc=$?" > "$RIG_WAIT_RC" ;'
 	[ -z "${RIG_DEBUG:-}" ] || { echo "== $kindName: $( LC_ALL=C head -1 "$rigTmp/wait.out" ) / $( LC_ALL=C tr '\n' ' ' < "$RIG_WAIT_RC" )" ; LC_ALL=C head -3 "$rigTmp/process.err" | LC_ALL=C cut -c1-250 ; }

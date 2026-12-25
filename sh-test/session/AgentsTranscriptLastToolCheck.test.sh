@@ -12,7 +12,9 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionTranscriptRead.decl.include"
+rigTranscript="$rigPackage/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
+[ -f "$rigTranscript" ] || { echo "⛔ ERROR: no $rigTranscript" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTranscriptLastToolCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -36,10 +38,11 @@ echo "-- 1. the newest part answers, and the older one is not opened --"
 chmod 000 "$rigOld"
 rigOut="$( MDLT_ORIGIN="$MDLT_ORIGIN" RIG_PARTS="$rigOld
 $rigNew" bash -c '
+	. "$2" || exit 9
 	. "$1" || exit 9
 	AgentsToolsSessionTranscriptParts(){ printf "%s\n" "$RIG_PARTS" ; }
 	AgentsToolsSessionTranscriptRead rig-session
-' rig-last-tool "$rigInclude" 2> "$rigTmp/stderr" )" || rigOut=""
+' rig-last-tool "$rigInclude" "$rigTranscript" 2> "$rigTmp/stderr" )" || rigOut=""
 rigErr="$( cat "$rigTmp/stderr" 2> /dev/null )"
 chmod 644 "$rigOld"
 rigAssert "the newest part line is the answer" "$rigOut" "4 Wait"
@@ -48,17 +51,19 @@ echo "-- 2. a newest part with no tool line walks one part back --"
 printf '5 NOTE something\n' > "$rigNew"
 rigOut="$( MDLT_ORIGIN="$MDLT_ORIGIN" RIG_PARTS="$rigOld
 $rigNew" bash -c '
+	. "$2" || exit 9
 	. "$1" || exit 9
 	AgentsToolsSessionTranscriptParts(){ printf "%s\n" "$RIG_PARTS" ; }
 	AgentsToolsSessionTranscriptRead rig-session
-' rig-last-tool "$rigInclude" 2> /dev/null )" || rigOut=""
+' rig-last-tool "$rigInclude" "$rigTranscript" 2> /dev/null )" || rigOut=""
 rigAssert "the older part answers" "$rigOut" "2 Read"
 echo "-- 3. no parts answers nothing --"
 rigOut="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+	. "$2" || exit 9
 	. "$1" || exit 9
 	AgentsToolsSessionTranscriptParts(){ : ; }
 	AgentsToolsSessionTranscriptRead rig-session
-' rig-last-tool "$rigInclude" 2> /dev/null )" || rigOut=""
+' rig-last-tool "$rigInclude" "$rigTranscript" 2> /dev/null )" || rigOut=""
 rigAssert "none is an empty answer" "$rigOut" ""
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TRANSCRIPT LAST TOOL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

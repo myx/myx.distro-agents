@@ -153,7 +153,7 @@ AgentsToolsTestbedPut(){ ## test id, project, script, now
 
 ## --test-update <test-id> [options]: the metadata named is changed, a list replaced whole; the rest stays. Another project or script is checked as at registration.
 AgentsToolsTestbedUpdate(){ ## the operation, test id, options...
-	local updOp="$1" updId="${2:-}" updKey updProject updScript
+	local updOp="$1" updId="${2:-}" updKey updProject updScript updPairs=() updValue
 	[ -n "$updId" ] && [ "${updId#--}" = "$updId" ] || { echo "⛔ ERROR: $MDSC_CMD $updOp: syntax is <test-id> [--project <p>] [--script <path>] [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]" >&2 ; return 1 ; }
 	shift 2
 	[ -f "$MMDAPP/.local/agents/testing/tests/$updId.md" ] || { echo "⛔ ERROR: $MDSC_CMD $updOp: $updId is not registered -- register it with --test-register" >&2 ; return 1 ; }
@@ -165,7 +165,6 @@ AgentsToolsTestbedUpdate(){ ## the operation, test id, options...
 	if [ -n "$updScript" ] ; then
 		AgentsToolsTestbedScriptFile "$updProject" "$updScript" > /dev/null || { echo "⛔ ERROR: $MDSC_CMD $updOp: no such script: $updScript" >&2 ; return 1 ; }
 	fi
-	local updPairs=() updValue
 	for updKey in project script functionality keywords rig documents resources nightly registered-at ; do
 		updValue="$( AgentsToolsTestbedValue "$updKey" )"
 		[ -n "$updValue" ] || updValue="$( AgentsToolsTestbed "$updId" "$updKey" )"
@@ -255,11 +254,7 @@ AgentsToolsTestbedRuns(){ ## the number of run folders to look at
 	[ -n "$runsFound" ] || return 0
 	for runsDir in $runsFound ; do
 		LC_ALL=C grep -H -e '^rc=' -e '^seconds=' "$runsDir"*.receipt 2> /dev/null
-	done | awk -F: '
-		{ fileName = $1 ; sub( /^.*\//, "", fileName ) ; testName = fileName ; sub( /\.receipt$/, "", testName ) ; runName = $1 ; sub( /\/[^\/]*$/, "", runName ) ; sub( /^.*\//, "", runName ) ; valText = $0 ; sub( /^[^=]*=/, "", valText ) ;
-		  if ( $2 ~ /^rc=/ ) rcOf[testName SUBSEP runName] = valText ; else if ( $2 ~ /^seconds=/ ) secOf[testName SUBSEP runName] = valText ;
-		  seenKey[testName SUBSEP runName] = 1 ; }
-		END { for ( keyAt in seenKey ) { split( keyAt, partList, SUBSEP ) ; print partList[1] "\t" partList[2] "\t" ( keyAt in rcOf ? rcOf[keyAt] : "-" ) "\t" ( keyAt in secOf ? secOf[keyAt] : "-" ) ; } ; }' | LC_ALL=C sort -t $'\t' -k1,1 -k2,2r
+	done | awk -F: -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTestbedRunRows.awk" | LC_ALL=C sort -t $'\t' -k1,1 -k2,2r
 }
 
 ## --test-list [--project <p>] [--namespace <n>] [--keyword <k>]: the registered tests that answer, with their stats and a short run history, as rows `test<TAB>id<TAB>project<TAB>functionality<TAB>keywords<TAB>nightly<TAB>passed-on-this-state<TAB>invalidated-at<TAB>runs<TAB>passes<TAB>fails`, after each its last three runs from the last forty run folders as `run<TAB>id<TAB>run folder<TAB>PASS|FAIL<TAB>seconds`, and a last row `tests<TAB>n<TAB>passed<TAB>not passed`.
@@ -287,12 +282,12 @@ AgentsToolsTestbedList(){ ## the operation, its arguments...
 		listPassed="" listRuns=""
 	fi
 	for listId in $listIds ; do
-		listLine="$( printf '%s\n' "$listPassed" | awk -v wantId="$listId" '$1 == wantId && ! idFound { print $2 ; idFound = 1 ; }' )"
+		listLine="$( printf '%s\n' "$listPassed" | awk -v wantId="$listId" '$1 == wantId { print $2 ; exit ; }' )"
 		listTotal=$(( listTotal + 1 )) ; [ -z "$listLine" ] || [ "$listLine" = "-" ] || listPassedCount=$(( listPassedCount + 1 ))
 		printf 'test\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t' "$listId" "$( AgentsToolsTestbed "$listId" project )" "$( AgentsToolsTestbed "$listId" functionality )" "$( AgentsToolsTestbed "$listId" keywords )" \
 			"$( AgentsToolsTestbed "$listId" nightly )" "${listLine:--}" "$( AgentsToolsTestbed "$listId" invalidated-at )"
-		printf '%s\n' "$listRuns" | awk -F'\t' -v wantId="$listId" '$1 == wantId { runCount++ ; if ( $3 == "0" ) passCount++ ; else failCount++ ; } END { printf "%d\t%d\t%d\n", runCount, passCount, failCount ; }'
-		printf '%s\n' "$listRuns" | awk -F'\t' -v wantId="$listId" '$1 == wantId && shownCount < 3 { shownCount++ ; printf "run\t%s\t%s\t%s\t%s\n", $1, $2, ( $3 == "0" ? "PASS" : "FAIL" ), $4 ; }'
+		printf '%s\n' "$listRuns" | awk -F'\t' -v wantId="$listId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTestbedRunStats.awk"
+		printf '%s\n' "$listRuns" | awk -F'\t' -v wantId="$listId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTestbedRunsShown.awk"
 	done
 	printf 'tests\t%s\t%s\t%s\n' "$listTotal" "$listPassedCount" "$(( listTotal - listPassedCount ))"
 	## A zero with no registry counts the registry, not the tests on disk: said apart, on stderr, so the table stays as it is.
@@ -330,9 +325,7 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	[ -n "$runRows" ] || { echo "⛔ ERROR: $MDSC_CMD $runOp: no test is registered in the testbed -- register tests with --test-register" >&2 ; return 1 ; }
 	## Only the eligible tests are run: those below a sh-test folder a testing directive names.
 	runEligible="$( printf '%s\n' "$runRows" | LC_ALL=C cut -f1 | AgentsToolsTestbedEligibleIds "$runOp" )" || return 1
-	runRows="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_ELIGIBLE="$runEligible" awk -F'\t' '
-		BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_ELIGIBLE"], eligibleLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) if ( eligibleLines[lineNo] != "" ) eligibleSet[eligibleLines[lineNo]] = 1 ; }
-		$1 in eligibleSet' )"
+	runRows="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_ELIGIBLE="$runEligible" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTestbedRowsIn.awk" )"
 	if [ -z "$runRows" ] ; then
 		echo "# $MDSC_CMD $runOp: no registered test is in a sh-test folder that a testing directive names (the project declare magic-team:testing:<project-glob>:<sh-test-path>:<host-glob>) -- nothing is put in the queue" >&2
 		return 0
@@ -340,9 +333,7 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	case "$runOp" in
 		--run-oldest-untested)
 			runPassed="$( AgentsToolsTestbedPassed $( printf '%s\n' "$runRows" | awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' ) )"
-			runPick="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_PASSED="$runPassed" awk -F'\t' '
-				BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_PASSED"], passedLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) { split( passedLines[lineNo], wordList, " " ) ; if ( wordList[1] != "" && wordList[2] != "" && wordList[2] != "-" ) passedOn[wordList[1]] = 1 ; } ; }
-				$1 != "" && !( $1 in passedOn ) { print $2 "\t" $1 ; }' | LC_ALL=C sort | LC_ALL=C sed -n 1p | LC_ALL=C cut -f2 )"
+			runPick="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_PASSED="$runPassed" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTestbedUntestedRows.awk" | LC_ALL=C sort | LC_ALL=C sed -n 1p | LC_ALL=C cut -f2 )"
 			if [ -z "$runPick" ] ; then
 				echo "# $MDSC_CMD $runOp: every registered test has passed on the state it would run on now -- nothing is put in the queue" >&2
 				return 0

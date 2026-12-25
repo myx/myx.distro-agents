@@ -89,16 +89,12 @@ rigCall(){ ## name, arguments json, role
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool ThisSession ) > "$rigOut" 2> "$rigErr" || callRc=$?
 	rigRc="$callRc"
 }
-rigLines(){ awk 'END { print NR + 0 ; }' "$rigOut" ; }
 ## The rig's origin stands outside the rig's workspace, so SystemContext announces itself on its own line
 ## (myx.distro-system sh-lib/SystemContext.include). That line is the rig's, and production has none: the origin
 ## stands under the workspace there. Everything else on stdout is the operation's own.
 rigList(){ LC_ALL=C grep -v -e '^SystemContext: init: ' "$rigOut" ; }
 rigOutHolds(){ ## fixed text -- how many lines of the result hold it
 	grep -c -F -- "$1" "$rigOut" 2> /dev/null || :
-}
-rigErrHolds(){ ## fixed text -- how many lines of the harness's own stderr hold it
-	grep -c -F -- "$1" "$rigErr" 2> /dev/null || :
 }
 
 echo "-- 1. it names the ones with no run, one a line, in the record's order --"
@@ -126,7 +122,7 @@ rigScene no-participants
 rigRecord founder "$rigSession" rig-lead "description: a session of no participants"
 rigCall list-3 '{"operation":"get-uninvited-participants"}' session
 rigAssert "rc 0, and no participant named"                         "$rigRc:$( rigOutHolds 'rig-' )" "0:0"
-rigAssert "one notice line saying the record names no participants" "$( rigList )" "DistroAgentsSession: NOTICE: --get-uninvited-participants: the record of this session names no participants; any member may be invited"
+rigAssert "one notice line saying the record names no participants" "$( rigList )" "AgentExecutorTools: NOTICE: --get-uninvited-participants: the record of this session names no participants; any member may be invited"
 
 echo "-- 4. a call from no session is refused --"
 rigScene no-session

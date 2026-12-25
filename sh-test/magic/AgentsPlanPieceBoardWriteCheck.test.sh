@@ -38,18 +38,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## One numbered step of a region, its own numbering removed, up to the next one.
-rigStepText(){ ## routine file, region heading, step number
-	LC_ALL=C awk -v wantStep="$2" -v regionHeading="$1" '
-		$0 == regionHeading { inRegion = 1 ; next ; }
-		inRegion && /^# / { exit ; }
-		inRegion && /^[0-9]+\. / {
-			if ( takingFlag ) { exit ; }
-			stepNumber = $0 ; sub( /\..*/, "", stepNumber )
-			if ( stepNumber + 0 == wantStep + 0 ) { takingFlag = 1 ; print ; }
-			next
-		}
-		takingFlag { print ; }
-	' "$3"
+rigStepText(){ ## region heading, step number, routine file
+	LC_ALL=C awk -v wantStep="$2" -v regionHeading="$1" -f "$rigPackage/sh-test/magic/AgentsRoutineRegionStep.awk" "$3"
 }
 ## The closure step that hands an approved piece over, and the words it uses for the operation and the writer.
 rigHandOffText(){ ## routine file -- the text of the step that carries `--grooming-create-pending`

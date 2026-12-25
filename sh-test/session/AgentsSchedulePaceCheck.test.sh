@@ -43,6 +43,8 @@ set -- check
 ## 300) by each record's own clock ("ms"), Wait records left out, pace.mcp lines added, against MDAT_TOOL_PACE_MS (4000); the line reads
 ## "pace: N.Ns machinery a call, N calls in 5 minutes -- under 4s, a duty start is allowed". The cache is off here, so every row reads afresh.
 export MDAT_TOOL_PACE_CACHE_SECONDS=0
+## A rate floor of 0 keeps the light-load verdict out of these rows: a few calls in the window are never a light load here, and that verdict has its own check (AgentsSchedulePaceVerdictCheck).
+export MDAT_TOOL_PACE_RATE_PER_MINUTE=0
 rigNowMs="$(( $( date +%s ) * 1000 ))"
 ## One stand-in run: a spawn record (live unless told otherwise), and a context.jsonl holding the calls this check decides.
 rigRun(){ ## run id, status (started|done), tool, clock offset in seconds (0 = now, 7200 = two hours back), then one mach_ms a call
@@ -58,8 +60,23 @@ rigRun(){ ## run id, status (started|done), tool, clock offset in seconds (0 = n
 	done
 	return 0
 }
-rigPace(){ AgentsToolsScheduleFlagsPaceText ; }
-rigGate(){ AgentsToolsScheduleFlagsPaceAllows && printf allowed || printf held ; }
+## The measure reads the registry's spawn-started rows: the rig writes one row a live run, dated with the store's own stamp, so the resolver serves it and does not rebuild it from the minimal records of this rig.
+rigRegistry(){ ## -- one row a live run
+	local registryRow registryRun registryFile="$rigWs/.local/agents/spawned-sessions.registry" registryStamp=""
+	: > "$registryFile"
+	for registryRow in "$rigWs/.local/agents/spawned"/*/*.spawn.md ; do
+		[ -f "$registryRow" ] || continue
+		grep -q '^status: spawn-started$' "$registryRow" || continue
+		registryRun="${registryRow##*/}" ; registryRun="${registryRun%.spawn.md}"
+		printf '%s %s none rig magic-librarian spawn-started 0 %s - - rig 2026-11-25_00:00_+0000 - rig,_duty running - -\n' "$registryRun" "$registryRun" "$registryRun" >> "$registryFile"
+	done
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	AgentsSpawnedStoreStampInto registryStamp "$rigWs" || registryStamp=""
+	[ -z "$registryStamp" ] || touch -t "$( LC_ALL=C date -r "$registryStamp" +%Y%m%d%H%M.%S 2> /dev/null )" "$registryFile" 2> /dev/null
+	return 0
+}
+rigPace(){ rigRegistry ; AgentsToolsScheduleFlagsPaceText ; }
+rigGate(){ rigRegistry ; AgentsToolsScheduleFlagsPaceAllows && printf allowed || printf held ; }
 
 echo "-- 1. the measure, and its window --"
 rigRun run-a started Bash 0 1000 1000 1000

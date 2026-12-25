@@ -8,13 +8,6 @@
 # never where the member dismissed it. The human-owner's replies come first, newest first in each group, at most maxRows of
 # them, then one line counting the rows left out.
 
-function readHere( rowAddress,   convId ) {
-	if ( index( convText, " * " ) ) { return 1 ; }
-	convId = rowAddress ; sub( /^slack:/, "", convId ) ; sub( /:.*$/, "", convId ) ;
-	if ( index( convText, " " convId " " ) ) { return 1 ; }
-	return ( convId ~ /^D/ && index( convText, " D " ) ) ;
-}
-
 BEGIN {
 	if ( dismissedFile == "" ) { dismissedFile = "/nonexistent" ; }
 	while ( ( getline dismissedLine < dismissedFile ) > 0 ) {
@@ -25,7 +18,10 @@ BEGIN {
 }
 
 {
-	if ( NF < 3 || $2 == "" || ( nowEpoch - $1 ) < afterSeconds || !readHere( $2 ) || ( $2 in dismissedSet ) || !owedAddressed( $2, $4, $5 ) ) { next ; }
+	if ( NF < 3 || $2 == "" || ( nowEpoch - $1 ) < afterSeconds ) { next ; }
+	convId = $2 ; sub( /^slack:/, "", convId ) ; sub( /:.*$/, "", convId ) ;
+	if ( ! ( index( convText, " * " ) || index( convText, " " convId " " ) || ( convId ~ /^D/ && index( convText, " D " ) ) ) ) { next ; }
+	if ( ( $2 in dismissedSet ) || ! owedAddressed( $2, $4, $5 ) ) { next ; }
 	rowCount++ ;
 	rowEpoch[rowCount] = $1 + 0 ;
 	rowOwner[rowCount] = ( ownerName != "" && $3 == ownerName ) ;

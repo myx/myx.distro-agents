@@ -11,17 +11,13 @@
 ##   4. --intern-manager is no operation any more: refused as an invalid option, and nothing is started
 ##   5. --manager admits exactly the callers --intern-manager admitted, measured 2026-10-19: every one -- the console,
 ##      a member's session, magic-coordinator's session, a native client's session -- starts the screen
-## NOTE for the builder: AgentsManagerStartStyleCheck, AgentsConsoleDefaultStartCheck, AgentsConsoleInteractiveEntryCheck
-## and AgentsBashPathProofCheck name --intern-manager, and are reconciled in the same feature.
 ## Red before F2.5: --manager is no operation, and --intern-manager still starts the screen (every case fails).
 ## Offline; only the rig's own tree is read.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
+rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigCoreHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-.local/sh-lib"
-rigScreen="$rigCoreHere/manager/LocalManagerScreen.py"
+rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

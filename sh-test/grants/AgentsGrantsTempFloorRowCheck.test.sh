@@ -122,17 +122,7 @@ rigRun(){ ## workspace, operation and arguments... -- the tool there, rig HOME, 
 ## it exactly once, `no-member` when the index carries no member at all -- so a run over an empty
 ## member list is never read as a pass -- else how many members hold it of how many there are.
 rigSeat(){ ## index, verb, glob
-	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
-		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { memberSet[$1] = 1 ; }
-		$2 == seatVerb && $3 == seatGlob { heldCount[$1]++ ; }
-		END {
-			allCount = 0 ; for ( memberName in memberSet ) allCount++
-			if ( allCount == 0 ) { print "no-member" ; exit ; }
-			seatedCount = 0
-			for ( memberName in memberSet ) if ( ( memberName in heldCount ) && heldCount[memberName] == 1 ) seatedCount++
-			if ( seatedCount == allCount ) { print "all-one" ; exit ; }
-			printf "%d/%d\n", seatedCount, allCount
-		}' "$1"
+	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" -f "$rigPackage/sh-test/grants/AgentsGrantsRowSeat.awk" "$1"
 }
 rigRows(){ ## index, member, verb, glob -- how many rows of that member, verb and glob
 	awk -F'\t' -v rowsMember="$2" -v rowsVerb="$3" -v rowsGlob="$4" '$1 == rowsMember && $2 == rowsVerb && $3 == rowsGlob { rowCount++ ; } END { print rowCount + 0 ; }' "$1"

@@ -1,4 +1,4 @@
-#!/usr/bin/env awk -f
+#!/usr/bin/env awk
 ## AgentsShellBacktickScan.awk -- the shell fault `bash -n` accepts and a run then refuses.
 ## A backtick pair inside a double-quoted string is a command substitution. Where the text between the two is no
 ## command, the shell prints `syntax error near unexpected token` the moment that line runs, and the phrase the
@@ -12,10 +12,6 @@
 ## the shell's. Quoting is carried from line to line, because a string may span them. A comment ends at its own
 ## line, so an apostrophe in prose flips nothing. `$( )` opens its own quoting context, its close restores the outer.
 ## A file of its own and not inline: the quoting rules are know-how that needs its own syntax check.
-
-function resetScan() {
-	inDouble = 0 ; inSingle = 0 ; escNext = 0 ; nestDepth = 0 ; tickOpen = 0 ;
-}
 
 function scanLine( lineText,    charAt, lineLength, oneChar ) {
 	lineLength = length( lineText ) ;
@@ -45,7 +41,7 @@ function scanLine( lineText,    charAt, lineLength, oneChar ) {
 	}
 }
 
-FNR == 1 { resetScan() ; }
+FNR == 1 { inDouble = 0 ; inSingle = 0 ; escNext = 0 ; nestDepth = 0 ; tickOpen = 0 ; }
 
 ## A python or awk file's backticks are its own language's data, not the shell's quoting.
 FILENAME !~ /\.(sh|include)$/ { next ; }

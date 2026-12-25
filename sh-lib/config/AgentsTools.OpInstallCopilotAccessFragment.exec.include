@@ -10,7 +10,7 @@
 ## remedy, which name the integrations installer instead.
 		shift
 
-		local workspaceArg
+		local workspaceArg workspace rootsList memberCount claudeDir fragmentFile fragmentTmp fragmentRoot fragmentTag ownCount=0 explicitCount=0 wildcardCount=0 createdCount=0 rootCount
 		while [ "$#" -gt 0 ] ; do
 			case "$1" in
 				--workspace)
@@ -27,7 +27,7 @@
 			esac
 		done
 
-		local workspace="${workspaceArg:-$MMDAPP}"
+		workspace="${workspaceArg:-$MMDAPP}"
 		if [ ! -d "$workspace" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-copilot-access-fragment: workspace not found: $workspace" >&2
 			set +e ; return 1
@@ -42,7 +42,6 @@
 		type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 
 		## Single source of the root set; this op only formats what it yields.
-		local rootsList
 		rootsList="$( AgentsToolsClientAccessRoots "$workspace" )"
 
 		## Catch a bad/empty root set BEFORE emitting a broken launch line: an
@@ -51,20 +50,19 @@
 			echo "⛔ ERROR: $MDSC_CMD --install-copilot-access-fragment: computed an empty access-root set -- refusing to write an empty/broken copilot fragment" >&2
 			set +e ; return 1
 		fi
-		## One line so `local` masks grep's exit 1 on a legitimately empty member set.
-		local memberCount="$( AgentsToolsClientAccessSkillsetMemberRoots readable | grep -c '' )"
+		memberCount="$( AgentsToolsClientAccessSkillsetMemberRoots readable | grep -c '' )" || :
 		if [ "$memberCount" -lt 1 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-copilot-access-fragment: this workspace resolved no member skillset directories -- refusing to write a copilot fragment with no member grants" >&2
 			set +e ; return 1
 		fi
 
-		local claudeDir="$workspace/.claude"
+		claudeDir="$workspace/.claude"
 		mkdir -p "$claudeDir" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-copilot-access-fragment: cannot create $claudeDir" >&2
 			set +e ; return 1
 		}
-		local fragmentFile="$claudeDir/copilot-add-dir.fragment"
-		local fragmentTmp="$fragmentFile.tmp.$$"
+		fragmentFile="$claudeDir/copilot-add-dir.fragment"
+		fragmentTmp="$fragmentFile.tmp.$$"
 
 		## Every root is tagged own/explicit/wildcard (AgentsTools.ClientAccessRoots
 		## .include's AgentsToolsClientAccessRootTag) so the console launcher knows
@@ -76,7 +74,6 @@
 		## means to guarantee can't actually be created, it is recorded as
 		## wildcard instead rather than left as a false promise the console would
 		## trust unconditionally.
-		local fragmentRoot fragmentTag ownCount=0 explicitCount=0 wildcardCount=0 createdCount=0
 		: > "$fragmentTmp"
 		while IFS= read -r fragmentRoot ; do
 			[ -n "$fragmentRoot" ] || continue
@@ -125,10 +122,10 @@
 		## registration and the member links write theirs: that one index, by its name, and
 		## only for the workspace the tooling runs for, which is the one the index is of.
 		if [ "$createdCount" -gt 0 ] && [ "$workspace" = "$( cd "$MMDAPP" && pwd )" ] ; then
-						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.exec.include" --make-harness-indices harness.roots || { rm -f "$fragmentTmp" ; set +e ; return 1 ; }
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.exec.include" --make-harness-indices harness.roots || { rm -f "$fragmentTmp" ; set +e ; return 1 ; }
 		fi
 
-		local rootCount="$( printf '%s\n' "$rootsList" | grep -c '' )"
+		rootCount="$( printf '%s\n' "$rootsList" | grep -c '' )" || :
 
 		if cmp -s "$fragmentTmp" "$fragmentFile" ; then
 			rm -f "$fragmentTmp"

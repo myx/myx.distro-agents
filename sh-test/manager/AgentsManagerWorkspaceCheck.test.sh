@@ -5,13 +5,14 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
+rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerWorkspaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws-here" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigShared="$rigHome/.agents/magic-team"
-[ "$rigWs" != "${MMDAPP%/}" ] || { echo "⛔ ERROR: the rig workspace is the real one -- refusing to report a result" >&2 ; exit 1 ; }
+[ "$rigWs" != "${MMDAPP%/}" ] || rigRefuse "the rig workspace is the real one"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/members/keeper-two" "$rigWs/.local/agents/members/odd-one" "$rigShared" "$rigSkills"
 ## the installed copies of the rig: .local, system, remote and agents; deploy and source are missing
 for rigOne in .local system remote agents ; do

@@ -9,10 +9,10 @@
 ## One Confluence page body, read as the acting member: in-context helper, no operation of
 ## its own (MAGIC.md, section 1). Diagnostics on stderr, the body on stdout.
 AgentsToolsConfluenceReads() { ## --member <team-member> --page-id <page-id> [--format storage|atlas_doc_format] [--version <n>] [--context <caller>]
-	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 	local MDSC_CMD='DistroAgentsTools'
+	local confPRMember="" confPRPageId="" confPRFormat="" confPRVersion="" confPRContext="atlassian-confluence-page-read" confPRPath confPRBody confPRRc=0 confPRFieldAwk confPRRawFlag=() confPRValue confPRValueRc=0
+	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 	AgentsToolsAtlassianArgsOnce "$@" || { set +e ; return 1 ; }
-	local confPRMember="" confPRPageId="" confPRFormat="" confPRVersion="" confPRContext="atlassian-confluence-page-read"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--member|--page-id|--format|--version|--context)
@@ -52,19 +52,16 @@ AgentsToolsConfluenceReads() { ## --member <team-member> --page-id <page-id> [--
 	if [ -n "$confPRVersion" ] ; then
 		AgentsToolsAtlassianAssertNumber "$confPRVersion" "--version" "$confPRContext" || { set +e ; return 1 ; }
 	fi
-	local confPRPath="/wiki/api/v2/pages/$( AgentsToolsAtlassianUrlEncode "$confPRPageId" )?body-format=$( AgentsToolsAtlassianUrlEncode "$confPRFormat" )"
+	confPRPath="/wiki/api/v2/pages/$( AgentsToolsAtlassianUrlEncode "$confPRPageId" )?body-format=$( AgentsToolsAtlassianUrlEncode "$confPRFormat" )"
 	if [ -n "$confPRVersion" ] ; then
 		confPRPath="$confPRPath&version=$( AgentsToolsAtlassianUrlEncode "$confPRVersion" )"
 	fi
-	local confPRBody confPRRc=0
 	confPRBody="$( AgentsToolsAtlassianRequest "$confPRMember" confluence GET "$confPRPath" "$confPRContext" "" )" || confPRRc=$?
 	if [ "$confPRRc" -ne 0 ] ; then
 		set +e ; return "$confPRRc"
 	fi
-	local confPRFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
-	local confPRRawFlag=()
+	confPRFieldAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 	[ "$confPRFormat" = storage ] || confPRRawFlag=( -v rawList=1 )
-	local confPRValue confPRValueRc=0
 	confPRValue="$( printf '%s\n' "$confPRBody" | LC_ALL=C awk -v jsonPath="body.$confPRFormat.value" ${confPRRawFlag[@]+"${confPRRawFlag[@]}"} -v jsonDialect=atlassian -f "$confPRFieldAwk" 2>/dev/null )" || confPRValueRc=$?
 	if [ "$confPRValueRc" -ne 0 ] ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPRContext: $confPRFormat body unreadable" >&2

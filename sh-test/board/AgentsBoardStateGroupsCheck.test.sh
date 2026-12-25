@@ -54,10 +54,23 @@ rigScanRun(){ ## root, its states include, the file the scan skips (the include)
 rigStanding(){
 	cat <<'STANDING' | LC_ALL=C sort
 sh-lib/board/AgentsTools.BoardHousekeeping.decl.include 1 running review
+sh-lib/board/AgentsTools.BoardPendingRepliesEntries.decl.include 1 running blocked
+sh-lib/board/AgentsTools.BoardRoundScan.decl.include 1 running|review|blocked|parked
+sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.decl.include 1 running blocked
+sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include 1 processed|archived|retained
+sh-lib/board/AgentsTools.OpBoardQueue.exec.include 1 pending blocked parked review running
+sh-lib/board/AgentsTools.ReviewFlow.decl.include 1 running review pending blocked backlog
 sh-lib/board/AgentsTools.ReviewFlow.decl.include 3 review running
+sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include 1 backlog running pending review blocked parked
+sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include 1 backlog|running|pending|review|blocked|parked|processed|archived|retained
 sh-lib/manager/AgentsTools.OpManagerSessionRestart.exec.include 1 review running
+sh-lib/session/AgentsInputScanReportView.awk 1 pending|running|review|blocked|parked
+sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include 1 archived|retained
+sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include 1 blocked|parked
 sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include 1 running review
 sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include 1 running review
+sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include 1 backlog|pending|running|review|blocked|parked|processed|archived|retained
+sh-lib/wait/AgentsTools.MemberWaitSources.exec.include 1 backlog|pending|running|review|blocked|parked|processed|archived|retained
 STANDING
 }
 

@@ -38,55 +38,55 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 ## Five sessions, the three fields of the control thread at the end of each `session` row: `daily of Monday` runs and its thread is gone; `weekly review` runs and its thread lives; one lone run ended in order, its stored state finished and no thread left; `far work` waits for an answer and never had a thread; `broken one` is finished, its thread died while it ran and the state it stored is running still; then the same five once the thread of the first was started.
-rigS1=11111111-0000-4000-8000-000000000001
-rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
-rigS4=44444444-0000-4000-8000-000000000004 ; rigS5=55555555-0000-4000-8000-000000000005
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-rigRunsS1(){
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow run "$rigS1" a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
-	rigRow run "$rigS1" a3a3a3a3-0000-4000-8000-0000000000a3 keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
+rigSessionOne=11111111-0000-4000-8000-000000000001
+rigSessionTwo=22222222-0000-4000-8000-000000000002 ; rigSessionThree=33333333-0000-4000-8000-000000000003
+rigSessionFour=44444444-0000-4000-8000-000000000004 ; rigSessionFive=55555555-0000-4000-8000-000000000005
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
+rigRunsOne(){
+	rigRow run "$rigSessionOne" "$rigSessionOne" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow run "$rigSessionOne" a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow run "$rigSessionOne" a3a3a3a3-0000-4000-8000-0000000000a3 keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
 }
-rigRunS2(){ rigRow run "$rigS2" "$rigS2" magic-architect spawn-started running running 2026-10-12_15:00_+0000 - rig-host ws-rig working ; }
+rigRunTwo(){ rigRow run "$rigSessionTwo" "$rigSessionTwo" magic-architect spawn-started running running 2026-10-12_15:00_+0000 - rig-host ws-rig working ; }
 rigOthers(){
-	rigRow session "$rigS2" weekly_review running 2026-10-12_15:00_+0000 - 1 running=1 running 2026-10-12_15:01_+0000 alive '' - - - active
-	rigRunS2
-	rigRow session "$rigS3" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 finished 2026-10-11_14:51_+0000 none '' - - - closed
-	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
-	rigRow session "$rigS4" far_work waiting 2026-10-12_12:00_+0000 - 1 finished=1 - - none '' - - - active
-	rigRow run "$rigS4" "$rigS4" keeper-sou spawn-succeeded no-process finished 2026-10-12_12:00_+0000 2026-10-12_12:30_+0000 rig-host ws-rig -
-	rigRow session "$rigS5" broken_one finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 1 finished=1 running 2026-10-12_09:40_+0000 gone '' - - - closed
-	rigRow run "$rigS5" "$rigS5" keeper-app spawn-failed no-process finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionTwo" weekly_review running 2026-10-12_15:00_+0000 - 1 running=1 running 2026-10-12_15:01_+0000 alive '' - - - active
+	rigRunTwo
+	rigRow session "$rigSessionThree" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 finished 2026-10-11_14:51_+0000 none '' - - - closed
+	rigRow run "$rigSessionThree" "$rigSessionThree" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionFour" far_work waiting 2026-10-12_12:00_+0000 - 1 finished=1 - - none '' - - - active
+	rigRow run "$rigSessionFour" "$rigSessionFour" keeper-sou spawn-succeeded no-process finished 2026-10-12_12:00_+0000 2026-10-12_12:30_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionFive" broken_one finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 1 finished=1 running 2026-10-12_09:40_+0000 gone '' - - - closed
+	rigRow run "$rigSessionFive" "$rigSessionFive" keeper-app spawn-failed no-process finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 rig-host ws-rig -
 	rigRow counters 2 0 2 1 3 0.42
 }
-{ rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 running 2026-10-12_16:58_+0000 gone ; rigRunsS1 ; rigOthers ; } > "$rigF/rows"
-{ rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 running 2026-10-12_16:58_+0000 alive ; rigRunsS1 ; rigOthers ; } > "$rigF/after.rows"
+{ rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 running 2026-10-12_16:58_+0000 gone ; rigRunsOne ; rigOthers ; } > "$rigFixtureDir/rows"
+{ rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 running 2026-10-12_16:58_+0000 alive ; rigRunsOne ; rigOthers ; } > "$rigFixtureDir/after.rows"
 ## The rows of before: a `session` row of eight fields.
-{ rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 ; rigRunsS1 ; rigRow counters 1 0 1 1 3 0.42 ; } > "$rigF/old.rows"
+{ rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 ; rigRunsOne ; rigRow counters 1 0 1 1 3 0.42 ; } > "$rigFixtureDir/old.rows"
 ## The read of one session: of the first it prints no `control` row, as a read of before; of the second one, with the pid of the thread and a stored state newer than the list had.
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 - - - '' - - - active
-	rigRow dispatch "$rigS1" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday.'
-	rigRunsS1
-} > "$rigF/rows.--manager-session-read --session-id $rigS1"
+	rigRow session "$rigSessionOne" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 - - - '' - - - active
+	rigRow dispatch "$rigSessionOne" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday.'
+	rigRunsOne
+} > "$rigFixtureDir/rows.--manager-session-read --session-id $rigSessionOne"
 {
-	rigRow session "$rigS2" weekly_review running 2026-10-12_15:00_+0000 - 1 running=1 member-dead 2026-10-12_17:30_+0000 alive '' - - - active
-	rigRow dispatch "$rigS2" record magic-architect - - - - 'The review of the week.'
-	rigRow control "$rigS2" member-dead 2026-10-12_17:30_+0000 alive 4242
-	rigRunS2
-} > "$rigF/rows.--manager-session-read --session-id $rigS2"
+	rigRow session "$rigSessionTwo" weekly_review running 2026-10-12_15:00_+0000 - 1 running=1 member-dead 2026-10-12_17:30_+0000 alive '' - - - active
+	rigRow dispatch "$rigSessionTwo" record magic-architect - - - - 'The review of the week.'
+	rigRow control "$rigSessionTwo" member-dead 2026-10-12_17:30_+0000 alive 4242
+	rigRunTwo
+} > "$rigFixtureDir/rows.--manager-session-read --session-id $rigSessionTwo"
 ## What the start of a control thread prints, by the session it is asked for: one `control` row.
 rigStart="--manager-session-control-start --session-id"
-rigRow control "$rigS1" started 4321 - > "$rigF/rows.$rigStart $rigS1"
-rigRow control "$rigS2" alive 4242 - > "$rigF/rows.$rigStart $rigS2"
-rigRow control "$rigS3" not-needed - 'every run of it has closed its record, and a finished session needs no thread' > "$rigF/rows.$rigStart $rigS3"
-rigRow control "$rigS1" not-started - 'its open records are runs of another host (far\\host), which cannot be watched\tfrom here' > "$rigF/not-started.rows"
-rigRow control "$rigS1" started 4321 'it had not taken the lock of its session after 10 seconds, and is a process still' > "$rigF/slow.rows"
+rigRow control "$rigSessionOne" started 4321 - > "$rigFixtureDir/rows.$rigStart $rigSessionOne"
+rigRow control "$rigSessionTwo" alive 4242 - > "$rigFixtureDir/rows.$rigStart $rigSessionTwo"
+rigRow control "$rigSessionThree" not-needed - 'every run of it has closed its record, and a finished session needs no thread' > "$rigFixtureDir/rows.$rigStart $rigSessionThree"
+rigRow control "$rigSessionOne" not-started - 'its open records are runs of another host (far\\host), which cannot be watched\tfrom here' > "$rigFixtureDir/not-started.rows"
+rigRow control "$rigSessionOne" started 4321 'it had not taken the lock of its session after 10 seconds, and is a process still' > "$rigFixtureDir/slow.rows"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	: > "$MANAGER_SCREEN_RIG/ended"
@@ -101,9 +101,9 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigKeysNamed(){ ## cells name -- the row's own keys k and c as the status line names them, in the words the pane's `keys:` line had; `PANE-KEYS-LINE` where the pane still has a line of its own
-	local namedWords=""
+	local namedWords="" namedSaid
 	if [ "$( rigVal "$1" | grep -c '^keys:' )" != 0 ] ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
-	local namedSaid="$( rigVal "${1}Status" ) "
+	namedSaid="$( rigVal "${1}Status" ) "
 	case "$namedSaid" in *' k Kill '*) namedWords="k kill" ;; esac
 	case "$namedSaid" in *' c Control '*) namedWords="${namedWords:+$namedWords  }c control" ;; esac
 	[ -z "$namedWords" ] || printf 'keys: %s' "$namedWords"
@@ -193,12 +193,12 @@ cells keys5 37 1 83
 cells keys5Status 39 0 120
 RIGSCRIPT
 rigAssert "a thread that is gone: the line control stands under the state, with the state the thread stored and when" "$( rigVal s1.selected ) [$( rigPane s1 4 )][$( rigPane s1 5 )][$( rigPane s1 6 )]" \
-	"$rigS1 [  state    running][  control  gone; $rigStored][  started  2026-10-12 16:57 +0000 (9h ago)]"
+	"$rigSessionOne [  state    running][  control  gone; $rigStored][  started  2026-10-12 16:57 +0000 (9h ago)]"
 rigAssert "and the pane names the key that starts it again"          "[$( rigKeysNamed keys1 )]" "[keys: k kill  c control]"
 rigAssert "a thread that lives: the pane says so, and names no such key" "[$( rigPane s2 5 )] [$( rigKeysNamed keys2 )]" "[  control  alive; stored running, set 2026-10-12 15:01 +0000 (11h ago)] [keys: k kill]"
 rigAssert "a session that ended in order: no thread, the stored state finished, and no key" "[$( rigPane s3 4 )][$( rigPane s3 5 )] [$( rigKeysNamed keys3 )]" "[  state    finished][  control  none; stored finished, set 2026-10-11 14:51 +0000 (35h ago)] []"
 rigAssert "a session that is not finished and never had a thread: nothing stored, and the key is named" "[$( rigPane s4 4 )][$( rigPane s4 5 )] [$( rigKeysNamed keys4 )]" "[  state    waiting][  control  none; stored -] [keys: k kill  c control]"
-rigAssert "where the stored state and the derived one differ, each is shown as it is" "$( rigVal s5.selected ) [$( rigPane s5 4 )][$( rigPane s5 5 )]" "$rigS5 [  state    finished][  control  gone; stored running, set 2026-10-12 09:40 +0000 (16h ago)]"
+rigAssert "where the stored state and the derived one differ, each is shown as it is" "$( rigVal s5.selected ) [$( rigPane s5 4 )][$( rigPane s5 5 )]" "$rigSessionFive [  state    finished][  control  gone; stored running, set 2026-10-12 09:40 +0000 (16h ago)]"
 rigAssert "a finished session names no such key, whatever its thread" "[$( rigKeysNamed keys5 )]" "[]"
 rigAssert "all of it came with the two lists of the store, one read each: nothing more was called" "$( rigCalled --manager-session-active-list ) $( rigCalled --manager-session-closed-list ) $( rigStarts ) $( rigElse ) $( rigVal s5.spills )" "1 1 0 0 0"
 
@@ -221,9 +221,9 @@ get s2
 show s2
 RIGSCRIPT
 rigReads=""
-rigAssert "a read that prints no control row leaves what the list said" "$( rigCalled "--manager-session-read --session-id $rigS1" ) [$( rigPane s1 5 )] $( rigPaneHolds s1 'The daily of Monday.' )" "1 [  control  gone; $rigStored] 1"
-rigAssert "a read with its control row: the pid of the thread, and the stored state as that read has it" "$( rigVal s2.selected ) $( rigCalled "--manager-session-read --session-id $rigS2" ) [$( rigPane s2 4 )][$( rigPane s2 5 )]" \
-	"$rigS2 1 [  state    running][  control  alive, pid 4242; stored member-dead, set 2026-10-12 17:30 +0000 (9h ago)]"
+rigAssert "a read that prints no control row leaves what the list said" "$( rigCalled "--manager-session-read --session-id $rigSessionOne" ) [$( rigPane s1 5 )] $( rigPaneHolds s1 'The daily of Monday.' )" "1 [  control  gone; $rigStored] 1"
+rigAssert "a read with its control row: the pid of the thread, and the stored state as that read has it" "$( rigVal s2.selected ) $( rigCalled "--manager-session-read --session-id $rigSessionTwo" ) [$( rigPane s2 4 )][$( rigPane s2 5 )]" \
+	"$rigSessionTwo 1 [  state    running][  control  alive, pid 4242; stored member-dead, set 2026-10-12 17:30 +0000 (9h ago)]"
 
 echo "-- c starts the control thread of the selected session, and asks nothing first --"
 rigCase start
@@ -247,14 +247,14 @@ cells afterRow 3 85 119
 cells afterKeys 37 1 83
 cells afterKeysStatus 39 0 120
 RIGSCRIPT
-rigAssert "c opens no line to type in: the start is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:control:$rigS1 [control thread asked of the tooling: the session daily of Monday]"
-rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigStarts ) [$( LC_ALL=C grep -F -- '[--manager-session-control-start]' "$MANAGER_SCREEN_RIG/words" || : )]" "1 [[--manager-session-control-start][--session-id][$rigS1]]"
+rigAssert "c opens no line to type in: the start is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:control:$rigSessionOne [control thread asked of the tooling: the session daily of Monday]"
+rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigStarts ) [$( LC_ALL=C grep -F -- '[--manager-session-control-start]' "$MANAGER_SCREEN_RIG/words" || : )]" "1 [[--manager-session-control-start][--session-id][$rigSessionOne]]"
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( [ -e "$MANAGER_SCREEN_RIG/stdin.--manager-session-control-start" ] && printf input || printf none ) $( rigElse )" "none 0"
 rigAssert "the notice says the outcome in words: started, with the pid" "[$( rigVal answered.notice )]" "[control: started, pid 4321]"
 rigAssert "the same stands at the head of the left pane"             "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )] $( rigVal answered.answer )" "[ the control start, answered 02:30:00:][   started, pid 4321][] 2"
 rigAssert "then the list is read again"                              "$( rigCalled --manager-session-active-list )" 2
 rigAssert "and shows the session as it is now, still selected: the mark is gone, and the thread lives" "$( rigVal after.selected ) [$( rigVal afterRow )] [$( rigPane z 7 )][$( rigPane z 8 )]" \
-	"$rigS1 [>$( rigListRow "daily of Monday" "running" | LC_ALL=C cut -c2- )] [  state    running][  control  alive; $rigStored]"
+	"$rigSessionOne [>$( rigListRow "daily of Monday" "running" | LC_ALL=C cut -c2- )] [  state    running][  control  alive; $rigStored]"
 rigAssert "the pane names the key no more"                           "[$( rigKeysNamed afterKeys )]" "[keys: k kill]"
 
 echo "-- the other outcomes, each in words from its row --"
@@ -279,14 +279,14 @@ wait sessions 30
 turn
 get end
 RIGSCRIPT
-rigAssert "a thread that lives already: the operation is asked all the same, and says so with its pid" "$( rigCalled "$rigStart $rigS2" ) [$( rigVal alive.notice )] [$( rigPane al 3 )][$( rigPane al 4 )]" \
+rigAssert "a thread that lives already: the operation is asked all the same, and says so with its pid" "$( rigCalled "$rigStart $rigSessionTwo" ) [$( rigVal alive.notice )] [$( rigPane al 3 )][$( rigPane al 4 )]" \
 	"1 [control: alive already, pid 4242] [ the control start, answered 02:30:00:][   alive already, pid 4242]"
-rigAssert "a session that needs none: not needed, with the reason the row gives" "$( rigCalled "$rigStart $rigS3" ) [$( rigVal needless.notice )]" \
+rigAssert "a session that needs none: not needed, with the reason the row gives" "$( rigCalled "$rigStart $rigSessionThree" ) [$( rigVal needless.notice )]" \
 	"1 [control: not needed: every run of it has closed its record, and a finished session needs no thread]"
 rigAssert "the reason is broken to the pane, and nothing of it is lost" "[$( rigPane nn 3 | sed -e 's/[▲▼▒■].*$//' -e 's/  *$//' )] $( rigPaneHolds nn '   not needed: every run of it has closed its record, and a finished session' ) $( rigPaneHolds nn 'no thread' )" "[ the control start, answered 02:30:00:] 1 1"
 rigAssert "each was called once, no line was opened, and each answer was followed by a read of the list" "$( rigStarts ) [$( rigVal end.dialog )] $( rigCalled --manager-session-active-list ) $( rigElse )" "2 [] 3 0"
 rigCase slow
-cp "$MANAGER_SCREEN_RIG/slow.rows" "$MANAGER_SCREEN_RIG/rows.$rigStart $rigS1"
+cp "$MANAGER_SCREEN_RIG/slow.rows" "$MANAGER_SCREEN_RIG/rows.$rigStart $rigSessionOne"
 rigScript <<'RIGSCRIPT'
 keys ENTER
 wait sessions 30
@@ -299,7 +299,7 @@ rigAssert "a start with words of its own: they follow the pid"       "[$( rigVal
 
 echo "-- a start that could not be made says why, and the row keeps its mark --"
 rigCase refused
-cp "$MANAGER_SCREEN_RIG/not-started.rows" "$MANAGER_SCREEN_RIG/rows.$rigStart $rigS1"
+cp "$MANAGER_SCREEN_RIG/not-started.rows" "$MANAGER_SCREEN_RIG/rows.$rigStart $rigSessionOne"
 echo fail-rows > "$MANAGER_SCREEN_RIG/mode.--manager-session-control-start"
 rigScript <<'RIGSCRIPT'
 keys ENTER
@@ -318,11 +318,11 @@ cells afterRow 3 85 119
 cells afterKeys 37 1 83
 cells afterKeysStatus 39 0 120
 RIGSCRIPT
-rigAssert "not started, with the reason of the row first in the box, its backslash and its TAB read back" "[$( rigVal refused.dialogTitle )] [$( rigVal refused.dialogHolds )]" "[The control start failed] [control: not started: its open records are runs of another host (far\\host), which cannot be watched from here / operation: --manager-session-control-start --session-id $rigS1 / rig-tools: ⛔ ERROR: the rig said fail, after its rows]"
+rigAssert "not started, with the reason of the row first in the box, its backslash and its TAB read back" "[$( rigVal refused.dialogTitle )] [$( rigVal refused.dialogHolds )]" "[The control start failed] [control: not started: its open records are runs of another host (far\\host), which cannot be watched from here / operation: --manager-session-control-start --session-id $rigSessionOne / rig-tools: ⛔ ERROR: the rig said fail, after its rows]"
 rigAssert "the pane says that the start failed, then the row, then the error line of the operation" "[$( rigPane f 3 )] $( rigPaneHolds f '   not started: its open records are runs of another host (far\host), which' ) [$( rigPane f 6 )][$( rigPane f 7 )]" \
 	"[ the control start failed, answered 02:30:00:] 1 [ rig-tools: ⛔ ERROR: the rig said fail, after its rows][]"
 rigAssert "the list is read again all the same: the row keeps its mark, and the pane its key" "$( rigCalled --manager-session-active-list ) $( rigVal after.selected ) [$( rigVal afterRow )] [$( rigKeysNamed afterKeys )]" \
-	"2 $rigS1 [>$( rigListRow "daily of Monday" "x running" | LC_ALL=C cut -c2- )] [keys: k kill  c control]"
+	"2 $rigSessionOne [>$( rigListRow "daily of Monday" "x running" | LC_ALL=C cut -c2- )] [keys: k kill  c control]"
 rigCase fail
 echo fail > "$MANAGER_SCREEN_RIG/mode.--manager-session-control-start"
 rigScript <<'RIGSCRIPT'
@@ -340,7 +340,7 @@ turn
 get after
 cells afterRow 3 85 119
 RIGSCRIPT
-rigAssert "a start that ends with status 1 and one error line, and no row: what it wrote stands in a box, whole" "[$( rigVal failed.dialogTitle )] [$( rigVal failed.dialogHolds )]" "[The control start failed] [operation: --manager-session-control-start --session-id $rigS1 / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
+rigAssert "a start that ends with status 1 and one error line, and no row: what it wrote stands in a box, whole" "[$( rigVal failed.dialogTitle )] [$( rigVal failed.dialogHolds )]" "[The control start failed] [operation: --manager-session-control-start --session-id $rigSessionOne / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "and in the left pane, which says that the start failed"   "[$( rigPane f 3 )][$( rigPane f 4 )][$( rigPane f 5 )]" "[ the control start failed, answered 02:30:00:][ rig-tools: ⛔ ERROR: the rig said fail][]"
 rigAssert "the row keeps its mark"                                   "$( rigCalled --manager-session-active-list ) [$( rigVal afterRow )] [$( rigVal after.failed )]" "2 [>$( rigListRow "daily of Monday" "x running" | LC_ALL=C cut -c2- )] []"
 
@@ -364,7 +364,7 @@ keys c
 get launch
 advance 0.3
 turn
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionOne
 advance 0.3
 turn
 keys DOWN
@@ -385,10 +385,10 @@ turn
 wait list 30
 get end
 RIGSCRIPT
-rigHere="Control thread: for a session, not for what is selected"
-rigAssert "on a section c is no key of the view; on the row that goes up the status line says what c is for, and no box opens" "[$( rigVal section.notice )][$( rigVal up.notice )] [$( rigVal section.dialog )$( rigVal up.dialog )]" "[][$rigHere] []"
-rigAssert "on Launchpad there is nothing to control"            "$( rigVal launch.selected ) [$( rigVal launch.notice )]" "launch [$rigHere]"
-rigAssert "an agent of a session names no such key, and c on it says the same: the thread is its session's" "$( rigVal agent.path ) $( rigVal agent.selected ) [$( rigKeysNamed agentKeys )] [$( rigVal onAgent.notice )]" "magic-team/activity/active-sessions/$rigS1 $rigS1 [keys: k kill] [$rigHere]"
+rigNeedsSession="Control thread: for a session, not for what is selected"
+rigAssert "on a section c is no key of the view; on the row that goes up the status line says what c is for, and no box opens" "[$( rigVal section.notice )][$( rigVal up.notice )] [$( rigVal section.dialog )$( rigVal up.dialog )]" "[][$rigNeedsSession] []"
+rigAssert "on Launchpad there is nothing to control"            "$( rigVal launch.selected ) [$( rigVal launch.notice )]" "launch [$rigNeedsSession]"
+rigAssert "an agent of a session names no such key, and c on it says the same: the thread is its session's" "$( rigVal agent.path ) $( rigVal agent.selected ) [$( rigKeysNamed agentKeys )] [$( rigVal onAgent.notice )]" "magic-team/activity/active-sessions/$rigSessionOne $rigSessionOne [keys: k kill] [$rigNeedsSession]"
 rigAssert "the operation was never called"                           "$( rigStarts ) $( rigElse ) $( rigVal end.calls ) $( rigVal end.reading | grep -c -F session )" "0 0 0 0"
 
 echo "-- c pressed again before the answer has come asks nothing a second time --"
@@ -407,7 +407,7 @@ keys c
 wait action 30
 get again
 RIGSCRIPT
-rigAssert "the second c says that the start is asked for already"   "[$( rigVal twice.dialogHolds )] $( rigVal twice.reading )" "[c: the control thread of this session is asked for already, and its answer has not come] action:control:$rigS1"
+rigAssert "the second c says that the start is asked for already"   "[$( rigVal twice.dialogHolds )] $( rigVal twice.reading )" "[c: the control thread of this session is asked for already, and its answer has not come] action:control:$rigSessionOne"
 rigAssert "one call was made, and its answer is shown"               "[$( rigVal once.notice )]" "[control: started, pid 4321]"
 rigAssert "once the answer has come, c asks again"                   "$( rigStarts ) [$( rigVal again.notice )]" "2 [control: started, pid 4321]"
 
@@ -422,7 +422,7 @@ get asked
 wait action 30
 get answered
 RIGSCRIPT
-rigAssert "with the focus on the left pane, c asks and the answer comes" "$( rigVal asked.focus ) $( rigVal asked.reading ) $( rigStarts ) [$( rigVal answered.notice )]" "view action:control:$rigS1 1 [control: started, pid 4321]"
+rigAssert "with the focus on the left pane, c asks and the answer comes" "$( rigVal asked.focus ) $( rigVal asked.reading ) $( rigStarts ) [$( rigVal answered.notice )]" "view action:control:$rigSessionOne 1 [control: started, pid 4321]"
 
 echo "-- rows of before still draw --"
 rigCase old

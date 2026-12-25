@@ -25,7 +25,7 @@ command -v git > /dev/null || rigRefuse "git is not installed"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionTokensCheck )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; [ -n "${RIG_KEEP:-}" ] || rm -rf -- "$rigTmp"' EXIT
-rigTmp="$( cd "$rigTmp" && pwd -P )"
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 export GIT_AUTHOR_NAME=rig GIT_AUTHOR_EMAIL=rig@example.invalid GIT_COMMITTER_NAME=rig GIT_COMMITTER_EMAIL=rig@example.invalid
 rigWs="$rigTmp/ws"
 rigStore="$rigWs/.local/store"
@@ -137,8 +137,8 @@ RIG_STREAM_EOF
 {
 	printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\n'
 	printf '[ -z "$MDAT_SPAWN_LAUNCH_MARKER" ] || printf "claude-native\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\n'
-	printf 'L="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"\n'
-	printf 'LC_ALL=C awk -f "$L/core/AgentsProgressLineSafe.awk" -f "$L/transcript/AgentsSessionTranscriptFormat.awk" -f "$L/harness/AgentsClaudeStreamJsonTranscript.awk" -f "$L/harness/AgentsClaudeStreamJsonFormat.awk" < "$RIG_STREAM"\n'
+	printf 'libDir="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"\n'
+	printf 'LC_ALL=C awk -f "$libDir/core/AgentsProgressLineSafe.awk" -f "$libDir/transcript/AgentsSessionTranscriptFormat.awk" -f "$libDir/harness/AgentsClaudeStreamJsonTranscript.awk" -f "$libDir/harness/AgentsClaudeStreamJsonFormat.awk" < "$RIG_STREAM"\n'
 } > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 rigBefore="$( rigCommits )"
@@ -154,10 +154,10 @@ case "$rigRel" in
 esac
 rigAssert "so does the spawn tracking file" "$( rigHeader "$rigWs/.local/agents/spawned/$rigSpawn/$rigSpawn.spawn.md" transcript )" "$rigRel"
 rigAssert "and sessions/<sid>/transcript" "$( cat "$rigWs/.local/agents/sessions/$rigSpawn/transcript" )" "$rigStore/$rigRel"
-rigT="$rigStore/$rigRel"
-rigAssert "START names member, service, parent and item" "$( LC_ALL=C grep -c " START session=$rigSpawn member=magic-tester service=configured parent=none item=$rigDispatch " "$rigT" )" 1
-rigAssert "the stream's lines are there" "$( LC_ALL=C grep -c 'TOOL Glob pattern="\*.md" path=/p -> ok 9B/2L' "$rigT" )$( LC_ALL=C grep -c ' RESULT outcome=ok' "$rigT" )" 11
-rigAssert "END carries outcome, exit and the session's tokens" "$( grep -c ' END outcome=succeeded exit=0 tokens="in=10 cache-read=1000 cache-write=100 out=40"' "$rigT" )" 1
+rigTranscriptFile="$rigStore/$rigRel"
+rigAssert "START names member, service, parent and item" "$( LC_ALL=C grep -c " START session=$rigSpawn member=magic-tester service=configured parent=none item=$rigDispatch " "$rigTranscriptFile" )" 1
+rigAssert "the stream's lines are there" "$( LC_ALL=C grep -c 'TOOL Glob pattern="\*.md" path=/p -> ok 9B/2L' "$rigTranscriptFile" )$( LC_ALL=C grep -c ' RESULT outcome=ok' "$rigTranscriptFile" )" 11
+rigAssert "END carries outcome, exit and the session's tokens" "$( grep -c ' END outcome=succeeded exit=0 tokens="in=10 cache-read=1000 cache-write=100 out=40"' "$rigTranscriptFile" )" 1
 rigAssert "the dispatch item's tokens header, as the CLI reported its usage" "$( rigHeader "$rigStore/board/review/$rigDispatch" tokens )" 'in=10 cache-read=1000 cache-write=100 out=40'
 rigAssert "milestones: start (with its steps) and end" "$( awk '{ print $2 ; }' "$rigWs/.local/agents/sessions/$rigSpawn/milestones" | tr '\n' '|' )" 'start|end|'
 rigAssert "two transcript commits, one per milestone" "$( git -C "$rigStore" log --format=%s -n "$(( $( rigCommits ) - rigBefore ))" | grep -c "session transcript" )" 2

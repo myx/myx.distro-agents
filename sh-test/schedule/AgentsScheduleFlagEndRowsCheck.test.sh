@@ -5,7 +5,9 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 feTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$feTool" ] || { echo "⛔ ERROR: the tool is not at the origin: $feTool" >&2 ; exit 1 ; }
-feTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsScheduleFlagEndRowsCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+feTmp="$( rigTempDir AgentsScheduleFlagEndRowsCheck )" || exit 1
+feTmp="$( cd "$feTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$feTmp" 2> /dev/null || :' EXIT
 mkdir -p "$feTmp/.local/.agents" "$feTmp/.local/agents" "$feTmp/.local/temp"
 feNow="$( date +%s )"

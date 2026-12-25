@@ -9,7 +9,6 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigNote="tooling-note.post.format.md"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -88,33 +87,24 @@ rigHeader(){ ## record file, header -- its value in the frontmatter, empty where
 rigAsked(){ ## pending id, header -- from the live store, or from the one a close moved it to
 	if [ -f "$rigPend/$1.md" ] ; then rigHeader "$rigPend/$1.md" "$2" ; else rigHeader "$rigPend/closed/$1.md" "$2" ; fi
 }
-rigStart(){ ## case name -- starts a run in the background, prints the pid of its spawn
-	printf 'Work on rigrepo/rigpkg/file.sh following magic-team.rig.routine.md and rig-member.armed.md.\n' \
-		| env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
-			MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_FN="$rigFn" RIG_CASE="$1" \
-			bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:create --wait' > "$rigTmp/spawn.$1.out" 2> "$rigTmp/spawn.$1.err" &
-	echo $!
-}
-rigAwaitAsk(){ ## case name -- until the run has asked
-	local waited=0
-	while [ ! -s "$rigTmp/console-pid.$1" ] && [ "$waited" -lt 60 ] ; do sleep 1 ; waited=$(( waited + 1 )) ; done
-	[ -s "$rigTmp/console-pid.$1" ]
-}
-rigAwaitEnd(){ ## pid
-	local waited=0
-	while kill -0 "$1" 2> /dev/null && [ "$waited" -lt 60 ] ; do sleep 1 ; waited=$(( waited + 1 )) ; done
-}
 
 echo "-- 1. a run ended by a TERM to its spawn settles its question --"
-rigPid="$( rigStart term )"
+printf 'Work on rigrepo/rigpkg/file.sh following magic-team.rig.routine.md and rig-member.armed.md.\n' \
+	| env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_FN="$rigFn" RIG_CASE=term \
+		bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:create --wait' > "$rigTmp/spawn.term.out" 2> "$rigTmp/spawn.term.err" &
+rigPid=$!
 ## The spawn is noted with when it began, right after it was started, and signalled through the helper: a number another process has taken is not signalled.
 rigProcNote "$rigPid"
-rigAwaitAsk term || { cat "$rigTmp/spawn.term.err" | head ; rigRefuse "the stand-in console never asked" ; }
+rigWaited=0
+while [ ! -s "$rigTmp/console-pid.term" ] && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+[ -s "$rigTmp/console-pid.term" ] || { cat "$rigTmp/spawn.term.err" | head ; rigRefuse "the stand-in console never asked" ; }
 rigAsk="$( cat "$rigTmp/ask.term" )"
 rigProcNote "$( cat "$rigTmp/console-pid.term" )"
 rigAssert "the question is open while the run lives" "$( rigAsked "$rigAsk" status )" "reply-pending"
 rigProcSignal TERM "$rigPid" || :
-rigAwaitEnd "$rigPid"
+rigWaited=0
+while kill -0 "$rigPid" 2> /dev/null && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigProcSignal TERM "$( cat "$rigTmp/console-pid.term" )" || :
 rigAssert "after the TERM the question is withdrawn" "$( rigAsked "$rigAsk" status )" "withdrawn"
 rigAssert "and it is out of the open store" "$( [ -f "$rigPend/$rigAsk.md" ] && echo open || echo closed )" "closed"

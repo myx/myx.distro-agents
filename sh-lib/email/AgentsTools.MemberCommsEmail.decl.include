@@ -7,8 +7,7 @@
 ## A member's own mailbox is read by the side of the call (AgentsToolsCommsOwnSideCheck).
 
 AgentsToolsMemberCommsEmail(){ ## <team-member> <uid>
-	local MDSC_CMD='DistroAgentsTools'
-	local memberName="$1"
+	local MDSC_CMD='DistroAgentsTools' memberName="$1" mailUid imapHost imapUser imapPass storeRc=0
 	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: <team-member> missing" >&2
@@ -26,14 +25,13 @@ AgentsToolsMemberCommsEmail(){ ## <team-member> <uid>
 	esac
 	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 	AgentsToolsCommsOwnSideCheck "$memberName" mail email-mark-seen || { set +e ; return 1 ; }
-	local mailUid="$1"
+	mailUid="$1"
 	shift || :
 	if [ -z "$mailUid" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: <uid> missing" >&2
 		set +e ; return 1
 	fi
 
-	local imapHost imapUser imapPass
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 	imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || :
 	imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
@@ -45,7 +43,6 @@ AgentsToolsMemberCommsEmail(){ ## <team-member> <uid>
 
 	echo "# $MDSC_CMD --email-mark-seen: marking UID=$mailUid as \\Seen in ${memberName}'s INBOX" >&2
 	## Password on curl's stdin, never argv and never the disk.
-	local storeRc=0
 	curl -sS --connect-timeout 10 --max-time 120 --url "imaps://${imapHost}/INBOX" --netrc-file /dev/fd/0 \
 		--request "UID STORE ${mailUid} +FLAGS (\Seen)" <<< "machine $imapHost login $imapUser password $imapPass" || storeRc=$?
 	if [ "$storeRc" -ne 0 ] ; then
@@ -89,7 +86,7 @@ case "$1" in
 		;;
 
 		--intern-op-comms-email-check)
-			local memberName="$2"
+			local memberName="$2" imapHost imapUser imapPass netrcLine="" statusRc=0 searchRc=0
 			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-check: <team-member> missing" >&2
@@ -107,7 +104,6 @@ case "$1" in
 			esac
 			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-check || { set +e ; return 1 ; }
-			local imapHost imapUser imapPass
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || :
 			imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
@@ -117,16 +113,13 @@ case "$1" in
 				set +e ; return 1
 			fi
 			## The password goes to curl on stdin, never argv or disk; /dev/fd/0 is addressable as a path on Darwin, FreeBSD and Linux.
-			local netrcLine=""
 			printf -v netrcLine 'machine %s login %s password %s' "$imapHost" "$imapUser" "$imapPass"
-			local statusRc=0
 			curl -sS --connect-timeout 10 --max-time 120 --url "imaps://${imapHost}/INBOX" --netrc-file /dev/fd/0 \
 				--request "STATUS INBOX (UNSEEN)" <<< "$netrcLine" || statusRc=$?
 			if [ "$statusRc" -ne 0 ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-check: IMAP STATUS INBOX (UNSEEN) failed against imaps://${imapHost}/INBOX as $memberName (curl rc=$statusRc) -- the unseen count is UNKNOWN, not zero; curl's own error is on the line above" >&2
 				set +e ; return "$statusRc"
 			fi
-			local searchRc=0
 			curl -sS --connect-timeout 10 --max-time 120 --url "imaps://${imapHost}/INBOX" --netrc-file /dev/fd/0 \
 				--request "UID SEARCH UNSEEN" <<< "$netrcLine" || searchRc=$?
 			if [ "$searchRc" -ne 0 ] ; then
@@ -137,7 +130,7 @@ case "$1" in
 		;;
 
 		--intern-op-comms-email-read)
-			local memberName="$2"
+			local memberName="$2" mailUid markSeen="false" imapHost imapUser imapPass emailCacheDir="" readRc=0 readWork="" readFrom="" readSubject="" readDate="" readMonth="" readLine
 			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-read: <team-member> missing" >&2
@@ -155,13 +148,12 @@ case "$1" in
 			esac
 			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-read || { set +e ; return 1 ; }
-			local mailUid="$1"
+			mailUid="$1"
 			shift || :
 			if [ -z "$mailUid" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-read: <uid> missing" >&2
 				set +e ; return 1
 			fi
-			local markSeen="false"
 			while [ $# -gt 0 ] ; do
 				case "$1" in
 					--seen)
@@ -174,7 +166,6 @@ case "$1" in
 				esac
 			done
 
-			local imapHost imapUser imapPass
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || :
 			imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
@@ -186,10 +177,8 @@ case "$1" in
 
 			## The cache first: a UID this mailbox already filed is served without the network; a miss fetches and files it for the next read.
 			type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
-			local emailCacheDir=""
 			AgentsToolsCommsCache emailCacheDir email "$imapUser-INBOX"
 			type AgentsToolsCommsEmail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.decl.include"
-			local readRc=0 readWork="" readFrom="" readSubject="" readDate="" readMonth=""
 			if AgentsToolsCommsEmailCacheMessage "$emailCacheDir" "$mailUid" ; then
 				echo "# $MDSC_CMD --email-read: UID=$mailUid served from the comms cache, nothing fetched" >&2
 			else
@@ -204,7 +193,6 @@ case "$1" in
 				if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
 				[ "$readRc" -ne 0 ] || cat "$readWork"
 				if [ "$readRc" -eq 0 ] ; then
-					local readLine
 					while IFS= read -r readLine || [ -n "$readLine" ] ; do
 						case "$readLine" in
 							'From: '*) [ -n "$readFrom" ] || readFrom="${readLine#From: }" ;;
@@ -237,7 +225,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-email-send)
-			local memberName="$2"
+			local memberName="$2" mailRecipients="" mailSubject="" bodyLines="" argState="recipients" ccRecipients="" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" mailFormat="markdown"
+			local textPartBody="" htmlPartBody="" markdownAwk="" htmlRenderer="" mailFloorRc mailApplyFaults="" mailApplyRc=0 gateAddr emailUser emailPass smtpHost smtpPort sendRc=0
 			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-send: <team-member> missing" >&2
@@ -255,8 +244,6 @@ case "$1" in
 			esac
 			type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-send || { set +e ; return 1 ; }
-			local mailRecipients mailSubject bodyLines argState="recipients" ccRecipients="" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" mailFormat="markdown"
-			local textPartBody="" htmlPartBody="" markdownAwk="" htmlRenderer=""
 			while [ $# -gt 0 ] ; do
 				case "$1" in
 					## The floor applies with no argument at all; this names the shape of an explicit exception, never which default a caller gets.
@@ -404,12 +391,11 @@ case "$1" in
 
 			## Email carries the Slack floor: the subject is measured on its own, no Slack identity is resolved, sentence-cap is not passed (MAGIC.md).
 			type AgentsToolsOutputStyle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.decl.include"
-			printf '%s' "$mailSubject" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$mailRecipients (subject)" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
-			printf '%s' "$bodyLines" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$mailRecipients" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
+			printf '%s' "$mailSubject" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$mailRecipients (subject)" "" "word-cap semicolon paragraph-gate" || { mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
+			printf '%s' "$bodyLines" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$mailRecipients" "" "word-cap semicolon paragraph-gate" || { mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
 			## A relay that says a file was applied names its tree and reads it back, the gate the Slack send carries.
 			if [ "$textGroup" = "relay" ] ; then
 				type AgentsToolsApplyReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ApplyReport.decl.include"
-				local mailApplyFaults="" mailApplyRc=0
 				mailApplyFaults="$( printf '%s\n%s\n' "$mailSubject" "$bodyLines" | AgentsToolsApplyReport )" || mailApplyRc=$?
 				if [ "$mailApplyRc" != 0 ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --email-send: this relay says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was sent. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as \`workspace: <name>\`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:" >&2
@@ -419,7 +405,6 @@ case "$1" in
 			fi
 
 			## Gate on outbound mail to unlisted people: email has no internal conversation, so every recipient address is checked.
-			local gateAddr
 			type AgentsToolsInternContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
 			for gateAddr in $mailRecipients $ccRecipients ; do
 				AgentsToolsInternContact "$memberName" \
@@ -427,7 +412,6 @@ case "$1" in
 					--message "$mailSubject"$'\n'"$bodyLines" || { set +e ; return 1 ; }
 			done
 
-			local emailUser emailPass smtpHost smtpPort
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			emailUser="${EMAIL_USER:-}" ; [ -n "$emailUser" ] || emailUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
 			emailPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$emailPass" ] || emailPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || :
@@ -441,7 +425,6 @@ case "$1" in
 
 			## The message needs a file (curl --upload-file takes a path, stdin is spent on the password); the trap of its own subshell removes it on every way out.
 			echo "# $MDSC_CMD --email-send: sending via smtp://${smtpHost}:${smtpPort} to: $mailRecipients${ccRecipients:+, cc: $ccRecipients}" >&2
-			local sendRc=0
 			(
 				## The file comes from mktemp, never the pid: two sends from subshells of one shell share a pid and would meet on one name.
 				mkdir -p "$MMDAPP/.local/temp" && msgFile="$( mktemp "$MMDAPP/.local/temp/mdat-comms-email-message.XXXXXX" )" || exit 1

@@ -75,6 +75,7 @@ AgentsToolsDocValidateRuleSetsRoutine(){ ## file, file as shown
 	local kindExecRaw kindMaintRaw kindInvRaw kindCache routineBlock routineKindBlock scanTag scanA scanB scanC scanD scanIdx
 	local routineIncNames=() routineIncSections=() routineWaitLines=() routineScanLines=() routineScanExact=()
 	local routineRefLines=() routineRefAts=() routineRefOne routineRefAt routineRefWhy
+	local routineEntry routineEntries routineEntryReason routineEntryNearest entryBreak=$'\n' orderPrev=0 orderBad=""
 	IFS= read -r routineFirst < "$routineFile" 2> /dev/null || :
 	type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 	if [ "$routineFirst" != "---" ] ; then
@@ -156,7 +157,6 @@ AgentsToolsDocValidateRuleSetsRoutine(){ ## file, file as shown
 	done
 	## each executors/invitees entry is read as the spawner reads it, so a start's failure is said here
 	## bash 3.2 keeps the quoting of a break written inside a quoted replacement, so the break is held here
-	local routineEntry routineEntries routineEntryReason routineEntryNearest entryBreak=$'\n'
 	for routineKeyName in executors invitees maintainers ; do
 		case "$routineKeyName" in
 			executors) routineLine="$routineEffectiveExec" ; routineKeyLine="$routineExecLine" ;;
@@ -186,7 +186,7 @@ AgentsToolsDocValidateRuleSetsRoutine(){ ## file, file as shown
 			## a `<type>-*` with no member fails: the row names the type, and what to write instead
 			case "$routineEntryReason" in
 				none-of-type*)
-						AgentsToolsDocValidate "$routineShown" "$routineKeyLine" "$routineKeyName" "$routineKeyName: $routineEntry names no member of the type ${routineEntryReason#none-of-type$'\t'} on any workspace of this machine (fail on NONE) -- name the members instead, or write a <type>-* whose type has members"
+					AgentsToolsDocValidate "$routineShown" "$routineKeyLine" "$routineKeyName" "$routineKeyName: $routineEntry names no member of the type ${routineEntryReason#none-of-type$'\t'} on any workspace of this machine (fail on NONE) -- name the members instead, or write a <type>-* whose type has members"
 				;;
 			esac
 		done <<< "${routineEntries// /$entryBreak}"
@@ -344,7 +344,6 @@ AgentsToolsDocValidateRuleSetsRoutine(){ ## file, file as shown
 		esac
 	done
 	## In order: the three steps headings, as found, ascend.
-	local orderPrev=0 orderBad=""
 	for routineHeading in "Opening steps" "Steps" "Closure steps" ; do
 		case "$routineHeading" in
 			"Opening steps") routineLine="$routineOpenCount" ; headingAt="$routineOpenFirst" ;;

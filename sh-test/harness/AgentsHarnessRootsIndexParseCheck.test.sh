@@ -18,13 +18,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigWs="$rigTmp/ws" ; mkdir -p "$rigWs/.local/agents" || exit 1
-LC_ALL=C awk -v workspaceDir="$rigWs" 'BEGIN {
-	sepChar = sprintf("%c", 31) ; printf "myx.distro harness.roots.index 4\nprint\trig-print\n"
-	for ( rootIdx = 1 ; rootIdx <= 3000 ; rootIdx++ ) { rootList = rootList ( rootIdx > 1 ? sepChar : "" ) sprintf("%s/root-%05d", workspaceDir, rootIdx) ; realList = realList ( rootIdx > 1 ? sepChar : "" ) sprintf("%s/real-%05d", workspaceDir, rootIdx) ; }
-	printf "readyroots\tread\t%s\nreadyreals\tread\t%s\n", rootList, realList
-	printf "readyroots\twref\t%s/wref\nreadyreals\twref\t%s/wref\n", workspaceDir, workspaceDir
-	printf "readyroots\tgrant\t%s/grant\nreadyreals\tgrant\t%s/grant\n", workspaceDir, workspaceDir
-	printf "readytests\tall\t\nend\n" ; }' > "$rigWs/.local/agents/harness.roots.index"
+LC_ALL=C awk -v workspaceDir="$rigWs" -f "$rigPkg/sh-test/harness/AgentsHarnessRootsIndexFixture.awk" > "$rigWs/.local/agents/harness.roots.index"
 
 echo "-- 1. 3000 roots are read within 20 seconds --"
 ( env -u MDAT_SKILLSET_ROOT MDLT_ORIGIN="" bash -c '. "$1/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" || exit 3

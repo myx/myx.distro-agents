@@ -21,14 +21,14 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 rigDefines(){ ## variable, package root, function -- sets the variable to the one include of its sh-lib/*/ that defines the function; the check refuses where there is not one
-	local definesFile="$( LC_ALL=C grep -l -E "^$3\\(\\)[{]" "$2/sh-lib"/*/*.include 2> /dev/null )"
+	local definesFile
+	definesFile="$( LC_ALL=C grep -l -E "^$3\\(\\)[{]" "$2/sh-lib"/*/*.include 2> /dev/null )" || definesFile=""
 	case "$definesFile" in ''|*$'\n'*) rigRefuse "$3 is defined in no one include of $2/sh-lib/*/: ${definesFile:-none}" ;; esac
 	printf -v "$1" '%s' "$definesFile"
 }
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "$rigPackage/sh-test/check-fixtures/rig-copy.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsThreadCodeWatchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigOrigin="$rigTmp/origin"
@@ -137,10 +137,10 @@ env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrig
 	MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=rig RIG_LOCK="$rigTmp/code.lock" RIG_TRACE="$rigTmp/code.trace" RIG_ON_DEMAND="$rigOnDemand" RIG_SCHEDULE="$rigSchedule" bash -c '
 	. "$RIG_ON_DEMAND" || exit 90
 	AgentsToolsOnDemandThreadServe(){ ( set -x ; AgentsToolsThreadCodeChanged rigCode "$RIG_LOCK" ${agentsOnDemandCodeFiles:-} ) 2> "$RIG_TRACE" ; return 0 ; }
-	rigArm(){ . "$RIG_SCHEDULE" ; }
-	rigArm --intern-schedule --run
+	set -- --intern-schedule --run
+	. "$RIG_SCHEDULE"
 ' > "$rigTmp/arm.out" 2>&1 < /dev/null
-awk '{ for ( fieldAt = 2 ; fieldAt < NF ; fieldAt++ ) if ( $(fieldAt + 1) == "-nt" ) print $fieldAt ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
+awk -f "$rigPackage/sh-test/session/AgentsTraceNtFiles.awk" "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
 printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( awk 'END { print NR ; }' "$rigTmp/code.tested" )" "$( awk '! ( $0 in fileSeen ) { fileSeen[$0] = 1 ; fileCount++ ; } END { print fileCount + 0 ; }' "$rigTmp/code.tested" )"
 rigAssert "control: the look compares every include of the copy with the lock" \
 	"$( awk '/\/sh-lib\/[^\/]*\/[^\/]*[.]include$/ && ! ( $0 in includeSeen ) { includeSeen[$0] = 1 ; includeCount++ ; } END { print includeCount + 0 ; }' "$rigTmp/code.tested" )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | awk 'END { print NR ; }' )"

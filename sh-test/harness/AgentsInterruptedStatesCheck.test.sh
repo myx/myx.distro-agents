@@ -48,13 +48,13 @@ printf -- '---\nname: rig-a\n---\nmember skill\n' > "$rigTmp/skills/rig-a/SKILL.
 ## A process this check starts and signals later is noted with when it began, and is signalled only while its pid is
 ## still that process. Whatever a case left running is ended on the way out, and the rig goes with it.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" '{ parentPid[ $1 ] = $2 ; } END { for ( procId in parentPid ) { topPid = procId ; hopCount = 0 ; while ( ( topPid in parentPid ) && topPid != rootPid && hopCount++ < 64 ) topPid = parentPid[ topPid ] ; if ( topPid == rootPid && procId != rootPid ) print procId ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" -f "$rigPackage/sh-test/harness/AgentsInterruptedProcessTree.awk"
 }
 rigStop(){ ## pid of a background job of this shell that is running
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
 }
 rigCleanup(){
-	local rigJob
+	local rigJob rigPidFile rigStopPid
 	for rigJob in $( jobs -pr ) ; do rigStop "$rigJob" ; done
 	for rigPidFile in "$rigTmp/ws/.local/agents/sessions"/*/processes/*.pid ; do
 		[ -f "$rigPidFile" ] || continue
@@ -204,15 +204,7 @@ rigAssert "control: the section that answers is still found"       "$( rigHas "$
 rigAssert "control: it returns 0 and names no unread source"       "$( cat "$rigTmp/known.rc" ):$( rigHas "$rigTmp/known.err" "could not be read" )" "0:no"
 
 echo "-- 7. the reason a run ended at the spawn bound --"
-rigLift(){ ## file, function name -- the function whole, from its opening line to its closing brace
-	awk -v wantName="$2" '
-		index( $0, wantName "(){" ) == 1 { inFn = 1 ; }
-		inFn { print ; }
-		inFn && /^\}$/ { inFn = 0 ; seenCount++ ; }
-		END { if ( seenCount != 1 ) exit 1 ; }
-	' "$1"
-}
-rigBoundFn="$( rigLift "$rigSpawn" AgentsToolsSpawnProxyLaunchBoundReason )" || :
+rigBoundFn="$( awk -v fnName=AgentsToolsSpawnProxyLaunchBoundReason -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigSpawn" )" || :
 if [ -z "$rigBoundFn" ] ; then
 	rigAssert "the bound's reason is one written function"        "absent from the spawn proxy" "present"
 else

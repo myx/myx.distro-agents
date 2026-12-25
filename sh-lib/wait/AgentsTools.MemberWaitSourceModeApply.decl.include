@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitSourceModeApply.decl.include -- a source's rendering in its short or its full form. Sourced, never run. A comment here is one line, since every Wait lexes them.
+
+## The rendering <in> of a source in its form, into <out>. rc 1, <out> not made, where the source is to be served as it is.
+AgentsToolsMemberWaitSourceModeApply(){ ## member, source, form, in, out
+	local applyTarget="${2#slack:}" applyRef applySlug applyKey applyDir="" applyIndex="" applySession="" applyKeepDir=""
+	applyRef="$applyTarget"
+	case "$applyTarget" in
+		client:*:*.*) applyRef="${applyTarget#client:}" ; applyRef="client:${applyRef%%:*}" ;;
+		*:[[:digit:]]*.*) applyRef="${applyTarget%%:*}" ;;
+	esac
+	applySlug="${2//[!A-Za-z0-9_.-]/_}"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	applyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	if [ -n "$applyKey" ] && applySession="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$applyKey" )" && mkdir -p "$applySession/sources" 2> /dev/null ; then
+		applyIndex="$applySession/sources/$applySlug.md"
+		applyDir="$applySession/messages/$applySlug"
+	fi
+	if [ "$3" = "full" ] && [ -z "$applyDir" ] ; then
+		echo "# --wait-for-input: $2#full: this call has no session folder to keep the messages in, so each is returned whole" >&2
+		return 1
+	fi
+	## The kept-messages folder is passed empty in every other mode: decided in the shell, never by a command substitution in the awk's arguments.
+	[ "$3" != "full" ] || applyKeepDir="$applyDir"
+	LC_ALL=C awk -v outputMode="$3" -v sourceRef="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v keepDir="$applyKeepDir" -v indexFile="$applyIndex" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSourceMode.awk" < "$4" > "$5" 2> /dev/null || return 1
+	[ -f "$5" ]
+}

@@ -55,17 +55,6 @@ rigAssert(){ ## what is asserted, got, want
 rigField(){ ## output, the leading word, the field number -- that word of the first such row
 	printf '%s\n' "$1" | awk -v wantText="$2" -v fieldIndex="$3" -F'\t' '$1 == wantText { print $fieldIndex ; exit ; }'
 }
-## `-ef` is the shell's own answer to "are these one file", and it needs no stat(1): `stat` differs by platform, and its
-## `bsd || gnu` retry is forbidden by this package's MAGIC.md. The count of names is read off `ls -i` instead, which is
-## POSIX and gives the inode of every name in one listing.
-rigSameFile(){ ## two paths -- yes where the shell says they are one file
-	[ "$1" -ef "$2" ] && printf yes || printf no
-}
-rigLinks(){ ## path -- how many names that inode has in its own folder
-	local rigWant
-	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | awk '{ print $1 ; }' )" || :
-	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | awk -v wantText="$rigWant" '$1 == wantText { nameCount++ ; } END { print nameCount + 0 ; }'
-}
 rigWritable(){ ## folder -- yes where a write bit is on for its owner
 	[ -w "$1" ] && printf yes || printf no
 }
@@ -109,9 +98,9 @@ echo "-- 2. a real copy, never a link --"
 rigAssert "the destination is a regular file" \
 	"$( [ -f "$rigAgents/spawned/$rigTo/input/plan.md" ] && [ ! -L "$rigAgents/spawned/$rigTo/input/plan.md" ] && printf regular || printf not-regular )" "regular"
 rigAssert "with an inode of its own, not the source's" \
-	"$( rigSameFile "$rigSrc" "$rigAgents/spawned/$rigTo/input/plan.md" )" "no"
+	"$( [ "$rigSrc" -ef "$rigAgents/spawned/$rigTo/input/plan.md" ] && printf yes || printf no )" "no"
 rigAssert "and one name only, so it is no hardlink" \
-	"$( rigLinks "$rigAgents/spawned/$rigTo/input/plan.md" )" "1"
+	"$( LC_ALL=C ls -i "$rigAgents/spawned/$rigTo/input" 2> /dev/null | awk -v wantText="$( LC_ALL=C ls -i "$rigAgents/spawned/$rigTo/input/plan.md" 2> /dev/null | awk '{ print $1 ; }' )" '$1 == wantText { nameCount++ ; } END { print nameCount + 0 ; }' )" "1"
 
 echo "-- 3. the read-only input folder is reached, and left as read-only as it was --"
 ## The "before" row is taken on a sandbox nothing has copied into yet, so it measures the rule the spawn proxy makes

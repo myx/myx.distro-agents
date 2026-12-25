@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigRow14(){ ## the fields of a routine row, TAB-joined: selector owner start executors session title reason needs state last-run
+rigRoutineRow(){ ## the fields of a routine row, TAB-joined: selector owner start executors session title reason needs state last-run
 	printf 'routine\t%s\t%s\t%s\t%s\t%s\t-\t%s\t%s\t%s\t%s\t%s' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}"
 	printf '\n'
 }
@@ -40,10 +40,10 @@ rigCase(){ ## name -- a fresh rig whose listing holds four routines
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
 	{
-		rigRow14 magic-coordinator.daily.routine.md magic-coordinator startable magic-coordinator - Daily_of_the_team - - succeeded 2026-10-20_09:00
-		rigRow14 magic-team.coworking.routine.md magic-team not-startable magic-team coworking Coworking_session "its_executors,_magic-team,_is_any_member" members running 2026-10-20_14:17
-		rigRow14 keeper-myx.nightly.routine.md keeper-myx startable keeper-myx - Nightly_gap_check - - failed 2026-10-19_01:00
-		rigRow14 keeper-myx.fresh.routine.md keeper-myx startable keeper-myx - Not_yet_run - - never -
+		rigRoutineRow magic-coordinator.daily.routine.md magic-coordinator startable magic-coordinator - Daily_of_the_team - - succeeded 2026-10-20_09:00
+		rigRoutineRow magic-team.coworking.routine.md magic-team not-startable magic-team coworking Coworking_session "its_executors,_magic-team,_is_any_member" members running 2026-10-20_14:17
+		rigRoutineRow keeper-myx.nightly.routine.md keeper-myx startable keeper-myx - Nightly_gap_check - - failed 2026-10-19_01:00
+		rigRoutineRow keeper-myx.fresh.routine.md keeper-myx startable keeper-myx - Not_yet_run - - never -
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-routine-list"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; echo rows > "$MANAGER_SCREEN_RIG/mode"
 }

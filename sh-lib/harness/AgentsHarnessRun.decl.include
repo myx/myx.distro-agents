@@ -575,6 +575,10 @@ AgentsHarnessTaskBody(){ ## tool name, arguments JSON -- the result on stdout
 	if [ -n "$harnessTaskScratch" ] && [ -n "$taskOwnerScratch" ] && [ -f "$harnessTaskScratch/tool.run.ms" ] ; then
 		{ IFS= read -r taskRunMs < "$harnessTaskScratch/tool.run.ms" && printf '%s %s\n' "${harnessCallId:-}" "$taskRunMs" > "$taskOwnerScratch/tool.run.ms.call" ; } 2> /dev/null || :
 	fi
+	## An MCP call that failed leaves its fault marker in the task's folder; the round that reads it (AgentsHarnessMcpStale) looks in the caller's.
+	if [ -n "$harnessTaskScratch" ] && [ -n "$taskOwnerScratch" ] && [ -f "$harnessTaskScratch/mcp.call.fault" ] ; then
+		: > "$taskOwnerScratch/mcp.call.fault" 2> /dev/null || :
+	fi
 	printf '%s\n' "$harnessResult"
 }
 

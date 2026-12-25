@@ -9,7 +9,7 @@
 
 AgentsToolsHandbackStamp(){
 	local stampRoot="${MDAT_DATA_ROOT:-${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/team-data-root}" stampSpawn="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned"
-	local stampStore stampFile stampHead stampSession stampStamped=0 stampFailed=0 stampNow
+	local stampStore stampFile stampHead stampSession stampStamped=0 stampFailed=0
 	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	stampStore="$stampRoot/board/running"
 	[ -d "$stampStore" ] || return 0
@@ -20,9 +20,8 @@ AgentsToolsHandbackStamp(){
 		stampSession="$( LC_ALL=C sed -n '/^execution-receipt: spawn:\([0-9a-f-]\{36\}\):.*$/{ s/^execution-receipt: spawn:\([0-9a-f-]\{36\}\):.*$/\1/p; q; }' <<< "$stampHead" )"
 		[ -n "$stampSession" ] || continue
 		[ -f "$stampSpawn/$stampSession/handback.given" ] || continue
-		stampNow="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 		if AgentsToolsReviewFlow --intern-op-board-upsert-move-edit running "${stampFile##*/}" --from-state:running \
-			--header:upsert:handback-given:"$stampNow" --context handback-stamp --log-verb:updated > /dev/null 2>&1 ; then
+			--header:upsert:handback-given:"$( date -u +%Y-%m-%dT%H:%M:%SZ )" --context handback-stamp --log-verb:updated > /dev/null 2>&1 ; then
 			stampStamped=$(( stampStamped + 1 ))
 		else
 			stampFailed=$(( stampFailed + 1 ))

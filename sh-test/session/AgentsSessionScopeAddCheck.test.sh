@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Behavioural check on the session scope operations of DistroAgentsSession.fn.sh: --add-session-projects appends project selector words to
 ## the calling session's registration and records the selector scope on its spawn record, and --add-session-products records product ids. Both
 ## make --product-sessions list the session through the kept scope index. Held:
@@ -54,12 +53,7 @@ rigOp(){ ## operation word, then its arguments
 	rigOut="$( < "$rigTmp/out" )" ; rigErr="$( < "$rigTmp/err" )"
 }
 rigHeader(){ ## record path, key -- the first value of the key, or `-`
-	LC_ALL=C awk -v wantField="$2" '
-		NR == 1 && $0 != "---" { exit ; }
-		$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } ; next ; }
-		index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; fieldFound = 1 ; exit ; }
-		END { if ( ! fieldFound ) { print "-" ; } ; }
-	' "$1"
+	LC_ALL=C awk -v wantField="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/AgentsFrontmatterValue.awk" "$1"
 }
 rigRec="$rigWs/.local/agents/spawned/$rigId/rig-run-1.spawn.md"
 

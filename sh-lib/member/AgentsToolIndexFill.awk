@@ -26,73 +26,6 @@ function tixSentence( textValue,    scanAt, textSize, aheadChar, cutText ) {
 	return cutText "..."
 }
 
-## A JSON string's text from just after its opening quote, to its closing one, its escapes read.
-function tixJsonString( textValue,    scanAt, textSize, charText, outText, nextChar ) {
-	outText = "" ; textSize = length( textValue )
-	for ( scanAt = 1 ; scanAt <= textSize ; scanAt++ ) {
-		charText = substr( textValue, scanAt, 1 )
-		if ( charText == "\"" ) break
-		if ( charText == "\\" && scanAt < textSize ) {
-			nextChar = substr( textValue, ++scanAt, 1 )
-			if ( nextChar == "n" || nextChar == "t" || nextChar == "r" ) outText = outText " "
-			else if ( nextChar == "u" ) { outText = outText "\\u" ; }
-			else outText = outText nextChar
-			continue
-		}
-		outText = outText charText
-	}
-	return outText
-}
-
-## One tool file's help: its operations in the order of its syntax lines, each once, with its
-## family, its entry's first sentence, and the Summary's. Entry heads one after another share
-## the text under them: entryOp holds them all, by spaces.
-function tixReadHelp( toolFile, helpFile,    lineText, syntaxPart, opWord, wordList, readZone, entryOp, collectFlag, textValue, lastHead ) {
-	opCount[toolFile] = 0 ; summaryText[toolFile] = "" ; readZone = "syntax" ; entryOp = "" ; collectFlag = 0 ; textValue = "" ; lastHead = 0
-	if ( helpFile == "" ) return
-	while ( ( getline lineText < helpFile ) > 0 ) {
-		if ( lineText ~ /^##  Summary:/ ) { readZone = "summary" ; textValue = "" ; continue ; }
-		if ( lineText ~ /^##  Options:/ ) { readZone = "options" ; continue ; }
-		if ( lineText ~ /^##  / ) { tixEntryEnd( toolFile, entryOp, textValue ) ; entryOp = "" ; readZone = "other" ; continue ; }
-		if ( readZone == "syntax" ) {
-			if ( index( lineText, "📘 syntax: " ) != 1 ) continue
-			syntaxPart = substr( lineText, length( "📘 syntax: " ) + 1 )
-			if ( split( syntaxPart, wordList, " " ) < 2 ) continue
-			opWord = wordList[2] ; gsub( /[][]/, "", opWord )
-			## The manual is one for every tool file: a file lists the operations whose syntax lines name it.
-			if ( wordList[1] != toolFile ) continue
-			if ( opWord !~ /^--/ || ( ( toolFile, opWord ) in opSeen ) ) continue
-			opSeen[toolFile, opWord] = 1
-			opName[toolFile, ++opCount[toolFile]] = opWord
-			opFamily[toolFile, opCount[toolFile]] = tixFamily( opWord )
-			familyCount[toolFile, tixFamily( opWord )]++
-			continue
-		}
-		if ( readZone == "summary" ) {
-			if ( summaryText[toolFile] != "" ) continue
-			if ( lineText ~ /^[ \t]*$/ ) { if ( textValue != "" ) summaryText[toolFile] = tixSentence( textValue ) ; continue ; }
-			textValue = textValue " " lineText
-			continue
-		}
-		if ( readZone != "options" ) continue
-		if ( lineText ~ /^\t\t--/ ) {
-			opWord = lineText ; sub( /^\t\t/, "", opWord ) ; sub( /[ \t].*$/, "", opWord )
-			if ( lastHead ) { entryOp = entryOp " " opWord ; continue ; }
-			tixEntryEnd( toolFile, entryOp, textValue )
-			entryOp = opWord ; textValue = "" ; collectFlag = 1 ; lastHead = 1
-			continue
-		}
-		lastHead = 0
-		if ( entryOp == "" || ! collectFlag ) continue
-		## The entry's first paragraph; one that starts with an option of its own is no
-		## description, and a `--` inside the paragraph is part of its text.
-		if ( lineText ~ /^[ \t]*$/ ) { if ( textValue != "" ) collectFlag = 0 ; continue ; }
-		if ( textValue == "" && lineText ~ /^\t\t\t--/ ) { collectFlag = 0 ; continue ; }
-		textValue = textValue " " lineText
-	}
-	tixEntryEnd( toolFile, entryOp, textValue )
-	close( helpFile )
-}
 function tixEntryEnd( toolFile, opText, textValue,    wordList, wordCount, scanAt ) {
 	if ( opText == "" || textValue == "" ) return
 	wordCount = split( opText, wordList, " " )
@@ -109,7 +42,7 @@ function tixFamily( opWord,    restText, dashAt ) {
 
 ## The tools one file declares, `"name":"<tool>","description":"...`, in its order, each once
 ## across the files read.
-function tixReadTools( toolFile,    lineText, nameText, startAt ) {
+function tixReadTools( toolFile,    lineText, nameText, startAt, jsonText, jsonSize, jsonAt, jsonChar, jsonOut, jsonNext ) {
 	if ( toolFile == "" ) return
 	while ( ( getline lineText < toolFile ) > 0 ) {
 		while ( match( lineText, /"name":"[A-Za-z_]+","description":"/ ) ) {
@@ -118,7 +51,20 @@ function tixReadTools( toolFile,    lineText, nameText, startAt ) {
 			if ( ! ( nameText in toolSeen ) ) {
 				toolSeen[nameText] = 1
 				toolName[++toolCount] = nameText
-				toolText[nameText] = tixSentence( tixJsonString( substr( lineText, startAt ) ) )
+				jsonText = substr( lineText, startAt ) ; jsonOut = "" ; jsonSize = length( jsonText )
+				for ( jsonAt = 1 ; jsonAt <= jsonSize ; jsonAt++ ) {
+					jsonChar = substr( jsonText, jsonAt, 1 )
+					if ( jsonChar == "\"" ) break
+					if ( jsonChar == "\\" && jsonAt < jsonSize ) {
+						jsonNext = substr( jsonText, ++jsonAt, 1 )
+						if ( jsonNext == "n" || jsonNext == "t" || jsonNext == "r" ) jsonOut = jsonOut " "
+						else if ( jsonNext == "u" ) { jsonOut = jsonOut "\\u" ; }
+						else jsonOut = jsonOut jsonNext
+						continue
+					}
+					jsonOut = jsonOut jsonChar
+				}
+				toolText[nameText] = tixSentence( jsonOut )
 			}
 			lineText = substr( lineText, startAt )
 		}
@@ -173,7 +119,52 @@ BEGIN {
 	}
 	if ( readRc < 0 ) exit 4
 	close( dataFile )
-	for ( shellNo = 1 ; shellNo <= shellCount ; shellNo++ ) { tixReadHelp( shellFile[shellNo], shellHelp[shellNo] ) ; if ( shellSummary[shellNo] != "" ) summaryText[shellFile[shellNo]] = shellSummary[shellNo] ; }
+	for ( shellNo = 1 ; shellNo <= shellCount ; shellNo++ ) {
+		toolFile = shellFile[shellNo] ; helpFile = shellHelp[shellNo]
+		opCount[toolFile] = 0 ; summaryText[toolFile] = "" ; readZone = "syntax" ; entryOp = "" ; collectFlag = 0 ; textValue = "" ; lastHead = 0
+		while ( helpFile != "" && ( getline lineText < helpFile ) > 0 ) {
+			if ( lineText ~ /^##  Summary:/ ) { readZone = "summary" ; textValue = "" ; continue ; }
+			if ( lineText ~ /^##  Options:/ ) { readZone = "options" ; continue ; }
+			if ( lineText ~ /^##  / ) { tixEntryEnd( toolFile, entryOp, textValue ) ; entryOp = "" ; readZone = "other" ; continue ; }
+			if ( readZone == "syntax" ) {
+				if ( index( lineText, "📘 syntax: " ) != 1 ) continue
+				syntaxPart = substr( lineText, length( "📘 syntax: " ) + 1 )
+				if ( split( syntaxPart, wordList, " " ) < 2 ) continue
+				opWord = wordList[2] ; gsub( /[][]/, "", opWord )
+				## The manual is one for every tool file: a file lists the operations whose syntax lines name it.
+				if ( wordList[1] != toolFile ) continue
+				if ( opWord !~ /^--/ || ( ( toolFile, opWord ) in opSeen ) ) continue
+				opSeen[toolFile, opWord] = 1
+				opName[toolFile, ++opCount[toolFile]] = opWord
+				opFamily[toolFile, opCount[toolFile]] = tixFamily( opWord )
+				familyCount[toolFile, tixFamily( opWord )]++
+				continue
+			}
+			if ( readZone == "summary" ) {
+				if ( summaryText[toolFile] != "" ) continue
+				if ( lineText ~ /^[ \t]*$/ ) { if ( textValue != "" ) summaryText[toolFile] = tixSentence( textValue ) ; continue ; }
+				textValue = textValue " " lineText
+				continue
+			}
+			if ( readZone != "options" ) continue
+			if ( lineText ~ /^\t\t--/ ) {
+				opWord = lineText ; sub( /^\t\t/, "", opWord ) ; sub( /[ \t].*$/, "", opWord )
+				if ( lastHead ) { entryOp = entryOp " " opWord ; continue ; }
+				tixEntryEnd( toolFile, entryOp, textValue )
+				entryOp = opWord ; textValue = "" ; collectFlag = 1 ; lastHead = 1
+				continue
+			}
+			lastHead = 0
+			if ( entryOp == "" || ! collectFlag ) continue
+			## The entry's first paragraph; one that starts with an option of its own is no
+			## description, and a `--` inside the paragraph is part of its text.
+			if ( lineText ~ /^[ \t]*$/ ) { if ( textValue != "" ) collectFlag = 0 ; continue ; }
+			if ( textValue == "" && lineText ~ /^\t\t\t--/ ) { collectFlag = 0 ; continue ; }
+			textValue = textValue " " lineText
+		}
+		if ( helpFile != "" ) { tixEntryEnd( toolFile, entryOp, textValue ) ; close( helpFile ) ; }
+		if ( shellSummary[shellNo] != "" ) { summaryText[toolFile] = shellSummary[shellNo] ; }
+	}
 	tixReadTools( harnessTools ) ; tixReadTools( mcpTools )
 
 	tixBlock( "head" )

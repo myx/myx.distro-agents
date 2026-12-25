@@ -4,6 +4,6 @@
 {
 	recordName = $0 ; sub( /.*\//, "", recordName ) ;
 	if ( recordName !~ /\.spawn\.md$/ ) { next ; }
-	for ( prefixSize in prefixSizes ) { nameHead = substr( recordName, 1, prefixSize ) ; if ( ( nameHead in prefixWanted ) && ! ( nameHead in runFolder ) ) { runFolder[ nameHead ] = $0 ; sub( /\/[^\/]*$/, "", runFolder[ nameHead ] ) ; } }
+	for ( prefixSize in prefixSizes ) { nameHead = substr( recordName, 1, prefixSize ) ; if ( ( nameHead in prefixWanted ) && ! ( nameHead in runFolder ) ) { runFolder[ nameHead ] = $0 ; sub( /\/[^\/]*$/, "", runFolder[ nameHead ] ) ; } ; }
 }
-END { for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) { runPrefix = dispatchKeys[ keyAt ] ; sub( /.*-/, "", runPrefix ) ; if ( runPrefix in runFolder ) { printf "%s\t%s\n", dispatchKeys[ keyAt ], runFolder[ runPrefix ] ; } } }
+END { for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) { runPrefix = dispatchKeys[ keyAt ] ; sub( /.*-/, "", runPrefix ) ; if ( runPrefix in runFolder ) { printf "%s\t%s\n", dispatchKeys[ keyAt ], runFolder[ runPrefix ] ; } ; } ; }

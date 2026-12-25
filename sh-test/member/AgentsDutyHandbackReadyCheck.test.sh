@@ -49,23 +49,23 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigW="$rigTmp/ws" rigD="$rigTmp/data" rigH="$rigTmp/home"
-mkdir -p "$rigW/.local/.agents" "$rigW/.local/agents/spawned" "$rigW/.local/agents/members/magic-coordinator" "$rigH"
-rigCopyTree "${rigHere%/myx/myx.distro-agents/sh-lib}" "$rigW/source" || rigRefuse "the rig's source copy could not be made"
-printf '# magic-coordinator\n' > "$rigW/.local/agents/members/magic-coordinator/SKILL.md"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigW/.local/.agents/magic-team.agent.env"
+rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home"
+mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/members/magic-coordinator" "$rigHome"
+rigCopyTree "${rigHere%/myx/myx.distro-agents/sh-lib}" "$rigWs/source" || rigRefuse "the rig's source copy could not be made"
+printf '# magic-coordinator\n' > "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 rigReview(){ ## item stem, review-by -- a handback in review
 	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-review\nreview-by: %s\nreview-since-epoch: %s\n---\n\n# Rig handback\n' "$2" "$( date +%s )" | rigOwnerBoardPut review "$1.md"
 }
 rigSession="rig-handback-ready-session" rigRun="rig-handback-ready-run"
 . "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="$rigW" rigOwnerData="$rigD" rigOwnerHome="$rigH" rigOwnerSkills="$rigTmp/skills"
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigTmp/skills"
 rigOwnerBoardReady
 rigWait(){ ## result name -- one Wait on the scan source, timeout 0, as a run of the team session
 	local waitRc=0
-	( cd "$rigW" && env -u MDAT_SKILLSET_ROOT -u CLAUDE_CODE_SESSION_ID HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" MDAT_DATA_ROOT="$rigD" RIG_SCENARIO="$rigTmp" \
+	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT -u CLAUDE_CODE_SESSION_ID HOME="$rigHome" MMDAPP="$rigWs" MDLT_ORIGIN="$rigWs/source" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" \
 		MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT=magic-coordinator MDAT_WAIT_REMIND=off \
-		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigW/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member magic-coordinator --wait-source scan:work-duty --wait-timeout 0 ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null 4> /dev/null || waitRc=$?
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigWs/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member magic-coordinator --wait-source scan:work-duty --wait-timeout 0 ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null 4> /dev/null || waitRc=$?
 	printf '%s' "$waitRc" > "$rigTmp/$1.rc"
 }
 rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
@@ -85,8 +85,8 @@ rigReportOf(){ ## result name -- the scan report a wait returned: the lines insi
 	awk '/^# --- what that source holds now follows ---$/ { onFlag = 1 ; next ; } /^# --- end ---$/ { onFlag = 0 ; } onFlag { print ; }' "$rigTmp/$1.out"
 }
 rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as a wait compares it
-	( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source"
-		. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+	( export MMDAPP="$rigWs" MDLT_ORIGIN="$rigWs/source"
+		. "$rigWs/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
 		AgentsToolsInputScanReportView "$1" "$rigRun" ) 2> /dev/null
 }
 rigDiffReports(){ ## first result name, second result name -- the lines of the second report's view that the first lacks, and the lines gone, as a failure names them
@@ -117,7 +117,7 @@ rigReview dispatch-rig-other keeper-other.work-duty.routine
 rigWait w5
 rigAssert "the section lists this duty's item and not the other's, with one ready" "$( rigSection w5 | grep -c 'dispatch-rig-ready' || : ):$( rigSection w5 | grep -c 'dispatch-rig-other' || : ):$( rigSection w5 | grep -c '# ready: 1' || : )" "1:0:1"
 echo "-- 6. taken: the report changes once, then the wait idles --"
-rm -f "$rigD/board/review/dispatch-rig-ready.md"
+rm -f "$rigData/board/review/dispatch-rig-ready.md"
 rigWait w6
 rigAssert "RECEIVED once, with nothing ready" "$( rigResult w6 ):$( rigHolds w6 '# ready: 0' )" "RECEIVED:yes"
 rigWait w7
@@ -126,8 +126,8 @@ rigAssert "and the wait after it idles" "$( rigResult w7 )" "TIMEOUT"
 rigInquirySection(){ ## result name -- the lines of the report's `Inquiries standing in the inbox` section
 	awk '/^## Inquiries standing in the inbox/ { onFlag = 1 ; next ; } onFlag && /^## / { exit ; } onFlag { print ; }' "$rigTmp/$1.out"
 }
-rigIncoming="$rigD/inboxes/magic-coordinator/incoming"
-rigInboxReady "$rigD" magic-coordinator
+rigIncoming="$rigData/inboxes/magic-coordinator/incoming"
+rigInboxReady "$rigData" magic-coordinator
 rigDoc(){ ## file name, type -- one document in the coordinator's incoming/
 	printf -- '---\ntype: %s\nfrom: keeper-rig\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig document %s\n' "$2" "$1" > "$rigIncoming/$1"
 }
@@ -147,7 +147,7 @@ rigAssert "not taken: RECEIVED again at once, one stands" "$( rigResult w12 ):$(
 rigWait w13
 rigAssert "and a third time" "$( rigResult w13 )" "RECEIVED"
 rigAssert "the handbacks section still holds no inquiry, and its own count is as it was" "$( rigSection w13 | grep -c 'inquiry' || : ):$( rigSection w13 | grep -c '^# ready: 0$' || : )" "0:1"
-mv "$rigIncoming/inquiry-20261018T0900Z-rig.md" "$rigD/inboxes/magic-coordinator/processed/inquiry-20261018T0900Z-rig.md"
+mv "$rigIncoming/inquiry-20261018T0900Z-rig.md" "$rigData/inboxes/magic-coordinator/processed/inquiry-20261018T0900Z-rig.md"
 rigWait w14
 rigAssert "marked processed: the report changes once, with none standing" "$( rigResult w14 ):$( rigInquirySection w14 | grep -c '^# ready: 0$' || : )" "RECEIVED:1"
 rigWait w15
@@ -158,15 +158,15 @@ echo "-- 8. the render of the spawned sessions that a scan prints is kept for ea
 ## report at the next look, and a wait on it would return on lines it had only lost. The order is fixed here, not left to the hour the housekeeping runs at: the copy of the
 ## agents view goes stale, the live form is asked, its refresh is waited for, and the agents view is asked again.
 rigRenderCall(){ ## function, arguments -- one call of the render, as a pass of the tooling makes it, in the rig's own workspace
-	( cd "$rigW" && env -i HOME="$rigH" PATH="$PATH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ; "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
+	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigWs/source" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ; "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
 }
-rm -f "$rigW/.local/agents"/spawned-sessions.render.agents.* 2> /dev/null
+rm -f "$rigWs/.local/agents"/spawned-sessions.render.agents.* 2> /dev/null
 rigRenderCall AgentsToolsRegistryRenderSpawnedSessions agents > /dev/null
 rigKeptFirst="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 1 )"
 sleep 2
 rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 1 "" "" live > /dev/null
 rigTries=0
-while [ -n "$( find "$rigW/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | sed -n 1p )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
+while [ -n "$( find "$rigWs/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | sed -n 1p )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
 sleep 1
 rigKeptSecond="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 600 )"
 rigAssert "control: the agents view prints the table of spawned sessions" "$( printf '%s\n' "$rigKeptFirst" | grep -c '^columns: ' || : )" 1

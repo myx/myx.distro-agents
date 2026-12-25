@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the split of the manager screen into parts (S7.4, sketch 14.1): every
 ## AgentsManagerScreen.*.py and LocalManagerScreen.*.py file is named by its package's
 ## screen-parts.list, every listed part exists, and no non-loaded .keep copy sits in the manager folder.

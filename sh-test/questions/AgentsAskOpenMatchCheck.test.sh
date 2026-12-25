@@ -32,9 +32,9 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/ws/.local/agents/cache" && printf '%s\n' 'human-owner=U0KGBC75G=-=-=-=-' 'magic-coordinator=U0BSXNNF9FV=-=-=-=-' > "$rigTmp/ws/.local/agents/cache/slack-identities.cache"
 rigAuthors="$( env -i MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" PATH="/usr/bin:/bin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.decl.include" > /dev/null 2>&1 ; AgentsToolsAskAnsweringAccountsInto rigOut U0BSXNNF9FV 2> /dev/null ; printf "%s" "${rigOut:-U0BSXNNF9FV}"' )"
 rigAssert "the accounts that answer Q224: its addressee, then the human-owner" "$rigAuthors" "U0BSXNNF9FV U0KGBC75G"
-rigQ224=$'1794985734.592889 | U0C4JFNT4Q7 | [reactions: one x1 (U0C4JFNT4Q7)] [reactions: two x1 (U0C4JFNT4Q7)] [sender: magic-devops] :hammer_and_pick: *_magic-devops_* @nine5s (work-duty) → :mouse: *_magic-coordinator_* <@U0BSXNNF9FV>. # :question: Question Q224\n1795002000.000001 | U0KGBC75G | hold\n'
+rigRealThread=$'1794985734.592889 | U0C4JFNT4Q7 | [reactions: one x1 (U0C4JFNT4Q7)] [reactions: two x1 (U0C4JFNT4Q7)] [sender: magic-devops] :hammer_and_pick: *_magic-devops_* @nine5s (work-duty) → :mouse: *_magic-coordinator_* <@U0BSXNNF9FV>. # :question: Question Q224\n1795002000.000001 | U0KGBC75G | hold\n'
 rigAssert "his plain 'hold' on Q224's thread is its answer, by him" \
-	"$( printf '%s' "$rigQ224" | LC_ALL=C awk -v rootTs=1794985734.592889 -v askingUsers="U0C4JFNT4Q7" -v fromUsers="$rigAuthors" -v questionTag="" -v threadCount=1 -v otherAsks="" \
+	"$( printf '%s' "$rigRealThread" | LC_ALL=C awk -v rootTs=1794985734.592889 -v askingUsers="U0C4JFNT4Q7" -v fromUsers="$rigAuthors" -v questionTag="" -v threadCount=1 -v otherAsks="" \
 		-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null \
 		| MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT=one MDAT_VERDICT_OPTIONS=$'run — reclaim space then install/updates on the six hosts, read back from each\nhold — no host is touched, and the six stay as they read' \
 			MDAT_VERDICT_AUTHORS="$rigAuthors" MDAT_VERDICT_ASKING="U0C4JFNT4Q7" LC_ALL=C awk -f "$rigHere/questions/AgentsEscalationVerdict.awk" 2> /dev/null | head -1 | LC_ALL=C cut -f1-2 )" "hold	U0KGBC75G"

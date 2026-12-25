@@ -153,14 +153,7 @@ case "$1" in
 						fi
 						if [ -z "$hoLegReason" ] ; then
 							## EACH SERVED LINE IS TAGGED WITH ITS CONVERSATION AND ITS RECORD, for the chronological merge below.
-							hoLegTagged="$( printf '%s\n' "$hoLegOut" | LC_ALL=C awk -v dmId="$hoLegDm" -v legIndex="$hoLegIndex" '
-								/^## / { next ; }
-								/^[[:space:]]*$/ { next ; }
-								{
-									if ( $0 ~ /^[0-9][0-9]*\.[0-9][0-9]* \| / ) { recTs = $0 ; sub(/ .*/, "", recTs) ; recKind = "H" ; }
-									else { recKind = "C" ; }
-									print recTs "\t" legIndex "\t" NR "\t" dmId "\t" recKind "\t" $0 ;
-								}' )" || hoLegReason="its rendering could not be tagged for the merge"
+							hoLegTagged="$( printf '%s\n' "$hoLegOut" | LC_ALL=C awk -v dmId="$hoLegDm" -v legIndex="$hoLegIndex" -v skipNotes=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegTag.awk" )" || hoLegReason="its rendering could not be tagged for the merge"
 							[ -z "$hoLegTagged" ] || hoMerged="$hoMerged$hoLegTagged"$'\n'
 						fi
 						if [ -n "$hoLegReason" ] ; then
@@ -171,7 +164,7 @@ case "$1" in
 						hoOkCount=$(( hoOkCount + 1 ))
 						hoProvenance="$hoProvenance## dm=$hoLegDm identity=$hoLegIdentity status=ok"$'\n'
 					done
-		printf '## target=%s channel=%s (party id -- reads BOTH human-owner DMs, one per identity, each from the cache)\n' "$readTarget" "$hoParty"
+					printf '## target=%s channel=%s (party id -- reads BOTH human-owner DMs, one per identity, each from the cache)\n' "$readTarget" "$hoParty"
 					## Provenance first, always both legs, then the payload.
 					printf '%s' "$hoProvenance"
 					if [ -n "$hoMerged" ] ; then
@@ -179,13 +172,7 @@ case "$1" in
 							echo "⛔ ERROR: $MDSC_CMD --slack-read: the lines served could not be sorted into one chronological conversation, so nothing is concluded from this call." >&2
 							set +e ; return 1
 						}
-						awk -F "$tabChar" '
-							{
-								bodyText = $6 ;
-								for ( fieldNo = 7 ; fieldNo <= NF ; fieldNo++ ) { bodyText = bodyText "\t" $fieldNo ; }
-								if ( $5 == "H" ) { print $4 " | " bodyText ; }
-								else { print bodyText ; }
-							}' <<< "$hoSorted" || {
+						awk -F "$tabChar" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegRender.awk" <<< "$hoSorted" || {
 							echo "⛔ ERROR: $MDSC_CMD --slack-read: the lines served were sorted but could not be rendered, so what is above is not the answer, and nothing is concluded from this call." >&2
 							set +e ; return 1
 						}
@@ -280,7 +267,6 @@ case "$1" in
 						convFile="" convFetch="$readOldest"
 					fi
 					[ -z "$convFile" ] || { mkdir -p "$convFile" 2> /dev/null && convTmp="$( mktemp "$convFile/read.XXXXXX" 2> /dev/null )" ; } || { AgentsToolsCommsCachePullGive "$convFile" ; convFile="" ; convTmp="" ; convFetch="$readOldest" ; }
-					type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 					AgentsToolsTempFiles "$convTmp"
 				fi
 				echo "# $MDSC_CMD --slack-read: GET conversations.history channel=$readChannel${convFetch:+ oldest=$convFetch} (whole conversation, acting member $memberName)" >&2
@@ -290,7 +276,6 @@ case "$1" in
 				[ -z "$convFetch" ] || conversationArgs+=( --oldest "$convFetch" )
 				## Bounded as a thread read is (AgentsToolsCommsSlackReadBounded): a read that never answers ends at the bound. Outside the cache it reads into a scratch file.
 				[ -n "$convOut" ] || [ -z "$readErrFile" ] || convOut="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-conv.XXXXXX" 2> /dev/null )" || :
-				type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 				AgentsToolsTempFiles "$convOut"
 				if [ -z "$convOut" ] || [ -z "$readErrFile" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2
@@ -300,7 +285,6 @@ case "$1" in
 				fi
 				type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				AgentsToolsCommsSlackReadBounded "$convOut" "$readErrFile" AgentsToolsCommsSlackCheck ${conversationArgs[@]+"${conversationArgs[@]}"} || readRc=$?
-				type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				if [ "$readRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$readErrFile" 2> /dev/null ; then
 					cat "$readErrFile" >&2
 					echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2
@@ -340,9 +324,7 @@ case "$1" in
 				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$readChannel ts=$threadTs${readOldest:+ oldest=$readOldest} (${readOldest:+replies after it of the }full thread, acting member $memberName)" >&2
 				## Slack drops a message's own metadata.event_payload from this endpoint's reply unless the form field include_all_metadata asks for it; event_type alone survives without it.
 				local threadFile="" threadErrFile=""
-				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 				threadFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread.XXXXXX" 2> /dev/null )" || :
-				type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 				AgentsToolsTempFiles "$threadFile"
 				[ -z "$threadFile" ] || threadErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread-err.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempFiles "$threadErrFile"
@@ -357,7 +339,6 @@ case "$1" in
 					${oldestArgs[@]+"${oldestArgs[@]}"} \
 					${identityArgs[@]+"${identityArgs[@]}"} \
 					--context "--slack-read" || readRc=$?
-				type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				if [ "$readRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$threadErrFile" 2> /dev/null ; then
 					cat "$threadErrFile" >&2
 					echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2
@@ -385,9 +366,7 @@ case "$1" in
 				## One message is read as one message: conversations.replies answers for a reply's own ts, and `oldest` with `inclusive` starts its answer AT that ts, so `limit=1` returns that message plus the thread's parent, where asking for the thread cost a whole event-track thread's body on every read.
 				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$readChannel ts=$threadTs (single message, oldest=$threadTs inclusive limit=1, acting member $memberName)" >&2
 				local callRc=0 responseFile="" responseErrFile=""
-				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 				responseFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one.XXXXXX" 2> /dev/null )" || :
-				type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 				AgentsToolsTempFiles "$responseFile"
 				[ -z "$responseFile" ] || responseErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one-err.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempFiles "$responseErrFile"
@@ -404,7 +383,6 @@ case "$1" in
 					--form "include_all_metadata=true" \
 					${identityArgs[@]+"${identityArgs[@]}"} \
 					--context "--slack-read" || callRc=$?
-				type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				if [ "$callRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$responseErrFile" 2> /dev/null ; then
 					cat "$responseErrFile" >&2
 					echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2

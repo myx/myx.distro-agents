@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the two store classes' retention (sh-lib/session/AgentsTools.SessionStore.Write.decl.include): one function owns the
 ## fallback of 30 and reads each class's own key, neither prune reads a setting or invents a number, and the keys never cross.
 ## Held here, on a rig store of its own:
@@ -23,7 +21,6 @@ rigRefuse(){
 }
 [ -d "$rigHere/session" ] || rigRefuse "the session includes are not at the origin this workspace resolves: $rigHere"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRetentionKeyPerClassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT

@@ -31,7 +31,7 @@ function keyOf(stampText,   secText, fracText) {
 	return secText "." fracText ;
 }
 
-function addUnit(sourceName, sortKey, wholeFlag, lineFrom, lineTo, contentName,   spareAt) {
+function addUnit(sourceName, sortKey, wholeFlag, lineFrom, lineTo, contentName) {
 	unitCount++ ;
 	uSource[unitCount] = sourceName ;
 	uKey[unitCount] = sortKey ;
@@ -56,7 +56,6 @@ BEGIN {
 		lineCount = 0 ;
 		while ( ( getline readText < renderFile ) > 0 ) { lineCount++ ; bodyLine[renderFile, lineCount] = readText ; }
 		close(renderFile) ;
-		lineTotal[renderFile] = lineCount ;
 		newestKey = "" ;
 		for ( rowAt = 1 ; rowAt <= lineCount ; rowAt++ ) {
 			if ( bodyLine[renderFile, rowAt] ~ /^[0-9]+\.[0-9]+ \| / ) {

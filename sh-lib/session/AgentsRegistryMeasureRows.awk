@@ -129,7 +129,7 @@ function derivedOf( rowStatus, rowLive, rowSession, rowSpawn ) {
 	return "unclosed" ;
 }
 ## The routine a run started from: the first record of its spawn, and the first
-## `routine: ` line of that record frontmatter, as the awk this replaces read it.
+## `routine: ` line of that record frontmatter.
 function routineOf( rowSpawn,   recordPath, recordLine, fenceCount ) {
 	if ( rowSpawn == "" || rowSpawn == "-" ) return "" ;
 	if ( rowSpawn in routineSeen ) return routineSeen[rowSpawn] ;
@@ -173,7 +173,7 @@ BEGIN {
 	startedAt = ( NF >= 12 ) ? $12 : "" ; resolvedAt = ( NF >= 13 ) ? $13 : "" ; sessionComment = ( NF >= 14 ) ? $14 : "" ;
 	stateWord = ( NF >= 15 ) ? $15 : "" ; stateAt = ( NF >= 16 ) ? $16 : "" ; refusedCount = ( NF >= 17 ) ? $17 : "" ;
 	## More words than columns: a sandbox folder named with a space. Its words stay
-	## together as they always did, so no reader takes it for a row of thirteen columns.
+	## together, so no reader takes it for a row of thirteen columns.
 	## The registry stores eighteen columns: the last, the item a run was spawned by, is not measured here.
 	if ( NF > 18 ) {
 		workspaceName = workspaceName " " startedAt " " resolvedAt " " sessionComment " " stateWord " " stateAt " " refusedCount ;

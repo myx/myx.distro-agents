@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
-##
 ## Behavioural check on the console screen's action commands (S7 item 16): every command whose
 ## "does" is an action names an entry in ACTION_HANDLERS. Offline: loads the screen and its parts.
 ##

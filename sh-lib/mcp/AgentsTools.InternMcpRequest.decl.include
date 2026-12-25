@@ -202,13 +202,13 @@ AgentsToolsInternMcpRequestReplyText(){ ## tool name, result
 
 ## The date, the floor and the notices, each a text part with its leading comma; a call of a batch carries none.
 AgentsToolsInternMcpRequestReplyBesidePart(){
+	local noticePart=""
 	[ -z "${MDAT_REPLY_IN_BATCH:-}" ] || return 0
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	printf ',{"type":"text","text":"%s"}' "$( AgentsToolsSessionTranscriptReplyBeside | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
 	[ -n "${mcpRootSessionId:-}" ] || return 0
 	type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
-	local noticePart=""
 	noticePart="$( AgentsToolsCommsPrintbackNoticeDigest "$mcpRootSessionId" "${MDAT_SPAWN_AGENT:-magic-coordinator}" 2> /dev/null )" || :
 	[ -z "$noticePart" ] || printf ',{"type":"text","text":"%s"}' "$( printf '%s' "$noticePart" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 }
@@ -247,12 +247,11 @@ AgentsToolsInternMcpRequestTaskUsable(){
 
 ## Ends a call's process group at its bound (TERM, KILL 5 s on) only while its leader is still that process (MAGIC.md).
 AgentsToolsInternMcpRequestCallWatch(){ ## seconds, pid of the call (the leader of its process group), kill file
-	local watchBegan watchMembers watchLeft
+	local watchBegan watchMembers watchLeft watchSleep=""
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include" || return 1
 	watchBegan="$( printf '%s\n' "$2" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 	## Each sleep is a child of the watch, ended with it, else a `sleep` outlives every call.
-	local watchSleep=""
 	trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null ; exit 0' TERM
 	sleep "$1" & watchSleep=$!
 	wait "$watchSleep" || exit 0

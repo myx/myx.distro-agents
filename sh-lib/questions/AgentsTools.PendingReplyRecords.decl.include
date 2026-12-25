@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.PendingReplyRecords.decl.include -- the member-facing read of the pending-reply
@@ -45,21 +44,9 @@ AgentsToolsPendingReplyRecords(){ ## <team-member>
 			fi
 		fi
 		rm -f "$pollOut" "$pollOut".* 2> /dev/null
-	done < <( LC_ALL=C awk -v memberName="$pollMember" '
-		function decideRecord( recordId ) {
-			recordId = recordFile ; sub( /^.*\//, "", recordId ) ; sub( /\.md$/, "", recordId )
-			if ( recordFile != "" && statusText == "reply-pending" && ownerName == memberName && recordId ~ /^[A-Za-z0-9._][A-Za-z0-9._-]*$/ && recordId != "." && recordId != ".." ) { print recordId ; }
-		}
-		FNR == 1 { decideRecord() ; recordFile = FILENAME ; statusText = "" ; ownerName = "" ; seenStatus = 0 ; seenOwner = 0 ; stopFlag = 0 ; }
-		stopFlag { next ; }
-		/^# / { stopFlag = 1 ; next ; }
-		!seenStatus && index( $0, "status: " ) == 1 { statusText = substr( $0, 9 ) ; seenStatus = 1 ; }
-		!seenOwner && index( $0, "owner: " ) == 1 { ownerName = substr( $0, 8 ) ; seenOwner = 1 ; }
-		END { decideRecord() ; }
-	' "$@" )
+	done < <( LC_ALL=C awk -v memberName="$pollMember" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnOpen.awk" "$@" )
 }
 
-## One header field of a record, into the named variable, by the builtin: empty when absent or unreadable. The header ends at its second `---`.
 ## What the open asks say, for a scan row, in one awk pass: the text given has a record file name (the name the pending-replies registry keys an ask by) as the first tab-separated
 ## field of each line. Out, a row `name TAB addressee TAB item TAB question` per name, in the order given: the first 200 bytes of the question, and `-` for an addressee or item the record
 ## lacks or for a record not in the open store.
@@ -71,27 +58,7 @@ AgentsToolsPendingReplyRecordsDetails(){ ## lines whose first field is a record 
 		detailName="${detailLine%%$'\t'*}"
 		[ -z "$detailName" ] || [ ! -f "$MMDAPP/.local/agents/pending/$detailName" ] || set -- "$@" "$MMDAPP/.local/agents/pending/$detailName"
 	done <<< "$detailRows"
-	printf '%s\n' "$detailRows" | LC_ALL=C awk '
-		function detailClose() {
-			if ( detailFile == "" ) { return ; }
-			gsub( /[ \t\r]+/, " ", detailAsk ) ;
-			sub( /^ /, "", detailAsk ) ;
-			if ( length( detailAsk ) > 200 ) { detailAsk = substr( detailAsk, 1, 200 ) ; sub( /[\300-\377][\200-\277]*$/, "", detailAsk ) ; }
-			detailRow[detailFile] = ( detailTo == "" ? "-" : detailTo ) "\t" ( detailItem == "" ? "-" : detailItem ) "\t" detailAsk ;
-		}
-		FNR == NR { split( $0, detailField, "\t" ) ; if ( detailField[1] != "" ) { detailName[++detailCount] = detailField[1] ; } next ; }
-		FNR == 1 { detailClose() ; detailFile = FILENAME ; sub( /^.*\//, "", detailFile ) ; detailTo = "" ; detailItem = "" ; detailAsk = "" ; detailFront = 0 ; detailQuestion = 0 ; }
-		FNR == 1 && $0 == "---" { detailFront = 1 ; next ; }
-		detailFront && $0 == "---" { detailFront = 0 ; next ; }
-		detailFront && index( $0, "address-to: " ) == 1 { detailTo = substr( $0, 13 ) ; next ; }
-		detailFront && index( $0, "item: " ) == 1 { detailItem = substr( $0, 7 ) ; next ; }
-		detailFront { next ; }
-		$0 == "# Question asked" { detailQuestion = 1 ; next ; }
-		detailQuestion && length( detailAsk ) < 300 { detailAsk = detailAsk " " $0 ; }
-		END {
-			detailClose() ;
-			for ( detailAt = 1 ; detailAt <= detailCount ; detailAt++ ) { print detailName[detailAt] "\t" ( detailName[detailAt] in detailRow ? detailRow[detailName[detailAt]] : "-\t-\t" ) ; }
-		}' - "$@"
+	printf '%s\n' "$detailRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyDetails.awk" - "$@"
 }
 
 ## The same field, into the named variable, by the builtin: a file that cannot be read reads as empty.
@@ -132,7 +99,6 @@ AgentsToolsPendingReplyRecordsOutlivesRun(){ ## record file
 ## The open ask a message stands on, if any: its pending id, empty where there is none. A message
 ## stands on an ask when it is that ask's question as first posted (`question-ts`), the version it
 ## was asked again as (`revision-ts`), or the parent of the thread it was posted in (`thread-ts`).
-type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
 ## One pass over the open records the kept keys of the store name, their header fields taken as AgentsToolsPendingReplyRecordsFieldInto takes them.
 AgentsToolsPendingReplyRecordsOpenAt(){ ## channel, the message's ts
 	local atChannel="$1" atTs="$2" atStore="$MMDAPP/.local/agents/pending" atFile
@@ -141,20 +107,7 @@ AgentsToolsPendingReplyRecordsOpenAt(){ ## channel, the message's ts
 	set --
 	while IFS= read -r atFile ; do set -- "$@" "$atFile" ; done < <( AgentsToolsPendingPathsKeys files 'status: reply-pending' )
 	[ $# -gt 0 ] || return 0
-	LC_ALL=C awk -v wantChannel="$atChannel" -v wantTs="$atTs" '
-		function decideRecord() {
-			if ( statusText == "reply-pending" && channelText == wantChannel && ( questionTs == wantTs || revisionTs == wantTs || threadTs == wantTs ) ) { print fileId ; foundFlag = 1 ; }
-		}
-		FNR == 1 { decideRecord() ; if ( foundFlag ) { exit ; } fileId = FILENAME ; sub( /^.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; statusText = "" ; channelText = "" ; questionTs = "" ; revisionTs = "" ; threadTs = "" ; stopFlag = 0 ; }
-		stopFlag { next ; }
-		/^# / { stopFlag = 1 ; next ; }
-		index( $0, "status: " ) == 1 { statusText = substr( $0, 9 ) ; next ; }
-		index( $0, "channel: " ) == 1 { channelText = substr( $0, 10 ) ; next ; }
-		index( $0, "question-ts: " ) == 1 { questionTs = substr( $0, 14 ) ; next ; }
-		index( $0, "revision-ts: " ) == 1 { revisionTs = substr( $0, 14 ) ; next ; }
-		index( $0, "thread-ts: " ) == 1 { threadTs = substr( $0, 12 ) ; next ; }
-		END { if ( ! foundFlag ) { decideRecord() ; } ; }
-	' "$@"
+	LC_ALL=C awk -v wantChannel="$atChannel" -v wantTs="$atTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOpenAt.awk" "$@"
 }
 
 ## Prints records as the read shows them, in one awk pass over every file given:
@@ -229,14 +182,7 @@ AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
 		fi
 		printf '%s\n' "$seedEpoch" > "$seedRoot/answers/$seedSession.epoch" 2> /dev/null || continue
 		seedWritten=$(( seedWritten + 1 ))
-	done <<< "$( LC_ALL=C awk '
-		FNR == 1 { fenceCount = 0 ; thisSession = "" ; statusText = "" ; resolvedEpoch = "" ; }
-		$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { if ( statusText == "reply-received" && thisSession != "" && resolvedEpoch != "" && resolvedEpoch > bestMap[thisSession] ) { bestMap[thisSession] = resolvedEpoch ; } ; nextfile ; } ; next ; }
-		fenceCount == 1 && index( $0, "session-id: " ) == 1 { thisSession = substr( $0, 13 ) ; next ; }
-		fenceCount == 1 && index( $0, "status: " ) == 1 { statusText = substr( $0, 9 ) ; next ; }
-		fenceCount == 1 && index( $0, "resolved-epoch: " ) == 1 { resolvedEpoch = substr( $0, 17 ) ; next ; }
-		END { for ( sessionId in bestMap ) { print sessionId, bestMap[sessionId] ; } ; }
-	' "${seedFiles[@]}" )"
+	done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswersSeed.awk" "${seedFiles[@]}" )"
 	printf '%s\n' "$seedWritten"
 	return 0
 }
@@ -257,7 +203,6 @@ AgentsToolsPendingReplyRecordsWholeFind(){ ## record file, pending id
 		[ "$wholeName" = "md" ] || replyWholeBeside="$replyWholeBeside$wholeName "
 	done
 	replyWholeBeside="${replyWholeBeside% }"
-	type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
 	AgentsToolsPendingReplyRecordsFieldInto wholeSession "$1" session-id
 	AgentsToolsPendingReplyRecordsFieldInto wholeRefusal "$1" refusal-id
 	case "$wholeRefusal" in
@@ -270,7 +215,6 @@ AgentsToolsPendingReplyRecordsWholeFind(){ ## record file, pending id
 	case "$wholeSession" in
 		''|.|..|*/*) ;;
 		*)
-			type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
 			AgentsToolsPendingReplyRecordsFieldInto wholeKind "$1" kind
 			[ "$wholeKind" != "change" ] || {
 				type AgentsChangeDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.exec.include"

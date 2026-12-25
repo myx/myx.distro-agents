@@ -68,7 +68,7 @@ rigInbox(){ find "$rigWs/.local/agents" -path '*inbox*' -name 'inquiry-*duty-dis
 rigStoreCall(){ ## step (Answered or Print), member, now
 	cat > "$rigTmp/arrivals"
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" LC_ALL="${rigLocale:-C}" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ARRIVALS="$rigTmp/arrivals" \
-		MDAT_DUTY_DISPATCH_STALE_SECONDS="${rigStale:-3600}" bash -c 'rigStep(){ local memberName="$2" waitEnd="$3" owedFiles=( "$RIG_ARRIVALS" ) ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatch$1.include" ; } ; rigStep "$@"' _ "$@" ) < /dev/null
+		MDAT_DUTY_DISPATCH_STALE_SECONDS="${rigStale:-3600}" bash -c 'rigStep(){ local memberName="$2" waitEnd="$3" owedFiles=( "$RIG_ARRIVALS" ) ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatch$1.exec.include" ; } ; rigStep "$@"' _ "$@" ) < /dev/null
 }
 
 echo "-- 1. a dispatch with a part missing is refused, the part named --"
@@ -86,7 +86,7 @@ rigAssert "the call succeeds" "$rigRc" "0"
 rigAssert "one inquiry of the member is written" "$( rigInbox )" "1"
 rigAssert "one message is posted, in the thread named" "$( rigPosts ):$( awk '$1 == "chat.postMessage" { print $2 ":" $3 ; }' "$rigScenario/calls" )" "1:CRIG00001:$rigRoot"
 rigAssert "the post carries the three parts" \
-	"$( for p in 'Goal: build the count' 'Act on: sh-lib/member' 'Reply: the diff, in this thread' ; do grep -c -F -e "$p" "$rigScenario/post.1" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
+	"$( for rigPart in 'Goal: build the count' 'Act on: sh-lib/member' 'Reply: the diff, in this thread' ; do grep -c -F -e "$rigPart" "$rigScenario/post.1" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
 rigAssert "the call prints the Wait source of the thread" \
 	"$( LC_ALL=C grep -c -x -e "DUTY-DISPATCH-WAIT: slack:CRIG00001:$rigRoot:conversation" "$rigTmp/out" )" "1"
 rigAssert "the store holds one open dispatch to the member in that thread" \

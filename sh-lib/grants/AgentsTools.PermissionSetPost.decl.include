@@ -30,9 +30,9 @@ AgentsToolsPermissionSetLookup(){ ## list, key
 ## among them, is shown by that name, as asked -- else by its location root, as every
 ## permission post shows a target (AgentsToolsPermissionShownTarget). Nothing for no target.
 AgentsToolsPermissionSetShown(){ ## places `<target><TAB><place>` lines (may be empty), natural target
-	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
 	local shownAsked=""
 	[ -n "${2:-}" ] || return 0
+	type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
 	shownAsked="$( AgentsToolsPermissionSetLookup "$1" "$2" )"
 	[ -n "$shownAsked" ] && printf '%s' "$shownAsked" || AgentsToolsPermissionShownTarget "$2"
 }
@@ -41,35 +41,16 @@ AgentsToolsPermissionSetShown(){ ## places `<target><TAB><place>` lines (may be 
 ## its tools once each in one fixed order, then any other in the order asked. Stdin:
 ## `<tool><TAB><place as shown><TAB><note>` lines; stdout: `<place><TAB><tools><TAB><note>`.
 AgentsToolsPermissionSetGroup(){
-	awk -F'\t' -v toolOrder="Read Grep Glob Edit Write NotebookEdit Execute WebFetch WebSearch cred" '
-		BEGIN { orderTotal = split( toolOrder, orderList, " " ) ; for ( orderNo = 1 ; orderNo <= orderTotal ; orderNo++ ) { ranked[orderList[orderNo]] = 1 ; } ; }
-		NF >= 2 && $1 != "" {
-			groupKey = $2 SUBSEP $3 ;
-			if ( ! ( groupKey in groupSeen ) ) { groupSeen[groupKey] = 1 ; groupKeys[++groupTotal] = groupKey ; groupPlace[groupKey] = $2 ; groupNote[groupKey] = $3 ; }
-			if ( ! ( ( groupKey, $1 ) in groupHas ) ) { groupHas[groupKey, $1] = 1 ; groupTools[groupKey, ++groupCount[groupKey]] = $1 ; }
-		}
-		END {
-			for ( groupNo = 1 ; groupNo <= groupTotal ; groupNo++ ) {
-				groupKey = groupKeys[groupNo] ; toolsText = "" ;
-				for ( orderNo = 1 ; orderNo <= orderTotal ; orderNo++ ) {
-					if ( ( groupKey, orderList[orderNo] ) in groupHas ) { toolsText = toolsText ( toolsText == "" ? "" : ", " ) orderList[orderNo] ; }
-				}
-				for ( toolNo = 1 ; toolNo <= groupCount[groupKey] ; toolNo++ ) {
-					if ( ! ( groupTools[groupKey, toolNo] in ranked ) ) { toolsText = toolsText ( toolsText == "" ? "" : ", " ) groupTools[groupKey, toolNo] ; }
-				}
-				print groupPlace[groupKey] "\t" toolsText "\t" groupNote[groupKey] ;
-			}
-		}
-	'
+	awk -F'\t' -v toolOrder="Read Grep Glob Edit Write NotebookEdit Execute WebFetch WebSearch cred" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsPermissionSetGroup.awk"
 }
 
 ## One header of a spawn record of a coworking session, or nothing: with a member, of the
 ## newest record of that member's spawn in the session; with none, of the record of the
 ## spawn that started it, whose spawn id is the session's.
 AgentsToolsPermissionSetSpawnHeader(){ ## coworking session id, member (empty: its starter), header
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	local spawnFile spawnFound=""
 	case "$1" in ''|*/*|.|..) return 0 ;; esac
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	if [ -z "$2" ] ; then
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		AgentsToolsSessionStoreSessionRunRecordInto spawnFile "$1" || :
@@ -112,12 +93,12 @@ AgentsToolsPermissionSetThreadShown(){ ## member, thread `<channel>:<ts>`
 ## fill it. With `closed`, the same body without its how-to-answer part: the post of a request
 ## that no longer takes an answer.
 AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty), extra entries, held `<entry><TAB><holder>` lines, participants, purposes `<target><TAB><text>` lines, want (post|closed; default post), places `<target><TAB><place>` lines (may be empty), what the whole access is for (may be empty)
+	local postBy="$1" postItem="$2" postScope="$3" postSession="$4" postExtra="$5" postHeld="$6" postParts="$7" postPurposes="$8" postWant="${9:-post}" postPlaces="${10:-}" postReason="${11:-}"
+	local postLine postPlace postTools postNote postAsked="" postHeldText="" postTaskFile postTask postNames="" postName postText="" postTaskText=""
+	local postCow="" postThread="" postSessionText="" postPartsText="" postWhere postByText permEntryTool permEntryTarget postReasonText=""
 	type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
 	type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-	local postBy="$1" postItem="$2" postScope="$3" postSession="$4" postExtra="$5" postHeld="$6" postParts="$7" postPurposes="$8" postWant="${9:-post}" postPlaces="${10:-}" postReason="${11:-}"
-	local postLine postPlace postTools postNote postAsked="" postHeldText="" postTaskFile postTask postNames="" postName postText="" postTaskText=""
-	local postCow="" postThread="" postSessionText="" postPartsText="" postWhere postByText permEntryTool permEntryTarget
 	type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
 	## A grouped line is split by hand: a tab is IFS whitespace, so read would drop the empty
 	## place of an entry asked with no target, and take its tools for the place.
@@ -155,7 +136,6 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 		done <<< "$postHeld" | AgentsToolsPermissionSetGroup
 	)
 	## What the whole access is for, in the asker's own words, where the request gave it: once.
-	local postReasonText=""
 	[ -z "$postReason" ] || postReasonText="$( AgentsToolsTaskTextKept "$postReason" )"
 	## The task in words. With a purpose given for a place, or for the whole access, the title
 	## and its names are enough; with none, a longer text stands in for it: the description
@@ -206,7 +186,6 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 ## participants read as the records on disk say them now; the place each entry was asked by
 ## and what the whole access is for are the set's own lines. rc 3 when the record keeps no set.
 AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pending-reply record file, block `<Section>/<heading>` (with block)
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	local fillSet="${2%.md}.set" fillLine fillScope="" fillItem="" fillSession="" fillParts="" fillEntries="" fillHeld="" fillPurposes="" fillPlaces="" fillReason=""
 	[ -f "$fillSet" ] || return 3
 	case "$1" in
@@ -228,9 +207,9 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 		esac
 	done < "$fillSet"
 	[ -n "$fillEntries" ] && [ -n "$fillScope" ] || return 3
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 	AgentsToolsParticipantsInto fillParts "$fillParts"
-	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	AgentsToolsPermissionSetPost "$( AgentsToolsPermissionField "$2" owner )" "$fillItem" "$fillScope" "$fillSession" "$fillEntries" "$fillHeld" \
 		"${fillParts// /$'\n'}" "$fillPurposes" "$1" "$fillPlaces" "$fillReason"
 }
@@ -241,10 +220,7 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 ## record). Only where the session has a thread. Never fails its caller: a line that is not
 ## posted is one stderr warning.
 AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
-	type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
-	type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
-	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
-	local toldId="${1:-}" toldWhat="${2:-}" toldBy="${3:-}" toldFile toldLine toldScope="" toldSession="" toldParts="" toldCount=0 toldThread toldText toldOwner
+	local toldId="${1:-}" toldWhat="${2:-}" toldBy="${3:-}" toldFile toldLine toldScope="" toldSession="" toldParts="" toldCount=0 toldThread toldText toldOwner toldArgs=() toldPart
 	toldFile="$MMDAPP/.local/agents/pending/$toldId.set"
 	## Said once the record has closed, so its set is in pending/closed/ by then (retention, T9).
 	[ -f "$toldFile" ] || toldFile="$MMDAPP/.local/agents/pending/closed/$toldId.set"
@@ -258,6 +234,9 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 		esac
 	done < "$toldFile"
 	[ -n "$toldSession" ] && [ -n "$toldParts" ] || return 0
+	type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
+	type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	type AgentsToolsParticipantsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
 	AgentsToolsParticipantsInto toldParts "$toldParts"
 	toldThread="$( AgentsToolsPermissionSessionThread "$toldSession" )"
@@ -273,10 +252,10 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 	toldOwner="$( AgentsToolsPermissionField "${toldFile%.set}.md" owner )"
 	## It is addressed to the participants, each one the member send can address. One it cannot
 	## is still named by the line's own text, and never costs the others the line.
-	local toldArgs=( "${toldOwner:-magic-coordinator}" "$toldThread" --identity-bot ) toldPart
+	toldArgs=( "${toldOwner:-magic-coordinator}" "$toldThread" --identity-bot )
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	for toldPart in $toldParts ; do
-		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		! AgentsToolsBareName "$toldPart" "a participant" permission-set-told 2> /dev/null || ! AgentsToolsTeamRegistryDirectory "$toldPart" > /dev/null 2>&1 \
 			|| toldArgs=( ${toldArgs[@]+"${toldArgs[@]}"} --address-to "$toldPart" )
 	done

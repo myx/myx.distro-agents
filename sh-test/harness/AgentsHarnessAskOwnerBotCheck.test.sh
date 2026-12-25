@@ -5,8 +5,8 @@
 ## with the owner, their answer emoji placed and their thread read under the bot's token, and
 ## their answer confirmed there once -- from a member with no Slack account of its own and
 ## from one with an account alike, whatever as_bot says; a question addressed to the owner in
-## another conversation is asked there as before; a proposal stays the coordinator's own two
-## posts, with the tooling's own two emoji (F9.4) on the root, placed under that account; the collector reads a plain question the bot asked as the bot, and its resolved
+## another conversation is asked in his own conversation, as the bot; a proposal goes there too,
+## its root and its reply under the bot, with the tooling's own two emoji (F9.4) on the root, placed under the bot; the collector reads a plain question the bot asked as the bot, and its resolved
 ## marks go on under the bot's token at the first call; a permission whose addressee does not
 ## hold the refused call goes to the holder running in the session, and that member's answer
 ## reaches the asker; what the RequestPermission description says of both; and what the as_bot
@@ -119,7 +119,7 @@ rigRecordFile(){
 	printf '%s' "$rigScenarioDir/no-record"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v keyText="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyText ": " ) == 1 { print substr( $0, length( keyText ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -336,30 +336,30 @@ rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","as_bot":false,"ques
 rigAssert "and with as_bot false it is the bot's too: whatever as_bot says" \
 	"$( rigOwnPost ):$( rigOwnMarks 2 ):$( rigVerdictLine )" "$rigBotToken:0:yes:bot:human-owner:0:+1 x:no:yes:no:VERDICT: yes"
 
-echo "-- the accepted siblings ask as before --"
+echo "-- an ask addressed to the owner from another conversation is asked in his own conversation, as the bot: never in a work thread --"
 rigStart question-no-account-elsewhere no-account
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
 rigCall 60 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no"}'
-rigAssert "addressed to the owner in another conversation, by a member with no account: asked there as before, and its record says the member asked" \
-	"$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigRecordField ask-identity ):$( rigRecordField address-to ):$( rigVerdictLine )" "yes:member:human-owner:VERDICT: yes"
+rigAssert "addressed to the owner in another conversation, by a member with no account: not posted there, but in his own conversation as the bot, and its record says the bot asked" \
+	"$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( rigRecordField ask-identity ):$( rigRecordField address-to ):$( rigVerdictLine )" "no:yes:bot:human-owner:VERDICT: yes"
 rigStart question-own-account-elsewhere
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
 rigCall 60 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no"}'
-rigAssert "and by a member with an account of its own: its own post there, its own emoji and read, none of them the bot's" \
+rigAssert "and by a member with an account of its own: the bot's post in his conversation, its emoji and read, none of them the member's own" \
 	"$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigRecordField ask-identity ):$( rigPlacedAs "$rigOwnToken" 000101 | cut -d' ' -f1-2 ):$( rigUsedAs reactions.add "$rigBotToken" ):$( rigUsedAs conversations.replies "$rigBotToken" ):$( rigVerdictLine )" \
-	"$rigOwnToken:yes:0:member:+1 x:no:no:VERDICT: yes"
+	"$rigBotToken:no:2:bot::yes:yes:VERDICT: yes"
 
-echo "-- a proposal stays the coordinator's own: two posts under its account, and the tooling's two emoji on the root under that account --"
+echo "-- a proposal goes into his conversation under the bot, as every message to him does: its root and its reply, and the tooling's two emoji on the root under the bot --"
 rigStart proposal
 rigAs="magic-coordinator"
 rigThread 000101 "$( rigReactions '"URIGOWNER"' white_check_mark )" ""
 rigCall 60 ProposeApprove '{"level":"scope","question":"Do we retire the old sync on Friday?","proposal":"Retire the old sync on Friday. The new sync covers every case it had.","document":"https://example.invalid/wiki/PRO-007"}'
 rigAs="$rigMember"
-rigAssert "its root and its proposal reply go out under the coordinator's own token, to the owner, and its record says the member asked" \
+rigAssert "its root and its proposal reply go out under the bot's token, to the owner, and its record says the bot asked" \
 	"$( rigPostedAs 1 ):$( rigPostedAs 2 ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( rigRecordField ask-identity ):$( rigRecordField kind )" \
-	"$rigCoordinatorToken:$rigCoordinatorToken:0:yes:member:proposal"
-rigAssert "the owner's own check mark on the root is the verdict, and the tooling placed its two on the root, the cross first, under the coordinator's own token and under no other" \
-	"$rigKilled:$( rigVerdictLine ):$( rigCalls reactions.add ):$( rigPlacedAs "$rigCoordinatorToken" 000101 ):$( rigUsedAs reactions.add "$rigBotToken" )" "no:VERDICT: approved:2:x white_check_mark:no"
+	"$rigBotToken:$rigBotToken:3:yes:bot:proposal"
+rigAssert "the owner's own check mark on the root is the verdict, and the tooling placed its two on the root under the bot's token and under no other" \
+	"$rigKilled:$( rigVerdictLine ):$( rigCalls reactions.add ):$( rigPlacedAs "$rigBotToken" 000101 ):$( rigUsedAs reactions.add "$rigCoordinatorToken" )" "no:VERDICT: approved:2:x white_check_mark:no"
 
 echo "-- a plain question the bot asked: the collector reads it as the bot, and marks it as the bot at the first call --"
 rigCollectMarks(){ ## token -> "<eyes on the reply>:<check mark on the question>" as placed under it
@@ -381,8 +381,8 @@ rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"s
 rigCallsAside ask
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
 rigOp --intern-op-pending-reply-collect --id "$( rigRecordId )" --context rig
-rigAssert "accepted sibling: one the member asked is read and marked under the member's own token, as before" \
-	"$( rigRecordField ask-identity ):$( rigUsedAs conversations.replies "$rigOwnToken" ):$( rigUsedAs conversations.replies "$rigBotToken" ):$( rigCollectMarks "$rigOwnToken" ) $( rigUsedAs reactions.add "$rigBotToken" )" "member:yes:no:1:1 no"
+rigAssert "one a member asked of the owner from another conversation is the bot's: read and marked under the bot's token, never the member's own" \
+	"$( rigRecordField ask-identity ):$( rigUsedAs conversations.replies "$rigOwnToken" ):$( rigUsedAs conversations.replies "$rigBotToken" ):$( rigCollectMarks "$rigOwnToken" ) $( rigUsedAs reactions.add "$rigBotToken" )" "bot:no:yes:0:0 yes"
 
 echo "-- a permission whose addressee does not hold the call goes to the holder running in the session --"
 rigHost="$( hostname -s 2>/dev/null || echo unknown )"

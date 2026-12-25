@@ -26,7 +26,6 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -150,12 +149,7 @@ rigMany="$rigData/inboxes/rig-many/processed"
 rigInboxReady "$rigData" rig-many
 rigLongName="note-20260918T0000Z-$( printf '%0200d' 0 | tr 0 x )"
 rigManyCount=$(( $( getconf ARG_MAX ) / ( ${#rigMany} + ${#rigLongName} + 12 ) + 100 ))
-awk -v dirName="$rigMany" -v stemName="$rigLongName" -v fileCount="$rigManyCount" -v stampText="$( rigDaysAgo 30 )" 'BEGIN {
-	for ( fileNo = 1 ; fileNo <= fileCount ; fileNo++ ) {
-		stampedPath = dirName "/" stemName "-s" fileNo ".md" ; printf "---\ntype: note\nprocessed-at: %s\n---\n\nold\n", stampText > stampedPath ; close( stampedPath ) ;
-		plainPath = dirName "/" stemName "-u" fileNo ".md" ; printf "---\ntype: note\n---\n\nold\n" > plainPath ; close( plainPath ) ;
-	}
-}'
+awk -v dirName="$rigMany" -v stemName="$rigLongName" -v fileCount="$rigManyCount" -v stampText="$( rigDaysAgo 30 )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/inbox/AgentsInboxSplitFilesMake.awk"
 ( cd "$rigMany" && printf '%s\0' *.md | xargs -0 touch -t "$( rigStampAgo 30 )" )
 printf -- '---\ntype: note\nprocessed-at: %s\n---\n\nyoung\n' "$( rigDaysAgo 1 )" > "$rigMany/note-20261017T0000Z-young-many.md"
 rigOp "$rigTmp/g2" --intern-team-data-final-gc-deletion magic-coordinator

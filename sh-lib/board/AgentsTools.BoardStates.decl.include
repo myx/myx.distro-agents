@@ -140,9 +140,8 @@ AgentsToolsBoardStatesItemEpoch(){ ## date-time
 ## never reported as an empty set, and the document that could not be read is named.
 ## `--rows <rows>` takes the rows its own read gives, `<item path> <state> <recheck-date> <last-round-at> <condition>`, already read.
 AgentsToolsBoardStatesItemDue(){ ## item file... | --rows rows
-	local duePath dueState dueRecheck dueLast dueCondition dueRows="" dueNow dueEpoch dueWhy dueAny=0 dueUnread=0
+	local duePath dueState dueRecheck dueLast dueCondition dueRows="" dueNow dueEpoch dueWhy dueVerdict dueAny=0 dueUnread=0 dueRead=() dueBlind=()
 	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include"
-	local dueRead=() dueBlind=()
 	[ $# -gt 0 ] || return 1
 	[ "$1" != --rows ] || { dueRows="${2:-}" ; shift $# ; }
 	for duePath in "$@" ; do
@@ -157,24 +156,7 @@ AgentsToolsBoardStatesItemDue(){ ## item file... | --rows rows
 	## field and shift the next one into its place.
 	if [ ${#dueRead[@]} -gt 0 ] ; then
 		dueRows="$(
-			LC_ALL=C awk '
-				function dueRow(pathText, stateName, recheckText, lastRound, conditionText) {
-					printf "%s\x1c%s\x1c%s\x1c%s\x1c%s\n", pathText, stateName, recheckText, lastRound, conditionText ;
-				}
-				FNR == 1 {
-					if (seenPath != "") { dueRow(seenPath, seenState, seenRecheck, seenLast, seenCondition) ; } ;
-					frontFlag = 0 ; seenPath = FILENAME ; seenState = "" ; seenRecheck = "" ; seenLast = "" ; seenCondition = "" ; conditionSeen = 0 ;
-					pathDepth = split(FILENAME, pathPart, "/") ;
-					if (pathDepth > 1) { seenState = pathPart[pathDepth - 1] ; } ;
-					if ($0 == "---") { frontFlag = 1 ; } ;
-					next ;
-				}
-				frontFlag == 1 && $0 == "---" { frontFlag = 0 ; next ; } ;
-				frontFlag == 1 && index($0, "recheck-date: ") == 1 { seenRecheck = substr($0, 15) ; next ; } ;
-				frontFlag == 1 && index($0, "last-round-at: ") == 1 { seenLast = substr($0, 16) ; next ; } ;
-				frontFlag == 1 && ! conditionSeen && index($0, "condition: ") == 1 { conditionSeen = 1 ; seenCondition = substr($0, 12) ; next ; } ;
-				END { if (seenPath != "") { dueRow(seenPath, seenState, seenRecheck, seenLast, seenCondition) ; } ; } ;
-			' ${dueRead[@]+"${dueRead[@]}"}
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardStatesDueRows.awk" ${dueRead[@]+"${dueRead[@]}"}
 		)" || return 2
 	fi
 	while IFS=$'\x1c' read -r duePath dueState dueRecheck dueLast dueCondition ; do
@@ -201,7 +183,9 @@ AgentsToolsBoardStatesItemDue(){ ## item file... | --rows rows
 				*) [ "$(( dueEpoch + agentsBoardStaleWindowSeconds ))" -le "$dueNow" ] || dueWhy="round-inside-the-window" ;;
 			esac
 		fi
-		printf '%s\x1c%s\x1c%s\x1c%s\x1c%s\n' "$duePath" "$( [ "$dueWhy" = due ] && printf yes || printf no )" "$dueWhy" "$dueRecheck" "$dueLast"
+		dueVerdict=no
+		[ "$dueWhy" != due ] || dueVerdict=yes
+		printf '%s\x1c%s\x1c%s\x1c%s\x1c%s\n' "$duePath" "$dueVerdict" "$dueWhy" "$dueRecheck" "$dueLast"
 		[ "$dueWhy" != due ] || dueAny=1
 	done <<< "$dueRows"
 	## A DOCUMENT THAT COULD NOT BE READ IS AN ANSWER OF ITS OWN, never a missing row: the caller
@@ -214,8 +198,6 @@ AgentsToolsBoardStatesItemDue(){ ## item file... | --rows rows
 	[ "$dueAny" = 1 ]
 }
 
-## The board path of an item in one named state, into the named variable, rc 1 where the state or the name is none:
-## no process, and no caller builds a board state's path of its own.
 ## The board's own root folder, into the named variable. The one place the board's root is named; no other concern builds it.
 AgentsToolsBoardStatesRootInto(){ ## variable
 	printf -v "$1" '%s' ""
@@ -233,6 +215,8 @@ AgentsToolsBoardStatesStateDirInto(){ ## variable, state
 	return 0
 }
 
+## The board path of an item in one named state, into the named variable, rc 1 where the state or the name is none:
+## no process, and no caller builds a board state's path of its own.
 AgentsToolsBoardStatesStatePathInto(){ ## variable, state, item file name
 	local pathDir=""
 	printf -v "$1" '%s' ""

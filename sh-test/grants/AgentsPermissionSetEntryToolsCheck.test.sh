@@ -39,7 +39,6 @@ chmod +x "$rigTmp/bin/curl"
 ## one of its ids for a run of its own, and another copy of this check for its own. So the ps
 ## first on PATH answers the whole-host listing from the rig's own list, beside it, one
 ## `<pid> <command line>` line a process, and hands every other call to the real ps.
-mkdir -p "$rigTmp/bin"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -73,9 +72,6 @@ rigAssert(){ ## what is asserted, got, want
 rigHas(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
 	case "$( cat "$1" )" in *"$2"*) printf yes ;; *) printf no ;; esac
-}
-rigField(){ ## file, field
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2>/dev/null
 }
 rigCalls(){ ## method
 	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
@@ -116,50 +112,6 @@ rigOp(){
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
 		${RIG_OP_SESSION:+MDAT_SPAWN_SESSION_ID="$RIG_OP_SESSION"} ${RIG_OP_AGENT:+MDAT_SPAWN_AGENT="$RIG_OP_AGENT"} \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" "$@" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err"
-}
-rigSetAsk(){ ## item, request options... -> the pending id
-	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-set
-	rigOp --request-permission-set --team-member magic-coordinator "$@"
-	RIG_OP_AGENT="" RIG_OP_SESSION=""
-	sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out"
-}
-rigWithdraw(){ ## pending id, reason, [the member that withdraws; default the asker]
-	RIG_OP_AGENT="${3:-magic-coordinator}" RIG_OP_SESSION=rig-set
-	rigOp --settle-pending-reply "${3:-magic-coordinator}" "$1" --reason "$2" --withdraw
-	RIG_OP_AGENT="" RIG_OP_SESSION=""
-}
-rigGrantRead(){ ## member, session, tool, target
-	rigOp --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/op.out" | head -1
-}
-## The text a post, or an edit of one, carries: the JSON string of its body, as sent.
-rigTextOf(){ ## body file
-	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk '{ textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; } restText = substr( $0, textAt + 8 ) ; endAt = 0 ; markList[1] = "\",\"thread_ts\":" ; markList[2] = "\",\"ts\":" ; markList[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( restText, markList[markNo] ) ; if ( markAt > 0 && ( endAt == 0 || markAt < endAt ) ) { endAt = markAt ; } ; } if ( endAt > 0 ) { print substr( restText, 1, endAt - 1 ) ; } exit ; }' "$1"
-}
-## What an edit must carry: the text the post was sent with, less its how-to-answer part.
-rigClosedOf(){ ## the body file of the post
-	rigTextOf "$1" | sed 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
-}
-## Whether an edit is a whole message as the send builds one: it names the post it edits, has
-## blocks, and says nowhere how to answer -- "<names it>:<blocks>:<how to answer>".
-rigEditShape(){ ## edit body file, ts of the post
-	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	printf '%s:%s:%s' "$( grep -c -F "\"ts\":\"$2\"" "$1" )" "$( grep -c -F '"blocks":[' "$1" )" "$( grep -c -e 'to allow the set' -e 'allow-set' "$1" )"
-}
-## The emoji placed on, or taken off, one post: its names in the order asked for.
-rigReacted(){ ## reactions|reactions.removed, ts
-	awk -v wantText="$2" '$1 == wantText { outText = outText ( outText == "" ? "" : " " ) $2 ; } END { print outText ; }' "$rigTmp/$1" 2>/dev/null
-}
-## The post of one request: the body file the fake curl kept for the message its record names.
-rigPostOf(){ ## pending id
-	local postTs postFile
-	postTs="$( rigField "$rigWs/.local/agents/pending/$1.md" question-ts )"
-	for postFile in "$rigTmp"/post.[0-9]* ; do
-		[ -f "$postFile" ] || continue
-		[ "1700000001.000${postFile##*.}01" != "$postTs" ] || { printf '%s' "$postFile" ; return 0 ; }
-	done
-	printf '%s' "$rigTmp/no-such-post"
 }
 
 ## One set request as the coordinator, whatever comes of it: its rc as rigRc.

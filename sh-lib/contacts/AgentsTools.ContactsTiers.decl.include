@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ContactsTiers.decl.include -- the contact tiers: their words, the tier a record stands at for a scope, and the ask to the human-owner that changes one.
@@ -28,7 +27,6 @@ AgentsToolsContactsTiersCallerIsOwner(){
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	ownerBy="$( AgentsToolsActingMember )"
 	if [ -z "$ownerBy" ] ; then
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 		ownerBy="user-$( AgentsToolsConsoleAccount )"
 	fi
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
@@ -106,7 +104,6 @@ tier-admin: adds what affects the board, dispatches jobs and asks for internal i
 tier-owner: the highest. Asked last, only when every lower step cannot settle it; the answer then overrides any other answer or quorum at once"
 	askOptions="$( printf '%s\n' "$askOptions" | awk -v wantText="$askTier" -F: '$1 == wantText { print $0 " (recommended)" ; next ; } { print ; }' )"
 	askQuestion="Set the tier of the contact $askId${askScope:+ for the scope $askScope}? $askBy proposes $askTier, marked recommended below."
-	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 	askText="$( ASKP_F_question="$askQuestion" ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill post ask-question.post.format.md one 2> /dev/null )" || :
 	[ -n "$askText" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId could not be filled from its template, so nothing was asked" >&2 ; return 1 ; }
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
@@ -119,7 +116,6 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 	askThread="$( sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$askOut" )"
 	askAddressees="$( sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$askOut" )"
 	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v jsonPath=message.user -v optionalFlag=1 -v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | sed -n '1p' )"
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	askRun="$( AgentsToolsActingSession )"
 	askFields="$( AgentsToolsAskPostFieldsPack asked-as AskQuestion question "$askQuestion" )"
 	askPending="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$askBy" --store questions --to "$askChannel" \
@@ -203,21 +199,5 @@ AgentsToolsContactsTiersTierClosing(){ ## tier, holders, answers...
 	shift 2
 	case "$closeHolders" in ''|*[!0-9]*|0) echo "$MDSC_CMD: ⛔ ERROR: tier closing: the holders are a number above 0: $closeHolders" >&2 ; return 1 ;; esac
 	case "$closeTier" in tier-admin|tier-owner) ;; *) echo "$MDSC_CMD: ⛔ ERROR: tier closing: only tier-admin and tier-owner close an ask by their own rule: $closeTier" >&2 ; return 1 ;; esac
-	printf '%s\n' "$@" | LC_ALL=C awk -v tierName="$closeTier" -v holderCount="$closeHolders" '
-		NF == 0 { next ; }
-		{ markAt = index( $0, "=" ) ; if ( markAt == 0 ) next ; memberName = substr( $0, 1, markAt - 1 ) ; answerText = substr( $0, markAt + 1 ) ; if ( memberName == "" || answerText == "" ) next
-		  isOwner = ( tierName == "tier-owner" || memberName ~ /@tier-owner$/ ) ; sub( /@tier-[a-z]+$/, "", memberName )
-		  if ( isOwner && firstOwner == "" ) firstOwner = answerText
-		  if ( ! ( memberName in verdictMap ) ) orderList[ ++givenCount ] = memberName
-		  verdictMap[memberName] = answerText ; }
-		END {
-			if ( firstOwner != "" ) { print "closed " firstOwner ; exit ; }
-			if ( givenCount == 0 ) { print "open" ; exit ; }
-			quorumCount = int( holderCount / 2 ) + 1
-			for ( answerAt = 1 ; answerAt <= givenCount ; answerAt++ ) verdictCount[verdictMap[orderList[answerAt]]]++
-			bestVerdict = "" ; for ( oneVerdict in verdictCount ) if ( verdictCount[oneVerdict] >= quorumCount && ( bestVerdict == "" || verdictCount[oneVerdict] > verdictCount[bestVerdict] ) ) bestVerdict = oneVerdict
-			if ( bestVerdict != "" ) { print "closed " bestVerdict ; exit ; }
-			leftCount = holderCount - givenCount ; topCount = 0 ; for ( oneVerdict in verdictCount ) if ( verdictCount[oneVerdict] > topCount ) topCount = verdictCount[oneVerdict]
-			print ( topCount + leftCount >= quorumCount ) ? "open" : "stuck"
-		}'
+	printf '%s\n' "$@" | LC_ALL=C awk -v tierName="$closeTier" -v holderCount="$closeHolders" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierClosing.awk"
 }

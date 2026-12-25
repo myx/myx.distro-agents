@@ -17,7 +17,8 @@ case "$1" in
 	--intern-op-check-configs)
 		shift
 		local opContext="<no --context given>"
-		local ctxWanted="" ctxArg
+		local ctxWanted="" ctxArg suppressFixHint="" expectKinds=() ekWanted="" ekArg expectPaths=() epWanted="" epArg expectSecrets=() esWanted="" esArg callingMember requiredMissing=0
+		local checkMode checkSpec checkKey checkHint checkVal resolveWorkspaceKey="" warnDetail=() idKindFault="" expectedKind="" ekEntry idPrefix wantPrefix wantLabel gotLabel expectedPath="" epEntry fixHint esEntry wsUrl="" wsRc=0
 		for ctxArg in "$@" ; do
 			if [ -n "$ctxWanted" ] ; then
 				opContext="$ctxArg" ; ctxWanted="" ; continue
@@ -30,11 +31,9 @@ case "$1" in
 		## caller keeps this line as its one real source of per-key guidance.
 		## Scoped to the bare-call variant of those two contexts alone -- never to
 		## their own :check variant, and never to another context entirely.
-		local suppressFixHint=""
 		case "$opContext" in
 			--owner-setup-slack:bare|--owner-setup-storage:bare) suppressFixHint="yes" ;;
 		esac
-		local expectKinds=() ekWanted="" ekArg
 		for ekArg in "$@" ; do
 			if [ -n "$ekWanted" ] ; then
 				expectKinds+=( "$ekArg" ) ; ekWanted="" ; continue
@@ -42,14 +41,12 @@ case "$1" in
 			if [ "$ekArg" = "--expect-id-kind" ] ; then ekWanted="1" ; fi
 		done
 
-		local expectPaths=() epWanted="" epArg
 		for epArg in "$@" ; do
 			if [ -n "$epWanted" ] ; then
 				expectPaths+=( "$epArg" ) ; epWanted="" ; continue
 			fi
 			if [ "$epArg" = "--expect-path-exists" ] ; then epWanted="1" ; fi
 		done
-		local expectSecrets=() esWanted="" esArg
 		for esArg in "$@" ; do
 			if [ -n "$esWanted" ] ; then
 				expectSecrets+=( "$esArg" ) ; esWanted="" ; continue
@@ -57,15 +54,12 @@ case "$1" in
 			if [ "$esArg" = "--expect-secret" ] ; then esWanted="1" ; fi
 		done
 
-		local callingMember="$1"
+		callingMember="$1"
 		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: check-configs: ⛔ ERROR: syntax is <team-member> [--required <KEY>:<hint>]... [--optional <KEY>:<hint>]..." >&2
 			set +e ; return 1
 		fi
-		local requiredMissing=0
-		local checkMode checkSpec checkKey checkHint checkVal
-		local resolveWorkspaceKey=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--required) checkMode="required" ;;
@@ -150,17 +144,16 @@ case "$1" in
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			checkVal="$( AgentsToolsConfigOption "$callingMember" --select "$checkKey" )"
 			if [ -n "$checkVal" ] ; then
-				local warnDetail=() idKindFault=""
+				warnDetail=() ; idKindFault=""
 
 				## --- check 1: declared id kind ---
-				local expectedKind="" ekEntry
+				expectedKind=""
 				if [ ${#expectKinds[@]} -gt 0 ] ; then
 					for ekEntry in ${expectKinds[@]+"${expectKinds[@]}"} ; do
 						if [ "${ekEntry%%:*}" = "$checkKey" ] ; then expectedKind="${ekEntry#*:}" ; fi
 					done
 				fi
 				if [ -n "$expectedKind" ] ; then
-					local idPrefix wantPrefix wantLabel gotLabel
 					idPrefix="$( printf '%s' "$checkVal" | LC_ALL=C cut -c1 )"
 					case "$expectedKind" in
 						user)    wantPrefix="U" ; wantLabel="a user id (U...)" ;;
@@ -193,7 +186,7 @@ case "$1" in
 					fi
 				fi
 
-				local expectedPath="" epEntry
+				expectedPath=""
 				if [ ${#expectPaths[@]} -gt 0 ] ; then
 					for epEntry in ${expectPaths[@]+"${expectPaths[@]}"} ; do
 						if [ "${epEntry%%:*}" = "$checkKey" ] ; then expectedPath="${epEntry#*:}" ; fi
@@ -222,7 +215,6 @@ case "$1" in
 			else
 				## FAIL is a key that had to be set; an unset optional key is a SKIP.
 				if [ "$checkMode" = "required" ] ; then echo "$checkKey: FAIL" ; else echo "$checkKey: SKIP" ; fi
-				local fixHint esEntry
 				fixHint="DistroAgentsTools.fn.sh --agents-config-option $callingMember --upsert $checkKey $checkHint"
 				for esEntry in ${expectSecrets[@]+"${expectSecrets[@]}"} ; do
 					if [ "$esEntry" = "$checkKey" ] ; then
@@ -250,7 +242,7 @@ case "$1" in
 
 			## Scope-pinned: the value is about to be persisted INTO this scope, so the
 			## resolver never falls back to magic-team's token.
-			local wsUrl="" wsRc=0
+			wsUrl="" ; wsRc=0
 			wsUrl="$( AgentsToolsCommsSlackResolveWorkspaceForScope "$callingMember" )" || wsRc=$?
 			case "$wsRc" in
 				0)

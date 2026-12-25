@@ -104,9 +104,9 @@ AgentsHarnessCheckList(){ ## raw arguments
 	## A whole-list write keeps every open item a parent set, as the list held it, and drops the member's own items and the routine's steps.
 	mkdir -p "$harnessCheckListFolder" 2>/dev/null || :
 	AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0 ; }
+	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
 	## A list an older writer added items to keeps them: its `.added` lines become the marks that keep them, once.
 	if [ -s "$todoFile.added" ] && [ -f "$todoFile" ] ; then
-		type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
 		todoCarried=""
 		while IFS= read -r todoLine || [ -n "$todoLine" ] ; do
 			todoCarried="$todoCarried${todoLine#- \[ \] }"$'\n'
@@ -118,22 +118,7 @@ AgentsHarnessCheckList(){ ## raw arguments
 	## An item is known by its whole text, so a near-copy is a different item.
 	todoKept=""
 	if [ -s "$todoFile" ] ; then
-		type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
-		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" awk '
-			function itemText( lineText ) { sub( /^- \[[ x~]\] /, "", lineText ) ; sub( / \(in progress: .*$/, "", lineText ) ; sub( / \(due: [^)]*\)$/, "", lineText ) ; sub( / \[step\]$/, "", lineText ) ; sub( / \[parent\]$/, "", lineText ) ; return lineText ; }
-			BEGIN {
-				newCount = split( ENVIRON["CHECKLIST_NEW"], newLine, "\n" )
-				for ( atIndex = 1 ; atIndex <= newCount ; atIndex++ ) { if ( newLine[atIndex] != "" ) { heldSet[itemText( "- [ ] " newLine[atIndex] )] = 1 ; } ; }
-				markCount = split( ENVIRON["CHECKLIST_MARKS"], markLine, "\n" )
-			}
-			/^- \[[ x~]\] / {
-				itemNo++
-				textValue = itemText( $0 )
-				markName = ( itemNo <= markCount && markLine[itemNo] != "" ) ? markLine[itemNo] : "own"
-				if ( $0 !~ /^- \[[ ~]\] / || markName != "parent" ) { next ; }
-				if ( ! ( textValue in heldSet ) ) { print $0 ; }
-			}
-		' "$todoFile" 2> /dev/null )" || {
+		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListItemText.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsCheckListParentsKept.awk" "$todoFile" 2> /dev/null )" || {
 			AgentsHarnessCheckListUnlock "$todoFile"
 			printf 'ERROR: the checklist of %s in session %s could not be read for the items a parent set. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 		}
@@ -158,7 +143,6 @@ AgentsHarnessCheckList(){ ## raw arguments
 		printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 	fi
 	## An item of the new list that no mark names is `own`.
-	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
 	AgentsToolsCheckListSourcesMark "$todoFile" "" "" 2>/dev/null || :
 	AgentsHarnessCheckListUnlock "$todoFile"
 	## The result names the member and the session and gives no path: the checklist is the tool's, never edited by a member.

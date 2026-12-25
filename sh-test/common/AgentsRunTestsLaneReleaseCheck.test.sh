@@ -222,6 +222,26 @@ rigFresh 3
 rigRun a --wait -w 1 -t 60 RigLanePlain ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
 rigAssert "a plain run holds one lane while its check runs, and passes" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( grep -c -x -F -- 'LANES a.plain 1' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
 
+echo "-- a numbered lane whose record carries no pid line is given back while lane 1 has a live unfinished runner --"
+rigFresh 2
+rigRunFolder "$rigTmp/run-5b" 2 1
+rigLiveHolder ; rigHolderLane1="$rigHolderPid"
+rigHandLock "$rigHolderLane1" rig-unfinished-1 "$rigTmp/run-5b"
+mkdir -p "$rigLanes/lane.2"
+printf 'checks=1\nrundir=%s\n' "$rigTmp/run-5" > "$rigLanes/lane.2/pid"
+rigRun a --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
+rigAssert "the run behind took the record-less lane and passed its one check: rc 0 and one PASS" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : )" "0 1"
+rigAssert "lane 1's unfinished runner kept its lane" "$( sed -n 's/^session=//p' "$rigLock/holder.txt" 2> /dev/null | sed -n 1p )" "rig-unfinished-1"
+
+echo "-- a numbered lane that is an empty directory is given back the same way --"
+rigFresh 2
+rigRunFolder "$rigTmp/run-5c" 2 1
+rigLiveHolder ; rigHolderLane1="$rigHolderPid"
+rigHandLock "$rigHolderLane1" rig-unfinished-1 "$rigTmp/run-5c"
+mkdir -p "$rigLanes/lane.2"
+rigRun a --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
+rigAssert "the run behind took the empty numbered lane and passed its one check: rc 0 and one PASS" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : )" "0 1"
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS LANE RELEASE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi
