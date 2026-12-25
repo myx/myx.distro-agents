@@ -375,7 +375,8 @@ AgentsToolsSpawnRoutineExecutorsRoster(){ ## executors value
 	rosterValue="${rosterValue#"${rosterValue%%[![:space:]]*}"}" ; rosterValue="${rosterValue%"${rosterValue##*[![:space:]]}"}"
 	case "$rosterValue" in ''|'*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac
 	## Entries from the one parse, so a parenthetical is never part of a name.
-	local rosterEntries="$( EXECUTORS_VALUE="$rosterValue" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=entries -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null )"
+	type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	local rosterEntries="$( AgentsToolsRoutineExecutorsParse entries "$rosterValue" )"
 	case "$rosterEntries" in
 		*$'\n'*) ;;
 		*) case "${rosterEntries%%$'\t'*}" in '*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac ;;

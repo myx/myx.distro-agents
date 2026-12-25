@@ -295,6 +295,6 @@
 		fi
 		AgentsToolsLocalLockGive "$addGate"
 		printf 'ADDED: %s\n' "$addId"
-		printf 'ENTRIES: %s\n' "$( awk '$0 != "" { hitCount++ } END { print hitCount + 0 }' <<< "$addNewHave" )"
+		printf 'ENTRIES: %s\n' "$( awk '$0 != "" { hitCount++ ; } END { print hitCount + 0 ; }' <<< "$addNewHave" )"
 		printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$addChannel" "$addOpenTs" "${addOpenThread:-$addOpenTs}" "$addAddressees"
 		return 0

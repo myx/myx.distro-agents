@@ -21,7 +21,7 @@ rigAssert(){ ## what, got, want
 rigLog="$rigTmp/ws/.local/agents/comms/log"
 mkdir -p "${rigLog%/*}" || exit 1
 rigFill(){ ## kibibytes: appended to the log as whole lines, as a client's errors are
-	awk -v k="$1" 'BEGIN { for ( i = 0 ; i < k * 16 ; i++ ) printf "%063d\n", i }' >> "$rigLog"
+	awk -v kibCount="$1" 'BEGIN { for ( lineIdx = 0 ; lineIdx < kibCount * 16 ; lineIdx++ ) printf "%063d\n", lineIdx ; }' >> "$rigLog"
 }
 rigShell(){ ## script: run with the comms include loaded, wc counted, in the rig workspace
 	MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigTmp="$rigTmp" bash -c '
@@ -34,7 +34,7 @@ rigSize(){ wc -c < "$rigLog" | tr -d ' ' ; }
 echo "-- 1. an uncounted writer's growth is cut once the minute has passed --"
 : > "$rigLog" ; rigFill 100
 rigShell 'AgentsToolsSessionCommsLogBound
-	LC_ALL=C awk "BEGIN { for ( i = 0 ; i < 200 * 16 ; i++ ) printf \"%063d\\n\", i }" >> "$MMDAPP/.local/agents/comms/log"
+	LC_ALL=C awk "BEGIN { for ( lineIdx = 0 ; lineIdx < 200 * 16 ; lineIdx++ ) printf \"%063d\\n\", lineIdx ; }" >> "$MMDAPP/.local/agents/comms/log"
 	agentsCommsLogReadAt=$(( SECONDS - 61 ))
 	AgentsToolsSessionCommsLogBound'
 rigAssert "a 300 KiB log is cut to its last 64 KiB, with the line the bound says after it" "$( [ "$( rigSize )" -le 66560 ] && echo cut || echo "$( rigSize ) bytes" )" cut

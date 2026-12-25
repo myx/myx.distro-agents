@@ -77,7 +77,7 @@ rigSlack="$rigPackage/sh-scripts/DistroAgentsSlack.fn.sh"
 
 echo "-- 1. a call of a listed tool --"
 rigAs client-boss rig-client bash "$rigSlack" --slack-conversations-roster
-rigAssert "the operation is made on the rig: its own answer comes back (the rig holds no Slack token here, so it ends 1 and says so), over one connection" "$rigRc $( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" }' ) $( rigCalls )" "1 said 1"
+rigAssert "the operation is made on the rig: its own answer comes back (the rig holds no Slack token here, so it ends 1 and says so), over one connection" "$rigRc $( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' ) $( rigCalls )" "1 said 1"
 rigAs client-boss rig-client bash "$rigSlack" --slack-conversations-roster
 rigAssert "a second call uses the same connection" "$( rigCalls )" "1"
 
@@ -91,13 +91,13 @@ rigAssert "an operation of rig-never.list stays local: the tool answers, and the
 
 echo "-- 3. a workspace that is no rig client --"
 rigAs client-boss just-agents bash "$rigSlack" --slack-conversations-roster
-rigAssert "the tool runs here as before, with its own answer, and the rig is not asked" "$( [ "$rigRc" != 0 ] && echo failed ) $( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" }' ) $( rigCalls )" "failed said 1"
+rigAssert "the tool runs here as before, with its own answer, and the rig is not asked" "$( [ "$rigRc" != 0 ] && echo failed ) $( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' ) $( rigCalls )" "failed said 1"
 
 echo "-- 4. a human at the console --"
 rigAs client-boss rig-client bash "$rigTools" --rig-run DistroAgentsTesting --no-such-operation-here
-rigAssert "the owner runs an operation of a tool that is not on the list on the rig: the tool answers there" "$( [ "$rigRc" != 0 ] && echo failed ) $( grep -c 'DistroAgentsTesting' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" }' )" "failed said"
+rigAssert "the owner runs an operation of a tool that is not on the list on the rig: the tool answers there" "$( [ "$rigRc" != 0 ] && echo failed ) $( grep -c 'DistroAgentsTesting' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "failed said"
 rigAs client-boss rig-client bash "$rigTools" --rig-run --as keeper-x DistroAgentsSlack --slack-conversations-roster
-rigAssert "with --as the owner names the member it acts as, and the call is made" "$( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" }' )" "said"
+rigAssert "with --as the owner names the member it acts as, and the call is made" "$( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "said"
 rigAs client-boss rig-client bash "$rigTools" --rig-run DistroAgentsSlack --slack-file-share some.txt
 rigAssert "a file of this machine is refused here too, with the reason" "$rigRc $( grep -c 'takes no file of this machine' "$rigTmp/err" )" "1 1"
 rigAs client-ada rig-client bash "$rigTools" --rig-run DistroAgentsTesting --no-such-operation-here
@@ -109,7 +109,7 @@ echo "-- 5. an agent of the team on the client --"
 rigAs client-ada rig-client env MDAT_SPAWN_AGENT=magic-coordinator bash "$rigSlack" --slack-conversations-roster
 rigAssert "the call carries the member that acts here, and the rig’s act-as gate refuses it for a contact below tier-owner: tier" "$rigRc $( grep -c 'REFUSED tier' "$rigTmp/err" )" "125 1"
 rigAs client-boss rig-client env MDAT_SPAWN_AGENT=magic-coordinator bash "$rigSlack" --slack-conversations-roster
-rigAssert "for the owner the same call is made, as that member, and the tool answers" "$( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" }' ) $( grep -c 'REFUSED' "$rigTmp/err" )" "said 0"
+rigAssert "for the owner the same call is made, as that member, and the tool answers" "$( grep -c 'ERROR' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' ) $( grep -c 'REFUSED' "$rigTmp/err" )" "said 0"
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"
 [ "$rigFails" -eq 0 ]

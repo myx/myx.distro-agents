@@ -49,7 +49,7 @@ cat > "$rigOrigin/myx/myx.distro-system/sh-scripts/ListDistroDeclares.fn.sh" <<'
 #!/usr/bin/env bash
 ListDistroDeclares(){
 	[ "$1" = --all-filter-and-cut ] && [ -f "$RIG_STATE/declares" ] || return 0
-	LC_ALL=C awk -v f="${2%:}:" 'index( $2, f ) == 1 { print $1 " " substr( $2, length( f ) + 1 ) ; }' "$RIG_STATE/declares"
+	LC_ALL=C awk -v declPrefix="${2%:}:" 'index( $2, declPrefix ) == 1 { print $1 " " substr( $2, length( declPrefix ) + 1 ) ; }' "$RIG_STATE/declares"
 }
 case "$0" in */ListDistroDeclares.fn.sh) ListDistroDeclares "$@" ;; esac
 SH
@@ -111,7 +111,7 @@ rigErr(){ ## text -- how many lines of the last stderr hold it
 	grep -c -F -- "$1" "$rigTmp/err" || :
 }
 rigRow(){ ## kind, id or part (field 2/3 match), fields to cut -- one row of the last stdout, those fields, spaced
-	awk -F'\t' -v kind="$1" -v who="$2" '$1 == kind && ( $2 == who || $3 == who || $4 == who ) { print ; exit ; }' "$rigTmp/out" | LC_ALL=C cut -f"$3" | LC_ALL=C tr '\t' ' '
+	awk -F'\t' -v rowKind="$1" -v rowWho="$2" '$1 == rowKind && ( $2 == rowWho || $3 == rowWho || $4 == rowWho ) { print ; exit ; }' "$rigTmp/out" | LC_ALL=C cut -f"$3" | LC_ALL=C tr '\t' ' '
 }
 rigAi_="setup.feature-local-ai" rigDb_="setup.feature-lancedb"
 rigCmd="DistroAgentsTools.fn.sh --manager-feature-part"
@@ -121,7 +121,7 @@ rigRun "" --manager-feature-list
 rigAssert "the features and the parts: the lancedb feature, the local AI feature, a row for each of its two engines and four models, each of eleven fields" "$rigRc $( awk -F'\t' '{ print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0 feature:11 feature:11 part:11 part:11 part:11 part:11 part:11 part:11 "
 rigAssert "local AI, from its check: broken as its first line says, the bytes on disk, the memory of the parts that run (116 and 60), running, and no command of its own" "$( rigRow feature "$rigAi_" 2-11 | LC_ALL=C cut -d' ' -f1-8 )" "setup.feature-local-ai - broken 5000 176 yes - -"
 rigAssert "its detail is the host and the profile, whitespace read _" "$( rigRow feature "$rigAi_" 11 )" "host.os=FreeBSD;_host.profile=shared-cpu"
-rigAssert "the engines stand in the feature's rows, before its models" "$( LC_ALL=C awk -F'\t' '$1 == "part" && $2 == "setup.feature-local-ai" { print $3 }' "$rigTmp/out" | LC_ALL=C sed -n '1,2p' | LC_ALL=C tr '\n' ' ' )" "stt-engine chat-engine "
+rigAssert "the engines stand in the feature's rows, before its models" "$( LC_ALL=C awk -F'\t' '$1 == "part" && $2 == "setup.feature-local-ai" { print $3 ; }' "$rigTmp/out" | LC_ALL=C sed -n '1,2p' | LC_ALL=C tr '\n' ' ' )" "stt-engine chat-engine "
 rigAssert "each running engine has its own row, its state, no model size or memory, that it runs, and its update and uninstall commands" \
 	"$( rigRow part chat-engine 4-10 )" "installed - - yes - $rigCmd update $rigAi_ chat-engine $rigCmd uninstall $rigAi_ chat-engine"
 rigAssert "its detail names the engine and the path its check reported" "$( rigRow part chat-engine 11 )" "part=engine;_path=/rig/bin/ollama"
@@ -339,7 +339,7 @@ done
 rigRun "" --help-syntax --manager-feature-
 rigAssert "--help-syntax of the family prints the six lines" "$rigRc $( grep -c 'syntax: DistroAgentsTools.fn.sh --manager-feature-' "$rigTmp/err" || : )" "0 6"
 rigEntry(){ ## operation -- its entry in the help.md, from under its heading to the next operation
-	LC_ALL=C awk -v op="$1" 'index( $0, "\t\t" op ) == 1 && ( length( $0 ) == length( op ) + 2 || substr( $0, length( op ) + 3, 1 ) == " " ) { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	LC_ALL=C awk -v opName="$1" 'index( $0, "\t\t" opName ) == 1 && ( length( $0 ) == length( opName ) + 2 || substr( $0, length( opName ) + 3, 1 ) == " " ) { entryOn = 1 ; next ; } entryOn && /^\t\t--/ { exit ; } entryOn { print ; }' "$rigHelpMd"
 }
 rigAssert "the entry of the list gives the form of the row, and the entry of the part the forms of its plan and its done" "$( rigEntry --manager-feature-list | grep -c -F '<feature|part> <feature> <part> <state> <disk-bytes> <memory-bytes> <running> <install> <update> <uninstall> <detail>' ) $( rigEntry --manager-feature-part | grep -c -F -e 'plan <action> <feature> <part> <download-bytes> <reclaim-bytes> <free-bytes> <ram-need-bytes> <ram-bytes> <blocked> <why>' -e 'done <action> <feature> <part> <state>' )" "1 2"
 

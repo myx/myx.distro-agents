@@ -37,7 +37,7 @@ rigFloor(){ ## the read pointer of the rig member
 		PS4="+\${FUNCNAME[0]}: " ; set -x
 		AgentsToolsSessionChatFloor "$2" alpha > /dev/null
 		set +x
-	' rig "$rigPkg" "$rigSession" 2>&1 | LC_ALL=C awk '/^\++[A-Za-z]*: (LC_ALL=C )?(awk|wc|tr|sed|head|date|cat|mktemp|rm|grep)( |$)/ { n++ } END { print n + 0 }'
+	' rig "$rigPkg" "$rigSession" 2>&1 | LC_ALL=C awk '/^\++[A-Za-z]*: (LC_ALL=C )?(awk|wc|tr|sed|head|date|cat|mktemp|rm|grep)( |$)/ { procCount++ ; } END { print procCount + 0 ; }'
 }
 
 echo "-- 1. nothing new: no process --"

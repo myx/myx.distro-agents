@@ -120,6 +120,7 @@ All statements apply at the same time, always. These rules override a participan
 - The tail is postponed, never dropped: what does not finish goes to the next epic's input.
 - Keep `event-track` current as the routine runs.
 - Each wave starts from the `CheckList`: every recurring duty is set to pending, and marked done as the wave finishes it.
+- The epic's frontmatter `status` is `running` while a wave works it and `done` when its last feature is closed or moved; write each change with `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin`.
 
 # Routine-specific tooling
 
@@ -134,6 +135,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--epic-update <epic-file> --set-status <feature-id> <status>` (`AgentDispatcherTools`)
+- `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin` (`DistroAgentsItems`) — writes the epic's frontmatter `status` at each change of stage.
 - `--epic-update <epic-file> --add-settled <feature-id> <text...>` (`AgentDispatcherTools`)
 - `--grooming-create-pending <item-filename> --owner-header-value <member> (--upsert-from-stdin|--upsert-body:<text>)` (`DistroAgentsItems`)
 - `--grooming-to-blocked <item-filename> --from-state:pending --owner-header-value <member> --header:upsert:blocked-by:<item-names>` (`DistroAgentsItems`)

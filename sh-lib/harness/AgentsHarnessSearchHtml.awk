@@ -2,88 +2,88 @@
 # The url is the link the result points to (the uddg parameter of DuckDuckGo's redirect, percent-decoded); the title and the snippet lose their markup
 # and their entities. A page with no result__a link prints nothing. Run with LC_ALL=C.
 
-function hexValue(character) {
-	return index("0123456789abcdef", tolower(character)) - 1
+function hexValue(hexChar) {
+	return index("0123456789abcdef", tolower(hexChar)) - 1
 }
 
-function percentDecode(text,    out, at, pair) {
-	out = ""
-	while ( ( at = index(text, "%") ) > 0 ) {
-		pair = substr(text, at + 1, 2)
-		if ( pair ~ /^[0-9A-Fa-f][0-9A-Fa-f]$/ ) {
-			out = out substr(text, 1, at - 1) sprintf("%c", hexValue(substr(pair, 1, 1)) * 16 + hexValue(substr(pair, 2, 1)))
-			text = substr(text, at + 3)
+function percentDecode(inputText,    outText, matchAt, hexPair) {
+	outText = ""
+	while ( ( matchAt = index(inputText, "%") ) > 0 ) {
+		hexPair = substr(inputText, matchAt + 1, 2)
+		if ( hexPair ~ /^[0-9A-Fa-f][0-9A-Fa-f]$/ ) {
+			outText = outText substr(inputText, 1, matchAt - 1) sprintf("%c", hexValue(substr(hexPair, 1, 1)) * 16 + hexValue(substr(hexPair, 2, 1)))
+			inputText = substr(inputText, matchAt + 3)
 		} else {
-			out = out substr(text, 1, at)
-			text = substr(text, at + 1)
+			outText = outText substr(inputText, 1, matchAt)
+			inputText = substr(inputText, matchAt + 1)
 		}
 	}
-	return out text
+	return outText inputText
 }
 
-function entityDecode(text) {
-	gsub(/&lt;/, "<", text)
-	gsub(/&gt;/, ">", text)
-	gsub(/&quot;/, "\"", text)
-	gsub(/&#x27;|&#39;/, "'", text)
-	gsub(/&nbsp;/, " ", text)
-	gsub(/&amp;/, "\\&", text)
-	return text
+function entityDecode(inputText) {
+	gsub(/&lt;/, "<", inputText)
+	gsub(/&gt;/, ">", inputText)
+	gsub(/&quot;/, "\"", inputText)
+	gsub(/&#x27;|&#39;/, "'", inputText)
+	gsub(/&nbsp;/, " ", inputText)
+	gsub(/&amp;/, "\\&", inputText)
+	return inputText
 }
 
-function clean(text) {
-	gsub(/<[^>]*>/, "", text)
-	text = entityDecode(text)
-	gsub(/[ \t\r\n]+/, " ", text)
-	sub(/^ /, "", text)
-	sub(/ $/, "", text)
-	return text
+function cleanText(inputText) {
+	gsub(/<[^>]*>/, "", inputText)
+	inputText = entityDecode(inputText)
+	gsub(/[ \t\r\n]+/, " ", inputText)
+	sub(/^ /, "", inputText)
+	sub(/ $/, "", inputText)
+	return inputText
 }
 
-function attribute(tag, name,    start, rest, quote) {
-	start = index(tag, " " name "=")
-	if ( start == 0 ) return ""
-	rest = substr(tag, start + length(name) + 2)
-	quote = substr(rest, 1, 1)
-	if ( quote != "\"" && quote != "'" ) return ""
-	rest = substr(rest, 2)
-	return substr(rest, 1, index(rest, quote) - 1)
+function attributeValue(tagText, attrName,    attrStart, restText, quoteChar) {
+	attrStart = index(tagText, " " attrName "=")
+	if ( attrStart == 0 ) return ""
+	restText = substr(tagText, attrStart + length(attrName) + 2)
+	quoteChar = substr(restText, 1, 1)
+	if ( quoteChar != "\"" && quoteChar != "'" ) return ""
+	restText = substr(restText, 2)
+	return substr(restText, 1, index(restText, quoteChar) - 1)
 }
 
-function target(href,    at, cut) {
-	href = entityDecode(href)
-	at = index(href, "uddg=")
-	if ( at > 0 ) {
-		href = substr(href, at + 5)
-		cut = index(href, "&")
-		if ( cut > 0 ) href = substr(href, 1, cut - 1)
-		return percentDecode(href)
+function targetUrl(hrefText,    matchAt, cutAt) {
+	hrefText = entityDecode(hrefText)
+	matchAt = index(hrefText, "uddg=")
+	if ( matchAt > 0 ) {
+		hrefText = substr(hrefText, matchAt + 5)
+		cutAt = index(hrefText, "&")
+		if ( cutAt > 0 ) hrefText = substr(hrefText, 1, cutAt - 1)
+		return percentDecode(hrefText)
 	}
-	if ( substr(href, 1, 2) == "//" ) return "https:" href
-	return href
+	if ( substr(hrefText, 1, 2) == "//" ) return "https:" hrefText
+	return hrefText
 }
 
-{ body = body $0 "\n" ; }
+{ pageBody = pageBody $0 "\n" ; }
 
 END {
-	rest = body
-	while ( ( at = index(rest, "class=\"result__a\"") ) > 0 ) {
+	restText = pageBody
+	while ( ( matchAt = index(restText, "class=\"result__a\"") ) > 0 ) {
 		tagStart = 0
-		for ( i = at ; i > 0 ; i-- ) if ( substr(rest, i, 2) == "<a" ) { tagStart = i ; break ; }
-		tagEnd = at + index(substr(rest, at), ">") - 1
-		tag = substr(rest, tagStart, tagEnd - tagStart + 1)
-		closing = index(substr(rest, tagEnd + 1), "</a>")
-		title = (closing > 0) ? substr(rest, tagEnd + 1, closing - 1) : ""
-		rest = substr(rest, tagEnd + 1 + (closing > 0 ? closing : 0))
-		next_at = index(rest, "class=\"result__a\"")
-		segment = (next_at > 0) ? substr(rest, 1, next_at) : rest
-		snippet = ""
-		snippet_at = index(segment, "class=\"result__snippet\"")
-		if ( snippet_at > 0 ) {
-			snippet_open = snippet_at + index(substr(segment, snippet_at), ">")
-			snippet_close = index(substr(segment, snippet_open), "</a>")
-			if ( snippet_close > 0 ) snippet = substr(segment, snippet_open, snippet_close - 1)
+		for ( charIndex = matchAt ; charIndex > 0 ; charIndex-- ) if ( substr(restText, charIndex, 2) == "<a" ) { tagStart = charIndex ; break ; }
+		tagEnd = matchAt + index(substr(restText, matchAt), ">") - 1
+		tagText = substr(restText, tagStart, tagEnd - tagStart + 1)
+		closeAt = index(substr(restText, tagEnd + 1), "</a>")
+		titleText = (closeAt > 0) ? substr(restText, tagEnd + 1, closeAt - 1) : ""
+		restText = substr(restText, tagEnd + 1 + (closeAt > 0 ? closeAt : 0))
+		nextAt = index(restText, "class=\"result__a\"")
+		resultSegment = (nextAt > 0) ? substr(restText, 1, nextAt) : restText
+		snippetText = ""
+		snippetAt = index(resultSegment, "class=\"result__snippet\"")
+		if ( snippetAt > 0 ) {
+			snippetOpen = snippetAt + index(substr(resultSegment, snippetAt), ">")
+			snippetClose = index(substr(resultSegment, snippetOpen), "</a>")
+			if ( snippetClose > 0 ) snippetText = substr(resultSegment, snippetOpen, snippetClose - 1)
 		}
-		print target(attribute(tag, "href")) "\t" clean(title) "\t" clean(snippet)
+		print targetUrl(attributeValue(tagText, "href")) "\t" cleanText(titleText) "\t" cleanText(snippetText)
 	}
 }

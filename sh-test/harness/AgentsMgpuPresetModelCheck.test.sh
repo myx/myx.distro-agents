@@ -76,22 +76,22 @@ rigPin(){ ## file, variable name
 }
 ## How many lines of a file carry a string.
 rigHaving(){ ## file, fixed string
-	awk -v rigWant="$2" 'index($0, rigWant) { rigN++ ; } END { print rigN + 0 }' "$1"
+	awk -v rigWant="$2" 'index($0, rigWant) { rigN++ ; } END { print rigN + 0 ; }' "$1"
 }
 ## The data rows of a checkpoint manifest: comments out, three fields. A missing manifest has none.
 rigManifestRows(){ ## file
 	[ -f "$1" ] || { printf '0\n' ; return 0 ; }
-	awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigN++ ; } END { print rigN + 0 }' "$1"
+	awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigN++ ; } END { print rigN + 0 ; }' "$1"
 }
 ## The data rows of a manifest whose path sits under a directory.
 rigManifestNested(){ ## file
 	[ -f "$1" ] || { printf '0\n' ; return 0 ; }
-	awk '/^[[:space:]]*#/ { next ; } NF == 3 && $3 ~ /\// { rigN++ ; } END { print rigN + 0 }' "$1"
+	awk '/^[[:space:]]*#/ { next ; } NF == 3 && $3 ~ /\// { rigN++ ; } END { print rigN + 0 ; }' "$1"
 }
 ## The total byte count a manifest declares.
 rigManifestBytes(){ ## file
 	[ -f "$1" ] || { printf '0\n' ; return 0 ; }
-	awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigBytes += $2 ; } END { printf "%.0f\n", rigBytes }' "$1"
+	awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigBytes += $2 ; } END { printf "%.0f\n", rigBytes ; }' "$1"
 }
 ## The globs of the step's own `case "${SERVED_NAME}" in` window gate.
 rigArmList(){ ## file
@@ -150,16 +150,16 @@ rigAssert "control: and its three bytes" "$( rigManifestBytes "$rigTmp/two-rows.
 
 ## The build and the transformers the step installs are named once, in its own assignments.
 rigHint(){ ## file, a line's own start, indentation allowed
-	awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { rigN++ ; } } END { print rigN + 0 }' "$1"
+	awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { rigN++ ; } ; } END { print rigN + 0 ; }' "$1"
 }
 
 ## The parent directory a nested manifest row needs, made with a builtin and only where it is absent.
 rigMakesParent(){ ## file
-	awk 'index($0, "install -d") && index($0, "${dest%/*}") { rigN++ ; } END { print rigN + 0 }' "$1"
+	awk 'index($0, "install -d") && index($0, "${dest%/*}") { rigN++ ; } END { print rigN + 0 ; }' "$1"
 }
 ## The value an assignment gives, read from its own line.
 rigHintValue(){ ## file, assignment start
-	awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { print substr(rigLine, length(rigWant) + 1) ; exit ; } }' "$1"
+	awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { print substr(rigLine, length(rigWant) + 1) ; exit ; } ; }' "$1"
 }
 ## The order of two lines inside the step's vllm arm: `before` or `after`, or `missing`.
 rigArmOrder(){ ## file, string that comes first, string that comes second
@@ -167,7 +167,7 @@ rigArmOrder(){ ## file, string that comes first, string that comes second
 		/^vllm\)/ { rigArm = 1 ; }
 		rigArm && index($0, rigFirst) { rigA = NR ; }
 		rigArm && index($0, rigSecond) && !rigB { rigB = NR ; }
-		END { print (rigA && rigB) ? (rigA < rigB ? "before" : "after") : "missing" }
+		END { print (rigA && rigB) ? (rigA < rigB ? "before" : "after") : "missing" ; }
 	' "$1"
 }
 
@@ -197,7 +197,7 @@ rigAssert "control: a file that makes no parent reads zero" "$( rigMakesParent "
 
 ## The failure path: a step that stops after its engine has gone in leaves the host serving what it served.
 rigRestores(){ ## file
-	awk 'index($0, "trap restoreServing EXIT") { rigA++ ; } index($0, "trap - EXIT") { rigB++ ; } END { print (rigA == 1 && rigB == 1) ? "yes" : "no" }' "$1"
+	awk 'index($0, "trap restoreServing EXIT") { rigA++ ; } index($0, "trap - EXIT") { rigB++ ; } END { print (rigA == 1 && rigB == 1) ? "yes" : "no" ; }' "$1"
 }
 rigAssert "a failure after the engine went in puts the serving one back" "$( rigRestores "$rigFrag" )" yes
 rigAssert "an abort puts the environment file back" "$( rigHaving "$rigFrag" 'cp -p "${MODEL_HOME}/mdci-llm-runtime.env.previous" /etc/mdci-llm-runtime.env' )" 1

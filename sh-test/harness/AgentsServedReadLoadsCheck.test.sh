@@ -40,7 +40,7 @@ echo "-- 1. and 2. what a Read does not reach is not parsed --"
 rigAssert "the grants and the board states parsed" "$( rigLoads AgentsTools.Grants.decl.include ) $( rigLoads AgentsTools.BoardStates.decl.include )" "0 0"
 rigAssert "the Slack identities parsed" "$( rigLoads AgentsTools.SlackIdentities.decl.include )" 0
 echo "-- 3. control --"
-rigAssert "the trace reaches the harness" "$( grep -c '^+*AgentsUniversalHarness.sh: ' "$rigTmp/trace" | awk '{ print ( $1 > 0 ? "reached" : "none" ) }' )" reached
+rigAssert "the trace reaches the harness" "$( grep -c '^+*AgentsUniversalHarness.sh: ' "$rigTmp/trace" | awk '{ print ( $1 > 0 ? "reached" : "none" ) ; }' )" reached
 rigAssert "the answer carries the file's text" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried
 
 if [ "$rigFail" -ne 0 ] ; then

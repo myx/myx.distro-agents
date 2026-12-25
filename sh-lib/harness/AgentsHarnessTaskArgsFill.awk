@@ -8,26 +8,26 @@
 
 BEGIN {
 	split("Wait ThisSession TaskOutput TaskStop PostHandback BatchTools", skipName, " ") ;
-	for (skipAt in skipName) { skip[skipName[skipAt]] = 1 ; }
-	background = "\"background\":{\"type\":\"boolean\",\"description\":\"true returns at once with TASK-ID=process-N and the call goes on as a task: Wait sources=process:process-N, TaskOutput handle=process-N and TaskStop handle=process-N work on it.\"}" ;
-	timeout = "\"timeout\":{\"type\":\"integer\",\"description\":\"Seconds after which the call returns early as a task, or is ended with timeout_action kill. With none, the call returns early at the window of this tool, 10 to 300 seconds.\"}" ;
+	for (skipAt in skipName) { skipSet[skipName[skipAt]] = 1 ; }
+	backgroundSchema = "\"background\":{\"type\":\"boolean\",\"description\":\"true returns at once with TASK-ID=process-N and the call goes on as a task: Wait sources=process:process-N, TaskOutput handle=process-N and TaskStop handle=process-N work on it.\"}" ;
+	timeoutSchema = "\"timeout\":{\"type\":\"integer\",\"description\":\"Seconds after which the call returns early as a task, or is ended with timeout_action kill. With none, the call returns early at the window of this tool, 10 to 300 seconds.\"}" ;
 	syncFlag = "\"sync\":{\"type\":\"boolean\",\"description\":\"true overrides the window and waits with no window at all: the call runs to its own end before this returns.\"}" ;
 	asyncFlag = "\"async\":{\"type\":\"boolean\",\"description\":\"true overrides the window and returns at once with TASK-ID=process-N, without waiting for the window of this tool.\"}" ;
-	action = "\"timeout_action\":{\"type\":\"string\",\"enum\":[\"return\",\"kill\"],\"description\":\"What happens at timeout: return (the default) hands back TASK-ID=process-N and the call goes on, kill ends it and returns what it wrote.\"}" ;
+	actionSchema = "\"timeout_action\":{\"type\":\"string\",\"enum\":[\"return\",\"kill\"],\"description\":\"What happens at timeout: return (the default) hands back TASK-ID=process-N and the call goes on, kill ends it and returns what it wrote.\"}" ;
 }
 
 {
-	line = $0 ;
-	if ( ! match(line, /"name":"[A-Za-z0-9_]+"/) ) { print line ; next ; }
-	name = substr(line, RSTART + 8, RLENGTH - 9) ;
-	if ( name in skip ) { print line ; next ; }
-	at = index(line, "\"properties\":{") ;
-	if ( at == 0 ) { print line ; next ; }
-	head = substr(line, 1, at + 13) ;
-	tail = substr(line, at + 14) ;
-	add = background ;
-	if ( index(line, "\"timeout\":") == 0 ) { add = add "," timeout ; }
-	add = add "," action "," syncFlag "," asyncFlag ;
-	if ( substr(tail, 1, 1) != "}" ) { add = add "," ; }
-	print head add tail ;
+	declLine = $0 ;
+	if ( ! match(declLine, /"name":"[A-Za-z0-9_]+"/) ) { print declLine ; next ; }
+	toolName = substr(declLine, RSTART + 8, RLENGTH - 9) ;
+	if ( toolName in skipSet ) { print declLine ; next ; }
+	propsAt = index(declLine, "\"properties\":{") ;
+	if ( propsAt == 0 ) { print declLine ; next ; }
+	headText = substr(declLine, 1, propsAt + 13) ;
+	tailText = substr(declLine, propsAt + 14) ;
+	addText = backgroundSchema ;
+	if ( index(declLine, "\"timeout\":") == 0 ) { addText = addText "," timeoutSchema ; }
+	addText = addText "," actionSchema "," syncFlag "," asyncFlag ;
+	if ( substr(tailText, 1, 1) != "}" ) { addText = addText "," ; }
+	print headText addText tailText ;
 }

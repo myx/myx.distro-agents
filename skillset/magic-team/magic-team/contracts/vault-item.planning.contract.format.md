@@ -41,7 +41,7 @@ Planning is one kind with modes: a mode deserving its own name and prefix extend
 | `type` | required | either | `literal planning` | The filename's type word, never a genre. The writer fills it where missing. |
 | `from` | required | either | `member` | The author. The writer fills it when it creates the item. |
 | `date` | required | either | `date-time` | When the planning document was written as an item. Never the cycle's start date, which stands in the filename. The writer fills it when it creates the item. |
-| `status` | optional | member | `status` | Where the document's work stands. The routine that works the document writes it at each change of stage. The console's `Planning` root lists `preparing`, `running` and `done`; its Archive lists `closed`. |
+| `status` | optional | member | `enum preparing, running, done, closed` | Where the document's work stands. The routine that works the document writes it at each change of stage. The console's `Planning` root lists `preparing`, `running` and `done`; its Archive lists `closed`. |
 
 ## Value forms
 

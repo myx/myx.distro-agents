@@ -56,7 +56,7 @@ AgentsToolsManagerCheck(){ ## folder, the domains wanted, the bound in seconds
 		elif [ ! -e "$1/$rowsName.out" ] ; then
 			printf 'check\t%s\t-\t-\t%s\tskipped\tleft_out:_its_check_asks_outside_this_machine\t-\n' "$rowsName" "$rowsLabel"
 		else
-			rowsFound="$( LC_ALL=C awk -v domain="$rowsName" -v capitals="$agentsManagerCheckCapitals" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerCheckRows.awk" "$1/$rowsName.out" )"
+			rowsFound="$( LC_ALL=C awk -v domainName="$rowsName" -v capitalWords="$agentsManagerCheckCapitals" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerCheckRows.awk" "$1/$rowsName.out" )"
 			if [ -n "$rowsFound" ] ; then
 				printf '%s\n' "$rowsFound"
 			else

@@ -412,7 +412,7 @@ AgentsToolsSpawnProxyStaleParkClear(){
 		[ -f "$staleRecord" ] || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		case "$( AgentsToolsFrontmatterKey "$staleRecord" end-reason )" in
-			"the accept of "*) ;;
+			*"the accept of "*) ;;
 			*) continue ;;
 		esac
 		rm -f "$staleMark" 2> /dev/null || continue

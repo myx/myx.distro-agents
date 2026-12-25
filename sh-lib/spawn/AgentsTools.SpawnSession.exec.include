@@ -356,7 +356,8 @@ case "$1" in
 		## a `<type>-*`, or two or more members, partition the run: one session each under an agent-less parent
 		local partitionRoster="$callerWild"
 		if [ "$rosterExpanded" = "true" ] ; then
-			case " $( EXECUTORS_VALUE="$routineExecutorsLine" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=member-list -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null ) " in *"-* "*) partitionRoster="true" ;; esac
+			type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+			case " $( AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine" ) " in *"-* "*) partitionRoster="true" ;; esac
 		elif [ ${#spawnMembers[@]} -ge 2 ] && [ "$participantsGiven" != "true" ] ; then
 			## with --participants the call is one coworking session; without it, one session each
 			partitionRoster="true"

@@ -39,20 +39,20 @@
 # Exit 3: the template has no block that is needed. Exit 4: a required slot is empty. Either
 # is named on stderr, and nothing is printed.
 
-function ttSlot( name,    envName ) {
-	if ( name in askSlot ) { return askSlot[name] ; }
-	envName = name ;
+function ttSlot( slotText,    envName ) {
+	if ( slotText in askSlot ) { return askSlot[slotText] ; }
+	envName = slotText ;
 	gsub( /-/, "_", envName ) ;
 	return ENVIRON["ASKP_F_" envName] ;
 }
 
-function askFail( code, text ) {
-	print "AgentsAskPostFill.awk: " text > "/dev/stderr" ;
-	exit code ;
+function askFail( failCode, failText ) {
+	print "AgentsAskPostFill.awk: " failText > "/dev/stderr" ;
+	exit failCode ;
 }
 
-function askMark( number ) {
-	return ( number <= 10 ? askMarks[number] : number "." ) ;
+function askMark( markNumber ) {
+	return ( markNumber <= 10 ? askMarks[markNumber] : markNumber "." ) ;
 }
 
 ## The block of a form under one section: the one headed `<form>, with <slot>` where the
@@ -60,9 +60,9 @@ function askMark( number ) {
 ## several slots, ` and ` between them, is taken where each has a value; of several headings
 ## that can be taken, the one naming the most slots, and of two that name as many the one
 ## that sorts first, so the choice never follows the order a template is read in.
-function askFormKey( section, formName,    formKey, withHead, slotNames, slotTotal, slotNo, bestKey, bestTotal ) {
-	withHead = section SUBSEP formName ", with " ;
-	bestKey = section SUBSEP formName ; bestTotal = 0 ;
+function askFormKey( sectionName, formName,    formKey, withHead, slotNames, slotTotal, slotNo, bestKey, bestTotal ) {
+	withHead = sectionName SUBSEP formName ", with " ;
+	bestKey = sectionName SUBSEP formName ; bestTotal = 0 ;
 	for ( formKey in ttHas ) {
 		if ( index( formKey, withHead ) != 1 ) { continue ; }
 		slotTotal = split( substr( formKey, length( withHead ) + 1 ), slotNames, " and " ) ;
@@ -76,50 +76,50 @@ function askFormKey( section, formName,    formKey, withHead, slotNames, slotTot
 }
 
 BEGIN {
-	template = ARGV[1] ; ARGV[1] = "" ;
-	want = ENVIRON["ASKP_WANT"] ;
-	form = ENVIRON["ASKP_FORM"] ;
+	templatePath = ARGV[1] ; ARGV[1] = "" ;
+	wantKind = ENVIRON["ASKP_WANT"] ;
+	formHeading = ENVIRON["ASKP_FORM"] ;
 	## A skeleton of its own (ASKP_SKELETON): the post block of another template, around what
 	## the template named owns -- its title line, its options, its answers, its emoji.
-	skeleton = ENVIRON["ASKP_SKELETON"] ; skeletonPost = "" ;
-	if ( skeleton != "" ) {
-		if ( ! ttRead( skeleton ) || ! ( ( "Skeleton" SUBSEP "post" ) in ttHas ) ) { askFail( 3, "the skeleton template has no `## post` block under `# Skeleton`: " skeleton ) ; }
+	skeletonPath = ENVIRON["ASKP_SKELETON"] ; skeletonPost = "" ;
+	if ( skeletonPath != "" ) {
+		if ( ! ttRead( skeletonPath ) || ! ( ( "Skeleton" SUBSEP "post" ) in ttHas ) ) { askFail( 3, "the skeleton template has no `## post` block under `# Skeleton`: " skeletonPath ) ; }
 		skeletonPost = ttBlock["Skeleton", "post"] ;
 		delete ttHas["Skeleton", "post"] ;
 	}
-	if ( template == "" || ! ttRead( template ) ) { askFail( 3, "the template could not be read: " template ) ; }
+	if ( templatePath == "" || ! ttRead( templatePath ) ) { askFail( 3, "the template could not be read: " templatePath ) ; }
 	for ( markNo = 1 ; markNo <= 9 ; markNo++ ) { askMarks[markNo] = markNo "\357\270\217\342\203\243" ; }
 	askMarks[10] = "\360\237\224\237" ;
 	split( "one two three four five six seven eight nine keycap_ten", askNames, " " ) ;
 
-	if ( want == "block" ) {
+	if ( wantKind == "block" ) {
 		blockName = ENVIRON["ASKP_BLOCK"] ;
 		slashAt = index( blockName, "/" ) ;
 		blockKey = substr( blockName, 1, slashAt - 1 ) SUBSEP substr( blockName, slashAt + 1 ) ;
-		if ( slashAt < 2 || ! ( blockKey in ttHas ) ) { askFail( 3, "the template has no block `" blockName "`: " template ) ; }
+		if ( slashAt < 2 || ! ( blockKey in ttHas ) ) { askFail( 3, "the template has no block `" blockName "`: " templatePath ) ; }
 		print ttFill( ttBlock[blockKey] ) ;
 		exit 0 ;
 	}
 
 	## The options as given: an empty line is none, a leading `- ` is the asker's own bullet.
-	optionTotal = 0 ; recommended = 0 ;
+	optionTotal = 0 ; recommendedFlag = 0 ;
 	lineTotal = split( ENVIRON["ASKP_OPTIONS"], optionLines, "\n" ) ;
 	for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) {
 		if ( optionLines[lineNo] == "" ) { continue ; }
 		optionText[++optionTotal] = optionLines[lineNo] ;
 		sub( /^- /, "", optionText[optionTotal] ) ;
-		if ( index( tolower( optionLines[lineNo] ), "(recommended)" ) ) { recommended = 1 ; }
+		if ( index( tolower( optionLines[lineNo] ), "(recommended)" ) ) { recommendedFlag = 1 ; }
 	}
 
 	## A form whose emoji are its numbers shows its options numbered.
-	reactKey = askFormKey( "Reactions", form ) ;
-	numbered = ( ( reactKey in ttHas ) && index( ttBlock[reactKey], "{{numbers}}" ) > 0 ) ;
+	reactKey = askFormKey( "Reactions", formHeading ) ;
+	numberedFlag = ( ( reactKey in ttHas ) && index( ttBlock[reactKey], "{{numbers}}" ) > 0 ) ;
 	numberNames = "" ;
 	for ( optionNo = 1 ; optionNo <= optionTotal && optionNo <= 10 ; optionNo++ ) {
 		numberNames = numberNames ( optionNo > 1 ? "\n" : "" ) askNames[optionNo] ;
 	}
 
-	if ( want == "reactions" ) {
+	if ( wantKind == "reactions" ) {
 		if ( ! ( reactKey in ttHas ) ) { exit 0 ; }
 		askSlot["numbers"] = numberNames ;
 		nameTotal = split( ttFill( ttBlock[reactKey] ), nameList, /[ \t\n]+/ ) ;
@@ -128,16 +128,16 @@ BEGIN {
 		}
 		exit 0 ;
 	}
-	if ( want != "post" && want != "closed" ) { askFail( 3, "ASKP_WANT must be post, closed, reactions or block: " want ) ; }
+	if ( wantKind != "post" && wantKind != "closed" ) { askFail( 3, "ASKP_WANT must be post, closed, reactions or block: " wantKind ) ; }
 
 	postKey = askFormKey( "Skeleton", "post" ) ;
-	if ( ! ( postKey in ttHas ) ) { askFail( 3, "the template has no `## post` block under `# Skeleton`: " template ) ; }
+	if ( ! ( postKey in ttHas ) ) { askFail( 3, "the template has no `## post` block under `# Skeleton`: " templatePath ) ; }
 	postText = ( skeletonPost != "" ) ? skeletonPost : ttBlock[postKey] ;
 
 	## Each option by the line the template gives its style, only where the post shows options.
 	if ( optionTotal > 0 && index( postText, "{{options}}" ) > 0 ) {
-		optionKey = "Options" SUBSEP ( numbered ? "numbered" : "plain" ) ;
-		if ( ! ( optionKey in ttHas ) ) { askFail( 3, "the template has no `## " ( numbered ? "numbered" : "plain" ) "` block under `# Options`: " template ) ; }
+		optionKey = "Options" SUBSEP ( numberedFlag ? "numbered" : "plain" ) ;
+		if ( ! ( optionKey in ttHas ) ) { askFail( 3, "the template has no `## " ( numberedFlag ? "numbered" : "plain" ) "` block under `# Options`: " templatePath ) ; }
 		optionsText = "" ;
 		for ( optionNo = 1 ; optionNo <= optionTotal ; optionNo++ ) {
 			askSlot["number"] = askMark( optionNo ) ;
@@ -157,12 +157,12 @@ BEGIN {
 	## How to answer, by the form: its own block where an option is marked (recommended) and
 	## the template has one for that. A closed post has none, so its group is left out.
 	askSlot["how-to-answer"] = "" ;
-	if ( want == "post" ) {
-		answerKey = "Answers" SUBSEP form ", recommended" ;
-		if ( ! recommended || ! ( answerKey in ttHas ) ) { answerKey = askFormKey( "Answers", form ) ; }
-		if ( ! ( answerKey in ttHas ) ) { askFail( 3, "the template has no `## " form "` block under `# Answers`: " template ) ; }
+	if ( wantKind == "post" ) {
+		answerKey = "Answers" SUBSEP formHeading ", recommended" ;
+		if ( ! recommendedFlag || ! ( answerKey in ttHas ) ) { answerKey = askFormKey( "Answers", formHeading ) ; }
+		if ( ! ( answerKey in ttHas ) ) { askFail( 3, "the template has no `## " formHeading "` block under `# Answers`: " templatePath ) ; }
 		askSlot["how-to-answer"] = ttFill( ttBlock[answerKey] ) ;
-		if ( askSlot["how-to-answer"] == "" ) { askFail( 3, "the `## " form "` block under `# Answers` is empty: " template ) ; }
+		if ( askSlot["how-to-answer"] == "" ) { askFail( 3, "the `## " formHeading "` block under `# Answers` is empty: " templatePath ) ; }
 	}
 
 	## The parts of the template's post, each the value of the slot of its name. All of them
@@ -183,11 +183,11 @@ BEGIN {
 		if ( titleEnd > 0 ) { titleLine = substr( titleLine, 1, titleEnd - 1 ) ; }
 		askSlot["kind-title"] = ttFill( titleLine ) ;
 	}
-	body = ttFill( postText ) ;
+	postBody = ttFill( postText ) ;
 	## A part refused is named by the field it lacks, as the call gave the fields.
 	if ( ttRequiredName in partMissing ) { ttRequiredName = partMissing[ttRequiredName] ; }
 	if ( ttRequiredEmpty > 0 ) { askFail( 4, "the slot {{" ttRequiredName "}} is required and has no value" ) ; }
-	sub( /[ \t\n]+$/, "", body ) ;
-	print body ;
+	sub( /[ \t\n]+$/, "", postBody ) ;
+	print postBody ;
 	exit 0 ;
 }

@@ -128,7 +128,7 @@ rigAcquireSpan second > /dev/null 2>&1 & rigSpanB="$!" ; rigProcNote "$rigSpanB"
 if rigWaitEach 30 "$rigSpanA" "$rigSpanB" ; then rigSpanDone="ended" ; else rigSpanDone="still-running" ; fi
 rigAssert "both acquires ended" "$rigSpanDone" ended
 rigAssert "and never stood inside one store's git at once" \
-	"$( awk '$1 == "in" { inside++ ; if ( inside > peak ) peak = inside ; next } $1 == "out" { inside-- ; next } END { print peak + 0 }' "$rigTmp/log/span" 2> /dev/null )" 1
+	"$( awk '$1 == "in" { spanDepth++ ; if ( spanDepth > spanPeak ) spanPeak = spanDepth ; next ; } $1 == "out" { spanDepth-- ; next ; } END { print spanPeak + 0 ; }' "$rigTmp/log/span" 2> /dev/null )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE LOCK GATELESS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

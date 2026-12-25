@@ -48,12 +48,12 @@ def planningGoalLevels(readKey, level, text):
 ROW_FORMS["planning-goals"] = {"parse": planningGoalLevels}
 
 
-## The vault's proposal items: one row a proposal that is not closed.
+## The vault's proposal items: one row a proposal.
 def planningProposalLevels(readKey, level, text):
     rows = []
     for line in text.splitlines():
         fields = line.split("\t")
-        if len(fields) < 10 or fields[0] != "item" or fields[6] != "proposal" or fields[7] == "closed":
+        if len(fields) < 10 or fields[0] != "item" or fields[6] != "proposal":
             continue
         itemName = fields[3]
         row = newRow(itemName, itemName[:-3], "planning-item", False, fields)
@@ -104,14 +104,22 @@ def planningRows(state, path):
         sketchRows = state.rows.get(pluginLevel("planning", "sketches"))
         return None if sketchRows is None else [item for item in sketchRows if item["planning"]["type"] == "sketch" and item["planning"]["status"] != "closed"]
     if path and path[-1] == "proposals":
-        return state.rows.get(pluginLevel("planning", "proposals"))
+        proposalRows = state.rows.get(pluginLevel("planning", "proposals"))
+        return None if proposalRows is None else [item for item in proposalRows if item["planning"]["status"] != "closed"]
     blueprintRows = state.rows.get(pluginLevel("planning"))
     planRows = state.rows.get(pluginLevel("planning", "plans"))
     if blueprintRows is None or planRows is None:
         return None
     rows = blueprintRows + planRows
     if path and path[-1] == "archive":
-        return [item for item in rows if item["planning"]["status"] == "closed"]
+        archiveRows = list(rows)
+        for archiveLeaf, archiveType in (("backlogs", "backlog"), ("sketches", "sketch"), ("proposals", "proposal")):
+            archiveLevelRows = state.rows.get(pluginLevel("planning", archiveLeaf))
+            if archiveLevelRows is None:
+                return None
+            archiveRows += [item for item in archiveLevelRows if item["planning"]["type"] == archiveType]
+        return [dict(item, kind="planning-file-item") if item["planning"]["type"] in ("backlog", "sketch") else item
+                for item in archiveRows if item["planning"]["status"] == "closed"]
     if path and path[-1] == "epics":
         return [item for item in rows if item["planning"]["status"] != "closed"]
     if path and path[-1] == "plans":
@@ -167,7 +175,7 @@ registerPlugin({
     "rows": {"planning": (("epics", "Epics and sprints", "planning-section", True), ("plans", "Planning documents", "planning-section", True), ("goals", "Current goals", "planning-section", True), ("backlogs", "Backlogs", "planning-section", True), ("proposals", "Proposals", "planning-section", True), ("sketches", "Sketches", "planning-section", True), ("archive", "Archive", "planning-section", True))},
     "summaries": {"planning": {"lines": "planningSummary"}, "planning/epics": {"lines": "planningSummary"}, "planning/plans": {"lines": "planningSummary"}, "planning/goals": {"lines": "planningSummary"}, "planning/backlogs": {"lines": "planningSummary"}, "planning/proposals": {"lines": "planningSummary"}, "planning/sketches": {"lines": "planningSummary"}, "planning/archive": {"lines": "planningSummary"}},
     "derived": {"planning": "planningRows", "planning/epics": "planningRows", "planning/plans": "planningRows", "planning/goals": "planningRows", "planning/backlogs": "planningRows", "planning/proposals": "planningRows", "planning/sketches": "planningRows", "planning/archive": "planningRows"},
-    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item", "planning/goals:planning-item", "planning/backlogs:planning-item", "planning/proposals:planning-item", "planning/sketches:planning-item", "planning/archive:planning-item")}},
+    "integrates": {"markdown": {"on": ("planning:planning-item", "planning/epics:planning-item", "planning/plans:planning-item", "planning/goals:planning-item", "planning/backlogs:planning-item", "planning/proposals:planning-item", "planning/sketches:planning-item", "planning/archive:planning-item", "planning/archive:planning-file-item")}},
     "reads": {
         ## The live list, one read for each planning type; their rows feed both this root and its epics subsection.
         "list:planning": {"operation": ["--vault-item-list", "epic-blueprint"], "rows": "planning-items", "kind": "planning-blueprint",
@@ -180,7 +188,7 @@ registerPlugin({
         "list:planning/backlogs": {"operation": ["--planning-read", planningSketchpadFolder], "rows": "planning-items", "kind": "planning-backlogs"},
         "list:planning/sketches": {"operation": ["--planning-read", planningSketchpadFolder], "rows": "planning-items", "kind": "planning-sketches"},
         "list:planning/proposals": {"operation": ["--manager-team-data-read", "vault"], "rows": "planning-proposals", "kind": "planning-proposals"},
-        "list:planning/archive": {"from": "list:planning", "also": ("list:planning/plans",)},
+        "list:planning/archive": {"from": "list:planning", "also": ("list:planning/plans", "list:planning/backlogs", "list:planning/sketches", "list:planning/proposals")},
         ## One document whole for the selected row: the root and each kind's subsection have their own place.
         "view:planning:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/epics:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
@@ -190,5 +198,6 @@ registerPlugin({
         "view:planning/proposals:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
         "view:planning/sketches:planning-item": {"operation": ["--epic-read", planningSketchpadFolder + "/{id}"], "once": True},
         "view:planning/archive:planning-item": {"operation": ["--get-vault-item", "{id}"], "once": True},
+        "view:planning/archive:planning-file-item": {"operation": ["--epic-read", planningSketchpadFolder + "/{id}"], "once": True},
     },
 })

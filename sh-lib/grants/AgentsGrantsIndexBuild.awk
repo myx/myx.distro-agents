@@ -22,26 +22,26 @@
 ## Fully unrolled: a `*` row is one row per member, and a write by approval is two rows, read
 ## and approve. A write row on a read-only place is a read row, with one warning, and so is a
 ## write by approval there; an unresolved row is kept, never matched, with one warning --
-## here for another workspace's row (-v self=<this workspace's name>), its own install having
+## here for another workspace's row (-v selfName=<this workspace's name>), its own install having
 ## said it for its own.
 
-BEGIN { FS = "\t" ; OFS = "\t" ; head = "" ; memberCount = 0 ; placeCount = 0 ; floorCount = 0 ; grantCount = 0 ; }
+BEGIN { FS = "\t" ; OFS = "\t" ; headLine = "" ; memberCount = 0 ; placeCount = 0 ; floorCount = 0 ; grantCount = 0 ; }
 
-## -v mode=bases: only the literal directory each path starts with, once each, for its
+## -v indexMode=bases: only the literal directory each path starts with, once each, for its
 ## caller to resolve and hand back as `real` lines.
-mode == "bases" {
-	base = ""
-	if ( $1 == "place" && $5 ~ /^\// ) base = $5
-	else if ( $1 == "floor" && $3 ~ /^\// ) base = grantsGlobBase( $3 )
+indexMode == "bases" {
+	baseDir = ""
+	if ( $1 == "place" && $5 ~ /^\// ) baseDir = $5
+	else if ( $1 == "floor" && $3 ~ /^\// ) baseDir = grantsGlobBase( $3 )
 	else if ( $1 == "grant" && match( $0, /:(Deny|Unset)?(Edit|Read)\(\/.*\)$/ ) ) {
-		base = substr( $0, RSTART + 1, RLENGTH - 2 ) ; sub( /^[A-Za-z]*\(/, "", base ) ; sub( /^\/\/+/, "/", base ) ; base = grantsGlobBase( base )
+		baseDir = substr( $0, RSTART + 1, RLENGTH - 2 ) ; sub( /^[A-Za-z]*\(/, "", baseDir ) ; sub( /^\/\/+/, "/", baseDir ) ; baseDir = grantsGlobBase( baseDir )
 	}
-	if ( base != "" && base != "/" && !( base in baseSeen ) ) { baseSeen[base] = 1 ; print base ; }
+	if ( baseDir != "" && baseDir != "/" && !( baseDir in baseSeen ) ) { baseSeen[baseDir] = 1 ; print baseDir ; }
 	next
 }
 
-$1 == "head" { head = substr( $0, 6 ) ; next ; }
-$1 == "real" { real[$2] = $3 ; next ; }
+$1 == "head" { headLine = substr( $0, 6 ) ; next ; }
+$1 == "real" { realOf[$2] = $3 ; next ; }
 $1 == "member" { if ( $2 != "" && $2 != "*" && !( $2 in isMember ) ) { isMember[$2] = 1 ; memberOrder[++memberCount] = $2 ; } next ; }
 $1 == "place" {
 	if ( $5 !~ /^\// ) next
@@ -50,103 +50,103 @@ $1 == "place" {
 }
 $1 == "floor" { if ( $3 ~ /^\// ) { floorCount++ ; floorVerb[floorCount] = $2 ; floorGlob[floorCount] = resolvedGlob( $3 ) ; } next ; }
 $1 == "grant" {
-	line = substr( $0, 7 )
-	n = index( line, ":" ) ; if ( !n ) next
-	who = substr( line, 1, n - 1 ) ; line = substr( line, n + 1 )
-	n = index( line, ":" ) ; if ( !n ) next
-	ws = substr( line, 1, n - 1 ) ; line = substr( line, n + 1 )
-	n = index( line, ":" ) ; if ( !n ) next
-	kind = substr( line, 1, n - 1 ) ; text = substr( line, n + 1 )
-	if ( who == "" || text == "" ) next
-	if ( kind == "tool" ) { verb = "tool" ; glob = text ; }
-	else if ( kind == "deny" && text ~ /^deny-tool:./ ) { verb = "deny-tool" ; glob = substr( text, 11 ) ; }
-	else if ( kind == "unresolved" ) { verb = "unresolved" ; glob = text ; }
-	else if ( text ~ /^Edit\(\/.*\)$/ ) { verb = "write" ; glob = substr( text, 6, length( text ) - 6 ) ; }
-	else if ( text ~ /^approve:Edit\(\/.*\)$/ ) { verb = "approve" ; glob = substr( text, 14, length( text ) - 14 ) ; }
-	else if ( text ~ /^Read\(\/.*\)$/ ) { verb = "read" ; glob = substr( text, 6, length( text ) - 6 ) ; }
-	else if ( text ~ /^DenyEdit\(\/.*\)$/ ) { verb = "deny-write" ; glob = substr( text, 10, length( text ) - 10 ) ; }
-	else if ( text ~ /^DenyRead\(\/.*\)$/ ) { verb = "deny-read" ; glob = substr( text, 10, length( text ) - 10 ) ; }
-	else if ( text ~ /^UnsetEdit\(\/.*\)$/ ) { verb = "unset-write" ; glob = substr( text, 11, length( text ) - 11 ) ; }
-	else if ( text ~ /^UnsetRead\(\/.*\)$/ ) { verb = "unset-read" ; glob = substr( text, 11, length( text ) - 11 ) ; }
+	rowLine = substr( $0, 7 )
+	colonAt = index( rowLine, ":" ) ; if ( !colonAt ) next
+	whoName = substr( rowLine, 1, colonAt - 1 ) ; rowLine = substr( rowLine, colonAt + 1 )
+	colonAt = index( rowLine, ":" ) ; if ( !colonAt ) next
+	wsName = substr( rowLine, 1, colonAt - 1 ) ; rowLine = substr( rowLine, colonAt + 1 )
+	colonAt = index( rowLine, ":" ) ; if ( !colonAt ) next
+	kindWord = substr( rowLine, 1, colonAt - 1 ) ; grantText = substr( rowLine, colonAt + 1 )
+	if ( whoName == "" || grantText == "" ) next
+	if ( kindWord == "tool" ) { verbWord = "tool" ; globValue = grantText ; }
+	else if ( kindWord == "deny" && grantText ~ /^deny-tool:./ ) { verbWord = "deny-tool" ; globValue = substr( grantText, 11 ) ; }
+	else if ( kindWord == "unresolved" ) { verbWord = "unresolved" ; globValue = grantText ; }
+	else if ( grantText ~ /^Edit\(\/.*\)$/ ) { verbWord = "write" ; globValue = substr( grantText, 6, length( grantText ) - 6 ) ; }
+	else if ( grantText ~ /^approve:Edit\(\/.*\)$/ ) { verbWord = "approve" ; globValue = substr( grantText, 14, length( grantText ) - 14 ) ; }
+	else if ( grantText ~ /^Read\(\/.*\)$/ ) { verbWord = "read" ; globValue = substr( grantText, 6, length( grantText ) - 6 ) ; }
+	else if ( grantText ~ /^DenyEdit\(\/.*\)$/ ) { verbWord = "deny-write" ; globValue = substr( grantText, 10, length( grantText ) - 10 ) ; }
+	else if ( grantText ~ /^DenyRead\(\/.*\)$/ ) { verbWord = "deny-read" ; globValue = substr( grantText, 10, length( grantText ) - 10 ) ; }
+	else if ( grantText ~ /^UnsetEdit\(\/.*\)$/ ) { verbWord = "unset-write" ; globValue = substr( grantText, 11, length( grantText ) - 11 ) ; }
+	else if ( grantText ~ /^UnsetRead\(\/.*\)$/ ) { verbWord = "unset-read" ; globValue = substr( grantText, 11, length( grantText ) - 11 ) ; }
 	else next
-	if ( verb != "tool" && verb != "deny-tool" && verb != "unresolved" ) { sub( /^\/\/+/, "/", glob ) ; glob = resolvedGlob( glob ) ; }
-	note = ws ":" kind
-	if ( ( verb == "write" || verb == "approve" ) && ( p = placeOf( grantsGlobBase( glob ) ) ) && placeCeiling[p] == "read-only" ) {
-		verb = "read"
-		if ( !( ( who SUBSEP glob ) in cappedSaid ) ) {
-			cappedSaid[who SUBSEP glob] = 1
-			printf( "⚠️ WARNING: grants: the write grant of %s on %s (declared in %s) is capped to read: %s is a read-only place\n", who, glob, ws, placeName[p] ) > "/dev/stderr"
+	if ( verbWord != "tool" && verbWord != "deny-tool" && verbWord != "unresolved" ) { sub( /^\/\/+/, "/", globValue ) ; globValue = resolvedGlob( globValue ) ; }
+	noteText = wsName ":" kindWord
+	if ( ( verbWord == "write" || verbWord == "approve" ) && ( placeNo = placeOf( grantsGlobBase( globValue ) ) ) && placeCeiling[placeNo] == "read-only" ) {
+		verbWord = "read"
+		if ( !( ( whoName SUBSEP globValue ) in cappedSaid ) ) {
+			cappedSaid[whoName SUBSEP globValue] = 1
+			printf( "⚠️ WARNING: grants: the write grant of %s on %s (declared in %s) is capped to read: %s is a read-only place\n", whoName, globValue, wsName, placeName[placeNo] ) > "/dev/stderr"
 		}
 	}
 	## Said where it was declared (--make-agents-indices there); here only for another workspace.
-	if ( verb == "unresolved" && ws != self && !( ( who SUBSEP glob ) in unresolvedSaid ) ) {
-		unresolvedSaid[who SUBSEP glob] = 1
-		printf( "⚠️ WARNING: grants: an unresolved grant of %s is kept as a row that admits nothing: %s (declared in %s)\n", who, glob, ws ) > "/dev/stderr"
+	if ( verbWord == "unresolved" && wsName != selfName && !( ( whoName SUBSEP globValue ) in unresolvedSaid ) ) {
+		unresolvedSaid[whoName SUBSEP globValue] = 1
+		printf( "⚠️ WARNING: grants: an unresolved grant of %s is kept as a row that admits nothing: %s (declared in %s)\n", whoName, globValue, wsName ) > "/dev/stderr"
 	}
-	grantCount++ ; grantWho[grantCount] = who ; grantVerb[grantCount] = verb ; grantGlob[grantCount] = glob ; grantNote[grantCount] = note
-	if ( who != "*" && !( who in isMember ) ) { isMember[who] = 1 ; memberOrder[++memberCount] = who ; }
+	grantCount++ ; grantWho[grantCount] = whoName ; grantVerb[grantCount] = verbWord ; grantGlob[grantCount] = globValue ; grantNote[grantCount] = noteText
+	if ( whoName != "*" && !( whoName in isMember ) ) { isMember[whoName] = 1 ; memberOrder[++memberCount] = whoName ; }
 	next
 }
 
 ## A path with its longest resolved literal directory put in place of its spelling.
-function resolvedPath( p,    q ) {
-	if ( p in real ) return real[p]
-	q = p
-	while ( q != "" && q != "/" ) {
-		sub( /\/[^\/]*$/, "", q )
-		if ( q in real ) return real[q] substr( p, length( q ) + 1 )
+function resolvedPath( pathText,    partText ) {
+	if ( pathText in realOf ) return realOf[pathText]
+	partText = pathText
+	while ( partText != "" && partText != "/" ) {
+		sub( /\/[^\/]*$/, "", partText )
+		if ( partText in realOf ) return realOf[partText] substr( pathText, length( partText ) + 1 )
 	}
-	return p
+	return pathText
 }
-function resolvedGlob( g,    base ) {
-	base = grantsGlobBase( g )
-	if ( base == "/" ) return g
-	return resolvedPath( base ) substr( g, length( base ) + 1 )
+function resolvedGlob( givenGlob,    baseDir ) {
+	baseDir = grantsGlobBase( givenGlob )
+	if ( baseDir == "/" ) return givenGlob
+	return resolvedPath( baseDir ) substr( givenGlob, length( baseDir ) + 1 )
 }
 
 ## The deepest place holding a path, or 0.
-function placeOf( path,    i, best, bestLength ) {
-	best = 0 ; bestLength = -1
-	for ( i = 1 ; i <= placeCount ; i++ ) {
-		if ( path != placePath[i] && index( path, placePath[i] "/" ) != 1 && placePath[i] != "/" ) continue
-		if ( length( placePath[i] ) > bestLength ) { best = i ; bestLength = length( placePath[i] ) ; }
+function placeOf( searchPath,    placeAt, bestPlace, bestLength ) {
+	bestPlace = 0 ; bestLength = -1
+	for ( placeAt = 1 ; placeAt <= placeCount ; placeAt++ ) {
+		if ( searchPath != placePath[placeAt] && index( searchPath, placePath[placeAt] "/" ) != 1 && placePath[placeAt] != "/" ) continue
+		if ( length( placePath[placeAt] ) > bestLength ) { bestPlace = placeAt ; bestLength = length( placePath[placeAt] ) ; }
 	}
-	return best
+	return bestPlace
 }
 
-function emit( who, verb, glob, from, note,    key ) {
-	key = who SUBSEP verb SUBSEP glob
-	if ( key in emitted ) return
-	emitted[key] = 1
-	print who, verb, glob, ( verb != "tool" && verb != "deny-tool" && verb != "unresolved" ) ? grantsGlobPattern( glob ) : "-", from, note
+function emitRow( whoName, verbWord, globValue, fromWord, noteText,    keyText ) {
+	keyText = whoName SUBSEP verbWord SUBSEP globValue
+	if ( keyText in emittedKey ) return
+	emittedKey[keyText] = 1
+	print whoName, verbWord, globValue, ( verbWord != "tool" && verbWord != "deny-tool" && verbWord != "unresolved" ) ? grantsGlobPattern( globValue ) : "-", fromWord, noteText
 }
 
 END {
-	if ( mode == "bases" ) exit
-	print head
+	if ( indexMode == "bases" ) exit
+	print headLine
 	## Every place, deepest first: the first one holding a path decides its ceiling.
-	for ( i = 1 ; i <= placeCount ; i++ ) order[i] = i
-	for ( i = 2 ; i <= placeCount ; i++ ) {
-		for ( j = i ; j > 1 && length( placePath[order[j]] ) > length( placePath[order[j - 1]] ) ; j-- ) { t = order[j] ; order[j] = order[j - 1] ; order[j - 1] = t ; }
+	for ( orderAt = 1 ; orderAt <= placeCount ; orderAt++ ) orderList[orderAt] = orderAt
+	for ( orderAt = 2 ; orderAt <= placeCount ; orderAt++ ) {
+		for ( swapAt = orderAt ; swapAt > 1 && length( placePath[orderList[swapAt]] ) > length( placePath[orderList[swapAt - 1]] ) ; swapAt-- ) { swapTemp = orderList[swapAt] ; orderList[swapAt] = orderList[swapAt - 1] ; orderList[swapAt - 1] = swapTemp ; }
 	}
-	for ( i = 1 ; i <= placeCount ; i++ ) {
-		p = order[i]
-		if ( ( placePath[p] ) in ceilingDone ) continue
-		ceilingDone[placePath[p]] = 1
-		print "*", "ceiling", placePath[p] "/**", grantsGlobPattern( placePath[p] "/**" ), placeCeiling[p], placeName[p]
+	for ( orderAt = 1 ; orderAt <= placeCount ; orderAt++ ) {
+		placeNo = orderList[orderAt]
+		if ( ( placePath[placeNo] ) in ceilingDone ) continue
+		ceilingDone[placePath[placeNo]] = 1
+		print "*", "ceiling", placePath[placeNo] "/**", grantsGlobPattern( placePath[placeNo] "/**" ), placeCeiling[placeNo], placeName[placeNo]
 	}
-	for ( m = 1 ; m <= memberCount ; m++ ) {
-		who = memberOrder[m]
-		for ( g = 1 ; g <= grantCount ; g++ ) {
-			if ( grantVerb[g] ~ /^unset-/ && ( grantWho[g] == who || grantWho[g] == "*" ) ) emit( who, grantVerb[g], grantGlob[g], "standing", grantNote[g] )
+	for ( memberAt = 1 ; memberAt <= memberCount ; memberAt++ ) {
+		whoName = memberOrder[memberAt]
+		for ( grantAt = 1 ; grantAt <= grantCount ; grantAt++ ) {
+			if ( grantVerb[grantAt] ~ /^unset-/ && ( grantWho[grantAt] == whoName || grantWho[grantAt] == "*" ) ) emitRow( whoName, grantVerb[grantAt], grantGlob[grantAt], "standing", grantNote[grantAt] )
 		}
-		for ( g = 1 ; g <= grantCount ; g++ ) {
-			if ( grantWho[g] != who && grantWho[g] != "*" ) continue
+		for ( grantAt = 1 ; grantAt <= grantCount ; grantAt++ ) {
+			if ( grantWho[grantAt] != whoName && grantWho[grantAt] != "*" ) continue
 			## A write by approval reads what it may change: its read row, then its approve row.
-			if ( grantVerb[g] == "approve" ) emit( who, "read", grantGlob[g], "standing", grantNote[g] )
-			emit( who, grantVerb[g], grantGlob[g], "standing", grantNote[g] )
+			if ( grantVerb[grantAt] == "approve" ) emitRow( whoName, "read", grantGlob[grantAt], "standing", grantNote[grantAt] )
+			emitRow( whoName, grantVerb[grantAt], grantGlob[grantAt], "standing", grantNote[grantAt] )
 		}
-		for ( f = 1 ; f <= floorCount ; f++ ) emit( who, floorVerb[f], floorGlob[f], "floor", "floor" )
+		for ( floorAt = 1 ; floorAt <= floorCount ; floorAt++ ) emitRow( whoName, floorVerb[floorAt], floorGlob[floorAt], "floor", "floor" )
 	}
 	print "end"
 }

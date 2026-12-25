@@ -66,12 +66,12 @@ rigMembers(){ ## value
 rigReader(){ ## file, function (may be empty), call pattern (ERE), old split text (may be empty)
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
 	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" awk '
-		BEGIN { fn = ENVIRON["RIG_FUNCTION"] ; callPattern = ENVIRON["RIG_CALL"] ; oldText = ENVIRON["RIG_OLD"] ; inBody = ( fn == "" ) ; seen = ( fn == "" ) ; }
-		fn != "" && index( $0, fn "(){" ) == 1 { inBody = 1 ; seen = 1 ; next ; }
-		fn != "" && inBody && $0 == "}" { inBody = 0 ; next ; }
+		BEGIN { funcName = ENVIRON["RIG_FUNCTION"] ; callPattern = ENVIRON["RIG_CALL"] ; oldText = ENVIRON["RIG_OLD"] ; inBody = ( funcName == "" ) ; funcSeen = ( funcName == "" ) ; }
+		funcName != "" && index( $0, funcName "(){" ) == 1 { inBody = 1 ; funcSeen = 1 ; next ; }
+		funcName != "" && inBody && $0 == "}" { inBody = 0 ; next ; }
 		!inBody { next ; }
-		{ if ( $0 ~ callPattern ) calls++ ; if ( oldText != "" && index( $0, oldText ) > 0 ) splits++ ; }
-		END { if ( !seen ) { printf "no-function" ; exit ; } printf "%d:%d", calls, splits }
+		{ if ( $0 ~ callPattern ) callCount++ ; if ( oldText != "" && index( $0, oldText ) > 0 ) splitCount++ ; }
+		END { if ( !funcSeen ) { printf "no-function" ; exit ; } printf "%d:%d", callCount, splitCount ; }
 	' "$1"
 }
 
@@ -101,10 +101,10 @@ operations requirement row~routine/AgentsTools.RoutineRequirements.decl.include~
 sweep scan members~comms/AgentsTools.Collect.decl.include~AgentsToolsCollectScanMembers~AgentsToolsRoutineExecutorsMembersInto scanExecutorList~
 autorun skip of any-member routines~schedule/AgentsTools.DispatcherSchedule.decl.include~AgentsToolsDispatcherScheduleAutorun~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$autoExecutors"~case "$autoExecutors" in
 hand-over executor test~session/AgentsTools.HandbackNext.decl.include~AgentsToolsHandbackNext~AgentsToolsRoutineExecutorsMembersInto nextMemberList "\$nextExecutors"~
-validator single-member gate~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsMembersInto routineMemberGate "\$routineAllowsExecutors"~
+validator single-member gate~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsMembersInto routineMemberGate "\$routineEffectiveExec"~
 validator autorun pairing~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$routineEffectiveExec"~case "$routineEffectiveExec" in
 validator member loop~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsParse members "\$routineLine"~routineLine//,/ }
-console routine rows~manager/AgentsTools.ManagerRoutine.exec.include~AgentsToolsManagerRoutineRows~AgentsToolsRoutineExecutorsParse member-list "\$rowsExecutors"~
+console routine rows~manager/AgentsTools.OpManagerRoutineList.exec.include~AgentsToolsManagerRoutineRows~AgentsToolsRoutineExecutorsParse member-list "\$rowsExecutors"~
 console member slots~manager/AgentsTools.OpManagerRoutineSlots.exec.include~~AgentsToolsRoutineExecutorsParse entries "\$slotsLine"~
 start roster~spawn/AgentsTools.SpawnRoutine.decl.include~AgentsToolsSpawnRoutineExecutorsRoster~AgentsToolsRoutineExecutorsParse entries "\$rosterValue"~IFS=','
 start partition~spawn/AgentsTools.SpawnSession.exec.include~~AgentsToolsRoutineExecutorsParse member-list "\$routineExecutorsLine"~routineExecutorsLine//,/ }
@@ -171,7 +171,7 @@ rigAssert "executor test: a member named with a parenthetical is an executor"   
 rigAssert "executor test: the second member of the list is an executor"         "$( rigIsExecutor seat.routine magic-librarian )" "0"
 rigAssert "executor test: a member not named is not an executor (control)"      "$( rigIsExecutor seat.routine magic-coordinator )" "1"
 rigSlots(){ ## routine selector
-	rigShell '"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --manager-routine-slots "$1" < /dev/null' "$1" | awk -F'\t' '$1 == "slot" && $2 == "executors" { printf "%s%s", ( n++ ? "," : "" ), $3 } END { printf "" }'
+	rigShell '"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --manager-routine-slots "$1" < /dev/null' "$1" | awk -F'\t' '$1 == "slot" && $2 == "executors" { printf "%s%s", ( slotCount++ ? "," : "" ), $3 ; } END { printf "" ; }'
 }
 rigRoutine plain 'magic-tester, magic-librarian' standalone '' "$rigMembers/magic-tester" > /dev/null
 rigAssert "console slots: an entry list with parentheticals gives one slot a member" "$( rigSlots magic-tester.seat.routine.md )" "magic-tester,magic-librarian"

@@ -13,14 +13,14 @@ AgentsToolsContactsContactedBy(){ ## prints the floor epoch: entries newer than 
 	freshOrg="$( LC_ALL=C ls -t "${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/organisations/"*.md 2> /dev/null | sed -n 1p )"
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	[ -z "$freshOrg" ] || AgentsToolsFileMtime freshOrg "$freshOrg" || freshOrg=0
-	awk -v a="$(( freshNow - 43200 ))" -v b="${freshOrg:-0}" 'BEGIN { print ( a > b ? a : b ) ; }'
+	awk -v floorNow="$(( freshNow - 43200 ))" -v floorOrg="${freshOrg:-0}" 'BEGIN { print ( floorNow > floorOrg ? floorNow : floorOrg ) ; }'
 }
 
 AgentsToolsContactsContactedByNotAddedGet(){ ## id -- prints the held profile (may be empty), rc 1 where none holds
 	local getFile getFloor
 	getFile="${MMDAPP:-/nonexistent}/.local/agents/contacts-not-added.tsv" ; [ -f "$getFile" ] || return 1
 	getFloor="$( AgentsToolsContactsContactedBy )"
-	awk -F '\t' -v id="$1" -v floor="$getFloor" '$1 == id && $2 > floor { print $3 ; found = 1 ; exit ; } END { exit found ? 0 : 1 ; }' "$getFile" 2> /dev/null
+	awk -F '\t' -v wantId="$1" -v floorEpoch="$getFloor" '$1 == wantId && $2 > floorEpoch { print $3 ; entryFound = 1 ; exit ; } END { exit entryFound ? 0 : 1 ; }' "$getFile" 2> /dev/null
 }
 
 AgentsToolsContactsContactedByNotAddedPut(){ ## id, profile
@@ -29,7 +29,7 @@ AgentsToolsContactsContactedByNotAddedPut(){ ## id, profile
 	mkdir -p "${putFile%/*}" 2> /dev/null || return 0
 	putFloor="$( AgentsToolsContactsContactedBy )"
 	putTmp="$( mktemp "$putFile.XXXXXX" 2> /dev/null )" || return 0
-	{ [ ! -f "$putFile" ] || awk -F '\t' -v id="$1" -v floor="$putFloor" '$1 != id && $2 > floor' "$putFile" ; printf '%s\t%s\t%s\n' "$1" "$( date +%s )" "$( printf '%s' "${2:-}" | LC_ALL=C tr '\t\n' '  ' )" ; } > "$putTmp" 2> /dev/null && mv -f "$putTmp" "$putFile" 2> /dev/null || rm -f "$putTmp"
+	{ [ ! -f "$putFile" ] || awk -F '\t' -v wantId="$1" -v floorEpoch="$putFloor" '$1 != wantId && $2 > floorEpoch' "$putFile" ; printf '%s\t%s\t%s\n' "$1" "$( date +%s )" "$( printf '%s' "${2:-}" | LC_ALL=C tr '\t\n' '  ' )" ; } > "$putTmp" 2> /dev/null && mv -f "$putTmp" "$putFile" 2> /dev/null || rm -f "$putTmp"
 }
 
 AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments...
@@ -92,7 +92,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 				local byProfileMail="" byProfileOrg=""
 				byProfileMail="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.profile.email -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				case "$byProfileMail" in ?*@?*.?*)
-					byProfileOrg="$( LC_ALL=C awk -v want="$( printf '%s' "${byProfileMail##*@}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" 'FNR == 1 { org = "" ; } /^organisation-id: / { org = substr( $0, 18 ) ; } /^domain: / { m = split( tolower( substr( $0, 9 ) ), ds, /[ ,]+/ ) ; for ( k = 1 ; k <= m ; k++ ) if ( ds[k] == want && org != "" ) { print org ; exit ; } ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
+					byProfileOrg="$( LC_ALL=C awk -v wantDomain="$( printf '%s' "${byProfileMail##*@}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" 'FNR == 1 { orgId = "" ; } /^organisation-id: / { orgId = substr( $0, 18 ) ; } /^domain: / { partCount = split( tolower( substr( $0, 9 ) ), partList, /[ ,]+/ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) if ( partList[partAt] == wantDomain && orgId != "" ) { print orgId ; exit ; } ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
 				;; esac
 				## OR IMPLIED: a member, guests included (someone let them in), never a bot, of the Slack workspace this call reads in, the team's own or a client-*
 				## member's, is an organisation contact by that alone. Its organisation is the one whose record names that workspace's domain,
@@ -105,7 +105,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 						byProfileMember1="workspace"
 						if [ -z "$byProfileOrg" ] ; then
 							byWsDomain="$( AgentsToolsContactsCoordinates "$byProfileMember" )"
-							[ -z "$byWsDomain" ] || byProfileOrg="$( LC_ALL=C awk -v want="$byWsDomain.slack.com" 'FNR == 1 { org = "" ; } /^organisation-id: / { org = substr( $0, 18 ) ; } index( tolower( $0 ), want ) && org != "" { print org ; exit ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
+							[ -z "$byWsDomain" ] || byProfileOrg="$( LC_ALL=C awk -v wantDomain="$byWsDomain.slack.com" 'FNR == 1 { orgId = "" ; } /^organisation-id: / { orgId = substr( $0, 18 ) ; } index( tolower( $0 ), wantDomain ) && orgId != "" { print orgId ; exit ; }' "${contactsPersons%/persons}/organisations/"*.md 2> /dev/null )" || :
 						fi
 					fi
 				fi
@@ -130,7 +130,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 					## that holds no Slack account yet (one recorded by hand). Only a record of the same name holding another account is another
 					## person, and the new one takes an id of its own.
 					local byMailRecord=""
-					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v want="$byProfileMail" 'BEGIN { want = tolower( want ) ; } { n = split( $6, em, /, */ ) ; for ( i = 1 ; i <= n ; i++ ) if ( tolower( em[i] ) == want ) { print $7 ; exit ; } }' )" || :
+					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsQuerySlackIndex | LC_ALL=C awk -F'\t' -v wantMail="$byProfileMail" 'BEGIN { wantMail = tolower( wantMail ) ; } { mailCount = split( $6, mailList, /, */ ) ; for ( mailAt = 1 ; mailAt <= mailCount ; mailAt++ ) if ( tolower( mailList[mailAt] ) == wantMail ) { print $7 ; exit ; } }' )" || :
 					[ -z "$byMailRecord" ] || byMailRecord="$contactsPersons/$byMailRecord.md"
 					## Two records may turn out to be one person (two addresses, met apart). Where the e-mail names one record and the name
 					## another, the person is recorded on the e-mail's, and the other is named as a likely same person, for a merge.
@@ -159,7 +159,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 		ASKP_F_value="$byValue" ASKP_F_profile="$byProfile" AgentsToolsEscalationNote "Contacts/contacted-unknown"
 		return 1
 	fi
-	byCount="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$byRows" )"
+	byCount="$( awk '$0 != "" { rowCount++ ; } END { print rowCount + 0 ; }' <<< "$byRows" )"
 	if [ "$byCount" -gt 1 ] ; then
 		printf '%s\n' "$byRows"
 		echo "$MDSC_CMD: $byOp: \"$byValue\" names $byCount contacts: say which, by its id (--contact-record <id>), or narrow it with --slack-team" >&2

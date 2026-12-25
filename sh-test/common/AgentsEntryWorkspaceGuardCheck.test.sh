@@ -23,7 +23,7 @@ rigAssert(){ ## what, got, want
 mkdir -p "$rigTmp/stand" "$rigTmp/rig" || exit 1
 rigScripts="$( grep -lF 'export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"' "$rigPkg"/sh-scripts/*.fn.sh )"
 rigRun(){ ## script, MMDAPP, folder to stand in -- prints whether the guard refused
-	( cd "$3" && env -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF MMDAPP="$2" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$1" --rig-no-such-operation < /dev/null 2>&1 ) | grep -cE 'MMDAPP (is not an absolute workspace path|is inside the tooling tree)' | awk '{ print ( $1 > 0 ) ? "refused" : "passed" }'
+	( cd "$3" && env -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF MMDAPP="$2" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$1" --rig-no-such-operation < /dev/null 2>&1 ) | grep -cE 'MMDAPP (is not an absolute workspace path|is inside the tooling tree)' | awk '{ print ( $1 > 0 ) ? "refused" : "passed" ; }'
 }
 rigRelative="" rigTree="" rigPackage="" rigGood=""
 for rigScript in $rigScripts ; do

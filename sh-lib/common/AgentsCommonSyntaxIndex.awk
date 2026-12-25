@@ -4,25 +4,25 @@
 ## small kept index (AgentsToolsCommonNeedsOf) instead of the 491 KB manual.
 BEGIN {
 	print "# format: myx.distro common-syntax 2"
-	want["--team-member"] = "^<(team-member|member)>" ; want["--session-id"] = "^<session-id>" ; want["--spawn-id"] = "^<spawn-id>"
+	wantPattern["--team-member"] = "^<(team-member|member)>" ; wantPattern["--session-id"] = "^<session-id>" ; wantPattern["--spawn-id"] = "^<spawn-id>"
 }
 ## The syntax line of an operation: `📘 syntax: <tool> <operation> ...`, or the operation's own index line in its entry.
 $1 == "📘" && $4 ~ /^--/ { atNeed = 5 ; atFirst = 5 ; inOp = $4 ; }
 /^\t\t--[a-z]/ && $1 ~ /^--/ { atNeed = 2 ; atFirst = 2 ; inOp = $1 ; }
 atNeed {
-	for ( i = atNeed ; i < NF ; i++ ) if ( ( $i in want ) && $( i + 1 ) ~ want[$i] ) needs[inOp] = needs[inOp] $i " "
+	for ( fieldAt = atNeed ; fieldAt < NF ; fieldAt++ ) if ( ( $fieldAt in wantPattern ) && $( fieldAt + 1 ) ~ wantPattern[$fieldAt] ) needList[inOp] = needList[inOp] $fieldAt " "
 	atNeed = 0
 }
 atFirst {
-	if ( $atFirst ~ /^(<team-member>|<member>)/ ) found[inOp] = 1
-	else if ( $atFirst == "[--team-member" && $( atFirst + 2 ) !~ /^\[--session-id/ ) found[inOp] = 1
+	if ( $atFirst ~ /^(<team-member>|<member>)/ ) firstFound[inOp] = 1
+	else if ( $atFirst == "[--team-member" && $( atFirst + 2 ) !~ /^\[--session-id/ ) firstFound[inOp] = 1
 	atFirst = 0
 }
 END {
 	print "AgentsCommonSyntaxRow(){ ## operation -- sets agentsCommonNeeds and agentsCommonFirst for it"
 	print "\tcase \"$1\" in"
-	for ( op in needs ) if ( needs[op] != "" ) printf "\t\t%s) agentsCommonNeeds=\" %s \" agentsCommonFirst=%s ;;\n", op, needs[op], ( op in found ? "yes" : "no" )
-	for ( op in found ) if ( ! ( op in needs ) || needs[op] == "" ) printf "\t\t%s) agentsCommonNeeds=\"  \" agentsCommonFirst=yes ;;\n", op
+	for ( opName in needList ) if ( needList[opName] != "" ) printf "\t\t%s) agentsCommonNeeds=\" %s \" agentsCommonFirst=%s ;;\n", opName, needList[opName], ( opName in firstFound ? "yes" : "no" )
+	for ( opName in firstFound ) if ( ! ( opName in needList ) || needList[opName] == "" ) printf "\t\t%s) agentsCommonNeeds=\"  \" agentsCommonFirst=yes ;;\n", opName
 	print "\t\t*) agentsCommonNeeds=\" \" agentsCommonFirst=no ;;"
 	print "\tesac"
 	print "}"

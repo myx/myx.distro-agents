@@ -4,7 +4,7 @@
 # Only a reply's first unquoted line answers: the word alone, or the word, a mark and his words. The owner's rule: "complete first line, or separated by punctuation at least".
 # A click counts only ahead of the first reply and never from an asking account. ENVIRON MDAT_VERDICT_: KIND SELECT OPTIONS AUTHORS ASKING WORDS FOLDER PROJECT CONTACT CHOSEN.
 
-function lowered( lineText,    upperSet, lowerSet, outText, charIndex, oneChar, charAt ) {
+function lowerText( lineText,    upperSet, lowerSet, outText, charIndex, oneChar, charAt ) {
 	upperSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ" ;
 	lowerSet = "abcdefghijklmnopqrstuvwxyz" ;
 	outText = "" ;
@@ -22,7 +22,7 @@ function optionWordOf( optionLine,    oneToken ) {
 	sub( /^- /, "", oneToken ) ;
 	sub( /[ \t].*$/, "", oneToken ) ;
 	while ( oneToken ~ /[.,!;:]$/ ) { sub( /[.,!;:]$/, "", oneToken ) ; }
-	return lowered( oneToken ) ;
+	return lowerText( oneToken ) ;
 }
 
 ## The length of the send header a message starts with, 0 for none (written by AgentsTools.MemberCommsSlack.decl.include).
@@ -48,13 +48,13 @@ BEGIN {
 		optionWord = optionWordOf( optionLines[optionIndex] ) ;
 		if ( optionWord != "" ) {
 			optionSet[optionWord] = 1 ;
-			if ( recommendedWord == "" && index( lowered( optionLines[optionIndex] ), "(recommended)" ) ) { recommendedWord = optionWord ; }
+			if ( recommendedWord == "" && index( lowerText( optionLines[optionIndex] ), "(recommended)" ) ) { recommendedWord = optionWord ; }
 		}
 		## The options by number, as the post numbers them: an empty line is none.
 		if ( optionLines[optionIndex] == "" ) { continue ; }
 		numberWord[++numberTotal] = optionWord ;
 		## The option's whole line, as the post shows it: a reply that is that line names it.
-		optionLine = lowered( optionLines[optionIndex] ) ;
+		optionLine = lowerText( optionLines[optionIndex] ) ;
 		sub( /^- /, "", optionLine ) ;
 		sub( /^[ \t]+/, "", optionLine ) ;
 		sub( /[ \t]+$/, "", optionLine ) ;
@@ -107,7 +107,7 @@ BEGIN {
 	if ( chosenText != "" ) {
 		chosenMode = 1 ;
 		sub( / -- .*$/, "", chosenText ) ;
-		chosenTotal = split( lowered( chosenText ), chosenWords, " " ) ;
+		chosenTotal = split( lowerText( chosenText ), chosenWords, " " ) ;
 		for ( chosenIndex = 1 ; chosenIndex <= chosenTotal ; chosenIndex++ ) {
 			for ( clickIndex = 1 ; clickIndex <= clickTotal ; clickIndex++ ) { if ( clickVerdict[clickIndex] == chosenWords[chosenIndex] ) { print clickName[clickIndex] ; } ; }
 			if ( clickTotal == 0 ) { for ( numberIndex = 1 ; numberIndex <= numberTotal && numberIndex <= 10 ; numberIndex++ ) { if ( numberWord[numberIndex] == chosenWords[chosenIndex] ) { print numberNames[numberIndex] ; } ; } ; }
@@ -149,7 +149,7 @@ function pickedBy( heldUser,    numberIndex, pickedWords ) {
 
 ## The options a reply to a many question names; "" when any word is neither a number nor an option's first word.
 function manyOf( lineText,    hisWords, wordTotal, wordIndex, oneWord, numberIndex, takenSet, pickedWords, pickedAny ) {
-	wordTotal = split( lowered( lineText ), hisWords, /[ \t,]+/ ) ;
+	wordTotal = split( lowerText( lineText ), hisWords, /[ \t,]+/ ) ;
 	for ( wordIndex = 1 ; wordIndex <= wordTotal ; wordIndex++ ) {
 		oneWord = hisWords[wordIndex] ;
 		if ( oneWord == "" ) { continue ; }
@@ -315,7 +315,7 @@ function lineShape( lineText,    oneToken, restText, markLength, hasMark, dashWo
 	sub( /^[ \t]+/, "", restText ) ;
 	hasMark = 0 ;
 	while ( ( markLength = closingMark( oneToken ) ) > 0 ) { oneToken = substr( oneToken, 1, length( oneToken ) - markLength ) ; hasMark = 1 ; }
-	shapeWord = lowered( oneToken ) ;
+	shapeWord = lowerText( oneToken ) ;
 	shapeRest = restText ;
 	if ( ! hasMark && restText != "" ) {
 		## a dash standing as a word of its own is a mark too
@@ -349,7 +349,7 @@ function answerOf( oneToken, takesPlain ) {
 
 ## The option whose whole line a reply's first line is, one closing mark aside, or 0.
 function optionLineOf( lineText,    numberIndex ) {
-	lineText = lowered( lineText ) ;
+	lineText = lowerText( lineText ) ;
 	sub( /^[ \t]+/, "", lineText ) ;
 	sub( /[ \t]+$/, "", lineText ) ;
 	for ( numberIndex = 1 ; numberIndex <= numberTotal ; numberIndex++ ) {
@@ -397,7 +397,7 @@ function judgeMessage(    replyText, replyWord, replyRest, lineKind, givenAnswer
 			replyWord = replyText ;
 			sub( /[ \t].*$/, "", replyWord ) ;
 			replyRest = substr( replyText, length( replyWord ) + 1 ) ;
-			replyWord = lowered( replyWord ) ;
+			replyWord = lowerText( replyWord ) ;
 			if ( ( optionAt = optionLineOf( replyText ) ) > 0 ) { verdictText = numberWord[optionAt] ; }
 			else if ( ! ( answerOf( replyWord, 1 ) != "" ) && numberOf( replyWord ) > 0 ) {
 				## A number keeps its own rule: the first word, whatever follows it.

@@ -221,7 +221,7 @@ rigSince(){ ## the rendered thread after its first two messages, a line each
 	{
 		printf '%s\n' '1700000001.000101 | URIGSELF1 | [reactions: x x1 (URIGOWNER)] the question' '1700000001.000120 | URIGSELF1 | another question, asked after it'
 		printf '%s\n' "$@"
-	} | awk -v rootTs=1700000001.000101 -v fromUsers=URIGOWNER -v askingUsers=URIGSELF1 -v tag="$rigSinceTag" -v threadCount=2 -v others='1700000001.000120/1700000001' \
+	} | awk -v rootTs=1700000001.000101 -v fromUsers=URIGOWNER -v askingUsers=URIGSELF1 -v questionTag="$rigSinceTag" -v threadCount=2 -v otherAsks='1700000001.000120/1700000001' \
 			-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsSlackThreadAnswers.awk \
 		| LC_ALL=C awk -v sinceTs=1700000002.500000 -f "$rigHere"/*/AgentsSlackThreadAnswersSince.awk | LC_ALL=C tr '\n' '|'
 }

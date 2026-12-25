@@ -30,10 +30,10 @@
 #                       whole change as a diff
 #   kept-beside         the names of what lies beside the record (MDAT_PENDING_BESIDE)
 function askerLive(   askerId) {
-	askerId = ( "session-id" in val ) ? val["session-id"] : "" ;
+	askerId = ( "session-id" in headerValue ) ? headerValue["session-id"] : "" ;
 	if ( askerId == "" || askerId == "-" ) { return "no-session-id" ; }
-	if ( ! ( "host" in val ) || val["host"] == "" ) { return "host-unrecorded" ; }
-	if ( val["host"] != askerHost ) { return "other-host" ; }
+	if ( ! ( "host" in headerValue ) || headerValue["host"] == "" ) { return "host-unrecorded" ; }
+	if ( headerValue["host"] != askerHost ) { return "other-host" ; }
 	return ( askerId in askerOf ) ? askerOf[askerId] : "not-measured" ;
 }
 # A slot value as it was before it was packed: `\\` a backslash, `\n` a line break.
@@ -106,11 +106,11 @@ function storedRefusal(filePath,    fileLine, fenceCount, saidCount, saidLines, 
 	storedBlock("refused-text", saidLines, saidFirst, saidCount) ;
 }
 # The whole of what the stores hold of the record just printed.
-function stored(    keyIdx, keyName, recordBase, lineIdx, askedAt, clarAt) {
+function storedWhole(    keyIdx, keyName, recordBase, lineIdx, askedAt, clarAt) {
 	printf "PENDING-REPLY-STORED: %s\n", fileId ;
 	for ( keyIdx = 1 ; keyIdx <= keyOrderCount ; keyIdx++ ) {
 		keyName = keyOrder[keyIdx] ;
-		if ( ! ( keyName in printedKey ) ) { printf "%s: %s\n", keyName, val[keyName] ; }
+		if ( ! ( keyName in printedKey ) ) { printf "%s: %s\n", keyName, headerValue[keyName] ; }
 	}
 	askedAt = 0 ; clarAt = 0 ;
 	for ( lineIdx = 1 ; lineIdx <= bodyCount ; lineIdx++ ) {
@@ -136,49 +136,49 @@ function stored(    keyIdx, keyName, recordBase, lineIdx, askedAt, clarAt) {
 	printf "\n" ;
 }
 function resetRecord() {
-	dashes = 0 ; first = "" ; aboutGroup = 0 ; haveRecord = 1 ; split("", val) ; keyOrderCount = 0 ; bodyCount = 0 ; recordPath = FILENAME ;
+	dashCount = 0 ; questionLine = "" ; aboutGroup = 0 ; haveRecord = 1 ; split("", headerValue) ; keyOrderCount = 0 ; bodyCount = 0 ; recordPath = FILENAME ;
 	fileId = FILENAME ; sub(/^.*\//, "", fileId) ; sub(/\.md$/, "", fileId) ;
 }
-function flush(   keyIdx, keyName) {
-	if ( wantOwner != "" && val["owner"] != wantOwner ) { return ; }
-	if ( openOnly != "" && val["status"] != "reply-pending" ) { return ; }
-	if ( countLine == "only" ) { shown++ ; return ; }
+function flushRecord(   keyIdx, keyName) {
+	if ( wantOwner != "" && headerValue["owner"] != wantOwner ) { return ; }
+	if ( openOnly != "" && headerValue["status"] != "reply-pending" ) { return ; }
+	if ( countLine == "only" ) { shownCount++ ; return ; }
 	printf "PENDING-REPLY: %s\n", fileId ;
 	for ( keyIdx = 1 ; keyIdx <= keyCount ; keyIdx++ ) {
-		keyName = keys[keyIdx] ;
-		if ( keyName in val ) { printf "%s: %s\n", keyName, val[keyName] ; }
+		keyName = keyList[keyIdx] ;
+		if ( keyName in headerValue ) { printf "%s: %s\n", keyName, headerValue[keyName] ; }
 	}
-	if ( askerHost != "" && val["status"] == "reply-pending" ) { printf "asker-live: %s\n", askerLive() ; }
-	printf "question: %s\n\n", first ;
-	if ( wholeMode != "" ) { stored() ; }
-	shown++ ;
+	if ( askerHost != "" && headerValue["status"] == "reply-pending" ) { printf "asker-live: %s\n", askerLive() ; }
+	printf "question: %s\n\n", questionLine ;
+	if ( wholeMode != "" ) { storedWhole() ; }
+	shownCount++ ;
 }
 BEGIN {
-	keyCount = split("status owner kind question-tag channel question-ts thread-ts address-to session-id item asked-at resolved-at verdict answered-by amended-at amended-by amend-reason amended-from amended-from-answered-by", keys, " ") ;
-	for ( keyIdx = 1 ; keyIdx <= keyCount ; keyIdx++ ) { printedKey[keys[keyIdx]] = 1 ; }
+	keyCount = split("status owner kind question-tag channel question-ts thread-ts address-to session-id item asked-at resolved-at verdict answered-by amended-at amended-by amend-reason amended-from amended-from-answered-by", keyList, " ") ;
+	for ( keyIdx = 1 ; keyIdx <= keyCount ; keyIdx++ ) { printedKey[keyList[keyIdx]] = 1 ; }
 	wholeMode = ENVIRON["MDAT_PENDING_WHOLE"] ;
 }
 askerHost != "" && FILENAME == ARGV[1] {
 	if ( NF >= 2 ) { askerOf[substr($0, 1, length($0) - length($NF) - 1)] = $NF ; }
 	next ;
 }
-FNR == 1 { if ( haveRecord ) { flush() ; } resetRecord() ; }
-wholeMode != "" && dashes >= 2 { bodyLine[++bodyCount] = $0 ; }
-$0 == "---" { dashes++ ; next ; }
-dashes == 1 {
-	colon = index($0, ": ") ;
-	if ( colon > 1 ) {
-		keyName = substr($0, 1, colon - 1) ;
-		if ( ! ( keyName in val ) ) { val[keyName] = substr($0, colon + 2) ; keyOrder[++keyOrderCount] = keyName ; }
+FNR == 1 { if ( haveRecord ) { flushRecord() ; } resetRecord() ; }
+wholeMode != "" && dashCount >= 2 { bodyLine[++bodyCount] = $0 ; }
+$0 == "---" { dashCount++ ; next ; }
+dashCount == 1 {
+	colonAt = index($0, ": ") ;
+	if ( colonAt > 1 ) {
+		keyName = substr($0, 1, colonAt - 1) ;
+		if ( ! ( keyName in headerValue ) ) { headerValue[keyName] = substr($0, colonAt + 2) ; keyOrder[++keyOrderCount] = keyName ; }
 	}
 	next ;
 }
 ## The About group of an ask to the human-owner opens its body: the question is the first line after it.
-dashes >= 2 && first == "" && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; }
-dashes >= 2 && first == "" && $0 == "**📌 About**" { aboutGroup = 1 ; next ; }
-dashes >= 2 && first == "" && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { first = $0 ; }
+dashCount >= 2 && questionLine == "" && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; }
+dashCount >= 2 && questionLine == "" && $0 == "**📌 About**" { aboutGroup = 1 ; next ; }
+dashCount >= 2 && questionLine == "" && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { questionLine = $0 ; }
 END {
-	if ( haveRecord ) { flush() ; }
-	if ( countLine == "only" ) { printf "%d\n", shown + 0 ; }
-	else if ( countLine != "" ) { printf "PENDING-REPLIES: %d\n", shown + 0 ; }
+	if ( haveRecord ) { flushRecord() ; }
+	if ( countLine == "only" ) { printf "%d\n", shownCount + 0 ; }
+	else if ( countLine != "" ) { printf "PENDING-REPLIES: %d\n", shownCount + 0 ; }
 }

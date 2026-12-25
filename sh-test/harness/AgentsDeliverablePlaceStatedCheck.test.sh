@@ -40,7 +40,7 @@ rigAssert "and says the tooling states it and checks nothing yet" "$( grep -c -F
 
 echo "-- 3. controls: the sentence is the rule's own --"
 rigAssert "control: another tool's declaration does not carry it" \
-	"$( awk '/"name":"PostHandback"/ { next ; } /Each deliverable your routine declares/ { n++ } END { print n + 0 ; }' "$rigWire" )" "0"
+	"$( awk '/"name":"PostHandback"/ { next ; } /Each deliverable your routine declares/ { declCount++ ; } END { print declCount + 0 ; }' "$rigWire" )" "0"
 rigAssert "control: the same pattern finds a phrase every declaration carries" \
 	"$( grep -c -F 'A failure returns ERROR.' "$rigWire" )" "5"
 

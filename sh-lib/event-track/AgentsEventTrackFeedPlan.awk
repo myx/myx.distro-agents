@@ -40,25 +40,25 @@ function baseTool( toolName,    restName, cutAt ) {
 {
 	if ( substr( $0, 1, 1 ) == ">" && unitCount > 0 ) { unitText[unitCount] = unitText[unitCount] "\n" $0 ; next ; }
 	if ( $0 == "" ) { next ; }
-	word = "" ; tool = "" ; toText = "" ;
+	lineKind = "" ; lineTool = "" ; toText = "" ;
 	if ( $0 ~ /^[0123456789][0123456789][0123456789][0123456789]-[0123456789][0123456789]-[0123456789][0123456789]T[0123456789][0123456789]:[0123456789][0123456789]:[0123456789][0123456789]Z [ABCDEFGHIJKLMNOPQRSTUVWXYZ]/ ) {
-		split( $0, words, " " ) ;
-		word = words[2] ;
-		if ( word == "TOOL" ) { tool = baseTool( words[3] ) ; }
-		else if ( word in companionTool ) { tool = ( word == "MSG-OUT" && match( $0, / tool=[A-Za-z]+/ ) ) ? substr( $0, RSTART + 6, RLENGTH - 6 ) : companionTool[word] ; }
+		split( $0, wordList, " " ) ;
+		lineKind = wordList[2] ;
+		if ( lineKind == "TOOL" ) { lineTool = baseTool( wordList[3] ) ; }
+		else if ( lineKind in companionTool ) { lineTool = ( lineKind == "MSG-OUT" && match( $0, / tool=[A-Za-z]+/ ) ) ? substr( $0, RSTART + 6, RLENGTH - 6 ) : companionTool[lineKind] ; }
 		if ( match( $0, / to=[^ ]+/ ) ) { toText = substr( $0, RSTART + 4, RLENGTH - 4 ) ; }
 	}
 	## A line of the same call as the unit before it joins it: its tool, a kind it lacks, the same to.
-	if ( tool != "" && unitCount > 0 && unitTool[unitCount] == tool && ! ( ( unitCount, word ) in unitHas ) && ( toText == "" || unitTo[unitCount] == "" || toText == unitTo[unitCount] ) ) {
+	if ( lineTool != "" && unitCount > 0 && unitTool[unitCount] == lineTool && ! ( ( unitCount, lineKind ) in unitHas ) && ( toText == "" || unitTo[unitCount] == "" || toText == unitTo[unitCount] ) ) {
 		unitText[unitCount] = unitText[unitCount] "\n" $0 ;
 	} else {
 		unitCount++ ;
 		unitText[unitCount] = $0 ;
-		unitTool[unitCount] = tool ;
+		unitTool[unitCount] = lineTool ;
 		unitTo[unitCount] = "" ;
 		unitNow[unitCount] = 0 ;
 	}
-	if ( word != "" ) { unitHas[unitCount, word] = 1 ; }
+	if ( lineKind != "" ) { unitHas[unitCount, lineKind] = 1 ; }
 	if ( toText != "" ) { unitTo[unitCount] = toText ; }
 }
 

@@ -185,7 +185,7 @@ echo "-- 7. the sweeps service thread declares a daily caller, and it invokes bo
 rigSchedule="$rigPackage/sh-lib/schedule/AgentsTools.ServiceThread.decl.include"
 rigAssert "the service thread's pass is found" "$( [ -f "$rigSchedule" ] && printf found )" "found"
 rigAssert "the sweeps pass calls the daily caller" "$( grep -c '^[[:space:]]*AgentsToolsSpawnedRetentionRunDetached$' "$rigSchedule" 2> /dev/null )" "1"
-rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" 2> /dev/null )"
+rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { insideFlag = 1 ; } insideFlag { print ; } insideFlag && /^\}/ { exit ; }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" 2> /dev/null )"
 rigAssert "the caller runs the session folders' prune" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsSessionStorePrune' )" "1"
 rigAssert "the caller runs the spawn folders' prune, over the registry rows" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsSpawnedRetentionPrune' )" "1"
 rigAssert "the caller reads the unfiltered agents view" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" 2> /dev/null |' )" "1"

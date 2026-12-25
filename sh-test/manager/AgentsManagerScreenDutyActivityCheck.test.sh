@@ -163,7 +163,7 @@ rigAssert "the second look, back on the session, holds the same lines" \
 
 echo "-- 4. a provider-refusal flag that still holds is shown, with the time it was set --"
 rigCase held
-awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "store" && $2 == "'"$rigR1"'" { $21 = "1796410800" } { print; }' \
+awk -F'\t' 'BEGIN { OFS = "\t" ; } $1 == "store" && $2 == "'"$rigR1"'" { $21 = "1796410800" ; } { print; }' \
 	"$rigF/rows.--manager-session-read" > "$MANAGER_SCREEN_RIG/rows.--manager-session-read"
 rigScript <<RIGSCRIPT
 at @activity active-sessions

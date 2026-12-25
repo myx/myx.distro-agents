@@ -97,7 +97,7 @@ AgentsWireRequestBody(){
 	local bodyMessagesJson bodyOut bodySorted
 	if [ -z "$agentsWireToolsSortedDone" ] ; then
 		agentsWireToolsSortedDone="yes"
-		bodySorted="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -v shape=lines -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsSort.awk" )"
+		bodySorted="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -v wireShape=lines -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsSort.awk" )"
 		[ "${#bodySorted}" -ne "${#harnessToolsJson}" ] || harnessToolsJson="$bodySorted"
 	fi
 	local IFS=,

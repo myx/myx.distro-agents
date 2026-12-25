@@ -74,69 +74,69 @@ function ownLines(textValue,   outText) {
 ## reactions[] array and reply_count/latest_reply fields, per
 ## message index; print in END once every field has been seen -- field
 ## order in Slack's real API responses isn't something to depend on.
-function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, afterIdx, afterReactions, j, afterJ, jNum) {
-	if (path == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = nodeValue; return; }
-	if (index(path, "messages.") != 1) return
-	rest = substr(path, length("messages.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > msgCount) msgCount = idx + 1
+function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos,   msgIndex, restPath, afterIdx, afterReactions, subIndex, afterJ, jNum) {
+	if (nodePath == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = nodeValue; return; }
+	if (index(nodePath, "messages.") != 1) return
+	restPath = substr(nodePath, length("messages.") + 1)
+	msgIndex = restPath
+	sub(/\..*/, "", msgIndex)
+	if (msgIndex !~ /^[0-9]+$/) return
+	if (msgIndex + 1 > msgCount) msgCount = msgIndex + 1
 
-	if (rest == idx ".ts") { tsOf[idx] = nodeValue; return; }
-	if (rest == idx ".user") { userOf[idx] = nodeValue; return; }
-	if (rest == idx ".bot_id" && !(idx in userOf)) { userOf[idx] = nodeValue; return; }
-	if (rest == idx ".text") { textOf[idx] = nodeValue; return; }
+	if (restPath == msgIndex ".ts") { tsOf[msgIndex] = nodeValue; return; }
+	if (restPath == msgIndex ".user") { userOf[msgIndex] = nodeValue; return; }
+	if (restPath == msgIndex ".bot_id" && !(msgIndex in userOf)) { userOf[msgIndex] = nodeValue; return; }
+	if (restPath == msgIndex ".text") { textOf[msgIndex] = nodeValue; return; }
 
-	## Everything below is nested under messages.<idx>. -- pull off that
+	## Everything below is nested under messages.<msgIndex>. -- pull off that
 	## prefix once, then match the remaining sub-path.
-	if (index(rest, idx ".") != 1) return
-	afterIdx = substr(rest, length(idx) + 2)
+	if (index(restPath, msgIndex ".") != 1) return
+	afterIdx = substr(restPath, length(msgIndex) + 2)
 
-	if (afterIdx == "subtype") { subtypeOf[idx] = nodeValue; return; }
-	if (afterIdx == "reply_count") { replyCountOf[idx] = nodeValue; return; }
-	if (afterIdx == "latest_reply") { latestReplyOf[idx] = nodeValue; return; }
+	if (afterIdx == "subtype") { subtypeOf[msgIndex] = nodeValue; return; }
+	if (afterIdx == "reply_count") { replyCountOf[msgIndex] = nodeValue; return; }
+	if (afterIdx == "latest_reply") { latestReplyOf[msgIndex] = nodeValue; return; }
 	## `chat.postMessage`'s own `metadata.event_payload.sender` field, present
 	## only when the sender asked for it and the read asked `include_all_metadata`
 	## back. Absent for every message that carries neither, so this adds nothing
 	## to a rendering with no such message.
-	if (afterIdx == "metadata.event_payload.sender") { senderOf[idx] = nodeValue; return; }
+	if (afterIdx == "metadata.event_payload.sender") { senderOf[msgIndex] = nodeValue; return; }
 	## S27.8: the run that wrote a tooling message, and the run it was for. They are what lets one run
 	## of a member dismiss another run of that member, and never itself.
-	if (afterIdx == "metadata.event_payload.author_run") { authorRunOf[idx] = nodeValue; return; }
-	if (afterIdx == "metadata.event_payload.addressee_run") { addresseeRunOf[idx] = nodeValue; return; }
+	if (afterIdx == "metadata.event_payload.author_run") { authorRunOf[msgIndex] = nodeValue; return; }
+	if (afterIdx == "metadata.event_payload.addressee_run") { addresseeRunOf[msgIndex] = nodeValue; return; }
 	## The tooling's own tracking posts (AgentsTools.InternOpEventTrackPost.exec.include, the session root) carry `event_payload.tracking`, the kind of the
 	## post: a reader that decides whether something is input tells them by this annotation, `[tracking: <kind>]`, never by their text.
-	if (afterIdx == "metadata.event_payload.tracking") { trackingOf[idx] = nodeValue; return; }
+	if (afterIdx == "metadata.event_payload.tracking") { trackingOf[msgIndex] = nodeValue; return; }
 	## and the spawn id of the session it belongs to, `[session: <id>]`, which says whose launch it is (AgentsTools.TrackingDrop.decl.include).
-	if (afterIdx == "metadata.event_payload.session") { sessionOf[idx] = nodeValue; return; }
+	if (afterIdx == "metadata.event_payload.session") { sessionOf[msgIndex] = nodeValue; return; }
 	## The body of an event-track post is in its blocks, its `text` only the line a notification shows: the text leaves of its blocks are
 	## kept, a block to a line, and stand in for its text (below), so a read of a tooling thread carries what it says. A `tooling` send keeps
 	## its own text, whole, with the header `→ *_member_*.` the readers parse (AgentsTrackingDrop.awk, AgentsSessionChatImport.awk).
 	if (index(afterIdx, "blocks.") == 1 && afterIdx ~ /\.text$/) {
-		j = substr(afterIdx, length("blocks.") + 1)
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		if (idx in blockTextOf) blockTextOf[idx] = blockTextOf[idx] ((blockLastOf[idx] != j) ? "\n" : " ")
-		blockTextOf[idx] = blockTextOf[idx] nodeValue
-		blockLastOf[idx] = j
+		subIndex = substr(afterIdx, length("blocks.") + 1)
+		sub(/\..*/, "", subIndex)
+		if (subIndex !~ /^[0-9]+$/) return
+		if (msgIndex in blockTextOf) blockTextOf[msgIndex] = blockTextOf[msgIndex] ((blockLastOf[msgIndex] != subIndex) ? "\n" : " ")
+		blockTextOf[msgIndex] = blockTextOf[msgIndex] nodeValue
+		blockLastOf[msgIndex] = subIndex
 		return
 	}
 	## A message's files (Slack's files[]): each said on the head line as `[file: <id> <name> (<size> bytes, <type>)]`, so a reader and
 	## the comms cache know it carried one; the id is what --slack-file-info takes.
 	if (index(afterIdx, "files.") == 1) {
 		afterReactions = substr(afterIdx, length("files.") + 1)
-		j = afterReactions
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		jNum = j + 0
-		if (!(idx in fileCountPerMsg) || jNum + 1 > fileCountPerMsg[idx]) fileCountPerMsg[idx] = jNum + 1
-		afterJ = substr(afterReactions, length(j) + 2)
-		if (afterJ == "id") fileIdOf[idx, j] = nodeValue
-		else if (afterJ == "name") fileNameOf[idx, j] = nodeValue
-		else if (afterJ == "size") fileSizeOf[idx, j] = nodeValue
-		else if (afterJ == "mimetype") fileTypeOf[idx, j] = nodeValue
+		subIndex = afterReactions
+		sub(/\..*/, "", subIndex)
+		if (subIndex !~ /^[0-9]+$/) return
+		jNum = subIndex + 0
+		if (!(msgIndex in fileCountPerMsg) || jNum + 1 > fileCountPerMsg[msgIndex]) fileCountPerMsg[msgIndex] = jNum + 1
+		afterJ = substr(afterReactions, length(subIndex) + 2)
+		if (afterJ == "id") fileIdOf[msgIndex, subIndex] = nodeValue
+		else if (afterJ == "name") fileNameOf[msgIndex, subIndex] = nodeValue
+		else if (afterJ == "size") fileSizeOf[msgIndex, subIndex] = nodeValue
+		else if (afterJ == "mimetype") fileTypeOf[msgIndex, subIndex] = nodeValue
 		return
 	}
 	## A message's attachments (Slack's attachments[]): a shared or quoted message arrives as one, its text here and the message it
@@ -144,29 +144,29 @@ function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, afte
 	## "do we have an answer yet?" is about, and the thread it lives in.
 	if (index(afterIdx, "attachments.") == 1) {
 		afterReactions = substr(afterIdx, length("attachments.") + 1)
-		j = afterReactions
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		jNum = j + 0
-		if (!(idx in attachCountPerMsg) || jNum + 1 > attachCountPerMsg[idx]) attachCountPerMsg[idx] = jNum + 1
-		afterJ = substr(afterReactions, length(j) + 2)
-		if (afterJ == "text") attachTextOf[idx, j] = nodeValue
-		else if (afterJ == "from_url" || afterJ == "original_url") { if (!((idx, j) in attachUrlOf) || afterJ == "from_url") attachUrlOf[idx, j] = nodeValue ; }
+		subIndex = afterReactions
+		sub(/\..*/, "", subIndex)
+		if (subIndex !~ /^[0-9]+$/) return
+		jNum = subIndex + 0
+		if (!(msgIndex in attachCountPerMsg) || jNum + 1 > attachCountPerMsg[msgIndex]) attachCountPerMsg[msgIndex] = jNum + 1
+		afterJ = substr(afterReactions, length(subIndex) + 2)
+		if (afterJ == "text") attachTextOf[msgIndex, subIndex] = nodeValue
+		else if (afterJ == "from_url" || afterJ == "original_url") { if (!((msgIndex, subIndex) in attachUrlOf) || afterJ == "from_url") attachUrlOf[msgIndex, subIndex] = nodeValue ; }
 		return
 	}
 	if (index(afterIdx, "reactions.") == 1) {
 		afterReactions = substr(afterIdx, length("reactions.") + 1)
-		j = afterReactions
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		jNum = j + 0
-		if (!(idx in reactionCountPerMsg) || jNum + 1 > reactionCountPerMsg[idx]) reactionCountPerMsg[idx] = jNum + 1
-		afterJ = substr(afterReactions, length(j) + 2)
-		if (afterJ == "name") reactionNameOf[idx, j] = nodeValue
-		else if (afterJ == "count") reactionCountOf[idx, j] = nodeValue
+		subIndex = afterReactions
+		sub(/\..*/, "", subIndex)
+		if (subIndex !~ /^[0-9]+$/) return
+		jNum = subIndex + 0
+		if (!(msgIndex in reactionCountPerMsg) || jNum + 1 > reactionCountPerMsg[msgIndex]) reactionCountPerMsg[msgIndex] = jNum + 1
+		afterJ = substr(afterReactions, length(subIndex) + 2)
+		if (afterJ == "name") reactionNameOf[msgIndex, subIndex] = nodeValue
+		else if (afterJ == "count") reactionCountOf[msgIndex, subIndex] = nodeValue
 		else if (index(afterJ, "users.") == 1) {
-			if ((idx, j) in reactionUsersOf) reactionUsersOf[idx, j] = reactionUsersOf[idx, j] "," nodeValue
-			else reactionUsersOf[idx, j] = nodeValue
+			if ((msgIndex, subIndex) in reactionUsersOf) reactionUsersOf[msgIndex, subIndex] = reactionUsersOf[msgIndex, subIndex] "," nodeValue
+			else reactionUsersOf[msgIndex, subIndex] = nodeValue
 		}
 		return
 	}
@@ -205,60 +205,60 @@ END {
 	}
 
 	for (emitPos = 0; emitPos < msgCount; emitPos++) {
-		i = orderOf[emitPos]
-		annotations = ""
+		msgAt = orderOf[emitPos]
+		headAnnotations = ""
 
 		## S27.8: BOTH RUNS, on a message from the tooling, printed where the head's own annotations go
 		## so the dismissal matcher reads them beside the sender it already reads.
-		if (i in authorRunOf) annotations = annotations sprintf(" [author-run: %s]", authorRunOf[i])
-		if (i in addresseeRunOf) annotations = annotations sprintf(" [addressee-run: %s]", addresseeRunOf[i])
-		if (i in senderOf) annotations = annotations sprintf(" [sender: %s]", senderOf[i])
-		if (i in trackingOf) annotations = annotations sprintf(" [tracking: %s]", trackingOf[i])
-		if (i in sessionOf) annotations = annotations sprintf(" [session: %s]", sessionOf[i])
-		if (i in subtypeOf) annotations = annotations sprintf(" [subtype: %s]", subtypeOf[i])
+		if (msgAt in authorRunOf) headAnnotations = headAnnotations sprintf(" [author-run: %s]", authorRunOf[msgAt])
+		if (msgAt in addresseeRunOf) headAnnotations = headAnnotations sprintf(" [addressee-run: %s]", addresseeRunOf[msgAt])
+		if (msgAt in senderOf) headAnnotations = headAnnotations sprintf(" [sender: %s]", senderOf[msgAt])
+		if (msgAt in trackingOf) headAnnotations = headAnnotations sprintf(" [tracking: %s]", trackingOf[msgAt])
+		if (msgAt in sessionOf) headAnnotations = headAnnotations sprintf(" [session: %s]", sessionOf[msgAt])
+		if (msgAt in subtypeOf) headAnnotations = headAnnotations sprintf(" [subtype: %s]", subtypeOf[msgAt])
 
-		if (i in reactionCountPerMsg) {
-			for (j = 0; j < reactionCountPerMsg[i]; j++) {
-				rName = ((i, j) in reactionNameOf) ? reactionNameOf[i, j] : "?"
-				rCount = ((i, j) in reactionCountOf) ? reactionCountOf[i, j] : "?"
-				rUsers = ((i, j) in reactionUsersOf) ? reactionUsersOf[i, j] : "?"
-				annotations = annotations sprintf(" [reactions: %s x%s (%s)]", rName, rCount, rUsers)
+		if (msgAt in reactionCountPerMsg) {
+			for (subAt = 0; subAt < reactionCountPerMsg[msgAt]; subAt++) {
+				rName = ((msgAt, subAt) in reactionNameOf) ? reactionNameOf[msgAt, subAt] : "?"
+				rCount = ((msgAt, subAt) in reactionCountOf) ? reactionCountOf[msgAt, subAt] : "?"
+				rUsers = ((msgAt, subAt) in reactionUsersOf) ? reactionUsersOf[msgAt, subAt] : "?"
+				headAnnotations = headAnnotations sprintf(" [reactions: %s x%s (%s)]", rName, rCount, rUsers)
 			}
 		}
 
-		if ((i in replyCountOf) && replyCountOf[i] + 0 > 0) {
-			annotations = annotations sprintf(" [thread: %s replies, latest at %s]", \
-				replyCountOf[i], (i in latestReplyOf ? latestReplyOf[i] : "?"))
+		if ((msgAt in replyCountOf) && replyCountOf[msgAt] + 0 > 0) {
+			headAnnotations = headAnnotations sprintf(" [thread: %s replies, latest at %s]", \
+				replyCountOf[msgAt], (msgAt in latestReplyOf ? latestReplyOf[msgAt] : "?"))
 		}
 
-		if (i in fileCountPerMsg) {
-			for (j = 0; j < fileCountPerMsg[i]; j++) {
-				if (!((i, j) in fileIdOf)) continue
-				fName = ((i, j) in fileNameOf) ? fileNameOf[i, j] : "?"
+		if (msgAt in fileCountPerMsg) {
+			for (subAt = 0; subAt < fileCountPerMsg[msgAt]; subAt++) {
+				if (!((msgAt, subAt) in fileIdOf)) continue
+				fName = ((msgAt, subAt) in fileNameOf) ? fileNameOf[msgAt, subAt] : "?"
 				gsub(/[\]\n]/, "_", fName)
-				annotations = annotations sprintf(" [file: %s %s (%s bytes, %s)]", fileIdOf[i, j], fName, \
-					(((i, j) in fileSizeOf) ? fileSizeOf[i, j] : "?"), (((i, j) in fileTypeOf) ? fileTypeOf[i, j] : "?"))
+				headAnnotations = headAnnotations sprintf(" [file: %s %s (%s bytes, %s)]", fileIdOf[msgAt, subAt], fName, \
+					(((msgAt, subAt) in fileSizeOf) ? fileSizeOf[msgAt, subAt] : "?"), (((msgAt, subAt) in fileTypeOf) ? fileTypeOf[msgAt, subAt] : "?"))
 			}
 		}
 
-		if (i in attachCountPerMsg) {
-			for (j = 0; j < attachCountPerMsg[i]; j++) {
-				if (!((i, j) in attachTextOf) && !((i, j) in attachUrlOf)) continue
-				qText = ((i, j) in attachTextOf) ? attachTextOf[i, j] : ""
+		if (msgAt in attachCountPerMsg) {
+			for (subAt = 0; subAt < attachCountPerMsg[msgAt]; subAt++) {
+				if (!((msgAt, subAt) in attachTextOf) && !((msgAt, subAt) in attachUrlOf)) continue
+				qText = ((msgAt, subAt) in attachTextOf) ? attachTextOf[msgAt, subAt] : ""
 				gsub(/[\]\n\r]/, " ", qText)
 				if (length(qText) > 400) { qText = substr(qText, 1, 400) ; sub(/[\300-\377][\200-\277]*$/, "", qText) ; qText = qText "…" ; }
 				qWhere = ""
-				qUrl = ((i, j) in attachUrlOf) ? attachUrlOf[i, j] : ""
+				qUrl = ((msgAt, subAt) in attachUrlOf) ? attachUrlOf[msgAt, subAt] : ""
 				if (match(qUrl, /\/archives\/[A-Z0-9]+\/p[0-9]+/)) {
 					qWhere = substr(qUrl, RSTART + 10, RLENGTH - 10)
 					qChan = qWhere ; sub(/\/.*/, "", qChan)
 					qDigits = qWhere ; sub(/.*\/p/, "", qDigits)
 					qWhere = "slack:" qChan ":" substr(qDigits, 1, 10) "." substr(qDigits, 11)
 				}
-				annotations = annotations sprintf(" [quoted: %s] %s", (qWhere != "" ? qWhere : "-"), qText)
+				headAnnotations = headAnnotations sprintf(" [quoted: %s] %s", (qWhere != "" ? qWhere : "-"), qText)
 			}
 		}
 
-		print sprintf("%s | %s |%s %s", tsOf[i], (i in userOf ? userOf[i] : "?"), annotations, ownStart(ownLines(dateFallbacks(((i in trackingOf) && trackingOf[i] != "tooling" && blockTextOf[i] != "") ? blockTextOf[i] : textOf[i]))))
+		print sprintf("%s | %s |%s %s", tsOf[msgAt], (msgAt in userOf ? userOf[msgAt] : "?"), headAnnotations, ownStart(ownLines(dateFallbacks(((msgAt in trackingOf) && trackingOf[msgAt] != "tooling" && blockTextOf[msgAt] != "") ? blockTextOf[msgAt] : textOf[msgAt]))))
 	}
 }

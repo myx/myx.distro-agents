@@ -57,9 +57,9 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			case "${boardEpic##*/}" in epic-blueprint-*.md) ;; *) continue ;; esac
 			## AN EPIC IS CLOSED BY ITS OWN RECORD: `Superseded by` retires it, and a line under the contract's `## Done` records its delivery.
 			boardClosed="$( awk '
-				/^Superseded by/ { print "superseded" ; exit }
-				$0 == "## Done" { doneAt = 1 ; next }
-				doneAt && $0 ~ /[^[:space:]]/ { print "done" ; exit }
+				/^Superseded by/ { print "superseded" ; exit ; }
+				$0 == "## Done" { doneAt = 1 ; next ; }
+				doneAt && $0 ~ /[^[:space:]]/ { print "done" ; exit ; }
 			' "$boardEpic" )"
 			case "$boardClosed" in superseded) continue ;; esac
 			boardName="${boardEpic##*/}" ; boardName="${boardName%.md}"
@@ -132,25 +132,25 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		boardLiveIds="$( printf '%s\n' "$boardRecords" | LC_ALL=C awk -F'\t' '$5 == "spawn-started" { print substr( $4, 1, 8 ) ; }' )"
 		AgentsToolsBoardStatesItemsInto boardItems "dispatch-" running
 		[ ${#boardItems[@]} -eq 0 ] || boardTracked=$'\n'"$( printf '%s\n' "$boardLiveIds" | LC_ALL=C awk '
-			NR == FNR { if ( $0 != "" ) live[ $0 ] = 1 ; next ; }
-			FNR == 1 { fence = 0 ; id = FILENAME ; sub( /.*-/, "", id ) ; sub( /\.md$/, "", id ) ; }
-			$0 == "---" { if ( ++fence > 1 ) nextfile ; next ; }
-			fence == 1 && index( $0, "tracks: " ) == 1 { t = substr( $0, 9 ) ; sub( / .*/, "", t ) ; sub( /\.md$/, "", t ) ; if ( substr( id, 1, 8 ) in live ) print t ; nextfile ; }
+			NR == FNR { if ( $0 != "" ) liveRun[ $0 ] = 1 ; next ; }
+			FNR == 1 { fenceCount = 0 ; fileId = FILENAME ; sub( /.*-/, "", fileId ) ; sub( /\.md$/, "", fileId ) ; }
+			$0 == "---" { if ( ++fenceCount > 1 ) nextfile ; next ; }
+			fenceCount == 1 && index( $0, "tracks: " ) == 1 { trackedName = substr( $0, 9 ) ; sub( / .*/, "", trackedName ) ; sub( /\.md$/, "", trackedName ) ; if ( substr( fileId, 1, 8 ) in liveRun ) print trackedName ; nextfile ; }
 		' - "${boardItems[@]}" 2> /dev/null )"$'\n'
 		## WORKED BY ITS OWNER'S DUTY: a live duty run works its owner's running tasks in its board round, so a running task whose
 		## owner holds a live duty run on this rig and that changed in the last 45 minutes is not idle. A task untouched for longer is idle. The duty routines are one list, agentsDutyRoutineKinds; the owners
 		## are read in one awk over the running tasks' headers.
 		type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include" || return 1
 		local boardDutyOwners boardOwners="" boardOwner
-		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' -v kinds="$agentsDutyRoutineKinds" '
-			BEGIN { n = split( kinds, k, " " ) ; }
-			$5 == "spawn-started" { for ( i = 1 ; i <= n ; i++ ) if ( $9 ~ ( "\\." k[ i ] "\\.routine\\.md$" ) ) { print $6 ; break ; } ; }
+		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' -v dutyKinds="$agentsDutyRoutineKinds" '
+			BEGIN { kindCount = split( dutyKinds, kindList, " " ) ; }
+			$5 == "spawn-started" { for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) if ( $9 ~ ( "\\." kindList[ kindAt ] "\\.routine\\.md$" ) ) { print $6 ; break ; } ; }
 		' )"$'\n'
 		AgentsToolsBoardStatesItemsInto boardItems "task-" running
 		[ ${#boardItems[@]} -eq 0 ] || boardOwners=$'\n'"$( LC_ALL=C awk '
-			FNR == 1 { fence = 0 ; id = FILENAME ; sub( /.*\//, "", id ) ; sub( /\.md$/, "", id ) ; }
-			$0 == "---" { if ( ++fence > 1 ) nextfile ; next ; }
-			fence == 1 && index( $0, "owner: " ) == 1 { print id " " substr( $0, 8 ) ; nextfile ; }
+			FNR == 1 { fenceCount = 0 ; fileId = FILENAME ; sub( /.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; }
+			$0 == "---" { if ( ++fenceCount > 1 ) nextfile ; next ; }
+			fenceCount == 1 && index( $0, "owner: " ) == 1 { print fileId " " substr( $0, 8 ) ; nextfile ; }
 		' "${boardItems[@]}" 2> /dev/null )"$'\n'
 		for boardItem in ${boardItems[@]+"${boardItems[@]}"} ; do
 			boardKey="${boardItem##*/}" ; boardKey="${boardKey%.md}"
@@ -159,7 +159,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 				*$'\n'"$boardKey "*) boardOwner="${boardOwners#*$'\n'"$boardKey "}" ; boardOwner="${boardOwner%%$'\n'*}"
 					case "$boardDutyOwners" in *$'\n'"$boardOwner"$'\n'*) [ -n "$( LC_ALL=C find "$boardItem" -mmin +45 2> /dev/null )" ] || continue ;; esac ;;
 			esac
-			printf '%s\n' "$boardRecords" | awk -F'\t' -v k="Board item $boardKey" '$5 == "spawn-started" && index( $8, k ) { found = 1 ; exit ; } END { exit ! found ; }' \
+			printf '%s\n' "$boardRecords" | awk -F'\t' -v itemMark="Board item $boardKey" '$5 == "spawn-started" && index( $8, itemMark ) { foundRun = 1 ; exit ; } END { exit ! foundRun ; }' \
 				|| printf 'running-idle %s %s\n' "$boardWsName" "$boardKey"
 		done
 		## BLOCKED ON AN OWNER THAT RUNS NOTHING: the live owners are read from the records once, the blocked tasks' owner and mark in one awk.
@@ -171,10 +171,10 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			case "$boardLiveOwners" in *$'\n'"$boardOwner"$'\n'*) continue ;; esac
 			printf 'blocked-owner-idle %s %s owner=%s mark=%s\n' "$boardWsName" "$boardKey" "$boardOwner" "$boardMark"
 		done <<< "$( LC_ALL=C awk '
-			FNR == 1 { fence = 0 ; id = FILENAME ; sub( /.*\//, "", id ) ; sub( /\.md$/, "", id ) ; owner = "" ; mark = "" ; }
-			$0 == "---" { if ( ++fence > 1 ) { if ( owner != "" && owner != "human-owner" && ( mark == "urgent" || mark == "important" ) ) print id, owner, mark ; nextfile ; } ; next ; }
-			fence == 1 && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; }
-			fence == 1 && index( $0, "mark: " ) == 1 { mark = substr( $0, 7 ) ; }
+			FNR == 1 { fenceCount = 0 ; fileId = FILENAME ; sub( /.*\//, "", fileId ) ; sub( /\.md$/, "", fileId ) ; ownerName = "" ; markName = "" ; }
+			$0 == "---" { if ( ++fenceCount > 1 ) { if ( ownerName != "" && ownerName != "human-owner" && ( markName == "urgent" || markName == "important" ) ) print fileId, ownerName, markName ; nextfile ; } ; next ; }
+			fenceCount == 1 && index( $0, "owner: " ) == 1 { ownerName = substr( $0, 8 ) ; }
+			fenceCount == 1 && index( $0, "mark: " ) == 1 { markName = substr( $0, 7 ) ; }
 		' "${boardItems[@]}" 2> /dev/null )"
 		## ACCEPTED, NOT LANDED.
 		## THE DAY IS THE DISPATCH'S OWN: its name carries the moment it was made (dispatch-<YYYYMMDDTHHMM...>). A store sync or a git
@@ -185,7 +185,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		boardCut="$( date -u -r $(( boardNow - 86400 )) +%Y%m%dT%H%M 2> /dev/null || date -u -d "@$(( boardNow - 86400 ))" +%Y%m%dT%H%M )"
 		AgentsToolsBoardStatesStateFoldersInto boardFolders processed
 		for boardItem in $( LC_ALL=C find ${boardFolders[@]+"${boardFolders[@]}"} -maxdepth 1 -name 'dispatch-*.md' -mmin -1440 2> /dev/null \
-			| LC_ALL=C awk -v cut="$boardCut" '{ made = $0 ; sub( /.*\/dispatch-/, "", made ) ; if ( substr( made, 1, 13 ) >= cut ) print ; }' \
+			| LC_ALL=C awk -v cutStamp="$boardCut" '{ madeText = $0 ; sub( /.*\/dispatch-/, "", madeText ) ; if ( substr( madeText, 1, 13 ) >= cutStamp ) print ; }' \
 			| LC_ALL=C xargs grep -l 'verdict: accepted' /dev/null 2> /dev/null \
 			| LC_ALL=C xargs grep -L -i -E 'landed|superseded|nothing to land|read only|read-only' /dev/null 2> /dev/null ) ; do
 			[ "$boardItem" != /dev/null ] || continue

@@ -113,7 +113,7 @@ rigMux(){ ## client side, frame lines... -- every frame sent at once on one link
 	cp "$rigTmp/out" "$rigTmp/frames.out"
 }
 rigFrameAt(){ ## request id, frame op -- the line number in frames.out of the first frame of that request with that op
-	awk -v want="$1" -v op="$2" 'index( $0, "\"requestId\":\"" want "\"" ) > 0 && index( $0, "\"frameOp\":\"" op "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
+	awk -v wantId="$1" -v wantOp="$2" 'index( $0, "\"requestId\":\"" wantId "\"" ) > 0 && index( $0, "\"frameOp\":\"" wantOp "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
 }
 rigRunFrame(){ ## request id, tool, operation, member -- the text of a `run` frame
 	printf '{"requestId":"%s","frameOp":"run","toolName":"%s","operationName":"%s","callArgs":[]%s}' "$1" "$2" "$3" "${4:+,\"actingMember\":\"$4\"}"
@@ -137,7 +137,7 @@ rigAssert "an operation of rig-never.list: not-listed" "$( rigField "$( rigLast 
 rigMux client-boss "$( rigRunFrame R5 DistroAgentsSlack --help-syntax 'keeper;x' )"
 rigAssert "an acting member that is no name: not-listed" "$( rigField "$( rigLast )" refuseCode )" "not-listed"
 rigMux client-boss "$( rigRunFrame R8 DistroAgentsTesting --no-such-operation-here "" )"
-rigAssert "the owner, at tier-owner, runs an operation of a tool that is not on the list: the tool answers, and the call ends with a return code that is not 0" "$( rigField "$( rigLast )" frameOp ) $( [ "$( rigField "$( rigLast )" returnCode )" != 0 ] && echo failed ) $( rigField "$( rigLast )" errorText | grep -c DistroAgentsTesting | awk '{ print ( $1 > 0 ) ? "said" : "silent" }' )" "result failed said"
+rigAssert "the owner, at tier-owner, runs an operation of a tool that is not on the list: the tool answers, and the call ends with a return code that is not 0" "$( rigField "$( rigLast )" frameOp ) $( [ "$( rigField "$( rigLast )" returnCode )" != 0 ] && echo failed ) $( rigField "$( rigLast )" errorText | grep -c DistroAgentsTesting | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "result failed said"
 rigMux client-boss "$( rigRunFrame R9 NoSuchTool --help-syntax "" )"
 rigAssert "a tool that has no file in sh-scripts is not-listed, even for the owner" "$( rigField "$( rigLast )" refuseCode )" "not-listed"
 

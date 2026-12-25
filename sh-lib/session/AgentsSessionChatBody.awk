@@ -8,15 +8,15 @@
 # by a `;` (reference/shell.md's awk axiom).
 
 {
-	line[NR] = $0 ;
-	last = NR ;
+	bodyLine[NR] = $0 ;
+	lastLine = NR ;
 }
 
 END {
-	while ( last > 0 && line[last] ~ /^[ \t\r]*$/ ) { last-- ; }
-	for ( at = 1 ; at <= last ; at++ ) {
-		text = line[at] ;
-		if ( text ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ ) { text = " " text ; }
-		print text ;
+	while ( lastLine > 0 && bodyLine[lastLine] ~ /^[ \t\r]*$/ ) { lastLine-- ; }
+	for ( lineAt = 1 ; lineAt <= lastLine ; lineAt++ ) {
+		lineText = bodyLine[lineAt] ;
+		if ( lineText ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ ) { lineText = " " lineText ; }
+		print lineText ;
 	}
 }

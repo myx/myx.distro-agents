@@ -121,7 +121,7 @@ AgentsToolsSessionTokensSessionTokensRollupRows(){ ## item name...
 	rollupRows="$( {
 		[ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}"
 		[ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}"
-	} | awk -v want="$( { [ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}" ; [ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}" ; } | sed 's#^.*/##' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
+	} | awk -v wantItemList="$( { [ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}" ; [ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}" ; } | sed 's#^.*/##' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTokensRollup.awk" 2> /dev/null )"
 	## The index is best effort: a store the caller cannot write still answers from the walk above, never empty.
 	if [ -n "$rollupRows" ] && mkdir -p "${rollupCache%/*}" 2> /dev/null ; then

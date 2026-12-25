@@ -45,7 +45,7 @@
 # describe the THREAD's pagination, and carrying them beside a single selected
 # message would describe something the output no longer contains.
 #
-# Parsing engine (skipws/hex2dec/utf8enc/parseString/parseValue/parseObject/
+# Parsing engine (skipWhitespace/hex2dec/utf8enc/parseString/parseValue/parseObject/
 # parseArray) is the same recursive-descent parser the sibling
 # AgentsSlackMessagesFormat.awk / AgentsSlackHistoryThreadTargets.awk carry,
 # itself copied from myx.common's agentMcpJsonParseRequest.awk -- only the
@@ -62,212 +62,212 @@ BEGIN {
 	msgCount = 0
 	apiOk = "true"
 	apiOkSeen = 0
-	fatal = 0
+	fatalCode = 0
 	# The wanted ts is the whole question this script answers; without it there
 	# is nothing to select, and selecting "the first one" would be a guess.
 	if ((wantTs "") == "") {
 		printf("⛔ ERROR: AgentsSlackMessageSelect.awk: -v wantTs=<ts> is required -- this script selects one message by its own exact ts and has nothing to select without one\n") > "/dev/stderr"
-		fatal = 2
+		fatalCode = 2
 		exit 2
 	}
 }
 
-function skipws(   c) {
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipWhitespace(   curChar) {
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
 		else break
 	}
 }
 
-function hex2dec(h,   i, c, v, r) {
-	r = 0
-	for (i = 1; i <= length(h); i++) {
-		c = tolower(substr(h, i, 1))
-		v = index("0123456789abcdef", c) - 1
-		r = r * 16 + v
+function hex2dec(hexString,   loopIndex, curChar, hexVal, hexAcc) {
+	hexAcc = 0
+	for (loopIndex = 1; loopIndex <= length(hexString); loopIndex++) {
+		curChar = tolower(substr(hexString, loopIndex, 1))
+		hexVal = index("0123456789abcdef", curChar) - 1
+		hexAcc = hexAcc * 16 + hexVal
 	}
-	return r
+	return hexAcc
 }
 
-function utf8enc(cp,   c1, c2, c3, c4) {
-	if (cp < 128) {
-		return sprintf("%c", cp)
-	} else if (cp < 2048) {
-		c1 = 192 + int(cp / 64)
-		c2 = 128 + (cp % 64)
-		return sprintf("%c%c", c1, c2)
-	} else if (cp < 65536) {
-		c1 = 224 + int(cp / 4096)
-		c2 = 128 + int(cp / 64) % 64
-		c3 = 128 + (cp % 64)
-		return sprintf("%c%c%c", c1, c2, c3)
+function utf8enc(codePoint,   byteOne, byteTwo, byteThree, byteFour) {
+	if (codePoint < 128) {
+		return sprintf("%c", codePoint)
+	} else if (codePoint < 2048) {
+		byteOne = 192 + int(codePoint / 64)
+		byteTwo = 128 + (codePoint % 64)
+		return sprintf("%c%c", byteOne, byteTwo)
+	} else if (codePoint < 65536) {
+		byteOne = 224 + int(codePoint / 4096)
+		byteTwo = 128 + int(codePoint / 64) % 64
+		byteThree = 128 + (codePoint % 64)
+		return sprintf("%c%c%c", byteOne, byteTwo, byteThree)
 	} else {
-		c1 = 240 + int(cp / 262144)
-		c2 = 128 + int(cp / 4096) % 64
-		c3 = 128 + int(cp / 64) % 64
-		c4 = 128 + (cp % 64)
-		return sprintf("%c%c%c%c", c1, c2, c3, c4)
+		byteOne = 240 + int(codePoint / 262144)
+		byteTwo = 128 + int(codePoint / 4096) % 64
+		byteThree = 128 + int(codePoint / 64) % 64
+		byteFour = 128 + (codePoint % 64)
+		return sprintf("%c%c%c%c", byteOne, byteTwo, byteThree, byteFour)
 	}
 }
 
-function parseString(   c, out, hex, code, hex2, code2, cp) {
-	p++ # skip opening quote
-	out = ""
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "\"") { p++; break; }
-		if (c == "\\") {
-			p++
-			c = substr(s, p, 1)
-			if (c == "\"") out = out "\""
-			else if (c == "\\") out = out "\\"
-			else if (c == "/") out = out "/"
-			else if (c == "b") out = out "\b"
-			else if (c == "f") out = out "\f"
-			else if (c == "n") out = out "\n"
-			else if (c == "r") out = out "\r"
-			else if (c == "t") out = out "\t"
-			else if (c == "u") {
-				hex = substr(s, p + 1, 4)
-				code = hex2dec(hex)
-				p += 4
-				if (code >= 55296 && code <= 56319 && substr(s, p + 1, 2) == "\\u") {
-					hex2 = substr(s, p + 3, 4)
-					code2 = hex2dec(hex2)
-					if (code2 >= 56320 && code2 <= 57343) {
-						cp = 65536 + (code - 55296) * 1024 + (code2 - 56320)
-						out = out utf8enc(cp)
-						p += 6
+function parseString(   curChar, outText, hexText, codeVal, hexTwo, codeTwo, codePoint) {
+	scanPos++ # skip opening quote
+	outText = ""
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == "\"") { scanPos++; break; }
+		if (curChar == "\\") {
+			scanPos++
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "\"") outText = outText "\""
+			else if (curChar == "\\") outText = outText "\\"
+			else if (curChar == "/") outText = outText "/"
+			else if (curChar == "b") outText = outText "\b"
+			else if (curChar == "f") outText = outText "\f"
+			else if (curChar == "n") outText = outText "\n"
+			else if (curChar == "r") outText = outText "\r"
+			else if (curChar == "t") outText = outText "\t"
+			else if (curChar == "u") {
+				hexText = substr(scanText, scanPos + 1, 4)
+				codeVal = hex2dec(hexText)
+				scanPos += 4
+				if (codeVal >= 55296 && codeVal <= 56319 && substr(scanText, scanPos + 1, 2) == "\\u") {
+					hexTwo = substr(scanText, scanPos + 3, 4)
+					codeTwo = hex2dec(hexTwo)
+					if (codeTwo >= 56320 && codeTwo <= 57343) {
+						codePoint = 65536 + (codeVal - 55296) * 1024 + (codeTwo - 56320)
+						outText = outText utf8enc(codePoint)
+						scanPos += 6
 					} else {
-						out = out utf8enc(code)
+						outText = outText utf8enc(codeVal)
 					}
 				} else {
-					out = out utf8enc(code)
+					outText = outText utf8enc(codeVal)
 				}
 			}
-			else out = out c
-			p++
+			else outText = outText curChar
+			scanPos++
 		} else {
-			out = out c
-			p++
+			outText = outText curChar
+			scanPos++
 		}
 	}
-	return out
+	return outText
 }
 
 ## Only three leaves matter here: the response's own `ok`/`error`, and each
 ## message's own `ts` -- everything else about a message travels in the raw
 ## slice captured by parseValue below, so there is nothing to accumulate for it.
-function emitLeaf(path, raw, val,   idx, rest) {
-	if (path == "ok") { apiOk = val; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = val; return; }
-	if (index(path, "messages.") != 1) return
-	rest = substr(path, length("messages.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > msgCount) msgCount = idx + 1
-	if (rest == idx ".ts") { tsOf[idx] = val; return; }
+function emitLeaf(nodePath, rawText, leafValue,   itemIndex, restText) {
+	if (nodePath == "ok") { apiOk = leafValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = leafValue; return; }
+	if (index(nodePath, "messages.") != 1) return
+	restText = substr(nodePath, length("messages.") + 1)
+	itemIndex = restText
+	sub(/\..*/, "", itemIndex)
+	if (itemIndex !~ /^[0-9]+$/) return
+	if (itemIndex + 1 > msgCount) msgCount = itemIndex + 1
+	if (restText == itemIndex ".ts") { tsOf[itemIndex] = leafValue; return; }
 }
 
 ## "" for anything that is not a direct element of the top-level messages
 ## array -- a nested object inside a message (a block, an attachment, a file)
 ## has a longer path and must NOT be captured as a message of its own.
-function messageIndexOfPath(path,   rest) {
-	if (index(path, "messages.") != 1) return ""
-	rest = substr(path, length("messages.") + 1)
-	if (rest !~ /^[0-9]+$/) return ""
-	return rest
+function messageIndexOfPath(nodePath,   restText) {
+	if (index(nodePath, "messages.") != 1) return ""
+	restText = substr(nodePath, length("messages.") + 1)
+	if (restText !~ /^[0-9]+$/) return ""
+	return restText
 }
 
-function parseValue(path,   c, startp, val, raw, msgIdx) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") {
-		startp = p
-		val = parseString()
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, val)
-	} else if (c == "{") {
+function parseValue(nodePath,   curChar, startPos, leafValue, rawText, msgIdx) {
+	skipWhitespace()
+	curChar = substr(scanText, scanPos, 1)
+	if (curChar == "\"") {
+		startPos = scanPos
+		leafValue = parseString()
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, leafValue)
+	} else if (curChar == "{") {
 		## The raw slice is taken around the recursive parse, not reconstructed
-		## after it: p is the parser's own cursor, so the object's exact byte
-		## extent is [startp, p) once parseObject returns. That is what keeps the
+		## after it: scanPos is the parser's own cursor, so the object's exact byte
+		## extent is [startPos, scanPos) once parseObject returns. That is what keeps the
 		## selected message byte-identical to what Slack sent, rather than a
 		## lossy re-serialisation of the fields this script happens to know.
-		msgIdx = messageIndexOfPath(path)
+		msgIdx = messageIndexOfPath(nodePath)
 		if (msgIdx != "") {
-			startp = p
-			parseObject(path)
-			rawOf[msgIdx] = substr(s, startp, p - startp)
+			startPos = scanPos
+			parseObject(nodePath)
+			rawOf[msgIdx] = substr(scanText, startPos, scanPos - startPos)
 			if (msgIdx + 1 > msgCount) msgCount = msgIdx + 1
 		} else {
-			parseObject(path)
+			parseObject(nodePath)
 		}
-	} else if (c == "[") {
-		parseArray(path)
-	} else if (c == "t") {
-		p += 4
-		emitLeaf(path, "true", "true")
-	} else if (c == "f") {
-		p += 5
-		emitLeaf(path, "false", "false")
-	} else if (c == "n") {
-		p += 4
-		emitLeaf(path, "null", "")
+	} else if (curChar == "[") {
+		parseArray(nodePath)
+	} else if (curChar == "t") {
+		scanPos += 4
+		emitLeaf(nodePath, "true", "true")
+	} else if (curChar == "f") {
+		scanPos += 5
+		emitLeaf(nodePath, "false", "false")
+	} else if (curChar == "n") {
+		scanPos += 4
+		emitLeaf(nodePath, "null", "")
 	} else {
-		startp = p
-		while (p <= n) {
-			c = substr(s, p, 1)
-			if (c == "-" || c == "+" || c == "." || c == "e" || c == "E" || (c >= "0" && c <= "9")) p++
+		startPos = scanPos
+		while (scanPos <= scanLen) {
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "-" || curChar == "+" || curChar == "." || curChar == "e" || curChar == "E" || (curChar >= "0" && curChar <= "9")) scanPos++
 			else break
 		}
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, raw)
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, rawText)
 	}
 }
 
-function parseObject(path,   key, keypath, c) {
-	p++ # skip {
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return; }
+function parseObject(nodePath,   keyName, keyPath, curChar) {
+	scanPos++ # skip {
+	skipWhitespace()
+	if (substr(scanText, scanPos, 1) == "}") { scanPos++; return; }
 	while (1) {
-		skipws()
-		key = parseString()
-		skipws()
-		p++ # skip :
-		keypath = (path == "") ? key : path "." key
-		parseValue(keypath)
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "}") { p++; break; }
+		skipWhitespace()
+		keyName = parseString()
+		skipWhitespace()
+		scanPos++ # skip :
+		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
+		parseValue(keyPath)
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "}") { scanPos++; break; }
 		else break
 	}
 }
 
-function parseArray(path,   idx, c) {
-	p++ # skip [
-	skipws()
-	idx = 0
-	if (substr(s, p, 1) == "]") { p++; return; }
+function parseArray(nodePath,   itemIndex, curChar) {
+	scanPos++ # skip [
+	skipWhitespace()
+	itemIndex = 0
+	if (substr(scanText, scanPos, 1) == "]") { scanPos++; return; }
 	while (1) {
-		parseValue(path "." idx)
-		idx++
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "]") { p++; break; }
+		parseValue(nodePath "." itemIndex)
+		itemIndex++
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "]") { scanPos++; break; }
 		else break
 	}
 }
 
-{ s = $0; n = length(s); p = 1; parseValue(""); }
+{ scanText = $0; scanLen = length(scanText); scanPos = 1; parseValue(""); }
 
 END {
 	## A BEGIN-time refusal must not be re-decided here by the outcome tests
 	## below, which would all read "nothing parsed" and report the wrong reason.
-	if (fatal != 0) exit fatal
+	if (fatalCode != 0) exit fatalCode
 
 	## Outcome rc 2, first half: Slack itself refused. The calling op already
 	## turns ok:false into a failure of its own, so this is the second line of
@@ -293,10 +293,10 @@ END {
 	## Outcome rc 0: read-and-found. A positive test for an element carrying the
 	## requested ts -- the loop concludes only by finding one, never by finding
 	## the array empty.
-	for (i = 0; i < msgCount; i++) {
-		if (!(i in rawOf)) continue
-		if ((tsOf[i] "") != (wantTs "")) continue
-		printf("{\"ok\":true,\"messages\":[%s]}\n", rawOf[i])
+	for (loopIndex = 0; loopIndex < msgCount; loopIndex++) {
+		if (!(loopIndex in rawOf)) continue
+		if ((tsOf[loopIndex] "") != (wantTs "")) continue
+		printf("{\"ok\":true,\"messages\":[%s]}\n", rawOf[loopIndex])
 		exit 0
 	}
 

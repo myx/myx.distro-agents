@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SlackDutyThread.decl.include -- the coordinator duty session's thread into a variable,
+## only while a coordinator run is alive in it; empty when none. Sourced, never run. Functions only.
+## Takes: an out variable name. Gives: the duty thread, as CHANNEL:TS, or empty.
+## Loaded by the Slack send operation right before each use, never at the operation's head.
+##
+
+AgentsToolsSlackDutyThread(){ ## out variable
+	[ -z "${1:-}" ] || printf -v "$1" '%s' ""
+	local dutyThread="" dutyId="" dutyRecord="" dutySpawn="" dutyOwner="" dutyStatus="" dutyAgentless=""
+	IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
+	case "$dutyId" in ''|*/*|.|..) return 0 ;; esac
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	dutyThread="$( AgentsToolsSessionStore "$dutyId" 2> /dev/null )" || dutyThread=""
+	case "$dutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) return 0 ;; esac
+	AgentsToolsSessionStoreSessionRunRecordInto dutyRecord "$dutyId" || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	AgentsToolsFrontmatterKeyInto dutyOwner "$dutyRecord" owner
+	AgentsToolsFrontmatterKeyInto dutyStatus "$dutyRecord" status
+	AgentsToolsFrontmatterKeyInto dutyAgentless "$dutyRecord" agent-less
+	[ "$dutyOwner" = magic-coordinator ] && [ "$dutyStatus" = spawn-started ] && [ "$dutyAgentless" != true ] || return 0
+	dutySpawn="${dutyRecord##*/}" ; dutySpawn="${dutySpawn%.spawn.md}"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	[ "$( AgentsToolsLivenessOf "$dutySpawn" "$dutyRecord" 2> /dev/null )" = alive ] || return 0
+	printf -v "$1" '%s' "$dutyThread"
+}

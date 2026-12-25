@@ -2,42 +2,42 @@
 # Groups AgentsToolsRegistryRenderSpawnedSessions rows by session-id. -v filterState=<state|empty>.
 $1 == "" { next ; }
 {
-	sid = $2 ; ws = $11 ; host = $4 ; owner = $5 ; thread = $10 ; state = $13
-	if ( !(sid in seen) ) { order[++orderTotal] = sid ; seen[sid] = 1 ; }
-	count[sid]++
-	if ( workspace[sid] == "" ) { workspace[sid] = ws ; }
-	else if ( workspace[sid] != ws ) { workspace[sid] = "mixed" ; }
-	if ( hostOf[sid] == "" ) { hostOf[sid] = host ; }
-	else if ( hostOf[sid] != host ) { hostOf[sid] = "mixed" ; }
-	if ( thread != "-" && threadOf[sid] == "" ) { threadOf[sid] = thread ; }
-	if ( index( "," ownerSeen[sid] "," , "," owner "," ) == 0 ) {
-		ownerSeen[sid] = ( ownerSeen[sid] == "" ) ? owner : ownerSeen[sid] "," owner
+	sessionId = $2 ; workspaceName = $11 ; hostName = $4 ; ownerName = $5 ; threadId = $10 ; stateName = $13
+	if ( !(sessionId in sessionSeen) ) { sessionOrder[++orderTotal] = sessionId ; sessionSeen[sessionId] = 1 ; }
+	rowCount[sessionId]++
+	if ( workspaceOf[sessionId] == "" ) { workspaceOf[sessionId] = workspaceName ; }
+	else if ( workspaceOf[sessionId] != workspaceName ) { workspaceOf[sessionId] = "mixed" ; }
+	if ( hostOf[sessionId] == "" ) { hostOf[sessionId] = hostName ; }
+	else if ( hostOf[sessionId] != hostName ) { hostOf[sessionId] = "mixed" ; }
+	if ( threadId != "-" && threadOf[sessionId] == "" ) { threadOf[sessionId] = threadId ; }
+	if ( index( "," ownerSeen[sessionId] "," , "," ownerName "," ) == 0 ) {
+		ownerSeen[sessionId] = ( ownerSeen[sessionId] == "" ) ? ownerName : ownerSeen[sessionId] "," ownerName
 	}
-	if ( $12 == "running" ) { runningSeen[sid] = 1 ; }
-	key = sid SUBSEP state
-	stateCount[key]++
-	if ( !(state in stateSeen) ) { stateOrder[++stateTotal] = state ; stateSeen[state] = 1 ; }
+	if ( $12 == "running" ) { runningSeen[sessionId] = 1 ; }
+	stateKey = sessionId SUBSEP stateName
+	stateCount[stateKey]++
+	if ( !(stateName in stateSeen) ) { stateOrder[++stateTotal] = stateName ; stateSeen[stateName] = 1 ; }
 }
 END {
 	if ( orderTotal == 0 ) { print "**NOTE:** no spawned sessions -- the sandbox root exists and holds none" ; exit ; }
 	printedTotal = 0
-	for ( i = 1 ; i <= orderTotal ; i++ ) {
-		sid = order[i]
+	for ( orderAt = 1 ; orderAt <= orderTotal ; orderAt++ ) {
+		sessionId = sessionOrder[orderAt]
 		# running keeps the sessions with a run that has a process here, and the ones with a waiting row too -- a waiting agent is still in flight.
 		if ( filterState == "running" ) {
-			if ( !( sid in runningSeen ) && !( (sid SUBSEP "waiting") in stateCount ) && !( (sid SUBSEP "ready") in stateCount ) ) { continue ; }
-		} else if ( filterState != "" && !( (sid SUBSEP filterState) in stateCount ) ) { continue ; }
+			if ( !( sessionId in runningSeen ) && !( (sessionId SUBSEP "waiting") in stateCount ) && !( (sessionId SUBSEP "ready") in stateCount ) ) { continue ; }
+		} else if ( filterState != "" && !( (sessionId SUBSEP filterState) in stateCount ) ) { continue ; }
 		printedTotal++
-		tally = ""
-		for ( j = 1 ; j <= stateTotal ; j++ ) {
-			st = stateOrder[j]
-			key = sid SUBSEP st
-			if ( key in stateCount ) {
-				tally = ( tally == "" ) ? st "=" stateCount[key] : tally "," st "=" stateCount[key]
+		stateTally = ""
+		for ( stateAt = 1 ; stateAt <= stateTotal ; stateAt++ ) {
+			stateNow = stateOrder[stateAt]
+			stateKey = sessionId SUBSEP stateNow
+			if ( stateKey in stateCount ) {
+				stateTally = ( stateTally == "" ) ? stateNow "=" stateCount[stateKey] : stateTally "," stateNow "=" stateCount[stateKey]
 			}
 		}
-		threadVal = ( threadOf[sid] == "" ) ? "-" : threadOf[sid]
-		printf "%s %s %s %s %s %s %s\n", sid, workspace[sid], hostOf[sid], ownerSeen[sid], count[sid], threadVal, tally
+		threadVal = ( threadOf[sessionId] == "" ) ? "-" : threadOf[sessionId]
+		printf "%s %s %s %s %s %s %s\n", sessionId, workspaceOf[sessionId], hostOf[sessionId], ownerSeen[sessionId], rowCount[sessionId], threadVal, stateTally
 	}
 	if ( printedTotal == 0 ) { print "**NOTE:** no sessions match this view's own state filter -- other spawned sessions exist, filtered out here" ; }
 }

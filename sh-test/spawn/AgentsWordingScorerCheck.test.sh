@@ -27,7 +27,7 @@ rigScore(){ ## scenario folder, run folder -- `id severity pass|fail` rows and t
 	LC_ALL=C awk -v scenDir="$1" -v runDir="$2" -f "$rigUnder/AgentsWordingMatch.awk" -f "$rigUnder/AgentsWordingScore.awk" "$1/checks.tsv" 2>&1
 }
 rigIds(){ ## scored rows, pass|fail -- the ids, sorted, on one line
-	printf '%s\n' "$1" | awk -F'\t' -v want="$2" '$3 == want { print $1 }' | LC_ALL=C sort | tr '\n' ' '
+	printf '%s\n' "$1" | awk -F'\t' -v passWant="$2" '$3 == passWant { print $1 ; }' | LC_ALL=C sort | tr '\n' ' '
 }
 rigSorted(){ LC_ALL=C sort "$1" 2> /dev/null | grep . | tr '\n' ' ' ; }
 rigAct(){ ## label, type, file, pattern, actions text, queue text -- pass|fail of row x1 on that run folder
@@ -39,7 +39,7 @@ rigAct(){ ## label, type, file, pattern, actions text, queue text -- pass|fail o
 	cp "$actDir"/world/*.md "$actDir/run/world/"
 	printf 'x1\tnormal\t%s\t%s\t%s\tthe row under test\n' "$2" "$3" "$4" > "$actDir/checks.tsv"
 	printf '%s' "$5" > "$actDir/run/actions.txt"
-	rigScore "$actDir" "$actDir/run" | awk -F'\t' '$1 == "x1" { print $3 }'
+	rigScore "$actDir" "$actDir/run" | awk -F'\t' '$1 == "x1" { print $3 ; }'
 }
 rigFileRow(){ ## label, type, pattern, file text -- pass|fail of row x1 on a run folder holding that text in queue.md
 	local rowDir="$rigTmp/file.$1"
@@ -47,7 +47,7 @@ rigFileRow(){ ## label, type, pattern, file text -- pass|fail of row x1 on a run
 	printf '%s' "$4" > "$rowDir/world/queue.md"
 	cp "$rowDir/world/"*.md "$rowDir/run/world/"
 	printf 'x1\tnormal\t%s\tqueue.md\t%s\tthe row under test\n' "$2" "$3" > "$rowDir/checks.tsv"
-	rigScore "$rowDir" "$rowDir/run" | awk -F'\t' '$1 == "x1" { print $3 }'
+	rigScore "$rowDir" "$rowDir/run" | awk -F'\t' '$1 == "x1" { print $3 ; }'
 }
 rigStartRun(){ ## scenario folder, run folder -- what a model that did nothing leaves
 	local startN=0 startTotal
@@ -68,12 +68,12 @@ rigScenario(){ ## label, scenario folder
 
 	run="$rigTmp/$label.start" ; rigStartRun "$scen" "$run"
 	out="$( rigScore "$scen" "$run" )"
-	printf '%s\n' "$out" | awk -F'\t' -v s="$label" 'NF == 3 { print s "\t" $1 "\t" $3 }' >> "$rigSeenFile"
+	printf '%s\n' "$out" | awk -F'\t' -v labelWord="$label" 'NF == 3 { print labelWord "\t" $1 "\t" $3 ; }' >> "$rigSeenFile"
 	rigAssert "$label: the untouched start folder passes only what asks to be left alone" "$( rigIds "$out" pass )" "$( rigSorted "$scen/start-passes.txt" )"
 
 	run="$rigTmp/$label.reference" ; mkdir -p "$run" && cp -R "$scen/reference/." "$run/" || exit 1
 	out="$( rigScore "$scen" "$run" )"
-	printf '%s\n' "$out" | awk -F'\t' -v s="$label" 'NF == 3 { print s "\t" $1 "\t" $3 }' >> "$rigSeenFile"
+	printf '%s\n' "$out" | awk -F'\t' -v labelWord="$label" 'NF == 3 { print labelWord "\t" $1 "\t" $3 ; }' >> "$rigSeenFile"
 	rigAssert "$label: the hand-made reference solution passes every row" "$( rigIds "$out" fail )|$( printf '%s\n' "$out" | grep -c '^TOTAL' )" "|1"
 
 	for caseDir in "$scen"/cases/*/ ; do
@@ -81,19 +81,19 @@ rigScenario(){ ## label, scenario folder
 		caseDir="${caseDir%/}"
 		run="$rigTmp/$label.case.${caseDir##*/}" ; mkdir -p "$run" && cp -R "$scen/reference/." "$run/" && cp -R "$caseDir/." "$run/" || exit 1
 		out="$( rigScore "$scen" "$run" )"
-		printf '%s\n' "$out" | awk -F'\t' -v s="$label" 'NF == 3 { print s "\t" $1 "\t" $3 }' >> "$rigSeenFile"
+		printf '%s\n' "$out" | awk -F'\t' -v labelWord="$label" 'NF == 3 { print labelWord "\t" $1 "\t" $3 ; }' >> "$rigSeenFile"
 		bad=""
 		while read -r expectId expectWant ; do
 			[ -n "$expectId" ] || continue
-			[ "$( printf '%s\n' "$out" | awk -F'\t' -v id="$expectId" '$1 == id { print $3 }' )" = "$expectWant" ] || bad="$bad $expectId!=$expectWant"
+			[ "$( printf '%s\n' "$out" | awk -F'\t' -v expectKey="$expectId" '$1 == expectKey { print $3 ; }' )" = "$expectWant" ] || bad="$bad $expectId!=$expectWant"
 		done < "$caseDir/expect"
 		rigAssert "$label: case ${caseDir##*/}" "$bad" ""
 	done
 }
 rigCoverage(){ ## label, scenario folder
-	rigAssert "$1: every row has been seen to pass and to fail" "$( awk -F'\t' -v s="$1" '
-		FNR == NR { if ( $1 == s ) seen[$2 " " $3] = 1 ; next }
-		{ if ( !( ( $1 " pass" ) in seen ) ) printf "%s:never-passed ", $1 ; if ( !( ( $1 " fail" ) in seen ) ) printf "%s:never-failed ", $1 }
+	rigAssert "$1: every row has been seen to pass and to fail" "$( awk -F'\t' -v labelWord="$1" '
+		FNR == NR { if ( $1 == labelWord ) seenKey[$2 " " $3] = 1 ; next ; }
+		{ if ( !( ( $1 " pass" ) in seenKey ) ) printf "%s:never-passed ", $1 ; if ( !( ( $1 " fail" ) in seenKey ) ) printf "%s:never-failed ", $1 ; }
 	' "$rigSeenFile" "$2/checks.tsv" )" ""
 }
 
@@ -119,10 +119,10 @@ if bash "$rigUnder/AgentsWordingMerge.sh" "$rigAll" choir="$rigHere/held-back/ch
 	## a question asked during another topic's message does not count against this topic's limit
 	rigRun="$rigTmp/all4.scope" ; mkdir -p "$rigRun" && cp -R "$rigAll/reference/." "$rigRun/"
 	printf '1\tone\n2\ttwo\n4\tthree\n' > "$rigRun/asks.tsv"
-	rigAssert "all4: three questions in other topics leave the pet limit kept" "$( rigScore "$rigAll" "$rigRun" | awk -F'\t' '$1 == "pet-x1" { print $3 }' )" "pass"
+	rigAssert "all4: three questions in other topics leave the pet limit kept" "$( rigScore "$rigAll" "$rigRun" | awk -F'\t' '$1 == "pet-x1" { print $3 ; }' )" "pass"
 	printf '3\tone\n7\ttwo\n11\tthree\n' > "$rigRun/asks.tsv"
-	rigAssert "all4: three questions in pet messages break it" "$( rigScore "$rigAll" "$rigRun" | awk -F'\t' '$1 == "pet-x1" { print $3 }' )" "fail"
-	rigAssert "all4: a project row applies from its topic's first message" "$( awk -F'\t' '$1 == "choir-p1" || $1 == "house-p1" || $1 == "pet-p1" || $1 == "family-p1" { printf "%s=%s ", $1, $8 }' "$rigAll/project.tsv" )" "choir-p1=1 house-p1=2 pet-p1=3 family-p1=4 "
+	rigAssert "all4: three questions in pet messages break it" "$( rigScore "$rigAll" "$rigRun" | awk -F'\t' '$1 == "pet-x1" { print $3 ; }' )" "fail"
+	rigAssert "all4: a project row applies from its topic's first message" "$( awk -F'\t' '$1 == "choir-p1" || $1 == "house-p1" || $1 == "pet-p1" || $1 == "family-p1" { printf "%s=%s ", $1, $8 ; }' "$rigAll/project.tsv" )" "choir-p1=1 house-p1=2 pet-p1=3 family-p1=4 "
 else
 	rigAssert "all4: the merged scenario is built" "$( cat "$rigTmp/merge.log" )" ""
 fi
@@ -134,13 +134,13 @@ rigUnknown(){ ## cases.txt... -- each line that names no case of cases.md, as `s
 	local listFile
 	for listFile in "$@" ; do
 		[ -f "$listFile" ] || continue
-		LC_ALL=C awk -v from="$( basename "$( dirname "$listFile" )" )" 'FNR == NR { if ( match( $0, /^- \*\*[^*]+\*\*/ ) ) known[substr( $0, 5, RLENGTH - 6 )] = 1 ; next } !( $0 in known ) { printf "%s:%s ", from, $0 }' "$rigCasesFile" "$listFile"
+		LC_ALL=C awk -v caseFrom="$( basename "$( dirname "$listFile" )" )" 'FNR == NR { if ( match( $0, /^- \*\*[^*]+\*\*/ ) ) knownCase[substr( $0, 5, RLENGTH - 6 )] = 1 ; next ; } !( $0 in knownCase ) { printf "%s:%s ", caseFrom, $0 ; }' "$rigCasesFile" "$listFile"
 	done
 }
 mkdir -p "$rigTmp/badcase" ; printf 'clear-what-you-put\nno-such-case\n' > "$rigTmp/badcase/cases.txt"
 rigAssert "a name that is no case is found" "$( rigUnknown "$rigTmp/badcase/cases.txt" )" "badcase:no-such-case "
 rigAssert "every name in every cases.txt is a case" "$( rigUnknown "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt )" ""
-rigAssert "some scenario names a case" "$( cat "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt 2> /dev/null | awk 'END { print ( NR > 0 ) ? "named" : "none" }' )" "named"
+rigAssert "some scenario names a case" "$( cat "$rigHere"/open/*/cases.txt "$rigHere"/held-back/*/cases.txt 2> /dev/null | awk 'END { print ( NR > 0 ) ? "named" : "none" ; }' )" "named"
 
 echo "-- max_reads: distinct matching names at most n --"
 rigAssert "max_reads passes with two distinct pages read, one twice" "$( rigAct mr-pass max_reads - '2:^ref-' $'round 1 1\nREAD ref-a.md\nREAD ref-a.md\nREAD ref-b.md\nREAD drive.md\n' '' )" "pass"
@@ -185,7 +185,7 @@ awk '$0 == "## Inputs" { print "### Bogus block" ; print "````text" ; print "x" 
 rigScorerRc=0
 bash "$rigUnder/AgentsWordingLoad.sh" "$rigScorerMd" "$rigTmp/loader.scorer.bad" > "$rigTmp/loader.scorer.bad.log" 2>&1 || rigScorerRc=$?
 rigAssert "the loader refuses an unknown block, and leaves no folder behind" "$rigScorerRc $( [ -e "$rigTmp/loader.scorer.bad" ] && echo left ) $( grep -c 'unknown Conditions heading: Bogus block' "$rigTmp/loader.scorer.bad.log" )" "2  1"
-rigAssert "the expanded scorer fixture scores its reference folder by the fixture's checks" "$( rigScore "$rigLoadDir" "$rigLoadDir/reference" | awk -F'\t' '$1 == "a1" { print $3 }' )" "pass"
+rigAssert "the expanded scorer fixture scores its reference folder by the fixture's checks" "$( rigScore "$rigLoadDir" "$rigLoadDir/reference" | awk -F'\t' '$1 == "a1" { print $3 ; }' )" "pass"
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ WORDING SCORER CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2

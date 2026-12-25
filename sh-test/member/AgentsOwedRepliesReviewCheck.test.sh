@@ -61,9 +61,9 @@ rigCalls(){ LC_ALL=C grep -c "^chat.getPermalink $1\$" "$rigScenario/calls" 2> /
 rigRows(){ awk 'END { print NR + 0 ; }' "$rigStore" 2> /dev/null ; }
 rigDismissed(){ ## text -- how many rows of the dismissal record hold it, and 0 where the record is not there
 	if [ ! -f "$rigStore.dismissed" ] ; then printf 0 ; return 0 ; fi
-	awk -v want="$1" 'index( $0, want ) { count++ } END { print count + 0 ; }' "$rigStore.dismissed" ; }
+	awk -v wantText="$1" 'index( $0, wantText ) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigStore.dismissed" ; }
 rigRow(){ ## ts -- 1 where the store holds a row of that ts
-	awk -v want="$1" 'index( $0, want ) { count++ } END { print ( count ? 1 : 0 ) ; }' "$rigStore" 2> /dev/null ; }
+	awk -v wantText="$1" 'index( $0, wantText ) { rowCount++ ; } END { print ( rowCount ? 1 : 0 ) ; }' "$rigStore" 2> /dev/null ; }
 rigHere(){ printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p%s","channel":"C0RIGTEAM1"}\n' "${1//./}" > "$rigScenario/here.$1.json" ; }
 rigGone(){ rm -f "$rigScenario/here.$1.json" ; }
 rigAbsent(){ printf '{"ok":false,"error":"message_not_found"}\n' > "$rigScenario/here.$1.json" ; }

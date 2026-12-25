@@ -106,7 +106,7 @@ for rigPlainRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
 done
 rigAssert "the run is a session of its own: one run record of the plain-agent kind, ended well, which the console lists" "$rigPlainRuns" "1"
 echo "-- 2. a dispatch over the preset's context is refused --"
-rigBig="$( awk 'BEGIN { for ( at = 0 ; at < 400 ; at++ ) { printf "word " } ; print "" }' )"
+rigBig="$( awk 'BEGIN { for ( wordAt = 0 ; wordAt < 400 ; wordAt++ ) { printf "word " ; } ; print "" ; }' )"
 printf '%s\n' "$rigBig" | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin > "$rigTmp/big.out" 2> "$rigTmp/big.err"
 rigAssert "the call is refused at rc 1" "$?" "1"
 rigAssert "the refusal names the dispatch's size and the preset's" "$( LC_ALL=C grep -c -E -e 'takes about [0-9]+ tokens' "$rigTmp/big.err" ):$( grep -c -F -e 'holds 200' "$rigTmp/big.err" )" "1:1"

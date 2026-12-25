@@ -41,7 +41,7 @@
 # itself. Told apart by that positive comparison, never by assuming a
 # thread_ts-bearing permalink means "reply".
 #
-# Parsing engine (skipws/hex2dec/utf8enc/parseString/parseValue/parseObject/
+# Parsing engine (skipWhitespace/hex2dec/utf8enc/parseString/parseValue/parseObject/
 # parseArray) is copied verbatim from sh-lib/slack/AgentsSlackMessagesFormat.awk,
 # which copied it in turn from myx.common's agentMcpJsonParseRequest.awk --
 # same recursive-descent JSON parser, only the leaf-emission logic differs.
@@ -118,88 +118,88 @@ BEGIN {
 	searchPerPage = ""
 }
 
-function skipws(   c) {
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipWhitespace(   curChar) {
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
 		else break
 	}
 }
 
-function hex2dec(h,   i, c, v, r) {
-	r = 0
-	for (i = 1; i <= length(h); i++) {
-		c = tolower(substr(h, i, 1))
-		v = index("0123456789abcdef", c) - 1
-		r = r * 16 + v
+function hex2dec(hexString,   loopIndex, curChar, hexVal, hexAcc) {
+	hexAcc = 0
+	for (loopIndex = 1; loopIndex <= length(hexString); loopIndex++) {
+		curChar = tolower(substr(hexString, loopIndex, 1))
+		hexVal = index("0123456789abcdef", curChar) - 1
+		hexAcc = hexAcc * 16 + hexVal
 	}
-	return r
+	return hexAcc
 }
 
-function utf8enc(cp,   c1, c2, c3, c4) {
-	if (cp < 128) {
-		return sprintf("%c", cp)
-	} else if (cp < 2048) {
-		c1 = 192 + int(cp / 64)
-		c2 = 128 + (cp % 64)
-		return sprintf("%c%c", c1, c2)
-	} else if (cp < 65536) {
-		c1 = 224 + int(cp / 4096)
-		c2 = 128 + int(cp / 64) % 64
-		c3 = 128 + (cp % 64)
-		return sprintf("%c%c%c", c1, c2, c3)
+function utf8enc(codePoint,   byteOne, byteTwo, byteThree, byteFour) {
+	if (codePoint < 128) {
+		return sprintf("%c", codePoint)
+	} else if (codePoint < 2048) {
+		byteOne = 192 + int(codePoint / 64)
+		byteTwo = 128 + (codePoint % 64)
+		return sprintf("%c%c", byteOne, byteTwo)
+	} else if (codePoint < 65536) {
+		byteOne = 224 + int(codePoint / 4096)
+		byteTwo = 128 + int(codePoint / 64) % 64
+		byteThree = 128 + (codePoint % 64)
+		return sprintf("%c%c%c", byteOne, byteTwo, byteThree)
 	} else {
-		c1 = 240 + int(cp / 262144)
-		c2 = 128 + int(cp / 4096) % 64
-		c3 = 128 + int(cp / 64) % 64
-		c4 = 128 + (cp % 64)
-		return sprintf("%c%c%c%c", c1, c2, c3, c4)
+		byteOne = 240 + int(codePoint / 262144)
+		byteTwo = 128 + int(codePoint / 4096) % 64
+		byteThree = 128 + int(codePoint / 64) % 64
+		byteFour = 128 + (codePoint % 64)
+		return sprintf("%c%c%c%c", byteOne, byteTwo, byteThree, byteFour)
 	}
 }
 
-function parseString(   c, out, hex, code, hex2, code2, cp) {
-	p++ # skip opening quote
-	out = ""
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "\"") { p++; break; }
-		if (c == "\\") {
-			p++
-			c = substr(s, p, 1)
-			if (c == "\"") out = out "\""
-			else if (c == "\\") out = out "\\"
-			else if (c == "/") out = out "/"
-			else if (c == "b") out = out "\b"
-			else if (c == "f") out = out "\f"
-			else if (c == "n") out = out "\n"
-			else if (c == "r") out = out "\r"
-			else if (c == "t") out = out "\t"
-			else if (c == "u") {
-				hex = substr(s, p + 1, 4)
-				code = hex2dec(hex)
-				p += 4
-				if (code >= 55296 && code <= 56319 && substr(s, p + 1, 2) == "\\u") {
-					hex2 = substr(s, p + 3, 4)
-					code2 = hex2dec(hex2)
-					if (code2 >= 56320 && code2 <= 57343) {
-						cp = 65536 + (code - 55296) * 1024 + (code2 - 56320)
-						out = out utf8enc(cp)
-						p += 6
+function parseString(   curChar, outText, hexText, codeVal, hexTwo, codeTwo, codePoint) {
+	scanPos++ # skip opening quote
+	outText = ""
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == "\"") { scanPos++; break; }
+		if (curChar == "\\") {
+			scanPos++
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "\"") outText = outText "\""
+			else if (curChar == "\\") outText = outText "\\"
+			else if (curChar == "/") outText = outText "/"
+			else if (curChar == "b") outText = outText "\b"
+			else if (curChar == "f") outText = outText "\f"
+			else if (curChar == "n") outText = outText "\n"
+			else if (curChar == "r") outText = outText "\r"
+			else if (curChar == "t") outText = outText "\t"
+			else if (curChar == "u") {
+				hexText = substr(scanText, scanPos + 1, 4)
+				codeVal = hex2dec(hexText)
+				scanPos += 4
+				if (codeVal >= 55296 && codeVal <= 56319 && substr(scanText, scanPos + 1, 2) == "\\u") {
+					hexTwo = substr(scanText, scanPos + 3, 4)
+					codeTwo = hex2dec(hexTwo)
+					if (codeTwo >= 56320 && codeTwo <= 57343) {
+						codePoint = 65536 + (codeVal - 55296) * 1024 + (codeTwo - 56320)
+						outText = outText utf8enc(codePoint)
+						scanPos += 6
 					} else {
-						out = out utf8enc(code)
+						outText = outText utf8enc(codeVal)
 					}
 				} else {
-					out = out utf8enc(code)
+					outText = outText utf8enc(codeVal)
 				}
 			}
-			else out = out c
-			p++
+			else outText = outText curChar
+			scanPos++
 		} else {
-			out = out c
-			p++
+			outText = outText curChar
+			scanPos++
 		}
 	}
-	return out
+	return outText
 }
 
 ## Pulls `thread_ts` out of ONE permalink, treating it as the URL it is: split
@@ -210,24 +210,24 @@ function parseString(   c, out, hex, code, hex2, code2, cp) {
 ## this one. Returns "" when the permalink carries no such parameter, which is
 ## the normal shape for a message that is not in a thread at all.
 ## The conversation a permalink is in: the id after `/archives/`, empty where the link names none.
-function permalinkChannel(link,   at, rest, slash) {
-	at = index(link, "/archives/")
-	if (at == 0) return ""
-	rest = substr(link, at + 10)
-	slash = index(rest, "/")
-	return (slash > 0) ? substr(rest, 1, slash - 1) : ""
+function permalinkChannel(linkText,   archiveAt, restText, slashAt) {
+	archiveAt = index(linkText, "/archives/")
+	if (archiveAt == 0) return ""
+	restText = substr(linkText, archiveAt + 10)
+	slashAt = index(restText, "/")
+	return (slashAt > 0) ? substr(restText, 1, slashAt - 1) : ""
 }
 
-function permalinkThreadTs(link,   qs, qmark, count, pairs, i, eq, name) {
-	qmark = index(link, "?")
-	if (qmark == 0) return ""
-	qs = substr(link, qmark + 1)
-	count = split(qs, pairs, "&")
-	for (i = 1; i <= count; i++) {
-		eq = index(pairs[i], "=")
-		if (eq == 0) continue
-		name = substr(pairs[i], 1, eq - 1)
-		if (name == "thread_ts") return substr(pairs[i], eq + 1)
+function permalinkThreadTs(linkText,   queryText, queryMark, pairCount, pairList, loopIndex, equalsAt, pairName) {
+	queryMark = index(linkText, "?")
+	if (queryMark == 0) return ""
+	queryText = substr(linkText, queryMark + 1)
+	pairCount = split(queryText, pairList, "&")
+	for (loopIndex = 1; loopIndex <= pairCount; loopIndex++) {
+		equalsAt = index(pairList[loopIndex], "=")
+		if (equalsAt == 0) continue
+		pairName = substr(pairList[loopIndex], 1, equalsAt - 1)
+		if (pairName == "thread_ts") return substr(pairList[loopIndex], equalsAt + 1)
 	}
 	return ""
 }
@@ -252,98 +252,98 @@ function dateFallbacks(textValue,   outText, tokenText, barAt) {
 ## Only the four leaves this reader actually reports, plus the envelope's own
 ## ok/error and paging counters. Everything else in a match object -- score,
 ## iid, blocks, team -- is deliberately not collected.
-function emitLeaf(path, raw, val,   idx, rest, afterIdx) {
-	if (path == "ok") { apiOk = val; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = val; return; }
-	if (path == "messages.total") { searchTotal = val; return; }
-	if (path == "messages.paging.page") { searchPage = val; return; }
-	if (path == "messages.paging.pages") { searchPages = val; return; }
-	if (path == "messages.paging.count") { searchPerPage = val; return; }
+function emitLeaf(nodePath, rawText, leafValue,   itemIndex, restText, afterIdx) {
+	if (nodePath == "ok") { apiOk = leafValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = leafValue; return; }
+	if (nodePath == "messages.total") { searchTotal = leafValue; return; }
+	if (nodePath == "messages.paging.page") { searchPage = leafValue; return; }
+	if (nodePath == "messages.paging.pages") { searchPages = leafValue; return; }
+	if (nodePath == "messages.paging.count") { searchPerPage = leafValue; return; }
 
-	if (index(path, "messages.matches.") != 1) return
-	rest = substr(path, length("messages.matches.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > matchCount) matchCount = idx + 1
+	if (index(nodePath, "messages.matches.") != 1) return
+	restText = substr(nodePath, length("messages.matches.") + 1)
+	itemIndex = restText
+	sub(/\..*/, "", itemIndex)
+	if (itemIndex !~ /^[0-9]+$/) return
+	if (itemIndex + 1 > matchCount) matchCount = itemIndex + 1
 
-	if (index(rest, idx ".") != 1) return
-	afterIdx = substr(rest, length(idx) + 2)
+	if (index(restText, itemIndex ".") != 1) return
+	afterIdx = substr(restText, length(itemIndex) + 2)
 
-	if (afterIdx == "ts") { tsOf[idx] = val; return; }
-	if (afterIdx == "text") { textOf[idx] = val; return; }
-	if (afterIdx == "permalink") { linkOf[idx] = val; return; }
+	if (afterIdx == "ts") { tsOf[itemIndex] = leafValue; return; }
+	if (afterIdx == "text") { textOf[itemIndex] = leafValue; return; }
+	if (afterIdx == "permalink") { linkOf[itemIndex] = leafValue; return; }
 	## `user` is a real user id; `username` is the display name search returns
 	## beside it. A bot-posted match may carry only the latter, so it is the
 	## fallback -- and only ever a fallback, never an overwrite of a real id.
-	if (afterIdx == "user") { userOf[idx] = val; return; }
-	if (afterIdx == "username" && !(idx in userOf)) { userOf[idx] = val; return; }
+	if (afterIdx == "user") { userOf[itemIndex] = leafValue; return; }
+	if (afterIdx == "username" && !(itemIndex in userOf)) { userOf[itemIndex] = leafValue; return; }
 }
 
-function parseValue(path,   c, startp, val, raw) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") {
-		startp = p
-		val = parseString()
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, val)
-	} else if (c == "{") {
-		parseObject(path)
-	} else if (c == "[") {
-		parseArray(path)
-	} else if (c == "t") {
-		p += 4
-		emitLeaf(path, "true", "true")
-	} else if (c == "f") {
-		p += 5
-		emitLeaf(path, "false", "false")
-	} else if (c == "n") {
-		p += 4
-		emitLeaf(path, "null", "")
+function parseValue(nodePath,   curChar, startPos, leafValue, rawText) {
+	skipWhitespace()
+	curChar = substr(scanText, scanPos, 1)
+	if (curChar == "\"") {
+		startPos = scanPos
+		leafValue = parseString()
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, leafValue)
+	} else if (curChar == "{") {
+		parseObject(nodePath)
+	} else if (curChar == "[") {
+		parseArray(nodePath)
+	} else if (curChar == "t") {
+		scanPos += 4
+		emitLeaf(nodePath, "true", "true")
+	} else if (curChar == "f") {
+		scanPos += 5
+		emitLeaf(nodePath, "false", "false")
+	} else if (curChar == "n") {
+		scanPos += 4
+		emitLeaf(nodePath, "null", "")
 	} else {
-		startp = p
-		while (p <= n) {
-			c = substr(s, p, 1)
-			if (c == "-" || c == "+" || c == "." || c == "e" || c == "E" || (c >= "0" && c <= "9")) p++
+		startPos = scanPos
+		while (scanPos <= scanLen) {
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "-" || curChar == "+" || curChar == "." || curChar == "e" || curChar == "E" || (curChar >= "0" && curChar <= "9")) scanPos++
 			else break
 		}
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, raw)
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, rawText)
 	}
 }
 
-function parseObject(path,   key, keypath, c) {
-	p++ # skip {
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return; }
+function parseObject(nodePath,   keyName, keyPath, curChar) {
+	scanPos++ # skip {
+	skipWhitespace()
+	if (substr(scanText, scanPos, 1) == "}") { scanPos++; return; }
 	while (1) {
-		skipws()
-		key = parseString()
-		skipws()
-		p++ # skip :
-		keypath = (path == "") ? key : path "." key
-		parseValue(keypath)
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "}") { p++; break; }
+		skipWhitespace()
+		keyName = parseString()
+		skipWhitespace()
+		scanPos++ # skip :
+		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
+		parseValue(keyPath)
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "}") { scanPos++; break; }
 		else break
 	}
 }
 
-function parseArray(path,   idx, c) {
-	p++ # skip [
-	skipws()
-	idx = 0
-	if (substr(s, p, 1) == "]") { p++; return; }
+function parseArray(nodePath,   itemIndex, curChar) {
+	scanPos++ # skip [
+	skipWhitespace()
+	itemIndex = 0
+	if (substr(scanText, scanPos, 1) == "]") { scanPos++; return; }
 	while (1) {
-		parseValue(path "." idx)
-		idx++
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "]") { p++; break; }
+		parseValue(nodePath "." itemIndex)
+		itemIndex++
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "]") { scanPos++; break; }
 		else break
 	}
 }
@@ -351,7 +351,7 @@ function parseArray(path,   idx, c) {
 ## The WHOLE input is accumulated and parsed once, never line by line: a
 ## pretty-printed body must parse exactly like the single-line one Slack sends
 ## today, and picking a line is the same class of accident as picking a match.
-{ doc = doc $0 "\n"; docSeen = 1 ; }
+{ docText = docText $0 "\n"; docSeen = 1 ; }
 
 END {
 	if (cutoff == "") {
@@ -368,9 +368,9 @@ END {
 		exit 1
 	}
 
-	s = doc
-	n = length(s)
-	p = 1
+	scanText = docText
+	scanLen = length(scanText)
+	scanPos = 1
 	parseValue("")
 
 	if (apiOkSeen && apiOk == "false") {
@@ -388,15 +388,15 @@ END {
 	inRange = 0
 	threadReplies = 0
 	oldestTs = ""
-	for (i = 0; i < matchCount; i++) {
-		if (!(i in tsOf)) continue
-		if (oldestTs == "" || tsOf[i] + 0 < oldestTs + 0) oldestTs = tsOf[i]
-		if (tsOf[i] + 0 < cutoff + 0) continue
-		keep[inRange] = i
+	for (loopIndex = 0; loopIndex < matchCount; loopIndex++) {
+		if (!(loopIndex in tsOf)) continue
+		if (oldestTs == "" || tsOf[loopIndex] + 0 < oldestTs + 0) oldestTs = tsOf[loopIndex]
+		if (tsOf[loopIndex] + 0 < cutoff + 0) continue
+		keepIndex[inRange] = loopIndex
 		inRange++
-		parentTs = (i in linkOf) ? permalinkThreadTs(linkOf[i]) : ""
-		parentOf[i] = parentTs
-		if (parentTs != "" && parentTs != tsOf[i]) threadReplies++
+		parentTs = (loopIndex in linkOf) ? permalinkThreadTs(linkOf[loopIndex]) : ""
+		parentOf[loopIndex] = parentTs
+		if (parentTs != "" && parentTs != tsOf[loopIndex]) threadReplies++
 	}
 
 	if (mode == "meta") {
@@ -414,21 +414,21 @@ END {
 	## Slack returns search matches newest-first under sort_dir=desc; print
 	## oldest-first, the same chronological direction
 	## AgentsSlackMessagesFormat.awk prints in, so the two ops read alike.
-	for (k = inRange - 1; k >= 0; k--) {
-		i = keep[k]
-		text = (i in textOf) ? dateFallbacks(textOf[i]) : ""
-		gsub(/\n/, " ", text)
-		gsub(/\r/, " ", text)
+	for (keepAt = inRange - 1; keepAt >= 0; keepAt--) {
+		loopIndex = keepIndex[keepAt]
+		matchText = (loopIndex in textOf) ? dateFallbacks(textOf[loopIndex]) : ""
+		gsub(/\n/, " ", matchText)
+		gsub(/\r/, " ", matchText)
 		## The mark goes ahead of the text, and text that starts with one goes one
 		## space in: what stands in the mark's place is this reader's word only.
-		annotations = ""
+		annotationText = ""
 		## -v channelMark=1: the conversation of the match ahead of the rest, `[in <id>]`, for a search over every conversation.
-		if (channelMark == "1" && (i in linkOf) && permalinkChannel(linkOf[i]) != "") annotations = sprintf(" [in %s]", permalinkChannel(linkOf[i]))
-		if (parentOf[i] != "" && parentOf[i] != tsOf[i]) {
-			annotations = annotations sprintf(" [thread-reply of %s]", parentOf[i])
+		if (channelMark == "1" && (loopIndex in linkOf) && permalinkChannel(linkOf[loopIndex]) != "") annotationText = sprintf(" [in %s]", permalinkChannel(linkOf[loopIndex]))
+		if (parentOf[loopIndex] != "" && parentOf[loopIndex] != tsOf[loopIndex]) {
+			annotationText = annotationText sprintf(" [thread-reply of %s]", parentOf[loopIndex])
 		}
-		if (index(text, "[thread-reply of ") == 1) text = " " text
-		print sprintf("%s | %s |%s %s", tsOf[i], (i in userOf ? userOf[i] : "?"), annotations, text)
+		if (index(matchText, "[thread-reply of ") == 1) matchText = " " matchText
+		print sprintf("%s | %s |%s %s", tsOf[loopIndex], (loopIndex in userOf ? userOf[loopIndex] : "?"), annotationText, matchText)
 	}
 	exit (inRange > 0 ? 0 : 3)
 }

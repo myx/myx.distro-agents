@@ -171,9 +171,9 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 		operations)
 			## One line a finding, `<verb><TAB><why>`; rc 1 where one is a reject. Reported, never enforced: this row predicts another system's refusal, so no site stops a start on it, and it is not overridable.
 			[ -n "$reqValue" ] || { printf 'validate\t%s\n' "operations is left out, which means any" ; return 0 ; }
-			local opsPrefix opsExecutors opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
-			opsExecutors="$( AgentsToolsRoutineRequirementsKey "$reqFile" executors )"
-			opsExecutors="${opsExecutors//,/ }"
+			local opsPrefix opsExecutorList opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
+			type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+			AgentsToolsRoutineExecutorsMembersInto opsExecutorList "$( AgentsToolsRoutineRequirementsKey "$reqFile" executors )"
 			opsTooling="$( LC_ALL=C awk -v sectionName="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 			## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a trailing `*` taken off).
 			opsKnown="$(
@@ -209,7 +209,7 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 				## The declared executors can hold it; an unannotated mismatch is the only fault, as an annotation in the routine's own tooling list that narrows who runs a call of that prefix is the routine saying so itself.
 				opsAnnotated="$( printf '%s\n' "$opsTooling" | awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, "- `" wantPrefix ) == 1 && $0 ~ / only$/ { annotatedFound = 1 ; } END { if ( annotatedFound ) print "yes" ; }' )"
 				[ -z "$opsAnnotated" ] || continue
-				for opsExecutor in $opsExecutors ; do
+				for opsExecutor in $opsExecutorList ; do
 					opsHolds="yes"
 					case "${opsPrefix%\*}" in
 						--client-*) case "$opsExecutor" in client-*) ;; *) opsHolds="no" ;; esac ;;

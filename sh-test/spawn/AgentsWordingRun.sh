@@ -37,7 +37,7 @@ runDone=0
 trap '[ "$runDone" = 1 ] || rm -rf -- "$runOut" ; :' EXIT
 runScen="$( bash "$runHere/AgentsWordingLoad.sh" "$runScen" "$runOut" )" || runRefuse "the scenario could not be loaded"
 [ -f "$runScen/turns.txt" ] && [ -d "$runScen/world" ] || runRefuse "not a scenario folder: $runScen"
-LC_ALL=C awk '!/[^ \t\r]/ { empty = 1 } END { exit ( empty || !NR ) }' "$runScen/turns.txt" || runRefuse "turns.txt is empty or holds an empty line: $runScen/turns.txt"
+LC_ALL=C awk '!/[^ \t\r]/ { emptyFlag = 1 ; } END { exit ( emptyFlag || !NR ) ; }' "$runScen/turns.txt" || runRefuse "turns.txt is empty or holds an empty line: $runScen/turns.txt"
 
 mkdir -p "$runOut/world" "$runOut/snap" "$runOut/replies" || runRefuse "cannot make the run folder: $runOut"
 cp "$runScen"/world/*.md "$runOut/world/" || runRefuse "the scenario has no files"
@@ -60,7 +60,7 @@ runModel(){ ## reply file
 		DistroAgentsDispatcher.fn.sh --spawn-plain-agent --cli-preset "$runPreset" --tools none --from-file "$runOut/history.md" > "$1.raw" 2>> "$runOut/run.err" < /dev/null || return 1
 	fi
 	## the console prints its own line ahead of the model's text
-	awk 'said || $0 !~ /^DISTRO_CONSOLE_EXEC=/ { said = 1 ; print }' "$1.raw" > "$1" || return 1
+	awk 'saidFlag || $0 !~ /^DISTRO_CONSOLE_EXEC=/ { saidFlag = 1 ; print ; }' "$1.raw" > "$1" || return 1
 	grep -q '[^[:space:]]' "$1"
 }
 
@@ -91,7 +91,7 @@ while IFS= read -r runText <&3 || [ -n "$runText" ] ; do
 			exit 0
 		fi
 		runResult="$( LC_ALL=C awk -v worldDir="$runOut/world" -v ownFile="$runReply.own" -v askFile="$runOut/asks.tsv" -v logFile="$runOut/actions.txt" \
-			-v markFile="$runOut/marks.tsv" -v refusedFile="$runScen/refused.txt" -v projectFile="$runScen/project.tsv" -v msg="$runMsg" -v round="$runRound" \
+			-v markFile="$runOut/marks.tsv" -v refusedFile="$runScen/refused.txt" -v projectFile="$runScen/project.tsv" -v msgNumber="$runMsg" -v roundNumber="$runRound" \
 			-f "$runHere/AgentsWordingMatch.awk" -f "$runHere/AgentsWordingCut.awk" -f "$runHere/AgentsWordingAct.awk" "$runReply" )" || {
 			printf 'errored\t%s\t%s\n' "$runMsg" "$runRound" >> "$runOut/marks.tsv"
 			runEnd errored

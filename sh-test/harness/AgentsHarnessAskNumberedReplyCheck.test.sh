@@ -53,7 +53,7 @@ rigRead(){ ## question (1|2), the other question (open|<epoch second>|alone|unnu
 		printf '%s\n' '1700000001.000001 | URIGOTHER | the thread' '1700000001.000101 | URIGSELF1 | question one'
 		[ "$readCount" = 1 ] || printf '%s\n' '1700000001.000201 | URIGSELF1 | question two'
 		printf '%s\n' "$@"
-	} | LC_ALL=C awk -v rootTs="$readRoot" -v askingUsers=URIGSELF1 -v fromUsers=URIGOWNER -v tag="$readTag" -v threadCount="$readCount" -v others="$readOther" \
+	} | LC_ALL=C awk -v rootTs="$readRoot" -v askingUsers=URIGSELF1 -v fromUsers=URIGOWNER -v questionTag="$readTag" -v threadCount="$readCount" -v otherAsks="$readOther" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>&1 | LC_ALL=C tr '\n' '#'
 }
 rigReply='1700000009.000400 | URIGOWNER |'

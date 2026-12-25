@@ -49,7 +49,7 @@ rigCount(){ ## file, fixed text -- how many lines of it hold it
 	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigFences(){ ## file -- how many front matter fences it holds
-	awk '$0 == "---" { fences++ ; } END { print fences + 0 ; }' "$1" 2> /dev/null
+	awk '$0 == "---" { fenceCount++ ; } END { print fenceCount + 0 ; }' "$1" 2> /dev/null
 }
 rigOp(){ ## args... -- stdout and stderr in out, rc in rigRc
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" \
@@ -139,7 +139,7 @@ rigAssert "the inquiry of the whole list is filed and the call succeeds" "$rigRc
 printf '## Correction\n\nThe reply block carries no front matter and no title.\n' > "$rigTmp/many-reply.md"
 rigOp --upsert-inbox-inquiry magic-coordinator "$rigManyItem" --reply --from-file "$rigTmp/many-reply.md"
 rigAssert "a reply file carrying only the block is taken, and the call succeeds" "$rigRc" 0
-rigAssert "EVERY SECTION OF THE LIST SURVIVES: the headings before the block are the filed list, in order" "$( awk '/^## Added / { exit } /^## / { print }' "$rigManyTarget" )" "$rigManyWant"
+rigAssert "EVERY SECTION OF THE LIST SURVIVES: the headings before the block are the filed list, in order" "$( awk '/^## Added / { exit ; } /^## / { print ; }' "$rigManyTarget" )" "$rigManyWant"
 rigAssert "EXACTLY ONE dated block is added" "$( rigCount "$rigManyTarget" '## Added ' )" 1
 rigAssert "the reply's text is in it and the earliest text is untouched" "$( rigHolds "$rigManyTarget" 'The reply block carries no front matter and no title.' ):$( rigHolds "$rigManyTarget" 'Text of What is asked.' )" "yes:yes"
 rigAssert "the block is no second front matter block, and the title stands once" "$( rigFences "$rigManyTarget" ):$( rigCount "$rigManyTarget" '# Inquiry: many section survival subject' )" "2:1"

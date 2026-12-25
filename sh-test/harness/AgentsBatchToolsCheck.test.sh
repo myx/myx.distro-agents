@@ -122,7 +122,7 @@ rigMcp p5 "{\"mode\":\"parallel-all-through\",\"calls\":[{\"tool\":\"execute\",\
 rigAssert "the first call's entry and result come first"      "$( [ "$( rigLineOf p5 rig-first-call )" -gt 0 ] && [ "$( rigLineOf p5 rig-first-call )" -lt "$( rigLineOf p5 rig-second-call )" ] && printf in-order || printf out-of-order )" in-order
 
 echo "-- 8. an entry over 8 KB is a file reference --"
-rigMcp p6 "{\"mode\":\"sequence-all-through\",\"calls\":[{\"tool\":\"execute\",\"arguments\":{\"command\":\"awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 400 ; lineNo++ ) printf \\\"rig batch line %04d, padded to a length of fifty\\\\n\\\", lineNo }'\"}}]}"
+rigMcp p6 "{\"mode\":\"sequence-all-through\",\"calls\":[{\"tool\":\"execute\",\"arguments\":{\"command\":\"awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 400 ; lineNo++ ) printf \\\"rig batch line %04d, padded to a length of fifty\\\\n\\\", lineNo ; }'\"}}]}"
 rigAssert "the entry holds none of its lines past a preview"  "$( grep -c -F 'rig batch line 0399' "$rigTmp/p6.out" || : )" 0
 rigAssert "and names a file holding them"                     "$( for rigPath in $( LC_ALL=C grep -o -E '/[^ "]+' "$rigTmp/p6.out" ) ; do [ -f "$rigPath" ] && grep -q -F 'rig batch line 0399' "$rigPath" && { printf named ; break ; } ; done )" named
 

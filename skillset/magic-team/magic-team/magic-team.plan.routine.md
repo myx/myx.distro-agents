@@ -144,6 +144,7 @@ All statements apply at the same time, always. These rules override a participan
 - A planning document holds its tasks itself. It refers to vault documents, never to a task of one moment.
 - Every exchange that decides something is kept as a `transcript-*` with `--append-transcript --transcript-name`. Waiting follows **wait-never-quit**.
 - Goal-directedness: plan the stated task. Other work found on the way is recorded quickly, not planned now.
+- A planning document's frontmatter `status` is `preparing` while the plan is drafted, `running` when it goes up for approval, `done` when every piece is done, and `closed` when it is retired; write each change with `--upsert-vault-planning <planning-item> --edit-patch-from-stdin`.
 
 # Routine-specific tooling
 
@@ -159,6 +160,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Tooling operations
 
+- `--upsert-vault-planning <planning-item> --edit-patch-from-stdin` (`DistroAgentsItems`) — writes the planning document's frontmatter `status` at each change of stage.
 - `--append-transcript --speaker <speaker-name> --timestamp <ISO-UTC-date-time> (--message <text>|--from-stdin|--from-file <path>) --transcript-name <transcript-file-name> [--create]` — the named `transcript-*` this routine keeps. `SessionTranscriptAppend` takes a note line.
 - `--upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--include-processed] [--from-file <path>]` (`DistroAgentsItems`)

@@ -7,7 +7,7 @@
 ## call; a users.info that answers ok:false leaves a complete row of "-" and is not asked again; the human-owner row is
 ## completed under the persona member's token; a client-* member's row is its account in the other organisation, read
 ## and completed on the client side only (MDAT_COMMS_SIDE=client), and on our own side it has no id and makes no call;
-## the old reader, `awk -F= '$1 == who { c = $2 }'`, gives the id on
+## the old reader, `awk -F= '$1 == memberName { idValue = $2 ; }'`, gives the id on
 ## every row shape and the file stays mode 600; the find-by-name function reads the cache and nothing else. A fake `curl`
 ## first on PATH answers auth.test and a stubbed users.info. Offline by construction; no real Slack call.
 ## The id reader (AgentsToolsSlackIdentitiesSlackIdentityId) answers the human-owner from SLACK_CHANNEL_HUMAN_OWNER where the cache gives no id, and only then reads the
@@ -86,7 +86,7 @@ rigMode(){ ## path
 	LC_ALL=C ls -l "$1" | LC_ALL=C awk '{ print substr($1, 1, 10) ; }'
 }
 rigOldReader(){ ## member -- the id-only reader of the cache
-	awk -F= -v who="$1" '$1 == who { c = $2 ; } END { print c ; }' "$rigCache"
+	awk -F= -v memberName="$1" '$1 == memberName { idValue = $2 ; } END { print idValue ; }' "$rigCache"
 }
 
 rigWorld

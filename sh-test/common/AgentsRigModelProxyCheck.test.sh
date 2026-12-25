@@ -101,23 +101,23 @@ done
 rigToken="$rigTmp/client-boss/ws/.local/agents/rig-client/proxy.token"
 rigPortOk(){ case "$rigPort" in ''|*[!0-9]*) echo none ;; *) echo port ;; esac ; }
 rigAssert "the listener says the port it holds, and a token file that stands" "$( rigPortOk ) $( [ -s "$rigToken" ] && echo token )" "port token"
-rigAssert "the token file is for its owner alone" "$( ls -l "$rigToken" 2> /dev/null | awk '{ print substr( $1, 1, 10 ) }' )" "-rw-------"
+rigAssert "the token file is for its owner alone" "$( ls -l "$rigToken" 2> /dev/null | awk '{ print substr( $1, 1, 10 ) ; }' )" "-rw-------"
 rigKey="$( cat "$rigToken" 2> /dev/null )"
 rigBase="http://127.0.0.1:$rigPort"
 
 echo "-- 2. a request with the token --"
 "$rigCurl" -sS -N -D "$rigTmp/h2" -H "x-api-key: $rigKey" -H 'content-type: application/json' -H 'anthropic-version: 2023-06-01' -X POST --data-binary '{"model":"m","stream":true}' "$rigBase/anthropic/v1/messages" > "$rigTmp/b2" 2> "$rigTmp/e2"
-rigAssert "the status, the content type and the body are the provider’s, byte for byte" "$( head -1 "$rigTmp/h2" | awk '{ print $2 }' ) $( tr -d '\r' < "$rigTmp/h2" | grep -c -i -x 'content-type: text/event-stream' ) $( cmp -s "$rigTmp/b2" "$rigTmp/canned" && echo same || echo different )" "200 1 same"
-rigAssert "the provider saw the rig’s credential and none of the listener’s token" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" ) $( grep -c "$rigKey" "$rigTmp/curl.argv" "$rigTmp/curl.config" | awk -F: '{ n += $2 } END { print n }' )" "1 0"
+rigAssert "the status, the content type and the body are the provider’s, byte for byte" "$( head -1 "$rigTmp/h2" | awk '{ print $2 ; }' ) $( tr -d '\r' < "$rigTmp/h2" | grep -c -i -x 'content-type: text/event-stream' ) $( cmp -s "$rigTmp/b2" "$rigTmp/canned" && echo same || echo different )" "200 1 same"
+rigAssert "the provider saw the rig’s credential and none of the listener’s token" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" ) $( grep -c "$rigKey" "$rigTmp/curl.argv" "$rigTmp/curl.config" | awk -F: '{ hitCount += $2 ; } END { print hitCount ; }' )" "1 0"
 
 echo "-- 2b. a body of 5 MB --"
-awk 'BEGIN { printf "{\"model\":\"m\",\"pad\":\"" ; for ( n = 0 ; n < 500000 ; n++ ) printf "abcdefghij" ; printf "\"}" ; }' > "$rigTmp/b5"
+awk 'BEGIN { printf "{\"model\":\"m\",\"pad\":\"" ; for ( padAt = 0 ; padAt < 500000 ; padAt++ ) printf "abcdefghij" ; printf "\"}" ; }' > "$rigTmp/b5"
 rigBigStart=$SECONDS
 "$rigCurl" -sS -o /dev/null -H "x-api-key: $rigKey" -X POST --data-binary "@$rigTmp/b5" "$rigBase/anthropic/v1/messages"
 rigAssert "a body of 5 MB reaches the provider byte for byte, in under 6 seconds" "$( cmp -s "$rigTmp/b5" "$rigTmp/curl.body" && echo same ) $(( SECONDS - rigBigStart < 6 ))" "same 1"
 
 echo "-- 2c. an answer of 7 MB --"
-awk 'BEGIN { for ( n = 0 ; n < 62500 ; n++ ) printf "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"abcdefghijklmnopqrstuvwxyz\"}}\n\n" ; }' > "$rigTmp/curl.big"
+awk 'BEGIN { for ( eventAt = 0 ; eventAt < 62500 ; eventAt++ ) printf "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"abcdefghijklmnopqrstuvwxyz\"}}\n\n" ; }' > "$rigTmp/curl.big"
 rigBigStart=$SECONDS
 "$rigCurl" -sS -N -o "$rigTmp/b2c" -H "x-api-key: $rigKey" -X POST --data-binary '{"model":"m","stream":true}' "$rigBase/anthropic/v1/messages"
 rigBigSeconds=$(( SECONDS - rigBigStart ))
@@ -146,7 +146,7 @@ rigAssert "a stream cut short is not given as whole: the harness sees an error, 
 echo "-- 5. the end --"
 kill "$rigListenPid" 2> /dev/null ; wait "$rigListenPid" 2> /dev/null ; rigListenPid=""
 rigAs client-boss rig-client bash "$rigTools" --rig-link stop
-rigAssert "nothing is left that was started under the workspace of the client" "$( ps -ax -o command= | grep -F "$rigTmp/client-boss" | grep -v -F grep | awk 'END { print NR }' )" "0"
+rigAssert "nothing is left that was started under the workspace of the client" "$( ps -ax -o command= | grep -F "$rigTmp/client-boss" | grep -v -F grep | awk 'END { print NR ; }' )" "0"
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"
 [ "$rigFails" -eq 0 ]

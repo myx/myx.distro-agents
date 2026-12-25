@@ -16,5 +16,5 @@ inBlock { bodyLine[++lineCount] = $0 ; }
 
 END {
 	while ( lineCount > 0 && bodyLine[lineCount] ~ /^[ \t\r]*$/ ) { lineCount-- ; }
-	for ( at = 1 ; at <= lineCount ; at++ ) { print bodyLine[at] ; }
+	for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print bodyLine[lineAt] ; }
 }

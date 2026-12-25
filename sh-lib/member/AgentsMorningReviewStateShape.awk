@@ -4,15 +4,15 @@
 # board item path, <...>/board/<state>/<item>.md. Only the frontmatter is read,
 # never a body: each file is read with getline up to its closing `---`.
 #
-#   -v cap=<n>         samples printed per rule (default 3)
-#   -v width=<n>       a header value is cut to this many characters (default 100)
+#   -v sampleCap=<n>   samples printed per rule (default 3)
+#   -v valueWidth=<n>  a header value is cut to this many characters (default 100)
 #   ENVIRON mrShapeEndedFile=<p>  optional: one session-id per line, sessions the
 #                      spawned-sessions registry knows and holds none live
 #   ENVIRON mrShapeRunsFile=<p>  optional: one spawn id per line, the runs with a
 #                      spawn record here, whose item is reviewed by where its run
 #                      reports to (a path, so through ENVIRON, never -v)
 #
-# Rules, one line each `<rule>: <n>`, then `(capped, <cap> shown)` when n > cap:
+# Rules, one line each `<rule>: <n>`, then `(capped, <sampleCap> shown)` when n > sampleCap:
 #   blocked-no-blocker         blocked, no `condition` and no `blocked-by`
 #   parked-no-recheck-date     parked, no `recheck-date`
 #   running-session-ended      running, `session-id` names an ended session
@@ -21,61 +21,61 @@
 #   processed-no-processed-at  processed, no `processed-at`
 # A file with no frontmatter carries none of these headers and counts as such.
 BEGIN {
-	if (cap == "") cap = 3
-	if (width == "") width = 100
-	nRules = split("blocked-no-blocker parked-no-recheck-date running-session-ended review-no-review-by processed-no-processed-at", rules, " ")
-	nKeys = split("type status condition blocked-by recheck-date review-by session-id processed-at", keys, " ")
+	if (sampleCap == "") sampleCap = 3
+	if (valueWidth == "") valueWidth = 100
+	ruleTotal = split("blocked-no-blocker parked-no-recheck-date running-session-ended review-no-review-by processed-no-processed-at", ruleList, " ")
+	keyTotal = split("type status condition blocked-by recheck-date review-by session-id processed-at", keyList, " ")
 	endedFile = ENVIRON["mrShapeEndedFile"]
 	if (endedFile != "") {
-		while ((getline line < endedFile) > 0) { if (line != "") ended[line] = 1 ; }
+		while ((getline lineText < endedFile) > 0) { if (lineText != "") endedSet[lineText] = 1 ; }
 		close(endedFile)
 	}
 	runsFile = ENVIRON["mrShapeRunsFile"]
 	if (runsFile != "") {
-		while ((getline line < runsFile) > 0) { if (line != "") runs[line] = 1 ; }
+		while ((getline lineText < runsFile) > 0) { if (lineText != "") runSet[lineText] = 1 ; }
 		close(runsFile)
 	}
-	for (a = 1; a < ARGC; a++) {
-		path = ARGV[a]
-		n = split(path, parts, "/")
-		if (n < 2) continue
-		item = parts[n] ; state = parts[n - 1]
-		split("", h) ; hasFm = 0 ; inFm = 0 ; lineNo = 0
-		while ((getline line < path) > 0) {
+	for (argIndex = 1; argIndex < ARGC; argIndex++) {
+		itemPath = ARGV[argIndex]
+		partCount = split(itemPath, pathParts, "/")
+		if (partCount < 2) continue
+		itemName = pathParts[partCount] ; itemState = pathParts[partCount - 1]
+		split("", headerMap) ; hasFm = 0 ; inFm = 0 ; lineNo = 0
+		while ((getline lineText < itemPath) > 0) {
 			lineNo++
-			sub(/\r$/, "", line)
-			if (lineNo == 1) { if (line == "---") { inFm = 1 ; hasFm = 1 ; continue ; } else break ; }
-			if (line == "---") break
-			k = line ; sub(/:.*/, "", k)
-			if (k == line || k ~ /[ \t]/) continue
-			v = line ; sub(/^[^:]*:[ \t]*/, "", v)
-			if (!(k in h)) h[k] = v
+			sub(/\r$/, "", lineText)
+			if (lineNo == 1) { if (lineText == "---") { inFm = 1 ; hasFm = 1 ; continue ; } else break ; }
+			if (lineText == "---") break
+			headerKey = lineText ; sub(/:.*/, "", headerKey)
+			if (headerKey == lineText || headerKey ~ /[ \t]/) continue
+			headerValue = lineText ; sub(/^[^:]*:[ \t]*/, "", headerValue)
+			if (!(headerKey in headerMap)) headerMap[headerKey] = headerValue
 		}
-		close(path)
-		rule = ""
-		if (state == "blocked" && !("condition" in h) && !("blocked-by" in h)) rule = "blocked-no-blocker"
-		else if (state == "parked" && !("recheck-date" in h)) rule = "parked-no-recheck-date"
-		else if (state == "running" && ("session-id" in h) && (h["session-id"] in ended)) rule = "running-session-ended"
-		else if (state == "review" && !("review-by" in h) && !(("spawn-id" in h) && (h["spawn-id"] in runs))) rule = "review-no-review-by"
-		else if (state == "processed" && !("processed-at" in h)) rule = "processed-no-processed-at"
-		if (rule == "") continue
-		count[rule]++
-		if (count[rule] > cap) continue
-		text = "  " state "/" item "\n"
-		if (!hasFm) text = text "    (no frontmatter)\n"
-		for (i = 1; i <= nKeys; i++) {
-			if (!(keys[i] in h)) continue
-			v = h[keys[i]]
-			if (length(v) > width) { v = substr(v, 1, width) ; sub(/[\300-\377][\200-\277]*$/, "", v) ; v = v "..." ; }
-			text = text "    " keys[i] ": " v "\n"
+		close(itemPath)
+		ruleName = ""
+		if (itemState == "blocked" && !("condition" in headerMap) && !("blocked-by" in headerMap)) ruleName = "blocked-no-blocker"
+		else if (itemState == "parked" && !("recheck-date" in headerMap)) ruleName = "parked-no-recheck-date"
+		else if (itemState == "running" && ("session-id" in headerMap) && (headerMap["session-id"] in endedSet)) ruleName = "running-session-ended"
+		else if (itemState == "review" && !("review-by" in headerMap) && !(("spawn-id" in headerMap) && (headerMap["spawn-id"] in runSet))) ruleName = "review-no-review-by"
+		else if (itemState == "processed" && !("processed-at" in headerMap)) ruleName = "processed-no-processed-at"
+		if (ruleName == "") continue
+		ruleCount[ruleName]++
+		if (ruleCount[ruleName] > sampleCap) continue
+		sampleText = "  " itemState "/" itemName "\n"
+		if (!hasFm) sampleText = sampleText "    (no frontmatter)\n"
+		for (keyIndex = 1; keyIndex <= keyTotal; keyIndex++) {
+			if (!(keyList[keyIndex] in headerMap)) continue
+			headerValue = headerMap[keyList[keyIndex]]
+			if (length(headerValue) > valueWidth) { headerValue = substr(headerValue, 1, valueWidth) ; sub(/[\300-\377][\200-\277]*$/, "", headerValue) ; headerValue = headerValue "..." ; }
+			sampleText = sampleText "    " keyList[keyIndex] ": " headerValue "\n"
 		}
-		sample[rule] = sample[rule] text
+		sampleMap[ruleName] = sampleMap[ruleName] sampleText
 	}
-	for (r = 1; r <= nRules; r++) {
-		rule = rules[r]
-		c = count[rule] + 0
-		printf "%s: %d%s\n", rule, c, (c > cap) ? " (capped, " cap " shown)" : ""
-		if (c > 0) printf "%s", sample[rule]
+	for (ruleIndex = 1; ruleIndex <= ruleTotal; ruleIndex++) {
+		ruleName = ruleList[ruleIndex]
+		ruleHits = ruleCount[ruleName] + 0
+		printf "%s: %d%s\n", ruleName, ruleHits, (ruleHits > sampleCap) ? " (capped, " sampleCap " shown)" : ""
+		if (ruleHits > 0) printf "%s", sampleMap[ruleName]
 	}
 	exit 0
 }

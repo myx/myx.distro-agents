@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Check that the refusal hint names the ask and forbids the other route, counted once each.
+## Check that the refusal hint names the ask and the way to the grant, counted once each.
 ## Offline: reads the grants declaration; writes nothing.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -26,8 +26,8 @@ rigCount(){ ## file, phrase -- the count of lines that carry it
 echo "-- 1. control: the declaration is read, and its refusal lead is found --"
 rigAssert "the declaration carries its refusal lead" "$( rigCount "$rigGrants" 'This is a refusal, not a verdict' )" 1
 
-echo "-- 2. the refusal hint tells a member never to reach the same thing by another route --"
-rigAssert "the declaration carries the no-other-route sentence" "$( rigCount "$rigGrants" 'Never reach the same thing by another tool or route' )" 1
+echo "-- 2. the refusal hint tells a member the way to the call is its grant --"
+rigAssert "the declaration carries the way-to-the-grant sentence" "$( rigCount "$rigGrants" 'The way to this call is its grant' )" 1
 
 echo "-- 3. control: the count is none where absent --"
 rigAssert "control: a phrase the declaration does not carry counts none" "$( rigCount "$rigGrants" 'no such phrase stands in this declaration' )" 0

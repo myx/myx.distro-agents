@@ -510,7 +510,7 @@ AgentsToolsPermissionAccessEntries(){ ## access-control value, allow|deny
 ## Prints `routine <name>` where the session's routine allows a participant the call; maintainer approval: MAGIC.md.
 AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 	local rhMember="$1" rhTool="$2" rhWant="$3" rhSession="$4" rhRoutine rhFile="" rhMember2 rhDir rhLine
-	local rhExecutors="" rhMaintainers="" rhAllows="" rhEntry rhWho rhRest rhEntryTool rhEntryTarget rhOne rhApproved rhParticipants=""
+	local rhMemberList="" rhExecutors="" rhMaintainers="" rhAllows="" rhEntry rhWho rhRest rhEntryTool rhEntryTarget rhOne rhApproved rhParticipants=""
 	[ -n "$rhMember" ] && [ -n "$rhTool" ] && [ -n "$rhSession" ] && [ -n "${MMDAPP:-}" ] || return 1
 	rhRoutine="$( AgentsToolsPermissionSessionRoutine "$rhSession" )"
 	[ -n "$rhRoutine" ] || return 1
@@ -532,7 +532,8 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$rhFile" 2>/dev/null )"
 	[ -n "$rhAllows" ] || return 1
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
-	rhExecutors=" ${rhExecutors//,/ } " ; rhExecutors="${rhExecutors//$'\t'/ }"
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	AgentsToolsRoutineExecutorsMembersInto rhMemberList "$rhExecutors" ; rhExecutors=" $rhMemberList "
 	rhMaintainers=" ${rhMaintainers//,/ } " ; rhMaintainers="${rhMaintainers//$'\t'/ }"
 	while [ -n "$rhAllows" ] ; do
 		rhEntry="${rhAllows%%,*}"
@@ -601,7 +602,7 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 ## Prints `routine-deny <name>` where the routine's deny rows cover the call; a deny wins over every allow.
 AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session id
 	local dnMember="$1" dnTool="$2" dnWant="$3" dnSession="$4" dnRoutine dnFile="" dnMember2 dnDir dnLine
-	local dnExecutors="" dnDenies="" dnEntry dnWho dnRest dnEntryTool dnEntryTarget dnParticipants=""
+	local dnMemberList="" dnExecutors="" dnDenies="" dnEntry dnWho dnRest dnEntryTool dnEntryTarget dnParticipants=""
 	[ -n "$dnMember" ] && [ -n "$dnTool" ] && [ -n "$dnSession" ] && [ -n "${MMDAPP:-}" ] || return 1
 	dnRoutine="$( AgentsToolsPermissionSessionRoutine "$dnSession" )"
 	[ -n "$dnRoutine" ] || return 1
@@ -621,7 +622,8 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$dnFile" 2>/dev/null )"
 	[ -n "$dnDenies" ] || return 1
 	type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
-	dnExecutors=" ${dnExecutors//,/ } " ; dnExecutors="${dnExecutors//$'\t'/ }"
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	AgentsToolsRoutineExecutorsMembersInto dnMemberList "$dnExecutors" ; dnExecutors=" $dnMemberList "
 	while [ -n "$dnDenies" ] ; do
 		dnEntry="${dnDenies%%,*}"
 		if [ "$dnEntry" != "$dnDenies" ] ; then dnDenies="${dnDenies#*,}" ; else dnDenies="" ; fi
@@ -721,7 +723,7 @@ AgentsToolsPermissionDenyRefusal(){ ## member, tool, natural target, session id,
 
 ## The access block of a spawn brief: what is refused, what the routine adds, and how to ask for more.
 AgentsToolsPermissionAccessBlock(){ ## member, routine file (optional)
-	local abMember="${1:-}" abFile="${2:-}" abLine abAccess="" abExecutors="" abRow abRest abWho abVerb abValue abOne abGlob abDenyTool="" abDenyRead="" abDenyWrite="" abAddTool="" abAddRead="" abAddWrite="" abFreeSeats="" abIsExec=""
+	local abMember="${1:-}" abFile="${2:-}" abLine abAccess="" abMemberList="" abExecutors="" abRow abRest abWho abVerb abValue abOne abGlob abDenyTool="" abDenyRead="" abDenyWrite="" abAddTool="" abAddRead="" abAddWrite="" abFreeSeats="" abIsExec=""
 	if [ -n "$abFile" ] && [ -f "$abFile" ] ; then
 		while IFS= read -r abLine ; do
 			case "$abLine" in
@@ -730,7 +732,9 @@ AgentsToolsPermissionAccessBlock(){ ## member, routine file (optional)
 			esac
 		done < <( awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront && $0 == "---" { exit ; } inFront { print ; }' "$abFile" )
 	fi
-	case ", ${abExecutors//,/ ,} ," in *" $abMember ,"*|*" magic-team ,"*|*" * ,"*) abIsExec=1 ;; esac
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	AgentsToolsRoutineExecutorsMembersInto abMemberList "$abExecutors"
+	case " $abMemberList " in *" $abMember "*|*" magic-team "*|*" * "*) abIsExec=1 ;; esac
 	abRest="$abAccess"
 	while [ -n "$abRest" ] ; do
 		abRow="${abRest%%,*}"

@@ -183,7 +183,7 @@ AgentsToolsSessionStoreSessionRunHeadersInto(){ ## run id, variable=key...
 	for headPair in "$@" ; do printf -v "${headPair%%=*}" '%s' "" ; headKeys="$headKeys ${headPair#*=}" ; done
 	AgentsToolsSessionStoreSessionRunRecordInto headRecord "$headRun" || return 1
 	[ $# -gt 0 ] || return 0
-	headValues="$( LC_ALL=C awk -v keys="$headKeys" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$headRecord" 2> /dev/null )"
+	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$headRecord" 2> /dev/null )"
 	{ for headPair in "$@" ; do IFS= read -r headOne || headOne="" ; printf -v "${headPair%%=*}" '%s' "$headOne" ; done ; } <<< "$headValues"
 	return 0
 }

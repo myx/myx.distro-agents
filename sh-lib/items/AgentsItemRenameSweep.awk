@@ -2,49 +2,49 @@
 ## No regex: names arrive via ENVIRON[], never -v (which escape-processes them), and match by index()/substr() with a boundary test on both sides.
 ## Inputs, all required: ENVIRON MDAT_RENAME_OLD, MDAT_RENAME_NEW (full filenames), MDAT_RENAME_OLD_STEM, MDAT_RENAME_NEW_STEM (without final extension).
 
-function isNameChar(c) {
+function isNameChar(charText) {
 	## Enumerated, never a bracket range, whose match depends on collation; `.` counts so a stem before `.<ext>` is no boundary.
-	return index("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.", c) > 0
+	return index("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.", charText) > 0
 }
 
-## `line` with every whole, boundary-checked occurrence of `from` replaced literally by `to`.
-function replaceWhole(line, from, to,   out, rest, base, p, absP, fromLen, prevOK, nextOK, after, nextChar) {
-	fromLen = length(from)
-	if ( fromLen == 0 ) { return line ; }
-	out = ""
-	rest = line
-	base = 0
-	while ( ( p = index(rest, from) ) > 0 ) {
-		absP = base + p
+## `sourceLine` with every whole, boundary-checked occurrence of `fromText` replaced literally by `toText`.
+function replaceWhole(sourceLine, fromText, toText,   outText, restText, baseOffset, matchAt, absPos, fromLen, prevOK, nextOK, afterText, nextChar) {
+	fromLen = length(fromText)
+	if ( fromLen == 0 ) { return sourceLine ; }
+	outText = ""
+	restText = sourceLine
+	baseOffset = 0
+	while ( ( matchAt = index(restText, fromText) ) > 0 ) {
+		absPos = baseOffset + matchAt
 
-		prevOK = ( absP == 1 )
-		if ( ! prevOK ) { prevOK = ! isNameChar(substr(line, absP - 1, 1)) ; }
+		prevOK = ( absPos == 1 )
+		if ( ! prevOK ) { prevOK = ! isNameChar(substr(sourceLine, absPos - 1, 1)) ; }
 
-		after = substr(rest, p + fromLen)
-		nextOK = ( length(after) == 0 )
+		afterText = substr(restText, matchAt + fromLen)
+		nextOK = ( length(afterText) == 0 )
 		if ( ! nextOK ) {
-			nextChar = substr(after, 1, 1)
+			nextChar = substr(afterText, 1, 1)
 			if ( ! isNameChar(nextChar) ) {
 				nextOK = 1
 			} else if ( nextChar == "." ) {
 				## A `.` blocks only when a name character follows (an extension), so sentence punctuation does not; a name before `..` is still skipped.
-				nextOK = ( length(after) < 2 || ! isNameChar(substr(after, 2, 1)) )
+				nextOK = ( length(afterText) < 2 || ! isNameChar(substr(afterText, 2, 1)) )
 			} else {
 				nextOK = 0
 			}
 		}
 
 		if ( prevOK && nextOK ) {
-			out = out substr(rest, 1, p - 1) to
+			outText = outText substr(restText, 1, matchAt - 1) toText
 		} else {
 			## Part of a longer name: emitted untouched.
-			out = out substr(rest, 1, p - 1) substr(rest, p, fromLen)
+			outText = outText substr(restText, 1, matchAt - 1) substr(restText, matchAt, fromLen)
 		}
 
-		base = base + p - 1 + fromLen
-		rest = substr(rest, p + fromLen)
+		baseOffset = baseOffset + matchAt - 1 + fromLen
+		restText = substr(restText, matchAt + fromLen)
 	}
-	return out rest
+	return outText restText
 }
 
 BEGIN {
@@ -61,7 +61,7 @@ BEGIN {
 
 {
 	## Full name first for readability only: the boundary test makes both orders give the same output.
-	line = replaceWhole($0, oldFull, newFull)
-	line = replaceWhole(line, oldStem, newStem)
-	print line
+	sourceLine = replaceWhole($0, oldFull, newFull)
+	sourceLine = replaceWhole(sourceLine, oldStem, newStem)
+	print sourceLine
 }

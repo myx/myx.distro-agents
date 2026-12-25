@@ -42,7 +42,7 @@ AgentsToolsSettings(){ ## workspace, scope, the setting reader's arguments
 }
 AgentsToolsSettingsKeyNames(){ ## workspace, scope, prefix (may be empty)
 	AgentsToolsSettingsScopeHas "$1" "$2" || return 0
-	AgentsToolsSettings "$1" "$2" --select-all | awk -v p="${3:-}" '{ k = $0 ; sub( /=.*/, "", k ) ; } index( k, p ) == 1 && !( k in seen ) { seen[k] = 1 ; print k ; }'
+	AgentsToolsSettings "$1" "$2" --select-all | awk -v prefixText="${3:-}" '{ keyName = $0 ; sub( /=.*/, "", keyName ) ; } index( keyName, prefixText ) == 1 && !( keyName in keySeen ) { keySeen[keyName] = 1 ; print keyName ; }'
 }
 ## Kept as the store's predicate for one key: every caller must ask it, never repeat the read and the emptiness test.
 AgentsToolsSettingsHoldsKeys(){ ## workspace, scope, prefix
@@ -50,10 +50,10 @@ AgentsToolsSettingsHoldsKeys(){ ## workspace, scope, prefix
 }
 AgentsToolsSettingsScopeValues(){ ## workspace, scope, prefix -- the settings whose key carries the prefix, values included, one `KEY=value` a line
 	AgentsToolsSettingsScopeHas "$1" "$2" || return 0
-	AgentsToolsSettings "$1" "$2" --select-all | awk -v p="${3:-}" 'index( $0, p ) == 1 { print }'
+	AgentsToolsSettings "$1" "$2" --select-all | awk -v prefixText="${3:-}" 'index( $0, prefixText ) == 1 { print ; }'
 }
 AgentsToolsSettingsKeyNamesJoined(){ ## workspace, scope, prefix, a key to leave out (may be empty)
-	AgentsToolsSettingsKeyNames "$1" "$2" "$3" | awk -v out="${4:-}" '$0 != out { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }'
+	AgentsToolsSettingsKeyNames "$1" "$2" "$3" | awk -v skipKey="${4:-}" '$0 != skipKey { printf "%s%s", ( keyCount++ ? ", " : "" ), $0 ; }'
 }
 AgentsToolsSettingsScopeCreate(){ ## workspace, scope -- an empty scope, as the setting reader makes one: the folder 770, the file 660
 	mkdir -p "${1%/}/.local/.agents" && chmod 770 "${1%/}/.local/.agents" && ( umask 007 ; : > "${1%/}/.local/.agents/$2.agent.env" ) && chmod 660 "${1%/}/.local/.agents/$2.agent.env"

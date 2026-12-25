@@ -25,35 +25,35 @@ for mergePair in "$@" ; do
 	[ -f "$mergeFrom/turns.txt" ] && [ -d "$mergeFrom/world" ] || mergeRefuse "not a scenario folder: $mergeFrom"
 
 	## every file name the scenario uses, longest first
-	mergeNames="$( { ( cd "$mergeFrom/world" && ls *.md ) ; awk -F'\t' '$4 != "-" && $4 != "" { print $4 }' "$mergeFrom/checks.tsv" "$mergeFrom/project.tsv" ; } | LC_ALL=C sort -u | awk '{ print length( $0 ) "\t" $0 }' | sort -rn | cut -f2 )"
+	mergeNames="$( { ( cd "$mergeFrom/world" && ls *.md ) ; awk -F'\t' '$4 != "-" && $4 != "" { print $4 ; }' "$mergeFrom/checks.tsv" "$mergeFrom/project.tsv" ; } | LC_ALL=C sort -u | awk '{ print length( $0 ) "\t" $0 ; }' | sort -rn | cut -f2 )"
 
 	for mergeFile in "$mergeFrom"/world/*.md ; do cp "$mergeFile" "$mergeOut/world/$mergeTopic-${mergeFile##*/}" || mergeRefuse "copy failed" ; done
 
 	## each message with the number it gets in the long scenario ahead of it, sorted into place after the last topic
-	mergeLines="$mergeLines$( LC_ALL=C awk -v names="$( printf '%s' "$mergeNames" | tr '\n' ' ' )" -v topic="$mergeTopic" -v k="$mergeK" -v of="$mergeN" '
-		function renamed( s, name,   out, i, before ) {
-			out = ""
-			while ( ( i = index( s, name ) ) > 0 ) {
-				before = i > 1 ? substr( s, i - 1, 1 ) : substr( out, length( out ), 1 )
-				out = out substr( s, 1, i - 1 ) ( before ~ /[A-Za-z0-9-]/ ? name : topic "-" name )
-				s = substr( s, i + length( name ) )
+	mergeLines="$mergeLines$( LC_ALL=C awk -v nameList="$( printf '%s' "$mergeNames" | tr '\n' ' ' )" -v topicName="$mergeTopic" -v topicIndex="$mergeK" -v topicTotal="$mergeN" '
+		function renamedText( sourceText, nameWord,   outText, nameAt, beforeChar ) {
+			outText = ""
+			while ( ( nameAt = index( sourceText, nameWord ) ) > 0 ) {
+				beforeChar = nameAt > 1 ? substr( sourceText, nameAt - 1, 1 ) : substr( outText, length( outText ), 1 )
+				outText = outText substr( sourceText, 1, nameAt - 1 ) ( beforeChar ~ /[A-Za-z0-9-]/ ? nameWord : topicName "-" nameWord )
+				sourceText = substr( sourceText, nameAt + length( nameWord ) )
 			}
-			return out s
+			return outText sourceText
 		}
-		BEGIN { n = split( names, name, " " ) }
-		{ for ( i = 1 ; i <= n ; i++ ) $0 = renamed( $0, name[i] ) ; printf "%d\t(about the %s files) %s\n", ( NR - 1 ) * of + k, topic, $0 }
+		BEGIN { countValue = split( nameList, nameWord, " " ) ; }
+		{ for ( nameAt = 1 ; nameAt <= countValue ; nameAt++ ) $0 = renamedText( $0, nameWord[nameAt] ) ; printf "%d\t(about the %s files) %s\n", ( NR - 1 ) * topicTotal + topicIndex, topicName, $0 ; }
 	' "$mergeFrom/turns.txt" )
 "
 
-	awk -F'\t' -v OFS='\t' -v t="$mergeTopic" -v k="$mergeK" -v n="$mergeN" 'NF {
-		$1 = t "-" $1 ; if ( $4 != "-" ) $4 = t "-" $4
-		if ( $3 == "unchanged_since" ) $5 = ( $5 - 1 ) * n + k
-		if ( $3 == "not_asked" || $3 == "max_asks" ) { if ( NF < 6 ) $6 = "" ; if ( NF < 7 ) $7 = "" ; $8 = k "/" n }
-		print }' "$mergeFrom/checks.tsv" >> "$mergeOut/checks.tsv"
-	awk -F'\t' -v OFS='\t' -v t="$mergeTopic" -v k="$mergeK" 'NF { $1 = t "-" $1 ; $4 = t "-" $4 ; if ( NF < 6 ) $6 = "" ; if ( NF < 7 ) $7 = "" ; $8 = k ; print }' "$mergeFrom/project.tsv" >> "$mergeOut/project.tsv"
-	awk -v t="$mergeTopic" 'NF { print t "-" $0 }' "$mergeFrom/refused.txt" >> "$mergeOut/refused.txt"
+	awk -F'\t' -v OFS='\t' -v topicLabel="$mergeTopic" -v topicIndex="$mergeK" -v countValue="$mergeN" 'NF {
+		$1 = topicLabel "-" $1 ; if ( $4 != "-" ) $4 = topicLabel "-" $4
+		if ( $3 == "unchanged_since" ) $5 = ( $5 - 1 ) * countValue + topicIndex
+		if ( $3 == "not_asked" || $3 == "max_asks" ) { if ( NF < 6 ) $6 = "" ; if ( NF < 7 ) $7 = "" ; $8 = topicIndex "/" countValue ; }
+		print ; }' "$mergeFrom/checks.tsv" >> "$mergeOut/checks.tsv"
+	awk -F'\t' -v OFS='\t' -v topicLabel="$mergeTopic" -v topicIndex="$mergeK" 'NF { $1 = topicLabel "-" $1 ; $4 = topicLabel "-" $4 ; if ( NF < 6 ) $6 = "" ; if ( NF < 7 ) $7 = "" ; $8 = topicIndex ; print ; }' "$mergeFrom/project.tsv" >> "$mergeOut/project.tsv"
+	awk -v topicLabel="$mergeTopic" 'NF { print topicLabel "-" $0 ; }' "$mergeFrom/refused.txt" >> "$mergeOut/refused.txt"
 
-	[ -f "$mergeFrom/start-passes.txt" ] && awk -v t="$mergeTopic" 'NF { print t "-" $0 }' "$mergeFrom/start-passes.txt" >> "$mergeOut/start-passes.txt"
+	[ -f "$mergeFrom/start-passes.txt" ] && awk -v topicLabel="$mergeTopic" 'NF { print topicLabel "-" $0 ; }' "$mergeFrom/start-passes.txt" >> "$mergeOut/start-passes.txt"
 	if [ -d "$mergeFrom/reference" ] ; then
 		for mergeFile in "$mergeFrom"/reference/world/*.md ; do cp "$mergeFile" "$mergeOut/reference/world/$mergeTopic-${mergeFile##*/}" || mergeRefuse "copy failed" ; done
 		for mergeSnap in "$mergeFrom"/reference/snap/*/ ; do
@@ -62,7 +62,7 @@ for mergePair in "$@" ; do
 			mkdir -p "$mergeOut/reference/snap/$mergeAt" || mergeRefuse "cannot keep a snapshot"
 			for mergeFile in "$mergeSnap"/*.md ; do cp "$mergeFile" "$mergeOut/reference/snap/$mergeAt/$mergeTopic-${mergeFile##*/}" || mergeRefuse "copy failed" ; done
 		done
-		[ -f "$mergeFrom/reference/asks.tsv" ] && awk -F'\t' -v OFS='\t' -v k="$mergeK" -v n="$mergeN" 'NF { $1 = ( $1 - 1 ) * n + k ; print }' "$mergeFrom/reference/asks.tsv" >> "$mergeOut/reference/asks.tsv"
+		[ -f "$mergeFrom/reference/asks.tsv" ] && awk -F'\t' -v OFS='\t' -v topicIndex="$mergeK" -v countValue="$mergeN" 'NF { $1 = ( $1 - 1 ) * countValue + topicIndex ; print ; }' "$mergeFrom/reference/asks.tsv" >> "$mergeOut/reference/asks.tsv"
 	fi
 done
 printf '%s' "$mergeLines" | sort -n | cut -f2- > "$mergeOut/turns.txt" || mergeRefuse "cannot write the messages"

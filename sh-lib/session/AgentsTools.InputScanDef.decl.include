@@ -16,7 +16,7 @@ AgentsToolsInputScanDefWords(){ ## definition line, team member, session id, spa
 	defScan="${defWords[0]:-}"
 	case $'\n'"$( AgentsToolsInputScanDef )"$'\n' in *$'\n'"$defScan"$'\n'*) ;; *) defScan="" ;; esac
 	if [ -z "$defScan" ] ; then
-		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1' does not start with a scan of the tooling ($( AgentsToolsInputScanDef | awk 'NF { if (n++) printf " " ; printf "%s", $0 }' )) -- the form is <scan> [--option value ...], or none alone" >&2
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1' does not start with a scan of the tooling ($( AgentsToolsInputScanDef | awk 'NF { if (lineCount++) printf " " ; printf "%s", $0 ; }' )) -- the form is <scan> [--option value ...], or none alone" >&2
 		return 1
 	fi
 	printf '%s\n' "--intern-op-$defScan-input-scan" "$2"
@@ -118,8 +118,8 @@ AgentsToolsInputScanReportEmpty(){ ## the report file
 		/^[0-9]+\.[0-9]+ \| [^|]*\|\[fyi: / { next ; }
 		## The zero board count is the empty scope line; any counted line is input.
 		/^0 open board items of / { next ; }
-		{ found = 1 ; exit ; }
-		END { exit ( found ? 1 : 0 ) ; }' "$1" 2> /dev/null
+		{ foundRow = 1 ; exit ; }
+		END { exit ( foundRow ? 1 : 0 ) ; }' "$1" 2> /dev/null
 }
 
 ## One scan of a definition line run, its report into a file; a scan that fails leaves its failure in the report, which is input to whoever starts on it.
@@ -182,13 +182,13 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 ## The view a report is summed by: token counters, scan times, the waiting session's own row and item are left out.
 ## A duty waits on inquiries alone: of its inbox only they are summed.
 AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
-	LC_ALL=C awk -v report="$1" -v own="${2:-}" '
+	LC_ALL=C awk -v reportFile="$1" -v ownSession="${2:-}" '
 		BEGIN {
-			while ( own != "" && ( getline ownLine < report ) > 0 ) {
+			while ( ownSession != "" && ( getline ownLine < reportFile ) > 0 ) {
 				if ( ownLine ~ /^## / ) { ownHeading = ownLine ; }
-				else if ( ownLine == "session-id: " own && ownHeading ~ /^## (pending|running|review|blocked|parked)\// ) { ownHeads[ ownHeading ] = 1 ; }
+				else if ( ownLine == "session-id: " ownSession && ownHeading ~ /^## (pending|running|review|blocked|parked)\// ) { ownHeads[ ownHeading ] = 1 ; }
 			}
-			close( report ) ;
+			close( reportFile ) ;
 		}
 		!sumFirst && /[^ \t]/ { sumFirst = 1 ; sumDuty = ( $0 ~ /^# Work duty input scan: / ) ; }
 		sumBodyLeft > 0 { sumBodyLeft-- ; if ( sumKeep && $0 ~ /[^ \t]/ ) print ; next ; }
@@ -200,7 +200,7 @@ AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
 		sumOwn { next ; }
 		{ sumNamed = 0 ; for ( ownName in ownNames ) { if ( index( $0, ownName ) > 0 ) { sumNamed = 1 ; break ; } } }
 		sumNamed { next ; }
-		sumRows && own != "" && ( $2 == own || $8 == own ) { next ; }
+		sumRows && ownSession != "" && ( $2 == ownSession || $8 == ownSession ) { next ; }
 		sumDuty && /^## / { sumCut = ( $0 == "## Current Inbox Reflections" || $0 == "## Current Inbox Notes" || $0 == "## Other Inbox Items" ) ; }
 		sumDuty && $0 == "-- (end of scan) --" { sumCut = 0 ; }
 		sumCut { next ; }
@@ -240,9 +240,9 @@ AgentsToolsInputScanViewKeep(){ ## session, scan, team member, the file holding 
 ## The view's lines a kept view lacks; rc 1 where none is kept.
 AgentsToolsInputScanReportNew(){ ## report file, the waiting session (optional), the kept view file
 	[ -f "${3:-}" ] || return 1
-	AgentsToolsInputScanReportView "$1" "${2:-}" | awk -v kept="$3" '
-		BEGIN { while ( ( getline heldLine < kept ) > 0 ) { held[ heldLine ]++ ; } close( kept ) ; }
-		held[ $0 ] > 0 { held[ $0 ]-- ; next ; }
+	AgentsToolsInputScanReportView "$1" "${2:-}" | awk -v keptFile="$3" '
+		BEGIN { while ( ( getline heldLine < keptFile ) > 0 ) { heldCount[ heldLine ]++ ; } close( keptFile ) ; }
+		heldCount[ $0 ] > 0 { heldCount[ $0 ]-- ; next ; }
 		{ print ; }'
 }
 

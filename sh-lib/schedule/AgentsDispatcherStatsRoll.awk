@@ -6,28 +6,28 @@
 #   tokens    one row for each day, member, routine, preset and credential: day member routine preset credential runs in cache-read cache-write out
 # The order of the rows is the caller's (sort). Times are compared as written, to the minute.
 
-function stamp(text) { return substr( text, 1, 16 ) ; }
+function minuteStamp(stampText) { return substr( stampText, 1, 16 ) ; }
 BEGIN { FS = "\t" ; OFS = "\t" ; }
 {
-	run = $1 ; member = $3 ; routine = $4 ; status = $5 ; started = $6 ; day = $8 ; preset = $12 ; credential = $13
-	tin = $14 + 0 ; tcr = $15 + 0 ; tcw = $16 + 0 ; tout = $17 + 0
+	runId = $1 ; memberName = $3 ; routineName = $4 ; runStatus = $5 ; startedAt = $6 ; runDay = $8 ; presetName = $12 ; credentialName = $13
+	inTokens = $14 + 0 ; cacheReadTokens = $15 + 0 ; cacheWriteTokens = $16 + 0 ; outTokens = $17 + 0
 	if ( wantStore == "tokens" ) {
-		key = day OFS member OFS routine OFS preset OFS credential
-		tRuns[key]++ ; tIn[key] += tin ; tCr[key] += tcr ; tCw[key] += tcw ; tOut[key] += tout
+		rowKey = runDay OFS memberName OFS routineName OFS presetName OFS credentialName
+		tRuns[rowKey]++ ; tIn[rowKey] += inTokens ; tCr[rowKey] += cacheReadTokens ; tCw[rowKey] += cacheWriteTokens ; tOut[rowKey] += outTokens
 		next
 	}
-	rRuns[routine]++ ; rIn[routine] += tin ; rCr[routine] += tcr ; rCw[routine] += tcw ; rOut[routine] += tout
-	if ( status == "spawn-succeeded" ) { rOk[routine]++ ; } else if ( status == "spawn-failed" ) { rBad[routine]++ ; } else if ( status == "spawn-started" ) { rRun[routine]++ ; }
-	if ( started != "-" && stamp( started ) >= rLast[routine] ) { rLast[routine] = stamp( started ) ; rLastStatus[routine] = status ; }
-	if ( status == "spawn-succeeded" && started != "-" && stamp( started ) >= rLastOk[routine] ) { rLastOk[routine] = stamp( started ) ; }
-	if ( index( "," rMembers[routine] ",", "," member "," ) == 0 ) { rMembers[routine] = rMembers[routine] ( rMembers[routine] == "" ? "" : "," ) member ; }
+	rRuns[routineName]++ ; rIn[routineName] += inTokens ; rCr[routineName] += cacheReadTokens ; rCw[routineName] += cacheWriteTokens ; rOut[routineName] += outTokens
+	if ( runStatus == "spawn-succeeded" ) { rOk[routineName]++ ; } else if ( runStatus == "spawn-failed" ) { rBad[routineName]++ ; } else if ( runStatus == "spawn-started" ) { rRun[routineName]++ ; }
+	if ( startedAt != "-" && minuteStamp( startedAt ) >= rLast[routineName] ) { rLast[routineName] = minuteStamp( startedAt ) ; rLastStatus[routineName] = runStatus ; }
+	if ( runStatus == "spawn-succeeded" && startedAt != "-" && minuteStamp( startedAt ) >= rLastOk[routineName] ) { rLastOk[routineName] = minuteStamp( startedAt ) ; }
+	if ( index( "," rMembers[routineName] ",", "," memberName "," ) == 0 ) { rMembers[routineName] = rMembers[routineName] ( rMembers[routineName] == "" ? "" : "," ) memberName ; }
 }
 END {
 	if ( wantStore == "tokens" ) {
-		for ( key in tRuns ) { print key, tRuns[key], tIn[key], tCr[key], tCw[key], tOut[key] ; }
+		for ( rowKey in tRuns ) { print rowKey, tRuns[rowKey], tIn[rowKey], tCr[rowKey], tCw[rowKey], tOut[rowKey] ; }
 		exit
 	}
-	for ( routine in rRuns ) {
-		print routine, rRuns[routine], rOk[routine] + 0, rBad[routine] + 0, rRun[routine] + 0, ( rLast[routine] == "" ? "-" : rLast[routine] ), ( rLast[routine] == "" ? "-" : rLastStatus[routine] ), ( rLastOk[routine] == "" ? "-" : rLastOk[routine] ), rIn[routine], rCr[routine], rCw[routine], rOut[routine], rMembers[routine]
+	for ( routineName in rRuns ) {
+		print routineName, rRuns[routineName], rOk[routineName] + 0, rBad[routineName] + 0, rRun[routineName] + 0, ( rLast[routineName] == "" ? "-" : rLast[routineName] ), ( rLast[routineName] == "" ? "-" : rLastStatus[routineName] ), ( rLastOk[routineName] == "" ? "-" : rLastOk[routineName] ), rIn[routineName], rCr[routineName], rCw[routineName], rOut[routineName], rMembers[routineName]
 	}
 }

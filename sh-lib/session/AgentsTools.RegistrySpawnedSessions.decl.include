@@ -90,7 +90,7 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 	## point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
 	## ONE RUN IS ONE PLACE: $8 names the run, so two rows of one spawn-id count once. A row whose record names no launch
 	## started no console, and no process of this host runs it.
-	countNamed="$( LC_ALL=C awk -v thisHost="$countHost" -v store="$countStore" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsRegistryRunningRuns.awk" \
+	countNamed="$( LC_ALL=C awk -v thisHost="$countHost" -v storeRoot="$countStore" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsRegistryRunningRuns.awk" \
 		"$countRegistry" 2> /dev/null )" || :
 	while read -r countPid countId ; do
 		[ -n "$countId" ] || continue

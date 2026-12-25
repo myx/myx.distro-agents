@@ -185,11 +185,11 @@ echo "-- 2f. runs-at: beside an executors the autorun skips --"
 ## multi-member routine (AgentsToolsDispatcherScheduleAutorun). The pairing is refused by the validator, so the author is told.
 ## One named executor beside the same runs-at is the control: the same routine shape, and the rule turns the rest away.
 rigAutorun(){ ## name, executors (empty leaves the key out), runs-at, [no-kind] -- the complete routine, those keys
-	awk -v ex="$2" -v at="$3" -v noKind="${4:-}" '
-		$0 == "executors: magic-tester" { if ( ex != "" ) { print "executors: " ex ; } ; next }
-		$0 == "runs-at: none" { print "runs-at: " at ; next }
-		noKind != "" && $0 == "requires-session-kind: coworking" { next }
-		{ print }
+	awk -v executorsText="$2" -v runsAtText="$3" -v noKind="${4:-}" '
+		$0 == "executors: magic-tester" { if ( executorsText != "" ) { print "executors: " executorsText ; } ; next ; }
+		$0 == "runs-at: none" { print "runs-at: " runsAtText ; next ; }
+		noKind != "" && $0 == "requires-session-kind: coworking" { next ; }
+		{ print ; }
 	' "$( rigFile complete )" > "$rigTmp/routines/magic-tester.$1.routine.md"
 }
 rigAtRow(){ ## -- the runs-at: rows the last call said, the reason cut, then its rc

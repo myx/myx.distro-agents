@@ -21,7 +21,7 @@ AgentsToolsManagerSpawn(){ ## operation, member
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	if ! spawnFolder="$( AgentsToolsTeamRegistryDirectory "$checkMember" )" ; then
 		spawnFolder=""
-		if ! AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v wantMember="$checkMember" '$1 == wantMember { known = 1 ; } END { exit ( known ? 0 : 1 ) ; }' ; then
+		if ! AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v wantMember="$checkMember" '$1 == wantMember { knownFlag = 1 ; } END { exit ( knownFlag ? 0 : 1 ) ; }' ; then
 			echo "⛔ ERROR: $MDSC_CMD $checkOp: no such team member: $checkMember -- nothing was started" >&2
 			return 1
 		fi
@@ -183,7 +183,7 @@ case "$1" in
 			if [ -n "$spawnSession" ] ; then
 				spawnItem="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
 			else
-				{ IFS=$'\t' read -r spawnSession spawnItem < <( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" { s = $2 } $1 == "DISPATCH_ITEM" { i = $2 } END { printf "%s\t%s\n", s, i }' ) ; }
+				{ IFS=$'\t' read -r spawnSession spawnItem < <( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" { sessionIdText = $2 ; } $1 == "DISPATCH_ITEM" { dispatchItemText = $2 ; } END { printf "%s\t%s\n", sessionIdText, dispatchItemText ; }' ) ; }
 			fi
 			if [ -z "$spawnSession" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $spawnOp: the start of $spawnEach reported no SESSION_ID, so what was started cannot be named" >&2

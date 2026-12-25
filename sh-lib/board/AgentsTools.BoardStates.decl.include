@@ -351,7 +351,7 @@ AgentsToolsBoardStatesItemHeadersInto(){ ## item name, state variable, variable=
 	AgentsToolsBoardStatesItemInto headItem "$1" || return 1
 	headOne="${headItem%/*}" ; printf -v "$2" '%s' "${headOne##*/}"
 	[ $# -gt 2 ] || return 0
-	headValues="$( LC_ALL=C awk -v keys="$headKeys" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$headItem" 2> /dev/null )"
+	headValues="$( LC_ALL=C awk -v fmKeys="$headKeys" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$headItem" 2> /dev/null )"
 	{ for headPair in "${@:3}" ; do IFS= read -r headOne || headOne="" ; printf -v "${headPair%%=*}" '%s' "$headOne" ; done ; } <<< "$headValues"
 	return 0
 }

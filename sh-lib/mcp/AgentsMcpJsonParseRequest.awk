@@ -15,39 +15,39 @@ function jsonSkipWs(   jsonChar) {
 	}
 }
 
-function hex2dec(jsonH,   jsonAt2, jsonChar, jsonVal, jsonR) {
-	jsonR = 0
-	for (jsonAt2 = 1; jsonAt2 <= length(jsonH); jsonAt2++) {
-		jsonChar = tolower(substr(jsonH, jsonAt2, 1))
+function hexToDecimal(jsonHexDigits,   jsonHexAt, jsonChar, jsonVal, jsonResult) {
+	jsonResult = 0
+	for (jsonHexAt = 1; jsonHexAt <= length(jsonHexDigits); jsonHexAt++) {
+		jsonChar = tolower(substr(jsonHexDigits, jsonHexAt, 1))
 		jsonVal = index("0123456789abcdef", jsonChar) - 1
-		jsonR = jsonR * 16 + jsonVal
+		jsonResult = jsonResult * 16 + jsonVal
 	}
-	return jsonR
+	return jsonResult
 }
 
 # Decomposes to bytes <= 255 before any %c, which is what keeps this byte-safe.
-function utf8enc(jsonCp,   c1, c2, c3, c4) {
+function utf8Encode(jsonCp,   byteOne, byteTwo, byteThree, byteFour) {
 	if (jsonCp < 128) {
 		return sprintf("%c", jsonCp)
 	} else if (jsonCp < 2048) {
-		c1 = 192 + int(jsonCp / 64)
-		c2 = 128 + (jsonCp % 64)
-		return sprintf("%c%c", c1, c2)
+		byteOne = 192 + int(jsonCp / 64)
+		byteTwo = 128 + (jsonCp % 64)
+		return sprintf("%c%c", byteOne, byteTwo)
 	} else if (jsonCp < 65536) {
-		c1 = 224 + int(jsonCp / 4096)
-		c2 = 128 + int(jsonCp / 64) % 64
-		c3 = 128 + (jsonCp % 64)
-		return sprintf("%c%c%c", c1, c2, c3)
+		byteOne = 224 + int(jsonCp / 4096)
+		byteTwo = 128 + int(jsonCp / 64) % 64
+		byteThree = 128 + (jsonCp % 64)
+		return sprintf("%c%c%c", byteOne, byteTwo, byteThree)
 	} else {
-		c1 = 240 + int(jsonCp / 262144)
-		c2 = 128 + int(jsonCp / 4096) % 64
-		c3 = 128 + int(jsonCp / 64) % 64
-		c4 = 128 + (jsonCp % 64)
-		return sprintf("%c%c%c%c", c1, c2, c3, c4)
+		byteOne = 240 + int(jsonCp / 262144)
+		byteTwo = 128 + int(jsonCp / 4096) % 64
+		byteThree = 128 + int(jsonCp / 64) % 64
+		byteFour = 128 + (jsonCp % 64)
+		return sprintf("%c%c%c%c", byteOne, byteTwo, byteThree, byteFour)
 	}
 }
 
-function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hex2, code2, jsonCp) {
+function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hexSecond, codeSecond, jsonCp) {
 	jsonPos++ # skip opening quote
 	jsonOut = ""
 	while (jsonPos <= jsonLen) {
@@ -66,20 +66,20 @@ function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hex2, code2, j
 			else if (jsonChar == "t") jsonOut = jsonOut "\t"
 			else if (jsonChar == "u") {
 				jsonHexText = substr(jsonSrc, jsonPos + 1, 4)
-				jsonCode = hex2dec(jsonHexText)
+				jsonCode = hexToDecimal(jsonHexText)
 				jsonPos += 4
 				if (jsonCode >= 55296 && jsonCode <= 56319 && substr(jsonSrc, jsonPos + 1, 2) == "\\u") {
-					hex2 = substr(jsonSrc, jsonPos + 3, 4)
-					code2 = hex2dec(hex2)
-					if (code2 >= 56320 && code2 <= 57343) {
-						jsonCp = 65536 + (jsonCode - 55296) * 1024 + (code2 - 56320)
-						jsonOut = jsonOut utf8enc(jsonCp)
+					hexSecond = substr(jsonSrc, jsonPos + 3, 4)
+					codeSecond = hexToDecimal(hexSecond)
+					if (codeSecond >= 56320 && codeSecond <= 57343) {
+						jsonCp = 65536 + (jsonCode - 55296) * 1024 + (codeSecond - 56320)
+						jsonOut = jsonOut utf8Encode(jsonCp)
 						jsonPos += 6
 					} else {
-						jsonOut = jsonOut utf8enc(jsonCode)
+						jsonOut = jsonOut utf8Encode(jsonCode)
 					}
 				} else {
-					jsonOut = jsonOut utf8enc(jsonCode)
+					jsonOut = jsonOut utf8Encode(jsonCode)
 				}
 			}
 			else jsonOut = jsonOut jsonChar
@@ -94,21 +94,21 @@ function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hex2, code2, j
 
 # A field, one line. Each backslash, newline and tab is found by index(), a literal match on every awk, and the run before it
 # copied whole: a bracket expression and gsub read a backslash differently between awks.
-function emitField(jsonName, jsonVal,   jsonOut, jsonAt, atNl, atTab, jsonChar2) {
+function emitField(jsonName, jsonVal,   jsonOut, jsonAt, atNl, atTab, jsonFoundChar) {
 	jsonOut = ""
 	while (1) {
 		jsonAt = index(jsonVal, "\\") ; atNl = index(jsonVal, "\n") ; atTab = index(jsonVal, "\t")
 		if (atNl && (!jsonAt || atNl < jsonAt)) jsonAt = atNl
 		if (atTab && (!jsonAt || atTab < jsonAt)) jsonAt = atTab
 		if (!jsonAt) break
-		jsonChar2 = substr(jsonVal, jsonAt, 1)
-		jsonOut = jsonOut substr(jsonVal, 1, jsonAt - 1) (jsonChar2 == "\\" ? "\\\\" : (jsonChar2 == "\n" ? "\\n" : "\\t"))
+		jsonFoundChar = substr(jsonVal, jsonAt, 1)
+		jsonOut = jsonOut substr(jsonVal, 1, jsonAt - 1) (jsonFoundChar == "\\" ? "\\\\" : (jsonFoundChar == "\n" ? "\\n" : "\\t"))
 		jsonVal = substr(jsonVal, jsonAt + 1)
 	}
 	print jsonName "\t" jsonOut jsonVal
 }
 
-function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonF, jsonIdx, argName) {
+function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonFieldName, jsonIdx, argName) {
 	if (jsonPath == "method") { emitField("method", jsonValue); }
 	else if (jsonPath == "id") {
 		emitField("id", jsonRaw);
@@ -143,7 +143,7 @@ function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonF, jsonIdx, argName) {
 	}
 }
 
-function parseValue(jsonPath,   jsonChar, jsonStart, jsonValue, jsonRaw, jsonF) {
+function parseValue(jsonPath,   jsonChar, jsonStart, jsonValue, jsonRaw, jsonFieldName) {
 	jsonSkipWs()
 	jsonChar = substr(jsonSrc, jsonPos, 1)
 	if (jsonChar == "\"") {

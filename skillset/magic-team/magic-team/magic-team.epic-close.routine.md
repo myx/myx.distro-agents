@@ -90,6 +90,7 @@ All statements apply at the same time, always. These rules override a participan
 - The builders' knowledge lines reach the librarian through the queue (`AgentLibrarianTools.fn.sh --request-update`, a shell call), never a loose file.
 - The tail moves to the next epic's input; nothing of the run is deleted before it is packed there.
 - Keep `event-track` current as the routine runs.
+- The epic's frontmatter `status` is `closed` when the close ends; write it with `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin`.
 
 # Routine-specific tooling
 
@@ -106,6 +107,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--queue-done <name> (--apply|--refuse <reason>|--result <text>)` (`AgentLibrarianTools`) — `magic-librarian` only
 - `AgentLibrarianTools` has no tool of its own: call its operations at the shell, as `AgentLibrarianTools.fn.sh --<operation> …`.
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
+- `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin` (`DistroAgentsItems`) — writes the epic's frontmatter `status` at each change of stage.
 - `--state-note-upsert [--from-file <path>|--edit-patch-from-stdin]` (`AgentDispatcherTools`), the content on stdin where no option is given
 - `--state-note-read --team-member magic-coordinator` (`AgentDispatcherTools`)
 

@@ -280,12 +280,12 @@ rigWaitFor 40 test -f "$rigData/board/review/$rigItemL.md"
 echo "-- 5. the awk reads its stores from the environment, and one store named with -v --"
 printf 'myx.distro grants.index 1\trig\n' > "$rigTmp/awk.index"
 rigAwkStores(){ ## awk arguments... -- the store rows it prints, a `;` after each, then its rc
-	LC_ALL=C awk -v member=keeper-myx -v header=rig-header "$@" -f "$rigLib/grants/AgentsGrantsPattern.awk" -f "$rigLib/grants/AgentsGrantsSessionIndex.awk" "$rigTmp/awk.index" 2> "$rigTmp/awk.err" \
+	LC_ALL=C awk -v memberName=keeper-myx -v headerLine=rig-header "$@" -f "$rigLib/grants/AgentsGrantsPattern.awk" -f "$rigLib/grants/AgentsGrantsSessionIndex.awk" "$rigTmp/awk.index" 2> "$rigTmp/awk.err" \
 		| awk -F'\t' '$1 == "store" { printf "%s;", $2 ; }'
 	printf 'rc=%s' "${PIPESTATUS[0]}"
 }
 rigAssert "two stores, in the environment"                 "$( agentsGrantsStores="/rig/s1"$'\n'"/rig/s2" rigAwkStores )" "/rig/s1;/rig/s2;rc=0"
-rigAssert "one store, named with -v"                       "$( rigAwkStores -v stores=/rig/one )" "/rig/one;rc=0"
+rigAssert "one store, named with -v"                       "$( rigAwkStores -v storeDirs=/rig/one )" "/rig/one;rc=0"
 rigAssert "no store named: an index with no store row"     "$( rigAwkStores )" "rc=0"
 
 if [ "$rigFailCount" -ne 0 ] ; then

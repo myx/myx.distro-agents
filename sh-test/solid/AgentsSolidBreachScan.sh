@@ -124,22 +124,22 @@ sh-test/check-fixtures/rig-owner-writes.include.sh:117|a pending item as old dat
 rows(){
 	## foreign-package
 	LC_ALL=C grep -rnoE --include='*.include' --include='*.sh' --include='*.py' --include='*.awk' -e '\$MDLT_ORIGIN/myx/myx\.common/' sh-lib sh-scripts |
-		awk -F: '{ m = $3 ; sub(/.*\/myx\//, "", m) ; sub(/\/$/, "", m) ; printf "foreign-package\t%s:%s\tpath into %s\n", $1, $2, m ; }'
+		awk -F: '{ matchItem = $3 ; sub(/.*\/myx\//, "", matchItem) ; sub(/\/$/, "", matchItem) ; printf "foreign-package\t%s:%s\tpath into %s\n", $1, $2, matchItem ; }'
 	LC_ALL=C grep -rnE --include='*.include' --include='*.sh' -e '\b(LocalTools[A-Za-z]+|DistroLocal[A-Za-z]+)\b' sh-lib sh-scripts |
-		allowed="$allowedForeignFunctions" LC_ALL=C awk -F: '
-			BEGIN { n = split(ENVIRON["allowed"], allowedLines, "\n") ; for (allowedAt = 1 ; allowedAt <= n ; allowedAt++) { if (allowedLines[allowedAt] == "") continue ; allowedName = allowedLines[allowedAt] ; sub(/\|.*/, "", allowedName) ; allowedFn[allowedName] = 1 ; } ; }
+		allowedText="$allowedForeignFunctions" LC_ALL=C awk -F: '
+			BEGIN { entryCount = split(ENVIRON["allowedText"], allowedLines, "\n") ; for (allowedAt = 1 ; allowedAt <= entryCount ; allowedAt++) { if (allowedLines[allowedAt] == "") continue ; allowedName = allowedLines[allowedAt] ; sub(/\|.*/, "", allowedName) ; allowedFn[allowedName] = 1 ; } ; }
 			{
-				line = $0 ; sub(/^[^:]*:[^:]*:/, "", line)
-				if (line ~ /^[[:space:]]*#/) next
-				rest = line
-				while (match(rest, /(LocalTools[A-Za-z]+|DistroLocal[A-Za-z]+)/)) {
-					fn = substr(rest, RSTART, RLENGTH)
-					before = (RSTART > 1) ? substr(rest, RSTART - 1, 1) : ""
-					rest = substr(rest, RSTART + RLENGTH)
-					if (before ~ /[A-Za-z0-9_]/) continue
-					if (rest ~ /^[A-Za-z0-9_.]/) continue
-					if (fn in allowedFn) continue
-					printf "foreign-package\t%s:%s\t%s, myx.distro-.local\x27s internal\n", $1, $2, fn
+				lineText = $0 ; sub(/^[^:]*:[^:]*:/, "", lineText)
+				if (lineText ~ /^[[:space:]]*#/) next
+				restPart = lineText
+				while (match(restPart, /(LocalTools[A-Za-z]+|DistroLocal[A-Za-z]+)/)) {
+					fnName = substr(restPart, RSTART, RLENGTH)
+					beforeChar = (RSTART > 1) ? substr(restPart, RSTART - 1, 1) : ""
+					restPart = substr(restPart, RSTART + RLENGTH)
+					if (beforeChar ~ /[A-Za-z0-9_]/) continue
+					if (restPart ~ /^[A-Za-z0-9_.]/) continue
+					if (fnName in allowedFn) continue
+					printf "foreign-package\t%s:%s\t%s, myx.distro-.local\x27s internal\n", $1, $2, fnName
 				}
 			}'
 	## foreign-store: code only. A `#` comment line and the trailing comment of a code line are dropped, a `#` opening a
@@ -149,83 +149,83 @@ rows(){
 ## printf %s, and the store name does not follow sh-lib. So a load of a package file under sh-lib/board/, and a literal
 ## URL or API path such as the Jira /rest/agile/1.0/board/ID, are no row.
 	find sh-lib -type f \( -name '*.include' -o -name '*.sh' -o -name '*.py' -o -name '*.awk' \) | LC_ALL=C sort |
-		stores="$stores" sessionParts="$sessionParts" LC_ALL=C awk '
+		storeText="$stores" sessionParts="$sessionParts" LC_ALL=C awk '
 			BEGIN {
-				n = split(ENVIRON["stores"], storeLines, "\n")
-				for (s = 1 ; s <= n ; s++) { k = split(storeLines[s], w, " ") ; storePat[s] = w[1] ; storeOwner[s] = w[2] ; storeName[s] = w[1] ; gsub(/\\/, "", storeName[s]) ; storeAlso[s] = " " ; for (j = 2 ; j <= k ; j++) storeAlso[s] = storeAlso[s] w[j] " " ; }
+				entryCount = split(ENVIRON["storeText"], storeLines, "\n")
+				for (storeAt = 1 ; storeAt <= entryCount ; storeAt++) { keyItem = split(storeLines[storeAt], wordPart, " ") ; storePat[storeAt] = wordPart[1] ; storeOwner[storeAt] = wordPart[2] ; storeName[storeAt] = wordPart[1] ; gsub(/\\/, "", storeName[storeAt]) ; storeAlso[storeAt] = " " ; for (loopAt = 2 ; loopAt <= keyItem ; loopAt++) storeAlso[storeAt] = storeAlso[storeAt] wordPart[loopAt] " " ; }
 				partN = split(ENVIRON["sessionParts"], partLines, "\n")
-				for (j = 1 ; j <= partN ; j++) { split(partLines[j], w, " ") ; partPat[j] = "^(" w[1] ")$" ; partOwner[j] = w[2] ; partLabel[j] = w[3] ; }
+				for (loopAt = 1 ; loopAt <= partN ; loopAt++) { split(partLines[loopAt], wordPart, " ") ; partPat[loopAt] = "^(" wordPart[1] ")$" ; partOwner[loopAt] = wordPart[2] ; partLabel[loopAt] = wordPart[3] ; }
 			}
 			## sessionOwners: for each `sessions/<id>/<part>` in the code, the part owner and the label a row names, one `owner\tlabel`
 			## a line. The id is one path segment, a `${...}` read whole so a `:-/` default inside it does not end it.
-			function sessionOwners(code,    rest, id, seg, j, out, owner, label, depth, c, i) {
-				rest = code ; out = ""
-				while (match(rest, /sessions\//)) {
-					rest = substr(rest, RSTART + RLENGTH) ; i = 1 ; depth = 0
-					while (i <= length(rest)) { c = substr(rest, i, 1) ; if (c == "{") depth++ ; else if (c == "}" && depth > 0) depth-- ; else if (depth == 0 && c ~ /[\/ \t;|&()<>]/) break ; i++ ; }
-					owner = "session" ; label = ""
-					if (substr(rest, i, 1) == "/") {
-						seg = substr(rest, i + 1) ; sub(/[\/ \t;|&()<>].*/, "", seg)
-						for (j = 1 ; j <= partN ; j++) if (seg ~ partPat[j]) { owner = partOwner[j] ; label = partLabel[j] ; break ; }
+			function sessionOwners(codeLine,    restPart, sessionId, segText, loopAt, outText, ownerName, labelText, depthCount, cellItem, charAt) {
+				restPart = codeLine ; outText = ""
+				while (match(restPart, /sessions\//)) {
+					restPart = substr(restPart, RSTART + RLENGTH) ; charAt = 1 ; depthCount = 0
+					while (charAt <= length(restPart)) { cellItem = substr(restPart, charAt, 1) ; if (cellItem == "{") depthCount++ ; else if (cellItem == "}" && depthCount > 0) depthCount-- ; else if (depthCount == 0 && cellItem ~ /[\/ \t;|&()<>]/) break ; charAt++ ; }
+					ownerName = "session" ; labelText = ""
+					if (substr(restPart, charAt, 1) == "/") {
+						segText = substr(restPart, charAt + 1) ; sub(/[\/ \t;|&()<>].*/, "", segText)
+						for (loopAt = 1 ; loopAt <= partN ; loopAt++) if (segText ~ partPat[loopAt]) { ownerName = partOwner[loopAt] ; labelText = partLabel[loopAt] ; break ; }
 					}
-					out = out owner "\t" label "\n"
+					outText = outText ownerName "\t" labelText "\n"
 				}
-				return out
+				return outText
 			}
-			function codeOf(text,    i, c, q, prev, out) {
-				q = "" ; prev = " " ; out = ""
-				for (i = 1 ; i <= length(text) ; i++) {
-					c = substr(text, i, 1)
-					if (q == "" && c == "#" && prev ~ /[ \t;&|()]/) break
-					if (c == "\\" && q != "\x27") { out = out c substr(text, i + 1, 1) ; i++ ; prev = "x" ; continue ; }
-					if (q == "" && (c == "\"" || c == "\x27")) q = c
-					else if (q != "" && c == q) q = ""
-					else out = out c
-					prev = c
+			function codeOf(sourceText,    charAt, cellItem, quoteState, prevChar, outText) {
+				quoteState = "" ; prevChar = " " ; outText = ""
+				for (charAt = 1 ; charAt <= length(sourceText) ; charAt++) {
+					cellItem = substr(sourceText, charAt, 1)
+					if (quoteState == "" && cellItem == "#" && prevChar ~ /[ \t;&|()]/) break
+					if (cellItem == "\\" && quoteState != "\x27") { outText = outText cellItem substr(sourceText, charAt + 1, 1) ; charAt++ ; prevChar = "x" ; continue ; }
+					if (quoteState == "" && (cellItem == "\"" || cellItem == "\x27")) quoteState = cellItem
+					else if (quoteState != "" && cellItem == quoteState) quoteState = ""
+					else outText = outText cellItem
+					prevChar = cellItem
 				}
-				gsub(/["\x27]/, "", out)
-				return out
+				gsub(/["\x27]/, "", outText)
+				return outText
 			}
-			function inStorePath(code, pat,    rest, word, found) {
-				if (pat !~ /^\/(board|inboxes|vault)\/$/) return code ~ pat
-				rest = code ; found = 0
-				while (match(rest, pat)) {
-					word = substr(rest, 1, RSTART - 1) ; sub(/.*[ \t=(<>|;&]/, "", word)
-					if (word ~ /(\$|%s)/ && word !~ /sh-lib$/) found = 1
-					rest = substr(rest, RSTART + 1)
+			function inStorePath(codeLine, storePattern,    restPart, wordText, foundItem) {
+				if (storePattern !~ /^\/(board|inboxes|vault)\/$/) return codeLine ~ storePattern
+				restPart = codeLine ; foundItem = 0
+				while (match(restPart, storePattern)) {
+					wordText = substr(restPart, 1, RSTART - 1) ; sub(/.*[ \t=(<>|;&]/, "", wordText)
+					if (wordText ~ /(\$|%s)/ && wordText !~ /sh-lib$/) foundItem = 1
+					restPart = substr(restPart, RSTART + 1)
 				}
-				return found
+				return foundItem
 			}
 			{
-				file = $0 ; split(file, p, "/") ; at = 0
-				while ((getline line < file) > 0) {
-					at++ ; code = codeOf(line)
-					for (s = 1 ; s <= n ; s++) {
-						if (!inStorePath(code, storePat[s])) continue
-						if (storeName[s] == "sessions/") {
-							split("", told) ; m = split(sessionOwners(code), found, "\n")
-							for (j = 1 ; j <= m ; j++) {
-								if (found[j] == "" || (found[j] in told)) continue
-								told[found[j]] = 1 ; split(found[j], f, "\t")
-								if (p[2] != f[1]) printf "foreign-store\t%s:%d\tsessions/%s owned by %s\n", file, at, f[2], f[1]
+				fileName = $0 ; split(fileName, slotItem, "/") ; lineNumber = 0
+				while ((getline lineText < fileName) > 0) {
+					lineNumber++ ; codeLine = codeOf(lineText)
+					for (storeAt = 1 ; storeAt <= entryCount ; storeAt++) {
+						if (!inStorePath(codeLine, storePat[storeAt])) continue
+						if (storeName[storeAt] == "sessions/") {
+							split("", toldItem) ; matchItem = split(sessionOwners(codeLine), foundItem, "\n")
+							for (loopAt = 1 ; loopAt <= matchItem ; loopAt++) {
+								if (foundItem[loopAt] == "" || (foundItem[loopAt] in toldItem)) continue
+								toldItem[foundItem[loopAt]] = 1 ; split(foundItem[loopAt], fieldPart, "\t")
+								if (slotItem[2] != fieldPart[1]) printf "foreign-store\t%s:%d\tsessions/%s owned by %s\n", fileName, lineNumber, fieldPart[2], fieldPart[1]
 							}
 							continue
 						}
-						if (storeOwner[s] == "-" || index(storeAlso[s], " " p[2] " ") == 0)
-							printf "foreign-store\t%s:%d\t%s owned by %s\n", file, at, storeName[s], (storeOwner[s] == "-" ? "the distro tooling" : storeOwner[s])
+						if (storeOwner[storeAt] == "-" || index(storeAlso[storeAt], " " slotItem[2] " ") == 0)
+							printf "foreign-store\t%s:%d\t%s owned by %s\n", fileName, lineNumber, storeName[storeAt], (storeOwner[storeAt] == "-" ? "the distro tooling" : storeOwner[storeAt])
 					}
 				}
-				close(file)
+				close(fileName)
 			}'
 	## duplicate: an awk program of more than ten lines, one row per extra file carrying it. A shorter one is a trivial, repeated inline where it is used. The files selected are those
 	## whose awk invocation opens its program quote within 40 characters, and each is read whole so that a program
 	## split over several lines is read on to its closing quote rather than being cut at the line end.
 	grep -rlE --include='*.include' --include='*.sh' "awk [^|]{0,40}'" sh-lib | LC_ALL=C sort |
 		LC_ALL=C awk '
-			BEGIN { quoteChar = "\x27" ; trivialLines = 10 ; headMost = 40 }
+			BEGIN { quoteChar = "\x27" ; trivialLines = 10 ; headMost = 40 ; }
 			{
 				bodyFile = $0 ; lineCount = 0
-				while ((getline bodyText < bodyFile) > 0) { lineCount++ ; bodyLine[lineCount] = bodyText }
+				while ((getline bodyText < bodyFile) > 0) { lineCount++ ; bodyLine[lineCount] = bodyText ; }
 				close(bodyFile)
 				for (lineAt = 1 ; lineAt <= lineCount ; lineAt++) {
 					restText = bodyLine[lineAt]
@@ -244,7 +244,7 @@ rows(){
 						if (!closeAt) continue
 						programLines = 0 ; partCount = split(programText, programPart, "\n") ; for (partAt = 1 ; partAt <= partCount ; partAt++) if (programPart[partAt] ~ /[^[:space:]]/) programLines++
 						if (programLines <= trivialLines) continue
-						if (!(programText in firstFile)) { firstFile[programText] = bodyFile ; firstLine[programText] = lineAt ; continue }
+						if (!(programText in firstFile)) { firstFile[programText] = bodyFile ; firstLine[programText] = lineAt ; continue ; }
 						if (firstFile[programText] == bodyFile) continue
 						printf "duplicate\t%s:%d\tsame awk program as %s:%d\n", bodyFile, lineAt, firstFile[programText], firstLine[programText]
 					}
@@ -258,8 +258,8 @@ rows(){
 	LC_ALL=C grep -rnE '((^|[^-])>>?|cp [^|]*|mkdir -p [^|]*)[^|;]*(system-index|/board/|/inboxes/|/vault/|distro-declares|distro-projects)' sh-test --include='*.sh' |
 		allowedFabricatedSites="$allowedFabricatedSites" LC_ALL=C awk -F: '
 			BEGIN {
-				n = split(ENVIRON["allowedFabricatedSites"], reasonedLines, "\n")
-				for (reasonedAt = 1 ; reasonedAt <= n ; reasonedAt++) {
+				entryCount = split(ENVIRON["allowedFabricatedSites"], reasonedLines, "\n")
+				for (reasonedAt = 1 ; reasonedAt <= entryCount ; reasonedAt++) {
 					if (reasonedLines[reasonedAt] == "") continue
 					split(reasonedLines[reasonedAt], reasonedWord, "|")
 					reasonedSite[reasonedWord[1]] = 1
@@ -270,17 +270,17 @@ rows(){
 			!(( $1 ":" $2 ) in reasonedSite) { printf "fabricated\t%s:%s\twrites a store the code reads\n", $1, $2 ; }'
 }
 prioritise(){
-	LC_ALL=C awk -F'\t' 'BEGIN { p["foreign-package"] = "P1" ; p["foreign-store"] = "P2" ; p["duplicate"] = "P4" ; p["trivial"] = "P4" ; p["fabricated"] = "P5" ; p["unreached"] = "P0" ; p["silent-load"] = "P0" ; p["optional-call"] = "P0" ; p["dual-use"] = "P0" ; p["undefined-call"] = "P0" ; p["guard-target"] = "P0" ; p["guard-name"] = "P0" ; p["guarded-op"] = "P0" ; p["load-missing"] = "P0" ; p["duplicate-def"] = "P4" ; p["dead"] = "P6" ; } { print p[$1] "\t" $0 ; }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1 -s
+	LC_ALL=C awk -F'\t' 'BEGIN { slotItem["foreign-package"] = "P1" ; slotItem["foreign-store"] = "P2" ; slotItem["duplicate"] = "P4" ; slotItem["trivial"] = "P4" ; slotItem["fabricated"] = "P5" ; slotItem["unreached"] = "P0" ; slotItem["silent-load"] = "P0" ; slotItem["optional-call"] = "P0" ; slotItem["dual-use"] = "P0" ; slotItem["undefined-call"] = "P0" ; slotItem["guard-target"] = "P0" ; slotItem["guard-name"] = "P0" ; slotItem["guarded-op"] = "P0" ; slotItem["load-missing"] = "P0" ; slotItem["duplicate-def"] = "P4" ; slotItem["dead"] = "P6" ; } { print slotItem[$1] "\t" $0 ; }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1 -s
 }
 if [ -n "$summary" ] || [ -n "$recordWs" ] ; then
 	scanRows="$( rows | prioritise )"
-	printf '%s\n' "$scanRows" | awk -F'\t' 'NF { n[$1 " " $2]++ ; t++ ; split($3, f, "/") ; d[$1 " " $2 " " f[1] "/" f[2]]++ ; } END { for (c in n) printf "class %s %d\n", c, n[c] ; for (k in d) printf "where %s %d\n", k, d[k] ; printf "total %d\n", t + 0 ; }' | LC_ALL=C sort -k1,1 -k2,2
+	printf '%s\n' "$scanRows" | awk -F'\t' 'NF { entryCount[$1 " " $2]++ ; rowTotal++ ; split($3, fieldPart, "/") ; whereCount[$1 " " $2 " " fieldPart[1] "/" fieldPart[2]]++ ; } END { for (cellItem in entryCount) printf "class %s %d\n", cellItem, entryCount[cellItem] ; for (keyItem in whereCount) printf "where %s %d\n", keyItem, whereCount[keyItem] ; printf "total %d\n", rowTotal + 0 ; }' | LC_ALL=C sort -k1,1 -k2,2
 else
 	rows | prioritise
 fi
 ## THE READING KEPT FOR THE SUPERVISOR, through that store's own writer. A marker not kept is a failed run, never a silent one.
 if [ -n "$recordWs" ] ; then
-	scanTotal="$( printf '%s\n' "$scanRows" | awk 'NF { t++ ; } END { print t + 0 ; }' )"
+	scanTotal="$( printf '%s\n' "$scanRows" | awk 'NF { rowTotal++ ; } END { print rowTotal + 0 ; }' )"
 	. "$scanHere/../../sh-lib/supervise/AgentsTools.SuperviseSolidDelta.decl.include"
 	AgentsToolsSuperviseSolidDeltaolidGateMarkerWrite "$recordWs" "$scanTotal" "$( pwd -P )" \
 		|| { echo "⛔ ERROR: AgentsSolidBreachScan.sh: the reading could not be kept at ${recordWs%/}/.local/agents/solid-gate.last" >&2 ; exit 1 ; }

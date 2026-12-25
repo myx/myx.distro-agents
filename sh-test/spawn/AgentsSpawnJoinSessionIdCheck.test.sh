@@ -53,7 +53,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | awk -v self="$$" '$1 != self && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-join-identity/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-join-identity/ { print $1 ; }'
 }
 rigSettle(){
 	local settleLeft=450
@@ -84,7 +84,7 @@ rigNewestRecord(){ ## -- the record of the spawn just made: the newest *.spawn.m
 	printf '%s' "$rec"
 }
 rigField(){ ## record, field
-	LC_ALL=C awk -v want="$2" 'NR == 1 && $0 != "---" { exit } $0 == "---" { d++ ; if ( d == 2 ) exit ; next } index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; f = 1 ; exit } END { if ( ! f ) print "-" }' "$1"
+	LC_ALL=C awk -v fieldWant="$2" 'NR == 1 && $0 != "---" { exit ; } $0 == "---" { fenceCount++ ; if ( fenceCount == 2 ) exit ; next ; } index( $0, fieldWant ": " ) == 1 { print substr( $0, length( fieldWant ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) print "-" ; }' "$1"
 }
 echo "-- 1. a fresh spawn: one id is both, the control --"
 rigSpawn

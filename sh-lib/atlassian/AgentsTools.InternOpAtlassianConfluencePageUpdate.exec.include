@@ -105,31 +105,31 @@
 		## and its own word on the last line: the body trimmed, and for one that already carried the
 		## line, without it. The body comes first because an empty body has no line of its own.
 		confPUComposeAnswer="$( printf '%s' "$confPUBodyStorage" | LC_ALL=C.UTF-8 awk '
-			{ body = body $0 "\n" }
+			{ bodyText = bodyText $0 "\n" ; }
 			END {
-				endAt = length(body)
-				while (endAt > 0 && substr(body, endAt, 1) ~ /[ \t\n]/) endAt--
-				trimmed = substr(body, 1, endAt)
-				rest = body ; headingText = ""
-				while (match(rest, /<h2[^>]*>/)) {
-					rest = substr(rest, RSTART + RLENGTH)
-					headingText = rest
+				endAt = length(bodyText)
+				while (endAt > 0 && substr(bodyText, endAt, 1) ~ /[ \t\n]/) endAt--
+				trimmedText = substr(bodyText, 1, endAt)
+				restText = bodyText ; headingText = ""
+				while (match(restText, /<h2[^>]*>/)) {
+					restText = substr(restText, RSTART + RLENGTH)
+					headingText = restText
 					sub(/<\/h2>.*$/, "", headingText)
 				}
-				if (headingText == "") { print trimmed ; print "keep" ; exit }
+				if (headingText == "") { print trimmedText ; print "keep" ; exit ; }
 				gsub(/<[^>]*>/, "", headingText)
 				gsub(/^[ \t]+|[ \t]+$/, "", headingText)
 				sub(/^[0-9]+[.)][ \t]*/, "", headingText)
 				headingText = tolower(headingText)
 				logEnds = 0
 				nameCount = split("change log\trevision log\t\320\266\321\203\321\200\320\275\320\260\320\273 \320\277\321\200\320\260\320\262\320\276\320\272", nameList, "\t")
-				for (atName = 1 ; atName <= nameCount ; atName++) { if (nameList[atName] == headingText) logEnds = 1 }
-				if (logEnds != 1) { print trimmed ; print "keep" ; exit }
-				if (trimmed ~ /<p[^>]*>v[0-9]+(\.[0-9]+)*<\/p>$/) {
-					sub(/[ \t\n]*<p[^>]*>[^<]*<\/p>$/, "", trimmed)
-					print trimmed ; print "replace"
+				for (atName = 1 ; atName <= nameCount ; atName++) { if (nameList[atName] == headingText) logEnds = 1 ; }
+				if (logEnds != 1) { print trimmedText ; print "keep" ; exit ; }
+				if (trimmedText ~ /<p[^>]*>v[0-9]+(\.[0-9]+)*<\/p>$/) {
+					sub(/[ \t\n]*<p[^>]*>[^<]*<\/p>$/, "", trimmedText)
+					print trimmedText ; print "replace"
 				} else {
-					print trimmed ; print "append"
+					print trimmedText ; print "append"
 				}
 			}' )"
 		local confPUComposeShape="${confPUComposeAnswer##*$'\n'}"

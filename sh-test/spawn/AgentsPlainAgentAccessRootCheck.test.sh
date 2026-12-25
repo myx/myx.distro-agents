@@ -83,7 +83,7 @@ rigAssert "a run inside its seconds is as before" "$rigRc $( cat "$rigTmp/plain.
 echo "-- 4. the console script --"
 rigTemplate="$rigPackage/sh-lib/manager/AgentsConsoleShellScript.template.sh"
 { printf 'DAGC_CLI=leg DAGC_ACCESS_FLAG=--access-read-root DAGC_ACCESS_WRITE_FLAG="${RIG_WRITE_FLAG-}" DAGC_ACCESS_ARGS=() MDAT_SPAWN_BARE=true\n'
-  awk '/is a bare run: no member, so no roots of one are added/ { found = 1 ; print "if true ; then" ; } found { print ; } found && /^\tfi$/ { exit }' "$rigTemplate" ; printf 'fi\nprintf "%%s|" "${DAGC_ACCESS_ARGS[@]}" ; echo\n'
+  awk '/is a bare run: no member, so no roots of one are added/ { foundFlag = 1 ; print "if true ; then" ; } foundFlag { print ; } foundFlag && /^\tfi$/ { exit ; }' "$rigTemplate" ; printf 'fi\nprintf "%%s|" "${DAGC_ACCESS_ARGS[@]}" ; echo\n'
 } > "$rigTmp/block.sh"
 rigBlock(){ ## write flag, roots -- the bare branch with those, its output
 	( RIG_WRITE_FLAG="$1" MDAT_SPAWN_ACCESS_ROOTS="$2" bash "$rigTmp/block.sh" 2>&1 ; echo "rc=$?" ) | tr '\n' ' '

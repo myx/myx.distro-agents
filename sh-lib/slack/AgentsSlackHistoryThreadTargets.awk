@@ -68,24 +68,24 @@ function resetDoc() {
 	linesSeen = 0
 }
 
-function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest) {
-	if (path == "ok") { apiOk = nodeValue; apiOkSeen = 1; return ; }
-	if (path == "error") { apiError = nodeValue; return ; }
-	if (index(path, "messages.") != 1) return
-	rest = substr(path, length("messages.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > msgCount) msgCount = idx + 1
+function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos,   msgIndex, restPath) {
+	if (nodePath == "ok") { apiOk = nodeValue; apiOkSeen = 1; return ; }
+	if (nodePath == "error") { apiError = nodeValue; return ; }
+	if (index(nodePath, "messages.") != 1) return
+	restPath = substr(nodePath, length("messages.") + 1)
+	msgIndex = restPath
+	sub(/\..*/, "", msgIndex)
+	if (msgIndex !~ /^[0-9]+$/) return
+	if (msgIndex + 1 > msgCount) msgCount = msgIndex + 1
 
-	if (rest == idx ".ts") { tsOf[idx] = nodeValue; return ; }
-	if (rest == idx ".reply_count") { replyCountOf[idx] = nodeValue; return ; }
-	if (rest == idx ".latest_reply") { latestReplyOf[idx] = nodeValue; return ; }
-	if (rest == idx ".user") { userOf[idx] = nodeValue; return ; }
-	if (rest == idx ".bot_id") { botIdOf[idx] = nodeValue; return ; }
-	if (rest == idx ".text") { textOf[idx] = nodeValue; return ; }
-	if (index(rest, idx ".reply_users.") == 1) {
-		replyUsersOf[idx] = (idx in replyUsersOf) ? replyUsersOf[idx] " " nodeValue : nodeValue
+	if (restPath == msgIndex ".ts") { tsOf[msgIndex] = nodeValue; return ; }
+	if (restPath == msgIndex ".reply_count") { replyCountOf[msgIndex] = nodeValue; return ; }
+	if (restPath == msgIndex ".latest_reply") { latestReplyOf[msgIndex] = nodeValue; return ; }
+	if (restPath == msgIndex ".user") { userOf[msgIndex] = nodeValue; return ; }
+	if (restPath == msgIndex ".bot_id") { botIdOf[msgIndex] = nodeValue; return ; }
+	if (restPath == msgIndex ".text") { textOf[msgIndex] = nodeValue; return ; }
+	if (index(restPath, msgIndex ".reply_users.") == 1) {
+		replyUsersOf[msgIndex] = (msgIndex in replyUsersOf) ? replyUsersOf[msgIndex] " " nodeValue : nodeValue
 		return
 	}
 }
@@ -127,7 +127,7 @@ function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest) {
 # externally-passed -v value, is untouched here -- it is BEGIN's own initial
 # value for docChannel and stays authoritative for the entire input on any
 # single-document (no marker) call, exactly reproducing prior behaviour.
-function flushDoc(   i, ts, replyCount, latestReply, vaneHit) {
+function flushDoc(   msgAt, msgTs, replyCount, latestReply, vaneHit) {
 	# Nothing accumulated since the last reset (or since start) -- a
 	# boundary marker with no real content behind it, never a document to
 	# validate or report on. See the marker rule's own comment for why this
@@ -157,31 +157,31 @@ function flushDoc(   i, ts, replyCount, latestReply, vaneHit) {
 		printf("⛔ ERROR: could not parse Slack conversations.history response: no `ok` key and no messages -- input was not a parseable API response (truncated body, error page, or empty read), not a channel with no threads\n") > "/dev/stderr"
 		exit 1
 	}
-	for (i = 0; i < msgCount; i++) {
-		ts = tsOf[i]
-		replyCount = ((i in replyCountOf) ? replyCountOf[i] + 0 : 0)
-		latestReply = ((i in latestReplyOf) ? latestReplyOf[i] + 0 : 0)
-		if (ts == "" || replyCount <= 0) continue
+	for (msgAt = 0; msgAt < msgCount; msgAt++) {
+		msgTs = tsOf[msgAt]
+		replyCount = ((msgAt in replyCountOf) ? replyCountOf[msgAt] + 0 : 0)
+		latestReply = ((msgAt in latestReplyOf) ? latestReplyOf[msgAt] + 0 : 0)
+		if (msgTs == "" || replyCount <= 0) continue
 
-		fresh = (oldest == "" || latestReply > (oldest + 0))
+		freshFlag = (oldest == "" || latestReply > (oldest + 0))
 
 		vaneHit = 0
 		if (ENVIRON["VANE_ID"] != "") {
-			if ((i in userOf) && userOf[i] == ENVIRON["VANE_ID"]) vaneHit = 1
-			if ((i in botIdOf) && botIdOf[i] == ENVIRON["VANE_ID"]) vaneHit = 1
-			if ((i in replyUsersOf) && index(" " replyUsersOf[i] " ", " " ENVIRON["VANE_ID"] " ") > 0) vaneHit = 1
-			if ((i in textOf) && index(textOf[i], "<@" ENVIRON["VANE_ID"] ">") > 0) vaneHit = 1
+			if ((msgAt in userOf) && userOf[msgAt] == ENVIRON["VANE_ID"]) vaneHit = 1
+			if ((msgAt in botIdOf) && botIdOf[msgAt] == ENVIRON["VANE_ID"]) vaneHit = 1
+			if ((msgAt in replyUsersOf) && index(" " replyUsersOf[msgAt] " ", " " ENVIRON["VANE_ID"] " ") > 0) vaneHit = 1
+			if ((msgAt in textOf) && index(textOf[msgAt], "<@" ENVIRON["VANE_ID"] ">") > 0) vaneHit = 1
 		}
 
-		if (!fresh && !vaneHit) continue
+		if (!freshFlag && !vaneHit) continue
 		## Known stale: the newest reply is at or before the cut-off, so the
 		## thread read would be trimmed to nothing. Only a vane hit gets here.
-		if (!fresh && (i in latestReplyOf) && latestReplyOf[i] != "") {
-			if (stale) print "stale " docChannel ":" ts
+		if (!freshFlag && (msgAt in latestReplyOf) && latestReplyOf[msgAt] != "") {
+			if (stale) print "stale " docChannel ":" msgTs
 			continue
 		}
-		if (latest && (i in latestReplyOf) && latestReplyOf[i] != "") print docChannel ":" ts " " latestReplyOf[i]
-		else print docChannel ":" ts
+		if (latest && (msgAt in latestReplyOf) && latestReplyOf[msgAt] != "") print docChannel ":" msgTs " " latestReplyOf[msgAt]
+		else print docChannel ":" msgTs
 	}
 }
 

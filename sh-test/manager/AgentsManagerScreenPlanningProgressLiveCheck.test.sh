@@ -131,7 +131,7 @@ rigIds(){ ## tag -- the ids the driver printed on its `<tag>=` line in this driv
 	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/screen-where.out" | head -1
 }
 rigSorted(){ ## words -- the words one to a line, sorted, one line
-	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C awk '{ if ( $0 != "" ) { printf "%s%s", sep, $0 ; sep = " " } }'
+	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C awk '{ if ( $0 != "" ) { printf "%s%s", sepText, $0 ; sepText = " " ; } ; }'
 }
 
 rigLiveWhere where

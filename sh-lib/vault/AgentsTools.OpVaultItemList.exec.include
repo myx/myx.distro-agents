@@ -16,7 +16,7 @@
 		type AgentsToolsDocValidateVaultTypes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		listTypes="$( AgentsToolsDocValidateVaultTypes )"
 		listKnown="$( printf '%s\n' "$listTypes" | LC_ALL=C cut -f1 )"
-		listWords="$( printf '%s\n' "$listTypes" | LC_ALL=C awk -F'\t' '{ printf "%s%s", ( NR > 1 ? ", " : "" ), $1 }' )"
+		listWords="$( printf '%s\n' "$listTypes" | LC_ALL=C awk -F'\t' '{ printf "%s%s", ( NR > 1 ? ", " : "" ), $1 ; }' )"
 		case $'\n'"$listKnown"$'\n' in
 			*$'\n'"$listTypeWord"$'\n'*) ;;
 			*)

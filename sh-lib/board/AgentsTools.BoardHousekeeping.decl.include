@@ -42,7 +42,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 	askThisHost="$( hostname -s 2> /dev/null )"
 	for askFile in "$MMDAPP/.local/agents/pending"/*.md ; do
 		[ -f "$askFile" ] || continue
-		askFields="$( LC_ALL=C awk -v keys='status session-id' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$askFile" 2> /dev/null )"
+		askFields="$( LC_ALL=C awk -v fmKeys='status session-id' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$askFile" 2> /dev/null )"
 		{ IFS= read -r askStatus ; IFS= read -r askSession ; } <<< "$askFields"
 		[ "$askStatus" = "reply-pending" ] || continue
 		[ -z "$askSession" ] || [ "$askSession" = "-" ] || askIds="${askIds}${askSession}"$'\n'
@@ -52,7 +52,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 	askLive="$( printf '%s' "$askIds" | LC_ALL=C sort -u | AgentsToolsPendingReplyRecordsAskers )"
 	for askFile in "$MMDAPP/.local/agents/pending"/*.md ; do
 		[ -f "$askFile" ] || continue
-		askFields="$( LC_ALL=C awk -v keys='status host session-id owner' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$askFile" 2> /dev/null )"
+		askFields="$( LC_ALL=C awk -v fmKeys='status host session-id owner' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$askFile" 2> /dev/null )"
 		{ IFS= read -r askStatus ; IFS= read -r askHost ; IFS= read -r askSession ; IFS= read -r askBy ; } <<< "$askFields"
 		[ "$askStatus" = "reply-pending" ] || continue
 		[ -z "$askHost" ] || [ "$askHost" = "$askThisHost" ] || continue

@@ -21,21 +21,21 @@
 # ts comparison is seconds as a number and microseconds as a fixed-width string, never a
 # float: the rule of AgentsSlackThreadAnswers.awk, for the same reason.
 
-function secOf( v ) { sub( /\..*$/, "", v ) ; return ( v == "" ? 0 : v + 0 ) ; }
-function fracOf( v ) { if ( v !~ /\./ ) { return "000000" ; } sub( /^[^.]*\./, "", v ) ; return substr( v "000000", 1, 6 ) ; }
-function newerThan( a, b ) {
-	if ( secOf( a ) != secOf( b ) ) { return secOf( a ) > secOf( b ) ; }
-	return fracOf( a ) > fracOf( b ) ;
+function secOf( stampText ) { sub( /\..*$/, "", stampText ) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+function fracOf( stampText ) { if ( stampText !~ /\./ ) { return "000000" ; } sub( /^[^.]*\./, "", stampText ) ; return substr( stampText "000000", 1, 6 ) ; }
+function newerThan( leftStamp, rightStamp ) {
+	if ( secOf( leftStamp ) != secOf( rightStamp ) ) { return secOf( leftStamp ) > secOf( rightStamp ) ; }
+	return fracOf( leftStamp ) > fracOf( rightStamp ) ;
 }
 
-BEGIN { keep = 1 ; }
+BEGIN { keepReply = 1 ; }
 
 ## A head says by its own ts whether its reply is kept.
 {
 	headLine = $0 ;
 	if ( headLine ~ /^[0-9]+\.[0-9]+ \| / ) {
 		sub( / .*$/, "", headLine ) ;
-		keep = ( sinceTs == "" || newerThan( headLine, sinceTs ) ) ;
+		keepReply = ( sinceTs == "" || newerThan( headLine, sinceTs ) ) ;
 	}
 }
-keep { print ; }
+keepReply { print ; }

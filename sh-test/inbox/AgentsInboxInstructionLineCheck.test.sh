@@ -162,7 +162,7 @@ printf '1\tinbox:rig-member\t%s\n' "$rigTmp/line6.body" > "$rigTmp/line6.manifes
 printf 'note-rig-6.md\n' > "$rigTmp/line6.body"
 rigLine6='keep it where the record says C:\path and stays'
 rigAssert "a wording carrying a backslash is printed as it was written" \
-	"$( INBOX_LINE="$rigLine6" LC_ALL=C awk -v manifest="$rigTmp/line6.manifest" -f "$rigPkg/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null | grep -c -x -F -- "$rigLine6" )" 1
+	"$( INBOX_LINE="$rigLine6" LC_ALL=C awk -v manifestFile="$rigTmp/line6.manifest" -f "$rigPkg/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null | grep -c -x -F -- "$rigLine6" )" 1
 
 echo "-- 8. the line printed with an inquiry reads true for an inquiry --"
 ## An inquiry leaves the inbox answered, placed on a board item that names it, or trashed (AgentsTools.InquiryClose.decl.include), and is never kept.

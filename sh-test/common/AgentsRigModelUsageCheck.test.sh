@@ -85,12 +85,12 @@ rigDay="$( date -u +%Y-%m-%d )"
 echo "-- 1. the sum --"
 rigAsk boss ; rigAsk boss ; rigAsk chief
 rigAs rig team-rig bash "$rigTool" --rig-client-usage
-rigAssert "one row for boss: the client, the provider, the day, two requests, and the tokens added up" "$rigRc $( awk -F'\t' '$2 == "boss" { print $1 " " $3 " " $4 " " $5 " " $6 " " $7 " " $8 }' "$rigTmp/out" )" "0 usage boss-laptop anthropic $rigDay 2 50 30"
-rigAssert "one row for chief, and none other" "$( awk -F'\t' '$2 == "chief" { print $6 " " $7 " " $8 }' "$rigTmp/out" ) $( awk 'END { print NR }' "$rigTmp/out" )" "1 25 15 2"
+rigAssert "one row for boss: the client, the provider, the day, two requests, and the tokens added up" "$rigRc $( awk -F'\t' '$2 == "boss" { print $1 " " $3 " " $4 " " $5 " " $6 " " $7 " " $8 ; }' "$rigTmp/out" )" "0 usage boss-laptop anthropic $rigDay 2 50 30"
+rigAssert "one row for chief, and none other" "$( awk -F'\t' '$2 == "chief" { print $6 " " $7 " " $8 ; }' "$rigTmp/out" ) $( awk 'END { print NR ; }' "$rigTmp/out" )" "1 25 15 2"
 
 echo "-- 2. narrowed to one contact and one day --"
 rigAs rig team-rig bash "$rigTool" --rig-client-usage --contact chief
-rigAssert "only chief" "$rigRc $( awk -F'\t' '{ print $2 }' "$rigTmp/out" | sort -u | tr '\n' ' ' )" "0 chief "
+rigAssert "only chief" "$rigRc $( awk -F'\t' '{ print $2 ; }' "$rigTmp/out" | sort -u | tr '\n' ' ' )" "0 chief "
 rigAs rig team-rig bash "$rigTool" --rig-client-usage --day 2001-01-01
 rigAssert "a day with no request: no row, and 0" "$rigRc $( wc -c < "$rigTmp/out" | tr -d ' ' )" "0 0"
 
@@ -99,7 +99,7 @@ echo "-- 2b. the tokens of the cache --"
 rigAsk ada
 rm -f "$rigTmp/cache"
 rigAs rig team-rig bash "$rigTool" --rig-client-usage --contact ada
-rigAssert "the input tokens are those of the cache read and written and the ones that were not: 1110, and 5 out" "$rigRc $( awk -F'\t' '{ print $6 " " $7 " " $8 }' "$rigTmp/out" )" "0 1 1110 5"
+rigAssert "the input tokens are those of the cache read and written and the ones that were not: 1110, and 5 out" "$rigRc $( awk -F'\t' '{ print $6 " " $7 " " $8 ; }' "$rigTmp/out" )" "0 1 1110 5"
 
 echo "-- 3. the daily cap --"
 printf 'MDAT_RIG_MODEL_DAILY_TOKENS=50\n' >> "$rigTmp/rig/ws/.local/.agents/magic-team.agent.env"

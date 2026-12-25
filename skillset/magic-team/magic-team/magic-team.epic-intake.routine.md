@@ -89,6 +89,7 @@ All statements apply at the same time, always. These rules override a participan
 - Never edit the epic by hand: open items and rules go through `--epic-update`, and the epic's own words through the tooling.
 - Work out the epic's whole access need at the intake, for `spawn-one-dispatch`'s **spawn-ask-access-once**. No stage gathers it question by question.
 - Keep `event-track` current as the routine runs.
+- The epic's frontmatter `status` is `preparing` while it is drafted and `running` when it is handed to `magic-team.epic-wave.routine`; write each change with `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin`.
 
 # Routine-specific tooling
 
@@ -102,6 +103,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--epic-update <epic-file> --set-status <feature-id> <status>` (`AgentDispatcherTools`)
+- `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin` (`DistroAgentsItems`) — writes the epic's frontmatter `status` at each change of stage.
 - `--epic-update <epic-file> --add-settled <feature-id> <text...>` (`AgentDispatcherTools`)
 - `--epic-validate <epic-file|--from-stdin [--as <path>]>` (`AgentDispatcherTools`)
 - `--state-note-upsert [--from-file <path>|--edit-patch-from-stdin]` (`AgentDispatcherTools`), the content on stdin where no option is given

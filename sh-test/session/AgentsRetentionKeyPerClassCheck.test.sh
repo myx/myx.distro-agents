@@ -104,7 +104,7 @@ rigPrune(){ ## class, days, rows
 		' rig "$rigWrite" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )
 }
 ## The source of one file, its comment lines left out, so a grep over it reads code and never prose.
-rigCode(){ awk '!/^[[:space:]]*#/ { print }' "$1" 2> /dev/null ; }
+rigCode(){ awk '!/^[[:space:]]*#/ { print ; }' "$1" 2> /dev/null ; }
 
 echo "-- 1. the fallback: each class answers 30 with neither key set --"
 rigAssert "the run class answers 30 with no key set" "$( rigDays run - - )" "30"
@@ -154,7 +154,7 @@ rigAssert "the session prune says how many it removed" "$rigSaid" "1"
 
 echo "-- 6. no caller reads a setting, and the one resolver holds the only 30 --"
 rigHouseBody="$( rigCode "$rigHouse" )"
-rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigWrite" 2> /dev/null )"
+rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { insideFlag = 1 ; } insideFlag { print ; } insideFlag && /^\}/ { exit ; }' "$rigWrite" 2> /dev/null )"
 rigAssert "the housekeeping pass hands the run prune no literal day count" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -cE 'AgentsSpawnedRetentionPrune[[:space:]]+"?[0-9]' )" "0"
 rigAssert "the housekeeping pass hands the session prune no literal day count" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -cE 'AgentsToolsSessionStorePrune[[:space:]]+"?[0-9]' )" "0"
 rigAssert "the housekeeping pass reads no retention day setting of its own" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -cE 'MDAT_CLEANUP_[A-Z_]*DAYS' )" "0"

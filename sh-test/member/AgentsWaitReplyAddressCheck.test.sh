@@ -11,7 +11,7 @@
 ##   5. A source whose conversation is unknown: no address is invented, and the line is printed as it stands.
 ##   6. A source that names a bare channel -- the commonest one, the team channel or the owner's DM -- answers each message at
 ##      its own ts there, so a reply typed from the wait lands in the thread of the message it answers (epic S11 item 1).
-##   7. An alias the caller resolved and handed in as `-v conv=` is that conversation too, the rendering naming none.
+##   7. An alias the caller resolved and handed in as `-v conversationId=` is that conversation too, the rendering naming none.
 ## Offline: the renderings are made here, and only the addressing awk is run.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -24,7 +24,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigAddressed(){ ## kind, source -- the addressed rendering of stdin
-	LC_ALL=C awk -v kind="$1" -v source="$2" -f "$rigAwk"
+	LC_ALL=C awk -v sourceKind="$1" -v sourceName="$2" -f "$rigAwk"
 }
 
 echo "-- 1. a thread source: the thread's own ts is the address of every message in it --"
@@ -62,7 +62,7 @@ rigAssert "and a reply in a thread answers in that thread" "$( printf '%s\n' "$r
 
 echo "-- 7. an alias the caller resolved is that conversation, the rendering naming none --"
 rigOut="$( printf '%s\n' '1793000051.000100 | U3 | a message in the team channel' \
-	| LC_ALL=C awk -v kind=slack -v source='slack:magic-team' -v conv='C0BJ49W7ZCM' -f "$rigAwk" )"
+	| LC_ALL=C awk -v sourceKind=slack -v sourceName='slack:magic-team' -v conversationId='C0BJ49W7ZCM' -f "$rigAwk" )"
 rigAssert "the alias's conversation is the address's" "$( printf '%s\n' "$rigOut" | grep -c 'reply-to: slack:C0BJ49W7ZCM:1793000051.000100' )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"

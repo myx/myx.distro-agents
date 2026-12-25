@@ -87,19 +87,19 @@ function pausedOf( rowSpawn, rowSession,   pausedAt, pausedKey, pausedLine ) {
 ## A RUN THE CONSOLE ENDED IS FINISHED, NEVER FAILED: the kill writes the two kill marks on the
 ## record before it signals, and the shell that closes it leaves the word a start that died on its own leaves.
 ## The mark decides, and it is read from the record the store of this row holds.
-function killedOf( tracking, runId, sessionId,   killedPath, killedLine, killedFence, killedHit ) {
-	if ( tracking == "" || tracking == "-" ) return 0 ;
+function killedOf( killedTracking, runId, sessionId,   killedPath, killedLine, killedFence, killedHit ) {
+	if ( killedTracking == "" || killedTracking == "-" ) return 0 ;
 	if ( runId == "" || runId == "-" ) runId = sessionId ;
 	if ( runId == "" || runId == "-" ) return 0 ;
-	if ( ( tracking "/" runId ) in killedSeen ) return killedSeen[tracking "/" runId] ;
+	if ( ( killedTracking "/" runId ) in killedSeen ) return killedSeen[killedTracking "/" runId] ;
 	killedHit = 0 ; killedFence = 0 ;
-	killedPath = agentsDir "/spawned/" tracking "/" runId ".spawn.md" ;
+	killedPath = agentsDir "/spawned/" killedTracking "/" runId ".spawn.md" ;
 	while ( ( getline killedLine < killedPath ) > 0 ) {
 		if ( killedLine == "---" ) { if ( ++killedFence > 1 ) break ; continue ; }
 		if ( killedFence == 1 && killedLine ~ /^killed-(by|at): ./ ) { killedHit = 1 ; break ; }
 	}
 	close( killedPath ) ;
-	killedSeen[tracking "/" runId] = killedHit ;
+	killedSeen[killedTracking "/" runId] = killedHit ;
 	return killedHit ;
 }
 ## The state a row comes to, exactly as AgentsToolsRunDeriveStateFromSet gives it.
@@ -130,16 +130,16 @@ function derivedOf( rowStatus, rowLive, rowSession, rowSpawn ) {
 }
 ## The routine a run started from: the first record of its spawn, and the first
 ## `routine: ` line of that record frontmatter, as the awk this replaces read it.
-function routineOf( rowSpawn,   recordPath, recordLine, fence ) {
+function routineOf( rowSpawn,   recordPath, recordLine, fenceCount ) {
 	if ( rowSpawn == "" || rowSpawn == "-" ) return "" ;
 	if ( rowSpawn in routineSeen ) return routineSeen[rowSpawn] ;
 	routineSeen[rowSpawn] = "" ;
 	recordPath = recordByName[rowSpawn ".spawn.md"] ;
 	if ( recordPath != "" ) {
-		fence = 0 ;
+		fenceCount = 0 ;
 		while ( ( getline recordLine < recordPath ) > 0 ) {
-			if ( recordLine == "---" ) { if ( ++fence > 1 ) break ; continue ; }
-			if ( fence == 1 && index( recordLine, "routine: " ) == 1 ) { routineSeen[rowSpawn] = substr( recordLine, 10 ) ; break ; }
+			if ( recordLine == "---" ) { if ( ++fenceCount > 1 ) break ; continue ; }
+			if ( fenceCount == 1 && index( recordLine, "routine: " ) == 1 ) { routineSeen[rowSpawn] = substr( recordLine, 10 ) ; break ; }
 		}
 		close( recordPath ) ;
 	}

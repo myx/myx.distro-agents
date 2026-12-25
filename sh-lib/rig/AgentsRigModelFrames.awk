@@ -1,10 +1,10 @@
 ## AgentsRigModelFrames.awk -- a provider answer as frames: its body on standard input, its headers in a file. A `head` frame, then a `chunk` frame for each body line at once.
-## Needs LC_ALL=C, -f AgentsRigJsonEmit.awk first, -v hdrfile=<curl header file> and -v usagefile=<file for the usage line>. It writes no `end`.
+## Needs LC_ALL=C, -f AgentsRigJsonEmit.awk first, -v headerFile=<curl header file> and -v usageFile=<file for the usage line>. It writes no `end`.
 ## The usage line is `<input tokens> <output tokens> <body bytes> <status>`: the last count of each, cache tokens in the input.
 function frameHead(   headLine, headStatus, headList, headName, headPart) {
 	if ( headSent ) { return ; }
 	headSent = 1 ; headStatus = 0 ; headList = ""
-	while ( ( getline headLine < hdrfile ) > 0 ) {
+	while ( ( getline headLine < headerFile ) > 0 ) {
 		sub( /\r$/, "", headLine )
 		if ( headLine ~ /^HTTP\/[0-9.]+ [0-9]+/ ) { split( headLine, headPart, " " ) ; headStatus = headPart[2] ; headList = "" ; continue ; }
 		if ( headLine == "" ) { continue ; }
@@ -12,7 +12,7 @@ function frameHead(   headLine, headStatus, headList, headName, headPart) {
 		if ( headName == "transfer-encoding" || headName == "connection" || headName == "keep-alive" || headName == "content-length" ) { continue ; }
 		headList = headList headLine "\n"
 	}
-	close( hdrfile )
+	close( headerFile )
 	httpStatus = headStatus
 	printf "{\"frameOp\":\"head\",\"httpStatus\":%d,\"headerText\":\"", headStatus ; emitText( headList ) ; printf "\"}\n"
 	fflush()
@@ -26,8 +26,8 @@ function frameLast( lineText, linePattern,   lastValue, restText ) {
 	return lastValue
 }
 function frameUsage() {
-	printf "%d %d %d %d\n", inTokens + cacheWrite + cacheRead, outTokens, bodyBytes, httpStatus > usagefile
-	close( usagefile )
+	printf "%d %d %d %d\n", inTokens + cacheWrite + cacheRead, outTokens, bodyBytes, httpStatus > usageFile
+	close( usageFile )
 }
 BEGIN {
 	inTokens = 0 ; cacheWrite = 0 ; cacheRead = 0 ; outTokens = 0 ; bodyBytes = 0 ; headSent = 0 ; httpStatus = 0

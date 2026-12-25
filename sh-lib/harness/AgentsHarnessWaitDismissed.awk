@@ -27,10 +27,10 @@
 ## Prints the dismissing message's `<ts> | <user>` (`<iso-time> | <from>` for a chat block) and exits 0; exits 1 when none.
 ## Every closing `}` is preceded by a `;` (reference/shell.md's awk axiom).
 ##
-BEGIN { agent = ENVIRON["dismissalMember"] ; ownRun = ENVIRON["dismissalRun"] ; } ;
-function flush(   chatFrom, chatTo, chatText) {
-	if (cur != "" && dismissalOf(cur, agent, ownRun)) { print head ; found = 1 ; exit 0 ; } ;
-	cur = "" ;
+BEGIN { agentName = ENVIRON["dismissalMember"] ; ownRun = ENVIRON["dismissalRun"] ; } ;
+function flushMessage(   chatFrom, chatTo, chatText) {
+	if (curMessage != "" && dismissalOf(curMessage, agentName, ownRun)) { print headText ; foundFlag = 1 ; exit 0 ; } ;
+	curMessage = "" ;
 	if (chatHead != "") {
 		chatFrom = chatHead ;
 		sub(/^[^ ]* /, "", chatFrom) ;
@@ -55,22 +55,22 @@ function flush(   chatFrom, chatTo, chatText) {
 			chatTarget = chatText ;
 			sub(/^DISMISSED /, "", chatTarget) ;
 			sub(/[.!]?$/, "", chatTarget) ;
-			if (chatTarget == agent && ! (chatAuthorRun != "" && chatAuthorRun == chatAddresseeRun)) {
-				head = chatHead ;
-				sub(/ .*$/, "", head) ;
-				print head " | " chatFrom ;
-				found = 1 ;
+			if (chatTarget == agentName && ! (chatAuthorRun != "" && chatAuthorRun == chatAddresseeRun)) {
+				headText = chatHead ;
+				sub(/ .*$/, "", headText) ;
+				print headText " | " chatFrom ;
+				foundFlag = 1 ;
 				exit 0 ;
 			} ;
 		} ;
 		## S6.40: a block that names a run other than this one is not for it, whatever member it names.
 		chatForOther = (ownRun != "" && chatAddresseeRun != "" && chatAddresseeRun != ownRun) ;
-		if (chatFrom != agent || (chatAuthorRun != "" && chatAddresseeRun != "" && chatAuthorRun != chatAddresseeRun)) {
-			if (!chatForOther && ((chatText ~ /^DISMISSED[.!]?$/ && (("," chatTo ",") ~ ("," agent ","))) || chatText ~ ("^DISMISSED " agent "[.!]?$"))) {
-				head = chatHead ;
-				sub(/ .*$/, "", head) ;
-				print head " | " chatFrom ;
-				found = 1 ;
+		if (chatFrom != agentName || (chatAuthorRun != "" && chatAddresseeRun != "" && chatAuthorRun != chatAddresseeRun)) {
+			if (!chatForOther && ((chatText ~ /^DISMISSED[.!]?$/ && (("," chatTo ",") ~ ("," agentName ","))) || chatText ~ ("^DISMISSED " agentName "[.!]?$"))) {
+				headText = chatHead ;
+				sub(/ .*$/, "", headText) ;
+				print headText " | " chatFrom ;
+				foundFlag = 1 ;
 				exit 0 ;
 			} ;
 		} ;
@@ -79,22 +79,22 @@ function flush(   chatFrom, chatTo, chatText) {
 	chatBody = "" ;
 } ;
 /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ {
-	flush() ;
+	flushMessage() ;
 	chatHead = $0 ;
 	next ;
 } ;
 /^[0-9]+\.[0-9]+ \| / {
-	flush() ;
-	cur = $0 ;
-	head = $0 ;
-	if (match(head, /^[0-9]+\.[0-9]+ \| [^|]* \|/)) { head = substr(head, 1, RLENGTH - 2) ; } ;
+	flushMessage() ;
+	curMessage = $0 ;
+	headText = $0 ;
+	if (match(headText, /^[0-9]+\.[0-9]+ \| [^|]* \|/)) { headText = substr(headText, 1, RLENGTH - 2) ; } ;
 	next ;
 } ;
-/^WAIT-/ { flush() ; next ; } ;
-$0 == "# --- what that source holds now follows ---" || $0 == "# --- end ---" { flush() ; next ; } ;
-cur != "" { cur = cur "\n" $0 ; next ; } ;
+/^WAIT-/ { flushMessage() ; next ; } ;
+$0 == "# --- what that source holds now follows ---" || $0 == "# --- end ---" { flushMessage() ; next ; } ;
+curMessage != "" { curMessage = curMessage "\n" $0 ; next ; } ;
 chatHead != "" { chatBody = chatBody "\n" $0 ; } ;
 END {
-	if (!found) { flush() ; } ;
-	if (!found) { exit 1 ; } ;
+	if (!foundFlag) { flushMessage() ; } ;
+	if (!foundFlag) { exit 1 ; } ;
 } ;

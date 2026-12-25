@@ -5,8 +5,8 @@
 ## `--owner-setup-<domain> --check` printed, text for a person. NOTHING IS DECIDED HERE: no
 ## check is made, no state is changed and none is weighed. A line is only put into fields.
 ##
-##   -v domain=<name>     the domain the text is of: the second field of every row.
-##   -v capitals=<words>  the words of a key that stand whole in capitals in its label.
+##   -v domainName=<name>     the domain the text is of: the second field of every row.
+##   -v capitalWords=<words>  the words of a key that stand whole in capitals in its label.
 ##
 ## What is read of the text:
 ##   `## <words>`                a heading: the section of the result lines under it;
@@ -24,62 +24,62 @@
 ##
 
 BEGIN {
-	OFS = "\t" ; section = "" ; have = 0
-	count = split( capitals, capital, " " )
-	for ( at = 1 ; at <= count ; at++ ) inCapitals[capital[at]] = 1
+	OFS = "\t" ; sectionName = "" ; haveRow = 0
+	wordCount = split( capitalWords, capitalList, " " )
+	for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) inCapitals[capitalList[wordAt]] = 1
 }
 
-function field( text ) {
-	gsub( /^[ \t]+|[ \t]+$/, "", text )
-	gsub( /[ \t]+/, "_", text )
-	return ( text == "" ) ? "-" : text
+function fieldText( lineText ) {
+	gsub( /^[ \t]+|[ \t]+$/, "", lineText )
+	gsub( /[ \t]+/, "_", lineText )
+	return ( lineText == "" ) ? "-" : lineText
 }
 
-function labelOf( key,    count, word, at, text ) {
-	count = split( key, word, /[_-]+/ ) ; text = ""
-	for ( at = 1 ; at <= count ; at++ ) {
-		if ( word[at] == "" ) continue
-		text = text ( text == "" ? "" : " " ) ( ( toupper( word[at] ) in inCapitals ) ? toupper( word[at] ) : toupper( substr( word[at], 1, 1 ) ) tolower( substr( word[at], 2 ) ) )
+function labelOf( checkKey,    wordCount, wordList, wordAt, lineText ) {
+	wordCount = split( checkKey, wordList, /[_-]+/ ) ; lineText = ""
+	for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) {
+		if ( wordList[wordAt] == "" ) continue
+		lineText = lineText ( lineText == "" ? "" : " " ) ( ( toupper( wordList[wordAt] ) in inCapitals ) ? toupper( wordList[wordAt] ) : toupper( substr( wordList[wordAt], 1, 1 ) ) tolower( substr( wordList[wordAt], 2 ) ) )
 	}
-	return text
+	return lineText
 }
 
-function flush() {
-	if ( !have ) return
-	gsub( /^[ \t]+|[ \t]+$/, "", remedy ) ; gsub( /[ \t]+/, " ", remedy )
-	print "check", field( domain ), field( section ), field( key ), field( labelOf( key ) ), state, field( reason ), ( remedy == "" ) ? "-" : remedy
-	have = 0
+function flushRow() {
+	if ( !haveRow ) return
+	gsub( /^[ \t]+|[ \t]+$/, "", remedyText ) ; gsub( /[ \t]+/, " ", remedyText )
+	print "check", fieldText( domainName ), fieldText( sectionName ), fieldText( checkKey ), fieldText( labelOf( checkKey ) ), checkState, fieldText( reasonText ), ( remedyText == "" ) ? "-" : remedyText
+	haveRow = 0
 }
 
-/^## / { flush() ; section = substr( $0, 4 ) ; next ; }
+/^## / { flushRow() ; sectionName = substr( $0, 4 ) ; next ; }
 
 /^[A-Z][A-Z0-9_]*: (OK|WARN|FAIL)( |$)/ {
-	flush()
-	have = 1 ; key = $0 ; sub( /:.*$/, "", key )
-	rest = $0 ; sub( /^[A-Z][A-Z0-9_]*: /, "", rest )
-	state = ( rest ~ /^OK/ ) ? "ok" : ( rest ~ /^WARN/ ) ? "warn" : "fail"
-	sub( /^(OK|WARN|FAIL)[ ]*/, "", rest )
-	reason = rest ; remedy = "" ; last = "reason"
+	flushRow()
+	haveRow = 1 ; checkKey = $0 ; sub( /:.*$/, "", checkKey )
+	restText = $0 ; sub( /^[A-Z][A-Z0-9_]*: /, "", restText )
+	checkState = ( restText ~ /^OK/ ) ? "ok" : ( restText ~ /^WARN/ ) ? "warn" : "fail"
+	sub( /^(OK|WARN|FAIL)[ ]*/, "", restText )
+	reasonText = restText ; remedyText = "" ; lastPart = "reason"
 	next
 }
 
-have && /^[ \t]+[a-z][a-z-]*:( |$)/ {
-	text = $0 ; sub( /^[ \t]+/, "", text )
-	tag = text ; sub( /:.*$/, "", tag ) ; sub( /^[a-z-]+:[ ]*/, "", text )
-	if ( tag == "fix" ) { remedy = remedy ( remedy == "" ? "" : " " ) text ; last = "remedy" ; }
+haveRow && /^[ \t]+[a-z][a-z-]*:( |$)/ {
+	lineText = $0 ; sub( /^[ \t]+/, "", lineText )
+	tagText = lineText ; sub( /:.*$/, "", tagText ) ; sub( /^[a-z-]+:[ ]*/, "", lineText )
+	if ( tagText == "fix" ) { remedyText = remedyText ( remedyText == "" ? "" : " " ) lineText ; lastPart = "remedy" ; }
 	else {
-		if ( tag != "warn" && tag != "fail" && tag != "note" ) text = tag ": " text
-		reason = reason ( reason == "" ? "" : " " ) text ; last = "reason"
+		if ( tagText != "warn" && tagText != "fail" && tagText != "note" ) lineText = tagText ": " lineText
+		reasonText = reasonText ( reasonText == "" ? "" : " " ) lineText ; lastPart = "reason"
 	}
 	next
 }
 
-have && /^[ \t]+[^ \t]/ {
-	text = $0 ; sub( /^[ \t]+/, "", text )
-	if ( last == "remedy" ) remedy = remedy " " text ; else reason = reason ( reason == "" ? "" : " " ) text
+haveRow && /^[ \t]+[^ \t]/ {
+	lineText = $0 ; sub( /^[ \t]+/, "", lineText )
+	if ( lastPart == "remedy" ) remedyText = remedyText " " lineText ; else reasonText = reasonText ( reasonText == "" ? "" : " " ) lineText
 	next
 }
 
-/^[^ \t]/ { flush() ; }
+/^[^ \t]/ { flushRow() ; }
 
-END { flush() ; }
+END { flushRow() ; }

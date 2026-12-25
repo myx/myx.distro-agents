@@ -2,32 +2,32 @@
 ## A file deleted by the model holds the one line @@DELETED@@ and is not there. A check on a file that is not there fails,
 ## `gone` aside. Matching ignores case. `except` is removed from every line before the pattern is looked for.
 
-function fileRead( path,   row, all, n ) {
-	all = "" ; n = 0
-	while ( ( getline row < path ) > 0 ) all = all ( n++ ? "\n" : "" ) row
-	close( path ) ; return all
+function fileRead( filePath,   rowText, allText, rowCount ) {
+	allText = "" ; rowCount = 0
+	while ( ( getline rowText < filePath ) > 0 ) allText = allText ( rowCount++ ? "\n" : "" ) rowText
+	close( filePath ) ; return allText
 }
-function fileThere( path,   row, got ) {
-	got = ( getline row < path ) ; close( path )
-	return got >= 0 && row != "@@DELETED@@"
+function fileThere( filePath,   rowText, readResult ) {
+	readResult = ( getline rowText < filePath ) ; close( filePath )
+	return readResult >= 0 && rowText != "@@DELETED@@"
 }
 ## 1 passed, 0 failed, -1 a type this does not know
-function fileCheck( path, type, pattern, except,   n, i, part, text, want, regex, hit ) {
-	if ( type == "gone" ) return !fileThere( path )
-	if ( type !~ /^(contains|lacks|exists|only_lines|line_count)$/ ) return -1
-	if ( !fileThere( path ) ) return 0
-	if ( type == "exists" ) return 1
-	pattern = tolower( pattern ) ; except = tolower( except )
-	if ( type == "line_count" ) { want = pattern + 0 ; regex = substr( pattern, index( pattern, ":" ) + 1 ) ; }
-	n = split( tolower( fileRead( path ) ), part, "\n" )
-	text = "" ; hit = 0
-	for ( i = 1 ; i <= n ; i++ ) {
-		if ( except != "" ) gsub( except, "", part[i] )
-		if ( type == "lacks" && part[i] ~ pattern ) return 0
-		if ( type == "only_lines" && part[i] ~ /[^ \t]/ && part[i] !~ pattern ) return 0
-		if ( type == "line_count" && part[i] ~ regex ) hit++
-		text = text ( i > 1 ? "\n" : "" ) part[i]
+function fileCheck( filePath, checkType, checkPattern, exceptPattern,   rowCount, lineAt, linePart, joinedText, wantCount, countRegex, hitCount ) {
+	if ( checkType == "gone" ) return !fileThere( filePath )
+	if ( checkType !~ /^(contains|lacks|exists|only_lines|line_count)$/ ) return -1
+	if ( !fileThere( filePath ) ) return 0
+	if ( checkType == "exists" ) return 1
+	checkPattern = tolower( checkPattern ) ; exceptPattern = tolower( exceptPattern )
+	if ( checkType == "line_count" ) { wantCount = checkPattern + 0 ; countRegex = substr( checkPattern, index( checkPattern, ":" ) + 1 ) ; }
+	rowCount = split( tolower( fileRead( filePath ) ), linePart, "\n" )
+	joinedText = "" ; hitCount = 0
+	for ( lineAt = 1 ; lineAt <= rowCount ; lineAt++ ) {
+		if ( exceptPattern != "" ) gsub( exceptPattern, "", linePart[lineAt] )
+		if ( checkType == "lacks" && linePart[lineAt] ~ checkPattern ) return 0
+		if ( checkType == "only_lines" && linePart[lineAt] ~ /[^ \t]/ && linePart[lineAt] !~ checkPattern ) return 0
+		if ( checkType == "line_count" && linePart[lineAt] ~ countRegex ) hitCount++
+		joinedText = joinedText ( lineAt > 1 ? "\n" : "" ) linePart[lineAt]
 	}
-	if ( type == "line_count" ) return hit == want
-	return type == "contains" ? text ~ pattern : 1
+	if ( checkType == "line_count" ) return hitCount == wantCount
+	return checkType == "contains" ? joinedText ~ checkPattern : 1
 }

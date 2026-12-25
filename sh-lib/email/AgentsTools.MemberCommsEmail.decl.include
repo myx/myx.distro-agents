@@ -470,10 +470,10 @@ case "$1" in
 					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( LC_ALL=C awk -f "$htmlRenderer" <<< "$bodyLines" 2> /dev/null )" || :
 					if [ -z "$htmlPartBody" ] ; then
 						echo "# $MDSC_CMD --email-send: no document renderer answered on this machine, so the html part is escaped and linkified only" >&2
-						htmlPartBody="$( LC_ALL=C awk -v format=text -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" <<< "$bodyLines" )" || exit 1
+						htmlPartBody="$( LC_ALL=C awk -v emailFormat=text -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" <<< "$bodyLines" )" || exit 1
 					fi
 				else
-					htmlPartBody="$( LC_ALL=C awk -v format="$mailFormat" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" <<< "$bodyLines" )" || exit 1
+					htmlPartBody="$( LC_ALL=C awk -v emailFormat="$mailFormat" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" <<< "$bodyLines" )" || exit 1
 				fi
 				mimeBoundary="mdat-comms-email-boundary-$$-$RANDOM"
 				{

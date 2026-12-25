@@ -473,8 +473,8 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 	floorSide="$( mktemp "$floorDir/floor.XXXXXX" 2> /dev/null )" || return 0
 	## The Slack identities, loaded here where the floor reads one: a load is placed where its call is reached, never at this file's own load.
 	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-	LC_ALL=C awk -v after="$floorPointer" -v session="$1" -v member="$2" -v role="$floorRole" -v thread="$floorThread" -v memberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$2" )" \
-		-v covered="${3:-}" -v replySource="replies:$1" -v side="$floorSide" -v filter="${agentsSessionChatFilter:-}" -v pendingBefore="$( date -u -v-"$agentsSessionChatPendingSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionChatPendingSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || printf '' )" \
+	LC_ALL=C awk -v afterNo="$floorPointer" -v sessionId="$1" -v memberName="$2" -v readerRole="$floorRole" -v sessionThread="$floorThread" -v memberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$2" )" \
+		-v coveredList="${3:-}" -v replySource="replies:$1" -v sideFile="$floorSide" -v filterWords="${agentsSessionChatFilter:-}" -v pendingBefore="$( date -u -v-"$agentsSessionChatPendingSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionChatPendingSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || printf '' )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatRead.awk" "$agentsSessionChatReadPath" "$floorDir/$agentsSessionChatName" 2> /dev/null || :
 	## What the read reported: newest and threadts once; the delivered blocks, those seen past the pointer, and their eyes `<conversation>:<ts>`.
 	agentsSessionChatBlocks="" agentsSessionChatEyes="" floorThreadTs=""
@@ -566,7 +566,7 @@ AgentsToolsSessionChatImportDirect(){ ## session, conversation:thread, rendering
 	importMap="$importWork/identities"
 	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	AgentsToolsSlackIdentitiesSlackIdentityRows > "$importMap" 2> /dev/null || : > "$importMap"
-	chatOut="$importWork/chat" indexOut="$importWork/index" LC_ALL=C awk -v channel="${2%%:*}" -v where="$2" -v origin="${4:-slack}" -v seen="${5:--}" \
+	chatOut="$importWork/chat" indexOut="$importWork/index" LC_ALL=C awk -v channelId="${2%%:*}" -v threadWhere="$2" -v blockOrigin="${4:-slack}" -v waitMember="${5:--}" \
 		-v historyBefore="$importHistory" -v startLine="$importLine" -v startNo="$importNo" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatImport.awk" \
 		"$importDir/$agentsSessionChatName.index" "$importDir/$agentsSessionChatName.stamps" "$importMap" "$3" 2> /dev/null || :

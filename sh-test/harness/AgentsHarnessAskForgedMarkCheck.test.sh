@@ -76,7 +76,7 @@ rigAnswersRaw(){ ## later messages (rigMsg words), the question's own text, the 
 	printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"%s"%s}%s],"has_more":false}\n' "${2:-the question}" "${3:-}" "$1" \
 		| LC_ALL=C awk -f "$rigHere"/*/AgentsHarnessJsonField.awk \
 		-f "$rigHere"/*/AgentsSlackMessagesFormat.awk \
-		| LC_ALL=C awk -v rootTs=1700000001.000101 -v askingUsers=URIGSELF1 -v fromUsers=URIGOWNER -v tag="${4:-}" -v threadCount=1 -v others="" \
+		| LC_ALL=C awk -v rootTs=1700000001.000101 -v askingUsers=URIGSELF1 -v fromUsers=URIGOWNER -v questionTag="${4:-}" -v threadCount=1 -v otherAsks="" \
 			-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsSlackThreadAnswers.awk 2>&1
 }
 rigAnswers(){

@@ -37,5 +37,5 @@ else
 	echo "🙋 WARNING: $MDSC_CMD --intern-directory-register: the place directives of $registerWs were not read this run, its declared places are kept as they stood" >&2
 	LocalToolsPlacesLocalUpdate "$registerWs" "owner:" < /dev/null || { set +e ; return 1 ; }
 fi
-echo "🧭 places registered: $( LC_ALL=C awk '/./ { n++ } END { print n+0 }' "$( LocalToolsPlacesLocalFile "$registerWs" )" ) in .local/agents/directories.registry" >&2
+echo "🧭 places registered: $( LC_ALL=C awk '/./ { rowCount++ ; } END { print rowCount+0 ; }' "$( LocalToolsPlacesLocalFile "$registerWs" )" ) in .local/agents/directories.registry" >&2
 return 0

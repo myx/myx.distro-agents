@@ -124,7 +124,7 @@ rigRunner(){ ## -- the engine's own Python, over the store's environment
 }
 rigBuild(){ ## stamp, files... -- one index build over those files; returns the build's status, 1 where the scan failed
 	local buildSections
-	buildSections="$( printf '%s\n' "${@:2}" | LC_ALL=C awk -v format=index -v wsRoot="$rigTmp/dws/" -f "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsKnowledgeScan.awk )" || return 1
+	buildSections="$( printf '%s\n' "${@:2}" | LC_ALL=C awk -v queryFormat=index -v wsRoot="$rigTmp/dws/" -f "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsKnowledgeScan.awk )" || return 1
 	printf '%s' "$buildSections" | rigRunner build --index "$rigTmp/index" --model-dir "$rigTmp/model" --model-stamp "$1" > "$rigTmp/build.out" 2> "$rigTmp/build.err"
 }
 rigIndexField(){ ## field -- that field of every stored row, one a line

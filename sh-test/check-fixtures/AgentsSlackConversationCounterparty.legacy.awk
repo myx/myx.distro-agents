@@ -38,7 +38,7 @@
 # by construction, not by anchoring luck. Do not "simplify" this back into a
 # one-liner.
 #
-# Parsing engine (skipws/hex2dec/utf8enc/parseString/parseValue/
+# Parsing engine (skipWhitespace/hex2dec/utf8enc/parseString/parseValue/
 # parseObject/parseArray) is copied verbatim from AgentsSlackMessagesFormat.awk
 # in this same directory (which in turn copied it from myx.common's
 # agentMcpJsonParseRequest.awk) -- same recursive-descent JSON parser, only
@@ -49,91 +49,91 @@ BEGIN {
 	apiOkSeen = 0
 	channelSeen = 0
 	isIm = ""
-	counterparty = ""
+	counterpartyId = ""
 }
 
-function skipws(   c) {
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipWhitespace(   curChar) {
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
 		else break
 	}
 }
 
-function hex2dec(h,   i, c, v, r) {
-	r = 0
-	for (i = 1; i <= length(h); i++) {
-		c = tolower(substr(h, i, 1))
-		v = index("0123456789abcdef", c) - 1
-		r = r * 16 + v
+function hex2dec(hexString,   hexIndex, curChar, hexVal, hexAcc) {
+	hexAcc = 0
+	for (hexIndex = 1; hexIndex <= length(hexString); hexIndex++) {
+		curChar = tolower(substr(hexString, hexIndex, 1))
+		hexVal = index("0123456789abcdef", curChar) - 1
+		hexAcc = hexAcc * 16 + hexVal
 	}
-	return r
+	return hexAcc
 }
 
-function utf8enc(cp,   c1, c2, c3, c4) {
-	if (cp < 128) {
-		return sprintf("%c", cp)
-	} else if (cp < 2048) {
-		c1 = 192 + int(cp / 64)
-		c2 = 128 + (cp % 64)
-		return sprintf("%c%c", c1, c2)
-	} else if (cp < 65536) {
-		c1 = 224 + int(cp / 4096)
-		c2 = 128 + int(cp / 64) % 64
-		c3 = 128 + (cp % 64)
-		return sprintf("%c%c%c", c1, c2, c3)
+function utf8enc(codePoint,   byteOne, byteTwo, byteThree, byteFour) {
+	if (codePoint < 128) {
+		return sprintf("%c", codePoint)
+	} else if (codePoint < 2048) {
+		byteOne = 192 + int(codePoint / 64)
+		byteTwo = 128 + (codePoint % 64)
+		return sprintf("%c%c", byteOne, byteTwo)
+	} else if (codePoint < 65536) {
+		byteOne = 224 + int(codePoint / 4096)
+		byteTwo = 128 + int(codePoint / 64) % 64
+		byteThree = 128 + (codePoint % 64)
+		return sprintf("%c%c%c", byteOne, byteTwo, byteThree)
 	} else {
-		c1 = 240 + int(cp / 262144)
-		c2 = 128 + int(cp / 4096) % 64
-		c3 = 128 + int(cp / 64) % 64
-		c4 = 128 + (cp % 64)
-		return sprintf("%c%c%c%c", c1, c2, c3, c4)
+		byteOne = 240 + int(codePoint / 262144)
+		byteTwo = 128 + int(codePoint / 4096) % 64
+		byteThree = 128 + int(codePoint / 64) % 64
+		byteFour = 128 + (codePoint % 64)
+		return sprintf("%c%c%c%c", byteOne, byteTwo, byteThree, byteFour)
 	}
 }
 
-function parseString(   c, out, hex, code, hex2, code2, cp) {
-	p++
-	out = ""
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "\"") { p++; break; }
-		if (c == "\\") {
-			p++
-			c = substr(s, p, 1)
-			if (c == "\"") out = out "\""
-			else if (c == "\\") out = out "\\"
-			else if (c == "/") out = out "/"
-			else if (c == "b") out = out "\b"
-			else if (c == "f") out = out "\f"
-			else if (c == "n") out = out "\n"
-			else if (c == "r") out = out "\r"
-			else if (c == "t") out = out "\t"
-			else if (c == "u") {
-				hex = substr(s, p + 1, 4)
-				code = hex2dec(hex)
-				p += 4
-				if (code >= 55296 && code <= 56319 && substr(s, p + 1, 2) == "\\u") {
-					hex2 = substr(s, p + 3, 4)
-					code2 = hex2dec(hex2)
-					if (code2 >= 56320 && code2 <= 57343) {
-						cp = 65536 + (code - 55296) * 1024 + (code2 - 56320)
-						out = out utf8enc(cp)
-						p += 6
+function parseString(   curChar, outText, hexText, codeVal, hexTwo, codeTwo, codePoint) {
+	scanPos++
+	outText = ""
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == "\"") { scanPos++; break; }
+		if (curChar == "\\") {
+			scanPos++
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "\"") outText = outText "\""
+			else if (curChar == "\\") outText = outText "\\"
+			else if (curChar == "/") outText = outText "/"
+			else if (curChar == "b") outText = outText "\b"
+			else if (curChar == "f") outText = outText "\f"
+			else if (curChar == "n") outText = outText "\n"
+			else if (curChar == "r") outText = outText "\r"
+			else if (curChar == "t") outText = outText "\t"
+			else if (curChar == "u") {
+				hexText = substr(scanText, scanPos + 1, 4)
+				codeVal = hex2dec(hexText)
+				scanPos += 4
+				if (codeVal >= 55296 && codeVal <= 56319 && substr(scanText, scanPos + 1, 2) == "\\u") {
+					hexTwo = substr(scanText, scanPos + 3, 4)
+					codeTwo = hex2dec(hexTwo)
+					if (codeTwo >= 56320 && codeTwo <= 57343) {
+						codePoint = 65536 + (codeVal - 55296) * 1024 + (codeTwo - 56320)
+						outText = outText utf8enc(codePoint)
+						scanPos += 6
 					} else {
-						out = out utf8enc(code)
+						outText = outText utf8enc(codeVal)
 					}
 				} else {
-					out = out utf8enc(code)
+					outText = outText utf8enc(codeVal)
 				}
 			}
-			else out = out c
-			p++
+			else outText = outText curChar
+			scanPos++
 		} else {
-			out = out c
-			p++
+			outText = outText curChar
+			scanPos++
 		}
 	}
-	return out
+	return outText
 }
 
 ## Full-path equality only -- never a substring/prefix test. `channel.user`
@@ -143,83 +143,83 @@ function parseString(   c, out, hex, code, hex2, code2, cp) {
 ## matching. Fields are recorded here and judged in END: Slack's own field
 ## order is not something to depend on, so `is_im` may well arrive after
 ## `user`.
-function emitLeaf(path, raw, val) {
-	if (path == "ok") { apiOk = val; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = val; return; }
-	if (path == "channel.id") { channelSeen = 1; return; }
-	if (path == "channel.is_im") { isIm = val; return; }
-	if (path == "channel.user") { counterparty = val; return; }
+function emitLeaf(nodePath, rawText, leafValue) {
+	if (nodePath == "ok") { apiOk = leafValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = leafValue; return; }
+	if (nodePath == "channel.id") { channelSeen = 1; return; }
+	if (nodePath == "channel.is_im") { isIm = leafValue; return; }
+	if (nodePath == "channel.user") { counterpartyId = leafValue; return; }
 }
 
-function parseValue(path,   c, startp, val, raw) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") {
-		startp = p
-		val = parseString()
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, val)
-	} else if (c == "{") {
-		parseObject(path)
-	} else if (c == "[") {
-		parseArray(path)
-	} else if (c == "t") {
-		p += 4
-		emitLeaf(path, "true", "true")
-	} else if (c == "f") {
-		p += 5
-		emitLeaf(path, "false", "false")
-	} else if (c == "n") {
-		p += 4
-		emitLeaf(path, "null", "")
+function parseValue(nodePath,   curChar, startPos, leafValue, rawText) {
+	skipWhitespace()
+	curChar = substr(scanText, scanPos, 1)
+	if (curChar == "\"") {
+		startPos = scanPos
+		leafValue = parseString()
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, leafValue)
+	} else if (curChar == "{") {
+		parseObject(nodePath)
+	} else if (curChar == "[") {
+		parseArray(nodePath)
+	} else if (curChar == "t") {
+		scanPos += 4
+		emitLeaf(nodePath, "true", "true")
+	} else if (curChar == "f") {
+		scanPos += 5
+		emitLeaf(nodePath, "false", "false")
+	} else if (curChar == "n") {
+		scanPos += 4
+		emitLeaf(nodePath, "null", "")
 	} else {
-		startp = p
-		while (p <= n) {
-			c = substr(s, p, 1)
-			if (c == "-" || c == "+" || c == "." || c == "e" || c == "E" || (c >= "0" && c <= "9")) p++
+		startPos = scanPos
+		while (scanPos <= scanLen) {
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "-" || curChar == "+" || curChar == "." || curChar == "e" || curChar == "E" || (curChar >= "0" && curChar <= "9")) scanPos++
 			else break
 		}
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, raw)
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, rawText)
 	}
 }
 
-function parseObject(path,   key, keypath, c) {
-	p++
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return; }
+function parseObject(nodePath,   keyName, keyPath, curChar) {
+	scanPos++
+	skipWhitespace()
+	if (substr(scanText, scanPos, 1) == "}") { scanPos++; return; }
 	while (1) {
-		skipws()
-		key = parseString()
-		skipws()
-		p++
-		keypath = (path == "") ? key : path "." key
-		parseValue(keypath)
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "}") { p++; break; }
+		skipWhitespace()
+		keyName = parseString()
+		skipWhitespace()
+		scanPos++
+		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
+		parseValue(keyPath)
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "}") { scanPos++; break; }
 		else break
 	}
 }
 
-function parseArray(path,   idx, c) {
-	p++
-	skipws()
-	idx = 0
-	if (substr(s, p, 1) == "]") { p++; return; }
+function parseArray(nodePath,   itemIndex, curChar) {
+	scanPos++
+	skipWhitespace()
+	itemIndex = 0
+	if (substr(scanText, scanPos, 1) == "]") { scanPos++; return; }
 	while (1) {
-		parseValue(path "." idx)
-		idx++
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "]") { p++; break; }
+		parseValue(nodePath "." itemIndex)
+		itemIndex++
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "]") { scanPos++; break; }
 		else break
 	}
 }
 
-{ s = $0; n = length(s); p = 1; parseValue(""); }
+{ scanText = $0; scanLen = length(scanText); scanPos = 1; parseValue(""); }
 
 END {
 	if (apiOkSeen && apiOk == "false") {
@@ -243,5 +243,5 @@ END {
 	# missing either one prints nothing at all, which is what the caller
 	# renders as "no single counterparty" -- never a guess drawn from
 	# somewhere else in the payload.
-	if (isIm == "true" && counterparty != "") print counterparty
+	if (isIm == "true" && counterpartyId != "") print counterpartyId
 }

@@ -34,7 +34,7 @@ AgentsToolsMagicSweepStoredSourcePositions(){ ## member, op-name
 	}
 	listedTarget="$( AgentsToolsMagicSweepState "$listedMember" )"
 	[ -f "$listedTarget" ] || return 3
-	listedOut="$( LC_ALL=C awk -v mode=list -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$listedTarget" )" || listedRc=$?
+	listedOut="$( LC_ALL=C awk -v listMode=list -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$listedTarget" )" || listedRc=$?
 	case "$listedRc" in
 		0)
 			while IFS=$'\t' read -r listedKey listedTs ; do
@@ -68,7 +68,7 @@ AgentsToolsMagicSweepStoredSourcePosition(){ ## member, op-name, source-key
 	}
 	oneTarget="$( AgentsToolsMagicSweepState "$oneMember" )"
 	[ -f "$oneTarget" ] || return 3
-	oneTs="$( LC_ALL=C awk -v key="$oneKey" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$oneTarget" )" || oneRc=$?
+	oneTs="$( LC_ALL=C awk -v keyName="$oneKey" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$oneTarget" )" || oneRc=$?
 	case "$oneRc" in
 		0)
 			case "$oneTs" in

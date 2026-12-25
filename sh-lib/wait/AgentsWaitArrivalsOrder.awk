@@ -2,7 +2,7 @@
 
 # Prints what the sources of a Wait brought, after the floor: the messages of all of them together in one group, sorted
 # by time, each naming the source it came from, and consecutive messages of one source under one `# arrived on: <source>` line, so
-# the readers of those blocks (AgentsHarnessAskResolveWaitAskResolve and the rest) read them as they always did. Read with -v manifest=<file>:
+# the readers of those blocks (AgentsHarnessAskResolveWaitAskResolve and the rest) read them as they always did. Read with -v manifestFile=<file>:
 # a line `<position><TAB><source><TAB><rendering file>` for each source that arrived, in the order the wait asked them.
 #
 # A Slack source's rendering is split at its message heads (`<ts> | <user> |...`) and its messages take their places by ts. Any other
@@ -11,7 +11,7 @@
 # has none. A line of a rendering that reads as a mark of this wait's own is printed one space in. Every closing brace is preceded
 # by a `;`.
 #
-# THE HUMAN-OWNER'S MESSAGES COME FIRST (-v owner=<his Slack user id>): a Slack message whose head names his account takes its place
+# THE HUMAN-OWNER'S MESSAGES COME FIRST (-v ownerId=<his Slack user id>): a Slack message whose head names his account takes its place
 # before every other arrival, his among themselves by time, so a run reads what he just wrote first. A source's lines ahead of its first
 # message stay at the very front. With no owner given, the order is by time alone.
 #
@@ -20,106 +20,106 @@
 # it there. IT COMES THROUGH THE ENVIRONMENT, NEVER `-v`, which decodes a backslash out of the value before the program sees it
 # (reference/shell.md): the wording is the librarian's and may one day carry one.
 
-function keyOf(ts,   sec, frac) {
-	sec = ts ;
-	sub(/\..*$/, "", sec) ;
-	frac = ts ;
-	if ( frac !~ /\./ ) { frac = "000000" ; } else { sub(/^[^.]*\./, "", frac) ; }
-	while ( length(frac) < 6 ) { frac = frac "0" ; }
-	frac = substr(frac, 1, 6) ;
-	while ( length(sec) < 12 ) { sec = "0" sec ; }
-	return sec "." frac ;
+function keyOf(stampText,   secText, fracText) {
+	secText = stampText ;
+	sub(/\..*$/, "", secText) ;
+	fracText = stampText ;
+	if ( fracText !~ /\./ ) { fracText = "000000" ; } else { sub(/^[^.]*\./, "", fracText) ; }
+	while ( length(fracText) < 6 ) { fracText = fracText "0" ; }
+	fracText = substr(fracText, 1, 6) ;
+	while ( length(secText) < 12 ) { secText = "0" secText ; }
+	return secText "." fracText ;
 }
 
-function addUnit(source, key, whole, lineFrom, lineTo, contentName,   at) {
-	units++ ;
-	uSource[units] = source ;
-	uKey[units] = key ;
-	uWhole[units] = whole ;
-	uFrom[units] = lineFrom ;
-	uTo[units] = lineTo ;
-	uName[units] = contentName ;
+function addUnit(sourceName, sortKey, wholeFlag, lineFrom, lineTo, contentName,   spareAt) {
+	unitCount++ ;
+	uSource[unitCount] = sourceName ;
+	uKey[unitCount] = sortKey ;
+	uWhole[unitCount] = wholeFlag ;
+	uFrom[unitCount] = lineFrom ;
+	uTo[unitCount] = lineTo ;
+	uName[unitCount] = contentName ;
 }
 
-function neutral(line) {
-	return ( line ~ /^(WAIT-|# --- |# arrived on: )/ ) ? " " line : line ;
+function neutralLine(lineText) {
+	return ( lineText ~ /^(WAIT-|# --- |# arrived on: )/ ) ? " " lineText : lineText ;
 }
 
 BEGIN {
-	units = 0 ;
-	late = "999999999999.999999" ;
+	unitCount = 0 ;
+	lateKey = "999999999999.999999" ;
 	inboxLine = ENVIRON["INBOX_LINE"] ;
-	while ( ( getline manifestLine < manifest ) > 0 ) {
-		split(manifestLine, part, "\t") ;
-		source = part[2] ;
-		name = part[3] ;
-		count = 0 ;
-		while ( ( getline text < name ) > 0 ) { count++ ; body[name, count] = text ; }
-		close(name) ;
-		lines[name] = count ;
-		newest = "" ;
-		for ( row = 1 ; row <= count ; row++ ) {
-			if ( body[name, row] ~ /^[0-9]+\.[0-9]+ \| / ) {
-				head = body[name, row] ;
-				sub(/ .*$/, "", head) ;
-				if ( newest == "" || keyOf(head) > newest ) { newest = keyOf(head) ; }
+	while ( ( getline manifestLine < manifestFile ) > 0 ) {
+		split(manifestLine, partList, "\t") ;
+		sourceName = partList[2] ;
+		renderFile = partList[3] ;
+		lineCount = 0 ;
+		while ( ( getline readText < renderFile ) > 0 ) { lineCount++ ; bodyLine[renderFile, lineCount] = readText ; }
+		close(renderFile) ;
+		lineTotal[renderFile] = lineCount ;
+		newestKey = "" ;
+		for ( rowAt = 1 ; rowAt <= lineCount ; rowAt++ ) {
+			if ( bodyLine[renderFile, rowAt] ~ /^[0-9]+\.[0-9]+ \| / ) {
+				headStamp = bodyLine[renderFile, rowAt] ;
+				sub(/ .*$/, "", headStamp) ;
+				if ( newestKey == "" || keyOf(headStamp) > newestKey ) { newestKey = keyOf(headStamp) ; }
 			}
 		}
-		if ( source ~ /^slack:/ && newest != "" ) {
-			from = 0 ;
-			for ( row = 1 ; row <= count + 1 ; row++ ) {
-				isHead = ( row <= count && body[name, row] ~ /^[0-9]+\.[0-9]+ \| / ) ;
-				if ( isHead || row == count + 1 ) {
-					if ( from > 0 ) { addUnit(source, headKey, 0, from, row - 1, name) ; }
+		if ( sourceName ~ /^slack:/ && newestKey != "" ) {
+			fromAt = 0 ;
+			for ( rowAt = 1 ; rowAt <= lineCount + 1 ; rowAt++ ) {
+				isHead = ( rowAt <= lineCount && bodyLine[renderFile, rowAt] ~ /^[0-9]+\.[0-9]+ \| / ) ;
+				if ( isHead || rowAt == lineCount + 1 ) {
+					if ( fromAt > 0 ) { addUnit(sourceName, headKey, 0, fromAt, rowAt - 1, renderFile) ; }
 					if ( isHead ) {
-						head = body[name, row] ;
-						sub(/ .*$/, "", head) ;
-						headUser = body[name, row] ;
+						headStamp = bodyLine[renderFile, rowAt] ;
+						sub(/ .*$/, "", headStamp) ;
+						headUser = bodyLine[renderFile, rowAt] ;
 						sub(/^[^|]*\| */, "", headUser) ;
 						sub(/ *\|.*$/, "", headUser) ;
-						headKey = ( ( owner != "" && headUser == owner ) ? "0" : "1" ) keyOf(head) ;
-						from = row ;
+						headKey = ( ( ownerId != "" && headUser == ownerId ) ? "0" : "1" ) keyOf(headStamp) ;
+						fromAt = rowAt ;
 					}
 				}
 			}
 			# lines ahead of the first head, if there are any, stand as a block of their own, first
 			firstHead = 0 ;
-			for ( row = 1 ; row <= count && firstHead == 0 ; row++ ) {
-				if ( body[name, row] ~ /^[0-9]+\.[0-9]+ \| / ) { firstHead = row ; }
+			for ( rowAt = 1 ; rowAt <= lineCount && firstHead == 0 ; rowAt++ ) {
+				if ( bodyLine[renderFile, rowAt] ~ /^[0-9]+\.[0-9]+ \| / ) { firstHead = rowAt ; }
 			}
-			if ( firstHead > 1 ) { addUnit(source, "0000000000000.000000", 1, 1, firstHead - 1, name) ; }
+			if ( firstHead > 1 ) { addUnit(sourceName, "0000000000000.000000", 1, 1, firstHead - 1, renderFile) ; }
 		} else {
-			addUnit(source, "1" ( ( newest == "" ) ? late : newest ), 1, 1, count, name) ;
+			addUnit(sourceName, "1" ( ( newestKey == "" ) ? lateKey : newestKey ), 1, 1, lineCount, renderFile) ;
 		}
 	}
 	# a stable insertion sort by key
-	for ( i = 2 ; i <= units ; i++ ) {
-		k = uKey[i] ; s = uSource[i] ; w = uWhole[i] ; f = uFrom[i] ; t = uTo[i] ; n = uName[i] ;
-		j = i - 1 ;
-		while ( j >= 1 && uKey[j] > k ) {
-			uKey[j + 1] = uKey[j] ; uSource[j + 1] = uSource[j] ; uWhole[j + 1] = uWhole[j] ; uFrom[j + 1] = uFrom[j] ; uTo[j + 1] = uTo[j] ; uName[j + 1] = uName[j] ;
-			j-- ;
+	for ( unitAt = 2 ; unitAt <= unitCount ; unitAt++ ) {
+		moveKey = uKey[unitAt] ; moveSource = uSource[unitAt] ; moveWhole = uWhole[unitAt] ; moveFrom = uFrom[unitAt] ; moveTo = uTo[unitAt] ; moveName = uName[unitAt] ;
+		shiftAt = unitAt - 1 ;
+		while ( shiftAt >= 1 && uKey[shiftAt] > moveKey ) {
+			uKey[shiftAt + 1] = uKey[shiftAt] ; uSource[shiftAt + 1] = uSource[shiftAt] ; uWhole[shiftAt + 1] = uWhole[shiftAt] ; uFrom[shiftAt + 1] = uFrom[shiftAt] ; uTo[shiftAt + 1] = uTo[shiftAt] ; uName[shiftAt + 1] = uName[shiftAt] ;
+			shiftAt-- ;
 		}
-		uKey[j + 1] = k ; uSource[j + 1] = s ; uWhole[j + 1] = w ; uFrom[j + 1] = f ; uTo[j + 1] = t ; uName[j + 1] = n ;
+		uKey[shiftAt + 1] = moveKey ; uSource[shiftAt + 1] = moveSource ; uWhole[shiftAt + 1] = moveWhole ; uFrom[shiftAt + 1] = moveFrom ; uTo[shiftAt + 1] = moveTo ; uName[shiftAt + 1] = moveName ;
 	}
-	open = 0 ;
-	current = "" ;
+	blockOpen = 0 ;
+	currentSource = "" ;
 	openInbox = 0 ;
-	for ( i = 1 ; i <= units ; i++ ) {
-		if ( uWhole[i] || uSource[i] != current || ! open ) {
-			if ( open ) {
+	for ( unitAt = 1 ; unitAt <= unitCount ; unitAt++ ) {
+		if ( uWhole[unitAt] || uSource[unitAt] != currentSource || ! blockOpen ) {
+			if ( blockOpen ) {
 				if ( openInbox && inboxLine != "" ) { print inboxLine ; }
 				print "# --- end ---" ;
 			}
-			print "# arrived on: " uSource[i] ;
+			print "# arrived on: " uSource[unitAt] ;
 			print "# --- what that source holds now follows ---" ;
-			open = 1 ;
-			current = ( uWhole[i] ) ? "" : uSource[i] ;
-			openInbox = ( uSource[i] ~ /^(inbox|inquiries):/ ) ? 1 : 0 ;
+			blockOpen = 1 ;
+			currentSource = ( uWhole[unitAt] ) ? "" : uSource[unitAt] ;
+			openInbox = ( uSource[unitAt] ~ /^(inbox|inquiries):/ ) ? 1 : 0 ;
 		}
-		for ( row = uFrom[i] ; row <= uTo[i] ; row++ ) { print neutral(body[uName[i], row]) ; }
+		for ( rowAt = uFrom[unitAt] ; rowAt <= uTo[unitAt] ; rowAt++ ) { print neutralLine(bodyLine[uName[unitAt], rowAt]) ; }
 	}
-	if ( open ) {
+	if ( blockOpen ) {
 		if ( openInbox && inboxLine != "" ) { print inboxLine ; }
 		print "# --- end ---" ;
 	}

@@ -447,7 +447,7 @@ AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
 
 ## Replaces fields and body, keeping the lock-owned fields; a running state's recheck-date is refreshed. Commits, pushes.
 AgentsToolsRoutineLockRoutineStateWrite(){ ## the inbox member, the note, the operation (for the messages), the content
-	local writeMember="$1" writeNote="$2" writeOp="$3" stateContent="$4" writeTarget lockFields callerFields callerBody writeWord
+	local writeMember="$1" writeNote="$2" writeOp="$3" stateContent="$4" writeTarget lockFields callerFields callerBody writeWord writeStored
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 	writeTarget="$( AgentsToolsInboxPlaceNotePath "$writeMember" "$writeNote" )"
 	if [ ! -f "$writeTarget" ] ; then
@@ -486,6 +486,19 @@ AgentsToolsRoutineLockRoutineStateWrite(){ ## the inbox member, the note, the op
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $writeOp: content parsed to empty fields and empty body -- refusing to overwrite the stored state with a lock-only document" >&2
 		return 1
 	fi
+	## The contract key is the document's own, and stays where the caller leaves it out.
+	case $'\n'"$callerFields"$'\n' in
+		*$'\ndocument-contract: '*) ;;
+		*)
+			writeStored="$( < "$writeTarget" )"
+			case "$writeStored" in
+				*$'\ndocument-contract: '*)
+					writeStored="${writeStored#*$'\ndocument-contract: '}"
+					callerFields="${callerFields:+$callerFields$'\n'}document-contract: ${writeStored%%$'\n'*}"
+				;;
+			esac
+		;;
+	esac
 	local mergedContent
 	type AgentsToolsInternOpItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
 	printf -v mergedContent -- '---\n%s\n%s\n---\n\n%s' "$lockFields" "$callerFields" "$callerBody"

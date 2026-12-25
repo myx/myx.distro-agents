@@ -71,7 +71,7 @@ The Opening steps of its session kind run first. Then these two run once, at thi
    - a verdict this member cannot settle alone, such as one that binds the team, climbs by "The ladder: one rung at a time". The item stays in `board-review` meanwhile.
    - a check that times out on both the old and the new tree compares nothing: drop it from the gate as not measurable under load.
    - a defect: return the item with the exact files, lines and change, and the instruction to land it without stopping. Code that re-enters a command script for an internal step that has its own include is always a defect.
-   - sound work: accept the item. Then move each proven epic item to Done at once, with its evidence in one line (`--epic-update <epic-file> --set-status <feature-id> done`), and validate the epic (`--epic-validate <epic-file>`).
+   - sound work: accept the item. Then move each proven epic item to Done at once, with its evidence in one line (`--epic-update <epic-file> --set-status <feature-id> done`), and validate the epic (`--epic-validate <epic-file>`). When that closes the epic's last open feature, write the epic's frontmatter `status` as `done` with `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin`.
    - a handback whose deliverable is staged source: leave it in `board-review` for the run that lands it. That run accepts it after the landing, naming the landing.
    - a handback that closes one round of an item still open: close the round with `--close-review` and its reason, in the session thread. Keep accept for work that is done. Then send the session on to the next round.
    - at most three items this round, oldest first, while an item is startable. With nothing startable in this round's scan, keep reviewing to the end of the queue: a queue no start waits behind is what the round is for. The round goes on to **start-pending** and **continue-running** either way.
@@ -285,6 +285,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--epic-update <epic-file> --set-status <feature-id> <status>` (`AgentDispatcherTools`)
 - `--epic-read <epic-file|epic-item> [--feature <feature-id>]` (`AgentDispatcherTools`)
 - `--epic-validate <epic-file|--from-stdin [--as <path>]>` (`AgentDispatcherTools`)
+- `--upsert-vault-epic-blueprint <epic-item> --edit-patch-from-stdin` (`DistroAgentsItems`) — writes the epic's frontmatter `status` at each change of stage.
 - `--skillset-upsert [--team-member <team-member>] <pathname> (--from-stdin|--from-file <path>)` (`AgentLibrarianTools`) — `magic-librarian` only
 - `--queue-list` (`AgentLibrarianTools`)
 - `--queue-take` (`AgentLibrarianTools`)

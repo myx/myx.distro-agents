@@ -113,14 +113,14 @@ done
 rigPlan="$( LC_ALL=C awk -F'\t' '$1 == "understood" { print substr( $0, length( $1 ) + 2 ) ; exit ; }' "$rigFields" )"
 ## The list is kept in the record as one line, its rows parted by a literal `\n`: each row is written
 ## back as its own line here, so an assertion reads the row rather than the escape.
-rigPlanLines="$( printf '%s' "$rigPlan" | awk '{ gsub( /\\n/, "\n" ) ; print }' )"
+rigPlanLines="$( printf '%s' "$rigPlan" | awk '{ gsub( /\\n/, "\n" ) ; print ; }' )"
 ## The action listed for the line whose text holds the phrase, or `absent`: each row reads
 ## `1. confirm: <who>, <kind>, <day>` and the row after it carries the decision's own text.
 rigActionOf(){ ## a phrase of the line's own text -> the action listed for it
-	printf '%s\n' "$rigPlanLines" | LC_ALL=C awk -v want="$1" '
-		/^[0-9]+\. / { action = $2 ; sub( /:$/, "", action ) ; next ; }
-		/^> / { if ( index( $0, want ) > 0 ) { print action ; found = 1 ; exit ; } }
-		END { if ( ! found ) { printf "absent\n" ; } }
+	printf '%s\n' "$rigPlanLines" | LC_ALL=C awk -v wantPhrase="$1" '
+		/^[0-9]+\. / { actionName = $2 ; sub( /:$/, "", actionName ) ; next ; }
+		/^> / { if ( index( $0, wantPhrase ) > 0 ) { print actionName ; foundFlag = 1 ; exit ; } }
+		END { if ( ! foundFlag ) { printf "absent\n" ; } }
 	'
 }
 

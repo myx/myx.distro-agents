@@ -9,7 +9,7 @@ BEGIN { FS = "\t"; OFS = "\t" ; }
 function flushFeature() {
 	if (featureId != "" && featureOpen > 0) {
 		openCount += featureOpen
-		points[++pointCount] = featureId " - " featureTitle " (" featureOpen " open)"
+		pointList[++pointCount] = featureId " - " featureTitle " (" featureOpen " open)"
 	}
 	featureId = ""
 	featureTitle = ""
@@ -21,10 +21,10 @@ function emitRow() {
 		flushFeature()
 	if (typeWord == "planning") {
 		openCount = 0
-		for (qIndex = 1 ; qIndex <= qCount ; qIndex++)
-			if (!(questionId[qIndex] in doneIds)) {
+		for (questionAt = 1 ; questionAt <= questionCount ; questionAt++)
+			if (!(questionId[questionAt] in doneIds)) {
 				openCount++
-				points[++pointCount] = questionText[qIndex]
+				pointList[++pointCount] = questionText[questionAt]
 			}
 	}
 	if (typeWord == "epic-blueprint" || typeWord == "planning")
@@ -32,7 +32,7 @@ function emitRow() {
 	else
 		printf "%s\t%s\t%s\t-\t-\t%d", docName, docType, docStatus, pointCount
 	for (pointIndex = 1 ; pointIndex <= pointCount ; pointIndex++)
-		printf "\t%s", points[pointIndex]
+		printf "\t%s", pointList[pointIndex]
 	printf "\n"
 }
 
@@ -40,14 +40,14 @@ FNR == 1 {
 	if (filesSeen > 0)
 		emitRow()
 	filesSeen++
-	for (pointIndex in points) delete points[pointIndex]
-	for (qIndex in questionId) delete questionId[qIndex]
-	for (qIndex in questionText) delete questionText[qIndex]
+	for (pointIndex in pointList) delete pointList[pointIndex]
+	for (questionAt in questionId) delete questionId[questionAt]
+	for (questionAt in questionText) delete questionText[questionAt]
 	for (doneId in doneIds) delete doneIds[doneId]
 	doneCount = 0
 	openCount = 0
 	pointCount = 0
-	qCount = 0
+	questionCount = 0
 	featureId = ""
 	featureTitle = ""
 	featureOpen = 0
@@ -115,10 +115,10 @@ FNR == 1 {
 		}
 		if (inQuestions) {
 			if ($0 ~ /^- Q[0-9]/) {
-				questionText[++qCount] = substr($0, 3)
-				questionId[qCount] = substr($0, 4)
-				sub(/[^0-9].*$/, "", questionId[qCount])
-				questionId[qCount] = "Q" questionId[qCount]
+				questionText[++questionCount] = substr($0, 3)
+				questionId[questionCount] = substr($0, 4)
+				sub(/[^0-9].*$/, "", questionId[questionCount])
+				questionId[questionCount] = "Q" questionId[questionCount]
 			}
 			next
 		}
@@ -142,7 +142,7 @@ FNR == 1 {
 		if (inNext && $0 ~ /^[0-9]+\. /) {
 			pointText = $0
 			sub(/^[0-9]+\.[ \t]*/, "", pointText)
-			points[++pointCount] = pointText
+			pointList[++pointCount] = pointText
 		}
 		next
 	}

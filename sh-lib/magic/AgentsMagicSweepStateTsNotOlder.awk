@@ -1,23 +1,23 @@
 #!/usr/bin/env awk
-# True when candidate is not older than floorTs (both Slack ts values).
-function secOf(v) {
-	sub(/\..*$/, "", v)
-	if ( v == "" ) { v = "0" ; }
-	return v + 0
+# True when candidateTs is not older than floorTs (both Slack ts values).
+function secOf(tsValue) {
+	sub(/\..*$/, "", tsValue)
+	if ( tsValue == "" ) { tsValue = "0" ; }
+	return tsValue + 0
 }
-function fracOf(v,   f) {
-	f = v
-	if ( f !~ /\./ ) { return "000000" ; }
-	sub(/^[^.]*\./, "", f)
-	while ( length(f) < 6 ) { f = f "0" ; }
-	return substr(f, 1, 6)
+function fracOf(tsValue,   fracText) {
+	fracText = tsValue
+	if ( fracText !~ /\./ ) { return "000000" ; }
+	sub(/^[^.]*\./, "", fracText)
+	while ( length(fracText) < 6 ) { fracText = fracText "0" ; }
+	return substr(fracText, 1, 6)
 }
 BEGIN {
-	candidateSec = secOf(candidate)
+	candidateSec = secOf(candidateTs)
 	floorSec = secOf(floorTs)
 	if ( candidateSec > floorSec ) { exit 0 ; }
 	if ( candidateSec < floorSec ) { exit 1 ; }
-	candidateFrac = fracOf(candidate)
+	candidateFrac = fracOf(candidateTs)
 	floorFrac = fracOf(floorTs)
 	if ( candidateFrac < floorFrac ) { exit 1 ; }
 	exit 0

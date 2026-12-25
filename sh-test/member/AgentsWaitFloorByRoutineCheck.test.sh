@@ -65,8 +65,8 @@ rigScene(){ ## scenario name, routine file name (empty for none)
 	mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession" "$rigWs/.local/agents/schedule/owed" "$rigDir/data"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/$rigMember.agent.env"
-	## One reply the member has owed for an hour and more, so a wait that prints the owed block shows it.
-	printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\tRIG-OWED an old question\n' "$(( $( date +%s ) - 7200 ))" > "$rigWs/.local/agents/schedule/owed/$rigMember"
+	## One reply the member has owed for an hour and more, a message that names it by handle (the owed rule), so a wait that prints the owed block shows it.
+	printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\tRIG-OWED an old question for @%s\n' "$(( $( date +%s ) - 7200 ))" "$rigMember" > "$rigWs/.local/agents/schedule/owed/$rigMember"
 	: > "$rigDir/api.log"
 	if [ -n "${2:-}" ] ; then
 		printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s\nstatus: spawn-started\n---\n' "$rigSession" "$rigSession" "$rigMember" "$2" \

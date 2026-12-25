@@ -150,11 +150,11 @@ AgentsToolsWordingQueueFinish(){ ## operation, request file, id, cause, compare 
 		finWhyNot="the comparison exited $finRc with no report"
 	else
 		finCounts="$( LC_ALL=C awk -F'\t' '
-			{ total++ ; arm = $3 ; if ( $5 == "-" || $5 == "cut" ) counted[arm]++ ; else { marked++ ; if ( $5 == "capped" ) capped++ ; else if ( $5 == "markup" ) markup++ ; else error++ } arms[arm] = 1 }
+			{ runTotal++ ; armName = $3 ; if ( $5 == "-" || $5 == "cut" ) countedArm[armName]++ ; else { markedCount++ ; if ( $5 == "capped" ) cappedCount++ ; else if ( $5 == "markup" ) markupCount++ ; else errorCount++ ; } armSet[armName] = 1 ; }
 			END {
-				missing = ""
-				for ( a in arms ) if ( !( a in counted ) ) missing = missing ( missing != "" ? ", " : "" ) a
-				printf "%d\t%d\t%s\t%d\t%d\t%d\n", total, marked, missing, capped, markup, error
+				missingText = ""
+				for ( armKey in armSet ) if ( !( armKey in countedArm ) ) missingText = missingText ( missingText != "" ? ", " : "" ) armKey
+				printf "%d\t%d\t%s\t%d\t%d\t%d\n", runTotal, markedCount, missingText, cappedCount, markupCount, errorCount
 			}' "$finOut/scores.tsv" 2> /dev/null )"
 		finTotal="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"
 		finMarked="${finCounts%%$'\t'*}" ; finCounts="${finCounts#*$'\t'}"

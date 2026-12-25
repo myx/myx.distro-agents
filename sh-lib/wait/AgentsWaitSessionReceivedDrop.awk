@@ -13,9 +13,9 @@ BEGIN {
 		while ( ( getline seenLine < seenFile ) > 0 ) { sessionTs[ seenLine ] = 1 ; }
 		close( seenFile ) ;
 	}
-	dropping = 0 ;
+	dropActive = 0 ;
 }
-/^[0-9]+\.[0-9]+ \| / { headTs = $1 ; dropping = ( headTs in sessionTs ) ; if ( dropping ) { next ; } print ; next ; }
-/^# / { dropping = 0 ; print ; next ; }
-dropping { next ; }
+/^[0-9]+\.[0-9]+ \| / { headTs = $1 ; dropActive = ( headTs in sessionTs ) ; if ( dropActive ) { next ; } print ; next ; }
+/^# / { dropActive = 0 ; print ; next ; }
+dropActive { next ; }
 { print ; }

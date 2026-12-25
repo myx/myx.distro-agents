@@ -5,6 +5,7 @@
 ## Three things are held here, each measured on a rig workspace of this check's own:
 ##   - a close takes its run's mark away, even where the record has already settled, so no new one is left;
 ##   - the pass over dead spawns clears a mark an accept left;
+##   - a signal's reason ahead of the accept still clears the mark, and a signal with no accept keeps it;
 ##   - an accept's own words in a run's store are no provider refusal, on its session row and in its end notice.
 ## Controls, both directions: an open record with a mark still reads parked and its session still waits, a
 ## settled record with no mark still reads finished, a record that failed on its start still reads failed, a
@@ -16,9 +17,9 @@ set -u
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 . "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigRegistries="$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
-rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 rigControl="$rigPkg/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
-rigHousekeeping="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigHousekeeping="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 rigRowsAwk="$rigPkg/sh-lib/manager/AgentsManagerSessionRows.awk"
 rigTokensAwk="$rigPkg/sh-lib/manager/AgentsManagerSessionTokens.awk"
 rigStoreInclude="$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include"
@@ -157,6 +158,16 @@ rigAssert "the pass clears the mark of an accepted run"        "$( rigMark rig-a
 rigAssert "so the settled session reads finished"              "$( rigSessionRow rig-accepted-$$ )" "finished|-"
 rigAssert "and its control thread has nothing left to watch"   "$( rigInRig "$rigControl" "$rigTmp/control.sh" "rig-accepted-$$" )" "finished"
 
+echo "-- 1b. an accept after a signal's reason still clears the mark --"
+rigRecord rig-signal-accept rig-signal-accept-$$ rig-signal-accept-$$ spawn-succeeded 'end-reason: SIGTERM (143), the accept of dispatch-rig by magic-coordinator'
+: > "$rigStores/rig-signal-accept-$$/parked"
+rigSweep
+rigAssert "the pass clears the mark of a signal-ended run an accept settled" "$( rigMark rig-signal-accept-$$ )" "gone"
+rigRecord rig-signal-plain rig-signal-plain-$$ rig-signal-plain-$$ spawn-succeeded 'end-reason: SIGTERM (143), a fault'
+: > "$rigStores/rig-signal-plain-$$/parked"
+rigSweep
+rigAssert "a signal-ended run with no accept keeps its mark" "$( rigMark rig-signal-plain-$$ )" "present"
+
 echo "-- 2. the controls of that reading --"
 rigRecord rig-open rig-open-$$ rig-open-$$ spawn-started
 : > "$rigStores/rig-open-$$/parked"
@@ -176,7 +187,7 @@ mkdir -p "$rigSpawned/rig-closing-$$" "$rigStores/rig-closing-$$"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: keeper-myx\nstatus: spawn-succeeded\nresolved-at: 2026-11-02 05:54 +0200\n---\n' \
 	"rig-closing-$$" "rig-closing-$$" "rig-closing-$$" "$rigHost" > "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md"
 : > "$rigStores/rig-closing-$$/parked"
-rigInRig "$rigSandbox" "$rigTmp/close.sh" "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" succeeded unknown "the accept of rig-item by magic-coordinator" > /dev/null
+rigInRig "$rigHousekeeping" "$rigTmp/close.sh" "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" succeeded unknown "the accept of rig-item by magic-coordinator" > /dev/null
 rigAssert "the settled record is left as it was"               "$( sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | head -1 )" "spawn-succeeded"
 rigAssert "and its mark is gone"                               "$( rigMark rig-closing-$$ )" "gone"
 

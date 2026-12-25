@@ -145,28 +145,28 @@ function wireSliceRaw(sliceText, slicePath,   sliceRc) {
 	return sliceRc
 }
 
-function wireData(payload,   errorText, usagePrompt, usageCompletion, usageTotal, usageCached, reasoningText, partCount, partIndex, reasoningParts, contentText, finishReason, toolCount, toolIndex, toolBase, toolIndexField, toolId, toolName, toolArgs) {
+function wireData(dataPayload,   errorText, usagePrompt, usageCompletion, usageTotal, usageCached, reasoningText, partCount, partIndex, reasoningParts, contentText, finishReason, toolCount, toolIndex, toolBase, toolIndexField, toolId, toolName, toolArgs) {
 	## The space after the colon is optional in the SSE grammar, so exactly one is stripped.
-	if (substr(payload, 1, 1) == " ") payload = substr(payload, 2)
-	if (payload == "[DONE]") {
+	if (substr(dataPayload, 1, 1) == " ") dataPayload = substr(dataPayload, 2)
+	if (dataPayload == "[DONE]") {
 		wireWrite("stream.done", "")
 		print "K"
 		return
 	}
 
 	## An error object on a data line is the round's whole answer.
-	if (index(payload, "\"error\":")) {
-		errorText = (wireSliceRaw(payload, "error") == 0) ? wireTrim(wireSliceValue) : ""
+	if (index(dataPayload, "\"error\":")) {
+		errorText = (wireSliceRaw(dataPayload, "error") == 0) ? wireTrim(wireSliceValue) : ""
 		if (errorText != "" && errorText != "null") {
-			wireAppend("stream.rawother", payload "\n")
+			wireAppend("stream.rawother", dataPayload "\n")
 			return
 		}
 	}
 
-	wireDocRc = jfParseText(payload)
+	wireDocRc = jfParseText(dataPayload)
 
 	## Gated on the object, not the key: every delta chunk carries a null usage.
-	if (index(payload, "\"usage\":{") || index(payload, "\"usage\": {")) {
+	if (index(dataPayload, "\"usage\":{") || index(dataPayload, "\"usage\": {")) {
 		usagePrompt = wireTrim(wireLeaf("usage.prompt_tokens"))
 		usageCompletion = wireTrim(wireLeaf("usage.completion_tokens"))
 		usageTotal = wireTrim(wireLeaf("usage.total_tokens"))

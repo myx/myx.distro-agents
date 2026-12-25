@@ -143,7 +143,7 @@ case "$1" in
 			[ -f "$mrRunRecord" ] || continue
 			mrRunRecord="${mrRunRecord##*/}" ; printf '%s\n' "${mrRunRecord%.spawn.md}"
 		done > "$mrRunsFile"
-		if mrShapeEndedFile="$mrEndedFile" mrShapeRunsFile="$mrRunsFile" LC_ALL=C awk -v cap="$mrSampleCap" -v width=100 \
+		if mrShapeEndedFile="$mrEndedFile" mrShapeRunsFile="$mrRunsFile" LC_ALL=C awk -v sampleCap="$mrSampleCap" -v valueWidth=100 \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMorningReviewStateShape.awk" \
 			"${mrShapeFiles[@]+"${mrShapeFiles[@]}"}" ; then
 			mrSourcesRead=$(( mrSourcesRead + 1 ))

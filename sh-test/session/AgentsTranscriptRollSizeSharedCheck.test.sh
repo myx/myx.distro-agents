@@ -43,7 +43,7 @@ echo "-- 2. the lines land --"
 rigAssert "tool lines in the transcript" "$( grep -c ' TOOL Read' "$rigLog" )" 20
 
 echo "-- 3. a kept size a minute old is measured again, and the part rolls --"
-awk 'BEGIN { for ( i = 0 ; i < 40 ; i++ ) printf "%063d\n", i }' >> "$rigLog"
+awk 'BEGIN { for ( lineIdx = 0 ; lineIdx < 40 ; lineIdx++ ) printf "%063d\n", lineIdx ; }' >> "$rigLog"
 printf '%s %s %s\n' "$(( $( date +%s ) - 61 ))" 10 "$rigLog" > "$rigDir/transcript.size"
 : > "$rigForks"
 rigCall 1000

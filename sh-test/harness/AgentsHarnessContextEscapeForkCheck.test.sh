@@ -42,7 +42,7 @@ echo "-- 2. fifty one-line message lines: date once at most --"
 rigShell 'i=0 ; while [ $i -lt 50 ] ; do AgentsHarnessContextLine $i tool "" "{\"role\":\"tool\"}" ; i=$(( i + 1 )) ; done' > "$rigTmp/lines" 2> /dev/null
 rigAssert "date started by fifty lines" "$( [ "$( rigCount date )" -le 1 ] && echo at-most-once || echo "$( rigCount date ) times" )" at-most-once
 rigAssert "every line carries a UTC stamp and a millisecond time" \
-	"$( LC_ALL=C awk '!/"ts":"20[0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z","ms":[0-9]+000,/ { bad++ } END { print bad + 0 "/" NR }' "$rigTmp/lines" )" "0/50"
+	"$( LC_ALL=C awk '!/"ts":"20[0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z","ms":[0-9]+000,/ { badCount++ ; } END { print badCount + 0 "/" NR ; }' "$rigTmp/lines" )" "0/50"
 
 echo "-- 3. the escape writes what the escape's awk writes --"
 rigBad=""

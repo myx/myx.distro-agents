@@ -54,7 +54,7 @@ printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID=
 printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID="" SHELLOPTS=xtrace PS4='+${BASH_SOURCE##*/}: ' \
 	"$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$rigServerPid" 900202 3> /dev/null > /dev/null 2> "$rigTmp/trace"
 rigAssert "session chat include parsed by the Read (the control)" \
-	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChat\.include" "$rigTmp/trace" | awk '{ print ( $1 > 0 ) ? "parsed" : "not parsed" }' )" parsed
+	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChat\.include" "$rigTmp/trace" | awk '{ print ( $1 > 0 ) ? "parsed" : "not parsed" ; }' )" parsed
 rigAssert "copies includes parsed by the Read" \
 	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChatCopies\.include" "$rigTmp/trace" )" 0
 

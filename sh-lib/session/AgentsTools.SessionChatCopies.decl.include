@@ -29,7 +29,7 @@ AgentsToolsSessionChatCopies(){
 		case "$rootsPath" in /?*) ;; *) continue ;; esac
 		[ "$rootsPath" != "${MMDAPP%/}" ] && [ -d "$rootsPath/.local/agents/sessions" ] || continue
 		printf '%s\n' "$rootsPath"
-	done < "$rootsFile" | awk '! seen[$0]++'
+	done < "$rootsFile" | awk '! seenLine[$0]++'
 }
 
 ## The sessions whose session thread is <conversation:thread>, one `<workspace root><TAB><session>` a line: those of this
@@ -57,11 +57,11 @@ AgentsToolsSessionChatCopiesThreadSessions(){ ## conversation:thread, the sendin
 AgentsToolsSessionChatCopiesLiveRun(){ ## workspace root, session, member
 	local liveRecord=""
 	for liveRecord in $( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null ) ; do
-		awk -v who="$3" '
-			$0 == "---" { fence++ ; if ( fence > 1 ) { exit ; } ; next ; }
-			$0 == "owner: " who { owner = 1 ; }
-			$0 == "status: spawn-started" { started = 1 ; }
-			END { exit ( owner && started ) ? 0 : 1 ; }' "$liveRecord" 2> /dev/null || continue
+		awk -v wantMember="$3" '
+			$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { exit ; } ; next ; }
+			$0 == "owner: " wantMember { ownerMatch = 1 ; }
+			$0 == "status: spawn-started" { startedMatch = 1 ; }
+			END { exit ( ownerMatch && startedMatch ) ? 0 : 1 ; }' "$liveRecord" 2> /dev/null || continue
 		liveRecord="${liveRecord##*/}"
 		printf '%s' "${liveRecord%.spawn.md}"
 		return 0
@@ -77,7 +77,7 @@ AgentsToolsSessionChatCopiesSessionMember(){ ## workspace root, session
 	## owner is that child. A session folder that keeps no record of its own falls back to the one it holds.
 	[ -f "$memberRecord" ] || memberRecord="$( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null | sed -n 1p )"
 	[ -n "$memberRecord" ] && [ -f "$memberRecord" ] || return 1
-	awk -F': ' '$1 == "owner" { print $2 ; exit }' "$memberRecord" 2> /dev/null
+	awk -F': ' '$1 == "owner" { print $2 ; exit ; }' "$memberRecord" 2> /dev/null
 	return 0
 }
 

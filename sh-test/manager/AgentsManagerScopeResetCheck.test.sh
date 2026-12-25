@@ -56,7 +56,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigKeys(){ ## file -- the names of the keys it holds, parted by a comma
-	LC_ALL=C awk 'index( $0, "=" ) > 1 { name = substr( $0, 1, index( $0, "=" ) - 1 ) ; if ( name ~ /^[A-Za-z_][A-Za-z0-9_]*$/ ) printf "%s%s", ( seen++ ? "," : "" ), name ; }' "$1"
+	LC_ALL=C awk 'index( $0, "=" ) > 1 { keyName = substr( $0, 1, index( $0, "=" ) - 1 ) ; if ( keyName ~ /^[A-Za-z_][A-Za-z0-9_]*$/ ) printf "%s%s", ( keySeen++ ? "," : "" ), keyName ; }' "$1"
 }
 
 echo "== the operation is the tool's"
@@ -76,8 +76,8 @@ rigAssert "the other scope's file is not touched" "$( rigKeys "$rigShared" )" "M
 echo "== a key a reset took out reads its declared default again"
 rigIn="" ; rigRun --manager-config-digest --full interface
 rigAssert "the style's value is the declared default, and where it comes from says default" \
-	"$( awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" { print $6 ":" $12 }' "$rigTmp/out" )" "tv-system:default"
-rigAssert "the reset scope lists no key at all now" "$( awk -F'\t' '$1 == "key" { print $2 }' "$rigTmp/out" | grep -c -F -- 'MDLT_MANAGER_STYLE' )" "0"
+	"$( awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" { print $6 ":" $12 ; }' "$rigTmp/out" )" "tv-system:default"
+rigAssert "the reset scope lists no key at all now" "$( awk -F'\t' '$1 == "key" { print $2 ; }' "$rigTmp/out" | grep -c -F -- 'MDLT_MANAGER_STYLE' )" "0"
 
 echo "== a scope holding a key that no declaration gives a default is refused whole, and no key is taken out"
 rigBefore="$( cksum < "$rigShared" )"

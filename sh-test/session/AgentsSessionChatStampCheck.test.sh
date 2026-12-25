@@ -72,8 +72,8 @@ echo "-- 5. the floor gives a block once it is stamped --"
 rigReadPath=""
 AgentsToolsSessionChatReadPath "$rigSess" && rigReadPath="${agentsSessionChatReadPath:-}"
 rigAssert "the resolved index could be made" "$( [ -n "$rigReadPath" ] && echo yes || echo no )" yes
-rigFloor="$( LC_ALL=C awk -v after=1 -v session="$rigSess" -v member=magic-developer -v role=executor -v thread="C0RIG:1794900000.000200" \
-	-v covered="" -v pendingBefore="" -v replySource="replies:$rigSess" -v side="$rigTmp/side" -v filter="" -v memberId="" \
+rigFloor="$( LC_ALL=C awk -v afterNo=1 -v sessionId="$rigSess" -v memberName=magic-developer -v readerRole=executor -v sessionThread="C0RIG:1794900000.000200" \
+	-v coveredList="" -v pendingBefore="" -v replySource="replies:$rigSess" -v sideFile="$rigTmp/side" -v filterWords="" -v memberId="" \
 	-f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatRead.awk" \
 	"${rigReadPath:-/nonexistent}" "$rigDir/session.chat" 2> /dev/null )"
 rigAssert "the stamped block is the floor's" "$( printf '%s\n' "$rigFloor" | grep -c 'the second message' )" 1

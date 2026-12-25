@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# Takes board items, with -v id, own and tracked. Prints each other item whose condition or blocked-on names the ask.
+# Takes board items, with -v askId, ownName and trackedName. Prints each other item whose condition or blocked-on names the ask.
 
 FNR == 1 { fenceCount = 0 ; itemName = FILENAME ; sub( /^.*\//, "", itemName ) ; sub( /\.md$/, "", itemName ) ; }
 $0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) nextfile ; next ; }

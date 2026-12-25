@@ -2,39 +2,39 @@
 #   <slack-id> <TAB> <mark record> <TAB> <tier> <TAB> <scope-tiers> <TAB> <organisation> <TAB> <email> <TAB> <contact-id>
 # mark record is what the sender mark shows for the id: <name or id>, <org or "no organisation">, contact <id>[, <tier>][, writes in <lang>].
 # tier, scope-tiers and organisation are the record's own words, `-` with none. Read by AgentsToolsContactsQuerySlackIndex, kept in contacts-keys.kept.
-function reset() { id = "" ; name = "" ; org = "" ; tier = "" ; scope = "" ; lang = "" ; email = "" ; slack = "" ; front = 0 ; seen = 0 ; }
-function flush(   count, parts, at, entry, colon, value, mark) {
-	if (! seen || id == "") return
-	count = split(slack, parts, /, */)
-	for (at = 1 ; at <= count ; at++) {
-		entry = parts[at] ; colon = index(entry, ":")
-		if (colon == 0) continue
-		value = substr(entry, colon + 1)
-		if (value !~ /^U[A-Z0-9]+$/) continue
-		mark = (name != "" ? name : id) ", " (org != "" ? org : "no organisation") ", contact " id
-		if (tier != "") mark = mark ", " tier
-		if (lang != "" && lang != "-") mark = mark ", writes in " lang
-		printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", value, mark, (tier == "" ? "-" : tier), (scope == "" ? "-" : scope), (org == "" ? "-" : org), (email == "" ? "-" : email), id
+function resetRecord() { contactId = "" ; contactName = "" ; orgName = "" ; tierWord = "" ; scopeTiers = "" ; langText = "" ; emailText = "" ; slackList = "" ; frontState = 0 ; recordSeen = 0 ; }
+function flushRecord(   partCount, partList, partAt, entryText, colonAt, entryValue, markText) {
+	if (! recordSeen || contactId == "") return
+	partCount = split(slackList, partList, /, */)
+	for (partAt = 1 ; partAt <= partCount ; partAt++) {
+		entryText = partList[partAt] ; colonAt = index(entryText, ":")
+		if (colonAt == 0) continue
+		entryValue = substr(entryText, colonAt + 1)
+		if (entryValue !~ /^U[A-Z0-9]+$/) continue
+		markText = (contactName != "" ? contactName : contactId) ", " (orgName != "" ? orgName : "no organisation") ", contact " contactId
+		if (tierWord != "") markText = markText ", " tierWord
+		if (langText != "" && langText != "-") markText = markText ", writes in " langText
+		printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", entryValue, markText, (tierWord == "" ? "-" : tierWord), (scopeTiers == "" ? "-" : scopeTiers), (orgName == "" ? "-" : orgName), (emailText == "" ? "-" : emailText), contactId
 	}
 }
-BEGIN { reset() ; }
-FNR == 1 { flush() ; reset() ; }
+BEGIN { resetRecord() ; }
+FNR == 1 { flushRecord() ; resetRecord() ; }
 {
-	if (FNR == 1) { if ($0 == "---") front = 1 ; next ; }
-	if (front == 1) {
-		if ($0 == "---") { front = 2 ; next ; }
-		at = index($0, ": ")
-		if (at == 0) next
-		key = substr($0, 1, at - 1) ; value = substr($0, at + 2)
-		if (key == "type" && value == "contact") seen = 1
-		else if (key == "contact-id") id = value
-		else if (key == "display-name") name = value
-		else if (key == "organisation") org = value
-		else if (key == "tier") tier = value
-		else if (key == "scope-tiers") scope = value
-		else if (key == "language") lang = value
-		else if (key == "email") email = value
-		else if (key == "slack-id") slack = slack ", " value
+	if (FNR == 1) { if ($0 == "---") frontState = 1 ; next ; }
+	if (frontState == 1) {
+		if ($0 == "---") { frontState = 2 ; next ; }
+		sepAt = index($0, ": ")
+		if (sepAt == 0) next
+		keyText = substr($0, 1, sepAt - 1) ; valueText = substr($0, sepAt + 2)
+		if (keyText == "type" && valueText == "contact") recordSeen = 1
+		else if (keyText == "contact-id") contactId = valueText
+		else if (keyText == "display-name") contactName = valueText
+		else if (keyText == "organisation") orgName = valueText
+		else if (keyText == "tier") tierWord = valueText
+		else if (keyText == "scope-tiers") scopeTiers = valueText
+		else if (keyText == "language") langText = valueText
+		else if (keyText == "email") emailText = valueText
+		else if (keyText == "slack-id") slackList = slackList ", " valueText
 	}
 }
-END { flush() ; }
+END { flushRecord() ; }

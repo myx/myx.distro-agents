@@ -44,7 +44,7 @@ AgentsToolsMagicSweep(){
 ## not source that one, so depending on it would make a watermark write depend on
 ## the Slack file having been loaded first.
 AgentsToolsMagicSweepStateTsNotOlder(){
-	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateTsNotOlder.awk"
+	LC_ALL=C awk -v candidateTs="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsMagicSweepStateTsNotOlder.awk"
 }
 
 case "$1" in

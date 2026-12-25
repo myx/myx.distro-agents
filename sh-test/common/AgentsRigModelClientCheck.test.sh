@@ -72,7 +72,7 @@ done
 [ -z "$data" ] || cat "${data#@}" > "$RIG_TMP/curl.body"
 printf 'HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nx-request-id: abc\r\n\r\n' > "$hdr"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n'
-[ ! -f "$RIG_TMP/lines" ] || awk -v n="$( cat "$RIG_TMP/lines" )" 'BEGIN { for ( i = 0 ; i < n ; i++ ) print "data: line " i }'
+[ ! -f "$RIG_TMP/lines" ] || awk -v lineCount="$( cat "$RIG_TMP/lines" )" 'BEGIN { for ( lineAt = 0 ; lineAt < lineCount ; lineAt++ ) print "data: line " lineAt ; }'
 RIG_CURL
 chmod +x "$rigTmp/rbin/curl"
 printf 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":25,"output_tokens":1}}}\n\nevent: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":15}}\n\n' > "$rigTmp/canned"
@@ -91,7 +91,7 @@ rigCalls(){ [ -f "$rigTmp/curl.calls" ] && awk 'END { print NR ; }' "$rigTmp/cur
 echo "-- 1. the owner’s request --"
 rigAs client-boss rig-client bash "$rigTools" --rig-model-call anthropic POST /v1/messages --header-file "$rigTmp/headers.txt" --body-file "$rigTmp/body.json"
 rigAssert "the call ends 0, and the head says 200 and the content type" "$rigRc $( sed -n 1p "$rigTmp/out" ) $( grep -c -x 'H content-type: text/event-stream' "$rigTmp/out" )" "0 STATUS 200 1"
-rigAssert "the body, after the empty line of the head, is the provider’s own, byte for byte" "$( awk 'body { print ; } /^$/ && !body { body = 1 ; }' "$rigTmp/out" | cmp -s - "$rigTmp/canned" && echo same || echo different )" "same"
+rigAssert "the body, after the empty line of the head, is the provider’s own, byte for byte" "$( awk 'bodySeen { print ; } /^$/ && !bodySeen { bodySeen = 1 ; }' "$rigTmp/out" | cmp -s - "$rigTmp/canned" && echo same || echo different )" "same"
 rigAssert "the hop headers are not in the head, and an ordinary one is" "$( grep -c -i -E '^H (transfer-encoding|connection|content-length):' "$rigTmp/out" ) $( grep -c -x 'H x-request-id: abc' "$rigTmp/out" )" "0 1"
 
 echo "-- 2. what the provider got --"
@@ -99,7 +99,7 @@ rigAssert "the body of the file, the headers of the file the row allows, and not
 rigAssert "the rig’s own credential, through the config file" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" )" "1"
 
 echo "-- 2b. a large body --"
-awk 'BEGIN { printf "{\042p\042:\042" ; for ( i = 0 ; i < 20000 ; i++ ) printf "ab\134\042cd\134\134ef\tgh \303\251 0123456789 " ; printf "\042}" }' > "$rigTmp/big.json"
+awk 'BEGIN { printf "{\042p\042:\042" ; for ( repeatAt = 0 ; repeatAt < 20000 ; repeatAt++ ) printf "ab\134\042cd\134\134ef\tgh \303\251 0123456789 " ; printf "\042}" ; }' > "$rigTmp/big.json"
 rigStart="$( date +%s )"
 rigAs client-boss rig-client bash "$rigTools" --rig-model-call anthropic POST /v1/messages --header-file "$rigTmp/headers.txt" --body-file "$rigTmp/big.json"
 rigTook=$(( $( date +%s ) - rigStart ))
@@ -107,11 +107,11 @@ rigAssert "a body of 600 KB reaches the provider byte for byte, and in under 15 
 
 echo "-- 2c. a long stream --"
 printf 1500 > "$rigTmp/lines"
-{ cat "$rigTmp/canned" ; awk 'BEGIN { for ( i = 0 ; i < 1500 ; i++ ) print "data: line " i }' ; } > "$rigTmp/long.expected"
+{ cat "$rigTmp/canned" ; awk 'BEGIN { for ( lineAt = 0 ; lineAt < 1500 ; lineAt++ ) print "data: line " lineAt ; }' ; } > "$rigTmp/long.expected"
 rigStart="$( date +%s )"
 rigAs client-boss rig-client bash "$rigTools" --rig-model-call anthropic POST /v1/messages --header-file "$rigTmp/headers.txt" --body-file "$rigTmp/body.json"
 rigTook=$(( $( date +%s ) - rigStart ))
-rigAssert "1500 lines of a stream arrive whole, in order, and in under 10 seconds" "$rigRc $( awk 'body { print ; } /^$/ && !body { body = 1 ; }' "$rigTmp/out" | cmp -s - "$rigTmp/long.expected" && echo same || echo different ) $( [ "$rigTook" -lt 10 ] && echo fast || echo "slow:$rigTook" )" "0 same fast"
+rigAssert "1500 lines of a stream arrive whole, in order, and in under 10 seconds" "$rigRc $( awk 'bodySeen { print ; } /^$/ && !bodySeen { bodySeen = 1 ; }' "$rigTmp/out" | cmp -s - "$rigTmp/long.expected" && echo same || echo different ) $( [ "$rigTook" -lt 10 ] && echo fast || echo "slow:$rigTook" )" "0 same fast"
 rm -f "$rigTmp/lines"
 
 echo "-- 3. refused --"

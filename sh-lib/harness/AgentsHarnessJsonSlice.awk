@@ -1,9 +1,9 @@
 #!/usr/bin/env awk
 
 # Reads one JSON object (stdin) and prints, for one exact dot-separated key path
-# (`-v path=...`), either that value's own RAW SOURCE TEXT (`-v mode=raw`) or the
+# (`-v slicePath=...`), either that value's own RAW SOURCE TEXT (`-v sliceMode=raw`) or the
 # immediate child key names of the object sitting there, one per line
-# (`-v mode=keys`). AgentsHarnessJsonField.awk beside it returns DECODED SCALARS
+# (`-v sliceMode=keys`). AgentsHarnessJsonField.awk beside it returns DECODED SCALARS
 # ONLY, so neither a schema subtree nor a key whose name nobody knows in advance
 # is reachable through it; this returns bytes and names instead, and that reader
 # keeps every scalar and every `__count`.
@@ -18,8 +18,6 @@
 # LC_ALL=C IS REQUIRED -- the walk indexes a byte array from split(s, sc, "").
 
 BEGIN {
-	wantPath = path
-	sliceMode = mode
 	inputText = ""
 	inputSeen = 0
 	foundCount = 0
@@ -27,7 +25,7 @@ BEGIN {
 	structErr = 0
 }
 
-function skipws(   curChar) {
+function skipBlank(   curChar) {
 	while (scanPos <= scanLen) {
 		curChar = scanChars[scanPos]
 		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
@@ -57,7 +55,7 @@ function scanString(   startPos, curChar, isClosed) {
 }
 
 function scanValue(nodePath,   startPos, curChar) {
-	skipws()
+	skipBlank()
 	startPos = scanPos
 	curChar = scanChars[scanPos]
 	if (curChar == "\"") scanString()
@@ -72,31 +70,31 @@ function scanValue(nodePath,   startPos, curChar) {
 		## A zero-length run cannot begin a value, so `{"a":}` is rc 1 not rc 0.
 		if (scanPos == startPos) { structErr = 1 ; return ; }
 	}
-	if (sliceMode == "raw" && nodePath == wantPath) {
+	if (sliceMode == "raw" && nodePath == slicePath) {
 		if (foundCount == 0) foundValue = sliceText(startPos, scanPos)
 		foundCount++
 	}
 }
 
 function scanObject(nodePath,   isWanted, keyName, keyPath, curChar) {
-	isWanted = (sliceMode == "keys" && nodePath == wantPath)
+	isWanted = (sliceMode == "keys" && nodePath == slicePath)
 	if (isWanted) foundCount++
 	scanPos++
-	skipws()
+	skipBlank()
 	if (scanChars[scanPos] == "}") { scanPos++ ; return ; }
 	while (1) {
-		skipws()
+		skipBlank()
 		## A key is a string and the separator is required: consuming either blindly
 		## reads `{"a" 1}` as a well-formed object.
 		if (scanChars[scanPos] != "\"") { structErr = 1 ; return ; }
 		keyName = scanString()
 		if (isWanted && foundCount == 1) foundValue = foundValue keyName "\n"
-		skipws()
+		skipBlank()
 		if (scanChars[scanPos] != ":") { structErr = 1 ; return ; }
 		scanPos++
 		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
 		scanValue(keyPath)
-		skipws()
+		skipBlank()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "}") { scanPos++ ; break ; }
@@ -106,13 +104,13 @@ function scanObject(nodePath,   isWanted, keyName, keyPath, curChar) {
 
 function scanArray(nodePath,   itemIndex, curChar) {
 	scanPos++
-	skipws()
+	skipBlank()
 	itemIndex = 0
 	if (scanChars[scanPos] == "]") { scanPos++ ; return ; }
 	while (1) {
 		scanValue(nodePath "." itemIndex)
 		itemIndex++
-		skipws()
+		skipBlank()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "]") { scanPos++ ; break ; }
@@ -121,7 +119,7 @@ function scanArray(nodePath,   itemIndex, curChar) {
 }
 
 ## `jsLibrary = 1` (set in a later -f file's BEGIN) makes this a library: no input is
-## read, END does nothing, and the caller drives skipws()/scanValue() itself.
+## read, END does nothing, and the caller drives skipBlank()/scanValue() itself.
 !jsLibrary {
 	if (inputSeen) inputText = inputText "\n" $0
 	else inputText = $0
@@ -130,25 +128,25 @@ function scanArray(nodePath,   itemIndex, curChar) {
 
 END {
 	if (!jsLibrary) {
-		if (wantPath == "" || (sliceMode != "raw" && sliceMode != "keys")) {
-			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: pass both `-v path=...` and one of `-v mode=raw` or `-v mode=keys`\n") > "/dev/stderr"
+		if (slicePath == "" || (sliceMode != "raw" && sliceMode != "keys")) {
+			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: pass both `-v slicePath=...` and one of `-v sliceMode=raw` or `-v sliceMode=keys`\n") > "/dev/stderr"
 			exit 2
 		}
 
 		scanLen = split(inputText, scanChars, "")
 		scanPos = 1
 
-		skipws()
+		skipBlank()
 		if (scanPos > scanLen || scanChars[scanPos] != "{") {
-			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: input is not a JSON object -- an empty read, a diagnostic captured in place of a document, or a line that is not one (wanted path `%s`)\n", wantPath) > "/dev/stderr"
+			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: input is not a JSON object -- an empty read, a diagnostic captured in place of a document, or a line that is not one (wanted path `%s`)\n", slicePath) > "/dev/stderr"
 			exit 1
 		}
 
 		scanValue("")
-		skipws()
+		skipBlank()
 
 		if (structErr || scanPos <= scanLen) {
-			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: input did not parse as one complete JSON object -- truncated body or trailing garbage (wanted path `%s`)\n", wantPath) > "/dev/stderr"
+			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: input did not parse as one complete JSON object -- truncated body or trailing garbage (wanted path `%s`)\n", slicePath) > "/dev/stderr"
 			exit 1
 		}
 

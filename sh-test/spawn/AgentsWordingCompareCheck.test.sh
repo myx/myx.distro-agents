@@ -30,10 +30,10 @@ rigRows(){ ## file, model, scenario, arm, "crit,crit,..." [mark] -- one row a va
 	done
 }
 rigStats(){ ## rows file -- the comparison of arm old against arm new
-	LC_ALL=C awk -f "$rigUnder/AgentsWordingStats.awk" -v arms="old new" "$1" 2>&1
+	LC_ALL=C awk -f "$rigUnder/AgentsWordingStats.awk" -v armList="old new" "$1" 2>&1
 }
 rigVerdict(){ ## output, model -- the verdict words on that model's critical line for arm new
-	printf '%s\n' "$1" | awk -v model="$2" '$1 == "MODEL" { inModel = ( $2 == model ) } inModel && $1 == "critical" && $2 == "new" { sub( /^.*-> /, "" ) ; print }'
+	printf '%s\n' "$1" | awk -v modelWord="$2" '$1 == "MODEL" { inModel = ( $2 == modelWord ) ; } inModel && $1 == "critical" && $2 == "new" { sub( /^.*-> /, "" ) ; print ; }'
 }
 
 echo "-- a clear difference is called, in either direction --"
@@ -75,14 +75,14 @@ rigAssert "what leaving the cut runs out would do is said" "$( printf '%s\n' "$r
 
 echo "-- each goal's checks, arm beside arm --"
 printf 'm1\told\tfair/update1\tpass\nm1\told\tfair/update2\tfail\nm1\tnew\tfair/update1\tpass\nm1\tnew\tfair/update2\tpass\nm1\told\tfair/keep1\tpass\nm1\tnew\tfair/keep1\tfail\nm1\told\tall4/choir-s1\tpass\nm1\told\tall4/choir-t1\tpass\nm1\tnew\tall4/choir-s1\tfail\nm1\tnew\tall4/choir-t1\tfail\n' > "$rigTmp/goals.tsv"
-rigOut="$( LC_ALL=C awk -f "$rigUnder/AgentsWordingGoals.awk" -v arms="old new" "$rigTmp/goals.tsv" 2>&1 )"
+rigOut="$( LC_ALL=C awk -f "$rigUnder/AgentsWordingGoals.awk" -v armList="old new" "$rigTmp/goals.tsv" 2>&1 )"
 rigAssert "a goal is the checks of one name without their numbers, counted for each arm" "$( printf '%s\n' "$rigOut" | grep -c '^    update:  old 1/2  new 2/2$' )" "1"
 rigAssert "a goal an arm lost shows beside the one it won" "$( printf '%s\n' "$rigOut" | grep -c '^    keep:  old 1/1  new 0/1$' )" "1"
 rigAssert "in a merged scenario the goal is the topic" "$( printf '%s\n' "$rigOut" | grep -c '^    choir:  old 2/2  new 0/2$' )" "1"
 
 echo "-- a row that is not a run is refused --"
 printf 'm1\ts1\told\t1\t-\t5\n' > "$rigTmp/bad"
-LC_ALL=C awk -f "$rigUnder/AgentsWordingStats.awk" -v arms="old new" "$rigTmp/bad" > "$rigTmp/bad.out" 2>&1
+LC_ALL=C awk -f "$rigUnder/AgentsWordingStats.awk" -v armList="old new" "$rigTmp/bad" > "$rigTmp/bad.out" 2>&1
 rigAssert "a short row ends the comparison with a fault" "$?" "1"
 
 echo "-- the one command, with a stand-in model --"
@@ -127,7 +127,7 @@ rm -f "$rigTmp/stub/peak.rig-a" "$rigTmp/stub/order.rig-a" "$rigTmp/stub/arms/go
 printf 'team good\n' > "$rigTmp/stub/arms/good.md"
 rigCompare "$rigTmp/one" --arm idle="$rigTmp/stub/arms/idle.md" --arm good="$rigTmp/stub/arms/good.md" --set open --scenario smoke --preset rig-a --runs 4
 rigAssert "one call at a time where --lanes is left out" "$( sort -n "$rigTmp/stub/peak.rig-a" | tail -1 )" "1"
-rigAssert "the arms take turns, and take turns at going first" "$( awk '{ printf "%s ", $2 }' "$rigTmp/stub/order.rig-a" )" "idle good good idle idle good good idle "
+rigAssert "the arms take turns, and take turns at going first" "$( awk '{ printf "%s ", $2 ; }' "$rigTmp/stub/order.rig-a" )" "idle good good idle idle good good idle "
 
 printf 'team good\n' > "$rigTmp/stub/arms/good.md"
 rigCompare "$rigTmp/marks" --arm good="$rigTmp/stub/arms/good.md" --arm loop="$rigTmp/stub/arms/loop.md" --set open --scenario smoke --preset rig-a --preset rig-dead --runs 2 --round-cap 3 --retry-wait 0
@@ -211,18 +211,18 @@ rigBadLoad(){ ## md file, out folder -- rc and whether the folder was left
 	printf '%s|%s' "$rigBadRc" "$( [ -e "$2" ] && echo left )"
 }
 rigBadMd="$rigHere/loader-fixture/compare/scenario.md"
-awk '/^## / { sec = $0 ; } sec == "## Conditions" && $0 == "### world/a.md" { drop = 1 ; next ; } drop && /^````$/ { drop = 0 ; next ; } drop { next ; } { print ; }' "$rigBadMd" > "$rigTmp/no-world.md"
+awk '/^## / { secName = $0 ; } secName == "## Conditions" && $0 == "### world/a.md" { dropFlag = 1 ; next ; } dropFlag && /^````$/ { dropFlag = 0 ; next ; } dropFlag { next ; } { print ; }' "$rigBadMd" > "$rigTmp/no-world.md"
 rigAssert "an md with no world file is refused, and its folder is gone" "$( rigBadLoad "$rigTmp/no-world.md" "$rigTmp/bad.world" ) $( grep -c 'no world block' "$rigTmp/bad.world.log" )" "2| 1"
 cp "$rigBadMd" "$rigTmp/twice.md"
 printf '\n## Conditions\n\n### Refused files\n````text\n````\n' >> "$rigTmp/twice.md"
 rigAssert "an md writing one name twice is refused" "$( rigBadLoad "$rigTmp/twice.md" "$rigTmp/bad.twice" ) $( grep -c 'a name written twice: refused.txt' "$rigTmp/bad.twice.log" )" "2| 1"
 mkdir -p "$rigTmp/beside" && cp "$rigBadMd" "$rigTmp/beside/case.md" && cp -R "$rigHere/loader-fixture/compare/expected" "$rigTmp/beside/case"
 rigAssert "an md whose folder beside it differs is refused, naming the folder" "$( rigBadLoad "$rigTmp/beside/case.md" "$rigTmp/bad.side" ) $( grep -c "disagrees with the folder it stands beside: $rigTmp/beside/case" "$rigTmp/bad.side.log" )" "2| 1"
-awk -v dir="$rigTmp" 'BEGIN { q = sprintf( "%c", 39 ) ; head = "#### world/z" q ";touch " dir "/WROTE;echo " q ; }
-	/^## / { sec = $0 ; }
-	sec == "## Cases" && $0 == "#### world/a.md" && !done { done = 1 ; print head ; print "Same as reference: world/a.md" ; drop = 1 ; next ; }
-	drop && /^````/ { drop = 0 ; next ; }
-	drop { next ; }
+awk -v tmpDir="$rigTmp" 'BEGIN { quoteChar = sprintf( "%c", 39 ) ; headLine = "#### world/z" quoteChar ";touch " tmpDir "/WROTE;echo " quoteChar ; }
+	/^## / { secName = $0 ; }
+	secName == "## Cases" && $0 == "#### world/a.md" && !doneFlag { doneFlag = 1 ; print headLine ; print "Same as reference: world/a.md" ; dropFlag = 1 ; next ; }
+	dropFlag && /^````/ { dropFlag = 0 ; next ; }
+	dropFlag { next ; }
 	{ print ; }' "$rigBadMd" > "$rigTmp/inj.md"
 rigAssert "a name with an apostrophe is refused, and no file is written by a shell" "$( rigBadLoad "$rigTmp/inj.md" "$rigTmp/bad.inj" )|$( [ -e "$rigTmp/WROTE" ] && echo wrote || echo none ) $( grep -c 'a bad case file name' "$rigTmp/bad.inj.log" )" "2||none 1"
 

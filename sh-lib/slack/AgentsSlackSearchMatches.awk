@@ -123,24 +123,24 @@ BEGIN {
 ## this one. Returns "" when the permalink carries no such parameter, which is
 ## the normal shape for a message that is not in a thread at all.
 ## The conversation a permalink is in: the id after `/archives/`, empty where the link names none.
-function permalinkChannel(link,   at, rest, slash) {
-	at = index(link, "/archives/")
-	if (at == 0) return ""
-	rest = substr(link, at + 10)
-	slash = index(rest, "/")
-	return (slash > 0) ? substr(rest, 1, slash - 1) : ""
+function permalinkChannel(linkText,   archiveAt, restText, slashAt) {
+	archiveAt = index(linkText, "/archives/")
+	if (archiveAt == 0) return ""
+	restText = substr(linkText, archiveAt + 10)
+	slashAt = index(restText, "/")
+	return (slashAt > 0) ? substr(restText, 1, slashAt - 1) : ""
 }
 
-function permalinkThreadTs(link,   qs, qmark, count, pairs, i, eq, name) {
-	qmark = index(link, "?")
-	if (qmark == 0) return ""
-	qs = substr(link, qmark + 1)
-	count = split(qs, pairs, "&")
-	for (i = 1; i <= count; i++) {
-		eq = index(pairs[i], "=")
-		if (eq == 0) continue
-		name = substr(pairs[i], 1, eq - 1)
-		if (name == "thread_ts") return substr(pairs[i], eq + 1)
+function permalinkThreadTs(linkText,   queryString, questionAt, pairCount, pairList, loopAt, eqAt, pairName) {
+	questionAt = index(linkText, "?")
+	if (questionAt == 0) return ""
+	queryString = substr(linkText, questionAt + 1)
+	pairCount = split(queryString, pairList, "&")
+	for (loopAt = 1; loopAt <= pairCount; loopAt++) {
+		eqAt = index(pairList[loopAt], "=")
+		if (eqAt == 0) continue
+		pairName = substr(pairList[loopAt], 1, eqAt - 1)
+		if (pairName == "thread_ts") return substr(pairList[loopAt], eqAt + 1)
 	}
 	return ""
 }
@@ -165,32 +165,32 @@ function dateFallbacks(textValue,   outText, tokenText, barAt) {
 ## Only the four leaves this reader actually reports, plus the envelope's own
 ## ok/error and paging counters. Everything else in a match object -- score,
 ## iid, blocks, team -- is deliberately not collected.
-function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, afterIdx) {
-	if (path == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = nodeValue; return; }
-	if (path == "messages.total") { searchTotal = nodeValue; return; }
-	if (path == "messages.paging.page") { searchPage = nodeValue; return; }
-	if (path == "messages.paging.pages") { searchPages = nodeValue; return; }
-	if (path == "messages.paging.count") { searchPerPage = nodeValue; return; }
+function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos,   matchIndex, restText, afterIdx) {
+	if (nodePath == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = nodeValue; return; }
+	if (nodePath == "messages.total") { searchTotal = nodeValue; return; }
+	if (nodePath == "messages.paging.page") { searchPage = nodeValue; return; }
+	if (nodePath == "messages.paging.pages") { searchPages = nodeValue; return; }
+	if (nodePath == "messages.paging.count") { searchPerPage = nodeValue; return; }
 
-	if (index(path, "messages.matches.") != 1) return
-	rest = substr(path, length("messages.matches.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > matchCount) matchCount = idx + 1
+	if (index(nodePath, "messages.matches.") != 1) return
+	restText = substr(nodePath, length("messages.matches.") + 1)
+	matchIndex = restText
+	sub(/\..*/, "", matchIndex)
+	if (matchIndex !~ /^[0-9]+$/) return
+	if (matchIndex + 1 > matchCount) matchCount = matchIndex + 1
 
-	if (index(rest, idx ".") != 1) return
-	afterIdx = substr(rest, length(idx) + 2)
+	if (index(restText, matchIndex ".") != 1) return
+	afterIdx = substr(restText, length(matchIndex) + 2)
 
-	if (afterIdx == "ts") { tsOf[idx] = nodeValue; return; }
-	if (afterIdx == "text") { textOf[idx] = nodeValue; return; }
-	if (afterIdx == "permalink") { linkOf[idx] = nodeValue; return; }
+	if (afterIdx == "ts") { tsOf[matchIndex] = nodeValue; return; }
+	if (afterIdx == "text") { textOf[matchIndex] = nodeValue; return; }
+	if (afterIdx == "permalink") { linkOf[matchIndex] = nodeValue; return; }
 	## `user` is a real user id; `username` is the display name search returns
 	## beside it. A bot-posted match may carry only the latter, so it is the
 	## fallback -- and only ever a fallback, never an overwrite of a real id.
-	if (afterIdx == "user") { userOf[idx] = nodeValue; return; }
-	if (afterIdx == "username" && !(idx in userOf)) { userOf[idx] = nodeValue; return; }
+	if (afterIdx == "user") { userOf[matchIndex] = nodeValue; return; }
+	if (afterIdx == "username" && !(matchIndex in userOf)) { userOf[matchIndex] = nodeValue; return; }
 }
 
 ## The WHOLE input is walked once, never line by line: a
@@ -230,15 +230,15 @@ END {
 	inRange = 0
 	threadReplies = 0
 	oldestTs = ""
-	for (i = 0; i < matchCount; i++) {
-		if (!(i in tsOf)) continue
-		if (oldestTs == "" || tsOf[i] + 0 < oldestTs + 0) oldestTs = tsOf[i]
-		if (tsOf[i] + 0 < cutoff + 0) continue
-		keep[inRange] = i
+	for (loopAt = 0; loopAt < matchCount; loopAt++) {
+		if (!(loopAt in tsOf)) continue
+		if (oldestTs == "" || tsOf[loopAt] + 0 < oldestTs + 0) oldestTs = tsOf[loopAt]
+		if (tsOf[loopAt] + 0 < cutoff + 0) continue
+		keptIndex[inRange] = loopAt
 		inRange++
-		parentTs = (i in linkOf) ? permalinkThreadTs(linkOf[i]) : ""
-		parentOf[i] = parentTs
-		if (parentTs != "" && parentTs != tsOf[i]) threadReplies++
+		parentTs = (loopAt in linkOf) ? permalinkThreadTs(linkOf[loopAt]) : ""
+		parentOf[loopAt] = parentTs
+		if (parentTs != "" && parentTs != tsOf[loopAt]) threadReplies++
 	}
 
 	if (mode == "meta") {
@@ -256,21 +256,21 @@ END {
 	## Slack returns search matches newest-first under sort_dir=desc; print
 	## oldest-first, the same chronological direction
 	## AgentsSlackMessagesFormat.awk prints in, so the two ops read alike.
-	for (k = inRange - 1; k >= 0; k--) {
-		i = keep[k]
-		text = (i in textOf) ? dateFallbacks(textOf[i]) : ""
-		gsub(/\n/, " ", text)
-		gsub(/\r/, " ", text)
+	for (keepAt = inRange - 1; keepAt >= 0; keepAt--) {
+		loopAt = keptIndex[keepAt]
+		matchText = (loopAt in textOf) ? dateFallbacks(textOf[loopAt]) : ""
+		gsub(/\n/, " ", matchText)
+		gsub(/\r/, " ", matchText)
 		## The mark goes ahead of the text, and text that starts with one goes one
 		## space in: what stands in the mark's place is this reader's word only.
-		annotations = ""
+		matchMarks = ""
 		## -v channelMark=1: the conversation of the match ahead of the rest, `[in <id>]`, for a search over every conversation.
-		if (channelMark == "1" && (i in linkOf) && permalinkChannel(linkOf[i]) != "") annotations = sprintf(" [in %s]", permalinkChannel(linkOf[i]))
-		if (parentOf[i] != "" && parentOf[i] != tsOf[i]) {
-			annotations = annotations sprintf(" [thread-reply of %s]", parentOf[i])
+		if (channelMark == "1" && (loopAt in linkOf) && permalinkChannel(linkOf[loopAt]) != "") matchMarks = sprintf(" [in %s]", permalinkChannel(linkOf[loopAt]))
+		if (parentOf[loopAt] != "" && parentOf[loopAt] != tsOf[loopAt]) {
+			matchMarks = matchMarks sprintf(" [thread-reply of %s]", parentOf[loopAt])
 		}
-		if (index(text, "[thread-reply of ") == 1) text = " " text
-		print sprintf("%s | %s |%s %s", tsOf[i], (i in userOf ? userOf[i] : "?"), annotations, text)
+		if (index(matchText, "[thread-reply of ") == 1) matchText = " " matchText
+		print sprintf("%s | %s |%s %s", tsOf[loopAt], (loopAt in userOf ? userOf[loopAt] : "?"), matchMarks, matchText)
 	}
 	exit (inRange > 0 ? 0 : 3)
 }

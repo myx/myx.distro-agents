@@ -72,7 +72,7 @@ mkdir -p "$rigWs/.local/agents/sessions/rig-caller-sess"
 printf 'shared\n' > "$rigWs/.local/agents/sessions/rig-caller-sess/security.tier"
 printf 'delta\n' | rigEnv env MDAT_CALLER_WORKSPACE="$rigCallerWs" MDAT_SPAWN_SESSION_ID=rig-caller-sess bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin > "$rigTmp/both.out" 2> "$rigTmp/both.err"
 rigAssert "the call ends at rc 0" "$?" "0"
-rigAssert "the record names the caller store's tier, not this store's" "$( awk -F'\t' '$3 == "session=rig-caller-sess" { last = $4 } END { print last }' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null )" "tier=system"
+rigAssert "the record names the caller store's tier, not this store's" "$( awk -F'\t' '$3 == "session=rig-caller-sess" { lastTier = $4 ; } END { print lastTier ; }' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null )" "tier=system"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PLAIN AGENT CALLER WORKSPACE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

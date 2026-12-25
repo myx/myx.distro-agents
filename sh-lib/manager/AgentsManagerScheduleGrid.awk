@@ -7,51 +7,51 @@
 # `weekend` where the weekday is a weekend day, and an override's name where that override holds at some time of the
 # hour that has not passed yet.
 
-function timeSeconds( text ) {
-	if ( text !~ /^([01][0-9]|2[0-3]):[0-5][0-9]$/ ) return -1
-	return substr( text, 1, 2 ) * 3600 + substr( text, 4, 2 ) * 60
+function timeSeconds( clockText ) {
+	if ( clockText !~ /^([01][0-9]|2[0-3]):[0-5][0-9]$/ ) return -1
+	return substr( clockText, 1, 2 ) * 3600 + substr( clockText, 4, 2 ) * 60
 }
 
-function dayIn( days, name,    parts, count, at, inWeekend ) {
-	if ( days == "daily" ) return 1
-	if ( days == "workdays" || days == "weekend" ) {
-		inWeekend = ( "," weekendDays "," ) ~ ( "," name "," )
-		return days == "weekend" ? inWeekend : ! inWeekend
+function dayIn( dayList, dayName,    dayParts, dayCount, weekdayAt, inWeekend ) {
+	if ( dayList == "daily" ) return 1
+	if ( dayList == "workdays" || dayList == "weekend" ) {
+		inWeekend = ( "," weekendDays "," ) ~ ( "," dayName "," )
+		return dayList == "weekend" ? inWeekend : ! inWeekend
 	}
-	return ( "," days "," ) ~ ( "," name "," )
+	return ( "," dayList "," ) ~ ( "," dayName "," )
 }
 
-# Whether an override holds at some time in [from, to): `on` always, `until E` while E is later than from.
-function holds( setting, from, to,    until ) {
-	if ( setting == "on" ) return 1
-	if ( setting ~ /^until [0-9]+$/ ) { until = substr( setting, 7 ) + 0 ; return until > from ; }
+# Whether an override holds at some time in [fromEpoch, toEpoch): `on` always, `until E` while E is later than fromEpoch.
+function holdsAt( overrideSetting, fromEpoch, toEpoch,    untilEpoch ) {
+	if ( overrideSetting == "on" ) return 1
+	if ( overrideSetting ~ /^until [0-9]+$/ ) { untilEpoch = substr( overrideSetting, 7 ) + 0 ; return untilEpoch > fromEpoch ; }
 	return 0
 }
 
 BEGIN {
-	split( "sun mon tue wed thu fri sat", names, " " )
-	split( "mon tue wed thu fri sat sun", order, " " )
-	split( ENVIRON["SCH_WORKTIME"], work, " " )
-	workStart = timeSeconds( work[1] ) ; workUntil = timeSeconds( work[2] ) ; workDays = work[3]
+	split( "sun mon tue wed thu fri sat", dayNames, " " )
+	split( "mon tue wed thu fri sat sun", dayOrder, " " )
+	split( ENVIRON["SCH_WORKTIME"], workParts, " " )
+	workStart = timeSeconds( workParts[1] ) ; workUntil = timeSeconds( workParts[2] ) ; workDays = workParts[3]
 	weekendDays = ENVIRON["SCH_WEEKEND"]
-	epoch = ENVIRON["SCH_EPOCH"] + 0 ; offset = ENVIRON["SCH_OFFSET"] + 0 ; today = ENVIRON["SCH_TODAY"] + 0
-	todayStart = int( ( epoch + offset ) / 86400 ) * 86400 - offset
-	for ( at = 1 ; at <= 7 ; at++ ) {
-		name = order[at]
-		for ( number = 0 ; number < 7 ; number++ ) if ( names[number + 1] == name ) break
-		dayStart = todayStart + ( ( number - today + 7 ) % 7 ) * 86400
-		for ( hour = 0 ; hour < 24 ; hour++ ) {
-			from = dayStart + hour * 3600 ; to = from + 3600
-			flags = ""
-			held = ( to > epoch ) ? 1 : 0
-			if ( held && holds( ENVIRON["SCH_HOLIDAYS"], from, to ) ) flags = flags ",holidays"
-			if ( workStart >= 0 && workUntil >= 0 && dayIn( workDays, name ) && workStart < ( hour + 1 ) * 3600 && workUntil > hour * 3600 && flags !~ /holidays/ ) flags = flags ",worktime"
-			if ( ( "," weekendDays "," ) ~ ( "," name "," ) ) flags = flags ",weekend"
-			if ( held && holds( ENVIRON["SCH_EMERGENCY"], from, to ) ) flags = flags ",emergency"
-			if ( held && holds( ENVIRON["SCH_OVERTIME"], from, to ) ) flags = flags ",overtime"
-			if ( held && ENVIRON["SCH_LEARNING"] == "on" ) flags = flags ",learning"
-			if ( held && ENVIRON["SCH_SUPERVISED"] == "on" ) flags = flags ",supervised"
-			printf "cell\t%s\t%02d\t%s\n", name, hour, ( flags == "" ? "-" : substr( flags, 2 ) )
+	nowEpoch = ENVIRON["SCH_EPOCH"] + 0 ; zoneOffset = ENVIRON["SCH_OFFSET"] + 0 ; todayNumber = ENVIRON["SCH_TODAY"] + 0
+	todayStart = int( ( nowEpoch + zoneOffset ) / 86400 ) * 86400 - zoneOffset
+	for ( weekdayAt = 1 ; weekdayAt <= 7 ; weekdayAt++ ) {
+		dayName = dayOrder[weekdayAt]
+		for ( dayNumber = 0 ; dayNumber < 7 ; dayNumber++ ) if ( dayNames[dayNumber + 1] == dayName ) break
+		dayStart = todayStart + ( ( dayNumber - todayNumber + 7 ) % 7 ) * 86400
+		for ( hourIndex = 0 ; hourIndex < 24 ; hourIndex++ ) {
+			fromEpoch = dayStart + hourIndex * 3600 ; toEpoch = fromEpoch + 3600
+			flagList = ""
+			heldFlag = ( toEpoch > nowEpoch ) ? 1 : 0
+			if ( heldFlag && holdsAt( ENVIRON["SCH_HOLIDAYS"], fromEpoch, toEpoch ) ) flagList = flagList ",holidays"
+			if ( workStart >= 0 && workUntil >= 0 && dayIn( workDays, dayName ) && workStart < ( hourIndex + 1 ) * 3600 && workUntil > hourIndex * 3600 && flagList !~ /holidays/ ) flagList = flagList ",worktime"
+			if ( ( "," weekendDays "," ) ~ ( "," dayName "," ) ) flagList = flagList ",weekend"
+			if ( heldFlag && holdsAt( ENVIRON["SCH_EMERGENCY"], fromEpoch, toEpoch ) ) flagList = flagList ",emergency"
+			if ( heldFlag && holdsAt( ENVIRON["SCH_OVERTIME"], fromEpoch, toEpoch ) ) flagList = flagList ",overtime"
+			if ( heldFlag && ENVIRON["SCH_LEARNING"] == "on" ) flagList = flagList ",learning"
+			if ( heldFlag && ENVIRON["SCH_SUPERVISED"] == "on" ) flagList = flagList ",supervised"
+			printf "cell\t%s\t%02d\t%s\n", dayName, hourIndex, ( flagList == "" ? "-" : substr( flagList, 2 ) )
 		}
 	}
 }

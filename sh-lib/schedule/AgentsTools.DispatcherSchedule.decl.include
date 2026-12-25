@@ -308,7 +308,8 @@ AgentsToolsDispatcherScheduleAutorun(){
 			type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 			AgentsToolsSpawnRoutineKindPathInto autoExecutors "$autoFile"
 			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$autoExecutors" | LC_ALL=C awk 'index( $0, "executors: " ) == 1 && ! executorsSeen++ { print substr( $0, 12 ) ; }' )"
-			case "$autoExecutors" in ''|"magic-team"|"*") continue ;; esac
+			type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+			case "$( AgentsToolsRoutineExecutorsParse member-list "$autoExecutors" )" in ''|"magic-team"|"*") continue ;; esac
 			if AgentsToolsDispatcherScheduleSpawn "$autoName" --routine "$autoName" ; then
 				printf 'autorun: started %s\n' "$autoName"
 			fi
@@ -427,7 +428,7 @@ AgentsToolsDispatcherScheduleDutyStaleClose(){ ## work-duty or spawn record
 	[ "$staleStatus" = spawn-started ] || {
 		## Self-healing: a run closed while its supervisor still lives is reclaimed, so the duty re-dispatches unattended.
 		case "$staleStatus" in spawn-failed|spawn-ended-without-close) ;; *) return 0 ;; esac
-		staleSupervisor="$( LC_ALL=C awk '$0=="---"{if(++f>1)exit;next} f==1 && index($0,"supervisor-process: ")==1{print substr($0,21);exit}' "$staleRecord" 2> /dev/null )" || staleSupervisor=""
+		staleSupervisor="$( LC_ALL=C awk '$0=="---"{if(++fenceCount>1)exit;next;} fenceCount==1 && index($0,"supervisor-process: ")==1{print substr($0,21);exit;}' "$staleRecord" 2> /dev/null )" || staleSupervisor=""
 		staleSupervisor="${staleSupervisor%% *}"
 		case "$staleSupervisor" in ''|*[!0-9]*) return 0 ;; esac
 		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
@@ -1776,8 +1777,8 @@ AgentsToolsDispatcherScheduleStartPending(){
 						pendVerdict=fresh
 						case "$( LC_ALL=C awk -v itemName="${pendName%.md}" -v storeRoot="$MMDAPP/.local/agents/spawned" '
 							{ if ( $18 != itemName ) next
-							  tracking = $1 ; spawn = $8 ; if ( spawn == "-" || spawn == "" ) spawn = $2
-							  if ( tracking ~ /^[A-Za-z0-9._-]+$/ && spawn ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" tracking "/" spawn ".spawn.md" ; }
+							  trackingId = $1 ; spawnId = $8 ; if ( spawnId == "-" || spawnId == "" ) spawnId = $2
+							  if ( trackingId ~ /^[A-Za-z0-9._-]+$/ && spawnId ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" trackingId "/" spawnId ".spawn.md" ; }
 						' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null \
 							| LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleRunStarts.awk" 2> /dev/null | LC_ALL=C awk 'NR == 1 || $0 > maxStart { maxStart = $0; } END { print maxStart; }' )" in
 							*$'\t'*.verify.routine.md*) pendVerdict=stale ;;

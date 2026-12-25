@@ -63,15 +63,15 @@ rigViewText(){ ## tag, drive -- the lines inside the left window frame, its bord
 }
 rigCensusNames(){ ## drive -- the state words of the board census, in their printed order
 	rigViewText CENSUS "$1" | LC_ALL=C awk '
-		/^Board items by state[[:space:]]*$/ { censusSeen = 1 ; next }
-		censusSeen && $2 ~ /^[0-9]+$/ { printf "%s%s", sep, $1 ; sep = " " ; }
-		END { print "" }'
+		/^Board items by state[[:space:]]*$/ { censusSeen = 1 ; next ; }
+		censusSeen && $2 ~ /^[0-9]+$/ { printf "%s%s", sepText, $1 ; sepText = " " ; }
+		END { print "" ; }'
 }
 rigCensusMeasures(){ ## drive -- every census row as state=count, in their printed order
 	rigViewText CENSUS "$1" | LC_ALL=C awk '
-		/^Board items by state[[:space:]]*$/ { censusSeen = 1 ; next }
-		censusSeen && $2 ~ /^[0-9]+$/ { printf "%s%s=%s", sep, $1, $2 ; sep = " " ; }
-		END { print "" }'
+		/^Board items by state[[:space:]]*$/ { censusSeen = 1 ; next ; }
+		censusSeen && $2 ~ /^[0-9]+$/ { printf "%s%s=%s", sepText, $1, $2 ; sepText = " " ; }
+		END { print "" ; }'
 }
 rigPaneLineCount(){ ## tag, drive, text -- how many lines of the left window hold the text
 	rigViewText "$1" "$2" | LC_ALL=C grep -c -F -x -- "$3" || :
@@ -111,7 +111,7 @@ rigAssert "the Team Data root's own board folder still renders its table" \
 	"$( rigLiveVal BOARD path teamdata ) $( rigLiveVal BOARD selectedLabel teamdata ) $( rigViewText BOARD teamdata | LC_ALL=C grep -c -E '^ *FOLDER +ITEMS *$' || : )" \
 	"magic-team/teamdata Board 1"
 rigAssert "the board folder still counts the two running board items from its one read" \
-	"$( rigViewText BOARD teamdata | LC_ALL=C awk '$1 == "running" && $2 == "2" { print "yes" ; exit }' )" "yes"
+	"$( rigViewText BOARD teamdata | LC_ALL=C awk '$1 == "running" && $2 == "2" { print "yes" ; exit ; }' )" "yes"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PLANNING PROGRESS CENSUS LIVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

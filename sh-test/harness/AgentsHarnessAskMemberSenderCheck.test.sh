@@ -114,7 +114,7 @@ rigAnswers(){ ## the accounts that answer, messages (rigMessage words) -> the an
 	printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$2" \
 		| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 		-f "$rigHere/slack/AgentsSlackMessagesFormat.awk" \
-		| LC_ALL=C awk -v rootTs=1700000001.000101 -v askingUsers=URIGSELF1 -v fromUsers="$1" -v tag="" -v threadCount=1 -v others="" \
+		| LC_ALL=C awk -v rootTs=1700000001.000101 -v askingUsers=URIGSELF1 -v fromUsers="$1" -v questionTag="" -v threadCount=1 -v otherAsks="" \
 			-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2>&1 | LC_ALL=C tr '\n' '#'
 }
 rigHis="$( rigMessage 000300 URIGBOT1 "$( rigHeaderOf magic-developer ) beta, the lint is quick" magic-developer )"

@@ -26,8 +26,8 @@ for f in "$scanTmp"/*.md ; do
 done
 scanMismatch=0
 for f in "$scanTmp"/*.md ; do
-	batchMark="$( printf '%s\n' "$scanBatch" | awk -F'\t' -v want="$f" '$1 == want { print $2 }' )"
-	oneMark="$( printf '%s' "$scanOne" | awk -F'\t' -v want="$f" '$1 == want { print $2 }' )"
+	batchMark="$( printf '%s\n' "$scanBatch" | awk -F'\t' -v wantFile="$f" '$1 == wantFile { print $2 ; }' )"
+	oneMark="$( printf '%s' "$scanOne" | awk -F'\t' -v wantFile="$f" '$1 == wantFile { print $2 ; }' )"
 	[ "$batchMark" = "$oneMark" ] || scanMismatch=$(( scanMismatch + 1 ))
 done
 scanAssert "the one pass answers each file exactly as one awk a file answered" "$scanMismatch" "0"

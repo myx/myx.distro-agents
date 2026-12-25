@@ -85,20 +85,20 @@ rigAsk(){ ## side -- one mailbox read through the holder: the closing frame
 
 echo "-- 1. start, and requests over one carrier --"
 rigAs client-boss rig-client bash "$rigTools" --rig-link start
-rigAssert "start ends 0, and the state is connected" "$rigRc $( rigLinkState client-boss | awk '{ print $1 }' )" "0 connected"
+rigAssert "start ends 0, and the state is connected" "$rigRc $( rigLinkState client-boss | awk '{ print $1 ; }' )" "0 connected"
 rigAssert "one ssh start so far" "$( rigCalls )" "1"
 rigFirst="$( rigAsk client-boss )" ; rigSecond="$( rigAsk client-boss )"
 rigAssert "two requests are two answers, each with a requestId" "$( rigField "$rigFirst" frameOp ) $( rigField "$rigSecond" frameOp ) $( [ "$( rigField "$rigFirst" requestId )" != "$( rigField "$rigSecond" requestId )" ] && echo different )" "result result different"
 rigAssert "and still one ssh start, so one key proof" "$( rigCalls )" "1"
 
 echo "-- 2. the carrier is killed --"
-rigCarrierPid="$( rigLinkState client-boss | awk '{ print $3 }' )"
+rigCarrierPid="$( rigLinkState client-boss | awk '{ print $3 ; }' )"
 pkill -P "$rigCarrierPid" 2> /dev/null || : ; kill "$rigCarrierPid" 2> /dev/null || :
 for rigWait in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ; do
-	[ "$( rigLinkState client-boss | awk '{ print $1 ":" $3 }' )" != "connected:$rigCarrierPid" ] && [ "$( rigLinkState client-boss | awk '{ print $1 }' )" = "connected" ] && break
+	[ "$( rigLinkState client-boss | awk '{ print $1 ":" $3 ; }' )" != "connected:$rigCarrierPid" ] && [ "$( rigLinkState client-boss | awk '{ print $1 ; }' )" = "connected" ] && break
 	sleep 0.5
 done
-rigAssert "the holder connected again, with a carrier of its own" "$( rigLinkState client-boss | awk '{ print $1 }' ) $( [ "$( rigLinkState client-boss | awk '{ print $3 }' )" != "$rigCarrierPid" ] && echo new )" "connected new"
+rigAssert "the holder connected again, with a carrier of its own" "$( rigLinkState client-boss | awk '{ print $1 ; }' ) $( [ "$( rigLinkState client-boss | awk '{ print $3 ; }' )" != "$rigCarrierPid" ] && echo new )" "connected new"
 rigAssert "it proved again: two ssh starts" "$( rigCalls )" "2"
 rigAssert "a request is answered over the new carrier" "$( rigField "$( rigAsk client-boss )" frameOp )" "result"
 

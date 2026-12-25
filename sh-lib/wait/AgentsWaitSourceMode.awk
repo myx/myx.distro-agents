@@ -4,11 +4,11 @@
 # `<ts> | <user> |<annotations> <text>` for each message and the lines under it -- on its standard input and prints it in the form the
 # source was added in. Lines ahead of the first head pass through as they are.
 #
-#   -v mode        short or full
-#   -v ref         what names the source for the operation that reads a message in full: <ref>:<ts> is `--slack-read <member> <ref>:<ts> --thread`, and is what a cut message shows
+#   -v outputMode  short or full
+#   -v sourceRef   what names the source for the operation that reads a message in full: <ref>:<ts> is `--slack-read <member> <ref>:<ts> --thread`, and is what a cut message shows
 #   -v member      the member whose wait this is
 #   -v cutFlag     short: a file made when a message was cut, for the caller to say how to read it in full, once
-#   -v dir         full: the folder a message too long for the return is kept in, one file a message, <dir>/<ts>.md, with the message whole
+#   -v keepDir     full: the folder a message too long for the return is kept in, one file a message, <keepDir>/<ts>.md, with the message whole
 #   -v longBytes   full: the size over which a message is too long for the return
 #   -v indexFile   the source's index cache file, a line for each message once: `<ts> | <user> | <what was served>` and, for one kept as a file, ` -> <file>`;
 #                  empty where the session has no folder to keep it in
@@ -23,101 +23,101 @@
 # other message.
 # Every closing brace is preceded by a `;`.
 
-function whole(from, to,   at, out) {
-	out = "" ;
-	for ( at = from ; at <= to ; at++ ) { out = out line[at] "\n" ; }
-	return out ;
+function wholeText(fromAt, toAt,   lineAt, outText) {
+	outText = "" ;
+	for ( lineAt = fromAt ; lineAt <= toAt ; lineAt++ ) { outText = outText lineList[lineAt] "\n" ; }
+	return outText ;
 }
 
 # A cut at <limit> bytes that does not leave half of a UTF-8 character behind.
-function cutAt(text, limit,   out) {
-	if ( length(text) <= limit ) { return text ; }
-	out = substr(text, 1, limit) ;
-	while ( out ~ /[\200-\277]$/ ) { out = substr(out, 1, length(out) - 1) ; }
-	if ( out ~ /[\300-\377]$/ ) { out = substr(out, 1, length(out) - 1) ; }
-	return out ;
+function cutAt(inputText, limitBytes,   outText) {
+	if ( length(inputText) <= limitBytes ) { return inputText ; }
+	outText = substr(inputText, 1, limitBytes) ;
+	while ( outText ~ /[\200-\277]$/ ) { outText = substr(outText, 1, length(outText) - 1) ; }
+	if ( outText ~ /[\300-\377]$/ ) { outText = substr(outText, 1, length(outText) - 1) ; }
+	return outText ;
 }
 
-function keep(entry, key) {
-	if ( indexFile == "" || ( key in indexed ) ) { return ; }
-	indexed[key] = 1 ;
-	print entry >> indexFile ;
+function keepIndex(entryText, indexKey) {
+	if ( indexFile == "" || ( indexKey in indexedKey ) ) { return ; }
+	indexedKey[indexKey] = 1 ;
+	print entryText >> indexFile ;
 }
 
-function flush(   headText, annot, textFirst, joined, at, shown, cutText, total, path, previewBytes, fit, cap, pre, headPrefix) {
-	if ( ! pending ) { return ; }
-	pending = 0 ;
+function flushMessage(   headText, annotText, textFirst, joinedText, lineAt, shownCount, cutText, totalBytes, keptPath, previewBytes, fitCount, capCount, preText, headPrefix) {
+	if ( ! pendingFlag ) { return ; }
+	pendingFlag = 0 ;
 	# the head: <ts> | <user> |<annotations> <first line of the text>
-	headText = line[from] ;
-	annot = headText ;
-	sub(/^[0-9.]+ \| [^|]* \|/, "", annot) ;
-	headPrefix = substr(headText, 1, length(headText) - length(annot)) ;
-	textFirst = annot ;
-	pre = "" ;
-	while ( match(textFirst, /^ \[[^]]*\]/) ) { pre = pre substr(textFirst, 1, RLENGTH) ; textFirst = substr(textFirst, RLENGTH + 1) ; }
+	headText = lineList[fromAt] ;
+	annotText = headText ;
+	sub(/^[0-9.]+ \| [^|]* \|/, "", annotText) ;
+	headPrefix = substr(headText, 1, length(headText) - length(annotText)) ;
+	textFirst = annotText ;
+	preText = "" ;
+	while ( match(textFirst, /^ \[[^]]*\]/) ) { preText = preText substr(textFirst, 1, RLENGTH) ; textFirst = substr(textFirst, RLENGTH + 1) ; }
 	sub(/^ /, "", textFirst) ;
-	headPrefix = headPrefix pre ;
-	total = 0 ;
-	for ( at = from ; at <= last ; at++ ) { total += length(line[at]) + 1 ; }
-	if ( mode == "short" ) {
-		joined = textFirst ;
-		for ( at = from + 1 ; at <= last ; at++ ) {
-			if ( line[at] !~ /^[ \t\r]*$/ ) { joined = joined " / " line[at] ; }
+	headPrefix = headPrefix preText ;
+	totalBytes = 0 ;
+	for ( lineAt = fromAt ; lineAt <= lastAt ; lineAt++ ) { totalBytes += length(lineList[lineAt]) + 1 ; }
+	if ( outputMode == "short" ) {
+		joinedText = textFirst ;
+		for ( lineAt = fromAt + 1 ; lineAt <= lastAt ; lineAt++ ) {
+			if ( lineList[lineAt] !~ /^[ \t\r]*$/ ) { joinedText = joinedText " / " lineList[lineAt] ; }
 		}
-		cutText = cutAt(joined, 160) ;
-		if ( cutText != joined ) {
-			print headPrefix " " cutText " ... (" total " bytes; " ref ":" msgTs ")" ;
+		cutText = cutAt(joinedText, 160) ;
+		if ( cutText != joinedText ) {
+			print headPrefix " " cutText " ... (" totalBytes " bytes; " sourceRef ":" msgTs ")" ;
 			if ( cutFlag != "" ) { print "cut" > cutFlag ; close(cutFlag) ; }
 		} else {
 			print headPrefix " " cutText ;
 		}
-		keep(msgTs " | " msgUser " | " cutText, msgTs) ;
+		keepIndex(msgTs " | " msgUser " | " cutText, msgTs) ;
 		return ;
 	}
 	# full: a message that fits the return comes whole, and nothing is made for it
-	if ( total <= longBytes + 0 ) {
-		for ( at = from ; at <= last ; at++ ) { print line[at] ; }
-		keep(msgTs " | " msgUser " | " cutAt(textFirst, 120), msgTs) ;
+	if ( totalBytes <= longBytes + 0 ) {
+		for ( lineAt = fromAt ; lineAt <= lastAt ; lineAt++ ) { print lineList[lineAt] ; }
+		keepIndex(msgTs " | " msgUser " | " cutAt(textFirst, 120), msgTs) ;
 		return ;
 	}
 	# one over the threshold: its own file, a preview and a reference in the return
-	path = dir "/" msgTs ".md" ;
-	system("mkdir -p '" dir "'") ;
-	printf "%s", whole(from, last) > path ;
-	close(path) ;
-	fit = 0 ; cap = 0 ; previewBytes = 0 ;
-	for ( at = from ; at <= last ; at++ ) {
-		previewBytes += length(line[at]) + 1 ;
-		if ( previewBytes <= 1024 ) { fit = at - from + 1 ; }
-		if ( previewBytes <= 3584 ) { cap = at - from + 1 ; }
+	keptPath = keepDir "/" msgTs ".md" ;
+	system("mkdir -p '" keepDir "'") ;
+	printf "%s", wholeText(fromAt, lastAt) > keptPath ;
+	close(keptPath) ;
+	fitCount = 0 ; capCount = 0 ; previewBytes = 0 ;
+	for ( lineAt = fromAt ; lineAt <= lastAt ; lineAt++ ) {
+		previewBytes += length(lineList[lineAt]) + 1 ;
+		if ( previewBytes <= 1024 ) { fitCount = lineAt - fromAt + 1 ; }
+		if ( previewBytes <= 3584 ) { capCount = lineAt - fromAt + 1 ; }
 	}
-	shown = ( fit > 10 ) ? fit : 10 ;
-	if ( shown > last - from + 1 ) { shown = last - from + 1 ; }
-	if ( shown > cap ) { shown = cap ; }
-	if ( shown < 1 ) { shown = 1 ; }
-	for ( at = from ; at < from + shown ; at++ ) {
-		if ( at == from && length(line[at]) > 3584 ) { print substr(line[at], 1, 1024) ; } else { print line[at] ; }
+	shownCount = ( fitCount > 10 ) ? fitCount : 10 ;
+	if ( shownCount > lastAt - fromAt + 1 ) { shownCount = lastAt - fromAt + 1 ; }
+	if ( shownCount > capCount ) { shownCount = capCount ; }
+	if ( shownCount < 1 ) { shownCount = 1 ; }
+	for ( lineAt = fromAt ; lineAt < fromAt + shownCount ; lineAt++ ) {
+		if ( lineAt == fromAt && length(lineList[lineAt]) > 3584 ) { print substr(lineList[lineAt], 1, 1024) ; } else { print lineList[lineAt] ; }
 	}
-	print "  [kept: " path ", " total " bytes, " ( last - from + 1 ) " lines" ( shown < last - from + 1 || length(line[from]) > 3584 ? "; the rest is in the file" : "" ) "]" ;
-	keep(msgTs " | " msgUser " | " cutAt(textFirst, 120) " -> " path, msgTs) ;
+	print "  [kept: " keptPath ", " totalBytes " bytes, " ( lastAt - fromAt + 1 ) " lines" ( shownCount < lastAt - fromAt + 1 || length(lineList[fromAt]) > 3584 ? "; the rest is in the file" : "" ) "]" ;
+	keepIndex(msgTs " | " msgUser " | " cutAt(textFirst, 120) " -> " keptPath, msgTs) ;
 }
 
 BEGIN {
 	if ( indexFile != "" ) {
-		while ( ( getline known < indexFile ) > 0 ) {
-			if ( known ~ /^[0-9]+\.[0-9]+ \| / ) { key = known ; sub(/ .*$/, "", key) ; indexed[key] = 1 ; }
+		while ( ( getline knownLine < indexFile ) > 0 ) {
+			if ( knownLine ~ /^[0-9]+\.[0-9]+ \| / ) { indexKey = knownLine ; sub(/ .*$/, "", indexKey) ; indexedKey[indexKey] = 1 ; }
 		}
 		close(indexFile) ;
 	}
-	count = 0 ;
+	lineCount = 0 ;
 }
 
 /^[0-9]+\.[0-9]+ \| / {
-	flush() ;
-	pending = 1 ;
-	from = ++count ;
-	line[from] = $0 ;
-	last = from ;
+	flushMessage() ;
+	pendingFlag = 1 ;
+	fromAt = ++lineCount ;
+	lineList[fromAt] = $0 ;
+	lastAt = fromAt ;
 	msgTs = $1 ;
 	msgUser = $0 ;
 	sub(/^[0-9.]+ \| /, "", msgUser) ;
@@ -125,9 +125,9 @@ BEGIN {
 	next ;
 }
 
-pending {
-	last = ++count ;
-	line[last] = $0 ;
+pendingFlag {
+	lastAt = ++lineCount ;
+	lineList[lastAt] = $0 ;
 	next ;
 }
 
@@ -136,5 +136,5 @@ pending {
 }
 
 END {
-	flush() ;
+	flushMessage() ;
 }

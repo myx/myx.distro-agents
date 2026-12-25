@@ -76,7 +76,7 @@ AgentsToolsSlackSenderMark(){
 			  print out rest ; }' 2> /dev/null || printf '%s\n' "$markIn"
 	else
 		LC_ALL=C grep -v 'not added to the contacts' "$markMap" > "$markMap.known" 2> /dev/null || :
-		printf '%s\n' "$markIn" | LC_ALL=C awk -v map="$markMap.known" -v owner="$markOwner" -f "$markAwk" 2> /dev/null || printf '%s\n' "$markIn"
+		printf '%s\n' "$markIn" | LC_ALL=C awk -v labelMapFile="$markMap.known" -v ownerId="$markOwner" -f "$markAwk" 2> /dev/null || printf '%s\n' "$markIn"
 		rm -f "$markMap.known"
 	fi
 	rm -f "$markMap"

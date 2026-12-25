@@ -194,8 +194,8 @@ rigFill(){ ## stub (yes|no), composer folder (may be empty) -- prints "<status> 
 ## on the unfixed tree, where AgentsHarnessAskPost is that pair; green where the include loads
 ## the file unconditionally.
 echo "-- 4. no name is both guarded on and stubbed --"
-rigStubbed="$( LC_ALL=C awk '/^[A-Za-z][A-Za-z0-9_]*\(\) *\{ *\. .*AgentsHarnessAsk\.include/ { name = $0 ; sub( /\(\).*/, "", name ) ; printf "%s\n", name }' "$rigHarness" )"
-rigGuarded="$( LC_ALL=C awk '/^type [A-Za-z][A-Za-z0-9_]* > \/dev\/null 2>&1 \|\| \. .*AgentsHarnessAskPost\.include/ { name = $2 ; printf "%s\n", name }' "$rigAsk" )"
+rigStubbed="$( LC_ALL=C awk '/^[A-Za-z][A-Za-z0-9_]*\(\) *\{ *\. .*AgentsHarnessAsk\.include/ { declName = $0 ; sub( /\(\).*/, "", declName ) ; printf "%s\n", declName ; }' "$rigHarness" )"
+rigGuarded="$( LC_ALL=C awk '/^type [A-Za-z][A-Za-z0-9_]* > \/dev\/null 2>&1 \|\| \. .*AgentsHarnessAskPost\.include/ { declName = $2 ; printf "%s\n", declName ; }' "$rigAsk" )"
 rigBoth=""
 for rigStubName in $rigStubbed ; do
 	case $'\n'"$rigGuarded"$'\n' in
@@ -208,7 +208,7 @@ rigAssert "no name is both guarded on in the ask include and stubbed by the harn
 echo "-- 5. a fill asked through the harness's own lazy stub, where one still stands, returns a body --"
 rigStubOut="$( rigFill yes '' )"
 rigAssert "the fill through the lazy stub returns a body" \
-	"$( [ "$( printf '%s' "$rigStubOut" | awk 'END { print $2 + 0 }' )" -gt 0 ] && printf body || printf empty )" "body"
+	"$( [ "$( printf '%s' "$rigStubOut" | awk 'END { print $2 + 0 ; }' )" -gt 0 ] && printf body || printf empty )" "body"
 
 echo "-- 6. a failing fill is no success and carries its reason; a filling one succeeds --"
 rigFailBin="$rigTmp/awk-refuses" rigOkBin="$rigTmp/awk-fills"

@@ -30,13 +30,13 @@
 # microsecond apart. Same rule and same reason as AgentsToolsCommsSlackTsNewerThan in
 # sh-lib/slack/AgentsTools.CommsSlack.decl.include.
 #
-# A numbered question (-v tag=Q<n>, the number its post carries): a reply starting with
+# A numbered question (-v questionTag=Q<n>, the number its post carries): a reply starting with
 # this question's number answers it, and the number is dropped from what is printed so
 # the reply reads as it would with none. In a thread that has held this question alone
 # every other reply is printed whole, one starting with another number too. With no tag
 # given, nothing here changes.
 # A thread several questions share (-v threadCount=<questions it has held>
-# -v others="<ts>/<state> ..." from AgentsToolsAskThreadOthers): once it has held more
+# -v otherAsks="<ts>/<state> ..." from AgentsToolsAskThreadOthers): once it has held more
 # than one, a reply starting with another question's number is not printed. A reply with
 # no number answers this question only where no other stood open in the thread when it came:
 # where several did, no question takes it, and for a reader that asks (-v whichMark=1) its
@@ -64,14 +64,14 @@ BEGIN {
 	inOlder = 0
 	## Refused before a single line is read, and END is told, because a filter that
 	## printed nothing here would read exactly like a thread nobody has answered in.
-	tagNum = tag
+	tagNum = questionTag
 	sub(/^[Qq]/, "", tagNum)
-	shared = ( tag != "" && threadCount + 0 > 1 )
+	threadShared = ( questionTag != "" && threadCount + 0 > 1 )
 	## conversation mode: any new post counts, so the addressee check below is
 	## skipped -- everyone posts through one shared Slack account today.
-	conversationMode = ( mode == "conversation" )
+	conversationMode = ( readMode == "conversation" )
 	otherCount = 0
-	otherWords = split(others, otherWord, " ")
+	otherWords = split(otherAsks, otherWord, " ")
 	for ( otherIdx = 1 ; otherIdx <= otherWords ; otherIdx++ ) {
 		if ( index(otherWord[otherIdx], "/") == 0 ) { continue ; }
 		otherCount++
@@ -91,18 +91,18 @@ function secOf(stampText) {
 	return stampText + 0
 }
 
-function fracOf(stampText,   fraction) {
-	fraction = stampText
-	if ( fraction !~ /\./ ) { return "000000" ; }
-	sub(/^[^.]*\./, "", fraction)
-	while ( length(fraction) < 6 ) { fraction = fraction "0" ; }
-	return substr(fraction, 1, 6)
+function fracOf(stampText,   fracText) {
+	fracText = stampText
+	if ( fracText !~ /\./ ) { return "000000" ; }
+	sub(/^[^.]*\./, "", fracText)
+	while ( length(fracText) < 6 ) { fracText = fracText "0" ; }
+	return substr(fracText, 1, 6)
 }
 
-function newerThan(candidate, floorTs) {
-	if ( secOf(candidate) > secOf(floorTs) ) { return 1 ; }
-	if ( secOf(candidate) < secOf(floorTs) ) { return 0 ; }
-	if ( fracOf(candidate) > fracOf(floorTs) ) { return 1 ; }
+function newerThan(candidateTs, floorTs) {
+	if ( secOf(candidateTs) > secOf(floorTs) ) { return 1 ; }
+	if ( secOf(candidateTs) < secOf(floorTs) ) { return 0 ; }
+	if ( fracOf(candidateTs) > fracOf(floorTs) ) { return 1 ; }
 	return 0
 }
 
@@ -112,17 +112,17 @@ function newerThan(candidate, floorTs) {
 ## rather than by timestamp, since the caller's own next post is still newer than
 ## its own floor. -v includeOwn=1 lifts that skip, for a caller that wants its own
 ## posts back; 0 or unset keeps the default.
-function lineSender(line,   rest, ann, val) {
-	rest = line
-	sub(/^[^|]*\| [^|]*\|/, "", rest)
-	while ( match(rest, /^ \[[^]]*\]/) ) {
-		ann = substr(rest, RSTART + 1, RLENGTH - 1)
-		rest = substr(rest, RSTART + RLENGTH)
-		if ( ann ~ /^\[sender: / ) {
-			val = ann
-			sub(/^\[sender: /, "", val)
-			sub(/\]$/, "", val)
-			return val
+function lineSender(lineText,   restText, annText, senderValue) {
+	restText = lineText
+	sub(/^[^|]*\| [^|]*\|/, "", restText)
+	while ( match(restText, /^ \[[^]]*\]/) ) {
+		annText = substr(restText, RSTART + 1, RLENGTH - 1)
+		restText = substr(restText, RSTART + RLENGTH)
+		if ( annText ~ /^\[sender: / ) {
+			senderValue = annText
+			sub(/^\[sender: /, "", senderValue)
+			sub(/\]$/, "", senderValue)
+			return senderValue
 		}
 	}
 	return ""
@@ -150,7 +150,7 @@ function printNumberedReply(replyLead, replyText, replyTs,   latestTs, latestSta
 		return
 	}
 	## This question alone in its thread: every other reply is printed whole.
-	if ( ! shared ) { print replyLead replyText ; return ; }
+	if ( ! threadShared ) { print replyLead replyText ; return ; }
 	if ( replyText ~ /^[Qq][0-9]+/ ) { inOlder = 1 ; return ; }
 	## No number: it answers this question only where no other stood open in the thread when it came, posted above it and not yet closed.
 	openOthers = 0
@@ -183,8 +183,8 @@ function releaseHeldHead(   heldLead) {
 
 ## A reaction answers only when one of its users is an addressee, the same rule a reply
 ## is held to. The users are the formatter's "(U1,U2)" tail of the annotation.
-function reactedByAddressee(ann,   userList, userCount, userIdx, reactUser) {
-	userList = ann
+function reactedByAddressee(annText,   userList, userCount, userIdx, reactUser) {
+	userList = annText
 	sub(/^.*\(/, "", userList)
 	sub(/\)\]$/, "", userList)
 	userCount = split(userList, reactUser, ",")
@@ -198,9 +198,9 @@ function reactedByAddressee(ann,   userList, userCount, userIdx, reactUser) {
 }
 
 ## One reaction annotation with the accounts that cannot answer left out of its users: an asking account and the question's own poster.
-function reactionAnswerers(ann,   annHead, userList, userCount, userIdx, reactUser, keptUsers, keptCount) {
-	annHead = ann ; sub(/ x[0-9]+ \(.*$/, "", annHead)
-	userList = ann ; sub(/^.*\(/, "", userList) ; sub(/\)\]$/, "", userList)
+function reactionAnswerers(annText,   annHead, userList, userCount, userIdx, reactUser, keptUsers, keptCount) {
+	annHead = annText ; sub(/ x[0-9]+ \(.*$/, "", annHead)
+	userList = annText ; sub(/^.*\(/, "", userList) ; sub(/\)\]$/, "", userList)
 	userCount = split(userList, reactUser, ",")
 	keptUsers = "" ; keptCount = 0
 	for ( userIdx = 1 ; userIdx <= userCount ; userIdx++ ) {
@@ -211,13 +211,13 @@ function reactionAnswerers(ann,   annHead, userList, userCount, userIdx, reactUs
 }
 
 ## The reactions of one message head line that an addressee made, each printed as an answer.
-function printReactions(line,   rest, ann) {
-	rest = line
-	sub(/^[^|]*\| [^|]*\|/, "", rest)
-	while ( match(rest, /^ \[[^]]*\]/) ) {
-		ann = substr(rest, RSTART + 1, RLENGTH - 1)
-		rest = substr(rest, RSTART + RLENGTH)
-		if ( ann ~ /^\[reactions: / && reactedByAddressee(ann) ) { print "reaction on the question: " reactionAnswerers(ann) ; }
+function printReactions(lineText,   restText, annText) {
+	restText = lineText
+	sub(/^[^|]*\| [^|]*\|/, "", restText)
+	while ( match(restText, /^ \[[^]]*\]/) ) {
+		annText = substr(restText, RSTART + 1, RLENGTH - 1)
+		restText = substr(restText, RSTART + RLENGTH)
+		if ( annText ~ /^\[reactions: / && reactedByAddressee(annText) ) { print "reaction on the question: " reactionAnswerers(annText) ; }
 	}
 }
 
@@ -264,7 +264,7 @@ function printReactions(line,   rest, ann) {
 	}
 	if ( conversationMode && callerName != "" && ! includeOwn && lineSender($0) == callerName ) { inOlder = 1 ; heldOwn = $0 ; next ; }
 	inOlder = 0
-	if ( tag != "" ) {
+	if ( questionTag != "" ) {
 		replyText = $0
 		sub(/^[^|]*\| [^|]*\|/, "", replyText)
 		while ( match(replyText, /^ \[[^]]*\]/) ) { replyText = substr(replyText, RSTART + RLENGTH) ; }

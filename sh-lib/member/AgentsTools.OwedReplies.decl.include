@@ -114,7 +114,7 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	## One pass judges every row against the one rule: a stored row leaves the store where it does not address the member, where it
 	## is dismissed, or where it is the local mirror's second row of a message the store already holds under a real ts. The awk
 	## exits 3 when a stored row was dropped: its output is then the whole store, kept rows first, and the store is rewritten.
-	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" -v memberId="$owedMemberId" -v dismissedKeys="$owedDismissed" -v provedKeys="$owedProved" \
+	owedNew="$( LC_ALL=C awk -v nowEpoch="$owedNow" -v knownFile="$owedFile" -v skipText="$owedSkip" -v ownerName="$owedOwner" -v memberName="$1" -v memberId="$owedMemberId" -v dismissedKeys="$owedDismissed" -v provedKeys="$owedProved" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesRule.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesNote.awk" )" || owedRc=$?
 	if [ "$owedRc" = 3 ] ; then
@@ -163,7 +163,7 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 		esac
 	done < <( AgentsToolsSlackIdentitiesSlackIdentityRows 2> /dev/null )
 	[ -n "${3:-}" ] || { echo "⛔ ERROR: AgentsToolsOwedRepliesPrint: no conversation named, so no owed block is printed: name the conversations the caller reads, or * for any" >&2 ; return 1 ; }
-	awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " -v member="$1" -v memberId="$owedMemberId" -v dismissedFile="$owedFile.dismissed" \
+	awk -F'\t' -v nowEpoch="$owedNow" -v afterSeconds="$owedAfter" -v maxRows="$owedMax" -v ownerName="$owedOwner" -v convText=" ${3} " -v memberName="$1" -v memberId="$owedMemberId" -v dismissedFile="$owedFile.dismissed" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesRule.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesPrint.awk" "$owedFile"
 	return 0

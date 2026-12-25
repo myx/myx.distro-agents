@@ -27,7 +27,7 @@ BEGIN {
 	structErr = 0
 }
 
-function skipws(   curChar) {
+function skipWhitespace(   curChar) {
 	while (scanPos <= scanLen) {
 		curChar = scanChars[scanPos]
 		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
@@ -57,7 +57,7 @@ function scanString(   startPos, curChar, isClosed) {
 }
 
 function scanValue(nodePath,   startPos, curChar) {
-	skipws()
+	skipWhitespace()
 	startPos = scanPos
 	curChar = scanChars[scanPos]
 	if (curChar == "\"") scanString()
@@ -82,21 +82,21 @@ function scanObject(nodePath,   isWanted, keyName, keyPath, curChar) {
 	isWanted = (sliceMode == "keys" && nodePath == wantPath)
 	if (isWanted) foundCount++
 	scanPos++
-	skipws()
+	skipWhitespace()
 	if (scanChars[scanPos] == "}") { scanPos++ ; return ; }
 	while (1) {
-		skipws()
+		skipWhitespace()
 		## A key is a string and the separator is required: consuming either blindly
 		## reads `{"a" 1}` as a well-formed object.
 		if (scanChars[scanPos] != "\"") { structErr = 1 ; return ; }
 		keyName = scanString()
 		if (isWanted && foundCount == 1) foundValue = foundValue keyName "\n"
-		skipws()
+		skipWhitespace()
 		if (scanChars[scanPos] != ":") { structErr = 1 ; return ; }
 		scanPos++
 		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
 		scanValue(keyPath)
-		skipws()
+		skipWhitespace()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "}") { scanPos++ ; break ; }
@@ -106,13 +106,13 @@ function scanObject(nodePath,   isWanted, keyName, keyPath, curChar) {
 
 function scanArray(nodePath,   itemIndex, curChar) {
 	scanPos++
-	skipws()
+	skipWhitespace()
 	itemIndex = 0
 	if (scanChars[scanPos] == "]") { scanPos++ ; return ; }
 	while (1) {
 		scanValue(nodePath "." itemIndex)
 		itemIndex++
-		skipws()
+		skipWhitespace()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "]") { scanPos++ ; break ; }
@@ -121,7 +121,7 @@ function scanArray(nodePath,   itemIndex, curChar) {
 }
 
 ## `jsLibrary = 1` (set in a later -f file's BEGIN) makes this a library: no input is
-## read, END does nothing, and the caller drives skipws()/scanValue() itself.
+## read, END does nothing, and the caller drives skipWhitespace()/scanValue() itself.
 !jsLibrary {
 	if (inputSeen) inputText = inputText "\n" $0
 	else inputText = $0
@@ -138,14 +138,14 @@ END {
 		scanLen = split(inputText, scanChars, "")
 		scanPos = 1
 
-		skipws()
+		skipWhitespace()
 		if (scanPos > scanLen || scanChars[scanPos] != "{") {
 			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: input is not a JSON object -- an empty read, a diagnostic captured in place of a document, or a line that is not one (wanted path `%s`)\n", wantPath) > "/dev/stderr"
 			exit 1
 		}
 
 		scanValue("")
-		skipws()
+		skipWhitespace()
 
 		if (structErr || scanPos <= scanLen) {
 			printf("⛔ ERROR: AgentsHarnessJsonSlice.awk: input did not parse as one complete JSON object -- truncated body or trailing garbage (wanted path `%s`)\n", wantPath) > "/dev/stderr"

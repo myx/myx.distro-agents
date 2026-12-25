@@ -6,7 +6,7 @@
 ## matter are kept as they stand. A section whose caption matches a glob of SPREAD_KEEP (one glob a line) stays; every
 ## other section moves to the store.
 ##
-## Read: -v file=<path>, the one MAGIC.md.
+## Read: -v spreadFile=<path>, the one MAGIC.md.
 ## Written, through the variables (nothing on stdout):
 ##   SPREAD_KEPT     the file as it stays: front matter, the preamble, and every kept section, verbatim
 ##   SPREAD_MANIFEST one line a moved section: `<caption><TAB><body-file>`, the body the section's lines without its heading
@@ -14,36 +14,36 @@
 ## Every closing `}` below is preceded by a `;` (magic-developer's reference/shell.md axiom).
 ##
 
-function globRegex(glob,    out, at, ch, classEnd) {
-	out = "^" ;
-	for (at = 1 ; at <= length(glob) ; at++) {
-		ch = substr(glob, at, 1) ;
-		if (ch == "*") { out = out ".*" ; }
-		else if (ch == "?") { out = out "." ; }
-		else if (ch == "[") {
-			classEnd = index(substr(glob, at + 1), "]") ;
-			if (classEnd > 0) { out = out "[" substr(glob, at + 1, classEnd - 1) "]" ; at += classEnd ; }
-			else { out = out "\\[" ; } ;
+function globRegex(globText,    outText, posIndex, charText, classEnd) {
+	outText = "^" ;
+	for (posIndex = 1 ; posIndex <= length(globText) ; posIndex++) {
+		charText = substr(globText, posIndex, 1) ;
+		if (charText == "*") { outText = outText ".*" ; }
+		else if (charText == "?") { outText = outText "." ; }
+		else if (charText == "[") {
+			classEnd = index(substr(globText, posIndex + 1), "]") ;
+			if (classEnd > 0) { outText = outText "[" substr(globText, posIndex + 1, classEnd - 1) "]" ; posIndex += classEnd ; }
+			else { outText = outText "\\[" ; } ;
 		}
-		else if (index("\\^$.|+(){}", ch) > 0) { out = out "\\" ch ; }
-		else { out = out ch ; } ;
+		else if (index("\\^$.|+(){}", charText) > 0) { outText = outText "\\" charText ; }
+		else { outText = outText charText ; } ;
 	} ;
-	return out "$" ;
+	return outText "$" ;
 } ;
 
-function keptSection(    at) {
-	for (at = 1 ; at <= keepCount ; at++) { if (sectionCaption ~ keepRx[at]) { return 1 ; } ; } ;
+function keptSection(    posIndex) {
+	for (posIndex = 1 ; posIndex <= keepCount ; posIndex++) { if (sectionCaption ~ keepRx[posIndex]) { return 1 ; } ; } ;
 	return 0 ;
 } ;
 
-function flushSection(    at) {
+function flushSection(    posIndex) {
 	if (sectionLines == 0) { return ; } ;
-	if (sectionCaption == "") { for (at = 1 ; at <= sectionLines ; at++) { print sectionText[at] > keptPath ; } ; sectionLines = 0 ; return ; } ;
+	if (sectionCaption == "") { for (posIndex = 1 ; posIndex <= sectionLines ; posIndex++) { print sectionText[posIndex] > keptPath ; } ; sectionLines = 0 ; return ; } ;
 	if (keptSection()) {
-		for (at = 1 ; at <= sectionLines ; at++) { print sectionText[at] > keptPath ; } ;
+		for (posIndex = 1 ; posIndex <= sectionLines ; posIndex++) { print sectionText[posIndex] > keptPath ; } ;
 	} else {
 		bodyFile = sprintf("%s/%d.body", spreadDir, ++movedCount) ;
-		for (at = 2 ; at <= sectionLines ; at++) { print sectionText[at] > bodyFile ; } ;
+		for (posIndex = 2 ; posIndex <= sectionLines ; posIndex++) { print sectionText[posIndex] > bodyFile ; } ;
 		close(bodyFile) ;
 		print sectionCaption "\t" bodyFile > manifestPath ;
 	} ;
@@ -51,31 +51,31 @@ function flushSection(    at) {
 } ;
 
 BEGIN {
-	n = split(ENVIRON["SPREAD_KEEP"], keepGlob, "\n") ;
+	keepLineCount = split(ENVIRON["SPREAD_KEEP"], keepGlob, "\n") ;
 	keepCount = 0 ;
-	for (at = 1 ; at <= n ; at++) { if (keepGlob[at] != "") { keepRx[++keepCount] = globRegex(keepGlob[at]) ; } ; } ;
+	for (posIndex = 1 ; posIndex <= keepLineCount ; posIndex++) { if (keepGlob[posIndex] != "") { keepRx[++keepCount] = globRegex(keepGlob[posIndex]) ; } ; } ;
 	keptPath = ENVIRON["SPREAD_KEPT"] ;
 	manifestPath = ENVIRON["SPREAD_MANIFEST"] ;
 	spreadDir = ENVIRON["SPREAD_DIR"] ;
 	movedCount = 0 ;
 	sectionLines = 0 ; sectionCaption = "" ; inFront = 0 ; lineNo = 0 ; inFence = 0 ; fenceMark = "" ;
-	while ((getline line < file) > 0) {
+	while ((getline lineValue < spreadFile) > 0) {
 		lineNo++ ;
-		sub(/\r$/, "", line) ;
-		if (lineNo == 1 && line == "---") { inFront = 1 ; print line > keptPath ; continue ; } ;
-		if (inFront) { print line > keptPath ; if (line == "---") { inFront = 0 ; } ; continue ; } ;
-		if (match(line, /^[ \t]*(```|~~~)/)) {
-			mark = substr(line, RSTART + RLENGTH - 3, 3) ;
-			if (!inFence) { inFence = 1 ; fenceMark = mark ; } else if (mark == fenceMark) { inFence = 0 ; } ;
-		} else if (!inFence && match(line, /^#+[ \t]/) && RLENGTH <= 7) {
+		sub(/\r$/, "", lineValue) ;
+		if (lineNo == 1 && lineValue == "---") { inFront = 1 ; print lineValue > keptPath ; continue ; } ;
+		if (inFront) { print lineValue > keptPath ; if (lineValue == "---") { inFront = 0 ; } ; continue ; } ;
+		if (match(lineValue, /^[ \t]*(```|~~~)/)) {
+			markText = substr(lineValue, RSTART + RLENGTH - 3, 3) ;
+			if (!inFence) { inFence = 1 ; fenceMark = markText ; } else if (markText == fenceMark) { inFence = 0 ; } ;
+		} else if (!inFence && match(lineValue, /^#+[ \t]/) && RLENGTH <= 7) {
 			flushSection() ;
-			caption = substr(line, RLENGTH + 1) ;
-			sub(/^[ \t]+/, "", caption) ; sub(/[ \t]+#*[ \t]*$/, "", caption) ; sub(/[ \t]+$/, "", caption) ; gsub(/\t/, " ", caption) ;
-			sectionCaption = caption ;
+			captionText = substr(lineValue, RLENGTH + 1) ;
+			sub(/^[ \t]+/, "", captionText) ; sub(/[ \t]+#*[ \t]*$/, "", captionText) ; sub(/[ \t]+$/, "", captionText) ; gsub(/\t/, " ", captionText) ;
+			sectionCaption = captionText ;
 		} ;
-		sectionLines++ ; sectionText[sectionLines] = line ;
+		sectionLines++ ; sectionText[sectionLines] = lineValue ;
 	} ;
-	close(file) ;
+	close(spreadFile) ;
 	flushSection() ;
 	close(keptPath) ; close(manifestPath) ;
 } ;

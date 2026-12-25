@@ -53,7 +53,7 @@ cat > "$rigTmp/render" <<'RIGRENDER'
 1700000000.000200 | UHUMAN01 | [reactions: eyes x1 (UOTHER01)] an answer from the owner
 RIGRENDER
 ## What the drop leaves, and what the reader would see without it.
-LC_ALL=C awk -v member=magic-developer -v away="" -f "$rigDropAwk" < "$rigTmp/render" > "$rigTmp/kept" 2> /dev/null || :
+LC_ALL=C awk -v readingMember=magic-developer -v awayIdText="" -f "$rigDropAwk" < "$rigTmp/render" > "$rigTmp/kept" 2> /dev/null || :
 cat "$rigTmp/render" > "$rigTmp/unfiltered"
 
 echo "-- 1. the root is no arrival --"
@@ -73,7 +73,7 @@ rigAssert "control, the unfiltered rendering gives the root's ts too" "$( rigSee
 
 echo "-- 3. no reaction set of the root is a member's news --"
 rigReactions(){ ## rendering file, the post's ts
-	LC_ALL=C awk -v threadTs="$2" -v postTs="$2" -v floorTs="$2" -v callerName=magic-developer -v side="$rigTmp/side" \
+	LC_ALL=C awk -v threadTs="$2" -v postTs="$2" -v floorTs="$2" -v callerName=magic-developer -v sideFile="$rigTmp/side" \
 		-f "$rigMatchAwk" -f "$rigRepliesAwk" < "$1" > /dev/null 2>&1 || :
 	sed -n 's/^reactions //p' "$rigTmp/side" 2> /dev/null
 }
@@ -81,21 +81,21 @@ rigAssert "a post whose reactions are the tooling's marks alone reports none of 
 	"$( rigReactions "$rigTmp/render" "$rigPersonTs" )" "[reactions: eyes x1 (UOTHER01)]"
 echo "-- control: a person's reaction set is reported as news, so the reader is able to report one --"
 printf '1700000000.000300 | UHUMAN01 | a post of the member\n1700000000.000400 | UOTHER01 | [reactions: eyes x1 (UOTHER01)] a reply\n' > "$rigTmp/memberpost"
-LC_ALL=C awk -v threadTs=1700000000.000300 -v postTs=1700000000.000300 -v floorTs=1700000000.000300 -v callerName=magic-developer -v side="$rigTmp/side2" \
+LC_ALL=C awk -v threadTs=1700000000.000300 -v postTs=1700000000.000300 -v floorTs=1700000000.000300 -v callerName=magic-developer -v sideFile="$rigTmp/side2" \
 	-f "$rigMatchAwk" -f "$rigRepliesAwk" < "$rigTmp/memberpost" > /dev/null 2>&1 || :
 rigAssert "control, a member's post with no reaction reports none" "$( sed -n 's/^reactions //p' "$rigTmp/side2" 2> /dev/null )" "-"
 
 echo "-- 4. the comms cache takes the root as history --"
 : > "$rigTmp/index"
 : > "$rigTmp/names"
-chatOut="$rigTmp/chat" indexOut="$rigTmp/idx" LC_ALL=C awk -v channel="$rigChannel" -v where="$rigChannel:$rigRootTs" -v origin=slack -v seen=- -v historyBefore=0 \
+chatOut="$rigTmp/chat" indexOut="$rigTmp/idx" LC_ALL=C awk -v channelId="$rigChannel" -v threadWhere="$rigChannel:$rigRootTs" -v blockOrigin=slack -v waitMember=- -v historyBefore=0 \
 	-v startLine=1 -v startNo=1 \
 	-f "$rigImportAwk" "$rigTmp/index" "$rigTmp/index" "$rigTmp/names" "$rigTmp/render" 2> /dev/null || :
 rigAssert "the root is recorded as history" "$( awk -F'\t' -v want="$rigRootTs" '$2 == want { print $4 ; }' "$rigTmp/idx" 2> /dev/null )" "history"
 rigAssert "the person's message beside it is a message" "$( awk -F'\t' -v want="$rigPersonTs" '$2 == want { print $4 ; }' "$rigTmp/idx" 2> /dev/null )" "slack"
 ## A change to the root's reactions alone adds no block, once the root is held: the second import writes no index line.
 : > "$rigTmp/idx2"
-chatOut=/dev/null indexOut="$rigTmp/idx2" LC_ALL=C awk -v channel="$rigChannel" -v where="$rigChannel:$rigRootTs" -v origin=slack -v seen=- -v historyBefore=0 \
+chatOut=/dev/null indexOut="$rigTmp/idx2" LC_ALL=C awk -v channelId="$rigChannel" -v threadWhere="$rigChannel:$rigRootTs" -v blockOrigin=slack -v waitMember=- -v historyBefore=0 \
 	-v startLine=1 -v startNo=1 \
 	-f "$rigImportAwk" "$rigTmp/idx" "$rigTmp/index" "$rigTmp/names" "$rigTmp/render" 2> /dev/null || :
 rigAssert "and a second import of the same rendering adds no block" "$( LC_ALL=C grep -c . "$rigTmp/idx2" 2> /dev/null || : )" "0"

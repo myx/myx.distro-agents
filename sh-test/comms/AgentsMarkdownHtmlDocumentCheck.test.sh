@@ -214,10 +214,10 @@ for rigLine in \
 	'Running version 3.2.57 now'
 do
 	rigAssert "same as the email mode: $rigLine" "$( rigConvert "$rigLine" )" \
-		"$( printf '%s\n' "$rigLine" | LC_ALL=C awk -v format=markdown -f "$rigEmailAwk" )"
+		"$( printf '%s\n' "$rigLine" | LC_ALL=C awk -v emailFormat=markdown -f "$rigEmailAwk" )"
 done
 rigAssert "control: a heading line renders differently in the two modes" \
-	"$( [ "$( rigConvert '# Title' )" != "$( printf '%s\n' '# Title' | LC_ALL=C awk -v format=markdown -f "$rigEmailAwk" )" ] && printf differs || printf same )" differs
+	"$( [ "$( rigConvert '# Title' )" != "$( printf '%s\n' '# Title' | LC_ALL=C awk -v emailFormat=markdown -f "$rigEmailAwk" )" ] && printf differs || printf same )" differs
 
 echo "-- ADR-shaped and IVR-shaped documents --"
 rigDocument "the ADR document renders as its expected HTML" adr awk

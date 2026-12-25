@@ -43,21 +43,21 @@ rigNone(){ [ -d "$rigFile" ] && find "$rigFile" -type f | awk 'END { print NR ; 
 
 echo "-- 4a. no product at all --"
 rigAs team-rig bash "$rigTool" --all-products
-rigAssert "--all-products says there is none and ends 0" "$rigRc $( grep -c -E 'no product' "$rigTmp/out" "$rigTmp/err" | awk -F: '{ n += $2 } END { print ( n > 0 ? "said" : "silent" ) }' )" "0 said"
+rigAssert "--all-products says there is none and ends 0" "$rigRc $( grep -c -E 'no product' "$rigTmp/out" "$rigTmp/err" | awk -F: '{ hitCount += $2 ; } END { print ( hitCount > 0 ? "said" : "silent" ) ; }' )" "0 said"
 
 echo "-- 1. the human-owner records a product --"
 rigAs team-rig bash "$rigTool" --collect-product --id rmm2 --name "RMM2" --summary "The remote monitoring product" --confluence RMM2 --confluence RMMDOC --jira RMM --link https://example.org/rmm2 --doc page-source-1-rmm2-notes
 rigAssert "the call ends 0 and the record is a file named by the id" "$rigRc $( [ -f "$rigFile/rmm2.md" ] && echo file )" "0 file"
 rigAs team-rig bash "$rigTool" --find-product rmm2
-rigAssert "--find-product reads one row back, each field" "$rigRc $( awk -F'\t' '{ print $1 "|" $2 "|" $3 "|" $4 "|" $5 "|" $6 "|" $7 "|" $8 }' "$rigTmp/out" )" "0 product|rmm2|RMM2|The_remote_monitoring_product|RMM2,RMMDOC|RMM|https://example.org/rmm2|page-source-1-rmm2-notes"
+rigAssert "--find-product reads one row back, each field" "$rigRc $( awk -F'\t' '{ print $1 "|" $2 "|" $3 "|" $4 "|" $5 "|" $6 "|" $7 "|" $8 ; }' "$rigTmp/out" )" "0 product|rmm2|RMM2|The_remote_monitoring_product|RMM2,RMMDOC|RMM|https://example.org/rmm2|page-source-1-rmm2-notes"
 rigAs team-rig bash "$rigTool" --collect-product --id alpha --name "Alpha"
 rigAs team-rig bash "$rigTool" --all-products
-rigAssert "--all-products reads a row a product by id, and an empty field is -" "$( awk -F'\t' '{ print $2 ":" $5 }' "$rigTmp/out" | tr '\n' ' ' )" "alpha:- rmm2:RMM2,RMMDOC "
+rigAssert "--all-products reads a row a product by id, and an empty field is -" "$( awk -F'\t' '{ print $2 ":" $5 ; }' "$rigTmp/out" | tr '\n' ' ' )" "alpha:- rmm2:RMM2,RMMDOC "
 
 echo "-- 2. recording it again --"
 rigAs team-rig bash "$rigTool" --collect-product --id rmm2 --summary "A changed summary"
 rigAs team-rig bash "$rigTool" --find-product rmm2
-rigAssert "the given field is changed and the others are kept" "$( awk -F'\t' '{ print $3 "|" $4 "|" $5 }' "$rigTmp/out" )" "RMM2|A_changed_summary|RMM2,RMMDOC"
+rigAssert "the given field is changed and the others are kept" "$( awk -F'\t' '{ print $3 "|" $4 "|" $5 ; }' "$rigTmp/out" )" "RMM2|A_changed_summary|RMM2,RMMDOC"
 rigAssert "the log of the record says it was changed" "$( grep -c -E '^- .* -- changed' "$rigFile/rmm2.md" )" "1"
 
 echo "-- 3. refused, nothing written --"

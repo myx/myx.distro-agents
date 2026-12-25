@@ -15,7 +15,7 @@ rigAssert(){ ## what is asserted, got, want
 ## The thread: Q1 posted, then Q2, then his reply `yes`, with no number. Both posted by the team account for one member.
 rigThread=$'1700000100.000001 | UBOT | [sender: rig-member] # :question: Question Q1\n1700000100.000002 | UBOT | [sender: rig-member] # :question: Question Q2\n1700000100.000003 | UOWNER | yes\n'
 rigRender(){ ## root ts, tag, others, [whichMark] -- the lines the renderer gives that ask's reader
-	printf '%s' "$rigThread" | LC_ALL=C awk -v rootTs="$1" -v tag="$2" -v threadCount=2 -v others="$3" -v whichMark="${4:-}" -v askingUsers="" -v fromUsers="UOWNER" \
+	printf '%s' "$rigThread" | LC_ALL=C awk -v rootTs="$1" -v questionTag="$2" -v threadCount=2 -v otherAsks="$3" -v whichMark="${4:-}" -v askingUsers="" -v fromUsers="UOWNER" \
 		-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null
 }
 echo "-- 1. two asks open when he replied: neither takes the reply --"
@@ -24,7 +24,7 @@ rigAssert "for the reader that asks, its head is marked once as AMBIGUOUS-REPLY"
 rigAssert "Q1, the earlier one, does not take it either" "$( rigRender 1700000100.000001 Q1 '1700000100.000002/open' | grep -c '^1700000100.000003 | UOWNER | yes' )" 0
 echo "-- 2. one ask open when he replied: it takes the reply --"
 rigAssert "Q1, the only one open, Q2 closed before the reply, takes it" "$( rigRender 1700000100.000001 Q1 '1700000100.000002/1700000099' | grep -c '^1700000100.000003 | UOWNER | yes' )" 1
-rigAssert "control: an ask alone in its thread takes it" "$( printf '%s' "$rigThread" | LC_ALL=C awk -v rootTs=1700000100.000002 -v tag=Q2 -v threadCount=1 -v others="" -v askingUsers="" -v fromUsers="UOWNER" -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null | grep -c '^1700000100.000003 | UOWNER | yes' )" 1
+rigAssert "control: an ask alone in its thread takes it" "$( printf '%s' "$rigThread" | LC_ALL=C awk -v rootTs=1700000100.000002 -v questionTag=Q2 -v threadCount=1 -v otherAsks="" -v askingUsers="" -v fromUsers="UOWNER" -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null | grep -c '^1700000100.000003 | UOWNER | yes' )" 1
 echo "-- 3. the human-owner's own reply answers an ask addressed to a member: Q224, addressed to magic-coordinator, on its real thread --"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsAskOpenMatchCheck )" || exit 1
@@ -34,14 +34,14 @@ rigAuthors="$( env -i MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" PATH="/usr/
 rigAssert "the accounts that answer Q224: its addressee, then the human-owner" "$rigAuthors" "U0BSXNNF9FV U0KGBC75G"
 rigQ224=$'1794985734.592889 | U0C4JFNT4Q7 | [reactions: one x1 (U0C4JFNT4Q7)] [reactions: two x1 (U0C4JFNT4Q7)] [sender: magic-devops] :hammer_and_pick: *_magic-devops_* @nine5s (work-duty) → :mouse: *_magic-coordinator_* <@U0BSXNNF9FV>. # :question: Question Q224\n1795002000.000001 | U0KGBC75G | hold\n'
 rigAssert "his plain 'hold' on Q224's thread is its answer, by him" \
-	"$( printf '%s' "$rigQ224" | LC_ALL=C awk -v rootTs=1794985734.592889 -v askingUsers="U0C4JFNT4Q7" -v fromUsers="$rigAuthors" -v tag="" -v threadCount=1 -v others="" \
+	"$( printf '%s' "$rigQ224" | LC_ALL=C awk -v rootTs=1794985734.592889 -v askingUsers="U0C4JFNT4Q7" -v fromUsers="$rigAuthors" -v questionTag="" -v threadCount=1 -v otherAsks="" \
 		-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null \
 		| MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT=one MDAT_VERDICT_OPTIONS=$'run — reclaim space then install/updates on the six hosts, read back from each\nhold — no host is touched, and the six stay as they read' \
 			MDAT_VERDICT_AUTHORS="$rigAuthors" MDAT_VERDICT_ASKING="U0C4JFNT4Q7" LC_ALL=C awk -f "$rigHere/questions/AgentsEscalationVerdict.awk" 2> /dev/null | head -1 | LC_ALL=C cut -f1-2 )" "hold	U0KGBC75G"
 echo "-- 4. who answers an ask: Q7, posted by the team bot for magic-devops, addressed to rig-member, which has no account of its own --"
 rigOptions=$'run — the hosts are touched\nhold — no host is touched'
 rigWho(){ ## the thread -- the verdict and its author the readers give Q7, `-` where none
-	printf '%s' "$1" | awk -v rootTs=1700000200.000001 -v askingUsers="UBOT" -v fromUsers="rig-member UOWNER" -v tag="Q7" -v threadCount=1 -v others="" \
+	printf '%s' "$1" | awk -v rootTs=1700000200.000001 -v askingUsers="UBOT" -v fromUsers="rig-member UOWNER" -v questionTag="Q7" -v threadCount=1 -v otherAsks="" \
 		-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null \
 		| MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT=one MDAT_VERDICT_OPTIONS="$rigOptions" MDAT_VERDICT_AUTHORS="rig-member UOWNER" MDAT_VERDICT_ASKING="UBOT" \
 			LC_ALL=C awk -f "$rigHere/questions/AgentsEscalationVerdict.awk" 2> /dev/null | awk -F'\t' '$1 != "" && $1 != "RETURNED" { print $1 "/" $2 ; found = 1 ; exit ; } END { if ( ! found ) print "-" ; }'

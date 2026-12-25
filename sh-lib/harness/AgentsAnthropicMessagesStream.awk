@@ -153,9 +153,9 @@ function wireSliceRaw(sliceText, slicePath,   sliceRc) {
 	return sliceRc
 }
 
-function wireData(payload,   eventType, blockIndex, blockType, deltaType, deltaText, stopReason) {
-	if (substr(payload, 1, 1) == " ") payload = substr(payload, 2)
-	wireDocRc = jfParseText(payload)
+function wireData(payloadText,   eventType, blockIndex, blockType, deltaType, deltaText, stopReason) {
+	if (substr(payloadText, 1, 1) == " ") payloadText = substr(payloadText, 2)
+	wireDocRc = jfParseText(payloadText)
 	## The `data:` line carries its own type, so the event name adds nothing.
 	eventType = wireTrim(wireLeaf("type"))
 	if (eventType == "message_start") {
@@ -166,7 +166,7 @@ function wireData(payload,   eventType, blockIndex, blockType, deltaType, deltaT
 		blockIndex = wireTrim(wireLeaf("index"))
 		## The block's raw source as the slice reader prints it, its newline included;
 		## the file is there, empty, when that reader found nothing.
-		wireWrite("stream.block." blockIndex ".raw", (wireSliceRaw(payload, "content_block") == 0) ? wireSliceValue "\n" : "")
+		wireWrite("stream.block." blockIndex ".raw", (wireSliceRaw(payloadText, "content_block") == 0) ? wireSliceValue "\n" : "")
 		blockType = wireTrim(wireLeaf("content_block.type"))
 		wireWrite("stream.block." blockIndex ".type", blockType)
 		if (!wireBlockSeen(blockIndex)) {
@@ -210,7 +210,7 @@ function wireData(payload,   eventType, blockIndex, blockType, deltaType, deltaT
 		}
 	} else if (eventType == "error") {
 		## An error event mid-stream is the whole answer for this round.
-		wireAppend("stream.rawother", payload "\n")
+		wireAppend("stream.rawother", payloadText "\n")
 	}
 }
 

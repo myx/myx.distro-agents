@@ -113,12 +113,12 @@ done < "$rigTmp/frames.out"
 rigAssert "the chunks join to the body of the provider" "$( [ "${rigJoined}X" = "$( cat "$rigTmp/canned"; printf X )" ] && echo same || echo different ) $( printf '%s' "$rigJoined" | grep -c 'input_tokens' )" "same 1"
 rigAssert "the URL, the method and the body as sent" "$( grep -c -x 'https://api.anthropic.com/v1/messages' "$rigTmp/curl.argv" ) $( grep -c -x 'POST' "$rigTmp/curl.argv" ) $( cat "$rigTmp/curl.body" )" "1 1 {\"model\":\"m\",\"stream\":true}"
 rigAssert "the headers the row allows go, and no other" "$( grep -c -i -x 'content-type: application/json' "$rigTmp/curl.argv" ) $( grep -c -i -x 'anthropic-version: 2023-06-01' "$rigTmp/curl.argv" ) $( grep -c -i 'x-evil' "$rigTmp/curl.argv" )" "1 1 0"
-rigAssert "the client’s own credential is dropped, and the rig’s own is on no command line" "$( grep -c 'CLIENT-SECRET' "$rigTmp/curl.argv" "$rigTmp/curl.config" | awk -F: '{ n += $2 } END { print n }' ) $( grep -c 'sk-rig-secret' "$rigTmp/curl.argv" )" "0 0"
+rigAssert "the client’s own credential is dropped, and the rig’s own is on no command line" "$( grep -c 'CLIENT-SECRET' "$rigTmp/curl.argv" "$rigTmp/curl.config" | awk -F: '{ hitCount += $2 ; } END { print hitCount ; }' ) $( grep -c 'sk-rig-secret' "$rigTmp/curl.argv" )" "0 0"
 rigAssert "the rig’s credential is put in through the config file, in the form of the row" "$( grep -c -x 'header = "x-api-key: sk-rig-secret"' "$rigTmp/curl.config" )" "1"
 
 echo "-- 2. the usage row --"
 rigUsage="$rigTmp/rig/ws/.local/agents/rig-usage/boss.tsv"
-rigAssert "one row: the client, the provider, the method, the path, the status, and the tokens the provider said" "$( awk -F'\t' 'END { print NR " " $2 " " $3 " " $4 " " $5 " " $6 " in=" $9 " out=" $10 }' "$rigUsage" 2> /dev/null )" "1 boss-laptop anthropic POST /v1/messages 200 in=25 out=15"
+rigAssert "one row: the client, the provider, the method, the path, the status, and the tokens the provider said" "$( awk -F'\t' 'END { print NR " " $2 " " $3 " " $4 " " $5 " " $6 " in=" $9 " out=" $10 ; }' "$rigUsage" 2> /dev/null )" "1 boss-laptop anthropic POST /v1/messages 200 in=25 out=15"
 
 echo "-- 3. refused --"
 rigBefore="$( rigCalls )"
@@ -143,7 +143,7 @@ printf 'OPENAI_API_KEY=sk-rig-openai\n' >> "$rigTmp/rig/ws/.local/.agents/magic-
 printf 'data: {"choices":[{"delta":{"itemContent":"hi"}}],"usage":null}\n\ndata: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":9}}\n\ndata: [DONE]\n\n' > "$rigTmp/answer"
 rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\",\"stream\":true}' 'content-type: application/json' )"
 rigAssert "a streaming body with no stream_options goes on with include_usage, once" "$( grep -c -F '"stream_options":{"include_usage":true}' "$rigTmp/curl.body" ) $( grep -c -F 'stream_options' "$rigTmp/curl.body" )" "1 1"
-rigAssert "the usage row of that request counts the tokens the stream reported" "$( awk -F'\t' '$3 == "openai" { print $9 " " $10 }' "$rigUsage" )" "7 9"
+rigAssert "the usage row of that request counts the tokens the stream reported" "$( awk -F'\t' '$3 == "openai" { print $9 " " $10 ; }' "$rigUsage" )" "7 9"
 rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\",\"stream\":false}' 'content-type: application/json' )"
 rigAssert "a body that does not stream is sent as it is" "$( cat "$rigTmp/curl.body" )" '{"model":"m","stream":false}'
 rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\",\"stream\":true,\"stream_options\":{\"include_usage\":false}}' 'content-type: application/json' )"

@@ -78,15 +78,15 @@ while [ "$rigLeft" -gt 0 ] && [ "$( rigSaidCount )" -lt 2 ] ; do sleep 1 ; rigLe
 rigLine="$( LC_ALL=C grep ' a pass took ' "$rigLog" 2> /dev/null | sed -n 2p )"
 rigAssert "two passes said, a line each" "$( [ "$( rigSaidCount )" -ge 2 ] && echo yes || echo no )" "yes"
 echo "-- 2. every phase is named --"
-rigAssert "the line names want, take, ticks, push, activity, pull and ask" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { split( $i, part, "=" ) ; if ( part[2] ~ /^[0-9]+$/ ) { printf "%s ", part[1] } } }' )" "want take ticks push activity pull ask "
+rigAssert "the line names want, take, ticks, push, activity, pull and ask" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( fieldIdx = 1 ; fieldIdx <= NF ; fieldIdx++ ) { split( $fieldIdx, pairPart, "=" ) ; if ( pairPart[2] ~ /^[0-9]+$/ ) { printf "%s ", pairPart[1] ; } } }' )" "want take ticks push activity pull ask "
 echo "-- 3. the slow phase is named with its seconds --"
-rigAssert "ask took six seconds or more" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { if ( $i ~ /^ask=[0-9]+$/ ) { split( $i, part, "=" ) ; print ( part[2] + 0 >= 6 ? "yes" : "no" ) } } }' )" "yes"
+rigAssert "ask took six seconds or more" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( fieldIdx = 1 ; fieldIdx <= NF ; fieldIdx++ ) { if ( $fieldIdx ~ /^ask=[0-9]+$/ ) { split( $fieldIdx, pairPart, "=" ) ; print ( pairPart[2] + 0 >= 6 ? "yes" : "no" ) ; } } }' )" "yes"
 echo "-- 4. the phases add up to the pass --"
-rigAssert "the sum of the phases is the pass, within a second" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { if ( $i ~ /^[0-9]+s:$/ ) { total = $i + 0 } ; if ( $i ~ /^[a-z]+=[0-9]+$/ ) { split( $i, part, "=" ) ; sum += part[2] } } ; print ( total > 0 && total - sum <= 1 && sum - total <= 1 ? "yes" : "no" ) }' )" "yes"
+rigAssert "the sum of the phases is the pass, within a second" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( fieldIdx = 1 ; fieldIdx <= NF ; fieldIdx++ ) { if ( $fieldIdx ~ /^[0-9]+s:$/ ) { passTotal = $fieldIdx + 0 ; } ; if ( $fieldIdx ~ /^[a-z]+=[0-9]+$/ ) { split( $fieldIdx, pairPart, "=" ) ; phaseSum += pairPart[2] ; } } ; print ( passTotal > 0 && passTotal - phaseSum <= 1 && phaseSum - passTotal <= 1 ? "yes" : "no" ) ; }' )" "yes"
 
 echo "-- 5. a pass builds its phase line only where it says it --"
 rigAssert "control: the stand-in looked at two passes or more" "$( [ "$( awk 'END { print NR + 0 ; }' "$rigBuilt" 2> /dev/null )" -ge 2 ] && echo yes || echo no )" yes
-rigAssert "no pass held a phase line before its end" "$( awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigBuilt" 2> /dev/null )" 0
+rigAssert "no pass held a phase line before its end" "$( awk '$1 > 0 { builtCount++ ; } END { print builtCount + 0 ; }' "$rigBuilt" 2> /dev/null )" 0
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SESSION COMMS PASS PHASES CHECK FAILED: $rigFails of $(( rigPassCount + rigFails )) assertion(s)" >&2 ; exit 1

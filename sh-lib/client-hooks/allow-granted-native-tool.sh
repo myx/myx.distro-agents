@@ -157,7 +157,7 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 	fi
 	## The session sandbox is always open, no row of any kind needed: its input/ is read and its output/ written.
 	case "$hookReal" in
-		"$hookIn"/*) hookAnswer allow "the session sandbox: its input/ is open to this session" ;;
+		"$hookIn"/*) case "$hookTool" in Read|Grep|Glob) hookAnswer allow "the session sandbox: its input/ is open to this session" ;; esac ;;
 		"$hookOut"/*) hookAnswer allow "the session sandbox: its output/ is open to this session" ;;
 	esac
 fi

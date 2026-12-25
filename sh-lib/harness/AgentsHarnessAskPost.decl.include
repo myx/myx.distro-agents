@@ -69,20 +69,20 @@ AgentsHarnessAskQuestionBare(){ ## -- rewrites the caller's toolQuestion
 AgentsHarnessAskOptionsSplit(){ ## -- rewrites the caller's toolOptions
 	case "$toolOptions" in
 		"["*"]")
-			if [ "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$toolOptions" )" = "1" ] ; then
+			if [ "$( awk '$0 != "" { rowCount++ ; } END { print rowCount + 0 ; }' <<< "$toolOptions" )" = "1" ] ; then
 				toolOptions="$( printf '%s' "$toolOptions" | LC_ALL=C awk '
 					{
-						s = $0 ; sub( /^[[:space:]]*\[[[:space:]]*/, "", s ) ; sub( /[[:space:]]*\][[:space:]]*$/, "", s )
-						n = 0 ; inStr = 0 ; cur = ""
-						for ( i = 1 ; i <= length( s ) ; i++ ) {
-							c = substr( s, i, 1 )
+						listText = $0 ; sub( /^[[:space:]]*\[[[:space:]]*/, "", listText ) ; sub( /[[:space:]]*\][[:space:]]*$/, "", listText )
+						itemCount = 0 ; inStr = 0 ; curText = ""
+						for ( charAt = 1 ; charAt <= length( listText ) ; charAt++ ) {
+							charText = substr( listText, charAt, 1 )
 							if ( inStr ) {
-								if ( c == "\\" && i < length( s ) ) { i++ ; e = substr( s, i, 1 ) ; cur = cur ( e == "n" ? " " : e ) ; }
-								else if ( c == "\"" ) { inStr = 0 ; out[++n] = cur ; cur = "" ; }
-								else cur = cur c
-							} else if ( c == "\"" ) inStr = 1
+								if ( charText == "\\" && charAt < length( listText ) ) { charAt++ ; escText = substr( listText, charAt, 1 ) ; curText = curText ( escText == "n" ? " " : escText ) ; }
+								else if ( charText == "\"" ) { inStr = 0 ; itemList[++itemCount] = curText ; curText = "" ; }
+								else curText = curText charText
+							} else if ( charText == "\"" ) inStr = 1
 						}
-						for ( i = 1 ; i <= n ; i++ ) print out[i]
+						for ( charAt = 1 ; charAt <= itemCount ; charAt++ ) print itemList[charAt]
 					}
 				' )"
 			fi
@@ -140,7 +140,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 				askSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 				type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
-				if [ -n "$( { AgentsToolsSessionStore "$askSession" ; printf '\n' ; AgentsOwnPostsLines "$askSession" ; } | awk -v want="${toolFrom#slack:}" '$1 == want { print ; exit ; }' )" ] ; then
+				if [ -n "$( { AgentsToolsSessionStore "$askSession" ; printf '\n' ; AgentsOwnPostsLines "$askSession" ; } | awk -v wantSource="${toolFrom#slack:}" '$1 == wantSource { print ; exit ; }' )" ] ; then
 					printf 'ERROR: %s: the source %s is a post of this session itself, so it holds no word of the human-owner. A ruling it brings from a coordinator with his authority is recorded with --record-decision and acted on, never read back to him. A readback cites his own message. Nothing was sent.\n' "$harnessAskName" "$toolFrom" ; return 1
 				fi
 			fi

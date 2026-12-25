@@ -150,6 +150,9 @@ rigStarted(){ ## wire file, label -- refuse when the server never answered initi
 rigSessionDir(){ ## workspace, id -- the session's own record folder
 	printf '%s' "$1/.local/agents/sessions/$2"
 }
+rigChecklistFile(){ ## workspace, id -- where the session's owner keeps the checklist of magic-coordinator
+	( MMDAPP="$1" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include" && AgentsSessionChecklistFileInto rigPlace "$2" magic-coordinator && printf '%s' "$rigPlace" )
+}
 rigSessionDirs(){ ## workspace -- every session folder in it, one a line
 	find "$1/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C sort || :
 }
@@ -252,9 +255,9 @@ rigAssert "it wrote as the root session's magic-coordinator" "$( rigHolds "$rigC
 rigAssert "the checklist result is pathless: the member and the session, no path" \
 	"$( rigHolds "$rigChecklistText" 'checklist of magic-coordinator' ):$( rigHolds "$rigChecklistText" '.local/agents/sessions' )" yes:no
 rigAssert "the restored session's folder holds the checklist" \
-	"$( [ -f "$( rigSessionDir "$rigWs" "$rigId" )/magic-coordinator.checklist.md" ] && printf yes || printf no )" yes
+	"$( [ -f "$( rigChecklistFile "$rigWs" "$rigId" )" ] && printf yes || printf no )" yes
 rigAssert "the checklist is the one the restored call wrote" \
-	"$( cat "$( rigSessionDir "$rigWs" "$rigId" )/magic-coordinator.checklist.md" 2> /dev/null )" '- [ ] rig item'
+	"$( cat "$( rigChecklistFile "$rigWs" "$rigId" )" 2> /dev/null )" '- [ ] rig item'
 
 ## Wait: the session's own TIMEOUT, never the no-session refusal.
 rigWaitAnswer="$( rigReply "$rigTmp/s1-b.wire" 5 )"

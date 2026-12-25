@@ -68,7 +68,7 @@ rigTable="$( . "$rigInclude" && printf '%s\n' "$agentsFrontTable" )"
 printf '%s\n' "$rigTable" > "$rigTmp/table"
 rigRows="$( LC_ALL=C grep -c . "$rigTmp/table" )"
 [ "$rigRows" -ge 100 ] 2> /dev/null || rigRefuse "the table holds too few lines to be read right: $rigRows"
-rigAssert "every line of the table has three fields, a name and an audience" "$( awk -F'\t' 'NF != 3 || $1 == "" || $2 !~ /^--/ || ( $3 != "member" && $3 != "coordinator" ) { bad++ ; } END { print bad + 0 ; }' "$rigTmp/table" )" 0
+rigAssert "every line of the table has three fields, a name and an audience" "$( awk -F'\t' 'NF != 3 || $1 == "" || $2 !~ /^--/ || ( $3 != "member" && $3 != "coordinator" ) { badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/table" )" 0
 rigAssert "no name is given twice" "$( awk -F'\t' '{ print $2 ; }' "$rigTmp/table" | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C tr '\n' ' ' )" ""
 rigMissing=""
 for rigKey in $( LC_ALL=C cut -f1 "$rigTmp/table" | LC_ALL=C sort -u ) ; do
@@ -84,7 +84,7 @@ rigHelpWrong=""
 for rigKey in $( LC_ALL=C cut -f1 "$rigTmp/table" | LC_ALL=C sort -u ) ; do
 	case "$rigKey" in AgentDispatcherTools|DistroAgentsSession|DistroAgentsKnowledge|DistroAgentsDispatcher|DistroAgentsTesting|DistroAgentsContacts|DistroAgentsAtlassian|DistroAgentsGoogle|DistroAgentsGrants|DistroAgentsItems|DistroAgentsMail|DistroAgentsQuestions|DistroAgentsSlack|DistroAgentsTrello) continue ;; esac
 	rigCall "$rigKey" --help
-	[ "$( grep -c -E '^  --' "$rigTmp/call.out" )" = "$( awk -F'\t' -v keyName="$rigKey" '$1 == keyName { nameCount++ } END { print nameCount + 0 }' "$rigTmp/table" )" ] || rigHelpWrong="$rigHelpWrong $rigKey"
+	[ "$( grep -c -E '^  --' "$rigTmp/call.out" )" = "$( awk -F'\t' -v keyName="$rigKey" '$1 == keyName { nameCount++ ; } END { print nameCount + 0 ; }' "$rigTmp/table" )" ] || rigHelpWrong="$rigHelpWrong $rigKey"
 done
 rigAssert "each new tool file lists all its names for --help" "[${rigHelpWrong# }]" "[]"
 

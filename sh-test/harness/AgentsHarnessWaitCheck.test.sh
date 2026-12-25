@@ -499,13 +499,13 @@ cat > "$rigRenderFile" <<RIG_RENDER
 RIG_RENDER
 
 rigAnswersDefault="$rigTmp/answers.default.out"
-LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
+LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v questionTag="" -v threadCount=0 -v otherAsks="" -v readMode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
 	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersDefault"
 rigAssert "default: the caller's own post is excluded"    "$( rigHolds "$rigAnswersDefault" 'RIG-OWN-POST' )" no
 rigAssert "default: the other member's post still counts" "$( rigHolds "$rigAnswersDefault" 'RIG-OTHER-POST' )" yes
 
 rigAnswersIncluded="$rigTmp/answers.included.out"
-LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=1 \
+LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v questionTag="" -v threadCount=0 -v otherAsks="" -v readMode="conversation" -v callerName="$rigMember" -v includeOwn=1 \
 	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersIncluded"
 rigAssert "control: includeOwn=1 brings the own post back" "$( rigHolds "$rigAnswersIncluded" 'RIG-OWN-POST' )" yes
 rigAssert "control: the other member's post still counts"  "$( rigHolds "$rigAnswersIncluded" 'RIG-OTHER-POST' )" yes
@@ -524,7 +524,7 @@ DISMISSED
 DISMISSED
 RIG_RENDER
 rigAnswersDismiss="$rigTmp/answers.dismiss.out"
-LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
+LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v questionTag="" -v threadCount=0 -v otherAsks="" -v readMode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
 	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderDismiss" > "$rigAnswersDismiss"
 rigAssert "same-bot spawner DISMISSED tagged to the caller is kept" "$( rigHolds "$rigAnswersDismiss" '1700000002.000001' )" yes
 rigAssert "...with its body line"                                  "$( grep -c -x 'DISMISSED' "$rigAnswersDismiss" )" 1

@@ -28,187 +28,187 @@
 #   MYX_CLAUDETRUST_PROJECT_TRUE -- the member name on that entry to set to
 #                                   literal `true`
 
-function skipws(   c) {
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipSpace(   charText) {
+	while (scanAt <= jsonLength) {
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == " " || charText == "\t" || charText == "\n" || charText == "\r") scanAt++
 		else return
 	}
 }
 
-function skipString(   c) {
-	if (substr(s, p, 1) != "\"") return 0
-	p++
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "\\") { p += 2; continue ; }
-		p++
-		if (c == "\"") return 1
+function skipString(   charText) {
+	if (substr(jsonText, scanAt, 1) != "\"") return 0
+	scanAt++
+	while (scanAt <= jsonLength) {
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == "\\") { scanAt += 2; continue ; }
+		scanAt++
+		if (charText == "\"") return 1
 	}
 	return 0
 }
 
-function skipValue(   c) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") return skipString()
-	if (c == "{") return skipObject()
-	if (c == "[") return skipArray()
-	if (p > n) return 0
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "," || c == "}" || c == "]" || c == " " || c == "\t" || c == "\n" || c == "\r") break
-		p++
+function skipValue(   charText) {
+	skipSpace()
+	charText = substr(jsonText, scanAt, 1)
+	if (charText == "\"") return skipString()
+	if (charText == "{") return skipObject()
+	if (charText == "[") return skipArray()
+	if (scanAt > jsonLength) return 0
+	while (scanAt <= jsonLength) {
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == "," || charText == "}" || charText == "]" || charText == " " || charText == "\t" || charText == "\n" || charText == "\r") break
+		scanAt++
 	}
 	return 1
 }
 
-function skipObject(   c) {
-	p++
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return 1 ; }
+function skipObject(   charText) {
+	scanAt++
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) == "}") { scanAt++; return 1 ; }
 	while (1) {
-		skipws()
+		skipSpace()
 		if (!skipString()) return 0
-		skipws()
-		if (substr(s, p, 1) != ":") return 0
-		p++
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) != ":") return 0
+		scanAt++
 		if (!skipValue()) return 0
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue ; }
-		if (c == "}") { p++; return 1 ; }
+		skipSpace()
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == ",") { scanAt++; continue ; }
+		if (charText == "}") { scanAt++; return 1 ; }
 		return 0
 	}
 }
 
-function skipArray(   c) {
-	p++
-	skipws()
-	if (substr(s, p, 1) == "]") { p++; return 1 ; }
+function skipArray(   charText) {
+	scanAt++
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) == "]") { scanAt++; return 1 ; }
 	while (1) {
 		if (!skipValue()) return 0
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue ; }
-		if (c == "]") { p++; return 1 ; }
+		skipSpace()
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == ",") { scanAt++; continue ; }
+		if (charText == "]") { scanAt++; return 1 ; }
 		return 0
 	}
 }
 
-# Sets FOUND, VALUE_START, VALUE_END.
-function findKeyInObjectAt(objStart, targetKey,   keyStart, key, valStart) {
-	p = objStart
-	FOUND = 0
-	p++
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return 1 ; }
+# Sets keyFound, VALUE_START, VALUE_END.
+function findKeyInObjectAt(objStart, targetKey,   keyStart, keyText, valStart) {
+	scanAt = objStart
+	keyFound = 0
+	scanAt++
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) == "}") { scanAt++; return 1 ; }
 	while (1) {
-		skipws()
-		keyStart = p
+		skipSpace()
+		keyStart = scanAt
 		if (!skipString()) return 0
-		key = substr(s, keyStart + 1, p - keyStart - 2)
-		skipws()
-		if (substr(s, p, 1) != ":") return 0
-		p++
-		skipws()
-		valStart = p
+		keyText = substr(jsonText, keyStart + 1, scanAt - keyStart - 2)
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) != ":") return 0
+		scanAt++
+		skipSpace()
+		valStart = scanAt
 		if (!skipValue()) return 0
-		if (key == targetKey) { FOUND = 1; VALUE_START = valStart; VALUE_END = p ; }
-		skipws()
-		if (substr(s, p, 1) == ",") { p++; continue ; }
-		if (substr(s, p, 1) == "}") { p++; return 1 ; }
+		if (keyText == targetKey) { keyFound = 1; VALUE_START = valStart; VALUE_END = scanAt ; }
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) == ",") { scanAt++; continue ; }
+		if (substr(jsonText, scanAt, 1) == "}") { scanAt++; return 1 ; }
 		return 0
 	}
 }
 
-# Sets OBJ_FIRST, OBJ_EMPTY. Restores p.
-function objectShapeAt(objStart,   savedP) {
-	savedP = p
-	p = objStart + 1
-	skipws()
-	OBJ_FIRST = p
-	OBJ_EMPTY = (substr(s, p, 1) == "}") ? 1 : 0
-	p = savedP
+# Sets OBJ_FIRST, OBJ_EMPTY. Restores scanAt.
+function objectShapeAt(objStart,   savedAt) {
+	savedAt = scanAt
+	scanAt = objStart + 1
+	skipSpace()
+	OBJ_FIRST = scanAt
+	OBJ_EMPTY = (substr(jsonText, scanAt, 1) == "}") ? 1 : 0
+	scanAt = savedAt
 }
 
-function jsonEscape(v) {
-	gsub(/\\/, "\\\\", v)
-	gsub(/"/, "\\\"", v)
-	return v
+function jsonEscape(rawText) {
+	gsub(/\\/, "\\\\", rawText)
+	gsub(/"/, "\\\"", rawText)
+	return rawText
 }
 
-# Parses txt on its own, restoring the document scan.
-function validJson(txt, want,   savedS, savedN, savedP, ok) {
-	savedS = s; savedN = n; savedP = p
-	s = txt; n = length(s); p = 1
-	skipws()
-	ok = (substr(s, p, 1) == want) && skipValue()
-	if (ok) { skipws(); ok = (p > n) ; }
-	s = savedS; n = savedN; p = savedP
-	return ok
+# Parses candidateText on its own, restoring the document scan.
+function validJson(candidateText, wantChar,   savedText, savedLength, savedAt, parseOk) {
+	savedText = jsonText; savedLength = jsonLength; savedAt = scanAt
+	jsonText = candidateText; jsonLength = length(jsonText); scanAt = 1
+	skipSpace()
+	parseOk = (substr(jsonText, scanAt, 1) == wantChar) && skipValue()
+	if (parseOk) { skipSpace(); parseOk = (scanAt > jsonLength) ; }
+	jsonText = savedText; jsonLength = savedLength; scanAt = savedAt
+	return parseOk
 }
 
-function fail(reason) {
-	print reason > "/dev/stderr"
-	FAILED = 1
+function failRun(reasonText) {
+	print reasonText > "/dev/stderr"
+	runFailed = 1
 	exit 1
 }
 
-function emit(result) {
-	if (!validJson(result, "{")) fail("generated-config-would-not-parse")
-	printf "%s", result
+function emitDocument(resultText) {
+	if (!validJson(resultText, "{")) failRun("generated-config-would-not-parse")
+	printf "%s", resultText
 	exit 0
 }
 
 # Replaces memberKey's value inside the object at objStart with memberValueJson,
 # creating the member as the object's first entry when it is absent.
-function upsertMember(objStart, memberKey, memberValueJson,   head, tail, sep) {
-	if (!findKeyInObjectAt(objStart, memberKey)) fail("unparsable")
-	if (!FOUND) {
+function upsertMember(objStart, memberKey, memberValueJson,   headText, tailText, sepText) {
+	if (!findKeyInObjectAt(objStart, memberKey)) failRun("unparsable")
+	if (!keyFound) {
 		objectShapeAt(objStart)
-		sep = OBJ_EMPTY ? "" : ", "
-		head = substr(s, 1, OBJ_FIRST - 1)
-		tail = substr(s, OBJ_FIRST)
-		return head "\"" jsonEscape(memberKey) "\": " memberValueJson sep tail
+		sepText = OBJ_EMPTY ? "" : ", "
+		headText = substr(jsonText, 1, OBJ_FIRST - 1)
+		tailText = substr(jsonText, OBJ_FIRST)
+		return headText "\"" jsonEscape(memberKey) "\": " memberValueJson sepText tailText
 	}
-	head = substr(s, 1, VALUE_START - 1)
-	tail = substr(s, VALUE_END)
-	return head memberValueJson tail
+	headText = substr(jsonText, 1, VALUE_START - 1)
+	tailText = substr(jsonText, VALUE_END)
+	return headText memberValueJson tailText
 }
 
 BEGIN {
 	projectPath = ENVIRON["MYX_CLAUDETRUST_PROJECT_PATH"]
 	trueMember = ENVIRON["MYX_CLAUDETRUST_PROJECT_TRUE"]
-	if (projectPath == "" || trueMember == "") fail("usage")
+	if (projectPath == "" || trueMember == "") failRun("usage")
 }
 
 # Rejoin the records under the default RS: a NUL RS is the empty string, which
 # selects paragraph mode and would split the document on any blank line.
-{ doc = (NR == 1) ? $0 : doc "\n" $0; }
+{ docText = (NR == 1) ? $0 : docText "\n" $0; }
 
 END {
-	if (FAILED) exit 1
+	if (runFailed) exit 1
 	## An absent or empty state file is claude's to create, never this
 	## writer's: a replacement written here would stand where claude expects
 	## its own record.
-	if (doc ~ /^[ \t\r\n]*$/) fail("empty-document")
-	s = doc; n = length(s); p = 1
-	skipws()
-	if (substr(s, p, 1) != "{") fail("not-a-json-object")
-	rootStart = p
+	if (docText ~ /^[ \t\r\n]*$/) failRun("empty-document")
+	jsonText = docText; jsonLength = length(jsonText); scanAt = 1
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) != "{") failRun("not-a-json-object")
+	rootStart = scanAt
 
-	if (!findKeyInObjectAt(rootStart, "projects")) fail("unparsable")
-	if (!FOUND) emit(upsertMember(rootStart, "projects", "{\"" jsonEscape(projectPath) "\": {\"" jsonEscape(trueMember) "\": true}}"))
+	if (!findKeyInObjectAt(rootStart, "projects")) failRun("unparsable")
+	if (!keyFound) emitDocument(upsertMember(rootStart, "projects", "{\"" jsonEscape(projectPath) "\": {\"" jsonEscape(trueMember) "\": true}}"))
 
 	projectsStart = VALUE_START
-	if (substr(s, projectsStart, 1) != "{") fail("projects-not-an-object")
+	if (substr(jsonText, projectsStart, 1) != "{") failRun("projects-not-an-object")
 
-	if (!findKeyInObjectAt(projectsStart, projectPath)) fail("unparsable")
-	if (!FOUND) emit(upsertMember(projectsStart, projectPath, "{\"" jsonEscape(trueMember) "\": true}"))
+	if (!findKeyInObjectAt(projectsStart, projectPath)) failRun("unparsable")
+	if (!keyFound) emitDocument(upsertMember(projectsStart, projectPath, "{\"" jsonEscape(trueMember) "\": true}"))
 
 	projectStart = VALUE_START
-	if (substr(s, projectStart, 1) != "{") fail("project-entry-not-an-object")
+	if (substr(jsonText, projectStart, 1) != "{") failRun("project-entry-not-an-object")
 
-	emit(upsertMember(projectStart, trueMember, "true"))
+	emitDocument(upsertMember(projectStart, trueMember, "true"))
 }

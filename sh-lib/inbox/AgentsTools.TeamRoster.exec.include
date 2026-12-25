@@ -76,7 +76,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		printf '%s\n' "$content" > "$target"
-		echo "# $MDSC_CMD --roster-upsert: wrote ${target#"$stateDir"/} ($( printf '%s\n' "$content" | awk 'END { print NR + 0 }' ) lines)" >&2
+		echo "# $MDSC_CMD --roster-upsert: wrote ${target#"$stateDir"/} ($( printf '%s\n' "$content" | awk 'END { print NR + 0 ; }' ) lines)" >&2
 		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 		AgentsToolsTeamDataCommitPaths "roster-upsert, $callingMember" "$target"
 		return 0

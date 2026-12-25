@@ -55,176 +55,176 @@
 # Params arrive through ENVIRON, never `-v`: `-v` backslash-decodes its value,
 # which corrupts a path, and a project key IS a path.
 
-function skipws(   c) {
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipSpace(   charText) {
+	while (scanAt <= jsonLength) {
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == " " || charText == "\t" || charText == "\n" || charText == "\r") scanAt++
 		else return
 	}
 }
 
-function skipString(   c) {
-	if (substr(s, p, 1) != "\"") return 0
-	p++
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "\\") { p += 2; continue ; }
-		p++
-		if (c == "\"") return 1
+function skipString(   charText) {
+	if (substr(jsonText, scanAt, 1) != "\"") return 0
+	scanAt++
+	while (scanAt <= jsonLength) {
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == "\\") { scanAt += 2; continue ; }
+		scanAt++
+		if (charText == "\"") return 1
 	}
 	return 0
 }
 
-function skipValue(   c) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") return skipString()
-	if (c == "{") return skipObject()
-	if (c == "[") return skipArray()
-	if (p > n) return 0
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "," || c == "}" || c == "]" || c == " " || c == "\t" || c == "\n" || c == "\r") break
-		p++
+function skipValue(   charText) {
+	skipSpace()
+	charText = substr(jsonText, scanAt, 1)
+	if (charText == "\"") return skipString()
+	if (charText == "{") return skipObject()
+	if (charText == "[") return skipArray()
+	if (scanAt > jsonLength) return 0
+	while (scanAt <= jsonLength) {
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == "," || charText == "}" || charText == "]" || charText == " " || charText == "\t" || charText == "\n" || charText == "\r") break
+		scanAt++
 	}
 	return 1
 }
 
-function skipObject(   c) {
-	p++
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return 1 ; }
+function skipObject(   charText) {
+	scanAt++
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) == "}") { scanAt++; return 1 ; }
 	while (1) {
-		skipws()
+		skipSpace()
 		if (!skipString()) return 0
-		skipws()
-		if (substr(s, p, 1) != ":") return 0
-		p++
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) != ":") return 0
+		scanAt++
 		if (!skipValue()) return 0
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue ; }
-		if (c == "}") { p++; return 1 ; }
+		skipSpace()
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == ",") { scanAt++; continue ; }
+		if (charText == "}") { scanAt++; return 1 ; }
 		return 0
 	}
 }
 
-function skipArray(   c) {
-	p++
-	skipws()
-	if (substr(s, p, 1) == "]") { p++; return 1 ; }
+function skipArray(   charText) {
+	scanAt++
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) == "]") { scanAt++; return 1 ; }
 	while (1) {
 		if (!skipValue()) return 0
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue ; }
-		if (c == "]") { p++; return 1 ; }
+		skipSpace()
+		charText = substr(jsonText, scanAt, 1)
+		if (charText == ",") { scanAt++; continue ; }
+		if (charText == "]") { scanAt++; return 1 ; }
 		return 0
 	}
 }
 
-# Sets FOUND, VALUE_START, VALUE_END.
-function findKeyInObjectAt(objStart, targetKey,   keyStart, key, valStart) {
-	p = objStart
-	FOUND = 0
-	p++
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return 1 ; }
+# Sets keyFound, VALUE_START, VALUE_END.
+function findKeyInObjectAt(objStart, targetKey,   keyStart, keyText, valStart) {
+	scanAt = objStart
+	keyFound = 0
+	scanAt++
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) == "}") { scanAt++; return 1 ; }
 	while (1) {
-		skipws()
-		keyStart = p
+		skipSpace()
+		keyStart = scanAt
 		if (!skipString()) return 0
-		key = substr(s, keyStart + 1, p - keyStart - 2)
-		skipws()
-		if (substr(s, p, 1) != ":") return 0
-		p++
-		skipws()
-		valStart = p
+		keyText = substr(jsonText, keyStart + 1, scanAt - keyStart - 2)
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) != ":") return 0
+		scanAt++
+		skipSpace()
+		valStart = scanAt
 		if (!skipValue()) return 0
-		if (key == targetKey) { FOUND = 1; VALUE_START = valStart; VALUE_END = p ; }
-		skipws()
-		if (substr(s, p, 1) == ",") { p++; continue ; }
-		if (substr(s, p, 1) == "}") { p++; return 1 ; }
+		if (keyText == targetKey) { keyFound = 1; VALUE_START = valStart; VALUE_END = scanAt ; }
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) == ",") { scanAt++; continue ; }
+		if (substr(jsonText, scanAt, 1) == "}") { scanAt++; return 1 ; }
 		return 0
 	}
 }
 
-# Parses a JSON array of plain strings at arrStart into ELEMS (0-based),
+# Parses a JSON array of plain strings at arrStart into elemList (0-based),
 # returns the element count.
-function stringArrayAt(arrStart,   count, elemStart) {
-	p = arrStart + 1
-	skipws()
-	count = 0
-	delete ELEMS
-	if (substr(s, p, 1) == "]") return count
+function stringArrayAt(arrStart,   elemCount, elemStart) {
+	scanAt = arrStart + 1
+	skipSpace()
+	elemCount = 0
+	delete elemList
+	if (substr(jsonText, scanAt, 1) == "]") return elemCount
 	while (1) {
-		skipws()
-		elemStart = p
-		if (substr(s, p, 1) != "\"") fail("array-element-not-a-string")
+		skipSpace()
+		elemStart = scanAt
+		if (substr(jsonText, scanAt, 1) != "\"") failRun("array-element-not-a-string")
 		skipString()
-		ELEMS[count++] = substr(s, elemStart + 1, p - elemStart - 2)
-		skipws()
-		if (substr(s, p, 1) == ",") { p++; continue ; }
-		if (substr(s, p, 1) == "]") { p++; return count ; }
-		fail("array-malformed")
+		elemList[elemCount++] = substr(jsonText, elemStart + 1, scanAt - elemStart - 2)
+		skipSpace()
+		if (substr(jsonText, scanAt, 1) == ",") { scanAt++; continue ; }
+		if (substr(jsonText, scanAt, 1) == "]") { scanAt++; return elemCount ; }
+		failRun("array-malformed")
 	}
 }
 
 # Raw text of the array literal at arrStart, `[` through matching `]`
 # inclusive -- used only for a plain substring test, never reparsed.
 function arraySliceAt(arrStart,   closeAt) {
-	p = arrStart
-	if (!skipArray()) fail("array-malformed")
-	closeAt = p - 1
-	return substr(s, arrStart, closeAt - arrStart + 1)
+	scanAt = arrStart
+	if (!skipArray()) failRun("array-malformed")
+	closeAt = scanAt - 1
+	return substr(jsonText, arrStart, closeAt - arrStart + 1)
 }
 
-# Parses txt on its own, restoring the document scan.
-function validJson(txt, want,   savedS, savedN, savedP, ok) {
-	savedS = s; savedN = n; savedP = p
-	s = txt; n = length(s); p = 1
-	skipws()
-	ok = (substr(s, p, 1) == want) && skipValue()
-	if (ok) { skipws(); ok = (p > n) ; }
-	s = savedS; n = savedN; p = savedP
-	return ok
+# Parses candidateText on its own, restoring the document scan.
+function validJson(candidateText, wantChar,   savedText, savedLength, savedAt, parseOk) {
+	savedText = jsonText; savedLength = jsonLength; savedAt = scanAt
+	jsonText = candidateText; jsonLength = length(jsonText); scanAt = 1
+	skipSpace()
+	parseOk = (substr(jsonText, scanAt, 1) == wantChar) && skipValue()
+	if (parseOk) { skipSpace(); parseOk = (scanAt > jsonLength) ; }
+	jsonText = savedText; jsonLength = savedLength; scanAt = savedAt
+	return parseOk
 }
 
-function fail(reason) {
-	print reason > "/dev/stderr"
-	FAILED = 1
+function failRun(reasonText) {
+	print reasonText > "/dev/stderr"
+	runFailed = 1
 	exit 1
 }
 
 # Switches the scan onto one wanted-entry literal, parses it, and copies the
 # elements into wantList. Returns the element count.
-function loadWanted(rawJson, wantList,   savedS, savedN, savedP, wantCount, i) {
+function loadWanted(rawJson, wantList,   savedText, savedLength, savedAt, wantCount, wantAt) {
 	if (rawJson == "") return 0
-	if (!validJson(rawJson, "[")) fail("wanted-not-a-json-array")
-	savedS = s; savedN = n; savedP = p
-	s = rawJson; n = length(s); p = 1
-	skipws()
-	wantCount = stringArrayAt(p)
-	for (i = 0; i < wantCount; i++) wantList[i] = ELEMS[i]
-	s = savedS; n = savedN; p = savedP
+	if (!validJson(rawJson, "[")) failRun("wanted-not-a-json-array")
+	savedText = jsonText; savedLength = jsonLength; savedAt = scanAt
+	jsonText = rawJson; jsonLength = length(jsonText); scanAt = 1
+	skipSpace()
+	wantCount = stringArrayAt(scanAt)
+	for (wantAt = 0; wantAt < wantCount; wantAt++) wantList[wantAt] = elemList[wantAt]
+	jsonText = savedText; jsonLength = savedLength; scanAt = savedAt
 	return wantCount
 }
 
 # Reports every wanted entry against the string array at arrStart, one line
 # each. arrFound 0 means the key is absent, which is every entry MISSING.
 # Returns how many were missing.
-function checkGroup(whereLabel, wantList, wantCount, arrStart, arrFound,   haveCount, i, j, seen, missingCount) {
+function checkGroup(whereLabel, wantList, wantCount, arrStart, arrFound,   haveCount, wantAt, haveAt, seenFlag, missingCount) {
 	haveCount = 0
 	if (arrFound) {
-		if (substr(s, arrStart, 1) != "[") fail(whereLabel "-not-an-array")
+		if (substr(jsonText, arrStart, 1) != "[") failRun(whereLabel "-not-an-array")
 		haveCount = stringArrayAt(arrStart)
 	}
 	missingCount = 0
-	for (i = 0; i < wantCount; i++) {
-		seen = 0
-		for (j = 0; j < haveCount; j++) if (ELEMS[j] == wantList[i]) seen = 1
-		printf "%s %s: %s\n", whereLabel, wantList[i], (seen ? "OK" : "MISSING")
-		if (!seen) missingCount++
+	for (wantAt = 0; wantAt < wantCount; wantAt++) {
+		seenFlag = 0
+		for (haveAt = 0; haveAt < haveCount; haveAt++) if (elemList[haveAt] == wantList[wantAt]) seenFlag = 1
+		printf "%s %s: %s\n", whereLabel, wantList[wantAt], (seenFlag ? "OK" : "MISSING")
+		if (!seenFlag) missingCount++
 	}
 	return missingCount
 }
@@ -241,65 +241,65 @@ BEGIN {
 
 # Rejoin the records under the default RS: a NUL RS is the empty string, which
 # selects paragraph mode and would split the document on any blank line.
-{ doc = (NR == 1) ? $0 : doc "\n" $0; }
+{ docText = (NR == 1) ? $0 : docText "\n" $0; }
 
 END {
-	if (FAILED) exit 1
+	if (runFailed) exit 1
 	## No document at all is no settings at all -- every requested entry is
 	## reported MISSING, which is the answer, not a parse failure.
-	s = (doc == "") ? "{}" : doc
-	n = length(s); p = 1
-	skipws()
-	if (substr(s, p, 1) != "{") fail("not-a-json-object")
-	rootStart = p
+	jsonText = (docText == "") ? "{}" : docText
+	jsonLength = length(jsonText); scanAt = 1
+	skipSpace()
+	if (substr(jsonText, scanAt, 1) != "{") failRun("not-a-json-object")
+	rootStart = scanAt
 
 	missingTotal = 0
 
 	if (wantAllowCount > 0 || wantDenyCount > 0) {
-		if (!findKeyInObjectAt(rootStart, "permissions")) fail("unparsable")
-		permFound = FOUND
+		if (!findKeyInObjectAt(rootStart, "permissions")) failRun("unparsable")
+		permFound = keyFound
 		permStart = VALUE_START
-		if (permFound && substr(s, permStart, 1) != "{") fail("permissions-not-an-object")
+		if (permFound && substr(jsonText, permStart, 1) != "{") failRun("permissions-not-an-object")
 
 		allowFound = 0
 		if (permFound) {
-			if (!findKeyInObjectAt(permStart, "allow")) fail("unparsable")
-			allowFound = FOUND
+			if (!findKeyInObjectAt(permStart, "allow")) failRun("unparsable")
+			allowFound = keyFound
 			allowStart = VALUE_START
 		}
 		missingTotal += checkGroup("permissions.allow", wantAllow, wantAllowCount, allowStart, allowFound)
 
 		denyFound = 0
 		if (permFound) {
-			if (!findKeyInObjectAt(permStart, "deny")) fail("unparsable")
-			denyFound = FOUND
+			if (!findKeyInObjectAt(permStart, "deny")) failRun("unparsable")
+			denyFound = keyFound
 			denyStart = VALUE_START
 		}
 		missingTotal += checkGroup("permissions.deny", wantDeny, wantDenyCount, denyStart, denyFound)
 	}
 
 	if (wantMcpCount > 0) {
-		if (!findKeyInObjectAt(rootStart, "enabledMcpjsonServers")) fail("unparsable")
-		missingTotal += checkGroup("enabledMcpjsonServers", wantMcp, wantMcpCount, VALUE_START, FOUND)
+		if (!findKeyInObjectAt(rootStart, "enabledMcpjsonServers")) failRun("unparsable")
+		missingTotal += checkGroup("enabledMcpjsonServers", wantMcp, wantMcpCount, VALUE_START, keyFound)
 	}
 
 	## split() on an empty string yields 0 fields, so an unset hook-keys param
 	## asserts nothing rather than testing one empty key.
 	if (wantHookCount > 0) {
 		hooksSlice = ""
-		if (!findKeyInObjectAt(rootStart, "hooks")) fail("unparsable")
-		if (FOUND) {
+		if (!findKeyInObjectAt(rootStart, "hooks")) failRun("unparsable")
+		if (keyFound) {
 			hooksStart = VALUE_START
-			if (substr(s, hooksStart, 1) != "{") fail("hooks-not-an-object")
-			if (!findKeyInObjectAt(hooksStart, wantHookEvent)) fail("unparsable")
-			if (FOUND) {
-				if (substr(s, VALUE_START, 1) != "[") fail(wantHookEvent "-not-an-array")
+			if (substr(jsonText, hooksStart, 1) != "{") failRun("hooks-not-an-object")
+			if (!findKeyInObjectAt(hooksStart, wantHookEvent)) failRun("unparsable")
+			if (keyFound) {
+				if (substr(jsonText, VALUE_START, 1) != "[") failRun(wantHookEvent "-not-an-array")
 				hooksSlice = arraySliceAt(VALUE_START)
 			}
 		}
-		for (i = 1; i <= wantHookCount; i++) {
-			seenHook = (hooksSlice != "" && index(hooksSlice, wantHook[i]) > 0)
-			printf "%s %s: %s\n", "hooks." wantHookEvent, wantHook[i], (seenHook ? "OK" : "MISSING")
+		for (hookAt = 1; hookAt <= wantHookCount; hookAt++) {
+			seenHook = (hooksSlice != "" && index(hooksSlice, wantHook[hookAt]) > 0)
+			printf "%s %s: %s\n", "hooks." wantHookEvent, wantHook[hookAt], (seenHook ? "OK" : "MISSING")
 			if (!seenHook) missingTotal++
 		}
 	}
@@ -309,44 +309,44 @@ END {
 	wantProjectMcpCount = split(ENVIRON["MYX_CLAUDEVERIFY_PROJECT_MCP_SERVERS"], wantProjectMcp, "\n")
 	if (projectPath != "" && (wantTrueCount > 0 || wantProjectMcpCount > 0)) {
 		projectFound = 0
-		if (!findKeyInObjectAt(rootStart, "projects")) fail("unparsable")
-		if (FOUND) {
+		if (!findKeyInObjectAt(rootStart, "projects")) failRun("unparsable")
+		if (keyFound) {
 			projectsStart = VALUE_START
-			if (substr(s, projectsStart, 1) != "{") fail("projects-not-an-object")
-			if (!findKeyInObjectAt(projectsStart, projectPath)) fail("unparsable")
-			if (FOUND) {
+			if (substr(jsonText, projectsStart, 1) != "{") failRun("projects-not-an-object")
+			if (!findKeyInObjectAt(projectsStart, projectPath)) failRun("unparsable")
+			if (keyFound) {
 				projectStart = VALUE_START
-				if (substr(s, projectStart, 1) != "{") fail("project-entry-not-an-object")
+				if (substr(jsonText, projectStart, 1) != "{") failRun("project-entry-not-an-object")
 				projectFound = 1
 			}
 		}
-		for (i = 1; i <= wantTrueCount; i++) {
+		for (trueAt = 1; trueAt <= wantTrueCount; trueAt++) {
 			seenTrue = 0
 			if (projectFound) {
-				if (!findKeyInObjectAt(projectStart, wantTrue[i])) fail("unparsable")
+				if (!findKeyInObjectAt(projectStart, wantTrue[trueAt])) failRun("unparsable")
 				## Only the literal `true` counts: absent, false, and any other
 				## value are one answer here, and it is not "asserted".
-				if (FOUND) seenTrue = (substr(s, VALUE_START, VALUE_END - VALUE_START) == "true")
+				if (keyFound) seenTrue = (substr(jsonText, VALUE_START, VALUE_END - VALUE_START) == "true")
 			}
-			printf "projects %s: %s\n", wantTrue[i], (seenTrue ? "OK" : "MISSING")
+			printf "projects %s: %s\n", wantTrue[trueAt], (seenTrue ? "OK" : "MISSING")
 			if (!seenTrue) missingTotal++
 		}
 		mcpServersFound = 0
 		if (projectFound && wantProjectMcpCount > 0) {
-			if (!findKeyInObjectAt(projectStart, "mcpServers")) fail("unparsable")
-			if (FOUND) {
+			if (!findKeyInObjectAt(projectStart, "mcpServers")) failRun("unparsable")
+			if (keyFound) {
 				mcpServersStart = VALUE_START
-				if (substr(s, mcpServersStart, 1) != "{") fail("project-mcpServers-not-an-object")
+				if (substr(jsonText, mcpServersStart, 1) != "{") failRun("project-mcpServers-not-an-object")
 				mcpServersFound = 1
 			}
 		}
-		for (i = 1; i <= wantProjectMcpCount; i++) {
+		for (mcpAt = 1; mcpAt <= wantProjectMcpCount; mcpAt++) {
 			seenMcp = 0
 			if (mcpServersFound) {
-				if (!findKeyInObjectAt(mcpServersStart, wantProjectMcp[i])) fail("unparsable")
-				seenMcp = FOUND
+				if (!findKeyInObjectAt(mcpServersStart, wantProjectMcp[mcpAt])) failRun("unparsable")
+				seenMcp = keyFound
 			}
-			printf "projects mcpServers %s: %s\n", wantProjectMcp[i], (seenMcp ? "OK" : "MISSING")
+			printf "projects mcpServers %s: %s\n", wantProjectMcp[mcpAt], (seenMcp ? "OK" : "MISSING")
 			if (!seenMcp) missingTotal++
 		}
 	}
@@ -354,42 +354,42 @@ END {
 	## The walk leans on findKeyInObjectAt(rootStart, ...) above having parsed
 	## the whole root, so every array below ends in `]` and every object in `}`.
 	if (ENVIRON["MYX_CLAUDEVERIFY_LIST_HOOK_SCRIPTS"] != "") {
-		if (!findKeyInObjectAt(rootStart, "hooks")) fail("unparsable")
-		eventAt = FOUND ? VALUE_START : 0
-		if (eventAt && substr(s, eventAt, 1) != "{") fail("hooks-not-an-object")
-		p = eventAt + 1
-		skipws()
-		while (eventAt && substr(s, p, 1) != "}") {
-			eventNameAt = p
+		if (!findKeyInObjectAt(rootStart, "hooks")) failRun("unparsable")
+		eventAt = keyFound ? VALUE_START : 0
+		if (eventAt && substr(jsonText, eventAt, 1) != "{") failRun("hooks-not-an-object")
+		scanAt = eventAt + 1
+		skipSpace()
+		while (eventAt && substr(jsonText, scanAt, 1) != "}") {
+			eventNameAt = scanAt
 			skipString()
-			eventName = substr(s, eventNameAt + 1, p - eventNameAt - 2)
-			skipws()
-			p++
-			skipws()
-			if (substr(s, p, 1) != "[") fail("hooks-event-not-an-array")
-			p++
-			skipws()
+			eventName = substr(jsonText, eventNameAt + 1, scanAt - eventNameAt - 2)
+			skipSpace()
+			scanAt++
+			skipSpace()
+			if (substr(jsonText, scanAt, 1) != "[") failRun("hooks-event-not-an-array")
+			scanAt++
+			skipSpace()
 			entryIndex = 0
-			while (substr(s, p, 1) != "]") {
-				entryAt = p
-				if (substr(s, entryAt, 1) != "{") fail("hooks-entry-not-an-object")
-				if (!findKeyInObjectAt(entryAt, "matcher")) fail("unparsable")
-				entryEnd = p
-				entryMatcher = (FOUND && substr(s, VALUE_START, 1) == "\"") ? substr(s, VALUE_START + 1, VALUE_END - VALUE_START - 2) : ""
-				if (!findKeyInObjectAt(entryAt, "hooks")) fail("unparsable")
-				if (FOUND) {
-					if (substr(s, VALUE_START, 1) != "[") fail("hooks-entry-hooks-not-an-array")
-					p = VALUE_START + 1
-					skipws()
-					while (substr(s, p, 1) != "]") {
-						commandAt = p
-						if (substr(s, commandAt, 1) != "{") fail("hooks-hook-not-an-object")
-						if (!findKeyInObjectAt(commandAt, "type")) fail("unparsable")
-						commandEnd = p
-						commandType = FOUND ? substr(s, VALUE_START, VALUE_END - VALUE_START) : ""
-						if (!findKeyInObjectAt(commandAt, "command")) fail("unparsable")
-						if (commandType == "\"command\"" && FOUND && substr(s, VALUE_START, 1) == "\"") {
-							hookCommand = substr(s, VALUE_START + 1, VALUE_END - VALUE_START - 2)
+			while (substr(jsonText, scanAt, 1) != "]") {
+				entryAt = scanAt
+				if (substr(jsonText, entryAt, 1) != "{") failRun("hooks-entry-not-an-object")
+				if (!findKeyInObjectAt(entryAt, "matcher")) failRun("unparsable")
+				entryEnd = scanAt
+				entryMatcher = (keyFound && substr(jsonText, VALUE_START, 1) == "\"") ? substr(jsonText, VALUE_START + 1, VALUE_END - VALUE_START - 2) : ""
+				if (!findKeyInObjectAt(entryAt, "hooks")) failRun("unparsable")
+				if (keyFound) {
+					if (substr(jsonText, VALUE_START, 1) != "[") failRun("hooks-entry-hooks-not-an-array")
+					scanAt = VALUE_START + 1
+					skipSpace()
+					while (substr(jsonText, scanAt, 1) != "]") {
+						commandAt = scanAt
+						if (substr(jsonText, commandAt, 1) != "{") failRun("hooks-hook-not-an-object")
+						if (!findKeyInObjectAt(commandAt, "type")) failRun("unparsable")
+						commandEnd = scanAt
+						commandType = keyFound ? substr(jsonText, VALUE_START, VALUE_END - VALUE_START) : ""
+						if (!findKeyInObjectAt(commandAt, "command")) failRun("unparsable")
+						if (commandType == "\"command\"" && keyFound && substr(jsonText, VALUE_START, 1) == "\"") {
+							hookCommand = substr(jsonText, VALUE_START + 1, VALUE_END - VALUE_START - 2)
 							gsub(/\\"/, "\"", hookCommand)
 							scriptAt = index(hookCommand, "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/")
 							if (scriptAt > 0) {
@@ -398,19 +398,19 @@ END {
 								printf "hooks.%s[%d] matcher \"%s\"\t%s\n", eventName, entryIndex, entryMatcher, hookScript
 							}
 						}
-						p = commandEnd
-						skipws()
-						if (substr(s, p, 1) == ",") { p++; skipws() ; }
+						scanAt = commandEnd
+						skipSpace()
+						if (substr(jsonText, scanAt, 1) == ",") { scanAt++; skipSpace() ; }
 					}
 				}
-				p = entryEnd
+				scanAt = entryEnd
 				entryIndex++
-				skipws()
-				if (substr(s, p, 1) == ",") { p++; skipws() ; }
+				skipSpace()
+				if (substr(jsonText, scanAt, 1) == ",") { scanAt++; skipSpace() ; }
 			}
-			p++
-			skipws()
-			if (substr(s, p, 1) == ",") { p++; skipws() ; }
+			scanAt++
+			skipSpace()
+			if (substr(jsonText, scanAt, 1) == ",") { scanAt++; skipSpace() ; }
 		}
 	}
 

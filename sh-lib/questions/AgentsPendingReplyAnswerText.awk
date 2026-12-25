@@ -8,45 +8,45 @@
 # starts with (`# `, `reaction on the question: `): the rule that reader keeps the rest of it
 # by, so the two never differ on which line is the answer.
 
-function firstUnquoted( line, n,    i, text, inFence, rest, closeAt ) {
+function firstUnquoted( replyLines, lineTotal,    lineIndex, lineText, inFence, restText, closeAt ) {
 	inFence = 0 ; firstText = "" ;
-	for ( i = 1 ; i <= n ; i++ ) {
-		text = line[i] ;
+	for ( lineIndex = 1 ; lineIndex <= lineTotal ; lineIndex++ ) {
+		lineText = replyLines[lineIndex] ;
 		if ( inFence ) {
-			closeAt = index( text, "```" ) ;
+			closeAt = index( lineText, "```" ) ;
 			if ( closeAt == 0 ) { continue ; }
 			inFence = 0 ;
-			text = substr( text, closeAt + 3 ) ;
+			lineText = substr( lineText, closeAt + 3 ) ;
 		} else {
-			sub( /^[ \t]+/, "", text ) ;
-			if ( substr( text, 1, 3 ) == "```" ) {
-				rest = substr( text, 4 ) ;
-				closeAt = index( rest, "```" ) ;
+			sub( /^[ \t]+/, "", lineText ) ;
+			if ( substr( lineText, 1, 3 ) == "```" ) {
+				restText = substr( lineText, 4 ) ;
+				closeAt = index( restText, "```" ) ;
 				if ( closeAt == 0 ) { inFence = 1 ; continue ; }
-				text = substr( rest, closeAt + 3 ) ;
+				lineText = substr( restText, closeAt + 3 ) ;
 			}
 		}
-		sub( /^[ \t]+/, "", text ) ;
-		if ( text == "" || text ~ /^(>|&gt;)/ ) { continue ; }
-		firstText = text ;
-		return i ;
+		sub( /^[ \t]+/, "", lineText ) ;
+		if ( lineText == "" || lineText ~ /^(>|&gt;)/ ) { continue ; }
+		firstText = lineText ;
+		return lineIndex ;
 	}
 	return 0 ;
 }
 
-function answer() {
-	if ( firstUnquoted( line, count ) == 0 ) { firstText = line[1] ; }
+function printAnswer() {
+	if ( firstUnquoted( replyLines, replyCount ) == 0 ) { firstText = replyLines[1] ; }
 	print firstText ;
-	done = 1 ;
+	answerDone = 1 ;
 }
 
 /^[0-9]+\.[0-9]+ \| / {
-	if ( count > 0 ) { answer() ; exit ; }
-	text = $0 ; sub(/^[^|]*\| [^|]*\|/, "", text) ;
-	while ( match(text, /^ \[[^]]*\]/) ) { text = substr(text, RSTART + RLENGTH) ; }
-	sub(/^ +/, "", text) ;
-	count = 1 ; line[1] = text ;
+	if ( replyCount > 0 ) { printAnswer() ; exit ; }
+	lineText = $0 ; sub(/^[^|]*\| [^|]*\|/, "", lineText) ;
+	while ( match(lineText, /^ \[[^]]*\]/) ) { lineText = substr(lineText, RSTART + RLENGTH) ; }
+	sub(/^ +/, "", lineText) ;
+	replyCount = 1 ; replyLines[1] = lineText ;
 	next ;
 }
-count > 0 { line[++count] = $0 ; }
-END { if ( count > 0 && ! done ) { answer() ; } ; }
+replyCount > 0 { replyLines[++replyCount] = $0 ; }
+END { if ( replyCount > 0 && ! answerDone ) { printAnswer() ; } ; }

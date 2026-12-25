@@ -60,10 +60,10 @@ BEGIN {
 	msgCount = 0
 	apiOk = "true"
 	apiOkSeen = 0
-	fatal = 0
+	fatalCode = 0
 	if ((wantTs "") == "") {
 		printf("⛔ ERROR: AgentsSlackMessageSelect.awk: -v wantTs=<ts> is required -- this script selects one message by its own exact ts and has nothing to select without one\n") > "/dev/stderr"
-		fatal = 2
+		fatalCode = 2
 		exit 2
 	}
 }
@@ -71,11 +71,11 @@ BEGIN {
 ## "" for anything that is not a direct element of the top-level messages
 ## array -- a nested object inside a message (a block, an attachment, a file)
 ## has a longer path and must NOT be captured as a message of its own.
-function messageIndexOfPath(path,   rest) {
-	if (index(path, "messages.") != 1) return ""
-	rest = substr(path, length("messages.") + 1)
-	if (rest !~ /^[0-9]+$/) return ""
-	return rest
+function messageIndexOfPath(nodePath,   restPath) {
+	if (index(nodePath, "messages.") != 1) return ""
+	restPath = substr(nodePath, length("messages.") + 1)
+	if (restPath !~ /^[0-9]+$/) return ""
+	return restPath
 }
 
 ## Every node of the response, in document order. Only three things matter: the
@@ -83,21 +83,21 @@ function messageIndexOfPath(path,   rest) {
 ## each message object, taken from the engine's own offsets -- never rebuilt
 ## from the fields this file happens to know, which is what keeps the selected
 ## message byte-identical to what Slack sent.
-function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, msgIdx) {
+function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos,   msgIndex, restPath, msgIdx) {
 	if (nodeType == "s" || nodeType == "n" || nodeType == "t" || nodeType == "f" || nodeType == "z") {
-		if (path == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
-		if (path == "error") { apiError = nodeValue; return; }
-		if (index(path, "messages.") != 1) return
-		rest = substr(path, length("messages.") + 1)
-		idx = rest
-		sub(/\..*/, "", idx)
-		if (idx !~ /^[0-9]+$/) return
-		if (idx + 1 > msgCount) msgCount = idx + 1
-		if (rest == idx ".ts") { tsOf[idx] = nodeValue; return; }
+		if (nodePath == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
+		if (nodePath == "error") { apiError = nodeValue; return; }
+		if (index(nodePath, "messages.") != 1) return
+		restPath = substr(nodePath, length("messages.") + 1)
+		msgIndex = restPath
+		sub(/\..*/, "", msgIndex)
+		if (msgIndex !~ /^[0-9]+$/) return
+		if (msgIndex + 1 > msgCount) msgCount = msgIndex + 1
+		if (restPath == msgIndex ".ts") { tsOf[msgIndex] = nodeValue; return; }
 		return
 	}
 	if (nodeType != "{") return
-	msgIdx = messageIndexOfPath(path)
+	msgIdx = messageIndexOfPath(nodePath)
 	if (msgIdx == "") return
 	rawOf[msgIdx] = jfSlice(fromPos, toPos)
 	if (msgIdx + 1 > msgCount) msgCount = msgIdx + 1
@@ -108,7 +108,7 @@ function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, msgI
 END {
 	## A BEGIN-time refusal must not be re-decided here by the outcome tests
 	## below, which would all read "nothing parsed" and report the wrong reason.
-	if (fatal != 0) exit fatal
+	if (fatalCode != 0) exit fatalCode
 
 	## Outcome rc 2, first half: Slack itself refused. The calling op already
 	## turns ok:false into a failure of its own, so this is the second line of
@@ -134,10 +134,10 @@ END {
 	## Outcome rc 0: read-and-found. A positive test for an element carrying the
 	## requested ts -- the loop concludes only by finding one, never by finding
 	## the array empty.
-	for (i = 0; i < msgCount; i++) {
-		if (!(i in rawOf)) continue
-		if ((tsOf[i] "") != (wantTs "")) continue
-		printf("{\"ok\":true,\"messages\":[%s]}\n", rawOf[i])
+	for (msgAt = 0; msgAt < msgCount; msgAt++) {
+		if (!(msgAt in rawOf)) continue
+		if ((tsOf[msgAt] "") != (wantTs "")) continue
+		printf("{\"ok\":true,\"messages\":[%s]}\n", rawOf[msgAt])
 		exit 0
 	}
 

@@ -13,7 +13,7 @@
 ##
 ## Subcommands:
 ##   build  --index <dir> --model-dir <dir> --model-stamp <name>@<revision>@<dim>
-##                                        the one splitter's sections on stdin (AgentsKnowledgeScan.awk -v format=index,
+##                                        the one splitter's sections on stdin (AgentsKnowledgeScan.awk -v queryFormat=index,
 ##                                        `{"sections":[...]}`); prints what it did
 ##   dump   --store <dir>                 the records of the table, as markdown on stdout: `# <section>` then the
 ##                                        text, one section after the other, for the query to scan and merge. A store with

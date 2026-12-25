@@ -170,14 +170,17 @@ AgentsToolsItemDecisionsMemberListHas(){ ## list, member
 
 ## rc 0 where the routine `executors:` list the member, magic-team or `*`.
 AgentsToolsItemDecisionsRoutineIsExecutor(){ ## routine name, member
-	local reFile reExec
+	local reFile reExec reMemberList
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	reFile="$( AgentsToolsRoutineFile "$1" )" || return 1
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 	reExec="$( AgentsToolsItemDecisionsField "$reFile" executors )"
-	case ",${reExec//[[:space:]]/}," in
+	AgentsToolsRoutineExecutorsMembersInto reMemberList "$reExec"
+	reMemberList="${reMemberList// /,}"
+	case ",$reMemberList," in
 		*,magic-team,*|*,\*,*) return 0 ;;
 	esac
-	AgentsToolsItemDecisionsMemberListHas "$reExec" "$2" && return 0
+	AgentsToolsItemDecisionsMemberListHas "$reMemberList" "$2" && return 0
 	return 1
 }
 
@@ -443,7 +446,7 @@ AgentsToolsItemDecisionsDecisionAccountDecides(){ ## account, item path (its pro
 	while IFS= read -r adId ; do
 		[ -n "$adId" ] || continue
 		! AgentsToolsItemDecisionsDecisionPartyDecides "contact:$adId" "${2:-}" || return 0
-	done < <( AgentsToolsContactsQuerySlackIndex 2> /dev/null | LC_ALL=C awk -F'\t' -v wantAccount="$adAccount" '$1 == wantAccount { print $7 }' )
+	done < <( AgentsToolsContactsQuerySlackIndex 2> /dev/null | LC_ALL=C awk -F'\t' -v wantAccount="$adAccount" '$1 == wantAccount { print $7 ; }' )
 	return 1
 }
 
@@ -727,7 +730,7 @@ AgentsToolsItemDecisionsDecisionSourceOwnerMessage(){ ## source
 	case "$somTs" in ''|*[!0-9.]*) return 1 ;; esac
 	for somDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$somChannel"* ; do
 		[ -d "$somDir" ] || continue
-		somLine="$( awk -v ts="$somTs" 'index( $0, ts " | " ) == 1 { print ; exit ; }' "$somDir"/*/messages.txt 2> /dev/null )"
+		somLine="$( awk -v messageTs="$somTs" 'index( $0, messageTs " | " ) == 1 { print ; exit ; }' "$somDir"/*/messages.txt 2> /dev/null )"
 		[ -n "$somLine" ] || continue
 		somUser="${somLine#"$somTs | "}" ; somUser="${somUser%% |*}"
 		break

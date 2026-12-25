@@ -25,7 +25,7 @@ BEGIN {
 	structErr = 0
 }
 
-function skipws(   curChar) {
+function skipWhitespace(   curChar) {
 	while (scanPos <= scanLen) {
 		curChar = scanChars[scanPos]
 		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
@@ -125,7 +125,7 @@ function emitLeaf(leafPath, rawText, leafValue) {
 }
 
 function parseValue(nodePath,   curChar, startPos, leafValue, rawText, rawPos) {
-	skipws()
+	skipWhitespace()
 	curChar = scanChars[scanPos]
 	if (curChar == "\"") {
 		leafValue = parseString()
@@ -160,18 +160,18 @@ function parseValue(nodePath,   curChar, startPos, leafValue, rawText, rawPos) {
 
 function parseObject(nodePath,   keyName, keyPath, curChar) {
 	scanPos++
-	skipws()
+	skipWhitespace()
 	if (scanChars[scanPos] == "}") { scanPos++; return; }
 	while (1) {
-		skipws()
+		skipWhitespace()
 		keyName = parseString()
-		skipws()
+		skipWhitespace()
 		## The separator is required: consuming it blindly read `{"a" 1}` as rc 0.
 		if (scanChars[scanPos] != ":") { structErr = 1; return; }
 		scanPos++
 		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
 		parseValue(keyPath)
-		skipws()
+		skipWhitespace()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++; continue; }
 		else if (curChar == "}") { scanPos++; break; }
@@ -181,13 +181,13 @@ function parseObject(nodePath,   keyName, keyPath, curChar) {
 
 function parseArray(nodePath,   itemIndex, curChar) {
 	scanPos++
-	skipws()
+	skipWhitespace()
 	itemIndex = 0
 	if (scanChars[scanPos] == "]") { scanPos++; emitLeaf(nodePath ".__count", itemIndex, itemIndex); return; }
 	while (1) {
 		parseValue(nodePath "." itemIndex)
 		itemIndex++
-		skipws()
+		skipWhitespace()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++; continue; }
 		else if (curChar == "]") { scanPos++; break; }
@@ -211,14 +211,14 @@ END {
 	scanLen = split(inputText, scanChars, "")
 	scanPos = 1
 
-	skipws()
+	skipWhitespace()
 	if (scanPos > scanLen || scanChars[scanPos] != "{") {
 		printf("⛔ ERROR: AgentsHarnessJsonField.awk: input is not a JSON object -- an empty read, an HTML error page, or a transport diagnostic captured in place of a response body (wanted path `%s`)\n", wantPath) > "/dev/stderr"
 		exit 1
 	}
 
 	parseValue("")
-	skipws()
+	skipWhitespace()
 
 	if (structErr || scanPos <= scanLen) {
 		printf("⛔ ERROR: AgentsHarnessJsonField.awk: input did not parse as one complete JSON object -- truncated body or trailing garbage (wanted path `%s`)\n", wantPath) > "/dev/stderr"

@@ -3,8 +3,8 @@
 ##   mark is "-" for a clean run, else the word that marks it: capped, markup or error (the run is not the model's whole
 ##   answer, so it is left out of the score) or cut (a reply was ended where the model wrote results itself, by the same rule for every arm, so the
 ##   run is scored). For both, the report says what treating them the other way would do to the verdict.
-## -v arms="<first> <second> ..."  the first is the baseline each other arm is compared with
-## -v iters=20000 -v seed=1 -v alpha=0.05
+## -v armList="<first> <second> ..."  the first is the baseline each other arm is compared with
+## -v iterCount=20000 -v seedValue=1 -v alphaLevel=0.05
 ##
 ## A run's score is the share of its checks that passed. The difference is the mean, over the scenarios both arms ran, of
 ## (arm mean - baseline mean) inside that scenario, so arms are never compared across scenarios. Its p value comes from a
@@ -12,113 +12,113 @@
 
 BEGIN {
 	FS = "\t"
-	nArm = split( arms, armName, " " )
-	if ( !iters ) iters = 20000
-	if ( !seed ) seed = 1
-	if ( !alpha ) alpha = 0.05
-	if ( nArm < 2 ) { print "⛔ ERROR: -v arms names fewer than two arms" ; bad = 1 ; exit 1 ; }
+	nArm = split( armList, armName, " " )
+	if ( !iterCount ) iterCount = 20000
+	if ( !seedValue ) seedValue = 1
+	if ( !alphaLevel ) alphaLevel = 0.05
+	if ( nArm < 2 ) { print "⛔ ERROR: -v armList names fewer than two arms" ; badFlag = 1 ; exit 1 ; }
 }
 /^#/ || NF == 0 { next ; }
-NF != 9 || $7 + 0 <= 0 || $9 + 0 <= 0 { printf "⛔ ERROR: line %d is not a run: %s\n", NR, $0 ; bad = 1 ; next ; }
+NF != 9 || $7 + 0 <= 0 || $9 + 0 <= 0 { printf "⛔ ERROR: line %d is not a run: %s\n", NR, $0 ; badFlag = 1 ; next ; }
 {
-	model = $1 ; scen = $2 ; arm = $3 ; mark = $5
-	if ( !( model in seenModel ) ) { seenModel[model] = 1 ; modelName[++nModel] = model ; }
-	if ( !( scen in seenScen ) ) { seenScen[scen] = 1 ; scenName[++nScen] = scen ; }
-	total[model, arm]++
-	key = model SUBSEP scen SUBSEP arm
-	if ( mark != "-" ) {
-		marked[model, arm]++ ; markKind[model, arm, mark]++
-		if ( !( mark in seenMark ) ) { seenMark[mark] = 1 ; markName[++nMark] = mark ; }
+	modelId = $1 ; scenId = $2 ; armId = $3 ; markWord = $5
+	if ( !( modelId in seenModel ) ) { seenModel[modelId] = 1 ; modelName[++nModel] = modelId ; }
+	if ( !( scenId in seenScen ) ) { seenScen[scenId] = 1 ; scenName[++nScen] = scenId ; }
+	totalCount[modelId, armId]++
+	runKey = modelId SUBSEP scenId SUBSEP armId
+	if ( markWord != "-" ) {
+		markedCount[modelId, armId]++ ; markKind[modelId, armId, markWord]++
+		if ( !( markWord in seenMark ) ) { seenMark[markWord] = 1 ; markName[++nMark] = markWord ; }
 	}
-	leftOut = ( mark != "-" && mark != "cut" )
-	if ( leftOut ) { hasLeftOut[model, arm] = 1 ; take( "asFailed", key, 0, 0 ) ; next ; }
-	if ( mark == "cut" ) hasCut[model, arm] = 1
-	else take( "noCut", key, $6 / $7, $8 / $9 )
-	take( "main", key, $6 / $7, $8 / $9 ) ; take( "asFailed", key, $6 / $7, $8 / $9 )
-	sum["critical", model, arm] += $6 / $7 ; sum["normal", model, arm] += $8 / $9 ; scored[model, arm]++
+	leftOut = ( markWord != "-" && markWord != "cut" )
+	if ( leftOut ) { hasLeftOut[modelId, armId] = 1 ; takeRun( "asFailed", runKey, 0, 0 ) ; next ; }
+	if ( markWord == "cut" ) hasCut[modelId, armId] = 1
+	else takeRun( "noCut", runKey, $6 / $7, $8 / $9 )
+	takeRun( "main", runKey, $6 / $7, $8 / $9 ) ; takeRun( "asFailed", runKey, $6 / $7, $8 / $9 )
+	scoreSum["critical", modelId, armId] += $6 / $7 ; scoreSum["normal", modelId, armId] += $8 / $9 ; scoredCount[modelId, armId]++
 }
 
 ## a run's two scores, kept under one way of counting: main, asFailed (left-out runs as failures) or noCut
-function take( way, key, c, n,   i ) { i = ++count[way, key] ; value[way, "critical", key, i] = c ; value[way, "normal", key, i] = n ; }
+function takeRun( countWay, runKey, critValue, numValue,   runAt ) { runAt = ++runCount[countWay, runKey] ; scoreValue[countWay, "critical", runKey, runAt] = critValue ; scoreValue[countWay, "normal", runKey, runAt] = numValue ; }
 
-function magnitude( x ) { return x < 0 ? -x : x ; }
-function ways( n, k,   i, out ) { out = 1 ; for ( i = 1 ; i <= k ; i++ ) { out = out * ( n - k + i ) / i ; if ( out > 1e12 ) return 1e12 ; } return out ; }
+function absMagnitude( xValue ) { return xValue < 0 ? -xValue : xValue ; }
+function permWays( numValue, pickIdx,   runAt, outValue ) { outValue = 1 ; for ( runAt = 1 ; runAt <= pickIdx ; runAt++ ) { outValue = outValue * ( numValue - pickIdx + runAt ) / runAt ; if ( outValue > 1e12 ) return 1e12 ; } return outValue ; }
 
 ## the comparison of one arm with the baseline on one metric, under one way of counting the runs
-function compare( model, base, other, metric, way,   s, strata, kb, ko, i, j, m, it, pool, size, baseSize, at, obs, sumBase, sumAll, space, spread, t, hits, tmp ) {
-	obs = 0 ; strata = 0 ; space = 1 ; spread = 0
-	for ( s = 1 ; s <= nScen ; s++ ) {
-		kb = model SUBSEP scenName[s] SUBSEP base ; ko = model SUBSEP scenName[s] SUBSEP other
-		m = count[way, kb] + 0 ; j = count[way, ko] + 0
-		if ( !m || !j ) continue
-		strata++ ; size[strata] = m + j ; baseSize[strata] = m ; space *= ways( m + j, m ) ; if ( space > 1e12 ) space = 1e12
+function compareArms( modelId, baseArm, otherArm, metricId, countWay,   scenAt, strataCount, baseKey, otherKey, runAt, secondAt, baseCount, iterAt, poolValue, strataSize, baseSize, shuffleCopy, obsDiff, sumBase, sumAll, permSpace, spreadFlag, valueTotal, hitCount, swapTemp ) {
+	obsDiff = 0 ; strataCount = 0 ; permSpace = 1 ; spreadFlag = 0
+	for ( scenAt = 1 ; scenAt <= nScen ; scenAt++ ) {
+		baseKey = modelId SUBSEP scenName[scenAt] SUBSEP baseArm ; otherKey = modelId SUBSEP scenName[scenAt] SUBSEP otherArm
+		baseCount = runCount[countWay, baseKey] + 0 ; secondAt = runCount[countWay, otherKey] + 0
+		if ( !baseCount || !secondAt ) continue
+		strataCount++ ; strataSize[strataCount] = baseCount + secondAt ; baseSize[strataCount] = baseCount ; permSpace *= permWays( baseCount + secondAt, baseCount ) ; if ( permSpace > 1e12 ) permSpace = 1e12
 		sumBase = 0 ; sumAll = 0
-		for ( i = 1 ; i <= m + j ; i++ ) {
-			t = i <= m ? value[way, metric, kb, i] : value[way, metric, ko, i - m]
-			pool[strata, i] = t ; sumAll += t ; if ( i <= m ) sumBase += t
-			if ( magnitude( t - pool[strata, 1] ) > 1e-9 ) spread = 1
+		for ( runAt = 1 ; runAt <= baseCount + secondAt ; runAt++ ) {
+			valueTotal = runAt <= baseCount ? scoreValue[countWay, metricId, baseKey, runAt] : scoreValue[countWay, metricId, otherKey, runAt - baseCount]
+			poolValue[strataCount, runAt] = valueTotal ; sumAll += valueTotal ; if ( runAt <= baseCount ) sumBase += valueTotal
+			if ( absMagnitude( valueTotal - poolValue[strataCount, 1] ) > 1e-9 ) spreadFlag = 1
 		}
-		total_[strata] = sumAll
-		obs += ( sumAll - sumBase ) / j - sumBase / m
+		poolTotal[strataCount] = sumAll
+		obsDiff += ( sumAll - sumBase ) / secondAt - sumBase / baseCount
 	}
-	if ( !strata ) { result["diff"] = 0 ; result["p"] = 1 ; result["verdict"] = "no scenario run by both arms" ; return ; }
-	obs /= strata
-	result["diff"] = obs
+	if ( !strataCount ) { resultMap["diff"] = 0 ; resultMap["p"] = 1 ; resultMap["verdict"] = "no scenario run by both arms" ; return ; }
+	obsDiff /= strataCount
+	resultMap["diff"] = obsDiff
 	## the smallest two sided p this design can reach: above alpha, no result of it could be told from noise
-	if ( 2 / space > alpha ) { result["p"] = 1 ; result["verdict"] = "too few runs to tell" ; return ; }
-	if ( !spread || magnitude( obs ) < 1e-9 ) { result["p"] = 1 ; result["verdict"] = "no difference" ; return ; }
-	srand( seed ) ; hits = 0
-	for ( it = 1 ; it <= iters ; it++ ) {
-		t = 0
-		for ( s = 1 ; s <= strata ; s++ ) {
-			m = baseSize[s] ; sumBase = 0
-			for ( i = 1 ; i <= size[s] ; i++ ) at[i] = pool[s, i]
-			for ( i = 1 ; i <= m ; i++ ) {
-				j = i + int( rand() * ( size[s] - i + 1 ) )
-				tmp = at[i] ; at[i] = at[j] ; at[j] = tmp
-				sumBase += at[i]
+	if ( 2 / permSpace > alphaLevel ) { resultMap["p"] = 1 ; resultMap["verdict"] = "too few runs to tell" ; return ; }
+	if ( !spreadFlag || absMagnitude( obsDiff ) < 1e-9 ) { resultMap["p"] = 1 ; resultMap["verdict"] = "no difference" ; return ; }
+	srand( seedValue ) ; hitCount = 0
+	for ( iterAt = 1 ; iterAt <= iterCount ; iterAt++ ) {
+		valueTotal = 0
+		for ( scenAt = 1 ; scenAt <= strataCount ; scenAt++ ) {
+			baseCount = baseSize[scenAt] ; sumBase = 0
+			for ( runAt = 1 ; runAt <= strataSize[scenAt] ; runAt++ ) shuffleCopy[runAt] = poolValue[scenAt, runAt]
+			for ( runAt = 1 ; runAt <= baseCount ; runAt++ ) {
+				secondAt = runAt + int( rand() * ( strataSize[scenAt] - runAt + 1 ) )
+				swapTemp = shuffleCopy[runAt] ; shuffleCopy[runAt] = shuffleCopy[secondAt] ; shuffleCopy[secondAt] = swapTemp
+				sumBase += shuffleCopy[runAt]
 			}
-			t += ( total_[s] - sumBase ) / ( size[s] - m ) - sumBase / m
+			valueTotal += ( poolTotal[scenAt] - sumBase ) / ( strataSize[scenAt] - baseCount ) - sumBase / baseCount
 		}
-		if ( magnitude( t / strata ) >= magnitude( obs ) - 1e-9 ) hits++
+		if ( absMagnitude( valueTotal / strataCount ) >= absMagnitude( obsDiff ) - 1e-9 ) hitCount++
 	}
-	result["p"] = ( hits + 1 ) / ( iters + 1 )
-	result["verdict"] = result["p"] < alpha ? other ( obs > 0 ? " better" : " worse" ) : "noise"
+	resultMap["p"] = ( hitCount + 1 ) / ( iterCount + 1 )
+	resultMap["verdict"] = resultMap["p"] < alphaLevel ? otherArm ( obsDiff > 0 ? " better" : " worse" ) : "noise"
 }
 
-function otherWay( model, base, other, metric, way, words, verdict ) {
-	compare( model, base, other, metric, way )
-	if ( result["verdict"] != verdict ) printf "  MARKED: %s %s: %s the verdict changes to \"%s\"\n", metric, other, words, result["verdict"]
-	else printf "  MARKED: %s %s: %s the verdict stays \"%s\"\n", metric, other, words, verdict
+function otherWay( modelId, baseArm, otherArm, metricId, countWay, wordsText, verdictText ) {
+	compareArms( modelId, baseArm, otherArm, metricId, countWay )
+	if ( resultMap["verdict"] != verdictText ) printf "  MARKED: %s %s: %s the verdict changes to \"%s\"\n", metricId, otherArm, wordsText, resultMap["verdict"]
+	else printf "  MARKED: %s %s: %s the verdict stays \"%s\"\n", metricId, otherArm, wordsText, verdictText
 }
 
 END {
-	if ( bad ) exit 1
+	if ( badFlag ) exit 1
 	if ( !nModel ) { print "⛔ ERROR: no run to compare" ; exit 1 ; }
 	metricName[1] = "critical" ; metricName[2] = "normal"
-	for ( mi = 1 ; mi <= nModel ; mi++ ) {
-		model = modelName[mi]
-		printf "MODEL %s\n", model
-		for ( a = 1 ; a <= nArm ; a++ ) {
-			arm = armName[a] ; kinds = ""
-			for ( k = 1 ; k <= nMark ; k++ ) if ( markKind[model, arm, markName[k]] ) kinds = kinds ( kinds == "" ? "" : ", " ) markName[k] " " markKind[model, arm, markName[k]]
-			printf "  arm %s runs=%d scored=%d marked=%d%s", arm, total[model, arm], scored[model, arm], marked[model, arm], ( kinds == "" ? "" : " (" kinds ")" )
-			if ( scored[model, arm] ) printf " critical=%.3f normal=%.3f \n", sum["critical", model, arm] / scored[model, arm], sum["normal", model, arm] / scored[model, arm]
+	for ( modelAt = 1 ; modelAt <= nModel ; modelAt++ ) {
+		modelId = modelName[modelAt]
+		printf "MODEL %s\n", modelId
+		for ( armAt = 1 ; armAt <= nArm ; armAt++ ) {
+			armId = armName[armAt] ; kindText = ""
+			for ( pickIdx = 1 ; pickIdx <= nMark ; pickIdx++ ) if ( markKind[modelId, armId, markName[pickIdx]] ) kindText = kindText ( kindText == "" ? "" : ", " ) markName[pickIdx] " " markKind[modelId, armId, markName[pickIdx]]
+			printf "  arm %s runs=%d scored=%d marked=%d%s", armId, totalCount[modelId, armId], scoredCount[modelId, armId], markedCount[modelId, armId], ( kindText == "" ? "" : " (" kindText ")" )
+			if ( scoredCount[modelId, armId] ) printf " critical=%.3f normal=%.3f \n", scoreSum["critical", modelId, armId] / scoredCount[modelId, armId], scoreSum["normal", modelId, armId] / scoredCount[modelId, armId]
 			else printf " no clean run \n"
-			for ( s = 1 ; s <= nScen ; s++ ) {
-				key = model SUBSEP scenName[s] SUBSEP arm ; got = count["main", key] + 0 ; if ( !got ) continue
-				c = 0 ; n = 0 ; for ( i = 1 ; i <= got ; i++ ) { c += value["main", "critical", key, i] ; n += value["main", "normal", key, i] ; }
-				printf "    %s runs=%d critical=%.3f normal=%.3f\n", scenName[s], got, c / got, n / got
+			for ( scenAt = 1 ; scenAt <= nScen ; scenAt++ ) {
+				runKey = modelId SUBSEP scenName[scenAt] SUBSEP armId ; gotCount = runCount["main", runKey] + 0 ; if ( !gotCount ) continue
+				critValue = 0 ; numValue = 0 ; for ( runAt = 1 ; runAt <= gotCount ; runAt++ ) { critValue += scoreValue["main", "critical", runKey, runAt] ; numValue += scoreValue["main", "normal", runKey, runAt] ; }
+				printf "    %s runs=%d critical=%.3f normal=%.3f\n", scenName[scenAt], gotCount, critValue / gotCount, numValue / gotCount
 			}
 		}
-		for ( x = 1 ; x <= 2 ; x++ ) {
-			for ( a = 2 ; a <= nArm ; a++ ) {
-				metric = metricName[x] ; arm = armName[a]
-				compare( model, armName[1], arm, metric, "main" )
-				verdict = result["verdict"]
-				printf "  %s %s against %s: difference=%+.3f p=%.4f -> %s\n", metric, arm, armName[1], result["diff"], result["p"], verdict
-				if ( hasLeftOut[model, arm] || hasLeftOut[model, armName[1]] ) otherWay( model, armName[1], arm, metric, "asFailed", "with left-out runs counted as failures", verdict )
-				if ( hasCut[model, arm] || hasCut[model, armName[1]] ) otherWay( model, armName[1], arm, metric, "noCut", "with cut runs left out", verdict )
+		for ( xValue = 1 ; xValue <= 2 ; xValue++ ) {
+			for ( armAt = 2 ; armAt <= nArm ; armAt++ ) {
+				metricId = metricName[xValue] ; armId = armName[armAt]
+				compareArms( modelId, armName[1], armId, metricId, "main" )
+				verdictText = resultMap["verdict"]
+				printf "  %s %s against %s: difference=%+.3f p=%.4f -> %s\n", metricId, armId, armName[1], resultMap["diff"], resultMap["p"], verdictText
+				if ( hasLeftOut[modelId, armId] || hasLeftOut[modelId, armName[1]] ) otherWay( modelId, armName[1], armId, metricId, "asFailed", "with left-out runs counted as failures", verdictText )
+				if ( hasCut[modelId, armId] || hasCut[modelId, armName[1]] ) otherWay( modelId, armName[1], armId, metricId, "noCut", "with cut runs left out", verdictText )
 			}
 		}
 	}

@@ -253,6 +253,9 @@ rigSequence(){ ## wire file, workspace, then request lines -- each sent once the
 rigSessionDir(){ ## workspace, id -- the session's own record folder
 	printf '%s' "$1/.local/agents/sessions/$2"
 }
+rigChecklistFile(){ ## workspace, id -- where the session's owner keeps the checklist of magic-coordinator
+	( MMDAPP="$1" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include" && AgentsSessionChecklistFileInto rigPlace "$2" magic-coordinator && printf '%s' "$rigPlace" )
+}
 rigSpawnRecords(){ ## workspace -- how many CONSOLE RUN records it holds
 	## A record of a console run, never a root-harness session's own: a mint writes one of those by the
 	##  (AgentsToolsRootSessionRecord), so counting every record would count
@@ -337,9 +340,9 @@ rigAssert "it wrote as the root session's magic-coordinator" "$( rigHolds "$rigC
 rigAssert "the checklist result is pathless: the member and the session, no path" \
 	"$( rigHolds "$rigChecklistAnswer" 'checklist of magic-coordinator' ):$( rigHolds "$rigChecklistAnswer" '.local/agents/sessions' )" yes:no
 rigAssert "the session's folder holds the checklist" \
-	"$( [ -f "$( rigSessionDir "$rigWs" "$rigSession" )/magic-coordinator.checklist.md" ] && printf yes || printf no )" yes
+	"$( [ -f "$( rigChecklistFile "$rigWs" "$rigSession" )" ] && printf yes || printf no )" yes
 rigAssert "the checklist is the one the call wrote" \
-	"$( cat "$( rigSessionDir "$rigWs" "$rigSession" )/magic-coordinator.checklist.md" 2> /dev/null )" "$rigMd"
+	"$( cat "$( rigChecklistFile "$rigWs" "$rigSession" )" 2> /dev/null )" "$rigMd"
 
 ## S2: Wait returns its own TIMEOUT, never the no-session refusal, and Skill reads its file.
 rigWaitText="$( rigText "$rigWaitAnswer" )"

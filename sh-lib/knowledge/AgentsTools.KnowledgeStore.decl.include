@@ -85,7 +85,7 @@ AgentsToolsKnowledgeStoreSpread(){ ## the arguments after the operation word
 		spreadKept="$spreadScratch/kept.md"
 		spreadManifest="$spreadScratch/manifest"
 		SPREAD_KEEP="$( printf '%s\n' ${spreadKeep[@]+"${spreadKeep[@]}"} )" SPREAD_KEPT="$spreadKept" SPREAD_MANIFEST="$spreadManifest" SPREAD_DIR="$spreadScratch" \
-			LC_ALL=C awk -v file="$spreadPath" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeStoreSpread.awk" || exit 1
+			LC_ALL=C awk -v spreadFile="$spreadPath" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeStoreSpread.awk" || exit 1
 		if [ ! -s "$spreadManifest" ] ; then
 			echo "$MDSC_CMD: --knowledge-store-spread: every section of $spreadRef is kept; nothing moved" >&2
 			exit 0
@@ -102,7 +102,7 @@ AgentsToolsKnowledgeStoreSpread(){ ## the arguments after the operation word
 			exit 1
 		fi
 		rm -f "$spreadBackup"
-		echo "$MDSC_CMD: --knowledge-store-spread: moved $( awk 'END { print NR + 0 }' "$spreadManifest" ) section(s) of $spreadRef to $spreadStore" >&2
+		echo "$MDSC_CMD: --knowledge-store-spread: moved $( awk 'END { print NR + 0 ; }' "$spreadManifest" ) section(s) of $spreadRef to $spreadStore" >&2
 		printf '%s\n' "$spreadRef"
 	)
 	return $?
@@ -164,7 +164,7 @@ AgentsToolsKnowledgeIndexBuild(){ ## the arguments after the operation word: non
 	buildFiles="$( {
 		AgentsToolsKnowledgeFiles --add-source-docs --add-board-items --add-vault-items --
 		[ ! -d "$buildData/inboxes" ] || find "$buildData/inboxes" -type f -name '*.md' 2> /dev/null | LC_ALL=C sort
-	} | awk '!seen[$0]++' )"
+	} | awk '!seenLine[$0]++' )"
 	## Nothing changed, nothing is built: the stamp's first line is the digest of the sorted file list, so a move or a
 	## removal changes it, since a move keeps its mtime. With the same list and no file newer than the stamp, the stamp is
 	## renewed and nothing is read or written.
@@ -175,7 +175,7 @@ AgentsToolsKnowledgeIndexBuild(){ ## the arguments after the operation word: non
 		printf 'built: unchanged, nothing read\n'
 		return 0
 	fi
-	buildSections="$( printf '%s\n' "$buildFiles" | LC_ALL=C awk -v format=index -v wsRoot="${MMDAPP%/}/" -v dataRoot="$buildData/" \
+	buildSections="$( printf '%s\n' "$buildFiles" | LC_ALL=C awk -v queryFormat=index -v wsRoot="${MMDAPP%/}/" -v dataRoot="$buildData/" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk" )" || { AgentsToolsKnowledgeStoreRefuse "the sections could not be read; nothing was built" ; return 1 ; }
 	printf '%s' "$buildSections" | "$buildPython" -W ignore "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeStore.py" build \
 		--index "$buildRoot" --model-dir "${buildModel%%$'\n'*}" --model-stamp "${buildModel#*$'\n'}" || return 1

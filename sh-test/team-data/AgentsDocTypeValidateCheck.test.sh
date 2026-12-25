@@ -125,6 +125,14 @@ rigAssert "type task in a file named change-: the type word of the file name ref
 rigStdin="$rigDocsDir/change-20261001T1010Z-a.md" rigRun board-item.task --from-stdin ; rigRc=$?
 rigAssert "read from stdin there is no file name to hold the type to: it passes" "$rigRc:$( rigRules )" "0:"
 
+echo "-- the planning status value form --"
+printf '%s\n' '---' 'document-contract: vault-item.planning' 'type: planning' 'from: keeper-rig' 'date: 2026-12-25 12:00 +0200' 'status: running' '---' '' '# Rig plan' > "$rigDocsDir/planning-20261225T1200Z-a.md"
+rigRun vault-item.planning "$rigDocsDir/planning-20261225T1200Z-a.md" ; rigRc=$?
+rigAssert "a planning document with a status of its enum passes" "$rigRc:$( rigRules )" "0:"
+sed 's/^status: .*$/status: parked/' "$rigDocsDir/planning-20261225T1200Z-a.md" > "$rigDocsDir/planning-20261225T1201Z-b.md"
+rigRun vault-item.planning "$rigDocsDir/planning-20261225T1201Z-b.md" ; rigRc=$?
+rigAssert "a planning status outside the enum refuses the key" "$rigRc:$( rigRules )" "1:contract-form"
+
 echo "-- said and refusing nothing; a mixed document refuses --"
 rigTask task-20261001T1011Z-a.md 'advance-reassess-note-20261001T1011Z: looked again'
 rigRun board-item.task "$rigDocsDir/task-20261001T1011Z-a.md" ; rigRc=$?

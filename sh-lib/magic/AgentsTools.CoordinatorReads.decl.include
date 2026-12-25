@@ -49,25 +49,25 @@ AgentsToolsBoardActiveItems(){
 	## ONE PASS FOR EVERY LINE (the call-path rule: no process a row). The wording stays
 	## `AgentsToolsSessionTokensSessionTokensRollupText`'s own: `tokens: in=.. cache-read=.. cache-write=.. out=..`, and the sub-session count
 	## only where it is above zero.
-	printf '%s\n' "$activeRows" | awk -F'\t' -v keys="${activeKeys[*]}" -v cap="$activeCap" '
-		BEGIN { keyTotal = split(keys, keyList, " ") }
-		NF >= 6 { rowOf[$1] = $0 }
+	printf '%s\n' "$activeRows" | awk -F'\t' -v keyListText="${activeKeys[*]}" -v shownCap="$activeCap" '
+		BEGIN { keyTotal = split(keyListText, keyList, " ") ; }
+		NF >= 6 { rowOf[$1] = $0 ; }
 		END {
-			shown = 0
+			shownCount = 0
 			for (keyAt = 1 ; keyAt <= keyTotal ; keyAt++) {
-				key = keyList[keyAt] ; bare = key ; sub(/^.*\//, "", bare) ; sub(/\.md$/, "", bare)
-				shown++
-				if (shown > cap) continue
-				line = key
-				if (bare in rowOf) {
-					split(rowOf[bare], field, "\t")
-					line = line " -- tokens: in=" field[2] " cache-read=" field[3] " cache-write=" field[4] " out=" field[5]
-					if (field[6] + 0 > 0) line = line " (incl. " field[6] " sub-session" (field[6] + 0 == 1 ? "" : "s") ")"
+				keyName = keyList[keyAt] ; bareName = keyName ; sub(/^.*\//, "", bareName) ; sub(/\.md$/, "", bareName)
+				shownCount++
+				if (shownCount > shownCap) continue
+				rowLine = keyName
+				if (bareName in rowOf) {
+					split(rowOf[bareName], fieldList, "\t")
+					rowLine = rowLine " -- tokens: in=" fieldList[2] " cache-read=" fieldList[3] " cache-write=" fieldList[4] " out=" fieldList[5]
+					if (fieldList[6] + 0 > 0) rowLine = rowLine " (incl. " fieldList[6] " sub-session" (fieldList[6] + 0 == 1 ? "" : "s") ")"
 				}
-				print line
+				print rowLine
 			}
-			if (shown > cap) print "(+" (shown - cap) " more)"
-			if (shown == 0) print "(none)"
+			if (shownCount > shownCap) print "(+" (shownCount - shownCap) " more)"
+			if (shownCount == 0) print "(none)"
 		}'
 	return 0
 }

@@ -106,7 +106,7 @@ echo "-- 3. the client reads its mail --"
 sleep 1
 rigAnswer "rig:dan-desk" $'For Dan only\nprivate\n'
 rigAs client-a rig-client bash "$rigTools" --rig-client-mail
-rigAssert "the list: a row for each of the two messages of ada, the member in each, none of dan’s" "$rigRc $( awk -F'\t' 'NF >= 4 && $2 == "keeper-x" { n++ } END { print n + 0 }' "$rigTmp/out" ) $( grep -c 'For_Dan_only\|For Dan' "$rigTmp/out" )" "0 2 0"
+rigAssert "the list: a row for each of the two messages of ada, the member in each, none of dan’s" "$rigRc $( awk -F'\t' 'NF >= 4 && $2 == "keeper-x" { keeperCount++ ; } END { print keeperCount + 0 ; }' "$rigTmp/out" ) $( grep -c 'For_Dan_only\|For Dan' "$rigTmp/out" )" "0 2 0"
 rigAssert "the row has the first line of the text" "$( grep -c -E 'Hello' "$rigTmp/out" ) $( grep -c -E 'Second_answer' "$rigTmp/out" )" "1 1"
 rigMsgId="$( awk -F'\t' '/Hello/ { print $1 ; exit ; }' "$rigTmp/out" )"
 rigAs client-a rig-client bash "$rigTools" --rig-client-mail "$rigMsgId"

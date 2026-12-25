@@ -82,7 +82,7 @@ AgentsToolsRigModelCall(){ ## contact id, client id, session id, workspace, fram
 	modStart="$( date +%s )" modStopped=""
 	trap 'modStopped=1' TERM
 	( curl -sS -N --http1.1 --max-time "${MDAT_RIG_MODEL_SECONDS:-600}" -X "$modMeth" -D "$modWork/headers.in" -K "$modWork/config" ${modArgs[@]+"${modArgs[@]}"} "$modBase$modPath" 2> "$modWork/curl.err" ; printf '%s\n' "$?" > "$modWork/rc" ) \
-		| LC_ALL=C awk -v hdrfile="$modWork/headers.in" -v usagefile="$modWork/usage" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelFrames.awk"
+		| LC_ALL=C awk -v headerFile="$modWork/headers.in" -v usageFile="$modWork/usage" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigModelFrames.awk"
 	trap - TERM
 	read -r modIn modOut modBytes modStatus < "$modWork/usage" 2> /dev/null || { modIn=0 modOut=0 modBytes=0 modStatus=0 ; }
 	mkdir -p "$modUsageDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$modStart" "$modClient" "$modProv" "$modMeth" "$modPath" "${modStatus:-0}" "$modSize" "${modBytes:-0}" "${modIn:-0}" "${modOut:-0}" >> "$modUsageDir/$modContact.tsv" \

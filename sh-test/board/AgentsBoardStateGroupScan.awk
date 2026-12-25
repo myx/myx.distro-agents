@@ -8,7 +8,7 @@
 ## one word that is no state is a vocabulary of its own, no row: the harness's run states are one.
 ## A comment line is skipped, and so is the states include itself (skipPath).
 BEGIN {
-	scanCount = split( states, scanState, " " )
+	scanCount = split( stateList, scanState, " " )
 	for ( scanAt = 1 ; scanAt <= scanCount ; scanAt++ ) { scanIs[scanState[scanAt]] = 1 ; }
 }
 {

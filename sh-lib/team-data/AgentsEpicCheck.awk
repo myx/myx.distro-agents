@@ -39,7 +39,7 @@ function sectionRank(headingIn) {
 	return 0 ;
 }
 
-function row(lineNo, ruleName, rowText) {
+function emitRow(lineNo, ruleName, rowText) {
 	printf "ROW\t%d\t%s\t%s\n", lineNo, ruleName, rowText ;
 }
 
@@ -80,26 +80,26 @@ function closeItem() {
 function closeFeature() {
 	closeItem() ;
 	if (featureId == "") return ;
-	if (!featureOwnerLine && itemsWithoutOwner > 0) row(featureLine, "epic-owner", featureId " has no owner line, and " itemsWithoutOwner " open item(s) name no owner") ;
-	if (itemCount == 0 && movedCount == 0) row(featureLine, "epic-empty", featureId " holds no open item and no moved item: a closed item goes to ## Done") ;
+	if (!featureOwnerLine && itemsWithoutOwner > 0) emitRow(featureLine, "epic-owner", featureId " has no owner line, and " itemsWithoutOwner " open item(s) name no owner") ;
+	if (itemCount == 0 && movedCount == 0) emitRow(featureLine, "epic-empty", featureId " holds no open item and no moved item: a closed item goes to ## Done") ;
 	printf "STEP\t%d\t%s\t%s\t%s\t%s\t%s\n", featureLine, featureId, featureTitle, (featureStatus != "" ? featureStatus : (featureState != "" ? featureState : "open")), (featureOwners != "" ? featureOwners : (itemOwners != "" ? itemOwners : "-")), (openIds != "" ? openIds : "-") ;
 	featureId = "" ;
 }
 
-BEGIN { fenced = 0 ; h1Count = 0 ; lastRank = 0 ; firstSection = 0 ; lastH2 = 0 ; doneAt = 0 ; inDone = 0 ; inItem = 0 ; featureId = "" ; sourceSeen = 0 ; buildersSeen = 0 ; decisionsSeen = 0 ; frontOpen = 0 ; titleDone = 0 ; }
+BEGIN { fenceOpen = 0 ; h1Count = 0 ; lastRank = 0 ; firstSection = 0 ; lastH2 = 0 ; doneAt = 0 ; inDone = 0 ; inItem = 0 ; featureId = "" ; sourceSeen = 0 ; buildersSeen = 0 ; decisionsSeen = 0 ; frontOpen = 0 ; titleDone = 0 ; }
 
 ## A vault epic opens with a frontmatter block, which is no part of the epic: its lines are skipped, and the title is the first
 ## line after it. A plain epic file has no such block and opens with its title.
 FNR == 1 && $0 == "---" { frontOpen = 1 ; next ; }
 frontOpen { if ($0 == "---") frontOpen = 0 ; next ; }
-titleDone == 0 { titleDone = 1 ; if ($0 !~ /^# ./) row(FNR, "epic-title", "the first line is not `# <title>`") ; }
+titleDone == 0 { titleDone = 1 ; if ($0 !~ /^# ./) emitRow(FNR, "epic-title", "the first line is not `# <title>`") ; }
 
-$0 ~ /^```/ { fenced = !fenced ; next ; }
-fenced { next ; }
+$0 ~ /^```/ { fenceOpen = !fenceOpen ; next ; }
+fenceOpen { next ; }
 
 $0 ~ /^# ./ {
 	h1Count++ ;
-	if (h1Count == 2) row(FNR, "epic-title", "a second level-1 heading: the title is the only one") ;
+	if (h1Count == 2) emitRow(FNR, "epic-title", "a second level-1 heading: the title is the only one") ;
 	next ;
 }
 
@@ -108,12 +108,12 @@ $0 ~ /^## / {
 	if (firstSection == 0) firstSection = FNR ;
 	lastH2 = FNR ;
 	headingRank = sectionRank($0) ;
-	if (doneAt > 0) row(FNR, "epic-done", "a section follows ## Done: it is the last") ;
+	if (doneAt > 0) emitRow(FNR, "epic-done", "a section follows ## Done: it is the last") ;
 	else if (headingRank == 0) {
-		if ($0 ~ /^## S[0-9]+/) row(FNR, "epic-feature", "the feature heading is not `## S<number> - <title>`: " $0) ;
-		else row(FNR, "epic-section", "the heading is no section of the contract: " $0) ;
+		if ($0 ~ /^## S[0-9]+/) emitRow(FNR, "epic-feature", "the feature heading is not `## S<number> - <title>`: " $0) ;
+		else emitRow(FNR, "epic-section", "the heading is no section of the contract: " $0) ;
 	}
-	else if (headingRank < lastRank) row(FNR, "epic-section", "the section is out of its order: " $0) ;
+	else if (headingRank < lastRank) emitRow(FNR, "epic-section", "the section is out of its order: " $0) ;
 	else lastRank = headingRank ;
 	if (headingRank == 1) decisionsSeen = 1 ;
 	inDone = 0 ;
@@ -123,7 +123,7 @@ $0 ~ /^## / {
 		featureLine = FNR ; featureOwnerLine = 0 ; itemCount = 0 ; movedCount = 0 ; itemsWithoutOwner = 0 ;
 		featureTitle = $0 ; sub(/^## [^ ]*/, "", featureTitle) ; sub(/^ - /, "", featureTitle) ; sub(/^ +/, "", featureTitle) ;
 		featureStatus = "" ; featureState = "" ; featureOwners = "" ; itemOwners = "" ; openIds = "" ;
-		if (featureId in featureSeen) row(FNR, "epic-feature", "the id " featureId " stands twice, first at line " featureSeen[featureId]) ;
+		if (featureId in featureSeen) emitRow(FNR, "epic-feature", "the id " featureId " stands twice, first at line " featureSeen[featureId]) ;
 		else featureSeen[featureId] = FNR ;
 	}
 	next ;
@@ -136,13 +136,13 @@ firstSection == 0 {
 }
 
 inDone {
-	if ($0 !~ /^[ \t]*$/ && $0 !~ /^- S[0-9]+(\.[0-9]+)?: ./) row(FNR, "epic-done", "the line is not `- <id>: <what holds now>`") ;
+	if ($0 !~ /^[ \t]*$/ && $0 !~ /^- S[0-9]+(\.[0-9]+)?: ./) emitRow(FNR, "epic-done", "the line is not `- <id>: <what holds now>`") ;
 	else if ($0 ~ /^- S[0-9]+(\.[0-9]+)?: /) {
 		doneCount++ ;
 		doneId = $0 ;
 		sub(/^- /, "", doneId) ;
 		sub(/:.*$/, "", doneId) ;
-		if (doneId in doneSeen) row(FNR, "epic-done", "the id " doneId " stands twice here, first at line " doneSeen[doneId]) ;
+		if (doneId in doneSeen) emitRow(FNR, "epic-done", "the id " doneId " stands twice here, first at line " doneSeen[doneId]) ;
 		else doneSeen[doneId] = FNR ;
 		doneIds[doneId] = FNR ;
 		doneRest = $0 ; doneNamed = 0 ;
@@ -154,7 +154,7 @@ inDone {
 			}
 			doneRest = doneAfter ;
 		}
-		if (!doneNamed) row(FNR, "report-epic-done", doneId " names no check that proves it") ;
+		if (!doneNamed) emitRow(FNR, "report-epic-done", doneId " names no check that proves it") ;
 	}
 	next ;
 }
@@ -186,11 +186,11 @@ END {
 	closeFeature() ;
 	## A `## Done` id stands once, and no open item carries it.
 	for (doneId in doneIds) {
-		if (doneId in openItem) row(doneIds[doneId], "epic-done", "the id " doneId " still stands as an open item at line " openItem[doneId]) ;
+		if (doneId in openItem) emitRow(doneIds[doneId], "epic-done", "the id " doneId " still stands as an open item at line " openItem[doneId]) ;
 	}
-	if (!sourceSeen) row(firstSection > 0 ? firstSection : 1, "epic-preface", "the `Source:` line is absent before the first section") ;
-	if (!buildersSeen) row(firstSection > 0 ? firstSection : 1, "epic-preface", "the `Builders:` line is absent before the first section") ;
-	if (!decisionsSeen) row(firstSection > 0 ? firstSection : 1, "epic-decisions", "the section ## Decisions is absent") ;
-	if (doneAt == 0) row(lastH2 > 0 ? lastH2 : 1, "epic-done", "the section ## Done is absent: it is the last section") ;
+	if (!sourceSeen) emitRow(firstSection > 0 ? firstSection : 1, "epic-preface", "the `Source:` line is absent before the first section") ;
+	if (!buildersSeen) emitRow(firstSection > 0 ? firstSection : 1, "epic-preface", "the `Builders:` line is absent before the first section") ;
+	if (!decisionsSeen) emitRow(firstSection > 0 ? firstSection : 1, "epic-decisions", "the section ## Decisions is absent") ;
+	if (doneAt == 0) emitRow(lastH2 > 0 ? lastH2 : 1, "epic-done", "the section ## Done is absent: it is the last section") ;
 	printf "STEPDONE\t%d\n", doneCount + 0 ;
 }

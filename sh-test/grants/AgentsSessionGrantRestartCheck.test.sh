@@ -147,9 +147,12 @@ rigAssert "the restarted run's served Write goes through"  "$( rigWrite keeper-m
 rigRun "$rigTmp/holds.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-holds keeper-myx Write "$rigFileA" --session-id "$rigRun2"
 rigAssert "the member holds it in the restarted run"       "$( LC_ALL=C grep -m 1 -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" )" "HOLDS granted session $rigIdA"
 rigRun "$rigTmp/list.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-list keeper-myx --session-id "$rigRun2"
-rigAssert "its list shows the grant, and when it ends"     "$( awk -F'\t' -v itemStem="$rigItemA" '$1 == "session" && $2 == "Write" && $6 == "while item " itemStem " is open and session rig-cow runs" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list.out" )" 1
+## The restarted run takes its session's own name, so the session is that run and ends with its item.
+rigAssert "its list shows the grant, and when it ends"     "$( awk -F'\t' -v itemStem="$rigItemA" '$1 == "session" && $2 == "Write" && $6 == "while item " itemStem " is open" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list.out" )" 1
+## The list over every session reads the sessions registry, built from the records as they stand.
+rigRun "$rigTmp/indices.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --make-harness-indices spawned-sessions
 rigRun "$rigTmp/list-all.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-list keeper-myx
-rigAssert "and so does its list over every session"        "$( awk -F'\t' -v itemStem="$rigItemA" '$1 == "session" && $2 == "Write" && $6 == "while item " itemStem " is open and session rig-cow runs" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-all.out" )" 1
+rigAssert "and so does its list over every session"        "$( awk -F'\t' -v itemStem="$rigItemA" '$1 == "session" && $2 == "Write" && $6 == "while item " itemStem " is open" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-all.out" )" 1
 rigAssert "the run that ended holds nothing any more"      "$( rigGrantRead keeper-myx rig-run-1 "$rigFileA" )" ""
 
 echo "-- it never extends to another member, another item or another session --"

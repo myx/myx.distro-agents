@@ -84,8 +84,8 @@ rigOurs(){
 rigReactions(){ ## reactions annotation
 	local rigFile="$rigTmp/render.$RANDOM"
 	printf '1760000000.000001 | URIGSELF |%s ROOT POST\n' "${1:+ $1}" > "$rigFile"
-	awk -v threadTs="1760000000.000001" -v addressees="all" -v siblingsMax=1000000 -v postTs="1760000000.000001" \
-		-v floorTs="1760000000.000001" -v callerName="magic-developer" -v deliver=1 -v side="$rigFile.side" \
+	awk -v threadTs="1760000000.000001" -v addresseeList="all" -v siblingsMax=1000000 -v postTs="1760000000.000001" \
+		-v floorTs="1760000000.000001" -v callerName="magic-developer" -v deliverFlag=1 -v sideFile="$rigFile.side" \
 		-v oursReactIds="$( rigOurs )" -v callerId="URIGSELF" \
 		-f "$rigDismiss" -f "$rigAwk" < "$rigFile" > "$rigFile.out" 2> /dev/null || :
 	awk '$1 == "reactions" { sub(/^reactions /, "") ; print ; }' "$rigFile.side" 2> /dev/null

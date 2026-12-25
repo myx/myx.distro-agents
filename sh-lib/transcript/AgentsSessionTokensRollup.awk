@@ -9,7 +9,7 @@
 # Each descendant counts once, however many links reach it.
 #
 # stdin: one file path per line, board items and spawn records alike, told apart by the
-# record's own name. -v want="<item> <item> ..." names the items to total, bare
+# record's own name. -v wantItemList="<item> <item> ..." names the items to total, bare
 # names with or without .md. Prints one row per wanted item that has any tokens:
 #   <item>\t<in>\t<cache-read>\t<cache-write>\t<out>\t<sub-sessions>
 # Run LC_ALL=C.
@@ -104,7 +104,7 @@ function rlVisit(itemName, depthLeft,   pairKey, pairParts, childName) {
 { if ($0 != "") rlReadFile($0) ; }
 
 END {
-	wantCount = split(want, wantList, /[ \t\n]+/)
+	wantCount = split(wantItemList, wantList, /[ \t\n]+/)
 	for (wantIndex = 1; wantIndex <= wantCount; wantIndex++) {
 		if (wantList[wantIndex] == "") continue
 		rlRoot = rlBare(wantList[wantIndex])

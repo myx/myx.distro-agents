@@ -22,7 +22,7 @@
 # probe in sh-lib/wait/AgentsTools.MemberWait.decl.include. NOT --intern-op-sweep-input-scan,
 # which never invokes this file -- that op feeds AgentsSessionContextCommsItems.awk.
 #
-# Parsing engine (skipws/hex2dec/utf8enc/parseString/parseValue/
+# Parsing engine (skipWhitespace/hex2dec/utf8enc/parseString/parseValue/
 # parseObject/parseArray) is copied verbatim from myx.common's
 # agentMcpJsonParseRequest.awk; only the leaf-emission logic differs. Not a
 # general-purpose formatter: only understands the flat messages[] array
@@ -30,114 +30,114 @@
 
 BEGIN { msgCount = 0; apiOk = "true"; apiOkSeen = 0; }
 
-## THIS PAGE IS TAKEN FROM THE FRONT. `substr(s, p, k)` copies from `p` on, so a page read a character
+## THIS PAGE IS TAKEN FROM THE FRONT. `substr(scanText, scanPos, k)` copies from `scanPos` on, so a page read a character
 ## or a token at a time from an ever-growing position is quadratic: 1 MB that way is 88 s on this
 ## machine's awk, and a 258-message thread took 145 s. So what is left of the page is re-sliced once
 ## every few KB, and every step after that is taken near its start.
-function rebase() {
-	if (p <= 4096) return
-	s = substr(s, p)
-	p = 1
-	n = length(s)
+function rebaseText() {
+	if (scanPos <= 4096) return
+	scanText = substr(scanText, scanPos)
+	scanPos = 1
+	scanLen = length(scanText)
 }
 
-function skipws(   c) {
-	rebase()
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipWhitespace(   curChar) {
+	rebaseText()
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
 		else break
 	}
 }
 
-function hex2dec(h,   i, c, v, r) {
-	r = 0
-	for (i = 1; i <= length(h); i++) {
-		c = tolower(substr(h, i, 1))
-		v = index("0123456789abcdef", c) - 1
-		r = r * 16 + v
+function hex2dec(hexString,   loopIndex, curChar, hexVal, hexAcc) {
+	hexAcc = 0
+	for (loopIndex = 1; loopIndex <= length(hexString); loopIndex++) {
+		curChar = tolower(substr(hexString, loopIndex, 1))
+		hexVal = index("0123456789abcdef", curChar) - 1
+		hexAcc = hexAcc * 16 + hexVal
 	}
-	return r
+	return hexAcc
 }
 
-function utf8enc(cp,   c1, c2, c3, c4) {
-	if (cp < 128) {
-		return sprintf("%c", cp)
-	} else if (cp < 2048) {
-		c1 = 192 + int(cp / 64)
-		c2 = 128 + (cp % 64)
-		return sprintf("%c%c", c1, c2)
-	} else if (cp < 65536) {
-		c1 = 224 + int(cp / 4096)
-		c2 = 128 + int(cp / 64) % 64
-		c3 = 128 + (cp % 64)
-		return sprintf("%c%c%c", c1, c2, c3)
+function utf8enc(codePoint,   byteOne, byteTwo, byteThree, byteFour) {
+	if (codePoint < 128) {
+		return sprintf("%c", codePoint)
+	} else if (codePoint < 2048) {
+		byteOne = 192 + int(codePoint / 64)
+		byteTwo = 128 + (codePoint % 64)
+		return sprintf("%c%c", byteOne, byteTwo)
+	} else if (codePoint < 65536) {
+		byteOne = 224 + int(codePoint / 4096)
+		byteTwo = 128 + int(codePoint / 64) % 64
+		byteThree = 128 + (codePoint % 64)
+		return sprintf("%c%c%c", byteOne, byteTwo, byteThree)
 	} else {
-		c1 = 240 + int(cp / 262144)
-		c2 = 128 + int(cp / 4096) % 64
-		c3 = 128 + int(cp / 64) % 64
-		c4 = 128 + (cp % 64)
-		return sprintf("%c%c%c%c", c1, c2, c3, c4)
+		byteOne = 240 + int(codePoint / 262144)
+		byteTwo = 128 + int(codePoint / 4096) % 64
+		byteThree = 128 + int(codePoint / 64) % 64
+		byteFour = 128 + (codePoint % 64)
+		return sprintf("%c%c%c%c", byteOne, byteTwo, byteThree, byteFour)
 	}
 }
 
 ## A string is taken a run at a time: the text to the next escape or the closing quote is appended
 ## whole from one window, so a page of a megabyte costs a pass and not a copy of the page for every
 ## character of it.
-function parseString(   c, out, hex, code, hex2, code2, cp, tail, at, quoteAt) {
-	rebase()
-	p++ # skip opening quote
-	out = ""
-	while (p <= n) {
-		tail = substr(s, p, 8192)
-		at = index(tail, "\\")
-		quoteAt = index(tail, "\"")
-		if (at == 0 && quoteAt == 0) {
-			out = out tail
-			p += length(tail)
+function parseString(   curChar, stringText, hexText, codeVal, hexTwo, codeTwo, codePoint, windowText, escapeAt, quoteAt) {
+	rebaseText()
+	scanPos++ # skip opening quote
+	stringText = ""
+	while (scanPos <= scanLen) {
+		windowText = substr(scanText, scanPos, 8192)
+		escapeAt = index(windowText, "\\")
+		quoteAt = index(windowText, "\"")
+		if (escapeAt == 0 && quoteAt == 0) {
+			stringText = stringText windowText
+			scanPos += length(windowText)
 			continue
 		}
-		if (quoteAt > 0 && (at == 0 || quoteAt < at)) {
-			out = out substr(tail, 1, quoteAt - 1)
-			p += quoteAt
-			return out
+		if (quoteAt > 0 && (escapeAt == 0 || quoteAt < escapeAt)) {
+			stringText = stringText substr(windowText, 1, quoteAt - 1)
+			scanPos += quoteAt
+			return stringText
 		}
-		out = out substr(tail, 1, at - 1)
-		p += at - 1
+		stringText = stringText substr(windowText, 1, escapeAt - 1)
+		scanPos += escapeAt - 1
 		{
-			p++
-			c = substr(s, p, 1)
-			if (c == "\"") out = out "\""
-			else if (c == "\\") out = out "\\"
-			else if (c == "/") out = out "/"
-			else if (c == "b") out = out "\b"
-			else if (c == "f") out = out "\f"
-			else if (c == "n") out = out "\n"
-			else if (c == "r") out = out "\r"
-			else if (c == "t") out = out "\t"
-			else if (c == "u") {
-				hex = substr(s, p + 1, 4)
-				code = hex2dec(hex)
-				p += 4
-				if (code >= 55296 && code <= 56319 && substr(s, p + 1, 2) == "\\u") {
-					hex2 = substr(s, p + 3, 4)
-					code2 = hex2dec(hex2)
-					if (code2 >= 56320 && code2 <= 57343) {
-						cp = 65536 + (code - 55296) * 1024 + (code2 - 56320)
-						out = out utf8enc(cp)
-						p += 6
+			scanPos++
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "\"") stringText = stringText "\""
+			else if (curChar == "\\") stringText = stringText "\\"
+			else if (curChar == "/") stringText = stringText "/"
+			else if (curChar == "b") stringText = stringText "\b"
+			else if (curChar == "f") stringText = stringText "\f"
+			else if (curChar == "n") stringText = stringText "\n"
+			else if (curChar == "r") stringText = stringText "\r"
+			else if (curChar == "t") stringText = stringText "\t"
+			else if (curChar == "u") {
+				hexText = substr(scanText, scanPos + 1, 4)
+				codeVal = hex2dec(hexText)
+				scanPos += 4
+				if (codeVal >= 55296 && codeVal <= 56319 && substr(scanText, scanPos + 1, 2) == "\\u") {
+					hexTwo = substr(scanText, scanPos + 3, 4)
+					codeTwo = hex2dec(hexTwo)
+					if (codeTwo >= 56320 && codeTwo <= 57343) {
+						codePoint = 65536 + (codeVal - 55296) * 1024 + (codeTwo - 56320)
+						stringText = stringText utf8enc(codePoint)
+						scanPos += 6
 					} else {
-						out = out utf8enc(code)
+						stringText = stringText utf8enc(codeVal)
 					}
 				} else {
-					out = out utf8enc(code)
+					stringText = stringText utf8enc(codeVal)
 				}
 			}
-			else out = out c
-			p++
+			else stringText = stringText curChar
+			scanPos++
 		}
 	}
-	return out
+	return stringText
 }
 
 ## A text with every Slack date token in it, `<!date^<epoch>^<token string>|<fallback>>`,
@@ -186,156 +186,156 @@ function ownLines(textValue,   outText) {
 ## reactions[] array and reply_count/latest_reply fields, per
 ## message index; print in END once every field has been seen -- field
 ## order in Slack's real API responses isn't something to depend on.
-function emitLeaf(path, raw, val,   idx, rest, afterIdx, afterReactions, j, afterJ, jNum) {
-	if (path == "ok") { apiOk = val; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = val; return; }
-	if (index(path, "messages.") != 1) return
-	rest = substr(path, length("messages.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > msgCount) msgCount = idx + 1
+function emitLeaf(nodePath, rawText, leafValue,   itemIndex, restText, afterIdx, afterReactions, partIndex, afterJ, jNum) {
+	if (nodePath == "ok") { apiOk = leafValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = leafValue; return; }
+	if (index(nodePath, "messages.") != 1) return
+	restText = substr(nodePath, length("messages.") + 1)
+	itemIndex = restText
+	sub(/\..*/, "", itemIndex)
+	if (itemIndex !~ /^[0-9]+$/) return
+	if (itemIndex + 1 > msgCount) msgCount = itemIndex + 1
 
-	if (rest == idx ".ts") { tsOf[idx] = val; return; }
-	if (rest == idx ".user") { userOf[idx] = val; return; }
-	if (rest == idx ".bot_id" && !(idx in userOf)) { userOf[idx] = val; return; }
-	if (rest == idx ".text") { textOf[idx] = val; return; }
+	if (restText == itemIndex ".ts") { tsOf[itemIndex] = leafValue; return; }
+	if (restText == itemIndex ".user") { userOf[itemIndex] = leafValue; return; }
+	if (restText == itemIndex ".bot_id" && !(itemIndex in userOf)) { userOf[itemIndex] = leafValue; return; }
+	if (restText == itemIndex ".text") { textOf[itemIndex] = leafValue; return; }
 
-	## Everything below is nested under messages.<idx>. -- pull off that
+	## Everything below is nested under messages.<itemIndex>. -- pull off that
 	## prefix once, then match the remaining sub-path.
-	if (index(rest, idx ".") != 1) return
-	afterIdx = substr(rest, length(idx) + 2)
+	if (index(restText, itemIndex ".") != 1) return
+	afterIdx = substr(restText, length(itemIndex) + 2)
 
-	if (afterIdx == "reply_count") { replyCountOf[idx] = val; return; }
-	if (afterIdx == "latest_reply") { latestReplyOf[idx] = val; return; }
+	if (afterIdx == "reply_count") { replyCountOf[itemIndex] = leafValue; return; }
+	if (afterIdx == "latest_reply") { latestReplyOf[itemIndex] = leafValue; return; }
 	## `chat.postMessage`'s own `metadata.event_payload.sender` field, present
 	## only when the sender asked for it and the read asked `include_all_metadata`
 	## back. Absent for every message that carries neither, so this adds nothing
 	## to a rendering with no such message.
-	if (afterIdx == "metadata.event_payload.sender") { senderOf[idx] = val; return; }
+	if (afterIdx == "metadata.event_payload.sender") { senderOf[itemIndex] = leafValue; return; }
 	## S27.8: the run that wrote a tooling message, and the run it was for. They are what lets one run
 	## of a member dismiss another run of that member, and never itself.
-	if (afterIdx == "metadata.event_payload.author_run") { authorRunOf[idx] = val; return; }
-	if (afterIdx == "metadata.event_payload.addressee_run") { addresseeRunOf[idx] = val; return; }
+	if (afterIdx == "metadata.event_payload.author_run") { authorRunOf[itemIndex] = leafValue; return; }
+	if (afterIdx == "metadata.event_payload.addressee_run") { addresseeRunOf[itemIndex] = leafValue; return; }
 	## The tooling's own tracking posts (AgentsTools.InternOpEventTrackPost.exec.include, the session root) carry `event_payload.tracking`, the kind of the
 	## post: a reader that decides whether something is input tells them by this annotation, `[tracking: <kind>]`, never by their text.
-	if (afterIdx == "metadata.event_payload.tracking") { trackingOf[idx] = val; return; }
+	if (afterIdx == "metadata.event_payload.tracking") { trackingOf[itemIndex] = leafValue; return; }
 	## and the spawn id of the session it belongs to, `[session: <id>]`, which says whose launch it is (AgentsTools.TrackingDrop.decl.include).
-	if (afterIdx == "metadata.event_payload.session") { sessionOf[idx] = val; return; }
+	if (afterIdx == "metadata.event_payload.session") { sessionOf[itemIndex] = leafValue; return; }
 	## The body of an event-track post is in its blocks, its `text` only the line a notification shows: the text leaves of its blocks are
 	## kept, a block to a line, and stand in for its text (below), so a read of a tooling thread carries what it says. A `tooling` send keeps
 	## its own text, whole, with the header `→ *_member_*.` the readers parse (AgentsTrackingDrop.awk, AgentsSessionChatImport.awk).
 	if (index(afterIdx, "blocks.") == 1 && afterIdx ~ /\.text$/) {
-		j = substr(afterIdx, length("blocks.") + 1)
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		if (idx in blockTextOf) blockTextOf[idx] = blockTextOf[idx] ((blockLastOf[idx] != j) ? "\n" : " ")
-		blockTextOf[idx] = blockTextOf[idx] val
-		blockLastOf[idx] = j
+		partIndex = substr(afterIdx, length("blocks.") + 1)
+		sub(/\..*/, "", partIndex)
+		if (partIndex !~ /^[0-9]+$/) return
+		if (itemIndex in blockTextOf) blockTextOf[itemIndex] = blockTextOf[itemIndex] ((blockLastOf[itemIndex] != partIndex) ? "\n" : " ")
+		blockTextOf[itemIndex] = blockTextOf[itemIndex] leafValue
+		blockLastOf[itemIndex] = partIndex
 		return
 	}
 	## A message's files (Slack's files[]): each said on the head line as `[file: <id> <name> (<size> bytes, <type>)]`, so a reader and
 	## the comms cache know it carried one; the id is what --slack-file-info takes.
 	if (index(afterIdx, "files.") == 1) {
 		afterReactions = substr(afterIdx, length("files.") + 1)
-		j = afterReactions
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		jNum = j + 0
-		if (!(idx in fileCountPerMsg) || jNum + 1 > fileCountPerMsg[idx]) fileCountPerMsg[idx] = jNum + 1
-		afterJ = substr(afterReactions, length(j) + 2)
-		if (afterJ == "id") fileIdOf[idx, j] = val
-		else if (afterJ == "name") fileNameOf[idx, j] = val
-		else if (afterJ == "size") fileSizeOf[idx, j] = val
-		else if (afterJ == "mimetype") fileTypeOf[idx, j] = val
+		partIndex = afterReactions
+		sub(/\..*/, "", partIndex)
+		if (partIndex !~ /^[0-9]+$/) return
+		jNum = partIndex + 0
+		if (!(itemIndex in fileCountPerMsg) || jNum + 1 > fileCountPerMsg[itemIndex]) fileCountPerMsg[itemIndex] = jNum + 1
+		afterJ = substr(afterReactions, length(partIndex) + 2)
+		if (afterJ == "id") fileIdOf[itemIndex, partIndex] = leafValue
+		else if (afterJ == "name") fileNameOf[itemIndex, partIndex] = leafValue
+		else if (afterJ == "size") fileSizeOf[itemIndex, partIndex] = leafValue
+		else if (afterJ == "mimetype") fileTypeOf[itemIndex, partIndex] = leafValue
 		return
 	}
 	if (index(afterIdx, "reactions.") == 1) {
 		afterReactions = substr(afterIdx, length("reactions.") + 1)
-		j = afterReactions
-		sub(/\..*/, "", j)
-		if (j !~ /^[0-9]+$/) return
-		jNum = j + 0
-		if (!(idx in reactionCountPerMsg) || jNum + 1 > reactionCountPerMsg[idx]) reactionCountPerMsg[idx] = jNum + 1
-		afterJ = substr(afterReactions, length(j) + 2)
-		if (afterJ == "name") reactionNameOf[idx, j] = val
-		else if (afterJ == "count") reactionCountOf[idx, j] = val
+		partIndex = afterReactions
+		sub(/\..*/, "", partIndex)
+		if (partIndex !~ /^[0-9]+$/) return
+		jNum = partIndex + 0
+		if (!(itemIndex in reactionCountPerMsg) || jNum + 1 > reactionCountPerMsg[itemIndex]) reactionCountPerMsg[itemIndex] = jNum + 1
+		afterJ = substr(afterReactions, length(partIndex) + 2)
+		if (afterJ == "name") reactionNameOf[itemIndex, partIndex] = leafValue
+		else if (afterJ == "count") reactionCountOf[itemIndex, partIndex] = leafValue
 		else if (index(afterJ, "users.") == 1) {
-			if ((idx, j) in reactionUsersOf) reactionUsersOf[idx, j] = reactionUsersOf[idx, j] "," val
-			else reactionUsersOf[idx, j] = val
+			if ((itemIndex, partIndex) in reactionUsersOf) reactionUsersOf[itemIndex, partIndex] = reactionUsersOf[itemIndex, partIndex] "," leafValue
+			else reactionUsersOf[itemIndex, partIndex] = leafValue
 		}
 		return
 	}
 }
 
-function parseValue(path,   c, startp, val, raw) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") {
+function parseValue(nodePath,   curChar, startPos, leafValue, rawText) {
+	skipWhitespace()
+	curChar = substr(scanText, scanPos, 1)
+	if (curChar == "\"") {
 		## No raw text is kept for a string: emitLeaf reads its value only, and the position before the
 		## string no longer survives parseString's own re-slice.
-		emitLeaf(path, "", parseString())
-	} else if (c == "{") {
-		parseObject(path)
-	} else if (c == "[") {
-		parseArray(path)
-	} else if (c == "t") {
-		p += 4
-		emitLeaf(path, "true", "true")
-	} else if (c == "f") {
-		p += 5
-		emitLeaf(path, "false", "false")
-	} else if (c == "n") {
-		p += 4
-		emitLeaf(path, "null", "")
+		emitLeaf(nodePath, "", parseString())
+	} else if (curChar == "{") {
+		parseObject(nodePath)
+	} else if (curChar == "[") {
+		parseArray(nodePath)
+	} else if (curChar == "t") {
+		scanPos += 4
+		emitLeaf(nodePath, "true", "true")
+	} else if (curChar == "f") {
+		scanPos += 5
+		emitLeaf(nodePath, "false", "false")
+	} else if (curChar == "n") {
+		scanPos += 4
+		emitLeaf(nodePath, "null", "")
 	} else {
-		startp = p
-		while (p <= n) {
-			c = substr(s, p, 1)
-			if (c == "-" || c == "+" || c == "." || c == "e" || c == "E" || (c >= "0" && c <= "9")) p++
+		startPos = scanPos
+		while (scanPos <= scanLen) {
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "-" || curChar == "+" || curChar == "." || curChar == "e" || curChar == "E" || (curChar >= "0" && curChar <= "9")) scanPos++
 			else break
 		}
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, raw)
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, rawText)
 	}
 }
 
-function parseObject(path,   key, keypath, c) {
-	p++ # skip {
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return; }
+function parseObject(nodePath,   keyName, keyPath, curChar) {
+	scanPos++ # skip {
+	skipWhitespace()
+	if (substr(scanText, scanPos, 1) == "}") { scanPos++; return; }
 	while (1) {
-		skipws()
-		key = parseString()
-		skipws()
-		p++ # skip :
-		keypath = (path == "") ? key : path "." key
-		parseValue(keypath)
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "}") { p++; break; }
+		skipWhitespace()
+		keyName = parseString()
+		skipWhitespace()
+		scanPos++ # skip :
+		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
+		parseValue(keyPath)
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "}") { scanPos++; break; }
 		else break
 	}
 }
 
-function parseArray(path,   idx, c) {
-	p++ # skip [
-	skipws()
-	idx = 0
-	if (substr(s, p, 1) == "]") { p++; return; }
+function parseArray(nodePath,   itemIndex, curChar) {
+	scanPos++ # skip [
+	skipWhitespace()
+	itemIndex = 0
+	if (substr(scanText, scanPos, 1) == "]") { scanPos++; return; }
 	while (1) {
-		parseValue(path "." idx)
-		idx++
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue; }
-		else if (c == "]") { p++; break; }
+		parseValue(nodePath "." itemIndex)
+		itemIndex++
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue; }
+		else if (curChar == "]") { scanPos++; break; }
 		else break
 	}
 }
 
-{ s = $0; n = length(s); p = 1; parseValue(""); }
+{ scanText = $0; scanLen = length(scanText); scanPos = 1; parseValue(""); }
 
 ## Prints oldest-first (chronological), sorted on ts rather than taken from
 ## the body's own order: conversations.history returns newest-first and
@@ -368,41 +368,41 @@ END {
 	}
 
 	for (emitPos = 0; emitPos < msgCount; emitPos++) {
-		i = orderOf[emitPos]
-		annotations = ""
+		loopIndex = orderOf[emitPos]
+		annotationText = ""
 
 		## S27.8: BOTH RUNS, on a message from the tooling, printed where the head's own annotations go
 		## so the dismissal matcher reads them beside the sender it already reads.
-		if (i in authorRunOf) annotations = annotations sprintf(" [author-run: %s]", authorRunOf[i])
-		if (i in addresseeRunOf) annotations = annotations sprintf(" [addressee-run: %s]", addresseeRunOf[i])
-		if (i in senderOf) annotations = annotations sprintf(" [sender: %s]", senderOf[i])
-		if (i in trackingOf) annotations = annotations sprintf(" [tracking: %s]", trackingOf[i])
-		if (i in sessionOf) annotations = annotations sprintf(" [session: %s]", sessionOf[i])
+		if (loopIndex in authorRunOf) annotationText = annotationText sprintf(" [author-run: %s]", authorRunOf[loopIndex])
+		if (loopIndex in addresseeRunOf) annotationText = annotationText sprintf(" [addressee-run: %s]", addresseeRunOf[loopIndex])
+		if (loopIndex in senderOf) annotationText = annotationText sprintf(" [sender: %s]", senderOf[loopIndex])
+		if (loopIndex in trackingOf) annotationText = annotationText sprintf(" [tracking: %s]", trackingOf[loopIndex])
+		if (loopIndex in sessionOf) annotationText = annotationText sprintf(" [session: %s]", sessionOf[loopIndex])
 
-		if (i in reactionCountPerMsg) {
-			for (j = 0; j < reactionCountPerMsg[i]; j++) {
-				rName = ((i, j) in reactionNameOf) ? reactionNameOf[i, j] : "?"
-				rCount = ((i, j) in reactionCountOf) ? reactionCountOf[i, j] : "?"
-				rUsers = ((i, j) in reactionUsersOf) ? reactionUsersOf[i, j] : "?"
-				annotations = annotations sprintf(" [reactions: %s x%s (%s)]", rName, rCount, rUsers)
+		if (loopIndex in reactionCountPerMsg) {
+			for (partIndex = 0; partIndex < reactionCountPerMsg[loopIndex]; partIndex++) {
+				rName = ((loopIndex, partIndex) in reactionNameOf) ? reactionNameOf[loopIndex, partIndex] : "?"
+				rCount = ((loopIndex, partIndex) in reactionCountOf) ? reactionCountOf[loopIndex, partIndex] : "?"
+				rUsers = ((loopIndex, partIndex) in reactionUsersOf) ? reactionUsersOf[loopIndex, partIndex] : "?"
+				annotationText = annotationText sprintf(" [reactions: %s x%s (%s)]", rName, rCount, rUsers)
 			}
 		}
 
-		if ((i in replyCountOf) && replyCountOf[i] + 0 > 0) {
-			annotations = annotations sprintf(" [thread: %s replies, latest at %s]", \
-				replyCountOf[i], (i in latestReplyOf ? latestReplyOf[i] : "?"))
+		if ((loopIndex in replyCountOf) && replyCountOf[loopIndex] + 0 > 0) {
+			annotationText = annotationText sprintf(" [thread: %s replies, latest at %s]", \
+				replyCountOf[loopIndex], (loopIndex in latestReplyOf ? latestReplyOf[loopIndex] : "?"))
 		}
 
-		if (i in fileCountPerMsg) {
-			for (j = 0; j < fileCountPerMsg[i]; j++) {
-				if (!((i, j) in fileIdOf)) continue
-				fName = ((i, j) in fileNameOf) ? fileNameOf[i, j] : "?"
+		if (loopIndex in fileCountPerMsg) {
+			for (partIndex = 0; partIndex < fileCountPerMsg[loopIndex]; partIndex++) {
+				if (!((loopIndex, partIndex) in fileIdOf)) continue
+				fName = ((loopIndex, partIndex) in fileNameOf) ? fileNameOf[loopIndex, partIndex] : "?"
 				gsub(/[\]\n]/, "_", fName)
-				annotations = annotations sprintf(" [file: %s %s (%s bytes, %s)]", fileIdOf[i, j], fName, \
-					(((i, j) in fileSizeOf) ? fileSizeOf[i, j] : "?"), (((i, j) in fileTypeOf) ? fileTypeOf[i, j] : "?"))
+				annotationText = annotationText sprintf(" [file: %s %s (%s bytes, %s)]", fileIdOf[loopIndex, partIndex], fName, \
+					(((loopIndex, partIndex) in fileSizeOf) ? fileSizeOf[loopIndex, partIndex] : "?"), (((loopIndex, partIndex) in fileTypeOf) ? fileTypeOf[loopIndex, partIndex] : "?"))
 			}
 		}
 
-		print sprintf("%s | %s |%s %s", tsOf[i], (i in userOf ? userOf[i] : "?"), annotations, ownStart(ownLines(dateFallbacks(((i in trackingOf) && trackingOf[i] != "tooling" && blockTextOf[i] != "") ? blockTextOf[i] : textOf[i]))))
+		print sprintf("%s | %s |%s %s", tsOf[loopIndex], (loopIndex in userOf ? userOf[loopIndex] : "?"), annotationText, ownStart(ownLines(dateFallbacks(((loopIndex in trackingOf) && trackingOf[loopIndex] != "tooling" && blockTextOf[loopIndex] != "") ? blockTextOf[loopIndex] : textOf[loopIndex]))))
 	}
 }

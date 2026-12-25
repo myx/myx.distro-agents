@@ -145,8 +145,8 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 				AgentsToolsPermissionEntrySplit "$applySetLine" permission-set-apply 2>/dev/null || continue
 				applySetCount=$(( applySetCount + 1 ))
 				## The line of this record for this entry, whenever it was stamped: there, it stands.
-				! LC_ALL=C awk -F: -v want="$applySetScope:$permEntryTool:$( AgentsToolsPermissionEscape "$permEntryTarget" ):$applySetBy:" -v ref="$applySetRef" \
-					'$NF == ref && index( $0, want ) == 1 { found = 1 ; exit ; } END { exit ! found ; }' "$applySetDir/grants" 2>/dev/null || continue
+				! LC_ALL=C awk -F: -v wantPrefix="$applySetScope:$permEntryTool:$( AgentsToolsPermissionEscape "$permEntryTarget" ):$applySetBy:" -v wantRef="$applySetRef" \
+					'$NF == wantRef && index( $0, wantPrefix ) == 1 { lineFound = 1 ; exit ; } END { exit ! lineFound ; }' "$applySetDir/grants" 2>/dev/null || continue
 				printf '%s:%s:%s:%s:%s:%s\n' "$applySetScope" "$permEntryTool" "$( AgentsToolsPermissionEscape "$permEntryTarget" )" "$applySetBy" "$applySetTime" "$applySetRef" >> "$applySetDir/grants" \
 					|| { echo "$MDSC_CMD: ⛔ ERROR: can't write the set grants for $applySetPart" >&2 ; set +e ; return 1 ; }
 				applySetWrote=$(( applySetWrote + 1 ))
@@ -157,7 +157,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			[ "$applySetWrote" -gt 0 ] || continue
 			AgentsToolsPermissionAnswerPost grant "$applySetPart" "$applySetDir" "$applySetSession" "$applySetRef" "" "" "$applySetBy" \
 				"set, $applySetScope$( [ "$applySetScope" != "task" ] || printf ' %s' "$applySetItem" )" "" \
-				"permission set $applySetId, $( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$applySetEntries" ) permission(s)"
+				"permission set $applySetId, $( awk '$0 != "" { entryCount++ ; } END { print entryCount + 0 ; }' <<< "$applySetEntries" ) permission(s)"
 		done
 	fi
 	## The entries, as the item's planned allows (a task set) and on its Decisions.
@@ -186,7 +186,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	## A set that names no item -- a session's own calls, asked with no board item to record
 	## them on (--intern-op-escalation-permission-add) -- has no Decisions.
 		[ -z "$applySetItem" ] \
-	|| { applySetPath="$( AgentsToolsItemDecisions "$applySetItem" 2>/dev/null )" && LC_ALL=C awk -v id="$applySetId" 'index($0, "permission set approved for the ") && index($0, "(" id ")") { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' "$applySetPath" 2>/dev/null ; } \
+	|| { applySetPath="$( AgentsToolsItemDecisions "$applySetItem" 2>/dev/null )" && LC_ALL=C awk -v wantId="$applySetId" 'index($0, "permission set approved for the ") && index($0, "(" wantId ")") { lineFound = 1 ; } END { exit ( lineFound ? 0 : 1 ) ; }' "$applySetPath" 2>/dev/null ; } \
 	|| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$applySetBy" "$applySetItem" --kind verdict \
 		--text "permission set approved for the $applySetScope ($applySetParts): $applySetText" --source "$applySetId" \
 		--context "$MDSC_CMD" > /dev/null \

@@ -34,47 +34,47 @@
 # and the exit status it gates on are one computation. Exit 0 = ready, exit 1 =
 # not ready, so a caller gates on this program's own status.
 
-function keyPresent(key) { return (st[key] == "OK" || st[key] == "WARN") ; }
-function keyWarn(key)    { return (st[key] == "WARN") ; }
+function keyPresent(keyName) { return (statusMap[keyName] == "OK" || statusMap[keyName] == "WARN") ; }
+function keyWarn(keyName)    { return (statusMap[keyName] == "WARN") ; }
 
 # Evaluates a floor item's transport groups (groups by "|", keys within a group
 # by ","). Satisfied when ANY one group has all its keys present. Results are
-# returned through globals RES_SAT / RES_WARN, since awk returns one value.
-function evalFloor(spec,   n, groups, g, m, keys, j, allPresent, anyWarn) {
-	RES_SAT = 0 ; RES_WARN = 0
-	n = split(spec, groups, "|")
-	for (g = 1; g <= n; g++) {
-		m = split(groups[g], keys, ",")
+# returned through globals floorSatisfied / floorWarned, since awk returns one value.
+function evalFloor(itemSpec,   groupCount, groupList, groupIndex, keyCount, keyList, loopIndex, allPresent, anyWarn) {
+	floorSatisfied = 0 ; floorWarned = 0
+	groupCount = split(itemSpec, groupList, "|")
+	for (groupIndex = 1; groupIndex <= groupCount; groupIndex++) {
+		keyCount = split(groupList[groupIndex], keyList, ",")
 		allPresent = 1 ; anyWarn = 0
-		for (j = 1; j <= m; j++) {
-			if (!keyPresent(keys[j])) allPresent = 0
-			if (keyWarn(keys[j]))     anyWarn = 1
+		for (loopIndex = 1; loopIndex <= keyCount; loopIndex++) {
+			if (!keyPresent(keyList[loopIndex])) allPresent = 0
+			if (keyWarn(keyList[loopIndex]))     anyWarn = 1
 		}
-		if (allPresent) { RES_SAT = 1 ; if (anyWarn) RES_WARN = 1 ; return ; }
+		if (allPresent) { floorSatisfied = 1 ; if (anyWarn) floorWarned = 1 ; return ; }
 	}
 }
 
-function addItem(label, type, spec) {
-	ni++
-	ilabel[ni] = label ; itype[ni] = type ; ispec[ni] = spec
-	if (length(label) > maxw) maxw = length(label)
+function addItem(itemLabel, itemType, itemSpec) {
+	itemCount++
+	itemLabelList[itemCount] = itemLabel ; itemTypeList[itemCount] = itemType ; itemSpecList[itemCount] = itemSpec
+	if (length(itemLabel) > maxWidth) maxWidth = length(itemLabel)
 }
 
-function leader(text, width,   need, d, j) {
-	need = width - length(text) + 4
-	d = ""
-	for (j = 0; j < need; j++) d = d "."
-	return d
+function leaderDots(cellText, cellWidth,   dotCount, scanPart, loopIndex) {
+	dotCount = cellWidth - length(cellText) + 4
+	scanPart = ""
+	for (loopIndex = 0; loopIndex < dotCount; loopIndex++) scanPart = scanPart "."
+	return scanPart
 }
 
-function padRight(text, width,   out) {
-	out = text
-	while (length(out) < width) out = out " "
-	return out
+function padRight(cellText, cellWidth,   paddedText) {
+	paddedText = cellText
+	while (length(paddedText) < cellWidth) paddedText = paddedText " "
+	return paddedText
 }
 
 BEGIN {
-	ni = 0 ; maxw = 0
+	itemCount = 0 ; maxWidth = 0
 	# Display order. A "floor" item gates the loop; "optional" and "diagnosed"
 	# items never do. A floor item's spec is transport groups (OR of AND); an
 	# optional or diagnosed item's spec is its single backing key. Add a
@@ -98,34 +98,34 @@ BEGIN {
 }
 
 /^[A-Z_]+:[ \t]+(OK|WARN|FAIL|SKIP)$/ {
-	k = $1
-	sub(/:$/, "", k)
-	st[k] = $2
+	statusKey = $1
+	sub(/:$/, "", statusKey)
+	statusMap[statusKey] = $2
 }
 
 END {
 	print ""
 	print "Main-loop readiness"
 	print ""
-	fails = 0
+	failCount = 0
 	optionalUnset = 0
 	signedOut = 0
 	floorList = ""
-	for (i = 1; i <= ni; i++) {
-		if (itype[i] == "floor") {
-			floorList = floorList (floorList == "" ? "" : ", ") ilabel[i]
-			evalFloor(ispec[i])
-			if (RES_SAT) word = RES_WARN ? "ready (check)" : "ready"
-			else { word = "MISSING" ; fails++ ; }
-		} else if (itype[i] == "diagnosed") {
-			if (st[ispec[i]] == "OK") word = "signed in"
-			else if (st[ispec[i]] == "FAIL") { word = "NOT SIGNED IN" ; signedOut++ ; }
-			else word = "not checked"
+	for (itemIndex = 1; itemIndex <= itemCount; itemIndex++) {
+		if (itemTypeList[itemIndex] == "floor") {
+			floorList = floorList (floorList == "" ? "" : ", ") itemLabelList[itemIndex]
+			evalFloor(itemSpecList[itemIndex])
+			if (floorSatisfied) statusWord = floorWarned ? "ready (check)" : "ready"
+			else { statusWord = "MISSING" ; failCount++ ; }
+		} else if (itemTypeList[itemIndex] == "diagnosed") {
+			if (statusMap[itemSpecList[itemIndex]] == "OK") statusWord = "signed in"
+			else if (statusMap[itemSpecList[itemIndex]] == "FAIL") { statusWord = "NOT SIGNED IN" ; signedOut++ ; }
+			else statusWord = "not checked"
 		} else {
-			if (keyPresent(ispec[i])) word = keyWarn(ispec[i]) ? "ready (check)" : "ready"
-			else { word = "not set" ; optionalUnset++ ; }
+			if (keyPresent(itemSpecList[itemIndex])) statusWord = keyWarn(itemSpecList[itemIndex]) ? "ready (check)" : "ready"
+			else { statusWord = "not set" ; optionalUnset++ ; }
 		}
-		printf "  %s %s %s\n", ilabel[i], leader(ilabel[i], maxw), word
+		printf "  %s %s %s\n", itemLabelList[itemIndex], leaderDots(itemLabelList[itemIndex], maxWidth), statusWord
 	}
 	if (optionalUnset > 0) {
 		print ""
@@ -139,31 +139,31 @@ END {
 		print "   every spawn will fail -- sign in yourself with: claude auth login)"
 	}
 	print ""
-	if (fails == 0) {
+	if (failCount == 0) {
 		printf "READY: required floor present (%s) -- starting the loop.\n", floorList
 		exit 0
 	}
 	printf "NOT READY: required floor incomplete -- loop not started.\n"
 	print ""
 	print "Set each missing floor item, then start the loop again:"
-	for (i = 1; i <= ni; i++) {
-		if (itype[i] != "floor") continue
-		evalFloor(ispec[i])
-		if (RES_SAT) continue
-		nG = split(ispec[i], grp, "|")
-		mK = split(grp[1], kk, ",")
-		ns = 0
-		for (j = 1; j <= mK; j++) {
-			if (keyPresent(kk[j])) continue
-			dom = keyDomain[kk[j]]
-			already = 0
-			for (s = 1; s <= ns; s++) if (seen[s] == dom) already = 1
-			if (already) continue
-			ns++ ; seen[ns] = dom
-			nD = split(dom, doms, "|")
-			cmd = "DistroAgentsTools.fn.sh --owner-setup-" doms[1]
-			for (d = 2; d <= nD; d++) cmd = cmd " (or --owner-setup-" doms[d] ")"
-			printf "  %s  %s\n", padRight(ilabel[i], maxw), cmd
+	for (itemIndex = 1; itemIndex <= itemCount; itemIndex++) {
+		if (itemTypeList[itemIndex] != "floor") continue
+		evalFloor(itemSpecList[itemIndex])
+		if (floorSatisfied) continue
+		groupTotal = split(itemSpecList[itemIndex], floorGroups, "|")
+		keyTotal = split(floorGroups[1], keyParts, ",")
+		domainCount = 0
+		for (loopIndex = 1; loopIndex <= keyTotal; loopIndex++) {
+			if (keyPresent(keyParts[loopIndex])) continue
+			domainText = keyDomain[keyParts[loopIndex]]
+			alreadyNamed = 0
+			for (seenIndex = 1; seenIndex <= domainCount; seenIndex++) if (seenDomain[seenIndex] == domainText) alreadyNamed = 1
+			if (alreadyNamed) continue
+			domainCount++ ; seenDomain[domainCount] = domainText
+			altCount = split(domainText, domainParts, "|")
+			setupCommand = "DistroAgentsTools.fn.sh --owner-setup-" domainParts[1]
+			for (scanPart = 2; scanPart <= altCount; scanPart++) setupCommand = setupCommand " (or --owner-setup-" domainParts[scanPart] ")"
+			printf "  %s  %s\n", padRight(itemLabelList[itemIndex], maxWidth), setupCommand
 		}
 	}
 	exit 1

@@ -66,176 +66,176 @@ function resetDoc() {
 	linesSeen = 0
 }
 
-function skipws(   c) {
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipWhitespace(   curChar) {
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
 		else break
 	}
 }
 
-function hex2dec(h,   i, c, v, r) {
-	r = 0
-	for (i = 1; i <= length(h); i++) {
-		c = tolower(substr(h, i, 1))
-		v = index("0123456789abcdef", c) - 1
-		r = r * 16 + v
+function hex2dec(hexString,   loopIndex, curChar, hexVal, hexAcc) {
+	hexAcc = 0
+	for (loopIndex = 1; loopIndex <= length(hexString); loopIndex++) {
+		curChar = tolower(substr(hexString, loopIndex, 1))
+		hexVal = index("0123456789abcdef", curChar) - 1
+		hexAcc = hexAcc * 16 + hexVal
 	}
-	return r
+	return hexAcc
 }
 
-function utf8enc(cp,   c1, c2, c3, c4) {
-	if (cp < 128) {
-		return sprintf("%c", cp)
-	} else if (cp < 2048) {
-		c1 = 192 + int(cp / 64)
-		c2 = 128 + (cp % 64)
-		return sprintf("%c%c", c1, c2)
-	} else if (cp < 65536) {
-		c1 = 224 + int(cp / 4096)
-		c2 = 128 + int(cp / 64) % 64
-		c3 = 128 + (cp % 64)
-		return sprintf("%c%c%c", c1, c2, c3)
+function utf8enc(codePoint,   byteOne, byteTwo, byteThree, byteFour) {
+	if (codePoint < 128) {
+		return sprintf("%c", codePoint)
+	} else if (codePoint < 2048) {
+		byteOne = 192 + int(codePoint / 64)
+		byteTwo = 128 + (codePoint % 64)
+		return sprintf("%c%c", byteOne, byteTwo)
+	} else if (codePoint < 65536) {
+		byteOne = 224 + int(codePoint / 4096)
+		byteTwo = 128 + int(codePoint / 64) % 64
+		byteThree = 128 + (codePoint % 64)
+		return sprintf("%c%c%c", byteOne, byteTwo, byteThree)
 	} else {
-		c1 = 240 + int(cp / 262144)
-		c2 = 128 + int(cp / 4096) % 64
-		c3 = 128 + int(cp / 64) % 64
-		c4 = 128 + (cp % 64)
-		return sprintf("%c%c%c%c", c1, c2, c3, c4)
+		byteOne = 240 + int(codePoint / 262144)
+		byteTwo = 128 + int(codePoint / 4096) % 64
+		byteThree = 128 + int(codePoint / 64) % 64
+		byteFour = 128 + (codePoint % 64)
+		return sprintf("%c%c%c%c", byteOne, byteTwo, byteThree, byteFour)
 	}
 }
 
-function parseString(   c, out, hex, code, hex2, code2, cp) {
-	p++
-	out = ""
-	while (p <= n) {
-		c = substr(s, p, 1)
-		if (c == "\"") { p++; break; }
-		if (c == "\\") {
-			p++
-			c = substr(s, p, 1)
-			if (c == "\"") out = out "\""
-			else if (c == "\\") out = out "\\"
-			else if (c == "/") out = out "/"
-			else if (c == "b") out = out "\b"
-			else if (c == "f") out = out "\f"
-			else if (c == "n") out = out "\n"
-			else if (c == "r") out = out "\r"
-			else if (c == "t") out = out "\t"
-			else if (c == "u") {
-				hex = substr(s, p + 1, 4)
-				code = hex2dec(hex)
-				p += 4
-				if (code >= 55296 && code <= 56319 && substr(s, p + 1, 2) == "\\u") {
-					hex2 = substr(s, p + 3, 4)
-					code2 = hex2dec(hex2)
-					if (code2 >= 56320 && code2 <= 57343) {
-						cp = 65536 + (code - 55296) * 1024 + (code2 - 56320)
-						out = out utf8enc(cp)
-						p += 6
+function parseString(   curChar, outText, hexText, codeVal, hexTwo, codeTwo, codePoint) {
+	scanPos++
+	outText = ""
+	while (scanPos <= scanLen) {
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == "\"") { scanPos++; break; }
+		if (curChar == "\\") {
+			scanPos++
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "\"") outText = outText "\""
+			else if (curChar == "\\") outText = outText "\\"
+			else if (curChar == "/") outText = outText "/"
+			else if (curChar == "b") outText = outText "\b"
+			else if (curChar == "f") outText = outText "\f"
+			else if (curChar == "n") outText = outText "\n"
+			else if (curChar == "r") outText = outText "\r"
+			else if (curChar == "t") outText = outText "\t"
+			else if (curChar == "u") {
+				hexText = substr(scanText, scanPos + 1, 4)
+				codeVal = hex2dec(hexText)
+				scanPos += 4
+				if (codeVal >= 55296 && codeVal <= 56319 && substr(scanText, scanPos + 1, 2) == "\\u") {
+					hexTwo = substr(scanText, scanPos + 3, 4)
+					codeTwo = hex2dec(hexTwo)
+					if (codeTwo >= 56320 && codeTwo <= 57343) {
+						codePoint = 65536 + (codeVal - 55296) * 1024 + (codeTwo - 56320)
+						outText = outText utf8enc(codePoint)
+						scanPos += 6
 					} else {
-						out = out utf8enc(code)
+						outText = outText utf8enc(codeVal)
 					}
 				} else {
-					out = out utf8enc(code)
+					outText = outText utf8enc(codeVal)
 				}
 			}
-			else out = out c
-			p++
+			else outText = outText curChar
+			scanPos++
 		} else {
-			out = out c
-			p++
+			outText = outText curChar
+			scanPos++
 		}
 	}
-	return out
+	return outText
 }
 
-function emitLeaf(path, raw, val,   idx, rest) {
-	if (path == "ok") { apiOk = val; apiOkSeen = 1; return ; }
-	if (path == "error") { apiError = val; return ; }
-	if (index(path, "messages.") != 1) return
-	rest = substr(path, length("messages.") + 1)
-	idx = rest
-	sub(/\..*/, "", idx)
-	if (idx !~ /^[0-9]+$/) return
-	if (idx + 1 > msgCount) msgCount = idx + 1
+function emitLeaf(nodePath, rawText, leafValue,   itemIndex, restText) {
+	if (nodePath == "ok") { apiOk = leafValue; apiOkSeen = 1; return ; }
+	if (nodePath == "error") { apiError = leafValue; return ; }
+	if (index(nodePath, "messages.") != 1) return
+	restText = substr(nodePath, length("messages.") + 1)
+	itemIndex = restText
+	sub(/\..*/, "", itemIndex)
+	if (itemIndex !~ /^[0-9]+$/) return
+	if (itemIndex + 1 > msgCount) msgCount = itemIndex + 1
 
-	if (rest == idx ".ts") { tsOf[idx] = val; return ; }
-	if (rest == idx ".reply_count") { replyCountOf[idx] = val; return ; }
-	if (rest == idx ".latest_reply") { latestReplyOf[idx] = val; return ; }
-	if (rest == idx ".user") { userOf[idx] = val; return ; }
-	if (rest == idx ".bot_id") { botIdOf[idx] = val; return ; }
-	if (rest == idx ".text") { textOf[idx] = val; return ; }
-	if (index(rest, idx ".reply_users.") == 1) {
-		replyUsersOf[idx] = (idx in replyUsersOf) ? replyUsersOf[idx] " " val : val
+	if (restText == itemIndex ".ts") { tsOf[itemIndex] = leafValue; return ; }
+	if (restText == itemIndex ".reply_count") { replyCountOf[itemIndex] = leafValue; return ; }
+	if (restText == itemIndex ".latest_reply") { latestReplyOf[itemIndex] = leafValue; return ; }
+	if (restText == itemIndex ".user") { userOf[itemIndex] = leafValue; return ; }
+	if (restText == itemIndex ".bot_id") { botIdOf[itemIndex] = leafValue; return ; }
+	if (restText == itemIndex ".text") { textOf[itemIndex] = leafValue; return ; }
+	if (index(restText, itemIndex ".reply_users.") == 1) {
+		replyUsersOf[itemIndex] = (itemIndex in replyUsersOf) ? replyUsersOf[itemIndex] " " leafValue : leafValue
 		return
 	}
 }
 
-function parseValue(path,   c, startp, val, raw) {
-	skipws()
-	c = substr(s, p, 1)
-	if (c == "\"") {
-		startp = p
-		val = parseString()
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, val)
-	} else if (c == "{") {
-		parseObject(path)
-	} else if (c == "[") {
-		parseArray(path)
-	} else if (c == "t") {
-		p += 4
-		emitLeaf(path, "true", "true")
-	} else if (c == "f") {
-		p += 5
-		emitLeaf(path, "false", "false")
-	} else if (c == "n") {
-		p += 4
-		emitLeaf(path, "null", "")
+function parseValue(nodePath,   curChar, startPos, leafValue, rawText) {
+	skipWhitespace()
+	curChar = substr(scanText, scanPos, 1)
+	if (curChar == "\"") {
+		startPos = scanPos
+		leafValue = parseString()
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, leafValue)
+	} else if (curChar == "{") {
+		parseObject(nodePath)
+	} else if (curChar == "[") {
+		parseArray(nodePath)
+	} else if (curChar == "t") {
+		scanPos += 4
+		emitLeaf(nodePath, "true", "true")
+	} else if (curChar == "f") {
+		scanPos += 5
+		emitLeaf(nodePath, "false", "false")
+	} else if (curChar == "n") {
+		scanPos += 4
+		emitLeaf(nodePath, "null", "")
 	} else {
-		startp = p
-		while (p <= n) {
-			c = substr(s, p, 1)
-			if (c == "-" || c == "+" || c == "." || c == "e" || c == "E" || (c >= "0" && c <= "9")) p++
+		startPos = scanPos
+		while (scanPos <= scanLen) {
+			curChar = substr(scanText, scanPos, 1)
+			if (curChar == "-" || curChar == "+" || curChar == "." || curChar == "e" || curChar == "E" || (curChar >= "0" && curChar <= "9")) scanPos++
 			else break
 		}
-		raw = substr(s, startp, p - startp)
-		emitLeaf(path, raw, raw)
+		rawText = substr(scanText, startPos, scanPos - startPos)
+		emitLeaf(nodePath, rawText, rawText)
 	}
 }
 
-function parseObject(path,   key, keypath, c) {
-	p++
-	skipws()
-	if (substr(s, p, 1) == "}") { p++; return ; }
+function parseObject(nodePath,   keyName, keyPath, curChar) {
+	scanPos++
+	skipWhitespace()
+	if (substr(scanText, scanPos, 1) == "}") { scanPos++; return ; }
 	while (1) {
-		skipws()
-		key = parseString()
-		skipws()
-		p++
-		keypath = (path == "") ? key : path "." key
-		parseValue(keypath)
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue ; }
-		else if (c == "}") { p++; break ; }
+		skipWhitespace()
+		keyName = parseString()
+		skipWhitespace()
+		scanPos++
+		keyPath = (nodePath == "") ? keyName : nodePath "." keyName
+		parseValue(keyPath)
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue ; }
+		else if (curChar == "}") { scanPos++; break ; }
 		else break
 	}
 }
 
-function parseArray(path,   idx, c) {
-	p++
-	skipws()
-	idx = 0
-	if (substr(s, p, 1) == "]") { p++; return ; }
+function parseArray(nodePath,   itemIndex, curChar) {
+	scanPos++
+	skipWhitespace()
+	itemIndex = 0
+	if (substr(scanText, scanPos, 1) == "]") { scanPos++; return ; }
 	while (1) {
-		parseValue(path "." idx)
-		idx++
-		skipws()
-		c = substr(s, p, 1)
-		if (c == ",") { p++; continue ; }
-		else if (c == "]") { p++; break ; }
+		parseValue(nodePath "." itemIndex)
+		itemIndex++
+		skipWhitespace()
+		curChar = substr(scanText, scanPos, 1)
+		if (curChar == ",") { scanPos++; continue ; }
+		else if (curChar == "]") { scanPos++; break ; }
 		else break
 	}
 }
@@ -270,14 +270,14 @@ function parseArray(path,   idx, c) {
 	next
 }
 
-{ linesSeen++; s = $0; n = length(s); p = 1; parseValue("") ; }
+{ linesSeen++; scanText = $0; scanLen = length(scanText); scanPos = 1; parseValue("") ; }
 
 # One call per document: from END for the only/last document, and from the
 # marker rule above for every document before the last. `channel`, the
 # externally-passed -v value, is untouched here -- it is BEGIN's own initial
 # value for docChannel and stays authoritative for the entire input on any
 # single-document (no marker) call, exactly reproducing prior behaviour.
-function flushDoc(   i, ts, replyCount, latestReply, vaneHit) {
+function flushDoc(   loopIndex, tsText, replyCount, latestReply, vaneHit) {
 	# Nothing accumulated since the last reset (or since start) -- a
 	# boundary marker with no real content behind it, never a document to
 	# validate or report on. See the marker rule's own comment for why this
@@ -307,31 +307,31 @@ function flushDoc(   i, ts, replyCount, latestReply, vaneHit) {
 		printf("⛔ ERROR: could not parse Slack conversations.history response: no `ok` key and no messages -- input was not a parseable API response (truncated body, error page, or empty read), not a channel with no threads\n") > "/dev/stderr"
 		exit 1
 	}
-	for (i = 0; i < msgCount; i++) {
-		ts = tsOf[i]
-		replyCount = ((i in replyCountOf) ? replyCountOf[i] + 0 : 0)
-		latestReply = ((i in latestReplyOf) ? latestReplyOf[i] + 0 : 0)
-		if (ts == "" || replyCount <= 0) continue
+	for (loopIndex = 0; loopIndex < msgCount; loopIndex++) {
+		tsText = tsOf[loopIndex]
+		replyCount = ((loopIndex in replyCountOf) ? replyCountOf[loopIndex] + 0 : 0)
+		latestReply = ((loopIndex in latestReplyOf) ? latestReplyOf[loopIndex] + 0 : 0)
+		if (tsText == "" || replyCount <= 0) continue
 
-		fresh = (oldest == "" || latestReply > (oldest + 0))
+		freshFlag = (oldest == "" || latestReply > (oldest + 0))
 
 		vaneHit = 0
 		if (vaneId != "") {
-			if ((i in userOf) && userOf[i] == vaneId) vaneHit = 1
-			if ((i in botIdOf) && botIdOf[i] == vaneId) vaneHit = 1
-			if ((i in replyUsersOf) && index(" " replyUsersOf[i] " ", " " vaneId " ") > 0) vaneHit = 1
-			if ((i in textOf) && index(textOf[i], "<@" vaneId ">") > 0) vaneHit = 1
+			if ((loopIndex in userOf) && userOf[loopIndex] == vaneId) vaneHit = 1
+			if ((loopIndex in botIdOf) && botIdOf[loopIndex] == vaneId) vaneHit = 1
+			if ((loopIndex in replyUsersOf) && index(" " replyUsersOf[loopIndex] " ", " " vaneId " ") > 0) vaneHit = 1
+			if ((loopIndex in textOf) && index(textOf[loopIndex], "<@" vaneId ">") > 0) vaneHit = 1
 		}
 
-		if (!fresh && !vaneHit) continue
+		if (!freshFlag && !vaneHit) continue
 		## Known stale: the newest reply is at or before the cut-off, so the
 		## thread read would be trimmed to nothing. Only a vane hit gets here.
-		if (!fresh && (i in latestReplyOf) && latestReplyOf[i] != "") {
-			if (stale) print "stale " docChannel ":" ts
+		if (!freshFlag && (loopIndex in latestReplyOf) && latestReplyOf[loopIndex] != "") {
+			if (stale) print "stale " docChannel ":" tsText
 			continue
 		}
-		if (latest && (i in latestReplyOf) && latestReplyOf[i] != "") print docChannel ":" ts " " latestReplyOf[i]
-		else print docChannel ":" ts
+		if (latest && (loopIndex in latestReplyOf) && latestReplyOf[loopIndex] != "") print docChannel ":" tsText " " latestReplyOf[loopIndex]
+		else print docChannel ":" tsText
 	}
 }
 

@@ -235,13 +235,13 @@ case "$1" in
 		## (`mdsc-select-projects`, `mdsc-project-selector`, `item-products`) -- so a body opening with ordinary prose, even
 		## prose that reads `note: ...`, is left exactly as it is. The caller's own keys then satisfy the defaults.
 		bodyContent="$( printf '%s\n' "$bodyContent" | awk '
-			BEGIN { hdrKey = "^(type|from|date|owner|document-contract|mdsc-select-projects|mdsc-project-selector|item-products):" ; inHdr = 0 ; done = 0 ; }
-			NR == 1 && $0 !~ hdrKey { done = 1 ; }
-			done { print ; next ; }
+			BEGIN { hdrKey = "^(type|from|date|owner|document-contract|mdsc-select-projects|mdsc-project-selector|item-products):" ; inHdr = 0 ; wrapDone = 0 ; }
+			NR == 1 && $0 !~ hdrKey { wrapDone = 1 ; }
+			wrapDone { print ; next ; }
 			inHdr == 0 { print "---" ; inHdr = 1 ; }
 			$0 ~ hdrKey { print ; next ; }
-			{ print "---" ; done = 1 ; if ( $0 != "" ) print "" ; print ; next ; }
-			END { if (inHdr && !done) print "---" ; }
+			{ print "---" ; wrapDone = 1 ; if ( $0 != "" ) print "" ; print ; next ; }
+			END { if (inHdr && !wrapDone) print "---" ; }
 		' )" || { set +e ; return 1 ; }
 
 		## A REPLY APPENDS: a `--reply` filing onto the inquiry it answers adds its body under a dated heading, never over the item.
@@ -250,13 +250,13 @@ case "$1" in
 		local writeNote=""
 		if [ -n "$existingPath" ] && [ -n "$replyValue$replyRequested" ] ; then
 			bodyContent="$( printf '%s\n' "$bodyContent" | awk -v addedAt="$( date '+%Y-%m-%d %H:%M %z' )" '
-				NR == FNR { if ( heldSet ) print held ; held = $0 ; heldSet = 1 ; next }
-				!headingDone { headingDone = 1 ; if ( held != "" ) print held ; print "" ; print "## Added " addedAt ; print "" }
-				inFront { if ( $0 == "---" ) inFront = 0 ; next }
-				FNR == 1 && $0 == "---" { inFront = 1 ; next }
-				titleDone { if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print ; next }
-				/^# / { titleDone = 1 ; next }
-				{ if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print }
+				NR == FNR { if ( heldSet ) print heldLine ; heldLine = $0 ; heldSet = 1 ; next ; }
+				!headingDone { headingDone = 1 ; if ( heldLine != "" ) print heldLine ; print "" ; print "## Added " addedAt ; print "" ; }
+				inFront { if ( $0 == "---" ) inFront = 0 ; next ; }
+				FNR == 1 && $0 == "---" { inFront = 1 ; next ; }
+				titleDone { if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print ; next ; }
+				/^# / { titleDone = 1 ; next ; }
+				{ if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print ; }
 			' "$existingPath" - )" || { set +e ; return 1 ; }
 			writeNote=", its body appended under a dated heading"
 		fi
@@ -336,12 +336,12 @@ case "$1" in
 			case "$bodyContent" in
 				*"$earlierBody"*) ;;
 				*) writeNote="$( printf '%s\n' "$bodyContent" | awk '
-					NR == FNR { if ( $0 == "---" ) { fences++ ; next } ; if ( fences >= 2 && $0 ~ /^## / ) earlier[++earlierCount] = $0 ; next }
-					{ if ( $0 ~ /^## / ) stands[$0] = 1 }
+					NR == FNR { if ( $0 == "---" ) { fenceCount++ ; next ; } ; if ( fenceCount >= 2 && $0 ~ /^## / ) earlierList[++earlierCount] = $0 ; next ; }
+					{ if ( $0 ~ /^## / ) standsSet[$0] = 1 ; }
 					END {
 						for ( sectionAt = 1 ; sectionAt <= earlierCount ; sectionAt++ )
-							if ( !( earlier[sectionAt] in stands ) ) gone = gone ( gone == "" ? "" : ", " ) earlier[sectionAt]
-						if ( gone != "" ) print ", replacing the earlier body and dropping the sections: " gone
+							if ( !( earlierList[sectionAt] in standsSet ) ) goneText = goneText ( goneText == "" ? "" : ", " ) earlierList[sectionAt]
+						if ( goneText != "" ) print ", replacing the earlier body and dropping the sections: " goneText
 					}
 				' "$existingPath" - )" || writeNote=""
 			;;

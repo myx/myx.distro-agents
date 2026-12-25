@@ -11,141 +11,141 @@
 
 ## A text's first sentence, its white space closed up, at most 120 characters: cut at the last
 ## word that fits, with `...`. A full stop of `e.g.`, `i.e.` or `etc.` ends no sentence.
-function tixSentence( text,    at, size, ahead, cut ) {
-	gsub( /[ \t\r\n]+/, " ", text ) ; sub( /^ /, "", text ) ; sub( / $/, "", text )
-	size = length( text )
-	for ( at = 1 ; at <= size ; at++ ) {
-		if ( substr( text, at, 1 ) != "." ) continue
-		ahead = ( at == size ) ? " " : substr( text, at + 1, 1 )
-		if ( ahead != " " ) continue
-		if ( at >= 4 && substr( text, at - 3, 4 ) ~ /^(e\.g|i\.e|etc)\.$/ ) continue
-		text = substr( text, 1, at ) ; break
+function tixSentence( textValue,    scanAt, textSize, aheadChar, cutText ) {
+	gsub( /[ \t\r\n]+/, " ", textValue ) ; sub( /^ /, "", textValue ) ; sub( / $/, "", textValue )
+	textSize = length( textValue )
+	for ( scanAt = 1 ; scanAt <= textSize ; scanAt++ ) {
+		if ( substr( textValue, scanAt, 1 ) != "." ) continue
+		aheadChar = ( scanAt == textSize ) ? " " : substr( textValue, scanAt + 1, 1 )
+		if ( aheadChar != " " ) continue
+		if ( scanAt >= 4 && substr( textValue, scanAt - 3, 4 ) ~ /^(e\.g|i\.e|etc)\.$/ ) continue
+		textValue = substr( textValue, 1, scanAt ) ; break
 	}
-	if ( length( text ) <= 120 ) return text
-	cut = substr( text, 1, 117 ) ; sub( /[\300-\377][\200-\277]*$/, "", cut ) ; sub( / [^ ]*$/, "", cut )
-	return cut "..."
+	if ( length( textValue ) <= 120 ) return textValue
+	cutText = substr( textValue, 1, 117 ) ; sub( /[\300-\377][\200-\277]*$/, "", cutText ) ; sub( / [^ ]*$/, "", cutText )
+	return cutText "..."
 }
 
 ## A JSON string's text from just after its opening quote, to its closing one, its escapes read.
-function tixJsonString( text,    at, size, ch, out, next1 ) {
-	out = "" ; size = length( text )
-	for ( at = 1 ; at <= size ; at++ ) {
-		ch = substr( text, at, 1 )
-		if ( ch == "\"" ) break
-		if ( ch == "\\" && at < size ) {
-			next1 = substr( text, ++at, 1 )
-			if ( next1 == "n" || next1 == "t" || next1 == "r" ) out = out " "
-			else if ( next1 == "u" ) { out = out "\\u" ; }
-			else out = out next1
+function tixJsonString( textValue,    scanAt, textSize, charText, outText, nextChar ) {
+	outText = "" ; textSize = length( textValue )
+	for ( scanAt = 1 ; scanAt <= textSize ; scanAt++ ) {
+		charText = substr( textValue, scanAt, 1 )
+		if ( charText == "\"" ) break
+		if ( charText == "\\" && scanAt < textSize ) {
+			nextChar = substr( textValue, ++scanAt, 1 )
+			if ( nextChar == "n" || nextChar == "t" || nextChar == "r" ) outText = outText " "
+			else if ( nextChar == "u" ) { outText = outText "\\u" ; }
+			else outText = outText nextChar
 			continue
 		}
-		out = out ch
+		outText = outText charText
 	}
-	return out
+	return outText
 }
 
 ## One tool file's help: its operations in the order of its syntax lines, each once, with its
 ## family, its entry's first sentence, and the Summary's. Entry heads one after another share
 ## the text under them: entryOp holds them all, by spaces.
-function tixReadHelp( file, help,    line, part, op, words, zone, entryOp, collecting, text, lastHead ) {
-	opCount[file] = 0 ; summary[file] = "" ; zone = "syntax" ; entryOp = "" ; collecting = 0 ; text = "" ; lastHead = 0
-	if ( help == "" ) return
-	while ( ( getline line < help ) > 0 ) {
-		if ( line ~ /^##  Summary:/ ) { zone = "summary" ; text = "" ; continue ; }
-		if ( line ~ /^##  Options:/ ) { zone = "options" ; continue ; }
-		if ( line ~ /^##  / ) { tixEntryEnd( file, entryOp, text ) ; entryOp = "" ; zone = "other" ; continue ; }
-		if ( zone == "syntax" ) {
-			if ( index( line, "📘 syntax: " ) != 1 ) continue
-			part = substr( line, length( "📘 syntax: " ) + 1 )
-			if ( split( part, words, " " ) < 2 ) continue
-			op = words[2] ; gsub( /[][]/, "", op )
+function tixReadHelp( toolFile, helpFile,    lineText, syntaxPart, opWord, wordList, readZone, entryOp, collectFlag, textValue, lastHead ) {
+	opCount[toolFile] = 0 ; summaryText[toolFile] = "" ; readZone = "syntax" ; entryOp = "" ; collectFlag = 0 ; textValue = "" ; lastHead = 0
+	if ( helpFile == "" ) return
+	while ( ( getline lineText < helpFile ) > 0 ) {
+		if ( lineText ~ /^##  Summary:/ ) { readZone = "summary" ; textValue = "" ; continue ; }
+		if ( lineText ~ /^##  Options:/ ) { readZone = "options" ; continue ; }
+		if ( lineText ~ /^##  / ) { tixEntryEnd( toolFile, entryOp, textValue ) ; entryOp = "" ; readZone = "other" ; continue ; }
+		if ( readZone == "syntax" ) {
+			if ( index( lineText, "📘 syntax: " ) != 1 ) continue
+			syntaxPart = substr( lineText, length( "📘 syntax: " ) + 1 )
+			if ( split( syntaxPart, wordList, " " ) < 2 ) continue
+			opWord = wordList[2] ; gsub( /[][]/, "", opWord )
 			## The manual is one for every tool file: a file lists the operations whose syntax lines name it.
-			if ( words[1] != file ) continue
-			if ( op !~ /^--/ || ( ( file, op ) in opSeen ) ) continue
-			opSeen[file, op] = 1
-			opName[file, ++opCount[file]] = op
-			opFamily[file, opCount[file]] = tixFamily( op )
-			familyCount[file, tixFamily( op )]++
+			if ( wordList[1] != toolFile ) continue
+			if ( opWord !~ /^--/ || ( ( toolFile, opWord ) in opSeen ) ) continue
+			opSeen[toolFile, opWord] = 1
+			opName[toolFile, ++opCount[toolFile]] = opWord
+			opFamily[toolFile, opCount[toolFile]] = tixFamily( opWord )
+			familyCount[toolFile, tixFamily( opWord )]++
 			continue
 		}
-		if ( zone == "summary" ) {
-			if ( summary[file] != "" ) continue
-			if ( line ~ /^[ \t]*$/ ) { if ( text != "" ) summary[file] = tixSentence( text ) ; continue ; }
-			text = text " " line
+		if ( readZone == "summary" ) {
+			if ( summaryText[toolFile] != "" ) continue
+			if ( lineText ~ /^[ \t]*$/ ) { if ( textValue != "" ) summaryText[toolFile] = tixSentence( textValue ) ; continue ; }
+			textValue = textValue " " lineText
 			continue
 		}
-		if ( zone != "options" ) continue
-		if ( line ~ /^\t\t--/ ) {
-			op = line ; sub( /^\t\t/, "", op ) ; sub( /[ \t].*$/, "", op )
-			if ( lastHead ) { entryOp = entryOp " " op ; continue ; }
-			tixEntryEnd( file, entryOp, text )
-			entryOp = op ; text = "" ; collecting = 1 ; lastHead = 1
+		if ( readZone != "options" ) continue
+		if ( lineText ~ /^\t\t--/ ) {
+			opWord = lineText ; sub( /^\t\t/, "", opWord ) ; sub( /[ \t].*$/, "", opWord )
+			if ( lastHead ) { entryOp = entryOp " " opWord ; continue ; }
+			tixEntryEnd( toolFile, entryOp, textValue )
+			entryOp = opWord ; textValue = "" ; collectFlag = 1 ; lastHead = 1
 			continue
 		}
 		lastHead = 0
-		if ( entryOp == "" || ! collecting ) continue
+		if ( entryOp == "" || ! collectFlag ) continue
 		## The entry's first paragraph; one that starts with an option of its own is no
 		## description, and a `--` inside the paragraph is part of its text.
-		if ( line ~ /^[ \t]*$/ ) { if ( text != "" ) collecting = 0 ; continue ; }
-		if ( text == "" && line ~ /^\t\t\t--/ ) { collecting = 0 ; continue ; }
-		text = text " " line
+		if ( lineText ~ /^[ \t]*$/ ) { if ( textValue != "" ) collectFlag = 0 ; continue ; }
+		if ( textValue == "" && lineText ~ /^\t\t\t--/ ) { collectFlag = 0 ; continue ; }
+		textValue = textValue " " lineText
 	}
-	tixEntryEnd( file, entryOp, text )
-	close( help )
+	tixEntryEnd( toolFile, entryOp, textValue )
+	close( helpFile )
 }
-function tixEntryEnd( file, ops, text,    list, count, at ) {
-	if ( ops == "" || text == "" ) return
-	count = split( ops, list, " " )
-	for ( at = 1 ; at <= count ; at++ ) if ( ! ( ( file, list[at] ) in entry ) ) entry[file, list[at]] = tixSentence( text )
+function tixEntryEnd( toolFile, opText, textValue,    wordList, wordCount, scanAt ) {
+	if ( opText == "" || textValue == "" ) return
+	wordCount = split( opText, wordList, " " )
+	for ( scanAt = 1 ; scanAt <= wordCount ; scanAt++ ) if ( ! ( ( toolFile, wordList[scanAt] ) in helpEntry ) ) helpEntry[toolFile, wordList[scanAt]] = tixSentence( textValue )
 }
 
 ## An operation's family: `--` and its first word with the dash after it, or the whole
 ## operation where its name is one word.
-function tixFamily( op,    rest, dash ) {
-	if ( op in coordOp ) return "coordinator"
-	rest = substr( op, 3 ) ; dash = index( rest, "-" )
-	return dash ? "--" substr( rest, 1, dash ) : op
+function tixFamily( opWord,    restText, dashAt ) {
+	if ( opWord in coordOp ) return "coordinator"
+	restText = substr( opWord, 3 ) ; dashAt = index( restText, "-" )
+	return dashAt ? "--" substr( restText, 1, dashAt ) : opWord
 }
 
 ## The tools one file declares, `"name":"<tool>","description":"...`, in its order, each once
 ## across the files read.
-function tixReadTools( file,    line, name, start ) {
-	if ( file == "" ) return
-	while ( ( getline line < file ) > 0 ) {
-		while ( match( line, /"name":"[A-Za-z_]+","description":"/ ) ) {
-			name = substr( line, RSTART + 8 ) ; sub( /".*$/, "", name )
-			start = RSTART + RLENGTH
-			if ( ! ( name in toolSeen ) ) {
-				toolSeen[name] = 1
-				toolName[++toolCount] = name
-				toolText[name] = tixSentence( tixJsonString( substr( line, start ) ) )
+function tixReadTools( toolFile,    lineText, nameText, startAt ) {
+	if ( toolFile == "" ) return
+	while ( ( getline lineText < toolFile ) > 0 ) {
+		while ( match( lineText, /"name":"[A-Za-z_]+","description":"/ ) ) {
+			nameText = substr( lineText, RSTART + 8 ) ; sub( /".*$/, "", nameText )
+			startAt = RSTART + RLENGTH
+			if ( ! ( nameText in toolSeen ) ) {
+				toolSeen[nameText] = 1
+				toolName[++toolCount] = nameText
+				toolText[nameText] = tixSentence( tixJsonString( substr( lineText, startAt ) ) )
 			}
-			line = substr( line, start )
+			lineText = substr( lineText, startAt )
 		}
 	}
-	close( file )
+	close( toolFile )
 }
 
 ## Members joined for a hint: in byte order, by ` or `.
-function tixJoin( list, count,    at, out ) {
-	out = ""
-	for ( at = 1 ; at <= count ; at++ ) out = out ( at > 1 ? " or " : "" ) list[at]
-	return out
+function tixJoin( itemList, itemCount,    scanAt, outText ) {
+	outText = ""
+	for ( scanAt = 1 ; scanAt <= itemCount ; scanAt++ ) outText = outText ( scanAt > 1 ? " or " : "" ) itemList[scanAt]
+	return outText
 }
 
 ## The value the shared filler asks for (AgentsToolingTemplateFill.awk).
-function ttSlot( name ) {
-	if ( name == "member" ) return curMember
-	if ( name == "file" ) return curFile
-	if ( name == "command" ) return curCommand
-	if ( name == "summary" ) return curSummary
-	if ( name == "op" ) return curOp
-	if ( name == "description" ) return curText
-	if ( name == "family" ) return curFamilyText
-	if ( name == "hint" ) return curHint
-	if ( name == "count" ) return curCount
-	if ( name == "owners" ) return curOwners
-	if ( name == "tool" ) return curTool
+function ttSlot( nameText ) {
+	if ( nameText == "member" ) return curMember
+	if ( nameText == "file" ) return curFile
+	if ( nameText == "command" ) return curCommand
+	if ( nameText == "summary" ) return curSummary
+	if ( nameText == "op" ) return curOp
+	if ( nameText == "description" ) return curText
+	if ( nameText == "family" ) return curFamilyText
+	if ( nameText == "hint" ) return curHint
+	if ( nameText == "count" ) return curCount
+	if ( nameText == "owners" ) return curOwners
+	if ( nameText == "tool" ) return curTool
 	return ""
 }
 function tixBlock( name ) {
@@ -155,41 +155,41 @@ function tixBlock( name ) {
 
 BEGIN {
 	if ( ! ttRead( ARGV[1] ) ) { exit 3 ; }
-	for ( need = split( "head member shell shell-file shell-file-bare op op-bare family-held family-console family-closed calls call call-held", needs, " " ) ; need > 0 ; need-- )
-		if ( ! ( ( "Skeleton" SUBSEP needs[need] ) in ttHas ) ) exit 3
+	for ( needNo = split( "head member shell shell-file shell-file-bare op op-bare family-held family-console family-closed calls call call-held", needList, " " ) ; needNo > 0 ; needNo-- )
+		if ( ! ( ( "Skeleton" SUBSEP needList[needNo] ) in ttHas ) ) exit 3
 	dataFile = ENVIRON["TIX_DATA"]
 	if ( dataFile == "" ) exit 4
-	while ( ( got = ( getline row < dataFile ) ) > 0 ) {
-		fieldCount = split( row, f, "\t" )
-		if ( f[1] == "member" && f[2] != "" ) member[++memberCount] = f[2]
-		else if ( f[1] == "shell" ) { shellFile[++shellCount] = f[2] ; shellCommand[shellCount] = f[3] ; shellHelp[shellCount] = f[4] ; shellSummary[shellCount] = f[5] ; }
-		else if ( f[1] == "coordop" ) coordOp[f[2]] = 1
-		else if ( f[1] == "calls" ) { harnessTools = f[2] ; mcpTools = f[3] ; }
-		else if ( f[1] == "may" ) {
-			checked[f[2]] = 1 ; may[f[2], f[3]] = ( f[4] == "yes" )
-			if ( f[4] == "yes" && f[3] != "" ) mayList[f[2], ++mayCount[f[2]]] = f[3]
+	while ( ( readRc = ( getline rowText < dataFile ) ) > 0 ) {
+		fieldCount = split( rowText, fieldList, "\t" )
+		if ( fieldList[1] == "member" && fieldList[2] != "" ) memberList[++memberCount] = fieldList[2]
+		else if ( fieldList[1] == "shell" ) { shellFile[++shellCount] = fieldList[2] ; shellCommand[shellCount] = fieldList[3] ; shellHelp[shellCount] = fieldList[4] ; shellSummary[shellCount] = fieldList[5] ; }
+		else if ( fieldList[1] == "coordop" ) coordOp[fieldList[2]] = 1
+		else if ( fieldList[1] == "calls" ) { harnessTools = fieldList[2] ; mcpTools = fieldList[3] ; }
+		else if ( fieldList[1] == "may" ) {
+			checkedFamily[fieldList[2]] = 1 ; mayMap[fieldList[2], fieldList[3]] = ( fieldList[4] == "yes" )
+			if ( fieldList[4] == "yes" && fieldList[3] != "" ) mayList[fieldList[2], ++mayCount[fieldList[2]]] = fieldList[3]
 		}
-		else if ( f[1] == "holds" ) { holds[f[2], f[3]] = 1 ; holdList[f[2], ++holdCount[f[2]]] = f[3] ; }
+		else if ( fieldList[1] == "holds" ) { holdMap[fieldList[2], fieldList[3]] = 1 ; holdList[fieldList[2], ++holdCount[fieldList[2]]] = fieldList[3] ; }
 	}
-	if ( got < 0 ) exit 4
+	if ( readRc < 0 ) exit 4
 	close( dataFile )
-	for ( s = 1 ; s <= shellCount ; s++ ) { tixReadHelp( shellFile[s], shellHelp[s] ) ; if ( shellSummary[s] != "" ) summary[shellFile[s]] = shellSummary[s] ; }
+	for ( shellNo = 1 ; shellNo <= shellCount ; shellNo++ ) { tixReadHelp( shellFile[shellNo], shellHelp[shellNo] ) ; if ( shellSummary[shellNo] != "" ) summaryText[shellFile[shellNo]] = shellSummary[shellNo] ; }
 	tixReadTools( harnessTools ) ; tixReadTools( mcpTools )
 
 	tixBlock( "head" )
-	for ( m = 1 ; m <= memberCount ; m++ ) {
-		curMember = member[m]
+	for ( memberNo = 1 ; memberNo <= memberCount ; memberNo++ ) {
+		curMember = memberList[memberNo]
 		tixBlock( "member" )
 		tixBlock( "shell" )
-		for ( s = 1 ; s <= shellCount ; s++ ) {
-			curFile = shellFile[s] ; curCommand = shellCommand[s] ; curSummary = summary[curFile]
-			if ( shellHelp[s] == "" || opCount[curFile] == 0 ) { tixBlock( "shell-file-bare" ) ; continue ; }
+		for ( shellNo = 1 ; shellNo <= shellCount ; shellNo++ ) {
+			curFile = shellFile[shellNo] ; curCommand = shellCommand[shellNo] ; curSummary = summaryText[curFile]
+			if ( shellHelp[shellNo] == "" || opCount[curFile] == 0 ) { tixBlock( "shell-file-bare" ) ; continue ; }
 			tixBlock( "shell-file" )
 			split( "", familyShown )
-			for ( o = 1 ; o <= opCount[curFile] ; o++ ) {
-				curOp = opName[curFile, o] ; curFamily = opFamily[curFile, o]
-				if ( ! ( curFamily in checked ) || may[curFamily, curMember] ) {
-					if ( ( curFile, curOp ) in entry ) { curText = entry[curFile, curOp] ; tixBlock( "op" ) ; }
+			for ( opNo = 1 ; opNo <= opCount[curFile] ; opNo++ ) {
+				curOp = opName[curFile, opNo] ; curFamily = opFamily[curFile, opNo]
+				if ( ! ( curFamily in checkedFamily ) || mayMap[curFamily, curMember] ) {
+					if ( ( curFile, curOp ) in helpEntry ) { curText = helpEntry[curFile, curOp] ; tixBlock( "op" ) ; }
 					else tixBlock( "op-bare" )
 					continue
 				}
@@ -198,21 +198,21 @@ BEGIN {
 				curCount = familyCount[curFile, curFamily]
 				if ( curFamily == "coordinator" ) { curFamilyText = "the coordinator\047s own operations" ; curHint = "" ; }
 				else { curFamilyText = "`" curFamily "*`" ; curHint = " " curFamily ; }
-				split( "", owners ) ; ownerCount = 0
-				for ( k = 1 ; k <= mayCount[curFamily] ; k++ ) owners[++ownerCount] = mayList[curFamily, k]
-				curOwners = tixJoin( owners, ownerCount )
+				split( "", ownerList ) ; ownerCount = 0
+				for ( keyNo = 1 ; keyNo <= mayCount[curFamily] ; keyNo++ ) ownerList[++ownerCount] = mayList[curFamily, keyNo]
+				curOwners = tixJoin( ownerList, ownerCount )
 				if ( ownerCount ) tixBlock( "family-held" )
-				else if ( may[curFamily, ""] ) tixBlock( "family-console" )
+				else if ( mayMap[curFamily, ""] ) tixBlock( "family-console" )
 				else tixBlock( "family-closed" )
 			}
 		}
 		tixBlock( "calls" )
-		for ( t = 1 ; t <= toolCount ; t++ ) {
-			curTool = toolName[t] ; curText = toolText[curTool]
-			if ( ! holdCount[curTool] || ( ( curTool, curMember ) in holds ) || ( ( curTool, "*" ) in holds ) ) { tixBlock( "call" ) ; continue ; }
-			split( "", owners ) ; ownerCount = 0
-			for ( k = 1 ; k <= holdCount[curTool] ; k++ ) owners[++ownerCount] = holdList[curTool, k]
-			curOwners = tixJoin( owners, ownerCount )
+		for ( toolNo = 1 ; toolNo <= toolCount ; toolNo++ ) {
+			curTool = toolName[toolNo] ; curText = toolText[curTool]
+			if ( ! holdCount[curTool] || ( ( curTool, curMember ) in holdMap ) || ( ( curTool, "*" ) in holdMap ) ) { tixBlock( "call" ) ; continue ; }
+			split( "", ownerList ) ; ownerCount = 0
+			for ( keyNo = 1 ; keyNo <= holdCount[curTool] ; keyNo++ ) ownerList[++ownerCount] = holdList[curTool, keyNo]
+			curOwners = tixJoin( ownerList, ownerCount )
 			tixBlock( "call-held" )
 		}
 	}

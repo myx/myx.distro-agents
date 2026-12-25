@@ -891,7 +891,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	fi
 	threadAnswers="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" <<< "$threadWork" 2>/dev/null \
-		| awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$threadAskingAccounts" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
+		| awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$threadAskingAccounts" -v fromUsers="$threadAuthors" -v whichMark=1 -v questionTag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v otherAsks="$threadOthers" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadFilterRc=$?
 	## A rendering that does not hold the question's own message is not known to be its thread: nothing is known from it, which is never the same as nobody having answered.
 	if [ "$threadFilterRc" != "0" ] ; then
@@ -917,7 +917,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		if [ "$threadDirectRc" = "0" ] ; then
 			threadAnswers="$( printf '%s\n' "$threadDirect" | awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
 				| LC_ALL=C awk -v rootTs="$threadLive" -v askingUsers="$threadAskingAccounts" -v fromUsers="$threadAuthors" \
-					-v mode=conversation -v callerName="$threadMember" -v includeOwn=0 \
+					-v readMode=conversation -v callerName="$threadMember" -v includeOwn=0 \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadAnswers=""
 		fi

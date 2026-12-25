@@ -4,7 +4,7 @@
 ## session's own dispatch -- the dispatch item the start made and the item it was started from -- which is context, so its
 ## definition needs no value of its own: `input-scan-def: routine-coworking-session`.
 ## Held:
-##   1. a start with a dispatch item saves a scan to input/input-scan.md that names that dispatch item
+##   1. a start with a dispatch item saves a scan to input/<session-id>/input-scan.md that names that dispatch item
 ##   2. the scan declared no tracking document: the definition names the scan alone
 ##   3. a scan with no tracking document at all does not fail the call, and its result says what it could not read
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
@@ -33,8 +33,8 @@ PATH="$rigTmp/bin:$PATH"
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT"' \
-	'## input/ is emptied when the run closes: what the scan left there is read while the run is live.' \
-	'cp "$MDAT_SPAWN_SANDBOX_ROOT/input/input-scan.md" "$RIG_SCENARIO/input-scan.seen" 2> /dev/null || :' \
+	'## input/ is emptied when the run closes: what the scan left in its session folder there is read while the run is live.' \
+	'cp "$MDAT_SPAWN_SANDBOX_ROOT/input/$MDAT_SPAWN_SESSION_ID/input-scan.md" "$RIG_SCENARIO/input-scan.seen" 2> /dev/null || :' \
 	'printf "📦 PostHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
@@ -83,7 +83,7 @@ rigSpawn rigscanned
 rigItemName="$( find "$rigData/board" -type f -name 'dispatch-*.md' 2> /dev/null | head -1 )"
 rigItemName="${rigItemName##*/}"
 rigAssert "control: the start made its dispatch item" "$( [ -n "$rigItemName" ] && echo item || echo none )" "item"
-rigAssert "input/input-scan.md is saved, and names the dispatch item the start made" "$( [ -f "$rigTmp/input-scan.seen" ] && echo saved || echo none ):$( grep -c -F -- "${rigItemName:-no-such-item}" "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "saved:named"
+rigAssert "input/<session-id>/input-scan.md is saved, and names the dispatch item the start made" "$( [ -f "$rigTmp/input-scan.seen" ] && echo saved || echo none ):$( grep -c -F -- "${rigItemName:-no-such-item}" "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "saved:named"
 echo "-- 2. the definition names the scan only --"
 rigAssert "no tracking document in it" "$( grep -c '^input-scan-def: routine-coworking-session$' "$rigSkills/magic-team/magic-team.rigscanned.routine.md" )" "1"
 echo "-- 3. no tracking document at all: the start still gets a scan --"

@@ -173,10 +173,10 @@ rigAssert "the lines after the section are the file's own bytes" "$( rigSame "$r
 
 echo "-- 10. no marker line appears in any result --"
 rigScan="$( LC_ALL=C awk '
-	FNR == 1 { if ( file != "" && heading != 1 ) bad++ ; file = FILENAME ; heading = 0 }
-	$0 == "# Magic-Team duty note" { heading++ }
-	/\001/ { marker++ }
-	END { if ( file != "" && heading != 1 ) bad++ ; printf "%d %d\n", bad + 0, marker + 0 }
+	FNR == 1 { if ( fileName != "" && headingCount != 1 ) badCount++ ; fileName = FILENAME ; headingCount = 0 ; }
+	$0 == "# Magic-Team duty note" { headingCount++ ; }
+	/\001/ { markerCount++ ; }
+	END { if ( fileName != "" && headingCount != 1 ) badCount++ ; printf "%d %d\n", badCount + 0, markerCount + 0 ; }
 ' "$rigFiles/case1/CLAUDE.md" "$rigFiles"/case?.md )"
 rigAssert "every result holds one heading line and no marker byte" "$rigScan" "0 0"
 
@@ -192,7 +192,7 @@ rigOut="$( MDLT_ORIGIN="$rigOrigin" AgentsToolsDutyNote "$rigFiles/case11.md" 2>
 rigAssert "the call fails, rc 1" "$rigRc" 1
 rigAssert "it prints nothing on standard output" "$rigOut" ""
 rigAssert "it prints one error line" "$( LC_ALL=C grep -c . "$rigErr" || : )" 1
-rigAssert "the error line carries the ⛔ ERROR mark" "$( LC_ALL=C awk 'NR == 1 { print ( index( $0, "⛔ ERROR: " ) == 1 ? "yes" : "no" ) }' "$rigErr" )" yes
+rigAssert "the error line carries the ⛔ ERROR mark" "$( LC_ALL=C awk 'NR == 1 { print ( index( $0, "⛔ ERROR: " ) == 1 ? "yes" : "no" ) ; }' "$rigErr" )" yes
 rigAssert "and no file is written" "[$( [ -e "$rigFiles/case11.md" ] && printf made || printf none )]" "[none]"
 
 if [ "$rigFail" -ne 0 ] ; then

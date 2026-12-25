@@ -20,7 +20,7 @@ AgentsToolsHandbackNextKey(){ ## file, key
 	LC_ALL=C awk -v wantKey="$2" '
 		NR == 1 && $0 != "---" { exit ; }
 		$0 == "---" { fmCount++ ; if ( fmCount > 1 ) { exit ; } next ; }
-		fmCount == 1 && index( $0, wantKey ": " ) == 1 { value = substr( $0, length( wantKey ) + 3 ) ; gsub( /^[ \t]+|[ \t]+$/, "", value ) ; print value ; exit ; }
+		fmCount == 1 && index( $0, wantKey ": " ) == 1 { fieldValue = substr( $0, length( wantKey ) + 3 ) ; gsub( /^[ \t]+|[ \t]+$/, "", fieldValue ) ; print fieldValue ; exit ; }
 	' "$1" 2> /dev/null || :
 }
 
@@ -71,7 +71,7 @@ AgentsToolsHandbackNextRefuse(){ ## why, manual start command (may be empty)
 
 AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handback
 	local nextMember="$1" nextSession="$2" nextOutcome="$3" nextRecord nextRoutine nextRoutineFile nextWant nextExecutors nextOwner nextLines nextLineCount nextLine nextNamed nextInput="" nextReal="" nextVaultName="" nextDir nextTop
-	local nextMarker nextName nextTask nextManual nextWhy="" nextExecutorOk="no" nextAllowed nextEntry nextArgs=() nextGateRows nextGateRc=0
+	local nextMarker nextName nextTask nextManual nextWhy="" nextExecutorOk="no" nextAllowed nextEntry nextArgs=() nextGateRows nextGateRc=0 nextMemberList
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto nextRecord "$nextSession" || :
 	[ -n "$nextRecord" ] || return 0
@@ -89,8 +89,10 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	fi
 	## Only the executor of the routine hands it over: a worker run that writes the line starts nothing.
 	nextOwner="$( AgentsToolsFrontmatterKey "$nextRecord" owner )"
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 	nextExecutors="$( AgentsToolsHandbackNextKey "$nextRoutineFile" executors )"
-	for nextEntry in ${nextExecutors//,/ } ; do
+	AgentsToolsRoutineExecutorsMembersInto nextMemberList "$nextExecutors"
+	for nextEntry in $nextMemberList ; do
 		[ "$nextEntry" != "$nextOwner" ] || nextExecutorOk="yes"
 	done
 	[ "$nextExecutorOk" = "yes" ] || return 0
@@ -159,7 +161,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 				*) nextGateRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.decl.include" --intern-doc-validate vault-item.epic-blueprint "$nextReal" 2>&1 )" || nextGateRc=$? ;;
 			esac
 		fi
-		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( LC_ALL=C awk '$0 !~ /: report-[a-z-]+: / { if ( ++n <= 8 ) { print substr($0, 1, 200) } }' <<< "$nextGateRows" )"$'\n```'
+		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( LC_ALL=C awk '$0 !~ /: report-[a-z-]+: / { if ( ++shownCount <= 8 ) { print substr($0, 1, 200) ; } }' <<< "$nextGateRows" )"$'\n```'
 	fi
 	if [ -n "$nextWhy" ] ; then
 		AgentsToolsHandbackNextRefuse "$nextWhy" "$nextManual"

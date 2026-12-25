@@ -173,7 +173,7 @@ rigAssert "the first epic row is exact" "$( printf '%s\n' "$rigOut" | LC_ALL=C g
 rigAssert "the empty epic reads 0 0 and no point" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -F 'epic-blueprint-20261103T0000Z-rig-empty.md	' )" \
 	"$( printf 'epic-blueprint-20261103T0000Z-rig-empty.md\tepic-blueprint\tpreparing\t0\t0\t0' )"
 rigAssert "no field beyond name, type, status, done, total and count is empty" \
-	"$( printf '%s\n' "$rigOut" | awk -F'\t' 'NF < 6 { bad++ } $2 == "epic-blueprint" && NF == 6 + $6 { ok++ } END { printf "%d:%d", ok + 0, bad + 0 }' )" "2:0"
+	"$( printf '%s\n' "$rigOut" | awk -F'\t' 'NF < 6 { shortCount++ ; } $2 == "epic-blueprint" && NF == 6 + $6 { goodCount++ ; } END { printf "%d:%d", goodCount + 0, shortCount + 0 ; }' )" "2:0"
 
 echo "-- 2. the planning row counts its questions and keeps its open ones as points --"
 rigRun --vault-item-list planning --team-member magic-developer

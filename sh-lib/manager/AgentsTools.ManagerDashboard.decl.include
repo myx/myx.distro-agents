@@ -435,7 +435,7 @@ AgentsToolsManagerDashboardStores(){ ## team data root
 		storesWords="$dashboardKept"
 	else
 		if [ -d "$storesRoot/audit" ] ; then
-			storesAudit="$( cd "$storesRoot/audit" 2> /dev/null && for storesItems in * */* ; do [ -f "$storesItems" ] && printf '%s\n' "$storesItems" ; done | LC_ALL=C awk -v month="$storesMonth" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardAuditItems.awk" )" || storesAudit="- - -"
+			storesAudit="$( cd "$storesRoot/audit" 2> /dev/null && for storesItems in * */* ; do [ -f "$storesItems" ] && printf '%s\n' "$storesItems" ; done | LC_ALL=C awk -v auditMonth="$storesMonth" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardAuditItems.awk" )" || storesAudit="- - -"
 		fi
 		type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
 		AgentsToolsVaultFilesInto storesVaultFiles "" storesNewest

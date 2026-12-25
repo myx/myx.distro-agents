@@ -52,15 +52,15 @@ rigLineCount(){ ## relative path
 rigCitations(){ ## page
 	LC_ALL=C awk '
 	{
-		n = split($0, part, "`")
-		cur = ""
-		for (i = 1 ; i <= n ; i++) {
-			t = part[i]
-			if (t ~ /^(sh-lib|sh-scripts)\/([A-Za-z0-9._\/-]+):[0-9]+$/) {
-				p = t ; sub(/:[0-9]+$/, "", p) ; num = t ; sub(/^.*:/, "", num)
-				cur = p ; printf "%d C %s %s\n", NR, p, num ; continue
+		partCount = split($0, partList, "`")
+		curPath = ""
+		for (partIdx = 1 ; partIdx <= partCount ; partIdx++) {
+			partText = partList[partIdx]
+			if (partText ~ /^(sh-lib|sh-scripts)\/([A-Za-z0-9._\/-]+):[0-9]+$/) {
+				pathText = partText ; sub(/:[0-9]+$/, "", pathText) ; lineNum = partText ; sub(/^.*:/, "", lineNum)
+				curPath = pathText ; printf "%d C %s %s\n", NR, pathText, lineNum ; continue
 			}
-			if (t ~ /^:[0-9]+$/ && cur != "") { printf "%d C %s %s\n", NR, cur, substr(t, 2) }
+			if (partText ~ /^:[0-9]+$/ && curPath != "") { printf "%d C %s %s\n", NR, curPath, substr(partText, 2) ; }
 		}
 	}' "$rigPackage/$1"
 }
@@ -68,16 +68,16 @@ rigCitations(){ ## page
 ## The first citation of each page line: `<page line> C <path> <number>`. A sentence's first citation gives the home of
 ## what it names, and the ones after it elaborate on it.
 rigFirstCitations(){ ## page
-	rigCitations "$1" | awk '$2 == "C" && $1 != seen { seen = $1 ; print }'
+	rigCitations "$1" | awk '$2 == "C" && $1 != seenLine { seenLine = $1 ; print ; }'
 }
 
 ## Every `Agents*` symbol one page names in backticks, as `<page line> S <symbol>`.
 rigSymbols(){ ## page
 	LC_ALL=C awk '
 	{
-		n = split($0, part, "`")
-		for (i = 1 ; i <= n ; i++) {
-			if (part[i] ~ /^Agents[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, part[i] }
+		partCount = split($0, partList, "`")
+		for (partIdx = 1 ; partIdx <= partCount ; partIdx++) {
+			if (partList[partIdx] ~ /^Agents[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, partList[partIdx] ; }
 		}
 	}' "$rigPackage/$1"
 }
@@ -88,7 +88,7 @@ rigSpan(){ ## relative path, symbol
 	local spanDef spanEnd spanHead
 	spanDef="$( LC_ALL=C grep -n "^$2()" "$rigPackage/$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 	[ -n "$spanDef" ] || return 0
-	spanEnd="$( awk -v d="$spanDef" 'NR > d && /^\}/ { print NR ; exit }' "$rigPackage/$1" )"
+	spanEnd="$( awk -v defLine="$spanDef" 'NR > defLine && /^\}/ { print NR ; exit ; }' "$rigPackage/$1" )"
 	[ -n "$spanEnd" ] || spanEnd="$( wc -l < "$rigPackage/$1" | tr -d ' ' )"
 	spanHead="$spanDef"
 	while [ "$spanHead" -gt 1 ] ; do
@@ -124,7 +124,7 @@ rigTreeFiles(){
 
 ## The files of the tree a bare citation's name matches, relative to the package, one a line.
 rigNamed(){ ## bare name
-	printf '%s\n' "$rigTreeList" | awk -v want="$1" 'want != "" && $0 ~ ( "/" want "$" ) { print }'
+	printf '%s\n' "$rigTreeList" | awk -v wantName="$1" 'wantName != "" && $0 ~ ( "/" wantName "$" ) { print ; }'
 }
 
 ## Every backticked function name of one page that begins Agents, sorted and unique.
@@ -219,7 +219,7 @@ for rigPage in $rigPages ; do
 	rigAway=""
 	for rigRow in $( rigFirstCitations "$rigPage" | LC_ALL=C tr ' ' ':' ) ; do
 		rigAt="${rigRow%%:C:*}" ; rigPath="${rigRow#*:C:}" ; rigNumber="${rigPath##*:}" ; rigPath="${rigPath%:*}"
-		for rigSym in $( printf '%s\n' "$rigSyms" | awk -F'[ :]' -v at="$rigAt" '$1 == at && $2 == "S" { print $3 }' ) ; do
+		for rigSym in $( printf '%s\n' "$rigSyms" | awk -F'[ :]' -v atLine="$rigAt" '$1 == atLine && $2 == "S" { print $3 ; }' ) ; do
 			rigSpanNow="${rigSpans##* $rigPath|$rigSym=}"
 			[ "$rigSpanNow" = "$rigSpans" ] && rigSpanNow=""
 			rigSpanNow="${rigSpanNow%% *}"

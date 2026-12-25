@@ -108,14 +108,14 @@ rigHas(){ ## fixed text -- yes or no, over the whole transcript log
 }
 rigNewNaming(){ ## lines-before, fixed text -- how many of the lines added since carry it
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	awk -v from="$1" -v want="$2" 'NR > from && index( $0, want ) { hits++ } END { print hits + 0 }' "$rigLogPath"
+	awk -v fromLine="$1" -v wantText="$2" 'NR > fromLine && index( $0, wantText ) { matchHits++ ; } END { print matchHits + 0 ; }' "$rigLogPath"
 }
 rigNewNamingBoth(){ ## lines-before, fixed text, fixed text -- how many lines added since carry both
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	awk -v from="$1" -v one="$2" -v two="$3" 'NR > from && index( $0, one ) && index( $0, two ) { hits++ } END { print hits + 0 }' "$rigLogPath"
+	awk -v fromLine="$1" -v wantFirst="$2" -v wantSecond="$3" 'NR > fromLine && index( $0, wantFirst ) && index( $0, wantSecond ) { matchHits++ ; } END { print matchHits + 0 ; }' "$rigLogPath"
 }
 rigCalls(){ ## method -- how many times the fake curl was asked for it
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ } END { print hitCount + 0 }' "$RIG_CURL_LOG"
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
 }
 
 echo "-- the positive control: a known writer's line lands in the acting run's transcript --"

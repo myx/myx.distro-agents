@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## rig-harness-text.include.sh: the universal harness as text, for the checks that read its code rather than run it. The code stands in the
-## entry script and in the parts the entry sources (AgentsHarness<Part>.include of sh-lib/harness), so a check lifts a function from both.
+## entry script and in the parts the entry sources (AgentsHarness<Part>.decl.include and .exec.include of sh-lib/harness), so a check lifts a function from both.
 ## rigHarnessCat prints the entry and then each of those parts, in the order the entry sources them.
 rigHarnessCat(){ ## origin (default: MDLT_ORIGIN)
 	local catDir="${1:-${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}}/myx/myx.distro-agents/sh-lib/harness" catPart catQueue catSeen=" "
@@ -20,6 +20,6 @@ rigHarnessCat(){ ## origin (default: MDLT_ORIGIN)
 }
 ## The harness parts one file sources, by name, in order.
 rigHarnessParts(){ ## file
-	LC_ALL=C sed -n -E 's#.*\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/(AgentsHarness[A-Za-z]*\.include)".*#\1#p' "$1" \
+	LC_ALL=C sed -n -E 's#.*\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/(AgentsHarness[A-Za-z]*\.(decl|exec)\.include)".*#\1#p' "$1" \
 		| awk '! seen[$0]++'
 }

@@ -370,7 +370,7 @@ AgentsToolsManagerSessionRowsTranscriptTail(){ ## spawn id, lines
 		tailFrom="${#tailParts[@]}" ; tailTotal=0
 		while [ "$tailFrom" -gt 0 ] && [ "$tailTotal" -lt "$tailTake" ] ; do
 			tailFrom=$(( tailFrom - 1 ))
-			tailCount="$( awk 'END { print NR + 0 }' "${tailParts[$tailFrom]}" 2>/dev/null )"
+			tailCount="$( awk 'END { print NR + 0 ; }' "${tailParts[$tailFrom]}" 2>/dev/null )"
 			case "$tailCount" in ''|*[!0-9]*) tailCount=0 ;; esac
 			tailTotal=$(( tailTotal + tailCount ))
 		done

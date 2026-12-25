@@ -5,58 +5,58 @@
 # An empty or absent field is `-`, absent tokens are 0. The day is the date part of started-at as the record writes it. The run is the record's `spawn-id:`
 # (its file name without .spawn.md where it has none). Nothing is read from anywhere else.
 
-function base(path,    parts, count) { count = split(path, parts, "/") ; return parts[count] ; }
-function dash(text) { return ( text == "" ) ? "-" : text ; }
-function readTokens(path,    line, at) {
-	while ( ( getline line < path ) > 0 ) {
-		at = index( line, "\t" )
-		if ( at == 0 ) { continue ; }
-		tok[substr( line, 1, at - 1 )] = substr( line, at + 1 )
+function baseName(filePath,    partList, entryCount) { entryCount = split(filePath, partList, "/") ; return partList[entryCount] ; }
+function dashEmpty(fieldText) { return ( fieldText == "" ) ? "-" : fieldText ; }
+function readTokens(filePath,    lineText, atPos) {
+	while ( ( getline lineText < filePath ) > 0 ) {
+		atPos = index( lineText, "\t" )
+		if ( atPos == 0 ) { continue ; }
+		tokenSums[substr( lineText, 1, atPos - 1 )] = substr( lineText, atPos + 1 )
 	}
-	close( path )
+	close( filePath )
 }
-function readRecord(path,    line, front, run, session, member, routine, status, started, resolved, workspace, executing, paying, preset, credential, exitCode, at, key, value, day, tokenText, first, ownWords, sessionWords) {
-	front = 0 ; first = 1
-	while ( ( getline line < path ) > 0 ) {
-		if ( first ) { first = 0 ; if ( line == "---" ) { front = 1 ; } ; continue ; }
-		if ( front != 1 ) { break ; }
-		if ( line == "---" ) { break ; }
-		at = index( line, ": " )
-		if ( at == 0 ) { continue ; }
-		key = substr( line, 1, at - 1 ) ; value = substr( line, at + 2 )
-		if ( key == "spawn-id" ) { run = value ; }
-		else if ( key == "session-id" ) { session = value ; }
-		else if ( key == "owner" ) { member = value ; }
-		else if ( key == "routine" ) { routine = value ; }
-		else if ( key == "status" ) { status = value ; }
-		else if ( key == "started-at" ) { started = value ; }
-		else if ( key == "resolved-at" ) { resolved = value ; }
-		else if ( key == "workspace" ) { workspace = value ; }
-		else if ( key == "executing-workspace" ) { executing = value ; }
-		else if ( key == "paying-workspace" ) { paying = value ; }
-		else if ( key == "preset" ) { preset = value ; }
-		else if ( key == "credential" ) { credential = value ; }
-		else if ( key == "exit-code" ) { exitCode = value ; }
+function readRecord(filePath,    lineText, frontState, runId, sessionId, memberName, routineName, runStatus, startedAt, resolvedAt, workspaceName, executingName, payingName, presetName, credentialName, exitCode, atPos, recordKey, recordValue, startDay, tokenText, firstFlag, ownWords, sessionWords) {
+	frontState = 0 ; firstFlag = 1
+	while ( ( getline lineText < filePath ) > 0 ) {
+		if ( firstFlag ) { firstFlag = 0 ; if ( lineText == "---" ) { frontState = 1 ; } ; continue ; }
+		if ( frontState != 1 ) { break ; }
+		if ( lineText == "---" ) { break ; }
+		atPos = index( lineText, ": " )
+		if ( atPos == 0 ) { continue ; }
+		recordKey = substr( lineText, 1, atPos - 1 ) ; recordValue = substr( lineText, atPos + 2 )
+		if ( recordKey == "spawn-id" ) { runId = recordValue ; }
+		else if ( recordKey == "session-id" ) { sessionId = recordValue ; }
+		else if ( recordKey == "owner" ) { memberName = recordValue ; }
+		else if ( recordKey == "routine" ) { routineName = recordValue ; }
+		else if ( recordKey == "status" ) { runStatus = recordValue ; }
+		else if ( recordKey == "started-at" ) { startedAt = recordValue ; }
+		else if ( recordKey == "resolved-at" ) { resolvedAt = recordValue ; }
+		else if ( recordKey == "workspace" ) { workspaceName = recordValue ; }
+		else if ( recordKey == "executing-workspace" ) { executingName = recordValue ; }
+		else if ( recordKey == "paying-workspace" ) { payingName = recordValue ; }
+		else if ( recordKey == "preset" ) { presetName = recordValue ; }
+		else if ( recordKey == "credential" ) { credentialName = recordValue ; }
+		else if ( recordKey == "exit-code" ) { exitCode = recordValue ; }
 	}
-	close( path )
-	if ( run == "" ) { run = base( path ) ; sub( /\.spawn\.md$/, "", run ) ; }
-	day = substr( started, 1, 10 ) ; if ( day !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ ) { day = "-" ; }
-	tokenText = ( run in tok ) ? tok[run] : "0\t0\t0\t0"
+	close( filePath )
+	if ( runId == "" ) { runId = baseName( filePath ) ; sub( /\.spawn\.md$/, "", runId ) ; }
+	startDay = substr( startedAt, 1, 10 ) ; if ( startDay !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ ) { startDay = "-" ; }
+	tokenText = ( runId in tokenSums ) ? tokenSums[runId] : "0\t0\t0\t0"
 	## A session's own sum is taken once, by the record named after the session: the one a refresh reads again when that sum moves.
-	if ( session != "" && session != run && ( session in tok ) && base( path ) == session ".spawn.md" ) {
-		split( tokenText, ownWords, "\t" ) ; split( tok[session], sessionWords, "\t" )
+	if ( sessionId != "" && sessionId != runId && ( sessionId in tokenSums ) && baseName( filePath ) == sessionId ".spawn.md" ) {
+		split( tokenText, ownWords, "\t" ) ; split( tokenSums[sessionId], sessionWords, "\t" )
 		tokenText = sprintf( "%.0f\t%.0f\t%.0f\t%.0f", ownWords[1] + sessionWords[1], ownWords[2] + sessionWords[2], ownWords[3] + sessionWords[3], ownWords[4] + sessionWords[4] )
 	}
-	printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", run, dash( session ), dash( member ), dash( routine ), dash( status ), dash( started ), dash( resolved ), day, dash( workspace ), dash( executing ), dash( paying ), dash( preset ), dash( credential ), tokenText, dash( exitCode )
+	printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", runId, dashEmpty( sessionId ), dashEmpty( memberName ), dashEmpty( routineName ), dashEmpty( runStatus ), dashEmpty( startedAt ), dashEmpty( resolvedAt ), startDay, dashEmpty( workspaceName ), dashEmpty( executingName ), dashEmpty( payingName ), dashEmpty( presetName ), dashEmpty( credentialName ), tokenText, dashEmpty( exitCode )
 }
 BEGIN {
 	if ( tokenRowsFile != "" ) { readTokens( tokenRowsFile ) ; }
-	count = 0
-	while ( ( getline path < listFile ) > 0 ) {
-		if ( path == "" ) { continue ; }
-		records[++count] = path
+	entryCount = 0
+	while ( ( getline filePath < listFile ) > 0 ) {
+		if ( filePath == "" ) { continue ; }
+		recordPaths[++entryCount] = filePath
 	}
 	close( listFile )
-	for ( at = 1 ; at <= count ; at++ ) { readRecord( records[at] ) ; }
+	for ( atPos = 1 ; atPos <= entryCount ; atPos++ ) { readRecord( recordPaths[atPos] ) ; }
 	exit
 }

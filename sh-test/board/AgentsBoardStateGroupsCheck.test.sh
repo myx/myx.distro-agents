@@ -42,7 +42,7 @@ rigIn(){ ## word, list
 	return 1
 }
 rigScanRun(){ ## root, its states include, the file the scan skips (the include): one row a group found
-	LC_ALL=C awk -v states="$( rigSubset "$2" agentsBoardStates )" -v skipPath="$3" -f "$rigScan" \
+	LC_ALL=C awk -v stateList="$( rigSubset "$2" agentsBoardStates )" -v skipPath="$3" -f "$rigScan" \
 		$( cd "$1" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' \) | LC_ALL=C sort | LC_ALL=C sed "s|^|$1/|" ) \
 		| LC_ALL=C sed "s|^$1/||"
 }

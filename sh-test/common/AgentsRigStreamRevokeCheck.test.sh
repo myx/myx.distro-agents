@@ -114,7 +114,7 @@ rigMux(){ ## client side, frame lines... -- every frame sent at once on one link
 	cp "$rigTmp/out" "$rigTmp/frames.out"
 }
 rigFrameAt(){ ## request id, frame op -- the line number in frames.out of the first frame of that request with that op
-	awk -v want="$1" -v op="$2" 'index( $0, "\"requestId\":\"" want "\"" ) > 0 && index( $0, "\"frameOp\":\"" op "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
+	awk -v wantId="$1" -v wantOp="$2" 'index( $0, "\"requestId\":\"" wantId "\"" ) > 0 && index( $0, "\"frameOp\":\"" wantOp "\"" ) > 0 { print NR ; exit ; }' "$rigTmp/frames.out"
 }
 rigOnRig(){ ## words... -- one call as the rig’s own owner console
 	( cd "$rigTmp/rig/ws" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/rig/home" PATH="$rigPath" MMDAPP="$rigTmp/rig/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/rig/data" RIG_TMP="$rigTmp" bash "$@" ) > /dev/null 2>&1
@@ -127,7 +127,7 @@ rigStreamEnds(){ ## change words... -- a stream of 8 seconds; the change is made
 	printf '%s %s' "$( rigField "$( tail -1 "$rigTmp/frames.out" )" refuseCode )" "$(( SECONDS - endStart < 7 ? 1 : 0 ))"
 }
 rigUsageRows(){ ## the rows of boss in the usage of the rig, and the input tokens of the last
-	awk -F'\t' 'END { print NR " in=" $9 }' "$rigTmp/rig/ws/.local/agents/rig-usage/boss.tsv" 2> /dev/null
+	awk -F'\t' 'END { print NR " in=" $9 ; }' "$rigTmp/rig/ws/.local/agents/rig-usage/boss.tsv" 2> /dev/null
 }
 echo 8 > "$rigTmp/curl.delay"
 

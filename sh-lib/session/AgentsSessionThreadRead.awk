@@ -27,15 +27,15 @@ FILENAME == ARGV[1] {
 }
 
 FILENAME == ARGV[2] {
-	text[FNR] = $0 ;
+	chatText[FNR] = $0 ;
 	lineLast = FNR ;
 	next ;
 }
 
-function listHas(listValue, wanted,   items, itemCount, blockAt) {
-	itemCount = split(listValue, items, ",") ;
+function listHas(listValue, wantedItem,   listItems, itemCount, blockAt) {
+	itemCount = split(listValue, listItems, ",") ;
 	for ( blockAt = 1 ; blockAt <= itemCount ; blockAt++ ) {
-		if ( items[blockAt] == wanted ) { return 1 ; }
+		if ( listItems[blockAt] == wantedItem ) { return 1 ; }
 	}
 	return 0 ;
 }
@@ -46,7 +46,7 @@ END {
 		if ( idxWhere[blockAt] != threadWanted || idxOrigin[blockAt] ~ /^reply:/ ) { continue ; }
 		endLine = ( blockAt < blockCount ) ? idxLine[blockAt + 1] - 1 : lineLast ;
 		# the header: <iso-time> <senderName> -> <to>:
-		headerText = text[idxLine[blockAt]] ;
+		headerText = chatText[idxLine[blockAt]] ;
 		sub(/^[^ ]* /, "", headerText) ;
 		senderName = headerText ;
 		sub(/ -> .*$/, "", senderName) ;
@@ -57,14 +57,14 @@ END {
 		if ( ownOnly == "yes" ) {
 			isTaken = ( senderName == memberName || listHas(toList, memberName) ) ;
 			for ( lineAt = idxLine[blockAt] + 1 ; ! isTaken && lineAt <= endLine ; lineAt++ ) {
-				if ( text[lineAt] ~ mentionRe ) { isTaken = 1 ; }
-				else if ( memberId != "" && index(text[lineAt], "<@" memberId ">") > 0 ) { isTaken = 1 ; }
+				if ( chatText[lineAt] ~ mentionRe ) { isTaken = 1 ; }
+				else if ( memberId != "" && index(chatText[lineAt], "<@" memberId ">") > 0 ) { isTaken = 1 ; }
 			}
 		}
 		if ( ! isTaken ) { continue ; }
 		lineStop = endLine ;
-		while ( lineStop > idxLine[blockAt] && text[lineStop] ~ /^[ \t\r]*$/ ) { lineStop-- ; }
-		for ( lineAt = idxLine[blockAt] ; lineAt <= lineStop ; lineAt++ ) { print text[lineAt] ; }
+		while ( lineStop > idxLine[blockAt] && chatText[lineStop] ~ /^[ \t\r]*$/ ) { lineStop-- ; }
+		for ( lineAt = idxLine[blockAt] ; lineAt <= lineStop ; lineAt++ ) { print chatText[lineAt] ; }
 		print "" ;
 	}
 }

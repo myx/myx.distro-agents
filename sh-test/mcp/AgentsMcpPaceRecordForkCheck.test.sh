@@ -22,7 +22,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigFn="$rigTmp/pace-record.fn"
-awk '/^AgentsToolsInternMcpRequest\(\)\{/ { on = 1 } on { print } on && /^}$/ { exit }' "$rigPkg/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include" > "$rigFn"
+awk '/^AgentsToolsInternMcpRequest\(\)\{/ { fnOn = 1 ; } fnOn { print ; } fnOn && /^}$/ { exit ; }' "$rigPkg/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include" > "$rigFn"
 rigAssert "the record is read out of the request include" "$( grep -c '^AgentsToolsInternMcpRequest(){' "$rigFn" )" 1
 rigWs="$rigTmp/ws"
 rigPace="$rigWs/.local/agents/schedule/pace.mcp"
@@ -51,10 +51,10 @@ rigAssert "the file's lines counted at most once" "$( [ "$( rigCount wc )" -le 1
 echo "-- 2. every call still writes its line --"
 rigAssert "lines written" "$( wc -l < "$rigPace" | tr -d ' ' )" 100
 rigAssert "every line is <epoch> <ms> Read, at the request epoch or its next seconds" \
-	"$( LC_ALL=C awk -v e="$rigEpoch" '!( $1 >= e && $1 <= e + 5 && $2 ~ /^[0-9]+$/ && $2 % 1000 == 0 && $3 == "Read" && NF == 3 ) { bad++ } END { print bad + 0 }' "$rigPace" )" 0
+	"$( LC_ALL=C awk -v epochStart="$rigEpoch" '!( $1 >= epochStart && $1 <= epochStart + 5 && $2 ~ /^[0-9]+$/ && $2 % 1000 == 0 && $3 == "Read" && NF == 3 ) { badCount++ ; } END { print badCount + 0 ; }' "$rigPace" )" 0
 
 echo "-- 3. a long file is still cut, on the call that counts it --"
-awk -v e="$rigEpoch" 'BEGIN { for ( i = 0 ; i < 2100 ; i++ ) print e, 0, "Old" }' > "$rigPace"
+awk -v epochStart="$rigEpoch" 'BEGIN { for ( lineIdx = 0 ; lineIdx < 2100 ; lineIdx++ ) print epochStart, 0, "Old" ; }' > "$rigPace"
 rigRun 1 1 "$rigEpoch"
 rigAssert "cut to its last thousand" "$( wc -l < "$rigPace" | tr -d ' ' )" 1000
 rigAssert "and the new line is the last" "$( tail -n 1 "$rigPace" | cut -d' ' -f3 )" Read

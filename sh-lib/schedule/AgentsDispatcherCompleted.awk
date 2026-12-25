@@ -26,7 +26,7 @@ BEGIN {
 	wantRoutine = ENVIRON["DISPATCH_ROUTINE"] ;
 	wantMode = ENVIRON["DISPATCH_MODE"] ;
 	if (wantMode != "started" && wantMode != "failed-again") wantMode = "completed" ;
-	qualified = 0 ;
+	qualifiedCount = 0 ;
 	if (ENVIRON["DISPATCH_SINCE_MINUTES"] != "") sinceMinutes = ENVIRON["DISPATCH_SINCE_MINUTES"] + 0 ;
 	else sinceMinutes = dateMinutes( registryDate( ENVIRON["DISPATCH_SINCE"] " " ENVIRON["DISPATCH_ZONE"] ) ) ;
 	untilMinutes = ( ENVIRON["DISPATCH_UNTIL_MINUTES"] != "" ? ENVIRON["DISPATCH_UNTIL_MINUTES"] + 0 : -1 ) ;
@@ -70,7 +70,7 @@ NF {
 	}
 	if (closedMinutes < 0 || closedMinutes < sinceMinutes) next ;
 	if (untilMinutes >= 0 && closedMinutes >= untilMinutes) next ;
-	qualified++ ;
+	qualifiedCount++ ;
 	if (closedMinutes > bestMinutes) {
 		bestMinutes = closedMinutes ;
 		bestRow = "run\t" recordSession "\t" recordSpawn "\t" recordOwner "\t" recordStatus "\t" registryDate( recordStarted ) "\t" registryDate( recordResolved ) "\t" recordRoutine ;
@@ -79,6 +79,6 @@ NF {
 
 END {
 	if (bestMinutes < 0) exit 1 ;
-	if (wantMode == "failed-again" && qualified < 2) exit 1 ;
+	if (wantMode == "failed-again" && qualifiedCount < 2) exit 1 ;
 	print bestRow ;
 }

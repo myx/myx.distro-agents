@@ -326,7 +326,7 @@ AgentsToolsMemberWaitSlack(){
 		local probeIncludeOwnFlag=0
 		[ "$probeIncludeOwn" != "true" ] || probeIncludeOwnFlag=1
 		## WRITTEN ONLY WHERE IT DIFFERS (AgentsToolsMemberWaitCorePut), for the same reason as above.
-		probeNext="$( awk -v rootTs="$probeSince" -v alsoTs="$probeAlso" -v askingUsers="$probeAsking" -v fromUsers="$probeAddressee" -v tag="${probeStanding%%$'\t'*}" -v threadCount="${probeStanding#*$'\t'}" -v others="$probeOthers" -v mode="$probeMode" -v callerName="$probeMember" -v includeOwn="$probeIncludeOwnFlag" \
+		probeNext="$( awk -v rootTs="$probeSince" -v alsoTs="$probeAlso" -v askingUsers="$probeAsking" -v fromUsers="$probeAddressee" -v questionTag="${probeStanding%%$'\t'*}" -v threadCount="${probeStanding#*$'\t'}" -v otherAsks="$probeOthers" -v readMode="$probeMode" -v callerName="$probeMember" -v includeOwn="$probeIncludeOwnFlag" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" \
 			< "$probeOut.rendered" 2>> "$probeOut.err" )" || probeRc=$?
 		[ "$probeRc" != "0" ] || AgentsToolsMemberWaitCorePut "$probeOut" "${probeNext:+$probeNext$'\n'}" || return 2
@@ -432,8 +432,8 @@ AgentsToolsMemberWaitSlackTaggedPart(){ ## member, where, what, floor, the rende
 	local partOut="$6.part" partText="" partAddressees="$3" partMentionsOnly=0
 	case "$3" in mentions|dm-mentions) partAddressees="" ; partMentionsOnly=1 ;; esac
 	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-	partText="$( LC_ALL=C awk -v mode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$1" )" -v addressees="$partAddressees" \
-		-v siblings=0 -v siblingsMax=1000000 -v mentionsOnly="$partMentionsOnly" \
+	partText="$( LC_ALL=C awk -v readMode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$1" )" -v addresseeList="$partAddressees" \
+		-v siblingCount=0 -v siblingsMax=1000000 -v mentionsOnly="$partMentionsOnly" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
 		< "$5" 2> /dev/null )" || return 1
 	## A mention already received through a session thread is left out; a DM part never is.

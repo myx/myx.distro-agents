@@ -235,7 +235,7 @@ rigStoreItem "$rigTmp" "$rigIxData" "$rigWs" magic-coordinator "inbox keeper-oth
 	|| rigRefuse "could not build the index fixture note-20260101T0002Z-secret.md"
 rigIxSecret="$( find "$rigIxData/inboxes/keeper-other" -type f -name note-20260101T0002Z-secret.md 2> /dev/null | sed -n 1p )"
 [ -n "$rigIxSecret" ] || rigRefuse "the index fixture note-20260101T0002Z-secret.md is not in keeper-other's inbox"
-rigIxSections="$( printf '%s\n' "$rigIxData/vault/note-20260101T0000Z-deploy.md" "$rigIxData/vault/note-20260101T0001Z-exact.md" "$rigIxSecret" | LC_ALL=C awk -v format=index -v dataRoot="${rigIxData%/}/" -f "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeScan.awk" )"
+rigIxSections="$( printf '%s\n' "$rigIxData/vault/note-20260101T0000Z-deploy.md" "$rigIxData/vault/note-20260101T0001Z-exact.md" "$rigIxSecret" | LC_ALL=C awk -v queryFormat=index -v dataRoot="${rigIxData%/}/" -f "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeScan.awk" )"
 if printf '%s' "$rigIxSections" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin:$rigPythonDir" RIG_LANCEDB_STUB="$rigIxLib" \
 	"$rigIx/.local/lancedb/venv/bin/python" "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeStore.py" build --index "$rigIx/.local/knowledge-index" \
 	--model-dir "$rigIx/.local/lancedb/model/potion-base-8M" --model-stamp 'potion-base-8M@rig111@2' > "$rigTmp/ixbuild.out" 2> "$rigTmp/ixbuild.err" ; then
@@ -307,7 +307,7 @@ rigLxOwn="$( find "$rigLxData/inboxes/keeper-rig" -type f -name note-20260101T02
 rigLxFiles="$( find "$rigLxData/inboxes" -type f -name '*.md' 2> /dev/null | LC_ALL=C sort )"
 set -- $rigLxFiles
 [ "$#" -ge 25 ] || rigRefuse "the limit rig holds $# inbox files, and 25 are wanted"
-rigLxSections="$( printf '%s\n' $rigLxFiles | LC_ALL=C awk -v format=index -v dataRoot="${rigLxData%/}/" -f "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeScan.awk" )"
+rigLxSections="$( printf '%s\n' $rigLxFiles | LC_ALL=C awk -v queryFormat=index -v dataRoot="${rigLxData%/}/" -f "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeScan.awk" )"
 if printf '%s' "$rigLxSections" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin:$rigPythonDir" RIG_LANCEDB_STUB="$rigLxLib" \
 	"$rigLx/.local/lancedb/venv/bin/python" "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeStore.py" build --index "$rigLx/.local/knowledge-index" \
 	--model-dir "$rigLx/.local/lancedb/model/potion-base-8M" --model-stamp 'potion-base-8M@rig111@2' > "$rigTmp/lxbuild.out" 2> "$rigTmp/lxbuild.err" ; then

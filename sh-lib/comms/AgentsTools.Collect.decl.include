@@ -36,10 +36,11 @@ AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
 
 ## Members whose sources a scan reads: executors of the `sweep` routines, and the client-* members this workspace holds.
 AgentsToolsCollectScanMembers(){
-	local scanFile scanExecutors scanExecutor scanName scanDir scanOut="" scanMember scanMemberDir scanExecutorDir scanRoot scanDirectory
+	local scanFile scanExecutorList scanExecutor scanName scanDir scanOut="" scanMember scanMemberDir scanExecutorDir scanRoot scanDirectory
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	AgentsToolsMemberWorkspaceRoot scanRoot "${MMDAPP:-}"
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	scanDirectory="$( AgentsToolsTeamRegistryDirectoryText )"
 	while IFS=$'\t' read -r scanMember scanMemberDir ; do
@@ -47,8 +48,8 @@ AgentsToolsCollectScanMembers(){
 		for scanFile in "$scanMemberDir"/*.routine.md ; do
 			[ -f "$scanFile" ] || continue
 			AgentsToolsRoutineRequirementsKeyLinesOwn "$scanFile" input-scan-def | awk '$1 == "sweep" { found = 1 ; } END { exit ! found ; }' || continue
-			scanExecutors="$( AgentsToolsRoutineRequirements "$scanFile" executors )"
-			for scanExecutor in ${scanExecutors//,/ } ; do
+			AgentsToolsRoutineExecutorsMembersInto scanExecutorList "$( AgentsToolsRoutineRequirements "$scanFile" executors )"
+			for scanExecutor in $scanExecutorList ; do
 				scanExecutorDir="$( AgentsToolsTeamRegistryDirectory "$scanExecutor" )" || :
 				case "$scanExecutorDir" in "${MMDAPP%/}/"*) ;; "$scanRoot"/?*) ;; *) continue ;; esac
 				scanOut="$scanOut$scanExecutor"$'\n'

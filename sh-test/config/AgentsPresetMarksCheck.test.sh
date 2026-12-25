@@ -57,7 +57,7 @@ rigChosen(){ ## tier, size -- the preset chosen and its rc, as `<name>:<rc>`
 echo "-- 1. a plain agent of a tier takes the preset of that tier --"
 rigPreset plain-low low plain-agent - 100000
 rigPreset plain-high high plain-agent - 100000
-rigAssert "control: the two presets stand in the rig's settings" "$( rigEnv bash "$rigDispatcher" --list-presets 2> /dev/null | awk -F '\t' '$1 == "plain-low" || $1 == "plain-high" { n++ } END { print n + 0 }' )" "2"
+rigAssert "control: the two presets stand in the rig's settings" "$( rigEnv bash "$rigDispatcher" --list-presets 2> /dev/null | awk -F '\t' '$1 == "plain-low" || $1 == "plain-high" { presetCount++ ; } END { print presetCount + 0 ; }' )" "2"
 rigAssert "a low task takes the low preset" "$( rigChosen low 1000 )" "plain-low:0"
 rigAssert "a high task takes the high preset" "$( rigChosen high 1000 )" "plain-high:0"
 rigAssert "a normal task takes the lowest tier above it" "$( rigChosen normal 1000 )" "plain-high:0"
@@ -82,7 +82,7 @@ echo "-- 5. the listing shows the marks and no credential --"
 rigSet plain-low ANTHROPIC_API_KEY rig-secret-value-123456
 rigEnv bash "$rigDispatcher" --list-presets > "$rigTmp/list.out" 2> /dev/null
 rigAssert "the header names the columns" "$( LC_ALL=C sed -n 1p "$rigTmp/list.out" )" "$( printf 'name\tcli-service\tmodel\tmodel-tier\troutes\torder\tcontext' )"
-rigAssert "a preset's row carries its tier, its routes, its order and its context" "$( awk -F '\t' '$1 == "plain-low-b" { print $4 "|" $5 "|" $6 "|" $7 }' "$rigTmp/list.out" )" "low|plain-agent|1|100000"
+rigAssert "a preset's row carries its tier, its routes, its order and its context" "$( awk -F '\t' '$1 == "plain-low-b" { print $4 "|" $5 "|" $6 "|" $7 ; }' "$rigTmp/list.out" )" "low|plain-agent|1|100000"
 rigAssert "no credential is printed" "$( grep -c -F -e 'rig-secret-value' "$rigTmp/list.out" || : )" "0"
 rigAssert "control: the credential was written, so its absence is the listing's" "$( rigEnv bash "$rigTool" --agents-config-option preset-plain-low --select ANTHROPIC_API_KEY 2> /dev/null | grep -c -F -e 'rig-secret-value' || : )" "1"
 

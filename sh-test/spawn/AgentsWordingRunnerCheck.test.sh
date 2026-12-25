@@ -24,7 +24,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigCount(){ grep -c -- "$1" "$2" 2> /dev/null || : ; } ## pattern, file
-rigMarks(){ cut -f1 "$1/marks.tsv" 2> /dev/null | LC_ALL=C sort | uniq -c | awk '{ printf "%s%s=%s", ( NR > 1 ? " " : "" ), $2, $1 }' ; }
+rigMarks(){ cut -f1 "$1/marks.tsv" 2> /dev/null | LC_ALL=C sort | uniq -c | awk '{ printf "%s%s=%s", ( NR > 1 ? " " : "" ), $2, $1 ; }' ; }
 
 ## the scenario: three files, one of them refused, two messages, a check row that applies from message 2
 rigScen="$rigTmp/scen" ; mkdir -p "$rigScen/world"
@@ -147,7 +147,7 @@ echo "-- 9. two arms differ in the team text alone --"
 rigNew armone ; printf 'READ a.md\n' > "$rigStub/1" ; rigGo
 rigNew armtwo ; printf 'READ a.md\n' > "$rigStub/1" ; rigRc=0
 STUB_DIR="$rigStub" bash "$rigUnder/AgentsWordingRun.sh" --scenario "$rigScen" --team "$rigTmp/team-two.md" --preset rig --out "$rigRun" --call "$rigTmp/model.sh" --retry-wait 0 > "$rigRun.log" 2>&1 < /dev/null
-rigDiff="$( for rigN in 1 2 3 ; do diff "$rigTmp/armone.stub/prompt.$rigN" "$rigTmp/armtwo.stub/prompt.$rigN" | grep '^[<>]' ; done | LC_ALL=C sort | uniq -c | awk '{ $1 = $1 ; print }' | tr '\n' '|' )"
+rigDiff="$( for rigN in 1 2 3 ; do diff "$rigTmp/armone.stub/prompt.$rigN" "$rigTmp/armtwo.stub/prompt.$rigN" | grep '^[<>]' ; done | LC_ALL=C sort | uniq -c | awk '{ $1 = $1 ; print ; }' | tr '\n' '|' )"
 rigAssert "every prompt differs in the one team line and nothing else" "$rigDiff" "3 < team text one|3 > team text two|"
 
 echo "-- 10. the messages, one a line of turns.txt --"

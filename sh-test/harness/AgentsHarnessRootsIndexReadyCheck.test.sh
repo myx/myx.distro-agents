@@ -49,11 +49,11 @@ rigCall(){ ## roots, member, keep: a third word keeps the index as it is instead
 		printf "ANSWER %s\n" "$rowOut"
 		printf "OPEN %s W %s\n" "${harnessAccessRootsOpen[*]-unset}" "${harnessWriteAccessRootsOpen[*]-unset}"
 	' rig "$rigPkg" "$rigWs" "$rigTmp" "$1" "$2" "${3:-}" 2>&1 | awk '
-		/^\++AgentsHarnessRootsIndex(Use|Dec): / { lines++ }
-		/^\++AgentsHarnessRootsIndexUse: (LC_ALL=C )?(sort|awk)( |$)/ { forks++ }
-		/^(ANSWER|INDEX-NOT-USED|INDEX-NOT-WRITTEN)/ { answer = $0 }
-		/^OPEN / { open = $0 }
-		END { printf "%d\t%d\t%s\t%s\n", lines + 0, forks + 0, answer, open }'
+		/^\++AgentsHarnessRootsIndex(Use|Dec): / { lineCount++ ; }
+		/^\++AgentsHarnessRootsIndexUse: (LC_ALL=C )?(sort|awk)( |$)/ { forkCount++ ; }
+		/^(ANSWER|INDEX-NOT-USED|INDEX-NOT-WRITTEN)/ { answerLine = $0 ; }
+		/^OPEN / { openLine = $0 ; }
+		END { printf "%d\t%d\t%s\t%s\n", lineCount + 0, forkCount + 0, answerLine, openLine ; }'
 }
 rigSmall="$( rigCall 40 "" )"
 rigLarge="$( rigCall 400 "" )"
@@ -88,7 +88,7 @@ rigAssert "a root made since the index was written is resolved now, not answered
 echo "-- 4. the index names the rows it leaves open --"
 ## The positions of the pairs with no resolution, read set then write set, as `OPEN <read> W <write>` names them.
 rigOpenOf(){ ## the ANSWER line
-	printf '%s\n' "$1" | awk '{ sub(/^ANSWER /, "") ; split($0, part, " W:") ; for ( side = 1 ; side <= 2 ; side++ ) { n = split(part[side], pair, "|") ; out = "" ; at = 0 ; for ( i = 1 ; i < n ; i++ ) { if ( pair[i] ~ /=$/ ) out = out ( out == "" ? "" : " " ) at ; at++ } ; o[side] = out } ; printf "OPEN %s W %s\n", o[1], o[2] }'
+	printf '%s\n' "$1" | awk '{ sub(/^ANSWER /, "") ; split($0, partList, " W:") ; for ( sideIdx = 1 ; sideIdx <= 2 ; sideIdx++ ) { pairCount = split(partList[sideIdx], pairList, "|") ; openOut = "" ; pairAt = 0 ; for ( pairIdx = 1 ; pairIdx < pairCount ; pairIdx++ ) { if ( pairList[pairIdx] ~ /=$/ ) openOut = openOut ( openOut == "" ? "" : " " ) pairAt ; pairAt++ ; } ; openList[sideIdx] = openOut ; } ; printf "OPEN %s W %s\n", openList[1], openList[2] ; }'
 }
 rigAssert "with the origin and a member: the open rows are exactly the unresolved ones" "${rigMember##*	}" "$( rigOpenOf "$rigMemberAnswer" )"
 rigAssert "with a root made since: that row is open too, and no other" "${rigMadeAll##*	}" "$( rigOpenOf "$rigMade" )"

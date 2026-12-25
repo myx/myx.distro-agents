@@ -37,7 +37,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## How many processes that group holds now.
 rigMembers(){ ## group id
-	ps -ax -o pgid= 2> /dev/null | awk -v g="$1" '$1 == g { n++ } END { print n + 0 }'
+	ps -ax -o pgid= 2> /dev/null | awk -v groupId="$1" '$1 == groupId { memberCount++ ; } END { print memberCount + 0 ; }'
 }
 ## A run started as the drain starts its own: a pipeline in the background, in a group of its own.
 rigRunPid=""

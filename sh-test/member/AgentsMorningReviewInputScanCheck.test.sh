@@ -118,10 +118,10 @@ rm -rf "$rigTmp/ws/.local/agents/spawned/rig-run-reviewed"
 echo "-- running-session-ended, through the awk --"
 printf 'rig-session-ended\n' > "$rigTmp/ended"
 rigAssert "a running item whose session ended is flagged" \
-	"$( mrShapeEndedFile="$rigTmp/ended" LC_ALL=C awk -v cap=3 -f "$rigAwk" "$rigData/board/running/task-rig-running.md" | LC_ALL=C grep '^running-session-ended:' )" "running-session-ended: 1"
+	"$( mrShapeEndedFile="$rigTmp/ended" LC_ALL=C awk -v sampleCap=3 -f "$rigAwk" "$rigData/board/running/task-rig-running.md" | LC_ALL=C grep '^running-session-ended:' )" "running-session-ended: 1"
 printf 'rig-session-other\n' > "$rigTmp/ended"
 rigAssert "a running item whose session is not ended is not" \
-	"$( mrShapeEndedFile="$rigTmp/ended" LC_ALL=C awk -v cap=3 -f "$rigAwk" "$rigData/board/running/task-rig-running.md" | LC_ALL=C grep '^running-session-ended:' )" "running-session-ended: 0"
+	"$( mrShapeEndedFile="$rigTmp/ended" LC_ALL=C awk -v sampleCap=3 -f "$rigAwk" "$rigData/board/running/task-rig-running.md" | LC_ALL=C grep '^running-session-ended:' )" "running-session-ended: 0"
 
 echo "-- the cut-off is the routine's own state --"
 ## The scan names the update that moves it: ThisSession's --update-routine-state (the librarian's update through it is held by

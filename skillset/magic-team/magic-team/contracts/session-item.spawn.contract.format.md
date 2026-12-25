@@ -99,6 +99,8 @@ One session's run record, `<session-id>.spawn.md` in the spawned store. Written 
 | `death-asked` | optional | tooling | `session-id` | The open question about a death, its id. The death control thread writes it. |
 | `end-told` | optional | tooling | `date-time` | When the end notice posted. The spawn proxy writes it. |
 | `end-reason` | optional | tooling | `text` | Why the run ended, a signal or a refusal. The proxy writes it at close. |
+| `killed-by` | optional | tooling | `text` | Who killed the run, the name of the console's user. The manager's kill and the harness stop write it before anything is signalled. |
+| `killed-at` | optional | tooling | `date-time` | When the run was killed. Written with `killed-by`. |
 | `restarts` | optional | tooling | `word` | How many times the harness restarted the run. The proxy writes it at close. |
 | `likely-permissions` | optional | tooling | `text` | The permission entries the start named, `<tool>:<target>` each. The spawn-session writer writes it. |
 | `document-contract` | optional | member | `literal session-item.spawn` | Names this contract. The writers write none. |

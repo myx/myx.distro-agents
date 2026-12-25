@@ -23,7 +23,7 @@ rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsWaitSenderMark
 trap 'rm -rf "$rigTmp"' EXIT
 printf 'UKNOWN001\tJulia Stepanova, ndmsystems, contact julia-stepanova\n' > "$rigTmp/map"
 rigMark(){ ## the marked rendering of stdin
-	LC_ALL=C awk -v map="$rigTmp/map" -v owner=UOWNER001 -f "$rigAwk"
+	LC_ALL=C awk -v labelMapFile="$rigTmp/map" -v ownerId=UOWNER001 -f "$rigAwk"
 }
 
 echo "-- 1. a known account carries who it is --"
@@ -49,7 +49,7 @@ rigAssert "marker, a non-account author and a plain line are unchanged" "$rigOut
 echo "-- 6. the reply address after the mark is still found --"
 rigAddr="${MDLT_ORIGIN}/myx/myx.distro-agents/sh-lib/wait/AgentsWaitReplyAddress.awk"
 if [ -f "$rigAddr" ] ; then
-	rigOut="$( printf '%s\n' '# in D1' '1794295463.464499 | UKNOWN001 | hello' | LC_ALL=C awk -v kind=dms -v source="dms:x" -f "$rigAddr" | rigMark )"
+	rigOut="$( printf '%s\n' '# in D1' '1794295463.464499 | UKNOWN001 | hello' | LC_ALL=C awk -v sourceKind=dms -v sourceName="dms:x" -f "$rigAddr" | rigMark )"
 	rigAssert "one head line with both the sender and the reply address" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '\[sender: Julia Stepanova, ndmsystems, contact julia-stepanova\] \[reply-to: slack:D1:1794295463.464499\]' )" "1"
 fi
 

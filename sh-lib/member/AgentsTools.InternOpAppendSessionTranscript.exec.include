@@ -174,7 +174,7 @@
 
 		local addedBytes addedLines
 		addedBytes=$(( $( printf '%s\n\n' "$entryText" | wc -c ) ))
-		addedLines="$( printf '%s\n\n' "$entryText" | awk 'END { print NR + 0 }' )"
+		addedLines="$( printf '%s\n\n' "$entryText" | awk 'END { print NR + 0 ; }' )"
 		printf '%s\n\n' "$entryText" >> "$target" || {
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: failed to append to transcript: $target" >&2
 			set +e ; return 1

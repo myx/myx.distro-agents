@@ -120,7 +120,7 @@ AgentsToolsTeamDataCommitPending(){
 				set +e ; return 1
 			fi
 			commitId="$( git -C "$MDAT_DATA_ROOT" rev-parse --short HEAD 2>/dev/null )" || commitId="<unknown>"
-			echo "TEAM-DATA-COMMITTED: $commitId $( printf '%s\n' "$pendingList" | awk 'END { print NR + 0 }' ) path(s) under $MDAT_DATA_ROOT"
+			echo "TEAM-DATA-COMMITTED: $commitId $( printf '%s\n' "$pendingList" | awk 'END { print NR + 0 ; }' ) path(s) under $MDAT_DATA_ROOT"
 			printf '%s\n' "$pendingList"
 		fi
 

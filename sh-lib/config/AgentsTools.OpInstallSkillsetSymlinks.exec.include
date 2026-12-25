@@ -269,7 +269,7 @@
 					while IFS= read -r dcSrc ; do
 						[ -n "$dcSrc" ] || continue
 						( cd "$dcSrc" && find -L . -type f -print ) | sed 's|^\./||'
-					done <<< "$dcSources" | awk 'seen[$0]++ == 1'
+					done <<< "$dcSources" | awk 'pathSeen[$0]++ == 1'
 				)"
 				if [ -n "$dcCollisions" ] ; then
 					echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: composite $dcMember has $( printf '%s' "$dcCollisions" | LC_ALL=C awk 'END { print NR + 0; }' ) colliding path(s) across its sources; later source wins per path:" >&2
@@ -355,10 +355,10 @@
 			ownedMembers="${ownedMembers}${dcMember} ${dcLinkTarget}"$'\n' ; ownedNames="$ownedNames $dcMember"
 			newLinks="${newLinks}${dcMember} "
 		done <<< "$( printf '%s\n' "$memberSources" | LC_ALL=C sort | awk '
-			NF { member = $1 ; sub( /^[^ ]+ /, "" ) ; src = $0
-				if ( member != heldMember ) { if ( heldMember != "" ) printf "%s\t%s\n", heldMember, heldSrc ; heldMember = member ; heldSrc = src }
-				else heldSrc = heldSrc "\n" src }
-			END { if ( heldMember != "" ) printf "%s\t%s\n", heldMember, heldSrc }
+			NF { rowMember = $1 ; sub( /^[^ ]+ /, "" ) ; rowSource = $0
+				if ( rowMember != heldMember ) { if ( heldMember != "" ) printf "%s\t%s\n", heldMember, heldSrc ; heldMember = rowMember ; heldSrc = rowSource ; }
+				else heldSrc = heldSrc "\n" rowSource ; }
+			END { if ( heldMember != "" ) printf "%s\t%s\n", heldMember, heldSrc ; }
 		' )"
 
 		if [ "$removeMode" != "true" ] ; then

@@ -41,7 +41,7 @@ rigGit init -q --bare "$rigTmp/remote.git" || rigRefuse "could not make the rig'
 rigGit clone -q "$rigTmp/remote.git" "$rigData" 2> /dev/null || rigRefuse "could not clone the rig's remote"
 mkdir -p "$rigData/board"
 rigSeedNote(){ ## member, note, state word, session id
-	rigOwnerInboxWrite $1 "$2" -- '---\ntype: note\nfrom: %s\nowner: %s\nrecheck-date: 2099-01-01 00:00 +0000\nstate: %s-running\nsession-id: %s\nlast_reviewed_ts: 100\n---\n\nThe state of %s.\n' "$1" "$1" "$3" "$4" "$3"
+	rigOwnerInboxWrite $1 "$2" -- '---\ndocument-contract: inbox-item.note\ntype: note\nfrom: %s\ndate: 2026-10-01 00:00 +0000\nowner: %s\nrecheck-date: 2099-01-01 00:00 +0000\nstate: %s-running\nsession-id: %s\nlast_reviewed_ts: 100\n---\n\nThe state of %s.\n' "$1" "$1" "$3" "$4" "$3"
 }
 for rigPair in $rigNotes ; do rigSeedNote magic-coordinator "${rigPair#*:}" "${rigPair%%:*}" "rig-sess-${rigPair%%:*}" ; done
 rigSeedNote magic-librarian "$rigMrNote" morning-review rig-sess-mr
@@ -86,7 +86,7 @@ rigUpdate(){ ## result name, run id (or -), acting member, standard input text, 
 	local callName="$1" callRun="$2" callMember="$3" callIn="$4" callRc=0 callEnv=()
 	shift 4
 	[ "$callRun" = "-" ] || callEnv=( MDAT_SPAWN_SESSION_ID="$callRun" MDAT_SPAWN_AGENT="$callMember" )
-	( cd "$rigWs" && printf '%s' "$callIn" | env -i MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+	( cd "$rigWs" && printf '%s' "$callIn" | env -i MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" ${callEnv[@]+"${callEnv[@]}"} \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigSession" --update-routine-state "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$callName.rc"
@@ -96,7 +96,7 @@ rigStateLine(){ ## result name, run id (or -), acting member, arguments...
 	local callName="$1" callRun="$2" callMember="$3" callRc=0 callEnv=()
 	shift 3
 	[ "$callRun" = "-" ] || callEnv=( MDAT_SPAWN_SESSION_ID="$callRun" MDAT_SPAWN_AGENT="$callMember" )
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+	( cd "$rigWs" && env -i MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" ${callEnv[@]+"${callEnv[@]}"} \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigSession" --state-line "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$callName.rc"
@@ -104,7 +104,7 @@ rigStateLine(){ ## result name, run id (or -), acting member, arguments...
 rigCall(){ ## result name, operation words... -- one call of the tool as magic-coordinator's console run; rc in <name>.rc
 	local callName="$1" callRc=0
 	shift
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+	( cd "$rigWs" && env -i MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=magic-coordinator \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigTool" "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$callName.rc"

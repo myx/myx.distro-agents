@@ -19,15 +19,15 @@
 ## single quote whose own command names awk. The command is read outside quotes, restarts at | ; & and at a line not
 ## continued, and leaves out a ( ... ) closed before the quote. `'\''` is an apostrophe inside a quote, a `$'...'`
 ## is an ANSI-C string, and a word that starts with `#` outside any quote ends the line.
-function shellScan(text,   scanAt, scanChar, scanCount, scanFrom) {
+function shellScan(sourceText,   scanAt, scanChar, scanCount, scanFrom) {
 	scanCount = 0
 	scanFrom = (shellQuote && inProgram) ? 1 : 0
 	if (!shellQuote && !shellContinued && !shellDouble[shellDepth]) shellCommand[shellDepth] = ""
-	for (scanAt = 1 ; scanAt <= length(text) ; scanAt++) {
-		scanChar = substr(text, scanAt, 1)
+	for (scanAt = 1 ; scanAt <= length(sourceText) ; scanAt++) {
+		scanChar = substr(sourceText, scanAt, 1)
 		if (shellQuote) {
 			if (scanChar != "'") continue
-			if (substr(text, scanAt, 4) == "'\\''") { scanAt += 3 ; continue ; }
+			if (substr(sourceText, scanAt, 4) == "'\\''") { scanAt += 3 ; continue ; }
 			if (inProgram) { spanFrom[++scanCount] = scanFrom ; spanTo[scanCount] = scanAt - 1 ; }
 			shellQuote = 0
 			inProgram = 0
@@ -35,15 +35,15 @@ function shellScan(text,   scanAt, scanChar, scanCount, scanFrom) {
 		}
 		if (scanChar == "\\") { scanAt++ ; continue ; }
 		if (scanChar == "\"") { shellDouble[shellDepth] = !shellDouble[shellDepth] ; continue ; }
-		if (scanChar == "$" && substr(text, scanAt + 1, 1) == "(") { scanAt++ ; shellDouble[++shellDepth] = 0 ; shellCommand[shellDepth] = "" ; continue ; }
+		if (scanChar == "$" && substr(sourceText, scanAt + 1, 1) == "(") { scanAt++ ; shellDouble[++shellDepth] = 0 ; shellCommand[shellDepth] = "" ; continue ; }
 		if (shellDouble[shellDepth]) continue
 		if (scanChar == "(") { shellDouble[++shellDepth] = 0 ; shellCommand[shellDepth] = "" ; continue ; }
 		if (scanChar == ")") { if (shellDepth > 0) shellDepth-- ; continue ; }
-		if (scanChar == "#" && (scanAt == 1 || substr(text, scanAt - 1, 1) ~ /[ \t;|&]/)) break
+		if (scanChar == "#" && (scanAt == 1 || substr(sourceText, scanAt - 1, 1) ~ /[ \t;|&]/)) break
 		if (scanChar == "|" || scanChar == ";" || scanChar == "&") { shellCommand[shellDepth] = "" ; continue ; }
 		if (scanChar == "'") {
-			if (scanAt > 1 && substr(text, scanAt - 1, 1) == "$") {
-				for (scanAt++ ; scanAt <= length(text) && substr(text, scanAt, 1) != "'" ; scanAt++) if (substr(text, scanAt, 1) == "\\") scanAt++
+			if (scanAt > 1 && substr(sourceText, scanAt - 1, 1) == "$") {
+				for (scanAt++ ; scanAt <= length(sourceText) && substr(sourceText, scanAt, 1) != "'" ; scanAt++) if (substr(sourceText, scanAt, 1) == "\\") scanAt++
 				continue
 			}
 			shellQuote = 1
@@ -53,17 +53,17 @@ function shellScan(text,   scanAt, scanChar, scanCount, scanFrom) {
 		}
 		shellCommand[shellDepth] = shellCommand[shellDepth] scanChar
 	}
-	if (shellQuote && inProgram && scanFrom <= length(text)) { spanFrom[++scanCount] = scanFrom ; spanTo[scanCount] = length(text) ; }
-	shellContinued = (text ~ /\\$/)
+	if (shellQuote && inProgram && scanFrom <= length(sourceText)) { spanFrom[++scanCount] = scanFrom ; spanTo[scanCount] = length(sourceText) ; }
+	shellContinued = (sourceText ~ /\\$/)
 	return scanCount
 }
 
 ## The line with every string, regex literal, comment and `${...}` blanked in place, column for column.
 ## A `/` opens a regex where the code before it ends in nothing or an operator, so a division is left alone.
-function codeOnly(text,   codeOut, codeAt, codeChar, codeState, codePrev, codeClass, codeDepth) {
+function codeOnly(sourceText,   codeOut, codeAt, codeChar, codeState, codePrev, codeClass, codeDepth) {
 	codeOut = "" ; codeState = "" ; codePrev = "" ; codeClass = 0 ; codeDepth = 0
-	for (codeAt = 1 ; codeAt <= length(text) ; codeAt++) {
-		codeChar = substr(text, codeAt, 1)
+	for (codeAt = 1 ; codeAt <= length(sourceText) ; codeAt++) {
+		codeChar = substr(sourceText, codeAt, 1)
 		if (codeState == "#") { codeOut = codeOut " " ; continue ; }
 		if (codeState == "$") {
 			if (codeChar == "{") codeDepth++
@@ -80,7 +80,7 @@ function codeOnly(text,   codeOut, codeAt, codeChar, codeState, codePrev, codeCl
 			continue
 		}
 		if (codeChar == "#") { codeState = "#" ; codeOut = codeOut " " ; continue ; }
-		if (codeChar == "$" && substr(text, codeAt + 1, 1) == "{") { codeState = "$" ; codeOut = codeOut "x" ; continue ; }
+		if (codeChar == "$" && substr(sourceText, codeAt + 1, 1) == "{") { codeState = "$" ; codeOut = codeOut "x" ; continue ; }
 		if (codeChar == "\"" || (codeChar == "/" && (codePrev == "" || index("(,~!{};&|=?:", codePrev)))) { codeState = codeChar ; codeClass = 0 ; codeOut = codeOut codeChar ; continue ; }
 		codeOut = codeOut codeChar
 		if (codeChar != " " && codeChar != "\t") codePrev = codeChar
@@ -89,8 +89,8 @@ function codeOnly(text,   codeOut, codeAt, codeChar, codeState, codePrev, codeCl
 }
 
 ## Whether a `}` in the text shares its line with code that does not end in `;` or `{` right before it.
-function braceFault(text,   faultCode, faultAt, faultBefore) {
-	faultCode = codeOnly(text)
+function braceFault(sourceText,   faultCode, faultAt, faultBefore) {
+	faultCode = codeOnly(sourceText)
 	for (faultAt = 1 ; faultAt <= length(faultCode) ; faultAt++) {
 		if (substr(faultCode, faultAt, 1) != "}") continue
 		faultBefore = substr(faultCode, 1, faultAt - 1)

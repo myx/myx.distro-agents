@@ -94,7 +94,7 @@ while IFS= read -r rigWaitFile ; do
 	rigWaitRows=$(( rigWaitRows + $( rigValidate "$rigWaitFile" | grep -c -F 'wait-sources:' || : ) ))
 done <<< "$( grep -l -r -E '^wait-sources:' --include='*.routine.md' "$rigTeamDir" | LC_ALL=C sort )"
 rigAssert "every routine of the skillset that has a wait-sources: line passes the wait-sources rule (the figure is the routines that have one: $rigWaitFiles)" "$rigWaitRows:$( [ "$rigWaitFiles" -ge 5 ] && echo enough || echo few )" "0:enough"
-rigAssert "no routine of the skillset names inbox:{{team-member}} on its wait-sources: line" "$( grep -r -h -c -E '^wait-sources:.*inbox:' --include='*.routine.md' "$rigTeamDir" | awk '{ n += $1 } END { print n + 0 }' )" 0
+rigAssert "no routine of the skillset names inbox:{{team-member}} on its wait-sources: line" "$( grep -r -h -c -E '^wait-sources:.*inbox:' --include='*.routine.md' "$rigTeamDir" | awk '{ matchTotal += $1 ; } END { print matchTotal + 0 ; }' )" 0
 
 echo "-- 4. the files a routine includes --"
 rigIncludePaths(){ ## file -- the names of the files the routine includes

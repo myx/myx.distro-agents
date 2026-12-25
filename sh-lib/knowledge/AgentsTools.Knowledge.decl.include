@@ -118,9 +118,9 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 				case "$2" in *$'\n'*) echo "$knowOp: ⛔ ERROR: $1 takes a text of one line -- nothing was read" >&2 ; return 1 ;; esac
 				## A term the scan cannot compile is refused by the scan's own reading of it: awk fails it at the first line matched, and that read as an empty answer.
 				case "$1" in
-					--query-pattern) KNOWLEDGE_QUERY="re $2" LC_ALL=C awk -v format=check -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk" < /dev/null 2> /dev/null \
+					--query-pattern) KNOWLEDGE_QUERY="re $2" LC_ALL=C awk -v queryFormat=check -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk" < /dev/null 2> /dev/null \
 						|| { echo "$knowOp: ⛔ ERROR: $1 is no valid extended regular expression: $2 -- nothing was read" >&2 ; return 1 ; } ;;
-					--query-glob) KNOWLEDGE_QUERY="gl $2" LC_ALL=C awk -v format=check -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk" < /dev/null 2> /dev/null \
+					--query-glob) KNOWLEDGE_QUERY="gl $2" LC_ALL=C awk -v queryFormat=check -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk" < /dev/null 2> /dev/null \
 						|| { echo "$knowOp: ⛔ ERROR: $1 is no valid glob: $2 -- nothing was read" >&2 ; return 1 ; } ;;
 				esac
 				case "$1" in --query-keyword) knowQuery="${knowQuery}kw $2"$'\n' ;; --query-pattern) knowQuery="${knowQuery}re $2"$'\n' ;; *) knowQuery="${knowQuery}gl $2"$'\n' ;; esac
@@ -296,11 +296,11 @@ $knowStoreOut"
 			done <<< "$knowStoreList"
 		fi
 		if [ "$knowFormat" = json ] ; then
-			printf '%s\n' "$knowFiles" | KNOWLEDGE_QUERY="$knowQuery" KNOWLEDGE_STORE_MAP="$knowStoreMap" LC_ALL=C awk -v wsRoot="${MMDAPP%/}/" -v dataRoot="${MDAT_DATA_ROOT:+${MDAT_DATA_ROOT%/}/}" -v format=json \
+			printf '%s\n' "$knowFiles" | KNOWLEDGE_QUERY="$knowQuery" KNOWLEDGE_STORE_MAP="$knowStoreMap" LC_ALL=C awk -v wsRoot="${MMDAPP%/}/" -v dataRoot="${MDAT_DATA_ROOT:+${MDAT_DATA_ROOT%/}/}" -v queryFormat=json \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk"
 			exit $?
 		fi
-		knowRows="$( printf '%s\n' "$knowFiles" | KNOWLEDGE_QUERY="$knowQuery" KNOWLEDGE_STORE_MAP="$knowStoreMap" LC_ALL=C awk -v wsRoot="${MMDAPP%/}/" -v dataRoot="${MDAT_DATA_ROOT:+${MDAT_DATA_ROOT%/}/}" -v format=list \
+		knowRows="$( printf '%s\n' "$knowFiles" | KNOWLEDGE_QUERY="$knowQuery" KNOWLEDGE_STORE_MAP="$knowStoreMap" LC_ALL=C awk -v wsRoot="${MMDAPP%/}/" -v dataRoot="${MDAT_DATA_ROOT:+${MDAT_DATA_ROOT%/}/}" -v queryFormat=list \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeScan.awk" )" || knowScanRc=$?
 		## The scan's own 3 says a source file could not be read, and it named each one on stderr.
 		[ "$knowScanRc" != 3 ] || knowUnread="yes"

@@ -131,9 +131,9 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			done
 			cd "$textProbe" 2> /dev/null && cd -P . 2> /dev/null || continue
 			[ "${PWD%/}$textRest" = "$textBase" ] || printf 'real\t%s\t%s\n' "$textBase" "${PWD%/}$textRest"
-		done <<< "$( printf '%s\n' "$textStream" | LC_ALL=C awk -v mode=bases -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk" )"
+		done <<< "$( printf '%s\n' "$textStream" | LC_ALL=C awk -v indexMode=bases -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk" )"
 	)"
-	printf '%s\n%s\n' "$textReal" "$textStream" | LC_ALL=C awk -v self="${textWs##*/}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk"
+	printf '%s\n%s\n' "$textReal" "$textStream" | LC_ALL=C awk -v selfName="${textWs##*/}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk"
 }
 
 AgentsToolsGrantsIndexWrite(){ ## workspace
@@ -544,11 +544,11 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	export agentsGrantsEnded agentsGrantsStores agentsGrantsItemRuns agentsGrantsRunSeats
 	export agentsGrantsSessionHeader agentsGrantsSandboxIn agentsGrantsSandboxOut agentsGrantsOrigin
 	if [ -n "$agentsGrantsIndexFile" ] ; then
-		LC_ALL=C awk -v member="$2" -v commonApart=1 \
+		LC_ALL=C awk -v memberName="$2" -v commonApart=1 \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
 			"$agentsGrantsIndexFile" ${textFiles[@]+"${textFiles[@]}"}
 	else
-		printf '%s\n' "$agentsGrantsIndexText" | LC_ALL=C awk -v member="$2" -v commonApart=1 \
+		printf '%s\n' "$agentsGrantsIndexText" | LC_ALL=C awk -v memberName="$2" -v commonApart=1 \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
 			- ${textFiles[@]+"${textFiles[@]}"}
 	fi
@@ -828,7 +828,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	local agentsGrantsOpenStates="${agentsBoardOpenStates:-}"
 	export agentsGrantsEnded agentsGrantsUsed agentsGrantsBoard agentsGrantsOpenStates agentsGrantsItemRuns
 	{ [ -n "$agentsGrantsIndexFile" ] || printf '%s\n' "$agentsGrantsIndexText" ; } \
-		| LC_ALL=C awk -v mode=list -v member="$2" -v now="$( date -u +%s )" -v ttl="$listTtl" \
+		| LC_ALL=C awk -v runMode=list -v memberName="$2" -v nowEpoch="$( date -u +%s )" -v onceTtl="$listTtl" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
 			"${agentsGrantsIndexFile:--}" ${listFiles[@]+"${listFiles[@]}"}
 }

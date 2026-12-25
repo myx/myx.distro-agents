@@ -130,7 +130,7 @@ function isPlural(wordIn) {
 ## ---- statements that are replaced ----
 
 ## The statement a sentence makes, with its numbers taken out: sets normText (a number read as #) and normNums (the numbers in order, comma-separated); returns the number of words.
-function normalise(sentIn,   textLow, wordList, wordN, loopIdx, tokText, outText, numText, valueOf) {
+function normaliseSentence(sentIn,   textLow, wordList, wordN, loopIdx, tokText, outText, numText, valueOf) {
 	textLow = tolower(sentIn) ; gsub(/[^a-z0-9]+/, " ", textLow) ;
 	wordN = split(textLow, wordList, " ") ; outText = "" ; numText = "" ;
 	for (loopIdx = 1 ; loopIdx <= wordN ; loopIdx++) {
@@ -170,7 +170,7 @@ function blockFlush(   loopIdx, lineNo, lastIdx) {
 	introVal = 0 ;
 	if (blkKind == "para" && sentN > 0) {
 		lastIdx = sentN ;
-		if (introduces(sentText[lastIdx], sentN) && firstCount(sentText[lastIdx])) {
+		if (introducesNext(sentText[lastIdx], sentN) && firstCount(sentText[lastIdx])) {
 			introVal = cntValue ; introWord = cntWord ; introNoun = cntNoun ; introLn = blockLineOf(sentAt[lastIdx]) ;
 		}
 	}
@@ -178,7 +178,7 @@ function blockFlush(   loopIdx, lineNo, lastIdx) {
 }
 
 ## Whether a sentence introduces what follows it: it ends in a colon, or it is the one short sentence of its block.
-function introduces(sentIn, sentCount,   shownText, introWords) {
+function introducesNext(sentIn, sentCount,   shownText, introWords) {
 	shownText = trimText(sentIn) ; sub(/[*_)]+$/, "", shownText) ;
 	if (shownText ~ /:$/) return 1 ;
 	return (sentCount == 1 && split(shownText, introWords, " ") <= 10) ;
@@ -194,7 +194,7 @@ function readSentence(sentIn, lineNo,   wordN, famWord, famLow, famParts, tallyV
 		if (famLow ~ /^[0-9]+$/) tallyValue = famLow + 0 ; else tallyValue = wordValue(famLow) ;
 		if (tallyValue >= 2) { tallyN++ ; tallyLine[tallyN] = lineNo ; tallyVal[tallyN] = tallyValue ; tallyWord[tallyN] = famLow ; tallyFam[tallyN] = famParts[3] ; }
 	}
-	wordN = normalise(sentIn) ;
+	wordN = normaliseSentence(sentIn) ;
 	if (wordN >= 6 && normNums != "") {
 		stmtN++ ; stmtNorm[stmtN] = headN SUBSEP normText ; stmtNums[stmtN] = normNums ; stmtLine[stmtN] = lineNo ;
 	}
@@ -421,7 +421,7 @@ BEGIN {
 		if (length(headMarks) <= 6) {
 			readHeading(length(headMarks), headBody, NR) ;
 			introVal = 0 ;
-			if (introduces(plainText(headBody), 1) && firstCount(plainText(headBody))) { introVal = cntValue ; introWord = cntWord ; introNoun = cntNoun ; introLn = NR ; }
+			if (introducesNext(plainText(headBody), 1) && firstCount(plainText(headBody))) { introVal = cntValue ; introWord = cntWord ; introNoun = cntNoun ; introLn = NR ; }
 		}
 		blankRun = 0 ; next ;
 	}

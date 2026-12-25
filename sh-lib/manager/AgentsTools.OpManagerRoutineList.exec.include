@@ -44,6 +44,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+	type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 	local rowsOp="$1" rowsMember rowsDir rowsFile rowsName rowsTab=$'\t' rowsLine rowsText=""
 	local rowsStart rowsReason rowsExecutors rowsSession rowsTitle rowsContract rowsWhy rowsExecutor rowsNeeds rowsClash rowsStats=""
 	local rowsAuto rowsRunsAt rowsRunsAfter rowsValid rowsWould rowsFault rowsVerdict rowsDue
@@ -109,7 +110,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 				rowsExecutors="${rowsContract%%$'\n'*}"
 				rowsExecutors="${rowsExecutors#executors: }"
 				! AgentsToolsSpawnRoutineIsCoworking "$rowsFile" || rowsSession="coworking"
-				rowsExecutorSet="$( EXECUTORS_VALUE="$rowsExecutors" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=member-list -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null )"
+				rowsExecutorSet="$( AgentsToolsRoutineExecutorsParse member-list "$rowsExecutors" )"
 				## Selected by its own file name and no member, as a console start does: the spawner's
 				## own resolver decides, so a file whose name is part of another routine file's name
 				## reads not-startable with the spawner's refusal, and the longer name reads startable.

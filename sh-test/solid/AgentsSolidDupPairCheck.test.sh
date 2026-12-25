@@ -37,33 +37,33 @@ scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
 scanBuilt="$scanRig/built/pkg"
 mkdir -p "$scanBuilt/sh-lib/alpha" "$scanBuilt/sh-lib/beta" "$scanBuilt/sh-lib/gamma" "$scanBuilt/sh-scripts" "$scanBuilt/sh-test" || exit 1
 scanSplitProg='	LC_ALL=C awk '\''
-		$0 == "---" { fences++ ; if ( fences == 2 ) { exit ; } next ; }
-		fences == 1 && index($0, "owner: ") == 1 { print substr($0, 8) ; exit ; }
-		fences == 1 && index($0, "state: ") == 1 { stateText = substr($0, 8) ; }
-		fences == 1 && index($0, "type: ") == 1 { typeText = substr($0, 7) ; }
-		fences == 1 && index($0, "date: ") == 1 { dateText = substr($0, 7) ; }
-		fences == 1 && index($0, "key1: ") == 1 { key1Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key2: ") == 1 { key2Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key3: ") == 1 { key3Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key4: ") == 1 { key4Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key5: ") == 1 { key5Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key6: ") == 1 { key6Text = substr($0, 7) ; }
+		$0 == "---" { fenceCount++ ; if ( fenceCount == 2 ) { exit ; } next ; }
+		fenceCount == 1 && index($0, "owner: ") == 1 { print substr($0, 8) ; exit ; }
+		fenceCount == 1 && index($0, "state: ") == 1 { stateText = substr($0, 8) ; }
+		fenceCount == 1 && index($0, "type: ") == 1 { typeText = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "date: ") == 1 { dateText = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key1: ") == 1 { key1Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key2: ") == 1 { key2Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key3: ") == 1 { key3Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key4: ") == 1 { key4Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key5: ") == 1 { key5Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key6: ") == 1 { key6Text = substr($0, 7) ; }
 		END { if ( stateText != "" ) print stateText, typeText, dateText ; }
 	'\'' "$1"'
-scanLineProg='	LC_ALL=C awk '\''{ word = $1 ; if ( length(word) > 0 ) { seen[word]++ ; } } END { for ( k in seen ) print k, seen[k] ; }'\'' "$1"'
-scanShortProg='	LC_ALL=C awk '\''{ print $1 }'\'' "$1"'
+scanLineProg='	LC_ALL=C awk '\''{ wordText = $1 ; if ( length(wordText) > 0 ) { seenCount[wordText]++ ; } } END { for ( wordKey in seenCount ) print wordKey, seenCount[wordKey] ; }'\'' "$1"'
+scanShortProg='	LC_ALL=C awk '\''{ print $1 ; }'\'' "$1"'
 scanOtherProg='	LC_ALL=C awk '\''
-		$0 == "---" { fences++ ; if ( fences == 2 ) { nextfile ; } next ; }
-		fences == 1 && index($0, "owner: ") == 1 { print substr($0, 8) ; exit ; }
-		fences == 1 && index($0, "state: ") == 1 { stateText = substr($0, 8) ; }
-		fences == 1 && index($0, "type: ") == 1 { typeText = substr($0, 7) ; }
-		fences == 1 && index($0, "date: ") == 1 { dateText = substr($0, 7) ; }
-		fences == 1 && index($0, "key1: ") == 1 { key1Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key2: ") == 1 { key2Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key3: ") == 1 { key3Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key4: ") == 1 { key4Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key5: ") == 1 { key5Text = substr($0, 7) ; }
-		fences == 1 && index($0, "key6: ") == 1 { key6Text = substr($0, 7) ; }
+		$0 == "---" { fenceCount++ ; if ( fenceCount == 2 ) { nextfile ; } next ; }
+		fenceCount == 1 && index($0, "owner: ") == 1 { print substr($0, 8) ; exit ; }
+		fenceCount == 1 && index($0, "state: ") == 1 { stateText = substr($0, 8) ; }
+		fenceCount == 1 && index($0, "type: ") == 1 { typeText = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "date: ") == 1 { dateText = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key1: ") == 1 { key1Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key2: ") == 1 { key2Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key3: ") == 1 { key3Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key4: ") == 1 { key4Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key5: ") == 1 { key5Text = substr($0, 7) ; }
+		fenceCount == 1 && index($0, "key6: ") == 1 { key6Text = substr($0, 7) ; }
 		END { if ( stateText != "" ) print stateText, typeText, dateText ; }
 	'\'' "$1"'
 scanFile(){ ## path, function name, program
@@ -90,13 +90,13 @@ cp "$scanPackage/sh-test/solid/AgentsSolidContracts.py" "$scanPackage/sh-test/so
 cat > "$scanRedDir/old-arm.txt" <<'REDARM'
 	## duplicate: an awk program of 80+ characters, one row per extra file carrying it
 	LC_ALL=C grep -rnoE "awk [^|]{0,40}'[^']{80,}'" sh-lib --include='*.include' --include='*.sh' |
-		awk -F: '{ f = $1 ; l = $2 ; $1 = "" ; $2 = "" ; t = $0 ; sub(/^[^'"'"']*/, "", t) ; if (!(t in first)) first[t] = f ":" l ; else if (index(first[t], f ":") != 1) printf "duplicate\t%s:%s\tsame awk program as %s\n", f, l, first[t] ; }'
+		awk -F: '{ pathText = $1 ; lineNo = $2 ; $1 = "" ; $2 = "" ; programText = $0 ; sub(/^[^'"'"']*/, "", programText) ; if (!(programText in firstSite)) firstSite[programText] = pathText ":" lineNo ; else if (index(firstSite[programText], pathText ":") != 1) printf "duplicate\t%s:%s\tsame awk program as %s\n", pathText, lineNo, firstSite[programText] ; }'
 REDARM
 scanRedTool="$scanRedDir/AgentsSolidBreachScan.sh"
-awk -v start="$scanArmStart" -v stop="$scanArmStop" -v armFile="$scanRedDir/old-arm.txt" '
-	!skipping && index($0, start) > 0 { skipping = 1 ; next }
-	skipping { if (index($0, stop) > 0) { while ((getline armLine < armFile) > 0) print armLine ; close(armFile) ; skipping = 0 ; print } ; next }
-	{ print }' "$scanTool" > "$scanRedTool" || scanRefuse "the red copy could not be written"
+awk -v markStart="$scanArmStart" -v markStop="$scanArmStop" -v armFile="$scanRedDir/old-arm.txt" '
+	!skipArm && index($0, markStart) > 0 { skipArm = 1 ; next ; }
+	skipArm { if (index($0, markStop) > 0) { while ((getline armLine < armFile) > 0) print armLine ; close(armFile) ; skipArm = 0 ; print ; } ; next ; }
+	{ print ; }' "$scanTool" > "$scanRedTool" || scanRefuse "the red copy could not be written"
 grep -qF -- "$scanArmStop" "$scanRedTool" || scanRefuse "the red copy lost the line that ends the arm"
 chmod +x "$scanRedTool" || scanRefuse "the red copy could not be made executable"
 
@@ -113,7 +113,7 @@ scanRun(){ ## scan, package -- its rows
 	bash "$1" "$2" 2> "$scanRig/scan.err"
 }
 scanDupOf(){ ## rows, file -- the duplicate row naming that file, `<file>:<line>` and what it repeats
-	awk -F'\t' -v want="$2" '$2 == "duplicate" && $3 == want { printf "%s %s", $3, $4 ; }' <<< "$1"
+	awk -F'\t' -v fileWant="$2" '$2 == "duplicate" && $3 == fileWant { printf "%s %s", $3, $4 ; }' <<< "$1"
 }
 
 echo "-- 1. control: the scan reads the constructed package --"
@@ -128,12 +128,12 @@ scanAssert "the split program's second copy is a row, naming the first" \
 
 echo "-- 3. a program on one line, in two files, is no row: a trivial is repeated inline --"
 scanAssert "the one-line pair is no row" \
-	"$( awk -F'\t' '$2 == "duplicate" { site = $3 " " $4 ; if (index(site, "line-copy.include:3") > 0 && index(site, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRows" )" 0
+	"$( awk -F'\t' '$2 == "duplicate" { siteText = $3 " " $4 ; if (index(siteText, "line-copy.include:3") > 0 && index(siteText, "line.include:3") > 0) { rowCount++ ; } } END { print rowCount + 0 ; }' <<< "$scanRows" )" 0
 
 echo "-- 4. red: the arm as it stood reports the one-line row and no row for the split program --"
 scanRedRows="$( scanRun "$scanRedTool" "$scanBuilt" )" || scanRefuse "the red copy of the scan failed on the constructed package: $( tail -n 3 "$scanRig/scan.err" )"
 scanAssert "red: the one-line pair is one row, naming both files" \
-	"$( awk -F'\t' '$2 == "duplicate" { line = $3 " " $4 ; if (index(line, "line-copy.include:3") > 0 && index(line, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRedRows" )" 1
+	"$( awk -F'\t' '$2 == "duplicate" { rowText = $3 " " $4 ; if (index(rowText, "line-copy.include:3") > 0 && index(rowText, "line.include:3") > 0) { rowCount++ ; } } END { print rowCount + 0 ; }' <<< "$scanRedRows" )" 1
 scanAssert "red: the split program is no row at all" \
 	"$( awk -F'\t' '$2 == "duplicate" && index($3 $4, "split") > 0 { print $3 ; }' <<< "$scanRedRows" )" ""
 

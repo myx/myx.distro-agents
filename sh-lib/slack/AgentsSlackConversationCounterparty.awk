@@ -46,7 +46,7 @@ BEGIN {
 	apiOkSeen = 0
 	channelSeen = 0
 	isIm = ""
-	counterparty = ""
+	counterpartyId = ""
 }
 
 ## Full-path equality only -- never a substring/prefix test. `channel.user`
@@ -56,12 +56,12 @@ BEGIN {
 ## matching. Fields are recorded here and judged in END: Slack's own field
 ## order is not something to depend on, so `is_im` may well arrive after
 ## `user`.
-function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos) {
-	if (path == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
-	if (path == "error") { apiError = nodeValue; return; }
-	if (path == "channel.id") { channelSeen = 1; return; }
-	if (path == "channel.is_im") { isIm = nodeValue; return; }
-	if (path == "channel.user") { counterparty = nodeValue; return; }
+function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos) {
+	if (nodePath == "ok") { apiOk = nodeValue; apiOkSeen = 1; return; }
+	if (nodePath == "error") { apiError = nodeValue; return; }
+	if (nodePath == "channel.id") { channelSeen = 1; return; }
+	if (nodePath == "channel.is_im") { isIm = nodeValue; return; }
+	if (nodePath == "channel.user") { counterpartyId = nodeValue; return; }
 }
 
 { jfConsumeText($0) ; }
@@ -88,5 +88,5 @@ END {
 	# missing either one prints nothing at all, which is what the caller
 	# renders as "no single counterparty" -- never a guess drawn from
 	# somewhere else in the payload.
-	if (isIm == "true" && counterparty != "") print counterparty
+	if (isIm == "true" && counterpartyId != "") print counterpartyId
 }

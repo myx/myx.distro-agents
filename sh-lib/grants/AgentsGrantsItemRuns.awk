@@ -22,17 +22,17 @@
 ## the same work joins again. Such a session lasts while the item is open.
 
 BEGIN {
-	member = ENVIRON["agentsGrantsItemRunsMember"] ; own = ENVIRON["agentsGrantsItemRunsOwn"] ; runCount = 0 ;
+	memberName = ENVIRON["agentsGrantsItemRunsMember"] ; ownRun = ENVIRON["agentsGrantsItemRunsOwn"] ; runCount = 0 ;
 }
 
 FNR == 1 {
-	front = ( $0 == "---" ) ? 1 : 2 ;
+	frontState = ( $0 == "---" ) ? 1 : 2 ;
 	runId = FILENAME ; sub( /^.*\//, "", runId ) ; sub( /\.spawn\.md$/, "", runId ) ;
 	recOwner = "" ; recSession = "" ; recSpawns = "" ; recBy = "" ;
 	next ;
 }
-front != 1 { next ; }
-$0 == "---" { front = 2 ; runKeep() ; next ; }
+frontState != 1 { next ; }
+$0 == "---" { frontState = 2 ; runKeep() ; next ; }
 index( $0, "owner: " ) == 1 { recOwner = substr( $0, 8 ) ; next ; }
 index( $0, "session-id: " ) == 1 { recSession = substr( $0, 13 ) ; next ; }
 index( $0, "spawns: " ) == 1 { recSpawns = firstName( substr( $0, 9 ) ) ; next ; }
@@ -52,7 +52,7 @@ function firstName( linkText ) {
 ## One record read to the end of its front matter: kept when it is a run of the member on an item.
 function runKeep(    runItemName ) {
 	runItemName = ( recSpawns != "" ) ? recSpawns : recBy ;
-	if ( recOwner != member || runItemName == "" || !bareName( runId ) || !bareName( recSession ) ) { return ; }
+	if ( recOwner != memberName || runItemName == "" || !bareName( runId ) || !bareName( recSession ) ) { return ; }
 	if ( !( runId in runItem ) ) { runList[++runCount] = runId ; }
 	runItem[runId] = runItemName ; runSession[runId] = recSession ;
 }
@@ -64,17 +64,17 @@ function sessionOf( runName,    startedBy ) {
 }
 
 END {
-	if ( own == "" ) {
+	if ( ownRun == "" ) {
 		for ( runIndex = 1 ; runIndex <= runCount ; runIndex++ ) {
 			print "run\t" runList[runIndex] "\t" runItem[runList[runIndex]] "\t" sessionOf( runList[runIndex] ) ;
 		}
 		exit ;
 	}
-	if ( !( own in runItem ) ) { exit ; }
-	print "item\t" runItem[own] ;
-	print "session\t" sessionOf( own ) ;
+	if ( !( ownRun in runItem ) ) { exit ; }
+	print "item\t" runItem[ownRun] ;
+	print "session\t" sessionOf( ownRun ) ;
 	for ( runIndex = 1 ; runIndex <= runCount ; runIndex++ ) {
 		runName = runList[runIndex] ;
-		if ( runName != own && runItem[runName] == runItem[own] && runSession[runName] == runSession[own] ) { print "store\t" runName ; }
+		if ( runName != ownRun && runItem[runName] == runItem[ownRun] && runSession[runName] == runSession[ownRun] ) { print "store\t" runName ; }
 	}
 }

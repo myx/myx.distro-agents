@@ -207,7 +207,7 @@ AgentsToolsMemberWaitSourceModeApply(){ ## member, source, form, in, out
 	fi
 	## The kept-messages folder is passed empty in every other mode: decided in the shell, never by a command substitution in the awk's arguments.
 	[ "$3" != "full" ] || applyKeepDir="$applyDir"
-	LC_ALL=C awk -v mode="$3" -v ref="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v dir="$applyKeepDir" -v indexFile="$applyIndex" \
+	LC_ALL=C awk -v outputMode="$3" -v sourceRef="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v keepDir="$applyKeepDir" -v indexFile="$applyIndex" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSourceMode.awk" < "$4" > "$5" 2> /dev/null || return 1
 	[ -f "$5" ]
 }

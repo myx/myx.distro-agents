@@ -2,7 +2,7 @@
 
 # Reads one Slack thread (conversations.replies, one JSON line on stdin, LC_ALL=C, loaded after
 # AgentsHarnessJsonField.awk) and says whether anybody but the asking accounts took part in the posts of
-# one question: -v fromTs=<ts of the question's first post> -v asked=" <account> <account> ".
+# one question: -v fromTs=<ts of the question's first post> -v askedAccounts=" <account> <account> ".
 # The first line is UNTOUCHED, ENGAGED or UNREAD. UNTOUCHED is followed by the ts of every message the
 # asking accounts posted after the question, a line each: the tooling's own updates and reminders.
 # A message before the question is never looked at. After it, a message or a reaction of any other account
@@ -12,11 +12,11 @@
 
 BEGIN { jfLibrary = 1 ; jfLax = 1 ; }
 
-function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   restPath, msgIdx) {
-	if (path == "ok") { okSeen = nodeValue ; return ; }
-	if (path == "has_more") { moreSeen = nodeValue ; return ; }
-	if (index(path, "messages.") != 1) return ;
-	restPath = substr(path, length("messages.") + 1) ;
+function jfNodeHook(nodePath, nodeType, nodeValue, fromPos, toPos,   restPath, msgIdx) {
+	if (nodePath == "ok") { okSeen = nodeValue ; return ; }
+	if (nodePath == "has_more") { moreSeen = nodeValue ; return ; }
+	if (index(nodePath, "messages.") != 1) return ;
+	restPath = substr(nodePath, length("messages.") + 1) ;
 	msgIdx = restPath ;
 	sub(/\..*/, "", msgIdx) ;
 	if (msgIdx !~ /^[0-9]+$/) return ;
@@ -34,8 +34,8 @@ END {
 		if (! (walkIdx in tsOf) || (tsOf[walkIdx] "") < (fromTs "")) continue ;
 		if ((tsOf[walkIdx] "") == (fromTs "")) fromSeen = 1 ;
 		split(crowdOf[walkIdx], crowdWho, " ") ;
-		for (crowdPos in crowdWho) { if (index(asked, " " crowdWho[crowdPos] " ") == 0) engagedSeen = 1 ; }
-		if (index(asked, " " userOf[walkIdx] " ") == 0) engagedSeen = 1 ;
+		for (crowdPos in crowdWho) { if (index(askedAccounts, " " crowdWho[crowdPos] " ") == 0) engagedSeen = 1 ; }
+		if (index(askedAccounts, " " userOf[walkIdx] " ") == 0) engagedSeen = 1 ;
 		else if ((tsOf[walkIdx] "") > (fromTs "")) replyList = replyList tsOf[walkIdx] "\n" ;
 	}
 	if (engagedSeen) { print "ENGAGED" ; exit ; }

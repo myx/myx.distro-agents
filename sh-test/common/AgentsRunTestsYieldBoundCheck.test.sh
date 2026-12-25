@@ -27,7 +27,7 @@ rigTmp="$( rigTempDir AgentsRunTestsYieldBoundCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Only what this shell started and knows to be running still is ever signalled, with what is under it, read at that moment.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v rootPid="$1" '{ parentOf[ $1 ] = $2 ; } END { for ( procId in parentOf ) { topId = procId ; hopCount = 0 ; while ( ( topId in parentOf ) && topId != rootPid && hopCount++ < 64 ) topId = parentOf[ topId ] ; if ( topId == rootPid && procId != rootPid ) print procId ; } ; }'
 }
 rigStop(){ ## pid of a background job of this shell that is running -- it and everything under it ended at once, a stopped process too
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -150,9 +150,9 @@ find "$rigKeeperDir" -mindepth 1 -maxdepth 1 -exec touch -t 202001010000 {} +
 rigKeeperLine="$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null )"
 touch "$rigKeeperDir/tests.list"
 rigAssert "a touch of tests.list alone, with nothing else changed, leaves the keeper's line as it was" "$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null )" "$rigKeeperLine"
-rigAssert "the keeper counts the check that started and has no receipt, and the one that has its receipt" "$( printf '%s\n' "$rigKeeperLine" | awk '{ print $3, $4 }' )" "1 1"
+rigAssert "the keeper counts the check that started and has no receipt, and the one that has its receipt" "$( printf '%s\n' "$rigKeeperLine" | awk '{ print $3, $4 ; }' )" "1 1"
 printf 'rc=1\n' > "$rigKeeperDir/RigTiny2.receipt"
-rigAssert "once that check has a receipt, no check of the folder is counted as started and unfinished" "$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null | awk '{ print $3, $4 }' )" "2 0"
+rigAssert "once that check has a receipt, no check of the folder is counted as started and unfinished" "$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null | awk '{ print $3, $4 ; }' )" "2 0"
 rigAssert "a folder that cannot be read is a failure of the keeper, never an empty line" "$( python3 -I -B "$rigKeeper" "$rigTmp/no-such-folder" > /dev/null 2>&1 ; printf '%s' "$?" ) $( python3 -I -B "$rigKeeper" "$rigTmp/no-such-folder" 2> /dev/null | grep -c . || : )" "1 0"
 
 if [ "$rigFails" -ne 0 ] ; then

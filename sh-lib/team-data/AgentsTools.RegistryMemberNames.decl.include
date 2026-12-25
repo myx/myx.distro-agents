@@ -15,7 +15,7 @@ AgentsToolsRegistryMemberNames(){
 	marksDir="$( AgentsToolsTeamRegistryDirectory "$1" )" || :
 	marksFile="$marksDir/$1.basic.md"
 	[ -f "$marksFile" ] || return 1
-	LC_ALL=C awk -F": " -v who="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsCommsSlackMemberMarks.awk" "$marksFile"
+	LC_ALL=C awk -F": " -v memberName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsCommsSlackMemberMarks.awk" "$marksFile"
 }
 
 ## Why a name or alias value, as written, cannot be stored, or nothing when it can. A

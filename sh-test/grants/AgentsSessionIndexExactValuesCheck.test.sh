@@ -5,9 +5,10 @@
 ## environment. Passed with -v, awk decoded every backslash in them: a path holding one gave a
 ## floor row for another path, and a header no check found current, so the index was rebuilt
 ## at every call.
-##   1. a sandbox whose path holds backslashes, through the native client's hook: its output/
+##   1. a sandbox whose path holds backslashes, through AgentsToolsGrantsSessionEnsure: its output/
 ##      is written and its input/ read by the floor, the index's header is the session's own,
-##      and the next check reuses the index;
+##      and the next check reuses the index; the native client's hook opens that sandbox, its
+##      input/ for reads only;
 ##   2. an origin skillset whose path holds them, through AgentsToolsGrantsSessionEnsure: read
 ##      by the floor, the header the session's own, the index reused;
 ##   3. the awk reads each value from the environment, and from -v where the environment names
@@ -59,7 +60,7 @@ sleep 1
 rigVersion="myx.distro session.permissions.index 2"
 
 ## The native client's PreToolUse hook asked about one call of rig-member, in the rig's sandbox.
-## It decides by the session index alone: `allow <what admitted it>`, `none`, else `deny`.
+## It answers `allow` for the open sandbox and for what the session index admits, `none`, else `deny`.
 rigHookSays(){ ## tool, path
 	local hookOut hookPath="${2//\\/\\\\}"
 	printf '{"session_id":"s-rig","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":{"file_path":"%s","content":"rig"}}' "$rigTmp" "$1" "$hookPath" > "$rigTmp/hook.in"
@@ -67,7 +68,7 @@ rigHookSays(){ ## tool, path
 		MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID=s-rig MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" bash "$rigHook" < "$rigTmp/hook.in" 2> "$rigTmp/hook.err" )"
 	case "$hookOut" in
 		'') printf 'none' ;;
-		*'"permissionDecision": "allow"'*) printf 'allow %s' "$( printf '%s\n' "$hookOut" | sed -n 's/.*"permissionDecisionReason": "granted to rig-member: \(.*\)"$/\1/p' )" ;;
+		*'"permissionDecision": "allow"'*) printf 'allow' ;;
 		*) printf 'deny' ;;
 	esac
 }
@@ -79,15 +80,27 @@ rigSince(){ ## file
 ## ---------------------------------------------------------------- the sandbox
 echo "-- 1. a sandbox whose path holds backslashes: its floor rows and the header are exact --"
 rigIndex="$rigSessions/s-rig/permissions.rig-member.index"
-rigAssert "a Write into its output/ is admitted, by the floor" "$( rigHookSays Write "$rigSandbox/output/f.txt" )" "allow floor"
-rigAssert "a Read in its input/ is admitted, by the floor"  "$( rigHookSays Read "$rigSandbox/input/i.txt" )" "allow floor"
-rigAssert "control: a Write into its input/ is not, nor one elsewhere" "$( rigHookSays Write "$rigSandbox/input/i.txt" ):$( rigHookSays Write "$rigTmp/elsewhere/e.txt" )" none:none
+## AgentsToolsGrantsSessionEnsure and the check, in the rig's sandbox, as the harness gate calls them.
+rigIndexSays(){ ## tool, path -- rc of the check and what admitted it
+	env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SANDBOX="$rigSandbox" RIG_TOOL="$1" RIG_PATH="$2" bash -c '
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include" || exit 97
+		AgentsToolsGrantsSessionEnsure "$MMDAPP" rig-member s-rig "$RIG_SANDBOX/input" "$RIG_SANDBOX/output" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" || exit 96
+		checkRc=0
+		AgentsToolsGrantsSessionCheck "$RIG_TOOL" "$RIG_PATH" s-rig "$MMDAPP" || checkRc=$?
+		printf "%s %s" "$checkRc" "$agentsGrantsCheckLayer"
+	' 2> "$rigTmp/index.err"
+}
+rigAssert "a Write into its output/ is admitted, by the floor" "$( rigIndexSays Write "$rigSandbox/output/f.txt" )" "0 floor"
+rigAssert "a Read in its input/ is admitted, by the floor"  "$( rigIndexSays Read "$rigSandbox/input/i.txt" )" "0 floor"
+rigAssert "control: a Write into its input/ is not, nor one elsewhere" "$( rigIndexSays Write "$rigSandbox/input/i.txt" ):$( rigIndexSays Write "$rigTmp/elsewhere/e.txt" )" "1 :1 "
+rigAssert "the hook answers allow for its output/ written and its input/ read, and none for an input/ write or a write elsewhere" \
+	"$( rigHookSays Write "$rigSandbox/output/f.txt" ):$( rigHookSays Read "$rigSandbox/input/i.txt" ):$( rigHookSays Write "$rigSandbox/input/i.txt" ):$( rigHookSays Write "$rigTmp/elsewhere/e.txt" )" allow:allow:none:none
 rigAssert "the index's header is the session's own, byte for byte" "$( head -1 "$rigIndex" 2> /dev/null )" "$rigVersion"$'\t'"rig-member"$'\t'"$rigSandbox/input"$'\t'"$rigSandbox/output"$'\t'"$MDLT_ORIGIN/myx/myx.distro-agents/skillset"
 rigAssert "and it is one whole session file: its own floor row after the header, its end row last" "$( sed -n '2p' "$rigIndex" 2> /dev/null | LC_ALL=C cut -f1 ):$( tail -n 1 "$rigIndex" 2> /dev/null )" allow:end
 ## A second on, so the index built next is strictly newer than everything it is made from.
-sleep 1 ; rigHookSays Read "$rigSandbox/input/i.txt" > /dev/null
+sleep 1 ; rigIndexSays Read "$rigSandbox/input/i.txt" > /dev/null
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
-rigAssert "the next check finds it current, and reuses it" "$( rigHookSays Write "$rigSandbox/output/f.txt" ):$( rigSince "$rigIndex" )" "allow floor:reused"
+rigAssert "the next check finds it current, and reuses it" "$( rigIndexSays Write "$rigSandbox/output/f.txt" ):$( rigSince "$rigIndex" )" "0 floor:reused"
 
 ## ---------------------------------------------------------------- the origin
 echo "-- 2. an origin skillset whose path holds backslashes: read by the floor, the header exact --"
@@ -114,13 +127,13 @@ echo "-- 3. the awk reads each value from the environment, and from -v where it 
 printf 'myx.distro grants.index 1\trig\n' > "$rigTmp/awk.index"
 ## The header line and the floor rows the awk prints: `<header>;` then `<tools>|<pattern>;` for each allow row.
 rigAwkSays(){ ## awk arguments...
-	LC_ALL=C awk -v member=rig-member "$@" -f "$rigLib/grants/AgentsGrantsPattern.awk" -f "$rigLib/grants/AgentsGrantsSessionIndex.awk" "$rigTmp/awk.index" 2> "$rigTmp/awk.err" \
+	LC_ALL=C awk -v memberName=rig-member "$@" -f "$rigLib/grants/AgentsGrantsPattern.awk" -f "$rigLib/grants/AgentsGrantsSessionIndex.awk" "$rigTmp/awk.index" 2> "$rigTmp/awk.err" \
 		| awk -F'\t' 'NR == 1 { printf "%s;", $0 ; next ; } $1 == "store" { printf "store %s;", $2 ; } $1 == "allow" { printf "%s|%s;", $2, $3 ; }'
 }
 rigAssert "from the environment, a backslash kept as it is" \
 	"$( agentsGrantsSessionHeader='rig\thead' agentsGrantsSandboxIn='/rig/i\n' agentsGrantsSandboxOut='/rig/o\t' agentsGrantsOrigin='/rig/s\n' agentsGrantsStores=/rig/store rigAwkSays )" \
 	'rig\thead;store /rig/store; Read Grep Glob |/rig/i\\n@(|/*); Read Edit Write Execute Grep Glob |/rig/o\\t@(|/*); Read Grep Glob |/rig/s\\n@(|/*);'
-rigAssert "from -v, where the environment names none"       "$( rigAwkSays -v header=rig-head -v sandboxIn=/rig/in -v sandboxOut=/rig/out -v origin=/rig/skillset -v stores=/rig/store )" \
+rigAssert "from -v, where the environment names none"       "$( rigAwkSays -v headerLine=rig-head -v sandboxIn=/rig/in -v sandboxOut=/rig/out -v originDir=/rig/skillset -v storeDirs=/rig/store )" \
 	'rig-head;store /rig/store; Read Grep Glob |/rig/in@(|/*); Read Edit Write Execute Grep Glob |/rig/out@(|/*); Read Grep Glob |/rig/skillset@(|/*);'
 rigAssert "neither names a sandbox or an origin: no floor row for one" "$( agentsGrantsSessionHeader=rig-head rigAwkSays )" 'rig-head;'
 

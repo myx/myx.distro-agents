@@ -53,8 +53,8 @@ cmpReport(){ ## comparison folder
 			! grep -q '^no-end' "$folder/marks.tsv" || printf 'noend\t%s\t%s\t-\t%s\n' "$preset" "$arm" "$scen/$arm.$run" >> "$dir/notes.tsv"
 			row="$( LC_ALL=C awk -v scenDir="$dir/scenarios/$scen" -v runDir="$folder" -f "$dir/harness/AgentsWordingMatch.awk" -f "$dir/harness/AgentsWordingScore.awk" "$dir/scenarios/$scen/checks.tsv" )" || {
 				echo "⛔ ERROR: AgentsWordingCompare: the run could not be scored: $folder" >&2 ; fault=1 ; continue ; }
-			[ "$mark" = capped ] || [ "$mark" = markup ] || [ "$mark" = error ] || printf '%s\n' "$row" | awk -F'\t' -v OFS='\t' -v p="$preset" -v a="$arm" -v s="$scen" '$1 != "TOTAL" { print p, a, s "/" $1, $3 }' >> "$dir/checks.tsv"
-			row="$( printf '%s\n' "$row" | awk -F'\t' -v OFS='\t' '$1 == "TOTAL" { print $2, $3, $4, $5 }' )"
+			[ "$mark" = capped ] || [ "$mark" = markup ] || [ "$mark" = error ] || printf '%s\n' "$row" | awk -F'\t' -v OFS='\t' -v presetWord="$preset" -v armWord="$arm" -v scenWord="$scen" '$1 != "TOTAL" { print presetWord, armWord, scenWord "/" $1, $3 ; }' >> "$dir/checks.tsv"
+			row="$( printf '%s\n' "$row" | awk -F'\t' -v OFS='\t' '$1 == "TOTAL" { print $2, $3, $4, $5 ; }' )"
 		else
 			row="$( printf '0\t1\t0\t1' )"
 		fi
@@ -70,17 +70,17 @@ cmpReport(){ ## comparison folder
 			echo "MARKED RUNS: none of $total."
 		fi
 		echo
-		LC_ALL=C awk -v arms="$( sed -n 's/^arm \([^ ]*\) .*/\1/p' "$dir/compare.meta" | tr '\n' ' ' )" -f "$dir/harness/AgentsWordingStats.awk" "$dir/scores.tsv" || fault=1
+		LC_ALL=C awk -v armList="$( sed -n 's/^arm \([^ ]*\) .*/\1/p' "$dir/compare.meta" | tr '\n' ' ' )" -f "$dir/harness/AgentsWordingStats.awk" "$dir/scores.tsv" || fault=1
 		echo
 		echo "CHECKS FAILED, runs failing / runs scored:"
-		awk -F'\t' '{ k = $1 " " $2 ; runs[k, $3]++ ; if ( !( k in seen ) ) { seen[k] = 1 ; order[++n] = k } if ( $4 == "fail" ) { if ( !failed[k, $3] ) ids[k] = ids[k] " " $3 ; failed[k, $3]++ } }
-			END { for ( i = 1 ; i <= n ; i++ ) { k = order[i] ; m = split( ids[k], id, " " ) ; printf "  %s:", k ; for ( j = 1 ; j <= m ; j++ ) printf " %s %d/%d", id[j], failed[k, id[j]], runs[k, id[j]] ; printf "%s\n", ( m ? "" : " none" ) } }' "$dir/checks.tsv" || fault=1
+		awk -F'\t' '{ groupKey = $1 " " $2 ; runTotal[groupKey, $3]++ ; if ( !( groupKey in seenGroup ) ) { seenGroup[groupKey] = 1 ; groupOrder[++groupCount] = groupKey ; } if ( $4 == "fail" ) { if ( !failedCount[groupKey, $3] ) failedIds[groupKey] = failedIds[groupKey] " " $3 ; failedCount[groupKey, $3]++ ; } }
+			END { for ( groupAt = 1 ; groupAt <= groupCount ; groupAt++ ) { groupKey = groupOrder[groupAt] ; idCount = split( failedIds[groupKey], idList, " " ) ; printf "  %s:", groupKey ; for ( idAt = 1 ; idAt <= idCount ; idAt++ ) printf " %s %d/%d", idList[idAt], failedCount[groupKey, idList[idAt]], runTotal[groupKey, idList[idAt]] ; printf "%s\n", ( idCount ? "" : " none" ) ; } }' "$dir/checks.tsv" || fault=1
 		echo
-		LC_ALL=C awk -v arms="$( sed -n 's/^arm \([^ ]*\) .*/\1/p' "$dir/compare.meta" | tr '\n' ' ' )" -f "$cmpHere/AgentsWordingGoals.awk" "$dir/checks.tsv" || fault=1
+		LC_ALL=C awk -v armList="$( sed -n 's/^arm \([^ ]*\) .*/\1/p' "$dir/compare.meta" | tr '\n' ' ' )" -f "$cmpHere/AgentsWordingGoals.awk" "$dir/checks.tsv" || fault=1
 		if [ -s "$dir/notes.tsv" ] ; then
 			echo
 			echo "MARKED AND NOTED RUNS (noend: a file body had no END line; the run is scored):"
-			awk -F'\t' '{ printf "  %s %s %s %s\n", ( $1 == "noend" ? "noend" : $4 ), $2, $3, $5 }' "$dir/notes.tsv" || fault=1
+			awk -F'\t' '{ printf "  %s %s %s %s\n", ( $1 == "noend" ? "noend" : $4 ), $2, $3, $5 ; }' "$dir/notes.tsv" || fault=1
 		fi
 	} > "$dir/report.txt"
 	cat "$dir/report.txt"
@@ -149,7 +149,7 @@ for cmpMd in "$cmpHere/$cmpSet"/*.md ; do
 	[ "$cmpLine" = "# $cmpStem" ] || continue
 	cmpAll="${cmpAll}${cmpStem}"$'\n'
 done
-cmpAll="$( printf '%s' "$cmpAll" | awk -F/ 'NF { n = $NF ; if ( !( n in seen ) ) { seen[n] = 1 ; out = out ( out == "" ? "" : " " ) n ; } ; } END { printf "%s", out ; }' )"
+cmpAll="$( printf '%s' "$cmpAll" | awk -F/ 'NF { nameText = $NF ; if ( !( nameText in seenName ) ) { seenName[nameText] = 1 ; outList = outList ( outList == "" ? "" : " " ) nameText ; } ; } END { printf "%s", outList ; }' )"
 [ "$cmpSet" != held-back ] || cmpAll="$cmpAll all4"
 
 ## everything a run reads is copied first and read from the copy, so nothing edited meanwhile reaches one arm and not another
@@ -239,17 +239,17 @@ done
 trap - EXIT
 
 ## the runs, in the order each preset takes them: the arms side by side, and each in turn going first
-awk -v presets="$cmpPresets" -v scenarios="$cmpScenarios" -v arms="$cmpArms" -v runs="$cmpRuns" 'BEGIN {
-	np = split( presets, p, " " ) ; ns = split( scenarios, s, " " ) ; na = split( arms, a, " " )
-	for ( i = 1 ; i <= np ; i++ ) for ( r = 1 ; r <= runs ; r++ ) for ( j = 1 ; j <= ns ; j++ ) for ( k = 0 ; k < na ; k++ )
-		printf "%s\t%s\t%s\t%d\n", p[i], s[j], a[( k + r + j ) % na + 1], r
+awk -v presetList="$cmpPresets" -v scenarioList="$cmpScenarios" -v armList="$cmpArms" -v runCount="$cmpRuns" 'BEGIN {
+	presetCount = split( presetList, presetWord, " " ) ; scenarioCount = split( scenarioList, scenarioWord, " " ) ; armCount = split( armList, armWord, " " )
+	for ( presetAt = 1 ; presetAt <= presetCount ; presetAt++ ) for ( runAt = 1 ; runAt <= runCount ; runAt++ ) for ( scenarioAt = 1 ; scenarioAt <= scenarioCount ; scenarioAt++ ) for ( armAt = 0 ; armAt < armCount ; armAt++ )
+		printf "%s\t%s\t%s\t%d\n", presetWord[presetAt], scenarioWord[scenarioAt], armWord[( armAt + runAt + scenarioAt ) % armCount + 1], runAt
 }' > "$cmpOut/jobs.tsv"
 echo "comparing: $( grep -c . "$cmpOut/jobs.tsv" ) runs, in $cmpOut"
 
 cmpLane(){ ## preset, lane
 	local preset scen arm run folder callArgs=()
 	[ -z "$cmpCall" ] || callArgs=( --call "$cmpCall" )
-	awk -F'\t' -v p="$1" -v l="$2" -v n="$cmpLanes" '$1 == p { if ( i++ % n == l - 1 ) print }' "$cmpOut/jobs.tsv" | while IFS=$'\t' read -r preset scen arm run ; do
+	awk -F'\t' -v presetWord="$1" -v laneNumber="$2" -v laneCount="$cmpLanes" '$1 == presetWord { if ( jobAt++ % laneCount == laneNumber - 1 ) print ; }' "$cmpOut/jobs.tsv" | while IFS=$'\t' read -r preset scen arm run ; do
 		folder="$cmpOut/runs/$preset/$scen/$arm.$run"
 		mkdir -p "${folder%/*}"
 		bash "$cmpOut/harness/AgentsWordingRun.sh" --scenario "$cmpOut/scenarios/$scen" --team "$cmpOut/arms/$arm.md" --preset "$preset" --out "$folder" \

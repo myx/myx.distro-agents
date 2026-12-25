@@ -217,7 +217,7 @@
 					waitHitIndex="${waitHit%%=*}"
 					waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
 					AgentsToolsMemberWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
-					LC_ALL=C awk -v source="${waitHit#*=}" -v kind="$waitHitKind" -v conv="$waitHitConv" -f "$waitAddrInvocation" < "$waitDir/now.$waitHitIndex" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
+					LC_ALL=C awk -v sourceName="${waitHit#*=}" -v sourceKind="$waitHitKind" -v conversationId="$waitHitConv" -f "$waitAddrInvocation" < "$waitDir/now.$waitHitIndex" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
 					[ -f "$waitDir/addr.$waitHitIndex" ] || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex"
 				done
 				## Owed replies are noted once, before the sender mark hides a person's message; only an inbox item new to the hit.
@@ -318,7 +318,7 @@
 							fi
 							[ -z "$waitSenderRow" ] || { printf '%s\t%s\n' "$waitSenderId" "$waitSenderRow" >> "$waitSenderMap" ; waitSenderKept="$waitSenderKept$waitSenderId " ; }
 						done
-						LC_ALL=C awk -v map="$waitSenderMap" -v owner="$waitSenderOwner" -f "$waitSenderMark" < "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.sender" 2> /dev/null && mv -f "$waitDir/addr.$waitHitIndex.sender" "$waitDir/addr.$waitHitIndex" 2> /dev/null || rm -f "$waitDir/addr.$waitHitIndex.sender"
+						LC_ALL=C awk -v labelMapFile="$waitSenderMap" -v ownerId="$waitSenderOwner" -f "$waitSenderMark" < "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.sender" 2> /dev/null && mv -f "$waitDir/addr.$waitHitIndex.sender" "$waitDir/addr.$waitHitIndex" 2> /dev/null || rm -f "$waitDir/addr.$waitHitIndex.sender"
 					done
 				fi
 				## A message the session chat handed over is dropped from a Slack source of this return, which may then be no arrival.
@@ -389,7 +389,7 @@
 							if [ -n "$waitHitMode" ] && AgentsToolsMemberWaitSourceModeApply "$memberName" "${waitHit#*=}" "$waitHitMode" "$waitHitFile" "$waitDir/mode.$waitHitIndex" ; then
 								waitHitFile="$waitDir/mode.$waitHitIndex"
 								AgentsToolsMemberWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
-								LC_ALL=C awk -v source="${waitHit#*=}" -v kind="$waitHitKind" -v conv="$waitHitConv" -f "$waitAddrInvocation" < "$waitHitFile" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
+								LC_ALL=C awk -v sourceName="${waitHit#*=}" -v sourceKind="$waitHitKind" -v conversationId="$waitHitConv" -f "$waitAddrInvocation" < "$waitHitFile" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
 							fi
 							printf '%s\t%s\t%s\n' "$waitHitIndex" "${waitHit#*=}" "$waitDir/addr.$waitHitIndex" >> "$waitDir/rest.manifest"
 						;;
@@ -405,7 +405,7 @@
 				## The inbox line goes by environment, not -v, which decodes backslashes; the human-owner's messages come first.
 				if [ -s "$waitDir/rest.manifest" ] ; then
 					type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
-					INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifest="$waitDir/rest.manifest" -v owner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner 2> /dev/null )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null
+					INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifestFile="$waitDir/rest.manifest" -v ownerId="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner 2> /dev/null )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null
 				fi
 				## The line that reads a cut message in full stands once in a return, not once for each message.
 				for waitCutOne in "$waitDir"/mode.*.cut ; do

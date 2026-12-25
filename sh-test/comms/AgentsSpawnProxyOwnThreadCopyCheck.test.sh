@@ -33,17 +33,19 @@ chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
 printf '%s\n' "$rigThread" > "$rigWs/.local/agents/sessions/$rigSession/session.thread"
+printf '%s %s - rig-rig keeper-rig spawn-started 0 %s - %s rig-rig\n' "$rigSession" "$rigSession" "$rigSession" "$rigThread" > "$rigWs/.local/agents/spawned-sessions.registry"
 
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ if [ "$2" = "$3" ] ; then rigPassCount=$(( rigPassCount + 1 )) ; else rigFailCount=$(( rigFailCount + 1 )) ; printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; fi ; }
-rigDeliveredCount(){ awk -F'\t' '$4 == "delivered" { n++ ; } END { print n + 0 ; }' "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2>/dev/null ; }
+rigDeliveredCount(){ cat "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2>/dev/null | awk -F'\t' '$4 == "delivered" { n++ ; } END { print n + 0 ; }' ; }
 rigNotice(){ ## extra NAME=value words (empty for before)
 	: > "$rigTmp/bodies"
+	rm -f "$rigWs/.local/agents/sessions/proxy-run-id/sent.recent"
 	( cd "$rigWs" && env -i PATH="$rigTmp/bin:/usr/bin:/bin" HOME="$rigTmp" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MYXROOT="${MYXROOT:-/usr/local/share/myx.common}" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_SESSION_ID=proxy-run-id MDAT_SPAWN_AGENT=keeper-rig \
 		${1:+MDAT_SESSION_ID="$rigSession" MDAT_SESSION_THREAD="$rigThread"} \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; AgentsToolsSpawnProxyNotices "$1" keeper-rig "" handback-missing' rig "$rigThread" ) > /dev/null 2>&1
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include" ; AgentsToolsSpawnProxyNotices "$1" keeper-rig "" handback-missing' rig "$rigThread" ) > /dev/null 2>&1
 }
 
 echo "-- the own thread is never a delivered copy --"

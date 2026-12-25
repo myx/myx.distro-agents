@@ -221,7 +221,7 @@ AgentsToolsThisSessionDispatchText(){ ## the operation's arguments (none)
 
 ## rc 0 when the session routine's access-control allows this operation to its member.
 AgentsToolsThisSessionRoutineAllows(){ ## operation
-	local allowsRoutine allowsFile="" allowsOwner allowsDir allowsLine allowsAllows="" allowsExecutors="" allowsEntry allowsWho allowsRest
+	local allowsRoutine allowsFile="" allowsOwner allowsDir allowsLine allowsAllows="" allowsExecutors="" allowsEntry allowsWho allowsRest allowsMemberList
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	allowsRoutine="$( AgentsToolsPermissionSessionRoutine "${MDAT_SPAWN_SESSION_ID:-}" )"
 	[ -n "$allowsRoutine" ] || return 1
@@ -238,7 +238,8 @@ AgentsToolsThisSessionRoutineAllows(){ ## operation
 			'access-control: '*) allowsAllows="$( AgentsToolsPermissionAccessEntries "${allowsLine#access-control: }" allow )" ;;
 		esac
 	done <<< "$( LC_ALL=C awk -v selHeaders="executors"$'\034'"access-control" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$allowsFile" 2> /dev/null )"
-	allowsExecutors=" ${allowsExecutors//[$',\t']/ } "
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	AgentsToolsRoutineExecutorsMembersInto allowsMemberList "$allowsExecutors"
 	while [ -n "$allowsAllows" ] ; do
 		allowsEntry="${allowsAllows%%,*}"
 		if [ "$allowsEntry" != "$allowsAllows" ] ; then allowsAllows="${allowsAllows#*,}" ; else allowsAllows="" ; fi
@@ -249,7 +250,7 @@ AgentsToolsThisSessionRoutineAllows(){ ## operation
 		case "$allowsWho" in
 			participants) return 0 ;;
 			executors)
-				case "$allowsExecutors" in *" ${MDAT_SPAWN_AGENT:-} "*|*" magic-team "*|*" * "*) return 0 ;; esac
+				case " $allowsMemberList " in *" ${MDAT_SPAWN_AGENT:-} "*|*" magic-team "*|*" * "*) return 0 ;; esac
 			;;
 			*) [ "$allowsWho" != "${MDAT_SPAWN_AGENT:-}" ] || return 0 ;;
 		esac
@@ -403,7 +404,7 @@ AgentsToolsThisSessionStateLine(){ ## the operation's arguments: the line, as on
 
 ## rc 0 for a standalone routine with one executor, not the whole team, and no invitee.
 AgentsToolsThisSessionSingleParticipant(){ ## routine file path
-	local singleLine singleExecutors="" singleInvitees="" singleKindPath
+	local singleLine singleExecutors="" singleInvitees="" singleKindPath singleMemberList
 	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 	[ "$( AgentsToolsSpawnRoutineKindOwn "$1" )" = "standalone" ] || return 1
 	AgentsToolsSpawnRoutineKindPathInto singleKindPath "$1"
@@ -413,7 +414,9 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 			'invitees: '*) [ -n "$singleInvitees" ] || singleInvitees="${singleLine#invitees: }" ;;
 		esac
 	done <<< "$( AgentsToolsSpawnRoutineFrontmatter "$1" "$singleKindPath" )"
-	case "$singleExecutors" in
+	type AgentsToolsRoutineExecutorsMembersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+	AgentsToolsRoutineExecutorsMembersInto singleMemberList "$singleExecutors"
+	case "$singleMemberList" in
 		''|*[[:space:],*]*) return 1 ;;
 	esac
 	case "$singleInvitees" in

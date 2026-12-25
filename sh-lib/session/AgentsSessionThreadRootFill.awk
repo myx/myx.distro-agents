@@ -9,19 +9,19 @@
 
 ## A value as Slack shows it: its control characters as the entities Slack decodes, and a
 ## line break or a tab as one space, since the root is one line.
-function strValue( text ) {
-	gsub( /[\r\n\t]+/, " ", text ) ;
-	gsub( /&/, "\\&amp;", text ) ;
-	gsub( /</, "\\&lt;", text ) ;
-	gsub( />/, "\\&gt;", text ) ;
-	return text ;
+function strValue( valueText ) {
+	gsub( /[\r\n\t]+/, " ", valueText ) ;
+	gsub( /&/, "\\&amp;", valueText ) ;
+	gsub( /</, "\\&lt;", valueText ) ;
+	gsub( />/, "\\&gt;", valueText ) ;
+	return valueText ;
 }
 ## The value the shared filler asks for (AgentsToolingTemplateFill.awk): a slot of the root.
-function ttSlot( name ) {
-	if ( name == "session-name" ) { return strValue( ENVIRON["STR_SESSION_NAME"] ) ; }
-	if ( name == "started-by" ) { return strValue( ENVIRON["STR_STARTED_BY"] ) ; }
-	if ( name == "server" ) { return strValue( ENVIRON["STR_SERVER"] ) ; }
-	if ( name == "routines" ) { return strValue( ENVIRON["STR_ROUTINES"] ) ; }
+function ttSlot( slotName ) {
+	if ( slotName == "session-name" ) { return strValue( ENVIRON["STR_SESSION_NAME"] ) ; }
+	if ( slotName == "started-by" ) { return strValue( ENVIRON["STR_STARTED_BY"] ) ; }
+	if ( slotName == "server" ) { return strValue( ENVIRON["STR_SERVER"] ) ; }
+	if ( slotName == "routines" ) { return strValue( ENVIRON["STR_ROUTINES"] ) ; }
 	return "" ;
 }
 BEGIN {

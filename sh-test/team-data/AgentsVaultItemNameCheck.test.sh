@@ -51,10 +51,10 @@ rigItem(){ ## the store and its path (`vault epic-blueprint-x.md`, `board backlo
 ## compares a stored item against a hand-written body reads it through this, never the whole file.
 rigBody(){ ## item file
 	awk '
-		NR == 1 && $0 != "---" { body = 1 }
-		! body && $0 == "---" { fence++ ; next }
-		! body && fence >= 2 { body = 1 ; if ( $0 == "" ) next }
-		body { print }
+		NR == 1 && $0 != "---" { bodyFlag = 1 ; }
+		! bodyFlag && $0 == "---" { fenceCount++ ; next ; }
+		! bodyFlag && fenceCount >= 2 { bodyFlag = 1 ; if ( $0 == "" ) next ; }
+		bodyFlag { print ; }
 	' "$1"
 }
 ## One op, guarded; stdin is the caller's. The store is $rigStore.

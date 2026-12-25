@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RoutineExecutors.include -- the ONE parse of a routine's `executors:` value, for the shell
+## callers of it. Sourced, never run. Functions only.
+##
+## The rule itself is AgentsRoutineExecutorsParse.awk beside this file, read by every caller here and
+## preloaded by the awk programs that read many routine files in one pass. An entry is a member, then
+## optionally one parenthetical of its own parameters; entries are separated by a comma, and a comma inside
+## a parenthetical never separates entries.
+##
+
+## The answer to one question about one value: entries (one `<member><TAB><parameters>` a line), member-list
+## (one name an entry, space-separated), members (one name a word, space-separated) or params (the parameters
+## of the member given, as written).
+AgentsToolsRoutineExecutorsParse(){ ## mode, value, member
+	EXECUTORS_VALUE="${2:-}" EXECUTORS_MEMBER="${3:-}" LC_ALL=C awk -v parseMode="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null
+}
+
+## The members a value names, parameters stripped, space-separated, into the variable given. A value with no
+## parenthetical is split by the shell itself, with no subshell and no process; a value with one is read by
+## the parse.
+AgentsToolsRoutineExecutorsMembersInto(){ ## variable, executors value
+	local intoWords
+	case "${2:-}" in
+		*"("*) printf -v "$1" '%s' "$( AgentsToolsRoutineExecutorsParse members "$2" )" ;;
+		*)
+			IFS=$', \t' read -r -a intoWords <<< "${2:-}" || :
+			printf -v "$1" '%s' "${intoWords[*]-}"
+		;;
+	esac
+}

@@ -107,10 +107,10 @@ rigHas(){ ## fixed text -- yes or no, over the whole transcript log
 }
 rigNewNaming(){ ## lines-before, fixed text -- how many of the lines added since carry it
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	awk -v from="$1" -v want="$2" 'NR > from && index( $0, want ) { hits++ } END { print hits + 0 }' "$rigLogPath"
+	awk -v fromLine="$1" -v wantText="$2" 'NR > fromLine && index( $0, wantText ) { matchHits++ ; } END { print matchHits + 0 ; }' "$rigLogPath"
 }
 rigField(){ ## file, field -- the record's own header value
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit }' "$1" 2> /dev/null
+	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 
 echo "-- the positive control: a known writer's line lands in the acting run's transcript --"

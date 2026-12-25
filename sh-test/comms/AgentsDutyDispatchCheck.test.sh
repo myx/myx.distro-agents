@@ -84,22 +84,22 @@ echo "-- 2. a whole dispatch: one inquiry, one tagged post, the thread to wait o
 rigSend magic-developer "magic-team:$rigRoot" --goal "build the count" --act-on "sh-lib/member" --reply "the diff, in this thread" ; rigRc=$?
 rigAssert "the call succeeds" "$rigRc" "0"
 rigAssert "one inquiry of the member is written" "$( rigInbox )" "1"
-rigAssert "one message is posted, in the thread named" "$( rigPosts ):$( awk '$1 == "chat.postMessage" { print $2 ":" $3 }' "$rigScenario/calls" )" "1:CRIG00001:$rigRoot"
+rigAssert "one message is posted, in the thread named" "$( rigPosts ):$( awk '$1 == "chat.postMessage" { print $2 ":" $3 ; }' "$rigScenario/calls" )" "1:CRIG00001:$rigRoot"
 rigAssert "the post carries the three parts" \
 	"$( for p in 'Goal: build the count' 'Act on: sh-lib/member' 'Reply: the diff, in this thread' ; do grep -c -F -e "$p" "$rigScenario/post.1" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
 rigAssert "the call prints the Wait source of the thread" \
 	"$( LC_ALL=C grep -c -x -e "DUTY-DISPATCH-WAIT: slack:CRIG00001:$rigRoot:conversation" "$rigTmp/out" )" "1"
 rigAssert "the store holds one open dispatch to the member in that thread" \
-	"$( awk -F'\t' '{ print $2 "|" $3 "|" $5 }' "$rigStore" )" "slack:CRIG00001:$rigRoot|magic-developer|open"
+	"$( awk -F'\t' '{ print $2 "|" $3 "|" $5 ; }' "$rigStore" )" "slack:CRIG00001:$rigRoot|magic-developer|open"
 
 echo "-- 3. the member's reply in the thread marks it answered; another member's post does not --"
 rigNow="$( date +%s )"
 printf '%s\n' "1794216300.000100 | URIGBOT01 | done, see the diff [sender: magic-tester] [reply-to: slack:CRIG00001:$rigRoot]" \
 	| rigStoreCall Answered magic-coordinator "$rigNow"
-rigAssert "another member's post leaves it open" "$( awk -F'\t' '{ print $5 }' "$rigStore" )" "open"
+rigAssert "another member's post leaves it open" "$( awk -F'\t' '{ print $5 ; }' "$rigStore" )" "open"
 printf '%s\n' "1794216400.000100 | URIGBOT01 | done, see the diff [sender: magic-developer] [reply-to: slack:CRIG00001:$rigRoot]" \
 	| rigStoreCall Answered magic-coordinator "$rigNow"
-rigAssert "the member's reply marks it answered" "$( awk -F'\t' '{ print $5 }' "$rigStore" )" "answered $rigNow"
+rigAssert "the member's reply marks it answered" "$( awk -F'\t' '{ print $5 ; }' "$rigStore" )" "answered $rigNow"
 
 echo "-- 4. an unanswered dispatch past the stale bound is shown once --"
 rigSend magic-developer "magic-team:$rigRoot" --goal "G2" --act-on "A2" --reply "R2" > /dev/null
@@ -108,14 +108,14 @@ rigShown="$( rigStoreCall Print magic-coordinator < /dev/null "$rigLater" )"
 rigAssert "the first print shows the one unanswered dispatch" \
 	"$( printf '%s\n' "$rigShown" | grep -c -e '^UNANSWERED DUTY DISPATCHES: 1,' ):$( printf '%s\n' "$rigShown" | LC_ALL=C grep -c -e '^- [0-9]*m magic-developer slack:CRIG00001:' )" "1:1"
 rigAssert "the next print shows nothing" "$( rigStoreCall Print magic-coordinator < /dev/null "$rigLater" )" ""
-rigAssert "the store keeps it as shown" "$( awk -F'\t' '$5 ~ /^shown / { shownCount++ } END { print shownCount + 0 }' "$rigStore" )" "1"
+rigAssert "the store keeps it as shown" "$( awk -F'\t' '$5 ~ /^shown / { shownCount++ ; } END { print shownCount + 0 ; }' "$rigStore" )" "1"
 rigSend magic-developer "magic-team:$rigRoot" --goal "G3" --act-on "A3" --reply "R3" > /dev/null
 rigAssert "a dispatch inside the bound is not shown" "$( rigStoreCall Print magic-coordinator < /dev/null "$( date +%s )" )" ""
 
 echo "-- 5. the count: sent and answered, per day and member --"
 rigEnv bash "$rigFront" --duty-dispatch-count > "$rigTmp/count" 2> "$rigTmp/err"
 rigAssert "one row for the member today: 3 sent, 1 answered" \
-	"$( awk -F'\t' -v day="$( date +%Y-%m-%d )" '$1 == day && $2 == "magic-coordinator" && $3 == "magic-developer" { print $4 ":" $5 }' "$rigTmp/count" )" "3:1"
+	"$( awk -F'\t' -v dayText="$( date +%Y-%m-%d )" '$1 == dayText && $2 == "magic-coordinator" && $3 == "magic-developer" { print $4 ":" $5 ; }' "$rigTmp/count" )" "3:1"
 
 echo "-- 6. the cap per dispatcher and hour --"
 rigCap=3 rigSend magic-developer "magic-team:$rigRoot" --goal "G4" --act-on "A4" --reply "R4" ; rigRc=$?
