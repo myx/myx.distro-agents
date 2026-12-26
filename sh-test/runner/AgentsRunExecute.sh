@@ -513,19 +513,18 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 	}
 	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2> /dev/null )" || :
 	[ -n "$turnStamp" ] || turnStamp="$( date +%s ).000000"
-	## A tier (MDAT_SUITE_TIER, else the context task's `mark:`) prefixes the ticket, so name order serves it first.
-	if [ -z "${MDAT_SUITE_TIER:-}" ] ; then
-		turnTierSession="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}"
-		case "$turnTierSession" in
-			''|none) ;;
-			*)
-				turnTierItem="$( LC_ALL=C grep -m1 -oE '(task|dispatch)-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9.-]+\.md' "$MMDAPP/.local/agents/spawned/$turnTierSession/$turnTierSession.spawn.md" 2> /dev/null )" || :
-				if [ -n "$turnTierItem" ] && command -v DistroAgentsItems.fn.sh > /dev/null 2>&1 ; then
-					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$turnTierItem" 2> /dev/null | awk '/^mark:/ && ! markSeen++ { sub( /^mark: */, "" ) ; print ; }' )" || :
-				fi
-			;;
-		esac
-	fi
+	## The context task's `mark:` is the only tier: MDAT_SUITE_TIER from the caller is cleared before the ticket is made.
+	unset MDAT_SUITE_TIER
+	turnTierSession="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}"
+	case "$turnTierSession" in
+		''|none) ;;
+		*)
+			turnTierItem="$( LC_ALL=C grep -m1 -oE '(task|dispatch)-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9.-]+\.md' "$MMDAPP/.local/agents/spawned/$turnTierSession/$turnTierSession.spawn.md" 2> /dev/null )" || :
+			if [ -n "$turnTierItem" ] && command -v DistroAgentsItems.fn.sh > /dev/null 2>&1 ; then
+				MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$turnTierItem" 2> /dev/null | awk '/^mark:/ && ! markSeen++ { sub( /^mark: */, "" ) ; print ; }' )" || :
+			fi
+		;;
+	esac
 	case "${MDAT_SUITE_TIER:-}" in emergency) turnTierPrefix="0a-" ;; urgent) turnTierPrefix="0b-" ;; important) turnTierPrefix="0c-" ;; *) turnTierPrefix="" ;; esac
 	runTicket="${turnAdopted:-$turnTierPrefix$turnStamp.$$.ticket}"
 	trap AgentsRunQueueLeave EXIT
