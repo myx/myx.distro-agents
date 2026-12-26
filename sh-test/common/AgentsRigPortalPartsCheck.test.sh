@@ -25,7 +25,7 @@ rigPart(){ ## project, its Declares words, rows of the list as printf text
 	printf "$3" > "$rigTmp/ws/source/farm/$1/data/portal/portal-part.list"
 	cp "$rigPackage/sh-test/check-fixtures/rig-portal-part.sh" "$rigTmp/ws/source/farm/$1/data/portal/portal-part.sh"
 }
-rigPart web-one 'magic-team:product:rmm2 magic-team:portal-part:gauge:data/portal' '# a gauge\npart\tThe "gauge"\tline\ttier-client\ncall\thome\tread\ttier-client\ncall\tset\twrite\ttier-client\ncall\treset\twrite\ttier-admin\n'
+rigPart web-one 'magic-team:product:rmm2 magic-team:portal-part:gauge:data/portal' '# a gauge\npart\tThe "gauge"\tline\ttier-client\ncall\thome\tread\ttier-client\ncall\tset\twrite\ttier-client\ncall\treset\twrite\ttier-admin\nabout\tset\tSets the "gauge"\nfield\tset\tlevel\tchoice\trequired\tlow,high\tLevel\nfield\tset\tnote\ttext\toptional\t\tNote\nabout\treset\tStarts again\nfield\thome\tline\ttext\toptional\t\tLine\nfield\tset\tcode\tpassword\toptional\t\tCode\nfield\tset\tkind\tchoice\trequired\t\tKind\nfield\tset\tmood\ttext\tmaybe\t\tMood\nfield\tset\tnote\tnumber\toptional\t\tNote again\nabout\tother\tNo such call\n'
 rigPart web-two 'magic-team:product:zeta magic-team:portal-part:meter:data/portal magic-team:portal-part:gauge:data/portal' 'part\tMeter\tgroup\ttier-client\ncall\thome\tread\ttier-client\n'
 rigPart web-none 'magic-team:portal-part:notes:data/portal magic-team:portal-part:escape:../web-one/data/portal magic-team:portal-part:absent:data/none' 'part\tNotes\trecord\ttier-contact\ncall\thome\tread\ttier-contact\n'
 

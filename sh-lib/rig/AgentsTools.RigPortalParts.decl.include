@@ -3,7 +3,8 @@
 
 ## AgentsTools.RigPortalParts.decl.include -- the parts that projects offer to the rig portal, for one person. Sourced, never run.
 ## A project offers a part with `Declares: magic-team:portal-part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
-##   portal-part.list   rows with a TAB between the fields: `part <name> <icon> <minimum tier>`, then `call <id> <read|write> <minimum tier>`, the opening call first
+##   portal-part.list   rows with a TAB between the fields: `part <name> <icon> <minimum tier>`, then `call <id> <read|write> <minimum tier>`, the opening call first. Below its call, `about <id> <purpose>` offers the call in the lists and on the command line of the portal, and `field <id> <name> <text|long|number|flag|choice|several|moment> <required|optional> <options, with a comma between, for choice and several alone> <label>` is a value it asks for
+##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
 ##   portal-part.sh     run with bash as `portal-part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
 
 ## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contacts cannot be read.

@@ -49,10 +49,15 @@ def logRows():
     return rowList
 
 
+SET_CALL = {"call": "set", "mode": "write", "purpose": 'Sets the "gauge"', "fields": [
+    {"name": "level", "kind": "choice", "label": "Level", "required": True, "options": ["low", "high"]},
+    {"name": "note", "kind": "text", "label": "Note", "required": False}]}
 GAUGE, METER, NOTES = {"gauge": ["home", "set"]}, {"meter": ["home"]}, {"notes": ["home"]}
 check("the owner opens every part with every call, one that names a folder outside or none at all is passed over", partsOf("boss", "tier-owner"), {"gauge": ["home", "set", "reset"], **METER, **NOTES})
 ownerParts = askTool("parts-read", "boss", "tier-owner", {})["parts"]
-check("a part says its name, its icon and the call that opens it; of two with one id the first stays", [partData for partData in ownerParts if partData["id"] == "gauge"], [{"id": "gauge", "name": 'The "gauge"', "icon": "line", "start": "home", "calls": ["home", "set", "reset"]}])
+check("a part says its name, its icon and the call that opens it; of two with one id the first stays", [partData for partData in ownerParts if partData["id"] == "gauge"], [{"id": "gauge", "name": 'The "gauge"', "icon": "line", "start": "home", "calls": ["home", "set", "reset"], "described": [SET_CALL, {"call": "reset", "mode": "write", "purpose": "Starts again", "fields": []}]}])
+check("a part that describes no call says so", [partData["described"] for partData in ownerParts if partData["id"] == "notes"], [[]])
+check("a call is described to those who may make it, without a field that is wrong", [partData["described"] for partData in askTool("parts-read", "hal", "tier-client", {})["parts"] if partData["id"] == "gauge"], [[SET_CALL]])
 check("a client of the team opens the parts of every product, without the call of an admin", partsOf("hal", "tier-client"), {**GAUGE, **METER, **NOTES})
 check("a lower tier for a product counts before the team tier", partsOf("gil", "tier-client"), {**METER, **NOTES})
 check("an admin of one product has its part whole, and no part of another", partsOf("ada", "tier-contact"), {"gauge": ["home", "set", "reset"], **NOTES})
