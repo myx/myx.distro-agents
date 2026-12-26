@@ -33,12 +33,12 @@ def writeJson(fileName, fileData):
     os.replace(scratchPath(fileName + ".new"), scratchPath(fileName))
 
 
-def startService(guestSeconds="600"):
+def startService(guestSeconds="600", **extraSettings):
     serviceProcess = subprocess.Popen(
         [sys.executable, os.path.join(codeFolder, "AgentsRigPortalService.py"), "--listen", "127.0.0.1:0", "--path", "/api", "--commands", os.path.join(codeFolder, "rig-portal-commands.list"),
          "--state-root", scratchPath("state"), "--model-program", scratchPath("model.sh"), "--tool-program", scratchPath("tool.sh"), "--sign-in", "word=" + scratchPath("sign-in.sh"),
-         "--allow-origin", "https://rig.example"],
-        stdout=subprocess.PIPE, stderr=open(scratchPath("service.err"), "a"), text=True, env=dict(os.environ, MDAT_RIG_PORTAL_GUEST_SECONDS=guestSeconds))
+         "--allow-origin", "https://rig.example", "--runner-program", scratchPath("runner.sh")],
+        stdout=subprocess.PIPE, stderr=open(scratchPath("service.err"), "a"), text=True, env=dict(os.environ, MDAT_RIG_PORTAL_GUEST_SECONDS=guestSeconds, **extraSettings))
     return serviceProcess, int(serviceProcess.stdout.readline().split()[1])
 
 
@@ -279,6 +279,24 @@ try:
     for guestNumber in range(260):
         guestStatus = request(portNumber, "POST", serialRows=[])[0]
     check("a flood of guests locks nobody out", (guestStatus, poll(portNumber, memberName, 0, 0)[0]), (200, 200))
+
+    print("-- 8. the lines of tasks, when the service starts --")
+    for caseText, extraSettings, wantCall in (("the lines are settled and tasks ended 30 days ago removed", {}, "--tasks-remove 720"),
+                                              ("the age is a setting", {"MDAT_RIG_PORTAL_TASK_HOURS": "48"}, "--tasks-remove 48"),
+                                              ("with 0 nothing is removed, and the lines are settled", {"MDAT_RIG_PORTAL_TASK_HOURS": "0"}, "--lines-settle"),
+                                              ("a runner that refuses is asked", {"MDAT_RIG_PORTAL_TASK_HOURS": "9"}, "--tasks-remove 9")):
+        serviceProcess.kill()
+        serviceProcess.wait()
+        open(scratchPath("runner.log"), "w").close()
+        serviceProcess, portNumber = startService(**extraSettings)
+        for waitTurn in range(100):
+            with open(scratchPath("runner.log"), encoding="utf-8") as runnerStream:
+                runnerCalls = runnerStream.read().splitlines()
+            if runnerCalls:
+                break
+            time.sleep(0.1)
+        check(caseText, runnerCalls, [wantCall])
+    check("and the service goes on", request(portNumber, "POST", serialRows=[])[0], 200)
 finally:
     serviceProcess.kill()
 

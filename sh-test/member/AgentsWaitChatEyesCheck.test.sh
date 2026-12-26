@@ -107,6 +107,8 @@ rigAppend human-owner "1793819903.000901" "RIG-EYES-PROBE"
 cat > "$rigTmp/probe.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
+## the tool's own name, which a dispatched call has and the reads it makes print
+MDSC_CMD=DistroAgentsTools.fn.sh
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include" > /dev/null 2>&1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include" > /dev/null 2>&1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include" > /dev/null 2>&1

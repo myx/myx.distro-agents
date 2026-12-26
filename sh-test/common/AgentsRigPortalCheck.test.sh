@@ -25,6 +25,8 @@ case "\$1" in
 	*) printf '{"command":"management-start","arguments":{"device":"s1"}}\n' ;;
 esac
 RIG_TOOL
+## the runner stand-in: each call is one line in runner.log, and it refuses the age `9`
+printf 'echo "$*" >> "%s/runner.log" ; [ "$2" != 9 ] || { echo "no such age" >&2 ; exit 10 ; }\n' "$rigTmp" > "$rigTmp/runner.sh"
 ## the sign-in stand-in: the person is the file named by the word sent, and removing the file revokes the person
 cat > "$rigTmp/sign-in.sh" <<RIG_SIGN
 read -r signInput

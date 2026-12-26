@@ -601,7 +601,7 @@ Read `reference/board-item-model.md`.
   - else `util.repository-<namespace>/MAGIC.md`.
   - else the owning `keeper-*`/`partner-*`/`client-*` member's domain knowledge, if its files live in a repository we own. Below the bar: not recorded — git keeps it.
 - A cross-customer member (`magic-*`) keeps only the generic pattern, with a pointer to the concrete instance.
-- `README.md` is read-only unless a task explicitly calls for editing it. Nothing is written to `CLAUDE.md`, `AGENTS.md` or `MEMORY.md`: they are not team homes.
+- `README.md` is read-only unless a task explicitly calls for editing it. Nothing is written to `CLAUDE.md` or `AGENTS.md` except the tooling's own `# Magic-Team duty note` section. A missing `CLAUDE.md` or `AGENTS.md` is filled during other work by the member that owns the repository. Nothing is written to `MEMORY.md`. The rest of each file belongs to its owner.
 - **A tree's `MAGIC.md` is read first** (the repo's, the namespace's, the workspace project's). Other documents there may be stale.
 - A private agent memory is never a destination.
 

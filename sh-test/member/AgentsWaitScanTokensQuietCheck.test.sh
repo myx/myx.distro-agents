@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on `scan:work-duty` as a Wait source over a report that carries live token counters (AgentsToolsMemberWaitChatProbeScan,
-## sh-lib/wait/AgentsTools.MemberWait.decl.include). The board sections of the scan print the `tokens:` and `tokens-total:` lines of
+## Behavioural check on `scan:grooming` as a Wait source over a report that carries live token counters (AgentsToolsMemberWaitChatProbeScan,
+## sh-lib/wait/AgentsTools.MemberWait.decl.include). The grooming scan carries them: its board sections print the `tokens:` and `tokens-total:` lines of
 ## every running item, and the harness rewrites those at every model round, so a report summed whole differed at every wait: the
-## idle wait of a work-duty run returned after one round, whatever had arrived, with a 190 KB report that held nothing new. The
+## wait returned after one round, whatever had arrived, with a 190 KB report that held nothing new. The
 ## wake is on a change of the report other than those counters. Held:
 ##   1. the first wait reads the report: RECEIVED, with the counters in it (the report is returned whole; the scan shows them as the `tokens-total:` line)
 ##   2. read again with nothing changed: TIMEOUT
@@ -61,7 +61,7 @@ rigWait(){ ## result name
 	local waitRc=0
 	( cd "$rigW" && env -u MDAT_SKILLSET_ROOT -u CLAUDE_CODE_SESSION_ID HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" MDAT_DATA_ROOT="$rigD" RIG_SCENARIO="$rigTmp" \
 		MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT=magic-coordinator MDAT_WAIT_REMIND=off \
-		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigW/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member magic-coordinator --wait-source scan:work-duty --wait-timeout 0 ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null 4> /dev/null || waitRc=$?
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigW/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member magic-coordinator --wait-source scan:grooming --wait-timeout 0 ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null 4> /dev/null || waitRc=$?
 	printf '%s' "$waitRc" > "$rigTmp/$1.rc"
 }
 rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none

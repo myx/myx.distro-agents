@@ -60,7 +60,7 @@ rigDefaults(){ ## the default sources of a plain Wait in the children workspace
 		MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" MDAT_SESSION_THREAD="$rigParentThread" MDAT_SPAWN_SESSION_ID="$rigParent" \
 		"${BASH:-bash}" -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include
+			. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.MemberWaitSourcesDefault.decl.include
 			AgentsToolsMemberWaitSourcesDefault
 		' 2> /dev/null
 }
@@ -255,6 +255,8 @@ while [ ! -f "$rigTmp/asks/slow.done" ] && [ "$rigSlowLeft" -gt 0 ] ; do sleep 1
 
 echo "-- a closed ask's later reply reaches the asker by the session floor --"
 rigFloorPostTs="$(( rigNow - 120 )).000001"
+## The thread cache holds the thread as earlier calls read it, and a zero-bound call takes what it holds: emptied, so this call reads it.
+rm -rf -- "$rigTmp/asks/ws/.local/cache/comms"
 printf '%s\n' "$rigChannel:$rigAskTs $rigFloorPostTs URIGHUMAN1 $rigFloorPostTs - 0 - 0" \
 	> "$rigTmp/asks/ws/.local/agents/sessions/$rigSess/last-own-post"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGHUMAN1","text":"rig later reply in the closed thread"}],"has_more":false}\n' "$(( rigNow - 60 )).000002" \

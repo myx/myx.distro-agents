@@ -24,6 +24,8 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigTmp/skills/magic-coordinator"
 printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md" ; printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.armed.md"
 printf 'rig\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
+## The duty's routine names what its floor watches beyond its own thread: a wait takes those from the routine alone.
+printf -- '---\ntype: routine\nwait-sources: tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}}\n---\n' > "$rigTmp/skills/keeper-rig/keeper-rig.work-duty.routine.md"
 cp "$rigTest/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl.real" || rigRefuse "the fake curl fixture is missing from the package"
 ## The fake curl: the list of direct conversations waits for the scene's `release`, so a costly probe can be held on purpose,
 ## and a reaction is answered here, its conversation named, so the eyes reaction of a scene is counted from the calls log.

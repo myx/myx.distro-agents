@@ -47,6 +47,8 @@ rigTopUp(){ ## seconds since the last top-up, seconds since the thread's newest 
 			AgentsToolsSessionChatReaderLooked(){ return 0 ; }
 			AgentsToolsSessionChatPointerSet(){ printf "pointer %s\n" "$3" >> "$rigRecord" ; return 0 ; }
 			AgentsToolsSessionChatImport(){ return 0 ; }
+			## the gate of that include, so the top-up loads nothing over the reader below
+			AgentsToolsMemberWaitSlack(){ return 0 ; }
 			AgentsToolsMemberWaitSlackReadRendered(){ printf "read\n" >> "$rigRecord" ; return 0 ; }
 			AgentsToolsMemberWaitChatTopUp rig-member rig-session "CRIG00001:$rigTs" "$rigRecord.out"
 		' _ "$rigInclude" "$rigClock" > /dev/null 2>&1

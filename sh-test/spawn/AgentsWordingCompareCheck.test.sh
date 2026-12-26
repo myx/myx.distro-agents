@@ -248,6 +248,32 @@ rigAssert "an md whose title names it joins the set, and one that does not is le
 rigMergeRc=0
 bash "$rigH/AgentsWordingMerge.sh" "$rigTmp/mdmerge" one="$rigHere/loader-fixture/compare/scenario.md" two="$rigHere/loader-fixture/runner/scenario.md" > "$rigTmp/mdmerge.log" 2>&1 || rigMergeRc=$?
 rigAssert "the merge reads md scenarios and keeps their rows under each topic" "$rigMergeRc $( cut -f1 "$rigTmp/mdmerge/checks.tsv" 2> /dev/null | tr '\n' ' ' | sed 's/ $//' )$( [ -d "$rigTmp/mdmerge/.load" ] && echo ' left' )" "0 one-a1 two-a1"
+
+echo "-- a link inside the merge folder is refused, named, and the folder is left in place --"
+## The real loader writes plain files, so a stand-in loader beside a copy of Merge.sh plants a link to a target outside.
+rigLinkRig="$rigTmp/linkmerge-rig" ; mkdir -p "$rigLinkRig/harness" "$rigLinkRig/target"
+printf 'target content stays\n' > "$rigLinkRig/target/keep.md"
+cp "$rigUnder/AgentsWordingMerge.sh" "$rigUnder/AgentsWordingMergeTurns.awk" "$rigLinkRig/harness/"
+cat > "$rigLinkRig/harness/AgentsWordingLoad.sh" <<'LOADER'
+## stand-in loader: a scenario folder holding one link to the target path LINK_TARGET names; a path holding bad- fails
+case "$1" in */bad-*) exit 2 ;; esac
+loadOut="$2/scenario"
+mkdir -p "$loadOut/world" "$loadOut/reference/world" || exit 2
+printf 'Please write new a into a.md.\n' > "$loadOut/turns.txt"
+printf 'a1\tcritical\tcontains\ta.md\tnew a\tmovers named\n' > "$loadOut/checks.tsv"
+: > "$loadOut/project.tsv" ; : > "$loadOut/refused.txt" ; : > "$loadOut/start-passes.txt" ; : > "$loadOut/reference/asks.tsv"
+printf 'old a\n' > "$loadOut/world/a.md" ; printf 'new a\n' > "$loadOut/reference/world/a.md"
+ln -s "${LINK_TARGET:?}" "$loadOut/link.md" || exit 2
+printf '%s\n' "$loadOut"
+LOADER
+rigLinkRc=0
+LINK_TARGET="$rigLinkRig/target/keep.md" bash "$rigLinkRig/harness/AgentsWordingMerge.sh" "$rigTmp/linkmerge" a=only b=only > "$rigTmp/linkmerge.log" 2>&1 || rigLinkRc=$?
+rigAssert "a merge that finds a link in its staging folder is refused at rc 2, and names the link" "$rigLinkRc $( grep -F -c "$rigTmp/linkmerge/.load/a/scenario/link.md" "$rigTmp/linkmerge.log" )" "2 1"
+rigKeptText="" ; IFS= read -r rigKeptText < "$rigLinkRig/target/keep.md"
+rigAssert "the refused merge leaves the link, its target and the output folder in place" "$( [ -L "$rigTmp/linkmerge/.load/a/scenario/link.md" ] && echo link ) $rigKeptText $( [ -d "$rigTmp/linkmerge" ] && echo folder )" "link target content stays folder"
+rigTrapRc=0
+LINK_TARGET="$rigLinkRig/target/keep.md" bash "$rigLinkRig/harness/AgentsWordingMerge.sh" "$rigTmp/linktrap" a=only b="$rigTmp/bad-scenario" > "$rigTmp/linktrap.log" 2>&1 || rigTrapRc=$?
+rigAssert "an EXIT trap that finds a link in the output folder refuses at rc 2, names it, and leaves the folder in place" "$rigTrapRc $( grep -F -c "$rigTmp/linktrap/.load/a/scenario/link.md" "$rigTmp/linktrap.log" ) $( [ -d "$rigTmp/linktrap" ] && echo folder ) $( [ -L "$rigTmp/linktrap/.load/a/scenario/link.md" ] && echo link )" "2 1 folder link"
 rigAfterBad="$rigTmp/after"
 rigCases "$rigAfterBad" --scenario nope
 rigAssert "a refused comparison leaves no folder" "$rigRc $( [ -e "$rigAfterBad" ] && echo left )" "2 "

@@ -125,7 +125,8 @@ rigAssert "control: and that read is the wait's own cost, here longer than secti
 echo "-- 4. the settle, with the cache on: it pulls what arrived, it does not read the thread again --"
 rigThreadJson 1793000015.000100 > "$rigScenario/replies.json"
 rigBegan=$SECONDS
-rigWait 6 1793000009.000100 1 3
+## A bound past the source's own check interval: a shorter wait takes what the cache holds and pulls nothing.
+rigWait 20 1793000009.000100 1 3
 rigAssert "the third reply arrives" "$( rigFirst ) $( rigHas RIG-THIRD-REPLY )" "WAIT-RESULT: RECEIVED 1"
 rigAssert "no whole read of the thread was made, by the round or by the settle" "$( rigWholeReads )" "silent"
 rigAssert "control: the narrowed read the cache pulls is seen, so that silence is a fact" "$( rigAnyRead )" "read"

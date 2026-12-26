@@ -9,6 +9,16 @@ mkdir -p "$waitStateDir" && waitStateTmp="$( mktemp "$waitStateDir/state.XXXXXX"
 	echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
 	return 1
 }
+## Held, the round’s set is not the stored one: a continue stores nothing, any other call edits its own set in.
+if [ -n "$waitHeldSet" ] ; then
+	[ "$waitMode" = "default" ] || return 0
+	(
+		[ -z "$waitReplace" ] || { waitMode=close waitSources="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include" || exit 1 ; }
+		waitMode=add waitSources="$waitHeldSet"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
+	) > /dev/null
+	return $?
+fi
 ## What is stored is what is still open: a closed ask leaves the stored wait, and a kept source keeps its base and floor files.
 case " $waitSources" in *" ask:"*) type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include" ;; esac
 for storeSource in $waitSources ; do
@@ -57,6 +67,7 @@ fi
 	printf '\n'
 	echo "addressee: $waitAddressee"
 	echo "include-own: $waitIncludeOwn"
+	[ -z "$waitFilled" ] || echo "filled: true"
 	storeIndex=0
 	while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
 		storeIndex=$(( storeIndex + 1 ))

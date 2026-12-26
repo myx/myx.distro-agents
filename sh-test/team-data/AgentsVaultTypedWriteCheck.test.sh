@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check of the typed vault writes (S24 item 9): --upsert-vault-investigation-report, --upsert-vault-decision-record
-## and --upsert-vault-verbatim-record each fix their contract and validate against it, and the generic --upsert-vault-item refuses a
+## Behavioural check of the typed vault writes (S24 item 9, S12.385): --upsert-vault-investigation-report, --upsert-vault-planning,
+## --upsert-vault-tracking, --upsert-vault-decision-record and --upsert-vault-verbatim-record each fix their contract and validate against it, and the generic --upsert-vault-item refuses a
 ## name that carries a contract's type word. Temp stores only, in a temp workspace, every op through one `env -i` whose child
 ## refuses to run outside it. The control of each refusal is a write of the same op that must go through.
 set -u
@@ -131,6 +131,15 @@ rigAssert "a verbatim record is written with its keys stamped" "$( cat "$rigDir/
 printf -- 'x\n' | rigOp "$rigDir/s3" --upsert-vault-verbatim-record adr-20261101T1509Z-other.md --upsert-from-stdin
 rigAssert "a verbatim record op refuses an adr name"         "$( cat "$rigDir/s3.rc" )$( rigHas adr-20261101T1509Z-other.md )" 1none
 rigAssert "and not for an unknown operation"                "$( grep -c 'invalid option' "$rigDir/s3.err" )" 0
+
+echo "-- the planning and tracking writes are reachable by their typed operations --"
+rigScenario plan-track
+printf -- '---\nstatus: running\n---\n\n# 20261109 rig: planning\n' | rigOp "$rigDir/w1" --upsert-vault-planning planning-20261109T0000Z-rig.md --upsert-from-stdin
+rigAssert "a planning document is written by its typed operation" "$( cat "$rigDir/w1.rc" )$( rigHas planning-20261109T0000Z-rig.md )" 0made
+rigAssert "and carries its type word and contract"          "$( rigCount planning-20261109T0000Z-rig.md 'type: planning' ):$( rigCount planning-20261109T0000Z-rig.md 'document-contract: vault-item.planning' )" "1:1"
+printf -- '---\nfrom: magic-coordinator\ndate: 2026-11-01 15:09 +0200\n---\n\n# rig: tracking\n' | rigOp "$rigDir/w2" --upsert-vault-tracking tracking-20261102T0000Z-rig.md --upsert-from-stdin
+rigAssert "a tracking document is written by its typed operation" "$( cat "$rigDir/w2.rc" )$( rigHas tracking-20261102T0000Z-rig.md )" 0made
+rigAssert "and carries its type word and contract"          "$( rigCount tracking-20261102T0000Z-rig.md 'type: tracking' ):$( rigCount tracking-20261102T0000Z-rig.md 'document-contract: vault-item.tracking' )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ VAULT TYPED WRITE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

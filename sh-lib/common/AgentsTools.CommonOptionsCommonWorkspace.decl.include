@@ -13,6 +13,7 @@ AgentsToolsCommonOptionsCommonWorkspace(){ ## operation, value
 			[ -n "$wsPath" ] || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --select-workspace: $2 is no place this machine knows and no absolute path -- nothing was done" >&2 ; return 1 ; }
 		;;
 	esac
+	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
 	wsAbs="$( AgentsToolsCommonOptionsCommonAbsolute "$wsPath" )" || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --select-workspace: $wsPath is no directory -- nothing was done" >&2 ; return 1 ; }
 	printf '%s' "$wsAbs"
 }

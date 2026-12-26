@@ -48,6 +48,9 @@ rigProbe(){ ## cache-only (true or empty), conversation ids of the roster...
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include" || exit 3
 		AgentsToolsCommsSlackConversationsRoster(){ local rosterConv ; for rosterConv in $RIG_ROSTER ; do printf "CONV|identity=user|auth=URIGUSER1|id=%s|kind=im|counterparty=URIGPERSON|handle=p|counterparty-deleted=false|latest=-\n" "$rosterConv" ; done ; }
 		AgentsToolsMemberCommsSlack(){ printf "read %s\n" "$3" >> "$RIG_READS" ; }
+		## the gates of those includes, so the probe loads nothing over the stand-ins here
+		AgentsToolsCoordinatorCommsSlack(){ return 0 ; }
+		AgentsToolsMemberWaitSlack(){ return 0 ; }
 		AgentsToolsMemberWaitSlackReadRendered(){ printf "render %s\n" "$2" >> "$RIG_READS" ; : > "$5" ; return 0 ; }
 		AgentsToolsMemberWaitSlackTaggedPart(){ return 0 ; }
 		AgentsToolsMemberWaitDmsEnterChat(){ return 0 ; }

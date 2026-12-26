@@ -47,10 +47,15 @@ rigRound(){ ## the sources, in the wait's own words
 	rm -f "$rigTmp/render"/*
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		RIG_READS="$rigTmp/reads" RIG_RENDER="$rigTmp/render" RIG_SOURCES="$1" bash -c '
+		## the shared helpers first, as a wait has them: loading them later would empty the sources set below
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include" || exit 3
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include" || exit 3
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include" || exit 3
 		AgentsToolsCommsSlackConversationsRoster(){ printf "CONV|identity=user|auth=URIGUSER1|id=DRIGA0001|kind=im|counterparty=URIGPERSON|handle=p|counterparty-deleted=false|latest=-\n" ; }
 		AgentsToolsMemberCommsSlack(){ printf "run %s\n" "$3" >> "$RIG_READS" ; }
+		## the gates of those includes, so a probe loads nothing over the stand-ins here
+		AgentsToolsCoordinatorCommsSlack(){ return 0 ; }
+		AgentsToolsMemberWaitSlack(){ return 0 ; }
 		AgentsToolsMemberWaitSlackReadRendered(){ printf "%s %s\n" "$rigTag" "$2" >> "$RIG_READS" ; : > "$5" ; return 0 ; }
 		AgentsToolsMemberWaitSlackTaggedPart(){ return 0 ; }
 		AgentsToolsMemberWaitDmsEnterChat(){ return 0 ; }

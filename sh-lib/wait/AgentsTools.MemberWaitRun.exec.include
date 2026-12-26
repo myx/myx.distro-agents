@@ -70,14 +70,14 @@
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCollect.exec.include" || return $?
 		fi
 		## In the kept folder a source's own working files (now.<index>.*) move with it when its index changes.
-		if [ "$waitMode" = "default" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
+		if [ "$waitMode" = "default" ] && [ -z "$waitHeldSet" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMove.exec.include" || return $?
 		fi
 		if [ -n "$waitSources" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
 		fi
 		## The stored baselines are taken over above; what is stored again is this wait's own.
-		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
+		[ "$waitMode" != "default" ] || [ -n "$waitHeldSet" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
 
 		## The nap starts no process: a timed read on a fifo stands in for `sleep`, which would fork every tick.
 		local waitNapFifo="" waitNapLine="" waitNapPointer=""

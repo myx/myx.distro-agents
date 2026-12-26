@@ -510,12 +510,12 @@ AgentsHarnessToolWait(){
 			printf 'ERROR: since_utime must be epoch seconds, or a Slack message ts written <epoch>.<micros>, got: %s\n' "$toolSince" ; return 0
 		fi
 	fi
-	## No source named: the session thread and every continued conversation; else the operation's own default.
-	if [ -z "$toolSources" ] && [ "$toolMode" != "continue" ] && [ "$toolMode" != "close" ] ; then
+	## No source named, no stored set: the session thread and every continued conversation. A call with a mode names only what its caller did.
+	if [ -z "$toolSources" ] && [ "$waitStateful" != "true" ] ; then
 		type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
 		toolSources="$( AgentsToolsMemberWaitSourcesDefault 2>/dev/null )" || :
-		## A thread source needs a floor: a stateful call leaves it to the operation's stored one.
-		[ -z "$toolSources" ] || [ -n "$toolSince" ] || [ "$waitStateful" = "true" ] || toolSince="$( date +%s )"
+		## A thread source needs a floor.
+		[ -z "$toolSources" ] || [ -n "$toolSince" ] || toolSince="$( date +%s )"
 	fi
 	## slack:session-current and slack:session-parent each name that session's thread as a :conversation source, the values SendMessage to takes.
 
@@ -582,7 +582,7 @@ AgentsHarnessToolWait(){
 	## Only the result goes to a file; the operation's stderr is held and printed where read.
 	## The folder is made here: a temp claim made in a capture removes the folder that made it (AgentsTools.TempFiles.decl.include).
 	[ -d "$harnessScratch" ] || mkdir -p "$harnessScratch" || :
-	waitDiag="$( MDAT_WAIT_SEEN_OWN="${toolAsking:+1}${MDAT_WAIT_SEEN_OWN:-}" MDAT_WAIT_SEEN_OWN_SOURCE="$waitSeenOwnSource" "$@" 2>&1 1>"$harnessScratch/wait.out" )" || waitRc=$?
+	waitDiag="$( harnessSessionId="${harnessSessionId:-}" MDAT_WAIT_SEEN_OWN="${toolAsking:+1}${MDAT_WAIT_SEEN_OWN:-}" MDAT_WAIT_SEEN_OWN_SOURCE="$waitSeenOwnSource" "$@" 2>&1 1>"$harnessScratch/wait.out" )" || waitRc=$?
 	if [ "$waitRc" != "0" ] ; then
 		printf 'ERROR: the wait could not be performed (rc=%s), so NOTHING is known about those sources -- this is not a wait that found nothing, and their silence must not be read as quiet. What the operation reported follows:\n' "$waitRc"
 		## The operation names its own flags; the caller holds this tool's arguments, so the report names those.

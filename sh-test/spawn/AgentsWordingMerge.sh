@@ -8,6 +8,12 @@
 set -u
 mergeHere="${BASH_SOURCE%/*}" ; [ "$mergeHere" != "$BASH_SOURCE" ] || mergeHere="."
 mergeRefuse(){ echo "⛔ ERROR: AgentsWordingMerge: $1" >&2 ; exit 2 ; }
+mergeDrop(){ ## folder -- remove it whole; a link inside it refuses at rc 2, names the link, keeps the folder, and clears the EXIT trap
+	[ -d "$1" ] || return 0
+	local mergeLinks ; mergeLinks="$( find "$1" -type l )" || { trap - EXIT ; mergeRefuse "cannot read the folder: $1" ; }
+	[ -z "$mergeLinks" ] || { trap - EXIT ; mergeRefuse "a link is inside the folder, left in place: $mergeLinks" ; }
+	rm -rf -- "$1"
+}
 [ $# -ge 3 ] || mergeRefuse "a new folder and at least two <topic>=<folder>"
 mergeOut="$1" ; shift
 [ ! -e "$mergeOut" ] || mergeRefuse "the folder is there already: $mergeOut"
@@ -15,7 +21,7 @@ mergeN=$#
 mkdir -p "$mergeOut/world" "$mergeOut/reference/world" "$mergeOut/reference/snap" || mergeRefuse "cannot make $mergeOut"
 : > "$mergeOut/checks.tsv" ; : > "$mergeOut/project.tsv" ; : > "$mergeOut/refused.txt"
 : > "$mergeOut/start-passes.txt" ; : > "$mergeOut/reference/asks.tsv"
-trap 'rm -rf -- "$mergeOut" ; :' EXIT
+trap 'mergeDrop "$mergeOut" ; :' EXIT
 
 mergeK=0 mergeLines=""
 for mergePair in "$@" ; do
@@ -54,5 +60,5 @@ for mergePair in "$@" ; do
 	fi
 done
 printf '%s' "$mergeLines" | sort -n | cut -f2- > "$mergeOut/turns.txt" || mergeRefuse "cannot write the messages"
-rm -rf -- "$mergeOut/.load"
+mergeDrop "$mergeOut/.load"
 trap - EXIT

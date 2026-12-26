@@ -12,6 +12,7 @@ AgentsToolsCommonOptionsCommonOrigin(){ ## operation, value, workspace
 		/*) originPath="$2" ;;
 		*) echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --tooling-origin: $2 is neither source, .local nor an absolute path -- nothing was done" >&2 ; return 1 ;;
 	esac
+	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
 	originAbs="$( AgentsToolsCommonOptionsCommonAbsolute "$originPath" )" || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --tooling-origin: $originPath is no directory -- nothing was done" >&2 ; return 1 ; }
 	[ -f "$originAbs/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --tooling-origin: $originAbs holds no myx.distro-agents tooling -- nothing was done" >&2 ; return 1 ; }
 	printf '%s' "$originAbs"
@@ -20,6 +21,7 @@ AgentsToolsCommonOptionsCommonOrigin(){ ## operation, value, workspace
 ## A member session's origin: the one it runs from, or the origin (`source` or `.local`) of a workspace this machine knows.
 AgentsToolsCommonOptionsCommonOriginKnown(){ ## absolute origin
 	local originRoot originKnown
+	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
 	[ "$1" != "$( AgentsToolsCommonOptionsCommonAbsolute "${MDLT_ORIGIN:-/nonexistent}" 2> /dev/null )" ] || return 0
 	originRoot="${1%/*}"
 	case "${1##*/}" in source|.local) ;; *) return 1 ;; esac

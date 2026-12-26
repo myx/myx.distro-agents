@@ -37,7 +37,7 @@ AgentsToolsSuperviseInWorkspace(){ ## function, arguments...
 		return $?
 	fi
 	case "$onWs" in /*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: --workspace is an absolute path, got: $onWs" >&2 ; return 1 ;; esac
-	type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
 	AgentsToolsCommonOptionsCommonWorkspaceKnown "$onWs" || { echo "$MDSC_CMD: ⛔ ERROR: --workspace $onWs is no workspace this machine knows -- nothing was done" >&2 ; return 1 ; }
 	type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
 	onRoot="$( AgentsToolsTeamDataRoot "$onWs" )" || { echo "$MDSC_CMD: ⛔ ERROR: --workspace $onWs keeps no team data store -- nothing was done" >&2 ; return 1 ; }

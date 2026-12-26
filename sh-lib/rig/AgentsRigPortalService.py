@@ -12,7 +12,8 @@
 ##   `GET <path>/sign-in/<provider>[?keep=week]` sends the browser to a provider that signs in by an address of its own, and `GET <path>/sign-in-return` takes it back: the reply goes to the API as a `sign-in-verify`, the session token
 ##       into the cookie `portal-token`, for the visit or for a week, and the browser to `/`, or to `/?sign-in=refused`. It needs no JavaScript.
 ## An HTTP session ends 10 minutes after its last request, or 7 days for a person who signed in. An unknown one is 410. A request with an `Origin` is refused unless an `--allow-origin` names it.
-## `--listen <host:port> --path <path> --commands <list> --state-root <folder> --model-program <file> --tool-program <file> [--sign-in <name>=<file>]... [--allow-origin <origin>]... [--static-root <folder>]`.
+## `--listen <host:port> --path <path> --commands <list> --state-root <folder> --model-program <file> --tool-program <file> [--sign-in <name>=<file>]... [--allow-origin <origin>]... [--static-root <folder>] [--runner-program <file>]`.
+## With `--runner-program`, the runner of tasks, it settles the lines when it starts and every hour, so a task that waited through a restart of the host starts. Tasks that ended `MDAT_RIG_PORTAL_TASK_HOURS` ago, 720 by default, are removed then; 0 keeps them all.
 ## `LISTENING <port>` is printed once it listens. `--static-root` serves the application’s files too, for work on one computer. Ends at a signal. Standard library only.
 ##
 
@@ -38,6 +39,8 @@ POLL_DEFAULT_SECONDS = 20
 POLL_MAX_SECONDS = 25
 GUEST_SECONDS = int(os.environ.get("MDAT_RIG_PORTAL_GUEST_SECONDS", 10 * 60))
 MEMBER_SECONDS = 7 * 24 * 3600
+TASK_HOURS = os.environ.get("MDAT_RIG_PORTAL_TASK_HOURS", "720")
+LINES_SECONDS = 3600
 PING_SECONDS = 30
 IDLE_SECONDS = 120
 MAX_SOCKETS = 256
@@ -52,6 +55,7 @@ for optionName in ("--listen", "--path", "--commands", "--state-root", "--model-
 argParser.add_argument("--sign-in", action="append", default=[])
 argParser.add_argument("--allow-origin", action="append", default=[])
 argParser.add_argument("--static-root")
+argParser.add_argument("--runner-program")
 parsedArgs = argParser.parse_args()
 sessionMap = {}
 sessionLock = threading.Lock()
@@ -122,6 +126,16 @@ def reapSessions():
                           if nowSeconds - httpSession.lastAsked > (GUEST_SECONDS if httpSession.apiPeer.personData is None else MEMBER_SECONDS)]
         for sessionName in staleNames:
             endSession(sessionName)
+
+
+def keepLines():
+    while True:
+        try:
+            ## the removal settles the lines itself, before it removes
+            AgentsRigPortalApi.runProgram([parsedArgs.runner_program] + (["--lines-settle"] if TASK_HOURS == "0" else ["--tasks-remove", TASK_HOURS]), {}, AgentsRigPortalApi.TOOL_SECONDS)
+        except Exception as linesError:
+            sys.stderr.write("rig portal: the lines of tasks were not kept: %s\n" % linesError)
+        time.sleep(LINES_SECONDS)
 
 
 class PortalHandler(http.server.SimpleHTTPRequestHandler):
@@ -375,5 +389,7 @@ portalApi = AgentsRigPortalApi.PortalApi(parsedArgs.commands, parsedArgs.state_r
 portalServer = PortalServer(("127.0.0.1", int(portText)), PortalHandler)
 print("LISTENING %d" % portalServer.server_address[1], flush=True)
 threading.Thread(target=reapSessions, daemon=True).start()
+if parsedArgs.runner_program:
+    threading.Thread(target=keepLines, daemon=True).start()
 signal.signal(signal.SIGTERM, lambda signalNumber, stackFrame: os._exit(0))
 portalServer.serve_forever()

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
-## AgentsTools.MemberWaitEdit.exec.include -- --sources-add and --sources-drop: the stored source set is changed and nothing is waited on. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals, and its status is the call's. A comment here is one line, since every Wait lexes them.
+## AgentsTools.MemberWaitEdit.exec.include -- --sources-add, --sources-drop and --sources-reset: the stored source set is changed and nothing is waited on. Dot-sourced by AgentsTools.MemberWaitSources.exec.include and, for a held call, AgentsTools.MemberWaitStore.exec.include, sharing their locals, and its status is the call's. A comment here is one line, since every Wait lexes them.
 
-			local editSource editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp editRest editLock=""
+			local editSource editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editLines="" editIndex=0 editKept=0 editTmp editRest editLock=""
+			local editFilled="$waitFilled" editGone=" " editFormed=" " editForms="" editOut="" editRecord editDrop
 			## The state is read and written back under the lock a round's own write takes too, so neither lands between the other's read and rename.
 			type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			AgentsToolsLocalLockTakeInto editLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2
@@ -12,14 +13,14 @@
 						"sources: "*) editOld="${editLine#sources: }" ;;
 						"addressee: "*) editAddressee="${editLine#addressee: }" ;;
 						"include-own: "*) editIncludeOwn="${editLine#include-own: }" ;;
-						"floor "*) editFloors="$editFloors$editLine"$'\n' ;;
-						"mode "*|"ttl "*) editModes="$editModes$editLine"$'\n' ;;
+						"filled: "*) editFilled="true" ;;
+						"floor "*|"mode "*|"ttl "*) editLines="$editLines$editLine"$'\n' ;;
 					esac
 				done < "$waitStateDir/state"
 			fi
 			local editFloor="" editNamed="$waitSources"
-			## A drop never takes a floor source.
-			if [ "$waitMode" = "drop" ] ; then
+			## A drop and a reset never take a floor source; a reset keeps each open question too, and leaves the set to be filled again.
+			if [ "$waitMode" != "add" ] ; then
 				waitSources=""
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || return $?
 				editFloor=" $waitSources "
@@ -27,12 +28,21 @@
 			fi
 			for editSource in $editOld ; do
 				editIndex=$(( editIndex + 1 ))
-				if [ "$waitMode" = "drop" ] && case "$editFloor" in *" $editSource "*) false ;; esac && case " $waitSources " in *" $editSource "*) true ;; *) false ;; esac ; then
+				editDrop=""
+				if [ "$waitMode" != "add" ] && case "$editFloor" in *" $editSource "*) false ;; esac ; then
+					case "$waitMode:$editSource" in
+						drop:*) case " $editNamed " in *" $editSource "*) editDrop="true" ;; esac ;;
+						close:ask:*)
+							type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+							AgentsToolsMemberWaitCore editRecord "${editSource#ask:}"
+							[ -f "$editRecord" ] && [ ! -f "${editRecord%.md}.closed-delivered" ] || editDrop="true"
+						;;
+						close:*) editDrop="true" ;;
+					esac
+				fi
+				if [ -n "$editDrop" ] ; then
 					rm -f "$waitStateDir/base.$editIndex"
-					editFloors="$( printf '%s' "$editFloors" | awk -v goneSource="$editSource" '$1 == "floor" && $2 == goneSource { next ; } { print ; }' )"
-					[ -z "$editFloors" ] || editFloors="$editFloors"$'\n'
-					editModes="$( printf '%s' "$editModes" | awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
-					[ -z "$editModes" ] || editModes="$editModes"$'\n'
+					editGone="$editGone$editSource "
 					continue
 				fi
 				editKept=$(( editKept + 1 ))
@@ -49,13 +59,21 @@
 				## The form an added source was added in is kept with it, a new one replacing an old.
 				for editSource in $waitSources ; do
 					case "$waitModes$waitTtls" in *" $editSource="*) ;; *) continue ;; esac
-					editModes="$( printf '%s' "$editModes" | awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
-					[ -z "$editModes" ] || editModes="$editModes"$'\n'
-					case "$waitModes" in *" $editSource="*) editRest="${waitModes#* $editSource=}" ; editModes="${editModes}mode $editSource ${editRest%% *}"$'\n' ;; esac
-					case "$waitTtls" in *" $editSource="*) editRest="${waitTtls#* $editSource=}" ; editModes="${editModes}ttl $editSource ${editRest%% *}"$'\n' ;; esac
+					editFormed="$editFormed$editSource "
+					case "$waitModes" in *" $editSource="*) editRest="${waitModes#* $editSource=}" ; editForms="${editForms}mode $editSource ${editRest%% *}"$'\n' ;; esac
+					case "$waitTtls" in *" $editSource="*) editRest="${waitTtls#* $editSource=}" ; editForms="${editForms}ttl $editSource ${editRest%% *}"$'\n' ;; esac
 				done
 			fi
-			if [ -z "$editNew" ] ; then
+			## One pass: the lines of a source that left go, and the old form of a source given a new one.
+			while IFS= read -r editLine ; do
+				[ -n "$editLine" ] || continue
+				editRest="${editLine#* }" ; editRest="${editRest%% *}"
+				case "$editGone" in *" $editRest "*) continue ;; esac
+				case "${editLine%% *}:$editFormed" in mode:*" $editRest "*|ttl:*" $editRest "*) continue ;; esac
+				editOut="$editOut$editLine"$'\n'
+			done <<< "$editLines"
+			[ "$waitMode" != "close" ] || { editFilled="" editAddressee="" editIncludeOwn="false" ; }
+			if [ -z "$editNew$editFilled" ] ; then
 				rm -rf "$waitStateDir" 2> /dev/null || :
 			else
 				mkdir -p "$waitStateDir" && editTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
@@ -68,8 +86,8 @@
 					echo "sources: $editNew"
 					echo "addressee: $editAddressee"
 					echo "include-own: $editIncludeOwn"
-					printf '%s' "$editFloors"
-					printf '%s' "$editModes"
+					[ -z "$editFilled" ] || echo "filled: true"
+					printf '%s' "$editOut$editForms"
 				} > "$editTmp" && mv -f "$editTmp" "$waitStateDir/state" || {
 					rm -f "$editTmp"
 					AgentsToolsLocalLockGive "$editLock"
@@ -79,11 +97,12 @@
 				}
 			fi
 			AgentsToolsLocalLockGive "$editLock"
-			[ "$waitMode" = "add" ] && echo "WAIT-RESULT: ADDED" || echo "WAIT-RESULT: DROPPED"
+			case "$waitMode" in add) echo "WAIT-RESULT: ADDED" ;; drop) echo "WAIT-RESULT: DROPPED" ;; *) echo "WAIT-RESULT: CLOSED" ;; esac
 			echo "WAIT-MODE: $waitMode"
+			[ "$waitMode" != "close" ] || echo "# reactions: ${reactSummary:-}"
 			echo "# member: $memberName"
 			echo "# sources: ${editNew% }"
-			for editSource in $editNamed ; do
+			[ "$waitMode" != "drop" ] || for editSource in $editNamed ; do
 				case "$editFloor" in *" $editSource "*) echo "# $editSource is a floor source, so it stays" ;; esac
 			done
 			return 0

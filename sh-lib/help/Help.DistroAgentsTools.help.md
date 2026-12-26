@@ -6002,13 +6002,8 @@
 			`WAIT-RESULT: DROPPED` (--sources-add, --sources-drop).
 
 			A source is `<kind>:<target>`, --wait-source is
-			repeatable; given none, waits on this session's own
-			thread (as the `:conversation` form below, from the
-			current time) when the session has one, else on
-			`slack:magic-team` and `slack:human-owner`. A session
-			that is itself the coworking session, never spawned,
-			waits on those two and, once its thread is on record,
-			on that thread too, in the `:conversation` form.
+			repeatable; which threads a call that names none
+			adds is said with the stored list below.
 			`slack:<conversation>` waits
 			on a conversation; `slack:<channel>:<ts>` on that
 			message's thread; `slack:<channel>:<ts>:conversation`
@@ -6061,9 +6056,9 @@
 			A post is looked at when its TTL has passed, 5 seconds
 			and 1 more for every 20 it has been quiet, so a quiet
 			thread is looked at ever more rarely and never dropped
-			by time alone. A --wait-default or --wait-continue with
-			--wait-session-id always carries it, first, and the
-			sources it names are added to it. A scan source is read last
+			by time alone. It is in the floor of a waiting call
+			where the session has no chat file, or has a post
+			outside its own thread. A scan source is read last
 			in a round, and not begun once something has arrived in it
 			or the bound has passed in it. It is returned once,
 			and what another source of the same wait reads is left
@@ -6096,8 +6091,9 @@
 			`WAIT-SOURCE-ERROR:` line: its mentions are unknown, not none.
 			`dms:<own member>` on every message of every DM of the member,
 			its user's and the team bot's, from the session's pointer, TTL
-			15 seconds. A Wait of a session always carries `dms:` and
-			`mentions:` with `wake:` in its floor; a source with a TTL is
+			15 seconds. `dms:`, `mentions:` and `wake:` are in a Wait's
+			floor only where the session's routine `wait-sources:`
+			names them; a source with a TTL is
 			checked, at the first round too, only once its TTL has passed
 			since any Wait of the session checked it.
 			--wait-collect <seconds> makes the call a collect (the
@@ -6205,10 +6201,12 @@
 			The wait has a floor and a stored source list. The
 			floor is the session's chat, the replies to its own
 			posts and its routine's `wait-sources:`; every wait
-			that waits watches it, and nothing removes it. An
-			empty list, at the first wait or after a reset, is
-			filled with the session's own threads by a call that
-			names no source.
+			that waits watches it, and nothing removes it. A list
+			not yet filled, at the start or after a reset, is
+			filled with the session's own threads by a
+			--wait-default that names no source. It is filled
+			once; a --wait-replace leaves it filled, and no other
+			mode adds them.
 			--wait-default: adds the --wait-source values to the
 			stored list and waits on the list and the floor. It
 			never takes a source out. It stores the list when it
@@ -6226,7 +6224,8 @@
 			waiting, and takes no --wait-source.
 			--wait-once: waits on the --wait-source values and the
 			floor, for this call only. The stored list is neither
-			read, changed nor reset.
+			waited on, changed nor reset; a source it names that
+			the list holds is read from its stored floor.
 			--sources-add: adds the --wait-source values to the
 			list and returns `WAIT-RESULT: ADDED` without waiting.
 			--sources-drop: removes added sources and returns
@@ -6234,16 +6233,17 @@
 			stays, and the result says so. Both take one or more
 			--wait-source and nothing else, and refuse a
 			`slack:<channel>:<ts>` thread source, whose since and
-			addressee the stored list would share. This is how an
+			addressee the stored list would share; its
+			`:conversation` form is taken. This is how an
 			asked question's `ask:<pending-id>` joins its
 			session's wait. Once answered it stays there, its
 			thread watched from the record's `follow-floor`, so a
 			later message there arrives and is kept with the
 			answer as a clarification; a question withdrawn or
 			settled leaves it.
-			--sources-reset: sets the list back to the floor and
-			returns `WAIT-RESULT: CLOSED` without waiting. It
-			takes no --wait-source.
+			--sources-reset: removes every added source, keeps the
+			floor and each open `ask:`, and returns `WAIT-RESULT:
+			CLOSED` without waiting. It takes no --wait-source.
 			--wait-add, --wait-drop and --wait-close are the older
 			names of --sources-add, --sources-drop and
 			--sources-reset. --unwait <kind>:<target> is

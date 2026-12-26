@@ -14,5 +14,5 @@ MDLT_ORIGIN="$rigOrigin" ; export MDLT_ORIGIN
 harnessAgent="magic-tester"
 harnessScratch="$rigScratch"
 [ "$rigRemove" != gone ] || rm -rf "$rigScratch"
-## Mode once, one file source: one round, and nothing of the session store is touched.
-AgentsHarnessToolWait "file:$rigSource" "0" "" "" "" "" once "" "" "" "" ""
+## No mode, one file source, a zero bound: one round. A mode edits or reads the set of a session, and this call has none.
+AgentsHarnessToolWait "file:$rigSource" "0" "" "" "" ""

@@ -46,13 +46,13 @@
 		## The NAMED sources: the store keeps a closed ask named again.
 		waitNamedSources="$waitSources"
 		## State is per session, never per member.
-		local waitStateDir="" waitStateLine waitStoredSources="" waitStoredAddressee="" waitOwnPost="" waitOwnSecond="" waitSessionStart="" waitStartSources=""
+		local waitStateDir="" waitStateLine waitStoredSources="" waitStoredAddressee="" waitOwnPost="" waitOwnSecond="" waitSessionStart="" waitStartSources="" waitFilled="" waitHeldSet=""
 		if [ -n "$waitMode" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitStored.exec.include" || return $?
 		fi
 
-		## Where nothing is named: the session’s own threads.
-		if [ -z "$waitSources" ] ; then
+		## Where nothing is named, the session’s own threads fill the set once, until a reset; no other mode adds them.
+		if [ -z "$waitSources" ] && { [ -z "$waitMode" ] || { [ "$waitMode" = "default" ] && [ -z "$waitReplace$waitFilled" ] ; } ; } ; then
 			type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
 			local defaultSessionSources=""
 			defaultSessionSources="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
@@ -72,7 +72,10 @@
 					! AgentsToolsSpawnSandboxInputConversationThreadValid "$defaultOwnThread" || waitSources="slack:$defaultOwnThread:conversation "
 				fi
 			fi
+			[ -z "$waitSources" ] || waitFilled="true"
 		fi
+		## A replaced set holds what the call named.
+		[ -z "$waitReplace" ] || waitFilled="true"
 		## A default wait adds to the stored set, a replace keeps its open asks only.
 		if [ "$waitMode" = "default" ] && [ -n "$waitStoredSources" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCarry.exec.include" || return $?
@@ -83,14 +86,15 @@
 		fi
 		## HOLDING: while the marker stands, a duty’s wait keeps its floor and takes the held source alone.
 		if [ -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
-			case "$waitMode:${waitDutyRun:-}: $waitSources" in
+			case "$waitMode:${waitDutyRun:-}: $waitSources " in
 				add:*|drop:*|close:*) ;;
 				default:true:*|continue:true:*|once:true:*|*" tagged:$memberName "*)
 					local holdOne holdKept=""
 					for holdOne in $waitSources ; do
 						case "$holdOne" in chat:*|replies:*) holdKept="$holdKept$holdOne " ;; esac
 					done
-					waitSources="${holdKept}slack:holding-calls "
+					## The call’s own set is kept for the store.
+					waitHeldSet="$waitSources" ; waitSources="${holdKept}slack:holding-calls "
 				;;
 			esac
 		fi
@@ -174,12 +178,10 @@
 			reactSummary="seen=0 note=0 done=0 wait=0 failed=none"
 		fi
 
+		## --sources-reset keeps the floor and the open questions of the set.
 		if [ "$waitMode" = "close" ] ; then
-			rm -rf "$waitStateDir" 2> /dev/null || :
-			echo "WAIT-RESULT: CLOSED"
-			echo "WAIT-MODE: close"
-			echo "# reactions: $reactSummary"
-			return 0
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
+			return $?
 		fi
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRun.exec.include"
 		return $?

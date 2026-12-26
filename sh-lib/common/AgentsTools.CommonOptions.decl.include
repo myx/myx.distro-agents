@@ -18,69 +18,14 @@ AgentsToolsCommonOptions(){
 	printf 'user-%s' "$teamAccount"
 }
 
-## Whether an operation owns an option of the common set: its help syntax (the index, or the head of its entry) names it as its own parameter, such as
-## --manager-session-read --session-id <id>, where the session is the one to read. "Where applicable": such an operation keeps its option. The placeholder
-## `[--team-member <team-member>]` (or `<member>`) is the common option itself.
-AgentsToolsCommonOptionsCommonOwnsAll(){ ## operation -- one pass over the help file for all five
-	LC_ALL=C awk -v operationName="$1" -v optionText="$agentsCommonOptions" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonOptionsOwned.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
-}
-
-## The option set is read ONCE an operation: the parser asks about each option it meets, and a
-## pass over the help file per option was five of them on a call that names all five.
-AgentsToolsCommonOptionsCommonOwns(){ ## operation, option
-	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" ] || return 1
-	if [ "${agentsCommonOwnsOp:-}" != "$1" ] ; then
-		agentsCommonOwnsOp="$1"
-		agentsCommonOwnsList="$( AgentsToolsCommonOptionsCommonOwnsAll "$1" )"
-	fi
-	case "$agentsCommonOwnsList " in
-		*" $2 "*) return 0 ;;
-	esac
-	return 1
-}
-
-## An absolute path of a directory, as given (no symlink is resolved): nothing, rc 1, where it is none.
-AgentsToolsCommonOptionsCommonAbsolute(){ ## path
-	case "$1" in /*) ;; *) return 1 ;; esac
-	[ -d "$1" ] || return 1
-	( cd "$1" && pwd )
-}
-
-## Whether a workspace root is one this machine knows (the registry of places, LocalTools.Places.include).
-AgentsToolsCommonOptionsCommonWorkspaceKnown(){ ## absolute path
-	local knownRoot
-	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-	while IFS= read -r knownRoot ; do
-		[ -n "$knownRoot" ] || continue
-		[ "$knownRoot" != "$1" ] || return 0
-	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null )"
-	return 1
-}
-
 ## The entry of a tool's main, when the options are in the way: --team-member etc. consumed, the member placed, the context set, the call made again.
 ## AgentsToolsCommonOptionsCommonRun <main function> <tool script> "$@"; the caller returns its result.
 AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, arguments...
-	local runFn="$1" runScript="$2" runOp="$3" runActing runMember="" runSession="" runSpawn="" runWs="" runOrigin="" runName runWsAbs runOriginAbs runFirst runHere runRootSession runSelectTarget
-	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no agentsCommonPlaced=no runBrought="" agentsCommonFronted=1 agentsCommonNeeds agentsCommonFirst
+	local runFn="$1" runScript="$2" runOp="$3" runActing runMember="" runSession="" runSpawn="" runWs="" runOrigin="" runName runFirst runHere runRootSession runSelectTarget
+	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no agentsCommonPlaced=no runBrought="" runWsAbs="" runOriginAbs="" agentsCommonFronted=1 agentsCommonNeeds agentsCommonFirst
 	shift 3
-	## The run of options after the operation word.
-	while [ $# -gt 0 ] ; do
-		case "$agentsCommonOptions" in *" $1 "*) ;; *) break ;; esac
-		if [ "$runOp" != --intern-context-show ] && AgentsToolsCommonOptionsCommonOwns "$runOp" "$1" ; then break ; fi
-		runName="$1"
-		if [ -z "${2:-}" ] || { case "$2" in --*) true ;; *) false ;; esac ; } ; then
-			echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: $runName takes a value -- nothing was done" >&2 ; return 1
-		fi
-		case "$runName" in
-			## A value given twice the same way is one value (the same member both times); two different values are refused.
-			--team-member) [ -z "$runGivenMember" ] || [ "$runGivenMember" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --team-member is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenMember="$2" ;;
-			--session-id) [ -z "$runGivenSession" ] || [ "$runGivenSession" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --session-id is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenSession="$2" ;;
-			--spawn-id) [ -z "$runGivenSpawn" ] || [ "$runGivenSpawn" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --spawn-id is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenSpawn="$2" ;;
-			--select-workspace) [ -z "$runGivenWs" ] || [ "$runGivenWs" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --select-workspace is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenWs="$2" ;;
-			--tooling-origin) [ -z "$runGivenOrigin" ] || [ "$runGivenOrigin" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --tooling-origin is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenOrigin="$2" ;;
-		esac
-		shift 2
-	done
+	## The run of options after the operation word. A call that gives none parses neither its reading nor its checks.
+	[ $# -eq 0 ] || case "$agentsCommonOptions" in *" $1 "*) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonParse.exec.include" || return 1 ;; esac
 	runRest=( "$@" )
 
 	## REQUIRED WHERE THE CONTEXT DOES NOT HOLD IT: an operation whose syntax writes a common option unbracketed needs its value, from the option or from its variable;
@@ -97,67 +42,7 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		[ -n "$runFirst" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: needs $runName: no $runHere -- nothing was done" >&2 ; return 1 ; }
 	done
 
-	## The team member: a name, bare.
-	if [ -n "$runGivenMember" ] ; then
-		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-		AgentsToolsBareName "$runGivenMember" "--team-member" "${runOp#--}" || return 1
-	fi
-
-	## THE ACTING MEMBER IS READ WHERE A CALL NAMES SOMETHING IT IS CHECKED AGAINST, and a plain call names nothing: the layer is a
-	## file of its own, read here rather than parsed on every call (code-craft, "Each call runs only its own path").
-	case "${runFirst}:${runGivenSession}:${runGivenSpawn}:${runGivenWs}:${runGivenOrigin}:${runGivenMember}" in
-		:::::) runActing="" ;;
-		*)
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-			runActing="$( AgentsToolsActingMember )"
-		;;
-	esac
-
-	## The ids: a member session restates its own, never another's. Anything else is the console's.
-	for runName in session spawn ; do
-		case "$runName" in
-			session) runFirst="$runGivenSession" ; runHere="${MDAT_SESSION_ID:-}" ;;
-			spawn) runFirst="$runGivenSpawn" ; runHere="${MDAT_SPAWN_SESSION_ID:-${MDAT_SPAWNED_ID:-shell-console}}" ;;
-		esac
-		[ -z "$runFirst" ] || case "$runFirst" in
-			[A-Za-z0-9]*) case "$runFirst" in *[!A-Za-z0-9._-]*) echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --$runName-id is letters, digits, '.', '_' and '-': $runFirst -- nothing was done" >&2 ; return 1 ;; esac ;;
-			*) echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --$runName-id is letters, digits, '.', '_' and '-': $runFirst -- nothing was done" >&2 ; return 1 ;;
-		esac
-		if [ -n "$runFirst" ] && [ -n "$runActing" ] && [ "$runFirst" != "$runHere" ] ; then
-			echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --$runName-id names $runFirst, not its own ($runHere) -- nothing was done" >&2 ; return 1
-		fi
-	done
-
-	## The workspace.
-	runWsAbs=""
-	if [ -n "$runGivenWs" ] ; then
-		type AgentsToolsCommonOptionsCommonWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspace.decl.include"
-		runWsAbs="$( AgentsToolsCommonOptionsCommonWorkspace "$runOp" "$runGivenWs" )" || return 1
-		if [ -n "$runActing" ] && [ "$runWsAbs" != "$( AgentsToolsCommonOptionsCommonAbsolute "${MMDAPP%/}" )" ] ; then
-			AgentsToolsCommonOptionsCommonWorkspaceKnown "$runWsAbs" || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --select-workspace names $runWsAbs, which this machine does not know as a workspace -- nothing was done" >&2 ; return 1 ; }
-			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-			## The root-harness session acts on every rig this machine knows: magic-coordinator.root-harness.routine names `--spawn-run --select-workspace <place>`.
-			## Root: a minted root session, or magic-coordinator's own session here that no spawn made (its folder has no `control/state`).
-			runRootSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
-			type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
-			{ [ -n "$runRootSession" ] && case "$runRootSession" in */*|.|..) false ;; esac && {
-				{ AgentsToolsRootHarnessKindSessionIs "$runRootSession" ; } ||
-				{ [ "$runActing" = magic-coordinator ] && { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; } && AgentsToolsSessionStoreSessionKnown "$runRootSession" && ! AgentsToolsSessionStoreSessionMarked "$runRootSession" control/state ; }
-			} ; } ||
-			{ runSelectTarget="$( AgentsToolsMemberWorkspaceResolve "$runActing" "--select-workspace" 2> /dev/null )" && [ -n "$runSelectTarget" ] && [ "$runSelectTarget" = "$runWsAbs" ] ; } || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --select-workspace names $runWsAbs, which is not the workspace it is in nor the one it is set up in -- nothing was done" >&2 ; return 1 ; }
-		fi
-	fi
-
-	## The origin.
-	runOriginAbs=""
-	if [ -n "$runGivenOrigin" ] ; then
-		type AgentsToolsCommonOptionsCommonOrigin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonOrigin.decl.include"
-		runOriginAbs="$( AgentsToolsCommonOptionsCommonOrigin "$runOp" "$runGivenOrigin" "${runWsAbs:-${MMDAPP%/}}" )" || return 1
-		if [ -n "$runActing" ] && ! AgentsToolsCommonOptionsCommonOriginKnown "$runOriginAbs" ; then
-			echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --tooling-origin names $runOriginAbs, which is not the origin of a workspace this machine knows: a gate run from a tree the member controls would bypass every gate -- nothing was done" >&2
-			return 1
-		fi
-	fi
+	[ -z "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonGiven.exec.include" || return 1
 
 	if [ "$agentsCommonFirst" = yes ] ; then
 		runIsFirst=yes
@@ -200,17 +85,5 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
 		return $?
 	fi
-	## The call, made again under what was resolved: in a subshell of its own, so nothing is left behind in a shell that called this as a function.
-	(
-		[ -z "$runGivenWs" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "$runWsAbs" ; }
-		[ -z "$runGivenSession" ] || export MDAT_SESSION_ID="$runGivenSession"
-		if [ -n "$runGivenSpawn" ] ; then
-			if [ "$runGivenSpawn" = shell-console ] ; then unset MDAT_SPAWN_SESSION_ID ; else export MDAT_SPAWN_SESSION_ID="$runGivenSpawn" ; fi
-		fi
-		if [ -n "$runGivenOrigin" ] ; then
-			export MDLT_ORIGIN="$runOriginAbs" MDLT_OPTION="--run-from-path $runOriginAbs" agentsCommonPlaced
-			exec "${BASH:-bash}" "$runOriginAbs/myx/myx.distro-agents/sh-scripts/$runScript" "$runOp" ${runRest[@]+"${runRest[@]}"}
-		fi
-		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
-	)
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonRecall.exec.include"
 }

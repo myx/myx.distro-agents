@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+## A directory made absolute, and whether it is a workspace root this machine knows.
+
+## An absolute path of a directory, as given (no symlink is resolved): nothing, rc 1, where it is none.
+AgentsToolsCommonOptionsCommonAbsolute(){ ## path
+	case "$1" in /*) ;; *) return 1 ;; esac
+	[ -d "$1" ] || return 1
+	( cd "$1" && pwd )
+}
+
+## Whether a workspace root is one this machine knows (the registry of places, LocalTools.Places.include).
+AgentsToolsCommonOptionsCommonWorkspaceKnown(){ ## absolute path
+	local knownRoot
+	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+	while IFS= read -r knownRoot ; do
+		[ -n "$knownRoot" ] || continue
+		[ "$knownRoot" != "$1" ] || return 0
+	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null )"
+	return 1
+}

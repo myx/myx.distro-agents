@@ -96,6 +96,8 @@ rigWait w2 rig-plain-session-2 --wait-source scan:work-duty --wait-source "inbox
 rigAssert "the inbox arrival is returned, the scan is not"        "$( rigResult w2 ):$( rigArrivals w2 ):$( rigNeverRead w2 )" "RECEIVED:inbox:$rigMember:[scan:work-duty]"
 echo "-- 3. control, nothing else arrived: the scan is read --"
 rm -f "$rigD/inboxes/$rigMember/incoming/note-20261022T1800Z-scan-last.md"
+## The report the first case returned is kept for the member, across its sessions: forgotten here, so this one is news again.
+rm -f "$rigW/.local/agents/member-pointers/$rigMember.pointers"
 rigWait w3 rig-plain-session-3 --wait-source scan:work-duty --wait-source "inbox:$rigMember" --wait-since-utime 1
 rigAssert "the scan arrives, nothing is named as never read"      "$( rigResult w3 ):$( rigArrivals w3 ):$( rigNeverRead w3 )" "RECEIVED:scan:work-duty:none"
 

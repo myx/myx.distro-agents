@@ -32,6 +32,7 @@ if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
 	## A drop names a source and nothing else: only an add needs the since and addressee a thread source carries.
 	[ "$waitMode" != "add" ] || for editSource in $waitSources ; do
 		case "${editSource/#slack:client:/slack:}" in
+			slack:*:*:conversation) ;;
 			slack:*:*)
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $waitModeFlag does not take the thread source '$editSource', which needs a since and an addressee of its own. Nothing was changed: name it in a --wait-default." >&2
@@ -49,6 +50,7 @@ if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "continue" ] || [ "$waitMod
 			"sources: "*) waitSources="${waitStateLine#sources: }" ; waitStartSources="$waitSources" ;;
 			"addressee: "*) waitAddressee="${waitStateLine#addressee: }" ;;
 			"include-own: "*) waitIncludeOwn="${waitStateLine#include-own: }" ;;
+			"filled: "*) waitFilled="true" ;;
 			"ttl "*)
 				waitStateLine="${waitStateLine#ttl }"
 				waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } "
@@ -64,12 +66,13 @@ if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "continue" ] || [ "$waitMod
 		esac
 	done < "$waitStateDir/state"
 fi
-## default keeps every stored floor: never dropped, only reused or replaced by an explicit since.
-if [ -f "$waitStateDir/state" ] && [ "$waitMode" = "default" ] ; then
+## default keeps every stored floor: never dropped, only reused or replaced by an explicit since. once reads them and stores nothing.
+if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "once" ] ; } ; then
 	while IFS= read -r waitStateLine ; do
 		case "$waitStateLine" in
 			"sources: "*) waitStoredSources="${waitStateLine#sources: }" ; waitStartSources="$waitStoredSources" ;;
 			"addressee: "*) waitStoredAddressee="${waitStateLine#addressee: }" ;;
+			"filled: "*) waitFilled="true" ;;
 			## Appended after the call's own, so the call's form and TTL win.
 			"ttl "*) waitStateLine="${waitStateLine#ttl }" ; waitTtls="$waitTtls${waitStateLine% *}=${waitStateLine##* } " ;;
 			"mode "*) waitStateLine="${waitStateLine#mode }" ; waitModes="$waitModes${waitStateLine% *}=${waitStateLine##* } " ;;

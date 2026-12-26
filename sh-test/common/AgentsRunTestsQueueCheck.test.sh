@@ -66,6 +66,11 @@ rigRun(){ ## session, runner args... -- that session's runner, started in the ba
 		bash "$( rigRoot "$1" )/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" --wait "${@:2}" ) > "$rigTmp/$1.out" 2>&1 &
 	rigStarted="$rigStarted $!" ; rigProcNote "$!"
 }
+rigStandIn(){ ## -- starts a process whose second command-line word names a runner, as AgentsRunRunnerAlive reads a live run; the caller takes it as $!
+	printf '#!/usr/bin/env bash\nsleep 300\n' > "$rigTmp/AgentsRunTests.sh" || rigRefuse "the runner stand-in could not be written"
+	bash "$rigTmp/AgentsRunTests.sh" > /dev/null 2>&1 < /dev/null &
+	rigStarted="$rigStarted $!" ; rigProcNote "$!"
+}
 rigLet(){ ## session -- lets that session's held test end
 	: > "$rigTmp/let.$1"
 }
@@ -234,7 +239,7 @@ rigFresh
 mkdir -p "$rigQueue"
 ## A run is gone by its own records, never by a process; a ticket never written whole holds no place, one naming none goes by age.
 rigRecord(){ ## session, status -- that session's spawn record in the rig's workspace
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nstatus: %s\nhost: %s\n---\n\n# Spawn session: %s\n' "$1" "$1" "$2" "$( hostname -s 2> /dev/null )" "$1" | rigOwnerSpawnPut "$1" || rigRefuse "no spawn record: $1"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nstatus: %s\nhost: %s\nstarted-at: %s\n---\n\n# Spawn session: %s\n' "$1" "$1" "$2" "$( hostname -s 2> /dev/null )" "$( date '+%Y-%m-%d %H:%M %z' )" "$1" | rigOwnerSpawnPut "$1" || rigRefuse "no spawn record: $1"
 }
 rigDead="$( rigDeadPid )"
 rigRecord rig-settled-run spawn-succeeded
@@ -307,6 +312,7 @@ rigUntil 'waits its turn behind' "$rigTmp/c.out" || rigRefuse "the third run nev
 rigLet a
 rigUntil 'BEGIN c' "$rigTmp/log" || rigRefuse "the third run never began once the first let go, so the control below would measure nothing"
 wait "$rigPidA" 2> /dev/null
+rigLet c
 wait "$rigPidC" 2> /dev/null ; rigRc=$?
 rigAssert "control: the same wait with a bound longer than it lets a run through, so the refusal above is the bound and not the line" \
 	"$rigRc $( grep -c -x -F 'BEGIN c' "$rigTmp/log" || : )" "0 1"
@@ -325,7 +331,7 @@ rigPlace(){ ## -- a place in the line held two hours by a live run, whose own re
 	rigFresh ; rigLanes 1
 	rigRecord rig-holder-run spawn-started
 	mkdir -p "$rigQueue"
-	printf 'session=rig-holder-run\norigin=%s\nkind=run\nsince=%s\n' "$( rigRoot b )" "$( date -u -v-2H '+%Y-%m-%dT%H:%M:%SZ' 2> /dev/null || date -u -d '2 hours ago' '+%Y-%m-%dT%H:%M:%SZ' )" > "$rigQueue/0000000001.000000.rig-holder-run.ticket"
+	printf 'session=rig-holder-run\norigin=%s\nkind=run\nsince=%s\n' "$( rigRoot b )" "$( date -u -v-2H '+%Y-%m-%dT%H:%M:%SZ' 2> /dev/null || date -u -d '2 hours ago' '+%Y-%m-%dT%H:%M:%SZ' )" > "$rigQueue/$( date -u -v-2H '+%s' 2> /dev/null || date -u -d '2 hours ago' '+%s' ).000000.rig-holder-run.ticket"
 }
 rigPlace ; rigHoldLimit=600 ; rigStallLimit=7200 ; rigQueueLimit=30
 rigRun n RigTiny ; rigPidN=$!
@@ -610,7 +616,7 @@ rigTicketOf "$rigPidWait" rig-session-waiter
 rigLet p.1
 rigUntil 'gave its lane(s)' "$rigTmp/p.out" || rigRefuse "the run never yielded to the ticket behind it"
 ## Lane 1 goes to a live run first: its stand-in names the runner on its command line, as AgentsRunRunnerAlive reads a live run.
-bash -c 'sleep 300 ; :' rig-stand-in-AgentsRunTests.sh & rigPidOne=$! ; rigProcNote "$rigPidOne" ; rigStarted="$rigStarted $rigPidOne"
+rigStandIn ; rigPidOne=$!
 rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; wait "$rigPidB" 2> /dev/null
@@ -649,7 +655,7 @@ sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait" ; rigStarted="$rigStarted 
 rigTicketOf "$rigPidWait" rig-session-waiter
 rigLet p.1 ; rigLet p.2
 rigUntil 'gave its lane(s)' "$rigTmp/p.out" || rigRefuse "the run never yielded to the ticket behind it"
-bash -c 'sleep 300 ; :' rig-stand-in-AgentsRunTests.sh & rigPidOne=$! ; rigProcNote "$rigPidOne" ; rigStarted="$rigStarted $rigPidOne"
+rigStandIn ; rigPidOne=$!
 rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; wait "$rigPidB" 2> /dev/null
@@ -684,9 +690,12 @@ wait "$rigPidQ" 2> /dev/null ; rigRcQ=$?
 wait "$rigPidP" 2> /dev/null ; rigRc=$?
 rigAssert "and both runs ended whole" "$rigRcQ $rigRc" "0 0"
 
-echo "-- 10g. a run of a higher tier gives its lane up to no ordinary run behind it: it runs its checks first --"
+echo "-- 10g. a run whose context task is marked urgent gives its lane up to no ordinary run behind it: it runs its checks first --"
 rigFresh ; rigHold=1
-rigTier=urgent ; rigRun p ; rigPidP=$! ; rigTier=""
+mkdir -p "$rigTmp/fakebin"
+printf '#!/bin/sh\nprintf -- "---\\nmark: urgent\\n---\\n"\n' > "$rigTmp/fakebin/DistroAgentsItems.fn.sh" ; chmod +x "$rigTmp/fakebin/DistroAgentsItems.fn.sh"
+printf -- '---\nsession-id: rig-session-p\ndescription: Board item task-20260101T0000Z-rig-urgent.md, approved\n---\n' | rigOwnerSpawnPut rig-session-p || rigRefuse "no spawn record for rig-session-p"
+PATH="$rigTmp/fakebin:$PATH" rigRun p ; rigPidP=$!
 rigUntil 'BEGIN p.1' "$rigTmp/log" || rigRefuse "the urgent run of three checks never began, so nothing below would be measured"
 rigRun a ; rigPidA=$!
 rigUntil 'waits its turn behind' "$rigTmp/a.out" || rigRefuse "the ordinary run behind it never said it waits, so the order below would be nobody's"
@@ -699,6 +708,7 @@ wait "$rigPidP" 2> /dev/null ; rigRcP=$?
 wait "$rigPidA" 2> /dev/null ; rigRc=$?
 rigAssert "both runs passed, the urgent one never yielded, and the ordinary one ran once it had ended" "$rigRcP $rigRc $( grep -c -F -- 'back between two checks' "$rigTmp/p.out" || : ) $( rigOrder )" "0 0 0 BEGIN p.1 END p.1 BEGIN p.2 END p.2 BEGIN p.3 END p.3 BEGIN a END a"
 rigAssert "and every lane is given back, with no mark left in the line" "$( rigLaneHolders )$( ls "$rigQueue" 2> /dev/null | grep -c '\.yield$' || : )" "0"
+rm -rf "$rigTmp/fakebin" "$rigWs/.local/agents/spawned/rig-session-p"
 
 echo "-- 11. a check started by hand judges a run at work by its lane, and says how far it is --"
 rigFresh
@@ -794,12 +804,6 @@ rigProcSignal TERM "$rigPidSib" "$rigPidStale" || : ; rm -f "$rigSibling" "$rigS
 
 echo "-- 15. a ticket past its hold gives the line up, and a lock a finished run left gives lane 1 back --"
 ## A ticket past its hold and a lock left by a finished run are given up; each has a control that must still be waited behind.
-rigStandIn(){ ## -- starts a process that reads as a live runner, its command line naming the runner; the caller takes it as $!
-	## one process and no child: the shell execs into the sleep itself, so ending the pid leaves nothing behind
-	bash -c 'exec -a rig-stand-in-AgentsRunTests.sh sleep 300' > /dev/null 2>&1 < /dev/null &
-	rigStarted="$rigStarted $!"
-	rigProcNote "$!"
-}
 rigOldTicket(){ ## session, seconds ago -- a ticket in the line for that session, naming the live stand-in, joined that long ago
 	local oldSince oldFile
 	mkdir -p "$rigQueue" || return 1

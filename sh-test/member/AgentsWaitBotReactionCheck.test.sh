@@ -15,7 +15,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
-rigTool="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
+rigTool="$rigPkg/sh-scripts/DistroAgentsSlack.fn.sh"
 rigReplies="$rigPkg/sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include"
 rigAwk="$rigPkg/sh-lib/wait/AgentsWaitOwnPostReplies.awk"
 rigDismiss="$rigPkg/sh-lib/questions/AgentsDismissalMatch.awk"
@@ -92,7 +92,7 @@ rigReactions(){ ## reactions annotation
 }
 
 echo "-- 1. a reaction the tooling places under the bot identity keeps the bot's own account --"
-rigRun --slack-react magic-team CRIG00001:1760000000.000001 eyes --identity-bot
+rigRun --slack-react --team-member magic-team CRIG00001:1760000000.000001 eyes --identity-bot
 rigAssert "the reaction operation succeeded" "$( [ -s "$rigTmp/run.out" ] && printf answered || printf refused )" answered
 rigAssert "the bot's own account is kept where the wait reads our accounts" \
 	"$( LC_ALL=C awk '$2 ~ /^U[A-Z0-9]+$/ { print $2 ; }' "$rigWs/.local/cache/comms/slack/.user-id-magic-team.txt" 2> /dev/null )" "URIGBOT01"

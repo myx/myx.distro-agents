@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+## Whether an operation keeps an option of the common set for itself. Loaded by CommonOptionsCommonParse, at the first option a call gives.
+
+## Whether an operation owns an option of the common set: its help syntax (the index, or the head of its entry) names it as its own parameter, such as
+## --manager-session-read --session-id <id>, where the session is the one to read. "Where applicable": such an operation keeps its option. The placeholder
+## `[--team-member <team-member>]` (or `<member>`) is the common option itself.
+AgentsToolsCommonOptionsCommonOwnsAll(){ ## operation -- one pass over the help file for all five
+	LC_ALL=C awk -v operationName="$1" -v optionText="$agentsCommonOptions" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonOptionsOwned.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
+}
+
+## The option set is read ONCE an operation: the parser asks about each option it meets, and a
+## pass over the help file per option was five of them on a call that names all five.
+AgentsToolsCommonOptionsCommonOwns(){ ## operation, option
+	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" ] || return 1
+	if [ "${agentsCommonOwnsOp:-}" != "$1" ] ; then
+		agentsCommonOwnsOp="$1"
+		agentsCommonOwnsList="$( AgentsToolsCommonOptionsCommonOwnsAll "$1" )"
+	fi
+	case "$agentsCommonOwnsList " in
+		*" $2 "*) return 0 ;;
+	esac
+	return 1
+}

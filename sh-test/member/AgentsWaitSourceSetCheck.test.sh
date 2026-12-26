@@ -31,14 +31,15 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
 	fi
 }
+rigBin="$rigTmp/bin" rigThreads="" rigScenario="" rigCache=""
 rigWait(){ ## the operation's arguments after the member; a bound of 0 unless the call names its own
-	env -i "PATH=$rigTmp/bin:$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigTmp/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$MDLT_ORIGIN" MDAT_WAIT_REMIND=off \
+	env -i "PATH=$rigBin:$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigTmp/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$MDLT_ORIGIN" MDAT_WAIT_REMIND=off "MDAT_CONVERSATION_THREADS=$rigThreads" "RIG_SCENARIO=$rigScenario" "MDAT_SLACK_THREAD_CACHE_SECONDS=$rigCache" \
 		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$rigMember" --wait-session-id "$rigSession" "$@" > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigHead(){ sed -n '1s/ (.*//;1p' "$rigTmp/out" ; }
 ## The named sources a list holds, by the file's stem, in name order; then the floor's replies and the open question.
 rigHeld(){ ## a file holding a `sources:` or `# sources:` line
-	sed -n 's/^\(# \)\{0,1\}sources: //p' "$1" 2> /dev/null | tr ' ' '\n' | sed -n -e "s|^file:$rigTmp/\(.*\)\.txt\$|\1|p" -e 's/^replies:.*/floor/p' -e 's/^ask:.*/ask/p' | sort | tr '\n' ' '
+	sed -n 's/^\(# \)\{0,1\}sources: //p' "$1" 2> /dev/null | tr ' ' '\n' | sed -n -e "s|^file:$rigTmp/\(.*\)\.txt\$|\1|p" -e 's/^replies:.*/floor/p' -e 's/^ask:.*/ask/p' -e 's/^slack:.*:conversation$/conv/p' -e 's/^tagged:.*/tagged/p' -e 's/^slack:holding-calls$/held/p' | sort | tr '\n' ' '
 }
 
 echo "-- added sources stay, call after call --"
@@ -69,11 +70,79 @@ rigWait --sources-reset --wait-source "file:$rigTmp/four.txt"
 rigAssert "a reset that names a source is refused" "$( rigHead )" "WAIT-RESULT: ERROR"
 rigWait --sources-reset
 rigAssert "a reset closes the list" "$( rigHead )" "WAIT-RESULT: CLOSED"
+rigAssert "a reset keeps the floor and the open question" "$( rigHeld "$rigState" )" "ask floor "
 rigWait --read-from-sources --wait-source "file:$rigTmp/four.txt"
 rigAssert "a read that names a source is refused" "$( rigHead )" "WAIT-RESULT: ERROR"
 rigWait --read-from-sources --wait-timeout 600
 rigAssert "a read after a reset does not block" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
-rigAssert "and holds the floor alone" "$( rigHeld "$rigTmp/out" )" "floor "
+rigAssert "and holds the floor and the open question" "$( rigHeld "$rigTmp/out" )" "ask floor "
+
+echo "-- a thread source may be added --"
+rigWait --sources-add --wait-source slack:DRIGCONV01:100.000001:conversation
+rigAssert "a conversation thread is added" "$( rigHead )" "WAIT-RESULT: ADDED"
+rigWait --sources-add --wait-source slack:DRIGCONV01:100.000001
+rigAssert "a plain thread is still refused" "$( rigHead )" "WAIT-RESULT: ERROR"
+
+echo "-- the session's threads fill the set at the start and after a reset only --"
+rigSession="rig-source-fill" ; rigState="$rigWs/.local/agents/sessions/$rigSession/wait/state" ; rigThreads="DRIGCONV01:100.000001"
+mkdir -p "$rigWs/.local/agents/sessions/$rigSession"
+rigWait --wait-default --wait-timeout 0
+rigAssert "the first bare wait fills the set" "$( rigHeld "$rigState" )" "conv floor "
+rigWait --sources-drop --wait-source slack:DRIGCONV01:100.000001:conversation
+rigWait --wait-default --wait-timeout 0
+rigAssert "a later bare wait adds nothing" "$( rigHeld "$rigState" )" "floor "
+rigWait --wait-once --wait-timeout 0
+rigAssert "once with no source holds the floor alone" "$( rigHeld "$rigTmp/out" )" "floor "
+rigWait --sources-reset
+rigWait --wait-default --wait-timeout 0
+rigAssert "a bare wait after a reset fills the set again" "$( rigHeld "$rigState" )" "conv floor "
+rigWait --wait-replace --wait-timeout 0 --wait-source "file:$rigTmp/one.txt"
+rigWait --wait-default --wait-timeout 0
+rigAssert "a bare wait after a replace adds nothing" "$( rigHeld "$rigState" )" "floor one "
+rigThreads=""
+
+echo "-- a holding marker leaves the stored set as it was --"
+rigSession="rig-source-held" ; rigState="$rigWs/.local/agents/sessions/$rigSession/wait/state"
+mkdir -p "$rigWs/.local/agents/sessions/$rigSession" "$rigWs/.local/agents/schedule"
+rigWait --wait-default --wait-timeout 0 --wait-source "tagged:$rigMember" --wait-source "file:$rigTmp/one.txt"
+rigBefore="$( sed -n 's/^sources: //p' "$rigState" )"
+rigBases="$( cd "${rigState%/*}" && echo base.* )"
+printf '1\n' > "$rigWs/.local/agents/schedule/holding"
+rigWait --wait-continue --wait-timeout 0
+rigAssert "a held continue waits on the held source" "$( rigHeld "$rigTmp/out" )" "floor held "
+rigAssert "and stores nothing over the set" "$( sed -n 's/^sources: //p' "$rigState" )" "$rigBefore"
+rigWait --wait-default --wait-timeout 0 --wait-source "file:$rigTmp/two.txt"
+rigAssert "a held default adds its named source to the set" "$( rigHeld "$rigState" )" "floor one tagged two "
+rigAssert "and keeps the stored baselines" "$( cd "${rigState%/*}" && echo base.* )" "$rigBases"
+rm -f "$rigWs/.local/agents/schedule/holding"
+
+echo "-- once reads from the stored floors --"
+rigSession="rig-source-once" ; rigState="$rigWs/.local/agents/sessions/$rigSession/wait/state" ; rigScenario="$rigTmp/scenario" ; rigBin="$rigTmp/bin-slack"
+mkdir -p "$rigWs/.local/agents/sessions/$rigSession" "$rigScenario" "$rigBin" || exit 1
+cp "$rigPackage/sh-test/check-fixtures/wait-own-post-replies.curl.stub.sh" "$rigBin/curl" && chmod +x "$rigBin/curl" || exit 1
+rigParent='{"ts":"100.000001","thread_ts":"100.000001","user":"URIGHUMAN1","text":"rig parent"}'
+printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$rigParent" > "$rigScenario/replies.DRIGCONV01.100.000001.json"
+rigWait --wait-default --wait-timeout 0 --wait-since-utime 150 --wait-source slack:DRIGCONV01:100.000001:conversation
+printf '{"ok":true,"messages":[%s,{"ts":"200.000001","thread_ts":"100.000001","user":"URIGHUMAN1","text":"rig later"}],"has_more":false}\n' "$rigParent" > "$rigScenario/replies.DRIGCONV01.100.000001.json"
+rigCache=0
+## The session's record of when a source was last checked is dropped, or its TTL holds the read back.
+rm -f "${rigState%/*}/probed"
+rigWait --wait-once --wait-timeout 0 --wait-source slack:DRIGCONV01:100.000001:conversation
+rigAssert "a message since the stored floor is brought" "$( grep -c 'rig later' "$rigTmp/out" )" "1"
+
+echo "-- the served Wait names no source its caller did not --"
+rigOrigin="$rigTmp/origin/myx/myx.distro-agents/sh-scripts"
+mkdir -p "$rigOrigin" "$rigTmp/scratch" && cp -R "$rigPackage/sh-lib" "${rigOrigin%/*}/" || exit 1
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "$HOME/argv"\necho "WAIT-RESULT: TIMEOUT"\n' > "$rigOrigin/DistroAgentsTools.fn.sh" && chmod +x "$rigOrigin/DistroAgentsTools.fn.sh" || exit 1
+env -i "PATH=$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigTmp/origin" "rigPackage=$rigPackage" bash -c '
+	. "$rigPackage/sh-lib/harness/AgentsHarnessWait.decl.include" || exit 1
+	AgentsHarnessDismissedBy(){ return 1 ; }
+	AgentsToolsMemberWaitSourcesDefault(){ echo slack:DRIGCONV01:100.000001:conversation ; }
+	harnessAgent=magic-tester harnessScratch="$HOME/scratch" harnessCurrentName=session-current harnessParentName=session-parent
+	AgentsHarnessToolWait "" 0 "" "" "" "" default "" "" "" "" ask
+' > "$rigTmp/out" 2> "$rigTmp/err"
+rigAssert "a bare default call reaches the operation" "$( grep -c -x -e '--wait-default' "$rigTmp/argv" )" "1"
+rigAssert "and names no source" "$( grep -c -x -e '--wait-source' "$rigTmp/argv" )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT SOURCE SET CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

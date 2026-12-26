@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+## What the given options are checked against and resolved to. Sourced inside AgentsToolsCommonOptionsCommonRun: its locals.
+
+## The team member: a name, bare.
+if [ -n "$runGivenMember" ] ; then
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$runGivenMember" "--team-member" "${runOp#--}" || return 1
+fi
+
+## The acting member, which every check below is made against.
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+runActing="$( AgentsToolsActingMember )"
+
+## The ids: a member session restates its own, never another's. Anything else is the console's.
+for runName in session spawn ; do
+	case "$runName" in
+		session) runFirst="$runGivenSession" ; runHere="${MDAT_SESSION_ID:-}" ;;
+		spawn) runFirst="$runGivenSpawn" ; runHere="${MDAT_SPAWN_SESSION_ID:-${MDAT_SPAWNED_ID:-shell-console}}" ;;
+	esac
+	[ -z "$runFirst" ] || case "$runFirst" in
+		[A-Za-z0-9]*) case "$runFirst" in *[!A-Za-z0-9._-]*) echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --$runName-id is letters, digits, '.', '_' and '-': $runFirst -- nothing was done" >&2 ; return 1 ;; esac ;;
+		*) echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --$runName-id is letters, digits, '.', '_' and '-': $runFirst -- nothing was done" >&2 ; return 1 ;;
+	esac
+	if [ -n "$runFirst" ] && [ -n "$runActing" ] && [ "$runFirst" != "$runHere" ] ; then
+		echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --$runName-id names $runFirst, not its own ($runHere) -- nothing was done" >&2 ; return 1
+	fi
+done
+
+## The workspace.
+if [ -n "$runGivenWs" ] ; then
+	type AgentsToolsCommonOptionsCommonWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspace.decl.include"
+	runWsAbs="$( AgentsToolsCommonOptionsCommonWorkspace "$runOp" "$runGivenWs" )" || return 1
+	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
+	if [ -n "$runActing" ] && [ "$runWsAbs" != "$( AgentsToolsCommonOptionsCommonAbsolute "${MMDAPP%/}" )" ] ; then
+		AgentsToolsCommonOptionsCommonWorkspaceKnown "$runWsAbs" || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --select-workspace names $runWsAbs, which this machine does not know as a workspace -- nothing was done" >&2 ; return 1 ; }
+		type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+		## The root-harness session acts on every rig this machine knows: magic-coordinator.root-harness.routine names `--spawn-run --select-workspace <place>`.
+		## Root: a minted root session, or magic-coordinator's own session here that no spawn made (its folder has no `control/state`).
+		runRootSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+		type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
+		{ [ -n "$runRootSession" ] && case "$runRootSession" in */*|.|..) false ;; esac && {
+			{ AgentsToolsRootHarnessKindSessionIs "$runRootSession" ; } ||
+			{ [ "$runActing" = magic-coordinator ] && { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; } && AgentsToolsSessionStoreSessionKnown "$runRootSession" && ! AgentsToolsSessionStoreSessionMarked "$runRootSession" control/state ; }
+		} ; } ||
+		{ runSelectTarget="$( AgentsToolsMemberWorkspaceResolve "$runActing" "--select-workspace" 2> /dev/null )" && [ -n "$runSelectTarget" ] && [ "$runSelectTarget" = "$runWsAbs" ] ; } || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --select-workspace names $runWsAbs, which is not the workspace it is in nor the one it is set up in -- nothing was done" >&2 ; return 1 ; }
+	fi
+fi
+
+## The origin.
+if [ -n "$runGivenOrigin" ] ; then
+	type AgentsToolsCommonOptionsCommonOrigin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonOrigin.decl.include"
+	runOriginAbs="$( AgentsToolsCommonOptionsCommonOrigin "$runOp" "$runGivenOrigin" "${runWsAbs:-${MMDAPP%/}}" )" || return 1
+	if [ -n "$runActing" ] && ! AgentsToolsCommonOptionsCommonOriginKnown "$runOriginAbs" ; then
+		echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --tooling-origin names $runOriginAbs, which is not the origin of a workspace this machine knows: a gate run from a tree the member controls would bypass every gate -- nothing was done" >&2
+		return 1
+	fi
+fi

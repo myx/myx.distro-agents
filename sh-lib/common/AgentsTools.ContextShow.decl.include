@@ -21,6 +21,7 @@ AgentsToolsContextShow(){ ## operation, arguments...
 		return 1
 	fi
 	type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
+	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
 	printf 'team-member: %s\n' "$showMember"
 	printf 'session-id: %s\n' "${MDAT_SESSION_ID:-}"
 	printf 'spawn-id: %s\n' "${MDAT_SPAWN_SESSION_ID:-${MDAT_SPAWNED_ID:-shell-console}}"

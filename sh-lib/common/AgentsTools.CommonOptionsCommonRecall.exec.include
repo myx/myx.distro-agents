@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## The call, made again under what the given options resolved. Sourced inside AgentsToolsCommonOptionsCommonRun: its locals.
+
+## The call, made again under what was resolved: in a subshell of its own, so nothing is left behind in a shell that called this as a function.
+(
+	[ -z "$runGivenWs" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspace "$runWsAbs" ; }
+	[ -z "$runGivenSession" ] || export MDAT_SESSION_ID="$runGivenSession"
+	if [ -n "$runGivenSpawn" ] ; then
+		if [ "$runGivenSpawn" = shell-console ] ; then unset MDAT_SPAWN_SESSION_ID ; else export MDAT_SPAWN_SESSION_ID="$runGivenSpawn" ; fi
+	fi
+	if [ -n "$runGivenOrigin" ] ; then
+		export MDLT_ORIGIN="$runOriginAbs" MDLT_OPTION="--run-from-path $runOriginAbs" agentsCommonPlaced
+		exec "${BASH:-bash}" "$runOriginAbs/myx/myx.distro-agents/sh-scripts/$runScript" "$runOp" ${runRest[@]+"${runRest[@]}"}
+	fi
+	"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
+)
