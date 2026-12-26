@@ -102,16 +102,16 @@ rigMarker(){ ## stdout file
 }
 
 rigMarkerLines(){ ## stdout file
-	awk '/^WAIT-RESULT: / { markerCount++ ; } END { print markerCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-output'
+	awk '/^WAIT-RESULT: / { markerCount++ ; } END { print markerCount + 0 ; }' "$1" 2> /dev/null || printf 'no-such-output'
 }
 
 rigWaited(){ ## stdout file
-	awk '/^# waited: / { waitedLine = $0 ; sub(/^# waited: /, "", waitedLine) ; sub(/s of .*/, "", waitedLine) ; } END { if ( waitedLine == "" ) { waitedLine = "no-waited-line" ; } print waitedLine ; }' "$1" 2>/dev/null || printf 'no-such-output'
+	awk '/^# waited: / { waitedLine = $0 ; sub(/^# waited: /, "", waitedLine) ; sub(/s of .*/, "", waitedLine) ; } END { if ( waitedLine == "" ) { waitedLine = "no-waited-line" ; } print waitedLine ; }' "$1" 2> /dev/null || printf 'no-such-output'
 }
 
 ## Rounds are read from the operation's own line, never the clock.
 rigRoundsOf(){ ## stdout file -- the poll rounds the operation reports
-	awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; } END { if ( roundText == "" ) { roundText = "no-rounds-line" ; } print roundText ; }' "$1" 2>/dev/null || printf 'no-such-output'
+	awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; } END { if ( roundText == "" ) { roundText = "no-rounds-line" ; } print roundText ; }' "$1" 2> /dev/null || printf 'no-such-output'
 }
 
 ## The whole sources line, since a substring would pass on a changed set.
@@ -156,10 +156,10 @@ rigPrefix(){ ## file, prefix
 }
 
 rigCurlCalls(){
-	awk 'END { print NR + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk 'END { print NR + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 rigCurlNamed(){ ## substring
-	awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 
 ## Output goes to files: a capture returns on pipe EOF, not on the process.
@@ -182,7 +182,7 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 	(
 		opLeft="$rigOpGuard"
 		while [ "$opLeft" -gt 0 ] ; do
-			kill -0 "$opPid" 2>/dev/null || exit 0
+			kill -0 "$opPid" 2> /dev/null || exit 0
 			sleep 1
 			opLeft=$(( opLeft - 1 ))
 		done
@@ -195,8 +195,8 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 	) &
 	opWatchPid=$!
 	wait "$opPid" || rigOpStatus=$?
-	kill -TERM "$opWatchPid" 2>/dev/null || :
-	wait "$opWatchPid" 2>/dev/null || :
+	kill -TERM "$opWatchPid" 2> /dev/null || :
+	wait "$opWatchPid" 2> /dev/null || :
 	opEnd="$( date +%s )"
 	rigOpElapsed=$(( opEnd - opStart ))
 }
@@ -594,7 +594,7 @@ rigNew(){ ## output basename, then the operation's own arguments
 	(
 		opLeft="$rigNewGuard"
 		while [ "$opLeft" -gt 0 ] ; do
-			kill -0 "$opPid" 2>/dev/null || exit 0
+			kill -0 "$opPid" 2> /dev/null || exit 0
 			sleep 1
 			opLeft=$(( opLeft - 1 ))
 		done
@@ -605,8 +605,8 @@ rigNew(){ ## output basename, then the operation's own arguments
 	) &
 	opWatchPid=$!
 	wait "$opPid" || rigNewStatus=$?
-	kill -TERM "$opWatchPid" 2>/dev/null || :
-	wait "$opWatchPid" 2>/dev/null || :
+	kill -TERM "$opWatchPid" 2> /dev/null || :
+	wait "$opWatchPid" 2> /dev/null || :
 	opEnd="$( date +%s )"
 	rigNewElapsed=$(( opEnd - opStart ))
 }
@@ -901,7 +901,7 @@ for rigReactEntry in $rigReactTable ; do
 	rigReactRest="${rigReactEntry#*:}"
 	rigReactEmoji="${rigReactRest%%:*}"
 	rigReactTs="${rigReactRest#*:}"
-	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( awk -v wantText="$rigReactTs $rigReactEmoji" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions" 2>/dev/null || printf 0 )" 1
+	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( awk -v wantText="$rigReactTs $rigReactEmoji" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions" 2> /dev/null || printf 0 )" 1
 done
 ## The named reactions, plus eyes on msg-400 and msg-500.
 rigAssert "the named ones, and one automatic eyes per returned message" "$( rigLines "$rigNewDir/reactions" )" 6
@@ -1107,13 +1107,13 @@ rigMakeOrigin(){ ## directory, kind-every value
 	[ "$( rigHolds "$originDir/$originInclude" "agentsWaitKindEvery=\"$originEvery\"" )" = yes ] || rigRefuse "the scratch include does not carry the divider $originEvery, so the divider rows would test nothing"
 }
 rigSlackReads(){ ## the fake Slack's own count of thread reads in this scenario
-	awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" 2>/dev/null || printf 'no-such-log'
+	awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" 2> /dev/null || printf 'no-such-log'
 }
 ## The arrival is written after the Nth logged read, so only a later round can see it; no wall clock.
 rigDivArriveAfterRead(){ ## log file, reads wanted, arrival file, text
 	( rigDivWaited=0
 	  while [ "$rigDivWaited" -lt 600 ] ; do
-		rigDivSeen="$( awk '$0 == "conversations.replies" { seenCount++ ; } END { print seenCount + 0 ; }' "$1" 2>/dev/null || printf 0 )"
+		rigDivSeen="$( awk '$0 == "conversations.replies" { seenCount++ ; } END { print seenCount + 0 ; }' "$1" 2> /dev/null || printf 0 )"
 		[ "${rigDivSeen:-0}" -lt "$2" ] || break
 		sleep 0.2
 		rigDivWaited=$(( rigDivWaited + 1 ))
@@ -1249,7 +1249,7 @@ rigBurstAll="$rigBurstOne$( rigOwnerPost 1700000001.000900 burst-900 "$rigReactT
 ( sleep 2 ; rigNewReplies "$rigBurstOne" ; sleep 2 ; rigNewReplies "$rigBurstAll" ) &
 rigBurstPid=$!
 MDAT_WAIT_SETTLE_SECONDS=3 rigNewIn burst-settled --wait-default --wait-source "$rigBurstConv" --wait-since-utime "$rigReactThread" --wait-timeout 30
-wait "$rigBurstPid" 2>/dev/null || :
+wait "$rigBurstPid" 2> /dev/null || :
 rigAssert "burst: RECEIVED"                                    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "burst: all three posts in one result"               "$( rigHolds "$rigNewOut" 'burst-700' )$( rigHolds "$rigNewOut" 'burst-800' )$( rigHolds "$rigNewOut" 'burst-900' )" yesyesyes
 rigAssert "burst: oldest first"                                "$( LC_ALL=C awk '/burst-[0-9]+/ { match($0, /burst-[0-9]+/) ; printf "%s ", substr($0, RSTART, RLENGTH) ; }' "$rigNewOut" )" "burst-700 burst-800 burst-900 "
@@ -1263,7 +1263,7 @@ rigBurstPid=$!
 MDAT_WAIT_SETTLE_SECONDS=0 rigNewIn burst-unsettled --wait-default --wait-source "$rigBurstConv" --wait-since-utime "$rigReactThread" --wait-timeout 30
 rigAssert "control, no settle: RECEIVED"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "control, no settle: the late post is not in it"     "$( rigHolds "$rigNewOut" 'burst-900' )" no
-wait "$rigBurstPid" 2>/dev/null || :
+wait "$rigBurstPid" 2> /dev/null || :
 rigNewIn burst-next --wait-default --wait-source "$rigBurstConv" --wait-timeout 10
 rigAssert "control: the next default call returns the late post" "$( rigHolds "$rigNewOut" 'burst-900' )" yes
 rigAssert "control: and not the ones already shown"            "$( rigHolds "$rigNewOut" 'burst-800' )" no
@@ -1286,7 +1286,7 @@ rigAssert "bare: one block per thread"                         "$( rigOpens "$ri
 ## No since, nothing stored: a new session, whose conversation thread starts at the launch.
 rigNewSession="rig-sess-convdefault-launch"
 rigCdLaunch=1700000002
-touch -t "$( date -r "$rigCdLaunch" +%Y%m%d%H%M.%S 2>/dev/null || date -d "@$rigCdLaunch" +%Y%m%d%H%M.%S )" "$rigCdMarker"
+touch -t "$( date -r "$rigCdLaunch" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$rigCdLaunch" +%Y%m%d%H%M.%S )" "$rigCdMarker"
 MDAT_SESSION_THREAD="$rigReactChannel:$rigCdSession" MDAT_CONVERSATION_THREADS="$rigReactChannel:$rigCdConv" MDAT_SPAWN_LAUNCH_MARKER="$rigCdMarker" MDAT_WAIT_SETTLE_SECONDS=1 \
 	rigNewIn cd-launch --wait-default --wait-timeout 10
 rigAssert "launch floor: RECEIVED"                             "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
@@ -1328,7 +1328,7 @@ rigAssert "control: the declaration slice is the Wait one"     "$( rigHolds "$ri
 rigAssert "control: and stops before the next tool"            "$( rigHolds "$rigScenarioDir/wait-declaration" '"name":"AskQuestion"' )" no
 rigAssert "the model is shown TIMEOUT as its opening"          "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: TIMEOUT (' )" yes
 rigAssert "as the one line, without the mode header"           "$( rigHolds "$rigScenarioDir/result" 'WAIT-MODE: default' )" no
-rigAssert "the session state landed in the session store"      "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "the session state landed in the session store"      "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1
 rigAssert "the round carried on to an answer"                  "$( < "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigAssert "a TIMEOUT names the idle wait as its next step" "$( rigHolds "$rigScenarioDir/result" 's) NEXT: run --idle-wait, if you are waiting for new work or a dismissal' )" yes
 rigAssert "and names it once"                                  "$( awk '{ hitCount += gsub( /NEXT: /, "&" ) ; } END { print hitCount + 0 ; }' "$rigScenarioDir/result" )" 1
@@ -1375,7 +1375,7 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "an omitted mode is a wait that times out"           "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: TIMEOUT' )" yes
 rigAssert "an omitted mode is stateful: its TIMEOUT is the one line" "$( rigHolds "$rigScenarioDir/result" 'NEXT: run --idle-wait, if you are waiting for new work or a dismissal' )" yes
-rigAssert "and stored its state"                               "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "and stored its state"                               "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1
 rigVerdict "the Wait tool with no mode -- the existing call shape -- is the default mode"
 
 rigStart tool-mode-close
@@ -1388,7 +1388,7 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "mode close through the tool: CLOSED opens the result" "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: CLOSED' )" yes
 rigAssert "it is not a wait that ran the 600s bound"           "$( rigHolds "$rigScenarioDir/result" '# waited:' )" no
-rigAssert "no state is left in the session store"              "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | awk 'END { print NR + 0 ; }' )" 0
+rigAssert "no state is left in the session store"              "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2> /dev/null | awk 'END { print NR + 0 ; }' )" 0
 rigAssert "a CLOSED names no next step"                        "$( rigHolds "$rigScenarioDir/result" 'NEXT:' )" no
 rigVerdict "the Wait tool with mode close returns CLOSED at once and leaves no state"
 

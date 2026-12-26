@@ -5,7 +5,7 @@
 # Caller must set LC_ALL=C for byte safety. Emitted field names: see MAGIC.md.
 
 # Must be a real 0: "" would build "arg_env_name_" with no index.
-BEGIN { envEntryCount = 0; }
+BEGIN { envCount = 0; }
 
 function jsonSkipWs(   jsonChar) {
 	while (jsonPos <= jsonLen) {
@@ -15,10 +15,10 @@ function jsonSkipWs(   jsonChar) {
 	}
 }
 
-function hexToDecimal(jsonHexDigits,   jsonHexAt, jsonChar, jsonVal, jsonResult) {
+function hexToDecimal(hexDigits,   hexAt, jsonChar, jsonVal, jsonResult) {
 	jsonResult = 0
-	for (jsonHexAt = 1; jsonHexAt <= length(jsonHexDigits); jsonHexAt++) {
-		jsonChar = tolower(substr(jsonHexDigits, jsonHexAt, 1))
+	for (hexAt = 1; hexAt <= length(hexDigits); hexAt++) {
+		jsonChar = tolower(substr(hexDigits, hexAt, 1))
 		jsonVal = index("0123456789abcdef", jsonChar) - 1
 		jsonResult = jsonResult * 16 + jsonVal
 	}
@@ -47,7 +47,7 @@ function utf8Encode(jsonCp,   byteOne, byteTwo, byteThree, byteFour) {
 	}
 }
 
-function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hexSecond, codeSecond, jsonCp) {
+function parseString(   jsonChar, jsonOut, hexText, jsonCode, hexSecond, codeSecond, jsonCp) {
 	jsonPos++ # skip opening quote
 	jsonOut = ""
 	while (jsonPos <= jsonLen) {
@@ -65,8 +65,8 @@ function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hexSecond, cod
 			else if (jsonChar == "r") jsonOut = jsonOut "\r"
 			else if (jsonChar == "t") jsonOut = jsonOut "\t"
 			else if (jsonChar == "u") {
-				jsonHexText = substr(jsonSrc, jsonPos + 1, 4)
-				jsonCode = hexToDecimal(jsonHexText)
+				hexText = substr(jsonSrc, jsonPos + 1, 4)
+				jsonCode = hexToDecimal(hexText)
 				jsonPos += 4
 				if (jsonCode >= 55296 && jsonCode <= 56319 && substr(jsonSrc, jsonPos + 1, 2) == "\\u") {
 					hexSecond = substr(jsonSrc, jsonPos + 3, 4)
@@ -94,21 +94,21 @@ function parseString(   jsonChar, jsonOut, jsonHexText, jsonCode, hexSecond, cod
 
 # A field, one line. Each backslash, newline and tab is found by index(), a literal match on every awk, and the run before it
 # copied whole: a bracket expression and gsub read a backslash differently between awks.
-function emitField(jsonName, jsonVal,   jsonOut, jsonAt, atNl, atTab, jsonFoundChar) {
+function emitField(jsonName, jsonVal,   jsonOut, jsonAt, atNl, atTab, foundChar) {
 	jsonOut = ""
 	while (1) {
 		jsonAt = index(jsonVal, "\\") ; atNl = index(jsonVal, "\n") ; atTab = index(jsonVal, "\t")
 		if (atNl && (!jsonAt || atNl < jsonAt)) jsonAt = atNl
 		if (atTab && (!jsonAt || atTab < jsonAt)) jsonAt = atTab
 		if (!jsonAt) break
-		jsonFoundChar = substr(jsonVal, jsonAt, 1)
-		jsonOut = jsonOut substr(jsonVal, 1, jsonAt - 1) (jsonFoundChar == "\\" ? "\\\\" : (jsonFoundChar == "\n" ? "\\n" : "\\t"))
+		foundChar = substr(jsonVal, jsonAt, 1)
+		jsonOut = jsonOut substr(jsonVal, 1, jsonAt - 1) (foundChar == "\\" ? "\\\\" : (foundChar == "\n" ? "\\n" : "\\t"))
 		jsonVal = substr(jsonVal, jsonAt + 1)
 	}
 	print jsonName "\t" jsonOut jsonVal
 }
 
-function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonFieldName, jsonIdx, argName) {
+function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonIdx, argName) {
 	if (jsonPath == "method") { emitField("method", jsonValue); }
 	else if (jsonPath == "id") {
 		emitField("id", jsonRaw);
@@ -129,10 +129,10 @@ function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonFieldName, jsonIdx, argNam
 	else if (index(jsonPath, "params.arguments.env.") == 1) {
 		jsonIdx = substr(jsonPath, length("params.arguments.env.") + 1)
 		if (jsonIdx ~ /^[A-Za-z_][A-Za-z0-9_]*$/) {
-			emitField("arg_env_name_" envEntryCount, jsonIdx);
-			emitField("arg_env_val_" envEntryCount, jsonValue);
-			envEntryCount++
-			emitField("arg_env_count", envEntryCount);
+			emitField("arg_env_name_" envCount, jsonIdx);
+			emitField("arg_env_val_" envCount, jsonValue);
+			envCount++
+			emitField("arg_env_count", envCount);
 		}
 	}
 	# The name becomes a shell variable name, so the env gate above applies to every argument alike.
@@ -143,7 +143,7 @@ function emitLeaf(jsonPath, jsonRaw, jsonValue,   jsonFieldName, jsonIdx, argNam
 	}
 }
 
-function parseValue(jsonPath,   jsonChar, jsonStart, jsonValue, jsonRaw, jsonFieldName) {
+function parseValue(jsonPath,   jsonChar, jsonStart, jsonValue, jsonRaw) {
 	jsonSkipWs()
 	jsonChar = substr(jsonSrc, jsonPos, 1)
 	if (jsonChar == "\"") {
@@ -180,7 +180,7 @@ function parseValue(jsonPath,   jsonChar, jsonStart, jsonValue, jsonRaw, jsonFie
 	}
 }
 
-function parseObject(jsonPath,   jsonKey, jsonKeyPath, jsonChar) {
+function parseObject(jsonPath,   jsonKey, keyPath, jsonChar) {
 	jsonPos++ # skip {
 	jsonSkipWs()
 	if (substr(jsonSrc, jsonPos, 1) == "}") { jsonPos++; return; }
@@ -189,8 +189,8 @@ function parseObject(jsonPath,   jsonKey, jsonKeyPath, jsonChar) {
 		jsonKey = parseString()
 		jsonSkipWs()
 		jsonPos++ # skip :
-		jsonKeyPath = (jsonPath == "") ? jsonKey : jsonPath "." jsonKey
-		parseValue(jsonKeyPath)
+		keyPath = (jsonPath == "") ? jsonKey : jsonPath "." jsonKey
+		parseValue(keyPath)
 		jsonSkipWs()
 		jsonChar = substr(jsonSrc, jsonPos, 1)
 		if (jsonChar == ",") { jsonPos++; continue; }

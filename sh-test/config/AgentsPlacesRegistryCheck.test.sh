@@ -11,7 +11,7 @@ rigRefuse(){
 for rigFile in "$rigFn" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" "$rigHere/member/AgentsTools.MemberHomes.decl.include" "$rigHere/member/AgentsTools.MemberWorkspace.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-rigMyxCommon="$( command -v myx.common 2>/dev/null )"
+rigMyxCommon="$( command -v myx.common 2> /dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPlacesRegistryCheck )" || exit 1
@@ -26,7 +26,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHome="$rigTmp/home"
-rigHost="$( hostname -s 2>/dev/null )"
+rigHost="$( hostname -s 2> /dev/null )"
 [ -n "$rigHost" ] || rigRefuse "hostname -s printed nothing, so no host glob could be matched"
 mkdir -p "$rigHome"
 
@@ -55,13 +55,13 @@ rigCut(){ ## -- stdin with the rig tree written T
 	LC_ALL=C sed "s|$rigTmp|T|g"
 }
 rigLocal(){ ## workspace name -- its local rows, name:kind:ceiling:path:declared-by, sorted, one line
-	awk -F'\t' '{ print $1 ":" $2 ":" $3 ":" $4 ":" $5 ; }' "$rigTmp/$1/.local/agents/directories.registry" 2>/dev/null | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	awk -F'\t' '{ print $1 ":" $2 ":" $3 ":" $4 ":" $5 ; }' "$rigTmp/$1/.local/agents/directories.registry" 2> /dev/null | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigShared(){ ## -- the machine pointers of rigRunHome, name:workspace basename, sorted, one line
-	awk -F'\t' '{ homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print $1 ":" homeBase ; }' "$rigRunHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	awk -F'\t' '{ homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print $1 ":" homeBase ; }' "$rigRunHome/.agents/magic-team/directories.registry" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigN(){ ## file, fixed text -- how many lines hold it
-	grep -c -F -- "$2" "$1" 2>/dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigList(){ ## workspace name -- --owner-workspace-list from there, rows cut to one line
 	rigRun "$1" --owner-workspace-list
@@ -123,7 +123,7 @@ rigWsMake ws-two \
 rigRun ws-two --intern-directory-register
 rigAssert "a rewrite drops a directive gone from its project, in both registries, and touches no other workspace's row" \
 	"$( rigLocal ws-two | grep -c temp-only ) $( rigShared | grep -c temp-only ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-main$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-three$' )" "0 0 6 2"
-rigAssert "no lock is left behind" "$( find "$rigTmp" "$rigHome" -name '*.lock' -type d 2>/dev/null | grep -c . )" 0
+rigAssert "no lock is left behind" "$( find "$rigTmp" "$rigHome" -name '*.lock' -type d 2> /dev/null | grep -c . )" 0
 mkdir -p "$rigHome/.agents/magic-team/directories.registry.lock"
 printf '%s\n' "$$" > "$rigHome/.agents/magic-team/directories.registry.lock/pid"
 cp "$rigHome/.agents/magic-team/directories.registry" "$rigTmp/shared.before"
@@ -227,8 +227,8 @@ rigAssert "the merged list marks the absent and the present" \
 	"$( rigList ws-main | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -e '^plain-dir:' -e '^dir-one:' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "dir-one:directory:read-only:T/dir-one:present plain-dir:directory:read-only:T/plain-dir:absent "
 rigRun ws-main --owner-workspace-current
 rigAssert "--owner-workspace-current is gone" "$rigRc $( rigN "$rigTmp/err" 'invalid option: --owner-workspace-current' )" "1 1"
-rigAssert "control: the same search finds an operation that is there" "$( [ "$( grep -r -l -e '--owner-workspace-forget' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | grep -c . )" -gt 0 ] && printf found )" found
-rigAssert "and no caller is left in the package" "$( grep -r -l -e '--owner-workspace-current' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | grep -c . )" 0
+rigAssert "control: the same search finds an operation that is there" "$( [ "$( grep -r -l -e '--owner-workspace-forget' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2> /dev/null | grep -c . )" -gt 0 ] && printf found )" found
+rigAssert "and no caller is left in the package" "$( grep -r -l -e '--owner-workspace-current' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2> /dev/null | grep -c . )" 0
 
 echo "-- 6. the tooling resolvers --"
 rigTool(){ ## workspace name, op and arguments -- stdout, the first warning, rc
@@ -287,7 +287,7 @@ rigRowsBefore="$( LC_ALL=C grep -c . "$rigReg" )"
 rigRun ws-main --intern-member-home-register
 rigHomes="$rigHome/.agents/magic-team/member-homes.registry"
 rigHomeOf(){ ## member -- its home's workspace basename
-	awk -F'\t' -v wantMember="$1" '$1 == wantMember { homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print homeBase ; }' "$rigHomes" 2>/dev/null
+	awk -F'\t' -v wantMember="$1" '$1 == wantMember { homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print homeBase ; }' "$rigHomes" 2> /dev/null
 }
 rigAssert "control: the home registration ran, rc 0" "$rigRc" 0
 rigAssert "the most complete declaration wins between two workspaces with agents" "$( rigHomeOf keeper-home )" ws-three
@@ -316,8 +316,8 @@ echo "-- 8. a workspace without agents --"
 rigAssert "a workspace without agents is not read: it makes no source-declared member rows" \
 	"$( awk -F'\t' '$3 == "source-declared" { print $1 ":" $2 ":" $4 ":" $5 ; }' "$rigReg" | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" ""
 rigAssert "nothing is said about a workspace without agents" "$( rigN "$rigTmp/err" "$rigTmp/ws-side has no agents installed: 2 declared member(s) registered" )" 0
-rigAssert "nothing is installed there" "$( ls -A "$rigTmp/ws-side" "$rigTmp/ws-side/.local" 2>/dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" 0
-rigAssert "control: the same listing of a workspace with agents finds one" "$( [ "$( ls -A "$rigTmp/ws-two" "$rigTmp/ws-two/.local" 2>/dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" -gt 0 ] && printf found )" found
+rigAssert "nothing is installed there" "$( ls -A "$rigTmp/ws-side" "$rigTmp/ws-side/.local" 2> /dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" 0
+rigAssert "control: the same listing of a workspace with agents finds one" "$( [ "$( ls -A "$rigTmp/ws-two" "$rigTmp/ws-two/.local" 2> /dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" -gt 0 ] && printf found )" found
 rigAssert "the resolver does not switch to it: the member runs where it is asked" "$( rigResolve ws-main keeper-side )" " rc=0"
 rigAssert "a workspace without agents is not read: the member directory does not find its declared member" "$( rigDirectory keeper-side )" ""
 mkdir -p "$rigTmp/ws-side/.local/agents" ; : > "$rigTmp/ws-side/.local/agents/members.registry"

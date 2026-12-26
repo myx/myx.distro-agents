@@ -195,7 +195,7 @@ AgentsToolsCommsResolveTargetAddressFresh(){ ## address, acting member (optional
 			freshChannel="${sessionFound%%:*}"
 			freshThreadTs="${sessionMessage:-${sessionFound#*:}}"
 		;;
-		## <channel>:<ts>, one message or the thread under it: the conversation by its Slack id; a word that is no id names no conversation (refused, rc 3, with the one line that says what to pass). The driver `slack:` of a full pointer is taken off before this. Never a [A-Z] range: bracket ranges are collation-dependent.
+		## <channel>:<ts>, one message or the thread under it: the conversation by its Slack id; a word that is no id names no conversation (refused, rc 3, with the one line that says what to pass). The driver `slack:` of a full pointer is taken off before this.
 		*:*)
 			freshChannel="${freshTarget%%:*}"
 			freshThreadTs="${freshTarget#*:}"

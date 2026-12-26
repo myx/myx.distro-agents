@@ -43,7 +43,7 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 rigItemWrite(){ ## the tokens line the running item holds -- written by the board's own owner, which makes its state folder
-	printf -- '---\ntype: dispatch\nowner: magic-coordinator\nstatus: dispatch-started\n%s\n---\n\n# Rig running item\n' "$1" | rigOwnerBoardPut running dispatch-rig-running.md
+	printf -- '---\ntype: task\nowner: magic-coordinator\nstatus: dispatch-started\n%s\n---\n\n# Rig running item\n' "$1" | rigOwnerBoardPut running task-rig-running.md
 }
 rigItemWrite "tokens: in=1 cache-read=2 cache-write=3 out=4"
 rigSession="rig-scan-tokens-session" rigRun="rig-scan-tokens-run"
@@ -72,7 +72,7 @@ echo "-- the scan prints a note once --"
 	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigW/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-work-duty-input-scan magic-coordinator ) > "$rigTmp/scan.out" 2> "$rigTmp/scan.err" < /dev/null || :
 ## The coordinator's inbox is a line an item, so the note is the one line that names its file, not a `## inbox/` block.
 rigAssert "the note is in the report once" "$( grep -c -F 'inbox/note-20261022T1900Z-printed-once.md' "$rigTmp/scan.out" )" 1
-rigAssert "the board digest is still there, with the running item" "$( grep -c -x -F '## board digest' "$rigTmp/scan.out" ):$( grep -c -F 'dispatch-rig-running.md' "$rigTmp/scan.out" )" "1:1"
+rigAssert "the board digest is still there, with the running item" "$( grep -c -x -F '## board digest' "$rigTmp/scan.out" ):$( grep -c -x -F '## running/task-rig-running.md' "$rigTmp/scan.out" )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY SCAN NOTES ONCE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

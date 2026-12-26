@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigBoardCall.decl.include -- the rig’s end of one board call of a rig client: the frame `call`, checked against the gate and the list of board calls (rig-board-calls.list), run as the

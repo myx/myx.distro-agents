@@ -2,7 +2,7 @@
 ## Behavioural check on how the model name of a preset reaches a harness leg: the leg stubs
 ## take HARNESS_MODEL_LIGHT and HARNESS_MODEL_MAIN from their environment ahead of their own (the default form), and the
 ## console gives a leg the model its spawn's preset names for its tier, dropping what a parent session left in the environment.
-## It is never a new --tier value: the harness gate takes light, normal and heavy as it did. A vendor CLI is passed no model.
+## It is never a new --tier value: the harness gate takes light, normal and heavy as it did. A vendor CLI is passed the preset’s main model as its one --model option.
 ## Held:
 ##   1. each of the four leg stubs: its own models where nothing is exported, an exported one ahead of it, an exported empty
 ##      one (what a spawn hands on) is none
@@ -63,6 +63,7 @@ rigAssert "the console defines it"                                          "$( 
 rigExport(){ ## env assignments for the call -- `light=<value|unset> main=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
 		bash -c "$rigFunction"'
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			DagcHarnessModelExport
 			printf "light=%s main=%s" "${HARNESS_MODEL_LIGHT-unset}" "${HARNESS_MODEL_MAIN-unset}"
 		' 2> /dev/null )
@@ -81,9 +82,9 @@ printf 'SPAWN_TIER_LOW=rig-sonnet\n' >> "$rigAgents/magic-team.agent.env"
 rigAssert "the light tier's model is the light model's name"                  "$( rigExport )" "light=claude-sonnet-5-5 main=unset"
 
 echo "-- 3. where the console calls it --"
-rigAssert "the call is for a harness leg, in the console, once"               "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessModelExport$/ { if ( gateLine == NR - 1 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0, strayCount + 0 ; }' "$rigTemplate" )" "1 0"
+rigAssert "the call is for a harness leg, in the console, once"               "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessModelExport$/ { if ( gateLine == NR - 2 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0, strayCount + 0 ; }' "$rigTemplate" )" "1 0"
 rigAssert "after the credentials are exported"                                "$( awk '/^for DAGC_CREDENTIAL_NAME in \$DAGC_CLI_CREDENTIALS ; do$/ { credentialsLine = NR ; } /^\tDagcHarnessModelExport$/ { callLine = NR ; } END { print ( credentialsLine > 0 && callLine > credentialsLine ) ? "after" : "not after" ; }' "$rigTemplate" )" after
-rigAssert "a vendor CLI is passed no model option"                            "$( grep -c -e '--model' "$rigTemplate" )" 0
+rigAssert "a vendor CLI is passed the main model as its one --model option"   "$( grep -c -F -e '( --model "$DAGC_VENDOR_MODEL" )' "$rigTemplate" )" 1
 rigAssert "the harness gate takes light, normal, heavy as it did"             "$( grep -c -F -e 'light|normal|heavy) harnessTier="$2" ;;' "$rigPackage/sh-lib/harness/AgentsUniversalHarness.sh" )" 1
 
 echo "-- 4. the console's export of the lifetime the preset asks of the input cache --"
@@ -92,6 +93,7 @@ rigAssert "the console defines it"                                          "$( 
 rigTimeExport(){ ## env assignments for the call -- `time=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
 		bash -c "$rigFunction"'
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			DagcHarnessCacheTimeExport
 			printf "time=%s" "${HARNESS_INPUT_CACHE_TIME-unset}"
 		' 2> /dev/null )
@@ -109,7 +111,7 @@ rigAssert "a preset that asks nothing: none, a parent's dropped"               "
 rigAssert "a caller-named service is no preset's: none"                        "$( rigTimeExport MDAT_SPAWN_PRESET=-claude HARNESS_INPUT_CACHE_TIME=1h )" "time=unset"
 printf 'SPAWN_TIER_NORMAL=rig-hour\n' >> "$rigAgents/magic-team.agent.env"
 rigAssert "the team's tier setting is the preset where the spawn names none"   "$( rigTimeExport )" "time=1h"
-rigAssert "the call is for a harness leg, in the console, once, beside the models" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessCacheTimeExport$/ { if ( gateLine > 0 && gateLine == NR - 2 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
+rigAssert "the call is for a harness leg, in the console, once, beside the models" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessCacheTimeExport$/ { if ( gateLine > 0 && gateLine == NR - 3 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
 
 echo "-- 5. the console's export of the restart threshold the preset names --"
 rigFunction="$( awk -v fnName=DagcHarnessContextExport -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigTemplate" )"
@@ -117,6 +119,7 @@ rigAssert "the console defines it"                                          "$( 
 rigContextExport(){ ## env assignments for the call -- `context=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
 		bash -c "$rigFunction"'
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			DagcHarnessContextExport
 			printf "context=%s" "${PRESET_CONTEXT_MAX_SIZE-unset}"
 		' 2> /dev/null )
@@ -133,7 +136,7 @@ rigAssert "a preset that names none: none, a parent's dropped"                "$
 rigAssert "a caller-named service is no preset's: none"                       "$( rigContextExport MDAT_SPAWN_PRESET=-claude PRESET_CONTEXT_MAX_SIZE=1 )" "context=unset"
 printf 'SPAWN_TIER_NORMAL=rig-context\n' >> "$rigAgents/magic-team.agent.env"
 rigAssert "the team's tier setting is the preset where the spawn names none"   "$( rigContextExport )" "context=200000"
-rigAssert "the call is for a harness leg, in the console, once, beside the models and the cache" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessContextExport$/ { if ( gateLine > 0 && gateLine == NR - 3 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
+rigAssert "the call is for a harness leg, in the console, once, beside the models and the cache" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessContextExport$/ { if ( gateLine > 0 && gateLine == NR - 4 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
 
 echo "-- 6. the console's export of the endpoint the preset names --"
 rigFunction="$( awk -v fnName=DagcHarnessEndpointExport -f "$rigPackage/sh-test/check-fixtures/AgentsFunctionLift.awk" "$rigTemplate" )"
@@ -141,6 +144,7 @@ rigAssert "the console defines it"                                          "$( 
 rigEndpointExport(){ ## env assignments for the call -- `endpoint=<value|unset>` after the function ran
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
 		bash -c "$rigFunction"'
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			DagcHarnessEndpointExport
 			printf "endpoint=%s" "${HARNESS_ENDPOINT_URL-unset}"
 		' 2> /dev/null )
@@ -157,7 +161,7 @@ rigAssert "a preset that names none: none, a parent's dropped"                "$
 rigAssert "a caller-named service is no preset's: none"                       "$( rigEndpointExport MDAT_SPAWN_PRESET=-claude HARNESS_ENDPOINT_URL=https://leak.invalid/v1 )" "endpoint=unset"
 printf 'SPAWN_TIER_NORMAL=rig-endpoint\n' >> "$rigAgents/magic-team.agent.env"
 rigAssert "the team's tier setting is the preset where the spawn names none"   "$( rigEndpointExport )" "endpoint=https://rig-endpoint.invalid/v1"
-rigAssert "the call is for a harness leg, in the console, once, beside the four" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessEndpointExport$/ { if ( gateLine > 0 && gateLine == NR - 5 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
+rigAssert "the call is for a harness leg, in the console, once, beside the four" "$( awk '/^if DagcCliIsLeg "\$DAGC_CLI" ; then$/ { gateLine = NR ; } /^\tDagcHarnessEndpointExport$/ { if ( gateLine > 0 && gateLine == NR - 6 ) foundCount ++ ; else strayCount ++ ; } END { print foundCount + 0 " " strayCount + 0 ; }' "$rigTemplate" )" "1 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PRESET MODEL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

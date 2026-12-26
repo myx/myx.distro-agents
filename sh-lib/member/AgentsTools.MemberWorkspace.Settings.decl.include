@@ -7,7 +7,6 @@
 ## "AgentsTools.MemberWorkspace.Settings.decl.include".
 ##
 
-
 AgentsToolsMemberWorkspaceSettings(){ ## key
 	case "$1" in
 		SPAWN_CLI_SERVICE|SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT|HARNESS_ENDPOINT_URL|HARNESS_INPUT_CACHE_TIME|HARNESS_MODEL_TAKES_IMAGES|PRESET_CONTEXT_MAX_SIZE) return 0 ;;
@@ -20,7 +19,6 @@ AgentsToolsMemberWorkspaceSettings(){ ## key
 	esac
 	return 1
 }
-
 
 AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace(){ ## the workspace that pays for this one's spawn settings, resolved once a process
 	local payName="" payPath
@@ -64,7 +62,6 @@ AgentsToolsMemberWorkspaceSettingsSettingSystemOf(){ ## key
 	return 0
 }
 
-
 AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspace named for this one spawn (may be empty), the caller's label in a message
 	local settleName="$2" settleBy="--spawn-settings-workspace" settlePath
 	if [ -z "$settleName" ] && [ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] ; then
@@ -93,7 +90,6 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle(){ ## member, the workspac
 	printf '%s\n' "$settlePath"
 }
 
-
 AgentsToolsMemberWorkspaceSettingsBorrowEndedSay(){ ## member, the key written, the workspace the member is set up in
 	local endedPrefix endedKeys
 	endedPrefix="$( AgentsToolsMemberWorkspaceSettingsSettingSystemOf "$2" )"
@@ -105,7 +101,6 @@ AgentsToolsMemberWorkspaceSettingsBorrowEndedSay(){ ## member, the key written, 
 	echo "# $MDSC_CMD --agents-config-option: member '$1' now holds $2 in ${MMDAPP%/}, so its ${endedPrefix}* settings are read here alone from now on -- no longer read from ${3%/}, the workspace it is set up in: $endedKeys" >&2
 	return 0
 }
-
 
 AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){ ## member, the key deleted, the workspace the member is set up in
 	local begunPrefix begunKeys

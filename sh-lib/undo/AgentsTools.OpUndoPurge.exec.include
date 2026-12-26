@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpUndoPurge.exec.include -- the operation `--undo-purge`, sourced by AgentsTools.UndoRecord.decl.include with the operation's arguments.
 ## --undo-purge <record-id> [--session-id <id>]: the owner accepted the act, so the promise is

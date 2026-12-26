@@ -36,7 +36,7 @@ AgentsToolsPendingReplyRecords(){ ## <team-member>
 		pollOut="$( mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mktemp "$MMDAPP/.local/temp/mdat-pending-poll.XXXXXX" 2> /dev/null )" || continue
 		pollRc=0
 		MDAT_COMMS_CACHE_ONLY="$pollCacheOnly" AgentsToolsMemberWaitAsk "$pollMember" "$pollId" "" "$pollOut" > /dev/null 2>&1 || pollRc=$?
-		if [ "$pollRc" = "0" ] && LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' "$pollOut" 2>/dev/null ; then
+		if [ "$pollRc" = "0" ] && LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' "$pollOut" 2> /dev/null ; then
 			## A reply whose ts the record keeps already, as a clarification, is taken: only a newer one, or a click, is collected.
 			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { replyTs = $1 ; } END { print replyTs ; }' "$pollOut" 2> /dev/null )" || :
 			if [ -z "$pollTs" ] || ! grep -q -F -- "- $pollTs " "$pollFile" 2> /dev/null ; then
@@ -122,7 +122,7 @@ AgentsToolsPendingReplyRecordsOpenAt(){ ## channel, the message's ts
 AgentsToolsPendingReplyRecordsScan(){ ## owner filter (empty for any), open only (1 or empty), count line (1 or empty), askers measured, record files...
 	local scanOwner="$1" scanOpen="$2" scanCount="$3" scanAskers="$4" scanHost
 	shift 4
-	scanHost="$( hostname -s 2>/dev/null )" || :
+	scanHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$scanHost" ] || scanHost="unknown"
 	printf '%s\n' "$scanAskers" | LC_ALL=C awk -v wantOwner="$scanOwner" -v openOnly="$scanOpen" -v countLine="$scanCount" -v askerHost="$scanHost" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsToolsPendingReplyScan.awk" - "$@"
@@ -133,8 +133,8 @@ AgentsToolsPendingReplyRecordsScan(){ ## owner filter (empty for any), open only
 ## AgentsTools.Registries.decl.include), and stored nowhere. The process list is read once, and
 ## only when there is an id to ask about.
 AgentsToolsPendingReplyRecordsAskers(){ ## stdin: the asking ids, a line each
-	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	local askersIds
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	askersIds="$( cat )"
 	[ -n "$askersIds" ] || return 0
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
@@ -164,11 +164,12 @@ AgentsToolsPendingReplyRecordsSessionAnswerInto(){ ## variable, session id
 ## answered. A file already there is never lowered: one written by a close since is the newer fact.
 ## Prints how many files it wrote. A session with no answered ask gets none, so it reads as no answer.
 AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
+	local seedFile seedFiles
 	local seedRoot="${MMDAPP:-/nonexistent}/.local/agents/pending" seedWritten=0 seedLine seedSession seedEpoch seedKept=""
 	[ -d "$seedRoot" ] || return 0
 	mkdir -p "$seedRoot/answers" 2> /dev/null || return 1
 	## Only files that are there: with no open ask the first pattern stays a name, and awk stops at a file it cannot open before it reads a closed one.
-	local seedFile seedFiles=()
+	seedFiles=()
 	for seedFile in "$seedRoot"/*.md "$seedRoot/closed"/*.md ; do [ ! -f "$seedFile" ] || seedFiles+=( "$seedFile" ) ; done
 	[ "${#seedFiles[@]}" -gt 0 ] || { printf '0\n' ; return 0 ; }
 	while IFS= read -r seedLine ; do

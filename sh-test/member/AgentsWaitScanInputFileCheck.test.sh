@@ -55,9 +55,9 @@ rigCopyTree "${rigHere%/myx/myx.distro-agents/sh-lib}" "$rigW/source" || rigRefu
 printf '# magic-coordinator\n' > "$rigW/.local/agents/members/magic-coordinator/SKILL.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigW/.local/.agents/magic-team.agent.env"
 mkdir -p "$rigD/board/running"
-rigItem="$rigD/board/running/dispatch-rig-running.md"
+rigItem="$rigD/board/running/task-rig-running.md"
 rigItemWrite(){ ## the word the running item's title ends with, the tokens line it holds
-	printf -- '---\ntype: dispatch\nowner: magic-coordinator\nstatus: dispatch-started\n%s\n---\n\n# Rig running item %s\n' "$2" "$1" > "$rigItem"
+	printf -- '---\ntype: task\nowner: magic-coordinator\nstatus: dispatch-started\n%s\n---\n\n# Rig running item %s\n' "$2" "$1" > "$rigItem"
 }
 rigItemWrite RIGSETTLE "tokens: in=1 cache-read=2 cache-write=3 out=4"
 rigSession="rig-scan-file-session" rigRun="rig-scan-file-run"
@@ -139,7 +139,7 @@ fi
 echo "-- 3. only the token counters changed: the file is not written --"
 rigItemWrite RIGFIRST "tokens: in=5 cache-read=60 cache-write=700 out=8000"
 rigWait w3 "$rigSandbox"
-rigAssert "TIMEOUT, and the file still holds the first counters"                   "$( rigResult w3 ):$( rigFileHolds 'in=1 cache-read=2 cache-write=3 out=4' )" "TIMEOUT:1"
+rigAssert "TIMEOUT, and the file is as it was: the scan prints no counters, so none can move it"  "$( rigResult w3 ):$( [ "$( cksum < "$rigFile" )" = "$rigSum1" ] && printf same || printf differs ):$( rigFileHolds 'in=5 cache-read=60' )" "TIMEOUT:same:0"
 echo "-- 4. a line that changed: the file holds it --"
 rigItemWrite RIGSECOND "tokens: in=5 cache-read=60 cache-write=700 out=8000"
 rigWait w4 "$rigSandbox"
@@ -151,16 +151,16 @@ rigAssert "the folder holds the file alone"                                     
 rigAssert "input/ itself holds the run's folder alone, and no scan file"           "$( find "$rigSandbox/input" -mindepth 1 -maxdepth 1 | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigRun "
 echo "-- 5b. in a wait for a session, a report that only lost lines is no arrival --"
 rigExtraWrite(){ ## name, the word the item's title ends with
-	printf -- '---\ntype: dispatch\nowner: magic-coordinator\nstatus: dispatch-started\ntokens: in=1 cache-read=2 cache-write=3 out=4\n---\n\n# Rig extra item %s\n' "$2" > "$rigD/board/running/dispatch-rig-extra-$1.md"
+	printf -- '---\ntype: task\nowner: magic-coordinator\nstatus: dispatch-started\ntokens: in=1 cache-read=2 cache-write=3 out=4\n---\n\n# Rig extra item %s\n' "$2" > "$rigD/board/running/task-rig-extra-$1.md"
 }
 rigExtraWrite a RIGEXTRAA ; rigExtraWrite b RIGEXTRAB
 rigWait x1 "$rigSandbox" "" "$rigWaitMode"
 rigAssert "two lines never shown: RECEIVED, and the file holds both"               "$( rigResult x1 ):$( rigFileHolds 'Rig extra item RIGEXTRAA' ):$( rigFileHolds 'Rig extra item RIGEXTRAB' )" "RECEIVED:1:1"
-rm -f "$rigD/board/running/dispatch-rig-extra-a.md"
+rm -f "$rigD/board/running/task-rig-extra-a.md"
 rigWait x2 "$rigSandbox" "" "$rigWaitMode"
 rigAssert "a line gone: TIMEOUT, and the run's file holds the shorter report"       "$( rigResult x2 ):$( rigFileHolds 'Rig extra item RIGEXTRAA' ):$( rigFileHolds 'Rig extra item RIGEXTRAB' )" "TIMEOUT:0:1"
 rigAssert "and the kept view is the one of the report returned before"            "$( rigKeptHolds 'Rig extra item RIGEXTRAA' ):$( rigKeptHolds 'Rig extra item RIGEXTRAB' )" "1:1"
-rm -f "$rigD/board/running/dispatch-rig-extra-b.md" ; rigExtraWrite a RIGEXTRAA
+rm -f "$rigD/board/running/task-rig-extra-b.md" ; rigExtraWrite a RIGEXTRAA
 rigWait x3 "$rigSandbox" "" "$rigWaitMode"
 rigAssert "that line back, another gone: TIMEOUT, and the file holds the report"   "$( rigResult x3 ):$( rigFileHolds 'Rig extra item RIGEXTRAA' ):$( rigFileHolds 'Rig extra item RIGEXTRAB' )" "TIMEOUT:1:0"
 rigWait x4 "$rigSandbox"
@@ -168,7 +168,7 @@ rigAssert "the same report read with no mode, a stateless read: RECEIVED, as it 
 rigExtraWrite c RIGEXTRAC
 rigWait x5 "$rigSandbox" "" "$rigWaitMode"
 rigAssert "a line never shown: RECEIVED"                                          "$( rigResult x5 ):$( rigFileHolds 'Rig extra item RIGEXTRAC' )" "RECEIVED:1"
-rm -f "$rigD"/board/running/dispatch-rig-extra-*.md
+rm -f "$rigD"/board/running/task-rig-extra-*.md
 echo "-- 6. no input folder, no sandbox --"
 rigItemWrite RIGTHIRD "tokens: in=5 cache-read=60 cache-write=700 out=8000"
 mkdir -p "$rigTmp/sandbox-bare"

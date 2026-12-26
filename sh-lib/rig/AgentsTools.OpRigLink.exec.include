@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpRigLink.exec.include -- the operation `--rig-link start|stop|status`: the resident holder of the link of a rig client (AgentsRigLinkHolder.py). It holds one carrier and one key proof, and every request of the workspace goes over it.
 ## `start` runs it where none runs and waits until it holds a connection, `stop` ends it, `status` says its state. Only a workspace in rig-client mode has a rig. Sourced from the `--rig-link` arm of DistroAgentsTools.fn.sh.

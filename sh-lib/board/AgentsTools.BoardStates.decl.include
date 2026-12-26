@@ -61,7 +61,6 @@ agentsBoardDisplayStates="running review blocked pending backlog parked retained
 ## next sweep's set. Stated once, here, and every reader asks this name.
 agentsBoardStaleWindowSeconds=3600
 
-
 ## Makes the board ready to be written: its folder, and the folder of every state of the one list, or of the states
 ## named where a caller names some. Called by the one operation every board write goes through
 ## (--intern-op-board-upsert-move-edit), by the writers that put a file into the board themselves, and by the step

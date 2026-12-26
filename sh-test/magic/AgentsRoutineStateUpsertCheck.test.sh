@@ -24,7 +24,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The team-data sync reaches myx.common's git helpers through $MYXROOT, which it resolves from PATH: the calls below run under env -i, so it is given here.
 rigMyxRoot="$( myx.common which lib/catMarkdown 2> /dev/null )" ; rigMyxRoot="${rigMyxRoot%/bin/lib/catMarkdown*}"
 [ -n "$rigMyxRoot" ] || rigRefuse "myx.common answers no lib/catMarkdown, so the team-data sync could reach no git helper"
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome"
 for rigMember in magic-coordinator magic-librarian keeper-rig ; do

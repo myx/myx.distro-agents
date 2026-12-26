@@ -40,7 +40,7 @@ AgentsToolsMemberWaitSourcesDefault(){
 	## With no session, thread or conversation named in the environment, none of the three finders has a record to read.
 	if [ -n "${MDAT_SESSION_THREAD:-}${MDAT_CONVERSATION_THREADS:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
-		for defaultThread in $( { AgentsToolsSessionThreads ; AgentsToolsConversationThreadsFind ; AgentsToolsMemberWaitSourcesDefaultChildThreadSources ; } 2>/dev/null | awk '!seenSet[$0]++' ) ; do
+		for defaultThread in $( { AgentsToolsSessionThreads ; AgentsToolsConversationThreadsFind ; AgentsToolsMemberWaitSourcesDefaultChildThreadSources ; } 2> /dev/null | awk '!seenSet[$0]++' ) ; do
 			defaultList="$defaultList${defaultList:+ }slack:$defaultThread:conversation"
 		done
 	fi

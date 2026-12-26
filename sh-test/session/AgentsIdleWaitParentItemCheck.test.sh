@@ -68,7 +68,7 @@ rigSeedList(){ ## the item texts, one a line on standard input
 }
 ## One idle wait as the run makes it: its answer, its own status, and the requests the run's store keeps.
 rigIdle(){ ## any arguments of the operation
-	rm -f "$rigStore/checkpoint.request" 2>/dev/null || :
+	rm -f "$rigStore/checkpoint.request" 2> /dev/null || :
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT="$rigMember" \
 		MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" \
@@ -79,7 +79,7 @@ rigIdle(){ ## any arguments of the operation
 rigIso(){ ## seconds from now, as a UTC date-time
 	date -u -r "$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -d "@$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S
 }
-rigRequest(){ awk 'NF { printf "%s%s", ( rowCount++ ? ";" : "" ), $0 ; }' "$rigStore/checkpoint.request" 2>/dev/null ; }
+rigRequest(){ awk 'NF { printf "%s%s", ( rowCount++ ? ";" : "" ), $0 ; }' "$rigStore/checkpoint.request" 2> /dev/null ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
 	awk -v wantText="$1" 'index( $0, wantText ) { print ; exit ; }' "$rigList"
@@ -88,7 +88,7 @@ rigItem(){ ## a text -- the list's line for it, or nothing
 echo "-- 1. the seeded item is the parent's, and it is open --"
 printf 'RIG-SEEDED-TASK\n' | rigSeedList
 rigAssert "the seeded item is on the list, open"          "$( rigItem RIG-SEEDED-TASK )" "- [ ] RIG-SEEDED-TASK"
-rigAssert "the seed marked it the parent's"               "$( grep -c -x -F -- "parent	RIG-SEEDED-TASK" "$rigMarks" 2>/dev/null )" 1
+rigAssert "the seed marked it the parent's"               "$( grep -c -x -F -- "parent	RIG-SEEDED-TASK" "$rigMarks" 2> /dev/null )" 1
 
 echo "-- 2. the idle wait is refused: it writes no request, and waits on nothing --"
 rigIdle
@@ -101,7 +101,7 @@ echo "-- 3 and 4. the refusal names the item, and separates it from the member's
 ## the fix picks is the architect's. So any of the words such a refusal carries is taken, and the rig asks only that
 ## a parent item's answer carries one of them and an own item's answer carries none.
 rigMarkWords='parent|mandatory|not yours to close'
-rigSaysParent(){ LC_ALL=C grep -c -i -E -e "$rigMarkWords" "$1" 2>/dev/null ; }
+rigSaysParent(){ LC_ALL=C grep -c -i -E -e "$rigMarkWords" "$1" 2> /dev/null ; }
 rigAssert "the refusal names the item it refuses over"    "$( grep -c -F -- 'RIG-SEEDED-TASK' "$rigTmp/out" )" 1
 rigAssert "and says the item is the parent's, and so is not the run's to close" "$( rigSaysParent "$rigTmp/out" )" 1
 ## THE CONTROL FOR THAT CLAIM: an open item of the member's own is answered with no such word, so the word is the
@@ -116,7 +116,7 @@ echo "-- 5. control: with no open item the idle wait goes on to wait --"
 printf -- '- [x] RIG-OWN-ITEM\n' > "$rigList"
 : > "$rigMarks"
 rigIdle
-rigAssert "the call writes its request, so it waits"       "$( grep -c -F -- 'idle' "$rigStore/checkpoint.request" 2>/dev/null )" 1
+rigAssert "the call writes its request, so it waits"       "$( grep -c -F -- 'idle' "$rigStore/checkpoint.request" 2> /dev/null )" 1
 rigAssert "and its answer names what it waits on"          "$( grep -c -e 'the harness waits on the floor' -e 'waits for any message addressed to it' "$rigTmp/out" )" 1
 
 echo "-- 6. an item due later is no open work yet --"
@@ -124,7 +124,7 @@ rigLater="$( rigIso 3600 )" ; rigEarlier="$( rigIso -3600 )"
 printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n' "$rigLater" > "$rigList"
 : > "$rigMarks"
 rigIdle
-rigAssert "a pending item due in an hour lets the wait through" "$( grep -c -F -- 'idle' "$rigStore/checkpoint.request" 2>/dev/null )" 1
+rigAssert "a pending item due in an hour lets the wait through" "$( grep -c -F -- 'idle' "$rigStore/checkpoint.request" 2> /dev/null )" 1
 printf -- '- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigEarlier" > "$rigList"
 rigIdle
 rigAssert "a pending item due an hour ago is held" "$( rigRequest )" ""

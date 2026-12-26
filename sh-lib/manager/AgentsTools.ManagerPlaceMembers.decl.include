@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerPlaceMembers.decl.include -- THE MEMBERS THAT BELONG TO A WORKSPACE, as the console shows them: moved whole from
 ## LocalTools.ManagerPlace.include (myx.distro-.local), which sources it for the read of a place, and sourced by the reader of the agents block of `Workspace (System)`
 ## (AgentsTools.ManagerWorkspace.decl.include), so the two read the members of a workspace by one function.
 ##
-
 
 ## THE MEMBERS THAT BELONG TO A WORKSPACE, a `member` row each, by the one fact the tooling
 ## has of where a member belongs: the machine's registry of members

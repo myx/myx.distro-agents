@@ -159,7 +159,7 @@ rigAssert "a session that is not this run's own still resolves from the workspac
 	"$( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigOther" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
 		"$BASH" -c '. "$1" ; if AgentsToolsSessionStoreSessionFolderInto d "$MMDAPP" "$2" ; then printf "%s" "$d" ; fi' _ \
-		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigOther" 2>/dev/null )" \
+		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigOther" 2> /dev/null )" \
 	"$rigPinWs/.local/agents/sessions/$rigOther"
 
 if [ "$rigFail" -ne 0 ] ; then

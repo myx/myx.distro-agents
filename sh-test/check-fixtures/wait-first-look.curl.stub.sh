@@ -14,10 +14,10 @@ rigTs=""
 rigName=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
-		channel@*) rigChannel="$( cat "${rigArg#channel@}" 2>/dev/null )" ;;
-		ts@*) rigTs="$( cat "${rigArg#ts@}" 2>/dev/null )" ;;
-		timestamp@*) rigTs="$( cat "${rigArg#timestamp@}" 2>/dev/null )" ;;
-		name@*) rigName="$( cat "${rigArg#name@}" 2>/dev/null )" ;;
+		channel@*) rigChannel="$( cat "${rigArg#channel@}" 2> /dev/null )" ;;
+		ts@*) rigTs="$( cat "${rigArg#ts@}" 2> /dev/null )" ;;
+		timestamp@*) rigTs="$( cat "${rigArg#timestamp@}" 2> /dev/null )" ;;
+		name@*) rigName="$( cat "${rigArg#name@}" 2> /dev/null )" ;;
 		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigMethod="${rigMethod%%\?*}" ;;
 	esac
 done
@@ -56,7 +56,7 @@ case "$rigMethod" in
 			*) rigIdentity="user" ;;
 		esac
 		if [ -f "$RIG_SCENARIO/react-errors" ] ; then
-			rigWanted="$( awk -v wantStamp="$rigTs" -v whoName="$rigIdentity" '$1 == wantStamp && ( NF < 3 || $3 == whoName ) { print $2 ; exit ; }' "$RIG_SCENARIO/react-errors" 2>/dev/null )"
+			rigWanted="$( awk -v wantStamp="$rigTs" -v whoName="$rigIdentity" '$1 == wantStamp && ( NF < 3 || $3 == whoName ) { print $2 ; exit ; }' "$RIG_SCENARIO/react-errors" 2> /dev/null )"
 			[ -z "$rigWanted" ] || rigError="$rigWanted"
 		fi
 		printf '%s %s %s %s %s\n' "$rigToken" "$rigChannel" "$rigTs" "$rigName" "$rigError" >> "$RIG_SCENARIO/reactions"

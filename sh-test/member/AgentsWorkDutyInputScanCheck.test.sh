@@ -43,10 +43,10 @@ rigScene(){ ## name, the collect window in seconds
 	rigWs="$rigDir/ws" rigData="$rigDir/data"
 	rm -rf "$rigDir"
 	mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession" "$rigData/board"
-	rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
+	rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills" rigOwnerMember=keeper-rig
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=%s\n' "$2" > "$rigWs/.local/.agents/magic-team.agent.env"
 	printf -- '---\ntype: note\nfrom: magic-coordinator\n---\n\nRIG-INCOMING-NOTE\n' | rigOwnerInboxPut keeper-rig note-20261019T0100Z-rig-open.md
-	printf -- '---\ntype: note\nfrom: magic-coordinator\nprocessed-at: 2026-10-19 01:05 +0000\n---\n\nRIG-PROCESSED-NOTE\n' | rigOwnerInboxPut keeper-rig note-20261019T0000Z-rig-done.md
+	printf -- '---\ntype: note\nfrom: magic-coordinator\n---\n\nRIG-PROCESSED-NOTE\n' | rigOwnerInboxPutHandled keeper-rig note-20261019T0000Z-rig-done.md "2026-10-19 01:05 +0000"
 	: > "$rigDir/api.log"
 	## The pointers of the session, a little behind now: what the last collect of this session had got to.
 	printf 'collect:keeper-rig:slack:magic-team\t%s.000000\ncollect:keeper-rig:tagged:keeper-rig\t%s.000000\n' "$(( rigNow - 100 ))" "$(( rigNow - 100 ))" > "$rigWs/.local/agents/sessions/$rigSession/session.chat.pointers"
@@ -107,7 +107,7 @@ rigAssert "the message that tags nobody is not in the report, and is counted as 
 rigAssert "behind the source it is of"                               "$( grep -c -F -- '# arrived on: slack:magic-team' "$rigDir/window.out" || : )" 1
 
 echo "-- the inbox: what is not processed --"
-rigAssert "the incoming note is listed, the processed one is not"    "$( grep -c -F -- note-20261019T0100Z-rig-open "$rigDir/window.out" || : | LC_ALL=C sed -e 's/^[1-9][0-9]*$/listed/' ):$( grep -c -F -- note-20261019T0000Z-rig-done "$rigDir/window.out" || : )" "listed:0"
+rigAssert "the incoming note is listed, the processed one is not"    "$( grep -c -F -- note-20261019T0100Z-rig-open "$rigDir/window.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/listed/' ):$( grep -c -F -- note-20261019T0000Z-rig-done "$rigDir/window.out" || : )" "listed:0"
 
 echo "-- a tag ends the collect at once --"
 rigScene tagged 25

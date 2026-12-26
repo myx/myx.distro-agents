@@ -108,7 +108,7 @@ while IFS= read -r hookInstallName ; do
 	[ -n "$hookInstallName" ] || continue
 	hookSrcFile="$hookSrcDir/$hookInstallName"
 	hookDstFile="$hooksDir/$hookInstallName"
-	hookDstTmp="$hookDstFile.tmp.$$"
+	hookDstTmp="$( mktemp "$hookDstFile.XXXXXX" )" || :
 	if [ ! -s "$hookSrcFile" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: the hook script is missing or empty in this package: $hookSrcFile -- refusing rather than installing a hook that emits no decision, which a client reads as allow" >&2
 		hooksFailed=1 ; continue
@@ -203,7 +203,7 @@ fi
 ## Installs that wrote it lose it through the retired-deny list below.
 denyAddJson='["Bash(mv *)", "Bash(python3*)", "Bash(rm *)"]'
 
-settingsTmp="$settingsFile.tmp.$$"
+settingsTmp="$( mktemp "$settingsFile.XXXXXX" )" || :
 
 type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 
@@ -238,7 +238,7 @@ denyRetiredEntries="Bash"
 ## armed before the file exists. The merge output goes to $settingsTmp, a
 ## file, so nothing has to escape the subshell.
 if ! (
-	hooksDescFile="$MMDAPP/.local/temp/mdat-ws-restrictions-hooks.$$"
+	hooksDescFile="$( mktemp "$MMDAPP/.local/temp/mdat-ws-restrictions-hooks.XXXXXX" )" || :
 	trap 'rm -f "$hooksDescFile"' EXIT
 	mkdir -p "$MMDAPP/.local/temp" || {
 		echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: cannot create $MMDAPP/.local/temp" >&2

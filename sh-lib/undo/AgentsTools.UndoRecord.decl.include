@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.UndoRecord.decl.include -- the undo protocol: record, plan, run and purge, one record per act under its session's `undo/`.
 ## Needs $1/$@/$MDSC_CMD from dot-sourcing; the inverse list is closed (AgentsToolsUndoRecord below).
 
-if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
+if ! type AgentsToolsUndoRecord > /dev/null 2>&1 ; then
 
 	## Every kind of act this lane answers for: `<kind>` TAB `<runnable|refused>` TAB `<why>`.
 	AgentsToolsUndoRecord(){

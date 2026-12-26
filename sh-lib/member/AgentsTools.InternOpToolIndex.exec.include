@@ -21,7 +21,6 @@
 ## Sourced from its op's own dispatcher arm, or for its functions only.
 ##
 
-
 agentsToolIndexFormat="format: myx.distro tool-index 1"
 agentsToolIndexFile=""
 

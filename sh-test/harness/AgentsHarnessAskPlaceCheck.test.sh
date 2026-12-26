@@ -85,7 +85,7 @@ rigFirstLine(){ ## file
 	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
 	awk '/^VERDICT: / { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
@@ -98,7 +98,7 @@ rigRecordFile(){
 	printf '%s' "$rigScenarioDir/no-record"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2> /dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -166,7 +166,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	callPid=$!
 	set +m
 	callLeft="$1"
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1
 		if [ "${4:-}" = "from-read" ] && [ "$callStartLeft" -gt 0 ] && [ "$( rigCalls conversations.replies )" = "$callReads" ] ; then
 			callStartLeft=$(( callStartLeft - 1 ))
@@ -174,11 +174,11 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 		fi
 		callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 ## One team operation in the scenario's workspace, as no session of its own unless the caller
 ## names one in the environment; out and err kept as op.out and op.err.
@@ -259,13 +259,13 @@ rigAssert "control: asked first as a message of its own, and left open" \
 rigWithdrawnId="$( rigRecordId )"
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigWithdrawnId\",\"withdraw\":\"the rig asked it the wrong way\"}"
 rigAssert "control: withdrawn" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "ASK-RESULT: WITHDRAWN:withdrawn"
-rigPostsBefore="$( cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 )"
+rigPostsBefore="$( cat "$rigScenarioDir/posts" 2> /dev/null || printf 0 )"
 ## Worded anew: the send refuses the same words to the same place within half an hour of the first ask.
 rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do after the withdrawn question?","wait":false}'
 rigAssert "asked again: posted, as a new message of its own in the owner's conversation, never under the withdrawn one" \
-	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( cat "$rigScenarioDir/posts" 2>/dev/null )" "ASK-RESULT: POSTED:URIGOWNER:top:$(( rigPostsBefore + 1 ))"
+	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( cat "$rigScenarioDir/posts" 2> /dev/null )" "ASK-RESULT: POSTED:URIGOWNER:top:$(( rigPostsBefore + 1 ))"
 rigAssert "and it is a record of its own, open, beside the withdrawn one" \
-	"$( grep -l -x 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | grep -c . ):$( grep -l -x 'status: withdrawn' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | grep -c . )" "1:1"
+	"$( grep -l -x 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2> /dev/null | grep -c . ):$( grep -l -x 'status: withdrawn' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2> /dev/null | grep -c . )" "1:1"
 
 rigStart reask-after-answer
 rigSession="rig-askplace-first"
@@ -273,7 +273,7 @@ rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What sho
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
 rigOp --intern-op-pending-reply-collect --id "$( rigRecordId )" --context rig
 rigAssert "control: the first one was answered and is closed" "$( rigRecordField status )" "reply-received"
-rigPostsBefore="$( cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 )"
+rigPostsBefore="$( cat "$rigScenarioDir/posts" 2> /dev/null || printf 0 )"
 ## From another session of the same asker: the question has its answer, so nothing is posted and the earlier answer comes back.
 rigSession="rig-askplace-second"
 rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
@@ -281,7 +281,7 @@ rigSession=""
 rigAssert "accepted sibling: asked again after it was answered, it is not asked again: nothing posted, the earlier answer given" \
 	"$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( rigFirstLine "$rigScenarioDir/out" ):$( grep -c '^NOT ASKED AGAIN' "$rigScenarioDir/out" )" "no-such-post:ASK-RESULT: RECEIVED:1"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

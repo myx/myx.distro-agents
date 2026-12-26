@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The help of DistroAgentsDispatcher.fn.sh: The runs of the team and everything about them: sessions, spawns, flags and the schedule.
 ## The three forms are DistroAgentsTools.fn.sh's: no word the default syntax, the entry points a reader starts from;

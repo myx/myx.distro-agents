@@ -85,7 +85,7 @@ checkIndex=0
 checkNames=""
 while : ; do
 	checkRc=0
-	printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIndex.function" -v readMode=keys -f "$checkSliceAwk" >/dev/null 2>&1 || checkRc=$?
+	printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIndex.function" -v readMode=keys -f "$checkSliceAwk" > /dev/null 2>&1 || checkRc=$?
 	case "$checkRc" in
 		0) ;;
 		3) break ;;
@@ -101,7 +101,7 @@ while : ; do
 			exit 1
 		;;
 	esac
-	checkName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIndex.function.name" -v readMode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
+	checkName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIndex.function.name" -v readMode=raw -f "$checkSliceAwk" 2> /dev/null )" || :
 	checkName="${checkName//\"/}"
 	if [ -z "$checkName" ] ; then
 		echo "HARNESS_TOOLS_JSON: FAIL"
@@ -174,10 +174,10 @@ done
 checkIntentParam='{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}'
 checkIntentAt=0
 while [ "$checkIntentAt" -lt "$checkIndex" ] ; do
-	checkIntentName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.name" -v readMode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
-	checkIntentGot="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.parameters.properties.description" -v readMode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
-	checkIntentRequired="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.parameters.required" -v readMode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
-	checkIntentToolText="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.description" -v readMode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
+	checkIntentName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.name" -v readMode=raw -f "$checkSliceAwk" 2> /dev/null )" || :
+	checkIntentGot="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.parameters.properties.description" -v readMode=raw -f "$checkSliceAwk" 2> /dev/null )" || :
+	checkIntentRequired="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.parameters.required" -v readMode=raw -f "$checkSliceAwk" 2> /dev/null )" || :
+	checkIntentToolText="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v jsonPath="tools.$checkIntentAt.function.description" -v readMode=raw -f "$checkSliceAwk" 2> /dev/null )" || :
 	case "$checkIntentRequired" in *'"description"'*) checkIntentRequired=required ;; *) checkIntentRequired=optional ;; esac
 	case "$checkIntentToolText" in *'give a short description of why'*) checkIntentToolText=told ;; *) checkIntentToolText=untold ;; esac
 	## ThisSession is the owner's own text, which governs over the house sentence (AgentsHarnessServedFloorCheck asserts it has none).
@@ -197,18 +197,18 @@ done
 ## The extraction above finds the literal with awk, so it reads the FILE, never the shell's own
 ## value. Two unescaped apostrophes inside the literal ended the shell string early: the awk
 ## extraction still saw a whole, valid array, and this check passed 44 declarations while every
-## DeepSeek spawn started with no catalogue at all. Sourcing the wire is the reading a spawn
-## gets, so it is asserted here, and an empty or short value is the FAIL.
+## DeepSeek spawn started with no catalogue at all. The file is now plain JSON and the wire reads it into
+## harnessToolsJson (AgentsOpenAiChatWire.sh). Sourcing the wire is the reading a spawn gets, so it is
+## asserted here, and an empty or short value is the FAIL.
 checkSourcedBytes="$(
-	bash -c '. "$1" >/dev/null 2>&1 || : ; printf "%s" "${harnessToolsJson:-}"' _ "$checkFile" 2>/dev/null
+	bash -c '. "$1" > /dev/null 2>&1 || : ; printf "%s" "${harnessToolsJson:-}"' _ "$checkHere/harness/AgentsOpenAiChatWire.sh" 2> /dev/null
 )"
 if [ -z "$checkSourcedBytes" ] ; then
 	echo "HARNESS_TOOLS_JSON: FAIL"
-	echo "  warn: the literal is valid text but the shell builds NOTHING from it. Sourcing"
-	echo "        ${checkFile##*/} leaves harnessToolsJson empty, which is what a run on this"
-	echo "        wire would carry: no tools at all. An unescaped single quote inside the"
-	echo "        literal is what does this, and bash -n cannot see it."
-	echo "  fix:  remove the apostrophe from the description, or escape it as \\'"
+	echo "  warn: the file is valid text but the wire builds NOTHING from it. Sourcing"
+	echo "        AgentsOpenAiChatWire.sh leaves harnessToolsJson empty, which is what a run on this"
+	echo "        wire would carry: no tools at all."
+	echo "  fix:  repair the read of ${checkFile##*/} in AgentsOpenAiChatWire.sh"
 	exit 1
 fi
 ## BOTH ARE COUNTED AS BYTES: `${#var}` counts characters, so an em dash in a description reads as

@@ -2,41 +2,42 @@
 
 ## AgentsTools.MemberWaitAskCheck.exec.include -- a source ask:<pending id>: its record must exist, and only the session that asked may wait on it. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-					local checkAskLine checkAskSession="" checkAskRecord=""
-					## A record closed since it was asked is retired to pending/closed/ and is resolved there too, as AgentsToolsMemberWaitAsk does.
-					AgentsToolsMemberWaitCore checkAskRecord "$checkTarget"
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					if ! AgentsToolsBareName "$checkTarget" "<pending-id>" wait-for-input || [ ! -f "$checkAskRecord" ] ; then
-						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no pending reply in this workspace, so there is no question to wait on. Nothing was waited on." >&2
-						set +e ; return 1
-					fi
-					while IFS= read -r checkAskLine ; do
-						case "$checkAskLine" in
-							'session-id: '*) checkAskSession="${checkAskLine#session-id: }" ;;
-							'# '*) break ;;
-						esac
-					done < "$checkAskRecord"
-					type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
-					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
-						&& [ -f "${checkAskRecord%.md}.set" ] \
-						&& grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
-						&& AgentsToolsParticipantsHas "$( sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" )" "$memberName" ; then
-						checkAskSession=""
-					fi
-					local checkAskOwn=""
-					## Its own record, at its exact path: a participant's record names its session, and no folder is scanned.
-					case "$waitSessionId" in ''|*/*|.|..) ;; *)
-						checkAskOwn="${MDAT_SPAWN_SANDBOX_ROOT:-}/$waitSessionId.spawn.md"
-						[ -f "$checkAskOwn" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto checkAskOwn "$waitSessionId" ; } || :
-					esac
-					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
-						&& grep -q -x -F -- "session-id: $checkAskSession" "$checkAskOwn" 2> /dev/null ; then
-						checkAskSession=""
-					fi
-					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] ; then
-						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' is a question asked by session $checkAskSession, not $waitSessionId, so this session may not wait on it. Nothing was waited on." >&2
-						set +e ; return 1
-					fi
-					return 0
+local checkAskLine checkAskSession checkAskRecord checkAskOwn
+checkAskSession="" ; checkAskRecord=""
+## A record closed since it was asked is retired to pending/closed/ and is resolved there too, as AgentsToolsMemberWaitAsk does.
+AgentsToolsMemberWaitCore checkAskRecord "$checkTarget"
+type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+if ! AgentsToolsBareName "$checkTarget" "<pending-id>" wait-for-input || [ ! -f "$checkAskRecord" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no pending reply in this workspace, so there is no question to wait on. Nothing was waited on." >&2
+	set +e ; return 1
+fi
+while IFS= read -r checkAskLine ; do
+	case "$checkAskLine" in
+		'session-id: '*) checkAskSession="${checkAskLine#session-id: }" ;;
+		'# '*) break ;;
+	esac
+done < "$checkAskRecord"
+type AgentsToolsParticipantsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.Participants.decl.include"
+if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
+	&& [ -f "${checkAskRecord%.md}.set" ] \
+	&& grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
+	&& AgentsToolsParticipantsHas "$( sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" )" "$memberName" ; then
+	checkAskSession=""
+fi
+checkAskOwn=""
+## Its own record, at its exact path: a participant's record names its session, and no folder is scanned.
+case "$waitSessionId" in ''|*/*|.|..) ;; *)
+	checkAskOwn="${MDAT_SPAWN_SANDBOX_ROOT:-}/$waitSessionId.spawn.md"
+	[ -f "$checkAskOwn" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto checkAskOwn "$waitSessionId" ; } || :
+esac
+if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
+	&& grep -q -x -F -- "session-id: $checkAskSession" "$checkAskOwn" 2> /dev/null ; then
+	checkAskSession=""
+fi
+if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' is a question asked by session $checkAskSession, not $waitSessionId, so this session may not wait on it. Nothing was waited on." >&2
+	set +e ; return 1
+fi
+return 0

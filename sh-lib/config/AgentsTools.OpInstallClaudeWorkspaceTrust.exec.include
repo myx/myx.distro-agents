@@ -63,7 +63,7 @@ case "$setupTrustLine" in
 			## umask first, so the replacement is never briefly wider than
 			## the file it replaces; the chmod below then matches it exactly.
 			umask 077
-			trustTempFile="$HOME/.claude.json.$$"
+			trustTempFile="$( mktemp "$HOME/.claude.json.XXXXXX" )" || :
 			trap 'rm -f -- "$trustTempFile"' EXIT
 			: > "$trustTempFile"
 			chmod "$setupTrustMode" "$trustTempFile"

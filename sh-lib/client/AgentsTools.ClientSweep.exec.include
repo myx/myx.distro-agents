@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ClientSweep.exec.include -- the --client-sweep-* operation group for
@@ -7,7 +6,6 @@
 ## `--client-sweep-*)` wildcard arm via the standard $MDLT_ORIGIN-based path.
 ## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
-
 
 case "$1" in
 

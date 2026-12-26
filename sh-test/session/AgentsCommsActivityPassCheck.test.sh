@@ -124,10 +124,10 @@ rigAssert "the first call reads the tree, a call within the TTL still sees the r
 rigAssert "the kept list is a file: the epoch it was kept at and the newest folder's epoch on its first line, then a path a line" "$( sed -n '1p' "$rigWs/.local/agents/schedule/started.records" | LC_ALL=C grep -c '^[0-9][0-9]* [0-9][0-9]*$' ):$( LC_ALL=C sed 1d "$rigWs/.local/agents/schedule/started.records" | grep -c 'spawn.md$' )" "1:$rigListB"
 
 ## The per-run feed poster returns at once unless it is asked.
-eval "$( sed -n '/^AgentsToolsEventTrackFeedEventTrackFeedRun()/,/^}/p' "$rigHere/event-track/AgentsTools.EventTrackFeed.decl.include" )"
-type AgentsToolsEventTrackFeedEventTrackFeedRun > /dev/null 2>&1 || rigRefuse "the feed poster is not in the feed include"
+eval "$( sed -n '/^AgentsToolsEventTrackFeedRun()/,/^}/p' "$rigHere/event-track/AgentsTools.EventTrackFeed.decl.include" )"
+type AgentsToolsEventTrackFeedRun > /dev/null 2>&1 || rigRefuse "the feed poster is not in the feed include"
 rigPollStart="$SECONDS"
-rigPollRc=0 ; ( unset MDAT_SPAWN_PROXY_OWN_FEED ; AgentsToolsEventTrackFeedEventTrackFeedRun "$rigA" magic-tester CRIGCHAN:1 > /dev/null 2>&1 ) || rigPollRc=$?
+rigPollRc=0 ; ( unset MDAT_SPAWN_PROXY_OWN_FEED ; AgentsToolsEventTrackFeedRun "$rigA" magic-tester CRIGCHAN:1 > /dev/null 2>&1 ) || rigPollRc=$?
 rigAssert "the feed poster returns at once, rc 0, so no run keeps one" "$rigPollRc:$(( SECONDS - rigPollStart < 5 ? 1 : 0 ))" "0:1"
 
 ## The spawner's own poller does nothing unless it is asked.

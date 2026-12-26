@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpItemRename.exec.include -- the --intern-op-item-rename op, dot-sourced lazily from its DistroAgentsTools.fn.sh arm for $1/$@/$MDSC_CMD.
 
@@ -59,7 +58,7 @@ case "$1" in
 		local oldName sourceDirArg sourceDir
 		oldName="${sourceArg##*/}"
 		sourceDirArg="${sourceArg%/*}"
-		sourceDir="" ; sourceDir="$( cd "$sourceDirArg" 2>/dev/null && pwd -P )" || :
+		sourceDir="" ; sourceDir="$( cd "$sourceDirArg" 2> /dev/null && pwd -P )" || :
 		if [ -z "$sourceDir" ] ; then
 			echo "$MDSC_CMD: item-rename: ⛔ ERROR: cannot resolve source directory: $sourceDirArg" >&2
 			set +e ; return 1
@@ -82,7 +81,7 @@ case "$1" in
 
 		local storeRoot="" storeName="" root candidate
 		for candidate in board inboxes audit ; do
-			root="" ; root="$( cd "$MDAT_DATA_ROOT/$candidate" 2>/dev/null && pwd -P )" || :
+			root="" ; root="$( cd "$MDAT_DATA_ROOT/$candidate" 2> /dev/null && pwd -P )" || :
 			[ -n "$root" ] || continue
 			case "$sourceDir/" in
 				"$root"/*) storeRoot="$root" ; storeName="$candidate" ; break ;;

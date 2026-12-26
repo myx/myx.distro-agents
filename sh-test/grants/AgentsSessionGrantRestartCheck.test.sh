@@ -16,7 +16,7 @@ for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalH
 rigTmp="$( rigTempDir AgentsSessionGrantRestartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The hold file keeps a restarted run alive; without it every fake console ends at once.
-trap 'rm -f "$rigTmp/hold" ; sleep 2 ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'rm -f "$rigTmp/hold" ; sleep 2 ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigData="$rigTmp/data"
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
@@ -197,14 +197,15 @@ rigAssert "its call goes through"                          "$( rigGrantRead keep
 
 echo "-- it ends when the coworking session ends, when the item is closed, and when it is revoked --"
 mkdir -p "$rigSessions/rig-cow" && : > "$rigSessions/rig-cow/ended"
-rigAssert "the coworking session ended: not let through"   "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" ""
-rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-session | sed 's/ .*//' ):$( < "$rigFileA" )" refused:third-run
+## A restart is the same session under a new spawn record, so the session is that run: a marker beside its live record ends nothing (the record decides), and the session lasts while its item is open.
+rigAssert "an end marker beside the live record of the restarted run ends nothing: still let through" "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" session
+rigAssert "and the served Write goes through"              "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-session | sed 's/ .*//' ):$( < "$rigFileA" )" written:after-session
 rm -f "$rigSessions/rig-cow/ended"
 rigAssert "control: the session running again, let through" "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" session
 rigOwnerBoardReady || { echo "⛔ ERROR: the board could not be made ready to be written -- refusing to report a result" >&2 ; exit 1 ; }
 mv "$rigData/board/running/$rigItemA.md" "$rigData/board/processed/$rigItemA.md"
 rigAssert "the item closed: not let through"               "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" ""
-rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-close | sed 's/ .*//' ):$( < "$rigFileA" )" refused:third-run
+rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-close | sed 's/ .*//' ):$( < "$rigFileA" )" refused:after-session
 rigRun "$rigTmp/list-closed.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-list keeper-myx --session-id "$rigRun3"
 rigAssert "and its list no longer shows it"                "$( awk -F'\t' '$1 == "session" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-closed.out" )" 0
 rigOwnerBoardReady || { echo "⛔ ERROR: the board could not be made ready to be written -- refusing to report a result" >&2 ; exit 1 ; }
@@ -213,7 +214,7 @@ rigAssert "control: the item open again, let through"      "$( rigGrantRead keep
 rigRun "$rigTmp/revoke.out" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-revoke "$rigIdA" --session-id "$rigRun3"
 rigAssert "revoked by its id, named by the restarted run"  "$( < "$rigTmp/revoke.out.rc" ):$( LC_ALL=C grep -c -x "REVOKED: $rigIdA" "$rigTmp/revoke.out" )" 0:1
 rigAssert "revoked: not let through"                       "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" ""
-rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-revoke | sed 's/ .*//' ):$( < "$rigFileA" )" refused:third-run
+rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-revoke | sed 's/ .*//' ):$( < "$rigFileA" )" refused:after-session
 rigAssert "the other grant of that run still stands"       "$( rigGrantRead keeper-myx "$rigRun3" "$rigWs/ELSE/late.txt" )" session
 rm -f "$rigTmp/hold"
 rigWaitFor 40 test -f "$rigData/board/review/$rigItemA.md"

@@ -393,7 +393,7 @@ rigPre=()
 
 echo "-- 6. the tools with no marker reach our own team, a client: address the other organisation --"
 rigToolAs client-acme SendMessage '{"to":"magic-team","message":"RIG-TOOL-TEAM"}'
-rigAssert "SendMessage as a client to magic-team: our team's bot, our team's conversation, its member name" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigTheirs )" 'rig-bot-token-HERE CHERE0001 👥 *_client-acme_* → @here.\nRIG-BODY 0'
+rigAssert "SendMessage as a client to magic-team: a run posts in its session's thread, never at the root of the team channel, addressed to magic-coordinator (AgentsTools.InternOpCommsSlackSend.exec.include): our team's bot, our team's conversation, its member name" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigTheirs )" 'rig-bot-token-HERE CHERE0001 👥 *_client-acme_* → 🐭 *_magic-coordinator_* <@URIGCOORD>.\nRIG-TOOL-TEAM","thread_ts":"1700000007.000700 0'
 rigToolAs client-acme SendMessage '{"to":"client:CACME00001","message":"RIG-BODY"}'
 rigAssert "SendMessage as a client to a client: address: the client's token, that conversation, its presentation there" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" 'rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigAssert "and the post is recorded on the same side, for the plain Wait that follows" "$( awk 'NR == 1 { print $1 ; }' "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post" 2> /dev/null ):$( rigN "$rigTmp/out" 'NEXT: call Wait' )" "client:CACME00001:1700000001.000101:1"

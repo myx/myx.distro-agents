@@ -58,7 +58,9 @@ rigSettings(){ ## whose, system... -- the settings of those systems, each value 
 	case "$setWhose" in NRT*) setPrefix=CLIENT_ ;; esac
 	for setSystem in "$@" ; do
 		case "$setSystem" in
-			SLACK) printf '%s\n' "${setPrefix}SLACK_USER_TOKEN=rig-user-token-$setWhose" "${setPrefix}SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNRT00001' ;;
+			SLACK) printf '%s\n' "${setPrefix}SLACK_USER_TOKEN=rig-user-token-$setWhose" "${setPrefix}SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" ;;
+			## The member's own Slack, under the plain names, which the borrowing reads and the client's other organisation never uses.
+			OWNSLACK) printf '%s\n' "SLACK_USER_TOKEN=rig-user-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNRT00001' ;;
 			SLACKTEAM) printf '%s\n' "SLACK_BOT_TOKEN=rig-bot-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CHANNEL_MAGIC_TEAM=CTEAM0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTEAMOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CTEAMTRCK' 'SLACK_CHANNEL_EVENT_ALERT=CTEAMALRT' ;;
 			EMAIL) printf '%s\n' "EMAIL_IMAP_HOST=imap-$setLow.invalid" "EMAIL_SMTP_HOST=smtp-$setLow.invalid" 'EMAIL_SMTP_PORT=587' "EMAIL_USER=us@$setLow.invalid" "EMAIL_APP_PASSWORD=rig-mail-secret-$setWhose" ;;
 			TRELLO) printf '%s\n' "TRELLO_KEY=rig-trello-key-$setWhose" "TRELLO_TOKEN=rig-trello-secret-$setWhose" ;;
@@ -82,9 +84,9 @@ rigWorld(){ ## -- a fresh machine: this workspace holds nothing for the client
 	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigHome/.agents/magic-team/known-workspaces.registry"
 	rigSettings TEAMHERE SLACKTEAM EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-here magic-team
 	rigSettings TEAMTHERE SLACKTEAM EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-there magic-team
-	rigSettings NRTTHERE SLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-there client-nrt
+	rigSettings NRTTHERE SLACK OWNSLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-there client-nrt
 	## a member that is no client, set up in the other workspace too: the fallback is any invited member's
-	rigSettings KTHERE SLACK | rigScopeOf ws-there keeper-there
+	rigSettings KTHERE OWNSLACK | rigScopeOf ws-there keeper-there
 	rm -f "$rigWork/ws-here/.local/.agents/client-nrt.agent.env" "$rigWork/ws-here/.local/.agents/keeper-there.agent.env"
 }
 rigRun(){ ## args... -- one dispatcher call from ws-here, the call logs emptied first; stdout in out, stderr in err, its status returned
@@ -162,12 +164,17 @@ rigRun --agents-config-option client-nrt --select TRELLO_KEY && rigRc=0 || rigRc
 [ "$rigRc" = 0 ] && [ "$( cat "$rigTmp/out" )" = "rig-trello-key-NRTTHERE" ] || rigRefuse "the baseline read of a setting this workspace holds none of did not answer from the workspace the client is set up in, so no row below would be measured: rc=$rigRc [$( cat "$rigTmp/out" )] $( LC_ALL=C grep -m1 -E 'ERROR|WARNING' "$rigTmp/err" )"
 [ -d "$rigWork/ws-there/.local/agents/members/client-nrt" ] && [ ! -e "$rigWork/ws-here/.local/agents/members/client-nrt" ] && [ "$( rigHeldHere )" = 0 ] || rigRefuse "the fixture does not hold client-nrt, and its settings, in the other workspace only, so no row below would show a borrowed setting"
 
-echo "-- 1. this workspace holds none of a system for the client: its --client-* operation reads that system from the workspace the client is set up in --"
+echo "-- 1. this workspace holds none of a system for the client: mail and Trello (plain keys) are read from the workspace the client is set up in, the CLIENT_ keys of Slack, Jira, Confluence and Google are not --"
 rigSumThere="$( rigTreeSum ws-there )"
 for rigOp in "${rigOps[@]}" ; do
 	rigCmd="${rigOp%%|*}"
 	rigRun ${rigCmd%% *} --team-member ${rigCmd#* } && rigRc=0 || rigRc=$?
-	rigAssert "${rigOp%% *} reaches the other organisation with the settings the client holds where it is set up" "$rigRc $( rigCalls )" "0 $( rigWant "$rigOp" NRTTHERE )"
+	case "${rigOp%% *}" in
+		--client-comms-email-check|--client-comms-trello-whoami)
+			rigAssert "${rigOp%% *} reaches the other organisation with the settings the client holds where it is set up" "$rigRc $( rigCalls )" "0 $( rigWant "$rigOp" NRTTHERE )" ;;
+		*)
+			rigAssert "${rigOp%% *} reads no CLIENT_ setting of the workspace the client is set up in: it makes no call and uses nothing of that workspace" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" ) $( rigFrom NRTTHERE )" "refused 0 0" ;;
+	esac
 	rigAssert "and says so in the one line, once: each system by its key prefix, both workspaces, and the side that reads them" "$( rigSaid ) $( rigSaidFor "${rigOp%% *}" "$rigAll" )" "1 1"
 	rigAssert "no call carried a setting of either workspace's own team" "$( rigTeams )" 0
 done
@@ -177,20 +184,20 @@ rigAssert "the workspace the client is set up in is only read: nothing is writte
 rigAssert "and nothing of those systems is written into this workspace's scope of the client" "$( rigHeldHere )" 0
 
 echo "-- 2. this workspace holds the system: it is read here, and nothing is borrowed --"
-rigSettings NRTHERE SLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-here client-nrt
+rigSettings NRTHERE SLACK OWNSLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-here client-nrt
 for rigOp in "${rigOps[@]}" ; do
 	rigCmd="${rigOp%%|*}"
 	rigRun ${rigCmd%% *} --team-member ${rigCmd#* } && rigRc=0 || rigRc=$?
 	rigAssert "${rigOp%% *} with the system held here uses what this workspace holds, and nothing is said of another" "$rigRc $( rigCalls ) $( rigSaid ) $( rigFrom NRTTHERE )" "0 $( rigWant "$rigOp" NRTHERE ) 0 0"
 done
-rigSettings NRTHERE SLACK EMAIL | rigScopeOf ws-here client-nrt
+rigSettings NRTHERE SLACK OWNSLACK EMAIL | rigScopeOf ws-here client-nrt
 rigRun --client-comms-email-check --team-member client-nrt && rigRc=0 || rigRc=$?
 rigAssert "system by system: mail held here is read here, and the line names only the systems this workspace holds none of" "$rigRc $( rigFrom NRTHERE ) $( rigFrom NRTTHERE ) $( rigSaidFor --client-comms-email-check 'TRELLO_*' )" "0 2 0 1"
 rigRun --client-comms-trello-whoami --team-member client-nrt && rigRc=0 || rigRc=$?
 rigAssert "while Trello, of which this workspace holds none, is still read from the workspace the client is set up in" "$rigRc $( rigCalls )" "0 trello members/me rig-trello-key-NRTTHERE"
 
 echo "-- 3. one setting of a system held here, and that system is read here alone: no credential is put together from two workspaces --"
-printf '%s\n' 'CLIENT_SLACK_WORKSPACE_DOMAIN=nrthere.slack.invalid' 'EMAIL_USER=us@nrthere.invalid' 'CLIENT_JIRA_SITE=jira-nrthere.invalid' 'CLIENT_CONFLUENCE_SITE=confluence-nrthere.invalid' 'TRELLO_KEY=rig-trello-key-NRTHERE' 'CLIENT_GOOGLE_CLIENT_ID=rig-google-client-NRTHERE' | rigScopeOf ws-here client-nrt
+printf '%s\n' 'CLIENT_SLACK_WORKSPACE_DOMAIN=nrthere.slack.invalid' 'SLACK_CONVERSATIONS=CHERE0001' 'EMAIL_USER=us@nrthere.invalid' 'CLIENT_JIRA_SITE=jira-nrthere.invalid' 'CLIENT_CONFLUENCE_SITE=confluence-nrthere.invalid' 'TRELLO_KEY=rig-trello-key-NRTHERE' 'CLIENT_GOOGLE_CLIENT_ID=rig-google-client-NRTHERE' | rigScopeOf ws-here client-nrt
 for rigOp in "${rigOps[@]}" ; do
 	rigCmd="${rigOp%%|*}"
 	rigRun ${rigCmd%% *} --team-member ${rigCmd#* } && rigRc=0 || rigRc=$?
@@ -205,7 +212,7 @@ echo "-- 4. the team's own settings are never borrowed, and never stand in for t
 rigWorld
 rigSettings NRTTHERE TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-there client-nrt
 rigRun --client-comms-slack-read --team-member client-nrt CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
-rigAssert "a client that holds no Slack settings in either workspace reads nothing: neither team's bot stands in on the side of the other organisation" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "where only the settings client-nrt itself holds are read, never the team's" )" "refused 0 1"
+rigAssert "a client that holds no Slack settings in either workspace reads nothing: neither team's bot stands in on the side of the other organisation" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "where only the settings client-nrt itself holds are read, never the team’s" )" "refused 0 1"
 rigRun --client-comms-email-check --team-member client-nrt && rigRc=0 || rigRc=$?
 rigAssert "nor a mailbox: neither team's is read in place of the one the client lacks" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "not fully set in client-nrt's own scope" )" "1 0 1"
 rigWorld
@@ -228,7 +235,7 @@ done
 rigRun --slack-read --team-member client-nrt magic-team --oldest 1 && rigRc=0 || rigRc=$?
 rigAssert "its Slack read of our team's conversation is our team's bot, held here: the token the client holds where it is set up is not used" "$rigRc $( rigCalls )" "0 slack conversations.history rig-bot-token-TEAMHERE"
 rigRun --slack-read --team-member client-nrt client:CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
-rigAssert "control: the same operation with a client: address reaches the other organisation, and there the borrowed token is the one read" "$rigRc $( rigCalls )" "0 slack conversations.history rig-user-token-NRTTHERE"
+rigAssert "control: the same operation with a client: address reaches the other organisation, and there the CLIENT_ token held where the client is set up is not read" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" ) $( rigFrom NRTTHERE )" "refused 0 0"
 rigRun --email-check --team-member keeper-here && rigRc=0 || rigRc=$?
 rigAssert "control: a member of our own team that holds no mailbox is told its scope is not set: nothing is borrowed and nothing said for a member set up here" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "not fully set in keeper-here's own scope" ) $( rigSaid )" "1 0 1 0"
 rigAssert "across this whole section nothing of those systems was written into this workspace's scope of the client" "$( rigHeldHere )" 0
@@ -240,15 +247,16 @@ for rigPass in first second ; do
 	rigRun --intern-op-client-sweep-input-scan client-nrt && rigRc=0 || rigRc=$?
 	## Inside the source's TTL the second sweep is served from the first's Trello notes; the mailbox answered nothing, so is asked again.
 	rigAssert "the $rigPass sweep reads Slack as the account of the borrowed token, the mailbox and the Trello account the client holds where it is set up (Trello once: the second is served from its notes)" "$( rigHoldingLines "$rigTmp/out" 'identity: slack URIGNRTTHERE (config: client-nrt)' ) $( rigHoldingLines "$rigTmp/out" 'holds no Slack credentials of its own' ) $( rigHoldingLines "$rigTmp/calls" 'imap-sweep imap-nrtthere.invalid us@nrtthere.invalid' ) $( rigHoldingLines "$rigTmp/calls" 'trello members/me/notifications rig-trello-key-NRTTHERE' ) $( rigTeams )" "1 0 1 $( [ "$rigPass" = first ] && printf 1 || printf 0 ) 0"
-	rigAssert "its check of the settings resolves the Slack workspace and says it is not persisted here, where the system is read from the other workspace" "$( rigHoldingLines "$rigTmp/out" "SLACK_WORKSPACE_DOMAIN: OK (resolved rig.invalid, not persisted here: this scope's settings of that system are read from $rigWork/ws-there, the workspace client-nrt is set up in)" )" 1
+	## A client's workspace is resolved from its CLIENT_ token, which is never read from the other workspace: the check warns, and persists nothing.
+rigAssert "its check of the settings resolves no Slack workspace from the other workspace's CLIENT_ token: it warns that this scope holds no token of its own" "$( rigHoldingLines "$rigTmp/out" 'SLACK_WORKSPACE_DOMAIN: WARN' ) $( rigHoldingLines "$rigTmp/out" 'resolved rig.invalid' )" "1 0"
 	rigAssert "so nothing of those systems is written into this workspace's scope of the client, which one setting would cut off from the rest" "$( rigHeldHere )" 0
 done
 rigAssert "and the workspace the client is set up in is only read by both" "$( rigTreeSum ws-there )" "$rigSumThere"
 rigRun --client-comms-slack-read --team-member client-nrt CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
-rigAssert "after the sweeps the client's Slack is still read from the workspace it is set up in" "$rigRc $( rigCalls )" "0 slack conversations.history rig-user-token-NRTTHERE"
+rigAssert "after the sweeps the client's CLIENT_ Slack of the workspace it is set up in is still not read" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" ) $( rigFrom NRTTHERE )" "refused 0 0"
 rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-nrt 41 && rigRc=0 || rigRc=$?
 rigAssert "magic-coordinator's own operation, run as the client, marks a message in the mailbox the client holds where it is set up, and says once which settings are read from there" "$rigRc $( awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "holds no settings of its own in" )" "0 imap imap-nrtthere.invalid us@nrtthere.invalid UID STORE 1"
-rigSettings NRTHERE SLACK EMAIL TRELLO | rigScopeOf ws-here client-nrt
+rigSettings NRTHERE SLACK OWNSLACK EMAIL TRELLO | rigScopeOf ws-here client-nrt
 rigRun --intern-op-client-sweep-input-scan client-nrt && rigRc=0 || rigRc=$?
 rigAssert "control: where this workspace holds the client's Slack settings, the sweep reads them and persists the workspace it resolved here, as before" "$( rigHoldingLines "$rigTmp/out" 'identity: slack URIGNRTHERE (config: client-nrt)' ) $( rigHoldingLines "$rigTmp/out" 'SLACK_WORKSPACE_DOMAIN: OK (resolved rig.invalid)' ) $( rigHoldingLines "$rigWork/ws-here/.local/.agents/client-nrt.agent.env" 'SLACK_WORKSPACE_DOMAIN=rig.invalid' ) $( rigFrom NRTTHERE )" "1 1 1 0"
 
@@ -259,8 +267,8 @@ rigRun --agents-config-option client-nrt --upsert SLACK_WORKSPACE_DOMAIN nrthere
 rigAssert "the write is made as it always was: here, and nothing under the workspace the client is set up in" "$rigRc $( rigKeyHere client-nrt SLACK_WORKSPACE_DOMAIN ) $( [ "$( rigTreeSum ws-there )" = "$rigSumThere" ] && printf untouched || printf written )" "0 1 untouched"
 rigAssert "and the tooling says in one line that Slack is read here alone from now on, and which settings of it, held in the other workspace, are no longer read" "$( rigEnded ) $( rigEndedFor client-nrt SLACK_WORKSPACE_DOMAIN SLACK_ 'SLACK_USER_TOKEN, SLACK_CONVERSATIONS' )" "1 1"
 rigAssert "by their names only: no value of the other workspace's is in anything the write said" "$( cat "$rigTmp/err" "$rigTmp/out" | grep -c -e 'rig-user-token-NRTTHERE' -e 'CNRT00001' -e 'nrtthere' || : )" 0
-rigRun --client-comms-slack-read --team-member client-nrt CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
-rigAssert "what the line says holds: the client's Slack read from here finds no token now, and the other workspace's is not used" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" )" "refused 0"
+rigRun --intern-op-client-sweep-input-scan client-nrt && rigRc=0 || rigRc=$?
+rigAssert "what the line says holds: the sweep of the client's Slack finds no token here now, and the other workspace's is not used" "$( rigHoldingLines "$rigTmp/out" 'identity: slack URIGNRTTHERE (config: client-nrt)' )" 0
 rigRun --agents-config-option client-nrt --upsert SLACK_CONVERSATIONS CHERE0009 && rigRc=0 || rigRc=$?
 rigAssert "a further setting of a system already held here says nothing: nothing changes hands" "$rigRc $( rigKeyHere client-nrt SLACK_CONVERSATIONS ) $( rigEnded )" "0 1 0"
 : > "$rigTmp/calls" ; : > "$rigTmp/envs"
@@ -285,7 +293,7 @@ rigAssert "control: nor does a write to the team's own scope" "$rigRc $( rigEnde
 
 echo "-- 8. deleting the last setting of a system held here begins its borrowing again, and the mirror of that line says so, by names only --"
 rigWorld
-rigSettings NRTHERE SLACK | rigScopeOf ws-here client-nrt
+rigSettings NRTHERE OWNSLACK | rigScopeOf ws-here client-nrt
 rigSumThere="$( rigTreeSum ws-there )"
 rigSlackNames='SLACK_USER_TOKEN, SLACK_WORKSPACE_DOMAIN, SLACK_CONVERSATIONS'
 rigRun --agents-config-option client-nrt --delete SLACK_CONVERSATIONS && rigRc=0 || rigRc=$?
@@ -298,8 +306,8 @@ rigRun --agents-config-option client-nrt --delete-if SLACK_USER_TOKEN rig-user-t
 rigAssert "the delete of the last one is made as it always was: here, and nothing under the workspace the client is set up in" "$rigRc $( rigHeldHere ) $( [ "$( rigTreeSum ws-there )" = "$rigSumThere" ] && printf untouched || printf written )" "0 0 untouched"
 rigAssert "and the tooling says in one line that Slack is read from the other workspace from now on, on which side for a client, and which settings those are" "$( rigBegun ) $( rigBegunFor client-nrt SLACK_USER_TOKEN SLACK_ ', and only where the operation reaches the other organisation' "$rigSlackNames" )" "1 1"
 rigAssert "by their names only: no value of either workspace's is in anything the delete said" "$( cat "$rigTmp/err" "$rigTmp/out" | LC_ALL=C grep -c -i -e 'rig-user-token' -e 'CNRT00001' -e 'slack.invalid' || : )" 0
-rigRun --client-comms-slack-read --team-member client-nrt CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
-rigAssert "what the line says holds: the client's Slack read from here uses the token held where it is set up again" "$rigRc $( rigCalls )" "0 slack conversations.history rig-user-token-NRTTHERE"
+rigRun --intern-op-client-sweep-input-scan client-nrt && rigRc=0 || rigRc=$?
+rigAssert "what the line says holds: the sweep of the client's Slack uses the token held where it is set up again" "$( rigHoldingLines "$rigTmp/out" 'identity: slack URIGNRTTHERE (config: client-nrt)' )" 1
 printf '%s\n' 'SLACK_WORKSPACE_DOMAIN=khere.slack.invalid' | rigScopeOf ws-here keeper-there
 rigRun --agents-config-option keeper-there --delete SLACK_WORKSPACE_DOMAIN && rigRc=0 || rigRc=$?
 rigAssert "it is any invited member's line: one that is no client gets it with no side in it" "$rigRc $( rigBegun ) $( rigBegunFor keeper-there SLACK_WORKSPACE_DOMAIN SLACK_ '' "$rigSlackNames" )" "0 1 1"

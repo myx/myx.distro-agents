@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpMagicSection.exec.include -- --magic-section-upsert: the one write a member makes to a
@@ -17,7 +16,7 @@
 ##
 
 AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
-	local upsertPath="$1" upsertHeading="$2" upsertBody="$3" upsertTemp upsertWord
+	local upsertPath="$1" upsertHeading="$2" upsertBody="$3" upsertTemp upsertWord upsertDir upsertRel upsertBehind=""
 	case "${upsertPath##*/}" in MAGIC.md) ;; *)
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the path names no MAGIC.md: $upsertPath -- nothing was written" >&2
 		return 1
@@ -49,7 +48,6 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	## fetched, and carries no local change, is not edited: the edit would collide with upstream work and block the next pull. A
 	## file with a local change is the member's own work in progress and is edited. No fetch runs here: a write path makes no
 	## network call, so the upstream read is the checkout's last fetch, and the refusal says to pull.
-	local upsertDir upsertRel upsertBehind=""
 	upsertDir="${upsertPath%/*}" ; [ "$upsertDir" != "$upsertPath" ] || upsertDir="."
 	if git -C "$upsertDir" rev-parse --is-inside-work-tree > /dev/null 2>&1 ; then
 		upsertRel="$( git -C "$upsertDir" ls-files --full-name -- "${upsertPath##*/}" 2> /dev/null | sed -n 1p )"

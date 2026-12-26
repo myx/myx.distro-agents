@@ -79,7 +79,7 @@ rigAssert "one space is POSTed to the v2 spaces endpoint" "$( cat "$rigArgs" )" 
 rigAssert "the body carries the key and the name as the caller gave them" \
 	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=key -v jsonDialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=name -v jsonDialect=atlassian -f "$rigField" )" "PRODUCTS/Products"
 rigAssert "no description is sent when none is asked for" \
-	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" 2>/dev/null )" ""
+	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" 2> /dev/null )" ""
 rigAssert "the created space is printed with its own URL" "$( printf '%s\n' "$rigOut" | sed -n 2p )" \
 	"42	PRODUCTS	Products	https://rig-space.atlassian.invalid/wiki/spaces/PRODUCTS"
 
@@ -89,12 +89,12 @@ rigAssert "a description travels as plain text, which is the only form a create 
 	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description.representation -v jsonDialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath=description.value -v jsonDialect=atlassian -f "$rigField" )" \
 	"plain/The team's own space"
 rigAssert "an apostrophe in the description leaves the body valid JSON" \
-	"$( printf '%s' "$( cat "$rigBody" )" | python3 -c 'import json,sys ; json.load(sys.stdin) ; print("parsed")' 2>/dev/null )" "parsed"
+	"$( printf '%s' "$( cat "$rigBody" )" | python3 -c 'import json,sys ; json.load(sys.stdin) ; print("parsed")' 2> /dev/null )" "parsed"
 
 rigAnswer 201 '{"id":"44","key":"SERVICES","name":"Services","_links":{"base":"https://rig-space.atlassian.invalid/wiki","webui":"/spaces/SERVICES"}}'
 rigRun --intern-op-atlassian-confluence-space-create --member routine-space --key SERVICES --name 'A "quoted" name'
 rigAssert "a double quote in the name is escaped, not spliced into the body" \
-	"$( printf '%s' "$( cat "$rigBody" )" | python3 -c 'import json,sys ; print(json.load(sys.stdin)["name"])' 2>/dev/null )" 'A "quoted" name'
+	"$( printf '%s' "$( cat "$rigBody" )" | python3 -c 'import json,sys ; print(json.load(sys.stdin)["name"])' 2> /dev/null )" 'A "quoted" name'
 
 ## The documented 404: the identity may not create spaces. The site's own body is reported,
 ## and the class is a refusal the caller can act on rather than a failed call.

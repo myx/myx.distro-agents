@@ -54,7 +54,7 @@ rigAssert(){ ## what is asserted, got, want
 
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
-rigThisHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigThisHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigSession="rig-sess-$$-live"
 mkdir -p "$rigSpawned/rig-empty/input"
 rigRecord(){ ## tracking name, session id, host, status (default started)

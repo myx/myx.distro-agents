@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## The rig of the manager screen's checks that drive the REAL dispatcher (S7.28 of the refactorings epic): a scratch
 ## workspace of the check's own, with its own HOME and its own team data, and `DistroAgentsTools.fn.sh` of the origin behind
@@ -120,7 +119,7 @@ rigLiveSession(){ ## id, member
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nworkspace: ws-live-rig\nowner: %s\nstatus: spawn-started\nstarted-at: %s\nreports-to: magic-coordinator\nsession-comment: %s\n---\n\n# Spawn session: %s\n' \
-			"$liveId" "$liveId" "$liveId" "$( hostname -s 2>/dev/null )" "$liveMember" "$liveNow" "$liveId" "$liveId"
+			"$liveId" "$liveId" "$liveId" "$( hostname -s 2> /dev/null )" "$liveMember" "$liveNow" "$liveId" "$liveId"
 	} | AgentsSpawnRecordWrite "$liveId" "$liveId" || rigRefuse "the spawn record could not be written: $liveId"
 	## a command line that carries `--session-id <id>`: `bash -c 'sleep N'` alone execs the sleep and loses it, so `; :` keeps bash
 	bash -c 'sleep 600; :' "$liveId" --session-id "$liveId" > /dev/null 2>&1 &

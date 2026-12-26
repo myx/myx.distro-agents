@@ -25,7 +25,7 @@ rigWs="$rigTmp/ws-here" ; rigFar="$rigMachine/ws-far" ; rigHome="$rigTmp/home"
 rigAgents="$rigWs/.local/agents"
 rigShared="$rigHome/.agents/magic-team"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigAgents/members" "$rigAgents/spawned" "$rigFar/.local/.agents" "$rigFar/.local/agents/members" "$rigHome"
-rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
+rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigTab=$'\t'
 
 ## The rig's own ps answers the host listing from the rig's list, and hands every other call to the real ps.

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## Behavioural check on the dashboard registration floor (S7 audit, sketch 14.4): one subsystem
 ## registers two dashboard groups, and `.local`, source and deploy each list The Machine and

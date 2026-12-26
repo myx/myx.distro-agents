@@ -51,7 +51,7 @@ rigServe(){ ## scenario name, _meta JSON or empty
 			MDAT_MCP_WAIT_BOUND=2 MDAT_MCP_WAIT_BOUND_PROGRESS=5 MDAT_MCP_PROGRESS_SECONDS=1 MDAT_WAIT_POLL_SECONDS=1 \
 			bash "$rigTool" --intern-mcp-server --run > "$rigTmp/$1.wire" 2> "$rigTmp/$1.err"
 	) || :
-	grep -q '"id":2,' "$rigTmp/$1.wire" 2>/dev/null || {
+	grep -q '"id":2,' "$rigTmp/$1.wire" 2> /dev/null || {
 		sed 's/^/    /' "$rigTmp/$1.err" >&2
 		echo "⛔ ERROR: the server gave no reply to the AskQuestion in scenario $1 -- refusing to report a result" >&2 ; exit 1
 	}

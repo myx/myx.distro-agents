@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The help of AgentTestingTools.fn.sh: any member's personal tool for a testing need. Every echo stays flush-left:
 ## --member-help cuts help files on a ^echo anchor.

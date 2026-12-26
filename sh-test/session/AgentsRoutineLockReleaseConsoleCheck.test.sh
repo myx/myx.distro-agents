@@ -24,7 +24,7 @@ rigRefuse(){
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRoutineLockReleaseConsoleCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 rigInbox="$rigData/inboxes/magic-coordinator/incoming"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-coordinator" "$rigData/board" "$rigInbox"

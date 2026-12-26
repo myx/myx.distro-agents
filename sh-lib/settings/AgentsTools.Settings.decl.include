@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Settings.decl.include -- the agents settings store: the scopes of the agents subsystem and their keys. Sourced, never run.

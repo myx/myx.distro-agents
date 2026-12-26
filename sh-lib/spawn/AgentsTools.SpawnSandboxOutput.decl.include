@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnSandboxOutput.decl.include -- what a closed sandbox keeps in its output/, and what goes.

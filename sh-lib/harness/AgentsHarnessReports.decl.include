@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## AgentsHarnessReports.decl.include: handbacks, findings, notifications and artifacts. Sourced by AgentsUniversalHarness.sh, definitions only.
 
 ## One block of report.post.format.md, filled from ASKP_F_*; rc 1, the reason in report-post.err, where it cannot be.
@@ -53,7 +52,7 @@ AgentsHarnessFormalSend(){ ## tool name, target, as_bot, body text, optional nex
 
 ## Sets the caller's routeTo, routeAddress, routePublic, routeTold from the run's spawn record; rc 1 where it has no record.
 AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
-	local routeGiven="$1" routeWhere="" routeKind="" routeOwn=""
+	local routeGiven="$1" routeWhere="" routeKind="" routeOwn="" routeRequest="" routeRecord="" routeLadder routeSpawner routeSpawnerMember routeParentSession
 	## A report never goes into a direct conversation, except that of the message its run was started for.
 	routeOwn="${MDAT_SESSION_THREAD:-}"
 	if [ -z "$routeOwn" ] ; then
@@ -68,7 +67,6 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 		routePublic=1 ; routeTo="" ; routeAddress=""
 		return 1
 	fi
-	local routeRequest=""
 	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || echo "⛔ ERROR: AgentsTools.SessionThreads.decl.include did not load, so the thread this run was started for is not looked up" >&2
 	AgentsToolsRequestThreadInto routeRequest || routeRequest=""
 	[ -z "$routeRequest" ] || [ "$routeOwn" != "$routeRequest" ] || AgentsHarnessRequestThreadTakes "$routeRequest" || routeOwn=""
@@ -78,7 +76,6 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 		*) routeOwn="" ;;
 	esac
 	routeTo="$routeGiven" ; routeAddress="${2:-}"
-	local routeRecord=""
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionRunRecordInto routeRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include" || return 1
@@ -86,7 +83,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 	routeKind="$( AgentsToolsRunRouteKind "$routeWhere" 2> /dev/null )" || :
 	## `reports-to: none` means no review, not no addressee: such a run reports up the ladder, the coordinator's excepted.
 	if [ "$routeKind" = none ] && [ "${harnessAgent:-}" != magic-coordinator ] ; then
-		local routeLadder="$( AgentsToolsRunRoute "$routeRecord" default 2> /dev/null )"
+		routeLadder="$( AgentsToolsRunRoute "$routeRecord" default 2> /dev/null )" || :
 		if [ -n "$routeLadder" ] && [ "$routeLadder" != none ] ; then
 			routeWhere="$routeLadder" ; routeKind="$( AgentsToolsRunRouteKind "$routeWhere" 2> /dev/null )" || :
 		fi
@@ -110,7 +107,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 				routeTo="$harnessCurrentName"
 				routeAddress="magic-coordinator"
 				if [ -z "$routeOwn" ] ; then
-					local routeSpawner="" routeSpawnerMember="" routeParentSession=""
+					routeSpawner="" ; routeSpawnerMember="" ; routeParentSession=""
 					type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 					routeSpawner="$( AgentsToolsFrontmatterKey "$routeRecord" parent-thread 2> /dev/null )" || routeSpawner=""
 					if [ -z "$routeSpawner" ] ; then
@@ -144,11 +141,11 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 
 ## rc 0 where the person this run was started by is the human-owner or a client contact; fails closed, read once.
 AgentsHarnessRequestThreadTakes(){ ## the request address <channel>:<ts>, [variable given the author on rc 0]
+	local takesAsBot takesRead="" takesAuthor="" takesId="" takesWhy="could not be read" takesCacheOnly=false
 	if [ "${agentsRequestTakesKey:-}" = "$1" ] ; then
 		[ "${agentsRequestTakesRc:-1}" != 0 ] || [ -z "${2:-}" ] || printf -v "$2" '%s' "$agentsRequestTakesAuthor"
 		return "${agentsRequestTakesRc:-1}"
 	fi
-	local takesAsBot takesRead="" takesAuthor="" takesId="" takesWhy="could not be read" takesCacheOnly=false
 	agentsRequestTakesKey="$1" ; agentsRequestTakesRc=1
 	type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" || echo "⛔ ERROR: AgentsTools.CommsCache.decl.include did not load, so the request thread is not read" >&2
 	takesRead="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-request-thread.XXXXXX" )" || :
@@ -200,6 +197,8 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 	local toolTo="$harnessParentName" toolTask="$1" toolOutcome="$2" toolFindings="$3" toolUnfinished="$4" toolAddressTo="" toolPendingCount="${6:-0}" toolBody
 	local toolDeliverables=""
 	local toolOpen="" toolOpenRc=0 toolOther="" toolLine="" toolBare="" toolOthers=0 toolParents=""
+	local toolApplyFaults="" toolApplyRc=0 toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel="" toolRecheckRefs="" toolRecheckRef
+	local routeTo="" routeAddress="" routePublic="" routeTold="" toolCollected="" toolCollectSession parkLink="" parkItem="" parkReviewer="" parkMark="" handbackMsg
 	if [ -z "$toolOutcome" ] ; then
 		printf 'ERROR: PostHandback: outcome is required and was empty. A handback carrying no outcome reports nothing, so nothing was sent.\n' ; return 0
 	fi
@@ -252,7 +251,6 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 	fi
 	## A handback saying a file was applied names it as <place>:<path> with its read-back, else it is refused here.
 	type AgentsToolsApplyReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ApplyReport.decl.include"
-	local toolApplyFaults="" toolApplyRc=0
 	toolApplyFaults="$( printf '%s\n%s\n%s\n' "$toolOutcome" "$toolFindings" "$toolUnfinished" | AgentsToolsApplyReport )" || toolApplyRc=$?
 	if [ "$toolApplyRc" != 0 ] ; then
 		printf 'REFUSED: this handback says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was sent. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as `workspace: <name>`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:\n%s\n' "$toolApplyFaults"
@@ -268,7 +266,6 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		return 0
 	fi
 	## `handback-recheck: yes` in the routine refuses the handback until recheck_confirmed carries the sentinel named.
-	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel="" toolRecheckRefs="" toolRecheckRef
 	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \
 		&& { type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" ; } \
 		&& AgentsToolsSessionStorePaths toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
@@ -301,7 +298,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		rm -f "$toolRecheckFile" 2> /dev/null || :
 	fi
 	## Where it goes and for whom is AgentsHarnessReportRoute's; with no spawn record, session-parent stands.
-	local routeTo="" routeAddress="" routePublic="" routeTold=""
+
 	if AgentsHarnessReportRoute "$toolTo" "$toolAddressTo" ; then
 		toolTo="$routeTo" ; toolAddressTo="$routeAddress"
 	elif [ -n "$routePublic" ] ; then
@@ -326,7 +323,6 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		esac
 	fi
 	## Answers to this session's questions that nobody waited on are collected into the handback, so none goes unread.
-	local toolCollected="" toolCollectSession
 	toolCollectSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if [ -n "$toolCollectSession" ] ; then
 		toolCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-collect \
@@ -340,7 +336,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		done <<< "$( AgentsToolsRoutineRequirementsDeliverablesInForce "$toolCollectSession" )"
 	fi
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask "$toolTask" )" ASKP_F_outcome="$toolOutcome" ASKP_F_deliverables="$toolDeliverables" ASKP_F_findings="$toolFindings" ASKP_F_unfinished="$toolUnfinished" ASKP_F_collected="$toolCollected" ASKP_F_address_to="$toolAddressTo" \
-		AgentsHarnessReports "Skeleton/PostHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PostHandback "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+		AgentsHarnessReports "Skeleton/PostHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PostHandback "$( cat "$harnessScratch/report-post.err" 2> /dev/null )" ; return 0 ; }
 	rm -f "$harnessScratch/send.out" "$harnessScratch/send.delivered"
 	## The prose measured is the run's own words: not the task as given, nor the answers collected.
 	harnessSendProse="$( AgentsHarnessSendProse "$toolOutcome" "$toolFindings" "$toolUnfinished" )" harnessSendTold="$routeTold" \
@@ -372,7 +368,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 		type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 		! AgentsHarnessDismissedBy > /dev/null || : > "$( AgentsHarnessWait ).handback" 2> /dev/null || :
 		## PARKED only where a verdict can arrive: nothing open, no caller holding the return, and an item with a reviewer.
-		local parkLink="" parkItem="" parkReviewer="" parkMark=""
+		parkLink="" ; parkItem="" ; parkReviewer="" ; parkMark=""
 		if [ -z "$( AgentsHarnessCheckListOpenItems 2> /dev/null )" ] && [ "${MDAT_SPAWN_CALLER_WAITS:-}" != true ] ; then
 			case "${MDAT_SPAWN_SESSION_ID:-}" in
 				''|-|.|..|*/*) ;;
@@ -395,7 +391,7 @@ AgentsHarnessToolPostHandbackRun(){ ## task, outcome, findings, unfinished, as_b
 	## A delivered handback moves the session's item running to review once (AgentsTools.ReviewFlow.decl.include).
 	[ -n "$toolCollectSession" ] && [ -f "$harnessScratch/send.delivered" ] || return 0
 	rm -f "$harnessScratch/send.delivered"
-	local handbackMsg="${toolOutcome//$'\n'/ }" ; handbackMsg="${handbackMsg:0:200}"
+	handbackMsg="${toolOutcome//$'\n'/ }" ; handbackMsg="${handbackMsg:0:200}"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include" --intern-op-review-handback "$harnessAgent" --session-id "$toolCollectSession" \
 		--message "$handbackMsg" > /dev/null
 	## After the review: where the routine of this run hands over, the next one starts (AgentsHarnessHandbackNext). It never changes the handback.
@@ -419,14 +415,15 @@ AgentsHarnessHandbackNext(){ ## the outcome field
 
 ## Cleared where a run is not to park, and on every resume: a mark surviving one parks the run on its first turn.
 AgentsHarnessParkClear(){
-	type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 	local markPath
+	type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 	markPath="$( AgentsHarnessParkedFile )" || return 0
 	rm -f "$markPath" 2> /dev/null || :
 }
 
 AgentsHarnessToolReportFindings(){
 	local toolTo="$1" toolSubject="$2" toolFindings="$3" toolEvidence="$4" toolConfidence="$5" toolAddressTo="${7:-}" toolBody
+	local routeTo="" routeAddress="" routePublic="" routeTold=""
 	if [ -z "$toolSubject" ] || [ -z "$toolFindings" ] ; then
 		printf 'ERROR: ReportFindings: both subject and findings are required, and one of them was empty. Nothing was sent.\n' ; return 0
 	fi
@@ -437,7 +434,6 @@ AgentsHarnessToolReportFindings(){
 		[ -z "$toolConfidence" ] || printf '\nConfidence: %s\n' "$toolConfidence"
 		return 0
 	fi
-	local routeTo="" routeAddress="" routePublic="" routeTold=""
 	if AgentsHarnessReportRoute "$toolTo" "$toolAddressTo" ; then
 		toolTo="$routeTo" ; toolAddressTo="$routeAddress"
 	elif [ -n "$routePublic" ] ; then
@@ -452,7 +448,7 @@ AgentsHarnessToolReportFindings(){
 		esac
 	fi
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_subject="$toolSubject" ASKP_F_findings="$toolFindings" ASKP_F_evidence="$toolEvidence" ASKP_F_confidence="$toolConfidence" ASKP_F_address_to="$toolAddressTo" \
-		AgentsHarnessReports "Skeleton/ReportFindings" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' ReportFindings "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+		AgentsHarnessReports "Skeleton/ReportFindings" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' ReportFindings "$( cat "$harnessScratch/report-post.err" 2> /dev/null )" ; return 0 ; }
 	type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 	harnessSendProse="$( AgentsHarnessSendProse "$toolSubject" "$toolFindings" "$toolEvidence" "$toolConfidence" )" harnessSendTold="$routeTold" \
 	AgentsHarnessFormalSend ReportFindings "$toolTo" "$6" "$toolBody" "" "$toolAddressTo"
@@ -474,7 +470,7 @@ AgentsHarnessToolPushNotification(){
 	toolMark="$( AgentsHarnessReports "Severity/$toolSeverity" )" || :
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_severity="$toolMark" ASKP_F_headline="$toolHeadline" ASKP_F_detail="$toolDetail" ASKP_F_action_required="$toolAction" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessReports "Skeleton/PushNotification" )" || toolBody=""
-	[ -n "$toolMark" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PushNotification "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+	[ -n "$toolMark" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PushNotification "$( cat "$harnessScratch/report-post.err" 2> /dev/null )" ; return 0 ; }
 	type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 	harnessSendProse="$( AgentsHarnessSendProse "$toolHeadline" "$toolDetail" "$toolAction" )" \
 	AgentsHarnessFormalSend PushNotification "$1" "$6" "$toolBody" "" "$toolAddressTo"
@@ -482,10 +478,9 @@ AgentsHarnessToolPushNotification(){
 
 ## url announces a document that exists, file publishes it first; the URL is checked before anything is posted.
 AgentsHarnessToolArtifact(){
-	local toolTo="$1" toolUrl="$2" toolTitle="$3" toolKind="$4" toolFile="${7:-}" toolArgsRaw="${8:-}" toolAddressTo="${9:-}" toolBody
+	local toolTo="$1" toolUrl="$2" toolTitle="$3" toolKind="$4" toolFile="${7:-}" toolArgsRaw="${8:-}" toolAddressTo="${9:-}" toolBody pubSession pubArgs=() pubCount pubIndex=0 pubRc=0 pubLine pubTitle="" pubKind=""
 	if [ -n "$toolFile" ] ; then
 		## A publish is outward-facing, so it alone is gated: the Artifact permission on `publish`, then a read of every file.
-		local pubSession pubArgs=() pubCount pubIndex=0 pubRc=0
 		if [ -n "$toolUrl" ] ; then
 			printf 'ERROR: Artifact: give url to announce a document that exists, or file to publish one, not both. Nothing was sent, and nothing was published.\n' ; return 0
 		fi
@@ -520,7 +515,6 @@ AgentsHarnessToolArtifact(){
 		DistroAgentsTools --intern-artifact-publish "$harnessAgent" --title "$toolTitle" ${pubArgs[@]+"${pubArgs[@]}"} \
 			> "$harnessScratch/artifact.out" 2> "$harnessScratch/artifact.err" < /dev/null || pubRc=$?
 		## One pass over the publish output: the first line of each key.
-		local pubLine pubTitle="" pubKind=""
 		while IFS= read -r pubLine || [ -n "$pubLine" ] ; do
 			case "$pubLine" in
 				ARTIFACT_URL=*) [ -n "$toolUrl" ] || toolUrl="${pubLine#*=}" ;;
@@ -530,7 +524,7 @@ AgentsHarnessToolArtifact(){
 		done < "$harnessScratch/artifact.out"
 		if [ "$pubRc" != 0 ] ; then
 			printf 'ERROR: Artifact: the publish did not complete (rc=%s), so nothing was posted.%s What the tooling said:\n' "$pubRc" "${toolUrl:+ The document exists at $toolUrl: once it is complete, announce it with url, never publish it again.}"
-			awk '!/^# / && ++shownCount <= 20' "$harnessScratch/artifact.err" 2>/dev/null
+			awk '!/^# / && ++shownCount <= 20' "$harnessScratch/artifact.err" 2> /dev/null
 			return 0
 		fi
 		toolTitle="$pubTitle" ; toolKind="$pubKind"
@@ -546,6 +540,6 @@ AgentsHarnessToolArtifact(){
 	[ -n "$toolTitle" ] || toolTitle="$( AgentsHarnessReports "Words/untitled" )" || :
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_title="$toolTitle" ASKP_F_kind="$toolKind" ASKP_F_url="$toolUrl" ASKP_F_summary="$5" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessReports "Skeleton/Artifact" )" || toolBody=""
-	[ -n "$toolTitle" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' Artifact "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+	[ -n "$toolTitle" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' Artifact "$( cat "$harnessScratch/report-post.err" 2> /dev/null )" ; return 0 ; }
 	AgentsHarnessFormalSend Artifact "$toolTo" "$6" "$toolBody" "" "$toolAddressTo"
 }

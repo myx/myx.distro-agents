@@ -19,7 +19,7 @@ rigRefuse(){
 mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsWaitAskClickArrivesCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -129,7 +129,7 @@ rigAssert "a lock of a process that is gone is broken" "$( grep -c 'broke a stal
 rigAssert "the lock is given back after the write" "$( [ -e "$rigLockFile" ] && echo held || echo free )" "free"
 
 rigAssert "no request went anywhere but a Slack method" \
-	"$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+	"$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT ASK CLICK ARRIVES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

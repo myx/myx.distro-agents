@@ -22,7 +22,7 @@ mkdir -p "$MMDAPP/.local/temp" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package: sh-test/check-fixtures/rig-copy.include.sh"
 rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsToolingTextTemplatesCheck-XXXXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -146,7 +146,7 @@ rigAssert "a value is placed as it is: a slot mark, a group mark, an ampersand a
 echo "-- no line of code holds one of these texts --"
 ## Each text by words only it has; a comment line is no code.
 rigInCode(){ ## fixed text -> how many code lines of the package hold it
-	cat "$rigHere"/*/*.sh "$rigHere"/*/*.include "$rigPackage/sh-scripts"/*.sh 2>/dev/null | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -F -- "$1" || :
+	cat "$rigHere"/*/*.sh "$rigHere"/*/*.include "$rigPackage/sh-scripts"/*.sh 2> /dev/null | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -F -- "$1" || :
 }
 for rigPhrase in ' joined%s' 'posted no handback' 'left questions of its own open' 'Answered by $' 'Readback by $' 'Withdrawn by $' 'is now yours to answer' 'The answer in this thread is the verdict' 'Still waiting for your answer' \
 	"'Handback\\n" "'Findings: %s" 'Task as given:' 'What was established' 'Unfinished, and what was not checked' 'Confidence, and what was not checked' 'Action required:' 'What you need to do' 'Answers collected, and questions still open' \
@@ -211,7 +211,7 @@ rigBodyOf(){ ## post number
 	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/templates/AgentsToolingTextTemplatesBodyOf.awk" "$rigScenarioDir/post.$1"
 }
 rigPosts(){
-	cat "$rigScenarioDir/posts" 2>/dev/null || printf 0
+	cat "$rigScenarioDir/posts" 2> /dev/null || printf 0
 }
 ## How many posts of the scenario hold a text.
 rigSaid(){ ## fixed text
@@ -359,9 +359,9 @@ chmod +x "$rigScenarioDir/ws/DistroAgentsConsole.sh"
 	CLAUDE_CODE_SESSION_ID=rig-native-one MDAT_SPAWN_AGENT=magic-coordinator MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" \
 	bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-agent-spawn-proxy keeper-myx --description "change the loader code" \
 		--dispatch-doc:none --wait --context rig-tooling-texts <<< "RIG-BRIEF-MARKER" ) > "$rigScenarioDir/op.out" 2>&1 || :
-grep -q 'RIG-BRIEF-MARKER' "$rigScenarioDir/brief" 2>/dev/null || rigRefuse "the fake console never received the brief, so the joined line was never due: $( LC_ALL=C grep -m1 ERROR "$rigScenarioDir/op.out" )"
+grep -q 'RIG-BRIEF-MARKER' "$rigScenarioDir/brief" 2> /dev/null || rigRefuse "the fake console never received the brief, so the joined line was never due: $( LC_ALL=C grep -m1 ERROR "$rigScenarioDir/op.out" )"
 rigAssert "the joined line follows its template, as a reply in the session's thread" \
-	"$( LC_ALL=C grep -l -F 'RIGMARK keeper-myx joined: change the loader code' "$rigScenarioDir"/post.[0-9]* 2>/dev/null | LC_ALL=C xargs grep -l -F '"thread_ts"' 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1
+	"$( LC_ALL=C grep -l -F 'RIGMARK keeper-myx joined: change the loader code' "$rigScenarioDir"/post.[0-9]* 2> /dev/null | LC_ALL=C xargs grep -l -F '"thread_ts"' 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1
 
 rigAssert "no request left this box"                     "$( cat "$rigTmp"/*/curl.log | awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 

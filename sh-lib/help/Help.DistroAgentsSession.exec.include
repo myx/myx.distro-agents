@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The help of DistroAgentsSession.fn.sh: ThisSession, your own session: post to its thread with --post-session-channel, and run its routine.
 ## The three forms are DistroAgentsTools.fn.sh's: no word the default syntax, the entry points a reader starts from;

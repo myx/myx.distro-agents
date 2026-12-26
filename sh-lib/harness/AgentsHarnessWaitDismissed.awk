@@ -49,6 +49,8 @@ function flushMessage(   chatFrom, chatTo, chatText) {
 		sub(/ ?\[[^]]*\]/, "", chatTo) ;
 		chatText = chatBody ;
 		gsub(/^[ \t\r\n]+|[ \t\r\n]+$/, "", chatText) ;
+		## S6.40: a block that names a run other than this one is not for it, whatever member it names.
+		chatForOther = (ownRun != "" && chatAddresseeRun != "" && chatAddresseeRun != ownRun) ;
 		## S27.8: the chat entry is written by the tooling, so it carries both runs. A run is no
 		## dismissal of itself, and one run of a member does dismiss another run of that member.
 		if (!chatForOther && chatText ~ /^DISMISSED /) {
@@ -63,8 +65,6 @@ function flushMessage(   chatFrom, chatTo, chatText) {
 				exit 0 ;
 			} ;
 		} ;
-		## S6.40: a block that names a run other than this one is not for it, whatever member it names.
-		chatForOther = (ownRun != "" && chatAddresseeRun != "" && chatAddresseeRun != ownRun) ;
 		if (chatFrom != agentName || (chatAuthorRun != "" && chatAddresseeRun != "" && chatAuthorRun != chatAddresseeRun)) {
 			if (!chatForOther && ((chatText ~ /^DISMISSED[.!]?$/ && (("," chatTo ",") ~ ("," agentName ","))) || chatText ~ ("^DISMISSED " agentName "[.!]?$"))) {
 				headText = chatHead ;

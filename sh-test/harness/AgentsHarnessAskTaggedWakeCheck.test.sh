@@ -37,7 +37,7 @@ rigRefuse(){
 . "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskTaggedWakeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'for rigHold in "$rigTmp"/*/hold ; do [ ! -f "$rigHold" ] || : > "${rigHold%hold}release" ; done ; sleep 1 ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'for rigHold in "$rigTmp"/*/hold ; do [ ! -f "$rigHold" ] || : > "${rigHold%hold}release" ; done ; sleep 1 ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl.real" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl.real"
@@ -53,7 +53,7 @@ for rigArg in "$@" ; do
 			## The call sends each value in its own file (channel@<file>), never in the URL.
 			rigCh="${rigArg##*channel=}" ; rigCh="${rigCh%%&*}"
 			for rigPart in "$@" ; do
-				case "$rigPart" in channel@*) rigCh="$( cat "${rigPart#channel@}" 2>/dev/null )" ;; esac
+				case "$rigPart" in channel@*) rigCh="$( cat "${rigPart#channel@}" 2> /dev/null )" ;; esac
 			done
 			[ -z "${RIG_SCENARIO:-}" ] || [ ! -f "$RIG_SCENARIO/history.$rigCh.json" ] || { cat "$RIG_SCENARIO/history.$rigCh.json" ; exit 0 ; }
 			printf '{"ok":true,"messages":[],"has_more":false}\n' ; exit 0
@@ -98,7 +98,7 @@ rigHolds(){ ## file, text
 rigField(){ ## record file, field
 	local fieldFile="$1"
 	[ -f "$fieldFile" ] || { printf 'no-record' ; return 0 ; }
-	LC_ALL=C awk -v wantKey="$2" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$fieldFile" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$2" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$fieldFile" 2> /dev/null || printf 'no-record'
 }
 
 ## One scenario: its own workspace, its own fake Slack folder, its own session. The asker's session runs a
@@ -125,7 +125,7 @@ rigStart(){ ## scenario name
 	mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/$rigSession"
 	printf -- '---\nspawn-id: %s\nsession-id: %s\nstatus: spawn-started\nroutine: magic-coordinator.work-duty.routine.md\n---\n' \
 		"$rigSession" "$rigSession" > "$rigScenarioDir/ws/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
-	: > "$rigScenarioDir/slack/history.CRIG00001.json"
+	printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenarioDir/slack/history.CRIG00001.json"
 	: > "$rigScenarioDir/slack/api.log"
 	: > "$rigScenarioDir/curl.log"
 	printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenarioDir/slack/replies.1700000001.000101.json"
@@ -171,18 +171,18 @@ rigAsk(){ ## guard seconds, arrival delay, arrival text, marker state
 	## the marker says "something for you is there", so what it announces must already be there.
 	if [ "$askDelay" -ge 0 ] ; then
 		## The call is waiting once its wait has published its nap pointer (AgentsToolsWakeMarkerPoke reads it); the delay counts from there, so a slow start never lands the message and writes the marker before the wait's first look takes the marker as its baseline.
-		while [ -z "$( ls "$rigScenarioDir/ws/.local/temp/mdat-member-wait.$rigAsker"/nap.run.* 2>/dev/null )" ] && kill -0 "$askPid" 2>/dev/null && [ $(( $( date +%s ) - askStarted )) -lt "$askLeft" ] ; do sleep 1 ; done
+		while [ -z "$( ls "$rigScenarioDir/ws/.local/temp/mdat-member-wait.$rigAsker"/nap.run.* 2> /dev/null )" ] && kill -0 "$askPid" 2> /dev/null && [ $(( $( date +%s ) - askStarted )) -lt "$askLeft" ] ; do sleep 1 ; done
 		sleep "$askDelay"
 		[ -z "$askText" ] || { rigTagLands "$askText" ; rigArrivedAt="$( date +%s )" ; rigMarkerTouch "$askMarker" ; }
 	else
 		rigArrivedAt=""
 	fi
-	while kill -0 "$askPid" 2>/dev/null && [ $(( $( date +%s ) - askStarted )) -lt "$askLeft" ] ; do sleep 1 ; done
-	if kill -0 "$askPid" 2>/dev/null ; then
+	while kill -0 "$askPid" 2> /dev/null && [ $(( $( date +%s ) - askStarted )) -lt "$askLeft" ] ; do sleep 1 ; done
+	if kill -0 "$askPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid" ; wait "$askPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid" ; wait "$askPid" ; } 2> /dev/null
 	fi
-	wait "$askPid" 2>/dev/null || :
+	wait "$askPid" 2> /dev/null || :
 	rigLatency=""
 	[ -z "${rigArrivedAt:-}" ] || rigLatency=$(( $( date +%s ) - rigArrivedAt ))
 }

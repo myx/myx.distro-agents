@@ -1,3 +1,5 @@
+local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect
+local waitModes waitTtls waitTtlNext waitMode waitSessionId waitReactions waitFloors reactWord modeOne
 case "$1" in
 
 	## The member stub and its implementation, one arm: a wait runs under the named member's own credentials.
@@ -11,7 +13,7 @@ case "$1" in
 		## A wait is held at its START, so a paused run reads nothing of its sources while it holds.
 		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
 		AgentsToolsSessionPauseWait
-		local memberName="$1"
+		memberName="$1"
 		shift || :
 		if [ -z "$memberName" ] ; then
 			echo "WAIT-RESULT: ERROR"
@@ -32,7 +34,7 @@ case "$1" in
 		}
 
 		## A run holding its routine's lock keeps it while it waits: its own record, at its exact path, says so.
-		local waitLockRecord=""
+		waitLockRecord=""
 		case "${MDAT_SPAWN_SESSION_ID:-}" in ''|*/*|.|..) ;; *)
 			waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
 			[ -f "$waitLockRecord" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
@@ -41,8 +43,8 @@ case "$1" in
 			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 			AgentsToolsRoutineLockRefreshOwn "$MDAT_SPAWN_SESSION_ID" || :
 		fi
-		local waitSources="" waitTimeout="" waitPoll="" waitSince="" waitListOnly="false" waitAddressee="" waitIncludeOwn="false" waitCollect="" waitModes=" " waitTtls=" " waitTtlNext=""
-		local waitMode="" waitSessionId="" waitReactions="" waitFloors="" reactWord
+		waitSources="" ; waitTimeout="" ; waitPoll="" ; waitSince="" ; waitListOnly="false" ; waitAddressee="" ; waitIncludeOwn="false" ; waitCollect="" ; waitModes=" " ; waitTtls=" " ; waitTtlNext=""
+		waitMode="" ; waitSessionId="" ; waitReactions="" ; waitFloors=""
 		if [ $# -gt 0 ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOptions.exec.include" || return $?
 		fi
@@ -54,7 +56,6 @@ case "$1" in
 		fi
 		[ -z "$waitCollect" ] || waitTimeout="$waitCollect"
 		## Only a Slack source has a short and a full form in this build: the one kind whose messages are text a person wrote.
-		local modeOne
 		for modeOne in $waitModes ; do
 			case "${modeOne%=*}" in
 				slack:*) ;;

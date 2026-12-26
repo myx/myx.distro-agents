@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ManagerTeamMember.decl.include -- the --manager-team-member-* operations: the console's view of the team's members.
 ## Read from registries and the tooling's own lists; a member's files only for what no registry holds. A credential is never read here.
 
 ## This workspace's registry rows, rebuilt now, into ownRows; rc 1 rather than a stale file.
 AgentsToolsManagerTeamMember(){ ## the operation as it was called
-	type AgentsToolsRegistryTeamMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.decl.include"
 	local ownFile
+	type AgentsToolsRegistryTeamMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.decl.include"
 	ownRows=""
 	ownFile="$MMDAPP/.local/agents/team-members.registry"
 	if ! AgentsToolsRegistryTeamMembersRebuild ; then
@@ -73,8 +72,8 @@ AgentsToolsManagerTeamMemberNames(){ ## member, registry file
 
 ## `status` of SKILL.md into statusWord; the team's own entry reads `the-team`.
 AgentsToolsManagerTeamMemberStatus(){ ## member set root, member
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	local statusLine statusFront=""
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	statusWord="-"
 	if AgentsToolsTeamRegistryIsTeam "$2" ; then
 		statusWord="the-team"
@@ -100,8 +99,8 @@ AgentsToolsManagerTeamMemberStatus(){ ## member set root, member
 
 ## One `member` row; an unreachable member's fields are `-`.
 AgentsToolsManagerTeamMemberRow(){ ## member, set-up, member set root, workspace root, the members with a live run between newlines
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	local rowKind="${1%%-*}" rowWorkspace="-" rowLive="no-process" namesRow="" statusWord="-" rowFolder="-"
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	[ "$rowKind" != "$1" ] || rowKind="-"
 	namesRow="-"$'\t'"-"$'\t'"-"$'\t'"-"
 	if [ "$2" != "not-present" ] ; then
@@ -111,7 +110,7 @@ AgentsToolsManagerTeamMemberRow(){ ## member, set-up, member set root, workspace
 		AgentsToolsManagerTeamMemberNames "$1" "${4%/}/.local/agents/team-members-names.registry"
 		AgentsToolsManagerTeamMemberStatus "$3" "$1"
 		## Its own folder: its link in the member set followed, to where its skillset lies in a source.
-		rowFolder="$( cd -P -- "${3%/}/$1" 2>/dev/null && pwd -P )" || rowFolder="-"
+		rowFolder="$( cd -P -- "${3%/}/$1" 2> /dev/null && pwd -P )" || rowFolder="-"
 		rowFolder="${rowFolder//[[:space:]]/_}"
 	fi
 	case "$5" in *$'\n'"$1"$'\n'*) rowLive="running" ;; esac
@@ -133,9 +132,9 @@ AgentsToolsManagerTeamMemberNamesSay(){ ## the operation as it was called
 
 ## Own members in registry order, then those set up only elsewhere.
 AgentsToolsManagerTeamMemberListRows(){ ## the operation as it was called
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	local listOp="$1" listOwn=$'\n' listSeen=$'\n' listLive listMember listRest listDirectory listDir
 	local ownRows="" sessionRows="" placedSetUp placedRoot placedWorkspace placedFolder
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	AgentsToolsManagerTeamMember "$listOp" || return 1
 	AgentsToolsManagerTeamMemberSessions "$listOp" || return 1
 	listLive="$( AgentsToolsManagerTeamMemberLive "$sessionRows" )"$'\n'
@@ -193,10 +192,10 @@ AgentsToolsManagerTeamMemberSettingRows(){ ## member, set-up
 
 ## Every part is gathered before the first row; nothing printed on failure.
 AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, member -- its name already known to be a bare one
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	local readOp="$1" readMember="$2" readOwn=$'\n' readName readWorkspace readKind readPath readRest readText readFile
 	local readLinkKind="-" readLinkPath="-" readHome="-" readDescription="-" readBullets="" readSessions readGrants readGrantSessions readSettings readLive
 	local ownRows="" sessionRows="" placedSetUp placedRoot placedWorkspace placedFolder
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	AgentsToolsManagerTeamMember "$readOp" || return 1
 	while read -r readName readRest ; do
 		[ -z "$readName" ] || readOwn="$readOwn$readName"$'\n'
@@ -272,9 +271,9 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 
 ## The skillset folder's files, or one of them; dot entries and links are none of its files.
 AgentsToolsManagerTeamMemberFiles(){ ## the operation as it was called, member -- its name already known to be a bare one, the file ("": the list)
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	local filesOp="$1" filesMember="$2" filesWant="$3" filesOwn=$'\n' filesName filesRest filesText filesDir filesList filesPath filesBytes filesPlain
 	local ownRows="" placedSetUp placedRoot placedWorkspace placedFolder
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	AgentsToolsManagerTeamMember "$filesOp" || return 1
 	while read -r filesName filesRest ; do
 		[ -z "$filesName" ] || filesOwn="$filesOwn$filesName"$'\n'

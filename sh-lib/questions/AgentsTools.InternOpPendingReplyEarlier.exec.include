@@ -14,76 +14,77 @@
 ##   EARLIER-RECORD <id> | <verdict> | <answered-by> | <resolved-at>
 ##   EARLIER-DECISION <item> | <Decisions line>
 ## or nothing, rc 0, when no answer is known.
-		shift
-		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-earlier"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
-		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
-		local earlyMember="${1:-}" earlySession="" earlyKey="" earlyKind="question" earlyRefusal="" earlyAddress="" earlyTaskRef="" earlyItem="" earlyQuestion earlyKeyOnly="" earlySetEntries="" earlySetWant=""
-		shift || :
-		while [ $# -gt 0 ] ; do
+local earlyMember earlySession earlyKey earlyKind earlyRefusal earlyAddress earlyTaskRef earlyItem earlyQuestion earlyKeyOnly
+local earlySetEntries earlySetWant earlyFirst earlyFile earlyBest earlyBestEpoch earlyFiles earlyPath earlyLine
+shift
+MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-earlier"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+earlyMember="${1:-}" ; earlySession="" ; earlyKey="" ; earlyKind="question" ; earlyRefusal="" ; earlyAddress="" ; earlyTaskRef="" ; earlyItem="" ; earlyKeyOnly="" ; earlySetEntries="" ; earlySetWant=""
+shift || :
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--key-only) earlyKeyOnly=1 ; shift ;;
+		--session-id|--question-key|--kind|--refusal-id|--address-to|--task-ref|--item|--set-entries|--context)
+			[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1 requires a value" >&2 ; set +e ; return 1 ; }
 			case "$1" in
-				--key-only) earlyKeyOnly=1 ; shift ;;
-				--session-id|--question-key|--kind|--refusal-id|--address-to|--task-ref|--item|--set-entries|--context)
-					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1 requires a value" >&2 ; set +e ; return 1 ; }
-					case "$1" in
-						--session-id) earlySession="$2" ;;
-						--question-key) earlyKey="$2" ;;
-						--kind) earlyKind="${2:-question}" ;;
-						--refusal-id) earlyRefusal="$2" ;;
-						--address-to) earlyAddress="$2" ;;
-						--task-ref) earlyTaskRef="$2" ;;
-						--item) earlyItem="$2" ;;
-						--set-entries) earlySetEntries="$2" ;;
-					esac
-					shift 2
-				;;
-				*)
-					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-					set +e ; return 1
-				;;
+				--session-id) earlySession="$2" ;;
+				--question-key) earlyKey="$2" ;;
+				--kind) earlyKind="${2:-question}" ;;
+				--refusal-id) earlyRefusal="$2" ;;
+				--address-to) earlyAddress="$2" ;;
+				--task-ref) earlyTaskRef="$2" ;;
+				--item) earlyItem="$2" ;;
+				--set-entries) earlySetEntries="$2" ;;
 			esac
-		done
-		[ -n "$earlyMember" ] || { echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> [--session-id <id>] [--question-key <key>] [--kind <kind>] [--refusal-id <id>] [--address-to <party>] [--task-ref <text>|--item <item>] -- the question text is read from stdin" >&2 ; set +e ; return 1 ; }
-		earlyQuestion="$( cat )"
-		local earlyFirst earlyFile earlyBest="" earlyBestEpoch=-1 earlyFiles=()
-		earlyFirst="$( AgentsToolsItemDecisionsNorm "$( printf '%s\n' "$earlyQuestion" | awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" )"
-		## A permission set is the same by its item and its entries, each as its record's set keeps them, in the same order, among this session's asks.
-		if [ "$earlyKind" = "permission-set" ] ; then
-			earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
-			earlySetWant="$( { printf '0item: %s\n' "$earlyItem" ; printf '%s\n' "$earlySetEntries" | awk 'NF { print "1entry: " $0 ; }' ; } | LC_ALL=C sort )"
-		fi
-		if [ -d "$MMDAPP/.local/agents/pending" ] && [ -n "$earlySetWant" ] ; then
-			type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
-			while IFS= read -r earlyFile ; do
-				[ -f "$earlyFile" ] || continue
-				[ -f "${earlyFile%.md}.set" ] && [ "$( awk '$0 ~ /^item: / { print "0" $0 ; } $0 ~ /^entry: / { print "1" $0 ; }' "${earlyFile%.md}.set" | LC_ALL=C sort )" = "$earlySetWant" ] || continue
-				earlyBest="$( LC_ALL=C awk -v wantTo="$earlyAddress" -v bestLine="$earlyBest" -v bestEpoch="$earlyBestEpoch" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyEarlierSet.awk" "$earlyFile" 2>/dev/null )" || earlyBest=""
-				earlyBestEpoch="${earlyBest%%$'\t'*}" ; earlyBest="${earlyBest#*$'\t'}"
-				[ -n "$earlyBest" ] || earlyBestEpoch=-1
-			done < <( AgentsToolsPendingPathsStoreKeyFiles "session-id: $earlySession" )
-		elif [ -d "$MMDAPP/.local/agents/pending" ] ; then
-			## One awk judges every kept candidate: this session's records by key or words, another session's of the same asker by key alone, since a paraphrase elsewhere only points.
-			type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
-			while IFS= read -r earlyFile ; do
-				[ ! -f "$earlyFile" ] || earlyFiles+=( "$earlyFile" )
-			done < <( AgentsToolsPendingPathsStoreKeyFiles "session-id: $earlySession" ${earlyKey:+"question-key: $earlyKey"} )
-			[ "${#earlyFiles[@]}" -eq 0 ] || earlyBest="$( LC_ALL=C awk -v wantKey="$earlyKey" -v wantKind="$earlyKind" -v wantRefusal="$earlyRefusal" -v wantTo="$earlyAddress" -v wantFirst="$earlyFirst" -v keyOnly="$earlyKeyOnly" -v wantSession="$earlySession" -v wantMember="$earlyMember" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyEarlierMatch.awk" "${earlyFiles[@]}" 2> /dev/null )" || earlyBest=""
-			earlyBestEpoch="${earlyBest%%$'\t'*}" ; earlyBest="${earlyBest#*$'\t'}"
-		fi
-		if [ -n "$earlyBest" ] ; then
-			printf '%s\n' "$earlyBest"
-			return 0
-		fi
-		case "$earlyKind" in permission|permission-set) return 0 ;; esac
-		[ -z "$earlyKeyOnly" ] || return 0
-		if [ -n "$earlyItem" ] ; then
-			earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
-		else
-			earlyItem="$( AgentsToolsItemDecisionsItemFromRef "$earlyTaskRef" "$earlySession" 2>/dev/null )" || :
-		fi
-		local earlyPath earlyLine
-		[ -n "$earlyItem" ] && earlyPath="$( AgentsToolsItemDecisions "$earlyItem" )" || return 0
-		## The item's own Decisions, then those of the task it `tracks:`, which a new dispatch shares.
-		earlyLine="$( AgentsToolsItemDecisionsEarlierTracked "$earlyPath" "$earlyQuestion" )" || return 0
-		printf 'EARLIER-DECISION %s\n' "$earlyLine"
-		return 0
+			shift 2
+		;;
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+			set +e ; return 1
+		;;
+	esac
+done
+[ -n "$earlyMember" ] || { echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> [--session-id <id>] [--question-key <key>] [--kind <kind>] [--refusal-id <id>] [--address-to <party>] [--task-ref <text>|--item <item>] -- the question text is read from stdin" >&2 ; set +e ; return 1 ; }
+earlyQuestion="$( cat )"
+earlyBest="" ; earlyBestEpoch=-1 ; earlyFiles=()
+earlyFirst="$( AgentsToolsItemDecisionsNorm "$( printf '%s\n' "$earlyQuestion" | awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" )"
+## A permission set is the same by its item and its entries, each as its record's set keeps them, in the same order, among this session's asks.
+if [ "$earlyKind" = "permission-set" ] ; then
+	earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
+	earlySetWant="$( { printf '0item: %s\n' "$earlyItem" ; printf '%s\n' "$earlySetEntries" | awk 'NF { print "1entry: " $0 ; }' ; } | LC_ALL=C sort )"
+fi
+if [ -d "$MMDAPP/.local/agents/pending" ] && [ -n "$earlySetWant" ] ; then
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	while IFS= read -r earlyFile ; do
+		[ -f "$earlyFile" ] || continue
+		[ -f "${earlyFile%.md}.set" ] && [ "$( awk '$0 ~ /^item: / { print "0" $0 ; } $0 ~ /^entry: / { print "1" $0 ; }' "${earlyFile%.md}.set" | LC_ALL=C sort )" = "$earlySetWant" ] || continue
+		earlyBest="$( LC_ALL=C awk -v wantTo="$earlyAddress" -v bestLine="$earlyBest" -v bestEpoch="$earlyBestEpoch" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyEarlierSet.awk" "$earlyFile" 2> /dev/null )" || earlyBest=""
+		earlyBestEpoch="${earlyBest%%$'\t'*}" ; earlyBest="${earlyBest#*$'\t'}"
+		[ -n "$earlyBest" ] || earlyBestEpoch=-1
+	done < <( AgentsToolsPendingPathsStoreKeyFiles "session-id: $earlySession" )
+elif [ -d "$MMDAPP/.local/agents/pending" ] ; then
+	## One awk judges every kept candidate: this session's records by key or words, another session's of the same asker by key alone, since a paraphrase elsewhere only points.
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	while IFS= read -r earlyFile ; do
+		[ ! -f "$earlyFile" ] || earlyFiles+=( "$earlyFile" )
+	done < <( AgentsToolsPendingPathsStoreKeyFiles "session-id: $earlySession" ${earlyKey:+"question-key: $earlyKey"} )
+	[ "${#earlyFiles[@]}" -eq 0 ] || earlyBest="$( LC_ALL=C awk -v wantKey="$earlyKey" -v wantKind="$earlyKind" -v wantRefusal="$earlyRefusal" -v wantTo="$earlyAddress" -v wantFirst="$earlyFirst" -v keyOnly="$earlyKeyOnly" -v wantSession="$earlySession" -v wantMember="$earlyMember" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyEarlierMatch.awk" "${earlyFiles[@]}" 2> /dev/null )" || earlyBest=""
+	earlyBestEpoch="${earlyBest%%$'\t'*}" ; earlyBest="${earlyBest#*$'\t'}"
+fi
+if [ -n "$earlyBest" ] ; then
+	printf '%s\n' "$earlyBest"
+	return 0
+fi
+case "$earlyKind" in permission|permission-set) return 0 ;; esac
+[ -z "$earlyKeyOnly" ] || return 0
+if [ -n "$earlyItem" ] ; then
+	earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
+else
+	earlyItem="$( AgentsToolsItemDecisionsItemFromRef "$earlyTaskRef" "$earlySession" 2> /dev/null )" || :
+fi
+[ -n "$earlyItem" ] && earlyPath="$( AgentsToolsItemDecisions "$earlyItem" )" || return 0
+## The item's own Decisions, then those of the task it `tracks:`, which a new dispatch shares.
+earlyLine="$( AgentsToolsItemDecisionsEarlierTracked "$earlyPath" "$earlyQuestion" )" || return 0
+printf 'EARLIER-DECISION %s\n' "$earlyLine"
+return 0

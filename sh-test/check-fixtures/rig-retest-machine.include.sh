@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## The rig of the checks of the testing system (AgentsTestbedCheck, AgentsRetestQueueOptionsCheck, AgentsRequestTestsCheck): a machine of its own,
 ## built under $rigTmp -- a HOME, whose .agents/magic-team/retest-queue is the machine's one queue; a workspace whose own tree (source/) is a copy of

@@ -70,6 +70,7 @@ rigFresh(){
 printf '\n== the shell writer ==\n'
 rigFresh
 (
+	MDSC_DETAIL=""
 	. "$rigShell"
 	ParseSourceProjectInfToCached "$rigSrc" "$rigCached" "$rigProject"
 ) > "$rigWork/shell.out" 2> "$rigWork/shell.err"

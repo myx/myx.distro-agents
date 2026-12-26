@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigGateway.decl.include -- the rig’s end of a connection on a stream: one JSON object a line on stdin, one a line on stdout, nothing else on stdout. The carrier moves the

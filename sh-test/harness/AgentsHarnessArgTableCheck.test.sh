@@ -29,11 +29,11 @@ eval "$rigLift"
 ## The reference -- the differential side: AgentsHarnessArgValue's body exactly as every
 ## lookup ran it before the table, the field reader once per path.
 rigRef(){ ## raw, path
-	printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
+	printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null || :
 }
 rigRefExact(){ ## raw, key, alias
 	local refRaw="$1" refKey="$2" refOut
-	[ -z "$3" ] || printf '%s\n' "$refRaw" | LC_ALL=C awk -v jsonPath="$refKey" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || refKey="$3"
+	[ -z "$3" ] || printf '%s\n' "$refRaw" | LC_ALL=C awk -v jsonPath="$refKey" -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" > /dev/null 2>&1 || refKey="$3"
 	refOut="$( rigRef "$refRaw" "$refKey" ; printf 'x' )"
 	refOut="${refOut%x}"
 	printf '%sx' "${refOut%$'\n'}"
@@ -142,7 +142,7 @@ rigReplyRef(){ ## request id -- the loop as it was
 	local replyWant="$1" replyLine replyId replyFound=""
 	while IFS= read -r replyLine ; do
 		[ -n "$replyLine" ] || continue
-		replyId="$( printf '%s\n' "$replyLine" | LC_ALL=C awk -v jsonPath=id -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+		replyId="$( printf '%s\n' "$replyLine" | LC_ALL=C awk -v jsonPath=id -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		[ "$replyId" != "$replyWant" ] || replyFound="$replyLine"
 	done < "$harnessScratch/mcp.out"
 	printf '%s' "$replyFound"

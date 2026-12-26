@@ -2,52 +2,53 @@
 
 ## AgentsTools.MemberWaitSettle.exec.include -- the burst settle: Slack sources are re-read after a short settle, up to a cap, and the hits are put in source order. Dot-sourced by AgentsTools.MemberWaitResult.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		local settleSeconds="${MDAT_WAIT_SETTLE_SECONDS:-3}" settleRounds="${MDAT_WAIT_SETTLE_ROUNDS:-3}" settleRound=0 settleChanged settleIndex settleSource settleRc settleReadAt=() settleHits=""
-		case "$settleSeconds" in ''|*[!0-9]*) settleSeconds=3 ;; esac
-		case "$settleRounds" in ''|*[!0-9]*) settleRounds=3 ;; esac
-		type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
-		while [ "$waitOutcome" = "RECEIVED" ] && [ -z "$waitCollect" ] && [ "$settleSeconds" -gt 0 ] && [ "$settleRound" -lt "$settleRounds" ] ; do
-			settleRound=$(( settleRound + 1 ))
-			sleep "$settleSeconds"
-			settleChanged="false"
-			settleIndex=0
-			for settleSource in $waitSources ; do
-				settleIndex=$(( settleIndex + 1 ))
-				case "$settleSource" in slack:*) ;; *) continue ;; esac
-				## A settle re-reads only what this round read, never a source after the hit, which would cost a slow read.
-				[ -n "${waitReadAt[$settleIndex]:-}" ] || continue
-				settleRc=0
-				## THE SETTLE READS WHAT ARRIVED, NOT THE WHOLE THREAD AGAIN: the same cache look the round takes.
-				MDAT_COMMS_CACHE_STALE_OK="" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" \
-					AgentsToolsMemberWaitSlack "$memberName" "${settleSource#slack:}" "${waitFloorOf[$settleIndex]}" "$waitDir/settle.$settleIndex" "${waitAddressee% }" "$waitIncludeOwn" || settleRc=$?
-				if [ "$settleRc" != "0" ] ; then
-					! AgentsToolsMemberWaitLost "$waitDir" || { waitOutcome="LOST" ; break ; }
-					continue
-				fi
-				AgentsToolsMemberWaitCoreOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
-				AgentsToolsMemberWaitCoreSeenDrop slack "$waitDir/settle.$settleIndex"
-				settleReadAt[$settleIndex]=1
-				if AgentsToolsMemberWaitSameFile "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" && [ -f "$waitDir/now.$settleIndex" ] ; then
-					continue
-				fi
-				mv -f "$waitDir/settle.$settleIndex" "$waitDir/now.$settleIndex" || continue
-				[ -f "$waitDir/base.$settleIndex" ] || : > "$waitDir/base.$settleIndex"
-				settleChanged="true"
-			done
-			[ "$settleChanged" = "true" ] || break
-		done
-		## Hits in source order: each earlier hit, and each settled Slack source that now differs from its baseline.
-		if [ "$waitOutcome" = "RECEIVED" ] && [ "$settleRound" -gt 0 ] ; then
-			settleIndex=0
-			for settleSource in $waitSources ; do
-				settleIndex=$(( settleIndex + 1 ))
-				case " $waitHits" in
-					*" $settleIndex=$settleSource "*) settleHits="$settleHits$settleIndex=$settleSource " ; continue ;;
-				esac
-				[ -n "${settleReadAt[$settleIndex]:-}" ] || continue
-				## One that now renders empty is no arrival: nothing stands there to return.
-				AgentsToolsMemberWaitSameFile "$waitDir/base.$settleIndex" "$waitDir/now.$settleIndex" || ! grep -q '[^[:space:]]' "$waitDir/now.$settleIndex" 2> /dev/null || settleHits="$settleHits$settleIndex=$settleSource "
-			done
-			waitHits="$settleHits"
+local settleSeconds settleRounds settleRound settleChanged settleIndex settleSource settleRc settleReadAt settleHits
+settleSeconds="${MDAT_WAIT_SETTLE_SECONDS:-3}" ; settleRounds="${MDAT_WAIT_SETTLE_ROUNDS:-3}" ; settleRound=0 ; settleReadAt=() ; settleHits=""
+case "$settleSeconds" in ''|*[!0-9]*) settleSeconds=3 ;; esac
+case "$settleRounds" in ''|*[!0-9]*) settleRounds=3 ;; esac
+type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+while [ "$waitOutcome" = "RECEIVED" ] && [ -z "$waitCollect" ] && [ "$settleSeconds" -gt 0 ] && [ "$settleRound" -lt "$settleRounds" ] ; do
+	settleRound=$(( settleRound + 1 ))
+	sleep "$settleSeconds"
+	settleChanged="false"
+	settleIndex=0
+	for settleSource in $waitSources ; do
+		settleIndex=$(( settleIndex + 1 ))
+		case "$settleSource" in slack:*) ;; *) continue ;; esac
+		## A settle re-reads only what this round read, never a source after the hit, which would cost a slow read.
+		[ -n "${waitReadAt[$settleIndex]:-}" ] || continue
+		settleRc=0
+		## THE SETTLE READS WHAT ARRIVED, NOT THE WHOLE THREAD AGAIN: the same cache look the round takes.
+		MDAT_COMMS_CACHE_STALE_OK="" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" \
+			AgentsToolsMemberWaitSlack "$memberName" "${settleSource#slack:}" "${waitFloorOf[$settleIndex]}" "$waitDir/settle.$settleIndex" "${waitAddressee% }" "$waitIncludeOwn" || settleRc=$?
+		if [ "$settleRc" != "0" ] ; then
+			! AgentsToolsMemberWaitLost "$waitDir" || { waitOutcome="LOST" ; break ; }
+			continue
 		fi
-		return 0
+		AgentsToolsMemberWaitCoreOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
+		AgentsToolsMemberWaitCoreSeenDrop slack "$waitDir/settle.$settleIndex"
+		settleReadAt[$settleIndex]=1
+		if AgentsToolsMemberWaitSameFile "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" && [ -f "$waitDir/now.$settleIndex" ] ; then
+			continue
+		fi
+		mv -f "$waitDir/settle.$settleIndex" "$waitDir/now.$settleIndex" || continue
+		[ -f "$waitDir/base.$settleIndex" ] || : > "$waitDir/base.$settleIndex"
+		settleChanged="true"
+	done
+	[ "$settleChanged" = "true" ] || break
+done
+## Hits in source order: each earlier hit, and each settled Slack source that now differs from its baseline.
+if [ "$waitOutcome" = "RECEIVED" ] && [ "$settleRound" -gt 0 ] ; then
+	settleIndex=0
+	for settleSource in $waitSources ; do
+		settleIndex=$(( settleIndex + 1 ))
+		case " $waitHits" in
+			*" $settleIndex=$settleSource "*) settleHits="$settleHits$settleIndex=$settleSource " ; continue ;;
+		esac
+		[ -n "${settleReadAt[$settleIndex]:-}" ] || continue
+		## One that now renders empty is no arrival: nothing stands there to return.
+		AgentsToolsMemberWaitSameFile "$waitDir/base.$settleIndex" "$waitDir/now.$settleIndex" || ! grep -q '[^[:space:]]' "$waitDir/now.$settleIndex" 2> /dev/null || settleHits="$settleHits$settleIndex=$settleSource "
+	done
+	waitHits="$settleHits"
+fi
+return 0

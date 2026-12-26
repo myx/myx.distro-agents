@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## AgentsInContextHelperCheck.test.sh -- a function an include calls in context has its include loaded on the way to that
 ## call. The overlay loads a helper where it is called; a call whose branch never sourced the helper stops the operation

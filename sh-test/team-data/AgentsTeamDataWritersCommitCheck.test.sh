@@ -193,10 +193,10 @@ mkdir -p "$rigWs/.local/.agents"
 printf 'TEAM_DATA_GIT_REMOTE=%s\n' "$rigBare" > "$rigWs/.local/.agents/magic-team.agent.env"
 git -C "$rigStore" remote add origin "$rigBare"
 rigBranch="$( git -C "$rigStore" rev-parse --abbrev-ref HEAD )"
-git -C "$rigStore" push -q -u origin "$rigBranch" 2>/dev/null || rigRefuse "could not seed the temp bare origin"
+git -C "$rigStore" push -q -u origin "$rigBranch" 2> /dev/null || rigRefuse "could not seed the temp bare origin"
 ## The tooling is not written for `set -u` (SystemContext.include reads "$1" of its sourcing), so the close runs without it, as a close does.
 rigPush(){ ( set +u ; MDSC_CMD=rig ; . "$rigFn" ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataPushIfAhead "rig close" ) > "$rigTmp/out" 2>&1 ; }
-rigOriginHead(){ git --git-dir="$rigBare" rev-parse "refs/heads/$rigBranch" 2>/dev/null ; }
+rigOriginHead(){ git --git-dir="$rigBare" rev-parse "refs/heads/$rigBranch" 2> /dev/null ; }
 
 rigPush
 rigAssert "nothing ahead: no push is attempted"       "$( grep -q 'pushed\|push failed\|rejected' "$rigTmp/out" && printf attempted || printf none )" none
@@ -214,9 +214,9 @@ rigAssert "close: the push and its read-back are stated" "$( grep -q "team-data 
 
 echo "-- a rejected push: origin moved; integrated, pushed, nothing lost --"
 rigOther="$rigTmp/other"
-git clone -q "$rigBare" "$rigOther" 2>/dev/null && git -C "$rigOther" config user.email rig@example.invalid && git -C "$rigOther" config user.name rig
+git clone -q "$rigBare" "$rigOther" 2> /dev/null && git -C "$rigOther" config user.email rig@example.invalid && git -C "$rigOther" config user.name rig
 printf 'from another host\n' > "$rigOther/other-host.md"
-git -C "$rigOther" add -A && git -C "$rigOther" commit -q -m other && git -C "$rigOther" push -q origin HEAD 2>/dev/null
+git -C "$rigOther" add -A && git -C "$rigOther" commit -q -m other && git -C "$rigOther" push -q origin HEAD 2> /dev/null
 rigLocal 'local after'
 rigLocalBefore="$( git -C "$rigStore" rev-parse HEAD )"
 rigPush
@@ -225,7 +225,7 @@ rigAssert "rejected: the other host's file is kept"    "$( [ -f "$rigStore/other
 rigAssert "rejected: origin equals local head"         "$( rigOriginHead )" "$( git -C "$rigStore" rev-parse HEAD )"
 ## The main loop's next pull is clonePull, fast-forward only: after the integration it must succeed.
 printf 'later on the other host\n' > "$rigOther/other-host-2.md"
-git -C "$rigOther" pull -q --no-rebase origin "$rigBranch" 2>/dev/null ; git -C "$rigOther" add -A && git -C "$rigOther" commit -q -m other2 && git -C "$rigOther" push -q origin HEAD 2>/dev/null
+git -C "$rigOther" pull -q --no-rebase origin "$rigBranch" 2> /dev/null ; git -C "$rigOther" add -A && git -C "$rigOther" commit -q -m other2 && git -C "$rigOther" push -q origin HEAD 2> /dev/null
 rigAssert "rejected: the main loop's next clonePull fast-forwards" "$( "$MYXROOT/bin/git/clonePull.Common" "$rigStore" "$rigBare" "$rigBranch" > /dev/null 2>&1 && [ -f "$rigStore/other-host-2.md" ] && printf ok || printf stale )" ok
 
 echo "-- an unreachable origin: warned, commits kept, a later close succeeds --"

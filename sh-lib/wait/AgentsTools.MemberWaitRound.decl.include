@@ -194,7 +194,7 @@ AgentsToolsMemberWaitRound(){
 				|| { [ "$roundKind" = "process" ] && grep -q -E -e '^State: (FINISHED|STOPPED|CLOSED)' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
 				: > "$waitDir/base.$roundIndex"
 			else
-				cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
+				cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2> /dev/null || : > "$waitDir/base.$roundIndex"
 				continue
 			fi
 		fi
@@ -202,7 +202,7 @@ AgentsToolsMemberWaitRound(){
 		## The wake marker is no arrival of its own: it is taken as read and every source is read again at once.
 		if [ "$roundKind" = "wake" ] ; then
 			if ! AgentsToolsMemberWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ; then
-				cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
+				cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2> /dev/null || : > "$waitDir/base.$roundIndex"
 				waitWakeSeen=1
 			fi
 			continue

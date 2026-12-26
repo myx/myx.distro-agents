@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The --help of DistroAgentsMail.fn.sh: the manual, sh-lib/help/Help.DistroAgentsMail.help.md.
 

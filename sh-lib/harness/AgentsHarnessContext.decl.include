@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessContext.decl.include -- keeps the model context at $MDAT_SPAWN_SANDBOX_ROOT/context.jsonl, one JSON object a line.
 ## Spawned, non-waiting sessions only; MDAT_HARNESS_CONTEXT=off turns it off; MDAT_HARNESS_RESUME_CONTEXT continues from a file.
@@ -13,7 +12,6 @@ harnessContextFeed=""
 harnessContextLastAssistant=0
 harnessContextResumed=0
 harnessContextAwk=( -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContextTranscript.awk" )
-
 
 ## The tools array exactly as AgentsWireRequestBody places it.
 AgentsHarnessContext(){
@@ -52,8 +50,8 @@ AgentsHarnessContextInit(){
 	## The transcript is rendered from the log from here on, not written by the per-call hooks.
 	agentsTranscriptFromLog=1
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
-	if AgentsToolsSessionTranscriptSessionDirInto initDir "$MDAT_SPAWN_SESSION_ID" 2>/dev/null && mkdir -p "$initDir" 2>/dev/null ; then
-		printf '%s\n' "$harnessContextFile" > "$initDir/context" 2>/dev/null || :
+	if AgentsToolsSessionTranscriptSessionDirInto initDir "$MDAT_SPAWN_SESSION_ID" 2> /dev/null && mkdir -p "$initDir" 2> /dev/null ; then
+		printf '%s\n' "$harnessContextFile" > "$initDir/context" 2> /dev/null || :
 		## Its feed, while that is switched on (AgentsTools.EventTrackThread.decl.include).
 		type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
 		AgentsEventTrackFeedPathInto harnessContextFeed "$MDAT_SPAWN_SESSION_ID"
@@ -85,19 +83,19 @@ AgentsHarnessContextLine(){ ## n, kind, meta fragment (starting with a comma, or
 
 ## A leg's file written whole; from: loaded messages, never rendered.
 AgentsHarnessContextBegin(){ ## from (default 0)
-	local beginTools beginTemp beginIndex=0 beginKind beginAgent beginService beginModel beginHost beginMachine beginPrompt beginNow beginStamp beginSum
+	local beginTools beginTemp beginIndex=0 beginKind beginAgent beginService beginModel beginHost beginMachine beginPrompt beginNow beginStamp beginSum beginSystem
 	[ -n "$harnessContextFile" ] || return 0
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	harnessContextLeg=$(( harnessContextLeg + 1 ))
 	harnessContextFrom="${1:-0}"
 	harnessContextLastAssistant=0
 	beginTools="$( AgentsHarnessContext )"
-	beginTemp="$( mktemp "$harnessContextFile.XXXXXX" 2>/dev/null )" && rm -f "$beginTemp" || beginTemp=""
+	beginTemp="$( mktemp "$harnessContextFile.XXXXXX" 2> /dev/null )" && rm -f "$beginTemp" || beginTemp=""
 	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape beginAgent "${harnessAgent:-}" ; AgentsHarnessJsonEscape beginService "${HARNESS_PROVIDER_NAME:-}"
 	AgentsHarnessJsonEscape beginModel "${harnessModel:-}" ; AgentsHarnessJsonEscape beginHost "${harnessHost:-}"
-	AgentsHarnessJsonEscape beginMachine "$( hostname -s 2>/dev/null || echo unknown )" ; AgentsHarnessJsonEscape beginPrompt "${harnessPrompt:-}"
-	local beginSystem="${agentsWireSystemJson:-}"
+	AgentsHarnessJsonEscape beginMachine "$( hostname -s 2> /dev/null || echo unknown )" ; AgentsHarnessJsonEscape beginPrompt "${harnessPrompt:-}"
+	beginSystem="${agentsWireSystemJson:-}"
 	[ "$harnessWire" = AnthropicMessages ] || AgentsHarnessJsonEscape beginSystem "$harnessSystemText"
 	beginSum="$( printf '%s' "$beginTools" | cksum )"
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
@@ -129,8 +127,8 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 			AgentsHarnessContextLine "$(( beginIndex + 1 ))" "$beginKind" "" "${harnessMessages[$beginIndex]}"
 			beginIndex=$(( beginIndex + 1 ))
 		done
-	} > "$beginTemp" 2>/dev/null && mv -f "$beginTemp" "$harnessContextFile" 2>/dev/null || {
-		rm -f "$beginTemp" 2>/dev/null
+	} > "$beginTemp" 2> /dev/null && mv -f "$beginTemp" "$harnessContextFile" 2> /dev/null || {
+		rm -f "$beginTemp" 2> /dev/null
 		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the model context could not be kept in $harnessContextFile -- this run carries on without it, and cannot be resumed" >&2
 		harnessContextFile=""
 		agentsTranscriptFromLog=""
@@ -148,7 +146,7 @@ AgentsHarnessContextSync(){ ## kind (user|assistant|tool), meta fragment
 	[ "$harnessContextCount" -lt "${#harnessMessages[@]}" ] || return 0
 	syncFirst=$(( harnessContextCount + 1 ))
 	while [ "$harnessContextCount" -lt "${#harnessMessages[@]}" ] ; do
-		AgentsHarnessContextLine "$(( harnessContextCount + 1 ))" "$syncKind" "$syncMeta" "${harnessMessages[$harnessContextCount]}" >> "$harnessContextFile" 2>/dev/null || :
+		AgentsHarnessContextLine "$(( harnessContextCount + 1 ))" "$syncKind" "$syncMeta" "${harnessMessages[$harnessContextCount]}" >> "$harnessContextFile" 2> /dev/null || :
 		harnessContextCount=$(( harnessContextCount + 1 ))
 		[ "$syncKind" != "assistant" ] || harnessContextLastAssistant="$harnessContextCount"
 	done
@@ -166,11 +164,11 @@ AgentsHarnessContextSync(){ ## kind (user|assistant|tool), meta fragment
 AgentsHarnessContextFeed(){ ## first new message n
 	local feedStart="$1" feedLines feedPath
 	[ "$harnessContextLastAssistant" -lt 1 ] || [ "$harnessContextLastAssistant" -ge "$feedStart" ] || feedStart="$harnessContextLastAssistant"
-	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v fromNumber="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || :
+	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2> /dev/null | LC_ALL=C awk -v fromNumber="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2> /dev/null )" || :
 	[ -n "$feedLines" ] || return 0
-	[ -z "$harnessContextFeed" ] || printf '%s\n' "$feedLines" >> "$harnessContextFeed" 2>/dev/null || :
+	[ -z "$harnessContextFeed" ] || printf '%s\n' "$feedLines" >> "$harnessContextFeed" 2> /dev/null || :
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
-	AgentsToolsSessionTranscriptPathInto feedPath "$MDAT_SPAWN_SESSION_ID" 2>/dev/null || return 0
+	AgentsToolsSessionTranscriptPathInto feedPath "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || return 0
 	AgentsToolsSessionTranscriptAppend "$feedPath" "$feedLines"
 	return 0
 }
@@ -190,7 +188,7 @@ AgentsHarnessContextToolRunMsKeep(){ ## milliseconds the call itself ran
 
 ## The meta of a tool result: the call it answers, how long it ran and how it came out.
 AgentsHarnessContextToolMeta(){ ## tool name, call id, result, preset outcome
-	local metaDur=0 metaMach=0 metaCalls="" metaOutcome="" metaTool="" metaId=""
+	local metaDur=0 metaMach=0 metaCalls="" metaOutcome="" metaTool="" metaId="" metaCallId="" metaCallMs=""
 	## A batch is its calls: one tooling value a call, carried as a list.
 	if [ -n "${harnessScratch:-}" ] && [ -f "$harnessScratch/tool.calls.ms" ] ; then
 		{ IFS= read -r metaCalls < "$harnessScratch/tool.calls.ms" ; } 2> /dev/null || metaCalls=""
@@ -206,7 +204,6 @@ AgentsHarnessContextToolMeta(){ ## tool name, call id, result, preset outcome
 	fi
 	## A WRAPPED TOOL'S SPAN, under its call's id (AgentsHarnessTaskBody): taken for the call it names only, and taken away either way.
 	if [ -n "${harnessScratch:-}" ] && [ -f "$harnessScratch/tool.run.ms.call" ] ; then
-		local metaCallId="" metaCallMs=""
 		{ read -r metaCallId metaCallMs < "$harnessScratch/tool.run.ms.call" ; } 2> /dev/null || :
 		[ -n "${harnessToolRunMs:-}" ] || [ "$metaCallId" != "$2" ] || harnessToolRunMs="$metaCallMs"
 		rm -f "$harnessScratch/tool.run.ms.call" 2> /dev/null || :
@@ -245,7 +242,7 @@ AgentsHarnessContextReply(){
 AgentsHarnessContextHeader(){ ## file, field
 	local headerLine="" headerValue
 	IFS= read -r headerLine < "$1" || :
-	headerValue="$( LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$headerLine" 2>/dev/null )" || :
+	headerValue="$( LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$headerLine" 2> /dev/null )" || :
 	printf '%s' "${headerValue%X}"
 }
 
@@ -332,8 +329,8 @@ AgentsHarnessContextResume(){
 		resumeWhy="the context was kept for API host $( AgentsHarnessContextHeader "$resumeFile" api_host ), this run is $harnessHost"
 	elif [ "$( AgentsHarnessContextHeader "$resumeFile" wire )" != "$harnessWire" ] ; then
 		resumeWhy="the context was kept on wire $( AgentsHarnessContextHeader "$resumeFile" wire ), this run is $harnessWire"
-	elif [ "$( AgentsHarnessContextHeader "$resumeFile" machine )" != "$( hostname -s 2>/dev/null || echo unknown )" ] ; then
-		resumeWhy="the context was kept on host $( AgentsHarnessContextHeader "$resumeFile" machine ), not $( hostname -s 2>/dev/null || echo unknown )"
+	elif [ "$( AgentsHarnessContextHeader "$resumeFile" machine )" != "$( hostname -s 2> /dev/null || echo unknown )" ] ; then
+		resumeWhy="the context was kept on host $( AgentsHarnessContextHeader "$resumeFile" machine ), not $( hostname -s 2> /dev/null || echo unknown )"
 	## Two writers in one file number its records twice over, and the file then loads nowhere: the run that writes it must have ended.
 	elif resumeWriter="$( AgentsHarnessContextHeader "$resumeFile" writer_pid )" && [ -n "$resumeWriter" ] && [ "$resumeWriter" != "$$" ] && kill -0 "$resumeWriter" 2> /dev/null \
 		&& [ "$( AgentsToolsRunProcessStart "$resumeWriter" )" = "$( AgentsHarnessContextHeader "$resumeFile" writer_start )" ] ; then
@@ -363,7 +360,7 @@ AgentsHarnessContextResume(){
 		harnessMessages+=( "$resumeRecord" )
 		resumeIndex=$(( resumeIndex + 1 ))
 	done
-	rm -rf "$resumeDir" 2>/dev/null || :
+	rm -rf "$resumeDir" 2> /dev/null || :
 	## Every call a dead run left without a result gets one, since a provider refuses that history.
 	resumeCallIds="" ; resumeAnswered=""
 	resumeIndex=0
@@ -394,7 +391,7 @@ AgentsHarnessContextResume(){
 		harnessExtraHeaders="${harnessExtraHeaders//$agentsWirePromptCacheKey/$resumeKey}"
 		agentsWirePromptCacheKey="$resumeKey"
 	fi
-	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v jsonPath=cksum -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v jsonPath=cksum -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	resumeSum="$( AgentsHarnessContext | cksum )" ; resumeSum="${resumeSum%% *}"
 	[ "$resumeTools" = "$resumeSum" ] \
 		|| echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the tool set differs from the one the context was kept with -- resuming anyway, but the prompt cache will not cover the tools" >&2
@@ -409,6 +406,6 @@ AgentsHarnessContextResume(){
 	[ -z "$resumeTask" ] || printf -v harnessPrompt '%s\n\n%s' "$resumeTask" "$harnessPrompt"
 	printf '%s\n' "${harnessValue}♻️  resumed${harnessOff} ${harnessDim}-- $resumeCount messages from $resumeFile, then the corrections as a new user turn${harnessOff}" >&2
 	harnessContextResumed="$resumeCount"
-	[ -z "${MDAT_HARNESS_RESUME_MARKER:-}" ] || : > "$MDAT_HARNESS_RESUME_MARKER" 2>/dev/null || :
+	[ -z "${MDAT_HARNESS_RESUME_MARKER:-}" ] || : > "$MDAT_HARNESS_RESUME_MARKER" 2> /dev/null || :
 	return 0
 }

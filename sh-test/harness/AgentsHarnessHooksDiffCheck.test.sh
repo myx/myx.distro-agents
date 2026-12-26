@@ -38,7 +38,7 @@ cat > "$rigTmp/hook.sh" <<'EOF'
 #!/usr/bin/env bash
 cat > "$RIG_HOOK_DIR/payload"
 [ ! -f "$RIG_HOOK_DIR/answer" ] || cat "$RIG_HOOK_DIR/answer"
-exit "$( cat "$RIG_HOOK_DIR/status" 2>/dev/null || echo 0 )"
+exit "$( cat "$RIG_HOOK_DIR/status" 2> /dev/null || echo 0 )"
 EOF
 chmod +x "$rigTmp/hook.sh"
 printf '{"hooks":{"PreToolUse":[{"matcher":"","hooks":[{"type":"command","command":"bash \\"$RIG_HOOK_SCRIPT\\""}]}]}}\n' > "$rigWorkspace/.claude/settings.json"
@@ -97,7 +97,7 @@ rigCase(){ ## title, tool name, raw args, answer document ("-" for none), hook s
 	else
 		rigFail=$(( rigFail + 1 ))
 		printf '  FAIL  %s\n' "$1"
-		printf '        payload  legacy: %s\n        payload current: %s\n' "$( cat "$caseDir/legacy/payload" 2>/dev/null )" "$( cat "$caseDir/current/payload" 2>/dev/null )"
+		printf '        payload  legacy: %s\n        payload current: %s\n' "$( cat "$caseDir/legacy/payload" 2> /dev/null )" "$( cat "$caseDir/current/payload" 2> /dev/null )"
 		printf '        refusal  legacy: %s\n        refusal current: %s\n' "$( cat "$caseDir/legacy/refusal" )" "$( cat "$caseDir/current/refusal" )"
 	fi
 }

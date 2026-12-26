@@ -51,7 +51,6 @@ rigScheduleSetup 18
 ## Monday 2026-10-19 in Etc/GMT-3: 13:00 (worktime) and 18:00 (after it).
 rigMon13=1792404000 ; rigMon18=1792422000
 
-
 echo "-- 0. the duties that stand when worktime ends --"
 rigAt "$rigMon13"
 rigOneRun idle0 ; rigWaitStarts

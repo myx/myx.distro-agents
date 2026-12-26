@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ConfigOption.decl.include -- one of the workspace settings, read or written: `--agents-config-option`, the arm

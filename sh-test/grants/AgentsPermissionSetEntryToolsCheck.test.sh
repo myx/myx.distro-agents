@@ -30,7 +30,7 @@ done
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPermissionSetEntryToolsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -93,7 +93,7 @@ rigSetRecord(){ ## spawn id, owner, host, description, further header lines (may
 rigSetRecord rig-set magic-coordinator rig-host-a 'rework the vars loader' $'session-thread: CRIG00001:1700000000.000500\n'
 ## The developer's spawn runs on this host, live: an entry counts as held only by a participant
 ## with a live run in the session, a line of the rig's process list that runs as its spawn id.
-rigSetRecord rig-set-dev magic-developer "$( hostname -s 2>/dev/null || echo unknown )" 'change the loader code'
+rigSetRecord rig-set-dev magic-developer "$( hostname -s 2> /dev/null || echo unknown )" 'change the loader code'
 printf '900001 rig-run --session-id rig-set-dev\n' >> "$rigTmp/ps.list"
 ## A task set is for the members it names: these three, in the task requests below.
 rigSetThree=( --participant magic-coordinator --participant magic-developer --participant magic-tester )
@@ -123,10 +123,10 @@ rigSetTry(){ ## item, request options...
 	RIG_OP_AGENT="" RIG_OP_SESSION=""
 }
 rigLine(){ ## file, line -> how many lines of the file are that text
-	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null
+	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2> /dev/null
 }
 ## The names the model's own list holds, as a correction says them.
-rigKnown="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; printf "%s" "$agentsPermissionEntryTools"' 2>/dev/null | sed 's/^ *//;s/ *$//;s/  */, /g' )"
+rigKnown="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; printf "%s" "$agentsPermissionEntryTools"' 2> /dev/null | sed 's/^ *//;s/ *$//;s/  */, /g' )"
 ## The names of those given that the model's own list lacks.
 rigLacking(){ ## names...
 	local lackName
@@ -143,7 +143,7 @@ rigAssert "the model's own list names the file tools and the others a gate asks 
 echo "-- a name the model does not know at all: a correction that names the ones it does, and nothing is asked --"
 rigSetTry dispatch-rig-set --entry 'Raed:/nowhere/rig-set/one' --scope task --session-id rig-set "${rigSetThree[@]}"
 rigAssert "a single-tool entry: rc 6, nothing posted or recorded, and the first word on stderr is CORRECTION" \
-	"$rigRc:$( rigCalls chat.postMessage ):$( ls "$rigWs/.local/agents/pending" 2>/dev/null | grep -c . ):$( grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:0:0:1"
+	"$rigRc:$( rigCalls chat.postMessage ):$( ls "$rigWs/.local/agents/pending" 2> /dev/null | grep -c . ):$( grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:0:0:1"
 rigAssert "it names the tool it does not know, and every name the model's list holds" \
 	"$( rigHas "$rigTmp/op.err" "names a tool the permission model does not know: 'Raed'" ):$( rigHas "$rigTmp/op.err" ": $rigKnown;" )" "yes:yes"
 rigSetTry dispatch-rig-set --entry 'Read,Raed:/nowhere/rig-set/one' --scope task --session-id rig-set "${rigSetThree[@]}"

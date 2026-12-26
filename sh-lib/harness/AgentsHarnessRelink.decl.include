@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsHarnessRelink.decl.include -- a duty run moves into the batch's next session, in the same process (S15.6): that session's

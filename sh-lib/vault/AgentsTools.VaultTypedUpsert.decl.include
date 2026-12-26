@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.VaultTypedUpsert.decl.include -- the one write of the `--upsert-vault-*` family: a typed sibling writes only a name of its contract's type word, checked against that contract; `--upsert-vault-item` refuses a name carrying a contract's type word, naming the typed op instead.
 ## A function so each exact family name has its own dispatch arm beside the glob's.

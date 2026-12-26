@@ -6,7 +6,7 @@
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 		local pendingOwner="$1"
 		shift || :
-		local pendingTo="" pendingSession="" pendingBlockedOn=""
+		local pendingTo="" pendingSession="" pendingBlockedOn="" pendingTmp=""
 		local pendingStore="" pendingRequestOf="" pendingRequester="" pendingRequesterRun="" pendingRequestMode="" pendingRequestWhat=""
 		local pendingKind="" pendingAddressTo="" pendingChannel="" pendingQuestionTs="" pendingThreadTs="" pendingAddressees="" pendingAsking="" pendingRefusal="" pendingOptions="" pendingTag="" pendingKey="" pendingIdentity="" pendingItem="" pendingTaskRef="" pendingReason="" pendingSelect="" pendingFields="" pendingRevisionTs="" pendingLevel="" pendingScope="" pendingHolders="" pendingHolderLine=""
 		while [ $# -gt 0 ] ; do
@@ -92,7 +92,7 @@
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$pendingOwner" "<team-member>" pending-reply-open || { set +e ; return 1 ; }
 		local pendingId
-		pendingId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+		pendingId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 		if [ -z "$pendingId" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: no id could be generated, so nothing was recorded" >&2
 			set +e ; return 1
@@ -110,8 +110,12 @@
 		if [ -n "$pendingItem" ] && AgentsToolsItemDecisions "$pendingItem" > /dev/null ; then
 			pendingItem="${pendingItem##*/}" ; pendingItem="${pendingItem%.md}"
 		else
-			pendingItem="$( AgentsToolsItemDecisionsItemFromRef "$pendingTaskRef" "$pendingSession" 2>/dev/null )" || :
+			pendingItem="$( AgentsToolsItemDecisionsItemFromRef "$pendingTaskRef" "$pendingSession" 2> /dev/null )" || :
 		fi
+		pendingTmp="$( mktemp "$pendingRoot/.$pendingId.md.XXXXXX" )" || {
+			echo "$MDSC_CMD: ⛔ ERROR: can't write the pending-reply record: $pendingRoot/$pendingId.md" >&2
+			set +e ; return 1
+		}
 		{
 			printf '%s\n' "---"
 			printf 'status: %s\n' "reply-pending"
@@ -119,7 +123,7 @@
 			## The machine this was asked from, for the same reason a spawn record
 			## carries one: the tree is synced, so a record found here was not
 			## necessarily written here.
-			printf 'host: %s\n' "$( hostname -s 2>/dev/null || echo unknown )"
+			printf 'host: %s\n' "$( hostname -s 2> /dev/null || echo unknown )"
 			## Both are the entity model's own fields, with its own shapes -- the
 			## channel id is `<service>:<rest>`, and `blocked-on` is what the
 			## spawn convention already calls this.
@@ -154,8 +158,8 @@
 			printf '%s\n' "---"
 			printf '\n# Question asked\n\n'
 			cat
-		} > "$pendingRoot/.$pendingId.md.$$" || {
-			rm -f "$pendingRoot/.$pendingId.md.$$"
+		} > "$pendingTmp" || {
+			rm -f "$pendingTmp"
 			echo "$MDSC_CMD: ⛔ ERROR: can't write the pending-reply record: $pendingRoot/$pendingId.md" >&2
 			set +e ; return 1
 		}
@@ -165,8 +169,8 @@
 		[ -z "$pendingFields" ] || printf '%s\n' "$pendingFields" > "$pendingRoot/$pendingId.fields" || :
 		## Written aside and moved into place in one rename, so a reader never sees a record
 		## half written: status first, with the thread fields still to come.
-		mv -f "$pendingRoot/.$pendingId.md.$$" "$pendingRoot/$pendingId.md" || {
-			rm -f "$pendingRoot/.$pendingId.md.$$" "$pendingRoot/$pendingId.options"
+		mv -f "$pendingTmp" "$pendingRoot/$pendingId.md" || {
+			rm -f "$pendingTmp" "$pendingRoot/$pendingId.options"
 			echo "$MDSC_CMD: ⛔ ERROR: can't put the pending-reply record in place: $pendingRoot/$pendingId.md" >&2
 			set +e ; return 1
 		}

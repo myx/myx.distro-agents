@@ -51,9 +51,9 @@ function flushSection(    posIndex) {
 } ;
 
 BEGIN {
-	keepLineCount = split(ENVIRON["SPREAD_KEEP"], keepGlob, "\n") ;
+	keepTotal = split(ENVIRON["SPREAD_KEEP"], keepGlob, "\n") ;
 	keepCount = 0 ;
-	for (posIndex = 1 ; posIndex <= keepLineCount ; posIndex++) { if (keepGlob[posIndex] != "") { keepRx[++keepCount] = globRegex(keepGlob[posIndex]) ; } ; } ;
+	for (posIndex = 1 ; posIndex <= keepTotal ; posIndex++) { if (keepGlob[posIndex] != "") { keepRx[++keepCount] = globRegex(keepGlob[posIndex]) ; } ; } ;
 	keptPath = ENVIRON["SPREAD_KEPT"] ;
 	manifestPath = ENVIRON["SPREAD_MANIFEST"] ;
 	spreadDir = ENVIRON["SPREAD_DIR"] ;

@@ -295,7 +295,11 @@ class PortalApi:
                     if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
                         raise ApiRefusal("no such %s" % argumentName)
                 argumentData.pop("session", None)
-                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "arguments": argumentData}), daemon=True).start()
+                ## the role the person acts in, the group it holds for, or empty for the whole rig: what they look at and what the record says, never what they may do
+                roleName = argumentData.pop("role", "")
+                if roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
+                    raise ApiRefusal("no such role")
+                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "role": roleName, "arguments": argumentData}), daemon=True).start()
             elif commandName == "restore-session":
                 sessionToken = argumentData.get("session") or apiPeer.keptToken
                 if not isinstance(sessionToken, str) or not sessionToken:

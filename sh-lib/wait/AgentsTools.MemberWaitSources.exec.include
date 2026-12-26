@@ -55,7 +55,7 @@
 		if [ -z "$waitSources" ] ; then
 			type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
 			local defaultSessionSources=""
-			defaultSessionSources="$( AgentsToolsMemberWaitSourcesDefault 2>/dev/null )" || :
+			defaultSessionSources="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
 			if [ -n "$defaultSessionSources" ] ; then
 				## The session thread and every conversation thread this session continues.
 				waitSources="$defaultSessionSources "
@@ -65,7 +65,7 @@
 				## With no session named in the environment the session's thread has no record to be found in: its store is not read.
 				if [ -n "${MDAT_SESSION_THREAD:-}${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 					type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
-					defaultOwnThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || :
+					defaultOwnThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 				fi
 				if [ -n "$defaultOwnThread" ] ; then
 					type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
@@ -175,7 +175,7 @@
 		fi
 
 		if [ "$waitMode" = "close" ] ; then
-			rm -rf "$waitStateDir" 2>/dev/null || :
+			rm -rf "$waitStateDir" 2> /dev/null || :
 			echo "WAIT-RESULT: CLOSED"
 			echo "WAIT-MODE: close"
 			echo "# reactions: $reactSummary"

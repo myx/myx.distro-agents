@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessDshHooks.decl.include -- the DeepSeek Harness app's own hook seam, installed by
 ## --install-workspace-restrictions. The app runs no per-tool hook of its own: the seam is
@@ -49,7 +48,7 @@ AgentsHarnessDshHooks(){ ## workspace
 
 	## pnpm on the PATH first, as the app's own plugin manager does; else the copy the app
 	## ships in its runtime, under the one install location the app has on this platform.
-	dshPnpm="$( command -v pnpm 2>/dev/null )" || :
+	dshPnpm="$( command -v pnpm 2> /dev/null )" || :
 	dshNode=""
 	dshPnpmCjs=""
 	if [ -z "$dshPnpm" ] ; then
@@ -88,13 +87,7 @@ AgentsHarnessDshHooks(){ ## workspace
 	} > "$dshProfile/.cordis-row.yml.tmp" || return 1
 
 	if [ -f "$dshPatch" ] ; then
-		awk -v beginText="$agentsDshHooksPatchBegin" -v endText="$agentsDshHooksPatchEnd" -v blockPath="$dshProfile/.cordis-row.yml.tmp" '
-			$0 == beginText { while ((getline rowText < blockPath) > 0) print rowText ; close(blockPath) ; wroteFlag = 1 ; inBlock = 1 ; next ; }
-			$0 == endText { inBlock = 0 ; next ; }
-			inBlock { next ; }
-			{ print ; }
-			END { if (!wroteFlag) { while ((getline rowText < blockPath) > 0) print rowText ; close(blockPath) ; } ; }
-		' "$dshPatch" > "$dshPatch.tmp" || dshRc=$?
+		awk -v beginText="$agentsDshHooksPatchBegin" -v endText="$agentsDshHooksPatchEnd" -v blockPath="$dshProfile/.cordis-row.yml.tmp" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDshHooksPatch.awk" "$dshPatch" > "$dshPatch.tmp" || dshRc=$?
 	else
 		cat "$dshProfile/.cordis-row.yml.tmp" > "$dshPatch.tmp" || dshRc=$?
 	fi
@@ -104,7 +97,7 @@ AgentsHarnessDshHooks(){ ## workspace
 		rm -f "$dshPatch.tmp"
 		return 1
 	fi
-	if cmp -s "$dshPatch.tmp" "$dshPatch" 2>/dev/null ; then
+	if cmp -s "$dshPatch.tmp" "$dshPatch" 2> /dev/null ; then
 		rm -f "$dshPatch.tmp"
 		echo "# the DeepSeek Harness hook seam is already current: ${dshPatch##*/}" >&2
 	else
@@ -122,7 +115,7 @@ AgentsHarnessDshHooks(){ ## workspace
 		echo "⛔ ERROR: $agentsDshHooksPackage is not installed in $dshProfile -- the app runs no hooks" >&2
 		return 1
 	fi
-	if [ "$( grep -c -x -F -- "    - id: $agentsDshHooksRowId" "$dshPatch" 2>/dev/null || : )" != "1" ] ; then
+	if [ "$( grep -c -x -F -- "    - id: $agentsDshHooksRowId" "$dshPatch" 2> /dev/null || : )" != "1" ] ; then
 		echo "⛔ ERROR: the home patch does not carry $agentsDshHooksRowId exactly once -- the app mounts no bridge" >&2
 		return 1
 	fi

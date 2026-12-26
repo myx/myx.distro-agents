@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.VaultPlace.decl.include -- where a vault item lives and which items the vault holds, for every vault reader and writer (sibling: sh-lib/inbox/AgentsTools.InboxPlace.decl.include).
 ## Functions only: type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"

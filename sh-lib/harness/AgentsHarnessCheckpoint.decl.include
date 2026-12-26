@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessCheckpoint.decl.include -- snapshot and rewind of the model path. Sourced by the model path of the harness, never by a
 ## served call; functions and state only. Snapshots, idle wait, keepalive and restarts: MAGIC.md, the section of this file.
@@ -215,6 +214,7 @@ AgentsHarnessCheckpointIdleRoutineSources(){
 
 ## A work duty about to rewind on changed tooling code restarts in place and never returns; else returns. One find, at a rewind only.
 AgentsHarnessCheckpointCodeRestart(){ ## the input the rewind carries (may be empty), `quiet` where nothing arrived with it (optional)
+	local restartInput restartPrompt restartArrival=""
 	[ -f "${harnessScratch:-/nonexistent}/code.stamp" ] && [ -n "${harnessStartSelf:-}" ] && [ -f "$harnessStartSelf" ] || return 0
 	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 	AgentsHarnessWorkDuty || return 0
@@ -226,7 +226,8 @@ AgentsHarnessCheckpointCodeRestart(){ ## the input the rewind carries (may be em
 	! AgentsHarnessWaitChatDismissal || return 0
 	[ -n "$( find "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print -quit 2> /dev/null )" ] || return 0
 	## The restart is a return too: the scan file is made current before the exec, and the input of the first cycle carries its sentence and its first lines.
-	local restartInput="$( AgentsHarnessCheckpointScanFill "${1:-}" "${2:-}" )" restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
+	restartInput="$( AgentsHarnessCheckpointScanFill "${1:-}" "${2:-}" )" || :
+	restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" ; restartArrival=""
 	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.
 	if [ -n "$restartInput" ] && [ -n "${harnessCheckpointDir:-}" ] ; then
 		restartArrival="$( mktemp "$harnessCheckpointDir/restart.arrival.XXXXXX" 2> /dev/null )" || :

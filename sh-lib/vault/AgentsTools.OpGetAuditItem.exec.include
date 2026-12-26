@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpGetAuditItem.exec.include -- the operation `--get-audit-item`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 ## One audit document, by bare filename. A stub: it checks who is asking, and

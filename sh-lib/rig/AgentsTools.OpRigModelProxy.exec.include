@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpRigModelProxy.exec.include -- the operation `--rig-model-proxy [--port <n>]`: the loopback listener of the model proxy, held by the resident link holder for as long as this process runs.
 ## A harness sends to `http://127.0.0.1:<port>/<provider>`, with the token in .local/agents/rig-client/proxy.token as its key. Only a workspace in rig-client mode has a rig.

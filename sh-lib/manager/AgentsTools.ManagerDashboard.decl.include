@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerDashboard.decl.include -- the panels the agents register in the Dashboard: the most
@@ -43,7 +42,6 @@ sessionsRunning=0 ; sessionsWaiting=0 ; sessionsUnclosed=0 ; sessionsPaused=0 ; 
 tokensRunning=0 ; tokensToday=0 ; tokensPartial=0 ; tokensRunningSessions=0 ; tokensTodaySessions=0 ; membersLive=0
 dashboardUsageLimited=0 ; dashboardUsageLimit=""
 dashboardRefusedSessions=0 ; dashboardRefusedTotal=0
-
 
 ## For how long the size of the team data is kept once it was measured, in seconds.
 agentsManagerDashboardSizeSeconds=600

@@ -407,8 +407,8 @@ while IFS=$'\t' read -r rigSeen rigWant ; do
 done < "$rigTmp/want.wait"
 rigAssert "no member-send author line and no raw Slack link reach a post" "$( LC_ALL=C awk '/\[sender:|\*_|https:\/\/example/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-wait"/* )" 0
 ## A feed post's session keeps its last set, so the next post shows a Wait's set only where it changed.
-type AgentsToolsEventTrackFeedEventTrackFeedOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include
-AgentsToolsEventTrackFeedEventTrackFeedOpen "$rigRenderSid" "CRIG:1.2" "$rigTmp/render-ws"
+type AgentsToolsEventTrackFeedOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include
+AgentsToolsEventTrackFeedOpen "$rigRenderSid" "CRIG:1.2" "$rigTmp/render-ws"
 rigRender feed "$rigTmp/k-wait" "$rigTmp/lines.wait"
 rigAssert "a feed post leaves its session's last Wait set beside its feed" "$(< "$rigTmp/render-ws/.local/agents/sessions/$rigRenderSid/event-track.wait-on" )" 'thread|DM reply'
 printf '%s\n' '2030-01-01T00:09:00Z TOOL Wait sources="slack:CRIG:1791524999.000001:conversation slack:DRIG:1791524999.000001" -> ok 60B/1L 2.0s' \
@@ -544,7 +544,7 @@ rigAssert "the window is 7 s, in the loop and in the nap, and no 5 s window is l
 	"$( grep -c -e 'runNow - runSince )) -ge 7 ]' -e 'runSince + 7 - runNow' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include ):$( grep -c -e 'runSince + 5' -e 'runSince )) -ge 5' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include )" 2:0
 
 echo "-- no line ends a post early, and the feed sends its posts in order --"
-type AgentsToolsEventTrackFeedEventTrackFeedPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include
+type AgentsToolsEventTrackFeedPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include
 rigPlan(){ ## all (1|0), lines... -- the planner's posts and open post, marks as #POST and #OPEN, lines as their third word
 	local planAll="$1"
 	shift
@@ -568,26 +568,26 @@ rigAssert "a failed ask keeps its ASK and ANSWER in the one post" \
 rigAssert "with all, the open post goes, whole" "$( rigPlan 1 'TOOL Read -> ok' 'ROUND n=1' )" '#POST TOOL ROUND #OPEN '
 ## Every send recorded, begun and ended, its lines kept: the order and one at a time show.
 : > "$rigTmp/sends"
-AgentsToolsEventTrackFeedEventTrackFeedSend(){ { printf 'BEGIN %s %s %s\n' "$1" "$2" "$3" ; cat ; } >> "$rigTmp/sends" ; sleep 1 ; printf 'END\n' >> "$rigTmp/sends" ; }
+AgentsToolsEventTrackFeedSend(){ { printf 'BEGIN %s %s %s\n' "$1" "$2" "$3" ; cat ; } >> "$rigTmp/sends" ; sleep 1 ; printf 'END\n' >> "$rigTmp/sends" ; }
 rigFeedIn="$( printf '2030-01-01T00:06:%02dZ %s\n' 1 'TOOL Read path=/x/1 -> ok' 2 'NOTE by=x' 3 'TOOL Edit path=/x/3 -> error "e"' 4 'TOOL Read path=/x/4 -> ok' \
 	5 'HANDBACK to=x' 6 'TOOL Read path=/x/6 -> ok' 7 'ROUND n=7' )"
-rigOpen="$( AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 0 )"
+rigOpen="$( AgentsToolsEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 0 )"
 rigAssert "no post goes while the window runs: nothing sent, every line stays open" \
 	"$( grep -c '^BEGIN ' "$rigTmp/sends" ):$( printf '%s\n' "$rigOpen" | awk 'END { print NR ; }' )" '0:7'
 rigAssert "strict order: what stays open is every line given, in order, once" \
 	"$( printf '%s\n' "$rigOpen" | cksum )" "$( printf '%s\n' "$rigFeedIn" | cksum )"
 rigAssert "at the window's end the post goes once, whole, in order" \
-	"$( AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null ; grep -c '^BEGIN magic-tester CRIG:9.9 rig-sid$' "$rigTmp/sends" ):$( LC_ALL=C grep -v -e '^BEGIN ' -e '^END$' "$rigTmp/sends" | cksum )" "1:$( printf '%s\n' "$rigFeedIn" | cksum )"
+	"$( AgentsToolsEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null ; grep -c '^BEGIN magic-tester CRIG:9.9 rig-sid$' "$rigTmp/sends" ):$( LC_ALL=C grep -v -e '^BEGIN ' -e '^END$' "$rigTmp/sends" | cksum )" "1:$( printf '%s\n' "$rigFeedIn" | cksum )"
 ## A process this check keeps is signalled through the rig's one helper (sh-test/check-fixtures/rig-processes.include.sh), by when it began.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 ## The real poster loop, asked for by MDAT_SPAWN_PROXY_OWN_FEED: two lines 5 s apart go in one post.
-AgentsToolsEventTrackFeedEventTrackFeedOpen rig-run "CRIG:9.8" "$rigTmp/feed-run" ; : > "$rigTmp/sends"
-( MMDAPP="$rigTmp/feed-run" ; MDAT_SPAWN_PROXY_OWN_FEED=yes ; AgentsToolsEventTrackFeedEventTrackFeedSend(){ { printf 'BEGIN %s\n' "$( date +%s )" ; cat ; } >> "$rigTmp/sends" ; } ; AgentsToolsEventTrackFeedEventTrackFeedRun rig-run magic-tester "CRIG:9.8" ) &
+AgentsToolsEventTrackFeedOpen rig-run "CRIG:9.8" "$rigTmp/feed-run" ; : > "$rigTmp/sends"
+( MMDAPP="$rigTmp/feed-run" ; MDAT_SPAWN_PROXY_OWN_FEED=yes ; AgentsToolsEventTrackFeedSend(){ { printf 'BEGIN %s\n' "$( date +%s )" ; cat ; } >> "$rigTmp/sends" ; } ; AgentsToolsEventTrackFeedRun rig-run magic-tester "CRIG:9.8" ) &
 rigRunPid=$! ; rigProcNote "$rigRunPid"
 rigRunAt="$( date +%s )"
-printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/run/1 -> ok' | AgentsToolsEventTrackFeedEventTrackFeedAppend rig-run "$rigTmp/feed-run"
+printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/run/1 -> ok' | AgentsToolsEventTrackFeedAppend rig-run "$rigTmp/feed-run"
 sleep 5
-printf '%s\n' '2030-01-01T00:07:06Z TOOL Read path=/run/2 -> ok' | AgentsToolsEventTrackFeedEventTrackFeedAppend rig-run "$rigTmp/feed-run"
+printf '%s\n' '2030-01-01T00:07:06Z TOOL Read path=/run/2 -> ok' | AgentsToolsEventTrackFeedAppend rig-run "$rigTmp/feed-run"
 sleep 12
 rigRunSends="$( grep -c '^BEGIN ' "$rigTmp/sends" )"
 rigProcSignal TERM "$rigRunPid" || : ; wait "$rigRunPid" 2> /dev/null || :
@@ -596,15 +596,15 @@ rigAssert "the poster holds its first line through the window: one post, both li
 	"$rigRunSends:$( LC_ALL=C grep -o '/run/[12]' "$rigTmp/sends" | LC_ALL=C tr '\n' ' ' )" "1:/run/1 /run/2 "
 rigAssert "and that post goes no sooner than 7 s after the first line" "$( [ -n "$rigRunSentAt" ] && [ $(( rigRunSentAt - rigRunAt )) -ge 7 ] && printf yes || printf no )" yes
 ## A TERM that lands while a window is being posted ends the poster after that post, never with a second post of the same window.
-mkdir -p "$rigTmp/feed-term/.local/temp" ; : > "$rigTmp/term.posts" ; AgentsToolsEventTrackFeedEventTrackFeedOpen rig-term "CRIG:9.7" "$rigTmp/feed-term"
+mkdir -p "$rigTmp/feed-term/.local/temp" ; : > "$rigTmp/term.posts" ; AgentsToolsEventTrackFeedOpen rig-term "CRIG:9.7" "$rigTmp/feed-term"
 ( MMDAPP="$rigTmp/feed-term" ; MDAT_SPAWN_PROXY_OWN_FEED=yes
-	AgentsToolsEventTrackFeedEventTrackFeedPost(){
+	AgentsToolsEventTrackFeedPost(){
 		if [ "$5" = 1 ] && [ -n "$3" ] ; then printf '%s\n' "$3" >> "$rigTmp/term.posts" ; : > "$rigTmp/term.inpost" ; command sleep 3 ; rm -f "$rigTmp/term.inpost" ; return 0 ; fi
 		[ "$5" = 1 ] || printf '%s' "$3"
 	}
-	AgentsToolsEventTrackFeedEventTrackFeedRun rig-term magic-tester "CRIG:9.7" ) &
+	AgentsToolsEventTrackFeedRun rig-term magic-tester "CRIG:9.7" ) &
 rigTermPid=$! ; rigProcNote "$rigTermPid"
-printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/term/1 -> ok' | AgentsToolsEventTrackFeedEventTrackFeedAppend rig-term "$rigTmp/feed-term"
+printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/term/1 -> ok' | AgentsToolsEventTrackFeedAppend rig-term "$rigTmp/feed-term"
 rigTermWait=0
 while [ ! -f "$rigTmp/term.inpost" ] && [ "$rigTermWait" -lt 200 ] ; do sleep 0.1 ; rigTermWait=$(( rigTermWait + 1 )) ; done
 rigProcSignal TERM "$rigTermPid" || : ; wait "$rigTermPid" 2> /dev/null || :
@@ -620,7 +620,7 @@ RIG_FAKE_EOF
 chmod +x "$rigTmp/fake-tools"
 agentsEventTrackFeedTools="$rigTmp/fake-tools"
 RIG_ARGS="$rigTmp/send.args" ; export RIG_ARGS
-AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null
+AgentsToolsEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null
 rigAssert "every feed post goes to the post op as a new feed post, never an edit" \
 	"$( grep -c -x -F -e '--intern-op-event-track-post magic-tester CRIG:9.9 --kind feed --session-id rig-sid --from-stdin' "$rigTmp/send.args" ):$( grep -c -e '--update' "$rigTmp/send.args" )" 1:0
 

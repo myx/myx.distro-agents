@@ -13,6 +13,7 @@
 ## is a state, and a drop that appears later is exactly the arrival being waited
 ## for.
 AgentsToolsMemberWaitLocal(){
+	local probeListing probeEntry probeBody
 	local probeTarget="$2" probeOut="$4"
 	case "$probeTarget" in
 		/*) ;;
@@ -22,7 +23,7 @@ AgentsToolsMemberWaitLocal(){
 		## A DIRECTORY IS LISTED BY THE SHELL ITSELF, as a file is read by it: this probe runs once a tick,
 		## and a process a tick per source is the load the tick must not be. A directory that cannot be
 		## read is a failed probe, never an empty listing, which would read as an arrival.
-		local probeListing="" probeEntry
+		probeListing=""
 		[ -r "$probeTarget" ] && [ -x "$probeTarget" ] || return 2
 		for probeEntry in "$probeTarget"/* ; do
 			[ -e "$probeEntry" ] || continue
@@ -38,7 +39,7 @@ AgentsToolsMemberWaitLocal(){
 		## tick per source is the load the tick must not be.
 		## A FILE THAT IS THERE AND CANNOT BE READ IS A FAILED PROBE, never an empty rendering:
 		## an empty rendering is a state, and would read as an arrival on a source read before.
-		local probeBody=""
+		probeBody=""
 		[ -r "$probeTarget" ] || return 2
 		{ IFS= read -r -d '' probeBody < "$probeTarget" ; } 2> /dev/null || :
 		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
@@ -86,10 +87,11 @@ AgentsToolsMemberWaitLocalInquiries(){ ## kind, target, ts, out file
 	AgentsToolsMemberWaitLocalInboxListing "inquiry-" "$@"
 }
 AgentsToolsMemberWaitLocalInboxListing(){ ## name prefix the listing holds (none: every item), kind, target, ts, out file
+	local probeFile probeList probeFolder
 	local probePrefix="$1"
 	shift
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 2
-	local probeFile probeList="" probeFolder=""
+	probeList="" ; probeFolder=""
 	type AgentsToolsInboxPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 	AgentsToolsInboxPlaceFolderInto probeFolder "$2" incoming || probeFolder=""
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"

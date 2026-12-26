@@ -245,19 +245,17 @@ for rigReviewer in rig-par-session grooming.routine magic-tester '' ; do
 	rigHandback "rig work done"
 	rigAssert "review-by ${rigReviewer:-(none, its run reports to a member)}: into review, nothing posted, nothing recorded" "$( rigLoc ):$( rigPosts ):$( rigRecordCount )" "review:0:0"
 done
-echo "-- 2b. none named, and its run reports to the human-owner, or to a person at a console: he is asked; none at all: no review --"
-for rigReports in human-owner user-rig ; do
+echo "-- 2b. none named: where its run reports never stands in for the reviewer, so a person is not asked and magic-coordinator reviews; review-by none: no review --"
+for rigReports in human-owner user-rig none ; do
 	rigStart "reports-$rigReports"
 	rigWork "" "$rigReports"
 	rigHandback "rig work done"
-	rigAssert "no review-by, its run reporting to $rigReports: into review, and the prompt posted once" "$( rigLoc ):$( rigPosts ):$( rigRecordCount )" "review:1:1"
+	rigAssert "no review-by, its run reporting to $rigReports: into review, nothing posted, nothing recorded" "$( rigLoc ):$( rigPosts ):$( rigRecordCount )" "review:0:0"
 done
-for rigNone in "none:" ":none" ; do
-	rigStart "review-none-${rigNone%%:*}-${rigNone#*:}"
-	rigWork "${rigNone%%:*}" "${rigNone#*:}"
-	rigHandback "rig work done"
-	rigAssert "review-by ${rigNone%%:*}, its run reporting to ${rigNone#*:}: no review, so nothing moves, nothing is posted" "$( rigLoc ):$( rigPosts ):$( rigRecordCount )" "running:0:0"
-done
+rigStart "review-none"
+rigWork "none" ""
+rigHandback "rig work done"
+rigAssert "review-by none, its run reporting to : no review, so nothing moves, nothing is posted" "$( rigLoc ):$( rigPosts ):$( rigRecordCount )" "running:0:0"
 
 echo "-- 3. accept by click: only his own click, and then the review flow's own accept --"
 rigStart click-accept
@@ -312,7 +310,7 @@ rigHandback "rig work done"
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000250 URIGOWNER 'wrong approach' )$( rigReply 000260 URIGOWNER 'start over' )"
 rigRead
 rigAssert "his ❌ with his replies is a reject"             "$( rigReadLine 'VERDICT: ' )" "VERDICT: reject"
-rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( grep -c -x 'status: review-rejected' "$( rigItemFile )" )" "pending:1"
+rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( grep -c -E '^status: review-rejected( [|] .*)?$' "$( rigItemFile )" )" "pending:1"
 rigAssert "both replies are its text, as one line"         "$( grep -c -x 'wrong approach / start over' "$( rigItemFile )" )" 1
 rigAssert "Decisions: rejected, signed human-owner"        "$( rigDecisions 'human-owner verdict: rejected: wrong approach / start over' )" 1
 rigAssert "the session is dismissed, by the mark in its own store" "$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no )" yes
@@ -465,7 +463,7 @@ rigAssert "his reject, typed at the console with what to change, is applied" \
 	"$( cat "$rigDir/answer.rc" ):$( rigLoc ):$( rigField status ):$( rigField verdict ):$( rigField answered-by )" \
 	"0:pending:reply-received:reject:$rigConsole"
 rigAssert "the item is pending, marked rejected, and the verdict signed human-owner" \
-	"$( grep -c -x 'status: review-rejected' "$( rigItemFile )" ):$( rigDecisions 'human-owner verdict: rejected: wrong approach' )" "1:1"
+	"$( grep -c -E '^status: review-rejected( [|] .*)?$' "$( rigItemFile )" ):$( rigDecisions 'human-owner verdict: rejected: wrong approach' )" "1:1"
 
 rigStart console-not-owner
 rigWork human-owner

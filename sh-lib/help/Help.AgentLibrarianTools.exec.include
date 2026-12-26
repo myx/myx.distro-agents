@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The help of AgentLibrarianTools.fn.sh: the librarian's personal tool, and the queue of update requests any member
 ## files. Every echo stays flush-left: --member-help cuts help files on a ^echo anchor.

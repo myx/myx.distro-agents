@@ -12,11 +12,10 @@ case "$1" in
 		local opContext="<no --context given>"
 		local callerName="$1"
 		shift || :
-		local spawnMemberWorkspace="$MMDAPP" spawnPayingWorkspace="$MMDAPP"
+		local spawnMemberWorkspace="$MMDAPP" spawnPayingWorkspace="$MMDAPP" spawnBrought
 		case "$callerName" in
 			'') ;;
 			*)
-				local spawnBrought
 				type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 				spawnBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$callerName" "--intern-op-agent-spawn-proxy" )" || { set +e ; return 1 ; }
 				[ -z "$spawnBrought" ] || local -x MDAT_SKILLSET_ROOT="${spawnBrought%%$'\t'*}"
@@ -61,7 +60,7 @@ case "$1" in
 		local spawnDescription=""
 		local securityTier=""
 		local routineSelector="" routineDefault="false" prefixRoutineSelector="" routineChainSaid=""
-		local checklistItemsSaid=""
+		local checklistItemsSaid="" sourceCount fromItemName
 		if [ $# -gt 0 ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyArgs.exec.include" || return $?
 		fi
@@ -73,7 +72,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: use only one of --routine <selector> | --routine-default" >&2
 			set +e ; return 1
 		fi
-		local sourceCount=0
+		sourceCount=0
 		[ "$contextFromFile" = "true" ] && sourceCount=$(( sourceCount + 1 ))
 		[ -n "$fromBoardName" ] && sourceCount=$(( sourceCount + 1 ))
 		[ -n "$fromVaultName" ] && sourceCount=$(( sourceCount + 1 ))
@@ -86,7 +85,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --board-state is only valid with --from-board" >&2
 			set +e ; return 1
 		fi
-		local fromItemName=""
+		fromItemName=""
 		if [ -n "$trackedItemSaid" ] ; then
 			case "$sourceMode" in
 				board) fromItemName="${fromBoardName%.md}" ;;

@@ -24,6 +24,7 @@ AgentsToolsMemberWaitDmsRosterInto(){ ## variable, session key, member
 }
 
 AgentsToolsMemberWaitDms(){
+	local probeQuickKey probeQuickOut probeWhat probeNewestText probeHeadTs
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probePointer="" probeRoster="" probeRosterFile="" probeLine probeConv probeKind probeIdentity probeParty probeIdentArg
 	local probeAsBot="" probeBotFlag="" probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest="" probeRosterAt=0
 	[ "$probeTarget" = "$probeMember" ] || return 2
@@ -72,7 +73,7 @@ AgentsToolsMemberWaitDms(){
 			fi
 			## A DM ROUND WITH NOTHING NEW WRITES NOTHING: each DM is read once through the cache, into the shell. Where every one reads
 			## as at the last round (its length and its tail), the files stand as they are.
-			local probeQuickKey="" probeQuickOut
+			probeQuickKey=""
 			if [ -f "$probeOut" ] && [ -n "$probeRoster" ] ; then
 				probeQuickKey="$probeOut@$probeMember"
 				while IFS= read -r probeLine ; do
@@ -132,7 +133,7 @@ AgentsToolsMemberWaitDms(){
 					## THE TEAM BOT'S DM IS THE COORDINATOR'S: every member's roster lists it under the bot identity, so
 					## another member takes from it only the messages that tag that member.
 					## A conversation the member's own account lists is its own DM, whichever listing is read first.
-					local probeWhat="$probeParty"
+					probeWhat="$probeParty"
 					if [ "$probeIdentity" = "bot" ] && [ "$probeMember" != magic-coordinator ] ; then
 						{ type AgentsToolsMemberWaitCoreRosterListsUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreRosterListsUser.decl.include" ; AgentsToolsMemberWaitCoreRosterListsUser "$probeRoster" "$probeConv" ; } || probeWhat="dm-mentions"
 					fi
@@ -156,7 +157,7 @@ AgentsToolsMemberWaitDms(){
 	AgentsToolsMemberWaitCoreOwnFile "$probeOut" || return 2
 	[ "$probeParts" -eq 0 ] || [ "$probeFailed" -lt "$probeParts" ] || return 2
 	## The newest head line's ts, read from what was just written, by the shell: no process a round.
-	local probeNewestText="" probeHeadTs
+	probeNewestText=""
 	while IFS= read -r probeLine || [ -n "$probeLine" ] ; do
 		case "$probeLine" in *' | '*) probeHeadTs="${probeLine%% | *}" ;; *) continue ;; esac
 		case "$probeHeadTs" in

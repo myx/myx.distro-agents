@@ -104,7 +104,6 @@ while [ "$rigId" -le 26 ] ; do
 	rigId=$(( rigId + 1 ))
 done
 
-
 ## The first line of the tool's own result: the text part before the date part the reply layer adds last (sh-test/check-fixtures/rig-reply.include.sh).
 rigResult(){ ## request id
 	local resultPartIndex

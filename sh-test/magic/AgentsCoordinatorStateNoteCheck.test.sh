@@ -80,7 +80,7 @@ for rigState in backlog pending running review blocked parked ; do
 	rigOwnerBoardWrite $rigState "task-rig-$rigState.md" -- '---\ntype: task\n---\n\nx\n'
 done
 rigAssert "one count line for each state, live"           "$( rigBoardFn AgentsToolsBoardCounts | tr '\n' ' ' )" "backlog: 1 pending: 1 running: 1 review: 1 blocked: 1 parked: 1 processed: 0 archived: 0 retained: 0 "
-rigAssert "active and blocked items, by state, nothing else" "$( rigBoardFn AgentsToolsBoardActiveItems | tr '\n' ' ' )" "running/task-rig-running.md review/task-rig-review.md pending/task-rig-pending.md blocked/task-rig-blocked.md "
+rigAssert "active and blocked items, by state, nothing else" "$( rigBoardFn AgentsToolsBoardActiveItems | tr '\n' ' ' )" "pending/task-rig-pending.md running/task-rig-running.md review/task-rig-review.md blocked/task-rig-blocked.md "
 rigN=1
 while [ "$rigN" -le 44 ] ; do rigOwnerBoardWrite running "task-rig-cap-$rigN.md" -- '---\ntype: task\n---\n\nx\n' ; rigN=$(( rigN + 1 )) ; done
 rigAssert "the list is capped at 40, the rest counted"    "$( rigBoardFn AgentsToolsBoardActiveItems | awk 'NF { lineCount++ ; lastLine = $0 ; } END { print lineCount " " lastLine ; }' )" "41 (+8 more)"
@@ -88,12 +88,12 @@ rm -f "$rigData/board/running"/task-rig-cap-*.md
 
 echo "-- state note write: stamps --"
 printf -- '---\ntype: note\nstate: heartbeat-running\nrecheck-date: 2001-01-01 00:00 +0000\nsession-id: rig\nlast-test-email-sent: 2001-01-01T00:00:00Z\n---\n\nold\n' > "$rigHbNote"
-printf -- '---\ntoday-stage: grooming-dispatched\n---\n\nLast iteration: rig.\n' | rigOp "$rigTmp/u1" --intern-op-state-note-upsert magic-coordinator
+printf -- '---\nstatus: grooming-dispatched\n---\n\nLast iteration: rig.\n' | rigOp "$rigTmp/u1" --intern-op-state-note-upsert magic-coordinator
 rigAssert "the write succeeds"                            "$( cat "$rigTmp/u1.rc" )" 0
 rigAssert "last-iteration-date is stamped today"          "$( rigField "$rigHbNote" last-iteration-date )" "$rigToday"
 rigAssert "last-iteration-timestamp is stamped"           "$( rigField "$rigHbNote" last-iteration-timestamp | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' )" 1
 rigAssert "last-test-email-sent is kept"                  "$( rigField "$rigHbNote" last-test-email-sent )" "2001-01-01T00:00:00Z"
-rigAssert "the caller's own field is written"             "$( rigField "$rigHbNote" today-stage )" grooming-dispatched
+rigAssert "the caller's own field is written"             "$( rigField "$rigHbNote" status )" grooming-dispatched
 printf -- '---\nlast-iteration-date: 2026-01-02\nlast-iteration-timestamp: rig-given\n---\n\nLast iteration: rig.\n' | rigOp "$rigTmp/u2" --intern-op-state-note-upsert magic-coordinator
 rigAssert "a given value wins, once"                      "$( rigField "$rigHbNote" last-iteration-date ) $( rigField "$rigHbNote" last-iteration-timestamp ) $( grep -c '^last-iteration-date: ' "$rigHbNote" )" "2026-01-02 rig-given 1"
 

@@ -13,7 +13,7 @@ BEGIN {
 	structErr = 0
 }
 
-function HarnessToolSearchSkipws(   curChar) {
+function skipBlank(   curChar) {
 	while (scanPos <= scanLen) {
 		curChar = scanChars[scanPos]
 		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
@@ -39,7 +39,7 @@ function scanString(   startPos, curChar, isClosed) {
 ## nodeRole is where this value sits: "top", "tool", "function", or the field it
 ## is kept as -- "name", "description", "schema" -- else "".
 function scanValue(nodeRole,   startPos, curChar) {
-	HarnessToolSearchSkipws()
+	skipBlank()
 	startPos = scanPos
 	curChar = scanChars[scanPos]
 	if (curChar == "\"") scanString()
@@ -63,13 +63,13 @@ function scanValue(nodeRole,   startPos, curChar) {
 ## key is called, so one mapping reads all of them.
 function scanObject(nodeRole,   keyName, childRole, curChar) {
 	scanPos++
-	HarnessToolSearchSkipws()
+	skipBlank()
 	if (scanChars[scanPos] == "}") { scanPos++ ; return ; }
 	while (!structErr) {
-		HarnessToolSearchSkipws()
+		skipBlank()
 		if (scanChars[scanPos] != "\"") { structErr = 1 ; return ; }
 		keyName = scanString()
-		HarnessToolSearchSkipws()
+		skipBlank()
 		if (scanChars[scanPos] != ":") { structErr = 1 ; return ; }
 		scanPos++
 		childRole = ""
@@ -79,7 +79,7 @@ function scanObject(nodeRole,   keyName, childRole, curChar) {
 			else if (keyName == "parameters" || keyName == "inputSchema" || keyName == "input_schema") childRole = "schema"
 		}
 		scanValue(childRole)
-		HarnessToolSearchSkipws()
+		skipBlank()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "}") { scanPos++ ; break ; }
@@ -89,7 +89,7 @@ function scanObject(nodeRole,   keyName, childRole, curChar) {
 
 function scanArray(nodeRole,   curChar) {
 	scanPos++
-	HarnessToolSearchSkipws()
+	skipBlank()
 	if (scanChars[scanPos] == "]") { scanPos++ ; return ; }
 	while (!structErr) {
 		if (nodeRole == "top") {
@@ -97,7 +97,7 @@ function scanArray(nodeRole,   curChar) {
 			scanValue("tool")
 		}
 		else scanValue("")
-		HarnessToolSearchSkipws()
+		skipBlank()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "]") { scanPos++ ; break ; }
@@ -115,14 +115,14 @@ END {
 	scanLen = split(inputText, scanChars, "")
 	scanPos = 1
 
-	HarnessToolSearchSkipws()
+	skipBlank()
 	if (scanPos > scanLen || scanChars[scanPos] != "[") {
 		printf("⛔ ERROR: AgentsHarnessToolSearch.awk: input is not a JSON array -- an empty read, or a catalogue that no longer opens with [\n") > "/dev/stderr"
 		exit 1
 	}
 
 	scanValue("top")
-	HarnessToolSearchSkipws()
+	skipBlank()
 
 	if (structErr || scanPos <= scanLen) {
 		printf("⛔ ERROR: AgentsHarnessToolSearch.awk: the tool catalogue is NOT VALID JSON -- the parser refused it at byte %d, in or right after declaration %d\n", scanPos, toolCount - 1) > "/dev/stderr"

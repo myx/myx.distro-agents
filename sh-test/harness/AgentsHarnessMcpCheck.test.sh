@@ -171,7 +171,7 @@ rigHolds(){ ## file, text
 ## Counts whole recorded lines rather than substrings, so `list` and `call` can never
 ## be read off one another, and an absent file counts 0 rather than erroring.
 rigServerSaw(){ ## exchange kind
-	awk -v wantKind="$1" '$0 == wantKind { seenCount++ ; } END { print seenCount + 0 ; }' "$rigScenarioDir/mcp.calls" 2>/dev/null || printf '0'
+	awk -v wantKind="$1" '$0 == wantKind { seenCount++ ; } END { print seenCount + 0 ; }' "$rigScenarioDir/mcp.calls" 2> /dev/null || printf '0'
 }
 
 rigVerdict(){ ## scenario title
@@ -210,7 +210,7 @@ rigAssert "an unchanged set is reported as no change"       "$( rigHolds "$rigSc
 ## `tool_choice`, so it is the last `"tools":[` ahead of the first `],"tool_choice":`
 ## -- message text may carry the same key, escaped, earlier in the body.
 rigToolsOf(){ ## request file
-	LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessMcpToolsOf.awk" "$1" 2>/dev/null
+	LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessMcpToolsOf.awk" "$1" 2> /dev/null
 }
 rigAssert "an unchanged set sends the same tools bytes"      "$( [ -n "$( rigToolsOf "$rigScenarioDir/req.1" )" ] && [ "$( rigToolsOf "$rigScenarioDir/req.1" )" = "$( rigToolsOf "$rigScenarioDir/req.3" )" ] && printf same || printf differ )" same
 rigAssert "the server was called once"                      "$( rigServerSaw call )" 1
@@ -315,7 +315,7 @@ rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER 20
 rigRun 0 --mcp-server rigmcp
 rigIntentParam='"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}'
 rigToolResult(){ ## request file, tool call id -- that call's result content as sent, without its date part
-	rigReplyBare < "$1" | LC_ALL=C grep -o "\"tool_call_id\":\"$2\",\"content\":\"[^\"]*\"" 2>/dev/null | sed 's/.*"content":"//; s/"$//'
+	rigReplyBare < "$1" | LC_ALL=C grep -o "\"tool_call_id\":\"$2\",\"content\":\"[^\"]*\"" 2> /dev/null | sed 's/.*"content":"//; s/"$//'
 }
 rigAssert "the run ends normally"                           "$rigRunStatus" 0
 rigAssert "two rounds were requested"                       "$rigRoundCount" 2

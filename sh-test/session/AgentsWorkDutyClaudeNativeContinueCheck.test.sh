@@ -26,7 +26,7 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWorkDutyClaudeNativeContinueCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigSkills/keeper-myx" "$rigSkills/magic-coordinator"
 rigBoardStates "$rigData" backlog
@@ -42,7 +42,7 @@ PATH="$rigTmp/bin:$PATH"
 ## one way out, so this check runs a bounded number of rounds.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
-	'callNo=$(( $( cat "$RIG_SCENARIO/calls" 2>/dev/null || printf 0 ) + 1 ))' \
+	'callNo=$(( $( cat "$RIG_SCENARIO/calls" 2> /dev/null || printf 0 ) + 1 ))' \
 	'printf "%s" "$callNo" > "$RIG_SCENARIO/calls"' \
 	'cat > "$RIG_SCENARIO/brief.$callNo"' \
 	'printf "%s\n" "${MDAT_SPAWN_RESUME:-}" > "$RIG_SCENARIO/resume.$callNo"' \
@@ -87,9 +87,9 @@ rigWaited=0
 while [ ! -f "$rigTmp/resume.2" ] && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 
 rigAssert "the console was called at least twice: the plain end did not stop it" "$( [ -f "$rigTmp/resume.2" ] && echo yes || echo no )" "yes"
-rigAssert "the second call is a resume" "$( cat "$rigTmp/resume.2" 2>/dev/null )" "true"
+rigAssert "the second call is a resume" "$( cat "$rigTmp/resume.2" 2> /dev/null )" "true"
 rigAssert "the second call ran in the same session as the first" \
-	"$( [ -s "$rigTmp/session.1" ] && [ "$( cat "$rigTmp/session.1" 2>/dev/null )" = "$( cat "$rigTmp/session.2" 2>/dev/null )" ] && echo same || echo "differ" )" "same"
+	"$( [ -s "$rigTmp/session.1" ] && [ "$( cat "$rigTmp/session.1" 2> /dev/null )" = "$( cat "$rigTmp/session.2" 2> /dev/null )" ] && echo same || echo "differ" )" "same"
 
 ## The second call marked the session dismissed: the loop's one way out. Give it a moment, then
 ## confirm no third call ever came.

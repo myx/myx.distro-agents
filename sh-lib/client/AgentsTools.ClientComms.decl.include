@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## Snapshots a resource's full current content before a write below that could
 ## lose it -- read, then save byte for byte through the existing generic item
@@ -16,7 +15,7 @@ AgentsToolsClientComms(){ ## actingMember, writeOp, system, resourceType, resour
 	snapTime="$( date -u +%Y%m%dT%H%M%SZ )"
 	snapName="snapshot-$snapTime-$snapSystem-$snapResourceType-$snapResourceId.md"
 	type AgentsToolsJiraReads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.JiraReads.decl.include"
-	snapBody="$( "$@" --context "$snapWriteOp-snapshot" 2>/dev/null )" || snapRc=$?
+	snapBody="$( "$@" --context "$snapWriteOp-snapshot" 2> /dev/null )" || snapRc=$?
 	if [ "$snapRc" -ne 0 ] ; then
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$snapWriteOp: could not read the current $snapResourceType to snapshot it -- refusing the write" >&2
 		return 1

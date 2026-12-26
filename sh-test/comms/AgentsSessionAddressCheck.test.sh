@@ -25,7 +25,7 @@ rigTmp="$( rigTempDir AgentsSessionAddressCheck )" || exit 1
 bash -c 'sleep 1800 ; :' rig-run --session-id rig-parent-id > /dev/null 2>&1 < /dev/null &
 rigParentPid=$! ; rigProcNote "$rigParentPid"
 disown "$rigParentPid" 2> /dev/null || :
-trap 'rigProcSignalWithChildren TERM "$rigParentPid" ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignalWithChildren TERM "$rigParentPid" ; chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 ## A model call anywhere would reach one of these first, and it only logs.
@@ -47,7 +47,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 
 ## The two threads of every scenario, and why a name names nowhere, as the resolver words it.
@@ -105,7 +105,7 @@ rigSessionRecord(){ ## session id, thread
 	( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerSessionThreadSet "$1" "$2" ) || rigRefuse "the thread of session $1 was not written"
 }
 rigPosts(){
-	ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR ; }'
+	ls "$rigScenarioDir"/post.* 2> /dev/null | awk 'END { print NR ; }'
 }
 rigPostedTo(){ ## thread as <channel>:<ts> -- the one post went into it
 	[ "$( rigHolds "$rigScenarioDir/post.1" "\"channel\":\"${1%%:*}\"" )" = yes ] && [ "$( rigHolds "$rigScenarioDir/post.1" "\"thread_ts\":\"${1#*:}\"" )" = yes ] && printf yes || printf no
@@ -207,10 +207,10 @@ rigOp(){ ## session thread (empty for none), operation and its arguments after t
 }
 ## The operation's own error lines, whole: a refusal is one line.
 rigOpErrors(){
-	LC_ALL=C grep -E -- '⛔ ERROR: DistroAgents[A-Za-z]+ --(slack|wait)-' "$rigScenarioDir/op.err" 2>/dev/null
+	LC_ALL=C grep -E -- '⛔ ERROR: DistroAgents[A-Za-z]+ --(slack|wait)-' "$rigScenarioDir/op.err" 2> /dev/null
 }
 rigReacted(){ ## "<ts> <name>" -- how many times that reaction was asked for
-	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2>/dev/null || :
+	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2> /dev/null || :
 }
 
 echo "-- the send operation takes both names --"
@@ -309,14 +309,14 @@ rigAskCall(){ ## session thread (empty for none), tool name, arguments JSON
 	( printf '%s' "$3" | rigAs "$1" env MDAT_HARNESS_WAIT_TIMEOUT=1 bash "$rigHarness" --intern-tool "$2" > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" ) &
 	askPid=$!
 	set +m
-	while kill -0 "$askPid" 2>/dev/null && [ "$askLeft" -gt 0 ] && [ "$( rigPosts )" = 0 ] ; do
+	while kill -0 "$askPid" 2> /dev/null && [ "$askLeft" -gt 0 ] && [ "$( rigPosts )" = 0 ] ; do
 		sleep 1
 		askLeft=$(( askLeft - 1 ))
 	done
-	if kill -0 "$askPid" 2>/dev/null ; then
-		{ kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid" ; wait "$askPid" ; } 2>/dev/null
+	if kill -0 "$askPid" 2> /dev/null ; then
+		{ kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid" ; wait "$askPid" ; } 2> /dev/null
 	fi
-	wait "$askPid" 2>/dev/null || :
+	wait "$askPid" 2> /dev/null || :
 }
 
 echo "-- the ask tools take both names --"
@@ -348,7 +348,7 @@ rigSorted(){ ## words...
 	printf '%s\n' "$*" | LC_ALL=C tr -s ' \t' '\n' | sed '/^$/d' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigWaited(){ ## session id (default: the spawn's)
-	rigSorted "$( sed -n 's/^sources: //p' "$rigScenarioDir/ws/.local/agents/sessions/${1:-rig-child-id}/wait/state" 2>/dev/null )"
+	rigSorted "$( sed -n 's/^sources: //p' "$rigScenarioDir/ws/.local/agents/sessions/${1:-rig-child-id}/wait/state" 2> /dev/null )"
 }
 rigWaitEnded(){ ## how the wait ended: the first word after WAIT-RESULT:
 	rigFirst | LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p'
@@ -620,7 +620,7 @@ for rigHelpOp in --slack-delete-message --slack-edit-message --slack-search-mess
 done
 
 echo "-- no model was called anywhere --"
-rigAssert "no claude or codex call"                               "$( cat "$rigTmp/model-calls" 2>/dev/null | awk 'END { print NR ; }' )" 0
+rigAssert "no claude or codex call"                               "$( cat "$rigTmp/model-calls" 2> /dev/null | awk 'END { print NR ; }' )" 0
 "$rigTmp/bin/claude" control || :
 rigAssert "control: a model call would have been logged"           "$( rigHolds "$rigTmp/model-calls" 'claude control' )" yes
 

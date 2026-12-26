@@ -2,336 +2,336 @@
 
 ## AgentsTools.InternOpAgentSpawnProxyArgs.exec.include -- the options of a start read into the arm's locals. Dot-sourced by AgentsTools.InternOpAgentSpawnProxy.exec.include inside its --intern-op-agent-spawn-proxy arm, sharing its locals and its arguments. A comment here is one line, since every start lexes them.
 
-		while [ $# -gt 0 ] ; do
-			case "$1" in
-				--checklist-item)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --checklist-item requires <text>" >&2
-						set +e ; return 1
-					fi
-					checklistItemsSaid="$checklistItemsSaid${2//[$'\n\r\t']/ }"$'\n'
-					shift 2
-				;;
-				--from-file)
-					if [ -z "$2" ] || [ ! -f "$2" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-file: file not found: $2" >&2
-						set +e ; return 1
-					fi
-					fromFilePath="$2"
-					contextFromFile="true"
-					sourceMode="file"
-					shift 2
-				;;
-				--from-stdin)
-					contextFromFile="true"
-					sourceMode="stdin"
-					shift 1
-				;;
-				--from-board)
-					if [ -z "$2" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-board requires <board-item-name>" >&2
-						set +e ; return 1
-					fi
-					fromBoardName="$2"
-					sourceMode="board"
-					shift 2
-				;;
-				--board-state)
-					type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-					case " $agentsBoardStates " in
-						*" $2 "*)
-							boardStates+=( "$2" )
-						;;
-						*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid --board-state: $2" >&2
-							set +e ; return 1
-						;;
-					esac
-					shift 2
-				;;
-				--from-vault)
-					if [ -z "$2" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-vault requires <vault-item-name>" >&2
-						set +e ; return 1
-					fi
-					fromVaultName="$2"
-					sourceMode="vault"
-					shift 2
-				;;
-				--from-audit)
-					if [ -z "$2" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-audit requires <audit-item-name>" >&2
-						set +e ; return 1
-					fi
-					fromAuditName="$2"
-					sourceMode="audit"
-					shift 2
-				;;
-				"$agentsSpawnTrackedItemOption")
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $agentsSpawnTrackedItemOption requires <board-item-name>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
-					trackedItemSaid="$2"
-					shift 2
-				;;
-				--dispatch-doc:*)
-					dispatchDocMode="${1#--dispatch-doc:}"
-					case "$dispatchDocMode" in
-						create|reuse|none) ;;
-						*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --dispatch-doc: must be create|reuse|none: $dispatchDocMode" >&2
-							set +e ; return 1
-						;;
-					esac
-					shift
-				;;
-				--session-thread:*)
-					sessionThreadMode="${1#--session-thread:}"
-					case "$sessionThreadMode" in
-						event-track|magic-team) ;;
-						*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-thread: must be event-track|magic-team: $sessionThreadMode" >&2
-							set +e ; return 1
-						;;
-					esac
-					shift
-				;;
-				--session-name-or-comment)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-name-or-comment requires <text>" >&2
-						set +e ; return 1
-					fi
-					sessionNameOrComment="$2"
-					shift 2
-				;;
-				--description)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --description requires <text>" >&2
-						set +e ; return 1
-					fi
-					spawnDescription="$2"
-					shift 2
-				;;
-				--routine)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --routine requires <selector>" >&2
-						set +e ; return 1
-					fi
-					routineSelector="$2"
-					shift 2
-				;;
-				--routine-default)
-					routineDefault="true"
-					shift
-				;;
-				## The declared starting path: routine files, the one in force first.
-				--routine-chain)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --routine-chain requires <routine>[,<routine>...]" >&2
-						set +e ; return 1
-					fi
-					routineChainSaid="$2"
-					shift 2
-				;;
-				--prefix-routine)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --prefix-routine requires <selector>" >&2
-						set +e ; return 1
-					fi
-					prefixRoutineSelector="$2"
-					shift 2
-				;;
-				--spawn-cli-service)
-					if [ -z "$2" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service requires <cli-name>" >&2
-						set +e ; return 1
-					fi
-					## Reaches a command line, so only a bare name passes.
-					case "$2" in
-						*[!a-zA-Z0-9._-]*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service is not a bare CLI name: $2" >&2
-							set +e ; return 1
-						;;
-					esac
-					spawnCliService="$2"
-					shift 2
-				;;
-				--spawn-settings-workspace)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-settings-workspace requires <workspace-name>" >&2
-						set +e ; return 1
-					fi
-					spawnSettingsWorkspace="$2"
-					shift 2
-				;;
-				--tracking-name)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --tracking-name requires <tracking-name>" >&2
-						set +e ; return 1
-					fi
-					## Names a directory, so the bare-name gate runs before any path is composed.
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "<tracking-name>" agent-spawn-proxy || { set +e ; return 1 ; }
-					trackingName="$2"
-					shift 2
-				;;
-				--session-new)
-					sessionNew="true"
-					shift
-				;;
-				--session-products)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-products requires <ids, comma list>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsSessionProductsOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionScope.decl.include"
-					AgentsToolsSessionProductsOk "$2" || {
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-products: <ids> is a comma list of product ids, lowercase letters, digits and hyphens: $2" >&2
-						set +e ; return 1
-					}
-					sessionProductsSaid="$2"
-					shift 2
-				;;
-				--session-id)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-id requires <session-id>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "<session-id>" agent-spawn-proxy || { set +e ; return 1 ; }
-					joinSessionId="$2"
-					shift 2
-				;;
-				--conversation)
-					type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
-					if ! AgentsToolsSpawnSandboxInputConversationThreadValid "${2:-}" ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --conversation requires <channel>:<thread-ts>, got: ${2:-}" >&2
-						set +e ; return 1
-					fi
-					case " $conversationThreads " in *" $2 "*) ;; *) conversationThreads="$conversationThreads${conversationThreads:+ }$2" ;; esac
-					case " $requestWords " in *" $2 "*) ;; *) requestWords="$requestWords${requestWords:+ }$2" ;; esac
-					shift 2
-				;;
-				--calling-member)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --calling-member requires <team-member>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "--calling-member" agent-spawn-proxy || { set +e ; return 1 ; }
-					callingMemberSaid="$2"
-					shift 2
-				;;
-				--parent-session)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --parent-session requires <session-id>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "--parent-session" agent-spawn-proxy || { set +e ; return 1 ; }
-					parentSessionSaid="$2"
-					shift 2
-				;;
-				--review-by)
-					type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-					if ! AgentsToolsRunRouteValid "${2:-}" ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --review-by requires a reviewer: <session>[:<member>], <member>, <name>.routine, user-<account>, human-owner or none, got: ${2:-}" >&2
-						set +e ; return 1
-					fi
-					reviewBySaid="$2"
-					shift 2
-				;;
-				--parent-member)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --parent-member requires <team-member>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "--parent-member" agent-spawn-proxy || { set +e ; return 1 ; }
-					parentMemberSaid="$2"
-					shift 2
-				;;
-				--restarted-from)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --restarted-from requires <spawn-id>" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-					AgentsToolsBareName "$2" "--restarted-from" agent-spawn-proxy || { set +e ; return 1 ; }
-					restartedFromSaid="$2"
-					shift 2
-				;;
-				--parent-none)
-					parentNoneSaid="true"
-					shift
-				;;
-				--select-*|--filter-*|--remove-*)
-					type AgentsToolsProjectSelectorWordOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.ProjectSelector.decl.include"
-					AgentsToolsProjectSelectorWordOk "$1" || {
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid option: $1" >&2
-						set +e ; return 1
-					}
-					sessionSelectorWords+=( "$1" )
-					if AgentsToolsProjectSelectorWordTakesValue "$1" ; then
-						case "${2:-}" in ''|-*|*$'\n'*|*$'\r'*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $1 takes a value -- nothing was started" >&2
-							set +e ; return 1
-						;;
-						esac
-						sessionSelectorWords+=( "$2" )
-						shift 2
-					else
-						shift
-					fi
-				;;
-				--reports-to)
-					type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
-					if ! AgentsToolsRunRouteValid "${2:-}" ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --reports-to requires <session>[:<member>], <member>, user-<account> or human-owner, got: ${2:-}" >&2
-						set +e ; return 1
-					fi
-					reportsToSaid="$2"
-					shift 2
-				;;
-				--start-context)
-					case "${2:-}" in
-						spawned|inline|joined) startContextSaid="$2" ;;
-						*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --start-context requires spawned, inline or joined, got: ${2:-}" >&2
-							set +e ; return 1
-						;;
-					esac
-					shift 2
-				;;
-				--security-tier)
-					case "${2:-}" in
-						private|system|shared|public) securityTier="$2" ;;
-						*)
-							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --security-tier requires private, system, shared or public, got: ${2:-}" >&2
-							set +e ; return 1
-						;;
-					esac
-					shift 2
-				;;
-				--wait)
-					waitMode="true"
-					shift
-				;;
-				--context)
-					if [ -z "${2:-}" ] ; then
-						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --context: value required" >&2
-						set +e ; return 1
-					fi
-					opContext="$2"
-					shift 2
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--checklist-item)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --checklist-item requires <text>" >&2
+				set +e ; return 1
+			fi
+			checklistItemsSaid="$checklistItemsSaid${2//[$'\n\r\t']/ }"$'\n'
+			shift 2
+		;;
+		--from-file)
+			if [ -z "$2" ] || [ ! -f "$2" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-file: file not found: $2" >&2
+				set +e ; return 1
+			fi
+			fromFilePath="$2"
+			contextFromFile="true"
+			sourceMode="file"
+			shift 2
+		;;
+		--from-stdin)
+			contextFromFile="true"
+			sourceMode="stdin"
+			shift 1
+		;;
+		--from-board)
+			if [ -z "$2" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-board requires <board-item-name>" >&2
+				set +e ; return 1
+			fi
+			fromBoardName="$2"
+			sourceMode="board"
+			shift 2
+		;;
+		--board-state)
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			case " $agentsBoardStates " in
+				*" $2 "*)
+					boardStates+=( "$2" )
 				;;
 				*)
-					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid option: $1" >&2
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid --board-state: $2" >&2
 					set +e ; return 1
 				;;
 			esac
-		done
-		return 0
+			shift 2
+		;;
+		--from-vault)
+			if [ -z "$2" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-vault requires <vault-item-name>" >&2
+				set +e ; return 1
+			fi
+			fromVaultName="$2"
+			sourceMode="vault"
+			shift 2
+		;;
+		--from-audit)
+			if [ -z "$2" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --from-audit requires <audit-item-name>" >&2
+				set +e ; return 1
+			fi
+			fromAuditName="$2"
+			sourceMode="audit"
+			shift 2
+		;;
+		"$agentsSpawnTrackedItemOption")
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $agentsSpawnTrackedItemOption requires <board-item-name>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
+			trackedItemSaid="$2"
+			shift 2
+		;;
+		--dispatch-doc:*)
+			dispatchDocMode="${1#--dispatch-doc:}"
+			case "$dispatchDocMode" in
+				create|reuse|none) ;;
+				*)
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --dispatch-doc: must be create|reuse|none: $dispatchDocMode" >&2
+					set +e ; return 1
+				;;
+			esac
+			shift
+		;;
+		--session-thread:*)
+			sessionThreadMode="${1#--session-thread:}"
+			case "$sessionThreadMode" in
+				event-track|magic-team) ;;
+				*)
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-thread: must be event-track|magic-team: $sessionThreadMode" >&2
+					set +e ; return 1
+				;;
+			esac
+			shift
+		;;
+		--session-name-or-comment)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-name-or-comment requires <text>" >&2
+				set +e ; return 1
+			fi
+			sessionNameOrComment="$2"
+			shift 2
+		;;
+		--description)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --description requires <text>" >&2
+				set +e ; return 1
+			fi
+			spawnDescription="$2"
+			shift 2
+		;;
+		--routine)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --routine requires <selector>" >&2
+				set +e ; return 1
+			fi
+			routineSelector="$2"
+			shift 2
+		;;
+		--routine-default)
+			routineDefault="true"
+			shift
+		;;
+		## The declared starting path: routine files, the one in force first.
+		--routine-chain)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --routine-chain requires <routine>[,<routine>...]" >&2
+				set +e ; return 1
+			fi
+			routineChainSaid="$2"
+			shift 2
+		;;
+		--prefix-routine)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --prefix-routine requires <selector>" >&2
+				set +e ; return 1
+			fi
+			prefixRoutineSelector="$2"
+			shift 2
+		;;
+		--spawn-cli-service)
+			if [ -z "$2" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service requires <cli-name>" >&2
+				set +e ; return 1
+			fi
+			## Reaches a command line, so only a bare name passes.
+			case "$2" in
+				*[!a-zA-Z0-9._-]*)
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service is not a bare CLI name: $2" >&2
+					set +e ; return 1
+				;;
+			esac
+			spawnCliService="$2"
+			shift 2
+		;;
+		--spawn-settings-workspace)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-settings-workspace requires <workspace-name>" >&2
+				set +e ; return 1
+			fi
+			spawnSettingsWorkspace="$2"
+			shift 2
+		;;
+		--tracking-name)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --tracking-name requires <tracking-name>" >&2
+				set +e ; return 1
+			fi
+			## Names a directory, so the bare-name gate runs before any path is composed.
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "<tracking-name>" agent-spawn-proxy || { set +e ; return 1 ; }
+			trackingName="$2"
+			shift 2
+		;;
+		--session-new)
+			sessionNew="true"
+			shift
+		;;
+		--session-products)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-products requires <ids, comma list>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsSessionProductsOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionScope.decl.include"
+			AgentsToolsSessionProductsOk "$2" || {
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-products: <ids> is a comma list of product ids, lowercase letters, digits and hyphens: $2" >&2
+				set +e ; return 1
+			}
+			sessionProductsSaid="$2"
+			shift 2
+		;;
+		--session-id)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-id requires <session-id>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "<session-id>" agent-spawn-proxy || { set +e ; return 1 ; }
+			joinSessionId="$2"
+			shift 2
+		;;
+		--conversation)
+			type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+			if ! AgentsToolsSpawnSandboxInputConversationThreadValid "${2:-}" ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --conversation requires <channel>:<thread-ts>, got: ${2:-}" >&2
+				set +e ; return 1
+			fi
+			case " $conversationThreads " in *" $2 "*) ;; *) conversationThreads="$conversationThreads${conversationThreads:+ }$2" ;; esac
+			case " $requestWords " in *" $2 "*) ;; *) requestWords="$requestWords${requestWords:+ }$2" ;; esac
+			shift 2
+		;;
+		--calling-member)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --calling-member requires <team-member>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "--calling-member" agent-spawn-proxy || { set +e ; return 1 ; }
+			callingMemberSaid="$2"
+			shift 2
+		;;
+		--parent-session)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --parent-session requires <session-id>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "--parent-session" agent-spawn-proxy || { set +e ; return 1 ; }
+			parentSessionSaid="$2"
+			shift 2
+		;;
+		--review-by)
+			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+			if ! AgentsToolsRunRouteValid "${2:-}" ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --review-by requires a reviewer: <session>[:<member>], <member>, <name>.routine, user-<account>, human-owner or none, got: ${2:-}" >&2
+				set +e ; return 1
+			fi
+			reviewBySaid="$2"
+			shift 2
+		;;
+		--parent-member)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --parent-member requires <team-member>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "--parent-member" agent-spawn-proxy || { set +e ; return 1 ; }
+			parentMemberSaid="$2"
+			shift 2
+		;;
+		--restarted-from)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --restarted-from requires <spawn-id>" >&2
+				set +e ; return 1
+			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$2" "--restarted-from" agent-spawn-proxy || { set +e ; return 1 ; }
+			restartedFromSaid="$2"
+			shift 2
+		;;
+		--parent-none)
+			parentNoneSaid="true"
+			shift
+		;;
+		--select-*|--filter-*|--remove-*)
+			type AgentsToolsProjectSelectorWordOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.ProjectSelector.decl.include"
+			AgentsToolsProjectSelectorWordOk "$1" || {
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid option: $1" >&2
+				set +e ; return 1
+			}
+			sessionSelectorWords+=( "$1" )
+			if AgentsToolsProjectSelectorWordTakesValue "$1" ; then
+				case "${2:-}" in ''|-*|*$'\n'*|*$'\r'*)
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $1 takes a value -- nothing was started" >&2
+					set +e ; return 1
+				;;
+				esac
+				sessionSelectorWords+=( "$2" )
+				shift 2
+			else
+				shift
+			fi
+		;;
+		--reports-to)
+			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+			if ! AgentsToolsRunRouteValid "${2:-}" ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --reports-to requires <session>[:<member>], <member>, user-<account> or human-owner, got: ${2:-}" >&2
+				set +e ; return 1
+			fi
+			reportsToSaid="$2"
+			shift 2
+		;;
+		--start-context)
+			case "${2:-}" in
+				spawned|inline|joined) startContextSaid="$2" ;;
+				*)
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --start-context requires spawned, inline or joined, got: ${2:-}" >&2
+					set +e ; return 1
+				;;
+			esac
+			shift 2
+		;;
+		--security-tier)
+			case "${2:-}" in
+				private|system|shared|public) securityTier="$2" ;;
+				*)
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --security-tier requires private, system, shared or public, got: ${2:-}" >&2
+					set +e ; return 1
+				;;
+			esac
+			shift 2
+		;;
+		--wait)
+			waitMode="true"
+			shift
+		;;
+		--context)
+			if [ -z "${2:-}" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --context: value required" >&2
+				set +e ; return 1
+			fi
+			opContext="$2"
+			shift 2
+		;;
+		*)
+			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: invalid option: $1" >&2
+			set +e ; return 1
+		;;
+	esac
+done
+return 0

@@ -62,7 +62,7 @@ hookCopy="$hookRoot/$hookId.native.jsonl"
 
 ## The workspace: MMDAPP, else the one this script is installed in (<workspace>/.claude/hooks).
 hookWs="${MMDAPP:-}"
-[ -n "$hookWs" ] || hookWs="$( cd -P "${0%/*}/../.." 2>/dev/null && pwd -P )" || :
+[ -n "$hookWs" ] || hookWs="$( cd -P "${0%/*}/../.." 2> /dev/null && pwd -P )" || :
 hookWs="${hookWs%/}"
 
 ## The session's folder, into hookFolder: the value the spawn proxy hands this launch, else the session concern's own generated

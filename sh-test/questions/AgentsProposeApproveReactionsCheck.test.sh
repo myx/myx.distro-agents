@@ -33,7 +33,7 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsProposeApproveReactionsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -51,7 +51,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
 	awk '/^VERDICT: / { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
@@ -65,11 +65,11 @@ rigRecordId(){
 }
 ## The emoji placed on, or taken off, one post: its names sorted, joined by spaces.
 rigReactedSet(){ ## reactions|reactions.removed, ts suffix
-	awk -v wantText="1700000001.$2" '$1 == wantText { print $2 ; }' "$rigScenarioDir/$1" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
+	awk -v wantText="1700000001.$2" '$1 == wantText { print $2 ; }' "$rigScenarioDir/$1" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 ## The posts other than the root that the tooling put an emoji on.
 rigReactedElsewhere(){
-	awk '$1 != "1700000001.000101" { print $1 ; }' "$rigScenarioDir/reactions" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
+	awk '$1 != "1700000001.000101" { print $1 ; }' "$rigScenarioDir/reactions" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 rigScenarioDir=""
 rigStart(){ ## scenario directory name
@@ -103,7 +103,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	set +m
 	rigProcNote "$callPid"
 	callLeft="$1"
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1
 		if [ "${4:-}" = "from-read" ] && [ "$callStartLeft" -gt 0 ] && [ "$( rigCalls conversations.replies )" = "$callReads" ] ; then
 			callStartLeft=$(( callStartLeft - 1 ))
@@ -111,11 +111,11 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 		fi
 		callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ rigProcGroupSignal TERM "$callPid" ; sleep 1 ; rigProcGroupSignal KILL "$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ rigProcGroupSignal TERM "$callPid" ; sleep 1 ; rigProcGroupSignal KILL "$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 rigPropose="\"to\":\"magic-team\",\"level\":\"scope\",\"question\":\"Do we retire the old sync on Friday?\",\"proposal\":\"Retire the old sync on Friday.\",\"document\":\"https://example.invalid/wiki/PRO-007\""
 
@@ -151,7 +151,7 @@ rigThread 000101 ",\"reactions\":[$rigOwnPlaced]" "$( rigMessage 000101 000201 U
 rigCall 60 ProposeApprove "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"superseded by a wider proposal\"}"
 rigAssert "it is withdrawn, and the two are taken off the root"  "$( awk 'NR == 1' "$rigScenarioDir/out" ):$( rigReactedSet reactions.removed 000101 )" "ASK-RESULT: WITHDRAWN:white_check_mark x"
 
-rigAssert "no request went anywhere but a Slack method"          "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method"          "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PROPOSE APPROVE REACTIONS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

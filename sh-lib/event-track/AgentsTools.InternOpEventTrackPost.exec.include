@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternOpEventTrackPost.exec.include -- --intern-op-event-track-post, the one path of
@@ -155,11 +154,11 @@ case "$1" in
 		## message, and a channel's backlog is small; nothing here gives up while it is going.
 		AgentsToolsEventTrackSendWait "$etpQueue" "$etpSeq" 300 || :
 		if [ -s "$etpQueue/done/$etpSeq/rc" ] ; then
-			cat "$etpQueue/done/$etpSeq/out" 2>/dev/null || :
-			cat "$etpQueue/done/$etpSeq/err" >&2 2>/dev/null || :
-			etpPostRc="$( cat "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
+			cat "$etpQueue/done/$etpSeq/out" 2> /dev/null || :
+			cat "$etpQueue/done/$etpSeq/err" >&2 2> /dev/null || :
+			etpPostRc="$( cat "$etpQueue/done/$etpSeq/rc" 2> /dev/null )" || etpPostRc=1
 			case "$etpPostRc" in ''|*[!0-9]*) etpPostRc=1 ;; esac
-			rm -rf "$etpQueue/done/$etpSeq" 2>/dev/null || :
+			rm -rf "$etpQueue/done/$etpSeq" 2> /dev/null || :
 		else
 			etpPostRc=1
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the $etpKind post was queued for $etpTarget but no sender posted it in time" >&2

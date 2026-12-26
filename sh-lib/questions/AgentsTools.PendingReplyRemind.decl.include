@@ -6,13 +6,13 @@
 
 ## The question as it stands now: the posted body's first section after its kind heading, up to the first formal field (40 lines at most); of a question asked again, the latest revision (`## Revision <n>`).
 AgentsToolsPendingReplyRemind(){ ## record file
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRemindQuestion.awk" "$1" 2>/dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRemindQuestion.awk" "$1" 2> /dev/null
 }
 
 ## Stamps the stages sent, under the record's own lock (the one every close takes); a record closed meanwhile is left as it is. Held passes the stages with no send, failed (no stage) keeps only when the send failed, quiet writes the stages alone.
 AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma list), reminder number, stamp time, today, held|failed (empty: the reminder was sent)
-	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	local stampLock stampOps stampBody stampStage
+	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockTakeInto stampLock "pending-reply-$1" 30 || return 1
 	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
@@ -92,7 +92,7 @@ AgentsToolsPendingReplyRemindAnswered(){ ## acting member, pending id, the place
 
 ## The whole run: prints the outcome lines and the REMIND summary, for the ids given alone (a member's wait) or for every open ask (the main loop).
 AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
-	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
+	local remindNow remindToday remindStamp remindFile remindKey remindValue remindId remindEpoch remindAge remindStages fStatus fOwner fChannel fQts fTts fAddr fIdentity fAskedAt fHalfHour fCount fFwdChannel fFwdTs fFwdAddr fFwdBy fForward fFailedAt fRerouted fItem mootState mootReason fReassessed fShort fNone remindNoneWhy remindPerson remindText remindQuote remindAsked remindWhy remindEscRc remindTo remindStageAt rPerson rEpoch rId rFile rStages rNumber rOwner rIdentity rChannel rQts rTts rAskedAt rForward
 	local remindStore="$MMDAPP/.local/agents/pending" remindDaily="$MMDAPP/.local/agents/pending-remind.daily"
 	local remindDailyOpen="" remindWork remindLock=""
 	local remindReminded=0 remindThreads=0 remindDigests=0 remindSkipped=0 remindFailed=0 remindHeld=0 remindEscalated=0
@@ -106,6 +106,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		return 1
 	fi
 	mkdir -p "$MMDAPP/.local/temp" || return 1
+	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	## One run at a time, so two runs never both find a stage due and both send it.
 	if ! AgentsToolsLocalLockTakeInto remindLock "pending-reply-remind" "$remindTries" ; then
@@ -114,20 +115,17 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		return 0
 	fi
 	remindWork="$( mktemp -d "$MMDAPP/.local/temp/mdat-pending-remind.XXXXXX" )" || { AgentsToolsLocalLockGive "$remindLock" ; return 1 ; }
-	local remindNow="$( date +%s )" remindToday="$( date +%Y-%m-%d )" remindStamp="$( date +"%Y-%m-%d %H:%M %z" )"
+	remindNow="$( date +%s )" ; remindToday="$( date +%Y-%m-%d )" ; remindStamp="$( date +"%Y-%m-%d %H:%M %z" )"
 	## The daily window opens once a day, at the first run after 09:00 local; a run for named asks has none, and each ask's own stamps say whether it was reminded that day.
-	if [ "$(( 10#$( date +%H%M ) ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( cat "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
+	if [ "$(( 10#$( date +%H%M ) ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( cat "$remindDaily" 2> /dev/null )" != "$remindToday" ] ; } ; then
 		remindDailyOpen=1
 	fi
 
 	## Which asks are due, one tab-separated row each: person, ask epoch, id, file, stages, reminder number, owner, identity, channel, question ts, thread ts, asked-at, and the forward's addressees (-: the ask is where it was asked; none: it went up with no forward).
-	local remindFile remindKey remindValue remindId remindEpoch remindAge remindStages
-	local fStatus fOwner fChannel fQts fTts fAddr fIdentity fAskedAt fHalfHour fCount
-	local fFwdChannel fFwdTs fFwdAddr fFwdBy fForward fFailedAt fRerouted fItem mootState mootReason fReassessed fShort fNone remindNoneWhy
 	: > "$remindWork/due"
 	## Which records are looked at: every open one, or those of the ids given.
 	if [ -z "$remindOnly" ] ; then
-		grep -l -x -F "status: reply-pending" "$remindStore"/*.md > "$remindWork/records" 2>/dev/null || :
+		grep -l -x -F "status: reply-pending" "$remindStore"/*.md > "$remindWork/records" 2> /dev/null || :
 	else
 		for remindId in $remindOnly ; do
 			case "$remindId" in */*|.*) continue ;; esac
@@ -241,8 +239,6 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 
 	## Grouped by person, oldest ask first.
 	LC_ALL=C sort -t $'\t' -k1,1 -k2,2n "$remindWork/due" > "$remindWork/due.sorted"
-	local remindPerson remindText remindQuote remindAsked remindWhy remindEscRc remindTo remindStageAt
-	local rPerson rEpoch rId rFile rStages rNumber rOwner rIdentity rChannel rQts rTts rAskedAt rForward
 	## When an ask was asked is said as a Slack date token, so each reader sees it in their own timezone; a moment the helper cannot read stays as it was.
 	type AgentsToolsSlackDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.decl.include"
 	for remindPerson in $( LC_ALL=C cut -f1 "$remindWork/due.sorted" | LC_ALL=C uniq ) ; do
@@ -322,9 +318,9 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 
 ## The run of a member's wait: the asks that wait stands for (its ask:<pending-id> sources) and every open ask of the coworking session they belong to, so an ask is reminded while a member waits and no main loop runs; the same run, stamps and lock as the main loop's, printing what it prints and nothing when the wait stands for no ask.
 AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empty), the wait's sources
-	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	local waitStore="$MMDAPP/.local/agents/pending" waitSource waitId waitSession waitCow waitIds="" waitCows=" " waitKnown=" " waitFile waitFiles=()
 	[ -d "$waitStore" ] || return 0
+	type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	waitCow="$( AgentsToolsPermissionShareStore "$1" )"
 	[ -z "$waitCow" ] || waitCows=" $waitCow "
@@ -348,7 +344,7 @@ AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empt
 		esac
 		case "$waitCows" in *" $waitCow "*) ;; *) continue ;; esac
 		case "$waitIds " in *" $waitId "*) ;; *) waitIds="$waitIds $waitId" ;; esac
-	done < <( [ "${#waitFiles[@]}" -eq 0 ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRemindSessions.awk" "${waitFiles[@]}" 2>/dev/null )
+	done < <( [ "${#waitFiles[@]}" -eq 0 ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRemindSessions.awk" "${waitFiles[@]}" 2> /dev/null )
 	[ -n "$waitIds" ] || return 0
 	AgentsToolsPendingReplyRemindRun $waitIds
 }

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## What the table is, and how a name of it is routed, is in the package's MAGIC.md, under
 ## "sh-lib/harness/AgentsContext.FrontTable.decl.include".

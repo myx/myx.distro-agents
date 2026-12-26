@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpUndoPlan.exec.include -- the operation `--undo-plan`, sourced by AgentsTools.UndoRecord.decl.include with the operation's arguments.
 ## --undo-plan <record-id> [--session-id <id>]: the dry run, read-only. Says what the inverse

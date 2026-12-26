@@ -2,54 +2,54 @@
 
 ## AgentsTools.MemberWaitReact.exec.include -- the reactions a wait is asked to put on messages before it waits: the bare ids resolved, each set tried by the member's identity and then the bot's, and the summary. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		for checkSource in $waitSources ; do
-			case "$checkSource" in
-				slack:*)
-					reactSlack=$(( reactSlack + 1 ))
-					reactChannel="${checkSource#slack:}"
-					case "$reactChannel" in
-						client:*) reactChannel="${reactChannel#client:}" ; reactChannel="client:${reactChannel%%:*}" ;;
-						*) reactChannel="${reactChannel%%:*}" ;;
-					esac
-				;;
+for checkSource in $waitSources ; do
+	case "$checkSource" in
+		slack:*)
+			reactSlack=$(( reactSlack + 1 ))
+			reactChannel="${checkSource#slack:}"
+			case "$reactChannel" in
+				client:*) reactChannel="${reactChannel#client:}" ; reactChannel="client:${reactChannel%%:*}" ;;
+				*) reactChannel="${reactChannel%%:*}" ;;
 			esac
-		done
-		for reactWord in $waitReactions ; do
-			case "${reactWord#*=}" in
-				*:*) reactNew="$reactNew$reactWord " ;;
-				*)
-					if [ "$reactSlack" != "1" ] ; then
-						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the message id '${reactWord#*=}' is a bare ts, which names a message only when the wait has exactly one slack source, and this one has $reactSlack. Nothing was reacted to or waited on: write it <channel>:<ts>." >&2
-						set +e ; return 1
-					fi
-					reactNew="$reactNew${reactWord%%=*}=$reactChannel:${reactWord#*=} "
-				;;
-			esac
-		done
-		waitReactions="$reactNew"
-		for reactSet in seen note done wait ; do
-			reactOk=0
-			case "$reactSet" in
-				seen) reactEmoji="eyes" ;;
-				note) reactEmoji="writing_hand" ;;
-				done) reactEmoji="white_check_mark" ;;
-				wait) reactEmoji="hourglass_flowing_sand" ;;
-			esac
-			for reactWord in $waitReactions ; do
-				[ "${reactWord%%=*}" = "$reactSet" ] || continue
-				reactId="${reactWord#*=}"
-				## The member's own identity first, then the bot: which one may react differs by conversation.
-				type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
-				if AgentsToolsMemberCommsSlack --intern-op-comms-slack-react "$memberName" "$reactId" "$reactEmoji" > /dev/null 2>&1 \
-					|| AgentsToolsMemberCommsSlack --intern-op-comms-slack-react "$memberName" "$reactId" "$reactEmoji" --identity-bot > /dev/null 2>&1 ; then
-					reactOk=$(( reactOk + 1 ))
-				else
-					reactFailed="$reactFailed$reactId "
-				fi
-			done
-			reactSummary="$reactSummary$reactSet=$reactOk "
-		done
-		reactSummary="${reactSummary}failed=${reactFailed:-none}"
-		reactSummary="${reactSummary% }"
-		return 0
+		;;
+	esac
+done
+for reactWord in $waitReactions ; do
+	case "${reactWord#*=}" in
+		*:*) reactNew="$reactNew$reactWord " ;;
+		*)
+			if [ "$reactSlack" != "1" ] ; then
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the message id '${reactWord#*=}' is a bare ts, which names a message only when the wait has exactly one slack source, and this one has $reactSlack. Nothing was reacted to or waited on: write it <channel>:<ts>." >&2
+				set +e ; return 1
+			fi
+			reactNew="$reactNew${reactWord%%=*}=$reactChannel:${reactWord#*=} "
+		;;
+	esac
+done
+waitReactions="$reactNew"
+for reactSet in seen note done wait ; do
+	reactOk=0
+	case "$reactSet" in
+		seen) reactEmoji="eyes" ;;
+		note) reactEmoji="writing_hand" ;;
+		done) reactEmoji="white_check_mark" ;;
+		wait) reactEmoji="hourglass_flowing_sand" ;;
+	esac
+	for reactWord in $waitReactions ; do
+		[ "${reactWord%%=*}" = "$reactSet" ] || continue
+		reactId="${reactWord#*=}"
+		## The member's own identity first, then the bot: which one may react differs by conversation.
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		if AgentsToolsMemberCommsSlack --intern-op-comms-slack-react "$memberName" "$reactId" "$reactEmoji" > /dev/null 2>&1 \
+			|| AgentsToolsMemberCommsSlack --intern-op-comms-slack-react "$memberName" "$reactId" "$reactEmoji" --identity-bot > /dev/null 2>&1 ; then
+			reactOk=$(( reactOk + 1 ))
+		else
+			reactFailed="$reactFailed$reactId "
+		fi
+	done
+	reactSummary="$reactSummary$reactSet=$reactOk "
+done
+reactSummary="${reactSummary}failed=${reactFailed:-none}"
+reactSummary="${reactSummary% }"
+return 0

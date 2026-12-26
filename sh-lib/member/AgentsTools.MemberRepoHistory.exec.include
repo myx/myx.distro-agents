@@ -66,7 +66,7 @@ case "$1" in
 		type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 		historyRead="$( AgentsToolsClientAccessReferenceRoots read "$MMDAPP" )" || { set +e ; return 1 ; }
 		while IFS= read -r historyRoot ; do
-			[ -n "$historyRoot" ] && historyRoot="$( cd "$historyRoot" 2>/dev/null && pwd -P )" || continue
+			[ -n "$historyRoot" ] && historyRoot="$( cd "$historyRoot" 2> /dev/null && pwd -P )" || continue
 			historyRoots="$historyRoots$historyRoot"$'\n'
 		done <<< "$MMDAPP"$'\n'"$historyRead"
 
@@ -83,7 +83,7 @@ case "$1" in
 				historyBase="${historyBase%/*}"
 				[ -n "$historyBase" ] || historyBase="/"
 			done
-			historyBase="$( cd "$historyBase" 2>/dev/null && pwd -P )" || { echo "⛔ ERROR: $MDSC_CMD $historyOp: path cannot be resolved: $historyArg" >&2 ; historyFailed="true" ; continue ; }
+			historyBase="$( cd "$historyBase" 2> /dev/null && pwd -P )" || { echo "⛔ ERROR: $MDSC_CMD $historyOp: path cannot be resolved: $historyArg" >&2 ; historyFailed="true" ; continue ; }
 			historyDir="$historyBase$historySuffix"
 			historySpec="."
 			[ -z "$historySuffix" ] || historySpec="${historySuffix#/}"

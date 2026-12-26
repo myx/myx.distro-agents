@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## The helpers of the checks that hold how long a work-duty lives and what calls one (AgentsDutyLifetimeCheck, AgentsDutyCallsCheck): the milestones
 ## and the cache log a duty's stand-in run keeps, and the count of the schedule's "told to go" lines.

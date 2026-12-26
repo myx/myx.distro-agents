@@ -27,7 +27,6 @@
 ## workspace's declares, AgentsToolsMemberWorkspace (AgentsTools.MemberWorkspace.decl.include).
 ##
 
-
 ## The magic-team declares of one workspace, `<project> <rest>`, read in a subshell moved to
 ## that workspace, so this process keeps its own context. rc 1 when they cannot be read.
 AgentsToolsMemberHomes(){ ## workspace
@@ -48,7 +47,7 @@ AgentsToolsMemberHomes(){ ## workspace
 ## tie, and once. One warning per member whose copies can conflict.
 AgentsToolsMemberHomesWrite(){
 	local homesRegistry homesFile homesRows homesMembers homesMember homesCands homesTied homesRoot homesDone=$'\n'
-	local homesWeights="" homesChoice homesOut="" homesState homesTry=0 homesRc=0 homesKind homesDir homesReal homesDirs homesPath
+	local homesWeights="" homesChoice homesOut="" homesState homesTry=0 homesRc=0 homesKind homesDir homesReal homesDirs homesPath homesTmp=""
 	homesRegistry="${HOME:-}/.agents/magic-team/members.registry"
 	homesFile="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$homesRegistry" ] || return 0
@@ -101,11 +100,12 @@ AgentsToolsMemberHomesWrite(){
 		fi
 		sleep 1
 	done
-	printf '%s' "$homesOut" > "$homesFile.tmp.$$" || homesRc=1
-	if [ "$homesRc" = 0 ] && ! cmp -s "$homesFile.tmp.$$" "$homesFile" ; then
-		mv -f "$homesFile.tmp.$$" "$homesFile" || homesRc=1
+	homesTmp="$( mktemp "$homesFile.XXXXXX" )" || homesRc=1
+	[ "$homesRc" != 0 ] || printf '%s' "$homesOut" > "$homesTmp" || homesRc=1
+	if [ "$homesRc" = 0 ] && ! cmp -s "$homesTmp" "$homesFile" ; then
+		mv -f "$homesTmp" "$homesFile" || homesRc=1
 	fi
-	rm -f "$homesFile.tmp.$$" 2> /dev/null
+	rm -f "$homesTmp" 2> /dev/null
 	rmdir "$homesFile.lock" 2> /dev/null || :
 	[ "$homesRc" = 0 ] || echo "⛔ ERROR: member homes: could not rewrite $homesFile" >&2
 	return "$homesRc"

@@ -70,6 +70,7 @@ AgentsToolsMemberWaitAskDirectRead(){ ## member, record file, channel, floor, ad
 ## was asked: an account, or a member with none, which stands among the addressees by its
 ## member name and whose reply in the thread is read too (AgentsSlackThreadAnswers.awk).
 AgentsToolsMemberWaitAsk(){
+	local probeAlso
 	local probeMember="$1" probeTarget="$2" probeOut="$4" probeRecord probeLine
 	local probeStatus="" probeChannel="" probeTs="" probeThreadTs="" probeAddressees="" probeFollow=""
 	local probeAsking="" probeRevision="" probeKind="" probeSelect="" probeIdentity=""
@@ -121,7 +122,7 @@ AgentsToolsMemberWaitAsk(){
 	## A question asked again, changed, is answered on its live version: the replies after it
 	## and the clicks under it -- and, where the question has its own thread, the clicks under
 	## its first post too, which stays the place to answer.
-	local probeAlso=""
+	probeAlso=""
 	[ -z "$probeRevision" ] || [ "$probeThreadTs" != "$probeTs" ] || [ -n "$probeFollow" ] || probeAlso="$probeTs"
 	if [ -n "$probeChannel" ] && [ -n "$probeTs" ] && [ -n "$probeThreadTs" ] && [ -n "$probeAddressees" ] ; then
 		## A thread Slack refused as not visible to this identity is not read again for a closed ask, and for an open one at most once an hour (a person may have answered there):

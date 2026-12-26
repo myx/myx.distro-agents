@@ -115,7 +115,7 @@ function scanFile(scanPath,    relPath, lineValue, inFront, lineNo, inFence, fen
 		fileStore = ( relPath ~ /^board\// ) ? "board" : ( relPath ~ /^vault\// ) ? "vault" : ( relPath ~ /^inboxes\// ) ? "inbox" : "team" ;
 	} else if (wsRoot != "" && index(scanPath, wsRoot) == 1) { relPath = substr(scanPath, length(wsRoot) + 1) ; } ;
 	fileRef = relPath ;
-	for (posIndex = 1 ; posIndex <= storeMapCount ; posIndex++) { if (scanPath == storeMapPath[posIndex]) { fileRef = storeMapRef[posIndex] ; if (storeMapGroup[posIndex] != "") { fileStore = storeMapGroup[posIndex] ; } ; break ; } ; } ;
+	for (posIndex = 1 ; posIndex <= mapRows ; posIndex++) { if (scanPath == mapPath[posIndex]) { fileRef = mapRef[posIndex] ; if (mapGroup[posIndex] != "") { fileStore = mapGroup[posIndex] ; } ; break ; } ; } ;
 	sectionLines = 0 ; sectionCaption = "" ; sectionPath = "" ; chainCount = 0 ; inFront = 0 ; lineNo = 0 ; inFence = 0 ; fenceMark = "" ;
 	while ((readRc = getline lineValue < scanPath) > 0) {
 		lineNo++ ;
@@ -161,19 +161,19 @@ BEGIN {
 		for (termNo = 1 ; termNo <= tokenCount ; termNo++) { checkHit = (termKind[termNo] == "re") ? ("" ~ termArg[termNo]) : (termKind[termNo] == "gl") ? ("" ~ globRx[termNo]) : 0 ; } ;
 		exit 0 ;
 	} ;
-	storeMapCount = 0 ;
+	mapRows = 0 ;
 	if ("KNOWLEDGE_STORE_MAP" in ENVIRON) {
 		mapCount = split(ENVIRON["KNOWLEDGE_STORE_MAP"], mapLine, "\n") ;
 		for (posIndex = 1 ; posIndex <= mapCount ; posIndex++) {
 			if (mapLine[posIndex] == "") { continue ; } ;
 			gapPos = index(mapLine[posIndex], "\t") ;
 			if (gapPos > 0) {
-				storeMapCount++ ;
-				storeMapPath[storeMapCount] = substr(mapLine[posIndex], 1, gapPos - 1) ;
+				mapRows++ ;
+				mapPath[mapRows] = substr(mapLine[posIndex], 1, gapPos - 1) ;
 				mapRest = substr(mapLine[posIndex], gapPos + 1) ;
 				gapPos = index(mapRest, "\t") ;
-				if (gapPos > 0) { storeMapRef[storeMapCount] = substr(mapRest, 1, gapPos - 1) ; storeMapGroup[storeMapCount] = substr(mapRest, gapPos + 1) ; }
-				else { storeMapRef[storeMapCount] = mapRest ; storeMapGroup[storeMapCount] = "" ; } ;
+				if (gapPos > 0) { mapRef[mapRows] = substr(mapRest, 1, gapPos - 1) ; mapGroup[mapRows] = substr(mapRest, gapPos + 1) ; }
+				else { mapRef[mapRows] = mapRest ; mapGroup[mapRows] = "" ; } ;
 			} ;
 		} ;
 	} ;

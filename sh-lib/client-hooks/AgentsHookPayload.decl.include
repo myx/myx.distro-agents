@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHookPayload.decl.include -- the plain payload readers of a session hook: AgentsHookPayload (the
 ## string value of the first "<key>" of the payload, into hookValue; rc 1 when absent) and

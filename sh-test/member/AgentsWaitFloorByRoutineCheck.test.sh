@@ -82,12 +82,12 @@ rigWait(){ ## output basename
 		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off \
 		"$rigTool" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSession" --wait-timeout 3 > "$rigOut" 2> "$rigDir/$1.err" &
 	waitPid=$!
-	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$1.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$1.err" ; kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null ) &
 	waitWatch=$!
-	wait "$waitPid" 2>/dev/null
+	wait "$waitPid" 2> /dev/null
 	## The watcher ends by itself within a second of the wait: a kill would leave its sleep running past this check.
-	wait "$waitWatch" 2>/dev/null || :
+	wait "$waitWatch" 2> /dev/null || :
 	grep -q -E '^WAIT-RESULT: ' "$rigOut" || rigRefuse "the wait gave no result: $( head -3 "$rigDir/$1.err" )"
 }
 ## The sources the wait says it read, one a line, from its own filters line.
@@ -137,7 +137,6 @@ rigAssert "it prints the owed block" "$( grep -c '^OWED REPLIES:' "$rigOut" | LC
 echo "-- 4. the floor starts no process to read a routine's wait-sources: --"
 rigAssert "no process read the routine's wait-sources: for the work-duty wait" "$( rigKeyReads )" 0
 printf 'processes given a routine file in the work-duty wait: %s\n' "$( awk '/[.]routine[.]md/ { routineCount++ ; } END { print routineCount + 0 ; }' "$rigTmp/routine-reads" )"
-
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT FLOOR BY ROUTINE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

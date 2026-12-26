@@ -21,7 +21,7 @@ done
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRegistryRowsDiffCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+rwx "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+rwx "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 ## The ps first on PATH lists the rig's own runs and start times only, so no process of the host is seen.
 mkdir -p "$rigTmp/bin"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
@@ -223,7 +223,7 @@ rigAssert "the crafted store reaches the state of a session: the two last column
 rigRenderCompare "crafted stores" "$rigWs" "$rigData" s4
 
 ## --- crafted state-derivation store: every live and state path, and every way an open ask's id matches one ---
-rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
+rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigRWs="$rigTmp/render/ws"
 rigRData="$rigTmp/render/data"
 rigRSp="$rigRWs/.local/agents/spawned"
@@ -473,7 +473,7 @@ if [ -n "$rigLiveFrom" ] ; then
 	rigLiveWs="$rigTmp/live/ws"
 	rigLiveData="$rigTmp/live/data"
 	rigCopyHead(){ ## source file, target file -- up to and including the closing ---
-		awk '{ print ; } $0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; }' "$1" > "$2" 2>/dev/null || :
+		awk '{ print ; } $0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; }' "$1" > "$2" 2> /dev/null || :
 	}
 	mkdir -p "$rigLiveWs/.local/agents/spawned" "$rigLiveWs/.local/agents/pending"
 	for rigDir in "$rigLiveFrom/.local/agents/spawned"/*/ ; do
@@ -504,7 +504,7 @@ if [ -n "$rigLiveFrom" ] ; then
 	fi
 	rigCompare "live copy of $rigLiveFrom" "$rigLiveWs" "$rigLiveData"
 	## This host's rows are measured against the rig's empty process list: none runs on either side.
-	rigRenderCompare "live copy of $rigLiveFrom" "$rigLiveWs" "$rigLiveData" "$( awk 'NF >= 2 && $2 != "-" { print $2 ; exit ; }' "$rigTmp/out.SpawnedSessions.new" 2>/dev/null )"
+	rigRenderCompare "live copy of $rigLiveFrom" "$rigLiveWs" "$rigLiveData" "$( awk 'NF >= 2 && $2 != "-" { print $2 ; exit ; }' "$rigTmp/out.SpawnedSessions.new" 2> /dev/null )"
 fi
 
 if [ "$rigFailCount" -ne 0 ] ; then

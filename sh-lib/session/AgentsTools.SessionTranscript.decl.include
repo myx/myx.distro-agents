@@ -112,7 +112,7 @@ AgentsToolsSessionTranscriptPathInto(){ ## variable, session id
 			intoBytes="$intoKeptBytes"
 			agentsTranscriptSizedAt="$(( SECONDS - ( intoNow - intoKeptAt ) ))"
 		else
-			intoBytes="$(( $( wc -c < "$intoCurrent" 2>/dev/null ) ))"
+			intoBytes="$(( $( wc -c < "$intoCurrent" 2> /dev/null ) ))"
 			case "$intoBytes" in ''|*[!0-9]*) intoBytes=0 ;; esac
 			agentsTranscriptSizedAt="$SECONDS"
 			[ -z "$intoSizeDir" ] || printf '%s %s %s\n' "$intoNow" "$intoBytes" "$intoCurrent" > "$intoSizeDir/transcript.size" 2> /dev/null || :
@@ -122,10 +122,10 @@ AgentsToolsSessionTranscriptPathInto(){ ## variable, session id
 	intoRoll="${MDAT_TRANSCRIPT_ROLL_BYTES:-8388608}"
 	case "$intoRoll" in ''|*[!0-9]*) intoRoll=8388608 ;; esac
 	if [ "$intoBytes" -ge "$intoRoll" ] ; then
-		if ( set -C ; : > "$intoNext" ) 2>/dev/null ; then
+		if ( set -C ; : > "$intoNext" ) 2> /dev/null ; then
 			AgentsToolsSessionTranscript intoStamp ; AgentsToolsSessionTranscriptUtcInto intoStamp "$intoStamp"
-			printf '%s ROLL -> %s\n' "$intoStamp" "${intoNext##*/}" >> "$intoCurrent" 2>/dev/null
-			printf '%s CONTINUED from %s\n' "$intoStamp" "${intoCurrent##*/}" >> "$intoNext" 2>/dev/null
+			printf '%s ROLL -> %s\n' "$intoStamp" "${intoNext##*/}" >> "$intoCurrent" 2> /dev/null
+			printf '%s CONTINUED from %s\n' "$intoStamp" "${intoCurrent##*/}" >> "$intoNext" 2> /dev/null
 		fi
 		intoCurrent="$intoNext"
 	fi
@@ -139,12 +139,12 @@ AgentsToolsSessionTranscriptPath(){ ## session id
 AgentsToolsSessionTranscriptAppend(){ ## file, text
 	local LC_ALL=C appendLock=""
 	if [ "${#2}" -le 4096 ] ; then
-		printf '%s\n' "$2" >> "$1" 2>/dev/null || :
+		printf '%s\n' "$2" >> "$1" 2> /dev/null || :
 	else
 		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		AgentsToolsLocalLockTakeInto appendLock "transcript.${1##*/}" 10 "transcript ${1##*/}" 2> /dev/null || :
-		printf '%s\n' "$2" >> "$1" 2>/dev/null || :
-		[ -z "$appendLock" ] || AgentsToolsLocalLockGive "$appendLock" 2>/dev/null || :
+		printf '%s\n' "$2" >> "$1" 2> /dev/null || :
+		[ -z "$appendLock" ] || AgentsToolsLocalLockGive "$appendLock" 2> /dev/null || :
 	fi
 	agentsTranscriptBoundAt="${agentsTranscriptBoundAt:-$SECONDS}"
 	[ "$(( SECONDS - agentsTranscriptBoundAt ))" -ge "${MDAT_TRANSCRIPT_COMMIT_SECONDS:-120}" ] || return 0
@@ -192,7 +192,7 @@ AgentsToolsSessionTranscriptEvent(){ ## session id, kind, body ('' for none), bo
 AgentsToolsSessionTranscriptFeed(){ ## session id, block
 	[ -n "${2:-}" ] || return 0
 	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
-	printf '%s\n' "$2" | AgentsToolsEventTrackFeedEventTrackFeedAppend "$1"
+	printf '%s\n' "$2" | AgentsToolsEventTrackFeedAppend "$1"
 	return 0
 }
 
@@ -223,9 +223,9 @@ AgentsToolsSessionTranscriptMilestone(){ ## session id, reason
 	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
 	AgentsToolsSessionTranscriptSessionDirInto milestoneDir "$milestoneSession" || return 0
 	## the line is written before any transcript is asked for: it is the only record that a run waits
-	mkdir -p "$milestoneDir" 2>/dev/null || :
+	mkdir -p "$milestoneDir" 2> /dev/null || :
 	AgentsToolsSessionTranscript milestoneStamp ; AgentsToolsSessionTranscriptUtcInto milestoneStamp "$milestoneStamp"
-	printf '%s %s\n' "$milestoneStamp" "$milestoneReason" >> "$milestoneDir/milestones" 2>/dev/null || return 0
+	printf '%s %s\n' "$milestoneStamp" "$milestoneReason" >> "$milestoneDir/milestones" 2> /dev/null || return 0
 	[ -s "$milestoneDir/transcript" ] || return 0
 	[ ! -s "$milestoneDir/data-root" ] || IFS= read -r milestoneRoot < "$milestoneDir/data-root" || :
 	[ -n "$milestoneRoot" ] || milestoneRoot="${MDAT_DATA_ROOT:-}"
@@ -281,7 +281,7 @@ AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, so
 	AgentsToolsSessionTranscriptUtcInto doneStamp "$doneNow"
 	doneLine="$( printf '%s' "$doneArgs" | STL_TS="$doneStamp" STL_TOOL="$doneTool" STL_OUTCOME="$doneOutcome" \
 		STL_FIRST="${doneFirst:0:400}" STL_BYTES="${#doneResult}" STL_LINES="$( printf '%s' "$doneResult" | awk 'END { print NR + 0 ; }' )" STL_DUR_MS="$doneDur" STL_COMMENT="$doneComment" \
-		LC_ALL=C awk -v stlStandalone=tool -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" 2>/dev/null )" || doneLine=""
+		LC_ALL=C awk -v stlStandalone=tool -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" 2> /dev/null )" || doneLine=""
 	[ -n "$doneLine" ] || return 0
 	if [ "$doneSource" = "mcp" ] ; then
 		printf '%s%s\n' "${doneSession:+${doneSession:0:8} }" "$doneLine" >&2
@@ -351,7 +351,7 @@ AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, so
 ## The MCP handler's own tools: their line from the raw request.
 AgentsToolsSessionTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error (true|false), error text
 	local mcpDoneArgs mcpDoneOutcome=""
-	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v jsonPath="params.arguments" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v jsonPath="params.arguments" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	[ "$4" != "true" ] || mcpDoneOutcome=error
 	if [ -n "$5" ] ; then
 		AgentsToolsSessionTranscriptToolDone "$1" "$mcpDoneArgs" "ERROR: $5" mcp error
@@ -378,20 +378,20 @@ AgentsToolsSessionTranscriptReplyLong(){ ## tool name, result text, the file a R
 	local LC_ALL=C longDir longTool longFile="" longStamp longKey
 	[ "${#2}" -gt "$agentsReplyLongBytes" ] || { printf '%s\n' "$2" ; return 0 ; }
 	printf -v longKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
-	if ! AgentsToolsSessionTranscriptSessionDirInto longDir "$longKey" || ! mkdir -p "$longDir/results" 2>/dev/null ; then
+	if ! AgentsToolsSessionTranscriptSessionDirInto longDir "$longKey" || ! mkdir -p "$longDir/results" 2> /dev/null ; then
 		## a run with no session keeps it in its sandbox, which its tools may read; without one the result stays inline
 		longDir=""
 		if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "${MDAT_SPAWN_SANDBOX_ROOT%/}" ] ; then
 			longDir="${MDAT_SPAWN_SANDBOX_ROOT%/}"
 		fi
-		if [ -z "$longDir" ] || ! mkdir -p "$longDir/results" 2>/dev/null ; then
+		if [ -z "$longDir" ] || ! mkdir -p "$longDir/results" 2> /dev/null ; then
 			printf '%s\n' "$2" ; return 0
 		fi
 	fi
 	AgentsToolsSessionTranscriptBaseToolInto longTool "$1" ; longTool="${longTool//[!A-Za-z0-9_.-]/_}"
 	AgentsToolsSessionTranscript longStamp ; AgentsToolsSessionTranscriptUtcInto longStamp "$longStamp" compact
-	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2>/dev/null )" || :
-	if [ -z "$longFile" ] || ! printf '%s\n' "$2" > "$longFile" 2>/dev/null || ! AgentsToolsSessionTranscriptReplyRef "$longFile" "${3:-}" ; then
+	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2> /dev/null )" || :
+	if [ -z "$longFile" ] || ! printf '%s\n' "$2" > "$longFile" 2> /dev/null || ! AgentsToolsSessionTranscriptReplyRef "$longFile" "${3:-}" ; then
 		[ -z "$longFile" ] || rm -f "$longFile"
 		printf '%s\n' "$2" ; return 0
 	fi

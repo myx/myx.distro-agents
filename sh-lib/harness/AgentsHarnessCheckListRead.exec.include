@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The CheckList read, sourced by AgentsHarnessCheckList: the caller's own list, one participant's by member, or with `*` every participant's. Writes nothing.
-local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown
+local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown readOf
+local readFolder="$harnessCheckListFolder"
 ## The one trailing line a reader of the list gets, computed from the stack, and the ask for every undone item through every depth.
 local readTrail="" readUndone="" readUndoneFile=""
 type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
@@ -20,7 +20,6 @@ if AgentsHarnessArgFind undone ; then
 	return 0
 fi
 ## Other participants' lists stand in the session's folder, above a subagent's own.
-local readFolder="$harnessCheckListFolder" readOf
 [ -z "${harnessCallerAgent:-}" ] || readFolder="${harnessCheckListFolder%/subagents/$harnessCallerAgent}"
 ## The participants with a known member name, sorted: the caller, the owners of the spawn records of this session, and the members whose list is kept here.
 readMembers="$(

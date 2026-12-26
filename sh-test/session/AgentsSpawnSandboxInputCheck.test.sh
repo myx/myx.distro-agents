@@ -45,7 +45,7 @@ printf '# rig routine\n' > "$rigTmp/skills/rig-member/magic-team.rig.routine.md"
 printf '# rig armed\n' > "$rigTmp/skills/rig-member/rig-member.armed.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/rig-member/rig-member.basic.md"
 ## The fake console records what its own input folder held while it ran, and leaves a deliverable.
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\nrigIn="$MDAT_SPAWN_SANDBOX_ROOT/input/$MDAT_SPAWN_SESSION_ID"\ncat > /dev/null\nls "$rigIn" > "%s/input-while-running"\ncat "$rigIn"/* > "%s/input-content" 2>/dev/null\necho deliverable > "$MDAT_SPAWN_SANDBOX_ROOT/output/result.txt"\n' \
+printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\nrigIn="$MDAT_SPAWN_SANDBOX_ROOT/input/$MDAT_SPAWN_SESSION_ID"\ncat > /dev/null\nls "$rigIn" > "%s/input-while-running"\ncat "$rigIn"/* > "%s/input-content" 2> /dev/null\necho deliverable > "$MDAT_SPAWN_SANDBOX_ROOT/output/result.txt"\n' \
 	"$rigTmp" "$rigTmp" > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 
@@ -68,16 +68,16 @@ rigAssert "pointers.md names the routine's reader"     "$( rigYes env grep -q -F
 rigAssert "pointers.md is there"                       "$( rigYes rigHeld pointers.md )" yes
 rigAssert "a skillset file is a pointer, not a copy"   "$( rigYes rigHeld rig-member.armed.md )" no
 rigAssert "nothing secret is in input/"                "$( rigYes env grep -q -F "$rigSecret" "$rigTmp/input-content" )" no
-rigSandbox="$( ls -d "$rigWs/.local/agents/spawned"/*/ 2>/dev/null | head -1 )"
+rigSandbox="$( ls -d "$rigWs/.local/agents/spawned"/*/ 2> /dev/null | head -1 )"
 rigSandbox="${rigSandbox%/}"
 [ -n "$rigSandbox" ] || rigRefuse "no sandbox was created"
-rigAssert "after close the run's own input folder is empty" "$( find "$rigSandbox"/input/*/ -mindepth 1 2>/dev/null | grep -c . || : )" 0
+rigAssert "after close the run's own input folder is empty" "$( find "$rigSandbox"/input/*/ -mindepth 1 2> /dev/null | grep -c . || : )" 0
 rigAssert "the input container is kept"               "$( rigYes test -d "$rigSandbox/input" )" yes
-rigAssert "and output/ keeps the deliverable"          "$( cat "$rigSandbox/output/result.txt" 2>/dev/null )" deliverable
+rigAssert "and output/ keeps the deliverable"          "$( cat "$rigSandbox/output/result.txt" 2> /dev/null )" deliverable
 
 echo "-- the sweep --"
 rigSpawned="$rigWs/.local/agents/spawned"
-rigThisHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigThisHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigMake(){ ## name, record age (old|new|none), host
 	mkdir -p "$rigSpawned/$1/input/rig-run-$1" "$rigSpawned/$1/output"
 	: > "$rigSpawned/$1/input/rig-run-$1/brief.md"
@@ -100,13 +100,13 @@ env -i MDAT_WORKSPACE_MODE=team-rig PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP=
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 		MDSC_CMD=rig ; . "$RIG_LIB" ; AgentsToolsSpawnSandboxSweep rig-sweep
 	' 2> "$rigTmp/sweep.err"
-rigLeft(){ find "$rigSpawned/$1/input" -mindepth 2 -maxdepth 2 -type f 2>/dev/null | grep -c . || : ; }
+rigLeft(){ find "$rigSpawned/$1/input" -mindepth 2 -maxdepth 2 -type f 2> /dev/null | grep -c . || : ; }
 rigAssert "a stale sandbox is emptied"                 "$( rigLeft stale )" 0
 rigAssert "and said"                                   "$( rigYes env grep -q 'emptied input/ of stale' "$rigTmp/sweep.err" )" yes
 rigAssert "a fresh one is skipped"                     "$( rigLeft fresh )" 1
 rigAssert "one with no record is skipped"              "$( rigLeft norecord )" 1
 rigAssert "another host's is skipped"                  "$( rigLeft otherhost )" 1
-rigScratchLeft(){ find "$rigSpawned/$1/tmp" -mindepth 1 2>/dev/null | grep -c . || : ; }
+rigScratchLeft(){ find "$rigSpawned/$1/tmp" -mindepth 1 2> /dev/null | grep -c . || : ; }
 rigAssert "a stale sandbox's leftover scratch in tmp/ is cleared, tmp/ kept" "$( rigScratchLeft stale ):$( rigYes test -d "$rigSpawned/stale/tmp" )" 0:yes
 rigAssert "so is one whose input/ was already empty"   "$( rigScratchLeft scratchonly )" 0
 rigAssert "and said"                                   "$( rigYes env grep -q 'cleared the scratch left in tmp/ of scratchonly' "$rigTmp/sweep.err" )" yes

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## AgentsTools.SpawnSession.exec.include -- --spawn-session: starts a session and its initial members. See MAGIC.md, "--spawn-session: starting a routine's own initial members".
 
 case "$1" in
@@ -435,7 +434,7 @@ case "$1" in
 			fi
 			AgentsToolsRunRouteValid "$partitionReports" || partitionReports=""
 			## the parent is minted agent-less; each member is its child with a session of its own
-			partitionParentId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+			partitionParentId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 			if [ -z "$partitionParentId" ] ; then
 				echo "$MDSC_CMD: spawn-session: ⛔ ERROR: uuidgen produced no session id for the agent-less parent -- refusing to partition" >&2
 				set +e ; return 1
@@ -535,6 +534,8 @@ case "$1" in
 			else
 				spawnArgs+=( --session-id "$spawnSessionId" )
 				printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context --spawn-session > /dev/null || { set +e ; return 1 ; }
+				## The joining leg's record write replaces the first leg's: put the note back for the record it rewrote.
+				[ -z "$recordNotes" ] || AgentsToolsSpawnSessionNoteSession "$spawnSessionId" "$recordNotes"
 			fi
 		done
 		if [ "$partitionRoster" = "true" ] ; then

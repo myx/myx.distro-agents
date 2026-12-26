@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigLedger.decl.include -- the rig’s ledger of commands: a command frame with an id is run once for a client, and a repeated id gets the stored answer.

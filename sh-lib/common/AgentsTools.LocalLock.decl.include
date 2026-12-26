@@ -30,13 +30,13 @@ AgentsToolsLocalLockTakeInto(){ ## variable, key, tries (default 30), label for 
 	case "$lockKey" in
 		*/*|.|..) return 1 ;;
 	esac
-	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2>/dev/null || return 1
+	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2> /dev/null || return 1
 	lockPath="$MMDAPP/.local/agents/locks/$lockKey"
 	AgentsToolsLocalLock lockSelf
 	while [ "$lockTry" -lt "$lockTries" ] ; do
 		## Checked first: a lock of an older release is a directory, which `set -C` cannot make over.
 		if [ -d "$lockPath" ] && [ ! -L "$lockPath" ] ; then
-			rm -rf "$lockPath" 2>/dev/null || return 1
+			rm -rf "$lockPath" 2> /dev/null || return 1
 			printf 'WARNING: removed an old-form lock on %s\n' "$lockLabel" >&2
 			continue
 		fi
@@ -49,10 +49,10 @@ AgentsToolsLocalLockTakeInto(){ ## variable, key, tries (default 30), label for 
 		fi
 		[ -z "$lockClobber" ] || set +C
 		AgentsToolsLocalLockHolderInto lockPid "$lockPath"
-		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2>/dev/null ; then
+		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2> /dev/null ; then
 			## Claimed by rename to this breaker's own mktemp name, never $$: of two breakers only one moves it.
-			lockStale="$( mktemp "$lockPath.stale.XXXXXX" 2>/dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
-			if mv "$lockPath" "$lockStale" 2>/dev/null ; then
+			lockStale="$( mktemp "$lockPath.stale.XXXXXX" 2> /dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
+			if mv "$lockPath" "$lockStale" 2> /dev/null ; then
 				AgentsToolsLocalLockHolderInto lockMoved "$lockStale"
 				rm -f "$lockStale"
 				if [ "$lockMoved" = "$lockPid" ] ; then

@@ -36,6 +36,7 @@ rigCall(){ ## roots, member, keep: a third word keeps the index as it is instead
 		. "$1/sh-lib/harness/AgentsHarnessAccess.decl.include" || exit 1
 		. "$1/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" || exit 1
 		[ -n "$rigKeep" ] || AgentsHarnessRootsIndexText "$2" > "$2/.local/agents/harness.roots.index" || { echo "INDEX-NOT-WRITTEN" ; exit 0 ; }
+		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$1/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || exit 1
 		MDLT_ORIGIN="$3/origin"
 		harnessAccessRoots=() ; harnessWriteAccessRoots=()
 		PS4="+\${FUNCNAME[0]}: " ; set -x

@@ -41,24 +41,24 @@ rigStepLines(){ ## routine file, step number
 echo "-- 1. control: the reassess step is named, and it comes after the gathering step --"
 rigGather="$( rigStepNumber "$rigRoutine" resume-review )"
 rigReassess="$( rigStepNumber "$rigRoutine" reassess-before-next-message )"
-rigAssert "the routine names its resume-review step" "$rigGather" 5
-rigAssert "and its reassess-before-next-message step" "$rigReassess" 6
+rigAssert "the routine names its resume-review step" "$rigGather" 4
+rigAssert "and its reassess-before-next-message step" "$rigReassess" 5
 
 echo "-- 2. that step carries the check of each question against the settled points --"
 rigAssert "the step checks each question against the settled points" \
-	"$( rigStepLines "$rigRoutine" 6 | grep -c 'check each question against the settled points' )" 1
+	"$( rigStepLines "$rigRoutine" 5 | grep -c 'check each question against the settled points' )" 1
 
 echo "-- 3. and it says a question they answer is dropped, never asked --"
 rigAssert "the same line says such a question is dropped, never asked" \
-	"$( rigStepLines "$rigRoutine" 6 | grep -c 'is dropped, never asked' )" 1
+	"$( rigStepLines "$rigRoutine" 5 | grep -c 'is dropped, never asked' )" 1
 
 echo "-- 4. control: copies with those lines removed find none of them --"
 LC_ALL=C grep -v 'check each question against the settled points' "$rigRoutine" > "$rigTmp/no-check.md"
 LC_ALL=C grep -v 'is dropped, never asked' "$rigRoutine" > "$rigTmp/no-drop.md"
 rigAssert "control: the copy without the check line carries it nowhere" \
-	"$( rigStepLines "$rigTmp/no-check.md" 6 | grep -c 'check each question against the settled points' )" 0
+	"$( rigStepLines "$rigTmp/no-check.md" 5 | grep -c 'check each question against the settled points' )" 0
 rigAssert "control: the copy without the drop line carries it nowhere" \
-	"$( rigStepLines "$rigTmp/no-drop.md" 6 | grep -c 'is dropped, never asked' )" 0
+	"$( rigStepLines "$rigTmp/no-drop.md" 5 | grep -c 'is dropped, never asked' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf 'RESULT: FAIL (%s passed, %s failed)\n' "$rigPassCount" "$rigFailCount" ; exit 1

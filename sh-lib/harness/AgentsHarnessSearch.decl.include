@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessSearch.decl.include: WebSearch and WebFetch, the service searches included. Sourced by AgentsUniversalHarness.sh, definitions only.
 
 ## One scalar out of a search response, by path; apart from AgentsHarnessArgValue, which reads a tool call.
 AgentsHarnessSearch(){ ## response JSON, path
-	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$1" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$1" 2> /dev/null || :
 }
 
 ## One {Text, FirstURL} array under its own count; a GROUP entry has no link, and is counted and said.
@@ -57,9 +56,9 @@ AgentsHarnessSearchPost(){ ## url, request file
 	nativeStatus="$( curl -sS --connect-timeout 10 --max-time 120 -X POST "$1" -H @- -H "Content-type: application/json" \
 		-o "$harnessScratch/search.native.body" -w '%{http_code}' --data-binary "@$2" <<< "$postCode" 2>"$harnessScratch/search.native.err" )" || postRc=$?
 	if [ "$postRc" != "0" ] ; then
-		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$postRc" "$( cat "$harnessScratch/search.native.err" 2>/dev/null )" ; return 1
+		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$postRc" "$( cat "$harnessScratch/search.native.err" 2> /dev/null )" ; return 1
 	fi
-	nativeBody="$( cat "$harnessScratch/search.native.body" 2>/dev/null )"
+	nativeBody="$( cat "$harnessScratch/search.native.body" 2> /dev/null )"
 	if [ "$nativeStatus" != "200" ] ; then
 		printf 'ERROR: the service search answered HTTP %s%s, so it was NOT searched.\n' "$nativeStatus" "$( postCode="$( AgentsHarnessSearch "$nativeBody" error.message )" ; [ -n "$postCode" ] || postCode="$( AgentsHarnessSearch "$nativeBody" error )" ; [ -z "$postCode" ] || printf ' (%s)' "$postCode" )" ; return 1
 	fi
@@ -267,7 +266,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		-- 'https://api.duckduckgo.com/' 2>"$harnessScratch/search.err" )" || searchRc=$?
 	[ "$searchRc" = "0" ] && [ "$searchStatus" = "200" ] || searchInstantOk=""
 	searchBody=""
-	[ -z "$searchInstantOk" ] || searchBody="$( cat "$harnessScratch/search.body" 2>/dev/null )"
+	[ -z "$searchInstantOk" ] || searchBody="$( cat "$harnessScratch/search.body" 2> /dev/null )"
 	[ -n "$searchBody" ] || searchInstantOk=""
 	## The web results: the HTML endpoint, a POST of the query.
 	searchHtmlStatus="$( curl -sS -L --connect-timeout 10 --max-time 60 -A "$searchAgent" \
@@ -275,16 +274,16 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		-o "$harnessScratch/search.html" -w '%{http_code}' \
 		-- 'https://html.duckduckgo.com/html/' 2>"$harnessScratch/search.html.err" )" || searchHtmlRc=$?
 	if [ "$searchHtmlRc" != "0" ] && [ -z "$searchInstantOk" ] ; then
-		printf 'ERROR: the search request did not complete (curl rc=%s), so NOTHING was searched and nothing may be concluded about this query either way: %s\n' "$searchHtmlRc" "$( cat "$harnessScratch/search.html.err" 2>/dev/null )" ; return 0
+		printf 'ERROR: the search request did not complete (curl rc=%s), so NOTHING was searched and nothing may be concluded about this query either way: %s\n' "$searchHtmlRc" "$( cat "$harnessScratch/search.html.err" 2> /dev/null )" ; return 0
 	fi
 	if [ "$searchHtmlRc" != "0" ] ; then
 		searchBlockedWhy="the request did not complete (curl rc=$searchHtmlRc)"
 	elif [ "$searchHtmlStatus" != "200" ] ; then
 		searchBlockedWhy="it answered HTTP $searchHtmlStatus, its block page rather than a result page"
 	else
-		searchRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearchHtml.awk" "$harnessScratch/search.html" 2>/dev/null )"
+		searchRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearchHtml.awk" "$harnessScratch/search.html" 2> /dev/null )"
 		if [ -z "$searchRows" ] ; then
-			if grep -q 'no-results' "$harnessScratch/search.html" 2>/dev/null ; then
+			if grep -q 'no-results' "$harnessScratch/search.html" 2> /dev/null ; then
 				searchHtmlNone=1
 			else
 				searchBlockedWhy="its page carried no result markup"
@@ -392,7 +391,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 		fetchRc=0
 		fetchStatus="$( curl -sS --proto '=http,https' --connect-timeout 10 --max-time 120 -o "$harnessScratch/fetch.body" -w '%{http_code} %{redirect_url}' -- "$fetchUrl" 2>"$harnessScratch/fetch.err" )" || fetchRc=$?
 		if [ "$fetchRc" != "0" ] ; then
-			printf 'ERROR: the request did not complete (curl rc=%s): %s\n' "$fetchRc" "$( cat "$harnessScratch/fetch.err" 2>/dev/null )" ; return 0
+			printf 'ERROR: the request did not complete (curl rc=%s): %s\n' "$fetchRc" "$( cat "$harnessScratch/fetch.err" 2> /dev/null )" ; return 0
 		fi
 		fetchTarget=""
 		case "$fetchStatus" in

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## The rig of a `--supervise-scan` check: one workspace, its spawn records, its session stores, its team data and its home, all
 ## this rig's own, and the scan run against them. Sourced by the checks of sh-test/session that hold one scan kind:

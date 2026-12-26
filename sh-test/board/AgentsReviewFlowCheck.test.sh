@@ -350,12 +350,14 @@ rigItem review dispatch-20261008T1200Z-rst rig-ended-ret
 rigOp "$rigTmp/v3" --return-review --team-member magic-coordinator dispatch-20261008T1200Z-rst --message "redo the rig step"
 rigAssert "the op succeeds"                                "$( < "$rigTmp/v3.rc" )" 0
 rigAssert "it says it restarted the session"               "$( grep -c '^RETURN: restarted keeper-myx on dispatch-20261008T1200Z-rst' "$rigTmp/v3" )" 1
-for rigNewRecord in "$rigWs/.local/agents/spawned/trk-rig-rst"/*.spawn.md ; do [ "${rigNewRecord##*/}" = rig-ended-ret.spawn.md ] || break ; rigNewRecord="" ; done
-rigAssert "a new spawn joined the same sandbox"            "$( [ -n "$rigNewRecord" ] && grep -c -x 'spawned-by: dispatch-20261008T1200Z-rst' "$rigNewRecord" )" 1
+## A restart keeps the session, so the new run is written to the session's own record, <session id>.spawn.md.
+rigNewRecord="$rigWs/.local/agents/spawned/trk-rig-rst/rig-ended-ret.spawn.md"
+rigAssert "a new spawn joined the same sandbox"            "$( [ "$( sed -n 's/^spawn-id: //p' "$rigNewRecord" )" != rig-ended-ret ] && grep -c -x 'spawned-by: dispatch-20261008T1200Z-rst' "$rigNewRecord" )" 1
 rigAssert "it carries the start context and the parent session of the run it replaces" \
 	"$( awk '/^(start-context|parent-session-id): / { printf "%s ", $2 ; }' "$rigNewRecord" )" "inline rig-par-rst "
 rigAssert "it names the run it replaces, whose seat in the session it takes over" "$( sed -n 's/^restarted-from: //p' "$rigNewRecord" )" rig-ended-ret
-rigNewSpawn="${rigNewRecord##*/}" ; rigNewSpawn="${rigNewSpawn%.spawn.md}"
+## The restarted run is known by its session's id: its console, its item and its handbacks carry that id, and the record's spawn-id is its own.
+rigNewSpawn="$( sed -n 's/^session-id: //p' "$rigNewRecord" )"
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigNewSpawn"
 rigAssert "its brief carries the corrections"              "$( grep -c -x 'redo the rig step' "$rigTmp/console-in.$rigNewSpawn" )" 1
 rigAssert "and the item's Decisions first"                 "$( grep -c '^### Decisions (from dispatch-20261008T1200Z-rst)' "$rigTmp/console-in.$rigNewSpawn" )" 1
@@ -396,9 +398,9 @@ rigItem review dispatch-20261008T1200Z-np rig-ended-np
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-reviewer-np MDAT_SESSION_ID=rig-reviewer-np-session )
 rigOp "$rigTmp/v3np" --return-review --team-member magic-coordinator dispatch-20261008T1200Z-np --message "redo it once more"
 rigEnv=()
-for rigNewRecord in "$rigWs/.local/agents/spawned/trk-rig-np"/*.spawn.md ; do [ "${rigNewRecord##*/}" = rig-ended-np.spawn.md ] || break ; rigNewRecord="" ; done
+rigNewRecord="$rigWs/.local/agents/spawned/trk-rig-np/rig-ended-np.spawn.md"
 rigAssert "restarted with no parent session and no address, whoever returned it" \
-	"$( < "$rigTmp/v3np.rc" ):$( [ -n "$rigNewRecord" ] && grep -c -e '^parent-session-id: ' -e "^$rigReportsTo: " "$rigNewRecord" )" "0:0"
+	"$( < "$rigTmp/v3np.rc" ):$( [ "$( sed -n 's/^spawn-id: //p' "$rigNewRecord" )" != rig-ended-np ] && grep -c -e '^parent-session-id: ' -e "^$rigReportsTo: " "$rigNewRecord" )" "0:0"
 rigWaitFor 40 test -f "$rigData/board/review/dispatch-20261008T1200Z-np.md"
 rigWaitFor 20 sh -c '! grep -q "^status: spawn-started" "$0"' "$rigNewRecord"
 
@@ -976,7 +978,7 @@ rm -f "$rigTmp/claude-resume-fails"
 rigAssert "the op said it resumes"                         "$( < "$rigTmp/rs-rf.rc" ):$( grep -c 'resuming rig-old-rf$' "$rigTmp/rs-rf" )" 0:1
 rigAssert "claude ran twice: the resume, then one new process" "$( set -- "$rigTmp"/claude-args.* ; [ -e "$1" ] || shift ; echo "$#" ):$( rigArgsWith '--fork-session' ):$( rigArgsWith "--session-id $rigNew " ):$( rigArgsWith '## Your sandbox' )" 2:1:2:1
 rigAssert "Decisions: new-process, never resumed"          "$( grep -c -F 'review: restart: new-process (the resume of rig-old-rf exited 1 before its first event)' "$rigData/board/review/dispatch-20261008T1400Z-rf.md" ):$( rigDecisions "$rigData/board/review/dispatch-20261008T1400Z-rf.md" 'review: restart: resumed' )" 1:0
-rigAssert "transcript: RESTART"                            "$( grep -h -c ' RESTART item=dispatch-20261008T1400Z-rf kind=review ' "$rigData"/audit/*/session-*"${rigNew:0:8}"*.log 2> /dev/null | sed -n 1p )" 1
+rigAssert "transcript: RESTART"                            "$( grep -h -c ' RESTART item=dispatch-20261008T1400Z-rf kind=review ' "$rigData"/audit/*/session-*"${rigNew:0:8}"*.log 2> /dev/null | awk '{ hitCount += $1 ; } END { print hitCount + 0 ; }' )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 20. who gives a verdict: the reviewer review-by names, as itself; the coordinator of last resort --"
 rigReviewItem(){ ## item stem, review-by value
@@ -1119,8 +1121,8 @@ rigAssert "an accept with no --claim-checked is refused, the item stays in revie
 	"$( < "$rigTmp/ck1.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 ):$( rigDecisions "$rigData/board/review/dispatch-20261008T1800Z-ck1.md" 'verdict: accepted' )" 1:review:0
 rigAssert "the refusal says what was wrong, then the working call, then where an unchecked claim goes, in that order" \
 	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsReviewRefusalOrder.awk" "$rigTmp/ck1" )" 1
-rigAssert "the refusal asks for what the reviewer read itself for each claim, since a review runs nothing" \
-	"$( grep -c -F 'what you read yourself for one claim' "$rigTmp/ck1" ):$( grep -c -F 'read or ran' "$rigTmp/ck1" )" 1:0
+rigAssert "the refusal asks for what the reviewer read or ran itself for each claim" \
+	"$( grep -c -F 'what the reviewer read or ran itself' "$rigTmp/ck1" ):$( grep -c -F '<what you read or ran yourself for one claim>' "$rigTmp/ck1" )" 1:1
 rigOp "$rigTmp/ck2" --accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "   " --summary "a blank claim line"
 rigAssert "a blank --claim-checked is no claim line: refused, the item stays in review" "$( < "$rigTmp/ck2.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 )" 1:review
 rigOp "$rigTmp/ck3" --return-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "read the file" --message "redo it"

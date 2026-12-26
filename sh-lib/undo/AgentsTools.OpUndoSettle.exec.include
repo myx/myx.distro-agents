@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpUndoSettle.exec.include -- the operation `--undo-settle`, sourced by AgentsTools.UndoRecord.decl.include with the operation's arguments.
 ## --undo-settle <record-id> [--part <n>[,<n>]] [--by <member>] [--text <words>] [--session-id <id>]

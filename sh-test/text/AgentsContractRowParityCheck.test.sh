@@ -23,7 +23,7 @@ rigRows(){ ## contracts-dir
 		nameText = FILENAME ; sub( /.*\//, "", nameText ) ; sub( /\.contract\.format\.md$/, "", nameText ) ;
 		kindName = nameText ; sub( /\.[^.]*$/, "", kindName ) ;
 		printf "%s\t%s\n", kindName, $0 ;
-	}' "$1"/*.contract.format.md 2>/dev/null
+	}' "$1"/*.contract.format.md 2> /dev/null
 }
 ## The rows that break the rule: a kind holding more than one distinct row.
 rigOffenders(){ ## rows

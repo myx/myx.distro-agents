@@ -43,7 +43,7 @@ env "${rigEnv[@]}" harnessPrompt="RIG-TASK" harnessScratch="$rigTmp/scratch" MDA
 	echo "⛔ ERROR: the kept context could not be written, so nothing is asserted about a resume: $( tail -1 "$rigTmp/keep.err" )" >&2 ; exit 1 ; }
 rigAssert "the kept file holds its header, system, tools and two records" "$( LC_ALL=C grep -c . "$rigKeep" )" 5
 rigWriterPid="$( head -1 "$rigKeep" | LC_ALL=C sed -n 's/.*"writer_pid":\([0-9][0-9]*\),.*/\1/p' )"
-rigAssert "the run that wrote it named itself as writer, and that run has ended" "$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2>/dev/null && echo ended )" ended
+rigAssert "the run that wrote it named itself as writer, and that run has ended" "$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2> /dev/null && echo ended )" ended
 
 echo "-- 2. every kept record is loaded whole, then the corrections --"
 env "${rigEnv[@]}" harnessPrompt="RIG-CORRECTIONS" harnessScratch="$rigTmp/scratch" MDAT_HARNESS_RESUME_CONTEXT="$rigKeep" \

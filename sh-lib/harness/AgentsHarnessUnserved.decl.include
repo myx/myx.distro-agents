@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsHarnessUnserved.decl.include -- the tools one side does not serve, which that side still LISTS, so the harness and the MCP server list the same

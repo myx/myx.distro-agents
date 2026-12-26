@@ -37,19 +37,15 @@ import importlib.util, sys, textwrap
 spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
 screen = importlib.util.module_from_spec(spec) ; spec.loader.exec_module(screen)
 
-
 def say(name, value):
     print("%s=%s" % (name, value))
-
 
 def everyLine(table):
     head, blocks = table
     return head + [line for block in blocks for line in block]
 
-
 def text(table):
     return "".join("[%s]" % line.rstrip() for line in everyLine(table))
-
 
 NAMES = (("alpha", "one", "7"), ("beta", "two", "8"))
 
@@ -89,7 +85,6 @@ for number, (width, rows) in enumerate(CASES, 1):
 ## 3. between the rows
 BIG = [["alpha", "one"], ["beta", "two"], ["gamma", "six"]]
 
-
 def pane(columns, height, wrap=True):
     state = screen.ManagerState("")
     state.viewWidth = columns + 1 if wrap else max(columns + 1, screen.UNWRAPPED_WIDTH)
@@ -98,10 +93,8 @@ def pane(columns, height, wrap=True):
     state.wrap = wrap
     return state
 
-
 def full(columns, height, wrap=True, rows=BIG, heads=("NAME", "KIND")):
     return "".join("[%s]" % line.rstrip() for line in screen.tableSummaryLines(pane(columns, height, wrap), heads, rows))
-
 
 say("between.fits", full(40, 7))
 say("between.tall", full(40, 6))
@@ -121,17 +114,14 @@ def seen(number):
     colours = tuple(own) if own else tuple(base[2:5])
     return base[1], colours
 
-
 def words(number):
     mono, colours = seen(number)
     return mono, tuple(colours[i] for i in (0, 2, 3, 5) if i < len(colours))
-
 
 ## 4. the tables of the list on the right (Locations), drawn by the one renderer: the same gaps, the same rows in the same looks
 PLACES = "\n".join("place\t" + line for line in (
     "ws-rig\tWs_Rig\tworkspace\tread-write\t/rig/ws-rig\tpresent\tyes\t1", "ws-far\tWs_Far\tworkspace\tread-write\t/rig/ws-far\tpresent\tno\t0",
     "deep\tDeep\tdirectory\tread-only\t/rig/deep\tpresent\tno\t-", "far\tFar\tdirectory\tread-only\t/rig/far\tpresent\tno\t-"))
-
 
 def listed(columns, wrap=True):
     try:
@@ -141,7 +131,6 @@ def listed(columns, wrap=True):
         return head, lines, rows
     except Exception as error:
         return "ERROR %s" % error, [], []
-
 
 for columns in (200, 47, 17):
     head, lines, rows = listed(columns)
@@ -211,24 +200,19 @@ WRAPPING = [["a", "one"], ["b", "two words that wrap on and on over the lines"],
             ["d", "four more words that wrap on and on over the lines"], ["e", "five"]]
 SINGLE = [["a", "one"], ["b", "two"], ["c", "three"], ["d", "four"]]
 
-
 def groundOf(line):
     return screen.lookGround(line.looks[0][2]) if getattr(line, "looks", None) else None
 
-
 def lined(line):
     return any(look in screen.LINED_LOOKS for start, count, look in getattr(line, "looks", ()))
-
 
 ## a line of nothing but the rule of the style: the light horizontal line
 def ruleOnly(line):
     return bool(line.strip()) and set(line.strip()) == {screen.styleMark("rule")[1]}
 
-
 ## the lines of a row that carry text, the rule not among them
 def texted(block):
     return [line for line in block if line.strip() and not ruleOnly(line)]
-
 
 closed, bgLined, lineApart, wholeRow, wholeHead, edges, lineWrapped, lineHead, lineNone, padHead, padLine = ([] for index in range(11))
 ruleShape, ruleHead, ruleWide, ruleLined, ruleStray = ([] for index in range(5))
@@ -321,13 +305,11 @@ say("ruleStray", " ".join(ruleStray))
 ## 9. the rule in place of the underline, in the style that draws one: against the same table in a style that underlines
 say("ruleDeclared", " ".join("%s=%s" % (style, bool(entry.get("rowRule"))) for style, entry in screen.STYLES))
 
-
 def shape(table):
     ## each group (the header, then each row) as its lines: T text, R the rule, . an empty line
 
     head, blocks = table
     return " ".join("".join("R" if ruleOnly(line) else "T" if line.strip() else "." for line in group) for group in [head] + blocks)
-
 
 def expected(table, padded):
     ## the text lines of an underlined table with the rule under the header and under each row that wraps: on the padding line
@@ -337,10 +319,8 @@ def expected(table, padded):
     return " ".join(
         ["T" * len(head) + "R"] + ["T" * len(block) + ("R" if wraps[number] else ("." if padded and number < len(blocks) - 1 else "")) for number, block in enumerate(blocks)]) if any(wraps) else None
 
-
 def textOf(table):
     return [line.rstrip() for line in everyLine(table) if not ruleOnly(line)]
-
 
 screen.setStyle("tv-system")
 UNDER = screen.paneTable(HEADS, WRAPPING, 30)

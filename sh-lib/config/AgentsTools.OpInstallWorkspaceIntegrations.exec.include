@@ -50,7 +50,7 @@ if [ "$integrationsPart" != "after-indices" ] ; then
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-vscode-integrations --workspace "$workspace" || { set +e ; return 1 ; }
 
 	if [ -z "$MDSC_SKILLSET_REPORT" ] ; then
-		MDSC_SKILLSET_REPORT="$MMDAPP/.local/temp/magic-skillset-report.$$"
+		MDSC_SKILLSET_REPORT="$( mktemp "$MMDAPP/.local/temp/magic-skillset-report.XXXXXX" )" || :
 		mkdir -p "$MMDAPP/.local/temp" && : > "$MDSC_SKILLSET_REPORT" || { set +e ; return 1 ; }
 		export MDSC_SKILLSET_REPORT ; ownsReport="true"
 	fi
@@ -96,7 +96,7 @@ settingsFile="$claudeDir/settings.json"
 if [ ! -f "$settingsFile" ] ; then
 	printf '{}\n' > "$settingsFile" || { echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: cannot create $settingsFile" >&2 ; set +e ; return 1 ; }
 fi
-allowSettingsTmp="$settingsFile.tmp.$$"
+allowSettingsTmp="$( mktemp "$settingsFile.XXXXXX" )" || :
 ## No allow grant is added any more -- the PreToolUse hooks decide every call --
 ## so this merge only drops the Read entries earlier runs added, each on an exact
 ## match (AgentsToolsClientToolPolicyRetiredAllowEntries).
@@ -111,7 +111,7 @@ allowRetiredEntries="$( AgentsToolsClientToolPolicyRetiredAllowEntries "$workspa
 ## before the file exists, never the caller's, and the merge output goes to
 ## $allowSettingsTmp, a file, so nothing has to escape.
 if ! (
-	allowHooksDescFile="$MMDAPP/.local/temp/mdat-ws-integrations-hooks.$$"
+	allowHooksDescFile="$( mktemp "$MMDAPP/.local/temp/mdat-ws-integrations-hooks.XXXXXX" )" || :
 	trap 'rm -f "$allowHooksDescFile"' EXIT
 	mkdir -p "$MMDAPP/.local/temp" && : > "$allowHooksDescFile" || {
 		echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: cannot write $allowHooksDescFile" >&2

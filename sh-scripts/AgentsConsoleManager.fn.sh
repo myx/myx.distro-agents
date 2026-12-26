@@ -15,7 +15,8 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
+	MMDAPP="$( cd "${0%/*}/../../../.." && pwd )"
+	export MMDAPP
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -42,7 +43,7 @@ esac
 ## The manager screen, the same start `--manager` makes, with the D5 options handed on.
 AgentsConsoleManager(){
 	local MDSC_CMD='AgentsConsoleManager'
-	local managerStyle="" managerComponent="" managerView="" managerFilter="" managerDialog="" managerText=""
+	local managerStyle="" managerComponent="" managerView="" managerFilter="" managerDialog="" managerText="" managerSpacers="" managerMouse="" managerSelector=""
 	local managerScreenFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 	local managerToolsFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -106,18 +107,15 @@ AgentsConsoleManager(){
 	## MDLT_MANAGER_SPACERS and MDLT_MANAGER_MOUSE, console settings of .local, the user's own. The one the
 	## environment names comes first, which the screen reads itself; else the one the user saved.
 	if [ -z "${MDLT_MANAGER_SPACERS:-}" ] ; then
-		local managerSpacers
 		managerSpacers="$( set -- --.local-config-option-select-default MDLT_MANAGER_SPACERS "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
 		[ -z "$managerSpacers" ] || local -x MDLT_MANAGER_SPACERS="$managerSpacers"
 	fi
 	if [ -z "${MDLT_MANAGER_MOUSE:-}" ] ; then
-		local managerMouse
 		managerMouse="$( set -- --.local-config-option-select-default MDLT_MANAGER_MOUSE "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
 		[ -z "$managerMouse" ] || local -x MDLT_MANAGER_MOUSE="$managerMouse"
 	fi
 	## The side of the list, MDLT_MANAGER_SELECTOR_SIDE, read the same way: `left` stands it on the left.
 	if [ -z "${MDLT_MANAGER_SELECTOR_SIDE:-}" ] ; then
-		local managerSelector
 		managerSelector="$( set -- --.local-config-option-select-default MDLT_MANAGER_SELECTOR_SIDE "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
 		[ -z "$managerSelector" ] || local -x MDLT_MANAGER_SELECTOR_SIDE="$managerSelector"
 	fi

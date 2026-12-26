@@ -109,14 +109,14 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off ${rigSessionThread:+MDAT_SESSION_THREAD=$rigSessionThread} \
 		"$rigTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigOut" 2> "$rigDir/$waitName.err" &
 	waitPid=$!
-	( waitLeft=40 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	  printf 'rig: the wait did not return within 40s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	( waitLeft=40 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	  printf 'rig: the wait did not return within 40s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null ) &
 	waitWatch=$!
-	wait "$waitPid" 2>/dev/null
+	wait "$waitPid" 2> /dev/null
 	## The watch's own sleep is ended with it, so no process of the watch outlives the check.
 	pkill -TERM -P "$waitWatch" 2> /dev/null || :
-	kill -TERM "$waitWatch" 2>/dev/null
-	wait "$waitWatch" 2>/dev/null || :
+	kill -TERM "$waitWatch" 2> /dev/null
+	wait "$waitWatch" 2> /dev/null || :
 }
 ## The plain Wait: no source, its own session, a short bound; a conversation not pulled yet takes 10 s, inside it.
 rigPlain(){ ## output basename
@@ -498,7 +498,7 @@ rigLastLine(){ ## file
 	awk 'END { print ; }' "$1"
 }
 rigRecordOf(){ ## line -- of the tool scenario's record
-	LC_ALL=C sed -n "${1}p" "$rigToolDir/ws/.local/agents/sessions/rig-child-id/last-own-post" 2>/dev/null
+	LC_ALL=C sed -n "${1}p" "$rigToolDir/ws/.local/agents/sessions/rig-child-id/last-own-post" 2> /dev/null
 }
 rigToolStart send
 rigToolCall SendMessage '{"to":"magic-team","address_to":"URIGSOME1","message":"m"}' first

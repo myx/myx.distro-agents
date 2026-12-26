@@ -127,7 +127,6 @@ rigCalled(){ ## the arguments of a start -- how many times the stand-in was star
 	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 
-
 echo "-- an item looked at a second time shows all it showed the first time --"
 rigCase second
 rigScript <<RIGSCRIPT

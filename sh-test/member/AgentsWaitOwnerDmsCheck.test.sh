@@ -14,7 +14,7 @@ rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; 
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitOwnerDmsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigScenario="$rigTmp/scenario"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigScenario"
 cat > "$rigTmp/bin/curl" <<- 'EOF'
@@ -62,11 +62,11 @@ rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
-rigDefault(){ ## session -- one Wait with no sources
+rigDefault(){ ## session -- one Wait that names the owner as a source: the default is the session's own thread, so the owner's conversations are named
 	: > "$rigScenario/calls"
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
-		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$1" --wait-timeout 16 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
+		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-source slack:human-owner --wait-session-id "$1" --wait-timeout 16 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigHas(){ grep -c -F -- "$1" "$rigTmp/out" || : ; }
 

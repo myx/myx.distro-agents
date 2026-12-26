@@ -24,7 +24,6 @@ agentsWaitKindArrivalsOnly="inbox inquiries"
 ## How far a floor may lead this host's clock, in seconds. A floor further ahead is refused before anything is waited on.
 agentsWaitFloorAhead=300
 
-
 AgentsToolsMemberWait(){
 	[ -z "${waitProbedFile:-}" ] || [ -z "${waitProbedDirty:-}" ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
 	if [ -n "$waitMode" ] ; then
@@ -85,7 +84,7 @@ AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <
 	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
-		sweepOwner="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitFolderOwner.awk" "$sweepDir/owner" 2>/dev/null )" || sweepOwner=""
+		sweepOwner="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitFolderOwner.awk" "$sweepDir/owner" 2> /dev/null )" || sweepOwner=""
 		[ ! -f "$sweepDir/kept" ] || sweepOwner=""
 		if [ -z "$sweepOwner" ] ; then
 			AgentsToolsFileMtime sweepAged "$sweepDir" || sweepAged=""
@@ -94,7 +93,7 @@ AgentsToolsMemberWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <
 			[ $(( sweepNow - sweepAged )) -lt 86400 ] || rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$1.${sweepDir##*.}" 2> /dev/null || :
 			continue
 		fi
-		[ -n "$sweepHere" ] || { sweepHere="$( hostname -s 2>/dev/null )" || sweepHere="unknown" ; }
+		[ -n "$sweepHere" ] || { sweepHere="$( hostname -s 2> /dev/null )" || sweepHere="unknown" ; }
 		[ "${sweepOwner%%$'\t'*}" = "$sweepHere" ] || continue
 		sweepList="$sweepList${sweepOwner#*$'\t'}"$'\t'"$sweepDir"$'\n'
 	done
@@ -126,7 +125,7 @@ AgentsToolsMemberWaitFolderEnd(){
 
 AgentsToolsMemberWaitFolderOwn(){ ## the working directory
 	local ownHere
-	ownHere="$( hostname -s 2>/dev/null )" || ownHere="unknown"
+	ownHere="$( hostname -s 2> /dev/null )" || ownHere="unknown"
 	printf 'host: %s\nprocess: %s\n' "$ownHere" "${agentsWaitFolderShell:-}" > "$1/owner"
 }
 

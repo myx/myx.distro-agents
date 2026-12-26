@@ -2,25 +2,25 @@
 
 ## AgentsTools.MemberWaitProbed.exec.include -- the check times the session kept for the costly sources of this wait. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-			waitProbedFile="$waitStateDir/probed"
-			## The kept check times are read once by the shell, each line `<source><tab><epoch>`.
-			if [ -f "$waitProbedFile" ] ; then
-				while IFS=$'\t' read -r probedName probedWhen || [ -n "$probedName" ] ; do
-					[ -n "$probedName" ] || continue
-					probedLines="$probedLines"$'\n'"$probedName"$'\t'"$probedWhen"
-				done < "$waitProbedFile" 2> /dev/null
-			fi
-			for probedSource in $waitSources ; do
-				probedIndex=$(( probedIndex + 1 ))
-				case "${probedSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac
-				probedAt=0
-				case "$probedLines" in
-					*$'\n'"$probedSource"$'\t'*)
-						probedAt="${probedLines##*$'\n'"$probedSource"$'\t'}"
-						probedAt="${probedAt%%$'\n'*}"
-					;;
-				esac
-				case "$probedAt" in ''|*[!0-9]*) probedAt=0 ;; esac
-				[ "$probedAt" = 0 ] || waitProbedAt[$probedIndex]="$probedAt"
-			done
-			return 0
+waitProbedFile="$waitStateDir/probed"
+## The kept check times are read once by the shell, each line `<source><tab><epoch>`.
+if [ -f "$waitProbedFile" ] ; then
+	while IFS=$'\t' read -r probedName probedWhen || [ -n "$probedName" ] ; do
+		[ -n "$probedName" ] || continue
+		probedLines="$probedLines"$'\n'"$probedName"$'\t'"$probedWhen"
+	done < "$waitProbedFile" 2> /dev/null
+fi
+for probedSource in $waitSources ; do
+	probedIndex=$(( probedIndex + 1 ))
+	case "${probedSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac
+	probedAt=0
+	case "$probedLines" in
+		*$'\n'"$probedSource"$'\t'*)
+			probedAt="${probedLines##*$'\n'"$probedSource"$'\t'}"
+			probedAt="${probedAt%%$'\n'*}"
+		;;
+	esac
+	case "$probedAt" in ''|*[!0-9]*) probedAt=0 ;; esac
+	[ "$probedAt" = 0 ] || waitProbedAt[$probedIndex]="$probedAt"
+done
+return 0

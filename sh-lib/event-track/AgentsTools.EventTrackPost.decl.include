@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.EventTrackPost.decl.include -- the tracking post's renderer and sender: functions only, nothing runs at load.
@@ -64,7 +63,9 @@ AgentsToolsEventTrackPostOriginInto(){ ## variable, run id
 
 ## One line in the monthly send log, in the member send's columns: time, member, target, channel, identity, ok|failed, reason, session id ('-' when none).
 AgentsToolsEventTrackPostLog(){ ## member, target, channel, ok|failed, reason
-	local logDir="$MMDAPP/.local/agents" logStamp="$( date -u +%Y%m%dT%H%M%SZ )" logSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	local logDir="$MMDAPP/.local/agents" logStamp="" logSession=""
+	logStamp="$( date -u +%Y%m%dT%H%M%SZ )" || :
+	logSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	logSession="${logSession//[$'\t\n\r']/_}"
 	{ mkdir -p "$logDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$1" "$2" "$3" bot "$4" "$( printf '%s' "$5" | LC_ALL=C tr -c 'A-Za-z0-9_.:=/ -' '_' )" "${logSession:--}" \
 		>> "$logDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log" ; } 2> /dev/null \
@@ -110,7 +111,8 @@ AgentsToolsEventTrackPostPack(){ ## out dir, .blocks files...
 
 ## One window of a run's activity, rendered in this process and appended to the comms outbox of its thread, with no queue of its own, collection window or process (called once for a run in a window by AgentsToolsSessionComms); rc 1 where nothing could be rendered or appended.
 AgentsToolsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines file, kind (activity or feed; activity where none is given)
-	local queueMember="$1" queueSession="$2" queueChannel="$3" queueThread="$4" queueLines="$5" queueKind="${6:-activity}" queueDir queueFile queueText queuePayload queueMeta queueNo="$( date +%s )$$" queueCount=0 queueOrigin="" queueCacheDir=""
+	local queueMember="$1" queueSession="$2" queueChannel="$3" queueThread="$4" queueLines="$5" queueKind="${6:-activity}" queueDir queueFile queueText queuePayload queueMeta queueNo="" queueCount=0 queueOrigin="" queueCacheDir=""
+	queueNo="$( date +%s )$$" || :
 	queueDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-event-track-queue.XXXXXX" )" || return 1
 	mkdir -p "$queueDir/posts"
 	AgentsToolsEventTrackPostOriginInto queueOrigin "$queueSession" || { rm -rf "$queueDir" ; return 1 ; }

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternRigHandler.exec.include -- the operation `--intern-rig-handler <session id> <contact id> <client id> <workspace>`: one frame of a live session read from standard input, answered on standard output.
 ## Run by AgentsRigMux.py for each request frame. Sourced from the `--intern-rig-handler` arm of DistroAgentsTools.fn.sh.

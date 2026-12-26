@@ -35,13 +35,13 @@ rigRefuse(){
 for rigFile in "$rigFn" "$rigHarness" "$rigHere/grants/AgentsTools.Grants.decl.include" "$rigHere/grants/AgentsGrantsSessionIndex.awk" "$rigHere/common/AgentsTools.InternDirectory.exec.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-rigMyxCommon="$( command -v myx.common 2>/dev/null )"
+rigMyxCommon="$( command -v myx.common 2> /dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRuntimePermissionsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -51,7 +51,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigN(){ ## file, fixed text -- how many lines hold it
-	grep -c -F -- "$2" "$1" 2>/dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 mkdir -p "$rigTmp/bin"
 printf '#!/bin/sh\necho "rig fake curl: no request leaves this box" >&2\nexit 7\n' > "$rigTmp/bin/curl"
@@ -146,7 +146,7 @@ rigGrantRead(){ ## member, session, tool, target -- the GRANT kind, or none
 	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*/\1/p' "$rigTmp/out" | head -1 | LC_ALL=C grep . || printf none
 }
 rigSessionRows(){ ## session, member, ref -- index rows naming it
-	awk -F'\t' -v refText="$3" '( $1 == "session" || $1 == "once" || $1 == "task" ) && ( $4 == refText || $5 == refText ) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigMain/.local/agents/sessions/$1/permissions.$2.index" 2>/dev/null
+	awk -F'\t' -v refText="$3" '( $1 == "session" || $1 == "once" || $1 == "task" ) && ( $4 == refText || $5 == refText ) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigMain/.local/agents/sessions/$1/permissions.$2.index" 2> /dev/null
 }
 
 echo "-- 1. place names in a permission set request --"
@@ -173,12 +173,12 @@ echo "-- 2. the grant-open path --"
 rigRun --intern-op-permission-refusal-log keeper-d --session-id s-d --tool Write --target "$rigTmp/ro-dir/x.txt" --reason rig
 rigId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | head -1 )"
 [ -n "$rigId" ] || rigRefuse "no refusal could be recorded"
-rigAssert "a write in a read-only place is not granted, even by the human-owner" "$( rigGrant s-d "$rigId" session ):$( cat "$rigMain/.local/agents/sessions/s-d/grants" 2>/dev/null | grep -c -F -- "$rigId" )" "rc:1:0"
+rigAssert "a write in a read-only place is not granted, even by the human-owner" "$( rigGrant s-d "$rigId" session ):$( cat "$rigMain/.local/agents/sessions/s-d/grants" 2> /dev/null | grep -c -F -- "$rigId" )" "rc:1:0"
 rigAssert "naming its route"                                   "$( rigN "$rigTmp/err" "write to the session sandbox output/ instead, or a folder under it: $rigMain/.local/agents/spawned/sb-d/output/" )" 1
 rigAssert "control: no grant, the read is refused"             "$( rigRead keeper-d s-d "$rigTmp/rw-dir/sub/a.md" )" refused
 rigIdD="$( rigRefusalId )"
 rigAssert "a path in a place is granted, with its name"        "$( rigGrant s-d "$rigIdD" session ):$( rigN "$rigTmp/out" 'PLACE: rw-dir:sub/a.md' )" "session:1"
-rigAssert "the name is recorded with the grant"                "$( cat "$rigMain/.local/agents/sessions/s-d/$rigIdD.places" 2>/dev/null )" "$rigTmp/rw-dir/sub/a.md"$'\t'"rw-dir:sub/a.md"
+rigAssert "the name is recorded with the grant"                "$( cat "$rigMain/.local/agents/sessions/s-d/$rigIdD.places" 2> /dev/null )" "$rigTmp/rw-dir/sub/a.md"$'\t'"rw-dir:sub/a.md"
 
 echo "-- 3. a session grant ends with its session --"
 ## A second on, so the index built next is strictly newer than the grant and stays current.
@@ -287,7 +287,7 @@ mkdir -p "$rigMain/.local/agents/pending"
 printf 'scope: task\nitem: task-set\nsession-id: s-set\nparticipants: keeper-d\nentry: Write:%s\n' "$rigTmp/rw-dir/sub/s.txt" > "$rigMain/.local/agents/pending/set-ask-rig.set"
 rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetApply set-ask-rig human-owner > "$rigTmp/helper.in"
 RIG_STDIN="$rigTmp/helper.in" rigRun --intern-mcp-execute
-rigSetRef="$( LC_ALL=C sed -n 's/^task:Write:[^:]*:human-owner:[^:]*:\(set-[0-9a-f-]*\)$/\1/p' "$rigMain/.local/agents/sessions/s-set/grants" 2>/dev/null | head -1 )"
+rigSetRef="$( LC_ALL=C sed -n 's/^task:Write:[^:]*:human-owner:[^:]*:\(set-[0-9a-f-]*\)$/\1/p' "$rigMain/.local/agents/sessions/s-set/grants" 2> /dev/null | head -1 )"
 rigAssert "control: the set is granted and is the item's access-control row" "$rigRc:$( [ -n "$rigSetRef" ] && printf ref || printf none ):$( rigN "$rigSetItem" "access-control: participants:allow-write:$rigTmp/rw-dir/sub/s.txt:human-owner:" )" "0:ref:1"
 rigOwnerBoardWrite running "dispatch-20261009T1200Z-later.md" -- '---\nstatus: dispatch-started\nowner: keeper-d\nsession-id: s-later\ntracks: task-set\n---\n\n# Dispatch\n'
 rigAssert "control: a later dispatch tracking the item gets it" "$( rigGrantRead keeper-d s-later Write "$rigTmp/rw-dir/sub/s.txt" )" planned
@@ -316,7 +316,7 @@ rigAssert "passed by place name, said with its name:relative"  "$rigRc:$( [ -n "
 rigRun --pass-permission --team-member keeper-d --to magic-tester --tool Write --target "$rigTmp/rw-dir/q.md" --kind session
 rigPassQ="$( rigPassRef )"
 rigAssert "and by path, its own, with the same hint"           "$rigRc:$( [ -n "$rigPassQ" ] && [ "$rigPassQ" != "$rigPassP" ] && printf ref || printf none ):$( rigN "$rigTmp/out" "PLACE: Write:$rigTmp/rw-dir/q.md is rw-dir:q.md" )" "0:ref:1"
-rigAssert "a session grant signed by the passer, in its store" "$( LC_ALL=C grep -c -E "^session:Write:[^:]*:keeper-d:[0-9TZ]*:$rigPassP\$" "$rigMain/.local/agents/sessions/s-cw/grants" ):$( rigN "$rigMain/.local/agents/sessions/s-cw/$rigPassP.md" 'owner: magic-tester' ):$( rigN "$rigMain/.local/agents/sessions/s-cw/$rigPassP.md" 'passed-by: keeper-d' ):$( cat "$rigMain/.local/agents/sessions/s-cw/$rigPassP.places" 2>/dev/null )" "1:1:1:$rigTmp/rw-dir/p.md"$'\t'"rw-dir:p.md"
+rigAssert "a session grant signed by the passer, in its store" "$( LC_ALL=C grep -c -E "^session:Write:[^:]*:keeper-d:[0-9TZ]*:$rigPassP\$" "$rigMain/.local/agents/sessions/s-cw/grants" ):$( rigN "$rigMain/.local/agents/sessions/s-cw/$rigPassP.md" 'owner: magic-tester' ):$( rigN "$rigMain/.local/agents/sessions/s-cw/$rigPassP.md" 'passed-by: keeper-d' ):$( cat "$rigMain/.local/agents/sessions/s-cw/$rigPassP.places" 2> /dev/null )" "1:1:1:$rigTmp/rw-dir/p.md"$'\t'"rw-dir:p.md"
 rigRun --pass-permission --team-member keeper-d --to magic-tester --tool Write --target "@rw-dir:sub/**" --kind session
 rigAssert "what it does not hold is refused"                   "$rigRc:$( rigN "$rigTmp/err" 'keeper-d does not hold Write' ):$( grep -c '^GRANT:' "$rigTmp/out" )" "1:1:0"
 rigRun --pass-permission --team-member keeper-d --to magic-coordinator --tool Write --target "@rw-dir:p.md" --kind session

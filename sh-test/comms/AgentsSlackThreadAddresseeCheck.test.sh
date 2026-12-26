@@ -10,7 +10,7 @@ rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackThreadAddresseeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigTmpHome="$rigTmp/home" ; rigScenario="$rigTmp/scenario"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin" "$rigTmpHome" "$rigTmp/skills/magic-team" "$rigScenario" "$rigTmp/data" "$rigWs/.local/agents/members/magic-team" "$rigWs/.local/agents/members/magic-coordinator" "$rigTmp/skills/magic-coordinator" "$rigTmpHome/.agents/magic-team" || { echo "cannot make rig" >&2 ; exit 1 ; }
 printf '%s\n' 'magic-team ⚛️ Conclave conclave' 'magic-coordinator 🐭 Magic Vane dispatchr' > "$rigWs/.local/agents/team-members-names.registry"

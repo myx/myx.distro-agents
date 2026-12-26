@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+## AgentsRigPortalModelCheck.py <package> <scratch folder> -- the cases of AgentsRigPortalModelCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
+
+import json
+import os
+import subprocess
+import sys
+
+packageRoot, scratchFolder = sys.argv[1:3]
+rigFolder = os.path.join(packageRoot, "sh-lib/rig")
+sys.path.insert(0, rigFolder)
+import AgentsRigPortalApi
+
+caseCounts = {"PASS": 0, "FAIL": 0}
+
+
+def check(caseText, gotValue, wantValue):
+    caseWord = "PASS" if gotValue == wantValue else "FAIL"
+    caseCounts[caseWord] += 1
+    print("  %s  %s" % (caseWord, caseText) + ("" if caseWord == "PASS" else "\n        got:  %r\n        want: %r" % (gotValue, wantValue)), flush=True)
+
+
+def runTool(commandName, tierName, argumentData):
+    ## the frame, or the exit status and the reason of a refusal
+    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), commandName], input=json.dumps({"person": {"tier": tierName}, "arguments": argumentData}), capture_output=True, text=True)
+    return json.loads(runResult.stdout) if runResult.returncode == 0 else (runResult.returncode, runResult.stderr.strip().splitlines()[-1])
+
+
+def askId(fileName):
+    with open(os.path.join(scratchFolder, fileName), encoding="utf-8") as idFile:
+        return idFile.readline().strip()
+
+
+portalApi = AgentsRigPortalApi.PortalApi(os.path.join(rigFolder, "rig-portal-commands.list"), os.path.join(scratchFolder, "state"), os.path.join(rigFolder, "AgentsRigPortalModel.sh"), os.path.join(rigFolder, "AgentsRigPortalTool.sh"), {})
+portalApi.readModel()
+check("the rig is read", portalApi.modelFault, "")
+if portalApi.modelFault:
+    sys.exit("⛔ ERROR: with no model no case can be judged")
+
+
+def seen(accountName, tierName):
+    return portalApi.visibleModel({"account": accountName, "tier": tierName})
+
+
+def groupsOf(visibleData):
+    return sorted(groupData["id"] for groupData in visibleData["groups"])
+
+
+def sessionsOf(visibleData):
+    return sorted({linkData["device"] for linkData in visibleData["links"]})
+
+
+ACME, PRODUCT, WORKSPACE = "organisation:acme", "product:rmm2", "workspace"
+ownerView = seen("boss", "tier-owner")
+check("the owner sees every group", groupsOf(ownerView), [ACME, "organisation:other", PRODUCT, WORKSPACE])
+check("and every session", sessionsOf(ownerView), ["s-one", "s-two"])
+check("a group says its kind and its name", [(groupData["kind"], groupData["name"]) for groupData in ownerView["groups"] if groupData["id"] in (PRODUCT, WORKSPACE)], [("workspace", "ws"), ("product", "Remote manager")])
+check("a session stands in the workspace and in its product", sorted(linkData["group"] for linkData in ownerView["links"] if linkData["device"] == "s-one"), [PRODUCT, WORKSPACE])
+check("with its name, quotes and backslash whole", {linkData["name"] for linkData in ownerView["links"] if linkData["device"] == "s-one"}, {'Care for the "fleet" \\ north'})
+statusData = next(statusRow for statusRow in ownerView["status"] if statusRow["device"] == "s-one")
+check("its state row says who runs it, since when, and how many questions wait", [statusData[fieldName] for fieldName in ("member", "started", "waiting")], ["keeper-x", "2026-11-20 10:00 +0200", "2"])
+check("a team member stands in the workspace", [memberData["kind"] for memberData in ownerView["members"] if (memberData["group"], memberData["account"]) == (WORKSPACE, "member:keeper-x")], ["member"])
+
+check("an admin of the team sees the workspace", (groupsOf(seen("ivy", "tier-admin")), sessionsOf(seen("ivy", "tier-admin"))), ([ACME, PRODUCT, WORKSPACE], ["s-one", "s-two"]))
+check("a client of the team sees the products, and no other session", (groupsOf(seen("hal", "tier-client")), sessionsOf(seen("hal", "tier-client"))), ([ACME, PRODUCT], ["s-one"]))
+check("a lower tier for the product counts before the team tier", (groupsOf(seen("gil", "tier-client")), sessionsOf(seen("gil", "tier-client"))), ([ACME], []))
+adaView = seen("ada", "tier-contact")
+check("a tier for the product alone opens the product alone", (groupsOf(adaView), sessionsOf(adaView)), ([ACME, PRODUCT], ["s-one"]))
+check("the product shows the member who works on it", [memberData["name"] for memberData in adaView["members"] if (memberData["group"], memberData["kind"]) == (PRODUCT, "member")], ["keeper-x"])
+benView = seen("ben", "tier-contact")
+check("a contact sees the own organisation and no session", (groupsOf(benView), benView["links"], benView["status"], benView["inbox"]), ([ACME], [], [], []))
+eveText = json.dumps(seen("eve", "tier-contact"))
+check("a person of another organisation finds nobody of this one", [wordText for wordText in ("acme", "Acme", "boss", "ada", "rmm2", "s-one", "keeper-x") if wordText in eveText], [])
+check("a person nobody recorded sees nothing", [listName for listName, listRows in seen("stranger", "tier-moot").items() if listRows], [])
+
+check("a question to the human-owner waits for the owner", [(entryData["id"], entryData["kind"], entryData["name"], entryData["note"], entryData["device"]) for entryData in ownerView["inbox"]], [(askId("ask-owner"), "question", 'May the "fleet" be restarted tonight?', "keeper-x", "s-one")])
+check("with the moment it was asked", [entryData["since"][:3] for entryData in ownerView["inbox"]], ["202"])
+check("a question to a contact waits for that contact", [entryData["id"] for entryData in adaView["inbox"]], [askId("ask-ada")])
+check("an admin finds neither", seen("ivy", "tier-admin")["inbox"], [])
+subprocess.run(["bash", os.path.join(packageRoot, "sh-scripts/DistroAgentsTools.fn.sh"), "--intern-op-pending-reply-close", askId("ask-ada"), "--if-open", "--status", "reply-received", "--verdict", "the first"], capture_output=True, check=True)
+portalApi.readModel()
+check("an answered question leaves the inbox", (portalApi.modelFault, seen("ada", "tier-contact")["inbox"]), ("", []))
+
+reviewRows = "contact\tboss\tThe Owner\tacme\t-\t-\t-\t-\ttier-owner\ncontact\tben\tBen\tacme\t-\t-\t-\t-\ttier-contact\nsession\ts-three\tDone_work\tawaiting-review\t2026-11-21_09:00_+0200\nrun\ts-three\tbox3\tkeeper-x\n"
+reviewModel = json.loads(subprocess.run(["awk", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalModel.awk")], input=reviewRows, capture_output=True, text=True, check=True).stdout)
+check("a session that waits for its acceptance waits for the owner", [(entryData["account"], entryData["kind"], entryData["name"], entryData["device"]) for entryData in reviewModel["inbox"]], [("boss", "review", "Done work", "s-three")])
+
+ownerFrame = runTool("try-manage", "tier-owner", {"device": "s-one"})
+check("an opened session is the frame management-start", (ownerFrame["command"], ownerFrame["arguments"]["device"], ownerFrame["arguments"]["members"]), ("management-start", "s-one", "keeper-x"))
+check("it shows the owner the checklist", ownerFrame["arguments"]["steps"], [["done", "Read the fleet"], ["", "Restart it"]])
+clientFrame = runTool("try-manage", "tier-admin", {"device": "s-one"})
+check("and nobody else", (clientFrame["arguments"]["members"], clientFrame["arguments"]["steps"], clientFrame["arguments"]["said"]), ("keeper-x", [], []))
+check("a device that is no name is refused", runTool("try-manage", "tier-owner", {"device": "../ws"}), (1, "no such device"))
+check("a command that would write under a wrong name is refused", [runTool(commandName, "tier-owner", {"device": "s-one", "action": "message"}) for commandName in ("execute-action", "create-group")], [(1, "this rig does not take that command yet")] * 2)
+
+os.environ["MDAT_DATA_ROOT"] = os.path.join(scratchFolder, "no-such-data")
+portalApi.readModel()
+check("a rig that cannot be read keeps the last model, and says so", (portalApi.modelFault, sessionsOf(seen("boss", "tier-owner"))), ("the rig could not answer", ["s-one", "s-two"]))
+
+print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
+sys.exit(1 if caseCounts["FAIL"] else 0)

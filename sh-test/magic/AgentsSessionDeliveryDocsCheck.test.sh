@@ -62,7 +62,7 @@ rigSymbols(){ ## page
 ## that ends on the line above it. Empty where the file defines no such symbol.
 rigSpan(){ ## relative path, symbol
 	local spanDef spanEnd spanHead
-	spanDef="$( LC_ALL=C grep -n "^$2()" "$rigPackage/$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
+	spanDef="$( LC_ALL=C grep -n "^$2()" "$rigPackage/$1" 2> /dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 	[ -n "$spanDef" ] || return 0
 	spanEnd="$( awk -v defLine="$spanDef" 'NR > defLine && /^\}/ { print NR ; exit ; }' "$rigPackage/$1" )"
 	[ -n "$spanEnd" ] || spanEnd="$( wc -l < "$rigPackage/$1" | tr -d ' ' )"
@@ -124,14 +124,14 @@ rigAssert "a path the tree does not hold reads missing" \
 ## --- 3 and 4: the line-range probe answers both ways ---
 printf '%s\n' '## the line-range probe, both directions'
 rigAssert "control: a line inside its file reads in range" \
-	"$( rigInRange sh-lib/harness/AgentsHarnessRun.decl.include 757 )" "in-range"
+	"$( rigInRange sh-lib/harness/AgentsHarnessRun.decl.include 500 )" "in-range"
 rigAssert "a line past its file's end reads out of range" \
 	"$( rigInRange sh-lib/harness/AgentsHarnessRun.decl.include 999999 )" "out-of-range"
 
 ## --- 5 and 6: the symbol-span probe answers both ways, before any page is read through it ---
 printf '%s\n' '## the symbol-span probe, both directions'
 rigAssert "control: a line inside its symbol's span reads inside" \
-	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 545 )" "inside"
+	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 445 )" "inside"
 rigAssert "a line outside its symbol's span reads outside" \
 	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 789 )" "outside"
 rigAssert "a file defining no such symbol reads no-symbol" \
@@ -140,7 +140,7 @@ rigAssert "a file defining no such symbol reads no-symbol" \
 ## --- 5 to 11: every page, and every citation of it ---
 ## The files of the tree, relative to the package, one a line: built once for the whole run, so a bare citation
 ## costs a lookup rather than a walk.
-rigTreeList="$( find "$rigPackage/sh-lib" "$rigPackage/sh-scripts" -type f 2>/dev/null | while IFS= read -r treePath ; do printf '%s\n' "${treePath#$rigPackage/}" ; done )"
+rigTreeList="$( find "$rigPackage/sh-lib" "$rigPackage/sh-scripts" -type f 2> /dev/null | while IFS= read -r treePath ; do printf '%s\n' "${treePath#$rigPackage/}" ; done )"
 for rigPage in $rigPages ; do
 	printf '## %s\n' "$rigPage"
 	rigAssert "the page is present" "$( rigPathPresent "$rigPage" && printf 'yes' || printf 'no' )" "yes"
@@ -175,7 +175,7 @@ for rigPage in $rigPages ; do
 	for rigCited in $( rigFunctions "$rigPage" ) ; do rigPatterns="$rigPatterns -e $rigCited" ; done
 	## One tree pass gives the names that are there, so each name is answered against it and none is assumed found.
 	rigFound=""
-	[ -z "$rigPatterns" ] || rigFound="$( LC_ALL=C grep -rhoF $rigPatterns "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2>/dev/null | LC_ALL=C sort -u )"
+	[ -z "$rigPatterns" ] || rigFound="$( LC_ALL=C grep -rhoF $rigPatterns "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | LC_ALL=C sort -u )"
 	for rigCited in $( rigFunctions "$rigPage" ) ; do
 		printf '%s\n' "$rigFound" | grep -qxF -- "$rigCited" || rigGone="$rigGone $rigCited"
 	done

@@ -6,7 +6,6 @@
 ## call parses and which the context show is no part of.
 ##
 
-
 ## --intern-context-show: the context this call resolves, a line each in one form, `<name>: <value>`: the five resolved values first (team-member, session-id,
 ## spawn-id, select-workspace, tooling-origin), then every MDAT_* and MDLT_* variable the tooling reads, by name. A variable that holds a secret (its name has
 ## TOKEN, KEY, PASSWORD, PASSWD, SECRET or CREDENTIAL) is printed in the one form of a credential (AgentsToolsCredentialDisplay, F11.8). A value of several lines is

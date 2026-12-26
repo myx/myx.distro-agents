@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigModel.decl.include -- the rig’s end of the model proxy. AgentsToolsRigModelCall answers one `http` frame of a rig client with frames,

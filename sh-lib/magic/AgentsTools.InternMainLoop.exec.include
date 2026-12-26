@@ -212,9 +212,10 @@ case "$1" in
 				printf '%s\n' "$checkOut" | LC_ALL=C grep -e ': FAIL$' -e '^  fail:' -e 'ERROR: .* is not configured' | sed -e 's/^/#   /' >&2 || :
 			fi
 			mkdir -p "$MMDAPP/.local/agents" \
-				&& printf '%s %s\n' "$checkRc" "$checkNow" > "$MMDAPP/.local/agents/main-loop.config-check.last.$$" \
-				&& mv -f "$MMDAPP/.local/agents/main-loop.config-check.last.$$" "$checkFile" \
-				|| { rm -f "$MMDAPP/.local/agents/main-loop.config-check.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the result of the configuration check could not be kept" >&2 ; }
+				&& mainLoopTmp="$( mktemp "$MMDAPP/.local/agents/main-loop.config-check.last.XXXXXX" )" \
+				&& printf '%s %s\n' "$checkRc" "$checkNow" > "$mainLoopTmp" \
+				&& mv -f "$mainLoopTmp" "$checkFile" \
+				|| { rm -f "${mainLoopTmp:-}" ; echo "# $MDSC_CMD --intern-main-loop: the result of the configuration check could not be kept" >&2 ; }
 			return "$checkRc"
 		}
 
@@ -259,21 +260,23 @@ case "$1" in
 			AgentsToolsCleanupSweep apply || :
 			## answers to asks whose session ended go to the asker's inbox, before anything spawns
 			mkdir -p "$MMDAPP/.local/agents" \
+				&& mainLoopTmp="$( mktemp "$MMDAPP/.local/agents/pending-collect.last.XXXXXX" )" \
 				&& DistroAgentsTools --intern-op-pending-reply-collect --ended --context --intern-main-loop \
-					> "$MMDAPP/.local/agents/pending-collect.last.$$" 2> /dev/null \
-				&& mv -f "$MMDAPP/.local/agents/pending-collect.last.$$" "$MMDAPP/.local/agents/pending-collect.last" \
+					> "$mainLoopTmp" 2> /dev/null \
+				&& mv -f "$mainLoopTmp" "$MMDAPP/.local/agents/pending-collect.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-collect.last" )" >&2 \
-				|| { rm -f "$MMDAPP/.local/agents/pending-collect.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply collect could not run" >&2 ; }
+				|| { rm -f "${mainLoopTmp:-}" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply collect could not run" >&2 ; }
 			## reminders for the asks left waiting; never closes one
 			mkdir -p "$MMDAPP/.local/agents" \
+				&& mainLoopTmp="$( mktemp "$MMDAPP/.local/agents/pending-remind.last.XXXXXX" )" \
 				&& (
 					type AgentsToolsPendingReplyCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include"
 					type AgentsToolsPendingReplyRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include"
 					AgentsToolsPendingReplyRemindRun
-				) > "$MMDAPP/.local/agents/pending-remind.last.$$" 2> /dev/null \
-				&& mv -f "$MMDAPP/.local/agents/pending-remind.last.$$" "$MMDAPP/.local/agents/pending-remind.last" \
+				) > "$mainLoopTmp" 2> /dev/null \
+				&& mv -f "$mainLoopTmp" "$MMDAPP/.local/agents/pending-remind.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-remind.last" )" >&2 \
-				|| { rm -f "$MMDAPP/.local/agents/pending-remind.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply reminders could not run" >&2 ; }
+				|| { rm -f "${mainLoopTmp:-}" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply reminders could not run" >&2 ; }
 			## replies in the thread of a closed question, to magic-coordinator's inbox
 			mainLoopLate="$( DistroAgentsTools --intern-op-pending-reply-late --context --intern-main-loop 2> /dev/null )" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $mainLoopLate" >&2 \

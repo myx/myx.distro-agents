@@ -142,7 +142,7 @@ rigAssert "the list kept is the new one alone" "$( rigKept "$rigRootPlace/magic-
 
 echo "-- 3. a participant writes its own list, in the session's place, and no other --"
 rigOut="$( rigCall keeper '{"todos":'"$rigListThree"'}' )"
-rigAssert "the call is answered OK, naming its member and session and no path" "$( rigHolds "$rigOut" "checklist of keeper-myx in session rig-root now holds 2 item(s): 1 pending, 0 in progress, 1 completed." ):$( rigLacks "$rigOut" "$rigRootPlace" )" "yes:absent"
+rigAssert "the call is answered OK, naming its member and session and no path" "$( rigHolds "$rigOut" "checklist of keeper-myx in session rig-root now holds 2 item(s): 1 pending, 0 in progress, 1 completed, 0 skipped." ):$( rigLacks "$rigOut" "$rigRootPlace" )" "yes:absent"
 rigAssert "its list is kept in the session's place, a line an item" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMdThree"
 rigAssert "the list of the root session is untouched" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMdTwo"
 rigAssert "nothing is kept in its own sandbox" "$( find "$rigSpawned/sp-k" -type f ! -name 'sp-k.spawn.md' | grep -c . )" "0"
@@ -158,7 +158,7 @@ rigCall keeper '{"todos":'"$rigListThree"'}' > /dev/null
 echo "-- 5. bad input is refused, and nothing is written --"
 rigBefore="$( rigLists )"
 IFS= read -r -d '' rigBadRows <<'RIGBAD' || :
-an unknown status|{"todos":[{"content":"x","status":"done","activeForm":"Doing x"}]}|status must be pending, in_progress or completed
+an unknown status|{"todos":[{"content":"x","status":"done","activeForm":"Doing x"}]}|status must be pending, in_progress, completed or skipped
 no activeForm|{"todos":[{"content":"x","status":"pending"}]}|item 1 of 1: activeForm
 an empty content|{"todos":[{"content":"","status":"pending","activeForm":"Doing x"}]}|item 1 of 1: content
 a bad second item|{"todos":[{"content":"ok","status":"pending","activeForm":"Doing ok"},{"content":"y","status":"pending"}]}|item 2 of 2: activeForm
@@ -183,10 +183,10 @@ rigAssert "every bad input was tried" "$rigBad" "$( printf '%s\n' "$rigBadRows" 
 echo "-- 6. a read: the caller's own list, another participant's, or every participant's --"
 rigBefore="$( rigLists )"
 rigAssert "with no member, a participant reads its own list" "$( rigCall keeper '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMdThree"
-rigAssert "and the root session its own" "$( rigCall root '{"description":"rig read"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMdTwo"
-rigAssert "a participant reads another's by its member name" "$( rigCall tester '{"member":"magic-coordinator"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMdTwo"
+rigAssert "and the root session its own" "$( rigCall root '{"description":"rig read"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMdTwo [handback]"
+rigAssert "a participant reads another's by its member name" "$( rigCall tester '{"member":"magic-coordinator"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMdTwo [handback]"
 rigAssert "a participant that kept no list reads as empty" "$( rigCall keeper '{"member":"magic-tester"}' )" "CHECKLIST of magic-tester in session rig-root:"$'\n'"(empty)"
-rigWant="CHECKLISTS of session rig-root: 3 participant(s), each under its member name."$'\n\n## keeper-myx\n'"$rigMdThree"$'\n\n## magic-coordinator\n'"$rigMdTwo"$'\n\n## magic-tester\n(empty)'
+rigWant="CHECKLISTS of session rig-root: 3 participant(s), each under its member name."$'\n\n## keeper-myx\n'"$rigMdThree"$'\n\n## magic-coordinator\n'"$rigMdTwo [handback]"$'\n\n## magic-tester\n(empty)'
 rigAssert "with *, a participant reads every participant's list" "$( rigCall keeper '{"member":"*"}' )" "$rigWant"
 rigAssert "the root session reads the same" "$( rigCall root '{"member":"*"}' )" "$rigWant"
 rigOut="$( rigCall keeper '{"member":"magic-architect"}' )"
@@ -297,11 +297,11 @@ rigAssert "with no session, the call refuses with the hint, not silence" \
 echo "-- 13. the list carries three states: pending, in progress, done --"
 rigCall tester '{"todos":'"$rigListSeven"'}' > /dev/null
 rigAssert "an item in progress is written with its own mark" "$( rigKept "$rigRootPlace/magic-tester.checklist.md" )" "$rigMdSeven"
-rigAssert "the open items are the pending ones, and not the item in progress" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "- [ ] Draft the plan"
+rigAssert "the open items are the pending ones and the one in progress, each in its own mark" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "$rigMdSeven"
 rigAssert "the count is every item, the pending ones and the one in progress" "$( rigReader tester AgentsHarnessCheckListCounts )" "2 1 1"
 printf -- '%s\n' '- [ ] Draft the plan' '- [ ] Write the check (in progress: Writing the check)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"
 rigAssert "a line the writer wrote before the mark reads as in progress" "$( rigReader tester AgentsHarnessCheckListCounts )" "2 1 1"
-rigAssert "and it is not printed as an open item" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "- [ ] Draft the plan"
+rigAssert "and it is printed as an open item, as the line was written" "$( rigReader tester AgentsHarnessCheckListOpenItems )" $'- [ ] Draft the plan\n- [ ] Write the check (in progress: Writing the check)'
 printf -- '%s\n' '- [ ] Wait for the build (due: 2099-01-01 00:00 +0000)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"
 rigAssert "a pending item due later is still an open item, as the handback and the close count it" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "- [ ] Wait for the build (due: 2099-01-01 00:00 +0000)"
 rigAssert "and it is still counted as pending" "$( rigReader tester AgentsHarnessCheckListCounts )" "1 1 0"

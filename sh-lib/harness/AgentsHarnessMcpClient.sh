@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessMcpClient.sh -- MCP enumeration, declaration and calling for the universal harness, sourced into the core's process.
 ## The tool set is dynamic, kept for the session until stale: on the Anthropic wire a set changed mid-leg is a 400 at replay.
@@ -124,7 +123,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 		[ -p "$harnessScratch/mcp.nap" ] || mkfifo "$harnessScratch/mcp.nap" 2> /dev/null || :
 		while [ ! -f "$harnessScratch/mcp.exited" ] && ! AgentsHarnessMcpReply "$runWant" ; do
 			case "$runPoll" in
-				0.*) sleep "$runPoll" 2>/dev/null || sleep 1 ;;
+				0.*) sleep "$runPoll" 2> /dev/null || sleep 1 ;;
 				*) if [ -p "$harnessScratch/mcp.nap" ] ; then read -r -t "$runPoll" <> "$harnessScratch/mcp.nap" 2> /dev/null || : ; else sleep "$runPoll" ; fi ;;
 			esac
 			case "$runPoll" in
@@ -151,20 +150,20 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 				env ${runEnv[@]+"${runEnv[@]}"} "$runCommand" ${runArgs[@]+"${runArgs[@]}"} \
 					<&0 > "$harnessScratch/mcp.out" 2>"$harnessScratch/mcp.err" &
 				runPid=$!
-				## >/dev/null is load-bearing; it signals only the process that began when the server did, never a bare pid.
+				## > /dev/null is load-bearing; it signals only the process that began when the server did, never a bare pid.
 				(
 					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 					runBegan="$( printf '%s\n' "$runPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 					## The TERM that ends the watchdog ends its sleep too, which would else live on as an orphan.
-					trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
+					trap 'kill $( jobs -p ) 2> /dev/null ; exit 0' TERM
 					sleep "$runBound" & wait $! || exit 0
-					[ -n "$runBegan" ] && [ "$( printf '%s\n' "$runPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$runBegan" ] && kill -TERM "$runPid" 2>/dev/null && : > "$harnessScratch/mcp.timedout"
-				) >/dev/null &
+					[ -n "$runBegan" ] && [ "$( printf '%s\n' "$runPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$runBegan" ] && kill -TERM "$runPid" 2> /dev/null && : > "$harnessScratch/mcp.timedout"
+				) > /dev/null &
 				runWatchPid=$!
 				wait "$runPid" || runRc=$?
-				kill -TERM "$runWatchPid" 2>/dev/null || :
-				wait "$runWatchPid" 2>/dev/null || :
-			} 2>/dev/null
+				kill -TERM "$runWatchPid" 2> /dev/null || :
+				wait "$runWatchPid" 2> /dev/null || :
+			} 2> /dev/null
 		fi
 		printf '%s' "$runRc" > "$harnessScratch/mcp.exited"
 	}
@@ -191,7 +190,7 @@ AgentsHarnessMcpReply(){ ## request id
 	[ -n "$replyText" ] || return 1
 	## Lines already read for this id that held no answer are not read again: the poll finds the same lines until the answer is appended.
 	[ "$replyWant:$replyText" != "${harnessMcpReplyMiss:-}" ] || return 1
-	replyEnc="$( LC_ALL=C awk -v lineId="$replyWant" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessArgTable.awk" <<< "${replyText%$'\n'}" 2>/dev/null )" || replyAwkRc=$?
+	replyEnc="$( LC_ALL=C awk -v lineId="$replyWant" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessArgTable.awk" <<< "${replyText%$'\n'}" 2> /dev/null )" || replyAwkRc=$?
 	## Only a parse that ran clean and found no answer is kept as a miss. A parse that failed is read again by the next poll.
 	[ -n "$replyEnc" ] || { [ "$replyAwkRc" -ne 0 ] || harnessMcpReplyMiss="$replyWant:$replyText" ; return 1 ; }
 	AgentsHarnessMcpConfigDec "$replyEnc"
@@ -245,7 +244,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 		esac
 	done <<< "$harnessMcpCatalogue"
 	if [ -z "$callServer" ] ; then
-		: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
+		: > "$harnessScratch/mcp.call.fault" 2> /dev/null || :
 		printf 'ERROR: unknown tool: %s -- no MCP server this run enumerated declares it\n' "$callName"
 		return 0
 	fi
@@ -254,7 +253,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	[ -n "$callArgs" ] || callArgs='{}'
 	callArgs="${callArgs//$'\n'/ }"
 	callArgs="${callArgs//$'\r'/ }"
-	LC_ALL=C awk -v jsonPath=__probe__ -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$callArgs" >/dev/null 2>&1 || callRc=$?
+	LC_ALL=C awk -v jsonPath=__probe__ -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$callArgs" > /dev/null 2>&1 || callRc=$?
 	## rc 0 found it, rc 3 parsed and it is absent -- both prove one JSON object.
 	case "$callRc" in
 		0|3) ;;
@@ -269,12 +268,12 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 		printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"'"$callTool"'","arguments":'"$callArgs"'}}'
 	} > "$harnessScratch/mcp.req"
 	if ! AgentsHarnessMcpRun "$callServer" "$harnessRunTimeout" 3 ; then
-		: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
+		: > "$harnessScratch/mcp.call.fault" 2> /dev/null || :
 		printf 'ERROR: %s: the MCP server `%s` could not be run: %s\n' "$callName" "$callServer" "$harnessMcpFault"
 		return 0
 	fi
 	if ! AgentsHarnessMcpReply 3 ; then
-		: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
+		: > "$harnessScratch/mcp.call.fault" 2> /dev/null || :
 		printf 'ERROR: %s: the MCP server `%s` returned no answer to this call (exit status %s)%s\n' "$callName" "$callServer" "$harnessMcpStatus" "${harnessMcpDiag:+ -- it said: $harnessMcpDiag}"
 		return 0
 	fi
@@ -291,14 +290,14 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	callCount="$( AgentsHarnessMcpField result.content.__count < "$harnessScratch/mcp.result" )" || callRc=$?
 	if [ "$callRc" != "0" ] ; then
 		## No `content` array: hand back whatever `result` the server wrote.
-		callOut="$( LC_ALL=C awk -v jsonPath=result -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
+		callOut="$( LC_ALL=C awk -v jsonPath=result -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2> /dev/null )" || :
 		[ -n "$callOut" ] || callOut="ERROR: $callName: the MCP server \`$callServer\` answered with neither a result nor an error this harness can read"
 		printf '%s\n' "$callOut"
 		return 0
 	fi
 
 	callIndex=0
-	while [ "$callIndex" -lt "$callCount" ] 2>/dev/null ; do
+	while [ "$callIndex" -lt "$callCount" ] 2> /dev/null ; do
 		callRc=0
 		callType="$( AgentsHarnessMcpField "result.content.$callIndex.type" < "$harnessScratch/mcp.result" )" || :
 		callText="$( AgentsHarnessMcpField "result.content.$callIndex.text" < "$harnessScratch/mcp.result" )" || callRc=$?
@@ -327,7 +326,7 @@ AgentsHarnessMcpEnumerate(){
 	if [ -z "${harnessToolOnly:-}" ] ; then
 		AgentsHarnessMcpConfigNow
 		harnessMcpConfigSeen="$harnessMcpConfigNow"
-		rm -f "$harnessScratch/mcp.call.fault" 2>/dev/null || :
+		rm -f "$harnessScratch/mcp.call.fault" 2> /dev/null || :
 	fi
 	harnessMcpCatalogue=""
 	harnessMcpUnavailableNote=""
@@ -388,7 +387,7 @@ AgentsHarnessMcpEnumerate(){
 
 			printf '%s\n' "🔌 ${harnessDim}MCP${harnessOff} ${harnessValue}$harnessMcpName${harnessOff} ${harnessDim}-- $harnessMcpToolCount tool(s) enumerated${harnessOff}" >&2
 			harnessMcpToolIndex=0
-			while [ "$harnessMcpToolIndex" -lt "$harnessMcpToolCount" ] 2>/dev/null ; do
+			while [ "$harnessMcpToolIndex" -lt "$harnessMcpToolCount" ] 2> /dev/null ; do
 				harnessMcpToolPath="result.tools.$harnessMcpToolIndex"
 				harnessMcpToolIndex=$(( harnessMcpToolIndex + 1 ))
 				harnessMcpRc=0
@@ -403,7 +402,7 @@ AgentsHarnessMcpEnumerate(){
 				fi
 				harnessMcpSchemaFile="$harnessScratch/mcp.$harnessMcpName.$harnessMcpTool.schema.json"
 				harnessMcpRc=0
-				LC_ALL=C awk -v jsonPath="$harnessMcpToolPath.inputSchema" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.reply" > "$harnessMcpSchemaFile" 2>/dev/null || harnessMcpRc=$?
+				LC_ALL=C awk -v jsonPath="$harnessMcpToolPath.inputSchema" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.reply" > "$harnessMcpSchemaFile" 2> /dev/null || harnessMcpRc=$?
 				if [ "$harnessMcpRc" != "0" ] ; then
 					rm -f "$harnessMcpSchemaFile"
 					printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessDim}$harnessMcpName: dropped the tool ${harnessOff}${harnessValue}$harnessMcpTool${harnessOff}${harnessDim} -- it declares no readable inputSchema (rc=$harnessMcpRc)${harnessOff}" >&2
@@ -430,7 +429,7 @@ AgentsHarnessMcpEnumerate(){
 				## Named as the server's tools are in the harness, mcp__<server>__<tool>.
 				harnessMcpDeclared="mcp__myx_distro__${harnessMcpUnservedName}"
 				harnessMcpUnservedSays="$( AgentsHarnessUnservedSays harness "$harnessMcpUnservedName" )"
-			harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "${harnessMcpUnservedSays% Pass description to give a short description of why.}" '{"type":"object","properties":{},"required":[]}' )" || continue
+				harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "${harnessMcpUnservedSays% Pass description to give a short description of why.}" '{"type":"object","properties":{},"required":[]}' )" || continue
 				harnessMcpDeclList="${harnessMcpDeclList}${harnessMcpDeclared}"$'\t'"${harnessMcpDeclaration}"$'\n'
 			done <<< "$( AgentsHarnessUnserved )"
 		fi

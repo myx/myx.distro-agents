@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessAskPost.decl.include: the post of a question: its tool's row, its party, its answer form and checks, its body, its fields and its emoji.
 ## Sourced by AgentsHarnessAsk.decl.include, definitions only.
@@ -53,11 +52,10 @@ AgentsHarnessAskForm(){
 ## This tool is the question and waits for its answer itself, and it numbers its questions itself,
 ## so either would show beside the tool's own. Rewrites the caller's toolQuestion.
 AgentsHarnessAskQuestionBare(){ ## -- rewrites the caller's toolQuestion
-	local askMarker='^NEEDS[[:space:]]+REPLY[[:space:]]*[-:.)]?[[:space:]]*'
+	local askMarker='^NEEDS[[:space:]]+REPLY[[:space:]]*[-:.)]?[[:space:]]*' askLabel='^[Qq][0-9]+[[:space:]]*[-:.)][[:space:]]*'
 	if [[ "$toolQuestion" =~ $askMarker ]] ; then
 		toolQuestion="${toolQuestion:${#BASH_REMATCH[0]}}"
 	fi
-	local askLabel='^[Qq][0-9]+[[:space:]]*[-:.)][[:space:]]*'
 	if [[ "$toolQuestion" =~ $askLabel ]] ; then
 		toolQuestion="${toolQuestion:${#BASH_REMATCH[0]}}"
 	fi
@@ -228,8 +226,8 @@ AgentsHarnessAskBody(){ ## optional revised (1: the question asked again, change
 ## (AgentsTools.AskAbout.decl.include). Every ask has a cold reader, a member as much as a person.
 ## Given `title`, it prints the title of that task alone. An ask to the human-owner adds the line of its level (toolLevel).
 AgentsHarnessAskAbout(){ ## optional title
-	type AgentsToolsAskAbout > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.decl.include"
 	local aboutText=""
+	type AgentsToolsAskAbout > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.decl.include"
 	aboutText="$( AgentsToolsAskAbout "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$toolTaskRef" "${1:-}" )"
 	[ "${1:-}" = title ] || [ -z "${toolLevel:-}" ] || aboutText="${aboutText:+$aboutText$'\n'}$( AgentsToolsAskLevelLine "$toolLevel" )"
 	printf '%s' "$aboutText"

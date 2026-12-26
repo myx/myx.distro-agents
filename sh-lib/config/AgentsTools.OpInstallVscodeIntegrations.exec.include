@@ -140,7 +140,7 @@ else
 		mcpRc=0
 		mcpSource="$mcpFile"
 		[ -f "$mcpSource" ] || mcpSource=/dev/null
-		mcpTmp="$mcpFile.tmp.$$"
+		mcpTmp="$( mktemp "$mcpFile.XXXXXX" )" || :
 		mcpErr="$( MYX_MCPUPSERT_TOPKEY="$mcpKey" \
 			MYX_MCPUPSERT_ENTRYKEY="myx.common" \
 			MYX_MCPUPSERT_COMMAND="$mcpCommonCmd" \
@@ -210,7 +210,7 @@ else
 			distroFile="${distroTarget%%:*}"
 			distroKey="${distroTarget#*:}"
 			distroRc=0
-			distroTmp="$distroFile.tmp.$$"
+			distroTmp="$( mktemp "$distroFile.XXXXXX" )" || :
 			distroErr="$( MYX_MCPUPSERT_TOPKEY="$distroKey" \
 				MYX_MCPUPSERT_ENTRYKEY="myx.distro" \
 				MYX_MCPUPSERT_COMMAND="$distroServerScript" \

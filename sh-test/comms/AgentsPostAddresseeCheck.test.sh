@@ -124,7 +124,7 @@ rigRowKnown(){ ## scenario name, tool, arguments JSON
 	rigCall "$2" "$3"
 }
 rigPosts(){
-	ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR ; }'
+	ls "$rigScenarioDir"/post.* 2> /dev/null | awk 'END { print NR ; }'
 }
 rigFirst(){
 	sed -n '1p' "$rigScenarioDir/tool.out"
@@ -135,10 +135,10 @@ rigReported(){
 }
 ## The header of a post: the first line of its text, as the member send wrote it.
 rigHeader(){ ## post number (default 1)
-	LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null | sed -n '1p'
+	LC_ALL=C awk -v jsonPath=text -v optionalFlag=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2> /dev/null | sed -n '1p'
 }
 rigPostedTo(){ ## thread as <channel>:<ts> -- the first post went into it
-	grep -q -F -- "\"channel\":\"${1%%:*}\"" "$rigScenarioDir/post.1" 2>/dev/null && grep -q -F -- "\"thread_ts\":\"${1#*:}\"" "$rigScenarioDir/post.1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "\"channel\":\"${1%%:*}\"" "$rigScenarioDir/post.1" 2> /dev/null && grep -q -F -- "\"thread_ts\":\"${1#*:}\"" "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no
 }
 ## The posting tools that declare address_to, each with the arguments it cannot go without, less `to` and `address_to`.
 rigTools='SendMessage="message":"m"
@@ -158,7 +158,7 @@ done <<< "$rigTools"
 rigAssert "PostHandback declares neither to nor address_to" \
 	"$( LC_ALL=C grep -F '{"type":"function","function":{"name":"PostHandback",' "$rigWire" | grep -c -e '"to":{' -e '"address_to":{' )" 0
 ## The count to want is read from the wire adapter itself, never a fixed number: a tool gains or loses address_to there first.
-rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
+rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
 rigAssert "SendMessage says how a dismissal is sent" \
 	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | grep -c -F 'send the one word DISMISSED to its session thread, with address_to naming that member. Sent with no address_to, DISMISSED dismisses no one.' )" 1
 rigAssert "and so does its address_to" \

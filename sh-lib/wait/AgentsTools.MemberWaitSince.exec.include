@@ -2,21 +2,21 @@
 
 ## AgentsTools.MemberWaitSince.exec.include -- the --wait-since-utime floor: epoch seconds or a Slack ts, and not ahead of the present. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		case "$waitSince" in
-			## A Slack message ts is epoch seconds with microseconds, the same <epoch>[.<micros>] shape --oldest takes on the read side.
-			''|.*|*.|*[!0-9.]*|*.*.*)
-				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: not epoch seconds, and not a Slack message ts either -- pass <epoch>[.<micros>]: $waitSince" >&2
-				set +e ; return 1
-			;;
-		esac
-		## A floor is a moment that has passed, so a floor ahead of the present is refused at second zero with both moments named.
-		local waitSinceNow
-		waitSinceNow="$( date +%s )"
-		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
-		if AgentsToolsMemberWaitCoreTsNewer "$waitSince" "$(( waitSinceNow + agentsWaitFloorAhead ))" ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: $waitSince is ahead of the present, which is $waitSinceNow in epoch seconds on this host. A floor is a moment that has passed: nothing at or before it counts, so from this one nothing that arrives would be returned until then. Nothing was waited on: pass the ts of a message already posted, or epoch seconds at or before the present, or leave it out to wait from the floor stored for the source, else from now." >&2
-			set +e ; return 1
-		fi
-		return 0
+local waitSinceNow
+case "$waitSince" in
+	## A Slack message ts is epoch seconds with microseconds, the same <epoch>[.<micros>] shape --oldest takes on the read side.
+	''|.*|*.|*[!0-9.]*|*.*.*)
+		echo "WAIT-RESULT: ERROR"
+		echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: not epoch seconds, and not a Slack message ts either -- pass <epoch>[.<micros>]: $waitSince" >&2
+		set +e ; return 1
+	;;
+esac
+## A floor is a moment that has passed, so a floor ahead of the present is refused at second zero with both moments named.
+waitSinceNow="$( date +%s )"
+type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+if AgentsToolsMemberWaitCoreTsNewer "$waitSince" "$(( waitSinceNow + agentsWaitFloorAhead ))" ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: $waitSince is ahead of the present, which is $waitSinceNow in epoch seconds on this host. A floor is a moment that has passed: nothing at or before it counts, so from this one nothing that arrives would be returned until then. Nothing was waited on: pass the ts of a message already posted, or epoch seconds at or before the present, or leave it out to wait from the floor stored for the source, else from now." >&2
+	set +e ; return 1
+fi
+return 0

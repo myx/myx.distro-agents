@@ -13,7 +13,6 @@
 ## Sourced for the functions only.
 ##
 
-
 ## One frontmatter value of a file, trimmed, empty where absent.
 AgentsToolsHandbackNextKey(){ ## file, key
 	local keyValue

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.ItemNameShape.decl.include -- the board and inbox item filename check: <type>-<YYYYMMDD'T'HHmm[SS]'Z'>[-<matter>].md (magic-team.armed.md).
 ## Sourced by AgentsTools.DocValidate.decl.include for its write gate; the contract is in MAGIC.md.

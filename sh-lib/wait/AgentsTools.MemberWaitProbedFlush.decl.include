@@ -4,8 +4,9 @@
 
 ## Writes the check times of the wait's costly sources to the session's probed file, one line a source, where any changed. Run in the wait's own scope.
 AgentsToolsMemberWaitProbedFlush(){
+	local flushTmp flushSource flushIndex flushKeep flushLines
 	[ -n "${waitProbedFile:-}" ] && [ -n "${waitProbedDirty:-}" ] || return 0
-	local flushTmp flushSource flushIndex=0 flushKeep="" flushLines=""
+	flushIndex=0 ; flushKeep="" ; flushLines=""
 	for flushSource in $waitSources ; do
 		flushIndex=$(( flushIndex + 1 ))
 		case "${flushSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac

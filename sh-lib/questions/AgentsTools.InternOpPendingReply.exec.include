@@ -74,7 +74,7 @@ AgentsToolsPendingReplyThreadHasOpen(){ ## channel, thread ts
 	while IFS= read -r openId ; do
 		[ -n "$openId" ] || continue
 		openFile="$MMDAPP/.local/agents/pending/$openId.md"
-		grep -q -x -F "channel: $1" "$openFile" 2>/dev/null && grep -q -x -F "status: reply-pending" "$openFile" 2>/dev/null && return 0
+		grep -q -x -F "channel: $1" "$openFile" 2> /dev/null && grep -q -x -F "status: reply-pending" "$openFile" 2> /dev/null && return 0
 	done < <( AgentsToolsPendingPathsKeys ids "thread-ts: $2" )
 	return 1
 }

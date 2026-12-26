@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternRigGateway.exec.include -- the operation `--intern-rig-gateway --stdio --rig-name <name>`: the rig’s end of a connection on a stream, run by the carrier (for the SSH carrier, the forced command of
 ## the account the clients log in to). Sourced from DistroAgentsTools.fn.sh’s `--intern-rig-gateway` arm. Stdout holds the frames and nothing else.

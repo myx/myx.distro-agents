@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## rig-owner-writes.include.sh -- the one way a check of sh-test puts a file into a team-data store: it drives the
 ## store's owner, so a change to the store's own write contract reddens the check. A check that writes the file by

@@ -36,7 +36,7 @@
 		if [ "$waitOutcome" = "LOST" ] ; then
 			echo "WAIT-RESULT: ERROR"
 			if [ -d "$waitDir" ] ; then
-				printf 'missed: %s\nat: %s\n' "$agentsWaitLost" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$waitDir/kept" 2>/dev/null || :
+				printf 'missed: %s\nat: %s\n' "$agentsWaitLost" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$waitDir/kept" 2> /dev/null || :
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $agentsWaitLost, which a step of this wait wrote, is not there to be read. The wait ended at once, and its working directory is kept as it stands for whoever looks into it: $waitDir. Nothing that arrived is taken as read: wait again." >&2
 			else
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the working directory of this wait, $waitDir, is gone: something other than this wait removed it. The wait ended at once. Nothing that arrived is taken as read: wait again." >&2
@@ -75,7 +75,7 @@
 			echo "# filters: sources=${waitSources% } floors=${waitFloorsUsed% } addressee=${waitAddressee% } include-own=$waitIncludeOwn"
 			if [ "$waitMode" = "default" ] ; then
 				type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
-				headerThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || :
+				headerThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 				if [ -n "$headerThread" ] ; then
 					echo "# session thread: $headerThread, the one on record for this session"
 				else

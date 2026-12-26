@@ -95,7 +95,7 @@ function chapterOfSession(sessionId,    chapterText) {
 BEGIN {
 	OFS = "\t" ;
 	## The states a run is in, as the registry derives them, in the order a tally names them: those of a live run first.
-## `paused` sits among the live ones: a run a pause holds is alive and held, never busy and never ended.
+	## `paused` sits among the live ones: a run a pause holds is alive and held, never busy and never ended.
 	stateTotal = split("thinking tool idling busy starting waiting ready paused parked unclosed failed finished", stateOrder, " ") ;
 	controlTotal = split(ENVIRON["MDAT_MANAGER_CONTROL"], controlLines, "\n") ;
 	for (controlAt = 1 ; controlAt <= controlTotal ; controlAt++) {

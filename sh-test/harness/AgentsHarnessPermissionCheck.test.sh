@@ -7,14 +7,14 @@ set -u
 rigAskPid=""
 rigAskFinish(){ ## guard seconds; prints yes when the ask ended on its own
 	local finishLeft="$1"
-	while kill -0 "$rigAskPid" 2>/dev/null && [ "$finishLeft" -gt 0 ] ; do sleep 1 ; finishLeft=$(( finishLeft - 1 )) ; done
-	if kill -0 "$rigAskPid" 2>/dev/null ; then
+	while kill -0 "$rigAskPid" 2> /dev/null && [ "$finishLeft" -gt 0 ] ; do sleep 1 ; finishLeft=$(( finishLeft - 1 )) ; done
+	if kill -0 "$rigAskPid" 2> /dev/null ; then
 		## the whole tree: the tool body and its wait run in subshells that a TERM to the ask alone leaves running
-		{ rigProcSignalWithChildren KILL "$rigAskPid" || : ; kill -TERM -- "-$rigAskPid" || : ; sleep 1 ; kill -KILL -- "-$rigAskPid" || : ; wait "$rigAskPid" || : ; } 2>/dev/null
+		{ rigProcSignalWithChildren KILL "$rigAskPid" || : ; kill -TERM -- "-$rigAskPid" || : ; sleep 1 ; kill -KILL -- "-$rigAskPid" || : ; wait "$rigAskPid" || : ; } 2> /dev/null
 		printf 'no'
 		return 0
 	fi
-	wait "$rigAskPid" 2>/dev/null || :
+	wait "$rigAskPid" 2> /dev/null || :
 	printf 'yes'
 }
 
@@ -55,7 +55,7 @@ rigAskMember(){ ## session id, refusal id, addressee member
 ## the holder's live run in rig-session: a spawn it owns and a line of the rig's process list under that spawn id
 rigHolderLive(){
 	printf -- '---\nsession-id: rig-session\nspawn-id: rig-live-holder\nhost: %s\nowner: %s\nstatus: spawn-started\n---\n\n# Spawn session\n' \
-		"$( hostname -s 2>/dev/null || echo unknown )" "$rigGranter" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-live-holder \
+		"$( hostname -s 2> /dev/null || echo unknown )" "$rigGranter" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-live-holder \
 		|| rigRefuse "the holder's live spawn could not be written, so no question could stay with it"
 	grep -q -F -e '--session-id rig-live-holder' "$rigTmp/ps.list" || printf '900002 rig-run --session-id rig-live-holder\n' >> "$rigTmp/ps.list"
 }
@@ -69,7 +69,7 @@ rigIdC="$( rigRefusalId )"
 rigAskMember rig-session "$rigIdC" magic-coordinator
 rigPending="$( rigPendingId )"
 sleep 3
-rigAssert "before the answer, the call has not returned"   "$( kill -0 "$rigAskPid" 2>/dev/null && printf waiting || printf returned )" waiting
+rigAssert "before the answer, the call has not returned"   "$( kill -0 "$rigAskPid" 2> /dev/null && printf waiting || printf returned )" waiting
 rigAssert "and its record is open"                         "$( awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" reply-pending
 rigAssert "asked of the coordinator, it goes to the holder of the standing permission" "$( awk -F': ' '$1 == "address-to" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" "$rigGranter"
 rigAssert "it names the member it asks among its addressees, by its member name" "$( awk -F': ' '$1 == "addressees" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" "$rigGranter"
@@ -115,7 +115,7 @@ rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 sleep 3
 rigAssert "control: the call waits, and its record names the member among its addressees" \
-	"$( kill -0 "$rigAskPid" 2>/dev/null && printf waiting || printf returned ):$( awk -F': ' '$1 == "addressees" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" "waiting:$rigGranter"
+	"$( kill -0 "$rigAskPid" 2> /dev/null && printf waiting || printf returned ):$( awk -F': ' '$1 == "addressees" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" "waiting:$rigGranter"
 RIG_OP_AGENT="$rigGranter" ; RIG_OP_SESSION="rig-holder-session"
 rigOp --answer-escalation --team-member "$rigGranter" "$rigPending" allow-once
 RIG_OP_AGENT="" ; RIG_OP_SESSION="rig-coordinator-session"
@@ -134,7 +134,7 @@ rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 sleep 3
 rigAskFinish 0 > /dev/null
-rigAssert "an asking call cut short leaves its ask open"   "$( awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" 2>/dev/null )" reply-pending
+rigAssert "an asking call cut short leaves its ask open"   "$( awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" 2> /dev/null )" reply-pending
 RIG_OP_AGENT="$rigGranter" ; RIG_OP_SESSION="rig-holder-session"
 rigOp --answer-escalation --team-member "$rigGranter" "$rigPending" allow-session
 RIG_OP_AGENT="" ; RIG_OP_SESSION="rig-coordinator-session"
@@ -154,7 +154,7 @@ LC_ALL=C sed "s/^address-to: .*\$/address-to: $rigMember/" "$rigScenarioDir/ws/.
 rigAssert "control: the record is addressed to its own asker" "$( awk -F': ' '$1 == "address-to" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" "$rigMember"
 rigOp --answer-escalation --team-member "$rigMember" "$rigPending" allow-session
 rigAssert "the asker's own answer is refused"              "$( rigHolds "$rigScenarioDir/op.err" 'cannot answer it' )" yes
-rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskPid" 2>/dev/null && printf waiting || printf returned )" waiting
+rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskPid" 2> /dev/null && printf waiting || printf returned )" waiting
 rigAskFinish 0 > /dev/null
 rigVerdict "no self-answer through the operation"
 
@@ -164,7 +164,7 @@ rigStart answer-on-behalf no
 printf 'magic-developer:ws:workspace:Edit(/%s/**)\n' "$rigScenarioDir/ws" >> "$rigScenarioDir/ws/.local/agents/permissions.registry"
 rigLiveSpawn="rig-live-developer-$$"
 printf -- '---\nsession-id: rig-session\nspawn-id: %s\nhost: %s\nowner: magic-developer\nstatus: spawn-started\n---\n\n# Spawn session\n' \
-	"$rigLiveSpawn" "$( hostname -s 2>/dev/null || echo unknown )" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut "$rigLiveSpawn" \
+	"$rigLiveSpawn" "$( hostname -s 2> /dev/null || echo unknown )" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut "$rigLiveSpawn" \
 	|| rigRefuse "the developer's live spawn could not be written, so no question could stay with it"
 printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" >> "$rigTmp/ps.list"
 rigWriteCall rig-session "$rigScenarioDir/ws/OUT/b.txt" > /dev/null
@@ -174,21 +174,21 @@ rigPending="$( rigPendingId )"
 rigAssert "control: the question stays with the member named, who holds the call and runs in the session" "$( awk -F': ' '$1 == "address-to" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" magic-developer
 ## the asking run reports elsewhere first: the coordinator still holds the authority over it, and holds no write
 printf -- '---\nsession-id: rig-session\nspawn-id: rig-session\nhost: %s\nowner: %s\nreports-to: magic-architect\nstatus: spawn-started\n---\n\n# Spawn session\n' \
-	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
+	"$( hostname -s 2> /dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
 	|| rigRefuse "the asking run's record could not be written, so the authority over it would not be measured"
 RIG_OP_AGENT=magic-coordinator
 rigOp --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 rigAssert "the coordinator answers for a run reporting elsewhere: the authority is not asked for, and its allow, holding no write, goes up" "$( rigHolds "$rigScenarioDir/op.err" 'does not hold, so nothing was done' ):$( rigHolds "$rigScenarioDir/op.out" "ESCALATION: $rigPending rerouted" )" no:yes
 ## the run reporting to the coordinator changes nothing about it
 printf -- '---\nsession-id: rig-session\nspawn-id: rig-session\nhost: %s\nowner: %s\nreports-to: magic-coordinator\nstatus: spawn-started\n---\n\n# Spawn session\n' \
-	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
+	"$( hostname -s 2> /dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
 	|| rigRefuse "the asking run's record could not be rewritten, so the authority over it would not be measured"
 rigOp --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 RIG_OP_AGENT=""
 rigAssert "with the authority, its allow on the addressee's behalf grants nothing: the coordinator holds no write" \
 	"$( rigHolds "$rigScenarioDir/op.out" "GRANT: once $rigIdB" ):$( [ -e "$rigScenarioDir/ws/.local/agents/sessions/rig-session/grants" ] && printf granted || printf none )" "no:none"
 rigAssert "and it is not applied as the coordinator's answer, but goes up" "$( rigHolds "$rigScenarioDir/op.out" "ESCALATION: $rigPending answered" ):$( rigHolds "$rigScenarioDir/op.out" "ESCALATION: $rigPending rerouted" )" "no:yes"
-rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskPid" 2>/dev/null && printf waiting || printf returned )" waiting
+rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskPid" 2> /dev/null && printf waiting || printf returned )" waiting
 rigAskFinish 0 > /dev/null
 : > "$rigTmp/ps.list"
 rigVerdict "answer on behalf -- only with the authority over the run that asked, and the coordinator's allow grants nothing"
@@ -212,7 +212,7 @@ rigAssert "the allow is not applied, it is rerouted"      "$( rigHolds "$rigScen
 rigAssert "up to the human-owner"                          "$( rigHolds "$rigScenarioDir/op.out" 'ADDRESS-TO: human-owner' )" yes
 rigAssert "through the forward"                            "$( [ -n "$( awk -F': ' '$1 == "forward-ts" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" ] && printf yes || printf no )" yes
 rigAssert "no grant was written"                           "$( [ -e "$rigScenarioDir/ws/.local/agents/sessions/rig-session/grants" ] && printf yes || printf no )" no
-rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskPid" 2>/dev/null && printf waiting || printf returned )" waiting
+rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskPid" 2> /dev/null && printf waiting || printf returned )" waiting
 rigAskFinish 0 > /dev/null
 rigVerdict "an allow from an approver who does not hold it goes up the chain"
 
@@ -250,7 +250,7 @@ rigAssert "the ask is recorded, addressed to the routine"  "$( awk -F': ' '$1 ==
 rigAssert "with no thread and no addressee account: the routine's name stands as the addressee the wait reads"        "$( grep -c -E '^(channel|question-ts|thread-ts): ' "$rigRecordE" ):$( awk -F': ' '$1 == "addressees" { print $2 ; exit ; }' "$rigRecordE" )" "0:permission-escalation.routine"
 rigAssert "and nothing was sent anywhere: no DM to a person" "$( awk 'END { print NR ; }' "$RIG_CURL_LOG" )" 0
 sleep 2
-rigAssert "the asking call waits"                          "$( kill -0 "$rigAskPid" 2>/dev/null && printf waiting || printf returned )" waiting
+rigAssert "the asking call waits"                          "$( kill -0 "$rigAskPid" 2> /dev/null && printf waiting || printf returned )" waiting
 RIG_OP_AGENT=magic-coordinator
 rigOp --intern-op-permission-escalation-input-scan magic-coordinator
 rigAssert "the input scan lists it"                        "$( rigHolds "$rigScenarioDir/op.out" "## permission ask $rigPendingE" )" yes
@@ -272,7 +272,7 @@ rigIdW="$( rigRefusalId )"
 rigAskRoutine rig-session "$rigIdW" "May this task also write the second refused report?"
 rigPendingW="$( rigPendingIdOf "$rigIdW" )"
 rigAskFinish 0 > /dev/null
-rigAssert "an asking call cut short leaves its ask open"   "$( awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPendingW.md" 2>/dev/null )" reply-pending
+rigAssert "an asking call cut short leaves its ask open"   "$( awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPendingW.md" 2> /dev/null )" reply-pending
 rigOp --answer-escalation --team-member magic-coordinator "$rigPendingW" deny
 rigTool rig-session Wait "{\"sources\":\"ask:$rigPendingW\",\"timeout\":\"30\"}"
 rigAssert "a later Wait returns the answer to the requester" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: RECEIVED' ):$( rigLineOf 'VERDICT: ' )" "WAIT-RESULT: RECEIVED:yes:VERDICT: deny"
@@ -395,11 +395,11 @@ rigHookCall true rig-session "$rigCommandInput"
 rigAssert "a session grant allows the exact command"       "$( rigHookBehavior )" allow
 rigHookCall true rig-session '{"session_id":"x","tool_name":"Bash","tool_input":{"command":"rm -rf /tmp/rig x"}}'
 rigAssert "a reworded command is a new refusal"            "$( rigHookBehavior )" deny
-( cd "$rigScenarioDir/ws" && printf '%s' "$rigHookInput" | env MDAT_SESSION_UNATTENDED=true MDAT_SPAWN_SESSION_ID=rig-session MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN=/nonexistent bash "$rigHook" ) > "$rigScenarioDir/hook.out" 2>/dev/null
+( cd "$rigScenarioDir/ws" && printf '%s' "$rigHookInput" | env MDAT_SESSION_UNATTENDED=true MDAT_SPAWN_SESSION_ID=rig-session MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN=/nonexistent bash "$rigHook" ) > "$rigScenarioDir/hook.out" 2> /dev/null
 rigAssert "with the tooling unreachable it still denies, saying why" "$( rigHolds "$rigScenarioDir/hook.out" 'could not be reached' )" yes
 rigVerdict "PermissionRequest hook -- silent when attended, the gate's own refusal and grant when unattended"
 
-rigAssert "no request went anywhere but a Slack method"    "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method"    "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 rigVerdict "offline -- every request was answered by the fake"
 
 if [ "$rigFailCount" -ne 0 ] ; then

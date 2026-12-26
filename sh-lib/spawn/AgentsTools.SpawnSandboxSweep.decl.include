@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnSandboxSweep.decl.include -- the sweep of the spawn sandboxes: the folders of an item, the state of a folder and
@@ -58,8 +57,8 @@ AgentsToolsSpawnSandboxSweep(){ ## where
 ## Sandbox folder names linked to one board item, one per line, sorted, empty when none. Two links, either one is enough:
 ## the item's own spawn-id naming a record, and a record's spawns/spawned-by naming the item. An empty or `-` spawn-id matches nothing.
 AgentsToolsSpawnSandboxSweepFoldersOfItem(){ ## item path
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local itemStem="${1##*/}" itemSpawn itemRecords=()
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	itemStem="${itemStem%.md}"
 	itemSpawn="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
 	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"

@@ -166,7 +166,6 @@ for rigLine in \
 done
 fi
 
-
 echo "-- 3. one message is asked for as one message --"
 rigWs="$rigTmp/ws"
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigWs/.local/.agents" "$rigTmp/skills/keeper-rig" "$rigTmp/scn"

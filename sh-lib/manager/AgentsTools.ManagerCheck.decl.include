@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerCheck.decl.include -- the --manager-check-* operations: what the check of the
@@ -31,7 +30,6 @@
 ## ended by itself, and one whose start could not be read, is never signalled. A process that
 ## left the check's tree before the bound is not found.
 ##
-
 
 ## The domains the owner setup has, in the order their rows are printed.
 agentsManagerCheckDomains="claude copilot grok scaleway slack storage"

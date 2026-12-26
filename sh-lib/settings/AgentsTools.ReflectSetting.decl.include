@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ReflectSetting.decl.include -- the setting REFLECT_MODELS: the closed lists its value

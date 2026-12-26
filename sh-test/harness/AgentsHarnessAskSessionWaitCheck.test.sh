@@ -72,11 +72,11 @@ rigLastLine(){ ## file
 	awk 'NF { lastLine = $0 ; } END { print lastLine ; }' "$1"
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 ## Whether one method went out under one token at all.
 rigUsedAs(){ ## method, token
-	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFound = 1 ; } END { print ( hitFound ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFound = 1 ; } END { print ( hitFound ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2> /dev/null || printf 'no-such-log'
 }
 ## The posts of the scenario that went into one thread and hold one text: how many, and under which tokens.
 rigPostsIn(){ ## thread ts suffix, text
@@ -110,7 +110,7 @@ rigField(){ ## pending id, field
 	## A closed record leaves the live store for pending/closed/ (AgentsTools.InternOpPendingReply.exec.include).
 	local fieldRecord="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	[ -f "$fieldRecord" ] || fieldRecord="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md"
-	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$fieldRecord" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$fieldRecord" 2> /dev/null || printf 'no-record'
 }
 
 rigBotToken="rig-bot-token-TEAM"
@@ -160,12 +160,12 @@ rigCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 
 rigOptions='"options":"alpha -- the unit checks\nbeta -- the lint\ngamma -- the smoke run"'
@@ -237,7 +237,7 @@ rigRefused
 	: > "$rigScenarioDir/clicked-while-waiting" ) &
 rigWriter=$!
 rigAskPermission 60
-wait "$rigWriter" 2>/dev/null || :
+wait "$rigWriter" 2> /dev/null || :
 rigAssert "control: the click came after the permission was asked, while its call waited" "$( [ -f "$rigScenarioDir/clicked-while-waiting" ] && printf yes || printf no )" yes
 rigAssert "the waiting call returns on it, its own ask open, with the call that goes on waiting" \
 	"$( rigReturnedOnOther )" "no:ASK-RESULT: ARRIVED-OTHER:reply-pending:names-the-call"
@@ -321,7 +321,7 @@ rigThread 000101 "" ""
 	: > "$rigScenarioDir/posted-while-waiting" ) &
 rigWriter=$!
 rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
-wait "$rigWriter" 2>/dev/null || :
+wait "$rigWriter" 2> /dev/null || :
 rigDecision="$( rigRecordOf decision )"
 rigAssert "control: the message came after the decision was asked, while its call waited" "$( [ -f "$rigScenarioDir/posted-while-waiting" ] && printf yes || printf no )" yes
 rigAssert "the waiting call returns on it, naming the conversation it arrived in, with what was written" \
@@ -334,8 +334,8 @@ rigCall 45 EscalateDecision "{\"pending_id\":\"$rigDecision\"}"
 rigAssert "a dismissal there ends the call that waits again as a dismissal, the decision still open" \
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigField "$rigDecision" status )" "no:ASK-RESULT: DISMISSED:reply-pending"
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
-rigAssert "control: the same scan reads a Slack method that went out" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 == "chat.postMessage" { hitCount++ ; } END { print ( hitCount > 0 ) ? "found" : "none" ; }' )" found
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "control: the same scan reads a Slack method that went out" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 == "chat.postMessage" { hitCount++ ; } END { print ( hitCount > 0 ) ? "found" : "none" ; }' )" found
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK SESSION WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

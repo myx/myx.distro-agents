@@ -43,17 +43,14 @@ def registerPlugin(pluginItem):
     pluginItem.setdefault("apps", ("agents",))
     screenModule.registerPlugin(pluginItem)
 
-
 def sayValue(itemName, saidValue):
     print("%s=%s" % (itemName, saidValue))
-
 
 def attemptStep(itemName, stepFunction):
     try:
         stepFunction()
     except Exception as stepFailure:
         sayValue(itemName + ".error", "%s: %s" % (type(stepFailure).__name__, str(stepFailure)[:160].replace("\n", " ")))
-
 
 def openSession(columnCount=120, lineCount=30):
     viewState = screenModule.ManagerState("")
@@ -67,12 +64,10 @@ def openSession(columnCount=120, lineCount=30):
         return "".join(textSurface.cells[textSurface.lines - 1]).rstrip()
     return viewState, textSurface, turnKeys, statusLine
 
-
 def selectRoot(viewState, rootId):
     rowList = screenModule.levelRowsAt(viewState, [])
     viewState.path = []
     viewState.cursors[""] = {"key": "section:" + rootId, "index": [rowItem["id"] for rowItem in rowList].index(rootId), "top": 0}
-
 
 def selectRow(viewState, levelPath, rowId):
     viewState.path = list(levelPath)
@@ -80,10 +75,8 @@ def selectRow(viewState, levelPath, rowId):
     rowIndex = [rowItem["id"] for rowItem in rowList].index(rowId)
     viewState.cursors[screenModule.levelKey(levelPath)] = {"key": screenModule.rowKey(rowList[rowIndex]), "index": rowIndex, "top": 0}
 
-
 def commandNames():
     return [commandItem["name"] for commandItem in screenModule.COMMANDS]
-
 
 ## ---- 9. the roots are plugins, declared by their own parts
 def checkParts():
@@ -103,7 +96,6 @@ def checkParts():
     windowsText = open(os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.Windows.py"), encoding="utf-8").read()
     sayValue("noTables", " ".join(tableWord for tableWord in ("SECTIONS = (", "FIXED_ROWS = {", "SUMMARIES = {", "READS = {", "MARKDOWN_ON = (", "MARKDOWN_HELP = (", "GO_MORE = (")
                               if tableWord in rootsText or tableWord in windowsText) or "none")
-
 
 attemptStep("parts", checkParts)
 
@@ -125,14 +117,11 @@ RIG_FEATURE = {
     "integrates": {"markdown": {"on": ("rigroot/alpha:rigitem",)}},
 }
 
-
 def registerRig():
     registerPlugin(RIG_FEATURE)
     sayValue("registered", "yes")
 
-
 attemptStep("register", registerRig)
-
 
 ## ---- 1, 2, 3. the root, its sub-items, its summary
 def rootAndRows():
@@ -148,9 +137,7 @@ def rootAndRows():
     turnKeys()
     sayValue("summary", "|".join(viewState.view["lines"]))
 
-
 attemptStep("rootAndRows", rootAndRows)
-
 
 ## ---- 4. the menu and the status line follow the selection
 def followsSelection():
@@ -174,9 +161,7 @@ def followsSelection():
     turnKeys()
     sayValue("leftStatus", "Zed" in statusLine())
 
-
 attemptStep("followsSelection", followsSelection)
-
 
 ## ---- 5. the registries of other features
 def checkRegistries():
@@ -192,9 +177,7 @@ def checkRegistries():
     sayValue("absentLater", screenModule.pluginRegistry("rigabsent", "things"))
     sayValue("absentSaidAfter", "yes" if any("rigabsent.things" in noteText for noteText in screenModule.pluginNotes()) else "no")
 
-
 attemptStep("registries", checkRegistries)
-
 
 ## ---- 6. level paths: mounting
 def kidPlugin(itemName, mountName):
@@ -213,10 +196,8 @@ def kidPlugin(itemName, mountName):
         declarationItem["mount"] = mountName
     return declarationItem
 
-
 def stripMount(partText):
     return str(partText).replace("rigroot/parent/", "")
-
 
 def registeredPaths(mountKind):
     ## what the registries hold of the declaration of kid(), as its paths without the mount: mounted under a plugin (prefix) or at the root
@@ -239,7 +220,6 @@ def registeredPaths(mountKind):
     viewList = [stripMount(levelPath) for levelPath in tuple(commandItem["views"]) + tuple(commandItem["on"])]
     return {"rows": sorted(rowList), "summaries": sorted(summaryList), "reads": sorted(readList), "markdownOn": sorted(onList), "markdownHelp": sorted(helpList), "views": sorted(viewList)}
 
-
 def checkMounting():
     ## a mount that names no plugin: left out
     registerPlugin(kidPlugin("rigkid", "rigparent"))
@@ -257,9 +237,7 @@ def checkMounting():
     viewState, textSurface, turnKeys, statusLine = openSession()
     sayValue("reachable", " ".join(rowItem["id"] for rowItem in screenModule.levelRowsAt(viewState, ["rigroot", "parent", "kid"])))
 
-
 attemptStep("mounting", checkMounting)
-
 
 ## ---- 7. the buttons work whatever window has the keys
 def checkButtons():
@@ -280,9 +258,7 @@ def checkButtons():
     turnKeys("w")
     sayValue("wrapFromView", "yes" if viewState.wrap else "no")
 
-
 attemptStep("buttons", checkButtons)
-
 
 ## ---- 7. every button of a view works whichever window has the keys; the keys of navigation stay with the window that has them
 def anyButton():
@@ -314,9 +290,7 @@ def anyButton():
     sayValue("btnList", viewState.notice)
     sayValue("btnMenuLeft", "rigbtn" in [commandItem["name"] for commandItem in screenModule.menuItems(viewState, "question") if commandItem and screenModule.commandApplies(viewState, commandItem)])
 
-
 attemptStep("anyButton", anyButton)
-
 
 ## ---- 8. the views keep their keys
 def checkClashes():
@@ -347,7 +321,6 @@ def checkClashes():
         sayValue("noapps", "none")
     except Exception as stepFailure:
         sayValue("noapps", "%s: %s" % (type(stepFailure).__name__, stepFailure))
-
 
 attemptStep("clashes", checkClashes)
 RIGPROBE

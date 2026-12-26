@@ -1,70 +1,69 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpManagerSessionKill.exec.include -- the operation `--manager-session-kill`, sourced by AgentsTools.ManagerSession.exec.include with the operation's arguments.
 ## One run, or every live run of one session, ended the hard way, and one row a run saying
 ## what happened to it: TAB-separated rows a screen reads, their form the help entry's. It
 ## asks for no confirmation: that is the screen's.
-		local killOp="$1" killId="" killOwn="" killPlan="" killRows="" killRc=0 killEnded="" killRecord=""
-		shift
-		## The escalation words (F6.10, AgentsTools.Authority.decl.include), taken out wherever they stand.
-		type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
-		AgentsToolsAuthorityFlags "$@" || { set +e ; return 1 ; }
-		set -- ${agentsAuthorityRest[@]+"${agentsAuthorityRest[@]}"}
-		while [ $# -gt 0 ] ; do
-			case "$1" in
-				--session-id)
-					if [ $# -lt 2 ] || [ -z "$2" ] || [ "$2" = "-" ] ; then
-						echo "⛔ ERROR: $MDSC_CMD $killOp: --session-id needs an id -- syntax is --session-id <id> [--run] [--plan]" >&2
-						set +e ; return 1
-					fi
-					killId="$2" ; shift 2
-				;;
-				--run) killOwn="run" ; shift ;;
-				--plan) killPlan="plan" ; shift ;;
-				*)
-					echo "⛔ ERROR: $MDSC_CMD $killOp: syntax is --session-id <id> [--run] [--plan], got: $1" >&2
-					set +e ; return 1
-				;;
-			esac
-		done
-		if [ -z "$killId" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD $killOp: syntax is --session-id <id> [--run] [--plan], got no --session-id" >&2
+local killOp="$1" killId="" killOwn="" killPlan="" killRows="" killRc=0 killEnded="" killRecord=""
+shift
+## The escalation words (F6.10, AgentsTools.Authority.decl.include), taken out wherever they stand.
+type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
+AgentsToolsAuthorityFlags "$@" || { set +e ; return 1 ; }
+set -- ${agentsAuthorityRest[@]+"${agentsAuthorityRest[@]}"}
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--session-id)
+			if [ $# -lt 2 ] || [ -z "$2" ] || [ "$2" = "-" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD $killOp: --session-id needs an id -- syntax is --session-id <id> [--run] [--plan]" >&2
+				set +e ; return 1
+			fi
+			killId="$2" ; shift 2
+		;;
+		--run) killOwn="run" ; shift ;;
+		--plan) killPlan="plan" ; shift ;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD $killOp: syntax is --session-id <id> [--run] [--plan], got: $1" >&2
 			set +e ; return 1
-		fi
-		## the control thread of the session carries the kill out where one lives, else this call does
-		type AgentsToolsSessionControlRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlRequest.decl.include"
-		## the thread's own call, and its call about a death, only end what lives: the console finishes the session
-		if [ -n "${agentsSessionControlCarried:-}" ] || [ "${controlMode:-}" = "--death" ] ; then
-			AgentsToolsSessionControlRequestKill "$killOp" "$killId" "$killOwn" || { set +e ; return 1 ; }
-			return 0
-		fi
-		## the authority to end it: a plan ends nothing, and an unknown id is refused below
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-		if [ -z "$killPlan" ] && { AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | sed -n 1p )" ] ; } ; then
-			killRecord=""
-			if [ -n "$killOwn" ] ; then
-				AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :
-			else
-				killRecord="$( AgentsToolsAuthoritySessionRecord "$killId" )" || AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :
-			fi
-			## any operator at a console, and the coordinator, can kill; another member is gated
-			AgentsToolsAuthorityCaller
-			if [ "$agentsAuthorityCallerKind" != person ] && [ "$agentsAuthorityCallerId" != magic-coordinator ] && ! AgentsToolsAuthorityOwnerMapped ; then
-				AgentsToolsAuthorityGate "end $( [ -n "$killOwn" ] && printf 'run %s' "$killId" || printf 'session %s' "$( AgentsToolsAuthoritySessionWords "$killId" )" )" "$killId" "$killRecord" "" console \
-					"$killOp" --session-id "$killId" ${killOwn:+--run} || :
-				AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
-			fi
-		fi
-		## then the session is finished: questions dismissed, open records closed; with --plan the same rows say what would be
-		if [ -z "$killPlan" ] ; then
-			killRows="$( AgentsToolsSessionControlRequestKill "$killOp" "$killId" "$killOwn" )" || killRc=$?
-			[ -z "$killRows" ] || printf '%s\n' "$killRows"
-			[ "$killRc" = 0 ] || { set +e ; return 1 ; }
-		fi
-		## the runs this call ended, counted and named: a row measured before the signal is no word on them
-		killEnded="$( printf '%s\n' "$killRows" | awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { rowsEnded++ ; rowsRuns = rowsRuns $3 " " ; } END { print rowsEnded + 0, rowsRuns ; }' )"
-		type AgentsToolsManagerSessionKill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.decl.include"
-		AgentsToolsManagerSessionKillFinish "$killOp" "$killId" "$killOwn" "$killPlan" "${killEnded%% *}" "${killEnded#* }" || { set +e ; return 1 ; }
-		return 0
+		;;
+	esac
+done
+if [ -z "$killId" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD $killOp: syntax is --session-id <id> [--run] [--plan], got no --session-id" >&2
+	set +e ; return 1
+fi
+## the control thread of the session carries the kill out where one lives, else this call does
+type AgentsToolsSessionControlRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlRequest.decl.include"
+## the thread's own call, and its call about a death, only end what lives: the console finishes the session
+if [ -n "${agentsSessionControlCarried:-}" ] || [ "${controlMode:-}" = "--death" ] ; then
+	AgentsToolsSessionControlRequestKill "$killOp" "$killId" "$killOwn" || { set +e ; return 1 ; }
+	return 0
+fi
+## the authority to end it: a plan ends nothing, and an unknown id is refused below
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+if [ -z "$killPlan" ] && { AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | sed -n 1p )" ] ; } ; then
+	killRecord=""
+	if [ -n "$killOwn" ] ; then
+		AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :
+	else
+		killRecord="$( AgentsToolsAuthoritySessionRecord "$killId" )" || AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :
+	fi
+	## any operator at a console, and the coordinator, can kill; another member is gated
+	AgentsToolsAuthorityCaller
+	if [ "$agentsAuthorityCallerKind" != person ] && [ "$agentsAuthorityCallerId" != magic-coordinator ] && ! AgentsToolsAuthorityOwnerMapped ; then
+		AgentsToolsAuthorityGate "end $( [ -n "$killOwn" ] && printf 'run %s' "$killId" || printf 'session %s' "$( AgentsToolsAuthoritySessionWords "$killId" )" )" "$killId" "$killRecord" "" console \
+			"$killOp" --session-id "$killId" ${killOwn:+--run} || :
+		AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
+	fi
+fi
+## then the session is finished: questions dismissed, open records closed; with --plan the same rows say what would be
+if [ -z "$killPlan" ] ; then
+	killRows="$( AgentsToolsSessionControlRequestKill "$killOp" "$killId" "$killOwn" )" || killRc=$?
+	[ -z "$killRows" ] || printf '%s\n' "$killRows"
+	[ "$killRc" = 0 ] || { set +e ; return 1 ; }
+fi
+## the runs this call ended, counted and named: a row measured before the signal is no word on them
+killEnded="$( printf '%s\n' "$killRows" | awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { rowsEnded++ ; rowsRuns = rowsRuns $3 " " ; } END { print rowsEnded + 0, rowsRuns ; }' )"
+type AgentsToolsManagerSessionKill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.decl.include"
+AgentsToolsManagerSessionKillFinish "$killOp" "$killId" "$killOwn" "$killPlan" "${killEnded%% *}" "${killEnded#* }" || { set +e ; return 1 ; }
+return 0

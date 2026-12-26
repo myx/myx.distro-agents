@@ -14,14 +14,14 @@ index($0, "\"type\":\"assistant\"") && index($0, "\"usage\":{") {
 	usageText = substr($0, index($0, "\"usage\":{")) ;
 	if (!(msgId in seenSet)) { seenSet[msgId] = 1 ; orderList[++rowCount] = msgId ; } ;
 	tokensIn[msgId] = numRead("input_tokens") ;
-	tokensCacheRead[msgId] = numRead("cache_read_input_tokens") ;
-	tokensCacheWrite[msgId] = numRead("cache_creation_input_tokens") ;
+	cacheRead[msgId] = numRead("cache_read_input_tokens") ;
+	cacheWrite[msgId] = numRead("cache_creation_input_tokens") ;
 	tokensOut[msgId] = numRead("output_tokens") ;
 }
 END {
 	for (rowIndex = 1 ; rowIndex <= rowCount ; rowIndex++) {
 		msgKey = orderList[rowIndex] ;
-		sumIn += tokensIn[msgKey] ; sumCacheRead += tokensCacheRead[msgKey] ; sumCacheWrite += tokensCacheWrite[msgKey] ; sumOut += tokensOut[msgKey] ;
+		sumIn += tokensIn[msgKey] ; sumRead += cacheRead[msgKey] ; sumWrite += cacheWrite[msgKey] ; sumOut += tokensOut[msgKey] ;
 	} ;
-	if (rowCount > 0) { printf "%d %d %d %d\n", sumIn, sumCacheRead, sumCacheWrite, sumOut ; } ;
+	if (rowCount > 0) { printf "%d %d %d %d\n", sumIn, sumRead, sumWrite, sumOut ; } ;
 }

@@ -44,7 +44,7 @@ rigRefuse(){
 for rigFile in "$rigFn" "$rigHarness" "$rigHere/grants/AgentsTools.Grants.decl.include" "$rigHere/grants/AgentsGrantsIndexBuild.awk" "$rigHere/grants/AgentsGrantsSessionIndex.awk" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-rigMyxCommon="$( command -v myx.common 2>/dev/null )"
+rigMyxCommon="$( command -v myx.common 2> /dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
@@ -53,7 +53,7 @@ rigTurn="$( rigTempDir AgentsGrantsIndexCheck )" || exit 1
 rm -rf -- "$rigTurn"
 rigTmp="$( mktemp -d "${MMDAPP%/}/.local/temp/agents-grants-index-check.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -63,7 +63,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigN(){ ## file, fixed text -- how many lines hold it
-	grep -c -F -- "$2" "$1" 2>/dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 mkdir -p "$rigTmp/bin"
 printf '#!/bin/sh\necho "rig fake curl: no request leaves this box" >&2\nexit 7\n' > "$rigTmp/bin/curl"
@@ -182,7 +182,7 @@ rigAssert "with one warning"                                    "$( rigN "$rigTm
 rigAssert "an unknown place is an unresolved row"               "$( rigRow "keeper-d:ws-main:unresolved:directory:" ):$( rigRow "keeper-d:ws-main:unresolved:workspace:" )" "1:1"
 rigAssert "each with one warning"                               "$( rigN "$rigTmp/build.err" 'kept as an unresolved row that grants nothing' )" 2
 rigAssert "project: through the project resolver"               "$( rigRow "keeper-w:ws-main:project:Edit(/$rigMain/source/rig/rig-proj/p/**)" )" 1
-rigAssert "a workspace without agents: its own declares, . its own root" "$( rigRow "keeper-two:ws-side:workspace:Edit(/$rigSide/mine/**)" )" 1
+rigAssert "a workspace without agents has no registry of its own, and its declares are no rows of this workspace's registry" "$( [ -e "$rigSide/.local/agents/permissions.registry" ] && printf written || printf none ):$( rigRow "keeper-two:ws-side:" )" "none:0"
 rigAssert "magic-librarian's standing read of source/**"        "$( rigRow "magic-librarian:ws-main:builtin:Read(/$rigMain/source/**)" )" 1
 rigAssert "and nobody else's"                                   "$( LC_ALL=C grep -F ":Read(/$rigMain/source/**)" "$rigReg" | grep -c -v -e '^magic-librarian:' -e '^magic-developer:' )" 0
 rigTags="$rigMain/.local/agents/permissions-tags.registry"
@@ -192,7 +192,7 @@ rigAssert "tagged wildcard, as a * row is"                      "$( rigN "$rigTa
 rigAssert "a pattern matching nothing: no row, no warning"      "$( rigRow 'nm/**' ):$( rigRow "keeper-two:ws-main:unresolved:" ):$( rigN "$rigTmp/build.err" 'nomatch-' )" "0:0:0"
 rigAssert "exact, . and * keep their tags"                      "$( rigN "$rigTags" "keeper-w:ws-main:explicit:$rigSide/docs2" ):$( rigN "$rigTags" "keeper-w:ws-main:own:$rigMain/shared" ):$( rigN "$rigTags" "*:ws-main:wildcard:$rigSide/any" ):$( rigN "$rigTags" "*:ws-main:own:$rigMain/any" )" "1:1:1:1"
 rigTag(){ ## exact tag line -- how many tag rows are it
-	grep -c -x -F -- "$1" "$rigTags" 2>/dev/null || :
+	grep -c -x -F -- "$1" "$rigTags" 2> /dev/null || :
 }
 rigAssert "floor directive: magic-architect's tools, one row each" "$( rigRow "magic-architect:ws-main:tool:WebFetch" ):$( rigRow "magic-architect:ws-main:tool:WebSearch" )" "1:1"
 rigAssert "magic-tester's reads in every workspace, writes in the testbeds" "$( rigRow "magic-tester:ws-main:workspace:Read(/$rigSide/source/**/sh-test/**)" ):$( rigRow "magic-tester:ws-main:workspace:Read(/$rigDecoy/.local/myx/**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigTestbedA/[!.]**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigDecoy/[!.]**)" )" "1:1:1:0"
@@ -200,7 +200,7 @@ rigAssert "a floor directive of member * gives no row"         "$( rigRow ":tool
 rigAssert "tagged own here, wildcard elsewhere, as declared ones are" "$( rigTag "magic-tester:ws-main:own:$rigMain/.local/myx" ):$( rigTag "magic-tester:ws-main:wildcard:$rigSide/.local/myx" ):$( rigTag "magic-tester:ws-main:wildcard:$rigSide/source" ):$( rigTag "magic-tester:ws-main:wildcard:$rigTestbedA" )" "1:1:1:1"
 rigRegRoots(){ ## function, [member] -- the roots the registry readers give (AgentsTools.ClientAccessRoots.decl.include)
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; "$@"' rig "$@" 2>/dev/null
+		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; "$@"' rig "$@" 2> /dev/null
 }
 rigAssert "the registry readers find them: a testbed write root, a .local/myx read root" "$( rigRegRoots AgentsToolsClientAccessGrantRoots | grep -c -x -F -- "$rigTestbedA" ):$( rigRegRoots AgentsToolsClientAccessReadGrantRoots magic-tester | grep -c -x -F -- "$rigSide/.local/myx" )" "1:1"
 
@@ -240,7 +240,7 @@ rigAssert "magic-tester writes ** in the testbeds only"         "$( rigIdx magic
 echo "-- 2b. the roots a member is granted, off the index (AgentsToolsClientAccessMemberRoots) --"
 rigRoots(){ ## member, purpose, root -- 1 when the root is in that set, 0 when not
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$1" "$2" 2>/dev/null \
+		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$1" "$2" 2> /dev/null \
 		| grep -c -x -F -- "$3" || :
 }
 rigOrigin="$( cd "$rigPackage/skillset" && pwd -P )"
@@ -297,7 +297,7 @@ rigAssert "and a write is refused by its ceiling first"         "$( rigWrite kee
 rigAssert "naming another route, unrecorded"                    "$( rigN "$rigTmp/call.out" 'find another suitable location' ):$( rigN "$rigTmp/call.out" 'REFUSAL-ID' )" "1:0"
 mkdir -p "$rigMain/.local/agents/spawned/sb/input" "$rigMain/.local/agents/spawned/sb/output"
 rigAssert "with a sandbox, the route is its output/"            "$( rigWrite keeper-d s-d "$rigTmp/ro-dir/x.txt" MDAT_SPAWN_SANDBOX_ROOT="$rigMain/.local/agents/spawned/sb" ):$( rigN "$rigTmp/call.out" "write to your session sandbox output/ instead, or a folder under it: $rigMain/.local/agents/spawned/sb/output/" )" "ceiling:1"
-rigAssert "the human-owner's own session keeps the roots"       "$( ( cd "$rigMain" && printf '{"path":"%s"}' "$rigProj/x.sh" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigHarness" --intern-tool Read 2>/dev/null ) | grep -c 'rig-seed x.sh' )" 1
+rigAssert "the human-owner's own session keeps the roots"       "$( ( cd "$rigMain" && printf '{"path":"%s"}' "$rigProj/x.sh" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigHarness" --intern-tool Read 2> /dev/null ) | grep -c 'rig-seed x.sh' )" 1
 
 echo "-- 4. the session permission index --"
 rigSessionIndex="$rigMain/.local/agents/sessions/s-life/permissions.magic-tester.index"
@@ -321,7 +321,8 @@ printf 'rig-seed later\n' > "$rigMain/later/a.txt"
 rigAssert "control: a path no row names is refused"            "$( rigRead magic-tester s-life "$rigMain/later/a.txt" )" refused
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
 printf 'magic-tester:ws-main:workspace:Read(/%s/later/**)\n' "$rigMain" >> "$rigReg"
-rigAssert "a grants index change rebuilds both, and admits it"  "$( rigRead magic-tester s-life "$rigMain/later/a.txt" ):$( [ "$rigIndex" -nt "$rigTmp/marker" ] && printf rebuilt || printf kept ):$( [ "$rigSessionIndex" -nt "$rigTmp/marker" ] && printf rebuilt || printf reused )" "read:rebuilt:rebuilt"
+## The session index holds the session's own rows alone (-v commonApart=1): the member's rows of the grants index are read from it at each check, so a grants change leaves the session index as it was.
+rigAssert "a grants index change rebuilds the grants index and admits the read, the session index holding its own rows only" "$( rigRead magic-tester s-life "$rigMain/later/a.txt" ):$( [ "$rigIndex" -nt "$rigTmp/marker" ] && printf rebuilt || printf kept ):$( [ "$rigSessionIndex" -nt "$rigTmp/marker" ] && printf rebuilt || printf reused )" "read:rebuilt:reused"
 rigOnceTarget="$rigMain/later2/once.txt"
 mkdir -p "${rigOnceTarget%/*}"
 rigWrite magic-tester s-life "$rigOnceTarget" > /dev/null
@@ -347,7 +348,7 @@ rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissio
 rigAssert "the holders read the same index"                     "$( RIG_STDIN="$rigTmp/helper.in" rigRun ws-main --intern-mcp-execute ; LC_ALL=C tr '\n' '|' < "$rigTmp/out" )" "HOLDER: human-owner human-owner|"
 
 echo "-- 5. CLIENT_ACCESS_ROOTS_EXTRA is gone --"
-rigAssert "no code, help or doc names it"                       "$( grep -r -l 'CLIENT_ACCESS_ROOTS_EXTRA' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | grep -c . )" 0
+rigAssert "no code, help or doc names it"                       "$( grep -r -l 'CLIENT_ACCESS_ROOTS_EXTRA' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2> /dev/null | grep -c . )" 0
 mkdir -p "$rigMain/.local/.agents"
 printf 'CLIENT_ACCESS_ROOTS_EXTRA=%s\n' "$rigTmp/extra" > "$rigMain/.local/.agents/magic-team.agent.env"
 mkdir -p "$rigTmp/extra" ; printf 'rig-seed extra\n' > "$rigTmp/extra/a.txt"
@@ -429,21 +430,19 @@ printf '\tmagic-team:permissions:workspace:*:allow-tool:magic-tester:RigGlobOnly
 : > "$rigRig/.local/agents/members.registry"
 rigRun ws-rig --owner-workspace-upsert "$rigTestbedD"
 [ "$rigRc" = 0 ] || rigRefuse "the testbed could not be registered from the rig: $( head -3 "$rigTmp/err" )"
-## The index is a cache, and the package's own project.inf was written after it. A build says so, naming the step that
-## refreshes the index, rather than reading the older rows in silence (S6.22).
-sleep 1
-touch "$rigRig/.local/myx/myx.distro-agents/project.inf"
 rigRun ws-rig --make-agents-indices
 [ "$rigRc" = 0 ] || rigRefuse "--make-agents-indices failed in the rig: $( LC_ALL=C grep -m3 -e ERROR -e WARNING "$rigTmp/err" )"
-rigAssert "a package's project.inf newer than the declares index: the build says so and names the step that refreshes it, beside the one warning it already gives" "$( grep -c -F -- 'is newer than' "$rigTmp/err" ):$( grep -c -F -- 'DistroSourcePrepare --ingest-distro-index-from-source' "$rigTmp/err" )" "1:1"
-## The control: an index at least as new as every package says nothing.
-touch "$rigRig/.local/system-index/distro-declares.txt"
-rigRun ws-rig --make-agents-indices
-rigAssert "control: an index newer than every package's project.inf: no such warning, and the registry the same" "$( grep -c -F -- 'is newer than' "$rigTmp/err" )" 0
 rigIndex="$( rigIndexOf "$rigRig" )"
+## Declares are extracted from source on every build, so a declare written after the last build is carried by the next one, with no index to refresh.
+rigFreshRow="keeper-w:ws-main:workspace:Read(/$rigMain/rigfresh/**)"
+rigBeforeFresh="$( rigRow "$rigFreshRow" )"
+awk '{ print ; } /^Declares: \\$/ { print "\tmagic-team:permissions:workspace:.:allow-read:keeper-w:rigfresh/** \\" ; }' "$rigMain/source/rig/rig-proj/project.inf" > "$rigMain/source/rig/rig-proj/project.inf.new" && mv -f "$rigMain/source/rig/rig-proj/project.inf.new" "$rigMain/source/rig/rig-proj/project.inf" || rigRefuse "the rig's declare could not be written"
+rigRun ws-main --make-agents-indices
+[ "$rigRc" = 0 ] || rigRefuse "--make-agents-indices failed in ws-main: $( LC_ALL=C grep -m3 -e ERROR -e WARNING "$rigTmp/err" )"
+rigAssert "a declare written to project.inf after the last build is carried by the next build, and was no row before it" "$rigBeforeFresh:$( rigRow "$rigFreshRow" )" "0:1"
 ## project.inf declares 4 reads of magic-tester in every workspace (the rig and its testbed) and 7 writes in a testbed.
-rigAssert "its permissions registry is written from .local/myx"   "$( grep -c '^magic-tester:ws-rig:workspace:' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" 15
-rigAssert "the package's rows are the origin's alone: a row only the rig's index holds and one only its installed copy holds are not read" "$( grep -c 'RigIndexOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : ):$( grep -c 'RigGlobOnlyTool' "$rigRig/.local/agents/permissions.registry" 2>/dev/null || : )" "0:0"
+rigAssert "its permissions registry is written from .local/myx"   "$( grep -c '^magic-tester:ws-rig:workspace:' "$rigRig/.local/agents/permissions.registry" 2> /dev/null || : )" 15
+rigAssert "the package's rows are the origin's alone: a row only the rig's index holds and one only its installed copy holds are not read" "$( grep -c 'RigIndexOnlyTool' "$rigRig/.local/agents/permissions.registry" 2> /dev/null || : ):$( grep -c 'RigGlobOnlyTool' "$rigRig/.local/agents/permissions.registry" 2> /dev/null || : )" "0:0"
 rigTesterRows=""
 for rigOne in "$rigRig" "$rigTestbedD" ; do
 	rigTesterRows="$rigTesterRows$( rigIdx magic-tester read "$rigOne/source/**/sh-test/**" )$( rigIdx magic-tester read "$rigOne/source/**/test/**" )$( rigIdx magic-tester read "$rigOne/source/**/tests/**" )$( rigIdx magic-tester read "$rigOne/.local/myx/**" ) "

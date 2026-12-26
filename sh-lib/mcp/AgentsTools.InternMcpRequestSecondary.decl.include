@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.InternMcpRequestSecondary.decl.include -- the secondary tool's call: the operation it names, run in the tool file that is the tool.
@@ -62,8 +61,8 @@ AgentsToolsInternMcpRequestSecondaryMemberOptionSet(){
 						set +m
 						wait "$mcpCmdPid" || mcpExitCode=$?
 						if [ ! -f "$mcpKillFile" ] ; then
-							kill -TERM -- "-$mcpWatchPid" 2>/dev/null
-							wait "$mcpWatchPid" 2>/dev/null
+							kill -TERM -- "-$mcpWatchPid" 2> /dev/null
+							wait "$mcpWatchPid" 2> /dev/null
 							[ ! -f "$mcpKillFile" ] || rm -f "$mcpKillFile"
 						fi
 						set +e

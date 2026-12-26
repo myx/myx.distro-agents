@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigRun.decl.include -- the rig’s end of a remote operation of a rig client: the frame `run` names a tool of rig-proxied-tools.list, one of its operations and its arguments.

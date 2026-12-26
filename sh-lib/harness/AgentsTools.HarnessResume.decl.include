@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.HarnessResume.decl.include -- a review return resumes an ended universal-harness
@@ -11,7 +10,6 @@
 ##
 
 agentsHarnessResumeLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-## The one function that starts the console for every spawn, loaded with this file.
 
 ## Whether a context file parses as one the harness can load. rc 0 and its message count;
 ## rc 1 and the reason.
@@ -28,8 +26,8 @@ AgentsToolsHarnessResume(){ ## context file
 ## it loads the file, and a mismatch there falls back the same way. rc 0 and the context
 ## file; rc 1 and the reason.
 AgentsReviewContextResumeEligible(){ ## record path (may be empty)
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local ctxRecord="$1" ctxSpawn ctxCli ctxNow ctxNowBoth ctxHost thisHost ctxFile ctxWhy ctxSession
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	[ -n "$ctxRecord" ] && [ -f "$ctxRecord" ] || { printf 'no spawn record of the old session' ; return 1 ; }
 	ctxSpawn="${ctxRecord##*/}" ; ctxSpawn="${ctxSpawn%.spawn.md}"
 	ctxCli="$( AgentsToolsFrontmatterKey "$ctxRecord" cli )"
@@ -51,7 +49,7 @@ AgentsReviewContextResumeEligible(){ ## record path (may be empty)
 	## whose header the check below holds to this run (AgentsHarnessContextFileOf, AgentsHarnessContext.decl.include).
 	if [ -f "${ctxRecord%/*}/context.$ctxSpawn.jsonl" ] ; then ctxFile="${ctxRecord%/*}/context.$ctxSpawn.jsonl" ; else ctxFile="${ctxRecord%/*}/context.jsonl" ; fi
 	ctxWhy="$( AgentsToolsHarnessResume "$ctxFile" )" || { printf 'the kept context does not load: %s' "$ctxWhy" ; return 1 ; }
-	ctxSession="$( head -1 "$ctxFile" | LC_ALL=C awk -v jsonPath=session -v optionalFlag=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	ctxSession="$( head -1 "$ctxFile" | LC_ALL=C awk -v jsonPath=session -v optionalFlag=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	[ "$ctxSession" = "$ctxSpawn" ] || { printf 'the kept context belongs to session %s, not %s' "${ctxSession:--}" "$ctxSpawn" ; return 1 ; }
 	! AgentsToolsReviewFlowReviewChildLive "$ctxRecord" > /dev/null || { printf 'the old session is still running' ; return 1 ; }
 	printf '%s' "$ctxFile"
@@ -69,7 +67,7 @@ AgentsToolsSpawnProxyHarnessResumeRun(){ ## session id, session thread, conversa
 	local runMark runRc=0 runFrom="" runPid runSeen=""
 	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	shift 8
-	runFrom="$( head -1 "$runContext" 2>/dev/null | LC_ALL=C awk -v jsonPath=session -v optionalFlag=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	runFrom="$( head -1 "$runContext" 2> /dev/null | LC_ALL=C awk -v jsonPath=session -v optionalFlag=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	runMark="${MDAT_SPAWN_LAUNCH_MARKER:-$MMDAPP/.local/temp/mdat-$MDAT_SPAWN_SESSION_ID.launch}.resume-context"
 	rm -f "$runMark"
 	type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
@@ -83,14 +81,14 @@ AgentsToolsSpawnProxyHarnessResumeRun(){ ## session id, session thread, conversa
 	## behind, and this is the shell that supervises the run. With set -e on, it ended at its
 	## next command that failed, before it had closed the run's record.
 	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
-	while kill -0 "$runPid" 2>/dev/null ; do
+	while kill -0 "$runPid" 2> /dev/null ; do
 		if [ -z "$runSeen" ] && [ -e "$runMark" ] ; then
 			runSeen=yes
 			( AgentsToolsReviewFlowReviewRecord "$runWho" "$runItem" review "restart: resumed-context (from ${runFrom:-the kept context})" RESTART "$MDAT_SPAWN_SESSION_ID" )
 		fi
 		sleep 1
 	done
-	wait "$runPid" 2>/dev/null || runRc=$?
+	wait "$runPid" 2> /dev/null || runRc=$?
 	if [ -n "$runSeen" ] || [ -e "$runMark" ] ; then
 		[ -n "$runSeen" ] || ( AgentsToolsReviewFlowReviewRecord "$runWho" "$runItem" review "restart: resumed-context (from ${runFrom:-the kept context})" RESTART "$MDAT_SPAWN_SESSION_ID" )
 		rm -f "$runMark"
@@ -107,10 +105,10 @@ AgentsToolsSpawnProxyHarnessResumeRun(){ ## session id, session thread, conversa
 	runPid=$!
 	AgentsToolsSpawnProxyRunRecord "$runPid"
 	runRc=0
-	wait "$runPid" 2>/dev/null || runRc=$?
-	while kill -0 "$runPid" 2>/dev/null ; do
+	wait "$runPid" 2> /dev/null || runRc=$?
+	while kill -0 "$runPid" 2> /dev/null ; do
 		runRc=0
-		wait "$runPid" 2>/dev/null || runRc=$?
+		wait "$runPid" 2> /dev/null || runRc=$?
 	done
 	return "$runRc"
 }

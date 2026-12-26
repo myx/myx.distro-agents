@@ -105,7 +105,7 @@ rigAssert "control: a question that carries no number takes nothing by number" \
 
 echo "-- through AskQuestion: two questions in one thread, each answered by the reply numbered for it --"
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
@@ -128,7 +128,7 @@ rigFieldOf(){ ## pending id, field -- a closed record is retained in pending/clo
 	local fieldFile="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	if [ ! -f "$fieldFile" ] && [ -f "$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" ] ; then fieldFile="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" ; fi
 	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" \
-		"$fieldFile" 2>/dev/null || printf 'no-record'
+		"$fieldFile" 2> /dev/null || printf 'no-record'
 }
 
 rigScenarioDir=""
@@ -154,7 +154,7 @@ rigCall(){ ## guard seconds, argument object, optional from-read
 		bash "$rigHarness" --intern-tool AskQuestion --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1
 		if [ "${3:-}" = "from-read" ] && [ "$callStartLeft" -gt 0 ] && [ "$( rigCalls conversations.replies )" = "$callReads" ] ; then
 			callStartLeft=$(( callStartLeft - 1 ))
@@ -162,11 +162,11 @@ rigCall(){ ## guard seconds, argument object, optional from-read
 		fi
 		callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 
 ## The shared thread as conversations.replies returns it: its own first message, the questions posted so far (ts suffixes), then the replies `<ts suffix>|<text>`, or `<a whole ts>|<text>` for one later than the clock, from the account the questions are addressed to; a member's text opens with its send header.
@@ -282,7 +282,7 @@ rigCall 60 "{\"pending_id\":\"$rigSharedFirst\"}"
 rigAssert "the second line of a reply set aside is not taken as the first question's answer" "$rigKilled:$( rigVerdictLine ):$( rigFieldOf "$rigSharedFirst" verdict ):$( rigFieldOf "$rigSharedFirst" status )" "no:VERDICT: RETURNED:none:reply-pending"
 rigAssert "the question comes back saying why"         "$( rigHolds "$rigScenarioDir/out" 'a reply with no question number came after the latest question above it was already answered' )" yes
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK NUMBERED REPLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

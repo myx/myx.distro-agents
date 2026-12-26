@@ -56,7 +56,7 @@ done
 printf -- '---\nreview-by: inherit\ndeliverables: the decision, in a named document\ndeliverables: the options weighed\n---\n\n# rig deliver\n' > "$rigMembers/keeper-myx/keeper-myx.rig-deliver.routine.md"
 printf -- '---\nreview-by: inherit\n---\n\n# rig plain\n' > "$rigMembers/keeper-myx/keeper-myx.rig-plain.routine.md"
 printf -- '---\nreview-by: inherit\n---\n\n# rig base\n' > "$rigMembers/keeper-myx/keeper-myx.rig-base.routine.md"
-rigHost="$( hostname -s 2>/dev/null )" || rigHost="unknown"
+rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 
 rigPassCount=0
 rigFailCount=0

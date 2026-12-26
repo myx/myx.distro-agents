@@ -16,7 +16,7 @@ rigRefuse(){
 mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsHarnessPermissionProjectCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp" "$rigTmp/home"
 ## A rig HOME, so the floor of every known workspace does not reach the rig tree under this one's .local/temp.
 HOME="$rigTmp/home"
@@ -57,15 +57,15 @@ rigHolds(){ ## file, text
 	esac
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 ## How many lines of a file are one text exactly.
 rigLines(){ ## file, line
-	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2> /dev/null || printf 'no-such-file'
 }
 ## How many lines of a file start with one text.
 rigStarts(){ ## file, line start
-	awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2> /dev/null || printf 'no-such-file'
 }
 rigVerdictLine(){
 	awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
@@ -88,7 +88,7 @@ rigRecordFile(){ ## which, counting from 1
 	rigRecordFiles | LC_ALL=C sed -n "${1:-1}p"
 }
 rigRecordField(){ ## field, which record (default the first)
-	LC_ALL=C awk -v wantKey="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile "${2:-1}" )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile "${2:-1}" )" 2> /dev/null || printf 'no-record'
 }
 rigRecordId(){ ## which record (default the first)
 	local recordId
@@ -166,7 +166,7 @@ rigThreadNow(){ ## which post, the owner's reaction name or empty
 
 ## How many calls that change something in Slack the scenario has made: a post, an edit, an emoji.
 rigWrites(){
-	awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
+	awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null
 }
 ## One served call of a tool, rc 1 where the guard killed it; with settle the guard counts quiet time after the first thread read.
 rigCall(){ ## guard seconds, tool, argument object, optional settle
@@ -180,7 +180,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional settle
 	callPid=$!
 	set +m
 	callLeft="$1"
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1
 		if [ "${4:-}" = "settle" ] ; then
 			if [ "$callStartLeft" -gt 0 ] && [ "$( rigCalls conversations.replies )" = "$callReads" ] ; then
@@ -195,11 +195,11 @@ rigCall(){ ## guard seconds, tool, argument object, optional settle
 		fi
 		callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		callKilled=yes
-		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 	[ "$callKilled" = no ]
 }
 ## One team operation in the scenario's workspace, as no session of its own; out and err kept as op.out and op.err.
@@ -228,8 +228,8 @@ rigGranted(){ ## tool, path
 }
 ## The emoji of the tooling's own on one post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){ ## which post
-	printf '%s|%s' "$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
-		"$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
+	printf '%s|%s' "$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2> /dev/null )" \
+		"$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2> /dev/null )"
 }
 
 ## The thread of one post with a reply of the owner under it, as conversations.replies returns it.
@@ -290,7 +290,7 @@ rigAssert "what was granted is one entry of a set of the session, for the member
 	"$( rigLines "$( rigSetFile )" 'scope: session' ):$( rigLines "$( rigSetFile )" "session-id: $rigSession" ):$( rigLines "$( rigSetFile )" "participants: $rigMember" ):$( rigStarts "$( rigSetFile )" 'entry: ' ):$( rigLines "$( rigSetFile )" "entry: Write:$rigProjectA/**" )" \
 	"1:1:1:1:1"
 rigAssert "the confirmation says what was granted, the tool and the project, in the thread of the post, by the bot" \
-	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.2" 2>/dev/null ):$( rigHolds "$rigScenarioDir/post.2" "\"thread_ts\":\"$( rigPostTs 1 )\"" ):$( rigHolds "$rigScenarioDir/post.2" "Read: \`allow-project\` by human-owner. Granted: Write on rig-ws:source/rig/proj-a/** to $rigMember, for this session." )" \
+	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.2" 2> /dev/null ):$( rigHolds "$rigScenarioDir/post.2" "\"thread_ts\":\"$( rigPostTs 1 )\"" ):$( rigHolds "$rigScenarioDir/post.2" "Read: \`allow-project\` by human-owner. Granted: Write on rig-ws:source/rig/proj-a/** to $rigMember, for this session." )" \
 	"2:$rigBotToken:yes:yes"
 rigAssert "the refused file, a file in another folder of the project, however deep, and one in a project nested in it are granted for the session, and reading follows from the write" \
 	"$( rigGranted Write "$rigProjectA/lib/one.txt" ):$( rigGranted Write "$rigProjectA/conf/two.txt" ):$( rigGranted Write "$rigProjectA/conf/deep/er/three.txt" ):$( rigGranted Write "$rigProjectA/sub/lib/four.txt" ):$( rigGranted Read "$rigProjectA/conf/two.txt" )" \
@@ -300,15 +300,15 @@ rigAssert "nothing wider: a file of another project, the folder above the projec
 	"$( rigGranted Write "$rigProjectB/lib/x.txt" ):$( rigGranted Write "$rigProjectB/project.inf" ):$( rigGranted Write "$rigTree/rig/top.txt" ):$( rigGranted Edit "$rigProjectA/lib/one.txt" )" "none:none:none:none"
 rigCall 60 Write "{\"path\":\"$rigProjectA/conf/two.txt\",\"content\":\"x\"}" && rigKilled=no || rigKilled=yes
 rigAssert "a file in another folder of the same project is not refused afterwards: it is written" \
-	"$rigKilled:$( rigStarts "$rigScenarioDir/out" 'REFUSAL-ID: ' ):$( rigLines "$rigScenarioDir/out" "OK: wrote $rigProjectA/conf/two.txt" ):$( cat "$rigProjectA/conf/two.txt" 2>/dev/null )" "no:0:1:x"
+	"$rigKilled:$( rigStarts "$rigScenarioDir/out" 'REFUSAL-ID: ' ):$( rigLines "$rigScenarioDir/out" "OK: wrote $rigProjectA/conf/two.txt" ):$( cat "$rigProjectA/conf/two.txt" 2> /dev/null )" "no:0:1:x"
 rigCall 60 Write "{\"path\":\"$rigProjectA/project.inf\",\"content\":\"Name: proj-a, as the rig wrote it\"}" && rigKilled=no || rigKilled=yes
 rigAssert "a write to the project's project.inf is not refused: it is written" \
-	"$rigKilled:$( rigStarts "$rigScenarioDir/out" 'REFUSAL-ID: ' ):$( rigLines "$rigScenarioDir/out" "OK: wrote $rigProjectA/project.inf" ):$( cat "$rigProjectA/project.inf" 2>/dev/null )" "no:0:1:Name: proj-a, as the rig wrote it"
+	"$rigKilled:$( rigStarts "$rigScenarioDir/out" 'REFUSAL-ID: ' ):$( rigLines "$rigScenarioDir/out" "OK: wrote $rigProjectA/project.inf" ):$( cat "$rigProjectA/project.inf" 2> /dev/null )" "no:0:1:Name: proj-a, as the rig wrote it"
 rigElseId="$( rigRefused "$rigProjectB/lib/x.txt" )"
 rigAssert "a file of another project is still refused, and nothing is written there" "$( [ -n "$rigElseId" ] && printf refused || printf not-refused ):$( [ -e "$rigProjectB/lib/x.txt" ] && printf written || printf not-written )" "refused:not-written"
 rigCall 60 Edit "{\"path\":\"$rigProjectA/conf/two.txt\",\"old_string\":\"x\",\"new_string\":\"y\"}" || :
 rigElseId="$( rigRefusal "$rigScenarioDir/out" )"
-rigAssert "another tool is still refused in the project, and the file stays as it was" "$( [ -n "$rigElseId" ] && printf refused || printf not-refused ):$( cat "$rigProjectA/conf/two.txt" 2>/dev/null )" "refused:x"
+rigAssert "another tool is still refused in the project, and the file stays as it was" "$( [ -n "$rigElseId" ] && printf refused || printf not-refused ):$( cat "$rigProjectA/conf/two.txt" 2> /dev/null )" "refused:x"
 
 echo "-- the project answer, by a word --"
 rigStart word
@@ -336,7 +336,7 @@ rigAssert "control: open, a single permission, with the project click placed" "$
 ## What the post was filled with is changed beside the record, as if the post had named more.
 rigKept="$( rigRecordFile )" ; rigKept="${rigKept%.md}.fields"
 awk -F'\t' -v OFS='\t' '$1 == "project" { $2 = "rig-ws:source/**" ; isChanged = 1 ; } { print ; } END { exit ! isChanged ; }' "$rigKept" > "$rigKept.rig" && mv -f "$rigKept.rig" "$rigKept" || rm -f "$rigKept.rig"
-rigAssert "control: the kept slots of the post now name the whole source tree as its project" "$( awk -F'\t' '$1 == "project" { print $2 ; hasProject = 1 ; } END { if ( ! hasProject ) { print "none" ; } ; }' "$rigKept" 2>/dev/null )" "rig-ws:source/**"
+rigAssert "control: the kept slots of the post now name the whole source tree as its project" "$( awk -F'\t' '$1 == "project" { print $2 ; hasProject = 1 ; } END { if ( ! hasProject ) { print "none" ; } ; }' "$rigKept" 2> /dev/null )" "rig-ws:source/**"
 rigThreadNow 1 building_construction
 rigRewait && rigKilled=no || rigKilled=yes
 rigAssert "with the kept slots of the post naming the whole source tree, the grant is still the project of the refused file, and nothing beside it" \
@@ -470,7 +470,7 @@ rigAssert "the answers of a post with both name each on a line of its own, and t
 	"$( rigSlots post '/x/a/**' '/x/**' | grep -c -x -F -- '- or click 📁 to allow **Write** on `/x/a/**`, for this session' ):$( rigSlots post '/x/a/**' '/x/**' | grep -c -x -F -- '- or click 🏗️ to allow **Write** on the project `/x/**`, for this session' ):$( rigSlots post '/x/a/**' '/x/**' | grep -c -x -F -- '- or reply `deny`, `allow-once` or `allow-session`, `allow-folder` for 📁, or `allow-project` for 🏗️' ):$( rigSlots post '/x/a/**' '' | grep -c -x -F -- '- or reply `deny`, `allow-once` or `allow-session`, or `allow-folder` for 📁' ):$( rigSlots post '/x/a/**' '' | grep -c -F -- '🏗️' )" \
 	"1:1:1:1:0"
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION PROJECT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

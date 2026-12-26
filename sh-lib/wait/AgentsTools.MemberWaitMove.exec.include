@@ -2,33 +2,34 @@
 
 ## AgentsTools.MemberWaitMove.exec.include -- the working files of a source in the kept folder move with it when its index changes. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-			local moveStage="$waitDir/.move" moveFrom moveTo moveSource moveFile moveDir
-			rm -rf "$moveStage" 2> /dev/null ; mkdir -p "$moveStage" 2> /dev/null || moveStage=""
-			if [ -n "$moveStage" ] ; then
-				moveTo=0
-				for moveSource in $waitSources ; do
-					moveTo=$(( moveTo + 1 )) ; moveFrom=0
-					for floorStoredSource in $waitStoredSources ; do
-						moveFrom=$(( moveFrom + 1 ))
-						[ "$floorStoredSource" = "$moveSource" ] || continue
-						if [ "$moveFrom" != "$moveTo" ] ; then
-							mkdir -p "$moveStage/$moveTo" 2> /dev/null || break
-							for moveFile in "$waitDir/now.$moveFrom".* ; do
-								[ -e "$moveFile" ] || continue
-								mv -f "$moveFile" "$moveStage/$moveTo/${moveFile##*/now.$moveFrom.}" 2> /dev/null || :
-							done
-						fi
-						break
-					done
+local moveStage moveFrom moveTo moveSource moveFile moveDir
+moveStage="$waitDir/.move"
+rm -rf "$moveStage" 2> /dev/null ; mkdir -p "$moveStage" 2> /dev/null || moveStage=""
+if [ -n "$moveStage" ] ; then
+	moveTo=0
+	for moveSource in $waitSources ; do
+		moveTo=$(( moveTo + 1 )) ; moveFrom=0
+		for floorStoredSource in $waitStoredSources ; do
+			moveFrom=$(( moveFrom + 1 ))
+			[ "$floorStoredSource" = "$moveSource" ] || continue
+			if [ "$moveFrom" != "$moveTo" ] ; then
+				mkdir -p "$moveStage/$moveTo" 2> /dev/null || break
+				for moveFile in "$waitDir/now.$moveFrom".* ; do
+					[ -e "$moveFile" ] || continue
+					mv -f "$moveFile" "$moveStage/$moveTo/${moveFile##*/now.$moveFrom.}" 2> /dev/null || :
 				done
-				for moveDir in "$moveStage"/* ; do
-					[ -d "$moveDir" ] || continue
-					rm -rf "$waitDir/now.${moveDir##*/}".* 2> /dev/null || :
-					for moveFile in "$moveDir"/* ; do
-						[ -e "$moveFile" ] || continue
-						mv -f "$moveFile" "$waitDir/now.${moveDir##*/}.${moveFile##*/}" 2> /dev/null || :
-					done
-				done
-				rm -rf "$moveStage" 2> /dev/null || :
 			fi
-			return 0
+			break
+		done
+	done
+	for moveDir in "$moveStage"/* ; do
+		[ -d "$moveDir" ] || continue
+		rm -rf "$waitDir/now.${moveDir##*/}".* 2> /dev/null || :
+		for moveFile in "$moveDir"/* ; do
+			[ -e "$moveFile" ] || continue
+			mv -f "$moveFile" "$waitDir/now.${moveDir##*/}.${moveFile##*/}" 2> /dev/null || :
+		done
+	done
+	rm -rf "$moveStage" 2> /dev/null || :
+fi
+return 0

@@ -120,7 +120,7 @@ rigWorkJson(){ ## file name -- the Write call that makes a file of the run's own
 rigPrefetch="on"
 rigRun(){ ## further harness arguments
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH="$rigPrefetch" RIG_SCENARIO="$rigDir" \
+		${rigDataRoot:+"MDAT_DATA_ROOT=$rigDataRoot"} MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH="$rigPrefetch" RIG_SCENARIO="$rigDir" \
 MDAT_HARNESS_MAX_QUIET_ROUNDS="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}" \
 		HARNESS_PROVIDER_NAME="idle-wait rig" HARNESS_SELF_NAME="AgentsHarnessIdleWaitCheck.test.sh" HARNESS_WIRE="AnthropicMessages" HARNESS_CREDENTIAL_NAMES="none" \
 		HARNESS_ENDPOINT="https://harness-idle-wait.invalid/v1/messages" HARNESS_HOST="harness-idle-wait.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
@@ -711,7 +711,8 @@ chmod -R a-w "$rigSandbox/input/$rigSpawn"
 rigLater=$!
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 30 )"
 rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
-rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+## The harness takes the scan in its own process, where a spawned run has the team data root.
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigDataRoot="$rigTmp/data" rigRun ; rigDataRoot=""
 wait "$rigLater" 2> /dev/null
 rigDiag
 rigAssert "the message is the arrival: the run returns to armed with it, once"                          "$rigRunStatus:$( < "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'RIG-WATCHED-REFRESH' ):$( rigIn "$( < "$rigDir/req.2" )" 'returned to its checkpoint armed' )" 0:3:1:yes

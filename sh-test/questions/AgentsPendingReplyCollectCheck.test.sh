@@ -60,7 +60,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 
 rigScenarioDir=""
@@ -114,7 +114,7 @@ rigField(){ ## id, field
 	LC_ALL=C awk -v keyName="$2" 'index($0, keyName ": ") == 1 { print substr($0, length(keyName) + 3) ; exit ; }' "$( rigRecordFile "$1" )"
 }
 rigReacted(){ ## "<ts> <name>" -- how many times that reaction was asked for
-	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2>/dev/null || :
+	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2> /dev/null || :
 }
 rigIdFirst=22222222-0000-0000-0000-000000000001
 rigIdSecond=22222222-0000-0000-0000-000000000002
@@ -162,10 +162,9 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes","threa
 rigCollect ended --ended
 rigAssert "Q2 is answered"                                "$( rigStatus "$rigIdSecond" )" reply-received
 rigAssert "with the later reply"                          "$( rigField "$rigIdSecond" verdict )" "go ahead"
-rigAssert "an inquiry is in the inbox of the asker, which holds a duty" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' )" 1
-rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'go ahead' )" 1
+rigAssert "an inquiry is in the inbox of the asker, which holds a duty" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' )" 1
+rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2> /dev/null | grep -c -F 'go ahead' )" 1
 rigAssert "and now the opener is marked"                  "$( rigReacted '1700000001.000101 white_check_mark' )" 1
-
 
 echo "-- the main loop's pass also reads a stale ask no spawn close ever marked, a typed one included --"
 rigStart stale
@@ -175,9 +174,9 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes, keep i
 rigCollect out --ended
 rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigIdFirst" )" reply-received
 rigAssert "a fresh unmarked ask is left to its session"   "$( rigStatus "$rigIdSecond" )$( rigHolds "$rigScenarioDir/out" "$rigIdSecond" )" reply-pendingno
-rigAssert "its answer is an inquiry in the inbox of the asker, which holds a duty, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'keep it' ):$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^note-' || : )" "1:1:0"
+rigAssert "its answer is an inquiry in the inbox of the asker, which holds a duty, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"inquiry-*-answer-*.md 2> /dev/null | grep -c -F 'keep it' ):$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^note-' || : )" "1:1:0"
 rigCollect again --ended
-rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
+rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
 
 echo "-- the same answer of an asker that holds no duty: the inquiry goes to magic-coordinator's inbox, once --"
 rigDutyless=partner-rig
@@ -190,10 +189,10 @@ rigMember=$rigDutyless ; rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-native
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1 yes, keep it","thread_ts":"1700000001.000101"}'
 rigEnv env MDAT_SKILLSET_ROOT="$rigScenarioDir/skills" bash "$rigTool" --intern-op-pending-reply-collect --ended > "$rigScenarioDir/noduty" 2> "$rigScenarioDir/noduty.err"
 rigAssert "the unmarked stale ask is answered"            "$( rigStatus "$rigIdFirst" )" reply-received
-rigAssert "one inquiry is in the coordinator's inbox, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/"inquiry-*-answer-*.md 2>/dev/null | grep -c -F 'keep it' )" "1:1"
-rigAssert "and none in the asker's own"                   "$( ls "$rigScenarioDir/data/inboxes/$rigDutyless/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^(inquiry|note)-' || : )" 0
+rigAssert "one inquiry is in the coordinator's inbox, carrying the answer" "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-answer-22222222\.md$' ):$( cat "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/"inquiry-*-answer-*.md 2> /dev/null | grep -c -F 'keep it' )" "1:1"
+rigAssert "and none in the asker's own"                   "$( ls "$rigScenarioDir/data/inboxes/$rigDutyless/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^(inquiry|note)-' || : )" 0
 rigEnv env MDAT_SKILLSET_ROOT="$rigScenarioDir/skills" bash "$rigTool" --intern-op-pending-reply-collect --ended > "$rigScenarioDir/noduty2" 2> "$rigScenarioDir/noduty2.err"
-rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
+rigAssert "a second pass adds none"                       "$( ls "$rigScenarioDir/data/inboxes/magic-coordinator/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^inquiry-' )" 1
 rigStart staleTyped
 rigRecord "$rigIdFirst" 1700000001.000102 Q1 rig-native-sess readback
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_ts":"1700000001.000101"}'
@@ -215,7 +214,7 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes","thread_t
 rigCollect out --session-id rig-sess-d
 rigAssert "nothing is reported for it"                    "$( rigHolds "$rigScenarioDir/out" "$rigIdFirst" )" no
 rigAssert "it stays open"                                 "$( rigStatus "$rigIdFirst" )" reply-pending
-rigAssert "and no reaction goes out"                      "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "and no reaction goes out"                      "$( cat "$rigScenarioDir/reactions" 2> /dev/null | wc -l | tr -d ' ' )" 0
 
 echo "-- a collect racing a settle closes the record once --"
 rigStart race
@@ -245,7 +244,7 @@ mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder" || rigRefu
 printf -- '---\nspawn-id: rig-sess-h\nparent-spawn-id: none\n%s: magic-team\n---\n' "$rigReportsTo" > "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder/rig-sess-h.spawn.md"
 printf '%s' '{"outcome":"rig done"}' | rigEnv env MDAT_SPAWN_SESSION_ID=rig-sess-h MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" \
 	bash "$rigHarness" --intern-tool PostHandback > "$rigScenarioDir/handback" 2> "$rigScenarioDir/handback.err"
-rigAssert "the handback is posted"                        "$( ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' ' )" 1
+rigAssert "the handback is posted"                        "$( ls "$rigScenarioDir"/post.* 2> /dev/null | wc -l | tr -d ' ' )" 1
 rigAssert "with the collected field"                      "$( rigHolds "$rigScenarioDir/post.1" '**📬 Answers collected, and questions still open**' )" yes
 rigAssert "carrying the answer"                           "$( rigHolds "$rigScenarioDir/post.1" 'yes, keep it' )" yes
 rigAssert "and the record is closed"                      "$( rigStatus "$rigIdFirst" )" reply-received
@@ -271,7 +270,7 @@ rigCall(){ ## tool name, arguments JSON
 		bash "$rigHarness" --intern-tool "$1" > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err"
 }
 rigPosts(){
-	ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' '
+	ls "$rigScenarioDir"/post.* 2> /dev/null | wc -l | tr -d ' '
 }
 rigFirstIs(){ ## prefix of the result's first line
 	awk -v wantText="$1" 'NR == 1 { print ( index($0, wantText) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
@@ -280,7 +279,7 @@ rigPostedTo(){ ## channel, thread ts (empty for none)
 	[ "$( rigHolds "$rigScenarioDir/post.1" "\"channel\":\"$1\"" )" = yes ] && { [ -z "$2" ] || [ "$( rigHolds "$rigScenarioDir/post.1" "\"thread_ts\":\"$2\"" )" = yes ] ; } && printf yes || printf no
 }
 rigInbox(){ ## member -> how many inquiry items it holds
-	ls "$rigScenarioDir/data/inboxes/$1/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-' || :
+	ls "$rigScenarioDir/data/inboxes/$1/incoming/" 2> /dev/null | LC_ALL=C grep -c -E '^inquiry-[0-9]{8}T[0-9]{4}Z-' || :
 }
 
 echo "-- a handback with no addressee goes to the parent session's thread --"
@@ -348,7 +347,7 @@ for rigPair in 'hbGivenThread=CEXPL001:1700000009.000009' 'hbGivenMember=magic-t
 	rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 	rigCall PostHandback "{\"to\":\"${rigPair#*=}\",\"outcome\":\"rig done\"}"
 	rigAssert "to ${rigPair#*=}: no post, and the answer says to is no parameter" "$( rigPosts ):$( rigFirstIs 'ERROR: PostHandback: to is not a parameter of PostHandback.' )" "0:yes"
-	rigAssert "to ${rigPair#*=}: nothing reaches an inbox, and none is made" "$( rigInbox magic-tester )$( rigInbox magic-librarian ):$( ls "$rigScenarioDir/data/inboxes" 2>/dev/null | grep -c -x 'no-such-member' || : )" "00:0"
+	rigAssert "to ${rigPair#*=}: nothing reaches an inbox, and none is made" "$( rigInbox magic-tester )$( rigInbox magic-librarian ):$( ls "$rigScenarioDir/data/inboxes" 2> /dev/null | grep -c -x 'no-such-member' || : )" "00:0"
 done
 
 ## A handback the run record sends to a member reaches that member's inbox as an inquiry that carries it.
@@ -358,8 +357,8 @@ rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101 magic-librarian
 rigCall PostHandback '{"outcome":"rig done"}'
 rigAssert "no post"                                       "$( rigPosts )" 0
 rigAssert "one inquiry in its inbox"                      "$( rigInbox magic-librarian )" 1
-rigAssert "of type inquiry"                               "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -x 'type: inquiry' )" 1
-rigAssert "carrying the handback"                         "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -F 'rig done' )" 1
+rigAssert "of type inquiry"                               "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2> /dev/null | grep -c -x 'type: inquiry' )" 1
+rigAssert "carrying the handback"                         "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2> /dev/null | grep -c -F 'rig done' )" 1
 rigAssert "and the first line names the inbox route"      "$( rigFirstIs 'Sent to the inbox of magic-librarian as inquiry-' )" yes
 
 echo "-- each tool keeps its own rules that are not about the addressee --"
@@ -453,7 +452,7 @@ rigDecisionLines(){
 	awk '/^## Decisions[ \t]*$/ { sectionOn = 1 ; next ; } sectionOn && /^##? / { sectionOn = 0 ; } sectionOn && /^- / { rowCount++ ; } END { print rowCount + 0 ; }' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md"
 }
 rigNotes(){ ## the answer inquiries in the asker's inbox: the answer of an asker that is gone arrives as an inquiry for its duty
-	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | grep -c -E '^inquiry-.*-answer-' || :
+	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2> /dev/null | grep -c -E '^inquiry-.*-answer-' || :
 }
 rigLiveSpawn="rig-live-spawn-$$-$RANDOM"
 printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" > "$rigTmp/ps.list"
@@ -468,7 +467,7 @@ rigAssert "the live session's ask is answered"            "$( rigStatus "$rigIdF
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 rigAssert "the condition naming it is cleared"            "$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 0
 rigAssert "no answer inquiry for a run that lives"         "$( rigNotes )" 0
-rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2> /dev/null | wc -l | tr -d ' ' )" 0
 rigCollect again --ended
 rigAssert "a second pass: nothing reported for it"        "$( rigHolds "$rigScenarioDir/again" "$rigIdFirst" )" no
 rigAssert "no second Decisions line, no answer inquiry"   "$( rigDecisionLines )/$( rigNotes )" 1/0
@@ -502,7 +501,7 @@ rigCollect out --ended
 rigAssert "the live joined member's ask is answered"      "$( rigStatus "$rigIdFirst" )/$( rigField "$rigIdFirst" verdict )" "reply-received/yes, keep it joined"
 rigAssert "its Decisions line is recorded, its condition cleared" "$( rigDecisionLines )/$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 1/0
 rigAssert "no answer inquiry: its asker lives" "$( rigNotes )" 0
-rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2> /dev/null | wc -l | tr -d ' ' )" 0
 
 echo "-- the stale pass, the ask of a member that joined a session and whose run has ended: note and reactions, as before --"
 rigStart staleJoinedGone
@@ -537,7 +536,7 @@ rigAssert "at most MDAT_PENDING_COLLECT_STALE_MAX examined" "$( grep -c -E '^(AN
 rigAssert "oldest first: the newest is left"              "$( rigHolds "$rigScenarioDir/out" 22222222-0000-0000-0000-000000000003 )" no
 
 echo "-- no model was called anywhere --"
-rigAssert "no claude or codex call"                       "$( cat "$rigTmp/model-calls" 2>/dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "no claude or codex call"                       "$( cat "$rigTmp/model-calls" 2> /dev/null | wc -l | tr -d ' ' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PENDING REPLY COLLECT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

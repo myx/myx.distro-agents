@@ -30,7 +30,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 
 ## A fresh rig: fake workspace, data root and spawned root. The purge scenario needs its
 ## own, since it refuses while ANY hold of the workspace is open.

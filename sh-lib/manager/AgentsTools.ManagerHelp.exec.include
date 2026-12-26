@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerHelp.exec.include -- the --manager-help-* operations: the console's own read

@@ -30,7 +30,7 @@ rigCall(){ ## id, tool, arguments -- one tools/call request line
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" "$3"
 }
 rigAnswer(){ ## id -- the answer carrying that id
-	LC_ALL=C grep "\"id\":$1," "$rigWire" 2>/dev/null || :
+	LC_ALL=C grep "\"id\":$1," "$rigWire" 2> /dev/null || :
 }
 rigAwait(){ ## id -- until that answer is on the wire, 30 s at most
 	rigWaited=0

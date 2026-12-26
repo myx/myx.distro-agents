@@ -130,7 +130,7 @@ DagcLegFileFor(){
 	return 1
 }
 DagcCliIsLeg(){
-	DagcLegFileFor "$1" >/dev/null
+	DagcLegFileFor "$1" > /dev/null
 }
 ## --cli-auto's order and the advertised set: the known CLIs, then every other leg, which is non-interactive only.
 DAGC_SELECTABLE_CLIS="$DAGC_KNOWN_CLIS"
@@ -160,10 +160,10 @@ DagcCliPresent(){
 	fi
 	case "$1" in
 		## A -native name is on no PATH: without these arms an installed vendor CLI reads as absent.
-		claude-native) command -v claude >/dev/null 2>&1 ;;
-		copilot-native) command -v copilot >/dev/null 2>&1 ;;
-		grok-native) command -v grok >/dev/null 2>&1 ;;
-		*) command -v "$1" >/dev/null 2>&1 ;;
+		claude-native) command -v claude > /dev/null 2>&1 ;;
+		copilot-native) command -v copilot > /dev/null 2>&1 ;;
+		grok-native) command -v grok > /dev/null 2>&1 ;;
+		*) command -v "$1" > /dev/null 2>&1 ;;
 	esac
 }
 DAGC_MANAGER="false"
@@ -334,8 +334,8 @@ else
 	esac
 fi
 
-if command -v myx.common >/dev/null 2>&1 ; then
-	MYX_AGENTMCP_TARGET_CWD="$MMDAPP" myx.common setup/agentMcp >/dev/null 2>&1 || :
+if command -v myx.common > /dev/null 2>&1 ; then
+	MYX_AGENTMCP_TARGET_CWD="$MMDAPP" myx.common setup/agentMcp > /dev/null 2>&1 || :
 fi
 
 ## Access roots: a flag with a verb takes read and write sets apart; one without takes the install fragment (MAGIC.md).
@@ -411,7 +411,7 @@ if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then
 	fi
 elif [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then
 	## The tooling by name, as every other caller of the access-root include has it.
-	if ! type DistroAgentsTools >/dev/null 2>&1 ; then
+	if ! type DistroAgentsTools > /dev/null 2>&1 ; then
 		DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
 	fi
 	## Granted directory roots only; captured with its status, so a failed producer refuses the spawn, never a short set.
@@ -437,7 +437,7 @@ elif [ -n "$DAGC_ACCESS_FLAG" ] ; then
 	## Per member from the grants index, read-only places included; the install fragment serves where that fails.
 	DAGC_ACCESS_BY_MEMBER=""
 	type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
-	if DAGC_ACCESS_ROOTS="$( AgentsToolsClientAccessMemberRoots "$MMDAPP" "$MDAT_SPAWN_AGENT" read 2>/dev/null )" ; then
+	if DAGC_ACCESS_ROOTS="$( AgentsToolsClientAccessMemberRoots "$MMDAPP" "$MDAT_SPAWN_AGENT" read 2> /dev/null )" ; then
 		DAGC_ACCESS_BY_MEMBER="$MDAT_SPAWN_AGENT"
 		while IFS= read -r DAGC_ACCESS_LINE ; do
 			case "$DAGC_ACCESS_LINE" in /*) DagcAccessAppend "$DAGC_ACCESS_FLAG" "$DAGC_ACCESS_LINE" ;; esac
@@ -502,7 +502,7 @@ fi
 [ -z "$DAGC_CLI_CREDENTIALS" ] || type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || exit 1
 for DAGC_CREDENTIAL_NAME in $DAGC_CLI_CREDENTIALS ; do
 	## Tested, not bare: set -e would kill the console on an unreadable scope.
-	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
+	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2> /dev/null )" || :
 	[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
 	export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 done
@@ -512,7 +512,7 @@ DagcHarnessModelExport(){
 	local DAGC_MODEL_NAME DAGC_MODEL_VALUE
 	for DAGC_MODEL_NAME in HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN ; do
 		unset "$DAGC_MODEL_NAME"
-		DAGC_MODEL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_MODEL_NAME" 2>/dev/null )" || :
+		DAGC_MODEL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_MODEL_NAME" 2> /dev/null )" || :
 		[ -z "$DAGC_MODEL_VALUE" ] || export "$DAGC_MODEL_NAME=$DAGC_MODEL_VALUE"
 	done
 	return 0
@@ -521,9 +521,9 @@ DagcHarnessModelExport(){
 DagcHarnessCacheTimeExport(){
 	local DAGC_CACHE_TIME DAGC_IMAGES
 	unset HARNESS_INPUT_CACHE_TIME HARNESS_MODEL_TAKES_IMAGES
-	DAGC_CACHE_TIME="$( AgentsToolsConfigOption magic-team --select HARNESS_INPUT_CACHE_TIME 2>/dev/null )" || :
+	DAGC_CACHE_TIME="$( AgentsToolsConfigOption magic-team --select HARNESS_INPUT_CACHE_TIME 2> /dev/null )" || :
 	[ -z "$DAGC_CACHE_TIME" ] || export "HARNESS_INPUT_CACHE_TIME=$DAGC_CACHE_TIME"
-	DAGC_IMAGES="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_TAKES_IMAGES 2>/dev/null )" || :
+	DAGC_IMAGES="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_TAKES_IMAGES 2> /dev/null )" || :
 	[ -z "$DAGC_IMAGES" ] || export "HARNESS_MODEL_TAKES_IMAGES=$DAGC_IMAGES"
 	return 0
 }
@@ -531,7 +531,7 @@ DagcHarnessCacheTimeExport(){
 DagcHarnessContextExport(){
 	local DAGC_CONTEXT_SIZE
 	unset PRESET_CONTEXT_MAX_SIZE
-	DAGC_CONTEXT_SIZE="$( AgentsToolsConfigOption magic-team --select PRESET_CONTEXT_MAX_SIZE 2>/dev/null )" || :
+	DAGC_CONTEXT_SIZE="$( AgentsToolsConfigOption magic-team --select PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 	[ -z "$DAGC_CONTEXT_SIZE" ] || export "PRESET_CONTEXT_MAX_SIZE=$DAGC_CONTEXT_SIZE"
 	return 0
 }
@@ -541,7 +541,7 @@ DagcHarnessEffortExport(){
 	unset HARNESS_EFFORT
 	## The effort the board item of this spawn names (MDAT_SPAWN_EFFORT) wins over the preset's.
 	[ -z "${MDAT_SPAWN_EFFORT:-}" ] || { export "HARNESS_EFFORT=$MDAT_SPAWN_EFFORT" ; return 0 ; }
-	DAGC_EFFORT="$( AgentsToolsConfigOption magic-team --select HARNESS_EFFORT 2>/dev/null )" || :
+	DAGC_EFFORT="$( AgentsToolsConfigOption magic-team --select HARNESS_EFFORT 2> /dev/null )" || :
 	[ -z "$DAGC_EFFORT" ] || export "HARNESS_EFFORT=$DAGC_EFFORT"
 	return 0
 }
@@ -549,7 +549,7 @@ DagcHarnessEffortExport(){
 DagcHarnessEndpointExport(){
 	local DAGC_ENDPOINT_URL
 	unset HARNESS_ENDPOINT_URL
-	DAGC_ENDPOINT_URL="$( AgentsToolsConfigOption magic-team --select HARNESS_ENDPOINT_URL 2>/dev/null )" || :
+	DAGC_ENDPOINT_URL="$( AgentsToolsConfigOption magic-team --select HARNESS_ENDPOINT_URL 2> /dev/null )" || :
 	[ -z "$DAGC_ENDPOINT_URL" ] || export "HARNESS_ENDPOINT_URL=$DAGC_ENDPOINT_URL"
 	return 0
 }
@@ -563,11 +563,11 @@ if DagcCliIsLeg "$DAGC_CLI" ; then
 fi
 
 ## The probe only adds a key or warns, never refuses: MAGIC.md, "Claude sign-in".
-if [ "$DAGC_CLI" = "claude-native" ] && case "$( claude auth status </dev/null 2>/dev/null | LC_ALL=C tr -d ' \t' )" in *'"loggedIn":false'*) true ;; *) false ;; esac ; then
+if [ "$DAGC_CLI" = "claude-native" ] && case "$( claude auth status < /dev/null 2> /dev/null | LC_ALL=C tr -d ' \t' )" in *'"loggedIn":false'*) true ;; *) false ;; esac ; then
 	if [ "$1" == "--non-interactive" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || exit 1
 		for DAGC_CREDENTIAL_NAME in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
-			DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
+			DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2> /dev/null )" || :
 			[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
 			export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 			echo "# DistroAgentsConsole: claude reports itself not signed in, so the configured $DAGC_CREDENTIAL_NAME is used for this spawn" >&2
@@ -603,11 +603,11 @@ if [ -n "$MDAT_SPAWN_SESSION_ID" ] ; then
 						[ -z "$DagcResumeWhy" ] || break
 					done
 					DAGC_RESUME_RECORD="${MDAT_SPAWN_SANDBOX_ROOT:-${MMDAPP:-}/.local/agents/spawned}/$MDAT_SPAWN_SESSION_ID/$MDAT_SPAWN_SESSION_ID.spawn.md"
-					[ -n "$DagcResumeWhy" ] || DagcResumeWhy="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } ; next ; } fenceCount == 1 && index( $0, "end-reason: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$DAGC_RESUME_RECORD" 2>/dev/null )"
+					[ -n "$DagcResumeWhy" ] || DagcResumeWhy="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } ; next ; } fenceCount == 1 && index( $0, "end-reason: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$DAGC_RESUME_RECORD" 2> /dev/null )"
 					## The console's own refusal lands in that log too, and is never read as the cause.
 					if [ -z "$DagcResumeWhy" ] ; then
-						DAGC_RESUME_LOG="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } ; next ; } fenceCount == 1 && index( $0, "output-file: " ) == 1 { print substr( $0, 14 ) ; exit ; }' "$DAGC_RESUME_RECORD" 2>/dev/null )"
-						[ ! -s "$DAGC_RESUME_LOG" ] || DagcResumeWhy="$( LC_ALL=C awk '( index( $0, "⛔ ERROR" ) > 0 || $0 ~ /: line [0-9]+: / ) && index( $0, "MDAT_SPAWN_RESUME is true" ) == 0 { faultLine = $0 ; } END { print faultLine ; }' "$DAGC_RESUME_LOG" 2>/dev/null )"
+						DAGC_RESUME_LOG="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } ; next ; } fenceCount == 1 && index( $0, "output-file: " ) == 1 { print substr( $0, 14 ) ; exit ; }' "$DAGC_RESUME_RECORD" 2> /dev/null )"
+						[ ! -s "$DAGC_RESUME_LOG" ] || DagcResumeWhy="$( LC_ALL=C awk '( index( $0, "⛔ ERROR" ) > 0 || $0 ~ /: line [0-9]+: / ) && index( $0, "MDAT_SPAWN_RESUME is true" ) == 0 { faultLine = $0 ; } END { print faultLine ; }' "$DAGC_RESUME_LOG" 2> /dev/null )"
 					fi
 					echo "⛔ ERROR: DistroAgentsConsole: MDAT_SPAWN_RESUME is true but '$DAGC_CLI' has no --resume flag and no kept context at $DAGC_RESUME_CONTEXT -- refusing rather than starting a session that would look resumed and is not one. Why the run ended: ${DagcResumeWhy:-nothing recorded a reason for its end}" >&2
 					exit 1
@@ -731,21 +731,21 @@ DagcRunClaudeStreaming(){
 	fi
 	awkPid=$!
 	## $DAGC_CLI_EXEC is the binary; the preset's main model goes to it as --model.
-	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || :
+	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2> /dev/null )" || :
 	[ -z "$DAGC_VENDOR_MODEL" ] || DAGC_VENDOR_MODEL_ARGS=( --model "$DAGC_VENDOR_MODEL" )
 	"$DAGC_CLI_EXEC" --verbose --output-format stream-json ${DAGC_VENDOR_MODEL_ARGS[@]+"${DAGC_VENDOR_MODEL_ARGS[@]}"} ${DAGC_ACCESS_ARGS[@]+"${DAGC_ACCESS_ARGS[@]}"} ${DAGC_SESSION_ID_ARGS[@]+"${DAGC_SESSION_ID_ARGS[@]}"} ${DAGC_AGENT_ARGS[@]+"${DAGC_AGENT_ARGS[@]}"} ${DAGC_PROMPT_ARGS[@]+"${DAGC_PROMPT_ARGS[@]}"} "$1" >&3 &
 	claudePid=$!
 	## Trapped at once; the variable is emptied once waited for, as the pid may then be another's.
-	trap '[ -n "$claudePid" ] && kill -TERM "$claudePid" 2>/dev/null' TERM INT
+	trap '[ -n "$claudePid" ] && kill -TERM "$claudePid" 2> /dev/null' TERM INT
 	exec 3>&-
 	claudeStatus=0
 	wait "$claudePid" || claudeStatus=$?
-	while kill -0 "$claudePid" 2>/dev/null ; do
+	while kill -0 "$claudePid" 2> /dev/null ; do
 		claudeStatus=0
 		wait "$claudePid" || claudeStatus=$?
 	done
 	claudePid=""
-	wait "$awkPid" 2>/dev/null || :
+	wait "$awkPid" 2> /dev/null || :
 	exit "$claudeStatus"
 }
 
@@ -764,7 +764,7 @@ if [ "$1" == "--non-interactive" ] ; then
 		DAGC_NONINTERACTIVE_PERM_FLAGS="" ; DAGC_PROMPT_ARGS=()
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || exit 1
 		## Unset leaves the harness its own default tier.
-		DAGC_HARNESS_TIER="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || :
+		DAGC_HARNESS_TIER="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2> /dev/null )" || :
 		[ -z "$DAGC_HARNESS_TIER" ] || DAGC_PROMPT_ARGS=( --tier "$DAGC_HARNESS_TIER" )
 	else
 		case "$DAGC_CLI" in

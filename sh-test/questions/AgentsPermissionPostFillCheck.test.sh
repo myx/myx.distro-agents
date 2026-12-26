@@ -88,7 +88,7 @@ echo "-- an authority request made by the tooling, filled again from the slots i
 rigTmp="$( rigTempDir AgentsPermissionPostFillCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The EXIT trap of this process is named as a tool process names its own, so a temp claim made inside a substitution never runs it.
-agentsTempProcessExit='chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"'
+agentsTempProcessExit='chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"'
 trap "$agentsTempProcessExit" EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/.agents"
 cp "$rigPackage/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"

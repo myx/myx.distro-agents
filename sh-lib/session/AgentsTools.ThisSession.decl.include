@@ -369,7 +369,7 @@ AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
 	floorPointers="$floorDir/$agentsSessionChatName.pointers"
 	if [ -f "$floorPointers" ] ; then
 		floorTemp="$( mktemp "$floorPointers.tmp.XXXXXX" )" || :
-		awk -F'\t' -v readerName="$MDAT_SPAWN_AGENT" '$1 != "read:" readerName { print ; }' "$floorPointers" > "$floorTemp" 2>/dev/null && chmod 644 "$floorTemp" && mv -f "$floorTemp" "$floorPointers"
+		awk -F'\t' -v readerName="$MDAT_SPAWN_AGENT" '$1 != "read:" readerName { print ; }' "$floorPointers" > "$floorTemp" 2> /dev/null && chmod 644 "$floorTemp" && mv -f "$floorTemp" "$floorPointers"
 		[ -z "$floorTemp" ] || rm -f -- "$floorTemp"
 	fi
 	rm -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$floorKey/last-own-post" 2> /dev/null || :

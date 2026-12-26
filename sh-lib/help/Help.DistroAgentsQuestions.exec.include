@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The --help of DistroAgentsQuestions.fn.sh: the manual, sh-lib/help/Help.DistroAgentsQuestions.help.md.
 

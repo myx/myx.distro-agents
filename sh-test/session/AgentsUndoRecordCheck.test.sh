@@ -38,7 +38,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigUndoField(){ ## record id, key
 	LC_ALL=C awk -v wantKey="$2" '$0 == "---" { exit ; } index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; exit ; }' \
 		"$rigWs/.local/agents/sessions/rigrun/undo/$1/record" 2> /dev/null
@@ -108,7 +108,7 @@ rigRecord one two
 rigAssert "a file act is recorded, and its state is open" \
 	"$( awk '/^RECORDED /{ print ( $3 == "open" ? "open" : $3 ) ; exit ; }' "$rigTmp/call.out" )" "open"
 rigAssert "the hold in the acting run's sandbox names that record" \
-	"$( LC_ALL=C grep -c "^rigrun/$rigId\$" "$rigRun/undo.hold" 2>/dev/null || : )" 1
+	"$( LC_ALL=C grep -c "^rigrun/$rigId\$" "$rigRun/undo.hold" 2> /dev/null || : )" 1
 rigAssert "the record keeps the base the inverse puts back" \
 	"$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/base" ] && printf '%s' "$(< "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/base")" || printf 'absent' )" "one"
 rigAssert "the prompt it posted shows the act's change, and keeps the whole diff beside the record" \

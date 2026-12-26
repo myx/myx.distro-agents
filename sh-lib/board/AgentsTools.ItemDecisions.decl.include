@@ -40,8 +40,6 @@ AgentsToolsItemDecisionsNorm(){ ## text
 	printf '%s\n' "$1" | LC_ALL=C awk '{ normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ; printf "%s", normLine ; }'
 }
 
-
-
 ## New body on stdin, kept one on stdout. keep: the block is put back; edit: refuses a dropped line. Unrecorded or changed lines are refused.
 AgentsToolsItemDecisionsKeep(){ ## stored item path, mode (keep|edit), label
 	local keepPath="$1" keepMode="$2" keepLabel="${3:-decision-keep}" keepMarker
@@ -275,7 +273,7 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 			closed-by) decClosedBy="$decValue" ;;
 			first) decFirst="$decValue" ;;
 		esac
-	done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAskRecord.awk" "$decFile" 2>/dev/null )
+	done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAskRecord.awk" "$decFile" 2> /dev/null )
 	## A decision's own readback lands that decision, or goes up where its party cannot decide, and writes nothing else.
 	decAskKind="$( AgentsToolsItemDecisionsDecisionReadbackSlot "$decFile" decision-kind )"
 	if [ -n "$decAskKind" ] ; then
@@ -614,7 +612,6 @@ AgentsToolsItemDecisionsClarification(){ ## pending id, record file, author, tex
 	return 0
 }
 
-
 ## Appends under a per item lock; clear `all` or a named mention drops blocked-on and condition. rc 1 where not on the board or the edit failed.
 AgentsToolsItemDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty), mentions
 	local appWho="$1" appItem="$2" appKind="$3" appText="$4" appSource="$5" appClear="$6" appMentions="$7"
@@ -659,7 +656,6 @@ AgentsToolsItemDecisionsAppend(){ ## who, item, kind, text, source, clear (all|e
 	for appField in $appCleared ; do printf 'BLOCKER-CLEARED %s\n' "$appField" ; done
 	return 0
 }
-
 
 ## A strike keeps the line, marked, and adds a dismissed line naming its source, so one readback strikes once.
 AgentsToolsItemDecisionsStrike(){ ## who, item, the exact line, the reason, source (the confirming readback), the confirmation mark to set instead of a strike

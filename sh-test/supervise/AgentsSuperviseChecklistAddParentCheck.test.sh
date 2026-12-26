@@ -84,7 +84,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## THE MARKER IS NOT THIS CHECK'S TO CHOOSE: any wording that says the item is the parent's is taken.
-rigSaysParent(){ LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close' "$1" 2>/dev/null ; }
+rigSaysParent(){ LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close' "$1" 2> /dev/null ; }
 ## One supervisor operation, as magic-coordinator runs it in this rig's workspace.
 rigSupervise(){ ## its arguments
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" \
@@ -102,20 +102,20 @@ rigCheck(){ ## the JSON arguments
 }
 ## One hand back as the run makes it: the extra JSON fields, each leading with its own comma.
 rigHandback(){ ## the extra JSON fields
-	: > "$rigScen/posts" 2>/dev/null || :
-	rm -f "$rigScen"/post.* 2>/dev/null || :
+	: > "$rigScen/posts" 2> /dev/null || :
+	rm -f "$rigScen"/post.* 2> /dev/null || :
 	( cd "$rigWs" && printf '{"outcome":"the work is done"%s}' "${1:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
 		MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigHome" \
 		bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> /dev/null )
 }
-rigRefusals(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
-rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
+rigRefusals(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2> /dev/null ; }
+rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2> /dev/null ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
 ## One idle wait as the run makes it: its answer and the requests its store keeps.
 rigIdle(){ ## any arguments of the operation
-	rm -f "$rigWs/.local/agents/sessions/$rigRun/checkpoint.request" 2>/dev/null || :
+	rm -f "$rigWs/.local/agents/sessions/$rigRun/checkpoint.request" 2> /dev/null || :
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT="$rigMember" \
 		MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" \
@@ -129,7 +129,7 @@ rigItem(){ ## a text -- the list's line for it, or nothing
 echo "-- 1 and 2. the supervisor's items are the parent's, and the read shows them so --"
 rigOut="$( rigSupervise --supervise-checklist-add "$rigRun" --item "RIG-SUPERVISOR-TASK" --item "RIG-REPORT-TASK" )"
 rigAssert "the add reaches the run's list"                 "$( rigItem RIG-SUPERVISOR-TASK )" "- [ ] RIG-SUPERVISOR-TASK"
-rigAssert "each item it added is marked parent"            "$( grep -c -x -F -- "parent	RIG-SUPERVISOR-TASK" "$rigMarks" 2>/dev/null ):$( grep -c -x -F -- "parent	RIG-REPORT-TASK" "$rigMarks" 2>/dev/null )" "1:1"
+rigAssert "each item it added is marked parent"            "$( grep -c -x -F -- "parent	RIG-SUPERVISOR-TASK" "$rigMarks" 2> /dev/null ):$( grep -c -x -F -- "parent	RIG-REPORT-TASK" "$rigMarks" 2> /dev/null )" "1:1"
 rigAssert "and the read shows each of them as the parent's" "$( rigCheck '{}' | grep -c -e '^- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' -e '^- \[ \] RIG-REPORT-TASK \[parent\]$' )" 2
 
 echo "-- 3. a hand back over one of them is refused, and the refusal names it --"
@@ -157,7 +157,6 @@ echo "-- 6. control: the run's own item, left out of a write, is dropped --"
 rigCheck '{"todos":[{"content":"RIG-SECOND-ITEM","status":"pending","activeForm":"Doing the second item"}]}' > /dev/null
 rigAssert "the own item the write left out is gone"        "$( rigItem RIG-OWN-ITEM )" ""
 rigAssert "and the one the write carried is there"         "$( rigItem RIG-SECOND-ITEM )" "- [ ] RIG-SECOND-ITEM"
-
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISE CHECKLIST ADD PARENT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

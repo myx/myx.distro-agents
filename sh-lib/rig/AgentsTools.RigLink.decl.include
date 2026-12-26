@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigLink.decl.include -- the client’s end of a connection: it starts the carrier, proves itself with its key, then runs one handler: a board call, the board sync, a relayed write, a mailbox read or an `http` request.

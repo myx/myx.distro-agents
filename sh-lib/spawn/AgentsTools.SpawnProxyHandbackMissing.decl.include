@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnProxyHandbackMissing.decl.include -- a run that ends with no handback: retried once on its own session unless closed, a work-duty resumed, its open questions and the missing handback said.
@@ -17,8 +16,8 @@
 ## run that has no item and no transcript to record an ending in. rc 0 closed, the reason
 ## printed; rc 1 open, or nothing to tell it by.
 AgentsToolsSpawnProxyHandbackMissing(){ ## record file (may be empty), spawn id (may be empty)
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	local closedStatus="" closedPart closedKilled=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	if [ -n "$1" ] && [ -f "$1" ] ; then
 		closedStatus="$( AgentsToolsFrontmatterKey "$1" status )"
 		case "$closedStatus" in
@@ -35,11 +34,11 @@ AgentsToolsSpawnProxyHandbackMissing(){ ## record file (may be empty), spawn id 
 	[ -n "$2" ] || return 1
 	while IFS= read -r closedPart ; do
 		[ -n "$closedPart" ] && [ -f "$closedPart" ] || continue
-		if LC_ALL=C grep -q -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z (DISMISSED|ENDING)( |$)' "$closedPart" 2>/dev/null ; then
+		if LC_ALL=C grep -q -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z (DISMISSED|ENDING)( |$)' "$closedPart" 2> /dev/null ; then
 			printf 'its transcript records its ending (a DISMISSED, or an ordered ENDING)'
 			return 0
 		fi
-	done <<< "$( AgentsToolsSessionTranscriptParts "$2" 2>/dev/null || : )"
+	done <<< "$( AgentsToolsSessionTranscriptParts "$2" 2> /dev/null || : )"
 	return 1
 }
 
@@ -72,17 +71,17 @@ AgentsToolsSpawnProxyHandbackMissing(){ ## record file (may be empty), spawn id 
 ## after it sees that round, never the first.
 AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue(){ ## session thread, session id, the sandbox tracking record, the output file (may be empty), the exit code so far, cli args...
 	local contThread="$1" contSessionId="$2" contTracking="$3" contLog="$4" contRounds=0 contPid contCliArgs=()
+	spawnProxyContinueExitCode="${5:-0}"
+	[ -n "$contLog" ] && [ -f "$contLog" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
 	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
-	spawnProxyContinueExitCode="${5:-0}"
-	shift 5 2>/dev/null || shift $#
+	shift 5 2> /dev/null || shift $#
 	contCliArgs=( "$@" )
 	[ ${#contCliArgs[@]} -gt 0 ] || contCliArgs=( --cli-configured )
-	[ -n "$contLog" ] && [ -f "$contLog" ] || return 0
 	type AgentsToolsDutyRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.decl.include"
 	while [ "$spawnProxyContinueExitCode" = 0 ] && [ "$contRounds" -lt 1000 ] ; do
-		AgentsToolsDutyRoutine "$( AgentsToolsFrontmatterKey "$contTracking" routine 2>/dev/null )" || return 0
+		AgentsToolsDutyRoutine "$( AgentsToolsFrontmatterKey "$contTracking" routine 2> /dev/null )" || return 0
 		! AgentsToolsSessionStoreSessionMarked "$contSessionId" dismissed || return 0
 		## A DUTY A LATER LEG OF ITS SESSION HAS TAKEN OVER IS NOT RESUMED HERE: two runs of it would write the one context (AgentsToolsSpawnProxyRecordOwn).
 		AgentsToolsSpawnProxyRecordOwn "$contTracking" || return 0
@@ -95,21 +94,21 @@ AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue(){ ## session thread, sessi
 		contPid=$!
 		AgentsToolsSpawnProxyRunRecord "$contPid"
 		spawnProxyContinueExitCode=0
-		wait "$contPid" 2>/dev/null || spawnProxyContinueExitCode=$?
+		wait "$contPid" 2> /dev/null || spawnProxyContinueExitCode=$?
 	done
 	return 0
 }
 
 AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
 	local warnThread="$1" warnMember="$2" warnLog="$3" warnSessionId="$4" warnTrack="${5:-}" warnTell="${6:-}" warnClosed="" warnCliArgs=() warnRetryPid warnWatchPid warnRetryRc
-	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
-	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	## Whether a handback is still missing when this returns: what AgentsToolsSpawnProxyHandbackMissingHandbackNotice says.
 	agentsSpawnProxyHandbackMissing=""
-	shift 6 2>/dev/null || shift $#
+	shift 6 2> /dev/null || shift $#
 	warnCliArgs=( "$@" )
 	[ ${#warnCliArgs[@]} -gt 0 ] || warnCliArgs=( --cli-configured )
 	[ -n "$warnThread$warnTrack" ] && [ -n "$warnLog" ] && [ -f "$warnLog" ] || return 0
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	[ -z "$( AgentsToolsSpawnProxyNoticesHandbacks "${MDAT_SPAWN_SESSION_ID:-}" "$warnLog" )" ] || return 0
 	## A closed session is never resumed, as a closed child is never messaged (AgentsToolsBoardAcceptDismissChild,
 	## AgentsToolsReviewFlowReviewChildLive): no retry, the handback-missing notice below, and the close takes its item to review.
@@ -147,29 +146,29 @@ AgentsToolsSpawnProxyHandbackMissingHandbackWarn(){
 			## run's log open, and its caller's output where the caller waits. A sleep that did not
 			## end by itself is no bound reached: then nothing is signalled.
 			warnWatchSleep=""
-			trap '[ -z "$warnWatchSleep" ] || kill "$warnWatchSleep" 2>/dev/null ; exit 0' TERM
+			trap '[ -z "$warnWatchSleep" ] || kill "$warnWatchSleep" 2> /dev/null ; exit 0' TERM
 			sleep 180 &
 			warnWatchSleep=$!
-			wait "$warnWatchSleep" 2>/dev/null || exit 0
+			wait "$warnWatchSleep" 2> /dev/null || exit 0
 			warnWatchSleep=""
-			[ -n "$warnRetryBegan" ] && [ "$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$warnRetryBegan" ] && kill -TERM "$warnRetryPid" 2>/dev/null || exit 0
+			[ -n "$warnRetryBegan" ] && [ "$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$warnRetryBegan" ] && kill -TERM "$warnRetryPid" 2> /dev/null || exit 0
 			sleep 5 &
 			warnWatchSleep=$!
-			wait "$warnWatchSleep" 2>/dev/null || exit 0
+			wait "$warnWatchSleep" 2> /dev/null || exit 0
 			warnWatchSleep=""
-			[ "$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$warnRetryBegan" ] && kill -KILL "$warnRetryPid" 2>/dev/null
+			[ "$( printf '%s\n' "$warnRetryPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$warnRetryBegan" ] && kill -KILL "$warnRetryPid" 2> /dev/null
 		) &
 		warnWatchPid=$!
-		wait "$warnRetryPid" 2>/dev/null || :
+		wait "$warnRetryPid" 2> /dev/null || :
 		## Waited to its end: a signal the supervising shell holds (AgentsToolsSpawnProxyHelpers) cuts
 		## a wait short. A wait that names no child of this shell any more ends it.
-		while kill -0 "$warnRetryPid" 2>/dev/null ; do
+		while kill -0 "$warnRetryPid" 2> /dev/null ; do
 			warnRetryRc=0
-			wait "$warnRetryPid" 2>/dev/null || warnRetryRc=$?
+			wait "$warnRetryPid" 2> /dev/null || warnRetryRc=$?
 			[ "$warnRetryRc" != 127 ] || break
 		done
-		kill "$warnWatchPid" 2>/dev/null || :
-		wait "$warnWatchPid" 2>/dev/null || :
+		kill "$warnWatchPid" 2> /dev/null || :
+		wait "$warnWatchPid" 2> /dev/null || :
 		[ -z "$( AgentsToolsSpawnProxyNoticesHandbacks "${MDAT_SPAWN_SESSION_ID:-}" "$warnLog" )" ] || return 0
 	fi
 	## Still none. Said here, at once, unless the caller says it itself once it has closed the
@@ -209,8 +208,8 @@ AgentsToolsSpawnProxyHandbackMissingHandbackNotice(){ ## session thread, member,
 ##   $4 = the session's tracking thread, $5 = the member that brought this one in (either may be empty)
 AgentsToolsSpawnProxyHandbackMissingOpenQuestionWarn(){
 	local warnThread="$1" warnMember="$2" warnTrack="${4:-}" warnTell="${5:-}" warnOpenLines
-	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 	[ -n "$warnThread$warnTrack" ] || return 0
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 	warnOpenLines="$( printf '%s\n' "$3" | LC_ALL=C grep -E '^(OPEN|UNMATCHED|UNREADABLE) ' || : )"
 	[ -n "$warnOpenLines" ] || return 0
 	[ -z "$warnTrack" ] || printf '%s\n' "$warnOpenLines" \

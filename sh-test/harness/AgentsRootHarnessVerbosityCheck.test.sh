@@ -318,7 +318,7 @@ rigSetFile="$rigSetWs/.local/.agents/magic-team.agent.env"
 : > "$rigSetFile"
 rigDirect "$rigSetWs" --manager-config-digest --full control > "$rigTmp/setting-digest" 2> "$rigTmp/setting-digest.err"
 rigDigestRc=$?
-rigAssert "the digest ends 0 and its control subject counts the new line" "$rigDigestRc:$( awk -F'\t' '$1 == "subject" && $2 == "control" { print $3 ; }' "$rigTmp/setting-digest" )" "0:3"
+rigAssert "the digest ends 0 and its control subject counts the new line" "$rigDigestRc:$( awk -F'\t' '$1 == "subject" && $2 == "control" { print $3 ; }' "$rigTmp/setting-digest" )" "0:4"
 rigAssert "the setting is a declared changeable line, a choice of the workspace, unchanged by default" \
 	"$( rigSettingDigestLine "$rigTmp/setting-digest" )" "control channel set none yes choice workspace default none=Printback,track=Tooling_Thread,full=Team_Thread settings"
 rigAssert "and it is saved in the settings of the team of this workspace" \

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnSandboxInput.decl.include -- the input folder of a spawn's sandbox: its named paths, the nearest MAGIC.md, filling and cleaning it, and the conversation threads a brief relays from. Split out of AgentsTools.SpawnSandbox.decl.include by concern, its functions unchanged. Sourced, never
@@ -23,8 +22,8 @@ AgentsToolsSpawnSandboxInput(){ ## text
 AgentsToolsSpawnSandboxInputSandboxNearestMagic(){ ## path
 	local magicDir="$1" sourceRoot
 	[ -d "$magicDir" ] || magicDir="${magicDir%/*}"
-	magicDir="$( cd "$magicDir" 2>/dev/null && pwd -P )" || return 0
-	sourceRoot="$( cd "$MMDAPP/source" 2>/dev/null && pwd -P )" || return 0
+	magicDir="$( cd "$magicDir" 2> /dev/null && pwd -P )" || return 0
+	sourceRoot="$( cd "$MMDAPP/source" 2> /dev/null && pwd -P )" || return 0
 	while [ -n "$magicDir" ] ; do
 		case "$magicDir/" in "$sourceRoot"/*) ;; *) return 0 ;; esac
 		[ ! -f "$magicDir/MAGIC.md" ] || { printf '%s\n' "$magicDir/MAGIC.md" ; return 0 ; }
@@ -49,8 +48,8 @@ AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brie
 	}
 	fillText="$fillBrief"
 	if [ -n "$fillItem" ] && [ -f "$fillItem" ] ; then
-		cp -p "$fillItem" "$fillInput/${fillItem##*/}" 2>/dev/null
-		fillText="$fillText"$'\n'"$( cat "$fillItem" 2>/dev/null )"
+		cp -p "$fillItem" "$fillInput/${fillItem##*/}" 2> /dev/null
+		fillText="$fillText"$'\n'"$( cat "$fillItem" 2> /dev/null )"
 	fi
 	## MAGIC.md of every repo or package the brief or its item names, else the workspace's.
 	while IFS= read -r fillPath ; do
@@ -59,10 +58,10 @@ AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brie
 		fillName="${fillMagic#"$( cd "$MMDAPP/source" && pwd -P )"/}"
 		fillName="MAGIC.${fillName%/MAGIC.md}.md"
 		fillName="${fillName//\//--}"
-		[ -e "$fillInput/$fillName" ] || { cp -p "$fillMagic" "$fillInput/$fillName" 2>/dev/null && fillCount=$(( fillCount + 1 )) ; }
+		[ -e "$fillInput/$fillName" ] || { cp -p "$fillMagic" "$fillInput/$fillName" 2> /dev/null && fillCount=$(( fillCount + 1 )) ; }
 	done < <( AgentsToolsSpawnSandboxInput "$fillText" )
 	if [ "$fillCount" -eq 0 ] && [ -f "$MMDAPP/MAGIC.md" ] ; then
-		cp -p "$MMDAPP/MAGIC.md" "$fillInput/MAGIC.workspace.md" 2>/dev/null
+		cp -p "$MMDAPP/MAGIC.md" "$fillInput/MAGIC.workspace.md" 2> /dev/null
 	fi
 	## Routines and skillset files: every one is a pointer, routines included. A copy is a
 	## snapshot of whatever tree the root resolved to at spawn time, and the brief has the
@@ -81,24 +80,24 @@ AgentsToolsSpawnSandboxInputSandboxFillInput(){ ## this run's input folder, brie
 				break
 			done <<< "$fillMembers"
 		done
-	} > "$fillInput/pointers.md" 2>/dev/null
+	} > "$fillInput/pointers.md" 2> /dev/null
 	[ -z "$fillConversations" ] || AgentsToolsSpawnSandboxInputConversationHistory "$fillInput/conversation.md" "$fillMember" "$fillConversations" "$fillItem"
 	## The result of the routine's own input scan, which the spawner ran, beside the brief and the pointers. The
 	## brief names this file only when this start ran a scan, so the name always holds this start's report.
 	if [ -n "${6:-}" ] && [ -f "$6" ] ; then
-		mv -f "$6" "$fillInput/input-scan.md" 2>/dev/null || :
+		mv -f "$6" "$fillInput/input-scan.md" 2> /dev/null || :
 	fi
 	## Read-only by mode, whatever the client's access flag can say: a flag with no verb
 	## grants input/ for writing too, so the files and the folder carry no write bit.
-	chmod -R a-w "$fillInput" 2>/dev/null || :
+	chmod -R a-w "$fillInput" 2> /dev/null || :
 	return 0
 }
 
 ## Empties one input folder and keeps the folder itself, its output/ and the root record.
 AgentsToolsSpawnSandboxInputSandboxCleanInput(){ ## an input folder
 	[ -d "$1" ] || return 0
-	chmod -R u+w "$1" 2>/dev/null || :
-	find "$1" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2>/dev/null || :
+	chmod -R u+w "$1" 2> /dev/null || :
+	find "$1" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2> /dev/null || :
 	return 0
 }
 
@@ -138,16 +137,16 @@ AgentsToolsSpawnSandboxInputConversationHistory(){ ## output file, member, threa
 		printf '%s\n' "The conversation this session continues: read it before acting. Newest $historyMax messages per thread, oldest first, one \`<ts> | <user> | <text>\` head per message. (own) marks a post by $historyMember, (team: <name>) one by another team member."
 		for historyThread in $historyThreads ; do
 			printf '\n## Thread %s\n\n' "$historyThread"
-			if AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$historyMember" "$historyThread" --thread > "$historyRead" 2>/dev/null \
+			if AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$historyMember" "$historyThread" --thread > "$historyRead" 2> /dev/null \
 				&& LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" < "$historyRead" > "$historyRead.fmt" 2>/dev/null ; then
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" < "$historyRead" > "$historyRead.fmt" 2> /dev/null ; then
 				LC_ALL=C awk -v maxCount="$historyMax" -v memberName="$historyMember" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnSandboxConversationTail.awk" "$historyRead.fmt"
 			else
 				printf '%s\n' "(could not be read -- unknown, not empty; read it with the slack read tool)"
 				echo "⚠️ WARNING: $MDSC_CMD: conversation history of $historyThread could not be read for $historyMember" >&2
 			fi
 		done
-	} > "$historyFile" 2>/dev/null
+	} > "$historyFile" 2> /dev/null
 	rm -f "$historyRead" "$historyRead.fmt"
 	return 0
 }

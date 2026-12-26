@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.KnowledgeIndexPlace.decl.include -- where the workspace's knowledge index stands, and the two stamps that keep it

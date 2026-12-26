@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpGetVaultItem.exec.include -- the operation `--get-vault-item`, sourced by AgentsTools.Member.exec.include with the operation's arguments.
 ## One vault item, by bare filename. A stub: --intern-op-vault-item-read resolves and reads (AgentsTools.InternOpVaultAudit.exec.include).

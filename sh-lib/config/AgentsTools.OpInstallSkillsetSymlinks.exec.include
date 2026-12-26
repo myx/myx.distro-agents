@@ -80,7 +80,7 @@ if [ -z "$targetRootArg" ] ; then
 		;;
 	esac
 	if [ -z "$MDSC_SKILLSET_REPORT" ] ; then
-		MDSC_SKILLSET_REPORT="$MMDAPP/.local/temp/magic-skillset-report.$$"
+		MDSC_SKILLSET_REPORT="$( mktemp "$MMDAPP/.local/temp/magic-skillset-report.XXXXXX" )" || :
 		mkdir -p "$MMDAPP/.local/temp" && : > "$MDSC_SKILLSET_REPORT" || { set +e ; return 1 ; }
 		export MDSC_SKILLSET_REPORT ; ownsReport="true"
 	fi
@@ -555,7 +555,7 @@ if [ "$regLocked" = "true" ] ; then
 
 		case "$regContent" in *$'\n'"$regLine"$'\n'*) continue ;; esac
 		if [[ "$regContent" == *$'\n'"$regName"$'\t'"$workspaceRoot"$'\t'* ]] ; then
-			regTmp="$registryFile.tmp.$$"
+			regTmp="$( mktemp "$registryFile.XXXXXX" )" || :
 			if ROW_WORKSPACE="$workspaceRoot" awk -F'\t' -v rowMember="$regName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$regTmp" ; then
 				printf '%s\n' "$regLine" >> "$regTmp" || {
 					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry rewrite failed for $regLine" >&2
@@ -617,7 +617,7 @@ if [ "$regLocked" = "true" ] ; then
 				continue
 			fi
 
-			rcTmp="$registryFile.tmp.$$"
+			rcTmp="$( mktemp "$registryFile.XXXXXX" )" || :
 			if ! ROW_WORKSPACE="$workspaceRoot" awk -F'\t' -v rowMember="$rcName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$rcTmp" ; then
 				echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed while removing $rcName of $workspaceRoot -- registry left untouched" >&2
 				rm -f "$rcTmp" 2> /dev/null || :

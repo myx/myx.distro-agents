@@ -20,7 +20,7 @@ presetRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 . "$rigTest/check-fixtures/rig-temp.include.sh" || presetRefuse "the rig's temp fixture is missing from the package"
 presetTmp="$( rigTempDir AgentsRoutinePresetCheck )" || exit 1
 presetTmp="$( cd "$presetTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$presetTmp" 2>/dev/null ; rigControlThreadsEnd "$presetTmp" ; presetLeftEnd ; rm -rf -- "$presetTmp"' EXIT
+trap 'chmod -R u+w -- "$presetTmp" 2> /dev/null ; rigControlThreadsEnd "$presetTmp" ; presetLeftEnd ; rm -rf -- "$presetTmp"' EXIT
 presetWs="$presetTmp/ws" presetData="$presetTmp/data" presetSkills="$presetTmp/skills"
 [ "$presetWs" != "${MMDAPP%/}" ] || presetRefuse "the rig workspace is the real one"
 mkdir -p "$presetWs/.local/.agents" "$presetTmp/bin" "$presetSkills/keeper-rig" "$presetWs/WORK"

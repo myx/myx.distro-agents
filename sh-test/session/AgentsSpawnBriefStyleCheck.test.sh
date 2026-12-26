@@ -35,7 +35,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigFaults(){ ## textGroup, file -- how many fault lines the one checker prints, and its exit status
-	printf '%s ' "$( LC_ALL=C awk -v textGroup="$1" -f "$rigChecker" "$2" 2>/dev/null | grep -c . )"
+	printf '%s ' "$( LC_ALL=C awk -v textGroup="$1" -f "$rigChecker" "$2" 2> /dev/null | grep -c . )"
 	LC_ALL=C awk -v textGroup="$1" -f "$rigChecker" "$2" > /dev/null 2>&1 ; printf '%s' "$?"
 }
 

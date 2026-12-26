@@ -14,8 +14,6 @@
 ## is older than the type retention. Contract: MAGIC.md.
 ##
 
-
-
 ## The reply an inquiry with `reply-requested: yes` is owed when it is marked processed: one note into the requester's inbox,
 ## from the template block Inbox/inquiry-reply, by the inbox operation that writes any member's inbox. A librarian update
 ## request is not told here (it is a request of the queue, and --queue-done files its own note). Said on stderr when it could

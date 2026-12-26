@@ -39,7 +39,7 @@ mkdir -p "$rigTmp/.local"
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/wire" 2> "$rigTmp/err" || :
 
 ## The one line carrying the catalogue, selected by its own id rather than by position.
-LC_ALL=C grep '"id":2' "$rigTmp/wire" > "$rigTmp/list" 2>/dev/null || :
+LC_ALL=C grep '"id":2' "$rigTmp/wire" > "$rigTmp/list" 2> /dev/null || :
 [ -s "$rigTmp/list" ] || {
 	echo "-- the server answered no tools/list, so its stderr follows --" >&2
 	sed 's/^/    /' "$rigTmp/err" >&2
@@ -47,11 +47,11 @@ LC_ALL=C grep '"id":2' "$rigTmp/wire" > "$rigTmp/list" 2>/dev/null || :
 }
 
 rigSliceRead(){ ## json path, mode -- reads the recorded catalogue
-	LC_ALL=C awk -v jsonPath="$1" -v readMode="$2" -f "$rigSlice" < "$rigTmp/list" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$1" -v readMode="$2" -f "$rigSlice" < "$rigTmp/list" 2> /dev/null || :
 }
 
 ## The candidate population: the harness tool floor as the mirror renders it, which is what a tool joins by default, read here rather than taken from the catalogue, so `execute`, the server's own tool, is outside the scope by construction.
-bash "$rigMirror" > "$rigTmp/mirror.json" 2>/dev/null || :
+bash "$rigMirror" > "$rigTmp/mirror.json" 2> /dev/null || :
 { printf '{"t":' ; cat "$rigTmp/mirror.json" ; printf '}' ; } > "$rigTmp/mirror.obj"
 LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/mcp/AgentsRigMirrorToolNames.awk" "$rigTmp/mirror.json" > "$rigTmp/mirror"
 
@@ -67,9 +67,9 @@ while : ; do
 	LC_ALL=C grep -qx -- "$rigName" "$rigTmp/mirror" || continue
 	rigAt="$( LC_ALL=C grep -nx -- "$rigName" "$rigTmp/mirror" | sed -n 1p | cut -d: -f1 )"
 	rigAt=$(( rigAt - 1 ))
-	[ "\"$rigName\"" = "$( LC_ALL=C awk -v jsonPath="t.$rigAt.name" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" ] \
+	[ "\"$rigName\"" = "$( LC_ALL=C awk -v jsonPath="t.$rigAt.name" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2> /dev/null )" ] \
 		|| rigRefuse "the mirror's name list is out of step with its own entries at $rigName"
-	[ "$( LC_ALL=C awk -v jsonPath="t.$rigAt" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" = "$( rigSliceRead "result.tools.$(( rigIndex - 1 ))" raw )" ] || continue
+	[ "$( LC_ALL=C awk -v jsonPath="t.$rigAt" -v readMode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2> /dev/null )" = "$( rigSliceRead "result.tools.$(( rigIndex - 1 ))" raw )" ] || continue
 	printf '%s\n' "$rigName" >> "$rigTmp/harness"
 	rigSliceRead "result.tools.$(( rigIndex - 1 )).inputSchema.properties" keys > "$rigTmp/props"
 	case " $rigOwnerServed " in *" $rigName "*) continue ;; esac
@@ -137,11 +137,11 @@ rigAskHolds(){ ## served tool name, field -- yes when its served schema declares
 ## The read cap the descriptions state is the one the served path applies, filled from the one constant (AgentsHarnessReadCap.exec.include), never restated by hand.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.exec.include"
 rigAssert "the served Read and Skill state the MCP cap" \
-	"$( LC_ALL=C grep -o -F "Content over the ${agentsReadCapMcp}-byte cap is cut" "$rigTmp/list" | wc -l | tr -d ' ' )" "2"
+	"$( LC_ALL=C grep -o -F "Content over the ${agentsReadCapMcp}-byte cap is cut" "$rigTmp/list" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F "A file over ${agentsReadCapMcp} bytes comes back cut" "$rigTmp/list" | wc -l | tr -d ' ' )" "1:1"
 rigAssert "no unfilled cap placeholder is served" \
 	"$( grep -c -F '{{READ_CAP_BYTES}}' "$rigTmp/list" )" "0"
 rigAssert "a hosted wire's rendering states the wire cap" \
-	"$( MDAT_READ_CAP_BYTES="$agentsReadCapWire" bash "$rigMirror" 2>/dev/null | LC_ALL=C grep -o -F "Content over the ${agentsReadCapWire}-byte cap is cut" | wc -l | tr -d ' ' )" "2"
+	"$( MDAT_READ_CAP_BYTES="$agentsReadCapWire" bash "$rigMirror" 2> /dev/null | LC_ALL=C grep -o -F -e "Content over the ${agentsReadCapWire}-byte cap is cut" -e "A file over ${agentsReadCapWire} bytes comes back cut" | wc -l | tr -d ' ' )" "2"
 ## Each field on the tool that owns it, and pending_id on each of them. The tool name sets
 ## the kind, so none of them declares `kind`.
 for rigAskPair in RequestPermission:refusal_id RequestPermission:reason RequestPermission:task_ref \
@@ -196,7 +196,7 @@ rigListChanged(){ ## scenario name, then the request lines, each carrying its ow
 			listWait=$(( listWait + 1 ))
 		done
 	done | MMDAPP="$rigTmp/$listScenario" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash "$rigTool" --intern-mcp-server --run 2>/dev/null >> "$rigTmp/$listScenario.wire" || :
+		bash "$rigTool" --intern-mcp-server --run 2> /dev/null >> "$rigTmp/$listScenario.wire" || :
 	grep -c '"id":9,' "$rigTmp/$listScenario.wire" | tr -d '\n'
 	printf ' answered, '
 	grep -c 'notifications/tools/list_changed' "$rigTmp/$listScenario.wire" | tr -d '\n'
@@ -215,7 +215,7 @@ rigCall(){ ## id, tool, arguments -- one tools/call request line
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" "$3"
 }
 rigAnswer(){ ## id -- the answer carrying that id
-	LC_ALL=C grep "\"id\":$1," "$rigTmp/jobwire" 2>/dev/null || :
+	LC_ALL=C grep "\"id\":$1," "$rigTmp/jobwire" 2> /dev/null || :
 }
 rigAwait(){ ## id -- until that answer is on the wire, 20s at most
 	rigWaited=0
@@ -285,7 +285,7 @@ rigHarnessUnserved="$( AgentsHarnessUnserved )"
 rigAssert "every tool only the MCP server serves is listed over MCP: execute, RootSession and the secondary tools" \
 	"$( for rigName in execute $rigHarnessUnserved ; do LC_ALL=C grep -qx -- "$rigName" "$rigTmp/served" || printf '%s ' "$rigName" ; done )" ""
 rigAssert "the harness lists each of them, saying it runs over MCP" \
-	"$( grep -c -F -e 'AgentsHarnessUnserved' -e 'AgentsHarnessUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsHarnessUnservedSays harness RootSession | grep -c 'runs over MCP only' )" "2 1"
+	"$( grep -c -F -e 'AgentsHarnessUnserved' -e 'AgentsHarnessUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsHarnessUnservedSays harness RootSession | grep -c 'runs over MCP only' )" "3 1"
 
 echo "-- the job store of execute, exercised through the real server --"
 rigAssert "Monitor is not served: Wait replaces the native Monitor" "$( grep -qx 'Monitor' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "unserved"
@@ -295,10 +295,9 @@ rigAssert "a poll returned the new lines" "$( [ "$( rigAnswer 12 | grep -c 'one\
 rigAssert "action kill stopped the job" "$( [ "$( rigAnswer 14 | grep -c 'stopped before it could finish' )" != 0 ] && printf 'stopped' || printf 'not stopped' )" "stopped"
 rigAssert "a finished job reports its exit code" "$( [ "$( rigAnswer 16 | grep -c 'finished, exit code 3' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
 
-
 ## execute's own poll, one answer at a time, while its job is still writing: every token the job wrote must come back exactly once across the polls, so a cursor saved from the file's size after the read, which skips what landed between the two, fails. A poll hands out bytes, not lines, so the answers are joined before anything is counted.
 rigPollAnswer(){ ## id
-	LC_ALL=C grep "\"id\":$1," "$rigTmp/pollwire" 2>/dev/null || :
+	LC_ALL=C grep "\"id\":$1," "$rigTmp/pollwire" 2> /dev/null || :
 }
 rigPollAwait(){ ## id -- until that answer is on the wire, 20s at most
 	rigWaited=0
@@ -329,7 +328,7 @@ grep -q 'finished, exit code 0' "$rigTmp/pollwire" || rigRefuse "the polled exec
 ## Every poll answer's own output, in id order, joined with no separator, its status line from the last "\n[job " on dropped, and an empty poll's placeholder too.
 rigPollText="" ; rigPollAt=22
 while [ -n "$( rigPollAnswer "$rigPollAt" )" ] ; do
-	rigPollPart="$( rigPollAnswer "$rigPollAt" | LC_ALL=C awk -v jsonPath=result.content.0.text -v optionalFlag=1 -v sentinelFlag=1 -f "$rigSlice" 2>/dev/null )"
+	rigPollPart="$( rigPollAnswer "$rigPollAt" | LC_ALL=C awk -v jsonPath=result.content.0.text -v optionalFlag=1 -v sentinelFlag=1 -f "$rigSlice" 2> /dev/null )"
 	rigPollPart="${rigPollPart%X}"
 	rigPollPart="$( printf '%s' "$rigPollPart" | rigReplyBare )"
 	rigPollPart="${rigPollPart%$'\n'\[job *}"

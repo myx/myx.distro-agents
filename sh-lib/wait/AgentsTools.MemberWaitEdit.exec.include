@@ -48,7 +48,7 @@
 				done
 			fi
 			if [ -z "$editNew" ] ; then
-				rm -rf "$waitStateDir" 2>/dev/null || :
+				rm -rf "$waitStateDir" 2> /dev/null || :
 			else
 				mkdir -p "$waitStateDir" && editTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
 					AgentsToolsLocalLockGive "$editLock"

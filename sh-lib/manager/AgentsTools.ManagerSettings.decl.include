@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The declarations, readers and writers of this workspace's settings, for the --manager-config-* operations and other
 ## readers of one function. A credential is printed in one form only, and every line of a scope is never asked of the

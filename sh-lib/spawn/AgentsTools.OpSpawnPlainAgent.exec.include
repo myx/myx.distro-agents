@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpSpawnPlainAgent.exec.include -- the --spawn-plain-agent operation (team-design item 14): one dispatch to a model with no member
@@ -12,10 +11,10 @@
 ##
 shift
 local plainPreset="" plainThinking="" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0 plainStore=""
-local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings="" plainRoots="" plainSeconds=""
+local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings="" plainRoots="" plainSeconds="" plainEffort="" plainToolsOff="yes" plainAnswer="" plainLine plainId plainText plainAll=0 plainOk=0 plainBad=0 plainSlot=0 plainDir plainDone
+local -x MDAT_SPAWN_ACCESS_ROOTS MDAT_SPAWN_MAX_SECONDS
 local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] [--access-root <dir>[:ro]]... [--max-seconds <n>] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
 while [ $# -gt 0 ] ; do
-
 	case "$1:${2:-}" in
 		--cli-preset:?*) plainPreset="$2" ; shift 2 ;;
 		--settings-workspace:/?*) [ -d "$2/.local" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --settings-workspace: no workspace at $2" >&2 ; set +e ; return 1 ; } ; plainSettings="${2%/}" ; shift 2 ;;
@@ -36,7 +35,7 @@ done
 [ -z "$plainSettings" ] || local -x MDAT_SPAWN_SETTINGS_WORKSPACE="$plainSettings"
 ## The roots the run may reach, and the seconds it may take, go to the run by the environment: a caller that names none leaves none, whatever the caller’s own environment holds.
 [ -z "$plainRoots" ] || [ "$plainTools" = workspace ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --access-root limits the tools of the run, so it needs --tools workspace. Nothing was started." >&2 ; set +e ; return 1 ; }
-local -x MDAT_SPAWN_ACCESS_ROOTS="$plainRoots" MDAT_SPAWN_MAX_SECONDS="$plainSeconds"
+MDAT_SPAWN_ACCESS_ROOTS="$plainRoots" ; MDAT_SPAWN_MAX_SECONDS="$plainSeconds"
 ## A plain agent is started from a session, and carries that session's security tier. A call run against another
 ## workspace, as `execute --workspace` serves one, starts from the session that made the call: its store is the
 ## caller workspace's (MDAT_CALLER_WORKSPACE, set once by the workspace switch), else this one. The tier is read
@@ -64,7 +63,7 @@ case "$plainLimit" in
 	*) [ "$plainSize" -le "$plainLimit" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch takes about $plainSize tokens, and $plainPreset holds $plainLimit, its window less its output. Nothing was started." >&2 ; set +e ; return 1 ; } ;;
 esac
 [ -x "$MMDAPP/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: $MMDAPP/DistroAgentsConsole.sh is not executable, so no model can be started. Nothing was started." >&2 ; set +e ; return 1 ; }
-local plainEffort="" plainToolsOff="yes" plainAnswer=""
+plainEffort="" ; plainToolsOff="yes" ; plainAnswer=""
 case "$plainThinking" in
 	on) ;;
 	off) plainEffort="none" ;;
@@ -76,7 +75,7 @@ type AgentsToolsPlainAgentAnswer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 if [ -n "$plainBatchFrom" ] ; then
 	[ -n "$plainBatchTo" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --batch-from needs --batch-to. Nothing was started." >&2 ; set +e ; return 1 ; }
 	case "$plainPrompt" in *'{{input}}'*) ;; *) echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch form holds no {{input}} marker. Nothing was started." >&2 ; set +e ; return 1 ;; esac
-	local plainLine plainId plainText plainAll=0 plainOk=0 plainBad=0 plainSlot=0 plainDir plainDone
+	plainAll=0 ; plainOk=0 ; plainBad=0 ; plainSlot=0
 	plainDir="$( mktemp -d "$MMDAPP/.local/temp/plain-batch.XXXXXX" 2> /dev/null )" || { set +e ; return 1 ; }
 	: > "$plainBatchTo" || { rm -rf "$plainDir" ; set +e ; return 1 ; }
 	## Up to --workers calls at once: a group is started, then waited for whole, so the answers keep the order of the input.

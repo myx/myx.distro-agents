@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.DistroDoor.decl.include -- the distro door: the only way myx.distro-agents reads a list the distro tooling keeps

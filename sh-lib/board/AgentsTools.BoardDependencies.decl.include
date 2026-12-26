@@ -14,7 +14,6 @@
 ## low-RICE one means. The report is .local/agents/board-dependencies.last, and the work-duty scan prints it (AgentsToolsBoardDependenciesSection).
 ##
 
-
 ## The edges and their findings, from the board's items. One row a finding, TAB-separated, sorted:
 ##   FIX<TAB>state<TAB>item<TAB>blocked-by<TAB>new value    the item is gated by an edge only an earlier `blocks` records (item names, comma-separated)
 ##   CYCLE<TAB>a -> b -> a                             a cycle of the edges

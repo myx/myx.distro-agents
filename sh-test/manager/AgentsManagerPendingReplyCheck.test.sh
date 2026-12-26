@@ -35,7 +35,7 @@ done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerPendingReplyCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -84,8 +84,8 @@ rigData="$rigWs/DATA"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned/rig-cow" "$rigWs/.local/agents/sessions/rig-cow" "$rigWs/ELSE"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_WORKSPACE_DOMAIN=rig.slack.example\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 : > "$rigWs/.local/agents/permissions.registry"
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
-rigAcct="$( id -un 2>/dev/null )" || :
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
+rigAcct="$( id -un 2> /dev/null )" || :
 rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 [ -n "$rigAcct" ] || rigAcct="unknown"
 ## The member a console answer stands as (F6.10): user-<account>, the account in the small letters, digits and hyphens a name takes, never magic-coordinator.
@@ -125,7 +125,7 @@ rigFileResolve(){ ## file
 	printf '%s' "$rigF"
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$( rigFileResolve "$1" )" 2>/dev/null
+	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$( rigFileResolve "$1" )" 2> /dev/null
 }
 rigRow(){ ## first field, optional second field -> that row of the last output, tabs as |
 	awk -F'\t' -v oneKey="$1" -v twoKey="${2:-}" '$1 == oneKey && ( twoKey == "" || $3 == twoKey || $2 == twoKey ) { gsub( /\t/, "|" ) ; print ; exit ; }' "$rigTmp/op.out"
@@ -142,18 +142,18 @@ rigAsk(){ ## owner, its session, kind, addressee, further arguments of the open.
 	rigThread="1700000000.0001$( printf '%02d' "$rigAskNo" )"
 	rigPend="$( printf '# Ask\n\nMay I?\n' | ( cd "$rigWs" && env -u MDAT_SPAWN_AGENT MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" \
 		--intern-op-pending-reply-open "$askOwner" --to CRIG00001 --session-id "$askSession" --kind "$askKind" --address-to "$askTo" \
-		--channel CRIG00001 --question-ts "$rigThread" --thread-ts "$rigThread" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' --ask-identity bot "$@" 2>/dev/null ) )"
+		--channel CRIG00001 --question-ts "$rigThread" --thread-ts "$rigThread" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' --ask-identity bot "$@" 2> /dev/null ) )"
 	[ -n "$rigPend" ] || rigRefuse "no pending question could be opened"
 	rigFile="$rigWs/.local/agents/pending/$rigPend.md"
 }
 ## The posts made since a mark that hold every text given, counted (the fake curl numbers each post).
 rigPostMark=0
 rigMark(){
-	rigPostMark="$( cat "$rigTmp/posts" 2>/dev/null || printf 0 )"
+	rigPostMark="$( cat "$rigTmp/posts" 2> /dev/null || printf 0 )"
 }
 rigNew(){ ## fixed text...
 	local newNo newText newAll newCount=0 newLast
-	newLast="$( cat "$rigTmp/posts" 2>/dev/null || printf 0 )"
+	newLast="$( cat "$rigTmp/posts" 2> /dev/null || printf 0 )"
 	newNo="$rigPostMark"
 	while [ "$newNo" -lt "$newLast" ] ; do
 		newNo=$(( newNo + 1 ))
@@ -382,12 +382,12 @@ rigToolCall(){ ## guard seconds, tool, argument object -- one served tool call o
 		rigProcGroupSignal TERM "$callPid" ; sleep 1 ; rigProcGroupSignal KILL "$callPid"
 		printf 'RIG-KILLED: the call did not end within its guard\n' >> "$rigTmp/tool.out"
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 rigToolAsk(){ ## the question -> rigPend, rigFile
 	rigToolCall 40 AskQuestion "{\"to\":\"magic-team\",\"address_to\":\"URIGOWNER\",\"question\":\"$1\",\"wait\":false}"
 	rigPend="$( sed -n 's/^WAIT-ID: ask://p' "$rigTmp/tool.out" | sed -n 1p )"
-	[ -n "$rigPend" ] || rigRefuse "the asking session's question was not asked: $( head -3 "$rigTmp/tool.out" "$rigTmp/tool.err" 2>/dev/null | tr '\n' ' ' )"
+	[ -n "$rigPend" ] || rigRefuse "the asking session's question was not asked: $( head -3 "$rigTmp/tool.out" "$rigTmp/tool.err" 2> /dev/null | tr '\n' ' ' )"
 	rigFile="$rigWs/.local/agents/pending/$rigPend.md"
 	## Its thread, as Slack would give it: the question's own message, and no reply.
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"the question"}],"has_more":false}\n' "$( rigField "$rigFile" question-ts )" > "$rigTmp/replies.json"

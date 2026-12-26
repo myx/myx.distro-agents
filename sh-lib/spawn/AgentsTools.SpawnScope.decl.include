@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnScope.decl.include -- the scope a session records. A session that works on a board item carries the scope lines of that item in its spawn record, with the item’s own keys, so the item scope resolver

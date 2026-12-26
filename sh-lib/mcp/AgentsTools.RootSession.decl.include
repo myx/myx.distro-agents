@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RootSession.decl.include -- the `RootSession` tool of the `myx.distro` MCP server: the

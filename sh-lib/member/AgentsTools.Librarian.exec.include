@@ -10,7 +10,6 @@
 
 case "$1" in
 
-
 	--librarian-list-team-files)
 		shift
 		local skillRoot="$MDAT_SKILLSET_ROOT"
@@ -47,7 +46,7 @@ case "$1" in
 
 		## No roots survived validation: find with no path would walk the cwd.
 		if [ ${#findRoots[@]} -gt 0 ] ; then
-			find -L ${findRoots[@]+"${findRoots[@]}"} -type f -name '*.md' 2>/dev/null | while IFS= read -r foundPath ; do
+			find -L ${findRoots[@]+"${findRoots[@]}"} -type f -name '*.md' 2> /dev/null | while IFS= read -r foundPath ; do
 				printf '%s\n' "${foundPath#"$skillRoot"/}"
 			done | sort
 		fi
@@ -94,7 +93,7 @@ case "$1" in
 
 		## No roots survived validation: find with no path would walk the cwd.
 		if [ ${#findRoots[@]} -gt 0 ] ; then
-			find -L ${findRoots[@]+"${findRoots[@]}"} -type f -name '*.md' 2>/dev/null | while IFS= read -r foundPath ; do
+			find -L ${findRoots[@]+"${findRoots[@]}"} -type f -name '*.md' 2> /dev/null | while IFS= read -r foundPath ; do
 				local mtime relPath
 				mtime="$( date -r "$foundPath" '+%Y-%m-%d %H:%M:%S' 2> /dev/null )"
 				relPath="${foundPath#"$skillRoot"/}"
@@ -107,7 +106,6 @@ case "$1" in
 		fi
 		return 0
 	;;
-
 
 	--librarian-inbox-item-trash)
 		local callingMember="$2"

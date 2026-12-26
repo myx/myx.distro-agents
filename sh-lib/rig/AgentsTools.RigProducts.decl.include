@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigProducts.decl.include -- the products a CDCI project belongs to, and the gate of an item by them. A project says it in its own `project.inf`: `Declares: magic-team:product:<id>`. The rig reads that through the distro door

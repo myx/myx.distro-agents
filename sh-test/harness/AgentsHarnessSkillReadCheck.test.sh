@@ -85,7 +85,7 @@ export HARNESS_TOKEN_MAIN="rig-not-a-credential"
 rigCall(){ ## tool, argument object
 	local rigOut
 	rigOut="$( printf '%s' "$2" | HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDAT_SKILLSET_ROOT="$rigWsSkills" \
-		"$rigHarness" --intern-tool "$1" 2>/dev/null )" || :
+		"$rigHarness" --intern-tool "$1" 2> /dev/null )" || :
 	[ -n "$rigOut" ] || rigRefuse "no output from $1 $2, so the tool was never exercised"
 	case "$rigOut" in
 		*'could not be computed'*)                           printf 'refused-with-reason' ;;
@@ -163,7 +163,7 @@ printf '%s\n' rig-decoy-body > "$rigTmp/cwd/rig-plugin/.claude/skills/rig-ps/SKI
 rigSkill(){ ## argument object
 	local rigOut
 	rigOut="$( cd "$rigTmp/cwd" && printf '%s' "$1" | HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDAT_SKILLSET_ROOT="$rigWsSkills" \
-		"$rigHarness" --intern-tool Skill 2>/dev/null )" || :
+		"$rigHarness" --intern-tool Skill 2> /dev/null )" || :
 	[ -n "$rigOut" ] || rigRefuse "no output from Skill $1, so the tool was never exercised"
 	printf '%s\n' "$rigOut" | rigReplyBare
 }

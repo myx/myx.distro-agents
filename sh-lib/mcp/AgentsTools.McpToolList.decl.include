@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.McpToolList.decl.include -- the tool list of an MCP server run: rendered once as the server starts, kept in its scratch tools.d/,
@@ -27,7 +26,7 @@ AgentsToolsMcpToolListRender(){ ## dir
 	type AgentsHarnessUnserved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.decl.include"
 	type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
 	## The secondary mirror serves the tools of agentsFrontSecondary, so the floor leaves them out: a client may drop a server that names a tool twice.
-	renderTmp="$( mktemp -d "${renderDir%/*}/.tools.XXXXXX" 2>/dev/null )" || return 1
+	renderTmp="$( mktemp -d "${renderDir%/*}/.tools.XXXXXX" 2> /dev/null )" || return 1
 	if [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; then
 		renderUnserved="$( AgentsHarnessUnservedMcpEntries )"
 		## CheckList is ALWAYS served: no gate, no permission check and no hook decides it; it refuses only at execution, where it has no place to write.
@@ -47,7 +46,7 @@ AgentsToolsMcpToolListRender(){ ## dir
 		fi
 	fi
 	printf '%s' "$renderServed" > "$renderTmp/served" && printf '%s' "$renderUnserved" > "$renderTmp/unserved" && printf '%s' "$renderSecondary" > "$renderTmp/secondary" && : > "$renderTmp/ready" || { rm -rf "$renderTmp" ; return 1 ; }
-	mv "$renderTmp" "$renderDir" 2>/dev/null || rm -rf "$renderTmp"
+	mv "$renderTmp" "$renderDir" 2> /dev/null || rm -rf "$renderTmp"
 	[ -f "$renderDir/ready" ]
 }
 

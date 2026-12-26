@@ -56,6 +56,11 @@ Context or coordination.
 | `held-at` | optional | tooling | `date-time` | When the lock was taken. |
 | `held-by` | optional | tooling | `member` | The member whose session holds the lock. |
 | `processed-at` | optional | tooling | `date-time` | Stamped by `--mark-inbox-processed`. It decides the item's folder and is the retention clock. |
+| `last-iteration-date` | optional | either | `text` | The local date, `YYYY-MM-DD`, of the last state write of the coordinator's state note. Stamped by `--state-note-upsert` where the caller gives none. |
+| `last-iteration-timestamp` | optional | either | `text` | The UTC time, `YYYY-MM-DDTHH:MM:SSZ`, of that write. Stamped with `last-iteration-date`. |
+| `last-test-email-sent` | optional | tooling | `text` | The UTC time `--send-report` last sent the test report. A state write carries it over. |
+| `last-close-date` | optional | tooling | `text` | The local date, `YYYY-MM-DD`, a daily or grooming routine last closed. Stamped by the routine's close. |
+| `last_swept_ts` | optional | tooling | `text` | The epoch time of a member's comms-sweep position, as `seconds.fraction`. Set by `--sweep-state-advance` and `--sweep-state-upsert`. |
 
 ## Value forms
 

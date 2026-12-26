@@ -25,7 +25,7 @@ rigTmp="$( rigTempDir AgentsCloseUnlockRecordCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## A take of a routine's lock may start the control threads of the sessions of the workspace, which outlive this check: the rig ends them.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/ws/.local/.agents"
 printf '[user]\n\tname = rig\n\temail = rig@example.invalid\n[init]\n\tdefaultBranch = main\n' > "$rigTmp/gitconfig"
 export GIT_CONFIG_GLOBAL="$rigTmp/gitconfig" GIT_CONFIG_NOSYSTEM=1 MMDAPP="$rigTmp/ws" MDLT_ORIGIN
@@ -42,7 +42,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1" 2>/dev/null
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1" 2> /dev/null
 }
 rigStore=""
 rigNote=""
@@ -109,17 +109,17 @@ echo "-- git store with a temp bare origin --"
 rigBare="$rigTmp/origin.git"
 git init -q --bare "$rigBare" || rigRefuse "could not init the bare origin"
 rigSeed="$rigTmp/seed"
-git init -q "$rigSeed" && printf 'seed\n' > "$rigSeed/README.md" && git -C "$rigSeed" add -A && git -C "$rigSeed" commit -q -m seed && git -C "$rigSeed" push -q "$rigBare" HEAD:main 2>/dev/null || rigRefuse "could not seed the bare origin"
-git clone -q "$rigBare" "$rigTmp/remote" 2>/dev/null || rigRefuse "could not clone the bare origin"
+git init -q "$rigSeed" && printf 'seed\n' > "$rigSeed/README.md" && git -C "$rigSeed" add -A && git -C "$rigSeed" commit -q -m seed && git -C "$rigSeed" push -q "$rigBare" HEAD:main 2> /dev/null || rigRefuse "could not seed the bare origin"
+git clone -q "$rigBare" "$rigTmp/remote" 2> /dev/null || rigRefuse "could not clone the bare origin"
 rigUse "$rigTmp/remote"
 printf 'TEAM_DATA_GIT_REMOTE=%s\n' "$rigBare" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
-rigOriginNote(){ git --git-dir="$rigBare" show "main:inboxes/magic-coordinator/incoming/$rigNoteName" 2>/dev/null ; }
+rigOriginNote(){ git --git-dir="$rigBare" show "main:inboxes/magic-coordinator/incoming/$rigNoteName" 2> /dev/null ; }
 rigOther="$rigTmp/other"
-git clone -q "$rigBare" "$rigOther" 2>/dev/null || rigRefuse "could not clone the other host"
+git clone -q "$rigBare" "$rigOther" 2> /dev/null || rigRefuse "could not clone the other host"
 rigOtherPush(){ ## file relative to the store, content
-	git -C "$rigOther" pull -q --no-rebase origin main 2>/dev/null
+	git -C "$rigOther" pull -q --no-rebase origin main 2> /dev/null
 	mkdir -p "$( dirname "$rigOther/$1" )" && printf '%s\n' "$2" > "$rigOther/$1"
-	git -C "$rigOther" add -A && git -C "$rigOther" commit -q -m other && git -C "$rigOther" push -q origin HEAD:main 2>/dev/null || rigRefuse "the other host could not push"
+	git -C "$rigOther" add -A && git -C "$rigOther" commit -q -m other && git -C "$rigOther" push -q origin HEAD:main 2> /dev/null || rigRefuse "the other host could not push"
 }
 
 rigOp "$rigTmp/r0" --intern-op-routine-lock-take grooming magic-coordinator rig

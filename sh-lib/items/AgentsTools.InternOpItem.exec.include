@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpItem.exec.include -- AgentsToolsInternOpItemRead and AgentsToolsInternOpItemUpsert, the team-data item read/lock and write/commit pair (MAGIC.md, `team-data-item-upsert-git`).
 ## Functions only: type AgentsToolsInternOpItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
@@ -7,8 +6,8 @@
 ## Their caller holds the context they act in: a member is the caller's own, never switched to.
 
 AgentsToolsInternOpItem(){
-	opContext="<no --context given>"
 	local ctxWanted="" ctxArg
+	opContext="<no --context given>"
 	for ctxArg in "$@" ; do
 		if [ -n "$ctxWanted" ] ; then opContext="$ctxArg" ; ctxWanted="" ; continue ; fi
 		[ "$ctxArg" != "--context" ] || ctxWanted="1"
@@ -61,7 +60,7 @@ AgentsToolsInternOpItemStaleCheck(){
 	case "$itemState" in
 		*-finished|'') itemState="" ; return 0 ;;
 	esac
-	itemRecheckEpoch="$( printf '%s\n' "$itemRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )" || itemRecheckEpoch=""
+	itemRecheckEpoch="$( printf '%s\n' "$itemRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || itemRecheckEpoch=""
 	if [ -n "$itemRecheckEpoch" ] && [ "$(( $( date +%s ) - itemRecheckEpoch ))" -lt 60 ] ; then
 		itemHeld="true"
 	fi
@@ -80,11 +79,11 @@ AgentsToolsInternOpItemUnlockKeep(){ ## restore|as-is, what failed
 	if [ "$1" = "restore" ] ; then
 		relPath="${itemTarget#"$repoRoot"/}"
 		if [ -n "$repoRoot" ] && [ "$unlockCommitted" = "true" ] ; then
-			keepSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )"
+			keepSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2> /dev/null )"
 			[ "$keepSubject" = "${commitMessage:-}" ] || keepSubject=""
-			[ -z "$keepSubject" ] || git -C "$repoRoot" reset -q --soft HEAD~1 >/dev/null 2>&1 || :
+			[ -z "$keepSubject" ] || git -C "$repoRoot" reset -q --soft HEAD~1 > /dev/null 2>&1 || :
 		fi
-		[ -z "$repoRoot" ] || git -C "$repoRoot" reset -q -- "$relPath" >/dev/null 2>&1 || :
+		[ -z "$repoRoot" ] || git -C "$repoRoot" reset -q -- "$relPath" > /dev/null 2>&1 || :
 		unlockCommitted="false"
 		if [ "$priorExisted" = "true" ] ; then
 			## Written aside and renamed into place, as the write it undoes was: the kept list of the board's active items is guarded by the folder a rename moves.
@@ -346,7 +345,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 						fi
 					;;
 					remove)
-						;;
+					;;
 					*)
 						echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --header: unrecognized operation: $headerOp (upsert/append/remove)" >&2
 						set +e ; return 1
@@ -548,7 +547,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 		AgentsToolsInternOpItemUnlockKeep restore "the written note does not read back the close: $unlockVerifyOut" ; set +e ; return 1
 	fi
 
-	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || repoRoot=""
 	if [ -z "$repoRoot" ] ; then
 		## Team-data is not a repository: there is nothing to commit into.
 		contentNewlines="${itemContent//[!$'\n']/}"
@@ -560,7 +559,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 
 	## A repository allows the commit and a remote the push: two separate conditions.
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
+	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || originUrl=""
 
 	## Other writers are settled before this call's git, inside the lock span, so none is left unlanded.
 	isClosing="false"
@@ -651,7 +650,7 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 		return 0
 	fi
 
-	lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || lockBranch=""
+	lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2> /dev/null )" || lockBranch=""
 	localSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$itemTarget" )"
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
 	## The read-back pull is the store's one pull: it settles the writers, so another's uncommitted file never fails this write.
@@ -665,13 +664,13 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 	if [ "$syncRc" -ne 0 ] ; then
 		relPath="${itemTarget#"$repoRoot"/}"
 		## Only a HEAD that is this call's own commit is dropped; another writer's HEAD gets the sync retried.
-		dropSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )" || dropSubject=""
+		dropSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2> /dev/null )" || dropSubject=""
 		if [ "$dropSubject" = "$commitMessage" ] ; then
-			git -C "$repoRoot" reset --soft HEAD~1 >/dev/null 2>&1 || :
+			git -C "$repoRoot" reset --soft HEAD~1 > /dev/null 2>&1 || :
 		fi
-		git -C "$repoRoot" reset -- "$relPath" >/dev/null 2>&1 || :
-		if git -C "$repoRoot" cat-file -e "HEAD:$relPath" 2>/dev/null ; then
-			git -C "$repoRoot" checkout -- "$relPath" >/dev/null 2>&1 || :
+		git -C "$repoRoot" reset -- "$relPath" > /dev/null 2>&1 || :
+		if git -C "$repoRoot" cat-file -e "HEAD:$relPath" 2> /dev/null ; then
+			git -C "$repoRoot" checkout -- "$relPath" > /dev/null 2>&1 || :
 		else
 			rm -f "$itemTarget"
 		fi
@@ -695,18 +694,18 @@ AgentsToolsInternOpItemUpsertLocked(){ ## <team-member> [<selector>|<item-filena
 		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
 		if [ "$pushRc" -ne 0 ] ; then
 			relPath="${itemTarget#"$repoRoot"/}"
-			headSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )" || headSubject=""
+			headSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2> /dev/null )" || headSubject=""
 			if [ "$headSubject" = "$commitMessage" ] ; then
-				git -C "$repoRoot" reset -q --soft HEAD~1 >/dev/null 2>&1 || :
-				git -C "$repoRoot" reset -q -- "$relPath" >/dev/null 2>&1 || :
-				git -C "$repoRoot" checkout -- "$relPath" >/dev/null 2>&1 || :
+				git -C "$repoRoot" reset -q --soft HEAD~1 > /dev/null 2>&1 || :
+				git -C "$repoRoot" reset -q -- "$relPath" > /dev/null 2>&1 || :
+				git -C "$repoRoot" checkout -- "$relPath" > /dev/null 2>&1 || :
 			fi
 			AgentsToolsInternOpItemUnlockKeep as-is "the close could not be pushed: $pushOut"
 			set +e ; return 1
 		fi
 	fi
 
-	remoteSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$itemTarget" 2>/dev/null )"
+	remoteSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$itemTarget" 2> /dev/null )"
 	if [ "$unlockLock" = "true" ] ; then
 		if [ -n "$localSessionId" ] && [ "$remoteSessionId" != "$localSessionId" ] ; then
 			AgentsToolsInternOpItemUnlockKeep as-is "LOCK_LOST -- the board's note belongs to session-id '$remoteSessionId', not '$localSessionId'"
@@ -754,4 +753,3 @@ AgentsToolsInternOpItemGit(){ ## git arguments
 	printf '%s' "$itemGitOut"
 	return "$itemGitRc"
 }
-

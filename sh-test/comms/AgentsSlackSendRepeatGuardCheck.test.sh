@@ -43,14 +43,14 @@ rigSend(){ ## result file, session id (empty: none), body, [extra option]
 		' > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigPosts(){ grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || :; }
+rigPosts(){ grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2> /dev/null || :; }
 rigRc(){ cat "$1.rc"; }
 
 ## The run keeps its recent sends in its own session folder, which a real run has and the rig makes.
 mkdir -p "$rigWs/.local/agents/sessions/rig-session-1" "$rigWs/.local/agents/sessions/rig-session-2"
 echo "-- the first send of a line goes through --"
 rigSend "$rigTmp/a" rig-session-1 "Same first line"
-grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
+grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2> /dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
 rigAssert "rc 0 and one post reached Slack"                     "$( rigRc "$rigTmp/a" ) $( rigPosts )" "0 1"
 
 echo "-- the same line to the same place again is refused --"

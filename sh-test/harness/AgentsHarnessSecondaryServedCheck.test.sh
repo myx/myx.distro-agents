@@ -26,6 +26,7 @@ set -u
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigWire="$rigHere/harness/AgentsHarnessTools.json"
 rigRun="$rigHere/harness/AgentsHarnessRun.decl.include"
+rigAnnounce="$rigHere/harness/AgentsHarnessAnnounce.decl.include"
 rigSlice="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigMirror="$rigHere/mcp/AgentsMcpSecondaryMirror.sh"
 rigFront="$rigHere/harness/AgentsContext.FrontTable.Help.decl.include"
@@ -34,7 +35,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-for rigFile in "$rigWire" "$rigRun" "$rigSlice" "$rigMirror" "$rigFront" ; do
+for rigFile in "$rigWire" "$rigRun" "$rigAnnounce" "$rigSlice" "$rigMirror" "$rigFront" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -79,7 +80,7 @@ done
 [ "$rigAt" -gt 0 ] || rigRefuse "the file parsed and declared no tool at all, so there is nothing to check against"
 
 ## Every name served over MCP, from the mirror the server renders its own catalogue with.
-rigMcpNames="$( bash "$rigMirror" 2>/dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessMcpNames.awk" )"
+rigMcpNames="$( bash "$rigMirror" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessMcpNames.awk" )"
 ## One name a word, so the membership test below reads both lists the same way. An empty mirror is not
 ## a rig that could not reach its subject: the mirror is half of what the parity assertion is about, so
 ## it fails there rather than stopping the run.
@@ -100,7 +101,7 @@ rigDispatchMissing=""
 rigAnnounceMissing=""
 for rigWant in $rigNames ; do
 	grep -q -F -e "${rigWant}) harnessResult=\"\$( AgentsHarnessToolSecondary ${rigWant} " "$rigRun" || rigDispatchMissing="$rigDispatchMissing $rigWant"
-	LC_ALL=C grep -q -E -e "^[[:space:]]+${rigWant}\)[[:space:]]*$" "$rigRun" || rigAnnounceMissing="$rigAnnounceMissing $rigWant"
+	LC_ALL=C grep -q -E -e "^[[:space:]]+${rigWant}\)[[:space:]]*$" "$rigAnnounce" || rigAnnounceMissing="$rigAnnounceMissing $rigWant"
 done
 rigAssert "every one of them has a dispatch arm calling the shared handler" "[${rigDispatchMissing# }]" "[]"
 rigAssert "every one of them has an announce arm" "[${rigAnnounceMissing# }]" "[]"
@@ -131,7 +132,7 @@ echo "-- 4. one list, both sides: the same twelve are served over MCP --"
 rigAssert "every tool of the twelve the harness serves is served over MCP too" "[${rigMissingOnMcp# }]" "[]"
 
 echo "-- 5. and none of them is still listed as unserved in the harness --"
-rigUnserved="$( ( . "$rigHere/harness/AgentsHarnessUnserved.decl.include" ; AgentsHarnessUnserved ) 2>/dev/null )"
+rigUnserved="$( ( . "$rigHere/harness/AgentsHarnessUnserved.decl.include" ; AgentsHarnessUnserved ) 2> /dev/null )"
 rigStillUnserved=""
 for rigWant in $rigNames ; do
 	case " $( printf '%s' "$rigUnserved" | LC_ALL=C tr '\n' ' ' ) " in *" $rigWant "*) rigStillUnserved="$rigStillUnserved $rigWant" ;; esac

@@ -25,7 +25,7 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRefusedTargetDecodeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" \
@@ -93,6 +93,8 @@ rigRecord(){ ## session id, refusal id, target (already escaped, as the record s
 ## post, so it is post.1; each scenario still uses its own address_to.
 rigAsk(){ ## session id, refusal id, question, address-to
 	local askPid askLeft=10
+	## The addressee is a Slack account of the team's own, so the send gate knows it: the human-owner's of this rig.
+	printf 'SLACK_CHANNEL_HUMAN_OWNER=%s\n' "$4" >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	set -m
 	( cd "$rigScenarioDir/ws" && printf '{"to":"magic-team","question":"%s","address_to":"%s","refusal_id":"%s","reason":"r","task_ref":"t","wait":"false"}' \
 			"$3" "$4" "$2" \
@@ -100,14 +102,14 @@ rigAsk(){ ## session id, refusal id, question, address-to
 			MDAT_HARNESS_WAIT_TIMEOUT=1 bash "$rigHarness" --intern-tool RequestPermission ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	askPid=$!
 	set +m
-	while kill -0 "$askPid" 2>/dev/null && [ ! -f "$rigScenarioDir/post.1" ] && [ "$askLeft" -gt 0 ] ; do
+	while kill -0 "$askPid" 2> /dev/null && [ ! -f "$rigScenarioDir/post.1" ] && [ "$askLeft" -gt 0 ] ; do
 		sleep 1
 		askLeft=$(( askLeft - 1 ))
 	done
-	if kill -0 "$askPid" 2>/dev/null ; then
-		{ kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid" ; wait "$askPid" ; } 2>/dev/null
+	if kill -0 "$askPid" 2> /dev/null ; then
+		{ kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid" ; wait "$askPid" ; } 2> /dev/null
 	fi
-	wait "$askPid" 2>/dev/null || :
+	wait "$askPid" 2> /dev/null || :
 }
 
 echo "-- a record's own escapes reach the decider decoded --"
@@ -142,7 +144,7 @@ rigAssert "the lone-percent target is shown, not dropped"  "$( rigHolds "$rigSce
 
 echo "-- the record itself is stored presentable, and a grant still matches the natural target --"
 rigStart stored-natural
-rigNaturalTarget="https://api.slack.com/reference/block-kit/blocks"
+rigNaturalTarget="https://docs.rig.invalid/reference/block-kit/blocks"
 rigFn(){ ## args for the tooling entry point, run in the scenario workspace
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT MMDAPP="$rigScenarioDir/ws" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) 2>> "$rigScenarioDir/fn.err"
@@ -172,7 +174,7 @@ rigAssert "it does not match the target its escaped text looks like" \
 
 echo "-- control: no request left this box, across every scenario above --"
 rigAssert "no non-Slack URL was ever called" \
-	"$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2>/dev/null | awk '{ sumCount += $1 ; } END { print sumCount + 0 ; }' )" 0
+	"$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2> /dev/null | awk '{ sumCount += $1 ; } END { print sumCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REFUSED TARGET DECODE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

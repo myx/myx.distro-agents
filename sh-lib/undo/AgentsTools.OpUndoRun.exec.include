@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpUndoRun.exec.include -- the operation `--undo-run`, sourced by AgentsTools.UndoRecord.decl.include with the arguments.
 ## Takes the inverse step by step, each recorded first so a stopped run resumes; then closes the record and drops the hold.

@@ -25,7 +25,7 @@ scanRefuse(){
 . "$scanPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 scanRig="$( rigTempDir AgentsSessionStoreHeaderCheck )" || exit 1
 scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
-[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2>/dev/null ; rm -rf -- "$scanRig"' EXIT
+[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2> /dev/null ; rm -rf -- "$scanRig"' EXIT
 
 ## A documented name is a `##` header line whose first word starts `Agents` and whose remainder is empty or a usage tail
 ## (`<...>` or `--...`), so a sentence naming a function is no claim. A defined name is a definition line at any indent,

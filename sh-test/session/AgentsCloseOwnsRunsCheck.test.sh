@@ -45,6 +45,10 @@ done
 cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigTmp/replies.json"
+## A post into a thread is sent only where Slack holds that thread's own message: each chair's thread holds the one its run opened.
+for rigRoot in 1700000000.000100 1700000000.000200 1700000000.000300 ; do
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"opened"}],"has_more":false}\n' "$rigRoot" > "$rigTmp/replies.$rigRoot.json"
+done
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 
 rigPass=0
@@ -166,7 +170,7 @@ rigAssert "nothing was posted to any run"                "$( rigPosts )" "1"
 rigAssert "and no post holds a DISMISSED"                "$( printf '%s' "$( rigPostBodies )" | grep -c 'DISMISSED' )" "0"
 
 echo "-- 3. one line to @here, under the chair's own name --"
-rigAssert "it is headed @here, naming nobody"            "$( printf '%s' "$( rigPostBodies )" | grep -c '→ @here' )" "1"
+rigAssert "it is headed to the whole conversation, naming nobody" "$( printf '%s' "$( rigPostBodies )" | grep -c '→ this conversation' )" "1"
 rigAssert "and it speaks as the chair"                   "$( printf '%s' "$( rigPostBodies )" | grep -c 'magic-coordinator' )" "1"
 
 echo "-- 4. a waiting run is reached from the tooling's state, and nothing was posted to it --"

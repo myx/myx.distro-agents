@@ -63,7 +63,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHas(){ ## file, fixed text -- 1 when some line holds it
-	grep -c -F -- "$2" "$1" 2>/dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
+	grep -c -F -- "$2" "$1" 2> /dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
 }
 ## A transcript's lines with the timestamp, duration, size and paths taken out, in order.
 rigNorm(){ ## file
@@ -151,7 +151,7 @@ rigAssert "the header names session, model, service, API host and wire" \
 	"$( head -1 "$rigCtx" | grep -c -F "\"session\":\"$rigSidFirst\",\"member\":\"\",\"service\":\"context-check rig\",\"model\":\"rig-main\",\"api_host\":\"harness-context-check.invalid\",\"wire\":\"AnthropicMessages\"" )" 1
 rigWriterPid="$( head -1 "$rigCtx" | LC_ALL=C sed -n 's/.*"writer_pid":\([0-9][0-9]*\),.*/\1/p' )"
 rigAssert "the header names its writer, the run's process with its start, which has ended with the run" \
-	"$( [ -n "$rigWriterPid" ] && echo pid ):$( head -1 "$rigCtx" | grep -c -E '"writer_start":"[^"]+"' ):$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2>/dev/null && echo ended )" "pid:1:ended"
+	"$( [ -n "$rigWriterPid" ] && echo pid ):$( head -1 "$rigCtx" | grep -c -E '"writer_start":"[^"]+"' ):$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2> /dev/null && echo ended )" "pid:1:ended"
 rigCtxBytes="$(( $( wc -c < "$rigCtx" ) ))"
 printf '  (context.jsonl: %s bytes for 4 messages)\n' "$rigCtxBytes"
 rigAssert "nothing is kept with MDAT_HARNESS_CONTEXT=off" "$( rm -f "$rigCtx.off" ; mkdir -p "$rigTmp/s0" ; cp "$rigDirFirst"/res.* "$rigTmp/s0/" ; rigSandboxWas="$rigSandbox" ; rigSandbox="$rigTmp/sb0" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/s0" "eeee5555-0000-4000-8000-000000000000" MDAT_HARNESS_CONTEXT=off -- RIG-TASK-MARKER ; ls "$rigSandbox" | grep -c context ; rigSandbox="$rigSandboxWas" )" 0
@@ -375,7 +375,7 @@ rigHeld="$( head -1 "$rigCtx" | LC_ALL=C sed -E 's/,"writer_pid":[0-9]+,"writer_
 rigRun "$rigDirRefuse" "dddd4444-0000-4000-8000-000000000005" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/held.jsonl" -- RIG-CORRECTIONS
 rigAssert "a context whose writer still runs: rc 7, no request" "$rigRunStatus:$rigRounds" 7:0
 rigAssert "and it says why" "$( rigHas "$rigDirRefuse/err" "its writer is still running: process $rigHolder" )" 1
-rigProcSignal TERM "$rigHolder" ; wait "$rigHolder" 2>/dev/null
+rigProcSignal TERM "$rigHolder" ; wait "$rigHolder" 2> /dev/null
 rigRun "$rigDirRefuse" "dddd4444-0000-4000-8000-000000000006" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/held.jsonl" -- RIG-CORRECTIONS
 rigAssert "the same file once that writer has ended: resumed, in one request" "$rigRunStatus:$rigRounds" 0:1
 
@@ -400,7 +400,7 @@ rigProxyRun(){ ## mode
 	: > "$rigRecords" ; : > "$rigTmp/console.log"
 	## The run starts the console of the workspace it is in, so the fake one is MMDAPP for this call.
 	( export RIG_CONSOLE_MODE="$1" RIG_CONSOLE_LOG="$rigTmp/console.log" MDAT_SPAWN_SESSION_ID=rig-new MDAT_SPAWN_LAUNCH_MARKER="$rigFakeWs/.local/temp/rig.launch" MDSC_CMD=rig MMDAPP="$rigFakeWs"
-	  AgentsToolsSpawnProxyHarnessResumeRun sess "C1:2.3" "" RIG-FULL-BRIEF "$rigCtx" RIG-CORRECTIONS magic-tester rig-item.md --cli rig 2>/dev/null )
+	  AgentsToolsSpawnProxyHarnessResumeRun sess "C1:2.3" "" RIG-FULL-BRIEF "$rigCtx" RIG-CORRECTIONS magic-tester rig-item.md --cli rig 2> /dev/null )
 }
 rigProxyRun refuse
 rigAssert "the proxy falls back once: the resume, then the full brief" "$( tr '\n' '#' < "$rigTmp/console.log" )" "resume|RIG-CORRECTIONS#|RIG-FULL-BRIEF#"
@@ -427,19 +427,19 @@ rigSlack="$rigTmp/slack"
 : > "$rigSlack"
 ## The post op's own rendering and cutting are AgentsEventTrackPostCheck's: this fake keeps what the feed hands it,
 ## each send's end marked, so the order and one-at-a-time show.
-AgentsToolsEventTrackFeedEventTrackFeedSend(){ { printf 'POST %s %s %s\n' "$1" "$2" "$3" ; cat ; printf 'SENT\n' ; } >> "$rigSlack" ; }
+AgentsToolsEventTrackFeedSend(){ { printf 'POST %s %s %s\n' "$1" "$2" "$3" ; cat ; printf 'SENT\n' ; } >> "$rigSlack" ; }
 rigSidF="ffff6666-0000-4000-8000-000000000002"
 AgentsToolsSessionTranscriptLifeStart "$rigSidF" "$rigStore" "audit/2026-10/session-feed.log" magic-tester
 AgentsToolsSessionTranscriptEvent "$rigSidF" NOTE "" 0 by rig
 rigAssert "no feed before the thread is open" "$( [ -e "$rigWs/.local/agents/sessions/$rigSidF/feed" ] && echo yes || echo no )" no
-AgentsToolsEventTrackFeedEventTrackFeedOpen "$rigSidF" "CRIG:9.9"
+AgentsToolsEventTrackFeedOpen "$rigSidF" "CRIG:9.9"
 AgentsToolsSessionTranscriptEvent "$rigSidF" VERDICT "" 0 item rig-item
 rigAssert "a transcript event goes to the open feed too" "$( grep -c ' VERDICT item=rig-item' "$rigWs/.local/agents/sessions/$rigSidF/feed" )" 1
 rigPosts(){ grep -c '^POST ' "$rigSlack" ; }
 ## The removed knobs set, to show they change nothing: the window is fixed in code, and no kind of line sends a post.
 ## The comms service thread posts a live run's feed; a run's own poster, the one this section measures, runs where its
 ## caller keeps its own feed (MDAT_SPAWN_PROXY_OWN_FEED), as a rig with no comms thread does.
-( MDAT_SPAWN_PROXY_OWN_FEED=1 MDAT_EVENT_TRACK_BATCH_SECONDS=1 MDAT_EVENT_TRACK_IMMEDIATE_KINDS=VERDICT AgentsToolsEventTrackFeedEventTrackFeedRun "$rigSidF" magic-tester "CRIG:9.9" ) &
+( MDAT_SPAWN_PROXY_OWN_FEED=1 MDAT_EVENT_TRACK_BATCH_SECONDS=1 MDAT_EVENT_TRACK_IMMEDIATE_KINDS=VERDICT AgentsToolsEventTrackFeedRun "$rigSidF" magic-tester "CRIG:9.9" ) &
 rigFeedPid=$!
 rigProcNote "$rigFeedPid"
 sleep 3
@@ -450,7 +450,7 @@ sleep 5
 rigAssert "7 s after its first line the open post goes, with no further line, to the thread" "$( rigPosts ):$( sed -n 1p "$rigSlack" ):$( rigHas "$rigSlack" ' VERDICT item=rig-item' )" "1:POST magic-tester CRIG:9.9 $rigSidF:1"
 rigFeed="$rigWs/.local/agents/sessions/$rigSidF/feed"
 ## The feed is a buffer, never a second log: what was posted is no longer in it.
-rigAssert "the feed buffer no longer holds what was posted" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | grep -c ' VERDICT item=rig-item' )" 0
+rigAssert "the feed buffer no longer holds what was posted" "$( cat "$rigFeed" "$rigFeed.posting" 2> /dev/null | grep -c ' VERDICT item=rig-item' )" 0
 printf '2030-01-01T00:01:00Z TOOL Read path=/x -> ok 3B/1L 2ms\n' >> "$rigFeed"
 printf '2030-01-01T00:01:01Z TOOL Edit path=/x -> refused "ERROR: refused by a hook"\n> ERROR: refused by a hook\n' >> "$rigFeed"
 ## The feed is polled every 4 s, fixed in code: a line is read within 4 s and its window then runs 7 s.
@@ -459,7 +459,7 @@ rigAssert "a refusal does not send the open post: nothing new went 5 s on" "$( r
 sleep 8
 rigAssert "the window ended: one post, the Read first and the refusal last" \
 	"$( rigPosts ):$( awk '/^POST /{ postCount++ ; next ; } postCount == 2 && /^2030/ { printf "%s ", $3 ; }' "$rigSlack" )" "2:Read Edit "
-rigAssert "the posted lines are gone from the buffer" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | grep -c 'path=/x' )" 0
+rigAssert "the posted lines are gone from the buffer" "$( cat "$rigFeed" "$rigFeed.posting" 2> /dev/null | grep -c 'path=/x' )" 0
 printf '2030-01-01T00:01:02Z ROUND n=4 in=1 cache-read=2 cache-write=0 out=3\n' >> "$rigFeed"
 printf '2030-01-01T00:01:03Z RESTART n=1 summary=10B\n' >> "$rigFeed"
 sleep 5
@@ -469,7 +469,7 @@ rigAssert "the window ended: the ROUND and the RESTART go in one post" \
 	"$( rigPosts ):$( awk '/^POST /{ postCount++ ; next ; } postCount == 3 && /^2030/ { printf "%s ", $2 ; }' "$rigSlack" )" "3:ROUND RESTART "
 printf '2030-01-01T00:01:04Z TOOL Glob pattern=* -> ok 1B/1L 1ms\n' >> "$rigFeed"
 sleep 5
-rigProcSignal TERM "$rigFeedPid" ; wait "$rigFeedPid" 2>/dev/null
+rigProcSignal TERM "$rigFeedPid" ; wait "$rigFeedPid" 2> /dev/null
 rigAssert "what is still open is posted when the poster is stopped" "$( rigPosts ):$( tail -2 "$rigSlack" | grep -c 'TOOL Glob' )" 4:1
 ## The buffer is `feed`, and `feed.posting` while a post of it is out. `feed.open` is the
 ## feed's switch (AgentsTools.EventTrackThread.decl.include), which stays, and holds no line.
@@ -478,7 +478,7 @@ rigAssert "strict order: every line the feed got was posted once, in the order i
 	"$( LC_ALL=C awk '/^2030|^20[0-9][0-9]-/ { printf "%s ", $2 ; }' "$rigSlack" )" "VERDICT TOOL TOOL ROUND RESTART TOOL "
 rigAssert "one at a time: each send ended before the next began" "$( LC_ALL=C grep -e '^POST ' -e '^SENT$' "$rigSlack" | awk '{ printf "%s ", $1 ; }' )" "POST SENT POST SENT POST SENT POST SENT "
 : > "$rigSlack"
-rigOpenLeft="$( AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$( for rigI in 1 2 3 4 5 ; do printf '2030-01-01T00:02:0%sZ TOOL Read path=/a/long/enough/path%s -> ok\n' "$rigI" "$rigI" ; done ; printf '2030-01-01T00:02:06Z ERROR boom\n' )" "$rigSidF" 1 )"
+rigOpenLeft="$( AgentsToolsEventTrackFeedPost magic-tester "CRIG:9.9" "$( for rigI in 1 2 3 4 5 ; do printf '2030-01-01T00:02:0%sZ TOOL Read path=/a/long/enough/path%s -> ok\n' "$rigI" "$rigI" ; done ; printf '2030-01-01T00:02:06Z ERROR boom\n' )" "$rigSidF" 1 )"
 rigAssert "the lines, an error among them, go to the post op whole at the window's end, as one post (the op cuts it to size), nothing left open" \
 	"$( rigPosts ):$( sed -n 1p "$rigSlack" ):$( grep -c -e 'TOOL Read path=/a/long/enough/path' -e 'ERROR boom' "$rigSlack" ):$rigOpenLeft" "1:POST magic-tester CRIG:9.9 $rigSidF:6:"
 

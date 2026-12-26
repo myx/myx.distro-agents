@@ -230,7 +230,7 @@ while [ "$rigId" -le 99 ] ; do
 done
 
 rigPart(){ ## request id, json path under result.content -- the decoded value, empty when absent
-	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v jsonPath="result.content.$2" -v optionalFlag=1 -f "$rigField" 2>/dev/null || :
+	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v jsonPath="result.content.$2" -v optionalFlag=1 -f "$rigField" 2> /dev/null || :
 }
 
 ## The tool's own result: the text part before the last, which is the date part, since the head part goes first.
@@ -243,7 +243,7 @@ rigResult(){ ## request id
 		[ "$( rigPart "$1" "$partIndex.type" )" != text ] || { rigPart "$1" "$partIndex.text" | rigReplyBare ; return 0 ; }
 		partIndex=$(( partIndex - 1 ))
 	done
-	printf 'ERROR: %s' "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v jsonPath="error.message" -v optionalFlag=1 -f "$rigField" 2>/dev/null )"
+	printf 'ERROR: %s' "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v jsonPath="error.message" -v optionalFlag=1 -f "$rigField" 2> /dev/null )"
 }
 
 rigHas(){ ## text, needle -- yes when the text holds it
@@ -445,7 +445,7 @@ rigNative TaskStop "task_id reaches the lookup" "$( rigHas "$( rigResult 46 )" '
 rigNative TaskStop "shell_id, the deprecated alias, reaches the lookup" "$( rigHas "$( rigResult 47 )" 'matches handle rig-no-such-handle' )" yes
 
 echo "-- PreToolUse hooks see the file --"
-rigHookLog="$( cat "$rigTmp/hook.log" 2>/dev/null )"
+rigHookLog="$( cat "$rigTmp/hook.log" 2> /dev/null )"
 rigAssert "control: a Write with path reaches the hook as tool_input.file_path" "$( rigHas "$rigHookLog" '"tool_name":"Write","tool_input":{"file_path":"'"$rigW/h-ctl-w.txt"'"' )" yes
 rigAssert "control: an Edit with path reaches the hook as tool_input.file_path" "$( rigHas "$rigHookLog" '"tool_name":"Edit","tool_input":{"file_path":"'"$rigW/h-ctl-e.txt"'"' )" yes
 rigNative Write "file_path reaches the hook as tool_input.file_path" "$( rigHas "$rigHookLog" '"tool_name":"Write","tool_input":{"file_path":"'"$rigW/h-nat-w.txt"'"' )" yes

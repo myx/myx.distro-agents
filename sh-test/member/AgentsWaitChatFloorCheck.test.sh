@@ -113,14 +113,14 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off ${rigWithThread:+MDAT_SESSION_THREAD=$rigThread} \
 		"$rigTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigOut" 2> "$rigDir/$waitName.err" &
 	waitPid=$!
-	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null ) &
 	waitWatch=$!
-	wait "$waitPid" 2>/dev/null
+	wait "$waitPid" 2> /dev/null
 	## The watch's own sleep is ended with it, so no process of the watch outlives the check.
 	pkill -TERM -P "$waitWatch" 2> /dev/null || :
-	kill -TERM "$waitWatch" 2>/dev/null
-	wait "$waitWatch" 2>/dev/null || :
+	kill -TERM "$waitWatch" 2> /dev/null
+	wait "$waitWatch" 2> /dev/null || :
 }
 rigWithThread="" rigKey=""
 rigPlain(){ ## output basename, bound, sources...

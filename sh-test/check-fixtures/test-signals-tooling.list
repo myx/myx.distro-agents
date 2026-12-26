@@ -25,7 +25,7 @@ sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|= "$warnRetryB
 sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|kill "$warnWatchSleep"|@live-sleep
 sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.decl.include|1|kill "$warnWatchPid"|@own-watch
 sh-lib/spawn/AgentsTools.SpawnProxyHelpers.decl.include|1|= "$1" ] && kill "-${2:-TERM}" "${1%% *}"|a helper of a run, the reader of its log, the poster of its feed or the poller of its launch, kept with when it began as it was started and signalled only while its pid is still that process, by the one reading a process is kept by (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal
-sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -TERM "$spawnPid" 2> /dev/null ; AgentsToolsSpawnProxyHelpersperEnd "$tailBegan"|@waited-on
+sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -TERM "$spawnPid" 2> /dev/null ; AgentsToolsSpawnProxyHelpersEnd "$tailBegan"|@waited-on
 sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -TERM "$spawnPid"|@probed
 sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include|1|kill -KILL "$spawnPid"|@probed
 sh-lib/manager/AgentsTools.ManagerCheck.decl.include|1|kill -TERM $endFound|the polite end of a check past its bound, at once, to what AgentsToolsRunGroupLeft gave at that moment: the check while it is still the process that began when it was started, and every process it started that stayed in its group, each by its own pid, never the group by its number

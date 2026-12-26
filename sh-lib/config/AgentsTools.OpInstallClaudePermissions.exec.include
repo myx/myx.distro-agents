@@ -46,7 +46,7 @@ fi
 type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 type AgentsToolsClientToolPolicy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.decl.include"
 type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-grantsFile="$MMDAPP/.local/temp/mdat-claude-permissions-grants.$$"
+grantsFile="$( mktemp "$MMDAPP/.local/temp/mdat-claude-permissions-grants.XXXXXX" )" || :
 projectedFile="$workspace/.local/agents/claude-permissions.projected"
 mkdir -p "$MMDAPP/.local/temp" || {
 	echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: cannot create $MMDAPP/.local/temp" >&2
@@ -67,7 +67,7 @@ else
 	cp "$grantsFile" "$grantsFile.prev" || { rm -f "$grantsFile" "$grantsFile.prev" ; set +e ; return 1 ; }
 fi
 
-settingsTmp="$settingsFile.tmp.$$"
+settingsTmp="$( mktemp "$settingsFile.XXXXXX" )" || :
 
 ## Member real dirs come from the single access-root source
 ## (AgentsTools.ClientAccessRoots.decl.include), shared with the copilot launch
@@ -77,7 +77,7 @@ settingsTmp="$settingsFile.tmp.$$"
 ## merge output goes to $settingsTmp, a file, so the only thing that has to
 ## escape is the member count on stdout.
 memberCount="$(
-	memberPathsFile="$MMDAPP/.local/temp/mdat-claude-permissions-members.$$"
+	memberPathsFile="$( mktemp "$MMDAPP/.local/temp/mdat-claude-permissions-members.XXXXXX" )" || :
 	trap 'rm -f "$memberPathsFile"' EXIT
 	mkdir -p "$MMDAPP/.local/temp" && AgentsToolsClientAccessSkillsetMemberRoots acting > "$memberPathsFile" || {
 		echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: cannot write $memberPathsFile" >&2
@@ -109,8 +109,8 @@ elif ! mv -f "$settingsTmp" "$settingsFile" ; then
 fi
 
 ## What this run projected: nothing, so the next run drops nothing more.
-mkdir -p "${projectedFile%/*}" && : > "$projectedFile.tmp.$$" && mv -f "$projectedFile.tmp.$$" "$projectedFile" || {
-	rm -f "$projectedFile.tmp.$$"
+mkdir -p "${projectedFile%/*}" && projectedTmp="$( mktemp "$projectedFile.XXXXXX" )" && mv -f "$projectedTmp" "$projectedFile" || {
+	rm -f "${projectedTmp:-}"
 	echo "🙋 WARNING: $MDSC_CMD --install-claude-permissions: could not record in $projectedFile that nothing was projected, so the next run drops again what earlier runs projected" >&2
 }
 ## Read only by the merge above and the record, so they go as soon as both are done.

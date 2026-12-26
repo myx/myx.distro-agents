@@ -55,17 +55,14 @@ driver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)
 screen = driver.loadScreen(screenFile)
 
-
 def say(name, value):
     print("%s=%s" % (name, value))
-
 
 def attempt(name, function):
     try:
         function()
     except Exception as failure:
         say(name + ".error", "%s: %s" % (type(failure).__name__, str(failure)[:200].replace("\n", " ")))
-
 
 def session(columns=100, lines=24):
     state = screen.ManagerState("")
@@ -93,20 +90,16 @@ def session(columns=100, lines=24):
         return found.group(0) if found else ""
     return state, surface, turn, status, left, foot
 
-
 def selectRow(state, rowId):
     state.path = ["rigtable"]
     rows = screen.levelRows(state)
     index = [row["id"] for row in rows].index(rowId)
     state.cursors["rigtable"] = {"key": screen.rowKey(rows[index]), "index": index, "top": 0}
 
-
 TABLES = {}
-
 
 def focus(state, row):
     return TABLES.get(row["id"])
-
 
 screen.rigFocus = focus
 ## The app that keeps this plugin: the agents console app, which is the one this check starts. A plugin names its own
@@ -132,7 +125,6 @@ TABLES["words"] = {"kind": "table", "heads": ("NAME", "KIND", "REMARK"), "number
                             ["delta", "latin", "the fourth, as long as the others are, a wordy remark"]]}
 TABLES["other"] = {"kind": "table", "heads": ("NAME",), "rows": [["solo"], ["duo"]]}
 
-
 def names(lines, pool):
     ## the first word of each line that is one of the names given, in the order the lines stand
     found = []
@@ -142,7 +134,6 @@ def names(lines, pool):
                 found.append(word)
                 break
     return found
-
 
 ## ---- 1. the header that stays
 def sticky():
@@ -158,9 +149,7 @@ def sticky():
         turn("HOME")
         say("sticky.%s.top" % label, "yes" if any("NAME" in line for line in left()) else "no")
 
-
 attempt("sticky", sticky)
-
 
 ## ---- 2. sideways
 def sideways():
@@ -181,9 +170,7 @@ def sideways():
         say("side.%s.scrolled" % label, "yes" if rows and moved and rows[0] != moved[0] else "no")
         say("side.%s.wider" % label, "yes" if any(len(line.rstrip()) >= state.paneWidth - 3 for line in before) else "no")
 
-
 attempt("sideways", sideways)
-
 
 ## ---- 3. sort
 def sorting():
@@ -219,9 +206,7 @@ def sorting():
     say("sort.noTable", state.notice)
     say("sort.noTableStatus", "t Sort" in status())
 
-
 attempt("sorting", sorting)
-
 
 ## ---- 4. the filter
 def filtering():
@@ -297,10 +282,8 @@ def filtering():
     turn()
     say("filter.fresh", "yes" if not filterShown(state) else "no")
 
-
 def filterShown(state):
     return bool(state.view["table"].get("filter") or state.view["table"].get("filterOpen"))
-
 
 attempt("filtering", filtering)
 RIGPROBE

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+## AgentsRigPortalModel.sh -- the model program of the rig portal (AgentsRigPortalApi.py names the contract): prints the whole model of this rig as one JSON object. It changes nothing.
+## It runs as the account of the console, outside every member’s session. A read that fails ends it with 2, so the API keeps the last whole model.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}" "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+MDSC_CMD="rig-portal-model"
+## The rows of every read, in one process. A function, because the includes keep their names in the caller’s `local` scope and read its arguments.
+ModRows(){ ## --model
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 1
+	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+	AgentsToolsContactsQuery --all-contacts || return 1
+	AgentsToolsContactsQueryAllOrganisations --all-organisations || return 1
+	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+	AgentsToolsContactsProductMapRead --product-map || return 1
+	AgentsToolsContactsProductSessions --product-sessions || return 1
+	set -- --manager-team-member-list
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include" || return 1
+	type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
+	AgentsToolsManagerSessionRows --manager-session-list active || return 1
+	set -- --read-pending-reply magic-coordinator --any-owner
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include" || return 1
+}
+modRows="$( ModRows --model )" || { echo "⛔ ERROR: $MDSC_CMD: the rig could not be read" >&2 ; exit 2 ; }
+printf '%s\n' "$modRows" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalModel.awk"

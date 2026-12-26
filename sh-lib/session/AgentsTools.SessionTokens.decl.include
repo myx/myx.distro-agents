@@ -49,10 +49,10 @@ AgentsToolsSessionTokensSessionTokensAdd(){ ## session id, in, cache-read, cache
 	local addDir addIn=0 addCr=0 addCw=0 addOut=0 addRest=""
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	AgentsToolsSessionTranscriptSessionDirInto addDir "$1" || return 0
-	mkdir -p "$addDir" 2>/dev/null || return 0
+	mkdir -p "$addDir" 2> /dev/null || return 0
 	[ ! -s "$addDir/tokens" ] || read -r addIn addCr addCw addOut addRest < "$addDir/tokens" || :
 	printf '%s %s %s %s\n' "$(( ${addIn:-0} + ${2:-0} ))" "$(( ${addCr:-0} + ${3:-0} ))" "$(( ${addCw:-0} + ${4:-0} ))" "$(( ${addOut:-0} + ${5:-0} ))" \
-		> "$addDir/tokens.$$" 2>/dev/null && mv -f "$addDir/tokens.$$" "$addDir/tokens" 2>/dev/null || :
+		> "$addDir/tokens.$$" 2> /dev/null && mv -f "$addDir/tokens.$$" "$addDir/tokens" 2> /dev/null || :
 	return 0
 }
 

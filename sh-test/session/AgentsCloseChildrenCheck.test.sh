@@ -9,12 +9,14 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigCloser="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 rigFixture="$rigPkg/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigSandbox" ] || rigRefuse "the spawn sandbox include is not at the origin: $rigSandbox"
+[ -f "$rigCloser" ] || rigRefuse "the spawn close include is not at the origin: $rigCloser"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCloseChildrenCheck )" || exit 1
@@ -26,7 +28,7 @@ rigSpawned="$rigWs/.local/agents/spawned"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/sessions" "$rigSpawned" "$rigTmp/bin" "$rigTmp/data/board"
 cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
-printf '{"ok":true,"messages":[{"ts":"1700000002.000100","user":"URIGBOT01","text":"opened"}],"has_more":false}\n' > "$rigTmp/replies.json"
+printf '{"ok":true,"messages":[{"ts":"1700000000.000100","user":"URIGSELF1","text":"opened"}],"has_more":false}\n' > "$rigTmp/replies.json"
 for rigMember in magic-coordinator magic-tester keeper-myx ; do
 	mkdir -p "$rigWs/.local/agents/members/$rigMember"
 	printf -- '---\nname: %s\n---\nrig member\n' "$rigMember" > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
@@ -71,7 +73,7 @@ rigClose(){ ## record path -- the close the proxy runs when a run ends, in this 
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" MDAT_SPAWN_AGENT=magic-coordinator \
-		bash -c '. "$1" ; AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 "the rig ended it"' rig "$rigSandbox" "$1" 2>&1
+		bash -c '. "$1" ; . "$3" ; AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 "the rig ended it"' rig "$rigSandbox" "$1" "$rigCloser" 2>&1
 }
 
 echo "-- 1. a parent's close dismisses the children still waiting on it (S27.5) --"

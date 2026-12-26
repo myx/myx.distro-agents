@@ -112,7 +112,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned/rig-set" "$rigWs/
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'magic-developer:ws:workspace:Edit(/%s/DEV/**)\n' "$rigWs" > "$rigWs/.local/agents/permissions.registry"
 printf '%s\t%s\t%s\t%s\t%s\n' rig-ws workspace read-write "$rigWs" workspace > "$rigWs/.local/agents/directories.registry"
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigSetRecord(){ ## spawn id, owner, further header lines (may be empty)
 	printf -- '---\nsession-id: rig-set\nspawn-id: %s\nowner: %s\nhost: %s\ndescription: rig\n%sstatus: spawn-started\n---\n\n# Spawn session\n' \
 		"$1" "$2" "$rigHost" "${3:-}" > "$rigWs/.local/agents/spawned/rig-set/$1.spawn.md"
@@ -142,7 +142,7 @@ rigRecordPath(){ ## pending id
 	if [ -f "$rigWs/.local/agents/pending/$1.md" ] ; then printf '%s' "$rigWs/.local/agents/pending/$1.md" ; else printf '%s' "$rigWs/.local/agents/pending/closed/$1.md" ; fi
 }
 rigField(){ ## pending id, field
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$( rigRecordPath "$1" )" 2>/dev/null
+	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$( rigRecordPath "$1" )" 2> /dev/null
 }
 rigGrantRead(){ ## member, session, tool, target -> the kind of the grant that allows it, or nothing
 	rigOp --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
@@ -172,7 +172,7 @@ rigOpen(){ ## kind, thread ts, further options of the open... -> the pending id
 	shift 2
 	printf '# Question\n\nWhich?\n' | ( cd "$rigWs" && env -u MDAT_SPAWN_AGENT MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" \
 		--intern-op-pending-reply-open magic-tester --to CRIG00001 --session-id rig-set-tester --kind "$openKind" --address-to human-owner \
-		--channel CRIG00001 --question-ts "$openTs" --thread-ts "$openTs" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' "$@" 2>/dev/null )
+		--channel CRIG00001 --question-ts "$openTs" --thread-ts "$openTs" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' "$@" 2> /dev/null )
 }
 ## The answer and the later reply, as the owner wrote them in the request's thread.
 rigAnswered(){ ## the question's ts, the answer's first line
@@ -255,12 +255,12 @@ rigToolCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigToolWs" --access-write-root "$rigToolWs/IN" ) > "$rigToolDir/out" 2> "$rigToolDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigToolKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 rigToolRecord(){
 	local recordFile
@@ -270,7 +270,7 @@ rigToolRecord(){
 	printf '%s' "$rigToolDir/no-record"
 }
 rigToolField(){ ## field of the scenario's one record
-	LC_ALL=C awk -v keyName="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigToolRecord )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v keyName="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, keyName ": " ) == 1 { print substr( $0, length( keyName ) + 3 ) ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' "$( rigToolRecord )" 2> /dev/null || printf 'no-record'
 }
 ## What the member reads and what the record keeps, of the answer and the later reply:
 ## "<verdict line>|<words line>|<how many of the five lines he wrote are in the output>|<record: verdict>|<record: words>|<how many of the two messages it keeps>".

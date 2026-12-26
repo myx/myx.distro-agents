@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsAnthropicMessagesWire.sh -- the Anthropic Messages wire adapter, sourced by AgentsUniversalHarness.sh and never executed, as AgentsOpenAiChatWire.sh is.
 ## It defines the same AgentsWire* names, so the core sources one or the other without knowing which; the contract it meets is recorded in AgentsAnthropicStub.sh.
@@ -101,7 +100,7 @@ AgentsWireUserRecord(){
 AgentsWireAssistantToolCallsRecord(){ ## the core's assembled calls (this wire does not use them), then `<id><TAB><repaired name>` a line
 	local recordIdx=0 recordCount=0 recordRaw recordBlocks="" recordId recordName
 	if [ -n "${2:-}" ] ; then
-		recordCount="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=content.__count -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || recordCount=0
+		recordCount="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=content.__count -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || recordCount=0
 		case "$recordCount" in ''|*[!0-9]*) recordCount=0 ;; esac
 	fi
 	if [ "$recordCount" -eq 0 ] ; then
@@ -109,13 +108,13 @@ AgentsWireAssistantToolCallsRecord(){ ## the core's assembled calls (this wire d
 		return 0
 	fi
 	while [ "$recordIdx" -lt "$recordCount" ] ; do
-		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="content.$recordIdx.id" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="content.$recordIdx.id" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		recordName=""
 		[ -z "$recordId" ] || recordName="$( printf '%s\n' "$2" | awk -F'\t' -v wantId="$recordId" '$1 == wantId && ! nameFound { print $2 ; nameFound = 1 ; }' )" || :
 		if [ -z "$recordName" ] ; then
-			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="content.$recordIdx" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="content.$recordIdx" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		else
-			recordRaw="$( AgentsWireToolCallEntry "$recordId" "$recordName" "$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="content.$recordIdx.input" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" )"
+			recordRaw="$( AgentsWireToolCallEntry "$recordId" "$recordName" "$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="content.$recordIdx.input" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" )"
 		fi
 		recordBlocks="${recordBlocks}${recordBlocks:+,}$recordRaw"
 		recordIdx=$(( recordIdx + 1 ))
@@ -154,7 +153,7 @@ AgentsWireSessionInit(){
 }
 
 AgentsWireRequestBody(){
-	local bodyOut
+	local bodyOut IFS=,
 	if [ -z "$harnessOutputTokens" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: this wire requires max_tokens, and the stub declares no HARNESS_OUTPUT_TOKENS_* for the $harnessTier tier -- set it to $harnessModel's own maximum output" >&2
 		exit 1
@@ -163,7 +162,6 @@ AgentsWireRequestBody(){
 	if [ -n "$agentsWireSystemBlocks" ] ; then bodyOut="$bodyOut$agentsWireSystemBlocks" ; else bodyOut="$bodyOut"'"'"$agentsWireSystemJson"'"' ; fi
 	## A run with no tools (MDAT_HARNESS_TOOLS_OFF=yes, the plain agent) sends no tools and no tool choice.
 	[ "${MDAT_HARNESS_TOOLS_OFF:-}" = yes ] || bodyOut="$bodyOut"',"tools":'"${agentsWireToolsJson%]}${harnessMcpToolsJson:-}"'],"tool_choice":{"type":"'"${harnessToolChoice:-auto}"'"}'
-	local IFS=,
 	bodyOut="$bodyOut"',"messages":'"[${harnessMessages[*]}]"
 	[ -z "$harnessReasoningEffort" ] || bodyOut="$bodyOut"',"output_config":{"effort":"'"$harnessReasoningEffort"'"}'
 	## The effort none: the thinking off (AgentsHarnessEffortApply).
@@ -175,7 +173,7 @@ AgentsWireRequestBody(){
 ## produces when the reader's own rc is non-zero. Internal to this adapter.
 AgentsWireResponseField(){
 	local fieldPath="$1" fieldRc=0 fieldValue
-	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="$fieldPath" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
+	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath="$fieldPath" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || fieldRc=$?
 	if [ "$fieldRc" != "0" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: response is missing required field '$fieldPath' (rc=$fieldRc) -- the model/API returned a tool_use shape this harness cannot use" >&2
 		exit 1
@@ -196,13 +194,13 @@ AgentsWireToolCallArgs(){
 }
 
 AgentsWireFinishReason(){
-	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=stop_reason -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
+	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=stop_reason -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null || :
 }
 
 ## One field of this SSE event, trailing newlines kept.
 AgentsWireEventField(){ ## event JSON, key path
 	local eventValue
-	eventValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	eventValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -v sentinelFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	printf '%s' "${eventValue%X}"
 }
 
@@ -248,9 +246,9 @@ AgentsWireStreamConsume(){
 				## Round 1 says what became of the shared prefix: read from the cache, written for the next session, or neither (under the model's minimum, or its markers not honoured).
 				## Round 1 of a leg is the run's first and the first after each rewind, restart or wake, so the last such line is the cache's figure at the run's last wake.
 				if [ "${harnessLegRound:-${harnessRound:-0}}" = "1" ] ; then
-					if [ "${usageRead:-0}" -gt 0 ] 2>/dev/null ; then
+					if [ "${usageRead:-0}" -gt 0 ] 2> /dev/null ; then
 						printf '%s\n' "   💾 ${harnessDim}shared prefix -- round 1 read ${usageRead} tokens from the cache${harnessOff}" >&2
-					elif [ "${agentsWireField:-0}" -gt 0 ] 2>/dev/null ; then
+					elif [ "${agentsWireField:-0}" -gt 0 ] 2> /dev/null ; then
 						printf '%s\n' "   💾 ${harnessDim}shared prefix -- round 1 wrote ${agentsWireField} tokens to the cache for the next session${harnessOff}" >&2
 					else
 						printf '%s\n' "   💾 ${harnessDim}shared prefix -- round 1 cached nothing: the prefix is under the model's minimum, or its markers were not honoured${harnessOff}" >&2
@@ -292,27 +290,27 @@ AgentsWireSynthesizeResponse(){
 	local synthCount=0 synthIdx=0 synthType synthBlocks="" synthCalls="" synthText="" synthBlock
 	local synthThinking synthSignature synthPart synthInput synthId synthName synthStop="" synthRaw
 	{ IFS= read -r synthCount ; } 2> /dev/null < "$harnessScratch/stream.block.count" || :
-	while [ "$synthIdx" -lt "${synthCount:-0}" ] 2>/dev/null ; do
+	while [ "$synthIdx" -lt "${synthCount:-0}" ] 2> /dev/null ; do
 		{ IFS= read -r synthType ; } 2> /dev/null < "$harnessScratch/stream.block.$synthIdx.type" || :
 		synthBlock=""
 		case "$synthType" in
 			thinking)
 				## Read whole by the shell, trailing newlines kept; an absent file reads as empty.
 				synthThinking="" synthSignature=""
-				{ IFS= read -r -d '' synthThinking < "$harnessScratch/stream.block.$synthIdx.thinking" ; } 2>/dev/null || :
-				{ IFS= read -r -d '' synthSignature < "$harnessScratch/stream.block.$synthIdx.signature" ; } 2>/dev/null || :
+				{ IFS= read -r -d '' synthThinking < "$harnessScratch/stream.block.$synthIdx.thinking" ; } 2> /dev/null || :
+				{ IFS= read -r -d '' synthSignature < "$harnessScratch/stream.block.$synthIdx.signature" ; } 2> /dev/null || :
 				synthBlock='{"type":"thinking","thinking":"'"$( AgentsWireJsonEscape "$synthThinking" )"'","signature":"'"$( AgentsWireJsonEscape "$synthSignature" )"'"}'
 			;;
 			text)
 				## An empty text block is refused on replay, so it is not carried.
 				synthPart=""
-				{ IFS= read -r -d '' synthPart < "$harnessScratch/stream.block.$synthIdx.text" ; } 2>/dev/null || :
+				{ IFS= read -r -d '' synthPart < "$harnessScratch/stream.block.$synthIdx.text" ; } 2> /dev/null || :
 				synthText="$synthText$synthPart"
 				[ -z "$synthPart" ] || synthBlock='{"type":"text","text":"'"$( AgentsWireJsonEscape "$synthPart" )"'"}'
 			;;
 			tool_use)
 				synthInput=""
-[ ! -f "$harnessScratch/stream.block.$synthIdx.json" ] || synthInput="$(< "$harnessScratch/stream.block.$synthIdx.json")"
+				[ ! -f "$harnessScratch/stream.block.$synthIdx.json" ] || synthInput="$(< "$harnessScratch/stream.block.$synthIdx.json")"
 				[ -n "$synthInput" ] || synthInput='{}'
 				synthRaw="$(< "$harnessScratch/stream.block.$synthIdx.raw")"
 				synthId="$( AgentsWireEventField "$synthRaw" id )"
@@ -336,7 +334,7 @@ AgentsWireSynthesizeResponse(){
 ## Prints the code and returns: 0 an error body, 3 the success case, anything else unparseable.
 AgentsWireErrorCode(){
 	local errRc=0 errType
-	errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=error.type -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
+	errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=error.type -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || errRc=$?
 	if [ "$errRc" = "0" ] ; then
 		type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 		errType="$errType -- $( AgentsHarnessArgValue "$harnessResponse" error.message )"
@@ -347,7 +345,7 @@ AgentsWireErrorCode(){
 
 AgentsWireToolCallCount(){
 	local countRc=0 countValue
-	countValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=tool_calls.__count -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || countRc=$?
+	countValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v jsonPath=tool_calls.__count -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || countRc=$?
 	[ "$countRc" = "0" ] || countValue=0
 	printf '%s' "$countValue"
 }

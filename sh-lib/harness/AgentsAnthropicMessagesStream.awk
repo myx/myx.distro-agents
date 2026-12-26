@@ -89,7 +89,7 @@ function wireQuote(quoteText,   quoteParts, quoteCount, quoteIndex, quoteOut) {
 ## text is dropped: the shell repeats the failing step itself (record `X`), so the
 ## message, and the stop, come from where they always came from.
 function wireBashProbe(probeScript, probeOne, probeTwo, probeThree, probeFour,   probeCmd, probeOut) {
-	probeCmd = "bash " (index(wireShellFlags, "u") ? "-u " : "") "-c " wireQuote(probeScript) " AgentsWireStream " wireQuote(probeOne) " " wireQuote(probeTwo) " " wireQuote(probeThree) " " wireQuote(probeFour) " 2>/dev/null"
+	probeCmd = "bash " (index(wireShellFlags, "u") ? "-u " : "") "-c " wireQuote(probeScript) " AgentsWireStream " wireQuote(probeOne) " " wireQuote(probeTwo) " " wireQuote(probeThree) " " wireQuote(probeFour) " 2> /dev/null"
 	probeOut = ""
 	if ((probeCmd | getline probeOut) <= 0) probeOut = ""
 	close(probeCmd)
@@ -107,7 +107,7 @@ function wireBlockSeen(blockIndex,   seenNow, probeOut) {
 		}
 		return 1
 	}
-	probeOut = wireBashProbe("v=$1 s=$2 ; if [ \"$v\" -lt \"${s:-0}\" ] 2>/dev/null ; then printf \"ok=\" ; else n=\"$(( v + 1 ))\" ; printf \"ok:%s\" \"$n\" ; fi", blockIndex, seenNow, "", "")
+	probeOut = wireBashProbe("v=$1 s=$2 ; if [ \"$v\" -lt \"${s:-0}\" ] 2> /dev/null ; then printf \"ok=\" ; else n=\"$(( v + 1 ))\" ; printf \"ok:%s\" \"$n\" ; fi", blockIndex, seenNow, "", "")
 	if (probeOut == "ok=") return 1
 	if (substr(probeOut, 1, 3) != "ok:") return 0
 	wireSeen = substr(probeOut, 4)

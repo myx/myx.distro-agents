@@ -5,7 +5,6 @@
 ## records in its own folder. Functions only, never run.
 ##
 
-
 ## Records the tier of one session, whole or not at all, by one rename: a write cut short must never read as a
 ## session of another tier, or as one of no tier at all. rc 1 for a word that is none of the four, a session that is
 ## no bare name, and a session with no folder. THE FIRST RECORD STANDS: a session that already records a tier keeps

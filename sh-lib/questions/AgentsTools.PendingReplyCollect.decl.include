@@ -2,13 +2,13 @@
 
 ## The header fields a collect needs, one line each as `<field>\t<value>`, in one pass.
 AgentsToolsPendingReplyCollect(){ ## record file
-	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyHeaderFields.awk" "$1" 2>/dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyHeaderFields.awk" "$1" 2> /dev/null
 }
 
 ## Marks a record whose session has ended, so the main loop's collect finds it. Under
 ## the record's own lock, like every close.
 AgentsToolsPendingReplyMarkEnded(){ ## pending id, record file
-	local markLock markOps markBody
+	local markLock markOps markBody markTmp=""
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	AgentsToolsLocalLockTakeInto markLock "pending-reply-$1" 30 || return 1
 	## Its own file, by mktemp: $$ is one for every subshell of one shell, and $RANDOM beside it is no promise.
@@ -16,8 +16,8 @@ AgentsToolsPendingReplyMarkEnded(){ ## pending id, record file
 	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
 		printf 'upsert\tcollect\tended\n' > "$markOps" \
 			&& markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$2" )" \
-			&& [ -n "$markBody" ] && printf '%s\n' "$markBody" > "$2.$$" && mv -f "$2.$$" "$2"
-		rm -f "$2.$$"
+			&& [ -n "$markBody" ] && markTmp="$( mktemp "$2.XXXXXX" )" && printf '%s\n' "$markBody" > "$markTmp" && mv -f "$markTmp" "$2"
+		rm -f "$markTmp"
 	fi
 	rm -f "$markOps"
 	AgentsToolsLocalLockGive "$markLock"
@@ -25,14 +25,12 @@ AgentsToolsPendingReplyMarkEnded(){ ## pending id, record file
 }
 
 AgentsToolsPendingReplySessionsRunning(){
+	local runningIds runningLine runningRoot
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
-	local runningIds runningLine runningRoot
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
-	runningIds="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null | awk '
-		NF == 13 && $2 != "-" && ( $12 == "running" || ( $12 == "remote" && $13 == "unclosed" ) ) && ! seenSession[$2]++ { printf "%s ", $2 ; }
-	' )"
+	runningIds="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyRunningIds.awk" )"
 	while IFS= read -r runningLine ; do
 		runningRoot="${runningLine% *}"
 		case "${runningLine##* }" in
@@ -45,10 +43,7 @@ AgentsToolsPendingReplySessionsRunning(){
 
 ## One field, for the rare single read.
 AgentsToolsPendingReplyCollectFieldOf(){ ## record file, field
-	LC_ALL=C awk -v fieldKey="$2" '
-		$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } next ; }
-		dashCount == 1 && index($0, fieldKey ": ") == 1 { print substr($0, length(fieldKey) + 3) ; exit ; }
-	' "$1" 2>/dev/null
+	LC_ALL=C awk -v fieldKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyFieldOf.awk" "$1" 2> /dev/null
 }
 
 ## An answer that arrived after its asking run ended goes to a duty as one inquiry: the asker's own, where the asker holds a duty (magic-*, keeper-*), else the coordinator's.
@@ -74,6 +69,7 @@ AgentsToolsPendingReplyAnsweredNote(){ ## the member whose inbox it goes to, the
 ## Collects one record. Prints its outcome line; sets collectOutcome and collectAnswer
 ## for the caller. The record is closed here only when it is answered.
 AgentsToolsPendingReplyCollectOne(){ ## record file
+	local oneRead oneVerdict oneItemPath oneDecision oneWhy oneBy oneAnswerTs oneClarify oneFloor
 	local oneFile="$1" oneId oneLine oneKey oneValue oneWork oneRc=0 oneBody oneHead oneClose
 	local oneStatus="" oneKind="" oneOwner="" oneChannel="" oneQts="" oneTts="" oneAddr="" oneTag="" oneFirst="" oneItem="" oneSelect="" oneIdentity=""
 	collectOutcome="" ; collectAnswer=""
@@ -113,7 +109,6 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		*)
 			case "$oneKind" in ''|question) ;; *) [ -n "${collectTyped:-}" ] || { collectOutcome="SKIPPED" ; return 0 ; } ;; esac
 			[ -n "$oneOwner" ] || { collectOutcome="SKIPPED" ; return 0 ; }
-			local oneRead oneVerdict
 			## Its output is kept where the read failed too: an unreadable thread says why there.
 			oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include" --intern-op-escalation-read "$oneOwner" "$oneId" )"
 			oneVerdict="$( sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }' <<< "$oneRead" )"
@@ -141,7 +136,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	## A question its item's Decisions already answer is closed with that answer, read from
 	## there, so it is not recorded there a second time.
 	## The item's own Decisions first, then those of the task it `tracks:`.
-	local oneItemPath="" oneDecision=""
+	oneItemPath="" ; oneDecision=""
 	if [ -n "$oneItem" ] ; then
 		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 		oneItemPath="$( AgentsToolsItemDecisions "$oneItem" )" && oneDecision="$( AgentsToolsItemDecisionsEarlierTracked "$oneItemPath" "$oneFirst" )" || :
@@ -170,7 +165,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	if [ "$oneRc" != "0" ] || grep -q '^WAIT-NEVER-READ: ' "$oneWork" || ! grep -q -E '^WAIT-RESULT: (RECEIVED|TIMEOUT)$' "$oneWork" ; then
 		collectOutcome="UNREADABLE"
 		## Named: the conversation, the identity it was read with, and Slack's own error where the read gave one.
-		local oneWhy=""
+		oneWhy=""
 		oneWhy="$( sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$oneWork.err" "$oneWork" 2> /dev/null )"
 		printf 'UNREADABLE %s %s | the thread %s could not be read as %s%s, so nothing is known about it\n' "$oneId" "${oneTag:--}" "$oneChannel:$oneTts" \
 			"$( [ "$oneIdentity" = "bot" ] && printf 'the team bot' || printf 'member %s' "$oneOwner" )" "${oneWhy:+: $oneWhy}"
@@ -183,11 +178,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		rm -f "$oneWork" "$oneWork.err"
 		return 0
 	fi
-	oneBody="$( awk '
-		$0 == "# --- what that source holds now follows ---" { inBody = 1 ; next ; }
-		$0 == "# --- end ---" { inBody = 0 ; next ; }
-		inBody { print ; }
-	' "$oneWork" )"
+	oneBody="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyBodyOf.awk" "$oneWork" )"
 	rm -f "$oneWork" "$oneWork.err"
 	## An answer is a reply head or a reaction, exactly what ends a live wait on a question.
 	oneHead="$( printf '%s\n' "$oneBody" | LC_ALL=C grep -m1 -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' )" || :
@@ -196,7 +187,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		printf 'UNMATCHED %s %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst"
 		return 0
 	fi
-	local oneBy="reaction" oneAnswerTs=""
+	oneBy="reaction" ; oneAnswerTs=""
 	case "$oneHead" in
 		'reaction on the question: '*)
 			## A reaction answers only where one of this ask's own marks answers it. A free-text ask
@@ -212,7 +203,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		*)
 			oneAnswerTs="${oneHead%% *}"
 			oneBy="${oneHead#* | }" ; oneBy="${oneBy%% |*}"
-			collectAnswer="$( printf '%s\n' "$oneBody" | ( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2>/dev/null ) | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswerText.awk" )"
+			collectAnswer="$( printf '%s\n' "$oneBody" | ( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2> /dev/null ) | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswerText.awk" )"
 		;;
 	esac
 	oneRc=0
@@ -225,9 +216,9 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			## The answer is the reply's first line; the rest of it and every later reply are its
 			## clarifications, kept on the record and the item's Decisions.
 			## Its thread stays watched from the newest message read here (AgentsToolsMemberWaitAsk).
-			local oneClarify="" oneFloor=""
-			oneClarify="$( printf '%s\n' "$oneBody" | ( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2>/dev/null ) | LC_ALL=C awk -v answerTs="${oneAnswerTs:-$oneQts}" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null )" || oneClarify=""
+			oneClarify="" ; oneFloor=""
+			oneClarify="$( printf '%s\n' "$oneBody" | ( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2> /dev/null ) | LC_ALL=C awk -v answerTs="${oneAnswerTs:-$oneQts}" \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2> /dev/null )" || oneClarify=""
 			## And they come with the answer, under its line, worded as the record keeps them.
 			printf '%s\n' "$oneClarify" | awk -F'\t' 'NF >= 3 { saidText = $0 ; sub( /^[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "  CLARIFICATION: %s %s: %s\n", $1, $2, saidText ; }'
 			oneFloor="$( printf '%s\n' "$oneBody" | LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { lastTs = $1 ; } END { print lastTs ; }' )"

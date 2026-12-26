@@ -52,7 +52,7 @@ rigScenario(){ ## wire, stream file, expected call count
 		rm -rf "$harnessScratch" ; mkdir -p "$harnessScratch"
 		eval "$rigLift"
 		. "$rigHere/harness/Agents${1}Wire.sh"
-		AgentsWireStreamConsume < "$2" 2>/dev/null
+		AgentsWireStreamConsume < "$2" 2> /dev/null
 		AgentsWireSynthesizeResponse
 		rigCount="$( AgentsWireToolCallCount )"
 		printf 'count\t%s\n' "$rigCount"
@@ -63,7 +63,7 @@ rigScenario(){ ## wire, stream file, expected call count
 		## The files path, with the response it must not need blanked.
 		harnessResponseSynthesized=1
 		harnessResponse='{"blanked":true}'
-		AgentsHarnessToolCallsRead "$rigCount" 2>/dev/null
+		AgentsHarnessToolCallsRead "$rigCount" 2> /dev/null
 		rigIdx=0
 		while [ "$rigIdx" -lt "$rigCount" ] ; do
 			printf 'pair\t%s\n' "$rigIdx"

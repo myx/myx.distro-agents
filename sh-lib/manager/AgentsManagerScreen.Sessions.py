@@ -63,7 +63,6 @@ def parseSessionRows(text):
     return rows
 
 
-
 ## The key the live list is kept under, which its read names (`"rows": "sessions"`).
 SESSIONS_OF = "sessions"
 
@@ -922,6 +921,7 @@ ACTION_REFUSALS["kill"] = killRefusal
 ACTION_REFUSALS["launch"] = launchRefusal
 ACTION_ANSWERS["kill"] = killAnswer
 ACTION_ANSWERS["control"] = controlAnswer
+
 
 def sessionsFocus(state, row):
     if row.get("session"):

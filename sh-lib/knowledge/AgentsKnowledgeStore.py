@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# ^^^ for syntax checking in the editor only; run by the store's own Python, never by PATH
 
 ##
 ## AgentsKnowledgeStore.py -- the index engine (F8.2/F8.3, S21.23): the one reader and writer of the LanceDB index, run

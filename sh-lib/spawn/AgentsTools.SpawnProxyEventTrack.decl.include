@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnProxyEventTrack.decl.include -- what a run says in its session thread and its event-track thread: the root post, a post link, the launch, the batched lines and the close.

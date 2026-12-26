@@ -173,7 +173,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigWs/DEV" "$rigWs/ELS
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'magic-developer:ws:workspace:Edit(/%s/DEV/**)\n' "$rigWs" > "$rigWs/.local/agents/permissions.registry"
 printf '%s\t%s\t%s\t%s\t%s\n' rig-ws workspace read-write "$rigWs" workspace > "$rigWs/.local/agents/directories.registry"
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigSetRecord(){ ## spawn id, owner, further header lines (may be empty)
 	printf -- '---\nsession-id: rig-set\nspawn-id: %s\nowner: %s\nhost: %s\ndescription: rig\n%sstatus: spawn-started\n---\n\n# Spawn session\n' \
 		"$1" "$2" "$rigHost" "${3:-}" | rigOwnerStore AgentsSpawnRecordWrite "$1" rig-set || rigRefuse "the record of $1 could not be written"
@@ -199,7 +199,7 @@ rigOp(){
 }
 rigField(){ ## pending id, field
 	## A closed record moves into pending/closed/, so an answered one is read there.
-	cat "$rigWs/.local/agents/pending/$1.md" "$rigWs/.local/agents/pending/closed/$1.md" 2>/dev/null \
+	cat "$rigWs/.local/agents/pending/$1.md" "$rigWs/.local/agents/pending/closed/$1.md" 2> /dev/null \
 		| LC_ALL=C awk -F': ' -v wantField="$2" '! fieldSaid && $1 == wantField { print substr( $0, length( wantField ) + 3 ) ; fieldSaid = 1 ; }'
 }
 rigGrantRead(){ ## member, session, tool, target -> the kind of the grant that allows it, or nothing
@@ -231,7 +231,7 @@ rigPermission(){ ## thread ts, the refused file -> the pending id
 	[ -n "$permRefusal" ] || rigRefuse "the rig recorded no refusal to ask a permission for"
 	printf '# Permission\n\nMay I?\n' | ( cd "$rigWs" && env -u MDAT_SPAWN_AGENT MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" \
 		--intern-op-pending-reply-open magic-tester --to CRIG00001 --session-id rig-set-tester --kind permission --address-to magic-coordinator \
-		--refusal-id "$permRefusal" --channel CRIG00001 --question-ts "$1" --thread-ts "$1" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' 2>/dev/null )
+		--refusal-id "$permRefusal" --channel CRIG00001 --question-ts "$1" --thread-ts "$1" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' 2> /dev/null )
 }
 rigPermNone(){ ## what is asserted, thread ts, file name, later messages, the question's own text, what the read must say
 	local noneId
@@ -296,15 +296,15 @@ rigWaitCall(){ ## guard seconds, tool, argument object -- one served call of the
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigWaitWs" --access-write-root "$rigWaitWs/IN" ) > "$rigWaitDir/out" 2> "$rigWaitDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
-	if kill -0 "$callPid" 2>/dev/null ; then
-		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2>/dev/null
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
+	if kill -0 "$callPid" 2> /dev/null ; then
+		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2> /dev/null
 		return 1
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 rigWaitField(){ ## field of the question's record
-	{ cat "$rigWaitWs/.local/agents/pending/$rigWaitId.md" "$rigWaitWs/.local/agents/pending/closed/$rigWaitId.md" 2>/dev/null \
+	{ cat "$rigWaitWs/.local/agents/pending/$rigWaitId.md" "$rigWaitWs/.local/agents/pending/closed/$rigWaitId.md" 2> /dev/null \
 		| LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" ; } || printf 'no-record'
 }
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}],"has_more":false}\n' > "$rigWaitDir/replies.json"

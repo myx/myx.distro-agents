@@ -179,7 +179,6 @@ case "$1" in
 		echo "# Tooling help output" >&2
 		echo >&2
 
-
 		export MDAT_MEMBER_HELP_NAMES="$allNames"
 		## What the coordinator alone calls is not shown to another member through a family prefix of its own.
 		export MDAT_MEMBER_HELP_EXCLUDE=""

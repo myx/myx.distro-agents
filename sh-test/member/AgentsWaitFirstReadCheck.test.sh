@@ -87,6 +87,8 @@ rigAssert(){ ## what is asserted, got, want
 rigTimedWait(){ ## name, read bound seconds, sources...
 	local timedName="$1" timedReadBound="$2" timedStart
 	shift 2
+	## Every scenario's news carries the same stamp, and a message once returned to the member is not returned again: each call starts with none seen.
+	rm -rf -- "$rigWs/.local/agents/schedule/seen"
 	timedStart="$( date +%s )"
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD -u MDAT_WAIT_CACHE_ONLY \
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MDAT_SLACK_READ_BOUND_SECONDS="$timedReadBound" HOME="$rigTmp/home" \

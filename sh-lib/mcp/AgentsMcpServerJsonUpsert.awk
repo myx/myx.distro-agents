@@ -125,11 +125,11 @@ function validJson(jsonText, wantChar,   savedText, savedLen, savedPos, parseOk)
 	return parseOk
 }
 
-function entryJson(   entryObjText) {
-	entryObjText = "{\"type\": \"stdio\", \"command\": \"" jsonEscape(commandText) "\""
-	if (argsJson != "") entryObjText = entryObjText ", \"args\": " argsJson
-	if (envJson != "") entryObjText = entryObjText ", \"env\": " envJson
-	return entryObjText "}"
+function entryJson(   objText) {
+	objText = "{\"type\": \"stdio\", \"command\": \"" jsonEscape(commandText) "\""
+	if (argsJson != "") objText = objText ", \"args\": " argsJson
+	if (envJson != "") objText = objText ", \"env\": " envJson
+	return objText "}"
 }
 
 function failRun(failReason) {

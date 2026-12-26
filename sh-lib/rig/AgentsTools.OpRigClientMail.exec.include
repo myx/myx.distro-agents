@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpRigClientMail.exec.include -- the operation `--rig-client-mail [<message-id>|--ack <message-id>]`: the replies of the team to this workspace, which a rig client reads from the mailbox the rig keeps for it.
 ## With no word it lists the messages not acknowledged, a row `<id> TAB <member> TAB <time> TAB <first line>`; with an id it prints the message whole; with `--ack` it marks one read. Only a workspace in rig-client mode has one.

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Behavioural check on the spawn proxy's session scope arguments: --session-products <ids> and the bare project selector words, given
 ## beside a file brief, reach the spawn record as `item-products:` and `mdsc-project-selector:` lines, the selector words reach the
 ## session's registration as one line, and the record joins the kept scope index. A start with none of them writes neither line and no

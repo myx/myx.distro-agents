@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerTeamData.decl.include -- the --manager-team-data-* operations: the console's
@@ -17,7 +16,6 @@
 ## data's documents (AgentsToolsDataRead), which the member reads of an item use too; no git
 ## command is run and no registry is touched.
 ##
-
 
 ## The stores that are browsed, in their order: each a folder of the team data root.
 agentsManagerTeamDataStores="board audit vault inboxes"

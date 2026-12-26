@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## The one way a check of sh-test makes the folder its rig lives in, and takes its turn in the machine's one line of test runs. Sourced by the check:
 ##   . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh"
 ## rigTempDir <name> waits its turn, then prints a new empty $MMDAPP/.local/agents/scratch/sh-test/<name>.XXXXXXXX made by mktemp -d; with no workspace, or one inside the team-data store, it makes nothing, says so on stderr and returns 1.

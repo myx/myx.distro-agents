@@ -33,7 +33,7 @@ rigRefuse(){
 rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsSpawnBriefAutoCheck-XXXXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## A filled sandbox input/ loses its write bits by contract.
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
@@ -144,7 +144,7 @@ rigAssert "the Agent tool tells the spawner how to dismiss" \
 rigAssert "the Wait tool declares the DISMISSED outcome" \
 	"$( grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' "$rigHere/harness/AgentsHarnessTools.json" )" 1
 rigAssert "and the MCP mirror serves it" \
-	"$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' )" 1
+	"$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' )" 1
 
 echo "-- Wait: DISMISSED only for a dismissal addressed to the waiting member --"
 rigDismissed(){ ## agent -- prints the dismissing head and rc

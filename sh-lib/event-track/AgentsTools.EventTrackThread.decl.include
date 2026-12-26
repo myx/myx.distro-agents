@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.EventTrackThread.decl.include -- the one record of a coworking session's
@@ -63,10 +62,11 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 	## The record written whole or not at all, by a rename: a write cut short must never read
 	## as a session with no thread, or its next post would open a second one.
 	AgentsToolsEventTrackThreadWrite(){ ## session folder, thread
+		local threadTmp=""
 		## stderr first: a redirection that cannot be opened is reported before a later one applies.
-		mkdir -p "$1" 2> /dev/null && printf '%s\n' "$2" 2> /dev/null > "$1/event-track.thread.$$" \
-			&& mv -f "$1/event-track.thread.$$" "$1/event-track.thread" 2> /dev/null && return 0
-		rm -f "$1/event-track.thread.$$" 2> /dev/null
+		mkdir -p "$1" 2> /dev/null && threadTmp="$( mktemp "$1/event-track.thread.XXXXXX" 2> /dev/null )" && printf '%s\n' "$2" 2> /dev/null > "$threadTmp" \
+			&& mv -f "$threadTmp" "$1/event-track.thread" 2> /dev/null && return 0
+		rm -f "$threadTmp" 2> /dev/null
 		echo "⚠️ WARNING: the event-track thread $2 of session ${1##*/} could not be recorded, so a later post of it may open another thread" >&2
 		return 1
 	}

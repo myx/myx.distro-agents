@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpClientSweepConfigCheck.exec.include -- the --client-sweep-config-check operation. Its body, sourced from its own arm of AgentsTools.ClientSweep.exec.include.

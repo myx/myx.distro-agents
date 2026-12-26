@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpVaultAudit.exec.include -- the --intern-op-vault-* and --intern-op-audit-* families behind the stubs --get-vault-item and --get-audit-item (AgentsTools.Member.exec.include).
 ## The stubs check who is asking; reads go through AgentsToolsDataRead and the write through AgentsToolsInternOpItemUpsert, so a new back end touches this file and that writer, never a stub or a caller.
 ## Dot-sourced lazily from DistroAgentsTools.fn.sh's `--intern-op-vault-*|--intern-op-audit-*` arm, for $1/$@/$MDSC_CMD.
-
-
-## A vault item name with no extension names its `.md` document, inline at each reader: `case "$name" in *.*) ;; *) name="$name.md" ;; esac`.
 
 ## The optional line range both reads take, as a complete pair. Sets rangeArgs.
 AgentsToolsVaultAuditRange(){ ## op name, arguments...

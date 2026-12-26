@@ -26,7 +26,7 @@ scanRefuse(){
 . "$scanPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 scanRig="$( rigTempDir AgentsSolidBoardLoadCheck )" || exit 1
 scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
-[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2>/dev/null ; rm -rf -- "$scanRig"' EXIT
+[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2> /dev/null ; rm -rf -- "$scanRig"' EXIT
 
 ## The constructed package: four files of one concern that owns no board data, so every board line in them is another
 ## concern's. Its own copy of the scan is the red arm, made by removing the exemption from the one line that carries it.

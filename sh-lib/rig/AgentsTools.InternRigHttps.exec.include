@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternRigHttps.exec.include -- the operation `--intern-rig-https --listen <host:port> --rig-name <name> [--path <path>]`: the HTTPS carrier of the rig (AgentsRigHttpsService.py), run by the service
 ## of the rig host behind its web server, which passes the requests on and ends TLS. It listens on the loopback only. Each link is one `--intern-rig-gateway` kept under a handle. The path is /rig/exchange by default.

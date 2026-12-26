@@ -135,7 +135,7 @@ rigAssert "nothing is signalled, and the console ends with the CLI's own status"
 
 echo "-- the trap names its CLI only while that is the script's to wait for --"
 rigAssert "the trap of the template signals nothing where the pid is empty, and the pid is emptied once the CLI has been waited for" \
-	"$( rigCode "$rigTemplate" | grep -c -F "trap '[ -n \"\$claudePid\" ] && kill -TERM \"\$claudePid\" 2>/dev/null' TERM INT" ) $( rigCode "$rigTemplate" | grep -c -x -e '[[:space:]]*claudePid=""' )" "1 1"
+	"$( rigCode "$rigTemplate" | grep -c -F "trap '[ -n \"\$claudePid\" ] && kill -TERM \"\$claudePid\" 2> /dev/null' TERM INT" ) $( rigCode "$rigTemplate" | grep -c -x -e '[[:space:]]*claudePid=""' )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONSOLE STREAM TRAP CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

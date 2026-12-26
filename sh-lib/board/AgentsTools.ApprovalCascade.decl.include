@@ -24,7 +24,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 
 	## Prints one frontmatter field's value (empty when absent).
 	AgentsToolsApprovalCascadeField(){ ## <file> <field>
-		LC_ALL=C awk -v selHeaders="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" 2>/dev/null \
+		LC_ALL=C awk -v selHeaders="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" 2> /dev/null \
 			| sed -n "s/^$2: //p"
 	}
 
@@ -60,10 +60,10 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 		[ -n "${releaseValue//,/}" ] || return 0
 
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
-		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 
 		while IFS= read -r target ; do
-			if ! AgentsToolsBareName "$target" "released item" board-upsert-move-edit 2>/dev/null \
+			if ! AgentsToolsBareName "$target" "released item" board-upsert-move-edit 2> /dev/null \
 				|| [ "${target%.md}" != "$target" ] ; then
 				echo "$logPrefix: approval cascade: ⚠️ released item name malformed, skipped: $target" >&2
 				continue
@@ -121,7 +121,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 				continue
 			fi
 			while IFS= read -r blocker ; do
-				if ! AgentsToolsBareName "$blocker" "blocked-by entry" board-upsert-move-edit 2>/dev/null \
+				if ! AgentsToolsBareName "$blocker" "blocked-by entry" board-upsert-move-edit 2> /dev/null \
 					|| [ "${blocker%.md}" != "$blocker" ] ; then
 					openBlocker="$blocker (malformed)" ; break
 				fi
@@ -142,7 +142,7 @@ EOF
 				continue
 			fi
 			blockedTracked="false"
-			if [ -n "$repoRoot" ] && [ -n "$( git -C "$repoRoot" ls-files -- "$targetPath" 2>/dev/null )" ] ; then
+			if [ -n "$repoRoot" ] && [ -n "$( git -C "$repoRoot" ls-files -- "$targetPath" 2> /dev/null )" ] ; then
 				blockedTracked="true"
 			fi
 			cp -p -- "$targetPath" "$boardRoot/pending/$target.md" && rm -f -- "$targetPath" || {

@@ -30,7 +30,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigJson(){ ## key path -> the value in package.json, or <absent>/<unparsed>
 	local jsonValue jsonRc=0
-	jsonValue="$( LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -f "$rigField" < "$rigPanel/package.json" 2>/dev/null )" || jsonRc=$?
+	jsonValue="$( LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -f "$rigField" < "$rigPanel/package.json" 2> /dev/null )" || jsonRc=$?
 	case "$jsonRc" in
 		0) printf '%s' "$jsonValue" ;;
 		3) printf '<absent>' ;;

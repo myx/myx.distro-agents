@@ -30,12 +30,12 @@ AgentsToolsRunLeftKept(){ ## spawn id
 	local keptFile keptLines keptStill
 	keptFile="$( AgentsToolsRunLeftFile "${1:-}" )" || return 0
 	[ -f "$keptFile" ] || return 0
-	keptLines="$( cat "$keptFile" 2>/dev/null )" || :
+	keptLines="$( cat "$keptFile" 2> /dev/null )" || :
 	keptStill=""
 	[ -z "$keptLines" ] || keptStill="$( { printf '%s\n' "$keptLines" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$keptLines" ; } \
 		| awk '$0 == "=" { keptRead = 1 ; next ; } ! keptRead { keptNow[$0] = 1 ; next ; } ( $0 in keptNow ) && ! keptSaid[$0]++ { print ; }' )" || keptStill=""
 	if [ -z "$keptStill" ] ; then
-		rm -f "$keptFile" 2>/dev/null
+		rm -f "$keptFile" 2> /dev/null
 		return 0
 	fi
 	printf '%s\n' "$keptStill"
@@ -50,10 +50,10 @@ AgentsToolsRunLeftKeep(){ ## spawn id, the process ids still there (a space or a
 	keepLines=""
 	[ -z "${2:-}" ] || keepLines="$( printf '%s\n' ${2} | AgentsToolsRunProcessesBegan )" || :
 	if [ -z "$keepLines" ] ; then
-		rm -f "$keepFile" 2>/dev/null
+		rm -f "$keepFile" 2> /dev/null
 		return 0
 	fi
-	mkdir -p "${keepFile%/*}" 2>/dev/null || return 0
-	{ printf '%s\n' "$keepLines" > "$keepFile.$$.aside" && mv -f "$keepFile.$$.aside" "$keepFile" ; } 2>/dev/null || rm -f "$keepFile.$$.aside" 2>/dev/null
+	mkdir -p "${keepFile%/*}" 2> /dev/null || return 0
+	{ printf '%s\n' "$keepLines" > "$keepFile.$$.aside" && mv -f "$keepFile.$$.aside" "$keepFile" ; } 2> /dev/null || rm -f "$keepFile.$$.aside" 2> /dev/null
 	return 0
 }

@@ -192,7 +192,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		closeChannel="$( AgentsToolsAskPostField "$closeFile" channel )"
 		closeAs="$( AgentsToolsAskPostField "$closeFile" ask-identity )"
 		[ -n "$closeOwner" ] && [ -n "$closeChannel" ] && [ -n "$closeTs" ] || return 0
-		closeEmoji="$( AgentsToolsAskPostRecordFill reactions "$closeFile" 2>/dev/null )" || :
+		closeEmoji="$( AgentsToolsAskPostRecordFill reactions "$closeFile" 2> /dev/null )" || :
 		## The chosen option's emoji, by the verdict reader's own click table, one run for the whole close: they stay.
 		[ -z "${5:-}" ] || [ -z "$closeEmoji" ] || closeKeep=" $( MDAT_VERDICT_CHOSEN="$5" MDAT_VERDICT_KIND="$( AgentsToolsAskPostField "$closeFile" kind )" \
 			MDAT_VERDICT_SELECT="$( AgentsToolsAskPostField "$closeFile" select )" MDAT_VERDICT_OPTIONS="$( cat "${closeFile%.md}.options" 2> /dev/null )" \
@@ -200,7 +200,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		for closeName in $closeEmoji ; do case "$closeKeep" in *" $closeName "*) ;; *) closeOff="$closeOff $closeName" ;; esac ; done
 		[ -z "$closeOff" ] || [ "$closeEdit" = "edit-only" ] || AgentsToolsAskPostReact "$closeOwner" "$closeChannel:$closeTs" "$closeAs" remove $closeOff
 		closeEmoji=""
-		[ -z "$closeMark" ] || closeEmoji="$( AgentsToolsAskPostRecordFill block "$closeFile" "Marks/$closeMark" 2>/dev/null )" || :
+		[ -z "$closeMark" ] || closeEmoji="$( AgentsToolsAskPostRecordFill block "$closeFile" "Marks/$closeMark" 2> /dev/null )" || :
 		[ -z "$closeEmoji" ] || AgentsToolsAskPostReact "$closeOwner" "$closeChannel:$closeTs" "$closeAs" add $closeEmoji
 		case "$closeEdit" in edit|edit-only) ;; *) return 0 ;; esac
 		## The question's first post is filled as it was first asked, with no revised mark. A
@@ -208,7 +208,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		if [ "$closeTs" = "$( AgentsToolsAskPostField "$closeFile" question-ts )" ] ; then
 			closeRevised=0 ; closeVersion="first"
 		fi
-		closeText="$( AgentsToolsAskPostRecordFill closed "$closeFile" "" "$closeRevised" "$closeVersion" 2>/dev/null )" || :
+		closeText="$( AgentsToolsAskPostRecordFill closed "$closeFile" "" "$closeRevised" "$closeVersion" 2> /dev/null )" || :
 		if [ -z "$closeText" ] ; then
 			echo "⚠️ WARNING: ${MDSC_CMD:-ask-post}: the post $closeChannel:$closeTs was not edited: its text could not be filled again from its record" >&2
 			return 0

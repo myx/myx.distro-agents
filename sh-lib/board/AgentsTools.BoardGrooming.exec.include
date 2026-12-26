@@ -221,7 +221,6 @@ case "$1" in
 		return $?
 	;;
 
-
 	--grooming-lock-refresh)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpGroomingLockRefresh.exec.include"
 		return $?

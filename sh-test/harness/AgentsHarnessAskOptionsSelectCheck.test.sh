@@ -54,7 +54,7 @@ rigFirstWord(){ ## file
 	awk 'NR == 1 { firstWord = $1 ; } END { print ( NR ? firstWord : "empty-output" ) ; }' "$1"
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 rigRecordFile(){
 	local recordFile
@@ -76,7 +76,7 @@ rigRecordId(){
 	printf '%s' "${recordId%.md}"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2> /dev/null || printf 'no-record'
 }
 
 rigScenarioDir=""
@@ -106,14 +106,14 @@ rigCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1 ; callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 
 rigAsk='"to":"magic-team","address_to":"URIGOWNER"'
@@ -142,10 +142,10 @@ rigStart with-select
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",$rigOptions,\"select\":\"one\",\"wait\":false}"
 rigAssert "select one: posted"                           "$( rigFirstWord "$rigScenarioDir/out" ) $( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "ASK-RESULT: POSTED:1"
 rigAssert "its options are numbered, so each takes a click" "$( rigHolds "$rigScenarioDir/post.1" '- 2️⃣ beta -- the lint' )" yes
-rigAssert "and their emoji are placed under it"          "$( awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2>/dev/null )" "one two three "
+rigAssert "and their emoji are placed under it"          "$( awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2> /dev/null )" "one two three "
 rigStart with-many
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which checks?\",$rigOptions,\"select\":\"many\",\"wait\":false}"
-rigAssert "select many: posted, with the mark that sends" "$( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2>/dev/null )" "POSTED:one two three ok "
+rigAssert "select many: posted, with the mark that sends" "$( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2> /dev/null )" "POSTED:one two three ok "
 rigStart no-options
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"What should the rig check first?\",\"wait\":false}"
 rigAssert "control: a free-text question with no options is posted as before" "$( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigHolds "$rigScenarioDir/post.1" 'reply in this thread' )" "POSTED:1:yes"

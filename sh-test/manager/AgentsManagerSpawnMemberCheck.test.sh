@@ -253,8 +253,8 @@ rigRun "$rigTmp/prompt.two" "$rigOp" keeper-there
 rigInvited="$rigId"
 rigAssert "a member set up only in another workspace of the machine is started: rc 0, its row names it" "$rigRc $( rigErrors ) $( awk -F'\t' '{ print $1, NF, $3 ; }' "$rigTmp/out" )" "0 0 spawn 5 keeper-there"
 rigWaitFor 30 test -s "$rigSc/done.$rigInvited" || rigRefuse "the stand-in console never ran for the invited member: $( rigFirstError "$rigTmp/err" )"
-rigAssert "by the console of the workspace it was asked from, as that member, on the member set of the workspace it is set up in" \
-	"$( cat "$rigSc/where.$rigInvited" ) $( awk '{ print $1, $3 ; }' "$rigSc/who.$rigInvited" )" "$rigWs keeper-there $rigThereSkills"
+rigAssert "by the console of the workspace it was asked from, as that member, with no member set root passed: the tooling resolves the set of the workspace it is set up in" \
+	"$( cat "$rigSc/where.$rigInvited" ) $( awk '{ print $1, $3 ; }' "$rigSc/who.$rigInvited" )" "$rigWs keeper-there unset"
 rigAssert "its record is in the workspace it was asked from, and names the member's own" "$( [ -f "$( rigRecord "$rigInvited" )" ] && echo here ) $( ls "$rigThere/.local/agents" | grep -c -x spawned || : ) $( rigHeader "$rigInvited" member-workspace )" "here 0 ws-there"
 rigAssert "it received the prompt, behind a brief block that names it" "$( head -1 "$rigSc/brief.$rigInvited" ) | $( rigPromptOf "$rigSc/brief.$rigInvited" | sed -n 1p )" "SPAWN-PREPARE-BRIEF: keeper-there | first line of the prompt"
 rigMadeBefore="$( rigMadeSettled )"

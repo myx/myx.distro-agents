@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessCheckList.decl.include: the CheckList tool of the harness, definitions only. Its read and append operations are their own files, sourced on their branch.
 
 AgentsHarnessCheckList(){ ## raw arguments
+	local todoCount todoIndex=0 todoField todoWhere todoPending=0 todoActive=0 todoDone=0 todoSkipped=0 todoFile todoText="" todoLine todoContent todoPathNo=0 todoTmp="" todoAdded=0
+	local todoDue="" todoDueEpoch="" todoDueRead="" todoFresh="" todoKept="" todoState=0 todoCarried
 	type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
 	if [ -n "$harnessPlaceOnly" ] ; then
@@ -15,8 +16,6 @@ AgentsHarnessCheckList(){ ## raw arguments
 		fi
 		return 0
 	fi
-	local todoCount todoIndex=0 todoField todoWhere todoPending=0 todoActive=0 todoDone=0 todoSkipped=0 todoFile todoText="" todoLine todoContent todoPathNo=0 todoTmp="" todoAdded=0
-	local todoDue="" todoDueEpoch="" todoDueRead="" todoFresh="" todoKept="" todoState=0 todoCarried
 	AgentsHarnessRun "$1"
 	## No pre-requisites, no tool: a session whose member or place the harness does not know has none.
 	if ! AgentsHarnessBatch ; then
@@ -102,7 +101,7 @@ AgentsHarnessCheckList(){ ## raw arguments
 	done
 	todoFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 	## A whole-list write keeps every open item a parent set, as the list held it, and drops the member's own items and the routine's steps.
-	mkdir -p "$harnessCheckListFolder" 2>/dev/null || :
+	mkdir -p "$harnessCheckListFolder" 2> /dev/null || :
 	AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0 ; }
 	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
 	## A list an older writer added items to keeps them: its `.added` lines become the marks that keep them, once.
@@ -136,14 +135,14 @@ AgentsHarnessCheckList(){ ## raw arguments
 			todoAdded=$(( todoAdded + 1 ))
 		done <<< "$todoKept"
 	fi
-	if ! { todoTmp="$( mktemp "$todoFile.XXXXXX" 2>/dev/null )" \
-		&& printf '%s' "$todoText" > "$todoTmp" 2>/dev/null && mv -f "$todoTmp" "$todoFile" 2>/dev/null ; } ; then
-		[ -z "$todoTmp" ] || rm -f "$todoTmp" 2>/dev/null || :
+	if ! { todoTmp="$( mktemp "$todoFile.XXXXXX" 2> /dev/null )" \
+		&& printf '%s' "$todoText" > "$todoTmp" 2> /dev/null && mv -f "$todoTmp" "$todoFile" 2> /dev/null ; } ; then
+		[ -z "$todoTmp" ] || rm -f "$todoTmp" 2> /dev/null || :
 		AgentsHarnessCheckListUnlock "$todoFile"
 		printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 	fi
 	## An item of the new list that no mark names is `own`.
-	AgentsToolsCheckListSourcesMark "$todoFile" "" "" 2>/dev/null || :
+	AgentsToolsCheckListSourcesMark "$todoFile" "" "" 2> /dev/null || :
 	AgentsHarnessCheckListUnlock "$todoFile"
 	## The result names the member and the session and gives no path: the checklist is the tool's, never edited by a member.
 	printf 'OK: the checklist of %s in session %s now holds %s item(s): %s pending, %s in progress, %s completed, %s skipped.%s\n' \

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.EventTrackSend.decl.include -- the one collector every post into a coworking
@@ -92,21 +91,21 @@ if ! type AgentsToolsEventTrackSend > /dev/null 2>&1 ; then
 		local sendOut="$1" sendMember="$2" sendKind="$3" sendSession="$4" sendTarget="$5" sendChannel="$6" sendThread="$7" sendFields="$8" sendLines="$9"
 		local sendRc=0 sendSeq=0 sendTry=0 sendName="" sendTmp="" sendLock=""
 		[ -n "$sendOut" ] || return 1
-		mkdir -p "$sendOut/done" 2>/dev/null || return 1
+		mkdir -p "$sendOut/done" 2> /dev/null || return 1
 		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include" || return 1
 		## The append lock, held for as long as it takes to number one record and write it.
 		AgentsToolsLocalLockTakeInto sendLock "event-track-send-append-${sendOut##*/}" 30 "the event-track outbox of ${sendChannel:-$sendOut}" || {
 			echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track outbox of $sendChannel is busy, so this post could not be queued" >&2
 			return 1
 		}
-		sendSeq="$( cat "$sendOut/next" 2>/dev/null )" || sendSeq=0
+		sendSeq="$( cat "$sendOut/next" 2> /dev/null )" || sendSeq=0
 		case "$sendSeq" in ''|*[!0-9]*) sendSeq=0 ;; esac
-		sendTmp="$( mktemp -d "$sendOut/.queued.XXXXXX" 2>/dev/null )" || sendRc=1
+		sendTmp="$( mktemp -d "$sendOut/.queued.XXXXXX" 2> /dev/null )" || sendRc=1
 		[ "$sendRc" = "0" ] || sendTmp=""
-		[ "$sendRc" != "0" ] || printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$sendMember" "$sendKind" "$sendSession" "$sendTarget" "$sendChannel" "$sendThread" > "$sendTmp/meta" 2>/dev/null || sendRc=1
-		[ "$sendRc" != "0" ] || { : > "$sendTmp/fields" && : > "$sendTmp/lines" ; } 2>/dev/null || sendRc=1
-		[ "$sendRc" != "0" ] || [ -z "$sendFields" ] || cat "$sendFields" >> "$sendTmp/fields" 2>/dev/null || sendRc=1
-		[ "$sendRc" != "0" ] || [ -z "$sendLines" ] || cat "$sendLines" >> "$sendTmp/lines" 2>/dev/null || sendRc=1
+		[ "$sendRc" != "0" ] || printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$sendMember" "$sendKind" "$sendSession" "$sendTarget" "$sendChannel" "$sendThread" > "$sendTmp/meta" 2> /dev/null || sendRc=1
+		[ "$sendRc" != "0" ] || { : > "$sendTmp/fields" && : > "$sendTmp/lines" ; } 2> /dev/null || sendRc=1
+		[ "$sendRc" != "0" ] || [ -z "$sendFields" ] || cat "$sendFields" >> "$sendTmp/fields" 2> /dev/null || sendRc=1
+		[ "$sendRc" != "0" ] || [ -z "$sendLines" ] || cat "$sendLines" >> "$sendTmp/lines" 2> /dev/null || sendRc=1
 		## A number never taken twice, even where the counter file was lost: the directory is
 		## made with mkdir, which fails over an existing one, and the next free number wins. A
 		## hundred tries, never a scan of the number space: a place that cannot be written is
@@ -117,22 +116,22 @@ if ! type AgentsToolsEventTrackSend > /dev/null 2>&1 ; then
 			sendTry=$(( sendTry + 1 ))
 			sendSeq=$(( sendSeq + 1 ))
 			printf -v sendName '%07d' "$sendSeq"
-			mkdir "$sendOut/$sendName" 2>/dev/null && break
+			mkdir "$sendOut/$sendName" 2> /dev/null && break
 			sendName=""
 		done
 		## Into place by rename, both the record and the counter: a drain never reads a record
 		## that is still being written, and no reader sees a number twice.
-		[ "$sendRc" != "0" ] || printf '%s\n' "$sendSeq" > "$sendTmp/next" 2>/dev/null || sendRc=1
-		[ "$sendRc" != "0" ] || mv "$sendTmp/meta" "$sendTmp/fields" "$sendTmp/lines" "$sendOut/$sendName/" 2>/dev/null || sendRc=1
-		[ "$sendRc" != "0" ] || [ ! -d "$sendOut/$sendName" ] || mv -f "$sendTmp/next" "$sendOut/next" 2>/dev/null
+		[ "$sendRc" != "0" ] || printf '%s\n' "$sendSeq" > "$sendTmp/next" 2> /dev/null || sendRc=1
+		[ "$sendRc" != "0" ] || mv "$sendTmp/meta" "$sendTmp/fields" "$sendTmp/lines" "$sendOut/$sendName/" 2> /dev/null || sendRc=1
+		[ "$sendRc" != "0" ] || [ ! -d "$sendOut/$sendName" ] || mv -f "$sendTmp/next" "$sendOut/next" 2> /dev/null
 		if [ "$sendRc" != "0" ] ; then
-			[ -z "$sendTmp" ] || rm -rf "$sendTmp" 2>/dev/null
-			[ -z "$sendName" ] || rm -rf "$sendOut/$sendName" 2>/dev/null
+			[ -z "$sendTmp" ] || rm -rf "$sendTmp" 2> /dev/null
+			[ -z "$sendName" ] || rm -rf "$sendOut/$sendName" 2> /dev/null
 			AgentsToolsLocalLockGive "$sendLock"
 			echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track outbox of $sendChannel could not be written, so this post was not queued" >&2
 			return 1
 		fi
-		rm -rf "$sendTmp" 2>/dev/null
+		rm -rf "$sendTmp" 2> /dev/null
 		AgentsToolsLocalLockGive "$sendLock"
 		printf '%s' "$sendOut/$sendName"
 		return 0
@@ -226,15 +225,15 @@ if ! type AgentsToolsEventTrackSend > /dev/null 2>&1 ; then
 	AgentsToolsEventTrackSendNote(){ ## outbox
 		local sendNoteTmp=""
 		[ -n "${1:-}" ] && [ -d "$1" ] || return 0
-		sendNoteTmp="$( mktemp "$1/.last-send.XXXXXX" 2>/dev/null )" || :
+		sendNoteTmp="$( mktemp "$1/.last-send.XXXXXX" 2> /dev/null )" || :
 		if [ -z "$sendNoteTmp" ] ; then
-			printf '%s\n' "$( date +%s )" > "$1/last-send" 2>/dev/null
+			printf '%s\n' "$( date +%s )" > "$1/last-send" 2> /dev/null
 			return 0
 		fi
-		if printf '%s\n' "$( date +%s )" > "$sendNoteTmp" 2>/dev/null ; then
-			mv -f "$sendNoteTmp" "$1/last-send" 2>/dev/null || rm -f "$sendNoteTmp" 2>/dev/null
+		if printf '%s\n' "$( date +%s )" > "$sendNoteTmp" 2> /dev/null ; then
+			mv -f "$sendNoteTmp" "$1/last-send" 2> /dev/null || rm -f "$sendNoteTmp" 2> /dev/null
 		else
-			rm -f "$sendNoteTmp" 2>/dev/null
+			rm -f "$sendNoteTmp" 2> /dev/null
 		fi
 		return 0
 	}
@@ -257,8 +256,8 @@ if ! type AgentsToolsEventTrackSend > /dev/null 2>&1 ; then
 	AgentsToolsEventTrackSendReap(){ ## outbox
 		local sendReapOut="$1"
 		[ -n "$sendReapOut" ] && [ -d "$sendReapOut" ] || return 0
-		find "$sendReapOut/done" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rm -rf {} + 2>/dev/null || :
-		find "$sendReapOut" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -mmin +60 -exec rm -rf {} + 2>/dev/null || :
+		find "$sendReapOut/done" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rm -rf {} + 2> /dev/null || :
+		find "$sendReapOut" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -mmin +60 -exec rm -rf {} + 2> /dev/null || :
 		return 0
 	}
 
@@ -316,12 +315,12 @@ if ! type AgentsToolsEventTrackSend > /dev/null 2>&1 ; then
 				if AgentsToolsEventTrackSendSame "$drainTail" "$drainNext" ; then
 					## Only lines to join: read whole before it is appended, a bounded copy, so the append ends whatever the two files are.
 					drainOne="$( cat "$drainNext/lines" 2> /dev/null ; printf x )" ; drainOne="${drainOne%x}"
-					printf '%s' "$drainOne" >> "$drainTail/lines" 2>/dev/null || :
+					printf '%s' "$drainOne" >> "$drainTail/lines" 2> /dev/null || :
 					rm -rf "$drainNext"
 				else
 					## Another member, kind or fields: it travels beside the lead, in its place in the order.
-					mkdir -p "$drainLead/also" 2>/dev/null || break
-					mv "$drainNext" "$drainLead/also/$drainSeq" 2>/dev/null || break
+					mkdir -p "$drainLead/also" 2> /dev/null || break
+					mv "$drainNext" "$drainLead/also/$drainSeq" 2> /dev/null || break
 					drainTail="$drainLead/also/$drainSeq"
 				fi
 				drainMerged="$drainMerged $drainSeq"
@@ -331,12 +330,12 @@ if ! type AgentsToolsEventTrackSend > /dev/null 2>&1 ; then
 			## Noted here too, whatever the sender did: a group that went paces the next one,
 			## even where the sender is a caller's own (a check's) and notes nothing.
 			AgentsToolsEventTrackSendNote "$drainOut"
-			printf '%s\n' "$drainDone" > "$drainLead/rc" 2>/dev/null || :
-			printf '%s\n' "${drainGroup# }" > "$drainLead/group" 2>/dev/null || :
+			printf '%s\n' "$drainDone" > "$drainLead/rc" 2> /dev/null || :
+			printf '%s\n' "${drainGroup# }" > "$drainLead/group" 2> /dev/null || :
 			for drainOne in "$drainLead" $drainMerged ; do
 				drainSeq="${drainOne##*/}"
-				mkdir -p "$drainOut/done/$drainSeq" 2>/dev/null || continue
-				cp "$drainLead/rc" "$drainLead/out" "$drainLead/err" "$drainLead/group" "$drainOut/done/$drainSeq/" 2>/dev/null || :
+				mkdir -p "$drainOut/done/$drainSeq" 2> /dev/null || continue
+				cp "$drainLead/rc" "$drainLead/out" "$drainLead/err" "$drainLead/group" "$drainOut/done/$drainSeq/" 2> /dev/null || :
 			done
 			[ "$drainDone" = "0" ] || drainRc=1
 			rm -rf "$drainLead"

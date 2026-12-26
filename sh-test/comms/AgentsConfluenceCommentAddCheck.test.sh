@@ -77,7 +77,7 @@ rigRun(){
 ## The recorded calls, one per line, in the order they were made.
 rigCallList(){ cat "$rigCalls" ; }
 ## One field of the JSON body the last POST carried.
-rigBodyField(){ printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" 2>/dev/null ; }
+rigBodyField(){ printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" 2> /dev/null ; }
 ## The calls named, counted: how many a pattern matched.
 rigCallCount(){ LC_ALL=C grep -c -- "$1" "$rigCalls" || : ; }
 

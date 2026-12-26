@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## The `myx.distro` MCP stdio server. Sourced from DistroAgentsTools.fn.sh's
@@ -14,7 +13,6 @@
 ## .local/temp otherwise, written out in full at each use.
 ## set -e rules, portability floor and design notes: see MAGIC.md.
 ##
-
 
 case "$1" in
 
@@ -54,9 +52,9 @@ case "$1" in
 		## .local/temp otherwise (MAGIC.md, "Scratch paths").
 		mcpScratchBase="$MMDAPP/.local/temp"
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
-		mcpScratchRoot="$mcpScratchBase/agent-mcp.$$"
-		rm -rf "$mcpScratchRoot"
-		if ! mkdir -p "$mcpScratchRoot" ; then
+		mkdir -p "$mcpScratchBase" 2> /dev/null || :
+		mcpScratchRoot="$( mktemp -d "$mcpScratchBase/agent-mcp.XXXXXX" 2> /dev/null )" || mcpScratchRoot="$mcpScratchBase/agent-mcp"
+		if [ ! -d "$mcpScratchRoot" ] ; then
 			printf '%s\n' "$MDSC_CMD: mcp-server: ⛔ ERROR: cannot create scratch directory $mcpScratchRoot" >&2
 			return 1
 		fi
@@ -113,7 +111,6 @@ case "$1" in
 				*'"RootSession"'*) case "$mcpLine" in *'"mint"'*) : > "$mcpScratchRoot/mint-pending.$AGENTS_MCP_REQ_SEQ" ;; esac ;;
 			esac
 			## THE SESSION THE CLIENT NAMES AT ITS HANDSHAKE () is kept here, in the order the messages are
-
 			## read, so the next request of this server already carries it: every request is a process of its own, and one of
 			## them writing it would race the request that follows.
 			case "$mcpLine" in
@@ -121,7 +118,7 @@ case "$1" in
 					mcpNamedSession="$( LC_ALL=C sed -n '/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/{ s/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/\1/p; q; }' <<< "$mcpLine" )"
 					case "$mcpNamedSession" in
 						''|.|..) ;;
-						*) printf '%s\n' "$mcpNamedSession" > "$mcpScratchRoot/client-session" 2>/dev/null || : ;;
+						*) printf '%s\n' "$mcpNamedSession" > "$mcpScratchRoot/client-session" 2> /dev/null || : ;;
 					esac
 				;;
 			esac

@@ -92,7 +92,7 @@ rigAssert "the self-test shapes are judged by the same rule the tree is" "$( rig
 
 echo "-- 1. the population, derived from every mention of the name --"
 cd "$rigPackage" || rigRefuse "the package left the origin between two lines of this check"
-grep -rl -F 'AgentsToolsActingMemberCheck' sh-lib sh-scripts 2>/dev/null | LC_ALL=C sort > "$rigTmp/names.txt" || :
+grep -rl -F 'AgentsToolsActingMemberCheck' sh-lib sh-scripts 2> /dev/null | LC_ALL=C sort > "$rigTmp/names.txt" || :
 [ -s "$rigTmp/names.txt" ] || rigRefuse "no file of the package names the guard, so this check has nothing to read and reports nothing"
 : > "$rigTmp/per-file.txt"
 while IFS= read -r rigFile ; do
@@ -127,7 +127,7 @@ rigAssert "no calling file is short of an arming line"  "$( wc -l < "$rigTmp/sho
 ## An arming line that names a path no file has arms nothing, and reads as an arming line to every row
 ## above. Each one's own path is resolved against the origin here, so a mistyped include is caught.
 rigArmedPathsFile="$rigTmp/armed-paths.txt"
-( cd "$rigPackage" && LC_ALL=C grep -rh '^[[:space:]]*type AgentsToolsActingMember > /dev/null 2>&1 || \.' sh-lib sh-scripts 2>/dev/null ) \
+( cd "$rigPackage" && LC_ALL=C grep -rh '^[[:space:]]*type AgentsToolsActingMember > /dev/null 2>&1 || \.' sh-lib sh-scripts 2> /dev/null ) \
 	| sed -n 's|.*\. "\$MDLT_ORIGIN/\([^"]*\)".*|\1|p' | LC_ALL=C sort -u > "$rigArmedPathsFile"
 rigArmedPaths="$( wc -l < "$rigArmedPathsFile" | tr -d ' ' )"
 rigArmedMissing=0

@@ -56,7 +56,7 @@ export HARNESS_TOKEN_MAIN="rig-not-a-credential"
 rigSkill(){ ## argument object
 	local rigOut
 	rigOut="$( printf '%s' "$1" | HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDAT_SKILLSET_ROOT="$rigTmp/home/.claude/skills" \
-		"$rigHarness" --intern-tool Skill 2>/dev/null )" || :
+		"$rigHarness" --intern-tool Skill 2> /dev/null )" || :
 	[ -n "$rigOut" ] || rigRefuse "no output from Skill $1, so the tool was never exercised"
 	printf '%s\n' "$rigOut" | rigReplyBare
 }

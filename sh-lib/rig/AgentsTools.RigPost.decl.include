@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigPost.decl.include -- the rig’s end of one relayed write of a rig client, the frame `post`. The client sends the kind, the name and the title and the body of the item, and the rig writes the item

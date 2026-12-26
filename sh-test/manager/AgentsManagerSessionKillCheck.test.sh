@@ -44,7 +44,7 @@ rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigDa
 rigAgents="$rigWs/.local/agents"
 rigSp="$rigAgents/spawned" ; rigStores="$rigAgents/sessions"
 mkdir -p "$rigTmp/bin" "$rigTmp/pids" "$rigWs/.local/.agents" "$rigSp" "$rigStores" "$rigHome" "$rigSkills"
-rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
+rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 ## A stand-in outlives the check by hours, so none is gone before its section measures it.
 rigStandSeconds=14400 ; export rigStandSeconds
 : > "$rigTmp/ps.list" ; : > "$rigTmp/started" ; : > "$rigTmp/calls" ; : > "$rigTmp/bodies"
@@ -86,7 +86,7 @@ rigWaitFor(){ ## seconds, test command...
 }
 
 ## The runs report to the console's user, so its kills hold the authority to end them.
-rigConsoleUser="user-$( printf '%s' "$( id -un 2>/dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )"
+rigConsoleUser="user-$( printf '%s' "$( id -un 2> /dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 rigRec(){ ## sandbox folder, spawn id, session id, host, owner, status, started-at minute, more header lines (may be empty)
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: 2026-10-13 09:%s +0300\nreports-to: %s\n' "$3" "$2" "$1" "$4" "$5" "$6" "$7" "$rigConsoleUser"

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternRigSign.exec.include -- the operation `--intern-rig-sign <session id> <nonce> <rig name>`: the signature of the key proof of this rig client, on standard output.
 ## Run by AgentsRigLinkHolder.py. Sourced from the `--intern-rig-sign` arm of DistroAgentsTools.fn.sh.

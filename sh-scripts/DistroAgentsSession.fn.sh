@@ -14,7 +14,8 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
+	MMDAPP="$( cd "${0%/*}/../../../.." && pwd )"
+	export MMDAPP
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -38,8 +39,9 @@ DistroAgentsSessionTools(){
 	if [ -n "${MYXROOT:-}" ] && [ -d "$MYXROOT" ] && [ -f "$MYXROOT/bin/lib/catMarkdown.Common" ] ; then
 		export MYXROOT
 	elif command -v myx.common > /dev/null 2>&1 && [ -n "$( myx.common which lib/catMarkdown 2> /dev/null )" ] ; then
-		export MYXROOT="$( myx.common which lib/catMarkdown )"
-		export MYXROOT="${MYXROOT%/bin/lib/catMarkdown*}"
+		MYXROOT="$( myx.common which lib/catMarkdown )" || MYXROOT=''
+		MYXROOT="${MYXROOT%/bin/lib/catMarkdown*}"
+		export MYXROOT
 	else
 		export MYXROOT=''
 	fi
@@ -92,7 +94,7 @@ DistroAgentsSessionMoved(){
 DistroAgentsSession(){
 	local MDSC_CMD='DistroAgentsSession' commonRc=0 checkpointOp=""
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext > /dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		AgentsContext --run-from-detect
 		AgentsContext --distro-path-auto
@@ -311,7 +313,7 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext > /dev/null 2>&1 ; then
 			. "${MDLT_ORIGIN:=${selfPath%/myx/myx.distro-agents/sh-scripts/*}}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
 		AgentsContext --run-from-detect

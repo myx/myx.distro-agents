@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternRigRecheck.exec.include -- the operation `--intern-rig-recheck <session id> <contact id> <workspace> <op word> <provider>`: whether a request that is still running may go on.
 ## It gives rc 0, or rc 1 and the refusal code on standard output: the session is no longer live (`revoked`, `superseded`, `unauthenticated`), or the gate no longer allows the request (`tier`, `grant`, `not-listed`).

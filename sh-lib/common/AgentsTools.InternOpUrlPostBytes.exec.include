@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-
 ##
 ## AgentsTools.InternOpUrlPostBytes.exec.include -- AgentsToolsUrlPostBytes, an in-context helper
 ## with no operation of its own (MAGIC.md, section 1). Sourced for its function only:
@@ -74,7 +73,7 @@ AgentsToolsUrlPostBytes(){ ## --url <url> --body-file <path> [--context <caller-
 	local postOut="" postRc=0
 	postOut="$( curl -sS --connect-timeout 10 --max-time 120 -X POST "$postUrl" \
 		--data-binary "@$postBodyFile" \
-		-w '\n%{http_code} %{size_upload}' 2>/dev/null )" || postRc=$?
+		-w '\n%{http_code} %{size_upload}' 2> /dev/null )" || postRc=$?
 
 	local postStatus="not-reported" postBytes="not-reported"
 	local postLine=""

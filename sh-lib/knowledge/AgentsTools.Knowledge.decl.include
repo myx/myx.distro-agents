@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.Knowledge.decl.include -- TeamKnowledge's query (DistroAgentsKnowledge.fn.sh): the sections of the team's texts that answer a query, as snippets with their sources. Sourced for its functions only.
@@ -137,7 +136,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 				if [ "$knowDepth" -le 0 ] ; then echo "$knowOp: ⛔ ERROR: --query-close closes no group -- nothing was read" >&2 ; return 1 ; fi
 				knowQuery="${knowQuery}close"$'\n' ; knowDepth=$(( knowDepth - 1 )) ; shift
 			;;
-			--select-all|--select-sequence|--select-none|--select-changed|--select-required|--select-affected|--select-required-projects|--select-affected-projects|--select-dependants)
+			--select-all|--select-sequence|--select-none|--select-changed|--select-required|--select-affected|--select-required-projects|--select-affected-projects)
 				knowSelector+=( "$1" ) ; shift
 			;;
 			--select-from-env)

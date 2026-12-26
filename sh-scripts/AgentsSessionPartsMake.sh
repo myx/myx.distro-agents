@@ -27,7 +27,7 @@ done
 makeRoot="${makeRoot:-$( cd "${0%/*}/.." && pwd -P )}" || exit 1
 makeStore="$makeRoot/sh-lib/session/AgentsTools.SessionStore.decl.include"
 makeParts="$makeRoot/sh-lib/session/AgentsSessionParts.decl.include"
-[ -f "$makeStore" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no store include at $makeStore" >&2 ; exit 1; }
+[ -f "$makeStore" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no store include at $makeStore" >&2 ; exit 1 ; }
 
 ## The four blocks, by their names: the leaf and the store-dir builder are the Paths include's, the other two the store include's.
 makeBlocks="agentsSessionStoreLeaf AgentsToolsSessionStorePathsSessionStoreDirInto AgentsToolsSessionStoreSessionFolderInto AgentsToolsSessionStoreSessionPartInto"
@@ -46,7 +46,7 @@ HEADER
 ## two files and a reader can tell which of the two builders it holds.
 makeText="$( makeHeader="$makeHeader" LC_ALL=C awk -v wantText="$makeBlocks" -f "$makeRoot/sh-lib/session/AgentsSessionPartsBlocks.awk" \
 	"$makeRoot/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" "$makeStore" )"
-[ -n "$makeText" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: $makeStore gave none of: $makeBlocks" >&2 ; exit 1; }
+[ -n "$makeText" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: $makeStore gave none of: $makeBlocks" >&2 ; exit 1 ; }
 makeText="$( printf '%s\n%s\n' "$makeHeader" "$makeText" | sed -e 's/agentsSessionStoreLeaf/agentsSessionPartsLeaf/g' \
 	-e 's/AgentsToolsSessionStorePathsSessionStoreDirInto/AgentsSessionParts/g' \
 	-e 's/AgentsToolsSessionStoreSessionFolderInto/AgentsSessionPartsFolderInto/g' \
@@ -64,7 +64,7 @@ case "$makeMode" in
 		exit 1
 	;;
 	check)
-		[ -f "$makeParts" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no parts file at $makeParts" >&2 ; exit 1; }
+		[ -f "$makeParts" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no parts file at $makeParts" >&2 ; exit 1 ; }
 		printf '%s\n' "$makeText" | cmp -s - "$makeParts" && exit 0
 		echo "⛔ ERROR: AgentsSessionPartsMake: $makeParts is not what the store include gives -- run --write to regenerate it" >&2
 		printf '%s\n' "$makeText" | diff -u "$makeParts" - >&2

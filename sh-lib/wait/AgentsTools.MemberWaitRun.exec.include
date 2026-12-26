@@ -8,7 +8,7 @@
 
 		## The directory comes from mktemp and never from $$, because every call in one long-lived process shares one PID.
 		local waitDir waitDirWhy="" agentsWaitLost=""
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
+		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 		## A unique name per call leaves stale directories, so the wait sweeps them on the way in, only where their wait is proven gone.
 		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		AgentsToolsMemberWaitFolderSweep "$memberName"
@@ -29,7 +29,7 @@
 			if [ -n "$waitDir" ] && [ ! -d "$waitDir" ] ; then
 				waitDirWhy="mktemp named ${waitDir//$'\n'/ }, which is no directory" ; waitDir=""
 			fi
-			if [ -n "$waitDir" ] && ! AgentsToolsMemberWaitFolderOwn "$waitDir" 2>/dev/null ; then
+			if [ -n "$waitDir" ] && ! AgentsToolsMemberWaitFolderOwn "$waitDir" 2> /dev/null ; then
 				rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$memberName.${waitDir##*.}" 2> /dev/null || :
 				waitDirWhy="the owner record could not be written into $waitDir" ; waitDir=""
 			fi
@@ -77,7 +77,7 @@
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloors.exec.include" || return $?
 		fi
 		## The stored baselines are taken over above; what is stored again is this wait's own.
-		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2>/dev/null || :
+		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2> /dev/null || :
 
 		## The nap starts no process: a timed read on a fifo stands in for `sleep`, which would fork every tick.
 		local waitNapFifo="" waitNapLine="" waitNapPointer=""

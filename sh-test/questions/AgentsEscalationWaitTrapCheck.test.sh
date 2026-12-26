@@ -15,17 +15,17 @@ rigFails=0 rigPasses=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsEscalationWaitTrapCheck )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigField(){ ## file, field
-	LC_ALL=C awk -v wantField="$2" -f "$rigPackage/sh-test/check-fixtures/AgentsFrontmatterValue.awk" "$1" 2>/dev/null
+	LC_ALL=C awk -v wantField="$2" -f "$rigPackage/sh-test/check-fixtures/AgentsFrontmatterValue.awk" "$1" 2> /dev/null
 }
 
 echo "-- the withdraw post: WITHDREW where the record names a channel and a thread --"
 rigPostRecord="$rigTmp/rec.md"
 printf '%s\n' '---' 'owner: magic-coordinator' 'channel: D123' 'thread-ts: 1700000000.000001' 'address-to: human-owner' '---' > "$rigPostRecord"
-rigOut="$( AgentsToolsAuthorityRequestWithdrawn "$rigPostRecord" 2>/dev/null )"
+rigOut="$( AgentsToolsAuthorityRequestWithdrawn "$rigPostRecord" 2> /dev/null )"
 rigAssert "the withdraw post says WITHDREW for a request with a thread" "$( printf '%s' "$rigOut" | grep -c 'WITHDREW' )" "1"
-rigOut="$( AgentsToolsAuthorityRequestWithdrawn "$rigTmp/none" 2>/dev/null )"
+rigOut="$( AgentsToolsAuthorityRequestWithdrawn "$rigTmp/none" 2> /dev/null )"
 rigAssert "a record with no channel and no ts posts nothing and fails nothing" "$( printf '%s' "$rigOut" | grep -c 'WITHDREW' || : )" "0"
 
 ## A questions-store request, as --intern-op-pending-reply-open --store questions leaves it.
@@ -40,12 +40,14 @@ rigStoreRecord(){ ## id
 rigWaitSignal(){ ## id, signal
 	local waitPid
 	rigStoreRecord "$1"
-	( export MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_AUTHORITY_WAIT_READ_SECONDS=9999 MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS=9999 \
-		; . "$rigInc" ; AgentsToolsAuthorityRequestWait "$1" "" ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" &
+	## A run started detached has HUP ignored, and a shell cannot trap what it inherited ignored: the waiter starts with HUP at its default.
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_AUTHORITY_WAIT_READ_SECONDS=9999 MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS=9999 \
+		python3 -I -B -c 'import os, signal, sys ; signal.signal(signal.SIGHUP, signal.SIG_DFL) ; os.execvp(sys.argv[1], sys.argv[1:])' \
+		bash -c '. "$1" ; AgentsToolsAuthorityRequestWait "$2" ""' rig "$rigInc" "$1" > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" &
 	waitPid=$!
 	sleep 1
-	kill -"$2" "$waitPid" 2>/dev/null || :
-	wait "$waitPid" 2>/dev/null
+	kill -"$2" "$waitPid" 2> /dev/null || :
+	wait "$waitPid" 2> /dev/null
 	printf '%s' "$?"
 }
 

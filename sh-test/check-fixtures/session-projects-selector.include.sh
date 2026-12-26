@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ## Selector-facility stand-in for AgentsSessionProjectsListCheck.test.sh.
 ## Sourced into the call's bash before the tool file runs, with RIG_STUB_LOG, RIG_STUB_ALPHA and RIG_STUB_BETA set.
 ## Takes the ListDistroProjects words: a select appends each fixed id that holds the word and keeps a repeat, a remove drops every

@@ -42,7 +42,7 @@ AgentsToolsMorningReviewStoredTs(){ ## member
 ## Prints epoch <ts> as local `YYYY-MM-DD HH:MM:SS`, the form --librarian-list-team-files-dates
 ## prints, or nothing when it cannot be converted.
 AgentsToolsMorningReviewLocalTime(){ ## epoch
-	date -r "$1" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -d "@$1" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || :
+	date -r "$1" '+%Y-%m-%d %H:%M:%S' 2> /dev/null || date -d "@$1" '+%Y-%m-%d %H:%M:%S' 2> /dev/null || :
 }
 
 case "$1" in
@@ -108,7 +108,7 @@ case "$1" in
 		type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 		if [ -n "$mrEndedFile" ] ; then
 			type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
-			mrRegistryText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2>/dev/null )" || :
+			mrRegistryText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" || :
 			case "$mrRegistryText" in
 				*"no spawn sandbox root exists"*) : ;;
 				""|*"**NOTE:** no scan was made"*)
@@ -147,7 +147,7 @@ case "$1" in
 				mrPartial="$mrPartial**NOTE:** partial -- the cut-off could not be turned into a local time, so the changed files are not listed"$'\n'
 			elif [ -z "${MDAT_SKILLSET_ROOT:-}" ] || [ ! -d "$MDAT_SKILLSET_ROOT" ] ; then
 				mrPartial="$mrPartial**NOTE:** partial -- no skillset root, so the changed files are not listed"$'\n'
-			elif { type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; } && mrListed="$( DistroAgentsTools --librarian-list-team-files-dates 2>/dev/null )" ; then
+			elif { type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; } && mrListed="$( DistroAgentsTools --librarian-list-team-files-dates 2> /dev/null )" ; then
 				mrChanged="$( printf '%s\n' "$mrListed" | LC_ALL=C awk -v sinceText="$mrSinceLocal" 'length($0) > 21 && substr($0, 1, 19) > sinceText { print substr($0, 22) ; }' )"
 				[ -z "$mrChanged" ] || mrChangedN="$( printf '%s\n' "$mrChanged" | awk 'END { print NR ; }' )"
 				if [ "$mrChangedN" -gt "$mrFilesCap" ] ; then

@@ -43,7 +43,7 @@ for rigState in backlog pending running blocked parked ; do
 done
 
 rigOut="$( cd "$rigTmp/ws" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" \
-	bash "$rigBoardScan" "$rigTool" magic-coordinator 2>/dev/null )" || rigRefuse "the board sections of magic-coordinator's scan failed"
+	bash "$rigBoardScan" "$rigTool" magic-coordinator 2> /dev/null )" || rigRefuse "the board sections of magic-coordinator's scan failed"
 
 ## The subject has to be reachable before anything is asserted about it.
 grep -q '^## running/task-rig-running\.md$' <<< "$rigOut" || rigRefuse "the running item, which every revision scans, came back missing, so no state below would be measured"
@@ -66,7 +66,7 @@ for rigState in pending running blocked parked ; do
 	fi
 done
 
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigCheck(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
 		printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
@@ -501,7 +501,7 @@ rigCheck "control, order reversed: diag lands in the result file, so the rig can
 rigCheck "control, order reversed: the outer stderr is empty"             "$( awk 'END { print NR ; }' "$rigDir4/outer2" )" 0
 
 echo "   a spawned child never inherits fd 4"
-set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternOpAgentSpawnProxy.exec.include ; rigSpawnInc="$1"
+set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternOpAgentSpawnProxyRun.exec.include ; rigSpawnInc="$1"
 rigCheck "the 4 console launch sites that redirect their own output each close fd 4 with 4>&-" "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanLaunchCloses.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*SpawnProxy*.include )" "4 4"
 rigCheck "the fifth, the detached subshell's console, sits in a subshell whose closing line closes fd 4" "$( grep -c -F ') >> "$outputFile" 2>&1 4>&- &' "$rigSpawnInc" || : )" 1
 ## Close steps and the handback retry share the session log, so every writer appends.

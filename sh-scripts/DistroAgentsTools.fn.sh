@@ -114,16 +114,16 @@ DistroAgentsTools(){
 	esac
 	## a member set up only in another workspace has its skillset brought; a CommonRun re-call has done it already
 	if [ -z "${agentsCommonFronted:-}" ] ; then
-	case "$1:${2:-}" in
-		## The --intern-mcp-* operations take a process id second, never a member.
-		--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
-		--*:*)
-			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-			## nothing carries the member's folder: each reader resolves it from the member registries
-			memberBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$2" "$1" )" || { set +e ; return 1 ; }
-			[ -z "$memberBrought" ] || AgentsToolsMemberWorkspaceSettingsBorrowedSay "$2" "$1" "${memberBrought#*$'\t'}"
-		;;
-	esac
+		case "$1:${2:-}" in
+			## The --intern-mcp-* operations take a process id second, never a member.
+			--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
+			--*:*)
+				type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+				## nothing carries the member's folder: each reader resolves it from the member registries
+				memberBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$2" "$1" )" || { set +e ; return 1 ; }
+				[ -z "$memberBrought" ] || AgentsToolsMemberWorkspaceSettingsBorrowedSay "$2" "$1" "${memberBrought#*$'\t'}"
+			;;
+		esac
 	fi
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 
@@ -818,7 +818,7 @@ case "$agentsSelfPath" in
 			printf '%s\n' "    Unset MDLT_OPTION and MDLT_ORIGIN to let this workspace resolve its own origin, or point MDLT_ORIGIN at a tree carrying the tooling." >&2
 			exit 1
 		fi
-		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext > /dev/null 2>&1 ; then
 			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
 		AgentsContext --run-from-detect

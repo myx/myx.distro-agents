@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerWizard.decl.include -- the --manager-wizard-* operations: what the console's
@@ -18,7 +17,6 @@
 ## was given: a field may hold a secret pasted by mistake.
 ##
 
-
 ## One field of a row: its whitespace reads `_`, an empty one `-`.
 AgentsToolsManagerWizard(){ ## text
 	local fieldText="${1//[[:space:]]/_}"
@@ -32,7 +30,7 @@ AgentsToolsManagerWizard(){ ## text
 
 ## The presets of this workspace, one name a line.
 AgentsToolsManagerWizardPresets(){
-	local presetFile presetName
+	local presetName
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for presetName in $( AgentsToolsSettingsScopes "${MMDAPP%/}" preset- ) ; do
 		presetName="${presetName#preset-}"
@@ -224,13 +222,13 @@ case "$1" in
 
 	## The answers of a wizard, applied. Its form is the help entry's.
 	--manager-wizard-apply)
-		local applyOp="$1" applyName="${2:-}" applyPreset="" applyRename="" applyField applyValue applyList="" applyRank applyScope applyRc=0 wizardScope wizardRank
+		local applyOp="$1" applyName="${2:-}" applyPreset="" applyRename="" applyField applyValue applyList="" applyRank applyScope applyRc=0 wizardScope wizardRank gitName="" gitEmail="" gitKey="" gitSeen=""
 		if [ $# -ge 2 ] ; then shift 2 ; else shift ; fi
 		case "$applyName" in
 			cli-service)
 				if [ "${1:-}" = "--preset" ] && [ -n "${2:-}" ] ; then applyPreset="$2" ; shift 2 ; fi
 				if [ "${1:-}" = "--rename-from" ] && [ -n "${2:-}" ] ; then applyRename="$2" ; shift 2 ; fi
-				;;
+			;;
 		esac
 		if [ $# -ne 0 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $applyOp: syntax is $applyOp cli-service --preset <name> | $applyOp git-settings, the answers on the standard input, got more words -- nothing was applied" >&2
@@ -266,7 +264,6 @@ case "$1" in
 				return 0
 			;;
 			git-settings)
-				local gitName="" gitEmail="" gitKey="" gitSeen=""
 				while IFS=$'\t' read -r applyField applyValue || [ -n "$applyField" ] ; do
 					[ -n "$applyField" ] || continue
 					case "$gitSeen" in *" $applyField "*) echo "⛔ ERROR: $MDSC_CMD $applyOp: a field is given twice -- nothing was applied" >&2 ; set +e ; return 1 ;; esac

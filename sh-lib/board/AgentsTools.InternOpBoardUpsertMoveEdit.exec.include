@@ -189,7 +189,7 @@ case "$1" in
 				--acting-member:*)
 					actingMember="${1#--acting-member:}"
 					## A --acting-member that is no bare name stamps no `from`, and the write goes on.
-					[ -z "$actingMember" ] || AgentsToolsBareName "$actingMember" "--acting-member:" board-upsert-move-edit 2>/dev/null || actingMember=""
+					[ -z "$actingMember" ] || AgentsToolsBareName "$actingMember" "--acting-member:" board-upsert-move-edit 2> /dev/null || actingMember=""
 					shift
 				;;
 				*)
@@ -370,13 +370,13 @@ case "$1" in
 			local createDefaults="" createType createActing="$actingMember" createAccount=""
 			if [ -z "$createActing" ] && [ -n "${MDAT_SPAWN_AGENT:-}" ] ; then
 				createActing="$MDAT_SPAWN_AGENT"
-				AgentsToolsBareName "$createActing" "MDAT_SPAWN_AGENT" board-upsert-move-edit 2>/dev/null || createActing=""
+				AgentsToolsBareName "$createActing" "MDAT_SPAWN_AGENT" board-upsert-move-edit 2> /dev/null || createActing=""
 			fi
 			## With no spawned session a person is user-<account>; with no account either, the gate refuses.
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 			if [ -z "$createActing" ] && [ -z "${MDAT_SPAWN_AGENT:-}" ] && createAccount="$( AgentsToolsConsoleAccount )" && [ -n "$createAccount" ] ; then
 				createActing="user-$createAccount"
-				AgentsToolsBareName "$createActing" "user-\$USER" board-upsert-move-edit 2>/dev/null || createActing=""
+				AgentsToolsBareName "$createActing" "user-\$USER" board-upsert-move-edit 2> /dev/null || createActing=""
 			fi
 			type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
 			createType="$( AgentsToolsItemNameType "$itemName" )"

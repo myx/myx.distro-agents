@@ -38,7 +38,7 @@ while IFS= read -r memberDir ; do
 	[ -n "$memberDir" ] || continue
 	memberName="${memberDir%/}" ; memberName="${memberName##*/}"
 	agentFile="$agentsDir/$memberName.agent.md"
-	agentTmp="$agentFile.tmp.$$"
+	agentTmp="$( mktemp "$agentFile.XXXXXX" )" || :
 	printf -v agentText -- '---\nname: %s\ndescription: magic-team member %s\n---\nYou are %s, a magic-team member. Read your own skill files before acting.\n' \
 		"$memberName" "$memberName" "$memberName"
 	agentExisting="" ; [ ! -f "$agentFile" ] || [ ! -r "$agentFile" ] || IFS= read -r -d '' agentExisting < "$agentFile" || :

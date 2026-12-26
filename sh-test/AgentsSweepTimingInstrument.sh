@@ -51,10 +51,10 @@ instRc=0
 	FIX_DIR="$instTmp" FIX_LATENCY="$instLatency" FIX_DMS="$instDms" \
 	bash "$instTool" --intern-op-sweep-input-scan magic-coordinator ) > "$instTmp/out" 2> "$instTmp/err" || instRc=$?
 instEnd="$( date +%s )"
-instLeft="$( ls -1 "$instTmp/ws/.local/temp" 2>/dev/null | grep -c '^mdat-' )"
+instLeft="$( ls -1 "$instTmp/ws/.local/temp" 2> /dev/null | grep -c '^mdat-' )"
 printf 'SWEEP_TIMING: rc=%s seconds=%s calls=%s mdat-left=%s (latency %ss, %s DMs, %s clients)\n' \
-	"$instRc" "$(( instEnd - instStart ))" "$( wc -l < "$instTmp/calls.log" 2>/dev/null | tr -d ' ' )" "$instLeft" \
+	"$instRc" "$(( instEnd - instStart ))" "$( wc -l < "$instTmp/calls.log" 2> /dev/null | tr -d ' ' )" "$instLeft" \
 	"$instLatency" "$instDms" "$instClients"
 ## The calls by Slack method, most frequent first: where the time went.
 [ ! -f "$instTmp/calls.log" ] || awk '{ countMap[$2]++ ; } END { for (methodName in countMap) printf("SWEEP_CALLS: %5d %s\n", countMap[methodName], methodName) ; }' "$instTmp/calls.log" | LC_ALL=C sort -k2,2nr -k3
-[ -z "${INST_KEEP:-}" ] || { mkdir -p "$INST_KEEP" && cp "$instTmp/out" "$instTmp/err" "$INST_KEEP/" 2>/dev/null ; }
+[ -z "${INST_KEEP:-}" ] || { mkdir -p "$INST_KEEP" && cp "$instTmp/out" "$instTmp/err" "$INST_KEEP/" 2> /dev/null ; }

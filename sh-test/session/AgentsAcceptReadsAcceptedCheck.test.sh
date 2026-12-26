@@ -13,12 +13,16 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigCloser="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+rigNotices="$rigPkg/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
 rigFixture="$rigPkg/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigSandbox" ] || rigRefuse "the spawn sandbox include is not at the origin: $rigSandbox"
+[ -f "$rigCloser" ] || rigRefuse "the spawn close include is not at the origin: $rigCloser"
+[ -f "$rigNotices" ] || rigRefuse "the spawn notices include is not at the origin: $rigNotices"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 mkdir -p "$MMDAPP/.local/temp"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsAcceptReadsAcceptedCheck.XXXXXX" )" || exit 1
@@ -56,7 +60,7 @@ rigInRig(){ ## the function, then its arguments
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" MDAT_SPAWN_AGENT=magic-coordinator \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigSandbox" "$rigFn" "$@" 2>&1
+		bash -c '. "$1" ; . "$2" ; . "$3" ; shift 3 ; "$@"' rig "$rigSandbox" "$rigCloser" "$rigNotices" "$rigFn" "$@" 2>&1
 }
 rigClose(){ ## record path, outcome, exit code, end reason
 	rigInRig AgentsToolsSpawnProxyCloseSandbox "$@"

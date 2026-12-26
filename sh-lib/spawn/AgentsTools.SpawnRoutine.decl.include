@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.SpawnRoutine.decl.include -- the routine a spawn brief names: resolving a
@@ -259,8 +258,8 @@ AgentsToolsSpawnRoutineTypeMembers(){ ## the `<type>-*`/`<type>-?` token
 
 ## rc 0 present, rc 1 invited: `attendance:` of basic.md, else magic-* present and the rest invited.
 AgentsToolsSpawnRoutineTeamMemberPresent(){ ## member
-	case "$1" in ''|magic-team) return 1 ;; esac
 	local presentDir presentValue=""
+	case "$1" in ''|magic-team) return 1 ;; esac
 	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 	if presentDir="$( AgentsToolsTeamRegistryDirectory "$1" )" ; then
 		presentValue="$( awk -v selHeaders="attendance" \
@@ -290,17 +289,17 @@ AgentsToolsSpawnRoutineEntryMembers(){ ## entry
 		*-\*)
 			entryMembers="$( AgentsToolsSpawnRoutineTypeMembers "$entryName" )"
 			[ -n "$entryMembers" ] || { printf 'none-of-type\t%s\n' "${entryName%??}" ; return 1 ; }
-			;;
+		;;
 		*-\?)
 			entryMembers="$( AgentsToolsSpawnRoutineTypeMembers "$entryName" )"
 			[ -n "$entryMembers" ] || { printf 'none-of-type\t%s\n' "${entryName%??}" ; return 1 ; }
 			printf 'choice-required\t%s\n%s\n' "${entryName%??}" "$entryMembers" ; return 1
-			;;
+		;;
 		*)
 			type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
 			AgentsToolsTeamRegistryDirectory "$entryName" > /dev/null || { printf 'no-member\t%s\n' "$entryName" ; return 1 ; }
 			entryMembers="$entryName"
-			;;
+		;;
 	esac
 	printf '%s\n' "$entryMembers"
 	return 0

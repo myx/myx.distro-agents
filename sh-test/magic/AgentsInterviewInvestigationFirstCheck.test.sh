@@ -48,10 +48,10 @@ rigAssert "step 1 says it runs before the first question" \
 echo "-- 4. control: the same reading on a copy whose first two steps are swapped --"
 cp -p "$rigRoutine" "$rigTmp/swapped.md" || rigRefuse "the routine could not be copied for its own control"
 sed -e 's/^1\. \*\*investigation-round\*\*/2. **investigation-round**/' \
-	-e 's/^2\. \*\*process-own-inbox\*\*/1. **process-own-inbox**/' \
+	-e 's/^2\. \*\*open-channel-and-create-item\*\*/1. **open-channel-and-create-item**/' \
 	"$rigRoutine" > "$rigTmp/swapped.md"
 rigSwappedFirst="$( rigStepText "$rigTmp/swapped.md" 1 | LC_ALL=C sed -n 's/^[0-9]*\. \*\*\([a-z-]*\)\*\*.*/\1/p' | head -1 )"
-rigAssert "control: the swapped copy reads another step first" "$( [ "$rigSwappedFirst" = investigation-round ] && printf investigation-round || printf "${rigSwappedFirst:-none}" )" process-own-inbox
+rigAssert "control: the swapped copy reads another step first" "$( [ "$rigSwappedFirst" = investigation-round ] && printf investigation-round || printf "${rigSwappedFirst:-none}" )" open-channel-and-create-item
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf 'RESULT: FAIL (%s passed, %s failed)\n' "$rigPassCount" "$rigFailCount" ; exit 1

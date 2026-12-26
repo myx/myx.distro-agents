@@ -10,7 +10,6 @@
 ## The session is MDAT_CLIENT_SESSION_ID (the client's own id, which is the id of a hook payload) before the harness's own key.
 ##
 
-
 ## The fallback set of rule files besides the member's own armed file, `<skill folder>/<file>`, and the kinds of file that are code.
 agentsRulesKeys="magic-team/magic-team.armed.md magic-developer/reference/code-craft.md magic-developer/reference/shell.md magic-tester/reference/code-review.md"
 agentsRulesCodeKinds="sh bash zsh include awk py rb pl js mjs cjs ts tsx jsx go java kt c h cc cpp hpp rs php xsl xslt css scss html htm sql"

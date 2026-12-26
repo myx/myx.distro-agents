@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.MemberCommsTrello.decl.include -- the raw per-member Trello comms: the
@@ -10,7 +9,6 @@
 
 ## A member's own Trello account is read by the side of the call (AgentsToolsCommsOwnSideCheck).
 ##
-
 
 AgentsToolsMemberCommsTrello(){ ## <team-member>
 	local MDSC_CMD='DistroAgentsTools'

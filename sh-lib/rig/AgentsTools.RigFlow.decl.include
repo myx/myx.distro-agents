@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigFlow.decl.include -- the flow lane of the rig for one client: two numbered lanes in .local/agents/rig-flow/<client-id>/, `out` (the rig’s messages to the client) and `in` (the client’s to the rig),

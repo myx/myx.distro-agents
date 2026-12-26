@@ -61,10 +61,10 @@ AgentsToolsWakeMarkerTouch(){ ## team member, who wrote it (may be empty)
 ## the record the others are not older than, compared by the shell's own `-ot`, so no start is read from a date.
 AgentsToolsWakeMarkerSession(){ ## team member
 	local wakeOf="${1:-}" wakeRecord wakeOwner="" wakeSession="" wakeOldest="" wakeOldestRecord="" wakeNamed="" wakeNamedRecord="" wakeSources="" wakeFieldLine wakeFirst
+	case "$wakeOf" in ''|*/*|*[[:space:]]*) return 1 ;; esac
 	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	case "$wakeOf" in ''|*/*|*[[:space:]]*) return 1 ;; esac
 	while IFS= read -r wakeRecord ; do
 		[ -n "$wakeRecord" ] && [ -f "$wakeRecord" ] || continue
 		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.

@@ -30,7 +30,7 @@ scanRefuse(){
 . "$scanPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 scanRig="$( rigTempDir AgentsSolidDupPairCheck )" || exit 1
 scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
-[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2>/dev/null ; rm -rf -- "$scanRig"' EXIT
+[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2> /dev/null ; rm -rf -- "$scanRig"' EXIT
 
 ## The constructed package: one function a file, so the contracts detector has something to read. The awk programs are
 ## the whole subject -- a split one, a one-line one, a short one, and one a line away from the split one.

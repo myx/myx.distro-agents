@@ -21,8 +21,8 @@ AgentsToolsMemberWorkspace(){ ## workspace path
 	unset MDAT_DATA_ROOT
 	## by prefix, so a new index variable needs no edit here
 	for switchStale in ${!MDSC_ID*} ; do unset "$switchStale" ; done
-	if type DistroSystemContext >/dev/null 2>&1 ; then
-		DistroSystemContext --distro-path-auto 2>/dev/null || :
+	if type DistroSystemContext > /dev/null 2>&1 ; then
+		DistroSystemContext --distro-path-auto 2> /dev/null || :
 	fi
 	## ...and THE TOOLING ORIGIN STAYS, said above: the derivation reads the new root's own origin, which is
 	## what its distro index wants (the MDSC_* variables, kept), and is no origin at all for the tooling that
@@ -31,7 +31,6 @@ AgentsToolsMemberWorkspace(){ ## workspace path
 	[ -z "$switchOption" ] || export MDLT_OPTION="$switchOption"
 	[ -z "$switchInmode" ] || export MDLC_INMODE="$switchInmode"
 }
-
 
 AgentsToolsMemberWorkspaceSkillsetBring(){ ## member, operation
 	local bringWorkspace bringRoot
@@ -75,7 +74,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 		''|magic-team|human-owner) return 0 ;;
 	esac
 	[ -f "$resolveIndex" ] || return 0
-	resolveHere="$( cd "$MMDAPP" 2>/dev/null && pwd )" || resolveHere="${MMDAPP%/}"
+	resolveHere="$( cd "$MMDAPP" 2> /dev/null && pwd )" || resolveHere="${MMDAPP%/}"
 	resolveRows="$( awk -F'\t' -v memberName="$resolveMember" -v hereRoot="$resolveHere" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberWorkspaceRows.awk" "$resolveIndex" )"
 	[ "${resolveRows%%$'\n'*}" = "switch" ] || return 0
 	resolveRows="${resolveRows#*$'\n'}"

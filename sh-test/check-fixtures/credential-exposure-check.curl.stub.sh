@@ -21,17 +21,17 @@ case "$rigStdin" in
 	*"Authorization: Basic "*)
 		rigBasic="${rigStdin#*Authorization: Basic }"
 		rigBasic="${rigBasic%%$'\n'*}"
-		{ printf '%s' "$rigBasic" | base64 -d 2>/dev/null ; echo ; } >> "$rigDir/stdin.log"
+		{ printf '%s' "$rigBasic" | base64 -d 2> /dev/null ; echo ; } >> "$rigDir/stdin.log"
 	;;
 esac
 printf '%s\n' "$*" >> "$rigDir/argv.log"
-{ ps -o args= -p "$$" ; ps -o args= -p "$PPID" ; } >> "$rigDir/ps.log" 2>/dev/null
-ls -1 "$RIG_WS/.local/temp" 2>/dev/null | grep '^mdat-' >> "$rigDir/inflight.log"
+{ ps -o args= -p "$$" ; ps -o args= -p "$PPID" ; } >> "$rigDir/ps.log" 2> /dev/null
+ls -1 "$RIG_WS/.local/temp" 2> /dev/null | grep '^mdat-' >> "$rigDir/inflight.log"
 ## One scan over both folders, for the credential and for a probe sentinel planted in the
 ## scratch folder: the probe found is the proof this very scan reaches it (the control).
 mkdir -p "$RIG_WS/.local/agents/scratch"
 printf 'RIG-SCRATCH-PROBE\n' > "$RIG_WS/.local/agents/scratch/rig-probe.$$"
-grep -rl -F -e "$RIG_SENTINEL" -e "$RIG_SENTINEL_B64" -e RIG-SCRATCH-PROBE "$RIG_WS/.local/temp" "$RIG_WS/.local/agents/scratch" > "$rigDir/scan.$$" 2>/dev/null
+grep -rl -F -e "$RIG_SENTINEL" -e "$RIG_SENTINEL_B64" -e RIG-SCRATCH-PROBE "$RIG_WS/.local/temp" "$RIG_WS/.local/agents/scratch" > "$rigDir/scan.$$" 2> /dev/null
 rm -f "$RIG_WS/.local/agents/scratch/rig-probe.$$"
 grep -F "/rig-probe.$$" "$rigDir/scan.$$" | sed 's/$/ RIG-SCRATCH-PROBE/' >> "$rigDir/probe.log"
 grep -v -F "/rig-probe.$$" "$rigDir/scan.$$" >> "$rigDir/disk.log"
@@ -52,6 +52,7 @@ case "$rigUrl" in
 			case "${rigUrl#https://slack.com/api/}" in
 				auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 				chat.postMessage) printf '{"ok":true,"channel":"CRIG00001","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}\n' ;;
+				conversations.replies) printf '{"ok":true,"messages":[{"ts":"1.000001","user":"URIGBOT01","text":"thread"}],"has_more":false}\n' ;;
 				*) printf '{"ok":false,"error":"unknown_method"}\n' ;;
 			esac
 		else

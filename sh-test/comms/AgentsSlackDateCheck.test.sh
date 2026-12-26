@@ -52,7 +52,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 ## The helper as a command: one `<moment><TAB><style>` in, its token out.
 rigToken(){ ## moment, style
@@ -281,7 +281,7 @@ printf '%s\n' "$rigMethod" >> "$RIG_SCENARIO/calls"
 [ -z "$rigHeaders" ] || printf 'HTTP/2 200\r\n\r\n' > "$rigHeaders"
 case "$rigMethod" in
 	chat.postMessage)
-		rigN=$(( $( cat "$RIG_SCENARIO/posts" 2>/dev/null || echo 0 ) + 1 ))
+		rigN=$(( $( cat "$RIG_SCENARIO/posts" 2> /dev/null || echo 0 ) + 1 ))
 		printf '%s' "$rigN" > "$RIG_SCENARIO/posts"
 		[ -z "$rigBody" ] || cp "$rigBody" "$RIG_SCENARIO/post.$rigN"
 		printf '{"ok":true,"channel":"CRIGTRACK","ts":"1700000001.%06d","message":{"ts":"1700000001.%06d"}}\n' "$(( 100 + rigN ))" "$(( 100 + rigN ))"
@@ -313,18 +313,18 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/b
 rigOpRc=$?
 rigAfter="$( date +%s )"
 rigAssert "the spawn ran and launched" "$rigOpRc:$( grep -c '^LAUNCHED=true$' "$rigTmp/op.out" )" 0:1
-rigStartPost="$( LC_ALL=C grep -l -F '🚀 session start' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | head -1 )"
+rigStartPost="$( LC_ALL=C grep -l -F '🚀 session start' "$rigTmp/scenario"/post.[0-9]* 2> /dev/null | head -1 )"
 ## A post into a thread goes to the comms outbox of that thread (the fake answers the start post with ts 1700000001.000101), from a drain started apart that waits its 7 s window: the end post is read there, bounded.
 rigOutbox="$( MMDAPP="$rigTmp/ws" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" && AgentsToolsCommsCacheSlackDirInto outboxDir magic-tester true CRIGTRACK 1700000001.000101 && printf '%s/outbox.messages.txt' "$outboxDir" )" || rigRefuse "the comms cache folder of the event-track thread cannot be told"
 rigWaitTurn=0
 while : ; do
-	rigEndPost="$( LC_ALL=C grep -l -F '🏁 run end' "$rigOutbox" 2>/dev/null | head -1 )"
+	rigEndPost="$( LC_ALL=C grep -l -F '🏁 run end' "$rigOutbox" 2> /dev/null | head -1 )"
 	if [ -n "$rigEndPost" ] || [ "$rigWaitTurn" -ge 40 ] ; then break ; fi
 	sleep 1 ; rigWaitTurn=$(( rigWaitTurn + 1 ))
 done
 ## One labelled token of a post: `<label><token>`, its epoch within this run, its fallback the helper's.
 rigSiteToken(){ ## post file, label
-	LC_ALL=C grep -o -E "$2<!date\\^[0-9]+\\^\\{date_num\\} \\{time\\}\\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>" "${1:-/dev/null}" 2>/dev/null | head -1 | LC_ALL=C sed "s/^$2//"
+	LC_ALL=C grep -o -E "$2<!date\\^[0-9]+\\^\\{date_num\\} \\{time\\}\\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>" "${1:-/dev/null}" 2> /dev/null | head -1 | LC_ALL=C sed "s/^$2//"
 }
 rigSiteCheck(){ ## token -- now when its epoch is within this run and its fallback is that moment, else what is off
 	local siteEpoch
@@ -339,8 +339,8 @@ rigAssert "the end post: ended is a token, its epoch this run's, its fallback th
 rigAssert "the end post: when it armed, from the mark's own local stamp" \
 	"$( rigHolds "${rigEndPost:-/dev/null}" 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' )" yes
 rigAssert "no post holds an escaped token, one in a code span, a UTC label after one, or the old local stamp" \
-	"$( cat "$rigTmp/scenario"/post.[0-9]* "$rigOutbox" 2>/dev/null | LC_ALL=C grep -c -E -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' -e '2026-09-29 10:00 [+]0300' -e '(started|ended): [0-9]{4}-' )" 0
-rigAssert "every call was a Slack method the fake answered" "$( cat "$rigTmp/scenario/calls" 2>/dev/null | grep -c -e '^url:' -e '^no-method$' || : )" 0
+	"$( cat "$rigTmp/scenario"/post.[0-9]* "$rigOutbox" 2> /dev/null | LC_ALL=C grep -c -E -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' -e '2026-09-29 10:00 [+]0300' -e '(started|ended): [0-9]{4}-' )" 0
+rigAssert "every call was a Slack method the fake answered" "$( cat "$rigTmp/scenario/calls" 2> /dev/null | grep -c -e '^url:' -e '^no-method$' || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SLACK DATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -12,7 +12,6 @@
 ## and again: the duty that looked at it is the last start.
 ##
 
-
 ## The rows of the external owners' items, one a line: `<folder>/<item file> TAB <owner> TAB <recheck-date> TAB <why>`, `why` being `recheck-passed`,
 ## `changed` or, for `all`, `-`. `due` (the default) keeps the items that are due; `all` every one.
 AgentsToolsExternalOwnerItems(){ ## due|all

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpRigFlow.exec.include -- the operation `--rig-flow say <kind>|pump [--wait <seconds>]|run [--wait <seconds>]|stop|report|decide <offer id> accept|<refusal code>|offers|status`: the flow lane of a rig client (AgentsTools.RigFlowClient.decl.include). `say` keeps one message for the rig, its body on standard input,
 ## `pump` makes one round over the link (messages up, then the rig’s messages down, waiting up to the seconds given, none by default), `run` keeps rounds going, 20 seconds of wait by default, until `stop`; `report` keeps the announcements of the sessions of this workspace (only with MDAT_RIG_REPORT_SESSIONS=yes), `decide` answers an offer of the rig that waits for the human-owner, `offers` lists the offers and their states, `status` says the numbers. Only a workspace in rig-client mode has a rig. Sourced from the `--rig-flow` arm of DistroAgentsTools.fn.sh.

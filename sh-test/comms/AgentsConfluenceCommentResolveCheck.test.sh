@@ -97,7 +97,7 @@ rigCallList(){ cat "$rigTmp/calls" ; }
 ## How many calls of one method the run made.
 rigCallCount(){ LC_ALL=C grep -c "^$1 " "$rigTmp/calls" || : ; }
 ## One field of the JSON body the last write carried.
-rigSentField(){ LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" < "$rigTmp/sent.json" 2>/dev/null || : ; }
+rigSentField(){ LC_ALL=C awk -v jsonPath="$1" -v optionalFlag=1 -v jsonDialect=atlassian -f "$rigField" < "$rigTmp/sent.json" 2> /dev/null || : ; }
 ## One column of the run's one data row, its header excluded.
 rigPrinted(){ printf '%s\n' "$rigOut" | awk -F'\t' -v columnNumber="$1" 'NR == 2 { print $columnNumber ; }' ; }
 rigPass=0 rigFail=0

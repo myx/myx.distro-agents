@@ -53,10 +53,10 @@ mkdir -p "$rigTmp/.local"
 
 ## The one JSON reader of this package, on the one line carrying a captured answer.
 rigSlice(){ ## wire line file, json path, mode
-	LC_ALL=C awk -v jsonPath="$2" -v readMode="$3" -f "$rigField" < "$1" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v readMode="$3" -f "$rigField" < "$1" 2> /dev/null || :
 }
 rigValue(){ ## wire line file, json path -- decoded scalar, empty when absent
-	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigField" < "$1" 2>/dev/null || :
+	LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$rigField" < "$1" 2> /dev/null || :
 }
 
 rigPassCount=0
@@ -80,7 +80,7 @@ rigSecondaryNames="DistroAgentsSlack DistroAgentsAtlassian DistroAgentsGoogle Di
 } | MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/wire" 2> "$rigTmp/err" || :
 
-LC_ALL=C grep '"id":2,' "$rigTmp/wire" > "$rigTmp/list" 2>/dev/null || :
+LC_ALL=C grep '"id":2,' "$rigTmp/wire" > "$rigTmp/list" 2> /dev/null || :
 [ -s "$rigTmp/list" ] || {
 	echo "-- the server answered no tools/list, so its stderr follows --" >&2
 	sed 's/^/    /' "$rigTmp/err" >&2
@@ -143,8 +143,8 @@ done
 } | MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/callwire" 2> "$rigTmp/callerr" || :
 
-LC_ALL=C grep '"id":3,' "$rigTmp/callwire" > "$rigTmp/cross" 2>/dev/null || :
-LC_ALL=C grep '"id":4,' "$rigTmp/callwire" > "$rigTmp/valid" 2>/dev/null || :
+LC_ALL=C grep '"id":3,' "$rigTmp/callwire" > "$rigTmp/cross" 2> /dev/null || :
+LC_ALL=C grep '"id":4,' "$rigTmp/callwire" > "$rigTmp/valid" 2> /dev/null || :
 [ -s "$rigTmp/cross" ] || rigRefuse "the cross-file call was never answered, so the refusal was never observed"
 [ -s "$rigTmp/valid" ] || rigRefuse "the valid call was never answered, so the routing was never observed"
 
@@ -173,7 +173,7 @@ rigAssert "the valid call reached the Slack arm" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/ownwire" 2> "$rigTmp/ownerr" || :
 
 for rigOwn in 5 6 7 ; do
-	LC_ALL=C grep "\"id\":$rigOwn," "$rigTmp/ownwire" > "$rigTmp/own$rigOwn" 2>/dev/null || :
+	LC_ALL=C grep "\"id\":$rigOwn," "$rigTmp/ownwire" > "$rigTmp/own$rigOwn" 2> /dev/null || :
 	[ -s "$rigTmp/own$rigOwn" ] || rigRefuse "call $rigOwn was never answered, so the tool file's own operations were never observed"
 done
 rigOwn5Text="$( rigValue "$rigTmp/own5" result.content.0.text )"
@@ -201,7 +201,7 @@ rigAssert "and is not refused as another file's" \
 } | MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="magic-coordinator" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/memberwire" 2> "$rigTmp/membererr" || :
 
-LC_ALL=C grep '"id":9,' "$rigTmp/memberwire" > "$rigTmp/member" 2>/dev/null || :
+LC_ALL=C grep '"id":9,' "$rigTmp/memberwire" > "$rigTmp/member" 2> /dev/null || :
 [ -s "$rigTmp/member" ] || rigRefuse "the member-positional call was never answered, so the fix was never observed"
 rigMemberText="$( rigValue "$rigTmp/member" result.content.0.text )"
 
@@ -222,7 +222,7 @@ rigAssert "the call reaches the Slack arm with the real target" \
 } | MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/gatewire" 2> "$rigTmp/gateerr" || :
 for rigGate in 10 11 12 13 ; do
-	LC_ALL=C grep "\"id\":$rigGate," "$rigTmp/gatewire" > "$rigTmp/gate$rigGate" 2>/dev/null || :
+	LC_ALL=C grep "\"id\":$rigGate," "$rigTmp/gatewire" > "$rigTmp/gate$rigGate" 2> /dev/null || :
 	[ -s "$rigTmp/gate$rigGate" ] || rigRefuse "gate call $rigGate was never answered, so the gate was never observed"
 done
 echo "-- the gate takes an operation word only, its reader loaded wherever the call comes --"
@@ -239,7 +239,7 @@ rigAssert "a file's own operation with no row is taken through the syntax reader
 rigAssert "a word a call may begin with, the first of a query, is taken though it is not the line's first word" \
 	"$( rigHolds "$( rigValue "$rigTmp/gate13" error.message )$( rigValue "$rigTmp/gate13" result.content.0.text )" 'not an operation of that tool file' )" no
 rigAssert "the syntax reader is loaded before the gate calls it, in the secondary arm itself" \
-	"$( awk '/type AgentsContextFrontTableHelpToolsFrontSyntaxLines/ { print "loaded-first" ; exit ; } /if \[ -z "\$mcpSecondaryOp" \]/ { print "loaded-late" ; exit ; }' "$rigHere/mcp/AgentsTools.InternMcpRequestSecondary.decl.include" ):$( grep -c 'command not found' "$rigTmp/gateerr" || : )" "loaded-first:0"
+	"$( awk '/type AgentsContextFrontTableHelp >/ { print "loaded-first" ; exit ; } /if \[ -z "\$mcpSecondaryOp" \]/ { print "loaded-late" ; exit ; }' "$rigHere/mcp/AgentsTools.InternMcpRequestSecondary.decl.include" ):$( grep -c 'command not found' "$rigTmp/gateerr" || : )" "loaded-first:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SECONDARY TOOL DISPATCH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

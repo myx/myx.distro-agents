@@ -14,7 +14,6 @@
 ## member refuses the whole call, rc 1, nothing printed. Writes nothing.
 ##
 
-
 AgentsToolsLibrarianSkillsetSize(){ ## the operation as it was called, then the members wanted (none: every registered one)
 	local sizeOp="$1" sizeDirectory sizeWanted="" sizeName sizeMember sizeDir sizeFile sizeBytes sizeLines sizeNul sizeMemberLines sizeMemberBytes sizeTotalLines=0 sizeTotalBytes=0 sizeOut
 	shift

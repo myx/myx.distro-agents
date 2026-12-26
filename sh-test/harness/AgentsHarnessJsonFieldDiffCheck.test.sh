@@ -71,8 +71,8 @@ rigCompareLeaves(){ ## document file
 	local leafLine leafN=0 leafRc
 	rm -rf "$rigTmp/lv" ; mkdir "$rigTmp/lv"
 	: > "$rigTmp/lv/paths"
-	LC_ALL=C awk -v outDir="$rigTmp/lv" -f "$rigNew" -f "$rigTest/harness/AgentsHarnessJsonLeaves.awk" < "$1" 2>/dev/null
-	leafRc="$( cat "$rigTmp/lv/rc" 2>/dev/null )"
+	LC_ALL=C awk -v outDir="$rigTmp/lv" -f "$rigNew" -f "$rigTest/harness/AgentsHarnessJsonLeaves.awk" < "$1" 2> /dev/null
+	leafRc="$( cat "$rigTmp/lv/rc" 2> /dev/null )"
 	if [ "$leafRc" != 0 ] ; then
 		## Not parsed: the legacy engine must refuse it too, for any path.
 		rigRunOne "$rigOld" "$1" a "" "$rigTmp/old"

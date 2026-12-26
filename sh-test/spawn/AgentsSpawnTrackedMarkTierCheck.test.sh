@@ -30,7 +30,7 @@ trackRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 
 . "$rigTest/check-fixtures/rig-owner-writes.include.sh" || trackRefuse "the rig's owner-write fixture is missing from the package"
 trackTmp="$( rigTempDir AgentsSpawnTrackedMarkTierCheck )" || exit 1
 trackTmp="$( cd "$trackTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$trackTmp" 2>/dev/null ; rigControlThreadsEnd "$trackTmp" ; trackLeftEnd ; rm -rf -- "$trackTmp"' EXIT
+trap 'chmod -R u+w -- "$trackTmp" 2> /dev/null ; rigControlThreadsEnd "$trackTmp" ; trackLeftEnd ; rm -rf -- "$trackTmp"' EXIT
 trackWs="$trackTmp/ws"
 trackData="$trackTmp/data"
 trackSkills="$trackTmp/skills"

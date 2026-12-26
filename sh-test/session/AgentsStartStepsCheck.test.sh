@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the clock of a start (S4.5 of the refactorings epic), run rather than read: the whole seconds
-## each step of a start took, kept as `<step>=<n>s` words by AgentsToolsSpawnStartStepssSay (its one line is the session's
+## each step of a start took, kept as `<step>=<n>s` words by AgentsToolsSpawnStartStepsSay (its one line is the session's
 ## start milestone), and appended to the session's `launch.steps`, one a line, by AgentsToolsSpawnStartStepsMark.
 ##   1. EVERY STEP THAT RAN IS NAMED, once, in the order it ran, and the line ends with the whole start's total.
 ##   2. THE SESSION KEEPS THE SAME STEPS: `launch.steps` beside its launcher holds one `<step>=<n>s` a line, in that order.
@@ -49,9 +49,9 @@ rigClock(){ ## what to do: begin-and-mark, mark-only, say-only
 	MMDAPP="$rigWs" MDAT_SPAWN_SESSION_ID="$rigSession" MDLT_ORIGIN="$rigOrigin" "${BASH:-bash}" -c '
 		. "$1" || exit 1
 		case "$2" in
-			begin-and-mark) AgentsToolsSpawnStartSteps ; AgentsToolsSpawnStartStepsMark prepare ; AgentsToolsSpawnStartStepsMark input-scan ; AgentsToolsSpawnStartStepssSay "$3" ;;
+			begin-and-mark) AgentsToolsSpawnStartSteps ; AgentsToolsSpawnStartStepsMark prepare ; AgentsToolsSpawnStartStepsMark input-scan ; AgentsToolsSpawnStartStepsSay "$3" ;;
 			mark-only) AgentsToolsSpawnStartStepsMark prepare ;;
-			say-only) AgentsToolsSpawnStartStepssSay "" ;;
+			say-only) AgentsToolsSpawnStartStepsSay "" ;;
 		esac
 	' rig "$rigInclude" "$1" "${2:-}"
 }

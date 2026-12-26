@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## The help of AgentExecutorTools.fn.sh: the chair of a session, the operations that act on a session as its executor, whoever it is.
 ## The three forms are DistroAgentsTools.fn.sh's: no word the default syntax, the entry points a reader starts from;

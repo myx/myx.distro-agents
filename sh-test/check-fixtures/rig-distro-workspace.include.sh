@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## The one way a check of sh-test builds a myx.distro workspace of its own: a rig where `ListDistroProjects`, the
 ## project.inf declares and `--make-workspace-integrations` run as they do in a set-up workspace, over projects the

@@ -12,7 +12,6 @@
 ## Sourced, never run. Functions only.
 ##
 
-
 ## A rendering on stdin for a member, its tooling's own posts taken out, on stdout.
 ## ONLY THE RUNS THE RENDERING NAMES ARE LOOKED UP: the `[session: <spawn id>]` marks in it, each one's own record read, never every
 ## record the member ever launched (251 on MDV: 261 s for one 9-line rendering, on every read of every Wait round).

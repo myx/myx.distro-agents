@@ -9,7 +9,6 @@
 ## AgentsToolsEpicDecisionsStepsSection prints the open steps of the same active epics, the section the coordinator's scan carries directly after the Decisions.
 ##
 
-
 ## The bytes one epic's Decisions may take in the section; MDAT_EPIC_DECISIONS_CAP_BYTES overrides it. Past it, the newest go first.
 agentsEpicDecisionsCapBytes=16384
 

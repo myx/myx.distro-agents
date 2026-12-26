@@ -45,7 +45,7 @@ rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigData="$rigTmp/data" ; rigSc="$r
 rigSkills="$rigWs/.local/agents/members"
 rigAgents="$rigWs/.local/agents"
 mkdir -p "$rigTmp/bin" "$rigSc" "$rigWs/.local/.agents" "$rigSkills" "$rigAgents/spawned" "$rigAgents/sessions" "$rigAgents/pending" "$rigHome/.agents/magic-team" "$rigData/board"
-rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
+rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 
 ## The rig's own curl (it answers Slack and logs each call), `id` (the account at the console) and `ps` (the rig's runs only).
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"

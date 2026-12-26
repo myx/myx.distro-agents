@@ -538,7 +538,7 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 					[ "$( AgentsToolsAuthority "$settleFile" kind )" = decision ] && [ -f "${settleFile%.md}.options" ] || { printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ; }
 					## An option's word, by number or first word, is read by AgentsEscalationVerdict.awk.
 					settleOption="$( printf '1.000001 | authority | %s\n' "$settleVerdict" | MDAT_VERDICT_KIND=decision MDAT_VERDICT_AUTHORS=authority \
-						MDAT_VERDICT_OPTIONS="$( < "${settleFile%.md}.options" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || settleOption=""
+						MDAT_VERDICT_OPTIONS="$( < "${settleFile%.md}.options" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2> /dev/null )" || settleOption=""
 					settleOption="${settleOption%%$'\t'*}"
 					case "$settleOption" in
 						''|RETURNED) printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ;;

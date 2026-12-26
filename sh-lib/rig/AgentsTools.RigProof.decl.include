@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigProof.decl.include -- the proof a rig client gives once on each connection: the rig makes a challenge for the session, the client signs the text of its session, the nonce,

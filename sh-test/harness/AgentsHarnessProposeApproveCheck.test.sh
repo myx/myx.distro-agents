@@ -24,7 +24,7 @@ rigRefuse(){
 mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsHarnessProposeApproveCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -61,7 +61,7 @@ rigOpens(){ ## file, text
 	esac
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
 	awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
@@ -82,7 +82,7 @@ rigRecordCount(){
 	printf '%s' "$recordCount"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessProposeApproveField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessProposeApproveField.awk" "$( rigRecordFile )" 2> /dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -95,11 +95,11 @@ rigReactedSet(){ ## reactions|reactions.removed, ts suffix
 }
 ## The emoji placed on, or taken off, one post: its names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed, ts suffix
-	awk -v wantTs="1700000001.$2" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/$1" 2>/dev/null
+	awk -v wantTs="1700000001.$2" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/$1" 2> /dev/null
 }
 ## The thread a post was sent into, empty for a message of its own.
 rigThreadOf(){ ## body file
-	LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$1" 2>/dev/null | sed -n 1p
+	LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$1" 2> /dev/null | sed -n 1p
 }
 rigScenarioDir=""
 rigScenarioName=""
@@ -146,7 +146,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	callPid=$!
 	set +m
 	callLeft="$1"
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1
 		if [ "${4:-}" = "from-read" ] && [ "$callStartLeft" -gt 0 ] && [ "$( rigCalls conversations.replies )" = "$callReads" ] ; then
 			callStartLeft=$(( callStartLeft - 1 ))
@@ -154,11 +154,11 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 		fi
 		callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		callKilled=yes
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 	[ "$callKilled" = no ]
 }
 
@@ -310,7 +310,7 @@ rigAssert "the changed proposal is posted and waits"   "$rigKilled" yes
 rigAssert "it is a reply under the same root"          "$( rigThreadOf "$rigScenarioDir/post.3" )" "1700000001.000101"
 rigAssert "it carries the changed text and the same link" "$( rigHolds "$rigScenarioDir/post.3" 'It costs one hour of work.' ):$( rigHolds "$rigScenarioDir/post.3" "$rigLink" )" "yes:yes"
 rigAssert "its title carries no mark"                  "$( rigHolds "$rigScenarioDir/post.3" 'updated' )" no
-rigAssert "the reply before it is removed"             "$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' )" "1700000001.000201 "
+rigAssert "the reply before it is removed"             "$( cat "$rigScenarioDir/deleted" 2> /dev/null | tr '\n' ' ' )" "1700000001.000201 "
 rigAssert "the comment before it is not given back again" "$( rigHolds "$rigScenarioDir/out" 'VERDICT: RETURNED' )" no
 rigAssert "the same record, now at its changed reply"  "$( rigRecordCount ):$( rigRecordId ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" "1:$rigId:1700000001.000301:1"
 ## The second change gives another document.
@@ -318,7 +318,7 @@ rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us
 rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"document\":\"$rigLinkTwo\"}" from-read && rigKilled=no || rigKilled=yes
 rigAssert "the second change is posted and waits"      "$rigKilled" yes
 rigAssert "it carries the other link, and the text of the first change" "$( rigHolds "$rigScenarioDir/post.4" "$rigLinkTwo" ):$( rigHolds "$rigScenarioDir/post.4" 'It costs one hour of work.' )" "yes:yes"
-rigAssert "one proposal reply is live: both before it are removed" "$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' )" "1700000001.000201 1700000001.000301 "
+rigAssert "one proposal reply is live: both before it are removed" "$( cat "$rigScenarioDir/deleted" 2> /dev/null | tr '\n' ' ' )" "1700000001.000201 1700000001.000301 "
 rigAssert "the record: its second change"              "$( rigRecordField revision-ts ):$( rigRecordField revisions ):$( grep -c '^## Revision ' "$( rigRecordFile )" )" "1700000001.000401:2:2"
 rigAssert "the changes placed no emoji under any changed reply and took none off the root: its two stand as they were put (F9.4)" \
 	"$( rigCalls reactions.add ):$( rigCalls reactions.remove ):$( rigReactedSet reactions 000101 ):$( rigReacted reactions 000301 ):$( rigReacted reactions 000401 )" "2:0:white_check_mark x::"
@@ -335,7 +335,7 @@ rigAssert "the verdict is approved"                    "$( rigVerdictLine )" "VE
 rigAssert "it names who approved"                      "$( rigHolds "$rigScenarioDir/out" 'ANSWERED-BY: URIGOWNER' )" yes
 rigAssert "the record closes with it"                  "$( rigRecordField status ):$( rigRecordField verdict ):$( rigRecordField answered-by )" "reply-received:approved:URIGOWNER"
 rigAssert "the wait posts nothing itself: its one post is the confirmation reply of the answer it applied" \
-	"$( rigCalls chat.postMessage ):$( grep -c -F 'Read: `approved` by' "$rigScenarioDir/post.5" 2>/dev/null )" "5:1"
+	"$( rigCalls chat.postMessage ):$( grep -c -F 'Read: `approved` by' "$rigScenarioDir/post.5" 2> /dev/null )" "5:1"
 rigAssert "the tooling's two went on the root at the put and came off it again at the verdict, and it put no mark and no emoji anywhere else" \
 	"$( rigCalls reactions.add ):$( rigCalls reactions.remove ):$( rigReactedSet reactions 000101 ):$( rigReactedSet reactions.removed 000101 ):$( rigReacted reactions 000201 )" "2:2:white_check_mark x:white_check_mark x:"
 rigAssert "the root was never edited or removed"       "$( rigCalls chat.update ):$( grep -c -x '1700000001.000101' "$rigScenarioDir/deleted" )" "0:0"
@@ -347,7 +347,7 @@ rigCall 60 ProposeApprove "{$rigPropose}" from-read && rigKilled=no || rigKilled
 rigId="$( rigRecordId )"
 rigCall 90 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read && rigKilled=no || rigKilled=yes
 rigAssert "the reply is edited, nothing is posted or deleted, and the record keeps it as its live version" \
-	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" \
+	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( cat "$rigScenarioDir/deleted" 2> /dev/null | tr '\n' ' ' ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" \
 	"2:1::1700000001.000201:1"
 rigAssert "the edit carries the changed text and the same link" "$( rigHolds "$rigScenarioDir/edit.1700000001.000201" 'It costs one hour of work.' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000201" "$rigLink" )" "yes:yes"
 
@@ -368,7 +368,7 @@ rigAssert "the root is read before a change is posted" "$( rigOpens "$rigScenari
 rigAssert "the verdict found there is given back"      "$( rigVerdictLine )" "VERDICT: approved"
 rigAssert "and is the verdict of the record"           "$( rigRecordField status ):$( rigRecordField verdict )" "reply-received:approved"
 rigAssert "the change was not posted, the reply not removed: the one post is the confirmation of the verdict read" \
-	"$( rigCalls chat.postMessage ):$( rigCalls chat.delete ):$( grep -c -F 'Read: `approved` by' "$rigScenarioDir/post.3" 2>/dev/null )" "3:0:1"
+	"$( rigCalls chat.postMessage ):$( rigCalls chat.delete ):$( grep -c -F 'Read: `approved` by' "$rigScenarioDir/post.3" 2> /dev/null )" "3:0:1"
 
 echo "-- rejected: the cross on the root, or the word in a reply --"
 rigStart reject-click
@@ -439,7 +439,7 @@ rigStart sessioncurrent
 ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerSessionThreadSet "rig-propose-$rigScenarioName" CRIG00001:1700000001.000101 ) || rigRefuse "the session thread of the scenario could not be written"
 rigCall 60 ProposeApprove "{\"to\":\"session-current\",\"level\":\"scope\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}" && rigKilled=no || rigKilled=yes
 rigAssert "the root is a message of its own, with no thread under it" "$( rigThreadOf "$rigScenarioDir/post.1" )" ""
-rigAssert "and it lands in the session thread's channel"             "$( sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.1" 2>/dev/null | sed -n 1p )" "CRIG00001"
+rigAssert "and it lands in the session thread's channel"             "$( sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.1" 2> /dev/null | sed -n 1p )" "CRIG00001"
 rigAssert "with the proposal reply under that root"                  "$( rigThreadOf "$rigScenarioDir/post.2" )" "1700000001.000101"
 
 echo "-- discarded, nobody engaged with it: the proposal reply and its root deleted, nothing posted or edited --"
@@ -449,7 +449,7 @@ rigCall 60 ProposeApprove "{$rigPropose}" from-read && rigKilled=no || rigKilled
 rigId="$( rigRecordId )"
 rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"withdraw\":\"superseded by a wider proposal\"}" && rigKilled=no || rigKilled=yes
 rigAssert "it is withdrawn, the reply and then the root deleted, nothing posted or edited" \
-	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( rigCalls chat.update )" \
+	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( cat "$rigScenarioDir/deleted" 2> /dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( rigCalls chat.update )" \
 	"no:ASK-RESULT: WITHDRAWN:withdrawn:1700000001.000201 1700000001.000101 :2:0"
 rigAssert "the result says what became of the post: deleted" "$( rigHolds "$rigScenarioDir/out" 'Its post is deleted' )" yes
 
@@ -484,7 +484,7 @@ for rigField in to question proposal document task_ref context level address_to 
 	rigAssert "its declaration carries '$rigField'"       "$( printf '%s' "$rigDeclared" | grep -c -F "\"$rigField\":{\"type\":" )" 1
 done
 rigAssert "and no field of another kind"               "$( printf '%s' "$rigDeclared" | grep -c -e '"kind":{' -e '"options":{' -e '"select":{' -e '"readback":{' -e '"refusal_id":{' )" 0
-rigAssert "the served list is rendered from it"        "$( bash "$rigHere"/*/AgentsHarnessMcpMirror.sh 2>/dev/null | grep -c -F '{"name":"ProposeApprove","description":"Put one proposal to the human-owner' )" 1
+rigAssert "the served list is rendered from it"        "$( bash "$rigHere"/*/AgentsHarnessMcpMirror.sh 2> /dev/null | grep -c -F '{"name":"ProposeApprove","description":"Put one proposal to the human-owner' )" 1
 rigAssert "declared, announced, dispatched and defined: the four sites agree" \
 	"$( LC_ALL=C awk -f "$rigTest"/*/AgentsHarnessSelfCheck.test.awk "$rigWire" <( rigHarnessCat ) > /dev/null 2>&1 ; printf '%s' "$?" )" 0
 . "$rigHere"/*/AgentsTools.AskPost.decl.include
@@ -493,7 +493,7 @@ rigAssert "the table names it, with its kind, template and own parameters" \
 	"ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal document task_ref"
 rigAssert "it is a tool of the team floor"             "$( grep -c -E '^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:ProposeApprove \\$' "$rigHere/../project.inf" )" 1
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PROPOSE APPROVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 ##
 ## Behavioural check on the cadence of the comms source ingest: each due channel source
 ## the comms store covers is ingested by --intern-comms-ingest on the comms reader's own pass, and a source is read only when a pull

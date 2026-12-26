@@ -90,23 +90,23 @@ rigFirstLine(){ ## file
 	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2> /dev/null || printf 'no-such-log'
 }
 ## How many calls of one method went out under one token: the fake curl keeps each call with its token.
 rigCallsAs(){ ## method, token, optional rest of the line (a reaction's "<ts> <name>")
-	awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2> /dev/null || printf 'no-such-log'
 }
 ## Whether one method went out under one token at all, a reaction's post and name left aside.
 rigUsedAs(){ ## method, token
-	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFlag = 1 ; } END { print ( hitFlag ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFlag = 1 ; } END { print ( hitFlag ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2> /dev/null || printf 'no-such-log'
 }
 ## The emoji placed on one post under one token: their names in the order asked for.
 rigPlacedAs(){ ## token, ts suffix
-	LC_ALL=C awk -v wantHead="reactions.add $1 1700000001.$2 " 'index( $0, wantHead ) == 1 { outText = outText ( outText == "" ? "" : " " ) substr( $0, length( wantHead ) + 1 ) ; } END { print outText ; }' "$rigScenarioDir/calls" 2>/dev/null
+	LC_ALL=C awk -v wantHead="reactions.add $1 1700000001.$2 " 'index( $0, wantHead ) == 1 { outText = outText ( outText == "" ? "" : " " ) substr( $0, length( wantHead ) + 1 ) ; } END { print outText ; }' "$rigScenarioDir/calls" 2> /dev/null
 }
 ## The token one post of the scenario went out under: the fake curl keeps it beside the post.
 rigPostedAs(){ ## post number
-	cat "$rigScenarioDir/posted-as.$1" 2>/dev/null || printf 'no-such-post'
+	cat "$rigScenarioDir/posted-as.$1" 2> /dev/null || printf 'no-such-post'
 }
 rigVerdictLine(){
 	awk '/^VERDICT: / { print ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
@@ -119,7 +119,7 @@ rigRecordFile(){
 	printf '%s' "$rigScenarioDir/no-record"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2> /dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -190,7 +190,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	callPid=$!
 	set +m
 	callLeft="$1"
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1
 		if [ "${4:-}" = "from-read" ] && [ "$callStartLeft" -gt 0 ] && [ "$( rigCalls conversations.replies )" = "$callReads" ] ; then
 			callStartLeft=$(( callStartLeft - 1 ))
@@ -198,11 +198,11 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 		fi
 		callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 ## One team operation in the scenario's workspace, as no session of its own unless the caller
 ## names one in the environment; out and err kept as op.out and op.err.
@@ -215,7 +215,7 @@ RIG_OP_SESSION=""
 RIG_OP_AGENT=""
 ## The calls made so far are set aside, so what follows is counted on its own.
 rigCallsAside(){ ## name of the part set aside
-	mv -f "$rigScenarioDir/calls" "$rigScenarioDir/calls.$1" 2>/dev/null || :
+	mv -f "$rigScenarioDir/calls" "$rigScenarioDir/calls.$1" 2> /dev/null || :
 }
 
 ## What every scenario of a member with no account of its own must show of its question to the
@@ -385,7 +385,7 @@ rigAssert "one a member asked of the owner from another conversation is the bot'
 	"$( rigRecordField ask-identity ):$( rigUsedAs conversations.replies "$rigOwnToken" ):$( rigUsedAs conversations.replies "$rigBotToken" ):$( rigCollectMarks "$rigOwnToken" ) $( rigUsedAs reactions.add "$rigBotToken" )" "bot:no:yes:0:0 yes"
 
 echo "-- a permission whose addressee does not hold the call goes to the holder running in the session --"
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigCow="rig-askbot-cow"
 rigAskerSpawn="rig-askbot-asker"
 rigHolderSpawn="rig-askbot-holder"
@@ -477,9 +477,9 @@ rigAssert "the as_bot text of AskQuestion, ConfirmReadback and EscalateDecision 
 rigAssert "each of the three is one declaration on one line, with no apostrophe in it" \
 	"$( { rigWireOf AskQuestion ; rigWireOf ConfirmReadback ; rigWireOf EscalateDecision ; } | grep -c . ):$( { rigWireOf AskQuestion ; rigWireOf ConfirmReadback ; rigWireOf EscalateDecision ; } | grep -c "'" )" "3:0"
 rigAssert "the served list is still rendered from it" \
-	"$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | grep -c -F '{"name":"RequestPermission","description":"Ask for the access a task needs, starting from a call that was refused' )" 1
+	"$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | grep -c -F '{"name":"RequestPermission","description":"Ask for the access a task needs, starting from a call that was refused' )" 1
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

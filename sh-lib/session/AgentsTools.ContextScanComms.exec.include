@@ -253,7 +253,7 @@
 								local mentionPages="" mentionPagesRc=0 mentionMore=""
 								mentionPages="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
 									-v jsonPath=messages.paging.pages \
-									-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mentionPagesRc=$?
+									-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || mentionPagesRc=$?
 								case "$mentionPagesRc:$mentionPages" in
 									0:0|0:1)	;;
 									0:[23456789]|0:[123456789][0-9]*)
@@ -325,7 +325,7 @@
 					AgentsToolsCommsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchArgs[@]+"${fetchArgs[@]}"}" --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
-						parseJson="$( sed '1d' "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || :
+						parseJson="$( sed '1d' "$sourcePrefetchDir/raw.$1" 2> /dev/null )" || :
 						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )" || :
 						[ -z "$parseRows" ] || printf '%s\n' "$parseRows" > "$sourcePrefetchDir/idmap.$1"
 						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v sourceKind=slack -v watchedName="$fetchLabel" -v channelId="$fetchChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || parseFail="items"

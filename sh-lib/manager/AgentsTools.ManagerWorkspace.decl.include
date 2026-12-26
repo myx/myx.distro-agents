@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerWorkspace.decl.include -- the blocks the agents console adds to `Workspace (System)`. The screen and the operation are `.local`'s

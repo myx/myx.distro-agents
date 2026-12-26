@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsContext.FrontTable.Help.decl.include -- what a tool file shows a reader: what it is, in a sentence, the tool files
@@ -93,4 +92,3 @@ AgentsContextFrontTableHelpToolsFrontSyntax(){ ## entry function name, a name or
 	fi
 	printf '%s\n' "$synOut" >&2
 }
-

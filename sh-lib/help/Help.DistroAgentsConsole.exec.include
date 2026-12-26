@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 echo >&2
 echo "This is DistroAgentsConsole. It runs in DistroAgents context and provides following commands:" >&2

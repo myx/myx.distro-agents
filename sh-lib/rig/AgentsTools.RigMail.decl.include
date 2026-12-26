@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigMail.decl.include -- the reply of the team to a contact who asked through a rig client. A member answers an item whose channel id is `rig:<client-id>[:<session-id>]` with the one answer send

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternRigWebSocket.exec.include -- the operation `--intern-rig-websocket --listen <host:port|unix:/path> --rig-name <name> [--path <path>] [--allow-origin <origin>]...`: the WebSocket carrier of the rig
 ## (AgentsRigWebSocketService.py), run by the service of the rig host behind its web server, which passes the upgrade on and ends TLS. It listens on the loopback or a unix socket only. Each connection is one

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.UndoHold.decl.include -- the marker a promise of undo leaves where a cleaner would
@@ -12,7 +11,7 @@
 ## An empty marker holds, and names nothing.
 ##
 
-if ! type AgentsToolsUndoHold >/dev/null 2>&1 ; then
+if ! type AgentsToolsUndoHold > /dev/null 2>&1 ; then
 
 	## The two record states whose promise stands, and no other.
 	agentsUndoHeldStates=" open rework-asked "

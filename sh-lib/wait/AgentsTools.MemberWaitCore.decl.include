@@ -15,8 +15,6 @@ AgentsToolsMemberWaitCore(){ ## variable, pending id
 	AgentsToolsPendingPathsRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
 }
 
-
-
 ## The tooling's own posts out of a rendering file, in place, for a member: a tracking post is no input to it (AgentsTools.TrackingDrop.decl.include).
 AgentsToolsMemberWaitCoreTrackingDropFile(){ ## member, a rendering file
 	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
@@ -44,14 +42,11 @@ AgentsToolsMemberWaitCoreTsNewer(){ ## candidate, floor
 	[ $(( 10#$tsNewerSec * 1000000 + 10#$tsNewerFrac )) -gt $(( 10#$tsFloorSec * 1000000 + 10#$tsFloorFrac )) ]
 }
 
-
 ## A source is skipped inside its own TTL; the TTLs are in MAGIC.md, "The Wait includes".
 
 ## The immediate sources of a work-duty are read at the DM poll, within 15 seconds.
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
-
-
 
 AgentsToolsMemberWaitCoreEmpty(){ ## file
 	[ -f "$1" ] && [ ! -s "$1" ] && return 0

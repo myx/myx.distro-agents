@@ -181,7 +181,7 @@ AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (
 	local startingKeys=" " startingRecords="" startingMark backslashId measuredAll
 	measuredRows="" ; measuredDated="" ; measuredAny="false"
 	[ -f "$measuredFile" ] || return 0
-	[ -n "$thisHost" ] || thisHost="$( hostname -s 2>/dev/null )" || :
+	[ -n "$thisHost" ] || thisHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$thisHost" ] || thisHost="unknown"
 	AgentsToolsRunProcessArgs "$measuredFresh" ; psText="$agentsProcessArgs"
 	## The open asks are read once for every row too, never by an awk per row.
@@ -328,7 +328,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	fi
 	type AgentsToolsRegistryPendingRepliesRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.decl.include"
 	AgentsToolsRegistryPendingRepliesCurrent || :
-	thisHost="$( hostname -s 2>/dev/null )" || :
+	thisHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$thisHost" ] || thisHost="unknown"
 	thisWorkspace="${MMDAPP##*/}" || thisWorkspace=""
 	[ -n "$thisWorkspace" ] || thisWorkspace="unknown"
@@ -419,7 +419,7 @@ AgentsToolsRegistryAskersLive(){ ## process list text -- stdin: the asking ids, 
 	askersWords="
 $( printf '%s' "$1" | AgentsToolsRunProcessesWords )
 "
-	askersHost="$( hostname -s 2>/dev/null )" || :
+	askersHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$askersHost" ] || askersHost="unknown"
 	while IFS= read -r askerId ; do
 		case "$askerId" in ''|-|.|..|*/*) continue ;; esac

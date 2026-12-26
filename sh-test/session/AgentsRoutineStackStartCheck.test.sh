@@ -192,7 +192,7 @@ rigAssert "the frames of a session are read from the record that names it, not o
 rigSettle(){ ## -- rc 0 once no process of this rig is left, rc 1 at the bound
 	local settleLeft=60
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2>/dev/null | awk '/rig-routine-stack/ && !/awk/ { matchCount++ ; } END { print matchCount + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | awk '/rig-routine-stack/ && !/awk/ { matchCount++ ; } END { print matchCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

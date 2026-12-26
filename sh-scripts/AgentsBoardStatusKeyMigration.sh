@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-## ^^^ for syntax checking in the editor only
 ##
 ## AgentsBoardStatusKeyMigration.sh -- the one-shot removal of the `status` key from the board
 ## items that carry it (S16 stage 2 item 6). Run once, by its own approval, naming the board it

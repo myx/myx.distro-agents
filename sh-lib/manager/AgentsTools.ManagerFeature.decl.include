@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerFeature.decl.include -- the --manager-feature-* operations: the optional features of mdci-packages-myx

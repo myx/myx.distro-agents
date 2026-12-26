@@ -2,48 +2,49 @@
 
 ## AgentsTools.MemberWaitThreads.exec.include -- the thread sources of a wait: each needs its floor and its addressee, and --wait-include-own needs a :conversation source. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		local checkThreads=0 checkConversation=0 checkUnfloored=0
-		for checkSource in $waitSources ; do
-			case "${checkSource/#slack:client:/slack:}" in
-				slack:*:*:conversation)
-					checkThreads=$(( checkThreads + 1 ))
-					checkConversation=$(( checkConversation + 1 ))
-				;;
-				slack:*:*)
-					checkThreads=$(( checkThreads + 1 ))
-					## A question thread's floor is our own message there: given, or stored by an earlier wait.
-					case " $waitFloors" in
-						*" $checkSource="*) ;;
-						*) checkUnfloored=$(( checkUnfloored + 1 )) ;;
-					esac
-				;;
+local checkThreads checkConversation checkUnfloored
+checkThreads=0 ; checkConversation=0 ; checkUnfloored=0
+for checkSource in $waitSources ; do
+	case "${checkSource/#slack:client:/slack:}" in
+		slack:*:*:conversation)
+			checkThreads=$(( checkThreads + 1 ))
+			checkConversation=$(( checkConversation + 1 ))
+		;;
+		slack:*:*)
+			checkThreads=$(( checkThreads + 1 ))
+			## A question thread's floor is our own message there: given, or stored by an earlier wait.
+			case " $waitFloors" in
+				*" $checkSource="*) ;;
+				*) checkUnfloored=$(( checkUnfloored + 1 )) ;;
 			esac
-		done
-		## A continued or closed wait has its floors stored, so no since is asked for.
-		if [ "$checkUnfloored" -gt 0 ] && [ -z "$waitSince" ] && [ "$waitMode" != "continue" ] && [ "$waitMode" != "close" ] ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: a thread source needs --wait-since-utime carrying the ts of our own message in that thread, because an answer is what arrives AFTER it. Without that floor every message already in the thread would count as an answer, our own included. Nothing was waited on." >&2
-			set +e ; return 1
-		fi
-		if [ "$checkThreads" -gt "$checkConversation" ] && [ -z "$waitAddressee" ] ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: a thread source needs --wait-addressee carrying the Slack account the question was addressed to, because an answer is what that party wrote. Without it an unrelated message in the same thread would count as the answer, and so would our own next post. Nothing was waited on." >&2
-			set +e ; return 1
-		fi
-		if [ "$checkConversation" -gt 0 ] && [ "$checkThreads" = "$checkConversation" ] && [ -n "$waitAddressee" ] ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: a :conversation thread source takes no --wait-addressee, because any new post counts, not just one party's reply. Nothing was waited on." >&2
-			set +e ; return 1
-		fi
-		if [ "$checkThreads" = "0" ] && [ -n "$waitAddressee" ] ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-addressee qualifies an answer inside the thread the question was posted in, and this wait names no thread source. Over a whole conversation there is no message for an answer to come after. Nothing was waited on: name the thread as slack:<channel>:<ts>." >&2
-			set +e ; return 1
-		fi
-		## --wait-include-own changes something only on a :conversation thread source, so it is refused anywhere else.
-		if [ "$waitIncludeOwn" = "true" ] && [ "$checkConversation" = "0" ] ; then
-			echo "WAIT-RESULT: ERROR"
-			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-include-own only changes anything on a slack:<channel>:<ts>:conversation source, which already includes this member's own posts everywhere else. Nothing was waited on: name a :conversation source, or drop the flag." >&2
-			set +e ; return 1
-		fi
-		return 0
+		;;
+	esac
+done
+## A continued or closed wait has its floors stored, so no since is asked for.
+if [ "$checkUnfloored" -gt 0 ] && [ -z "$waitSince" ] && [ "$waitMode" != "continue" ] && [ "$waitMode" != "close" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: a thread source needs --wait-since-utime carrying the ts of our own message in that thread, because an answer is what arrives AFTER it. Without that floor every message already in the thread would count as an answer, our own included. Nothing was waited on." >&2
+	set +e ; return 1
+fi
+if [ "$checkThreads" -gt "$checkConversation" ] && [ -z "$waitAddressee" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: a thread source needs --wait-addressee carrying the Slack account the question was addressed to, because an answer is what that party wrote. Without it an unrelated message in the same thread would count as the answer, and so would our own next post. Nothing was waited on." >&2
+	set +e ; return 1
+fi
+if [ "$checkConversation" -gt 0 ] && [ "$checkThreads" = "$checkConversation" ] && [ -n "$waitAddressee" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: a :conversation thread source takes no --wait-addressee, because any new post counts, not just one party's reply. Nothing was waited on." >&2
+	set +e ; return 1
+fi
+if [ "$checkThreads" = "0" ] && [ -n "$waitAddressee" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-addressee qualifies an answer inside the thread the question was posted in, and this wait names no thread source. Over a whole conversation there is no message for an answer to come after. Nothing was waited on: name the thread as slack:<channel>:<ts>." >&2
+	set +e ; return 1
+fi
+## --wait-include-own changes something only on a :conversation thread source, so it is refused anywhere else.
+if [ "$waitIncludeOwn" = "true" ] && [ "$checkConversation" = "0" ] ; then
+	echo "WAIT-RESULT: ERROR"
+	echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-include-own only changes anything on a slack:<channel>:<ts>:conversation source, which already includes this member's own posts everywhere else. Nothing was waited on: name a :conversation source, or drop the flag." >&2
+	set +e ; return 1
+fi
+return 0

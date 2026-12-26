@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## Sourced from inside an entry-point function: that is what puts `local` into
 ## the caller's own scope and reads the caller's own "$@", the same shape as
@@ -7,11 +6,6 @@
 
 ## No Python run by this tooling leaves bytecode in the source tree (no sh-lib/__pycache__).
 export PYTHONDONTWRITEBYTECODE=1
-
-## The bare-name gate, in an include of its own that has no other effect.
-
-## The caller-check layer is read by the arms that ask it, and by the two operations that ask it themselves
-## (--client-*, --manager-*): a call that asks no caller check does not parse it.
 
 ## Guarded like MDAT_SKILLSET_ROOT below: identical behaviour when set, and
 ## no unbound-variable death for a caller that runs under `set -u`. No

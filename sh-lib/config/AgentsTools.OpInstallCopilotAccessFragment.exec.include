@@ -61,7 +61,7 @@ mkdir -p "$claudeDir" || {
 	set +e ; return 1
 }
 fragmentFile="$claudeDir/copilot-add-dir.fragment"
-fragmentTmp="$fragmentFile.tmp.$$"
+fragmentTmp="$( mktemp "$fragmentFile.XXXXXX" )" || :
 
 ## Every root is tagged own/explicit/wildcard (AgentsTools.ClientAccessRoots
 ## .include's AgentsToolsClientAccessRootTag) so the console launcher knows

@@ -38,7 +38,8 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessReadGateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+rigMachine="$MMDAPP/.local/temp/${rigTmp##*/}.machine"
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" "$rigMachine"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" \
 	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/harness-ask-check.curl.stub.sh"
@@ -55,7 +56,10 @@ export RIG_CURL_LOG
 ## live skillset.
 rigHome="$rigTmp/home"
 rigSkills="$rigTmp/skills"
-mkdir -p "$rigHome"
+mkdir -p "$rigHome/.agents/magic-team" "$rigMachine/source/p/docs"
+## A workspace of the machine, named by the rig HOME's places registry: a rig workspace under .local/agents/scratch/ is no workspace of the machine, so the floor reads of source/ are the machine root's alone.
+printf 'machine-ws\t%s\n' "$rigMachine" > "$rigHome/.agents/magic-team/directories.registry"
+for rigDir in p/MAGIC.md p/README.md p/docs/a.md ; do printf 'rig-seed %s\n' "$rigDir" > "$rigMachine/source/$rigDir" ; done
 for rigName in magic-tester magic-developer magic-coordinator magic-librarian ; do
 	mkdir -p "$rigSkills/$rigName"
 	printf '# %s\n' "$rigName" > "$rigSkills/$rigName/$rigName.basic.md"
@@ -165,7 +169,7 @@ echo "-- the floor and the standing rows: an allowed read passes and records not
 rigAssert "magic-librarian reads the workspace source"     "$( rigRead magic-librarian rig-lib "$rigWs/source/seed.txt" )" read
 rigAssert "its Grep there passes"                          "$( rigGrep magic-librarian rig-lib "$rigWs/source" )" read
 rigAssert "its Glob there passes"                          "$( rigGlob magic-librarian rig-lib "$rigWs/source" )" read
-rigAssert "every member reads MAGIC.md, README.md and docs/**.md under source" "$( rigRead magic-tester rig-session "$rigWs/source/p/MAGIC.md" ):$( rigRead magic-tester rig-session "$rigWs/source/p/README.md" ):$( rigRead magic-tester rig-session "$rigWs/source/p/docs/a.md" )" "read:read:read"
+rigAssert "every member reads MAGIC.md, README.md and docs/**.md under source" "$( rigRead magic-tester rig-session "$rigMachine/source/p/MAGIC.md" ):$( rigRead magic-tester rig-session "$rigMachine/source/p/README.md" ):$( rigRead magic-tester rig-session "$rigMachine/source/p/docs/a.md" )" "read:read:read"
 printf 'rig-seed member\n' > "$rigSkills/magic-developer/seed.txt"
 rigAssert "a member folder is readable"                    "$( rigRead magic-tester rig-session "$rigSkills/magic-developer/seed.txt" )" read
 rigAssert "no refusal is recorded"                         "$( rigRecordCount )" 0
@@ -224,7 +228,7 @@ mv "$rigData/board/running/task-rig.md" "$rigData/board/processed/task-rig.md"
 rigAssert "and refused once it is processed"               "$( rigRead magic-tester rig-session "$rigTarget" )" refused
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/processed/task-rig.md" "$rigData/board/running/task-rig.md"
-rigAssert "the approver grants only what it holds"         "$( rigRead magic-tester rig-session "$rigWs/DEVR/seed.txt" >/dev/null ; rigGrant magic-coordinator rig-session "$( rigRefusalId )" session )" ""
+rigAssert "the approver grants only what it holds"         "$( rigRead magic-tester rig-session "$rigWs/DEVR/seed.txt" > /dev/null ; rigGrant magic-coordinator rig-session "$( rigRefusalId )" session )" ""
 
 echo "-- a member's own grant does not open reads for another member --"
 rigAssert "the developer reads under its own allow-read row" "$( rigRead magic-developer rig-dev "$rigWs/DEVR/seed.txt" )" read
@@ -261,7 +265,7 @@ rigAssert "the Grep grant opens no Read beneath it"        "$( rigRead magic-tes
 
 rigAssert "no request left this box"                       "$( awk '/^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 rigAssert "the escalation's own post and the one confirmation reply of its answer are the only posts" \
-	"$( awk '$0 == "chat.postMessage" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" ):$( grep -c -F 'Read: `allow-once` by' "$rigTmp/post.2" 2>/dev/null )" "2:1"
+	"$( awk '$0 == "chat.postMessage" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" ):$( grep -c -F 'Read: `allow-once` by' "$rigTmp/post.2" 2> /dev/null )" "2:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ READ GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -63,7 +63,6 @@ rigOp(){ ## result file, op and arguments...
 	printf '%s' "$?" > "$opOut.rc"
 }
 
-
 rigInc(){ printf '%s/inboxes/%s/incoming/%s' "$rigData" "$1" "$2" ; }
 rigProc(){ printf '%s/inboxes/%s/processed/%s' "$rigData" "$1" "$2" ; }
 rigNow="$( date -u +%Y%m%dT%H%MZ )"

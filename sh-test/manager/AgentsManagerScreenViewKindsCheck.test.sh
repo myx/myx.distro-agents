@@ -52,17 +52,14 @@ driver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)
 screen = driver.loadScreen(screenFile)
 
-
 def say(name, value):
     print("%s=%s" % (name, value))
-
 
 def attempt(name, function):
     try:
         function()
     except Exception as failure:
         say(name + ".error", "%s: %s" % (type(failure).__name__, str(failure)[:160].replace("\n", " ")))
-
 
 def session(columns=130, lines=40):
     state = screen.ManagerState("")
@@ -82,13 +79,11 @@ def session(columns=130, lines=40):
         return ["".join(surface.cells[line][box[0] + 1:box[0] + box[2] - 1]).rstrip() for line in range(box[1] + 1, box[1] + box[3] - 1)]
     return state, surface, turn, statusLine, left
 
-
 def selectRow(state, path, rowId):
     state.path = list(path)
     rows = screen.levelRows(state)
     index = [row["id"] for row in rows].index(rowId)
     state.cursors[screen.levelKey(path)] = {"key": screen.rowKey(rows[index]), "index": index, "top": 0}
-
 
 attempt("kinds", lambda: say("kinds", " ".join(sorted(screen.VIEW_KINDS))))
 
@@ -104,10 +99,8 @@ SPECS = {
     "c": {"kind": "chart", "title": "Three Bars", "axis": "Mon..Wed", "names": ["one", "two", "three"], "values": [1, 4, 2], "height": 4},
 }
 
-
 def focus(state, row):
     return SPECS.get(row["id"])
-
 
 screen.rigFocus = focus
 screen.ACTION_HANDLERS["rigzed"] = lambda state, row: "zed on %s" % (row["id"] if row else "nothing")
@@ -124,7 +117,6 @@ RIG = {
                   "for": "a table", "on": ("rigkinds:rigtable",), "does": ("action", "rigzed")},),
 }
 attempt("register", lambda: screen.registerPlugin(RIG))
-
 
 def contents():
     state, surface, turn, statusLine, left = session()
@@ -171,7 +163,6 @@ def contents():
     say("chartAxis", " ".join(" ".join(line.split()) for line in lines if "one" in line or "two" in line or "three" in line))
     say("chartStretched", "yes" if max(len(line) for line in lines if "\u2588" in line) > state.viewWidth // 2 else "no")
 
-
 attempt("contents", contents)
 
 def stackedChart():
@@ -190,9 +181,7 @@ def stackedChart():
     say("stackLegend", " ".join(next((line for line in stackedLines if " in " in line), "").split()))
     say("stackLooks", len(stackedLooks))
 
-
 attempt("stacked", stackedChart)
-
 
 def follows():
     state, surface, turn, statusLine, left = session()
@@ -208,9 +197,7 @@ def follows():
     say("paramStatus", "Zed" in statusLine())
     say("paramMenu", "rigtabled" in [command["name"] for command in screen.menuItems(state, "question") if command and screen.commandApplies(state, command)])
 
-
 attempt("follows", follows)
-
 
 def own():
     names = [plugin["name"] for plugin in screen.PLUGIN_RECORDS if plugin.get("focus")]
@@ -226,7 +213,6 @@ def own():
     body = settings[settings.index("def settingLines("):]
     body = body[:body.index("\n\n\n")]
     say("settingIsParameter", "yes" if "parameterLines(" in body else "no")
-
 
 attempt("own", own)
 RIGPROBE

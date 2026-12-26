@@ -298,7 +298,7 @@ mkdir -p "$rigDir" "$rigWs/.local/agents/sessions/rig-poster-hup"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || { echo "RIG-GUARD: the process helper of the rig is missing from the package" >&2 ; exit 99 ; }
 		rigFeed="$MMDAPP/.local/agents/sessions/rig-poster-hup/feed"
-		AgentsToolsEventTrackFeedEventTrackFeedRun rig-poster-hup keeper-myx CRIGTRACK:9.9 &
+		AgentsToolsEventTrackFeedRun rig-poster-hup keeper-myx CRIGTRACK:9.9 &
 		rigPoster=$!
 		rigProcNote "$rigPoster"
 		printf "2030-01-01T00:00:02Z TOOL Read path=/rig/open-at-the-hangup.md -> ok 10B/1L 1ms\n" >> "$rigFeed"
@@ -349,7 +349,7 @@ rigOrphanWs="$rigTmp/orphan-ws"
 mkdir -p "$rigOrphanWs/.local/agents/sessions/rig-orphan" && : > "$rigTmp/orphan.out"
 ## The starter lives three seconds after starting them, the time this check takes to see both running, and is then gone.
 MMDAPP="$rigOrphanWs" bash -c '. "$1/event-track/AgentsTools.EventTrackFeed.decl.include" && . "$1/spawn/AgentsTools.SpawnSandbox.decl.include" || exit 1
-	AgentsToolsEventTrackFeedEventTrackFeedRun rig-orphan rig-member C0RIG00001:1700000000.000001 > /dev/null 2>&1 &
+	AgentsToolsEventTrackFeedRun rig-orphan rig-member C0RIG00001:1700000000.000001 > /dev/null 2>&1 &
 	starterPids="$!"
 	AgentsToolsSpawnProxyFollow "$2/orphan.out" > /dev/null 2>&1 &
 	starterPids="$starterPids $!"

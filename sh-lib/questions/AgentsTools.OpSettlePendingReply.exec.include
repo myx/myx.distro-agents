@@ -47,7 +47,7 @@
 			[ -n "$settleReason" ] || settleReason="dismissed from the console, no reason given"
 		fi
 		if [ -z "$settleMember" ] || [ -z "$settleId" ] || [ -z "$settleReason" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <pending-id> --reason <text> [--withdraw]" >&2
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]" >&2
 			set +e ; return 1
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"

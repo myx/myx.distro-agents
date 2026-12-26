@@ -49,7 +49,7 @@ unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID harnessSessionId
 harnessWire="OpenAiChat"
 harnessScratch="$rigScratch"
 HARNESS_PROVIDER_NAME="DeepSeek" ; harnessModel="rig-main" ; harnessHost="rig.invalid" ; harnessTier=normal
-harnessAgent="rig-member" ; harnessToolsJson='[]' ; harnessMcpToolsJson=''
+harnessAgent="rig-member" ; harnessToolsJson='[]' ; harnessMcpToolsJson='' ; harnessSystemText="rig system"
 harnessRound=1
 set +u
 . "$rigInclude"

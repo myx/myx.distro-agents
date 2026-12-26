@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SpawnProxyClose.decl.include -- closing a run: its dispatch item, record, asks, park mark, children and dismissal.
 ## A library. What each close does and why is in MAGIC.md.
@@ -140,7 +139,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	itemSpawn="${recordPath##*/}" ; itemSpawn="${itemSpawn%.spawn.md}"
 	childStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
 	[ "$childStatus" = spawn-started ] || { printf 'ACCEPT-DISMISS: not done: spawn %s has already ended (status %s)\n' "$itemSpawn" "${childStatus:--}" ; return 0 ; }
-	if [ "$( AgentsToolsFrontmatterKey "$recordPath" host )" = "$( hostname -s 2>/dev/null || echo unknown )" ] ; then
+	if [ "$( AgentsToolsFrontmatterKey "$recordPath" host )" = "$( hostname -s 2> /dev/null || echo unknown )" ] ; then
 		## Running is a process that runs as the spawn, by the one rule of the spawned-sessions render.
 		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 		AgentsToolsSpawnRuns "$itemSpawn" "$recordPath" || { printf 'ACCEPT-DISMISS: not done: spawn %s is not running on this host, so its session has ended\n' "$itemSpawn" ; return 0 ; }

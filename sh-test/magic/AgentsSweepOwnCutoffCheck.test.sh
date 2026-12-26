@@ -128,8 +128,8 @@ rigAssert "and says why"                                    "$( rigHas "$( cat "
 rm -f "$rigDir/data/inboxes/client-fix2/incoming/$rigNote"
 
 echo "-- --sweep-state-advance --"
-rigState(){ cat "$rigDir/data/inboxes/$1/incoming/$rigNote" 2>/dev/null ; }
-rigWm(){ LC_ALL=C awk -f "$rigPackage/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$rigDir/data/inboxes/$1/incoming/$rigNote" 2>/dev/null ; }
+rigState(){ cat "$rigDir/data/inboxes/$1/incoming/$rigNote" 2> /dev/null ; }
+rigWm(){ LC_ALL=C awk -f "$rigPackage/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$rigDir/data/inboxes/$1/incoming/$rigNote" 2> /dev/null ; }
 ## The member is the operation's own --team-member option: a bare first argument is its own, never the
 ## member, since the old positional was retired (AgentsContext.FrontDoor.exec.include, S21.3).
 rigNewTeam="$(( rigNow - 500 )).000001"

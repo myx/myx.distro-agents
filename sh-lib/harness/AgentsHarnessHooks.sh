@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessHooks.sh -- PreToolUse hooks for the universal harness. Sourced by
 ## AgentsUniversalHarness.sh and never executed: everything here runs in the core's
@@ -88,7 +87,6 @@ if [ -z "$harnessHooksFault" ] && [ -n "$harnessHooksList" ] ; then
 	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape harnessHooksSessionEsc "$harnessHooksSessionRaw"
 	harnessHooksCwdRaw="$PWD"
-	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	AgentsHarnessJsonEscape harnessHooksCwdEsc "$harnessHooksCwdRaw"
 	harnessHooksEscaped=1
 fi
@@ -118,16 +116,13 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 		case "$hookToolName" in
 			Read|Write|Edit)
 				if [ "$hookToolName" = Read ] ; then
-					type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 					harnessArgV_offset="$( AgentsHarnessArgValue "$hookArgsRaw" offset )"
 					harnessArgV_limit="$( AgentsHarnessArgValue "$hookArgsRaw" limit )"
 				fi
-				type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 				harnessArgV_file_path="$( AgentsHarnessArgValue "$hookArgsRaw" file_path )"
 				[ -n "$harnessArgV_file_path" ] || harnessArgV_path="$( AgentsHarnessArgValue "$hookArgsRaw" path )"
 			;;
 			Glob|Grep)
-				type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 				harnessArgV_path="$( AgentsHarnessArgValue "$hookArgsRaw" path )"
 				[ "$hookToolName" != Glob ] || harnessArgV_pattern="$( AgentsHarnessArgValue "$hookArgsRaw" pattern )"
 			;;
@@ -154,13 +149,11 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
 			case "$hookReadOffset" in ''|*[!0-9]*) hookReadOffset="" ;; esac
 			case "$hookReadLimit" in ''|*[!0-9]*) hookReadLimit="" ;; esac
-			type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 			AgentsHarnessJsonEscape hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"'"${hookReadOffset:+,\"offset\":$hookReadOffset}${hookReadLimit:+,\"limit\":$hookReadLimit}"'}'
 		;;
 		Write|Edit)
 			hookReadPath="${harnessArgV_file_path-}"
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
-			type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 			AgentsHarnessJsonEscape hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"}'
 		;;
 		## Glob's pattern rides along in claude's own order: an absolute one names where it reads by itself.
@@ -199,13 +192,11 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 	if [ -n "$harnessHooksEscaped" ] && [ "$harnessSessionId" = "$harnessHooksSessionRaw" ] ; then
 		hookSessionEsc="$harnessHooksSessionEsc"
 	else
-		type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 		AgentsHarnessJsonEscape hookSessionEsc "$harnessSessionId"
 	fi
 	if [ -n "$harnessHooksEscaped" ] && [ "$PWD" = "$harnessHooksCwdRaw" ] ; then
 		hookCwdEsc="$harnessHooksCwdEsc"
 	else
-		type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 		AgentsHarnessJsonEscape hookCwdEsc "$PWD"
 	fi
 	hookPayload='{"session_id":"'"$hookSessionEsc"'","cwd":"'"$hookCwdEsc"'","hook_event_name":"PreToolUse","tool_name":"'"$hookToolName"'","tool_input":'"$hookInputJson"'}'

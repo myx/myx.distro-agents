@@ -1,221 +1,220 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## `--manager-config-digest`, sourced by AgentsTools.ManagerConfig.exec.include with the arguments: the settings as they
 ## are, by subject, in the TAB-separated rows of the help entry. It writes nothing (MAGIC.md, ManagerSettings).
-		local digestOp="$1" digestName digestKnown digestFound digestWanted=" " digestLines digestLine digestCount digestFull="" placeName placeKind placeCeiling placePath placeState modeValue modeSource modeFull rigHostValue rigHostWord rigUrlValue rigKeyPrint sysRow sysKind sysGroup sysScope sysCatalogue="" sysHeld="" sysKey sysSpec sysLacking sysValue sysState sysShown sysFile="" scopesName scopesRow scopesKey scopesValue scopesShown declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave declaredValue declaredFrom declaredScope declaredFile declaredOffers nowPlace nowValue nowSource nowFormer
-		shift
-		type AgentsToolsManagerSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.decl.include"
-		## Each line in full, where that is asked ahead of every name.
-		if [ "${1:-}" = "--full" ] ; then
-			digestFull="full"
-			shift
-		fi
-		for digestName in "$@" ; do
-			digestFound="false"
-			for digestKnown in $agentsManagerConfigSubjects ; do
-				[ "$digestKnown" != "$digestName" ] || digestFound="true"
-			done
-			if [ "$digestFound" != "true" ] ; then
-				echo "⛔ ERROR: $MDSC_CMD $digestOp: '$digestName' is none of its subjects -- nothing was printed. Its subjects: ${agentsManagerConfigSubjects// /, }" >&2
-				set +e ; return 1
-			fi
-			digestWanted="$digestWanted$digestName "
-		done
-		[ $# -gt 0 ] || digestWanted=" $agentsManagerConfigSubjects "
-		for digestName in $agentsManagerConfigSubjects ; do
-			case "$digestWanted" in *" $digestName "*) ;; *) continue ;; esac
-			## `|| :` keeps a failing line of a subject from ending it.
-			{
-				case "$digestName" in
-					workspace)
-						type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-						type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-						AgentsToolsManagerSettingsPathLine workspace paths workspace-root "${MMDAPP%/}"
-						AgentsToolsManagerSettingsPathLine workspace paths tooling-origin "${MDLT_ORIGIN%/}"
-						AgentsToolsManagerSettingsPathLine workspace paths team-data-root "${MDAT_DATA_ROOT:-}"
-						AgentsToolsManagerSettingsPathLine workspace paths session-records "${MMDAPP%/}/.local/agents/spawned"
-						AgentsToolsManagerSettingsPathLine workspace paths session-stores "${MMDAPP%/}/.local/agents/sessions"
-						AgentsToolsManagerSettingsPathLine workspace paths settings "$( AgentsToolsSettingsStoreDir "${MMDAPP%/}" )"
-						## The mode line carries the fields of a changeable one, and belongs to the configuration all the same.
-						read -r modeValue modeSource modeFull <<< "$( AgentsToolsManagerSettingsMode )" || :
-						AgentsToolsManagerSettingsLine workspace mode "MDAT_WORKSPACE_MODE" set "${modeValue:-just-agents}" "${modeSource:-default}" "just-agents=Just Agents,rig-client=Remote Rig Client,team-rig=Team Rig" choice workspace "$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" magic-team )"
-						if [ "$modeFull" = "yes" ] ; then
-							AgentsToolsManagerSettingsLine workspace mode full-team-rig set yes
+local digestOp="$1" digestName digestKnown digestFound digestWanted=" " digestLines digestLine digestCount digestFull="" placeName placeKind placeCeiling placePath placeState modeValue modeSource modeFull rigHostValue rigHostWord rigUrlValue rigKeyPrint sysRow sysKind sysGroup sysScope sysCatalogue="" sysHeld="" sysKey sysSpec sysLacking sysValue sysState sysShown sysFile="" scopesName scopesRow scopesKey scopesValue scopesShown declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave declaredValue declaredFrom declaredScope declaredFile declaredOffers nowPlace nowValue nowSource nowFormer
+shift
+type AgentsToolsManagerSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.decl.include"
+## Each line in full, where that is asked ahead of every name.
+if [ "${1:-}" = "--full" ] ; then
+	digestFull="full"
+	shift
+fi
+for digestName in "$@" ; do
+	digestFound="false"
+	for digestKnown in $agentsManagerConfigSubjects ; do
+		[ "$digestKnown" != "$digestName" ] || digestFound="true"
+	done
+	if [ "$digestFound" != "true" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $digestOp: '$digestName' is none of its subjects -- nothing was printed. Its subjects: ${agentsManagerConfigSubjects// /, }" >&2
+		set +e ; return 1
+	fi
+	digestWanted="$digestWanted$digestName "
+done
+[ $# -gt 0 ] || digestWanted=" $agentsManagerConfigSubjects "
+for digestName in $agentsManagerConfigSubjects ; do
+	case "$digestWanted" in *" $digestName "*) ;; *) continue ;; esac
+	## `|| :` keeps a failing line of a subject from ending it.
+	{
+		case "$digestName" in
+			workspace)
+				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+				type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+				AgentsToolsManagerSettingsPathLine workspace paths workspace-root "${MMDAPP%/}"
+				AgentsToolsManagerSettingsPathLine workspace paths tooling-origin "${MDLT_ORIGIN%/}"
+				AgentsToolsManagerSettingsPathLine workspace paths team-data-root "${MDAT_DATA_ROOT:-}"
+				AgentsToolsManagerSettingsPathLine workspace paths session-records "${MMDAPP%/}/.local/agents/spawned"
+				AgentsToolsManagerSettingsPathLine workspace paths session-stores "${MMDAPP%/}/.local/agents/sessions"
+				AgentsToolsManagerSettingsPathLine workspace paths settings "$( AgentsToolsSettingsStoreDir "${MMDAPP%/}" )"
+				## The mode line carries the fields of a changeable one, and belongs to the configuration all the same.
+				read -r modeValue modeSource modeFull <<< "$( AgentsToolsManagerSettingsMode )" || :
+				AgentsToolsManagerSettingsLine workspace mode "MDAT_WORKSPACE_MODE" set "${modeValue:-just-agents}" "${modeSource:-default}" "just-agents=Just Agents,rig-client=Remote Rig Client,team-rig=Team Rig" choice workspace "$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" magic-team )"
+				if [ "$modeFull" = "yes" ] ; then
+					AgentsToolsManagerSettingsLine workspace mode full-team-rig set yes
+				else
+					AgentsToolsManagerSettingsLine workspace mode full-team-rig missing no
+				fi
+				## A rig client says the URL of its team rig and the key it proves itself with, the fingerprint and the public key line (its blanks written `_`), which is what the rig’s administrator registers.
+				if [ "${modeValue:-}" = "rig-client" ] ; then
+					rigUrlValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_URL ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+					if [ -n "$rigUrlValue" ] ; then AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_URL set "$rigUrlValue" ; else AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_URL missing "" ; fi
+					if [ -f "${MMDAPP%/}/.local/agents/rig-client/key.pub" ] ; then
+						rigKeyPrint="$( ssh-keygen -l -f "${MMDAPP%/}/.local/agents/rig-client/key.pub" 2> /dev/null | awk '{ print $2 ; exit ; }' )" || :
+						AgentsToolsManagerSettingsLine workspace mode rig-client-key set "$rigKeyPrint"
+						AgentsToolsManagerSettingsLine workspace mode rig-client-public-key set "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "${MMDAPP%/}/.local/agents/rig-client/key.pub" )"
+					else
+						AgentsToolsManagerSettingsLine workspace mode rig-client-key missing ""
+						AgentsToolsManagerSettingsLine workspace mode rig-client-public-key missing ""
+					fi
+				fi
+				## A team rig says whether this host is its rig host: active here, or passive.
+				if [ "${modeValue:-}" = "team-rig" ] ; then
+					type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+					rigHostValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+					if AgentsToolsTeamDataGateActive ; then rigHostWord=active ; else rigHostWord=passive ; fi
+					if [ -n "$rigHostValue" ] ; then
+						AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_HOST set "$rigHostValue" "$rigHostWord"
+					else
+						AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_HOST missing "" "$rigHostWord"
+					fi
+				fi
+				while IFS=$'\t' read -r placeName placeKind placeCeiling placePath placeState ; do
+					[ -n "$placeName" ] || continue
+					[ "$placePath" != "-" ] || placePath=""
+					if [ "$placeState" = "present" ] ; then
+						AgentsToolsManagerSettingsLine workspace places "$placeName" set "$placePath"
+					else
+						AgentsToolsManagerSettingsLine workspace places "$placeName" missing "$placePath"
+					fi
+				done <<< "$( LocalToolsPlacesListText "${MMDAPP%/}" )"
+			;;
+			cli) AgentsToolsManagerSettingsCli ;;
+			systems)
+				type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include"
+				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+				type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
+				## The systems are a list kept in AgentsTools.MemberWorkspace.decl.include, none of whose functions this one calls: that file is loaded for the list alone.
+				[ -n "${agentsMemberSettingSystems:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+				while IFS= read -r sysKey ; do
+					[ -n "$sysKey" ] || continue
+					sysSpec="$( AgentsToolsOwnerSetupOptionSpec "$sysKey" )" || :
+					## An entry of scope `-` belongs to no one scope: it is no key the team's scope lacks.
+					[ -z "$sysSpec" ] || [ "${sysSpec%%|*}" = "-" ] || sysCatalogue="${sysCatalogue}named"$'\t'"$sysKey"$'\t'"${sysSpec%%|*}"$'\n'
+				done <<< "$( LC_ALL=C sed -n 's/^[[:space:]][[:space:]]\([A-Z][A-Z0-9_]*\))$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include" )"
+				## Process substitution throughout: the values hold credentials, and a here-string is a file on disk.
+				while IFS= read -r sysScope ; do
+					[ -n "$sysScope" ] || continue
+					while IFS= read -r sysValue ; do
+						sysHeld="${sysHeld}held"$'\t'"$sysScope"$'\t'"$sysValue"$'\n'
+					done < <( AgentsToolsSettingsScopeValues "${MMDAPP%/}" "$sysScope" "" )
+				done <<< "$( AgentsToolsSettingsScopes "${MMDAPP%/}" )"
+				## A `scope` row a system and scope in the order first met, then a `key` row for each key it holds; `none` where no scope.
+				while IFS= read -r sysRow ; do
+					case "$sysRow" in
+						none$'\t'*) AgentsToolsManagerSettingsLine systems "${sysRow#*$'\t'}" "" missing "" ;;
+						scope$'\t'*)
+							IFS=$'\t' read -r sysKind sysGroup sysScope sysState sysLacking <<< "$sysRow"
+							sysFile="$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" "$sysScope" )"
+							AgentsToolsManagerSettingsLine systems "$sysGroup" "$sysScope" "$sysState" "$sysLacking"
+						;;
+						key$'\t'*)
+							sysKey="${sysRow#*$'\t'}" ; sysValue="${sysKey#*$'\t'}" ; sysKey="${sysKey%%$'\t'*}"
+							## The key's own line: a credential in its one form, in full a URL password masked alone.
+							sysState="set" ; sysShown="$sysValue"
+							if AgentsToolsManagerSettings "$sysKey" ; then
+								sysState="secret-set" ; sysShown="$( AgentsToolsCredentialDisplay "$sysValue" )"
+							elif [ -n "$digestFull" ] && sysShown="$( AgentsToolsCredentialUrlShown "$sysValue" )" ; then
+								sysState="secret-set"
+							else
+								sysShown="$sysValue"
+							fi
+							AgentsToolsManagerSettingsLine systems "$sysGroup" "$sysKey" "$sysState" "$sysShown" "$sysScope" - - - "$sysFile"
+						;;
+					esac
+				done < <( printf '%s' "$sysCatalogue$sysHeld" | LC_ALL=C awk -v systemNames="$agentsMemberSettingSystems" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerConfigSystems.awk" )
+			;;
+			loop) AgentsToolsManagerSettingsLoop ;;
+			scopes)
+				type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+				type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
+				while IFS= read -r scopesName ; do
+					[ -n "$scopesName" ] || continue
+					if ! AgentsToolsSettingsScopeHas "${MMDAPP%/}" "$scopesName" ; then
+						echo "# $MDSC_CMD --manager-config-digest: the scope '$scopesName' cannot be read, so its keys are not listed" >&2
+						continue
+					fi
+					while IFS= read -r scopesRow ; do
+						scopesKey="${scopesRow%%$'\t'*}" ; scopesValue="${scopesRow#*$'\t'}"
+						## A credential as set or not, in its one form; in full a URL password under any other key masked alone.
+						if AgentsToolsManagerSettings "$scopesKey" ; then
+							if [ -n "$scopesValue" ] ; then
+								AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-set "$( AgentsToolsCredentialDisplay "$scopesValue" )"
+							else
+								AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-missing ""
+							fi
+						elif [ -z "$scopesValue" ] ; then
+							AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" missing ""
+						elif [ -n "$digestFull" ] && scopesShown="$( AgentsToolsCredentialUrlShown "$scopesValue" )" ; then
+							AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-set "$scopesShown"
 						else
-							AgentsToolsManagerSettingsLine workspace mode full-team-rig missing no
+							AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" set "$scopesValue"
 						fi
-						## A rig client says the URL of its team rig and the key it proves itself with, the fingerprint and the public key line (its blanks written `_`), which is what the rig’s administrator registers.
-						if [ "${modeValue:-}" = "rig-client" ] ; then
-							rigUrlValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_URL ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
-							if [ -n "$rigUrlValue" ] ; then AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_URL set "$rigUrlValue" ; else AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_URL missing "" ; fi
-							if [ -f "${MMDAPP%/}/.local/agents/rig-client/key.pub" ] ; then
-								rigKeyPrint="$( ssh-keygen -l -f "${MMDAPP%/}/.local/agents/rig-client/key.pub" 2> /dev/null | awk '{ print $2 ; exit ; }' )" || :
-								AgentsToolsManagerSettingsLine workspace mode rig-client-key set "$rigKeyPrint"
-								AgentsToolsManagerSettingsLine workspace mode rig-client-public-key set "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "${MMDAPP%/}/.local/agents/rig-client/key.pub" )"
-							else
-								AgentsToolsManagerSettingsLine workspace mode rig-client-key missing ""
-								AgentsToolsManagerSettingsLine workspace mode rig-client-public-key missing ""
-							fi
-						fi
-						## A team rig says whether this host is its rig host: active here, or passive.
-						if [ "${modeValue:-}" = "team-rig" ] ; then
-							type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
-							rigHostValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
-							if AgentsToolsTeamDataGateActive ; then rigHostWord=active ; else rigHostWord=passive ; fi
-							if [ -n "$rigHostValue" ] ; then
-								AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_HOST set "$rigHostValue" "$rigHostWord"
-							else
-								AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_HOST missing "" "$rigHostWord"
-							fi
-						fi
-						while IFS=$'\t' read -r placeName placeKind placeCeiling placePath placeState ; do
-							[ -n "$placeName" ] || continue
-							[ "$placePath" != "-" ] || placePath=""
-							if [ "$placeState" = "present" ] ; then
-								AgentsToolsManagerSettingsLine workspace places "$placeName" set "$placePath"
-							else
-								AgentsToolsManagerSettingsLine workspace places "$placeName" missing "$placePath"
-							fi
-						done <<< "$( LocalToolsPlacesListText "${MMDAPP%/}" )"
-					;;
-					cli) AgentsToolsManagerSettingsCli ;;
-					systems)
-						type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include"
-						type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-						type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
-						## The systems are a list kept in AgentsTools.MemberWorkspace.decl.include, none of whose functions this one calls: that file is loaded for the list alone.
-						[ -n "${agentsMemberSettingSystems:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-						while IFS= read -r sysKey ; do
-							[ -n "$sysKey" ] || continue
-							sysSpec="$( AgentsToolsOwnerSetupOptionSpec "$sysKey" )" || :
-							## An entry of scope `-` belongs to no one scope: it is no key the team's scope lacks.
-							[ -z "$sysSpec" ] || [ "${sysSpec%%|*}" = "-" ] || sysCatalogue="${sysCatalogue}named"$'\t'"$sysKey"$'\t'"${sysSpec%%|*}"$'\n'
-						done <<< "$( LC_ALL=C sed -n 's/^[[:space:]][[:space:]]\([A-Z][A-Z0-9_]*\))$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include" )"
-						## Process substitution throughout: the values hold credentials, and a here-string is a file on disk.
-						while IFS= read -r sysScope ; do
-							[ -n "$sysScope" ] || continue
-							while IFS= read -r sysValue ; do
-								sysHeld="${sysHeld}held"$'\t'"$sysScope"$'\t'"$sysValue"$'\n'
-							done < <( AgentsToolsSettingsScopeValues "${MMDAPP%/}" "$sysScope" "" )
-						done <<< "$( AgentsToolsSettingsScopes "${MMDAPP%/}" )"
-						## A `scope` row a system and scope in the order first met, then a `key` row for each key it holds; `none` where no scope.
-						while IFS= read -r sysRow ; do
-							case "$sysRow" in
-								none$'\t'*) AgentsToolsManagerSettingsLine systems "${sysRow#*$'\t'}" "" missing "" ;;
-								scope$'\t'*)
-									IFS=$'\t' read -r sysKind sysGroup sysScope sysState sysLacking <<< "$sysRow"
-									sysFile="$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" "$sysScope" )"
-									AgentsToolsManagerSettingsLine systems "$sysGroup" "$sysScope" "$sysState" "$sysLacking"
-								;;
-								key$'\t'*)
-									sysKey="${sysRow#*$'\t'}" ; sysValue="${sysKey#*$'\t'}" ; sysKey="${sysKey%%$'\t'*}"
-									## The key's own line: a credential in its one form, in full a URL password masked alone.
-									sysState="set" ; sysShown="$sysValue"
-									if AgentsToolsManagerSettings "$sysKey" ; then
-										sysState="secret-set" ; sysShown="$( AgentsToolsCredentialDisplay "$sysValue" )"
-									elif [ -n "$digestFull" ] && sysShown="$( AgentsToolsCredentialUrlShown "$sysValue" )" ; then
-										sysState="secret-set"
-									else
-										sysShown="$sysValue"
+					done < <( AgentsToolsSettingsScopeValues "${MMDAPP%/}" "$scopesName" "" | digestScope="$scopesName" LC_ALL=C awk -v commandName="$MDSC_CMD" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScopeValues.awk" )
+				done <<< "$( AgentsToolsSettingsScopes "${MMDAPP%/}" )"
+			;;
+			interface|console|control)
+				while IFS='|' read -r declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave ; do
+					[ "$declaredSubject" = "$digestName" ] && [ -n "$declaredKey" ] || continue
+					declaredOffers="$( AgentsToolsManagerSettingsSettingOffers "$declaredTakes" )" || :
+					if [ "$declaredTakes" = "@origins" ] ; then
+						## As a console reads the origin: the user's, else the workspace's; its own installed copy is no value.
+						declaredFrom="user"
+						declaredValue="$( AgentsToolsManagerSettingsUserValue MDLT_CONSOLE_ORIGIN )" || :
+						case "$declaredValue" in ''|"''"|'""') declaredFrom="workspace" ; declaredValue="$( AgentsToolsManagerSettingsSystemValue MDLT_CONSOLE_ORIGIN )" || : ;; esac
+						declaredValue="${declaredValue#"${MMDAPP%/}/"}"
+						case "$declaredValue" in
+							''|"''"|'""'|.local) declaredValue="" ; declaredFrom="default" ;;
+							source) declaredValue="${MMDAPP%/}/source" ;;
+						esac
+						case "$declaredValue" in *[[:space:]]*|*,*|*=*|*'|'*) declaredValue="" ; declaredFrom="default" ;; esac
+						## An origin set by hand is one more of what the line offers, marked so.
+						[ -z "$declaredValue" ] || AgentsToolsManagerSettingsSettingTakes choice "$declaredOffers" "$declaredValue" read || declaredOffers="$declaredOffers,$declaredValue=$declaredValue (set by hand)"
+					else
+						## The first place of its row that holds a value it takes, else the default.
+						declaredValue="$declaredDefault" ; declaredFrom="default"
+						for nowPlace in $declaredPlaces ; do
+							case "$nowPlace" in
+								environment) nowValue="${!declaredKey:-}" ; nowSource="environment" ;;
+								user)
+									nowValue="$( AgentsToolsManagerSettingsUserValue "$declaredKey" )" || :
+									## A value saved under the key the setting had before (`<was>=<now>` pairs) is still the user's.
+									nowFormer=",$agentsManagerConfigFormerKeys,"
+									if [ -z "$nowValue" ] && [ "${nowFormer%%"=$declaredKey,"*}" != "$nowFormer" ] ; then
+										nowFormer="${nowFormer%%"=$declaredKey,"*}"
+										nowValue="$( AgentsToolsManagerSettingsUserValue "${nowFormer##*,}" )" || :
 									fi
-									AgentsToolsManagerSettingsLine systems "$sysGroup" "$sysKey" "$sysState" "$sysShown" "$sysScope" - - - "$sysFile"
+									nowSource="user"
 								;;
+								system) nowValue="$( AgentsToolsManagerSettingsSystemValue "$declaredKey" )" || : ; nowSource="workspace" ;;
+								team) nowValue="$( AgentsToolsManagerSettingsTeamValue "$declaredKey" )" || : ; nowSource="workspace" ;;
+								*) continue ;;
 							esac
-						done < <( printf '%s' "$sysCatalogue$sysHeld" | LC_ALL=C awk -v systemNames="$agentsMemberSettingSystems" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerConfigSystems.awk" )
-					;;
-					loop) AgentsToolsManagerSettingsLoop ;;
-					scopes)
-						type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
-						type AgentsToolsCredentialDisplay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.decl.include"
-						while IFS= read -r scopesName ; do
-							[ -n "$scopesName" ] || continue
-							if ! AgentsToolsSettingsScopeHas "${MMDAPP%/}" "$scopesName" ; then
-								echo "# $MDSC_CMD --manager-config-digest: the scope '$scopesName' cannot be read, so its keys are not listed" >&2
-								continue
+							nowValue="$( AgentsToolsManagerSettingsSettingFormer "$declaredKey" "$nowValue" )" || :
+							if AgentsToolsManagerSettingsSettingTakes "$declaredKind" "$declaredOffers" "$nowValue" read ; then
+								declaredValue="$nowValue" ; declaredFrom="$nowSource"
+								break
 							fi
-							while IFS= read -r scopesRow ; do
-								scopesKey="${scopesRow%%$'\t'*}" ; scopesValue="${scopesRow#*$'\t'}"
-								## A credential as set or not, in its one form; in full a URL password under any other key masked alone.
-								if AgentsToolsManagerSettings "$scopesKey" ; then
-									if [ -n "$scopesValue" ] ; then
-										AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-set "$( AgentsToolsCredentialDisplay "$scopesValue" )"
-									else
-										AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-missing ""
-									fi
-								elif [ -z "$scopesValue" ] ; then
-									AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" missing ""
-								elif [ -n "$digestFull" ] && scopesShown="$( AgentsToolsCredentialUrlShown "$scopesValue" )" ; then
-									AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" secret-set "$scopesShown"
-								else
-									AgentsToolsManagerSettingsLine scopes "$scopesName" "$scopesKey" set "$scopesValue"
-								fi
-							done < <( AgentsToolsSettingsScopeValues "${MMDAPP%/}" "$scopesName" "" | digestScope="$scopesName" LC_ALL=C awk -v commandName="$MDSC_CMD" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScopeValues.awk" )
-						done <<< "$( AgentsToolsSettingsScopes "${MMDAPP%/}" )"
-					;;
-					interface|console|control)
-						while IFS='|' read -r declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave ; do
-							[ "$declaredSubject" = "$digestName" ] && [ -n "$declaredKey" ] || continue
-							declaredOffers="$( AgentsToolsManagerSettingsSettingOffers "$declaredTakes" )" || :
-							if [ "$declaredTakes" = "@origins" ] ; then
-								## As a console reads the origin: the user's, else the workspace's; its own installed copy is no value.
-								declaredFrom="user"
-								declaredValue="$( AgentsToolsManagerSettingsUserValue MDLT_CONSOLE_ORIGIN )" || :
-								case "$declaredValue" in ''|"''"|'""') declaredFrom="workspace" ; declaredValue="$( AgentsToolsManagerSettingsSystemValue MDLT_CONSOLE_ORIGIN )" || : ;; esac
-								declaredValue="${declaredValue#"${MMDAPP%/}/"}"
-								case "$declaredValue" in
-									''|"''"|'""'|.local) declaredValue="" ; declaredFrom="default" ;;
-									source) declaredValue="${MMDAPP%/}/source" ;;
-								esac
-								case "$declaredValue" in *[[:space:]]*|*,*|*=*|*'|'*) declaredValue="" ; declaredFrom="default" ;; esac
-								## An origin set by hand is one more of what the line offers, marked so.
-								[ -z "$declaredValue" ] || AgentsToolsManagerSettingsSettingTakes choice "$declaredOffers" "$declaredValue" read || declaredOffers="$declaredOffers,$declaredValue=$declaredValue (set by hand)"
-							else
-								## The first place of its row that holds a value it takes, else the default.
-								declaredValue="$declaredDefault" ; declaredFrom="default"
-								for nowPlace in $declaredPlaces ; do
-									case "$nowPlace" in
-										environment) nowValue="${!declaredKey:-}" ; nowSource="environment" ;;
-										user)
-											nowValue="$( AgentsToolsManagerSettingsUserValue "$declaredKey" )" || :
-											## A value saved under the key the setting had before (`<was>=<now>` pairs) is still the user's.
-											nowFormer=",$agentsManagerConfigFormerKeys,"
-											if [ -z "$nowValue" ] && [ "${nowFormer%%"=$declaredKey,"*}" != "$nowFormer" ] ; then
-												nowFormer="${nowFormer%%"=$declaredKey,"*}"
-												nowValue="$( AgentsToolsManagerSettingsUserValue "${nowFormer##*,}" )" || :
-											fi
-											nowSource="user"
-										;;
-										system) nowValue="$( AgentsToolsManagerSettingsSystemValue "$declaredKey" )" || : ; nowSource="workspace" ;;
-										team) nowValue="$( AgentsToolsManagerSettingsTeamValue "$declaredKey" )" || : ; nowSource="workspace" ;;
-										*) continue ;;
-									esac
-									nowValue="$( AgentsToolsManagerSettingsSettingFormer "$declaredKey" "$nowValue" )" || :
-									if AgentsToolsManagerSettingsSettingTakes "$declaredKind" "$declaredOffers" "$nowValue" read ; then
-										declaredValue="$nowValue" ; declaredFrom="$nowSource"
-										break
-									fi
-								done
-							fi
-							IFS=$'\t' read -r declaredScope declaredFile <<< "$( AgentsToolsManagerSettingsSettingPlace "$declaredPlaces" "${declaredSave:-}" )"
-							AgentsToolsManagerSettingsLine "$digestName" "$declaredGroup" "$declaredKey" set "$declaredValue" "$declaredFrom" "$declaredOffers" "$declaredKind" "$declaredScope" "$declaredFile"
-						done <<< "$agentsManagerConfigSettings"
-					;;
-				esac || :
-			} | {
-				digestLines="" ; digestCount=0
-				while IFS= read -r digestLine ; do
-					digestCount=$(( digestCount + 1 )) ; digestLines="$digestLines$digestLine"$'\n'
-				done
-				## Only a team rig has a main loop: with no line the subject is left out.
-				[ "$digestName" != "loop" ] || [ "$digestCount" -gt 0 ] || exit 0
-				## Every row gets its label here, from the declaration ahead of the separator (AgentsManagerConfigLabels.awk).
-				{
-					printf '%s\n' "$agentsManagerConfigLabels"
-					printf '\034\n'
-					printf 'subject\t%s\t%s\n' "$digestName" "$digestCount"
-					printf '%s' "$digestLines"
-				} | LC_ALL=C awk -v labelCapitals="$agentsManagerConfigLabelCapitals" -v labelFull="${digestFull:+1}" -v labelEarlier="$agentsManagerConfigEarlierForm" -v labelDeployed="$agentsManagerConfigDeployed" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerConfigLabels.awk"
-			}
+						done
+					fi
+					IFS=$'\t' read -r declaredScope declaredFile <<< "$( AgentsToolsManagerSettingsSettingPlace "$declaredPlaces" "${declaredSave:-}" )"
+					AgentsToolsManagerSettingsLine "$digestName" "$declaredGroup" "$declaredKey" set "$declaredValue" "$declaredFrom" "$declaredOffers" "$declaredKind" "$declaredScope" "$declaredFile"
+				done <<< "$agentsManagerConfigSettings"
+			;;
+		esac || :
+	} | {
+		digestLines="" ; digestCount=0
+		while IFS= read -r digestLine ; do
+			digestCount=$(( digestCount + 1 )) ; digestLines="$digestLines$digestLine"$'\n'
 		done
-		return 0
+		## Only a team rig has a main loop: with no line the subject is left out.
+		[ "$digestName" != "loop" ] || [ "$digestCount" -gt 0 ] || exit 0
+		## Every row gets its label here, from the declaration ahead of the separator (AgentsManagerConfigLabels.awk).
+		{
+			printf '%s\n' "$agentsManagerConfigLabels"
+			printf '\034\n'
+			printf 'subject\t%s\t%s\n' "$digestName" "$digestCount"
+			printf '%s' "$digestLines"
+		} | LC_ALL=C awk -v labelCapitals="$agentsManagerConfigLabelCapitals" -v labelFull="${digestFull:+1}" -v labelEarlier="$agentsManagerConfigEarlierForm" -v labelDeployed="$agentsManagerConfigDeployed" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerConfigLabels.awk"
+	}
+done
+return 0

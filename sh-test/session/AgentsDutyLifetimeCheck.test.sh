@@ -145,7 +145,6 @@ rigAssert "two minutes on: the one told already is not told again" "$( rigTold o
 rigAssert "the other run ended, idle for hours: told in the holidays iteration already, not again" "$( rigTold off2 keeper-rig-09 )" "0"
 rigAssert "...and nothing is told twice" "$( rigDismissed )" "9"
 
-
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY LIFETIME CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

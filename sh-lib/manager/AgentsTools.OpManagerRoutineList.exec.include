@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.OpManagerRoutineList.exec.include -- --manager-routine-list: the console's own view of the
@@ -41,13 +40,13 @@
 MDAT_ROUTINE_VERDICT_MARK="# --- verdicts of the routine ---"
 
 AgentsToolsManagerRoutineRows(){ ## the operation as it was called
-	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	local rowsOp="$1" rowsMember rowsDir rowsFile rowsName rowsTab=$'\t' rowsLine rowsText=""
 	local rowsStart rowsReason rowsExecutors rowsSession rowsTitle rowsContract rowsWhy rowsExecutor rowsNeeds rowsClash
 	local rowsAuto rowsRunsAt rowsRunsAfter rowsValid rowsWould rowsFault rowsVerdict rowsDue rowsMatched
 	local rowsFiles="" rowsMemberDir="" rowsOneFile rowsFacts="" rowsFactsFile rowsFactsTitle rowsFactsAt rowsFactsAfter
+	type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 	## EVERY ROUTINE FILE OF THE MACHINE, read once: the resolver only answers "which files hold
 	## this name", which is a filter of this list -- asking it per row cost 40 ms a row.
 	while IFS=$'\t' read -r rowsMember rowsMemberDir ; do
@@ -190,7 +189,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 		| LC_ALL=C sort -t "$rowsTab" -k3,3 -k2,2
 }
 
-local listOp="$1"
+local listOp="$1" indexDir indexFile indexStale indexTemp
 shift
 ## `--facts-only` names what the list is, so it is taken and changes nothing.
 [ "${1:-}" != "--facts-only" ] || shift
@@ -201,7 +200,7 @@ fi
 ## THE LIST IS AN INDEX, NOT A SCAN: one builder reads every routine file once and writes the rows beside the workspace, and the list reads
 ## that file alone. A routine file changed since the index rebuilds it - a find over the members' own dirs costs milliseconds, where reading
 ## the frontmatter of every routine costs half a minute on this estate. The index is written aside and put in place by a rename.
-local indexDir="$MMDAPP/.local/agents/stats" indexFile indexStale indexMember indexMemberDir indexTemp
+indexDir="$MMDAPP/.local/agents/stats"
 indexFile="$indexDir/routines.definitions"
 mkdir -p "$indexDir" 2> /dev/null
 indexStale=""

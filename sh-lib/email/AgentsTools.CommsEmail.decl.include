@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.CommsEmail.decl.include -- email driver of the channel-id abstraction: functions only, sourced behind the registry, not the surface of a member.
 ## A channel-id of the email service is email:<address>, and the send is --intern-op-comms-email-send with the address it names.
-
 
 ## The address an `email:` channel-id names: its <address>, or nothing (rc 1) for a channel-id of another service.
 AgentsToolsCommsEmail(){ ## channel-id
@@ -47,7 +45,6 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, re
 	[ -z "$emailReplyTo" ] || set -- "$@" --in-reply-to "$emailReplyTo"
 	DistroAgentsTools "$@"
 }
-
 
 ## Message cache, the form every service keeps: email keys on account and mailbox, a mail on its UID, its month on its own date; no body is cut.
 ## One fetched mail into the cache: its line, its whole body beside it, its UID as pointer; a UID already held is kept; rc 1 where the folder cannot hold it.

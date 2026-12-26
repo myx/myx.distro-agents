@@ -27,7 +27,8 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd "${0%/*}/../../../.." ; pwd )"
+	MMDAPP="$( cd "${0%/*}/../../../.." && pwd )"
+	export MMDAPP
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -65,9 +66,9 @@ DistroAgentsContactsMoved(){
 }
 
 DistroAgentsContacts(){
-	local MDSC_CMD='DistroAgentsContacts' commonRc=0
+	local MDSC_CMD='DistroAgentsContacts' commonRc=0 hoistOperation="" hoistPairs=() hoistRest=()
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext > /dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		AgentsContext --run-from-detect
 		AgentsContext --distro-path-auto
@@ -93,7 +94,7 @@ DistroAgentsContacts(){
 	case "${agentsCommonFronted:-}:$1: ${*:3} " in
 		:--client-operation-run:*) ;;
 		:*:*" --team-member "*)
-			local hoistOperation="$1" hoistPairs=() hoistRest=()
+			hoistOperation="$1"
 			shift
 			while [ $# -gt 0 ] ; do
 				case "$1" in
@@ -392,12 +393,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext >/dev/null 2>&1 ; then
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContext > /dev/null 2>&1 ; then
 			. "${MDLT_ORIGIN:=${selfPath%/myx/myx.distro-agents/sh-scripts/*}}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
 		AgentsContext --run-from-detect
 		AgentsContext --distro-path-auto
-
 
 		DistroAgentsContacts "$@"
 	;;

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigApiGate.decl.include -- whether a contact may make a call of the rig API: the operation list (rig-api-ops.list), the tier of the contact for

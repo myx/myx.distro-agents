@@ -26,7 +26,7 @@ BEGIN {
 	structErr = 0
 }
 
-function mirrorSkipWs(   curChar) {
+function skipBlank(   curChar) {
 	while (scanPos <= scanLen) {
 		curChar = scanChars[scanPos]
 		if (curChar == " " || curChar == "\t" || curChar == "\n" || curChar == "\r") scanPos++
@@ -52,7 +52,7 @@ function scanString(   startPos, curChar, isClosed) {
 ## nodeRole is where this value sits: "top", "tool", "function", or the field
 ## name it is kept as -- "name", "description", "parameters" -- else "".
 function scanValue(nodeRole,   startPos, curChar) {
-	mirrorSkipWs()
+	skipBlank()
 	startPos = scanPos
 	curChar = scanChars[scanPos]
 	if (curChar == "\"") scanString()
@@ -74,22 +74,22 @@ function scanValue(nodeRole,   startPos, curChar) {
 
 function scanObject(nodeRole,   keyName, childRole, curChar) {
 	scanPos++
-	mirrorSkipWs()
+	skipBlank()
 	if (scanChars[scanPos] == "}") { scanPos++ ; return ; }
 	while (!structErr) {
-		mirrorSkipWs()
+		skipBlank()
 		## A key is a string and the separator is required: consuming either blindly
 		## reads `{"a" 1}` as a well-formed object.
 		if (scanChars[scanPos] != "\"") { structErr = 1 ; return ; }
 		keyName = scanString()
-		mirrorSkipWs()
+		skipBlank()
 		if (scanChars[scanPos] != ":") { structErr = 1 ; return ; }
 		scanPos++
 		childRole = ""
 		if (nodeRole == "tool" && keyName == "function") childRole = "function"
 		else if (nodeRole == "function" && (keyName == "name" || keyName == "description" || keyName == "parameters")) childRole = keyName
 		scanValue(childRole)
-		mirrorSkipWs()
+		skipBlank()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "}") { scanPos++ ; break ; }
@@ -99,7 +99,7 @@ function scanObject(nodeRole,   keyName, childRole, curChar) {
 
 function scanArray(nodeRole,   curChar) {
 	scanPos++
-	mirrorSkipWs()
+	skipBlank()
 	if (scanChars[scanPos] == "]") { scanPos++ ; return ; }
 	while (!structErr) {
 		if (nodeRole == "top") {
@@ -107,7 +107,7 @@ function scanArray(nodeRole,   curChar) {
 			scanValue("tool")
 		}
 		else scanValue("")
-		mirrorSkipWs()
+		skipBlank()
 		curChar = scanChars[scanPos]
 		if (curChar == ",") { scanPos++ ; continue ; }
 		else if (curChar == "]") { scanPos++ ; break ; }
@@ -125,14 +125,14 @@ END {
 	scanLen = split(inputText, scanChars, "")
 	scanPos = 1
 
-	mirrorSkipWs()
+	skipBlank()
 	if (scanPos > scanLen || scanChars[scanPos] != "[") {
 		printf("⛔ ERROR: AgentsHarnessMcpMirror.awk: input is not a JSON array -- an empty read, or a literal that no longer opens with [\n") > "/dev/stderr"
 		exit 1
 	}
 
 	scanValue("top")
-	mirrorSkipWs()
+	skipBlank()
 
 	if (structErr || scanPos <= scanLen) {
 		printf("⛔ ERROR: AgentsHarnessMcpMirror.awk: the tool declarations are NOT VALID JSON -- the parser refused them at byte %d, in or right after declaration %d\n", scanPos, toolCount - 1) > "/dev/stderr"

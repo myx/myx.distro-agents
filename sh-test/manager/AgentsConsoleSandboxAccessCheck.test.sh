@@ -52,7 +52,7 @@ if [ -n "${RIG_CONSOLE:-}" ] ; then
 else
 	rigGuarded bash "$rigFn" --make-console-command --quiet > /dev/null 2> "$rigTmp/make.err"
 fi
-[ -x "$rigWs/DistroAgentsConsole.sh" ] || rigRefuse "no console was generated: $( tail -2 "$rigTmp/make.err" 2>/dev/null )"
+[ -x "$rigWs/DistroAgentsConsole.sh" ] || rigRefuse "no console was generated: $( tail -2 "$rigTmp/make.err" 2> /dev/null )"
 
 echo "-- a claude-native spawn with a sandbox root --"
 rigGuarded bash "$rigWs/DistroAgentsConsole.sh" --cli claude-native --non-interactive RIG-PROMPT < /dev/null > "$rigTmp/out" 2> "$rigTmp/err"
@@ -83,7 +83,7 @@ rigMemberConsole(){ ## cli -- a spawn of rig-member, the claude leg being the ri
 		' rig "$1" < /dev/null > "$rigTmp/member.out" 2> "$rigTmp/member.err"
 }
 rigFlagged(){ ## argv file, flag, directory -- yes when the flag names the directory
-	awk -v wantFlag="$2" -v wantDir="$3" 'previousText == wantFlag && $0 == wantDir { foundFlag = 1 ; } { previousText = $0 ; } END { print foundFlag ? "yes" : "no" ; }' "$1" 2>/dev/null
+	awk -v wantFlag="$2" -v wantDir="$3" 'previousText == wantFlag && $0 == wantDir { foundFlag = 1 ; } { previousText = $0 ; } END { print foundFlag ? "yes" : "no" ; }' "$1" 2> /dev/null
 }
 rm -f "$rigTmp/claude.argv"
 rigMemberConsole claude-native

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsTools.Preset.decl.include -- the presets of the CLI services and their tiers. Sourced, never run. Keys, the write
 ## check, tier choice and the overlay: MAGIC.md, the section of this file. No value is ever printed.
-
 
 ## The keys of a preset's block that are not credentials, in the order they are listed.
 agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER"
@@ -71,8 +69,8 @@ AgentsToolsPresetDeclaredSpec(){ ## variable for the tier word, variable for the
 
 ## Who uses a preset: the presets that extend it and the scopes whose tiers name it (`<preset>` or `<preset>:<effort>`), as scope names, blank separated; nothing where none does.
 AgentsToolsPresetUsers(){ ## the name of the preset, without `preset-`
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local usersName usersKey usersValue usersOut=""
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for usersName in $( AgentsToolsSettingsScopes "${MMDAPP%/}" ) ; do
 		[ "$usersName" != "preset-$1" ] || continue
 		for usersKey in PRESET_EXTEND SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do
@@ -96,8 +94,8 @@ AgentsToolsPresetNameCheck(){ ## name
 
 ## Repoints every scope naming a preset (extend and tiers, effort kept), each file written in place; rc 1, silent, where one fails.
 AgentsToolsPresetRepoint(){ ## old name, new name
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local repointScope repointKey repointValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for repointScope in $( AgentsToolsSettingsScopes "${MMDAPP%/}" ) ; do
 		for repointKey in PRESET_EXTEND SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do
 			repointValue="$( AgentsToolsSettings "${MMDAPP%/}" "$repointScope" --select "$repointKey" )"
@@ -115,8 +113,8 @@ AgentsToolsPresetRepoint(){ ## old name, new name
 
 ## Moves the preset file to a free preset name and repoints every scope that names it.
 AgentsToolsPresetRename(){ ## old name, new name
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local renameOld="$1" renameNew="$2"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	AgentsToolsSettingsScopeHas "${MMDAPP%/}" "preset-$renameOld" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: the preset to rename is not there, a block preset-$renameOld -- nothing was renamed" >&2 ; return 1 ; }
 	AgentsToolsPresetNameCheck "$renameNew" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: the new name is no preset's: lower-case letters, digits, '.', '_' and '-' -- nothing was renamed" >&2 ; return 1 ; }
 	! AgentsToolsSettingsScopeHas "${MMDAPP%/}" "preset-$renameNew" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: a preset of the new name is there already -- nothing was renamed" >&2 ; return 1 ; }
@@ -135,7 +133,7 @@ AgentsToolsPreset(){ ## workspace root, scope, key
 
 ## The credential names a CLI service's harness leg declares, as words; none for a service with no leg.
 AgentsToolsPresetCredentialKeys(){ ## cli service
-	local legName="${1%-native}" legFile legCase legFound
+	local legName="${1%-native}" legFile legCase legFound legAssign=""
 	for legFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
 		[ -f "$legFile" ] || continue
 		legCase="${legFile##*/Agents}"
@@ -147,7 +145,6 @@ AgentsToolsPresetCredentialKeys(){ ## cli service
 		shopt -u nocasematch
 		[ -n "$legFound" ] || continue
 		## The declaration is shell, evaluated alone in an empty environment, so an expansion gives its default; non-names are dropped.
-		local legAssign=""
 		legAssign="$( sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
 		[ -n "$legAssign" ] || { echo ; return 0 ; }
 		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
@@ -159,8 +156,8 @@ AgentsToolsPresetCredentialKeys(){ ## cli service
 
 ## A preset's key with what it inherits up the extend chain (never PRESET_EXTEND itself); rc 1 on a loop or a missing preset.
 AgentsToolsPresetEffective(){ ## workspace root, preset name, key
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local effName="$2" effKey="$3" effDepth=0 effParent effValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	while [ "$effDepth" -lt "$agentsPresetChainLimit" ] ; do
 		if ! AgentsToolsSettingsScopeHas "${1%/}" "preset-$effName" ; then
 			echo "$MDSC_CMD: ⛔ ERROR: preset $effName is not configured" >&2
@@ -196,8 +193,8 @@ AgentsToolsPresetExtraSpawnLine(){ ## workspace root, preset spec
 
 ## `preset-<name>/<KEY>` of the first declared credential held up the chain, for the run record; the value is never printed.
 AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local holdName="${2%%:*}" holdService holdKey holdScope holdDepth holdParent
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	[ -n "$holdName" ] || return 0
 	AgentsToolsPresetNameCheck "$holdName" || return 0
 	holdService="$( AgentsToolsPresetEffective "$1" "$holdName" PRESET_CLI_SERVICE 2> /dev/null )" || return 0
@@ -221,8 +218,8 @@ AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
 agentsPresetStdin=""
 agentsPresetStdinTaken=""
 AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (may be empty)
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local checkRoot="$1" checkScope="$2" checkOp="$3" checkKey="$4" checkValue="${5:-}" checkName="" checkWrites="" checkCli checkParent checkDepth
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	case "$checkOp" in --upsert|--upsert-from-stdin|--upsert-if) checkWrites="yes" ;; esac
 	case "$checkKey" in
 		SPAWN_CLI_SERVICE)
@@ -333,19 +330,18 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 
 ## The tiers: MAGIC.md, the section of this file.
 
-
 ## The workspace the team's tiers and presets are read in: the paying one, else this one; rc 1, said, where it names none.
 AgentsToolsPresetPayRoot(){
-	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	local payRoot
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	payRoot="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || return 1
 	printf '%s' "${payRoot:-${MMDAPP%/}}"
 }
 
 ## A tier setting: LOW, NORMAL or HIGH, in no preset's scope, naming a preset here or in the paying workspace, with an effort if any.
 AgentsToolsPresetTierCheck(){ ## workspace root, scope, operation, key, value (may be empty)
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local tierValue="${5:-}" tierName tierEffort="" tierPay
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	case "$4" in
 		SPAWN_TIER_LOW|SPAWN_TIER_NORMAL|SPAWN_TIER_HIGH) ;;
 		*) AgentsToolsPresetRefuse "a tier setting is SPAWN_TIER_LOW, SPAWN_TIER_NORMAL or SPAWN_TIER_HIGH, and no other key begins SPAWN_TIER_" ; return 1 ;;
@@ -444,8 +440,8 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 
 ## The plain agent's preset: routed plain-agent, tier and context enough, lowest tier then order; rc 1 where none fits.
 AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty is low), dispatch size in tokens (empty: not judged)
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local choiceRoot choiceScope choiceName choiceValue choiceRank choiceWant choiceOrder choiceKey choiceBest="" choiceBestKey=""
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	choiceRoot="$( AgentsToolsPresetPayRoot )" || return 1
 	case "${1:-low}" in low) choiceWant=1 ;; normal) choiceWant=2 ;; high) choiceWant=3 ;; *) echo "⛔ ERROR: the tier ${1:-} is none of low, normal or high" >&2 ; return 1 ;; esac
 	for choiceScope in $( AgentsToolsSettingsScopes "$choiceRoot" ) ; do
@@ -472,8 +468,8 @@ AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty i
 
 ## One TAB row a preset: name, service, model, tier, routes, order, context; `-` unset. No credential, no endpoint.
 AgentsToolsPresetListRows(){
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local listRoot listScope listName listKey listRow listValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	listRoot="$( AgentsToolsPresetPayRoot )" || return 1
 	for listScope in $( AgentsToolsSettingsScopes "$listRoot" ) ; do
 		case "$listScope" in preset-*) ;; *) continue ;; esac
@@ -488,8 +484,8 @@ AgentsToolsPresetListRows(){
 
 ## Prints the CLI service of the spawn's preset; rc 1 where no tier is set, rc 2 where the preset or its service cannot be read.
 AgentsToolsPresetSpawnCli(){ ## (nothing)
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local spawnCliSpec spawnCliRoot spawnCliName spawnCliService
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	spawnCliSpec="${MDAT_SPAWN_PRESET:-}"
 	case "$spawnCliSpec" in
 		-*) printf '%s\n' "${spawnCliSpec#-}" ; return 0 ;;
@@ -517,8 +513,8 @@ AgentsToolsPresetSpawnCli(){ ## (nothing)
 
 ## A service's credential from the first preset block, by name, holding that service and key; rc 1 where none does.
 AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local namedName namedCli namedValue
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	for namedName in $( AgentsToolsSettingsScopes "$1" preset- ) ; do
 		namedName="${namedName#preset-}"
 		namedCli="$( AgentsToolsPreset "$1" "preset-$namedName" PRESET_CLI_SERVICE )"
@@ -533,8 +529,8 @@ AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
 
 ## rc 1, said, where the spawn preset's input cache lifetime is none of the list, whatever wrote it.
 AgentsToolsPresetCacheTimeCheck(){ ## preset of the spawn, `<preset>[:<effort>]`
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local cacheRoot cacheName="${1%%:*}" cacheTime
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	[ -n "$cacheName" ] || return 0
 	cacheRoot="$( AgentsToolsPresetPayRoot )" || return 0
 	AgentsToolsSettingsScopeHas "$cacheRoot" "preset-$cacheName" || return 0
@@ -548,8 +544,8 @@ AgentsToolsPresetCacheTimeCheck(){ ## preset of the spawn, `<preset>[:<effort>]`
 
 ## The overlay of magic-team's spawn settings from the spawn's preset: rc 0 answered, rc 1 not its matter, rc 2 unreadable, said.
 AgentsToolsPresetOverlay(){ ## spawn setting key
-	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	local ovRoot ovSpec ovName ovEffort="" ovCli ovMacro ovAsked ovTier ovValue ovNamed
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 	AgentsToolsMemberWorkspaceSettings "$1" || return 1
 	case "${MDAT_SPAWN_PRESET:-}" in

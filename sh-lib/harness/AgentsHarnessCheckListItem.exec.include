@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## AgentsHarnessCheckListItem.exec.include -- THE ONE-ITEM CHANGE: `item` names one item of the caller's own list and `status` sets it, so a call carries one
 ## item and never the whole list. Several items are several such calls in one BatchTools call. `item` is the item's number in the list's

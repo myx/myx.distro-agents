@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigItemProjects.decl.include -- the CDCI source projects a board item names. The item names them with the frontmatter keys `mdsc-select-projects` (a simple list of project ids)
@@ -62,4 +61,3 @@ AgentsToolsRigItemProjectsInto(){ ## array variable, item file
 	fi
 	[ "${#projAll[@]}" -eq 0 ] || eval "$projVar=( \"\${projAll[@]}\" )"
 }
-

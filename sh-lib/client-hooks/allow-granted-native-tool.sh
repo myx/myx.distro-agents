@@ -98,10 +98,10 @@ case "/$hookTarget/" in */../*|*/./*) exit 0 ;; esac
 ## Resolved as the harness gate resolves it: the directory itself, or its parent, through
 ## `cd -P`, then every link the last name is; a path that cannot be resolved as given.
 if [ -d "$hookTarget" ] ; then
-	hookReal="$( cd "$hookTarget" 2>/dev/null && pwd -P )" || :
+	hookReal="$( cd "$hookTarget" 2> /dev/null && pwd -P )" || :
 else
 	hookDir="${hookTarget%/*}" ; [ -n "$hookDir" ] || hookDir="/"
-	hookReal="$( cd "$hookDir" 2>/dev/null && pwd -P )" || :
+	hookReal="$( cd "$hookDir" 2> /dev/null && pwd -P )" || :
 	[ -z "$hookReal" ] || hookReal="${hookReal%/}/${hookTarget##*/}"
 fi
 [ -n "$hookReal" ] || hookReal="$hookTarget"
@@ -109,11 +109,11 @@ hookHops=0
 while [ -L "$hookReal" ] && [ -e "$hookReal" ] ; do
 	hookHops=$(( hookHops + 1 ))
 	[ "$hookHops" -le 40 ] || exit 0
-	hookLink="$( readlink "$hookReal" 2>/dev/null )" || exit 0
+	hookLink="$( readlink "$hookReal" 2> /dev/null )" || exit 0
 	[ -n "$hookLink" ] || exit 0
 	case "$hookLink" in /*) ;; *) hookLink="${hookReal%/*}/$hookLink" ;; esac
 	hookDir="${hookLink%/*}" ; [ -n "$hookDir" ] || hookDir="/"
-	hookReal="$( cd "$hookDir" 2>/dev/null && pwd -P )" || exit 0
+	hookReal="$( cd "$hookDir" 2> /dev/null && pwd -P )" || exit 0
 	hookReal="${hookReal%/}/${hookLink##*/}"
 done
 ## The machine-local memory store is the memory guards' alone.
@@ -152,8 +152,8 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 		&& [ -d "$MDAT_SPAWN_SANDBOX_ROOT_REAL/output" ] && [ ! -L "$MDAT_SPAWN_SANDBOX_ROOT_REAL/output" ] ; then
 		hookIn="$MDAT_SPAWN_SANDBOX_ROOT_REAL/input" hookOut="$MDAT_SPAWN_SANDBOX_ROOT_REAL/output"
 	else
-		hookIn="$( cd "$MDAT_SPAWN_SANDBOX_ROOT/input" 2>/dev/null && pwd -P )" || hookIn="$MDAT_SPAWN_SANDBOX_ROOT/input"
-		hookOut="$( cd "$MDAT_SPAWN_SANDBOX_ROOT/output" 2>/dev/null && pwd -P )" || hookOut="$MDAT_SPAWN_SANDBOX_ROOT/output"
+		hookIn="$( cd "$MDAT_SPAWN_SANDBOX_ROOT/input" 2> /dev/null && pwd -P )" || hookIn="$MDAT_SPAWN_SANDBOX_ROOT/input"
+		hookOut="$( cd "$MDAT_SPAWN_SANDBOX_ROOT/output" 2> /dev/null && pwd -P )" || hookOut="$MDAT_SPAWN_SANDBOX_ROOT/output"
 	fi
 	## The session sandbox is always open, no row of any kind needed: its input/ is read and its output/ written.
 	case "$hookReal" in
@@ -163,11 +163,10 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 fi
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include" || exit 0
-AgentsToolsGrantsSessionEnsure "$hookWs" "$hookMember" "$hookSession" "$hookIn" "$hookOut" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2>/dev/null || exit 0
+AgentsToolsGrantsSessionEnsure "$hookWs" "$hookMember" "$hookSession" "$hookIn" "$hookOut" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2> /dev/null || exit 0
 hookRc=0
 ## The session id and this workspace: the check asks the session store for the folder itself.
 AgentsToolsGrantsSessionCheck "$hookTool" "$hookReal" "$hookSession" "$hookWs" || hookRc=$?
-
 
 ## A deny row over this path (project.inf, or the access-control rows of the session
 ## routine) refuses first, whatever was granted. The session sandbox is exempt.
@@ -182,7 +181,7 @@ if [ -z "$hookSandboxPath" ] ; then
 	## A deny row that could not be read decides nothing: the hook gives no allow over it, and the client asks as it would with no hook.
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" || exit 0
 	hookDeniedRc=0
-	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2>/dev/null )" || hookDeniedRc=$?
+	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2> /dev/null )" || hookDeniedRc=$?
 	[ "$hookDeniedRc" -le 1 ] || exit 0
 fi
 [ -z "$hookDenied" ] || hookAnswer deny "$hookDenied"

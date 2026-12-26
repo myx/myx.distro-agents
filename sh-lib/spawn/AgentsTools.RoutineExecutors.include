@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RoutineExecutors.include -- the ONE parse of a routine's `executors:` value, for the shell

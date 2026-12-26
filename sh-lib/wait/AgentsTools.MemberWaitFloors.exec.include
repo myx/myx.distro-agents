@@ -2,53 +2,54 @@
 
 ## AgentsTools.MemberWaitFloors.exec.include -- one floor and one baseline for each source, a stored floor never dropped. Dot-sourced by AgentsTools.MemberWaitRun.exec.include for a wait that has sources, sharing its locals. A comment here is one line, since every Wait lexes them.
 
-		for checkSource in $waitSources ; do
-			floorIndex=$(( floorIndex + 1 ))
-			waitFloorOf[$floorIndex]="$waitReadFloor"
-			floorStored=""
-			case " $waitFloors" in
-				*" $checkSource="*)
-					floorStored="${waitFloors#*"$checkSource="}"
-					floorStored="${floorStored%% *}"
-				;;
+local convFloorCandidate
+for checkSource in $waitSources ; do
+	floorIndex=$(( floorIndex + 1 ))
+	waitFloorOf[$floorIndex]="$waitReadFloor"
+	floorStored=""
+	case " $waitFloors" in
+		*" $checkSource="*)
+			floorStored="${waitFloors#*"$checkSource="}"
+			floorStored="${floorStored%% *}"
+		;;
+	esac
+	if [ -n "$floorStored" ] ; then
+		if [ -z "$waitSince" ] ; then
+			waitFloorOf[$floorIndex]="$floorStored"
+		else
+			case "${checkSource/#slack:client:/slack:}" in
+				slack:*:*:conversation) ;;
+				slack:*:*) floorStored="" ;;
 			esac
-			if [ -n "$floorStored" ] ; then
-				if [ -z "$waitSince" ] ; then
-					waitFloorOf[$floorIndex]="$floorStored"
-				else
-					case "${checkSource/#slack:client:/slack:}" in
-						slack:*:*:conversation) ;;
-						slack:*:*) floorStored="" ;;
-					esac
-					[ -z "$floorStored" ] || AgentsToolsMemberWaitCoreTsNewer "$floorStored" "$waitSince" || waitFloorOf[$floorIndex]="$floorStored"
+			[ -z "$floorStored" ] || AgentsToolsMemberWaitCoreTsNewer "$floorStored" "$waitSince" || waitFloorOf[$floorIndex]="$floorStored"
+		fi
+	elif [ -z "$waitSince" ] ; then
+		case "${checkSource/#slack:client:/slack:}" in
+			slack:*:*:conversation)
+				## The older of the two is the floor, so a message that landed before the member's own last post still arrives.
+				convFloorCandidate=""
+				if [ -n "$waitOwnPost" ] && [ "$checkSource" = "slack:${waitOwnPost%% *}:conversation" ] ; then
+					convFloorCandidate="${waitOwnPost##* }"
 				fi
-			elif [ -z "$waitSince" ] ; then
-				case "${checkSource/#slack:client:/slack:}" in
-					slack:*:*:conversation)
-						## The older of the two is the floor, so a message that landed before the member's own last post still arrives.
-						local convFloorCandidate=""
-						if [ -n "$waitOwnPost" ] && [ "$checkSource" = "slack:${waitOwnPost%% *}:conversation" ] ; then
-							convFloorCandidate="${waitOwnPost##* }"
-						fi
-						if [ -n "$waitSessionStart" ] && [ "$waitSessionStart" -lt "$waitStart" ] ; then
-							if [ -z "$convFloorCandidate" ] || AgentsToolsMemberWaitCoreTsNewer "$convFloorCandidate" "$waitSessionStart" ; then
-								convFloorCandidate="$waitSessionStart"
-							fi
-						fi
-						if [ -n "$convFloorCandidate" ] && ! AgentsToolsMemberWaitCoreTsNewer "$convFloorCandidate" "$waitStart" ; then
-							waitFloorOf[$floorIndex]="$convFloorCandidate"
-						fi
-					;;
-				esac
-			fi
-			case "$checkSource" in
-				slack:*)
-					waitFloorsUsed="$waitFloorsUsed$checkSource=${waitFloorOf[$floorIndex]} "
-					AgentsToolsMemberWaitCoreEmpty "$waitDir/base.$floorIndex"
-				;;
-				*)
-					[ -z "$waitMode" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitBaseline.exec.include" || return $?
-				;;
-			esac
-		done
-		return 0
+				if [ -n "$waitSessionStart" ] && [ "$waitSessionStart" -lt "$waitStart" ] ; then
+					if [ -z "$convFloorCandidate" ] || AgentsToolsMemberWaitCoreTsNewer "$convFloorCandidate" "$waitSessionStart" ; then
+						convFloorCandidate="$waitSessionStart"
+					fi
+				fi
+				if [ -n "$convFloorCandidate" ] && ! AgentsToolsMemberWaitCoreTsNewer "$convFloorCandidate" "$waitStart" ; then
+					waitFloorOf[$floorIndex]="$convFloorCandidate"
+				fi
+			;;
+		esac
+	fi
+	case "$checkSource" in
+		slack:*)
+			waitFloorsUsed="$waitFloorsUsed$checkSource=${waitFloorOf[$floorIndex]} "
+			AgentsToolsMemberWaitCoreEmpty "$waitDir/base.$floorIndex"
+		;;
+		*)
+			[ -z "$waitMode" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitBaseline.exec.include" || return $?
+		;;
+	esac
+done
+return 0

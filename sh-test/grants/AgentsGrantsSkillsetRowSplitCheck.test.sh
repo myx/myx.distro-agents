@@ -34,14 +34,14 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "not found at the origin this workspace resolves: $rigFn"
-rigMyxCommon="$( command -v myx.common 2>/dev/null )"
+rigMyxCommon="$( command -v myx.common 2> /dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsGrantsSkillsetRowSplitCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Its own name a run: two runs of this check at once share no machine root.
 rigMachineRoot="$( mktemp -d "${MMDAPP%/}/.local/temp/agents-grants-skillset-row-split-machine-ws.XXXXXX" )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp" ; rm -rf -- "$rigMachineRoot"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" ; rm -rf -- "$rigMachineRoot"' EXIT
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then

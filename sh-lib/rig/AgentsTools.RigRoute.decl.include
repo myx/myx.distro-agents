@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigRoute.decl.include -- the route of a call to the team rig: in rig-client mode, an operation of DistroAgentsItems that rig-board-calls.list names, or a write that rig-post-calls.list names, is made on the rig through the link, and

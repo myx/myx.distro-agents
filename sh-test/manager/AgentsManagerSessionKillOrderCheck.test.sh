@@ -47,14 +47,14 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned" "$rigWs/.local/t
 : > "$rigWs/.local/MDLT.settings.env"
 ## The console is mapped to the human-owner (HUMAN_OWNER_CONSOLE_ACCOUNT): the stand-in session reports to magic-coordinator, and a
 ## console mapped to nobody is refused that kill by the authority gate. This check is about the order of the kill, not its authority.
-printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( printf '%s' "$( id -un 2>/dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )" > "$rigWs/.local/.agents/magic-team.agent.env"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( printf '%s' "$( id -un 2> /dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )" > "$rigWs/.local/.agents/magic-team.agent.env"
 printf -- '---\nname: magic-tester\n---\nrig identity\n' > "$rigHome/skills/magic-tester/magic-tester.basic.md"
 
 rigSession(){ ## id -- a spawn record, and one live process the registry finds by `--session-id`
 	local sessionId="$1" sessionPid
 	mkdir -p "$rigWs/.local/agents/spawned/$sessionId" || rigRefuse "the spawn record folder could not be made"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nworkspace: ws-rig\nowner: magic-tester\nstatus: spawn-started\nstarted-at: %s\nreports-to: magic-coordinator\nsession-comment: %s\n---\n\n# Spawn session: %s\n' \
-		"$sessionId" "$sessionId" "$sessionId" "$( hostname -s 2>/dev/null )" "$( date '+%Y-%m-%d %H:%M %z' )" "$sessionId" "$sessionId" \
+		"$sessionId" "$sessionId" "$sessionId" "$( hostname -s 2> /dev/null )" "$( date '+%Y-%m-%d %H:%M %z' )" "$sessionId" "$sessionId" \
 		> "$rigWs/.local/agents/spawned/$sessionId/$sessionId.spawn.md" || rigRefuse "the spawn record could not be written"
 	bash -c 'sleep 600; :' "$sessionId" --session-id "$sessionId" > /dev/null 2>&1 &
 	sessionPid=$!

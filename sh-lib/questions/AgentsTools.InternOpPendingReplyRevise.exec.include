@@ -13,7 +13,7 @@
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-revise"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
-		local revId="${1:-}" revFile revTs="" revSelect="" revSelectSet="" revOptions="" revOptionsSet="" revFields="" revBy="" revSuperseded="" revIn revLock="" revNow revCount revOps revBody
+		local revId="${1:-}" revFile revTs="" revSelect="" revSelectSet="" revOptions="" revOptionsSet="" revFields="" revBy="" revSuperseded="" revIn revLock="" revNow revCount revOps revBody revTmp=""
 		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -81,8 +81,8 @@
 			set +e ; return 1
 		fi
 		## Aside, then one rename, as every close writes it.
-		{ printf '%s\n\n## Revision %s\n\n%s\n' "$revBody" "$revCount" "$revIn" > "$revFile.$$" && mv -f "$revFile.$$" "$revFile" ; } \
-			|| { rm -f "$revFile.$$" ; AgentsToolsLocalLockGive "$revLock" ; set +e ; return 1 ; }
+		{ revTmp="$( mktemp "$revFile.XXXXXX" )" && printf '%s\n\n## Revision %s\n\n%s\n' "$revBody" "$revCount" "$revIn" > "$revTmp" && mv -f "$revTmp" "$revFile" ; } \
+			|| { rm -f "$revTmp" ; AgentsToolsLocalLockGive "$revLock" ; set +e ; return 1 ; }
 		## What the first post was filled with is kept aside the first time: that post never
 		## changes with the question, and is filled again from it (AgentsToolsAskPostRecordFill).
 		if [ "$revCount" = "1" ] ; then

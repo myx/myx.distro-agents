@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.ManagerSpawn.decl.include -- the --manager-spawn-* operations: what is started by hand from the

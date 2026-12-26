@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ##
 ## AgentsTools.RigSession.decl.include -- the session a rig client’s connection is: a folder of the sessions store with the record `rig-client.session`. It starts `connected`, with an

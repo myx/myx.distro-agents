@@ -8,8 +8,8 @@ BEGIN {
 	if (emailFormat == "") emailFormat = "markdown"
 	alnumChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 	inFence = 0
-	fenceLineCount = 0
-	paraLineCount = 0
+	fenceTotal = 0
+	paraTotal = 0
 	outHtml = ""
 	blockCount = 0
 }
@@ -44,9 +44,9 @@ function dupCh(charText, repeatCount,   repeatedText, repeatAt) {
 	return repeatedText
 }
 
-function addTok(tokType, tokValue, tokCharText, tokLength) {
+function addTok(tokType, tokValue, tokChar, tokLength) {
 	tokenCount++
-	tkType[tokenCount] = tokType ; tkText[tokenCount] = tokValue ; tkChar[tokenCount] = tokCharText
+	tkType[tokenCount] = tokType ; tkText[tokenCount] = tokValue ; tkChar[tokenCount] = tokChar
 	tkLen[tokenCount] = tokLength ; tkOrigLen[tokenCount] = tokLength
 	tkOpen[tokenCount] = 0 ; tkClose[tokenCount] = 0 ; tkBold[tokenCount] = 0 ; tkItalic[tokenCount] = 0
 }
@@ -127,7 +127,7 @@ function emitTokens(   tokAt, resText, curText, curBold, curItalic) {
 
 ## Bare URL and address rule ported from parseInlineStyles of the Slack build: returns the HTML and sets lfLen, empty on no match; at a word boundary.
 function tryLinkify(lineText, lineLength, startAt,   scanAt, charAt, spanText, closeChar, openChar, nestDepth,
-                                   atSign, domainPart, lastDot, domainEnd, domainEndOk) {
+                                   atSign, domainPart, lastDot, domainEnd, endOk) {
 	scanAt = startAt
 	while (scanAt <= lineLength && !isSpaceCh(substr(lineText, scanAt, 1))) scanAt++
 	spanText = substr(lineText, startAt, scanAt - startAt)
@@ -154,11 +154,11 @@ function tryLinkify(lineText, lineLength, startAt,   scanAt, charAt, spanText, c
 			if (substr(domainPart, charAt, 1) == ".") { lastDot = charAt ; break ; }
 		}
 		domainEnd = (lastDot > 0) ? substr(domainPart, lastDot + 1) : ""
-		domainEndOk = (domainEnd != "")
-		for (charAt = 1; domainEndOk && charAt <= length(domainEnd); charAt++) {
-			if (index("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", substr(domainEnd, charAt, 1)) == 0) domainEndOk = 0
+		endOk = (domainEnd != "")
+		for (charAt = 1; endOk && charAt <= length(domainEnd); charAt++) {
+			if (index("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", substr(domainEnd, charAt, 1)) == 0) endOk = 0
 		}
-		if (lastDot > 0 && domainEndOk) {
+		if (lastDot > 0 && endOk) {
 			lfLen = length(spanText)
 			return "<b style=\"color:#0000EE\">" htmlEscapeLine(spanText) "</b>"
 		}
@@ -272,27 +272,27 @@ function appendBlock(blockHtml) {
 }
 
 function flushPara(    paraAt, paraHtml) {
-	if (paraLineCount == 0) return
+	if (paraTotal == 0) return
 	paraHtml = ""
-	for (paraAt = 1; paraAt <= paraLineCount; paraAt++) {
+	for (paraAt = 1; paraAt <= paraTotal; paraAt++) {
 		if (paraAt > 1) paraHtml = paraHtml "<br>\n"
 		paraHtml = paraHtml ( (emailFormat == "markdown") ? parseInlineMarkdown(paraLines[paraAt]) : parseInlineText(paraLines[paraAt]) )
 		delete paraLines[paraAt]
 	}
-	paraLineCount = 0
+	paraTotal = 0
 	appendBlock("<p>" paraHtml "</p>")
 }
 
 ## Verbatim, HTML-escaped only and never re-parsed: the same treatment a code span gets.
 function flushFence(    fenceAt, fenceHtml) {
-	if (fenceLineCount == 0) return
+	if (fenceTotal == 0) return
 	fenceHtml = ""
-	for (fenceAt = 1; fenceAt <= fenceLineCount; fenceAt++) {
+	for (fenceAt = 1; fenceAt <= fenceTotal; fenceAt++) {
 		if (fenceAt > 1) fenceHtml = fenceHtml "\n"
 		fenceHtml = fenceHtml htmlEscapeLine(fenceLines[fenceAt])
 		delete fenceLines[fenceAt]
 	}
-	fenceLineCount = 0
+	fenceTotal = 0
 	appendBlock("<pre>" fenceHtml "</pre>")
 }
 
@@ -302,12 +302,12 @@ function flushFence(    fenceAt, fenceHtml) {
 	## Fence toggling is markdown only: in emailFormat=text a line of three backticks is ordinary text.
 	if (emailFormat == "markdown" && substr(inputLine, 1, 3) == "```") {
 		if (inFence) { flushFence(); inFence = 0; }
-		else { flushPara(); inFence = 1; fenceLineCount = 0; }
+		else { flushPara(); inFence = 1; fenceTotal = 0; }
 		next
 	}
 
 	if (inFence) {
-		fenceLines[++fenceLineCount] = inputLine
+		fenceLines[++fenceTotal] = inputLine
 		next
 	}
 
@@ -316,7 +316,7 @@ function flushFence(    fenceAt, fenceHtml) {
 		next
 	}
 
-	paraLines[++paraLineCount] = inputLine
+	paraLines[++paraTotal] = inputLine
 }
 
 END {

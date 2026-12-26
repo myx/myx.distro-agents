@@ -61,9 +61,9 @@ rigStart(){ ## scenario directory name
 	: > "$RIG_CURL_LOG"
 }
 ## One team operation. RIG_AGENT and RIG_SESSION, when set, are the spawned session it comes
-## from; unset, it comes from the console.
-RIG_AGENT=""
-RIG_SESSION=""
+## from; unset, it comes from the console. A follow-up is the asker's own run's, so that is the default.
+RIG_AGENT="$rigAsker"
+RIG_SESSION="rig-ask-run"
 rigOp(){ ## operation and its arguments -- stdin is passed on
 	( cd "$rigWs" && env -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD \
 		HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigTmp/data" \
@@ -83,8 +83,10 @@ rigHelper(){ ## include, function, arguments...
 ## An ask on record as the tools that ask leave it, posted in a thread of its own. Prints its id.
 rigAsk(){ ## kind, address-to (empty for none), thread ts, further options of the open operation...
 	local askKind="$1" askTo="$2" askTs="$3" ; shift 3
-	printf '# Question\n\nMay the rig go on?\n' | rigOp --intern-op-pending-reply-open "$rigAsker" --to DRIGASK01 --session-id rig-ask-run --kind "$askKind" \
-		${askTo:+--address-to "$askTo"} --channel DRIGASK01 --question-ts "$askTs" --thread-ts "$askTs" --asking-accounts ' URIGSELF1 ' --ask-identity bot "$@"
+	## A post into a thread is sent only where Slack holds the thread's own message: the thread holds the question.
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"the question"}],"has_more":false}\n' "$askTs" > "$RIG_SCENARIO/replies.$askTs.json"
+	printf '# Question\n\nMay the rig go on?\n' | rigOp --intern-op-pending-reply-open "$rigAsker" --to CRIGASK01 --session-id rig-ask-run --kind "$askKind" \
+		${askTo:+--address-to "$askTo"} --channel CRIGASK01 --question-ts "$askTs" --thread-ts "$askTs" --asking-accounts ' URIGSELF1 ' --ask-identity bot "$@"
 	sed -n '1p' "$RIG_SCENARIO/op.out"
 }
 ## A thread as Slack returns it: the question, then what else a scenario puts in it.
@@ -142,21 +144,21 @@ rigAssert "asked of a member: addressed to that member"             "$( rigCount
 rigStart withdrawNobody
 rigId="$( rigAsk question "" 1700000001.000301 )"
 RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigId" --reason "no longer needed" --withdraw
-rigAssert "a record that names nobody: the note is posted as it always was" "$( rigCount 'Withdrawn by' ):$( rigHeader 'Withdrawn by' )" "1:$( rigTo "$rigAsker" '@here' )"
+rigAssert "a record that names nobody: the note is posted as it always was" "$( rigCount 'Withdrawn by' ):$( rigHeader 'Withdrawn by' )" "1:$( rigTo "$rigAsker" 'this conversation' )"
 
 echo "-- an answer given through the team operation: its confirmation, and no line of the answering member's own --"
 rigStart answerMember
 rigId="$( rigAsk readback "$rigAnswerer" 1700000002.000101 )"
-RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$rigAnswerer" "$rigId" yes
+RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$rigId" yes
 [ "$( rigCount 'Read: `yes`' )" != 0 ] || rigRefuse "the answer was not said in the thread at all, so there is no header to read: $( LC_ALL=C grep -m1 ERROR "$RIG_SCENARIO/op.err" )"
-rigAssert "the confirmation, the asker's: addressed to the member asked, as the question was" \
-	"$( rigCount 'Read: `yes` by '"$rigAnswerer" ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000002.000101:$( rigTo "$rigAsker" "$( rigNamed "$rigAnswerer" )" )"
+rigAssert "the confirmation, the asker's: names nobody, as it closes the exchange, and says who answered" \
+	"$( rigCount 'Read: `yes` by '"$rigAnswerer" ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000002.000101:$( rigTo "$rigAsker" 'this conversation' | sed "s/_\* →/_* (by $rigAnswerer) →/" )"
 rigAssert "one answer, one reply: the member that answered posts no line of its own beside the confirmation" \
 	"$( rigCount 'Answered by' ):$( grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2> /dev/null )" "0:1"
 rigStart answerGhost
 rigId="$( rigAsk readback "$rigAnswerer" 1700000002.000201 )"
 LC_ALL=C sed "s/^owner: $rigAsker\$/owner: $rigGhost/" "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"
-RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$rigAnswerer" "$rigId" yes
+RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$rigId" yes
 rigAssert "an asker that is no member the send can post as: the answer is applied all the same, and no line is posted in the answering member's name" \
 	"$( grep -c -x -F "ESCALATION: $rigId answered" "$RIG_SCENARIO/op.out" ):$( rigCount 'Answered by' )" "1:0"
 
@@ -166,16 +168,16 @@ rigId="$( rigAsk readback human-owner 1700000003.000101 --addressees URIGOWNER )
 rigThread 1700000003.000101 '{"ts":"1700000003.000102","user":"URIGOWNER","text":"yes"}'
 rigOp --intern-op-escalation-read "$rigAsker" "$rigId"
 grep -q -x -F "ESCALATION: $rigId answered" "$RIG_SCENARIO/op.out" || rigRefuse "the read took no answer, so no confirmation is to be expected: $( head -3 "$RIG_SCENARIO/op.out" "$RIG_SCENARIO/op.err" | LC_ALL=C tr '\n' ' ' )"
-rigAssert "asked of the human-owner: one confirmation, in the thread of the ask, addressed to him by name and account" \
-	"$( rigCount 'Read: `yes` by human-owner' ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000003.000101:$( rigTo "$rigAsker" "$rigOwner" )"
+rigAssert "asked of the human-owner: one confirmation, in the thread of the ask, naming nobody, as it closes the exchange" \
+	"$( rigCount 'Read: `yes` by human-owner' ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000003.000101:$( rigTo "$rigAsker" 'this conversation' )"
 rigStart readForward
 rigId="$( rigAsk readback "$rigAnswerer" 1700000003.000201 --addressees URIGANSW1 )"
-LC_ALL=C awk '$0 == "asked-at: " substr( $0, 11 ) && ! doneFlag { print "forward-channel: DRIGFWD01" ; print "forward-ts: 1700000003.000301" ; print "forward-addressees: URIGOWNER" ; doneFlag = 1 ; } { print ; }' "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"
+LC_ALL=C awk '$0 == "asked-at: " substr( $0, 11 ) && ! doneFlag { print "forward-channel: CRIGFWD01" ; print "forward-ts: 1700000003.000301" ; print "forward-addressees: URIGOWNER" ; doneFlag = 1 ; } { print ; }' "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"
 rigThread 1700000003.000201 ''
 rigThread 1700000003.000301 '{"ts":"1700000003.000302","user":"URIGOWNER","text":"yes"}'
 rigOp --intern-op-escalation-read "$rigAsker" "$rigId"
-rigAssert "read in the thread of a forward: confirmed there, to the human-owner the forward was addressed to" \
-	"$( rigCount 'Read: `yes` by human-owner' ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000003.000301:$( rigTo "$rigAsker" "$rigOwner" )"
+rigAssert "read in the thread of a forward: confirmed there, naming nobody, as it closes the exchange" \
+	"$( rigCount 'Read: `yes` by human-owner' ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000003.000301:$( rigTo "$rigAsker" 'this conversation' )"
 
 echo "-- the note that a review is settled another way carries the addressee of its prompt --"
 rigStart reviewSettled
@@ -213,7 +215,7 @@ rigStart toldNone
 rigSet rig-set-none "$rigGhost"
 rigHelper AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetTold rig-set-none allowed human-owner
 rigAssert "none of them can be addressed: the line is posted as it always was" \
-	"$( rigCount 'Permission set `rig-set-` is allowed by human-owner' ):$( rigHeader 'Permission set `rig-set-` is allowed' )" "1:$( rigTo "$rigAsker" '@here' )"
+	"$( rigCount 'Permission set `rig-set-` is allowed by human-owner' ):$( rigHeader 'Permission set `rig-set-` is allowed' )" "1:$( rigTo "$rigAsker" 'this conversation' )"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ FOLLOW-UP ADDRESSEE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

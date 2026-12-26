@@ -79,20 +79,20 @@ rigSeedList(){ ## the item texts, one a line on standard input
 }
 ## One hand back as the run makes it: the other JSON fields, each leading with its own comma.
 rigCall(){ ## the extra JSON fields
-	: > "$rigScen/posts" 2>/dev/null || :
-	rm -f "$rigScen"/post.* 2>/dev/null || :
+	: > "$rigScen/posts" 2> /dev/null || :
+	rm -f "$rigScen"/post.* 2> /dev/null || :
 	( cd "$rigWs" && printf '{"outcome":"the work is done"%s}' "${1:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
 		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigTmp/home" MDAT_SPAWN_CALLER_WAITS=true \
 		bash "$rigHarness" --intern-tool PostHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
-rigOut(){ cat "$rigScen/tool.out" 2>/dev/null ; }
+rigOut(){ cat "$rigScen/tool.out" 2> /dev/null ; }
 ## How many lines of the answer are the tool's own refusal. A refusal is one line beginning `REFUSED: `.
-rigRefused(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
+rigRefused(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2> /dev/null ; }
 ## What the refusal says, from its first line on: the refusal names the items it refuses over.
-rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
+rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2> /dev/null ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2> /dev/null | awk 'END { print NR + 0 ; }' ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
 	awk -v wantText="$1" 'index( $0, wantText ) { print ; exit ; }' "$rigList"
@@ -101,7 +101,7 @@ rigItem(){ ## a text -- the list's line for it, or nothing
 echo "-- 1. the seeded item is the parent's, and it is open --"
 printf 'RIG-SEEDED-TASK\n' | rigSeedList
 rigAssert "the seeded item is on the list, open"          "$( rigItem RIG-SEEDED-TASK )" "- [ ] RIG-SEEDED-TASK"
-rigAssert "the seed marked it the parent's"               "$( grep -c -x -F -- "parent	RIG-SEEDED-TASK" "${rigList%.checklist.md}.checklist-sources.md" 2>/dev/null )" 1
+rigAssert "the seed marked it the parent's"               "$( grep -c -x -F -- "parent	RIG-SEEDED-TASK" "${rigList%.checklist.md}.checklist-sources.md" 2> /dev/null )" 1
 
 echo "-- 2. the gate the fix must widen is here: the count alone is refused, nothing else is asked --"
 ## THE CONTROL FOR THE REFUSAL THAT FOLLOWS. The hand back refuses today on the declared count alone, so this call --
@@ -114,7 +114,7 @@ rigAssert "and nothing was posted"                         "$( rigPosts )" "0"
 
 ## THE MARKER IS NOT THIS CHECK'S TO CHOOSE. The refusal has to say that the item is the parent's, and the wording the
 ## fix picks is the architect's, so any of the words such a refusal carries is taken.
-rigSaysParent(){ LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close' "$1" 2>/dev/null ; }
+rigSaysParent(){ LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close' "$1" 2> /dev/null ; }
 
 echo "-- 3 and 4. a hand back over that item is refused, names it, and posts nothing --"
 rigCall ',"checklist_pending_count":1'
@@ -136,7 +136,6 @@ rigCall ',"checklist_pending_count":1'
 rigAssert "the member's own open item is not a refusal"     "$( rigRefused )" "0"
 rigAssert "so the call is posted, carrying it as unfinished" "$( rigPosts )" "1"
 rigAssert "with no word of a parent item above it"          "$( rigSaysParent "$rigScen/tool.out" )" "0"
-
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS HANDBACK PARENT ITEM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

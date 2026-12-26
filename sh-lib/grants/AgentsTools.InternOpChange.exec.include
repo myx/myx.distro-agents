@@ -170,7 +170,7 @@ case "$1" in
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-change-hold"
 		local holdMember="${1:-}" holdSession="" holdTool="" holdFile="" holdBase="" holdResult="" holdCall="" holdMatched=""
-		local holdId holdDir holdTotal=0 holdShown=0 holdCounts holdAct="change" holdDiff="" holdCut="" holdPurpose="" holdItem="" holdItemPath="" holdTask="" holdName holdNames="" holdTaskText=""
+		local holdId holdDir holdTotal=0 holdShown=0 holdShownFile="" holdCounts holdAct="change" holdDiff="" holdCut="" holdPurpose="" holdItem="" holdItemPath="" holdTask="" holdName holdNames="" holdTaskText=""
 		local holdRecord="" holdLine holdCow="" holdThread="" holdSessionText="" holdWhere holdByText holdFileShown holdBody holdOut holdChannel holdTs holdAddressees holdAsking holdAskThread holdPending holdFields holdDescription="" holdFieldLine holdFirst
 		local holdDetail="" holdDetailOut="" holdDetailTs=""
 		shift || :
@@ -225,9 +225,10 @@ case "$1" in
 		}
 		## The whole change as a unified diff, without its two file header lines: the file is named by the prompt.
 		LC_ALL=C diff -U3 "${holdBase:-/dev/null}" "$holdResult" 2> /dev/null | awk 'NR > 2' > "$holdDir/change.diff" || :
-		holdCounts="$( shownFile="$holdDir/shown.$$" LC_ALL=C awk -v maxLines="$agentsChangeShowLines" -v maxBytes="$agentsChangeShowBytes" -v maxLine="$agentsChangeShowLineBytes" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsChangeDiffShown.awk" "$holdDir/change.diff" 2> /dev/null )" || holdCounts=""
+		holdShownFile="$( mktemp "$holdDir/shown.XXXXXX" )" || holdShownFile=""
+		holdCounts="$( shownFile="$holdShownFile" LC_ALL=C awk -v maxLines="$agentsChangeShowLines" -v maxBytes="$agentsChangeShowBytes" -v maxLine="$agentsChangeShowLineBytes" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsChangeDiffShown.awk" "$holdDir/change.diff" 2> /dev/null )" || holdCounts=""
 		holdTotal="${holdCounts%% *}" ; holdShown="${holdCounts##* }"
-		[ ! -f "$holdDir/shown.$$" ] || { holdDiff="$( < "$holdDir/shown.$$" )" ; rm -f "$holdDir/shown.$$" ; }
+		[ ! -f "$holdShownFile" ] || { holdDiff="$( < "$holdShownFile" )" ; rm -f "$holdShownFile" ; }
 		if [ -z "$holdDiff" ] || [ "${holdTotal:-0}" = "0" ] ; then
 			rm -rf "$holdDir"
 			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be put as a diff a person can read, so it is not held" >&2

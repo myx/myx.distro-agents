@@ -341,6 +341,10 @@ AgentsToolsPermissionGrantScan(){ ## session dir, member, tool, natural target, 
 				## A session grant ends with the session whose store holds it.
 				[ "$scanMode" != "item-runs-task" ] || continue
 				[ "$scanMode" = "item-runs" ] || ! AgentsToolsGrantsStoreEnded "$scanDir" || continue
+				## A run that started its own session works an item, and that session lasts while the item is open.
+				if [ "$scanMode" != "item-runs" ] && [ -n "${MDAT_DATA_ROOT:-}" ] && AgentsToolsGrantsItemRuns "${MMDAPP%/}" "${scanDir##*/}" "$scanMember" && [ -z "$agentsGrantsItemRunsSession" ] ; then
+					AgentsToolsGrantsItemRunsLive "$agentsGrantsItemRunsItem" "" || continue
+				fi
 			;;
 			once)
 				[ "$scanMode" = "use" ] && [ "$scanEntryTool" = "$scanTool" ] || continue

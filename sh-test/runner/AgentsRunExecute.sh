@@ -35,7 +35,7 @@ runQueueNap="$runQueueDir/queue.nap" runQueueNapOpen=""
 runHandLock="$MMDAPP/.local/temp/suite-run.lock"
 runTicket="" runDir="" runCount=""
 runSlotDir="${HOME:-}/.agents/magic-team/suite-workers"
-runSlotDefault="$( sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2 )"
+runSlotDefault="$( sysctl -n hw.ncpu 2> /dev/null || getconf _NPROCESSORS_ONLN 2> /dev/null || echo 2 )"
 case "$runSlotDefault" in ''|*[!0-9]*) runSlotDefault=2 ;; esac
 runSlotDefault=$(( runSlotDefault / 2 ))
 [ "$runSlotDefault" -ge 1 ] || runSlotDefault=1
@@ -55,7 +55,7 @@ if [ -n "${MDAT_SUITE_QUEUE_ADOPT:-}" ] && [ -f "$runQueueDir/$MDAT_SUITE_QUEUE_
 	runTicket="$MDAT_SUITE_QUEUE_ADOPT"
 	trap AgentsRunQueueLeave EXIT
 	while IFS= read -r runTicketLine ; do case "$runTicketLine" in rundir=*) runDir="${runTicketLine#rundir=}" ; break ;; esac ; done < "$runQueueDir/$runTicket"
-	[ -z "$runDir" ] || printf '%s\n' "$$" > "$runDir/runner.pid" 2>/dev/null || :
+	[ -z "$runDir" ] || printf '%s\n' "$$" > "$runDir/runner.pid" 2> /dev/null || :
 fi
 unset MDAT_SUITE_QUEUE_ADOPT
 
@@ -70,21 +70,21 @@ runPassAge=$(( 7 * 86400 ))
 runPassRoots=( "package=$( cd "$runTestDir/.." && pwd -P )" "myxroot=${MYXROOT:-/usr/local/share/myx.common}" "members=$runMembers" "runner=${MDAT_SUITE_PARTS:-$runTestDir/runner}" )
 for runPassRoot in "$MDLT_ORIGIN"/myx/myx.distro-* "$MDLT_ORIGIN"/myx/myx.common ; do
 	[ -d "$runPassRoot" ] || continue
-	[ "$( cd "$runPassRoot" 2>/dev/null && pwd -P )" != "${runPassRoots[0]#package=}" ] || continue
+	[ "$( cd "$runPassRoot" 2> /dev/null && pwd -P )" != "${runPassRoots[0]#package=}" ] || continue
 	runPassRoots[${#runPassRoots[@]}]="tooling/${runPassRoot##*/}=$runPassRoot"
 done
-runPassWith="bash $BASH_VERSION, $( uname -srm 2>/dev/null )"
+runPassWith="bash $BASH_VERSION, $( uname -srm 2> /dev/null )"
 
 ## The pass keeper, the one maker of a key and the one reader of the record.
 runPassKeeper="$runKeeperDir/runner-pass-keeper.py"
 AgentsRunPassKey(){ ## test name... -- for each, on a line: the test, the key of the state it would run on now, when it passed on that state
-	python3 -I -B "$runPassKeeper" key "$runPassDir" "$runPassAge" "$runPassWith" "${runPassRoots[@]}" -- "$@" 2>/dev/null
+	python3 -I -B "$runPassKeeper" key "$runPassDir" "$runPassAge" "$runPassWith" "${runPassRoots[@]}" -- "$@" 2> /dev/null
 }
 AgentsRunPassKeep(){ ## test name, key, seconds -- that pass on record, whole or not at all
-	mkdir -p "$runPassDir/$1" 2>/dev/null || return 1
-	local keepTemp ; keepTemp="$( mktemp "$runPassDir/$1/.$2.XXXXXX" 2>/dev/null )" || return 1
-	printf 'passed=%s\nseconds=%s\norigin=%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$3" "$MDLT_ORIGIN" > "$keepTemp" 2>/dev/null \
-		&& mv -f "$keepTemp" "$runPassDir/$1/$2" 2>/dev/null || { rm -f "$keepTemp" 2>/dev/null ; return 1 ; }
+	mkdir -p "$runPassDir/$1" 2> /dev/null || return 1
+	local keepTemp ; keepTemp="$( mktemp "$runPassDir/$1/.$2.XXXXXX" 2> /dev/null )" || return 1
+	printf 'passed=%s\nseconds=%s\norigin=%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$3" "$MDLT_ORIGIN" > "$keepTemp" 2> /dev/null \
+		&& mv -f "$keepTemp" "$runPassDir/$1/$2" 2> /dev/null || { rm -f "$keepTemp" 2> /dev/null ; return 1 ; }
 }
 AgentsRunNames(){ ## name-substring... -- the tests of this copy, one on a line: every *.test.sh of sh-test and of its subfolders, or those whose name contains any of the substrings
 	local namesTest namesName namesWant namesPick
@@ -114,7 +114,7 @@ AgentsRunRunnerAlive(){ ## pid -- rc 0 while a process of that pid is running th
 	case "$1" in ''|*[!0-9]*) return 1 ;; esac
 	## A run starts its script as `bash <script> <args>`, so the second word of its command line names the script.
 	local aliveArgs aliveWord
-	aliveArgs="$( ps -p "$1" -ww -o args= 2>/dev/null )" || :
+	aliveArgs="$( ps -p "$1" -ww -o args= 2> /dev/null )" || :
 	aliveArgs="${aliveArgs#"${aliveArgs%%[![:space:]]*}"}"
 	aliveWord="${aliveArgs#* }"
 	aliveWord="${aliveWord#"${aliveWord%%[![:space:]]*}"}"
@@ -124,14 +124,14 @@ AgentsRunRunnerAlive(){ ## pid -- rc 0 while a process of that pid is running th
 }
 AgentsRunHandLockNote(){ ## -- what the hand lock's holder wrote in it, on one line
 	local noteText
-	noteText="$( LC_ALL=C awk '{ noteAll = noteAll $0 " " ; } END { printf "%s", substr( noteAll, 1, 240 ) ; }' "$runHandLock"/* 2>/dev/null )"
+	noteText="$( LC_ALL=C awk '{ noteAll = noteAll $0 " " ; } END { printf "%s", substr( noteAll, 1, 240 ) ; }' "$runHandLock"/* 2> /dev/null )"
 	noteText="${noteText% }"
 	printf '%s' "${noteText:-(no note in it)}"
 }
 AgentsRunHandLockOwn(){ ## -- rc 0 when the lock was taken by hand by this run's own caller, for this run
 	[ -n "$runOwnFolder" ] || return 1
-	! grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 1
-	case " $( LC_ALL=C awk '{ gsub( /[^A-Za-z0-9._-]/, " " ) ; printf "%s ", $0 ; }' "$runHandLock"/* 2>/dev/null ) " in
+	! grep -q '^runner-pid: ' "$runHandLock"/* 2> /dev/null || return 1
+	case " $( LC_ALL=C awk '{ gsub( /[^A-Za-z0-9._-]/, " " ) ; printf "%s ", $0 ; }' "$runHandLock"/* 2> /dev/null ) " in
 		*" $runOwnFolder "*) return 0 ;;
 	esac
 	return 1
@@ -229,7 +229,7 @@ AgentsRunDescribeTicket(){ ## ticket file -- that place named as its own ticket 
 			rundir) [ -n "$describeRunDir" ] || describeRunDir="$describeValue" ;;
 		esac
 	done 2> /dev/null < "$1"
-	describeStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$describeSince" '+%s' 2>/dev/null || date -u -d "$describeSince" '+%s' 2>/dev/null )" || :
+	describeStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$describeSince" '+%s' 2> /dev/null || date -u -d "$describeSince" '+%s' 2> /dev/null )" || :
 	describeClock="$( date +%s )" || describeClock=0
 	## the age is made in a variable: a `case` inside `$( )` ends at its own first `)`, so it cannot be written there
 	describeAge="an unreadable while"
@@ -334,8 +334,8 @@ AgentsRunLaneHolder(){ ## lane number -- the pid written in that lane, or nothin
 AgentsRunLaneGive(){ ## lane number -- gives one lane back, whatever state its holder left it in
 	AgentsRunQueuePoke
 	case "$1" in
-		1) rm -f "$runHandLock/holder.txt" ; rmdir "$runHandLock" 2>/dev/null || : ;;
-		*) rm -f "$runLaneDir/lane.$1/pid" ; rmdir "$runLaneDir/lane.$1" 2>/dev/null || : ;;
+		1) rm -f "$runHandLock/holder.txt" ; rmdir "$runHandLock" 2> /dev/null || : ;;
+		*) rm -f "$runLaneDir/lane.$1/pid" ; rmdir "$runLaneDir/lane.$1" 2> /dev/null || : ;;
 	esac
 	return 0
 }
@@ -409,25 +409,25 @@ AgentsRunLaneFree(){ ## lane number -- rc 0 while that lane may be taken (its ho
 AgentsRunLaneTake(){ ## lane number -- takes that lane whole or not at all; rc 1 where another has just taken it
 	case "$1" in
 		1)
-			mkdir "$runHandLock" 2>/dev/null || return 1
-			printf 'runner-pid: %s\nsession=%s\nagent: AgentsRunTests.sh, a run from %s\nlanes: yes\ntaken: %s\n' "$$" "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runHandLock/holder.txt" 2>/dev/null
+			mkdir "$runHandLock" 2> /dev/null || return 1
+			printf 'runner-pid: %s\nsession=%s\nagent: AgentsRunTests.sh, a run from %s\nlanes: yes\ntaken: %s\n' "$$" "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runHandLock/holder.txt" 2> /dev/null
 			## Checks and folder go on the lock, so a retake after a yield can still be judged.
 			case "$runCount" in
 				''|*[!0-9]*) ;;
-				*) printf 'checks=%s\n' "$runCount" >> "$runHandLock/holder.txt" 2>/dev/null ;;
+				*) printf 'checks=%s\n' "$runCount" >> "$runHandLock/holder.txt" 2> /dev/null ;;
 			esac
-			[ -z "$runDir" ] || printf 'rundir=%s\n' "$runDir" >> "$runHandLock/holder.txt" 2>/dev/null
+			[ -z "$runDir" ] || printf 'rundir=%s\n' "$runDir" >> "$runHandLock/holder.txt" 2> /dev/null
 		;;
 		*)
-			mkdir -p "$runLaneDir" 2>/dev/null || return 1
-			mkdir "$runLaneDir/lane.$1" 2>/dev/null || return 1
-			printf 'pid=%s\nrunner-pid: %s\nsession=%s\norigin=%s\ntaken: %s\n' "$$" "$$" "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runLaneDir/lane.$1/pid" 2>/dev/null
+			mkdir -p "$runLaneDir" 2> /dev/null || return 1
+			mkdir "$runLaneDir/lane.$1" 2> /dev/null || return 1
+			printf 'pid=%s\nrunner-pid: %s\nsession=%s\norigin=%s\ntaken: %s\n' "$$" "$$" "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runLaneDir/lane.$1/pid" 2> /dev/null
 			## A numbered lane names folder and count as lane 1 does.
 			case "$runCount" in
 				''|*[!0-9]*) ;;
-				*) printf 'checks=%s\n' "$runCount" >> "$runLaneDir/lane.$1/pid" 2>/dev/null ;;
+				*) printf 'checks=%s\n' "$runCount" >> "$runLaneDir/lane.$1/pid" 2> /dev/null ;;
 			esac
-			[ -z "$runDir" ] || printf 'rundir=%s\n' "$runDir" >> "$runLaneDir/lane.$1/pid" 2>/dev/null
+			[ -z "$runDir" ] || printf 'rundir=%s\n' "$runDir" >> "$runLaneDir/lane.$1/pid" 2> /dev/null
 		;;
 	esac
 	runLaneMine="$runLaneMine $1"
@@ -439,7 +439,7 @@ AgentsRunAloneWanted(){ ## test name... -- the tests asking for the machine to i
 	for aloneTest in "$@" ; do
 		alonePath="$( AgentsRunTestPath "$aloneTest" )"
 		[ -f "$alonePath" ] || continue
-		! awk 'NR <= 40 && /^## lane: alone[[:space:]]*$/ { aloneFound = 1 ; } END { exit ! aloneFound ; }' "$alonePath" 2>/dev/null || printf ' %s' "$aloneTest"
+		! awk 'NR <= 40 && /^## lane: alone[[:space:]]*$/ { aloneFound = 1 ; } END { exit ! aloneFound ; }' "$alonePath" 2> /dev/null || printf ' %s' "$aloneTest"
 	done
 	return 0
 }
@@ -476,8 +476,8 @@ AgentsRunLaneFreeOne(){ ## lanes to try -- the first free lane number, or nothin
 ## A hand-taken lock, or a runner's without `lanes: yes`, shuts every lane.
 AgentsRunHandLockByHand(){ ## -- rc 0 where the hand lock stands and no run holding it reads the lanes
 	[ -d "$runHandLock" ] || return 1
-	grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 0
-	grep -q '^lanes: yes' "$runHandLock"/* 2>/dev/null && return 1
+	grep -q '^runner-pid: ' "$runHandLock"/* 2> /dev/null || return 0
+	grep -q '^lanes: yes' "$runHandLock"/* 2> /dev/null && return 1
 	return 0
 }
 ## A session's run keeps its folder in that session's output; stated here because a copied runner has no sh-lib.
@@ -486,15 +486,15 @@ AgentsRunFolderMake(){ ## -- makes this run's folder, runDir, points latest at i
 	[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || folderRoot="$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"
 	runDir="$folderRoot/$( date -u +%Y%m%dT%H%M%SZ )"
 	## Two runs started in one second must not share a folder.
-	mkdir -p "$folderRoot" 2>/dev/null || :
-	mkdir "$runDir" 2>/dev/null || runDir="$( mktemp -d "$runDir-XXXXXX" )" || { echo "⛔ ERROR: AgentsRunTests.sh: cannot create $runDir" >&2 ; exit 1 ; }
-	ln -sfn "$runDir" "$folderRoot/latest" 2>/dev/null || :
+	mkdir -p "$folderRoot" 2> /dev/null || :
+	mkdir "$runDir" 2> /dev/null || runDir="$( mktemp -d "$runDir-XXXXXX" )" || { echo "⛔ ERROR: AgentsRunTests.sh: cannot create $runDir" >&2 ; exit 1 ; }
+	ln -sfn "$runDir" "$folderRoot/latest" 2> /dev/null || :
 	## the pid of the run that holds this folder: the prune at a run's end leaves a folder whose pid is alive
-	printf '%s\n' "$$" > "$runDir/runner.pid" 2>/dev/null || :
+	printf '%s\n' "$$" > "$runDir/runner.pid" 2> /dev/null || :
 	## the run folder on the ticket, so a waiter says how many of its checks are done
-	[ -z "$runTicket" ] || printf 'rundir=%s\n' "$runDir" >> "$runQueueDir/$runTicket" 2>/dev/null || :
+	[ -z "$runTicket" ] || printf 'rundir=%s\n' "$runDir" >> "$runQueueDir/$runTicket" 2> /dev/null || :
 	## A retest drain's lock names the folder as soon as it exists.
-	[ -z "${MDAT_RETEST_LOCK:-}" ] || printf '%s\n' "$runDir" > "$MDAT_RETEST_LOCK/folder" 2>/dev/null || :
+	[ -z "${MDAT_RETEST_LOCK:-}" ] || printf '%s\n' "$runDir" > "$MDAT_RETEST_LOCK/folder" 2> /dev/null || :
 }
 AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn, and returns; says whom it waits behind, each time that changes
 	local turnStamp turnFile turnSession turnState turnWhom="" turnWho="" turnHeldWhom="" turnAhead=0 turnSaid="" turnBegan turnWaited runQueueClock="" turnSleep
@@ -502,16 +502,16 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 	## A run waits at most MDAT_SUITE_QUEUE_LIMIT seconds, then says whom it waits behind and gives its place back.
 	turnBegan="$( date +%s )"
 	case "${MDAT_SUITE_QUEUE_LIMIT:-900}" in ''|*[!0-9]*) turnWaited=900 ;; *) turnWaited="${MDAT_SUITE_QUEUE_LIMIT:-900}" ;; esac
-	mkdir -p "$runQueueDir" 2>/dev/null || {
+	mkdir -p "$runQueueDir" 2> /dev/null || {
 		echo "⛔ ERROR: AgentsRunTests.sh: cannot create the machine's line of test runs: $runQueueDir -- no run is started outside its turn" >&2 ; exit 1
 	}
 	if mkfifo "$runQueueNap" 2> /dev/null || [ -p "$runQueueNap" ] ; then
 		{ exec 6<> "$runQueueNap" ; } 2> /dev/null && runQueueNapOpen=yes
 	fi
-	mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || {
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || {
 		echo "⛔ ERROR: AgentsRunTests.sh: cannot create $MMDAPP/.local/temp, the folder of the lock a run takes at its turn" >&2 ; exit 1
 	}
-	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2>/dev/null )" || :
+	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2> /dev/null )" || :
 	[ -n "$turnStamp" ] || turnStamp="$( date +%s ).000000"
 	## A tier (MDAT_SUITE_TIER, else the context task's `mark:`) prefixes the ticket, so name order serves it first.
 	if [ -z "${MDAT_SUITE_TIER:-}" ] ; then
@@ -548,7 +548,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 		turnWhom="" ; turnAhead=0 ; turnHeldWhom=""
 		## One clock per pass; this ticket's beat is that second.
 		runQueueClock="$( date +%s )" || :
-		printf '%s\n' "$runQueueClock" > "$runQueueDir/$runTicket.beat" 2>/dev/null || :
+		printf '%s\n' "$runQueueClock" > "$runQueueDir/$runTicket.beat" 2> /dev/null || :
 		## A beat whose ticket is gone is a leftover nothing else removes: a waiter pruned while it lived rewrites it once more.
 		for turnFile in "$runQueueDir"/*.ticket.beat "$runQueueDir"/*.ticket.yield ; do [ ! -f "$turnFile" ] || [ -f "${turnFile%.*}" ] || rm -f "$turnFile" ; done
 		## The lanes are read at every pass, so a lane whose run died is given back here rather than held for ever.
@@ -603,7 +603,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 		## The hand lock of any other session, taken by hand, shuts every lane: no run starts beside a session on the hand rule.
 		if AgentsRunHandLockByHand ; then
 			## A hand lock and an older runner's lock are named apart.
-			if grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null ; then
+			if grep -q '^runner-pid: ' "$runHandLock"/* 2> /dev/null ; then
 				turnWhom="the lock $runHandLock, held by a runner from before the lanes: $( AgentsRunHandLockNote ) -- it runs alone on the whole machine, and this one waits for it"
 			else
 				turnWhom="the lock $runHandLock, taken by hand and held by: $( AgentsRunHandLockNote ) -- where that was done for this very run, remove it: the run takes the turn itself"
@@ -731,8 +731,8 @@ runCount="$( grep -c . "$runList" || : )"
 for runLane in $runLaneMine ; do
 	runLaneRecord="$runHandLock/holder.txt"
 	case "$runLane" in 1) ;; *) runLaneRecord="$runLaneDir/lane.$runLane/pid" ;; esac
-	! grep -q '^rundir=.' "$runLaneRecord" 2>/dev/null || continue
-	printf 'checks=%s\nrundir=%s\n' "$runCount" "$runDir" >> "$runLaneRecord" 2>/dev/null || :
+	! grep -q '^rundir=.' "$runLaneRecord" 2> /dev/null || continue
+	printf 'checks=%s\nrundir=%s\n' "$runCount" "$runDir" >> "$runLaneRecord" 2> /dev/null || :
 done
 
 ## Read as AgentsToolsRunProcessesBegan reads a start, since a runner copied alone into a rig has no sh-lib.
@@ -764,7 +764,7 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 	## The mark that the check has begun.
 	: > "$runDir/$oneName.begin" 2> /dev/null || :
 	wait "$onePid" || oneRc=$?
-	python3 -I -B "$runSlotKeeper" give "$runSlotDir" "$onePid" 2>/dev/null || :
+	python3 -I -B "$runSlotKeeper" give "$runSlotDir" "$onePid" 2> /dev/null || :
 	## its time is counted from when it got its slot, not from when it asked
 	[ ! -s "$runDir/$oneName.started" ] || IFS= read -r oneStart < "$runDir/$oneName.started" || :
 	rm -f "$runDir/$oneName.started"
@@ -977,7 +977,7 @@ AgentsRunWorker(){ ## worker number -- one task line of the driver: the tests of
 			return 0
 		fi
 		## taken by whoever makes its log: made by one worker or not at all, never by two
-		( set -C ; printf '' > "$runDir/$workerName.log" ) 2>/dev/null || continue
+		( set -C ; printf '' > "$runDir/$workerName.log" ) 2> /dev/null || continue
 		AgentsRunOneTest "$workerName" "$workerTimeout" < /dev/null || :
 		workerRan=1
 	done < "$runList"
@@ -1000,22 +1000,22 @@ AgentsRunStallEnd(){ ## seconds stood still, `finished` where every test has its
 	fi
 	## Pids are read and signalled in one go, none kept: the driver gets TERM, all under it KILL.
 	endSelf="$( exec sh -c 'echo "$PPID"' )"
-	ps -A -o pid= -o ppid= -o comm= 2>/dev/null | awk -v rootPid="$$" -v selfPid="$endSelf" -f "$runTestDir/runner/AgentsRunStallTree.awk" | while read -r endSignal endPid ; do kill "-$endSignal" "$endPid" 2>/dev/null || : ; done
+	ps -A -o pid= -o ppid= -o comm= 2> /dev/null | awk -v rootPid="$$" -v selfPid="$endSelf" -f "$runTestDir/runner/AgentsRunStallTree.awk" | while read -r endSignal endPid ; do kill "-$endSignal" "$endPid" 2> /dev/null || : ; done
 	return 0
 }
 ## THE WINDOW OUTWAITS THE WHOLE YIELD: its three runYieldBound phases leave the run folder unchanged, so the watch cannot tell them from a stall.
 AgentsRunStallWatch(){ ## -- beside the run for as long as it lasts: once nothing in the run folder has changed for longer than a test may take and the margin, the run is ended as stalled. Its measure is real seconds, so a shortened `sleep` on PATH changes only how often it looks, never what it reads
 	local watchLimit=$(( 10#$runTimeout + 10#$runStallMargin + 3 * 10#$runYieldBound )) watchEvery watchSleep="" watchSeen="" watchNow watchStill=0 watchChanged=$SECONDS watchReceipts watchDoneSeen=""
 	watchEvery=$(( watchLimit / 10 )) ; [ "$watchEvery" -ge 1 ] || watchEvery=1 ; [ "$watchEvery" -le 20 ] || watchEvery=20
-	trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null || : ; exit 0' TERM
+	trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2> /dev/null || : ; exit 0' TERM
 	while : ; do
 		## its own sleep holds none of the runner's output, and goes with the watch
 		sleep "$watchEvery" > /dev/null 2>&1 < /dev/null &
 		watchSleep=$! ; wait "$watchSleep" ; watchSleep=""
 		## a runner that is gone has nobody to tell
-		kill -0 "$$" 2>/dev/null || return 0
+		kill -0 "$$" 2> /dev/null || return 0
 		## Real seconds since the folder changed, never nap lengths: a rig may replace `sleep`.
-		watchNow="$( python3 -I -B "$runKeeperDir/runner-stall-keeper.py" "$runDir" 2>/dev/null )" || :
+		watchNow="$( python3 -I -B "$runKeeperDir/runner-stall-keeper.py" "$runDir" 2> /dev/null )" || :
 		[ -n "$watchNow" ] || continue
 		if [ "$watchNow" != "$watchSeen" ] ; then watchSeen="$watchNow" ; watchChanged=$SECONDS ; continue ; fi
 		## Every receipt present on two passes: end a driver held open by a left process.
@@ -1036,7 +1036,7 @@ AgentsRunStallWatch(){ ## -- beside the run for as long as it lasts: once nothin
 . "${MYXROOT:-/usr/local/share/myx.common}/bin/lib/parallel.Common" || {
 	echo "⛔ ERROR: AgentsRunTests.sh: myx.common lib/parallel is not available" >&2 ; exit 1
 }
-mkdir -p "$runSlotDir" 2>/dev/null && [ -w "$runSlotDir" ] || {
+mkdir -p "$runSlotDir" 2> /dev/null && [ -w "$runSlotDir" ] || {
 	echo "⛔ ERROR: AgentsRunTests.sh: cannot use the machine's budget of test workers: $runSlotDir -- no test is run outside it" >&2 ; exit 1
 }
 
@@ -1084,8 +1084,8 @@ wait "$runDriverPid" 2> /dev/null || :
 ## The watch is signalled only while it is a job of this shell, never by a kept pid.
 runStalled="" runNever="" runNeverCount=0 runOpen="" runOpenCount=0 runNoWatch=""
 if [ -n "$runStallPid" ] ; then
-	case $'\n'"$( jobs -pr )"$'\n' in *$'\n'"$runStallPid"$'\n'*) kill "$runStallPid" 2>/dev/null || : ;; esac
-	wait "$runStallPid" 2>/dev/null || :
+	case $'\n'"$( jobs -pr )"$'\n' in *$'\n'"$runStallPid"$'\n'*) kill "$runStallPid" 2> /dev/null || : ;; esac
+	wait "$runStallPid" 2> /dev/null || :
 fi
 if [ -f "$runDir/stalled.txt" ] ; then
 	runStalled="?"
@@ -1156,7 +1156,7 @@ exec 8<&- 9<&-
 			if [ -n "$runEnded" ] ; then
 				runTimedOut=$(( runTimedOut + 1 ))
 				runKind=" kind=TIMEOUT"
-			elif grep -q -F 'refusing to report a result' "$runDir/$runName.log" 2>/dev/null ; then
+			elif grep -q -F 'refusing to report a result' "$runDir/$runName.log" 2> /dev/null ; then
 				runRefused=$(( runRefused + 1 ))
 				runKind=" kind=REFUSED"
 			else
@@ -1176,7 +1176,7 @@ exec 8<&- 9<&-
 	echo "KINDS  ASSERT $runAssert  REFUSED $runRefused  TIMEOUT $runTimedOut"
 	echo "TOTAL $runCount  PASS $runPass  FAIL $(( runCount - runPass ))  WALL $(( $( date +%s ) - runStart ))s  OWNED 0  UNOWNED $runUnowned  FIXED 0"
 } > "$runDir/summary.txt"
-python3 -I -B "$runPassKeeper" prune "$runPassDir" "$runPassAge" 2>/dev/null || :
+python3 -I -B "$runPassKeeper" prune "$runPassDir" "$runPassAge" 2> /dev/null || :
 ## Keeps the newest 40 run folders (AgentsToolsTestbedRuns reads 40), and any whose runner lives.
 while IFS= read -r runFolderOld ; do
 	runFolderOld="${runFolderOld%/}"

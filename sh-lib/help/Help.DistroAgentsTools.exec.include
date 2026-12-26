@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ^^^ for syntax checking in the editor only
 
 ## --help-setup-<domain> answers ahead of the syntax block: it is asked for one
 ## domain's manual, and the syntax lines below would be noise in front of it.
@@ -7,12 +6,11 @@
 ## arm added anywhere.
 case "$1" in
 	--help-setup-*)
-		local helpSetupDomain="${1#--help-setup-}"
+		local helpSetupDomain="${1#--help-setup-}" helpSetupFile="" helpSetupKnown="" helpSetupOther
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$helpSetupDomain" "<domain>" "help-setup" || { set +e ; return 1 ; }
-		local helpSetupFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools-setup-$helpSetupDomain.help.md"
+		helpSetupFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools-setup-$helpSetupDomain.help.md"
 		if [ ! -f "$helpSetupFile" ] ; then
-			local helpSetupKnown="" helpSetupOther
 			for helpSetupOther in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools-setup-"*.help.md ; do
 				[ -f "$helpSetupOther" ] || continue
 				helpSetupOther="${helpSetupOther##*/Help.DistroAgentsTools-setup-}"
