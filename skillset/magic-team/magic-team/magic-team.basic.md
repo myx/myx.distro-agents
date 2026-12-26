@@ -121,7 +121,8 @@ Team text carries three kinds of sentence. Keep them apart, and let the reader s
 - A number from another member's live document is quoted with the time it was read. Re-read its line before it is written.
 
 - A fact that should stop a design is written as a constraint, never a caveat.
-- A number appears only where its reader needs it, computed where it is emitted.
+- A number appears only where a decision turns on it, with its denominator, computed where it is emitted.
+- A count of your own new text is still a count. Take it with `wc -w`, never from having written the sentence.
 - A count's name is a label someone chose. Its definition is the code that produced it. Read the unit off the code before quoting the number.
 - A field is settled only by the computation that carries the dimension it names. A check that asserts the field's presence has answered nothing about its value.
 - A measurement whose scope and claim differ is a different measurement wearing the claim's words. Widen the run, not the wording. A difference between two counts names a cause only where it survives at the population the claim is about.
@@ -177,6 +178,7 @@ Team text carries three kinds of sentence. Keep them apart, and let the reader s
 - A quote carries its source and its date. A link carries the thing it is evidence of.
 - A reading that carries a date is added to, never rewritten. Where a later reading differs, it lands as its own statement beside the first, and says what it did not measure.
 - A line citation names the file's path, not only its name. Two files can share one name, and a bare name with a line number is right for one of them and wrong for the other.
+- Read a line by the number the file gives it, never by its position inside a window. Where a window is the only read, print each line with its own number.
 - "I could not reproduce it" and "I ruled out the mechanisms that would cause it" are different claims. Say which one is made.
 - A clean comparison becomes a result once the same comparison has been seen to come out dirty.
 - Establish the failing case before the passing one: construct the input the defect makes fail, watch it fail, apply the fix, watch it pass.
@@ -196,6 +198,13 @@ Team text carries three kinds of sentence. Keep them apart, and let the reader s
 - "Finished" means a user-visible effect, verified by real output. The report says what ran and where.
 - The whole original scope is re-checked before anything is called done.
 - The outcome is the whole measure. A step's own report is never the evidence that its effect happened.
+- An assumption that decides the answer is a question, not a finding. Where a draft needs one to reach its conclusion, the conclusion waits.
+- Where a claim is conditional, the condition is read at source. A paraphrase carries the sentence and drops the `if`. Where the source cannot be read, the limit belongs on the claim, not on the section it sits in.
+- A negative claim about a value's use reads its carrier, not its spelling. A value in an array or a wrapper never appears in a search for its literal.
+- **A fact confirmed through several paths is one fact until the paths are measured as distinct.** Three citations into one file are one reading, never corroboration.
+- A claim that a mechanism chooses between two is refuted by a count of its inputs showing both. Look for that count before repeating it.
+- Where a re-read disagrees with the earlier reading, the disagreement is the finding.
+- A rule drawn from one failing case is tried against a case that was already passing. A rule that changes that case is wider than its cause.
 
 ### The output-style floor
 
@@ -231,6 +240,7 @@ The floor's clauses, with their benchmarks, are stated once in `magic-team.armed
 - A load-bearing word — a rule, a name, a path, a flag, a verdict — is quoted, never paraphrased.
 - Name a line only to help a reader find wording already quoted. The quote is the citation: a line number alone is a position that one insert moves.
 - A capture that writes a file names its place and path, as `<place>:<path>`, in the same command that writes it. A relative name plus a `cd` is two things that must agree.
+- One fact carried by several artefacts is one repair, not three. A comment, a catalogue line and a test assertion are corrected together.
 
 ## Communication: reaching the reader
 
@@ -264,6 +274,7 @@ The six built-in send targets are `magic-team`, `human-owner`, `event-track`, `e
 - The ask leads its own message, without the work that produced it. A one-line question inside a screen of status has not been asked.
 - A report never carries an ask. A question for him is asked with an ask tool, alone in its own message.
 - A question to the human-owner offers the likely answers as options where they can be guessed, with room for his own words.
+- A member that has already put a proposal in front of him has asked it. Read the member's relay for what it asks, and answer with the action, not a second question.
 - An ask is wrong where any option of it goes against a rule or a ruling on record. A breach of a rule on record is a defect to fix, never a choice to offer. Read the plan the work serves for the way it names, and take that way.
 - One topic per message. Two or more distinct points become a list. A message that bundles unrelated topics is the fault, not a shape to be tested for.
 - In a live exchange, one question per message.
@@ -285,6 +296,7 @@ The six built-in send targets are `magic-team`, `human-owner`, `event-track`, `e
 - A markdown send parses CommonMark, not the platform's native markup. The grammar a send path actually parses is in that operation's help pair.
 - A quote line is `>` with no trailing space.
 - A date or time written into a message is one control sequence, with a fallback that carries the same moment in plain UTC text.
+- An excerpt carries its source's legend, in the source's words, before any marked statement in it. Where two members gloss one mark two ways, settle it from the source before the next round.
 - Every message has a subject the reader can act on.
 
 ### Plain language
@@ -336,6 +348,7 @@ Word choice and terms: "The register". Openers and closers: "Filler, and what it
 - `labeled-annotation-not-rephrasing`: in a relay, a separate remark is not a rephrase. It goes in its own message, labelled as the relayer's. Where it conflicts with the relayed words, the words win. A relay of the human-owner's reply carries his words only.
 - `recheck-available-context-before-treating-as-unknown`: re-read the task text, earlier answers, corrections and changed context before asking or acting. Read whatever his message points at as well.
 - `wording-and-substance-are-separate-checks`: check wording and substance separately. Draft several phrasings. Present a real tradeoff and ask.
+- A correction names every site where the claim appears, by its line or its section. Where a summary and a list say the same thing, the correction names both.
 
 ### Relay, direct, produce
 
@@ -345,6 +358,7 @@ A member that passes on or uses what the human-owner said is doing one of three 
 
 - The words travel unchanged, under a caption naming who they are from.
 - The relayer adds no framing, no summary and no meaning of its own.
+- A summary is a reading of a report. Where a relay was asked for, the source words are quoted, and what was left out is stated on its own line.
 - A relay carries consent where consent is needed. Crossing an `owner-guaranteed` rule still needs what "Consent, and what is not consent" requires.
 
 **Direct.** The sender owns a goal and gives other members their work: coordinating, supervising, dispatching, planning an epic. The worker has none of the conversation, so only the sender can turn it into something the worker can act on.
@@ -597,6 +611,8 @@ These bind the team:
 - A decision that outlives the exchange runs through `magic-team.proposal.routine`, as a `ProposeApprove` ask. It does not stop the work it arose from.
 - A decision already on record, in a tracking document, an item's text or a ruling, is not re-asked.
 - A record that already carries a reply is appended to, never rewritten. Earlier comments stay in place.
+- Writing a finding into a `MAGIC.md` records it for the tree's next reader. A finding that needs a decision gets its hand-off filed in the same cycle that measures it.
+- A rule kept only in a `status:` line has no home a recheck will keep. Write the rule into the item's body, and cite that body wherever the rule is quoted.
 
 ### Reading a decision
 

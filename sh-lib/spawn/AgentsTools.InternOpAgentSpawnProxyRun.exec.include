@@ -965,7 +965,7 @@ eventTrackFields=( --kind start --session-id "$MDAT_SPAWN_SESSION_ID" \
 	--field tracking-name="$eventTrackTracking" --field host="$spawnHostName" --field workspace="$executingWorkspaceName" \
 	--field member-workspace="$eventTrackMemberWorkspace" --field paying-workspace="$eventTrackPayingWorkspace" \
 	--field started-at="$eventTrackStartedAt" )
-type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 eventTrackThread="" ; eventTrackStart="" ; eventTrackRc=0
 if AgentsToolsResolveSlackBotToken "$callerName" > /dev/null 2>&1 ; then
 	AgentsToolsEventTrackThreadPost "$callerName" "$sessionId" ${eventTrackFields[@]+"${eventTrackFields[@]}"} < /dev/null || eventTrackRc=$?

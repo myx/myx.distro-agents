@@ -120,6 +120,8 @@ AgentsToolsCommsChannelOrderDeclares(){ ## name
 ## declared channel, or where the index cannot be read.
 AgentsToolsCommsChannelResolveDeclared(){ ## name
 	local declaredSelected declaredRows declaredLine declaredRest
+	type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+	AgentsContextSystem
 	Require ListDistroProjects || :
 	Require ListDistroDeclares || :
 	declaredSelected="$( Distro ListDistroProjects --select-all 2> /dev/null )" || return 0

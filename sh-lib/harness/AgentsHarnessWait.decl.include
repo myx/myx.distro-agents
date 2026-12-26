@@ -550,11 +550,17 @@ AgentsHarnessToolWait(){
 	## A DISMISSED for this run in its session's chat file comes before the CheckList (AgentsHarnessWaitChatDismissal): the wait reads it.
 	if [ "$waitTool" = "true" ] && ! AgentsHarnessWaitChatDismissal ; then
 		## An item past its due time comes first of all: the floor, before the idle items and before any probe.
-		waitIdleReturn="$( AgentsHarnessWaitCheckListDue "$waitTool" )"
-		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
-		## Then the idle Wait: a member that handed back and holds open items is given them (MAGIC.md).
-		waitIdleReturn="$( AgentsHarnessWaitCheckListIdle "$waitOwnSources" "$toolMode" )"
-		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
+		## An edit, a once and a read are never held: the list waits for a wait.
+		case "$toolMode:$toolTimeout" in
+			close:*|once:*|continue:0) ;;
+			*)
+				waitIdleReturn="$( AgentsHarnessWaitCheckListDue "$waitTool" )"
+				[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
+				## Then the idle Wait: a member that handed back and holds open items is given them (MAGIC.md).
+				waitIdleReturn="$( AgentsHarnessWaitCheckListIdle "$waitOwnSources" "$toolMode" )"
+				[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
+			;;
+		esac
 	fi
 	## Built as argv, so a source naming a thread stays one token.
 	set -- "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$harnessAgent"

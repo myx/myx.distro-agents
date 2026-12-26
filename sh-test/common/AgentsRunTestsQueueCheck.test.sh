@@ -16,7 +16,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsRunTestsQueueCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
-trap 'rigProcSignal TERM $rigStarted || : ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignalWithChildren TERM $rigStarted || : ; wait $rigStarted 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigHome="$rigTmp/home" ; rigWs="$rigTmp/ws"
 rigQueue="$rigHome/.agents/magic-team/suite-queue"
@@ -59,10 +59,11 @@ rigHold=""
 rigQueueLimit=""
 rigHoldLimit=""
 rigStallLimit=""
+rigBashEnv=""
 rigRun(){ ## session, runner args... -- that session's runner, started in the background from its own copy; its output in <session>.out. With rigHold set, its test ends only at rigLet <session>
 	( cd "$rigWs" && exec env -i HOME="${rigHomeFor:-$rigHome}" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$( rigRoot "$1" )" MYXROOT="${MYXROOT:-}" RIG_SHARED="$rigTmp" RIG_SUITE="$1" RIG_HOLD="$rigHold" \
 		MDAT_SUITE_QUEUE_LIMIT="${rigQueueLimit:-}" MDAT_SUITE_QUEUE_HOLD_SECONDS="${rigHoldLimit:-}" MDAT_SUITE_QUEUE_STALL_SECONDS="${rigStallLimit:-}" \
-		MDAT_SPAWN_SESSION_ID="rig-session-$1" MDAT_SUITE_TIER="${rigTier:-}" \
+		MDAT_SPAWN_SESSION_ID="rig-session-$1" MDAT_SUITE_TIER="${rigTier:-}" BASH_ENV="${rigBashEnv:-}" RIG_TRACE_PARENT="$$" \
 		bash "$( rigRoot "$1" )/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" --wait "${@:2}" ) > "$rigTmp/$1.out" 2>&1 &
 	rigStarted="$rigStarted $!" ; rigProcNote "$!"
 }
@@ -105,7 +106,7 @@ rigDeadPid(){ ## -- the pid of a process that has ended
 }
 rigFresh(){ ## -- a clean line at one lane, no lock, no slot taken and no budget set, an empty log, nothing held or let go
 	rm -rf "$rigQueue" "$rigLanes" "$rigLock" "$rigTestLock" "$rigWorkers" ; : > "$rigTmp/log" ; rm -f "$rigTmp"/*.out "$rigTmp"/let.* ; rigHold=""
-	rigQueueLimit="" ; rigHoldLimit="" ; rigStallLimit=""
+	rigQueueLimit="" ; rigHoldLimit="" ; rigStallLimit="" ; rigBashEnv=""
 	rigLanes 1
 }
 rigLanes(){ ## number -- how many lane(s) this machine allows: fixed by the rig, so the count is that number on any host
@@ -589,7 +590,9 @@ rigAssert "all runs passed, and each yield took back the one lane it gave" "$rig
 
 echo "-- 10c. a run gives its lane up only to a ticket behind it with no free lane; a yielded run whose old lane another holds takes the lane that stands free --"
 rigTicketOf(){ ## pid, session -- a ticket in the line for that live process, behind every ticket before it
-	local ofFile="$rigQueue/$( date +%s ).000000.$1.ticket"
+	local ofStamp
+	ofStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2> /dev/null )" || ofStamp="$( date +%s ).000000"
+	local ofFile="$rigQueue/$ofStamp.$1.ticket"
 	printf 'session=%s\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\nrundir=%s\n' "$2" "$( rigRoot a )" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$1" \
 		"$( ps -o lstart= -p "$1" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" "$rigTmp" > "$ofFile"
 	date +%s > "$ofFile.beat"
@@ -621,7 +624,7 @@ rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; wait "$rigPidB" 2> /dev/null
 ## the ticket it waited for ends as a run that ends does: its process goes, and it leaves the line
-rigProcSignal TERM "$rigPidWait" || : ; rm -f "$rigQueue"/*.000000."$rigPidWait".ticket "$rigQueue"/*.000000."$rigPidWait".ticket.beat
+rigProcSignal TERM "$rigPidWait" || : ; rm -f "$rigQueue"/*."$rigPidWait".ticket "$rigQueue"/*."$rigPidWait".ticket.beat
 rigTook=0 ; rigAwait 'took its lane(s)' "$rigTmp/p.out" 150 || rigTook=$?
 rigAssert "its old lane held, it takes the free lane 2 within its bound" "$rigTook $( grep -c -F -- 'took its lane(s) 2 again' "$rigTmp/p.out" || : )" "0 1"
 rigProcSignalWithChildren TERM "$rigPidOne" || : ; rm -rf "$rigLock"
@@ -659,7 +662,7 @@ rigStandIn ; rigPidOne=$!
 rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; wait "$rigPidB" 2> /dev/null
-rigProcSignal TERM "$rigPidWait" || : ; rm -f "$rigQueue"/*.000000."$rigPidWait".ticket "$rigQueue"/*.000000."$rigPidWait".ticket.beat
+rigProcSignal TERM "$rigPidWait" || : ; rm -f "$rigQueue"/*."$rigPidWait".ticket "$rigQueue"/*."$rigPidWait".ticket.beat
 rigTook=0 ; rigAwait 'took its lane(s) 2 again' "$rigTmp/p.out" 150 || rigTook=$?
 rigAwait 'BEGIN p.3' "$rigTmp/log" 150 || : ; rigLet p.3
 ## the run ends once its last check has: a worker still waiting for lane 1, which it no longer holds, would hold it open for ever
@@ -752,7 +755,7 @@ rigAssert "and nothing it started is left running" "$( [ -n "$rigWonPids" ] && p
 rm -f "$rigWorkTicket" "$rigWorkTicket.beat" "$rigWorkTicket.yield"
 
 echo "-- 14. a waiter far back costs the line little: no process per ticket ahead in a pass, and a longer pause past the front --"
-## Live tickets ahead of waiter b, whose PATH has a logging sed and a sleep of one second: a pass stands between two pauses.
+## Live tickets ahead of waiter b, whose PATH logs its sed calls: one pass is seen by xtrace before its fifo read sleeps.
 rigFresh ; rigLanes 1 ; rigHold=1
 rigRun a ; rigPidA=$!
 rigUntil 'BEGIN a' "$rigTmp/log" || rigRefuse "the run holding the one lane never began, so nothing below would be measured"
@@ -763,14 +766,16 @@ for rigOne in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ; do
 done
 mkdir -p "$rigTmp/shim"
 printf '#!/bin/sh\nprintf "SED\\n" >> "%s/shim.log"\nexec /usr/bin/sed "$@"\n' "$rigTmp" > "$rigTmp/shim/sed"
-printf '#!/bin/sh\nprintf "SLEEP %%s\\n" "$*" >> "%s/shim.log"\nexec /bin/sleep 1\n' "$rigTmp" > "$rigTmp/shim/sleep"
-chmod +x "$rigTmp/shim/sed" "$rigTmp/shim/sleep" ; : > "$rigTmp/shim.log"
+chmod +x "$rigTmp/shim/sed" ; : > "$rigTmp/shim.log"
+printf 'if [ "${RIG_TRACE_PARENT:-}" = "$PPID" ] ; then set -x ; else set +x ; fi\n' > "$rigTmp/trace.env"
+rigBashEnv="$rigTmp/trace.env"
 PATH="$rigTmp/shim:$PATH" rigRun b ; rigPidB=$!
-rigLeft=600 ; while [ "$rigLeft" -gt 0 ] && [ "$( LC_ALL=C grep -c -E '^SLEEP ([5-9]|[1-9][0-9]+)$' "$rigTmp/shim.log" )" -lt 3 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
-## Seds of one pass, between two pauses: its own reads take a few, a pair for each ticket ahead would take the threshold and more.
-rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsQueuePassSeds.awk" "$rigTmp/shim.log" )" fewer
-rigAssert "and it pauses longer than the 30 s a run near the front pauses: 5 s and 3 s a ticket ahead, up to 90 s" "$( LC_ALL=C sed -n '/^SLEEP \([1-9][0-9]*\)$/ { s//\1/p ; q ; }' "$rigTmp/shim.log" )" 65
+rigBashEnv=""
+rigLeft=1200 ; while [ "$rigLeft" -gt 0 ] && ! LC_ALL=C grep -q -F -- 'read -r -t 60 -u 6 turnNapLine' "$rigTmp/b.out" ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigProcSignal TERM "$rigPidB" || : ; wait "$rigPidB" 2> /dev/null
+## Seds of one pass: its own reads take a few, a pair for each ticket ahead would take the threshold and more.
+rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsQueuePassSeds.awk" "$rigTmp/shim.log" )" fewer
+rigAssert "and it pauses at the 60 s cap on the line fifo" "$( LC_ALL=C grep -c -F -- 'read -r -t 60 -u 6 turnNapLine' "$rigTmp/b.out" )" 1
 rigLet a ; wait "$rigPidA" 2> /dev/null
 rigProcSignal TERM $rigAhead || : ; rm -f "$rigQueue"/*.ticket "$rigQueue"/*.ticket.beat
 

@@ -35,7 +35,7 @@ rigAssert(){ ## what is asserted, got, want
 LC_ALL=C grep -o '^📘 syntax: DistroAgentsTesting.fn.sh --[a-z-]*' "$rigHelp" \
 	| sed 's/.*--//' | LC_ALL=C sort -u > "$rigTmp/help.out"
 ## The family's own list, read off its one line, words sorted.
-sed -n 's/^[[:space:]]*\(local \)\{0,1\}agentsTesterOperations="\(.*\)"[[:space:]]*$/\2/p' "$rigTool" \
+sed -n 's/^[[:space:]]*\(local \)\{0,1\}agentsTesterOperations="\(.*\)"[[:space:]]*$/\2/p' "$rigPackage/sh-lib/core/AgentsTools.RouteTools.exec.include" \
 	| LC_ALL=C tr ' \t' '\n\n' | sed '/^$/d' | LC_ALL=C sort -u > "$rigTmp/family.out"
 
 echo "-- 1. the family is exactly the testing tool's operations --"

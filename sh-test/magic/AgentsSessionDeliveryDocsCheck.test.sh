@@ -131,9 +131,9 @@ rigAssert "a line past its file's end reads out of range" \
 ## --- 5 and 6: the symbol-span probe answers both ways, before any page is read through it ---
 printf '%s\n' '## the symbol-span probe, both directions'
 rigAssert "control: a line inside its symbol's span reads inside" \
-	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 445 )" "inside"
+	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include AgentsToolsSessionTranscriptReplyFloor 90 )" "inside"
 rigAssert "a line outside its symbol's span reads outside" \
-	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 789 )" "outside"
+	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include AgentsToolsSessionTranscriptReplyFloor 789 )" "outside"
 rigAssert "a file defining no such symbol reads no-symbol" \
 	"$( rigInspan sh-lib/session/AgentsTools.SessionChat.decl.include AgentsToolsSessionTranscriptReplyFloor 545 )" "no-symbol"
 

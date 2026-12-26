@@ -4,7 +4,7 @@
 
 AgentsToolsApplyToolFloor(){ ## repository, scratch, the refusal's own next step after "Nothing was put in place."
 	local floorRepo="$1" floorScratch="$2" floorMsg="${3:-}" applyFloorFile applyFloorBroken="" applyFloorAwk applyFloorBase applyFloorHead applyFloorShell
-	local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateGone applyGateRest applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
+	local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateGone applyGateRest applyGateListed applyGateTarget applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
 	## The floor: each staged shell file parses under its own shell, and a staged awk file adds no statement meeting its } with no ; (strings and comments left out).
 	while IFS= read -r applyFloorFile || [ -n "$applyFloorFile" ] ; do
 		case "$applyFloorFile" in *.sh|*.bash|*.include|*.awk) ;; *) continue ;; esac
@@ -27,10 +27,16 @@ AgentsToolsApplyToolFloor(){ ## repository, scratch, the refusal's own next step
 	## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
 	[ ! -f "$floorScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
 		[ -d "$floorScratch/source/$applyGatePkg" ] && awk -v pkgPrefix="$applyGatePkg/" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsApplyFloorPackageChanged.awk" "$floorScratch/changed-files.txt" || continue
-		## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
+		## The copy is the live package with the listed files laid over it: a scan sees the whole package, and never a stale scratch copy of an untouched file.
 		applyGateCopy="$( mktemp -d "$MMDAPP/.local/temp/apply-gate.XXXXXX" )" || { applyFloorBroken="$applyFloorBroken$applyGatePkg: no copy could be made for its Apply gate"$'\n' ; continue ; }
-		rsync -rtLO --exclude=.git "$floorRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$floorScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
-		## What the work takes away is gone from the copy too: a removed path, and a renamed one's old place, so the scan reads the package as it will stand.
+		rsync -rtLO --exclude=.git "$floorRepo/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
+		while IFS= read -r applyGateListed || [ -n "$applyGateListed" ] ; do
+			case "$applyGateListed" in "$applyGatePkg"/*) ;; *) continue ;; esac
+			[ -f "$floorScratch/source/$applyGateListed" ] || continue
+			applyGateTarget="$applyGateCopy/${applyGateListed#"$applyGatePkg"/}"
+			{ [ -d "${applyGateTarget%/*}" ] || mkdir -p "${applyGateTarget%/*}" ; } && cp -p "$floorScratch/source/$applyGateListed" "$applyGateTarget" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
+		done < "$floorScratch/changed-files.txt"
+## What the work takes away is gone from the copy too: a removed path, and a renamed one's old place, so the scan reads the package as it will stand.
 		for applyGateRest in removals.txt renames.txt ; do
 			[ -f "$floorScratch/$applyGateRest" ] || continue
 			while IFS= read -r applyGateGone || [ -n "$applyGateGone" ] ; do
@@ -52,7 +58,7 @@ AgentsToolsApplyToolFloor(){ ## repository, scratch, the refusal's own next step
 }
 
 AgentsToolsApplyTool(){
-	local applyVerb="${1:-}" applyRepo="$MMDAPP" applyScratch="$MMDAPP/.local/temp/agents-scratch" applyRules
+	local applyVerb="${1:-}" applyRepo="$MMDAPP" applyScratch="$MMDAPP/.local/temp/agents-scratch" applyRules applyReviewPid applyReviewRc
 	[ $# -eq 0 ] || shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -68,7 +74,17 @@ AgentsToolsApplyTool(){
 		mark) AgentsToolsApplyToolMark "$applyRepo" "$applyScratch" "$@" ; return $? ;;
 		level) AgentsToolsApplyToolLevel "$applyRepo" "$applyScratch" ; return $? ;;
 		plan) AgentsToolsApplyToolPlan "$applyRepo" "$applyScratch" ; return $? ;;
-		review) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReview.exec.include" ; return $? ;;
+		review)
+			## In a process group of its own: what ends the starter's group, at the reviewer's end too, does not end the review before it writes its verdict.
+			set -m
+			( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReview.exec.include" ) &
+			applyReviewPid=$!
+			set +m
+			trap 'kill -TERM -- "-$applyReviewPid" 2> /dev/null' INT
+			applyReviewRc=0 ; wait "$applyReviewPid" || applyReviewRc=$?
+			trap - INT
+			return $applyReviewRc
+		;;
 		apply)
 			## An apply waits for the rules of a run whose context was cut (AgentsTools.SessionRules.decl.include); mark, level and plan stay free.
 			type AgentsToolsSessionRules > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.decl.include"
@@ -109,7 +125,7 @@ AgentsToolsApplyToolMark(){ ## repository, scratch, package/relative...
 				continue
 			fi
 			if [ ! -f "$markScratch/base/$markPkg/$markRel" ] ; then
-				mkdir -p "$markScratch/base/$markPkg/${markRel%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
+				mkdir -p "$markScratch/base/$markPkg/${markRel%"${markRel##*/}"}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 				cp -p "$markRepo/source/$markPkg/$markRel" "$markScratch/base/$markPkg/$markRel" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 			fi
 		fi
@@ -176,7 +192,7 @@ AgentsToolsApplyToolLevel(){ ## repository, scratch
 					echo "🙋 WARNING: EDITED UNMARKED: $levelPkg/$levelFile -- not overwritten from live" ; levelConflict=1 ; continue
 				fi
 			fi
-			mkdir -p "$levelCopy/${levelFile%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelFile" >&2 ; return 1 ; }
+			mkdir -p "$levelCopy/${levelFile%"${levelFile##*/}"}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelFile" >&2 ; return 1 ; }
 			cp -p "$levelLive/$levelFile" "$levelCopy/$levelFile" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not copy $levelPkg/$levelFile" >&2 ; return 1 ; }
 			levelSum="$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )"
 			levelSums="$( awk -v sumKey="$levelPkg/$levelFile" '$1 != sumKey' <<< "$levelSums" )"
@@ -364,7 +380,7 @@ AgentsToolsApplyToolDo(){ ## repository, scratch
 		rm -rf "$applyStageDir" 2> /dev/null ; mkdir -p "$applyStageDir" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the stage folder" >&2 ; exit 1 ; }
 		## 1. stage every file beside its live place, a snapshot of live as staged against kept: the writes in the order, then the removals.
 		applyBad=0 ; applyStep=0 ; : > "$applyStageDir/order"
-		applyDone=" $( tr '\n' ' ' < "$applyRecord" 2> /dev/null ) "
+		[ ! -f "$applyRecord" ] || applyDone=" $( tr '\n' ' ' < "$applyRecord" ) "
 		for applyPass in write remove ; do
 			while IFS= read -r applyFile ; do
 				[ -n "$applyFile" ] || continue

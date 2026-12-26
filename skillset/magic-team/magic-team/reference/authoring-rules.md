@@ -10,6 +10,7 @@ Read this when writing or repairing a rule, an instruction, a definition or a de
 - Rule/instruction/definition/description conventions
 - A rule statement stays a rule statement
 - Generalise a rule, sharpen an instruction
+- A condensed entry is read back to its author
 - A rule that was violated is a proven gap
 
 ## Rule/instruction/definition/description conventions
@@ -36,6 +37,10 @@ A rule is a default that serves a goal, and its purpose wins over its wording.
 - A rule that forbids weighing, interpreting or deciding is rewritten as a default with its purpose. A `never`, an `owner-guaranteed` rule, a permission and a consent rule stay absolute.
 - A sentence that tells a member to stop also says what the member does with the rest of its work.
 - A sentence that tells a member to ask also says when asking is wrong.
+
+## A condensed entry is read back to its author
+
+A draft condensed into a register, a summary or a decision record is read back to its author, in the wording that landed. The author confirms or names the loss before the entry is relied on.
 
 ## A rule that was violated is a proven gap
 

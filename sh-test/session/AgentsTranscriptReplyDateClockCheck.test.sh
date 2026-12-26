@@ -23,6 +23,8 @@ rigShell(){ ## script: run with the include loaded, date counted
 	: > "$rigForks"
 	env MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigForks="$rigForks" bash -c '
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
 		date(){ printf "date\n" >> "$rigForks" ; command date "$@" ; }
 		'"$1" 2> /dev/null
 }

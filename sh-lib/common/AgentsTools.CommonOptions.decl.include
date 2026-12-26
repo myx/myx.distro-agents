@@ -58,12 +58,12 @@ AgentsToolsCommonOptionsCommonRun(){ ## main function, tool script, operation, a
 			## agentsCommonPlaced tells the operation that its first word is this placed member, so it shifts that word and no other.
 			runRest=( "$runMember" ${runRest[@]+"${runRest[@]}"} )
 			agentsCommonPlaced=yes
-			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+			type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 			## NOTHING CARRIES THE MEMBER'S FOLDER: the bring answers whether the member can be brought at all and
 			## which of its settings are read elsewhere; the call goes on here, and each reader of its folder resolves that folder
 			## from the member registries at its own entry.
 			runBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$runMember" "$runOp" )" || return 1
-			[ -z "$runBrought" ] || AgentsToolsMemberWorkspaceSettingsBorrowedSay "$runMember" "$runOp" "${runBrought#*$'\t'}"
+			[ -z "$runBrought" ] || { type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$runMember" "$runOp" "${runBrought#*$'\t'}" ; }
 		fi
 	elif [ -n "$runGivenMember" ] ; then
 		if [ -n "$runActing" ] ; then

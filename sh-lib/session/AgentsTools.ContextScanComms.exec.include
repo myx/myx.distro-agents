@@ -322,6 +322,7 @@
 					[ -z "$fetchFloor" ] || fetchArgs=( --page-until "$fetchFloor" )
 					## The spec names the token: `bot` for a team-side source, else the persona's own.
 					[ "$fetchIdentity" != "bot" ] || fetchArgs+=( --identity-bot )
+					type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackCheck.decl.include"
 					AgentsToolsCommsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchArgs[@]+"${fetchArgs[@]}"}" --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
@@ -604,6 +605,7 @@
 						[ -z "$dtFloor" ] || threadArgs=( --page-until "$dtFloor" )
 						## A member-scope read, and a mapped non-bot identity, read under the member's own token.
 						[ "$commsMemberScopeOnly" = "true" ] || case "${!dmIdentityName:-}" in ''|bot) threadArgs+=( --identity-bot ) ;; esac
+						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackCheck.decl.include"
 						threadRaw="$( AgentsToolsCommsSlackCheck "$actingMember" "$threadTarget" "${threadArgs[@]+"${threadArgs[@]}"}" --raw )" || {
 							printf 'FAIL:AgentsToolsCommsSlackCheck failed\n' > "$threadFetchWorkDir/status.$dtIndex"
 							exit 0

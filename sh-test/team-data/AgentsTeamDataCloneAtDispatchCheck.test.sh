@@ -16,9 +16,9 @@ rigRefuse(){
 command -v git > /dev/null || rigRefuse "git is not installed"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
-## The clone runs myx.common git/clonePull from MYXROOT, and no op can reach it without one.
+## The clone runs myx.common git/cloneSync from MYXROOT, and no op can reach it without one.
 rigMyx="$MDLT_ORIGIN/myx/myx.common/os-myx.common/host/tarball/share/myx.common"
-[ -f "$rigMyx/bin/git/clonePull.Common" ] || rigRefuse "myx.common git/clonePull is missing: $rigMyx"
+[ -f "$rigMyx/bin/git/cloneSync.Common" ] || rigRefuse "myx.common git/cloneSync is missing: $rigMyx"
 rigTmp="$( rigTempDir AgentsTeamDataCloneAtDispatchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The store's commit thread, and every other thread a scene started, ends before the rig goes (rigControlThreadsEnd, T1905Z).
@@ -48,11 +48,11 @@ rigScenario(){ ## name, TEAM_DATA_GIT_REMOTE value
 	printf 'TEAM_DATA_GIT_REMOTE=%s\nTEAM_DATA_BRANCH=main\n' "$2" > "$rigDir/ws/.local/.agents/magic-team.agent.env"
 }
 ## A myx.root of the rig's own, holding the one git helper the clone reaches and its body as given.
-rigStubMyx(){ ## name, the body of bin/git/clonePull.Common
+rigStubMyx(){ ## name, the body of bin/git/cloneSync.Common
 	mkdir -p "$rigTmp/$1/bin/git" "$rigTmp/$1/bin/lib" || exit 1
 	printf 'stub\n' > "$rigTmp/$1/bin/lib/catMarkdown.Common"
-	printf '#!/bin/sh\n%s\n' "$2" > "$rigTmp/$1/bin/git/clonePull.Common"
-	chmod +x "$rigTmp/$1/bin/git/clonePull.Common"
+	printf '#!/bin/sh\n%s\n' "$2" > "$rigTmp/$1/bin/git/cloneSync.Common"
+	chmod +x "$rigTmp/$1/bin/git/cloneSync.Common"
 }
 ## One op writing a note, guarded; the store is $rigDir/store unless named.
 rigOp(){ ## result file, store path, myx root, the bound in seconds

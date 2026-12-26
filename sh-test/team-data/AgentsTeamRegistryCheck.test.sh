@@ -166,9 +166,9 @@ rigAssert "the upsert writes this workspace's own registry: its own row, then th
 rigAssert "and the machine-wide pointers name both, under this workspace's root" "$( awk -F'\t' -v rootPath="$rigWs" '$2 == rootPath' "$rigHome/.agents/magic-team/directories.registry" 2> /dev/null | grep -c . )" 2
 rigAssert "and no list is written beside the vendor links" "$( [ -e "$rigHome/.claude/skills/.human-owner.workspaces.md" ] && printf yes || printf no )" no
 rigAssert "the resolver switches to the workspace publishing the member's source" \
-	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceResolve keeper-rig --rig' 2>&1 )" "$rigOther"
+	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.Resolve.decl.include" ; AgentsToolsMemberWorkspaceResolve keeper-rig --rig' 2>&1 )" "$rigOther"
 rigAssert "and stays for a member present here" \
-	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceResolve magic-coordinator --rig' 2>&1 )" ""
+	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.Resolve.decl.include" ; AgentsToolsMemberWorkspaceResolve magic-coordinator --rig' 2>&1 )" ""
 mkdir -p "$rigWs/.local/agents" "$rigOther/.local/agents" "$rigTmp/g1/deep" "$rigTmp/g2"
 printf 'a:ws-here:workspace:Edit(/%s/g1/deep/**)\n' "$rigTmp" > "$rigWs/.local/agents/permissions.registry"
 printf 'b:ws-other:workspace:Edit(/%s/g2/*.md)\n' "$rigTmp" > "$rigOther/.local/agents/permissions.registry"

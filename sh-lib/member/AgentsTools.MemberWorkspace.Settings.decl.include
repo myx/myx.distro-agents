@@ -118,7 +118,7 @@ AgentsToolsMemberWorkspaceSettingsBorrowBegunSay(){ ## member, the key deleted, 
 agentsConfigOptionElsewhere=""
 
 AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere(){ ## scope, key
-	local elsewhereSystem elsewhereFound=""
+	local elsewhereFound
 	agentsConfigOptionElsewhere=""
 	case "$1" in
 		'') return 0 ;;
@@ -131,14 +131,12 @@ AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere(){ ## scope, key
 			return 0
 		;;
 	esac
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
-	for elsewhereSystem in $agentsMemberSettingSystems ; do
-		case "$2" in "$elsewhereSystem"_*) elsewhereFound="${elsewhereSystem}_" ; break ;; esac
-	done
-	[ -n "$elsewhereFound" ] || return 0
+	## The outside systems of agentsMemberSettingSystems (AgentsTools.MemberWorkspace.decl.include), named here so that no include is read for the list.
+	case "$2" in SLACK_*|EMAIL_*|JIRA_*|CONFLUENCE_*|TRELLO_*|GOOGLE_*) elsewhereFound="${2%%_*}_" ;; *) return 0 ;; esac
 	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "$elsewhereFound" || return 0
 	## Its failures were said where the operation began, by the bring: here it only answers.
+	type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 	agentsConfigOptionElsewhere="$( AgentsToolsMemberWorkspaceResolve "$1" "--agents-config-option" 2> /dev/null )" || :
 	[ -n "$agentsConfigOptionElsewhere" ] || return 0
 	AgentsToolsSettingsHoldsKeys "$agentsConfigOptionElsewhere" "$1" "$elsewhereFound" || agentsConfigOptionElsewhere=""

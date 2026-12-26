@@ -159,7 +159,7 @@ echo "-- shown first: conversation.md and a named-item scan --"
 ( cd "$rigTmp/ws" && env MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" bash -c '
 	DistroAgentsTools(){ return 1 ; }
 	MDSC_CMD=rig
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include
+	. "$( grep -l "^AgentsToolsSpawnSandboxInputConversationHistory()" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include )"
 	AgentsToolsSpawnSandboxInputConversationHistory "$MMDAPP/.local/agents/spawned/rig-spawn-1/input/conversation.md" magic-tester "CRIG00001:1700000002.000101" "$1"
 ' rig "$rigBoard/blocked/$rigTask.md" ) 2> /dev/null
 rigConv="$rigTmp/ws/.local/agents/spawned/rig-spawn-1/input/conversation.md"
@@ -261,8 +261,8 @@ rigParty="task-20261008T1500Z-rig-parties"
 printf -- '---\ntype: task\nowner: magic-tester\nreview-by: keeper-rev\nspawn-id: rig-spawn-p\nblocked-on: the rig gate\n---\n\n# Rig parties\n' | rigStoreItem "$rigTmp/data" board running "$rigParty.md"
 printf -- '---\nsession-id: rig-spawn-p\nowner: keeper-exec\nstatus: spawn-started\n---\n' | ( rigOwnerWs="$rigTmp/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-spawn-p rig-spawn-p ) || rigRefuse "the spawn record of rig-spawn-p could not be written by the session store"
 printf -- '---\nsession-id: rig-spawn-q\nowner: keeper-link\nstatus: spawn-started\nspawned-by: %s\n---\n' "$rigParty" | ( rigOwnerWs="$rigTmp/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-spawn-q rig-spawn-q ) || rigRefuse "the spawn record of rig-spawn-q could not be written by the session store"
-## The index of started sessions is dropped, so the store itself is read.
-rm -f "$rigTmp/ws/.local/agents/spawned-sessions.registry"
+## A call path reads the index of started sessions and never walks the store, so the index is rebuilt from the records by its owner.
+( rigOwnerWs="$rigTmp/ws" ; rigOwnerSpawnRegistry ) || rigRefuse "the index of started sessions could not be rebuilt"
 rigPartyLines(){ rigSection "$rigBoard/running/$1.md" | awk 'END { print NR + 0 ; }' ; }
 rigOp par1 --record-decision --team-member keeper-other "$rigParty" --kind clarification --text "not a party"
 rigAssert "a member that is no party is refused"   "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines "$rigParty" ):$( grep -c 'is not the owner, executor or reviewer' "$rigTmp/par1.err" )" refused:0:1

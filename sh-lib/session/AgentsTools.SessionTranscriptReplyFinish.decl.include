@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionTranscriptReplyFinish.decl.include -- the reply layer of a tool result: a long one kept and named, the date and the floor beside it. Sourced, never run.
+## Its functions read and write through the transcript’s own (AgentsTools.SessionTranscript.decl.include).
+##
+
+## The reply layer: a result over this is kept in the session results/ and named; the date is a part beside, never inside. See MAGIC.md.
+agentsReplyLongBytes=4096
+
+## The preview and the pointer of a kept result; writes nothing. For a Read, the hint names the file read, not the copy.
+AgentsToolsSessionTranscriptReplyRef(){ ## file, the file a Read read (optional)
+	[ -f "$1" ] || return 1
+	refPath="$1" refOrigin="${2:-}" LC_ALL=C awk -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptReplyRef.awk" "$1"
+}
+
+## The closing lines a reply keeps last: NEXT:, the `pending_id` call, the batch summary.
+agentsReplyClosing='^NEXT: |^[A-Za-z_]+ pending_id=[^ ]+$|^BATCH-RESULT: '
+
+## A long result is kept and its reference printed with its closing lines; where it cannot be kept it is printed whole.
+AgentsToolsSessionTranscriptReplyLong(){ ## tool name, result text, the file a Read read (optional)
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	local LC_ALL=C longDir longTool longFile="" longStamp longKey
+	[ "${#2}" -gt "$agentsReplyLongBytes" ] || { printf '%s\n' "$2" ; return 0 ; }
+	printf -v longKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	if ! AgentsToolsSessionTranscriptSessionDirInto longDir "$longKey" || ! mkdir -p "$longDir/results" 2> /dev/null ; then
+		## a run with no session keeps it in its sandbox, which its tools may read; without one the result stays inline
+		longDir=""
+		if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "${MDAT_SPAWN_SANDBOX_ROOT%/}" ] ; then
+			longDir="${MDAT_SPAWN_SANDBOX_ROOT%/}"
+		fi
+		if [ -z "$longDir" ] || ! mkdir -p "$longDir/results" 2> /dev/null ; then
+			printf '%s\n' "$2" ; return 0
+		fi
+	fi
+	AgentsToolsSessionTranscriptBaseToolInto longTool "$1" ; longTool="${longTool//[!A-Za-z0-9_.-]/_}"
+	AgentsToolsSessionTranscript longStamp ; AgentsToolsSessionTranscriptUtcInto longStamp "$longStamp" compact
+	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2> /dev/null )" || :
+	if [ -z "$longFile" ] || ! printf '%s\n' "$2" > "$longFile" 2> /dev/null || ! AgentsToolsSessionTranscriptReplyRef "$longFile" "${3:-}" ; then
+		[ -z "$longFile" ] || rm -f "$longFile"
+		printf '%s\n' "$2" ; return 0
+	fi
+	case "$2" in
+		*$'\n'*)
+			tail -n 5 "$longFile" | LC_ALL=C awk -v closingShape="$agentsReplyClosing" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionReplyTail.awk"
+		;;
+	esac
+	return 0
+}
+
+## `current-date: YYYY-MM-DD HH:MM +ZZZZ` from the process clock, no process; a zone not in that form is left to date.
+AgentsToolsSessionTranscriptReplyDate(){
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	local dateNow dateZone dateLocal=""
+	AgentsToolsSessionTranscript dateNow
+	dateZone="${agentsTranscriptClockZone:-}"
+	case "$dateZone" in
+		[+-][0-9][0-9][0-9][0-9]) ;;
+		*) printf 'current-date: %s' "$( date '+%Y-%m-%d %H:%M %z' )" ; return 0 ;;
+	esac
+	AgentsToolsSessionTranscriptUtcInto dateLocal "$(( dateNow + ( 10#${dateZone:1:2} * 3600 + 10#${dateZone:3:2} * 60 ) * ${dateZone:0:1}1 ))"
+	dateLocal="${dateLocal%:*}"
+	printf 'current-date: %s %s' "${dateLocal/T/ }" "$dateZone"
+}
+
+## Every tool return delivers the new floor messages of the session chat file, with no network call. See MAGIC.md.
+AgentsToolsSessionTranscriptReplyFloor(){
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	local floorKey floorMember floorText
+	## The member of the run, as the served harness takes it: a native root caller is magic-coordinator's.
+	floorMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-magic-coordinator}}"
+	[ -n "${MMDAPP:-}" ] || return 0
+	floorKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	[ -n "$floorKey" ] || return 0
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	## a selected workspace gets the session's folder made here, before the run is served from it
+	[ ! -d "$MMDAPP/.local/agents" ] || [ -d "$MMDAPP/.local/agents/sessions/$floorKey" ] || { type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1 ; AgentsToolsSessionStorePathsToolsSessionChatDir "$floorKey" > /dev/null && mkdir -p "$MMDAPP/.local/agents/sessions/$floorKey" 2> /dev/null ; } || :
+	## the thread is marked of interest, and a session no reader serves gets its cache's new messages; no pull starts here
+	if [ "${MDAT_COMMS_READER:-}" != "off" ] && AgentsToolsSessionChatThread "$floorKey" > /dev/null 2>&1 ; then
+		type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+	fi
+	( local floorThread="" floorNow="" floorLooked="" floorSeen="" floorRender=""
+	  ## The communications reader's own rule: where it is off, no read of a thread is made and none is started.
+	  [ "${MDAT_COMMS_READER:-}" != "off" ] || exit 0
+	  floorThread="$( AgentsToolsSessionChatThread "$floorKey" 2> /dev/null )" || :
+	  case "$floorThread" in *:*:*|'') exit 0 ;; esac
+	  AgentsToolsSessionTranscript floorNow
+	  ## The member's pointer first, as the Wait's own chat source does: what the file holds before this fill is not new to it.
+	  AgentsToolsSessionChatReaderInit "$floorKey" "$floorMember"
+	  type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+	  AgentsToolsCommsCacheSlackDirInto floorDir "$floorMember" false "${floorThread%%:*}" "${floorThread#*:}" 2> /dev/null || exit 0
+	  AgentsToolsCommsCacheInterest "$floorDir" "$floorNow"
+	  ## A reader that looked at this session lately fills its chat file itself: nothing is done here then.
+	  floorLooked="$( AgentsToolsSessionChatReaderLooked "$floorKey" )"
+	  case "$floorLooked" in ''|*[!0-9]*) floorLooked=0 ;; esac
+	  [ $(( floorNow - floorLooked )) -ge 15 ] || exit 0
+	  if AgentsToolsCommsCacheState "$floorDir" ; then
+		floorSeen="$( LC_ALL=C awk -F'\t' -v wantThread="$floorThread" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSlackStampFunctions.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionThreadNewestStamp.awk" <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
+		## served from its newest block, else from the moment of the first import; nothing older is brought in
+		if [ -z "$floorSeen" ] ; then floorSeen="$( AgentsToolsSessionChatPointer "$floorKey" "import:$floorThread" )" || floorSeen=0 ; fi
+		if [ "$floorSeen" != "$agentsCommsCacheNewest" ] ; then
+			floorRender="$( mktemp "$MMDAPP/.local/agents/sessions/$floorKey/fill.XXXXXX" 2> /dev/null )" || exit 0
+			AgentsToolsCommsCacheServe "$floorDir" "$floorSeen" nohead > "$floorRender" || { rm -f "$floorRender" ; exit 0 ; }
+			AgentsToolsSessionChatImport "$floorKey" "$floorThread" "$floorRender" slack -
+			rm -f "$floorRender"
+			exit 0
+		fi
+	  fi
+	  ## A STALE OR MISSING CACHE IS FILLED BY THE COMMS THREAD: its interest is registered above, and no pull starts here.
+	  exit 0
+	) > /dev/null 2>&1 || :
+	floorText="$( AgentsToolsSessionChatFloor "$floorKey" "$floorMember" "" deliver 2> /dev/null )" || :
+	[ -z "$floorText" ] || printf '\n# new for you in your session (its floor), from its chat file:\n%s' "$floorText"
+}
+
+## The date, then the floor, printed in this shell: a capture would parse the chat include in a fork and drop it.
+AgentsToolsSessionTranscriptReplyBeside(){
+	AgentsToolsSessionTranscriptReplyDate
+	AgentsToolsSessionTranscriptReplyFloor
+}
+
+## Kept when long, except Skill, ToolSearch, a ranged Read and a Read of a kept result. An empty result stays empty.
+AgentsToolsSessionTranscriptReplyFinish(){ ## tool name, result text, path a Read read (optional), `ranged` for a Read given offset, limit or max_bytes (optional)
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	local finishText="$2" finishBase
+	[ -n "$2" ] || return 0
+	AgentsToolsSessionTranscriptBaseToolInto finishBase "$1"
+	case "$finishBase:${3:-}:${4:-}" in
+		Skill:*|ToolSearch:*|Read:*/.local/agents/sessions/*/results/*) ;;
+		Read:*:ranged) ;;
+		## four bytes a character at most, so a shorter text is certainly under the bound
+		*) [ "$(( ${#2} * 4 ))" -le "$agentsReplyLongBytes" ] || finishText="$( AgentsToolsSessionTranscriptReplyLong "$1" "$2" "${3:-}" )" ;;
+	esac
+	printf '%s\n' "$finishText"
+}
+

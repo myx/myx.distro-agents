@@ -18,6 +18,7 @@ Each rule has a name to cite, says what to do, and says what breaks otherwise. T
 - Sourcing, `return` and `exit`
 - Quoting, heredocs and substitutions
 - A scratch file is the most expensive name in a shell script
+- A command that changes a disk refuses by default
 - Tests, patterns and locale
 - Tools that differ across the three platforms
 - A probe that reports nothing
@@ -106,6 +107,7 @@ A failure that leaves status 0 makes every caller's check dead code.
 - `early-consumer-breaks-pipe`: a consumer that stops early breaks the pipe its producer still writes into: `… | awk '… exit …'`, `… | head -1`. The pipeline reads 0, and under `set -e -o pipefail` the run ends. Fix the consumer: `sed -n 1p` for `head -1`, and `inFM = 0 ; next` for an awk `exit`.
 - `partial-result-same-status`: a call that failed one leg returns non-zero with its partial answer on stdout, and `set -e` discards a captured stdout with the substitution. Read stderr for the call's own partial marker.
 - `param-guard-exit-differs`: `${VAR:?text}` prints `VAR: text`, and exits 1 under bash and 2 under dash. A message that must start with its own marker uses an explicit test: `[ -n "${V:-}" ] || { echo … >&2 ; exit 1 ; }`.
+- `severity-is-the-rule-where-it-runs`: a failed command's severity is settled by the shell rule where it runs, not by its exit status. Name four facts before calling a failure fatal. They are `set -e` or not, `&&` or `;`, foreground or background, and what the next line does with the status. A backgrounded `&&` list under `set -e` is exempt, and a bare `wait` returns 0 whatever its children did.
 
 ## Sourcing, `return` and `exit`
 
@@ -136,6 +138,7 @@ A failure that leaves status 0 makes every caller's check dead code.
 - `quote-dirname-and-chain`: an unquoted `$( dirname "$0" )` word-splits on a path holding a space, and a `;` lets the next command run after the `cd` failed. Quote the substitution and chain with `&&`.
 - `control-character-inline`: a control character is written `$'\n'` inline. A literal one inside a quoted string or heredoc is corrupted by any reindent. `$(...)` strips trailing newlines, so it can never hold "just a newline".
 - `protocol-on-stdout`: where stdout carries a protocol, every diagnostic goes to stderr, and each emitted string stays one physical line.
+- `assignment-value-is-text`: a value read out of a shell assignment is read as text, so an expansion inside it is not a value. Stripping a `NAME=` prefix and splitting on punctuation turns `${NAME:-a b}` into `NAME a b`. Read the assignment as shell, or read the file's own documented declaration. Never split the raw right-hand side.
 
 ## A scratch file is the most expensive name in a shell script
 
@@ -154,6 +157,11 @@ A failure that leaves status 0 makes every caller's check dead code.
 - `mv-carries-the-temp-mode`: `mv -f` carries the temp file's mode onto the target, so a 0644 temp widens a 0600 file. Create the temp under `( umask 077 && … > "$tmp" )`, or `chmod` the temp, never the target. `cat new > target` keeps the inode, mode and owner.
 - `mv-n-follows-links`: `mv -n` onto a dangling symlink overwrites it. Where a name must not be clobbered, create it with `ln -s`, which fails on an existing name.
 
+## A command that changes a disk refuses by default
+
+- `allow-list-dispatch`: a dispatch arm that tests one flag and then falls through runs its work on any other argument. The allow-list form tests the go flag positively and shifts it before dispatch. The arm without the flag prints the syntax and exits 1. It calls nothing.
+- `help-shows-the-go-flag`: a help line that shows a device-selector call without the go flag invites that fall-through.
+
 ## Tests, patterns and locale
 
 - `locale-pin-only-where-it-decides`: `LC_ALL=C` is written only where bytes are what is wanted and the locale changes the result: a pattern holding a byte above 127, or an awk that classifies or counts bytes. A pattern of ASCII literals and classes such as `[[:space:]]` needs none, and `LC_ALL=C awk '/^source[[:space:]]+root/'` is noise. A prefix on a command never reaches a shell builtin (`[[ =~ ]]`, `case`, `${#x}`, a glob).
@@ -164,12 +172,14 @@ A failure that leaves status 0 makes every caller's check dead code.
 - `bad-pattern-is-not-a-miss`: `[[ $v =~ $pattern ]]` returns 2 when the pattern cannot compile, and 1 when it does not match. `|| return 1` reads both as "does not match", so every value is then refused as invalid, with the cause printed once and lost. Test for status 2 on its own and fail loudly.
 - `whitelist-is-a-complement`: a `case` glob states what a value starts with, so `ABC123*` admits any tail. Write a whitelist as the complement it must not contain, `*[!A-Za-z0-9._+-]*`, with the length as a separate test. Arm order decides the rest. Where `grep` is already in the pipeline, `^[A-Za-z0-9]+$` asks the same question.
 - `glob-order-is-collation`: a glob's order follows the collation. Under `ranges-are-exact-by-entry` it is byte order on every host. Where the order decides who is served first, say in a comment that the order is the contract.
-- `no-test-with-o-or-a`: past four operands `[ … ]` has no specified behaviour, and the shells disagree. Write `[ A ] || [ B ]`, never `-o` or `-a`.
+- `no-test-with-o-or-a`: past four operands `[ … ]` has no specified behaviour, and the shells disagree on where it breaks. The trigger is the shape of the word list, not a fixed set of values. The message differs: bash prints `too many arguments`, dash prints `unexpected operator` or `closing paren expected`. `[ A ] || [ B ]` is two well-specified three-operand tests. Write the `||` form wherever `-o` or `-a` would join two tests, rather than judging each value.
 - `single-equals-in-test`: `dash` rejects `==` inside `[` by printing an error and taking the false branch. Write `=`.
 - `no-match-on-human-output`: a tool's human-readable output is translated, and reworded between releases. Compare machine-readable state: `git rev-parse HEAD` before and after, or a tool's own `--porcelain` output. `LC_ALL=C` is a patch, not the fix.
 - `whole-token-membership`: `grep -w` treats a hyphen as a word boundary. For membership in a space-delimited list use `case " $list " in *" $word "*)`, which forks nothing.
 - `identity-needs-x-and-f`: whether a line is the same line is `grep -xF`. `grep -F` answers only whether it occurs.
 - `trim-against-real-names`: `${ITEM%.*}` strips after the last dot, and mangles a name holding a dot that is not the suffix. Check a trim against the real names first.
+- `comment-marker-at-line-start`: a comment marker is tested at the start of the line. A substring match on the marker counts every line that carries the same characters inside a URL.
+- `glob-has-no-brace-quantifier`: a `case` pattern and a `find -name` pattern are globs, not regexes, so a brace quantifier matches nothing. `case "$name" in *-[0-9]{8}T-*)` matches nothing, and `find -name '*-[0-9]{8}T-*'` finds nothing. Both exit 0 and print no error, so the empty result reads as a finding. Enumerate the classes: `*[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T-*`. In `case`, a quoted pattern also matches nothing, classes included, so quote the variable and never the pattern. In `find -name`, the pattern must be quoted. `[[ =~ ]]` and `grep -E` are regex layers and take the brace.
 
 ## Tools that differ across the three platforms
 
@@ -192,6 +202,8 @@ A failure that leaves status 0 makes every caller's check dead code.
 - `search-the-variable-not-the-path`: a path built in a variable matches no literal-string search. Search for the operation and the variable.
 - `counts-have-scopes`: two counts in one output can have two scopes. Establish each before comparing them. Where a work marker is gated and the gate is off, the report is "not observable", never zero.
 - `fast-return-is-no-connect`: a probe whose name does not resolve returns at once. Print the resolved address, and read `getaddrinfo` on stderr before reading the time as a result.
+- `count-bounded-by-next-heading`: a count over a document section is bounded by that section's next heading. A fixed window from a heading holds the section plus whatever follows it, whenever the section is shorter than the window. The neighbour's lines then enter the count as the section's own. Bound each range by the next heading, in the same pass that reads the headings. Give the range in the sentence carrying the number.
+- `control-baseline-fixed-first`: a control measures a baseline that is fixed before the probes begin, and never between them. A baseline set before the first probe, and left alone after, is the only one the probes share. A baseline taken from a first render is not a baseline.
 
 ## Processes, locks and signals
 

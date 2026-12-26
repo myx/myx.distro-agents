@@ -69,6 +69,7 @@ A lesson whose resolution produces a change elsewhere.
 
 - Free text after the frontmatter.
 - A first `#` title line, `# <Type>: <matter, one line>`, is the convention of stored items. The validator does not check it.
+- Where the body carries sections, `## What happened` and `## Why this is worth keeping` are the two it carries.
 
 ## Rules
 

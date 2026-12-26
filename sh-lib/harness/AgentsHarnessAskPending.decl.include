@@ -58,9 +58,10 @@ AgentsHarnessAskPendingReplyClose(){ ## pending reply id, status, optional verdi
 	[ -n "$1" ] || return 0
 	[ -x "$closeTools" ] || return 0
 	## Only while still open: a record another closer (a collect, a settle) closed first is left as it is.
+	## The asker is given the answer by the call that closes it here, so no floor notice gives it a second time.
 	local closeRc=0
 	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$closeTools"
-	DistroAgentsTools --intern-op-pending-reply-close "$1" --if-open --status "$2" ${3:+--verdict "$3"} ${4:+--answer-ts "$4"} ${5:+--answered-by "$5"} --context "$harnessAskName" >/dev/null 2>&1 || closeRc=$?
+	MDAT_ASK_ANSWER_TOLD=yes DistroAgentsTools --intern-op-pending-reply-close "$1" --if-open --status "$2" ${3:+--verdict "$3"} ${4:+--answer-ts "$4"} ${5:+--answered-by "$5"} --context "$harnessAskName" >/dev/null 2>&1 || closeRc=$?
 	case "$closeRc" in
 		0|3) ;;
 		*) printf 'WARNING: %s: pending reply %s could not be closed as %s, so it still reads as waiting.\n' "$harnessAskName" "$1" "$2" >&2 ;;
@@ -118,7 +119,7 @@ AgentsHarnessAskLaterSaid(){
 ## Prints its result lines; nothing at all when there is no record to read.
 AgentsHarnessEscalationRead(){ ## pending reply id
 	[ -n "$1" ] && [ -n "$harnessAgent" ] || return 0
-	{ declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-escalation-read "$harnessAgent" "$1" \
+	{ declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MDAT_ASK_ANSWER_TOLD=yes DistroAgentsTools --intern-op-escalation-read "$harnessAgent" "$1" \
 		> "$harnessScratch/escalation-read.out" 2> /dev/null ; } || :
 	LC_ALL=C grep -E '^(ESCALATION|VERDICT|VERDICT-TEXT|VERDICT-REASON|ANSWERED-BY|ANSWER-TS|GRANT|CHANGE|WAITING-ON|UNREADABLE-REASON): ' "$harnessScratch/escalation-read.out" 2>/dev/null || :
 }

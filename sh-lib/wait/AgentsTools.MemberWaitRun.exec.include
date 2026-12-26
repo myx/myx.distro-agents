@@ -170,8 +170,10 @@
 			## The asks this wait stands for are reminded from here, after a round that brought nothing, at most once a minute.
 			if [ "$waitNow" -ge "$waitRemindNext" ] ; then
 				waitRemindNext=$(( waitNow + 60 ))
-				type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
-				AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
+				if [ "${MDAT_WAIT_REMIND:-}" != "off" ] && { [ -n "$waitSessionId" ] || case " $waitSources" in *" ask:"*) true ;; *) false ;; esac ; } ; then
+					type AgentsToolsMemberWaitRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitRemind.decl.include"
+					AgentsToolsMemberWaitRemind "$waitSessionId" "$waitSources" "$waitDir" || :
+				fi
 			fi
 			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
 				break

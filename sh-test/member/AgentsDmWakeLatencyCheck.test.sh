@@ -87,6 +87,8 @@ rigTook(){ cat "$rigDir/$1.took" ; }
 rigLate(){ ## result name, seconds before the DM lands, message text
 	local lateName="$1" lateAfter="$2" lateText="$3" latePid lateLanded lateEnded
 	rigScene "$lateName" 60
+	## The DM is the member's own, listed under its own account: the team bot's bare DM is the coordinator's and no other member's.
+	printf 'SLACK_USER_TOKEN=rig-user-KEEPER\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
 	printf '[{"id":"DRIGDM001","is_im":true,"is_mpim":false,"user":"URIGFRIEND","is_user_deleted":false,"is_member":true}]\n' > "$rigDir/dms.json"
 	rigHistory DRIGDM001
 	rigScan "$lateName" &

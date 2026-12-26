@@ -66,7 +66,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 
 1. **open-the-run**: read the state note through `--get-inbox-item`, and take from it the estate list, the comment watermark and the last run's open rows.
    - rule: the state note is `note-20261125T000000Z-page-estate-state.md` in `magic-librarian`'s own inbox, and it is this routine's `routine-lock-document:`.
-   - rule: the comment watermark is the note's `comments_read_since` key, an ISO UTC date.
+   - rule: the comment watermark is the note's `comments_read_since` key, an ISO UTC date-time carrying its fractional second. A whole-second bound at a comment's own second hides that comment, so the watermark is copied from the newest comment's own `version.createdAt`.
    - rule: the estate is these eleven pages, and it is the state note's first content:
      - RMM 2 — `4919263234`
      - RMM2 rebuild — `4871880731`

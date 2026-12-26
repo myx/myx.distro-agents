@@ -70,6 +70,7 @@ for identity in bot user ; do
 		## Reports the credential the member would actually send under.
 		scopeTokenLine="" ; scopeTokenSource=""
 		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+		type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 		scopeTokenLine="$( AgentsToolsResolveSlackBotToken "$callingMember" )" || :
 		read -r scopeTokenSource token <<< "$scopeTokenLine"
 	else

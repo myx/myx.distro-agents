@@ -143,6 +143,8 @@ the sweep's clean result says nothing about the one operation that takes a file
 away. Record the source operand too, and put a move through the instrument
 before trusting a clean sweep.
 
+**A store's repeated entry is not a repeated event.** A transcript may record one call three times. A count over it then counts entries rather than actions, so count the distinct thing and say what deduplication produced it. Read the surface the action lands in instead: the thread for a post, the file for a write.
+
 ## Byte-identical output over a full-grammar corpus, for a package that carries no checks
 
 **A package's checks live in its own `sh-test/`** (see "Where a package's checks live" below). Where a package has none, that absence is the gap to report. A differential run over the same input is the method meanwhile: a harness built and discarded per session.
@@ -463,6 +465,8 @@ read back. Otherwise the reply with its date part dropped. Where the result is
 then the tool message's only part, it is folded back to the string the message
 had before it.
 
+**A result that matches its control is the harness speaking, not the subject.** A staged shim sits where the real tool should be, so its own fault lands in the inputs. Re-extract every derived input from its source after the run.
+
 ## A check makes its rig under the workspace, never in the system's temp folder
 
 No file of the package is kept in the system's temp folder (the owner's rule, held for every file of the
@@ -481,6 +485,8 @@ holding copies of the members the rigs name. A run missing any of the three
 fails in shapes that read as product defects, so complete the environment
 before reading a red. The data root and every token stay out, so a rig cannot
 post or write real data.
+
+**A copy proves nothing while the environment still names the original.** Clear every root variable the code reads before a sandbox run. A copy and the real tree differ only by that setting.
 
 ## Establish which way a check errs before deciding whether it needs a fallback
 

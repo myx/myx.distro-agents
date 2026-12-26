@@ -67,7 +67,7 @@ if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "continue" ] || [ "$waitMod
 	done < "$waitStateDir/state"
 fi
 ## default keeps every stored floor: never dropped, only reused or replaced by an explicit since. once reads them and stores nothing.
-if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "once" ] ; } ; then
+if [ -f "$waitStateDir/state" ] && case "$waitMode" in default|once|add|drop) ;; *) false ;; esac ; then
 	while IFS= read -r waitStateLine ; do
 		case "$waitStateLine" in
 			"sources: "*) waitStoredSources="${waitStateLine#sources: }" ; waitStartSources="$waitStoredSources" ;;
@@ -86,6 +86,8 @@ if [ -f "$waitStateDir/state" ] && { [ "$waitMode" = "default" ] || [ "$waitMode
 		esac
 	done < "$waitStateDir/state"
 fi
+## An edit waits on nothing, so it needs no floor of a thread.
+case "$waitMode" in add|drop|close) return 0 ;; esac
 ## The session's own last post, "<channel> <ts>": the floor of a thread source with none stored.
 type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
 waitOwnPost="$( AgentsOwnPostsLast "$waitSessionId" )"

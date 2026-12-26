@@ -53,6 +53,7 @@ harnessAgent="rig-member" ; harnessToolsJson='[]' ; harnessMcpToolsJson='' ; har
 harnessRound=1
 set +u
 . "$rigInclude"
+. "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 . "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include" ; . "$rigHere/session/AgentsTools.SessionTranscriptLoop.decl.include"
 . "$rigContextInclude"
 ## The event-track helper's own chain reaches the tooling's dispatch file, which reads a positional parameter; loaded here, at the top level and once, so the context init finds it already there.

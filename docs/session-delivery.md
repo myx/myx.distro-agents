@@ -35,7 +35,7 @@ The reader has four callers, and each acts on what it finds differently.
 - `AgentsToolsMemberWaitChat` serves it as the Wait tool's `chat:<session>` source, and what it delivered is recorded beside it. `sh-lib/wait/AgentsTools.MemberWaitChat.decl.include:53`, read at `:82`.
 - `AgentsToolsToolTaskMessagePending` asks whether anything is waiting, so a tool call still running can be woken. `sh-lib/session/AgentsTools.ToolTask.decl.include:72`, called at `:148`.
 - `AgentsHarnessWaitChatDismissal` looks for a `DISMISSED` alone, so a dismissal is never held behind the checklist. `sh-lib/harness/AgentsHarnessWait.decl.include:318`, called at `:561`.
-- `AgentsToolsSessionTranscriptReplyFloor` puts what is new beside a long tool reply. `sh-lib/session/AgentsTools.SessionTranscript.decl.include:421`, called at `:472`.
+- `AgentsToolsSessionTranscriptReplyFloor` puts what is new beside a long tool reply. `sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include:67`, called at `:119`.
 
 ## What a message for a member whose run has ended meets
 

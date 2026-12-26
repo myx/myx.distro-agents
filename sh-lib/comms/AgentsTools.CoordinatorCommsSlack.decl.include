@@ -109,6 +109,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		tokenSource="member-user-token"
 	else
 		## Names its own source, so `token_source=` below stays truthful.
+		type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 		botTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
 		read -r tokenSource slackToken <<< "$botTokenLine"
 	fi

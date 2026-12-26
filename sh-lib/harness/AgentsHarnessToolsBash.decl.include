@@ -512,6 +512,8 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		  processStatus=0
 		  ## Every child has these removed: a leg's model table and credential stop at the harness.
 		  unset ${!HARNESS_@}
+		  ## the script is evaluated in this subshell, and may call Require or Distro
+		  ! type AgentsContext > /dev/null 2>&1 || AgentsContextSystem
 		  if [ -n "$toolStdin" ] ; then
 			( cd "$toolCwd" && set -e && eval "$toolCommand" ) < "$processDir/$toolHandle.in" > "$processDir/$toolHandle.out" 2> "$processDir/$toolHandle.err" &
 		  else

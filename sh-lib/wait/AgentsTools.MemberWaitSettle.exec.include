@@ -26,7 +26,7 @@ while [ "$waitOutcome" = "RECEIVED" ] && [ -z "$waitCollect" ] && [ "$settleSeco
 			continue
 		fi
 		AgentsToolsMemberWaitCoreOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
-		AgentsToolsMemberWaitCoreSeenDrop slack "$waitDir/settle.$settleIndex"
+		[ -z "$waitMode" ] || [ -n "$waitCollect" ] || { type AgentsToolsMemberWaitCoreSeenDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreSeenDrop.decl.include" ; AgentsToolsMemberWaitCoreSeenDrop slack "$waitDir/settle.$settleIndex" ; }
 		settleReadAt[$settleIndex]=1
 		if AgentsToolsMemberWaitSameFile "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" && [ -f "$waitDir/now.$settleIndex" ] ; then
 			continue

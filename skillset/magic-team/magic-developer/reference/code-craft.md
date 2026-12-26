@@ -200,6 +200,7 @@ A checker reports green on its own counterexample as readily as on a clean subje
 - `unreachable-subject-fails`: a stage that cannot load, extract or select its subject fails loudly. It never prints a pass.
 - `rig-is-the-real-run`: build the rig with everything the real run loads, every setting it reads, and every record its readers expect to find. A rig that never started reports exactly like a subject that broke, so a batch of failures is read in the rig's own output first.
 - `project-test-runner`: a check runs only through the project's test runner. A home-made driver that does not clear the caller's environment lets a rig run as the caller.
+- `stub-path-reaches-the-host`: a stub rig whose `PATH` is its stub folder plus system folders still reaches every host tool those folders hold. Point `PATH` at the stub folder and a bare folder, or state the host assumption in the check's header.
 - `subject-by-name`: a check finds its subject by function name or by a glob over the code tree, never by file name or fixed folder. Otherwise it breaks on every move.
 - `fixture-through-owner`: a check builds its fixtures through the store owner's own writer, never by writing a store file by hand. Otherwise it asserts its own guess at the format.
 - `fixture-is-program-text`: a fixture value naming a builtin is a call, and a runner that selects subjects by a glob in its own folder selects itself. Write the fixture as the assignment the real code takes, with a value the language does not execute, and name every subject the harness runs.

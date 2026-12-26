@@ -631,6 +631,9 @@ rigLines(){ ## file -- how many lines it holds, 0 for a file never written
 rigNewState(){ ## session id -- the stored wait state directory, present or absent
 	[ -d "$rigNewDir/ws/.local/agents/sessions/$1/wait" ] && printf present || printf absent
 }
+rigNewAdded(){ ## session id -- how many stored sources are beyond the floor
+	{ sed -n 's/^sources: //p' | tr ' ' '\n' ; } 2> /dev/null < "$rigNewDir/ws/.local/agents/sessions/$1/wait/state" | grep -c -v -e '^$' -e '^replies:' -e '^chat:' || :
+}
 rigNewStateFile(){ ## session id
 	[ -f "$rigNewDir/ws/.local/agents/sessions/$1/wait/state" ] && printf present || printf absent
 }
@@ -698,13 +701,13 @@ rigAssert "control: it really waited"                          "$( rigAtLeast "$
 rigAssert "a TIMEOUT stores the session state"                 "$( rigNewStateFile "$rigNewSession" )" present
 rigNewIn close-stored --sources-reset --wait-timeout 600
 rigAssert "close with state stored: CLOSED"                    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
-rigAssert "close removed the wait directory"                   "$( rigNewState "$rigNewSession" )" absent
+rigAssert "close left no added source"                         "$( rigNewAdded "$rigNewSession" )" 0
 rigNewIn continue-after-close --wait-continue --wait-timeout 2
 rigAssert "continue after a reset waits on the floor"             "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigAssert "it returns 0"                                       "$rigNewStatus" 0
 rigAssert "and the floor is all it watches"                    "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession"
 rigAssert "no request left this box"                           "$( rigSlackEscapes "$rigNewDir/curl.log" )" 0
-rigVerdict "--close -- returns at once, CLOSED even with nothing stored, removes the state, and a continue then holds the floor; --default is its waiting control"
+rigVerdict "--close -- returns at once, CLOSED even with nothing stored, removes every added source, and a continue then holds the floor; --default is its waiting control"
 
 ## 10d. --continue repeats the stored wait; --default adds to it, and the set never shrinks.
 rigNewStart continue
@@ -990,7 +993,7 @@ rigCloseBefore="$( rigLines "$rigNewDir/reactions" )"
 rigNewIn react-close --sources-reset --wait-react-done "$rigReactChannel:1700000001.000400"
 rigAssert "close with an id set: CLOSED"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "it reacted first"                                   "$( rigLines "$rigNewDir/reactions" )" "$(( rigCloseBefore + 1 ))"
-rigAssert "then removed the state"                             "$( rigNewState "$rigNewSession" )" absent
+rigAssert "then removed every added source"                    "$( rigNewAdded "$rigNewSession" )" 0
 rigVerdict "seen, note, done and wait are reacted before any read through one emoji table; S11.2's own eyes follow the read that returns a message; ids are strictly after the floor; a refused reaction never stops the wait; a bad id reacts to nothing"
 
 ## 10i. One round returns every source that differs, each with its WAIT-LAST-TS.
@@ -1234,7 +1237,7 @@ rigAssert "back on the thread: nothing older is"               "$( rigHolds "$ri
 ## close drops the floors: a default after it starts from its own start, so the old posts stay unshown.
 rigNewIn loss-close --sources-reset
 rigAssert "close: CLOSED"                                      "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
-rigAssert "close: no state is left"                            "$( rigNewState "$rigNewSession" )" absent
+rigAssert "close: no added source is left"                     "$( rigNewAdded "$rigNewSession" )" 0
 MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-after-close --wait-default --wait-source "$rigLossConv" --wait-timeout 2
 rigAssert "after close: a fresh wait, nothing old returned"    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 ## No stored floor: the session's own last post in that thread is the floor.

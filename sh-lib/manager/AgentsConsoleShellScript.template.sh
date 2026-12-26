@@ -388,7 +388,7 @@ else
 fi
 ## Unresolved, the member's own roots drop out of both sets, and a narrower grant looks like a full one.
 if [ -n "$MDAT_SPAWN_AGENT" ] && [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
 	AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "$MMDAPP"
 	if [ ! -d "$MDAT_SKILLSET_ROOT/$MDAT_SPAWN_AGENT" ] ; then

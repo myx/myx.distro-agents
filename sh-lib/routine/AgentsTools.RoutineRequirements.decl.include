@@ -162,7 +162,7 @@ AgentsToolsRoutineRequirementsRequirement(){ ## requirement, site (save|spawn|st
 			## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a trailing `*` taken off).
 			opsKnown="$(
 				LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[a-z0-9-]*\).*/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
-				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineRequirementsArmWords.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineRequirementsArmWords.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/"AgentsTools.Route*.exec.include
 			)"
 			for opsPrefix in ${reqValue//,/ } ; do
 				case "$opsPrefix" in

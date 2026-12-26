@@ -13,11 +13,12 @@ AgentsToolsSpawnProxyEventTrack(){ ## member whose bot token posts it, the sessi
 	local rootLine="" rootShown=""
 	local rootText="" rootChannel="" rootPayload="" rootResponse="" rootErrFile="" rootError="" rootRc=0 rootTs="" rootIn="" rootJoined="false" rootDmUser=""
 	local rootOutcome="failed" rootReason="not posted: session-thread root" rootStamp="" rootCaller="$1" rootRetried="false" rootThread="" rootThreadRoot="" rootWhy=""
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 	AgentsToolsResolveSlackBotToken "$rootMember" > /dev/null 2>&1 || {
 		[ -z "$rootRequest" ] || echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: no bot token resolves for $rootMember, so the request thread $rootRequest is not used" >&2
 		return 0
 	}
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 	while IFS= read -r rootLine ; do
 		case "$rootLine" in 'routine-stack: '?*) rootShown="${rootShown:+$rootShown → }${rootLine#routine-stack: }" ;; esac
@@ -122,7 +123,7 @@ AgentsToolsSpawnProxyEventTrackPostLink(){ ## member whose bot token posted it, 
 	local linkDomain="" linkScope="" linkChannel="${2%%:*}" linkTs="${2#*:}"
 	case "$linkChannel" in ''|*[!A-Za-z0-9]*) return 0 ;; esac
 	case "$linkTs" in ''|*[!0-9.]*|*.*.*|.*|*.) return 0 ;; *.*) ;; *) return 0 ;; esac
-	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 	linkScope="$( AgentsToolsResolveSlackBotToken "$1" 2> /dev/null )" || return 0
 	case "${linkScope%% *}" in
 		member-bot-token) linkScope="$1" ;;

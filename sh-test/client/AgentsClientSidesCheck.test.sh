@@ -93,7 +93,7 @@ rigFn(){ ## function and arguments... -- one function of the Slack includes on i
 		bash -c '
 			. "$RIG_TOOL"
 			MDSC_CMD=rig
-			. "$RIG_INCLUDE" || exit 1 ; . "$RIG_TARGET_INCLUDE" || exit 1
+			. "$RIG_INCLUDE" || exit 1 ; . "$RIG_TARGET_INCLUDE" || exit 1 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include" || exit 1
 			"$@"
 		' rig "$@" ) 2> "$rigTmp/fnErr" < /dev/null
 }

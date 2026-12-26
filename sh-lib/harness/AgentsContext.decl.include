@@ -11,10 +11,17 @@ fi
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
+export MDLT_ORIGIN
 
-# include system context
-type DistroSystemContext >/dev/null 2>&1 || \
-	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-system/sh-lib/SystemContext.include"
+## The system context (Require, Action, Distro, DistroSystemContext), loaded by its caller right before the use. It resets MDSC_*
+## where the origin is outside the workspace, so the values this context set are kept over the load.
+AgentsContextSystem(){
+	type DistroSystemContext >/dev/null 2>&1 && return 0
+	local keptDetail="${MDSC_DETAIL:-}" keptInmode="${MDSC_INMODE:-}" keptSource="${MDSC_SOURCE:-}" keptCached="${MDSC_CACHED:-}" keptOutput="${MDSC_OUTPUT:-}" keptOption="${MDSC_OPTION:-}"
+	## the empty word: the include reads $1 as an input spec, and the caller’s own must not reach it
+	. "$MDLT_ORIGIN/myx/myx.distro-system/sh-lib/SystemContext.include" '' || return 1
+	MDSC_DETAIL="$keptDetail" MDSC_INMODE="$keptInmode" MDSC_SOURCE="$keptSource" MDSC_CACHED="$keptCached" MDSC_OUTPUT="$keptOutput" MDSC_OPTION="$keptOption"
+}
 
 Agents(){
 	if [[ -n "$COMP_LINE" || -n "$COMP_WORDS" ]] && [ "${1#--completion}" = "$1" ]; then
@@ -86,7 +93,7 @@ AgentsContext(){
 		## origin stays local: AgentsContext.SetInputSpec.exec.include probes for this
 		## package's own presence, and carries no tier cascade. The rest delegates.
 		*)
-			DistroSystemContext "$@"
+			AgentsContextSystem && DistroSystemContext "$@"
 		;;
 	esac
 }
@@ -100,7 +107,14 @@ while true ; do
 			export MDSC_DETAIL=true ; shift
 			continue
 		;;
-		--distro-*|--run-from-*|--init-*)
+		--distro-*)
+			## the system context’s own input specs, loaded only for one of them
+			AgentsContextSystem || return 1
+			DistroSystemContext --is-spec-option "$1" || break
+			DistroSystemContext "$1" ; shift
+			continue
+		;;
+		--run-from-*|--init-*)
 			if AgentsContext --is-spec-option "$1" ; then
 				[ -n "$MDSC_DETAIL" ] && echo "AgentsContext: input spec: $1" >&2
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.exec.include"

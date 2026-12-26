@@ -28,7 +28,7 @@
 		AgentsToolsBareName "$pauseId" "the session id" "$pauseOp" || { set +e ; return 1 ; }
 		type AgentsToolsManagerConsoleIdentity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.decl.include"
 		pauseBy="$( AgentsToolsManagerConsoleIdentityMember 2> /dev/null )" || pauseBy="console"
-		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
+		type AgentsToolsSessionPauseSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPauseSet.decl.include"
 		case "$pauseOp" in
 			--manager-session-pause)
 				pauseFile="$( AgentsToolsSessionPauseSet "$pauseId" "$pauseBy" )" || {

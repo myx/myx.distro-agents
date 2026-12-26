@@ -61,7 +61,7 @@ the permission set record fill~grants/AgentsTools.PermissionSetPost.decl.include
 the permission set told line~grants/AgentsTools.PermissionSetPost.decl.include~AgentsToolsPermissionSetTold~AgentsToolsParticipantsInto toldParts ~
 the escalation confirmation of a set~questions/AgentsTools.Escalation.decl.include~AgentsToolsEscalationConfirm~AgentsToolsParticipantsInto cfParts ~| sed 's/  */, /g'
 the permission add to an open set~questions/AgentsTools.InternOpEscalationPermissionAdd.exec.include~~AgentsToolsParticipantsInto addSetParts ~
-the wait source of a permission set~wait/AgentsTools.MemberWaitSources.exec.include~~AgentsToolsParticipantsHas ~case " $( sed -n '/^participants: /
+the wait source of a permission set~wait/AgentsTools.MemberWaitAskCheck.exec.include~~AgentsToolsParticipantsHas ~case " $( sed -n '/^participants: /
 the executor seat members~session/AgentsTools.ExecutorSeat.decl.include~AgentsToolsExecutorSeatMembers~AgentsToolsParticipantsInto seatLine ~
 the uninvited participants of a session~session/AgentsTools.SessionSeats.decl.include~AgentsToolsSessionParticipantsUninvited~AgentsToolsParticipantsInto uninvitedLine ~
 the live holders of an item~board/AgentsTools.BoardItemHandler.decl.include~AgentsToolsBoardItemHandlerHolders~AgentsToolsParticipantsInto holdMembers ~split(memberList, partList, ",")

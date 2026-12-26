@@ -44,7 +44,7 @@ rigStub="$rigTmp/reviewer.sh"
 printf 'cp "$1" "$0.task" && cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
 rigAutoReview=yes
 
-## One run in its own bash, output and rc in files. A plan or apply first holds the rig session's grant of every listed live path.
+## One run in its own bash under set -e, as the executed tool runs, output and rc in files. A plan or apply first holds the rig session's grant of every listed live path.
 rigOp(){ ## result file, the operation's verb and arguments...
 	local opResult="$1" opVerb="$2" opListed opRefusal
 	shift 2
@@ -78,6 +78,7 @@ rigOp(){ ## result file, the operation's verb and arguments...
 		MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="${rigOpSession:-$rigSession}" MDAT_APPLY_REVIEW_STUB="$rigStub" \
 		MDAT_APPLY_BEFORE_PUT="${MDAT_APPLY_BEFORE_PUT:-}" MDAT_APPLY_BEFORE_CHECK="${MDAT_APPLY_BEFORE_CHECK:-}" "$BASH" -c '
 		. "$1" ; shift
+		set -e
 		DistroAgentsTesting --apply-tool "$@"
 	' _ "$rigFn" "$opVerb" "$@" > "$opResult" 2>&1
 	printf '%s' "$?" > "$opResult.rc"
@@ -220,6 +221,7 @@ rigGate(){ ## the rows live's gate.txt holds, the rows the copy's holds
 	rigFresh
 	printf '# p\n\n## Apply gate\n\n- `cat {root}/d/gate.txt`\n- `echo {root}` and more\n\n## Other\n\n- `echo {root}`\n' > "$rigRepo/source/myx/p/MAGIC.md"
 	printf '%s\n' "$1" > "$rigLiveD/gate.txt" ; printf '%s\n' "$2" > "$rigMineD/gate.txt"
+	cp -p "$rigLiveD/gate.txt" "$rigBaseD/gate.txt" ; printf 'myx/p/d/gate.txt\n' | tee -a "$rigScratch/changed-files.txt" >> "$rigScratch/apply-order.txt"
 }
 echo "-- the extras: a command of the package's Apply gate that prints a row on the copy that live's does not is refused --"
 rigGate 'row one' $'row one\nrow two'
@@ -563,6 +565,40 @@ rigAssert "and one line says the ask's entries must cover every path listed" \
 rigAssert "the control: the granted run printed no REFUSAL-ID and refused nothing" \
 	"$( grep -c '^REFUSAL-ID' "$rigTmp/granted.out" ):$( grep -c '^GRANT REFUSED:' "$rigTmp/granted.out" )" 0:0
 rigOpSession=""
+
+echo "-- the Apply gate reads live with the listed files laid over it, never a stale scratch copy of an unlisted one --"
+printf '## Apply gate\n\n- `grep -rl STALE-MARK {root}/d || :`\n' > "$rigTmp/gate.md"
+rigFresh ; cp "$rigTmp/gate.md" "$rigRepo/source/myx/p/MAGIC.md"
+printf 'clean\n' > "$rigLiveD/c.txt" ; printf 'STALE-MARK\n' > "$rigMineD/c.txt"
+rigOp "$rigTmp/stale.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a stale copy of an untouched file refuses nothing" "$( cat "$rigTmp/stale.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
+rigFresh ; cp "$rigTmp/gate.md" "$rigRepo/source/myx/p/MAGIC.md"
+printf 'STALE-MARK\n' >> "$rigMineD/b.txt"
+rigOp "$rigTmp/listed.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "control: the same mark in a listed file refuses" "$( cat "$rigTmp/listed.out.rc" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 4:0
+
+echo "-- a file at the top of a package is marked and levelled as a file --"
+rigFresh ; printf 'top\n' > "$rigRepo/source/myx/p/TOP.md"
+rigOp "$rigTmp/toplevel.out" level --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "level copies it" "$( cat "$rigTmp/toplevel.out.rc" ):$( [ -f "$rigScratch/source/myx/p/TOP.md" ] && cat "$rigScratch/source/myx/p/TOP.md" )" 0:top
+rigOp "$rigTmp/topmark.out" mark --repository "$rigRepo" --scratch "$rigScratch" myx/p/TOP.md
+rigAssert "mark records its base as a file" "$( cat "$rigTmp/topmark.out.rc" ):$( [ -f "$rigScratch/base/myx/p/TOP.md" ] && cat "$rigScratch/base/myx/p/TOP.md" )" 0:top
+
+echo "-- a signal to the group of whoever started a review does not take the review with it --"
+rigFresh
+printf '%s\n' 'while [ ! -s "$0.group" ] ; do sleep 0.1 ; done' 'kill -TERM -- "-$( cat "$0.group" )" ; sleep 1' 'printf "VERDICT: PASS\n"' > "$rigTmp/killer.sh"
+set -m
+env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID MMDAPP="$rigWs" MDAT_APPLY_REVIEW_STUB="$rigTmp/killer.sh" \
+	"$BASH" "$rigFn" --apply-tool review --repository "$rigRepo" --scratch "$rigScratch" > "$rigTmp/group.out" 2>&1 &
+rigGatePid=$!
+set +m
+[ "$( ps -o pgid= -p "$rigGatePid" | LC_ALL=C tr -d ' ' )" = "$rigGatePid" ] || rigRefuse "the review did not start in a group of its own"
+printf '%s\n' "$rigGatePid" > "$rigTmp/killer.sh.group"
+rigGateRc=0 ; wait "$rigGatePid" 2> /dev/null || rigGateRc=$?
+rigWaited=0
+while [ ! -s "$rigScratch/review.txt" ] && [ "$rigWaited" -lt 50 ] ; do sleep 0.1 ; rigWaited=$(( rigWaited + 1 )) ; done
+rigAssert "the signal reached the starter" "$rigGateRc" 143
+rigAssert "and the review still wrote its verdict" "$( tail -n 1 "$rigScratch/review.txt" 2> /dev/null )" "VERDICT: PASS"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ APPLY TOOL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

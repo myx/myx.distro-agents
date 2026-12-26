@@ -31,3 +31,16 @@ AgentsToolsTrackingDrop(){ ## member
 	done
 	printf '%s' "$dropText" | LC_ALL=C awk -v readingMember="$1" -v awayIdText="${dropAway# }" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTrackingDrop.awk"
 }
+
+## The tooling's own posts out of a rendering file, in place, for a member: a tracking post is no input to it (AgentsTools.TrackingDrop.decl.include).
+AgentsToolsMemberWaitCoreTrackingDropFile(){ ## member, a rendering file
+	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
+	[ -f "$2" ] || return 0
+	AgentsToolsTrackingDrop "$1" < "$2" > "$2.nt" 2> /dev/null || { rm -f "$2.nt" ; return 0 ; }
+	## The drop read as much as it took away: the file stands as it is, unwritten. Compared by the shell, no process.
+	local dropNew="" dropWas=""
+	IFS= read -r -d '' dropNew < "$2.nt" 2> /dev/null || :
+	IFS= read -r -d '' dropWas < "$2" 2> /dev/null || :
+	if [ "$dropNew" = "$dropWas" ] ; then rm -f "$2.nt" ; else mv -f "$2.nt" "$2" ; fi
+	return 0
+}

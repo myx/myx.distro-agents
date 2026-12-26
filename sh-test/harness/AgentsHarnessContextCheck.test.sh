@@ -71,6 +71,8 @@ rigNorm(){ ## file
 }
 
 . "$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 . "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include"
 
 rigToolStream(){ ## file, scenario dir

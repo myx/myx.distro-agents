@@ -33,6 +33,7 @@ AgentsToolsInstall(){
 			return 0
 		fi
 		## Require loads by origin path -- Distro() alone resolves through PATH, which only a console session carries.
+		AgentsContextSystem
 		Require ListDistroProjects || :
 		Require ListDistroDeclares || :
 

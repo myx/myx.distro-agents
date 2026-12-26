@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+
+## AgentsTools.CollectTrello.decl.include -- the Trello collector of AgentsTools.Collect.decl.include, loaded by it where Trello is collected.
+
+## TRELLO. Sets the same. rc 0 collected, 1 failed. Reads only the unread notifications of the member; nothing is marked read.
+AgentsToolsCollectTrello(){ ## member
+	local trMember="$1" trWork trJson trRc=0 trStatus trKnown trId trName trDate trItemRc
+	agentsCollectNew=0 ; agentsCollectWhy=""
+	type AgentsToolsMemberCommsTrello > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include"
+	trWork="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-collect-trello.XXXXXX" )" || { agentsCollectWhy="no working folder could be made" ; return 1 ; }
+	trJson="$( AgentsToolsMemberCommsTrello "$trMember" 2> "$trWork/err" )" || trRc=$?
+	if [ "$trRc" -ne 0 ] ; then
+		trStatus="$( sed -n 's/^TRELLO_HTTP_STATUS=//p' "$trWork/err" 2> /dev/null | tail -n 1 )"
+		if [ "$trRc" -eq 22 ] && { [ "$trStatus" = "401" ] || [ "$trStatus" = "403" ] ; } ; then
+			agentsCollectAuth="bad"
+			agentsCollectWhy="Trello refused the credential (HTTP $trStatus), so the member's TRELLO_KEY or TRELLO_TOKEN is expired or wrong"
+			rm -rf "$trWork"
+			return 1
+		fi
+		agentsCollectWhy="the unread notifications could not be read (rc $trRc)"
+		rm -rf "$trWork"
+		return 1
+	fi
+	printf '%s\n' "$trJson" | LC_ALL=C awk -v sourceKind=trello -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" > "$trWork/blocks" 2> "$trWork/awkerr" || {
+		agentsCollectWhy="the answer of Trello was not a list of notifications"
+		rm -rf "$trWork"
+		return 1
+	}
+	trJson=""
+	## One file for each notification, oldest first, and the ids in that order.
+	LC_ALL=C awk -v dirPath="$trWork" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCollectTrelloBlocks.awk" "$trWork/blocks"
+	trKnown="$( AgentsToolsCollectKnown trello "$trMember" )"
+	if [ -f "$trWork/ids" ] ; then
+		while IFS= read -r trId ; do
+			[ -n "$trId" ] || continue
+			case " $trKnown " in *" $trId "*) continue ;; esac
+			trDate="$( LC_ALL=C sed -n '/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/{ s/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/\1\2\3T\4\5Z/p; q; }' "$trWork/$trId.block" )"
+			case "$trDate" in ????????T????Z) ;; *) trDate="$( date -u +%Y%m%dT%H%MZ )" ;; esac
+			trName="note-$trDate-trello-$trId.md"
+			trItemRc=0
+			AgentsToolsCollectItemWrite "$trMember" "$trName" "-" "$trWork/$trId.block" || trItemRc=$?
+			[ "$trItemRc" -eq 0 ] || continue
+			agentsCollectNew=$(( agentsCollectNew + 1 ))
+		done < "$trWork/ids"
+	fi
+	rm -rf "$trWork"
+	return 0
+}

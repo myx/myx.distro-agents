@@ -8,7 +8,7 @@ rigFn="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFn" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" "$rigHere/member/AgentsTools.MemberHomes.decl.include" "$rigHere/member/AgentsTools.MemberWorkspace.decl.include" ; do
+for rigFile in "$rigFn" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" "$rigHere/member/AgentsTools.MemberHomes.decl.include" "$rigHere/member/AgentsTools.MemberWorkspace.decl.include" "$rigHere/member/AgentsTools.MemberWorkspace.Resolve.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigMyxCommon="$( command -v myx.common 2> /dev/null )"
@@ -178,7 +178,7 @@ rigRow(){ ## member, workspace name, kind, directory -- one machine member row
 }
 rigResolve(){ ## workspace name, member -- the resolver from there: what it printed, then its rc
 	local resolveOut resolveRc=0
-	resolveOut="$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd bash -c '. "$1/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceResolve "$2" --rig-op' rig "$rigHere/member" "$2" 2>&1 )" || resolveRc=$?
+	resolveOut="$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd bash -c '. "$1/AgentsTools.MemberWorkspace.Resolve.decl.include" ; AgentsToolsMemberWorkspaceResolve "$2" --rig-op' rig "$rigHere/member" "$2" 2>&1 )" || resolveRc=$?
 	printf '%s rc=%s' "$( printf '%s' "$resolveOut" | rigCut )" "$resolveRc"
 }
 mkdir -p "${rigReg%/*}" "$rigTmp/copies/main-rig" "$rigTmp/copies/far-rig"

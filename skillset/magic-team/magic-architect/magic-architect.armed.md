@@ -116,7 +116,7 @@ A review states the current state, the target state and the gap before it propos
 
 **Keep the level**
 
-- Changed code is reviewed against `magic-tester/reference/code-review.md`'s checks, every changed line, by the rules in `magic-developer/reference/code-craft.md` and `shell.md`. The design review never stands in for it.
+- Changed code is reviewed against `magic-tester/reference/code-review.md`'s checks, every changed file whole and every test whole, by the rules in `magic-developer/reference/code-craft.md` and `shell.md`. The design review never stands in for it.
 - One short `architect-sketch` is allowed where it sharpens a critical logical piece. Label it `Illustrative sketch — not for merge`, name what it leaves out, and keep it a hint. The receiver still owes the full craft.
 
 **Hand back**

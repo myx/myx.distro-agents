@@ -9,6 +9,19 @@
 ## through awk, greps a store or shells a `tr` reads as a process breach, which is what the fork rows hold; the control trace
 ## naming one large file must read as a breach, and the clean one as none.
 ## Offline: one traced call, one awk pass; no store is read or written.
+##
+## TWO PERCENTAGES beside the budget, per call path, over every bash process of the call. A path fails above 19% never-run bytes or above
+## 29% unrelated lines; the targets are 5% and 10%. Each process reads AgentsCallPathTrace.bash-env.sh as its BASH_ENV, and
+## AgentsCallPathProfile.awk reads its rows.
+## unrelated bytes parsed %: bytes of code the call never runs (a function no process of it entered, a whole file no line of which ran),
+##   over all bytes parsed; a file parsed twice counts twice.
+## unrelated lines executed %: lines whose effect the call does not use, over all lines executed; a line counts each time it runs. They are
+##   loads and load guards with nothing used after them, assignments never read, tests that ran nothing, and case arms above the one taken.
+## What the instrument cannot see: a process started as sh, or with a cleared environment; bytes of awk programs, bash -c and eval text;
+## whether work done before an early exit should have come after it (only its unread values and unused loads show); a command or function
+## whose output or result nobody uses; a value read by indirection (${!name}), by a name held in a string, or from the environment by a
+## program; arms of a one-line case, and of a case whose taken arm is empty. A check that guards an error and does not fire counts as
+## unrelated. A file's function ends at the closing brace of its own indent. PIPESTATUS is kept for its first two stages only.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
@@ -33,8 +46,14 @@ rigClassify(){ ## trace file, budget, cap, absent names, present names
 	LC_ALL=C awk -v budgetBytes="$2" -v capBytes="$3" -v absentText="$4" -v presentText="$5" -f "$rigPackage/sh-test/harness/AgentsTraceSourceClassify.awk" "$1"
 }
 
+rigTraceEnv="$rigPackage/sh-test/harness/AgentsCallPathTrace.bash-env.sh"
+rigProfile(){ ## rows file, paths left out
+	LC_ALL=C awk -v skipText="$2" -v bytesLimit=19 -v linesLimit=29 -f "$rigPackage/sh-test/harness/AgentsCallPathProfile.awk" "$1"
+}
+mkdir -p "$rigTmp/store.error" || exit 1
+
 ## The call: one error-only run, traced. Nothing of it is run besides the dispatch and its refusal.
-( cd "$MMDAPP" && env -i HOME="${HOME:-$MMDAPP/.local/temp}" PATH="$PATH" MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" \
+( cd "$MMDAPP" && env -i BASH_ENV="$rigTraceEnv" RIG_CALL_LINES="$rigTmp/store.error/lines" HOME="${HOME:-$MMDAPP/.local/temp}" PATH="$PATH" MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" \
 	bash -x "$rigEntry" --intern-no-such-operation ) > /dev/null 2> "$rigTmp/trace" || :
 
 rigSaid="$( rigClassify "$rigTmp/trace" "$rigBudget" "$rigFileCap" "$rigAbsent" "$rigPresent" )" || rigSaid="the classifier did not run"
@@ -64,7 +83,7 @@ rigPathCall(){ ## tool script, store name, budget, arguments...
 	mkdir -p "$callStore/.local/agents" "$callStore/home" || return 1
 	## A working workspace already keeps the common-options index, so it is built here, untraced, and the traced call measures the warm path.
 	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include" && AgentsCommonSyntax DistroAgentsTools.fn.sh --help' ) > /dev/null 2>&1 || :
-	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	( cd "$callStore" && env -i BASH_ENV="$rigTraceEnv" RIG_CALL_LINES="$callStore/lines" HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" bash -x "$callTool" "$@" ) > /dev/null 2> "$callStore/trace" || :
 	rigClassify "$callStore/trace" "$callBudget" "$rigFileCap" "" ""
 }
@@ -84,8 +103,8 @@ printf '%s\n' '#!/usr/bin/env bash' '## --cli-configured stand-in: writes MDAT_S
 chmod +x "$rigStartStore/ws/DistroAgentsConsole.sh"
 printf '# rig armed\n' | tee "$rigStartStore/skills/keeper-myx/keeper-myx.armed.md" "$rigStartStore/skills/magic-coordinator/magic-coordinator.armed.md" > /dev/null
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigStartStore/skills/magic-coordinator/magic-coordinator.basic.md"
-( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigStartStore" PATH="$rigStartStore/bin:$PATH" MMDAPP="$rigStartStore/ws" MDAT_DATA_ROOT="$rigStartStore/data" MDAT_SKILLSET_ROOT="$rigStartStore/skills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigStartStore" \
-	bash -c 'cd "$MMDAPP" && bash -x "$1" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:none --wait --context rig-call-path <<< "rig brief"' rig-start "$rigEntry" ) > "$rigStartStore/out" 2> "$rigStartStore/trace" || :
+( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigStartStore" PATH="$rigStartStore/bin:$PATH" MMDAPP="$rigStartStore/ws" MDAT_DATA_ROOT="$rigStartStore/data" MDAT_SKILLSET_ROOT="$rigStartStore/skills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigStartStore" RIG_TRACE_ENV="$rigTraceEnv" RIG_CALL_LINES="$rigStartStore/lines" \
+	bash -c 'cd "$MMDAPP" && BASH_ENV="$RIG_TRACE_ENV" bash -x "$1" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:none --wait --context rig-call-path <<< "rig brief"' rig-start "$rigEntry" ) > "$rigStartStore/out" 2> "$rigStartStore/trace" || :
 rigSaidStart="$( rigClassify "$rigStartStore/trace" "$rigStartBudget" "$rigFileCap" "" "" )" || rigSaidStart="the classifier did not run"
 echo "  -- real start: $rigSaidStart launched=$( [ -s "$rigStartStore/brief" ] && echo yes || echo no )"
 ## A WORK-DUTY ROUND, with the sources its routine declares (magic-coordinator.work-duty.routine.md, wait-sources), one round at timeout 0.
@@ -142,6 +161,46 @@ rigAssert "the work-duty Wait round reached the Wait's run file, so the rows bel
 rigAssert "the work-duty Wait round does not parse AgentsTools.SessionComms.decl.include" "$( rigField "$rigWorkComms" parsed-what-it-should-not )" "0"
 rigAssert "the work-duty Wait round does not parse AgentsTools.SessionChat.decl.include" "$( rigField "$rigWorkChat" parsed-what-it-should-not )" "0"
 rigAssert "control: a trace naming AgentsTools.SessionComms.decl.include and AgentsTools.SessionChat.decl.include reads each as parsed" "$( rigField "$rigHeavyComms" parsed-what-it-should-not )$( rigField "$rigHeavyChat" parsed-what-it-should-not )" "11"
+
+## THE PERCENTAGES, per path; the threads a call left are ended first, so no row arrives while they are read.
+rigControlThreadsEnd "$rigTmp"
+for rigPathName in error spawn permission ask wait schedule start workwait duty ; do
+	rigShares="$( rigProfile "$rigTmp/store.$rigPathName/lines" "$rigStartStore/bin/curl $rigStartStore/ws/DistroAgentsConsole.sh" )" || rigShares="the profile did not run"
+	echo "  -- shares, $rigPathName: $rigShares"
+	rigAssert "the shares of the $rigPathName path are taken from lines it ran" "$( [ "$( rigField "$rigShares" lines )" -gt 0 ] && echo yes || echo no )" "yes"
+	rigAssert "the $rigPathName path: never-run bytes $( rigField "$rigShares" unused-bytes-pct )%, at most 19%, target 5%" "$( rigField "$rigShares" bytes-limit )" "kept"
+	rigAssert "the $rigPathName path: unrelated lines $( rigField "$rigShares" unrelated-lines-pct )%, at most 29%, target 10%" "$( rigField "$rigShares" lines-limit )" "kept"
+done
+
+## THE RED of the percentages: a fixture of two processes with nothing unrelated, then one addition at a time.
+rigFix="$rigTmp/profile-fixture"
+mkdir -p "$rigFix" || exit 1
+rigFixRun(){ ## line added to the library, line added to the script -- the profile of the fixture so built
+	printf 'fixUsed(){\n\t: used\n}\n%s\n' "$1" > "$rigFix/lib.include"
+	printf 'fixIdle(){\n\t: idle\n}\n' > "$rigFix/idle.include"
+	printf '. "%s/lib.include"\nfixUsed\nbash "%s/child.sh"\n%s\n' "$rigFix" "$rigFix" "$2" > "$rigFix/main.sh"
+	printf '. "%s/lib.include"\nfixUsed\nfalse | true\necho "${PIPESTATUS[*]}"\n' "$rigFix" > "$rigFix/child.sh"
+	: > "$rigFix/lines"
+	BASH_ENV="$rigTraceEnv" RIG_CALL_LINES="$rigFix/lines" bash "$rigFix/main.sh" > "$rigFix/out" 2>&1 || :
+	rigProfile "$rigFix/lines" ""
+}
+rigBase="$( rigFixRun "" "" )"
+rigAssert "control: the fixture reads both processes, nothing never run and nothing unrelated" "$( rigField "$rigBase" processes )/$( rigField "$rigBase" unused-bytes-pct )/$( rigField "$rigBase" unrelated-lines-pct )" "2/0.0/0.0"
+rigAssert "the trace leaves a traced script its PIPESTATUS" "$( < "$rigFix/out" )" "1 0"
+rigRed="$( rigFixRun "$( printf 'fixUnused(){\n\t: never\n}' )" "" )"
+rigAssert "an unused function raises the bytes percent, counted once for each of the two parses" "$( rigField "$rigRed" unused-bytes )/$( [ "$( rigField "$rigRed" unused-bytes-pct )" != 0.0 ] && echo raised )" "48/raised"
+rigAssert "control: the fixture is within both limits" "$( rigField "$rigBase" bytes-limit )/$( rigField "$rigBase" lines-limit )" "kept/kept"
+rigRed="$( rigFixRun "$( printf 'fixUnused(){\n\t: %0200d\n}' 0 )" "" )"
+rigAssert "never-run bytes above the limit read as over" "$( rigField "$rigRed" bytes-limit )/$( rigField "$rigRed" lines-limit )" "over/kept"
+rigRed="$( rigFixRun "" "$( printf 'fixDead%s=1\n' 1 2 3 4 5 6 7 8 9 )" )"
+rigAssert "unrelated lines above the limit read as over" "$( rigField "$rigRed" bytes-limit )/$( rigField "$rigRed" lines-limit )" "kept/over"
+for rigCase in 'assign:an unread assignment:fixDead=1' "load:a load with nothing called:. \"$rigFix/idle.include\"" 'test:a test that ran nothing:[ -n "" ] && :' ; do
+	rigWhy="${rigCase%%:*}" rigCase="${rigCase#*:}"
+	rigRed="$( rigFixRun "" "${rigCase#*:}" )"
+	rigAssert "${rigCase%%:*} raises the lines percent and is named $rigWhy" "$( rigField "$rigRed" unrelated-lines )/$( [[ "$rigRed" == *" main.sh:4 $rigWhy"* ]] && echo named )" "1/named"
+done
+rigRed="$( rigFixRun "" "$( printf 'case b in\n\ta) : ;;\n\tb) : ;;\nesac' )" )"
+rigAssert "a case arm above the one taken raises the lines percent and is named arm" "$( rigField "$rigRed" unrelated-lines )/$( [[ "$rigRed" == *" main.sh:5 arm"* ]] && echo named )" "1/named"
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ CALL-PATH ISOLATION CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "CALL_PATH_ISOLATION: OK ($rigPasses assertions, offline, one traced call)"

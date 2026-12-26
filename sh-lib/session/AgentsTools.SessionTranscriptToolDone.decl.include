@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SessionTranscriptToolDone.decl.include -- a tool call’s own lines in the session transcript: its clock before it, its line and its messages after it. Sourced, never run; functions only.
+## Its functions read and write through the transcript’s own (AgentsTools.SessionTranscript.decl.include).
+##
+
+## Called before a tool runs: starts its clock, and a tool about to block on a person is a milestone.
+AgentsToolsSessionTranscriptToolStart(){ ## tool name
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	local startBase startKey
+	## Milliseconds since the epoch, whole seconds: bash 3.2 has no EPOCHREALTIME, so the '000' is a literal.
+	AgentsToolsSessionTranscript agentsTranscriptT0 ; agentsTranscriptT0="${agentsTranscriptT0}000"
+	AgentsToolsSessionTranscriptBaseToolInto startBase "$1" ; printf -v startKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	case "$startBase" in
+		Wait) AgentsToolsSessionTranscriptMilestone "$startKey" "wait going idle" ;;
+		AskUserQuestion|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove) AgentsToolsSessionTranscriptMilestone "$startKey" "ask going idle" ;;
+	esac
+	return 0
+}
+
+## After a tool: its line and any message it carried; a native spawn's served calls write the message lines only.
+AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcome (optional), comment (optional), first line (optional)
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	local LC_ALL=C
+	local doneTool="$1" doneArgs="${2:-}" doneResult="$3" doneSource="${4:-loop}" doneOutcome="${5:-}" doneComment="${6:-}"
+	local doneSession doneDur="" doneFirst doneLine doneBlock donePath doneBase doneDir doneCap=0 doneBody doneNow doneStamp
+	printf -v doneSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	AgentsToolsSessionTranscript doneNow
+	[ -z "$agentsTranscriptT0" ] || doneDur=$(( doneNow * 1000 - agentsTranscriptT0 ))
+	agentsTranscriptT0=""
+	AgentsToolsSessionTranscriptBaseToolInto doneBase "$doneTool"
+	doneFirst="${7:-${doneResult%%$'\n'*}}"
+	[ -n "$doneOutcome" ] || AgentsToolsSessionTranscriptOutcomeOfInto doneOutcome "$doneResult" "" "$doneFirst"
+	## a kept context writes these lines itself, so the milestone waits for its feed and commits after it
+	if [ "$doneSource" = "loop" ] && [ -n "${agentsTranscriptFromLog:-}" ] ; then
+		case "$doneBase:$doneOutcome" in
+			SendMessage:ok|ReportFindings:ok|PushNotification:ok|Artifact:ok|AskUserQuestion:ok|AskQuestion:ok|ConfirmReadback:ok|EscalateDecision:ok|RequestPermission:ok|ProposeApprove:ok) agentsTranscriptMilestoneAfterFeed="message out" ;;
+			AskUserQuestion:*|AskQuestion:*|ConfirmReadback:*|EscalateDecision:*|RequestPermission:*|ProposeApprove:*) agentsTranscriptMilestoneAfterFeed="ask ended" ;;
+			PostHandback:ok) agentsTranscriptMilestoneAfterFeed="handback" ;;
+			Wait:*) case "$doneFirst" in 'WAIT-RESULT: DISMISSED'*) agentsTranscriptMilestoneAfterFeed="dismissed" ;; esac ;;
+		esac
+		return 0
+	fi
+	## Counted by awk, not by a pattern substitution: bash 3.2 takes quadratic time on a big result.
+	[ -n "$doneComment" ] || doneComment="${agentsTranscriptRoundText:0:400}"
+	AgentsToolsSessionTranscriptUtcInto doneStamp "$doneNow"
+	doneLine="$( printf '%s' "$doneArgs" | STL_TS="$doneStamp" STL_TOOL="$doneTool" STL_OUTCOME="$doneOutcome" \
+		STL_FIRST="${doneFirst:0:400}" STL_BYTES="${#doneResult}" STL_LINES="$( printf '%s' "$doneResult" | awk 'END { print NR + 0 ; }' )" STL_DUR_MS="$doneDur" STL_COMMENT="$doneComment" \
+		LC_ALL=C awk -v stlStandalone=tool -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" 2> /dev/null )" || doneLine=""
+	[ -n "$doneLine" ] || return 0
+	if [ "$doneSource" = "mcp" ] ; then
+		printf '%s%s\n' "${doneSession:+${doneSession:0:8} }" "$doneLine" >&2
+	fi
+	AgentsToolsSessionTranscriptPathInto donePath "$doneSession" || return 0
+	AgentsToolsSessionTranscriptSessionDirInto doneDir "$doneSession" || return 0
+	if [ "$doneSource" != "mcp" ] || [ ! -e "$doneDir/transcript.stream" ] ; then
+		doneBlock="$doneLine"
+		## Errors and refusals in full; a failed command's own output is held to 16 KB.
+		[ "$doneBase" != "execute" ] || doneCap=16384
+		[ "$doneOutcome" = "ok" ] || [ -z "$doneResult" ] || doneBlock="$doneBlock"$'\n'"$( printf '%s' "$doneResult" | STL_CAP="${doneCap:-0}" LC_ALL=C awk -v stlStandalone=body -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+		AgentsToolsSessionTranscriptAppend "$donePath" "$doneBlock"
+		AgentsToolsSessionTranscriptFeed "$doneSession" "$doneBlock"
+	fi
+	## Messages in and out, each body capped at 4 KB.
+	case "$doneBase" in
+		SendMessage)
+			[ "$doneOutcome" = "ok" ] || return 0
+			AgentsToolsSessionTranscriptEvent "$doneSession" MSG-OUT "$( printf '%s' "$doneArgs" | STL_KEY="message" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" 4096 to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+			AgentsToolsSessionTranscriptMilestone "$doneSession" "message out"
+		;;
+		PostHandback)
+			[ "$doneOutcome" = "ok" ] || return 0
+			doneBody="$( printf 'task: %s\noutcome: %s\nfindings: %s\nunfinished: %s' \
+				"$( printf '%s' "$doneArgs" | STL_KEY="task" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" "$( printf '%s' "$doneArgs" | STL_KEY="outcome" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" \
+				"$( printf '%s' "$doneArgs" | STL_KEY="findings" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" "$( printf '%s' "$doneArgs" | STL_KEY="unfinished" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" )"
+			AgentsToolsSessionTranscriptEvent "$doneSession" HANDBACK "$doneBody" 4096 to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+			AgentsToolsSessionTranscriptMilestone "$doneSession" "handback"
+		;;
+		ReportFindings|PushNotification|Artifact)
+			[ "$doneOutcome" = "ok" ] || return 0
+			AgentsToolsSessionTranscriptEvent "$doneSession" MSG-OUT "$doneArgs" 4096 tool "$doneBase" to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+			AgentsToolsSessionTranscriptMilestone "$doneSession" "message out"
+		;;
+		Wait)
+			case "$doneFirst" in
+				'WAIT-RESULT: DISMISSED'*)
+					AgentsToolsSessionTranscriptEvent "$doneSession" DISMISSED "$doneResult" 4096
+					AgentsToolsSessionTranscriptMilestone "$doneSession" "dismissed"
+				;;
+				*) AgentsToolsSessionTranscriptEvent "$doneSession" WAIT-RESULT "$doneResult" 4096 ;;
+			esac
+		;;
+		## the tools that ask; only the second name carries its kind as an argument
+		AskUserQuestion|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
+			local doneKind=""
+			case "$doneBase" in
+				ConfirmReadback) doneKind="readback" ;;
+				EscalateDecision) doneKind="decision" ;;
+				RequestPermission) doneKind="permission" ;;
+				ProposeApprove) doneKind="proposal" ;;
+				*) doneKind="$( printf '%s' "$doneArgs" | STL_KEY="kind" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" ;;
+			esac
+			AgentsToolsSessionTranscriptEvent "$doneSession" ASK "$( printf '%s' "$doneArgs" | STL_KEY="question" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" 4096 \
+				to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" kind "$doneKind"
+			AgentsToolsSessionTranscriptEvent "$doneSession" ANSWER "$doneResult" 4096
+			## The end of the block, whatever came of it: nothing waits on an ask that is over.
+			if [ "$doneOutcome" != "ok" ] ; then AgentsToolsSessionTranscriptMilestone "$doneSession" "ask ended" ; else AgentsToolsSessionTranscriptMilestone "$doneSession" "message out" ; fi
+		;;
+		Agent)
+			AgentsToolsSessionTranscriptEvent "$doneSession" SPAWN "$doneResult" 1024 agent "$( printf '%s' "$doneArgs" | STL_KEY="agent" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+		;;
+	esac
+	return 0
+}
+
+## The MCP handler's own tools: their line from the raw request.
+AgentsToolsSessionTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error (true|false), error text
+	local mcpDoneArgs mcpDoneOutcome=""
+	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v jsonPath="params.arguments" -v readMode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+	[ "$4" != "true" ] || mcpDoneOutcome=error
+	if [ -n "$5" ] ; then
+		AgentsToolsSessionTranscriptToolDone "$1" "$mcpDoneArgs" "ERROR: $5" mcp error
+	else
+		AgentsToolsSessionTranscriptToolDone "$1" "$mcpDoneArgs" "$3" mcp "$mcpDoneOutcome" "" "$( [ "$4" != "true" ] || printf '%s' "${3##*$'\n'}" )"
+	fi
+	return 0
+}
+

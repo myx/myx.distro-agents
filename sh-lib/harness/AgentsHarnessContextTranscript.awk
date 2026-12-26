@@ -123,7 +123,7 @@ function ctxRenderRound(headText, tsText,   valueList) {
 	ctxEvent(tsText, "ROUND", ctxRoundText, 1024, "n in cache-read cache-write out", valueList)
 }
 
-function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, outcomeText, resultText, argsText, baseName, firstText, commentText, capBytes, bodyText, valueList) {
+function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, outcomeText, resultText, argsText, baseName, firstText, commentText, capBytes, bodyText, valueList, partAt, partCount) {
 	toolName = stlJsonStr(headText, "tool")
 	callId = stlJsonStr(headText, "id")
 	durMs = stlJsonScalar(headText, "dur_ms")
@@ -131,9 +131,15 @@ function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, 
 	if (outcomeText == "") outcomeText = "ok"
 	resultText = ""
 	if (jfParseText(recordText) == 0) {
-		## The result is the first part where the content is parts, the date being the part beside it.
-		if (("content.0.content.__count") in jfLeaf) resultText = jfLeaf["content.0.content.0.text"]
-		else if (("content.__count") in jfLeaf && jfLeaf["content.0.type"] == "text") resultText = jfLeaf["content.0.text"]
+		## The result is the last text part, the date being the part ahead of it.
+		if (("content.0.content.__count") in jfLeaf) {
+			partCount = jfLeaf["content.0.content.__count"] + 0
+			for (partAt = 0; partAt < partCount; partAt++) if (jfLeaf["content.0.content." partAt ".type"] == "text") resultText = jfLeaf["content.0.content." partAt ".text"]
+		}
+		else if (("content.__count") in jfLeaf && jfLeaf["content.0.type"] == "text") {
+			partCount = jfLeaf["content.__count"] + 0
+			for (partAt = 0; partAt < partCount; partAt++) if (jfLeaf["content." partAt ".type"] == "text") resultText = jfLeaf["content." partAt ".text"]
+		}
 		else if (("content.__count") in jfLeaf) resultText = jfLeaf["content.0.content"]
 		else resultText = jfLeaf["content"]
 	}

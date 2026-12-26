@@ -25,6 +25,8 @@ rigRun(){ ## script: run with the include loaded, date counted into the forks fi
 	: > "$rigForks"
 	env -u harnessSessionId -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID rigForks="$rigForks" rigPkg="$rigPkg" bash -c '
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
 		date(){ printf "date\n" >> "$rigForks" ; command date "$@" ; }
 		'"$1"
 }

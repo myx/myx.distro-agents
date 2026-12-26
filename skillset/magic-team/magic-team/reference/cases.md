@@ -158,6 +158,86 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a task gives a service three jobs. A later message says how one of them is done for that service.
   - Wrong: take the new detail as all that the service now gets.
   - Careful: change how that one job is done, and keep the service's other jobs.
+- **ruling-posted-ahead-of-the-evidence**
+  - Situation: a member rules that an implementer should swap a call for another. The item the ruling serves already names the running call, and the named call is the one asked for. An hour later the same member posts a ruling that contradicts the first, and the implementer has to ask which stands.
+  - Wrong: read the second ruling as a change in the world, and treat the first as having been right when it was written.
+  - Careful: a member that contradicts its own earlier ruling has found a gap in its own reading. Say which reading was wrong and what shows that, before asking anyone to act on the new one. Read the item's own measurement lines before ruling on the code they describe.
+- **a-repoint-step-is-a-hypothesis**
+  - Situation: an item's fix is to repoint one line of a check at the file that now holds the function, and to change nothing else. The check's other assertions are a claim about the subject.
+  - Wrong: land the one line as the whole repair, on the item's own boundary.
+  - Careful: run the check on a copy, and count what the repair leaves red. The other assertions are measured beside it, and the count is cheap.
+- **correction-rests-on-the-record-it-corrects**
+  - Situation: a member issued a ruling on a piece of work. Later a message names the same value, and the member changes the ruling from that message alone.
+  - Wrong: change the ruling, on the ground that the ruling itself is settled.
+  - Careful: read the record the first ruling was written on, which is the item's text, its Tests line and its Decisions. Where that record already carries the value the correction proposes, there is nothing to correct. Say where the corrected claim's premise was read.
+- **a-reader-removed-from-its-own-list**
+  - Situation: a reflection's only reader is the reflection routine, and that routine reads `incoming/`. A work-duty, working its own inbox, marked three reflections processed and passed their substance on. The files moved to `processed/`, out of the view of the one routine that turns them into cases.
+  - Wrong: close an inbox item of a kind whose reader is a later, different pass.
+  - Careful: read the item's own kind before closing it. A reflection stays in `incoming/` until the reflection routine retires it. The duty passes the substance on and leaves the file where its reader looks.
+- **approval-resting-on-an-uncounted-population**
+  - Situation: a work item named every page built with a non-standard extension, with three done criteria, and it was approved. The project holds zero such files and the whole namespace holds one. Its Boundary made the edit target conditional, and no step before approval required that condition to be met.
+  - Wrong: approve work whose subject population nobody counted, and find the empty subject only at build time.
+  - Careful: count the subject once, over the population the item names, before the item is approved. A conditional Boundary is a claim about that population, and it is checked like any other claim.
+- **read-call-given-its-write-flag**
+  - Situation: a member reads a report to see which documents are stale. The report operation is a read until one flag is given, and that flag files one update request per stale row into the member's own inbox. The flag sits one keystroke from the plain spelling on the same help line. Two runs write 220 items.
+  - Wrong: read the listing as an inspection, because the operation's name says report, and find the write count afterwards in the item total it produced.
+  - Careful: read the operation's help before the first call, and name what each flag of the call does. A report operation that can write carries the write flag in the same help line as the read. Read the two spellings together, never one alone. A call whose purpose is to read takes no flag whose work is a write.
+- **a-pass-reads-only-the-kinds-its-scan-names**
+  - Situation: a routine whose input scan lists two item kinds runs minutes after a sibling run of the same member answered the same question. The sibling's answer is held in a third kind the scan does not list. The second pass decides what is already drafted from what it can see, and drafts the same work again.
+  - Wrong: read the scan's silence as nothing being drafted, and draft from the source material a second time.
+  - Careful: where a pass decides whether work is already done, name the kind that holds the record of it. A scan that excludes the kind holding the record answers about the source material, never about what is already drafted. Read the answered item's `references:` and its `processed-at` before drafting.
+- **restart-is-not-a-local-act**
+  - Situation: a host's daemon was restarted to load two tooling fixes. Its own main loop then pulled the shared store, made a merge and pushed it. A checkout that stood 140 commits ahead and 81854 behind came out equal to its remote. An earlier answer had said to leave those commits where they stood.
+  - Wrong: take the restart as local and undoable, then rewind the store to what it held before.
+  - Careful: read the store's own state before the restart. Say both outcomes in one breath: what the loop does when it reaches its remote, and what it leaves when it cannot. Rewinding a shared store rewrites everything others have read since, so report the change and ask whoever owns that store.
+- **juxtaposed-bracket-groups-read-as-one-call**
+  - Situation: a routine's tooling block states an operation's two forms in one syntax line. The line brackets a header edit and a patch taken on stdin in separate groups. A call carrying one of each is refused, because the forms are mutually exclusive. Nothing on the line marks them so.
+  - Wrong: read two bracketed groups on one line as parts of one call, and compose the call that way.
+  - Careful: read a line's groups as alternatives unless the operation's manual joins them. Where each form carries the whole of what a call changes, give one form per call, and split the work across two calls.
+- **stop-proved-from-the-service-alone**
+  - Situation: a service was stopped with `service mdcid stop`, which answered success. The process came back inside one cycle. A `monitrc` glob under `/usr/local/etc` names a file that restarts it, and the service's own rc script names none of it.
+  - Wrong: take the stop's own success as the process being down, and read the service's rc script as the whole set of what restarts it.
+  - Careful: list what restarts the process before calling it stopped. `monit summary`, the `rc.conf` `*_enable` rows and a cron check are the three places to read. Then read the process table twice, a cycle apart, and report it stopped only when both reads are empty.
+- **clean-commit-read-as-the-running-code**
+  - Situation: a project selector answered wrongly, while the committed tooling was clean. Thirteen uncommitted files in the source tree beside that tooling added an `LC_ALL=C` word before `awk`. An outer call passes that word through `"$cmd" "$@"`, so `/bin/sh` tried to run `LC_ALL=C` as a command and the index reached the caller empty.
+  - Wrong: take a tool's committed behaviour as the behaviour the console runs, once its commit is clean.
+  - Careful: where a tool answers wrongly and its commit is clean, read the tree beside it before believing the answer. A source tree checked out next to the tooling is what runs, and its uncommitted lines are part of the code.
+- **write-that-reports-its-faults-and-lands**
+  - Situation: a call answered a question and, in the same call, printed the plain-language faults in the text it was given. It then wrote that text, marked the question answered and returned success. The landed text carried a semicolon and three sentences over the cap.
+  - Wrong: read the fault list as a gate that held the write back.
+  - Careful: a call that both checks a text and lands it may land it anyway. Read its fault list as a report of what it stored. Then correct the text in a reply to the same question, which appends and leaves the first answer standing.
+- **replacement-taken-from-the-fault-alone**
+  - Situation: a member measures a false sentence in two contract files and proposes a replacement. The replacement states a true fact, and its measurement is solid. It cites a source file by line number, and it writes a filename placeholder in a form no other contract in the set uses.
+  - Wrong: file the text, because the sentence it replaces is false and the new one is true.
+  - Careful: read the proposed text against the rules that file must satisfy, and against the siblings it joins at its own level. A replacement is new text, so the conventions reach it as much as the sentence it replaced. A line-number citation belongs to none of them, and a filename placeholder takes the form the neighbouring files already use.
+- **filed-inquiry-appended-to-as-if-it-were-a-note**
+  - Situation: a member holds that calling `--upsert-inbox-inquiry` on an item name it has already filed adds its new section to that item. It calls the write with `--include-processed` and its own section as the file.
+  - Wrong: read the call's `wrote` line as the section having joined the item, and look no further.
+  - Careful: the file became the whole body. Six earlier sections went, the item lost its `processed-at`, and it returned to its owner's `incoming/`, so a settled finding read as fresh work. A filed inquiry is written whole, never appended to, and a follow-up is a new inquiry. A note and a reflection are the items a patch changes. Read the warning before the line that says it wrote.
+- **stamp-read-as-the-answer**
+  - Situation: two inquiries carrying `reply-requested: yes` were marked processed. No reply was filed to either, and the mark is the only fact a later pass reads.
+  - Wrong: close a stamped item on its stamp alone.
+  - Careful: a `reply-requested: yes` item is closed only by a reply filed to its sender. A stamp says a pass handled it, never that it answered.
+- **measure-that-gates-nothing**
+  - Situation: the writer measures its own text, the count prints in the same round, and the write follows in that same round. Four texts over the cap were filed this way.
+  - Wrong: read the count as a check.
+  - Careful: a count is a check only where it can stop the next call. Where the measure and the write are one block, the measure is a report about text already decided.
+- **carrier-unmeasured-before-the-retirement-mark**
+  - Situation: a run marked two reflections processed on the landing of their register entries. The entry's own text stood in no live file, measured with `find -L` over both copies, with a known-positive control printed in the same call.
+  - Wrong: mark a lesson processed on its carrier entry's existence.
+  - Careful: measure the carrier text in the live copy before the mark. A mark on no landing hides the item from every later scan.
+- **mechanical-rename-rewrites-prose**
+  - Situation: a commit renames an identifier across the source tree and runs the same word substitution over the skillset prose. A sentence where the word was also an ordinary word becomes a sentence about another command. `Agents` became `AgentsContext` in two sentences, and the word `Agents` is both the console wrapper and a plain noun.
+  - Wrong: read the diff as an identifier rename and leave the prose sentences alone.
+  - Careful: read every changed prose line against what it names. Check each new name against the file that defines it, in the commit that makes the rename.
+- **change-reaches-every-record-that-names-it**
+  - Situation: a register's entry landed after a member had written that the register did not hold it. The item that said so kept a heading naming the gap. An inbox note of the same hour said the register does not name the item. Both were still live after the entry landed.
+  - Wrong: land the state change in its own record, and read the work done.
+  - Careful: a state change makes every sentence about that state false, and the write cannot see them. Search every live record for the changed item's own name, and read every hit.
+- **derived-figures-survive-their-cause**
+  - Situation: an item's cause was corrected in its facts, and the correction was recorded. The item's own why section still carried a rate derived from the old cause, two reads failing in three. The rate reads plausible under either cause, and it stood in a different section.
+  - Wrong: close the correction at the section that carried the cause.
+  - Careful: a figure derived from a cause is a consequence of that cause wherever it was written. Search the whole item for the counts and fractions the cause implied, and re-derive each from the new one. The words to search are the numbers, not the cause's own nouns.
 
 ## Repairing
 
@@ -260,6 +340,14 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a task asks for a write onto a store item's body. The member takes the first listed form of its first candidate and is refused. It then asks another member to run the write.
   - Wrong: send the write to that member, and read the refusal as the write belonging there.
   - Careful: read every form of each candidate operation before routing the write. One name can carry several powers, and the refusal names the form that fits. A refusal names the call it answered, never the work that was needed.
+- **correction-repeated-after-its-question-was-withdrawn**
+  - Situation: a member answers a readback, then edits that one reply several times in a quarter of an hour. The asker withdrew the readback while the edits went on. Every later edit answers a question nobody holds.
+  - Wrong: keep correcting the post, because the one reading of the pending record said the question was open.
+  - Careful: read the pending record again before each further correction. A withdrawn question takes no correction, and the thread keeps the record.
+- **a-permission-set-dies-with-its-run**
+  - Situation: a permission set is scoped to the run that asked it. A second live run asked for the same access and got `ALREADY-OPEN`, because the match was on the item and not on the run. It waited on a set whose `asker-live` read `no-process`.
+  - Wrong: take `ALREADY-OPEN` as a live ask, and wait on it.
+  - Careful: read the pending record's `asker-live:` before waiting. Where it reads `no-process` or `session-ended`, nobody can take the answer: this run withdraws that set and asks again from itself.
 
 ## Blocking
 
@@ -813,3 +901,119 @@ A line claiming items were created is read from the store's own rows, never from
   - Situation: a person reported that both workspaces cannot sync. The reply was a zero over unmerged merge paths, one instrument over one population. That population cannot hold a fault in a sync, so the zero said nothing about his report. He asked a second time.
   - Wrong: send a clean probe as the answer to a question its population never covered.
   - Careful: read the population the person's own words name before choosing an instrument. Where only a narrower one is available, give its reading and say which population it reached. A clean answer over the wrong population costs the asker a second round.
+- **report-read-as-the-board**
+  - Situation: an inquiry asks for a board item for a fault, and says in its own words that no item exists for it. A member creates the item before any search of the board. The board already held an item for that work, with the same gate and a fuller scope. The new item was closed as superseded in the same pass.
+  - Wrong: take the reporter's sentence about the board's state as the board's state, however recent or confident that sentence is.
+  - Careful: run one keyword query over the board on two or three words of the subject before any create. The query costs one call, and it answers about the board rather than about a report. A create is the act a later search cannot undo.
+- **listing-of-one-root-read-as-the-member-store**
+  - Situation: a member lists one workspace's member folder and reports that a `partner-*` member does not exist. The folder held that workspace's `magic-*` members alone, and the member was in the skillset root with nine siblings. The not-found claim went out in an answer to another member.
+  - Wrong: treat a listing of one folder as the whole store, and report a member absent on it.
+  - Careful: name the roots the store is split across before any claim about membership. Read one folder known to hold a member as a control in the same round. Then an empty answer differs from a listing that cannot see. A listing answers about the folder it read, and an absence read off it is that folder's edge.
+- **copy-named-by-an-attribute-two-files-share**
+  - Situation: a member cites an earlier copy as the positive for a line number, naming it by its date or by a size. Several files carry that date, and their copies sit at different lines.
+  - Wrong: write the attribute into the record as though it named one file.
+  - Careful: name the copy by its path. A build of the same document lands a section at another line, so give the installed copy's line too.
+- **control-carrying-the-token-it-tests-for**
+  - Situation: a probe searches text for one word that marks a fault. Its control is a sentence saying the word must be absent, so the control carries the word itself. The probe prints FAIL on a subject that is correct.
+  - Wrong: read the FAIL as the probe being broken, or as the subject carrying the word.
+  - Careful: write the control as the passing case itself, carrying no such word anywhere, then read the control's own text for the token before the run. Where an instrument matches on presence, every word of the control is part of the measurement.
+- **total-of-items-read-as-the-work-remaining**
+  - Situation: a plan states that it carries eleven texts. One of the eleven has already landed, and ten await a flag. A member quotes eleven as the count of outstanding work.
+  - Wrong: send the plan's own total as the count of what remains.
+  - Careful: measure each item's state, and count what is still open. A plan's total counts its items, never their remaining state.
+- **clause-dropped-when-a-fact-is-restated**
+  - Situation: a note holds a measured fact with a limiting clause. Two messages in one thread restate the fact from memory, and both leave the clause out.
+  - Wrong: restate a measured fact from memory, because the note still holds it.
+  - Careful: read the note's own line before a message states its fact. Repeat the limiting clause, or leave the fact out. The note stays true while the message built from it is false.
+- **remedy-named-in-a-cause-sentence-read-as-tested**
+  - Situation: a member reports that two faults share one cause, and that a fresh prepare of both bundles settles them. The prepare script of one host embeds no patch block at all.
+  - Wrong: take the remedy as tested, because the sentence around it named a cause.
+  - Careful: test the cause and the remedy apart, against the files. A cause living in a build artefact is read from that artefact's own script, never from the bundle it produced. Name the file a remedy changes, and the line in it, before the remedy runs again.
+- **figure-assembled-from-neighbouring-counts**
+  - Situation: a pass writes "all 17 error statuses", then "14 of the 18 are error shells, and 4 are 2xx shells". The folder holds 18 `page-*.html` files, and all 18 are one shell.
+  - Wrong: build a figure from the numbers beside it, or carry one from an earlier reading of a different set.
+  - Careful: list the set and count it in one call, and quote the listing beside the number. A figure built by arithmetic on its neighbours names none of them.
+- **count-written-from-a-blocks-shape**
+  - Situation: an answer says a base path appears four times in a served page, and lists four directives. The page holds it three times, and the fourth directive names no base host.
+  - Wrong: read a block once, take its shape, and write the count from that shape.
+  - Careful: read every count from a command over the exact file the answer names. Where the answer is about a served page, run the command against the served bytes. A count no command produced is unchecked, and says so or stays out.
+- **status-code-read-as-a-page-served**
+  - Situation: a host answers `200` at 965 bytes for a stylesheet path, a missing path and a real path alike. Its headers carry `X-Detail: Fail code` and `no-store`.
+  - Wrong: read `200` as a page served.
+  - Careful: read a status with its byte count and its headers beside it. A fail page can answer `200` for every path on its host.
+- **absent-value-surfacing-as-the-word-null**
+  - Situation: a flow joins a base address read from the environment into a URL. The name is unset, so the read answers null, and the join carries the four characters `null`. The build step reports nothing, and the failure surfaces at the URL constructor as `no protocol: null/activity/...`.
+  - Wrong: read `no protocol:` as a fault in the address, the protocol or the flow. An address set to an empty value fails the same way, with no `null` anywhere.
+  - Careful: read the process's own environment before naming the cause. A joined absent value leaves the literal `null`, and an empty one leaves a bare separator, so the two leave different marks in the message. What no message carries is the setting's own name.
+- **version-read-from-the-launch-name**
+  - Situation: a run fails with `java.lang.UnsupportedClassVersionError`, naming class file version 69 against a highest of 61, and a settings file or a `PATH` entry names a JDK 17. The process was started by a different binary, or by Darwin's `/usr/bin/java` stub forwarding to `JAVA_HOME`. A compile against the same class file fails instead with `bad class file`, quoting the same two versions.
+  - Wrong: name the JVM version from the environment name or from the path searched, and read the class-file error as proof of it.
+  - Careful: read the JVM's own `java.home` from the process that answered. Which JVM starts is settled by the binary executed: `PATH` for a bare `java`, the binary itself for an absolute path, and `JAVA_HOME` only through the stub.
+- **a-note-about-instruments-is-a-measurement**
+  - Situation: a note about instruments says what two of them do, in one sentence. The sentence was written from one file's comment and widened by a phrase.
+  - Wrong: read the phrase as a summary, and let it stand for the instrument that was not run.
+  - Careful: every sentence naming more than one instrument is measured on each of them, or it names the single instrument it was measured on.
+- **a-prescribed-route-is-measured**
+  - Situation: an answer to a strike inquiry says the line can be removed meanwhile by `--rewrite-from` and `--rewrite-to`, and that this carries the same removal inside the cap. The line sits in the item's `## Decisions`.
+  - Wrong: carry out the removal on the answer's words, and report it done.
+  - Careful: run the named route on its own subject in the round it is used. A refusal there is the finding, and the removal is reported only on the operation's own receipt.
+- **an-answer-s-state-is-its-own-item-s**
+  - Situation: an answer item's body reports `State: processed` and `Resolution: moved-to-mel` for the item named one line above them. A member applies those two words to the item it was working.
+  - Wrong: take a state word out of an answer's prose as a fact about the item in hand.
+  - Careful: read the target item's own header, and attach no state, receipt or outcome that the answer states about another item.
+- **composed-value-counted-from-its-parts**
+  - Situation: a census of `--strike` call sites reported the longest argument as 11 words. The recorded line is composed from three parts, and the count took two. The part left out is the provenance, `(readback <id>, confirmed by <who> at <when>)`, seven words wide. The true figure is 18 on the cap's own count.
+  - Wrong: quote a length measured from the parts a reader happens to hold, and report it as the value's own.
+  - Careful: name the code that writes the value, and count its output. Where a limit has already refused that value, count the refused text first and match its reported number. A count reproducing the refusal's figure has settled the unit. One that does not has measured something else.
+- **two-subject-claim-from-one-census**
+  - Situation: a census of `--strike` call sites ran across the whole test tree, 15 sites. In the same filing a member added that no check covers the `--text` argument of `--record-decision` either. The census never ran over `--text`. A test in the tree asserts that argument's own cap, and had done since before the filing.
+  - Wrong: let a sentence built from one measurement carry a second subject that measurement never reached.
+  - Careful: name each subject's own census command and its own count before writing a finding that joins them. A count's population is the set its command walked, and nothing beside that set is measured by it. Where one subject has no census yet, say so in its own sentence rather than in the finding's.
+- **a-summary-of-a-store-is-not-the-store**
+  - Situation: a page-source table in an epic lists ten of eleven page sources. A member renders a page whose source that table omits, reads a failure, and is one line from reporting the source absent.
+  - Wrong: report a source, item or file absent because the list meant to name it has no row for it.
+  - Careful: query the store for the subject's own id before reporting it absent. A table that names subjects is one reader's summary. Where a summary and the store disagree, the store is what was asked about.
+- **a-queue-position-is-not-a-cause**
+  - Situation: a run queues behind a lane and is told it waits its turn. The line reads as a delay with an unnamed cause. The holder was alive throughout, was 75 checks into 102, and its own queue held seven live tickets.
+  - Wrong: report the wait as a fault, raise the bound and re-queue, without reading the holder's own record.
+  - Careful: read the holder's own record first, as two reads. `kill -0` on its pid answers liveness. The begun-check count in its run folder against its own check list answers progress. A ticket that never turns inside its bound is a queue limit, not a failing check.
+- **cached-read-used-to-settle-a-deletion**
+  - Situation: another member reports a post as deleted, and the reader verifies it against a cached conversation read. The cached read returns the post, whole and readable, minutes apart, while a single-ts read of it answers `thread_not_found`.
+  - Wrong: treat the cached answer as the conversation's current content, and report the post as still present.
+  - Careful: settle a deletion only with a fresh read from a floor below the post, and check that the same read still returns its neighbours. A cached read names what the cache held when it was taken, so it answers nothing about now.
+- **wildcard-name-covers-a-dead-host**
+  - Situation: an item sanctioned work at a host name and a port. The name answers six addresses, and a name invented for the test answers the same six. One address answers that port, and its forward lands on another live host. The guest the item meant was gone from its own router.
+  - Wrong: read the name's resolution as the host standing, and act at the port.
+  - Careful: resolve an invented name first, through the same call. Then read which single address answers the port, and read that host's own `hostname` before acting. A target named by description is read against what the host holds now.
+- **refusal-sentence-names-no-instance**
+  - Situation: a verify round checked a done criterion that names one forge. The refusal it reported is a sentence every forge in the estate emits. That forge held no such repository. Another instance answered the same sentence word for word, and held the repository as its own row with a deploy key.
+  - Wrong: take the sentence as the forge it was attributed to, and read the absence as the repository's.
+  - Careful: ask each candidate the same question, and keep the instance whose answer matches the reported words. Where two answers match, `host <name>` and the SSH host key's fingerprint settle identity. A key's title proves nothing.
+- **state-file-under-the-workspace-that-writes-it**
+  - Situation: a member checked whether a restart had worked, by reading a state file at a home directory's root. It reported the loop stopped and the store stale, from two months earlier, beside a restart that had plainly worked. The live file sits under the workspace the daemon runs in, and the two read identically apart from the stamp.
+  - Wrong: report the restart failed, from a state file whose path names no running workspace.
+  - Careful: read the state file under the workspace the process runs in, and compare its own iteration stamp with the restart's clock. A stale outcome beside a fresh restart is the tell.
+- **window-closing-line-read-as-the-sentence-s-line**
+  - Situation: a member cites a line in an answer, having found the sentence by printing a window of lines. It takes the window's closing line number for the sentence's own, and two sentences standing on one line are answered as two.
+  - Wrong: read the last number of a window as the number of the sentence inside it.
+  - Careful: print each line with its own number, or read the one line by its number. A window read answers what is inside it, never where it starts or ends.
+- **ready-claim-reads-the-install-that-was-already-there**
+  - Situation: the rig at one host was reported ready on readings of its service, its store and its editor. Every reading answered. None of them ran an index build, and the build failed when the human-owner ran it on that host.
+  - Wrong: read a service answering as evidence the delivered thing works.
+  - Careful: a ready claim names the release it read and how that release was identified on the host. A reading that cannot name the release is a reading of whatever was already there.
+- **entry-number-read-off-a-status-line**
+  - Situation: a register's status line and its execution receipt reported a new entry, and gave it a number. The body held no section for it. The number it gave belonged to another question. A reader would have counted the entry landed from the status line alone.
+  - Wrong: take a report's own number as the entry it names.
+  - Careful: check a number a status line gives against the body's own headings. A reused number merges two questions into one gate, and the merge is invisible in every later reading of the register.
+- **refused-send-read-as-a-promise**
+  - Situation: a message was refused by the plain-language gate and never posted. It named a correction its sender was going to run. The refused text stayed in that sender's transcript, where another member read it. The next day that member released the correction, and told the sender it could land. No such correction existed in any record.
+  - Wrong: read a refused message's words as a request, or as a promise of work.
+  - Careful: a refused send leaves its text in the transcript and nowhere else, so its substance is no commitment. A message that reopens such a substance says so in its first line. A member told of a name its own records lack reads the other party's record for how it learned the name. It reports the name absent only after that read.
+- **recorded-claim-carries-its-falsifier**
+  - Situation: a member recorded that two addresses answer three share names with a given status code. Two and a half hours later the same addresses reset the connection for those names. They served another name in the same minutes. The claim had stood because nothing beside it could fail.
+  - Wrong: record one reading of one address pair as a fact another record may rest on.
+  - Careful: a ruling sentence that names an address and a status code carries its control in the same sentence. The control is another name the same probe answers in the same minutes.
+- **cause-reported-unread-beside-a-named-route**
+  - Situation: an item said a live error's cause was unread, and that the hosts' own logs had not been looked at. Four cycles reasoned from an HTTP probe alone. The cause was one directory listing away, through a host login the item's boundary already named as that member's.
+  - Wrong: report a cause unread after reading it only through a probe that reaches the symptom.
+  - Careful: read the item's own boundary for the route it already grants before a cause is reported unread. A read-only probe reaches the symptom, and the cause commonly stands one login away.

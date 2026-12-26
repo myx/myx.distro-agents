@@ -21,27 +21,12 @@
 ## An inbox item asks its frontmatter block on a create. Asked `whole`, the inbox writer's gate asks it and the required keys at every write.
 ##
 
+## The contract file, the routine names and the type rows stand in their own include, for the writers that need no more.
+type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateTypeRows.decl.include"
+
 ## One fault row: the rows a rule set prints are its faults, one line each.
 AgentsToolsDocValidate(){ ## file as shown, line, rule, text
 	printf '%s:%s: %s: %s\n' "$1" "$2" "$3" "$4"
-}
-
-## The contract of a type kind: its path, rc 1 where the kind has none. Looked for in the skillset of the run, then in the package.
-AgentsToolsDocValidateContractFile(){ ## kind
-	local contractBase teamDir contractBases=()
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-	case "$1" in
-		''|*[!A-Za-z0-9.-]*|*-item.) return 1 ;;
-		*-item.?*) ;;
-		*) return 1 ;;
-	esac
-	teamDir="$( AgentsToolsTeamRegistryDirectory magic-team )" || :
-	[ -z "$teamDir" ] || contractBases+=( "$teamDir" )
-	contractBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )
-	for contractBase in ${contractBases[@]+"${contractBases[@]}"} ; do
-		[ ! -f "$contractBase/contracts/$1.contract.format.md" ] || { printf '%s\n' "$contractBase/contracts/$1.contract.format.md" ; return 0 ; }
-	done
-	return 1
 }
 
 ## The kinds built, one a line: routine, document, epic, and every type that has a contract. The typed kinds are read once per
@@ -137,33 +122,6 @@ AgentsToolsDocValidateDisposition(){ ## rule, site
 		## Every other rule refuses, at both sites; so does a site this table does not know.
 		*) printf 'refuse' ;;
 	esac
-}
-
-## The file names of the routines of the skillset (the root of the run, and the package's own), space-separated: what the value form `routine` is checked against.
-AgentsToolsDocValidateRoutineNames(){
-	local routineFile routineNames="" routineMember routineDir
-	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
-	while IFS=$'\t' read -r routineMember routineDir ; do
-		[ -n "$routineDir" ] || continue
-		for routineFile in "$routineDir"/*.routine.md ; do
-			[ -f "$routineFile" ] || continue
-			routineNames="$routineNames ${routineFile##*/}"
-		done
-	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
-	for routineFile in "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team"/*/*.routine.md ; do
-		[ -f "$routineFile" ] || continue
-		routineNames="$routineNames ${routineFile##*/}"
-	done
-	printf '%s' "${routineNames# }"
-}
-
-## The faults of a document against the contract of its kind, one a line, `<line> TAB <rule> TAB <text> TAB <the value it is about>`;
-## the document is on stdin. A fault is its rule and its text: the value is apart, so a value changed stays the one fault.
-AgentsToolsDocValidateTypeRows(){ ## contract file, the document's file name (empty for none)
-	local rowsRoutines=""
-	## A contract that has a key of the value form `routine` (board items' `handler-routine`) is read with the names of the routines there are.
-	grep -q -F '| `routine`' "$1" 2> /dev/null && rowsRoutines="$( AgentsToolsDocValidateRoutineNames )"
-	DOC_ROUTINES="$rowsRoutines" DOC_NAME="${2:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocTypeCheck.awk" "$1" - | sed -n $'s/^ROW\t//p'
 }
 
 ## The rule set of a type kind, as the validator prints it: a row for each fault, the rule of a reporting row `report-` first.

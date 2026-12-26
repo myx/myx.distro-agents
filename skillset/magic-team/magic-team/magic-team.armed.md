@@ -136,6 +136,7 @@ Any member may run it. Steps:
 1. Name the item `inquiry-<date>-<matter>.md`, `<date>` per the tooling **Rule**.
 2. Give it frontmatter `communication-channel-id` when it traces back to one external message. A Slack message is `slack:<channel>:<thread root ts>`.
 3. Write it with `--upsert-inbox-inquiry <target-member> <item-filename>`. Add `--from-member` only when writing on another member's behalf.
+4. Make its body final before the call, because a filed item is read the moment it lands.
 
 # Team-Member's (-specific) local rules
 
@@ -483,7 +484,7 @@ Git, scope and finishing:
 - **Recovery goes forward.** Rebuild damaged or lost work from its sources: the human-owner's own words, the transcripts, the designs and the records. Reverting cancels the work done since, so it is never a recovery. A file copied over another, from any checkout or workspace, is a revert: read the source and write the lines into the current file.
 - Resolve a conflict in a sandbox: clone the conflicting repository there, compare and merge by hand, three-way and hunk by hunk, each hunk judged against the task. Then write each merged hunk into the source file as it stands at that moment, and never copy the sandbox file over it.
 - Make a branch or a pull request only when tasked. A branch is made in the sandbox clone, never by switching the source tree. A pull request reaches the forge, so the task names it.
-- What the tooling does with git is allowed. AgentsContext may not run some bare git commands.
+- What the tooling does with git is allowed. Agents may not run some bare git commands.
 - A reset of a remote needs the human-owner's approval, asked as a permission request.
 - A git repair runs only when tasked or asked, never without a readout and a confirmation, such as "I will reset git and 25 local changes will be lost".
 - A sweep reports what it found, without turning findings into a rewrite. Where every option is a mass change, offer "leave it" first. A large change is approved on its own terms.
@@ -629,6 +630,8 @@ Binding on every member in every session.
 
 Before reporting a negative or surprising result, establish that the test was valid: environment, tree, loaded code. State residual caveats.
 
+- A recheck measures every gate the item names. Its record names the instrument: the query, the probe, the file and the line. A gate this pass cannot measure is written as unmeasured, with the reason, never as standing.
+
 ## The tooling locates; a member keeps no environment facts
 
 - Routine maintenance (deploy, redeploy, sync) is done by the tooling, its manuals and recipes, and past runs of it, found and opened first. It needs no design or assessment of its own.
@@ -672,6 +675,7 @@ Fix a problem by improving the mechanism that let it happen. Never put a patch o
 - It is recorded with its cause, and checked before new work starts.
 - Filing it and working around it is the fault. No private wrapper or local workaround may hide it from the human-owner.
 - A workaround that outlives its fault teaches the next session the wrong mechanism.
+- A report of duplicated or forbidden content names a sample, never the population. Before repairing the named place, search the whole family for the same text, and repair every hit in one pass.
 
 ## His words: a relay passes them on, a direct message restates them, a produce stands alone
 
@@ -834,6 +838,7 @@ Ask the session's `magic-coordinator` for a coordinator's own operation. `magic-
 - No tool named: `--help`, `--settle-pending-reply`, `--pass-permission --to <member> --tool <tool> --target <target> --kind once|session|task`, `--owner-cleanup-purge`.
 - `SessionTranscriptAppend` (harness tool): one note line in the own session's transcript. A routine that keeps a `transcript-*` lists `--append-transcript --transcript-name` itself.
 - `CheckList` (harness tool): the member's own work queue, always current. Write it at the start, mark the item in progress, close each as it lands, rewrite it when the work changes. Every Wait result shows its counts. A still list reads as a hung run to whoever watches.
+- Before picking an operation to change an item's body, read the first sentence of its help for what it does to the item's state. A flag on an operation is not its effect.
 - A long tool result is cut to a short preview, and the whole is kept in a file the result names. Read the preview first, and read the rest only where the work needs it, with a byte bound on that read.
 
 ## Execution mechanisms
@@ -842,6 +847,11 @@ Ask the session's `magic-coordinator` for a coordinator's own operation. `magic-
 - **An operation a tool serves is called through that tool**: `DistroAgentsItems`, `DistroAgentsQuestions`, `DistroAgentsKnowledge`, `DistroAgentsDispatcher`, `DistroAgentsTesting`, `AgentDispatcherTools`, and the Slack, Mail, Trello, Google, Atlassian and Contacts harness tools `DistroAgentsSlack`, `DistroAgentsMail`, `DistroAgentsTrello`, `DistroAgentsGoogle`, `DistroAgentsAtlassian` and `DistroAgentsContacts`. An operation that takes its text from stdin is the exception. Call it at the shell, with the text in a quoted heredoc. Its option names carry `from-stdin`, such as `--edit-patch-from-stdin` and `--upsert-from-stdin`. Otherwise a shell is for what no tool serves.
 - **Two MCP execute tools exist, neither mandated: a member understands the difference and chooses.** `mcp__myx_distro__execute` runs a command in the calling workspace's tooling environment, console path set (for example `DistroAgentsDispatcher.fn.sh --current-flags`). `mcp__myx_common__lib_execShStdin` runs a plain shell snippet with no tooling environment (for example `ls -la /tmp`). `myx.common` is part of the tooling and the standard skillset, as `myx.distro` is.
 - A session with no shell tool at all escalates, never works around it.
+- A patch's text is written to a file and fed with `--from-file` or by `cat`, never composed inside a shell string. A quoted string loses characters and the write still reports success.
+- A break on a patch's `old` removes that break, so keep it only when the whole line goes. A break on `new` adds a second one.
+- A shell call carries its working directory in the tool's `cwd` field. A call that leaves the field out is refused, and the refusal names `.` whatever the command does. A `cd` inside the command neither replaces the field nor trips the check.
+- A search names the one folder it needs, never a workspace root. A whole-tree scan is refused before it starts.
+- A file tool call names its target path in the tool's own field. A call whose path sits in another field is refused and changes nothing.
 - Only `DistroAgentsTools`'s owner edits it. A board item describing a change to it carries `restart-session:` with the owning `keeper-*`, `magic-architect`, `magic-developer`, `magic-tester` and `magic-librarian`.
 - A one-off call against another workspace, and console sessions: `reference/workspace-and-execution.md`.
 

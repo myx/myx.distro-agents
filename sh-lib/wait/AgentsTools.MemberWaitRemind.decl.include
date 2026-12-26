@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+## The reminders of a wait: an ask still waiting on a person is reminded on its schedule by the wait that stands for it.
+AgentsToolsMemberWaitRemind(){ ## session id (may be empty), sources, the wait's working directory
+	local remindLine remindOut remindSaid
+	[ -z "${agentsPendingReplyRemindRunning:-}" ] || return 0
+	remindOut="$(
+	(
+		type AgentsToolsPendingReplyRemind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include"
+		AgentsToolsPendingReplyRemindWaitRun "$1" "$2"
+	) 2> /dev/null )" || {
+		echo "# --wait-for-input: the reminders of this wait could not run" >&2
+		return 0
+	}
+	while IFS= read -r remindLine ; do
+		case "$remindLine" in
+			'REMINDED '*|'FAILED '*|'SKIPPED '*|'HELD '*|'REASSESS '*) ;;
+			*) continue ;;
+		esac
+		remindSaid="" ; { IFS= read -r -d '' remindSaid < "$3/remind.said" ; } 2> /dev/null || :
+		case $'\n'"$remindSaid" in *$'\n'"$remindLine"$'\n'*) continue ;; esac
+		printf '%s\n' "$remindLine" >> "$3/remind.said"
+		echo "# --wait-for-input: $remindLine" >&2
+	done <<< "$remindOut"
+	return 0
+}

@@ -32,7 +32,7 @@ The rule ids are the convention's own, kept so a row of the check reads the same
 | R10 | No internal vocabulary on a published page | no match for `magic-[a-z]+`, `armed\.md`, `board://` or a Slack `channel:ts` |
 | R11 | No credential value, no secret's path and line, no exploit command, no private contact detail | no bearer token, private-key header or password-shaped assignment; the rest is the reviewer's |
 | R13 | A frozen archive carries no approval block, carries `Superseded by <link>`, and does not change after its freeze | three predicates over the body, the freeze declared as `frozen <date> at version <n>` |
-| R15 | The stored body equals the render of its source, apart from the render stamp and the change log's last line, which the write path composes | a byte comparison after normalising the stamp and that line |
+| R15 | The stored body equals the render of its source, apart from five things. Those are the render stamp, the change log's last line, the link version pins, the local-id and layout attributes, and the entity escapes | a byte comparison after normalising those five |
 
 The legend's seven status values: `DRAFT`, `IN REVIEW`, `WAITING FOR DECISION`, `APPROVED`, `LIVING`, `KNOWN WRONG / REJECTED`, `ARCHIVED`.
 
@@ -57,4 +57,5 @@ Three of the convention's rules are not mechanical, or not mechanical here. R6 n
 - R13's freeze is declared in the page's own text as `frozen <YYYY-MM-DD> at version <n>`, and a page at another version has changed since its freeze.
 - R9's map is the current version of every title in the checked set, and of every page of each space the set lives in, listed once per space.
 - R15's exception is the change log's last line. The write path composes it from the version the write produces, as R5 asks the page to name. The comparison normalises that line out, as it does the render stamp. A render composes no change-log line.
+- Three further classes are normalised out, because the writer emits none of them and a save adds some. They are the link version pins, the local-id and layout attributes, and the entity escapes. A pin is Confluence's own, and it moves on every save. A comparison that read them as a difference would report every generated page as drifted.
 - A row is `<page id> TAB <rule> TAB <finding>`, and the exit status is non-zero wherever a row printed.

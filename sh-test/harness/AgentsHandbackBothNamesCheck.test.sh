@@ -47,6 +47,8 @@ done
 
 echo "-- 4. the base name the transcript keeps of a call --"
 . "$rigHere/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+. "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
+. "$rigHere/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
 for rigTool in PostHandback SubagentHandback mcp__myx_distro__SubagentHandback mcp__myx_distro__PostHandback SendMessage ; do
 	rigWant=PostHandback ; case "$rigTool" in SendMessage) rigWant=SendMessage ;; esac
 	rigAssert "base name of $rigTool" "$( AgentsToolsSessionTranscriptBaseTool "$rigTool" )" "$rigWant"

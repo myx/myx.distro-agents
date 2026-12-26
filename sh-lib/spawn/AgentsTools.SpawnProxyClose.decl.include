@@ -321,6 +321,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 		[ -n "$askId" ] && [ -n "$askOwner" ] && [ "$askOwner" != "-" ] || continue
 		askRc=0
 		## Never withdrawn over an answer nobody read.
+		type AgentsToolsPendingReplyCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollectOne.decl.include"
 		askSeen="$( AgentsToolsPendingReplyCollectOne "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null )" || :
 		case "${askSeen%% *}" in
 			ANSWERED)

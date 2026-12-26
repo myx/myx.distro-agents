@@ -31,6 +31,8 @@ rigShell(){ ## roll size, script: run as the rig session with the include loaded
 	env -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigTmp/ws" harnessSessionId="$rigSession" MDAT_TRANSCRIPT_COMMIT_SECONDS=999999 \
 		MDAT_TRANSCRIPT_ROLL_BYTES="$1" rigPkg="$rigPkg" rigForks="$rigForks" bash -c '
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
 		wc(){ printf "wc\n" >> "$rigForks" ; command wc "$@" ; }
 		'"$2" > /dev/null 2>&1
 }

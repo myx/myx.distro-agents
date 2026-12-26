@@ -33,6 +33,8 @@ rigCache="$rigWs/.local/cache/comms/slack/slack-CRIGCHAN-1700000000.000100"
 rigRead='
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	AgentsToolsSessionTranscriptReplyFloor
 '
 ## The session's own folder: its thread, and an import that happened before the handback was posted.

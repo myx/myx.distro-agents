@@ -340,6 +340,7 @@ AgentsHarnessReply(){ ## tool name, result -- sets harnessReply
 	## A Read given offset, limit or max_bytes is a range, and comes back whole (AgentsToolsSessionTranscriptReplyFinish).
 	[ "$1" != Read ] || replyPath="${harnessArgV_file_path:-${harnessArgV_path}}"
 	[ "$1" != Read ] || [ -z "${harnessArgV_offset:-}${harnessArgV_limit:-}${harnessArgV_max_bytes:-}" ] || replyRanged=ranged
+	type AgentsToolsSessionTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	harnessReply="$( AgentsToolsSessionTranscriptReplyFinish "$1" "$2" "$replyPath" "$replyRanged" )" || harnessReply="$2"
 }
 

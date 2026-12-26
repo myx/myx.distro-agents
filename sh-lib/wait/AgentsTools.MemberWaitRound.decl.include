@@ -176,7 +176,7 @@ AgentsToolsMemberWaitRound(){
 
 		## A rendering that is not there differs from every baseline, and is no arrival.
 		AgentsToolsMemberWaitCoreOwnFile "$waitDir/now.$roundIndex" || { waitOutcome="LOST" ; break ; }
-		AgentsToolsMemberWaitCoreSeenDrop "$roundKind" "$waitDir/now.$roundIndex"
+		case "$roundKind" in slack|replies|mentions|tagged|dms) [ -z "$waitMode" ] || [ -n "$waitCollect" ] || { type AgentsToolsMemberWaitCoreSeenDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCoreSeenDrop.decl.include" ; AgentsToolsMemberWaitCoreSeenDrop "$roundKind" "$waitDir/now.$roundIndex" ; } ;; esac
 		## What a look at the posts found nothing to return is stored at once, and what it found once it is said.
 		if [ "$roundKind" = "replies" ] && [ ! -s "$waitDir/now.$roundIndex" ] ; then
 			type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"

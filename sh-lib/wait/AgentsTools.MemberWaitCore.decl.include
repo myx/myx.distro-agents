@@ -15,19 +15,6 @@ AgentsToolsMemberWaitCore(){ ## variable, pending id
 	AgentsToolsPendingPathsRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
 }
 
-## The tooling's own posts out of a rendering file, in place, for a member: a tracking post is no input to it (AgentsTools.TrackingDrop.decl.include).
-AgentsToolsMemberWaitCoreTrackingDropFile(){ ## member, a rendering file
-	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
-	[ -f "$2" ] || return 0
-	AgentsToolsTrackingDrop "$1" < "$2" > "$2.nt" 2> /dev/null || { rm -f "$2.nt" ; return 0 ; }
-	## The drop read as much as it took away: the file stands as it is, unwritten. Compared by the shell, no process.
-	local dropNew="" dropWas=""
-	IFS= read -r -d '' dropNew < "$2.nt" 2> /dev/null || :
-	IFS= read -r -d '' dropWas < "$2" 2> /dev/null || :
-	if [ "$dropNew" = "$dropWas" ] ; then rm -f "$2.nt" ; else mv -f "$2.nt" "$2" ; fi
-	return 0
-}
-
 ## Whether ts $1 is strictly newer than $2, never compared as a float.
 AgentsToolsMemberWaitCoreTsNewer(){ ## candidate, floor
 	local tsNewerSec="${1%%.*}" tsFloorSec="${2%%.*}" tsNewerFrac="" tsFloorFrac=""
@@ -76,45 +63,6 @@ AgentsToolsMemberWaitCoreOwnFile(){ ## a file a step of this wait wrote -- rc 0 
 	return 1
 }
 
-## Drops the person's messages already handed to this member, where the wait keeps state.
-AgentsToolsMemberWaitCoreSeenDrop(){ ## the source's kind, its rendering file
-	case "$1" in slack|replies|mentions|tagged|dms) ;; *) return 0 ;; esac
-	[ -n "$waitMode" ] && [ -z "$waitCollect" ] && [ -z "${MDAT_WAIT_SEEN_OWN:-}" ] && [ -s "$2" ] || return 0
-	local dropLine dropTs dropUser dropHead dropText="" dropPending="" dropSections="yes" dropSkip="" dropKept=0 dropGone=0
-	while IFS= read -r dropLine || [ -n "$dropLine" ] ; do
-		dropHead=""
-		case "$dropLine" in [[:digit:]]*' | '*)
-			dropTs="${dropLine%% *}"
-			case "$dropTs" in *[!0-9.]*|.*|*.|*.*.*) ;; *.*) dropHead="yes" ;; esac
-		;; esac
-		if [ -n "$dropHead" ] ; then
-			dropUser=${dropLine#*' | '} ; dropUser=${dropUser%%' | '*}
-			case "$dropUser" in *[!A-Z0-9]*|'') dropUser="" ;; U*|W*) ;; *) dropUser="" ;; esac
-			if [ -n "$dropUser" ] && [ -e "$MMDAPP/.local/agents/schedule/seen/$memberName/$dropTs" ] ; then
-				dropSkip="yes" ; dropGone=$(( dropGone + 1 ))
-				continue
-			fi
-			dropKept=$(( dropKept + 1 ))
-		fi
-		case "$dropLine" in
-			'# in '*|'# replies to your post '*)
-				if [ -z "$dropPending" ] || [ -n "$dropSections" ] ; then dropPending="$dropLine"$'\n' ; dropSections="yes" ; else dropPending="$dropPending$dropLine"$'\n' ; fi
-				dropSkip=""
-			;;
-			'# '*) dropPending="$dropPending$dropLine"$'\n' ; dropSections="" ; dropSkip="" ;;
-			*)
-				case "$dropLine" in 'reactions on your post '*) dropKept=$(( dropKept + 1 )) ; dropSkip="" ;; esac
-				if [ -n "$dropHead" ] ; then dropSkip="" ; fi
-				[ -z "$dropSkip" ] || continue
-				dropText="$dropText$dropPending$dropLine"$'\n' ; dropPending="" ; dropSections="yes"
-			;;
-		esac
-	done < "$2"
-	[ "$dropGone" -gt 0 ] || return 0
-	if [ "$dropKept" -gt 0 ] ; then printf '%s' "$dropText" > "$2" || : ; else : > "$2" || : ; fi
-	return 0
-}
-
 ## The backoff is measured from the newest activity on what a wait watches, never from the call start alone.
 AgentsToolsMemberWaitCoreNewestActivityInto(){ ## variable, call start (epoch), session id, sources, floors used ("<source>=<ts> ...") -- "<epoch><tab><what>"
 	local actVar="$1"
@@ -126,8 +74,7 @@ AgentsToolsMemberWaitCoreNewestActivityInto(){ ## variable, call start (epoch), 
 		case "$actOne" in ''|*[!0-9]*) continue ;; esac
 		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
 	done
-	type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
-	if [ -n "$2" ] && AgentsToolsOwnPosts "$2" ; then
+	if [ -n "$2" ] && { type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include" ; } && AgentsToolsOwnPosts "$2" ; then
 		actOwn="$( AgentsOwnPostsLast "$2" )"
 		## The record's first line is its latest post, and its first two words are the thread and the ts.
 		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"

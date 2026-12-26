@@ -86,7 +86,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 6. **give-the-verdict**: give one verdict, with its evidence, steps:
    - **clean**: every criterion checked and passed, the ask met.
    - **concern**: a check failed, or the ask is missed.
-   - **not verified**: a criterion could not be checked. Say which, and what the check needs.
+   - **not verified**: a criterion could not be checked. Say which, the measured reason it did not run, and what the check needs.
 7. **report-and-route**: post the report into the session thread with `ReportFindings`, then name the next flow step, steps:
    - the verdict first, in one sentence.
    - each criterion with its check and its result, expected against actual.

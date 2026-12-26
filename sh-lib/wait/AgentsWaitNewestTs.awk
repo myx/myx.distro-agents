@@ -1,12 +1,12 @@
 #!/usr/bin/env awk
-## Takes the lines of a wait rendering file. Prints the newest ts of its message heads, `<ts> | ...` lines, and nothing where it has none.
+## Takes the lines of wait rendering files. Prints the newest ts of each file's message heads, `<ts> | ...` lines, and nothing for a file with none. With -v newestKeyed=1 each is `<file><tab><ts>`.
 /^[0-9]+\.[0-9]+ \| / {
-	if ( newestTs == "" || $1 + 0 > newestTs + 0 ) {
-		newestTs = $1 ;
+	if ( ! ( FILENAME in newestTs ) || $1 + 0 > newestTs[ FILENAME ] + 0 ) {
+		newestTs[ FILENAME ] = $1 ;
 	} ;
 }
 END {
-	if ( newestTs != "" ) {
-		print newestTs ;
+	for ( newestFile in newestTs ) {
+		print ( newestKeyed ? newestFile "\t" : "" ) newestTs[ newestFile ] ;
 	} ;
 }

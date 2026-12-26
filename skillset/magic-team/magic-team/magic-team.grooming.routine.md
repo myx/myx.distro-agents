@@ -260,4 +260,4 @@ Used to check this file's own definitions against its own goals when it is updat
 
 ### Conventions
 
-- `rice-scoring`, `check-backlog-promote` and `check-reassess` are cited by name from other files.
+- `rice-scoring` and `check-backlog-promote` are cited by name from other files.

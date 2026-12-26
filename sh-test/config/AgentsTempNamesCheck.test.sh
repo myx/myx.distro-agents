@@ -281,6 +281,9 @@ rigNoTmpVar="TMP""DIR"
 rigNoTmpMk="mk""temp"
 ## Sites that stand: package/file|lines|a text of them|reason. `data:` is a site where nothing is written.
 printf '%s\n' \
+		"myx.distro-agents/sh-test/harness/AgentsCallPathProfile.awk|1|split(\"IFS LANG |data: a list of the variable names the shell itself reads, no path taken from one" \
+		"myx.distro-agents/sh-test/magic/AgentsEpicGateFormCheck.test.sh|3|$rigNoTmpRoot/diff.patch|data: a diff path the gate form prints back, nothing is read or written there" \
+		"myx.distro-source/sh-lib/runner/SourceRunner.py|1|KEPT_SETTINGS = |data: names of the settings passed on, no path taken from one" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessArgTableCheck.test.sh|1|\"cwd\" : \"$rigNoTmpRoot\"|data: the cwd a fixture hands the argument table, read and never written" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|2|rm -rf $rigNoTmpRoot/rig  x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|1|rm -rf $rigNoTmpRoot/rig x|data: the text of a command the permission hook records, never run" \

@@ -29,6 +29,8 @@ rigShell(){ ## script: run with the include loaded, as the rig session, its trac
 	env -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigTmp/ws" harnessSessionId="$rigSession" MDAT_TRANSCRIPT_COMMIT_SECONDS=999999 \
 		rigPkg="$rigPkg" PS4='+:${FUNCNAME[0]:-main}: ' bash -c '
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
 		'"$1"
 }
 

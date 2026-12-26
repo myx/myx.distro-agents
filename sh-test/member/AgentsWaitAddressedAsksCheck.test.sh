@@ -47,10 +47,14 @@ rigAssert "the open ask, with its asker and its record"      "$( printf '%s\n' "
 rigAssert "behind the thread it was asked in"                 "$( printf '%s\n' "$rigOut" | grep -c -x '# in DRIG00001:1700000001.000100' )" 3
 rigAssert "an ask naming two members reaches each"           "$( printf '%s\n' "$rigOut" | grep -c 'ask-two.md' ):$( rigRun magic-tester 1700000002 | grep -c 'ask-two.md' )" "1:1"
 
+rigShown="$rigTmp/ws/.local/agents/wait/asks-shown.magic-coordinator"
+rigAssert "the probe alone marks nothing shown" "$( [ -f "$rigShown" ] && echo marked || echo unmarked )" "unmarked"
+mkdir -p "${rigShown%/*}" && printf 'ask-old.md\n' >> "$rigShown" || rigRefuse "the delivery mark could not be written"
+
 echo "-- and nothing else is --"
 rigAssert "never the member's own ask"                        "$( printf '%s\n' "$rigOut" | grep -c 'ask-own.md' )" 0
 rigAssert "an open ask from before the floor, never shown: once" "$( printf '%s\n' "$rigOut" | grep -c 'ask-old.md' )" 1
-rigAssert "and never again past the floor"                    "$( rigRun magic-coordinator 1700000002 | grep -c 'ask-old.md' )" 0
+rigAssert "and never again, once delivered"                    "$( rigRun magic-coordinator 1700000002 | grep -c 'ask-old.md' )" 0
 rigAssert "while a new one past the floor is returned again"  "$( rigRun magic-coordinator 1700000002 | grep -c 'ask-open.md' )" 1
 rigAssert "never one already answered"                        "$( printf '%s\n' "$rigOut" | grep -c 'ask-done.md' )" 0
 rigAssert "never one of someone else"                         "$( printf '%s\n' "$rigOut" | grep -c 'ask-other.md' )" 0
@@ -77,6 +81,22 @@ touch "$rigTmp/ws/.local/agents/pending" || rigRefuse "the stamp of the store co
 : > "$rigTmp/shim.log"
 rigRunShimmed magic-coordinator 1700000002 > /dev/null
 rigAssert "control: a walk of the store is seen by the shim"   "$( grep -q 'ask-done\.md' "$rigTmp/shim.log" && printf 'seen' )" "seen"
+
+echo "-- each part of a tagged probe stands on its own lines --"
+MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+	. "$1" || exit 1
+	for rigStub in AgentsToolsMemberWaitSlack AgentsToolsSessionChat AgentsToolsSessionSeats AgentsToolsMemberWaitCoreOwnFile ; do eval "$rigStub(){ :; }" ; done
+	AgentsToolsMemberWaitSlackReadRendered(){ : > "$5" ; }
+	AgentsToolsMemberWaitSlackTaggedPart(){ printf "part %s\n" "$2" ; }
+	AgentsToolsCommsResolveTarget(){ :; }
+	AgentsToolsCommsResolveTargetAddress(){ echo CHANNEL=CRIG00001 ; }
+	AgentsToolsSessionChatThread(){ echo CRIG00001:1.000001 ; }
+	AgentsToolsSessionMemberPresent(){ return 1 ; }
+	AgentsToolsMemberWaitCorePut(){ printf "%s" "$2" > "$1" ; }
+	agentsWaitCovered="" agentsWaitCoverSources=" dms:magic-coordinator " MDAT_SESSION_ID=rig-parts
+	AgentsToolsMemberWaitMentionsProbeTagged magic-coordinator magic-coordinator 1700000002 "$2"
+' rig "$rigLib" "$rigTmp/parts"
+rigAssert "the team part, the session part and the asks do not join" "$( grep -c -x -e 'part magic-team' -e 'part CRIG00001:1.000001' "$rigTmp/parts" ):$( grep -c '^# in ' "$rigTmp/parts" )" "2:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT ADDRESSED ASKS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

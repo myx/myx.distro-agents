@@ -30,6 +30,8 @@ rigReturn(){ ## stale | news
 	MMDAPP="$rigWs" MDAT_SESSION_ID=rig-session harnessAgent=rig-member MDAT_COMMS_READER= RIG_CASE="$1" RIG_TMP="$rigTmp" bash -c '
 		. "$1/sh-lib/session/AgentsTools.SessionChat.decl.include" > /dev/null 2>&1 || exit 1
 		. "$1/sh-lib/session/AgentsTools.SessionTranscript.decl.include" > /dev/null 2>&1 || exit 1
+		. "$1/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" > /dev/null 2>&1 || exit 1
+		. "$1/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" > /dev/null 2>&1 || exit 1
 		AgentsToolsCommsCacheInterest(){ : > "$RIG_TMP/interest" ; }
 		## The gate of the file this stand-in replaces: defined, so the guarded load leaves the stand-in as it is.
 		AgentsToolsCommsCache(){ : ; }

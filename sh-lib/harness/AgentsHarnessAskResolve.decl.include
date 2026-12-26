@@ -102,6 +102,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag (unused), wai
 		askForm="$( AgentsToolsPendingReplyOptionAsk "$askRecord" )"
 	fi
 	if { [ "$toolKind" != "question" ] || [ -n "$askForm" ] ; } && [ "$askOutcome" = "RECEIVED" ] ; then
+		## The read closes an answered record, and this call gives the answer: no floor notice beside it.
 		askReadLines="$( AgentsHarnessEscalationRead "$askPendingId" )"
 		## The one place that reads a verdict could not read the thread: nothing is known about how it was answered, so an ERROR that says so, never RETURNED, and the record is left open.
 		case "$askReadLines" in

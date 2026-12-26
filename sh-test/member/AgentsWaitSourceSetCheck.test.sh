@@ -31,10 +31,10 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
 	fi
 }
-rigBin="$rigTmp/bin" rigThreads="" rigScenario="" rigCache=""
+rigBin="$rigTmp/bin" rigThreads="" rigScenario="" rigCache="" rigTrace="" rigOwnThread="" rigOrigin="$MDLT_ORIGIN"
 rigWait(){ ## the operation's arguments after the member; a bound of 0 unless the call names its own
-	env -i "PATH=$rigBin:$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigTmp/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$MDLT_ORIGIN" MDAT_WAIT_REMIND=off "MDAT_CONVERSATION_THREADS=$rigThreads" "RIG_SCENARIO=$rigScenario" "MDAT_SLACK_THREAD_CACHE_SECONDS=$rigCache" \
-		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$rigMember" --wait-session-id "$rigSession" "$@" > "$rigTmp/out" 2> "$rigTmp/err"
+	env -i "PATH=$rigBin:$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigTmp/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDLT_ORIGIN=$rigOrigin" "SHELLOPTS=$rigTrace" "MDAT_SESSION_THREAD=$rigOwnThread" MDAT_WAIT_REMIND=off "MDAT_CONVERSATION_THREADS=$rigThreads" "RIG_SCENARIO=$rigScenario" "MDAT_SLACK_THREAD_CACHE_SECONDS=$rigCache" \
+		bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$rigMember" --wait-session-id "$rigSession" "$@" > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigHead(){ sed -n '1s/ (.*//;1p' "$rigTmp/out" ; }
 ## The named sources a list holds, by the file's stem, in name order; then the floor's replies and the open question.
@@ -73,8 +73,8 @@ rigAssert "a reset closes the list" "$( rigHead )" "WAIT-RESULT: CLOSED"
 rigAssert "a reset keeps the floor and the open question" "$( rigHeld "$rigState" )" "ask floor "
 rigWait --read-from-sources --wait-source "file:$rigTmp/four.txt"
 rigAssert "a read that names a source is refused" "$( rigHead )" "WAIT-RESULT: ERROR"
-rigWait --read-from-sources --wait-timeout 600
-rigAssert "a read after a reset does not block" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
+rigWait --read-from-sources --wait-timeout 5
+rigAssert "a read after a reset does not block" "$( grep -c '^# waited: [0-9]*s of 0s bound' "$rigTmp/out" )" "1"
 rigAssert "and holds the floor and the open question" "$( rigHeld "$rigTmp/out" )" "ask floor "
 
 echo "-- a thread source may be added --"
@@ -131,9 +131,9 @@ rigWait --wait-once --wait-timeout 0 --wait-source slack:DRIGCONV01:100.000001:c
 rigAssert "a message since the stored floor is brought" "$( grep -c 'rig later' "$rigTmp/out" )" "1"
 
 echo "-- the served Wait names no source its caller did not --"
-rigOrigin="$rigTmp/origin/myx/myx.distro-agents/sh-scripts"
-mkdir -p "$rigOrigin" "$rigTmp/scratch" && cp -R "$rigPackage/sh-lib" "${rigOrigin%/*}/" || exit 1
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "$HOME/argv"\necho "WAIT-RESULT: TIMEOUT"\n' > "$rigOrigin/DistroAgentsTools.fn.sh" && chmod +x "$rigOrigin/DistroAgentsTools.fn.sh" || exit 1
+rigStub="$rigTmp/origin/myx/myx.distro-agents/sh-scripts"
+mkdir -p "$rigStub" "$rigTmp/scratch" && cp -R "$rigPackage/sh-lib" "${rigStub%/*}/" || exit 1
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "$HOME/argv"\necho "WAIT-RESULT: TIMEOUT"\n' > "$rigStub/DistroAgentsTools.fn.sh" && chmod +x "$rigStub/DistroAgentsTools.fn.sh" || exit 1
 env -i "PATH=$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigTmp/origin" "rigPackage=$rigPackage" bash -c '
 	. "$rigPackage/sh-lib/harness/AgentsHarnessWait.decl.include" || exit 1
 	AgentsHarnessDismissedBy(){ return 1 ; }
@@ -143,6 +143,8 @@ env -i "PATH=$PATH" "HOME=$rigTmp" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigTmp/origin" 
 ' > "$rigTmp/out" 2> "$rigTmp/err"
 rigAssert "a bare default call reaches the operation" "$( grep -c -x -e '--wait-default' "$rigTmp/argv" )" "1"
 rigAssert "and names no source" "$( grep -c -x -e '--wait-source' "$rigTmp/argv" )" "0"
+
+. "$rigPackage/sh-test/check-fixtures/wait-source-set-cases.include.sh" || exit 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT SOURCE SET CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

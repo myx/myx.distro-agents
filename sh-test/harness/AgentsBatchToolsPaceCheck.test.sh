@@ -67,6 +67,8 @@ rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch 
 		harnessPlaceOnly='' ; harnessToolOnly='' ; harnessToolRunMs=""
 		mkdir -p "$harnessScratch" || exit 1
 		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include" || exit 1
 		. "$rigContextLib" || exit 1
 		. "$rigBatchLib" || exit 1
 		rigSleepServes(){ return 0 ; }

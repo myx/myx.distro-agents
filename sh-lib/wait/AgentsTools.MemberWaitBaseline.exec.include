@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-## AgentsTools.MemberWaitBaseline.exec.include -- the baseline of a non-Slack source in a continued or a default wait: stored by the wait before, or none. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+## AgentsTools.MemberWaitBaseline.exec.include -- the baseline of a non-Slack source in a continued, a default or a once wait: stored by the wait before, or none. Dot-sourced by AgentsTools.MemberWaitRun.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
 if [ "$waitMode" = "continue" ] ; then
 	[ ! -f "$waitStateDir/base.$floorIndex" ] || AgentsToolsMemberWaitCopy "$waitStateDir/base.$floorIndex" "$waitDir/base.$floorIndex"
@@ -8,7 +8,7 @@ if [ "$waitMode" = "continue" ] ; then
 	case "$checkSource" in
 		inbox:*|inquiries:*) [ ! -f "$waitStateDir/base.$floorIndex" ] || waitFloorOf[$floorIndex]="$( date -r "$waitStateDir/base.$floorIndex" +%s 2> /dev/null || printf '%s' "${waitFloorOf[$floorIndex]}" )" ;;
 	esac
-elif [ "$waitMode" = "default" ] ; then
+elif [ "$waitMode" = "default" ] || [ "$waitMode" = "once" ] ; then
 	## The kept folder holds the baseline of whatever source stood at this index before, so it goes.
 	rm -f "$waitDir/base.$floorIndex" 2> /dev/null || :
 	## The rendering goes too: a probe inside its TTL writes no file, and the old one would read as this source's.
@@ -27,9 +27,11 @@ elif [ "$waitMode" = "default" ] ; then
 	for floorStoredSource in $waitStoredSources ; do
 		floorStoredIndex=$(( floorStoredIndex + 1 ))
 		[ "$floorStoredSource" = "$checkSource" ] || continue
-		if [ -f "$waitStateDir/base.$floorStoredIndex" ] ; then
+		if [ -f "$waitStateDir/base.$floorStoredIndex" ] && [ "$waitMode:${waitSince:+since}" != "once:since" ] ; then
 			AgentsToolsMemberWaitCopy "$waitStateDir/base.$floorStoredIndex" "$waitDir/base.$floorIndex"
 			AgentsToolsMemberWaitCopy "$waitStateDir/base.$floorStoredIndex" "$waitDir/now.$floorIndex"
+			## A once reads an inbox from its stored floor, as a continue does; a since it names reads from there instead.
+			[ "$waitMode" != "once" ] || case "$checkSource" in inbox:*|inquiries:*) waitFloorOf[$floorIndex]="$( date -r "$waitStateDir/base.$floorStoredIndex" +%s 2> /dev/null || printf '%s' "${waitFloorOf[$floorIndex]}" )" ;; esac
 		fi
 		break
 	done

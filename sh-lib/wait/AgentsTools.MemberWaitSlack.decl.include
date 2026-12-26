@@ -79,6 +79,7 @@ AgentsToolsMemberWaitSlackPerson(){ ## member, target, since, the probe's out fi
 		AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$personMember" "$personDm" --oldest "$personSince" $personBotFlag > "$personOut.part" 2> "$personOut.err" || { personFailed=$(( personFailed + 1 )) ; awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$personOut.err" >&2 ; continue ; }
 		AgentsToolsMemberWaitCoreOwnFile "$personOut.part" || return 2
 		ASKED_PERSON="$personId" LC_ALL=C awk -v dmIdentity="$personIdentity" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSlackPersonLines.awk" "$personOut.part" > "$personOut.part.kept" 2>> "$personOut.err" || return 2
+		type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
 		AgentsToolsMemberWaitCoreTrackingDropFile "$personMember" "$personOut.part.kept"
 		personRendered="$personRendered# in $personDm"$'\n'
 		while IFS= read -r personLine ; do personRendered="$personRendered$personLine"$'\n' ; done < "$personOut.part.kept"
@@ -256,6 +257,7 @@ AgentsToolsMemberWaitSlack(){
 		fi
 	;; esac
 	## The tooling's own posts are no arrival, except for an ask, answered by a click on its own post.
+	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
 	[ -n "$probeAsking$probeAlso" ] || AgentsToolsMemberWaitCoreTrackingDropFile "$probeMember" "$probeOut.rendered"
 	if [ "$probeThread" = "false" ] ; then
 		if [ "$probeRc" != "0" ] ; then
@@ -343,7 +345,7 @@ AgentsToolsMemberWaitSlackReadRendered(){ ## member, read target, thread|convers
 	if [ "$readKind" = "thread" ] ; then
 		AgentsToolsMemberWaitSlackThreadCached "$readMember" "$readTarget" "$readOut" "${MDAT_WAIT_READ_AS_BOT:-false}" || readRc=$?
 		case "$readRc" in
-			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut" ; return 0 ;;
+			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || { type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include" ; AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut" ; } ; return 0 ;;
 			2) [ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2 ; return 2 ;;
 		esac
 		## A cache-only wait never reads Slack itself (AgentsToolsCommsCacheSlackThread): a thread the cache does not hold, its file absent or not, is unread and the caller keeps what it had.
@@ -386,6 +388,7 @@ AgentsToolsMemberWaitSlackReadRendered(){ ## member, read target, thread|convers
 		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
 		return 2
 	fi
+	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
 	AgentsToolsMemberWaitCoreTrackingDropFile "$readMember" "$readOut"
 	return 0
 }

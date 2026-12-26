@@ -5,7 +5,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 
 Read this when reviewing code, whoever wrote it, in any language and any project. Each section turns rules of `magic-developer/reference/code-craft.md` or `shell.md` into what the reviewer looks for and what counts as a finding. A rule is cited by its name there. A project's own names, paths and scans are in that project's document.
 
-- A review is reading: every changed line is read against every check. The reviewer runs nothing. The tests, the scans and the call-path checks are the builder's, run before the handback and carried in its gate, and the reviewer reads their results.
+- A review is reading: every changed file is read whole, and every test it adds or changes is read whole. The reviewer runs nothing. The tests, the scans and the call-path checks are the builder's. They run before the handback and are carried in its gate, and the reviewer reads their results.
 - A scan may follow a pattern the reading found, to see how far it reaches, and the reading then goes on. A scan finding is confirmed by reading the lines it names.
 - A review reads the change. A shape that already stood before the change is no finding against it. It is a defect of its own, named in the review's report apart from the findings (`breach-is-defect`).
 - A finding names the check it failed, quotes the line, and states the form the site takes instead.

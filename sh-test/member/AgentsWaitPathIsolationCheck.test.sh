@@ -40,6 +40,8 @@ rigPieceMentions="${RIG_WAIT_PIECE_MENTIONS:-AgentsTools.MemberWaitMentions.decl
 rigPieceDms="${RIG_WAIT_PIECE_DMS:-AgentsTools.MemberWaitDms.decl.include}"
 rigPieceChat="${RIG_WAIT_PIECE_CHAT:-AgentsTools.MemberWaitChat.decl.include}"
 rigPieceLocal="${RIG_WAIT_PIECE_LOCAL:-AgentsTools.MemberWaitLocal.decl.include}"
+rigPieceSeenDrop="${RIG_WAIT_PIECE_SEENDROP:-AgentsTools.MemberWaitCoreSeenDrop.decl.include}"
+rigPieceRemind="${RIG_WAIT_PIECE_REMIND:-AgentsTools.MemberWaitRemind.decl.include}"
 ## Files a kind's wait takes besides its piece: the thread check of a slack source, the covered set of tagged and chat, the ask check, and the arrivals a source with an answer at once returns.
 rigPieceThreads="${RIG_WAIT_PIECE_THREADS:-AgentsTools.MemberWaitThreads.exec.include}"
 rigPieceCovered="${RIG_WAIT_PIECE_COVERED:-AgentsTools.MemberWaitCoreCoveredSet.decl.include}"
@@ -263,8 +265,9 @@ rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '
 [ -z "${RIG_DEBUG:-}" ] || LC_ALL=C grep -m3 -e '^# waited' -e '^WAIT-RESULT' "$RIG_WAIT_OUT"
 ## A wait's floor is its routine's `wait-sources:`, and this session runs no routine: it holds the source its call names and what is
 ## addressed to the run (the replies to its posts, its session chat). The member's DMs and mentions are no part of it (AgentsWaitFloorByRoutineCheck).
+## --wait-default on a session with nothing stored asks for the session's own default sources, so that piece is one of its own.
 rigAssert "a wait of a file source in a session with no routine and no Slack read made: the arm, the core, Local and Replies, and no other: the Slack piece is not loaded where no read needs it" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" $rigPiecesStored )" )" ok
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSeenDrop" AgentsTools.MemberWaitSourcesDefault.decl.include $rigPiecesStored )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
 	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" )" )" ok
 

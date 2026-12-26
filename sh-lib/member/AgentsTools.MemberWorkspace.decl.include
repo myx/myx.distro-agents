@@ -21,9 +21,9 @@ AgentsToolsMemberWorkspace(){ ## workspace path
 	unset MDAT_DATA_ROOT
 	## by prefix, so a new index variable needs no edit here
 	for switchStale in ${!MDSC_ID*} ; do unset "$switchStale" ; done
-	if type DistroSystemContext > /dev/null 2>&1 ; then
-		DistroSystemContext --distro-path-auto 2> /dev/null || :
-	fi
+	type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+	AgentsContextSystem
+	DistroSystemContext --distro-path-auto 2> /dev/null || :
 	## ...and THE TOOLING ORIGIN STAYS, said above: the derivation reads the new root's own origin, which is
 	## what its distro index wants (the MDSC_* variables, kept), and is no origin at all for the tooling that
 	## runs this operation -- a root whose .local holds no myx/ would leave the call with nothing to source.
@@ -32,82 +32,21 @@ AgentsToolsMemberWorkspace(){ ## workspace path
 	[ -z "$switchInmode" ] || export MDLC_INMODE="$switchInmode"
 }
 
-AgentsToolsMemberWorkspaceSkillsetBring(){ ## member, operation
-	local bringWorkspace bringRoot
-	case "$2" in
-		--upsert-inbox-inquiry|--upsert-inbox-note|--upsert-inbox-reflection|--intern-op-member-inbox-upsert) return 0 ;;
-	esac
-	bringWorkspace="$( AgentsToolsMemberWorkspaceResolve "$1" "$2" )" || return 1
-	[ -n "$bringWorkspace" ] || return 0
-	bringRoot="${bringWorkspace%/}/.local/agents/members"
-	if [ ! -d "$bringRoot/$1" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $2: member '$1' cannot be brought into the workspace this operation runs from, ${MMDAPP%/}: its skillset cannot be read -- nothing was done. Looked for its member directory at $bringRoot/$1, in $bringWorkspace, the workspace the machine's members index (${HOME:-}/.agents/magic-team/members.registry) says it is set up in." >&2
-		return 1
-	fi
-	if [ ! -d "$bringRoot/magic-team" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $2: member '$1' cannot be brought into the workspace this operation runs from, ${MMDAPP%/}: the team's own folder cannot be read where its skillset is -- nothing was done. Looked for the team's directory at $bringRoot/magic-team, in $bringWorkspace, the workspace the machine's members index (${HOME:-}/.agents/magic-team/members.registry) says the member is set up in." >&2
-		return 1
-	fi
-	printf '%s\t%s\n' "$bringRoot" "$bringWorkspace"
-}
-
 ## rc 0 when the member is invited here: set up only in another workspace on this machine.
 ## Silent: what stops an invited member's operation is said where its skillset is brought.
 AgentsToolsMemberWorkspaceInvited(){ ## member
 	local invitedWorkspace
+	type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 	invitedWorkspace="$( AgentsToolsMemberWorkspaceResolve "$1" "" 2> /dev/null )" || return 1
 	[ -n "$invitedWorkspace" ]
 }
 
 AgentsToolsMemberWorkspaceInvitedWorkspace(){ ## member
 	local invitedWorkspace
+	type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 	invitedWorkspace="$( AgentsToolsMemberWorkspaceResolve "$1" "" 2> /dev/null )" || return 1
 	[ -n "$invitedWorkspace" ] || return 1
 	printf '%s\n' "$invitedWorkspace"
-}
-
-AgentsToolsMemberWorkspaceResolve(){ ## member, operation
-	local resolveMember="$1" resolveOp="$2"
-	local resolveIndex="${HOME:-}/.agents/magic-team/members.registry" resolveTracked resolveHome=""
-	local resolveHere resolveRows resolveWanted resolveRoot resolveKind resolvePath=""
-	case "$resolveMember" in
-		''|magic-team|human-owner) return 0 ;;
-	esac
-	[ -f "$resolveIndex" ] || return 0
-	resolveHere="$( cd "$MMDAPP" 2> /dev/null && pwd )" || resolveHere="${MMDAPP%/}"
-	resolveRows="$( awk -F'\t' -v memberName="$resolveMember" -v hereRoot="$resolveHere" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsMemberWorkspaceRows.awk" "$resolveIndex" )"
-	[ "${resolveRows%%$'\n'*}" = "switch" ] || return 0
-	resolveRows="${resolveRows#*$'\n'}"
-	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-	resolveTracked="$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig )"
-	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
-	## workspace an invited member came from is often known only there.
-	resolveTracked="$resolveTracked"$'\n'"$( awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
-	resolveHome="$( awk -F'\t' -v memberName="$resolveMember" '$1 == memberName { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
-	for resolveWanted in home source-symlink any ; do
-		while IFS=$'\t' read -r resolveRoot resolveKind ; do
-			[ -n "$resolveRoot" ] || continue
-			case "$resolveWanted" in
-				home) [ -n "$resolveHome" ] && [ "$resolveRoot" = "$resolveHome" ] || continue ;;
-				source-symlink) [ "$resolveKind" = "source-symlink" ] || continue ;;
-			esac
-			## Only a known workspace is switched to.
-			case $'\n'"$resolveTracked"$'\n' in
-				*$'\n'"$resolveRoot"$'\n'*) resolvePath="$resolveRoot" ; break ;;
-			esac
-		done <<< "$resolveRows"
-		[ -z "$resolvePath" ] || break
-	done
-	if [ -z "$resolvePath" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $resolveOp: member '$resolveMember' is in the team members index but is present in no tracked workspace -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and its own workspace was looked for among the tracked workspaces of this machine (${HOME:-}/.agents/magic-team), which hold none of: $( printf '%s\n' "$resolveRows" | awk -F'\t' 'NF { printf "%s%s", sepText, $1 ; sepText = ", " ; }' )" >&2
-		return 1
-	fi
-	if [ ! -d "$resolvePath" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $resolveOp: the workspace of member '$resolveMember' is not present on this machine: $resolvePath -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and the machine's members index says its skillset and its own access are in that workspace, which is missing." >&2
-		return 1
-	fi
-	[ "$( cd "$resolvePath" && pwd -P )" != "$( cd "$MMDAPP" && pwd -P )" ] || return 0
-	printf '%s\n' "$resolvePath"
 }
 
 AgentsToolsMemberWorkspaceByName(){ ## name

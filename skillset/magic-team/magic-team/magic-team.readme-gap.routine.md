@@ -47,7 +47,7 @@ An idle-run routine of a `keeper-*` or `partner-*` member: it finds the most con
   - One README gap per pass, in the executor's own territory, closed by the outcome its inputs name.
 - Doesn't:
   - Write a full manual or exhaustive API docs, or re-touch a directory already logged in the executor's own inbox.
-  - Backfill a missing `CLAUDE.md`. A missing `CLAUDE.md` beside an existing README is a separate convention, filled incidentally during other work and never by a sweep. This routine is not used for it.
+  - Backfill a missing `CLAUDE.md` or `AGENTS.md`. A missing one beside an existing README is a separate convention. It is filled during other work by the member that owns the repository, and never by a sweep. This routine is not used for it.
   - Ground content in ticket or board text, or in guesswork.
   - Set its own scheduling: that is the executor's `## Idle-Tasks` entry.
 
@@ -66,6 +66,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - An entry with no `outcome` is a gap in that file: escalate it, and do not guess one.
 2. **hunt-readme-gap**: Hunt the territory for a directory or package with no README, or a near-empty or unedited-stub one, rules:
    - Check the known `candidates` first, and recheck each rather than assume it is still true.
+   - Measure the whole population before reading the list. A gap the measurement finds outranks any named candidate.
    - Skip anything already logged in the executor's own inbox, and a directory that has a README but no `CLAUDE.md`.
    - Pick the most consequential gap, not the first found.
 3. **establish-understanding**: Read the picked directory's own source until something true and specific can be said about it, rules:

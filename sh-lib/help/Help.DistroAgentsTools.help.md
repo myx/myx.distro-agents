@@ -5985,7 +5985,7 @@
 			aborted and reported, the local commits kept, nothing
 			changed.
 
-		--wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
+		--wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
 		--wait-for-input [--team-member <team-member>] --wait-list-sources
 			Waits on a list of input sources, returns as soon as one
 			changes or the timeout expires.
@@ -6194,19 +6194,19 @@
 			mutually exclusive"), each needing --wait-session-id
 			(else ERROR naming it). The wait is then kept per
 			session, under
-			$MMDAPP/.local/agents/sessions/<session-id>/wait/,
-			and a stored wait older than 7 days is removed when
-			any mode call starts. With no mode the call keeps no
-			state.
+			$MMDAPP/.local/agents/sessions/<session-id>/wait/.
+			With no mode the call keeps no state.
 			The wait has a floor and a stored source list. The
 			floor is the session's chat, the replies to its own
 			posts and its routine's `wait-sources:`; every wait
 			that waits watches it, and nothing removes it. A list
 			not yet filled, at the start or after a reset, is
-			filled with the session's own threads by a
-			--wait-default that names no source. It is filled
-			once; a --wait-replace leaves it filled, and no other
-			mode adds them.
+			filled with the session's own threads by the next
+			call that uses it: a --wait-default, --wait-continue,
+			--sources-add or --sources-drop stores them, and a
+			--wait-once waits on them and stores nothing. A
+			--wait-replace, and a --wait-default that names a
+			source, do not add them.
 			--wait-default: adds the --wait-source values to the
 			stored list and waits on the list and the floor. It
 			never takes a source out. It stores the list when it
@@ -6217,15 +6217,18 @@
 			--wait-continue: repeats the stored list with its
 			addressee, include-own and per-source floors, and
 			takes no --wait-source, --wait-since-utime,
-			--wait-addressee or --wait-include-own. It edits
-			nothing. With nothing stored it waits on the floor.
+			--wait-addressee or --wait-include-own. It adds and
+			removes no source of its own. With nothing stored it
+			waits on the floor and the session's own threads.
 			--read-from-sources: --wait-continue with
 			--wait-timeout 0: reads the list at once, without
 			waiting, and takes no --wait-source.
 			--wait-once: waits on the --wait-source values and the
 			floor, for this call only. The stored list is neither
 			waited on, changed nor reset; a source it names that
-			the list holds is read from its stored floor.
+			the list holds is read from its stored floor. That
+			floor does not advance, so a --wait-continue may
+			return the same message again.
 			--sources-add: adds the --wait-source values to the
 			list and returns `WAIT-RESULT: ADDED` without waiting.
 			--sources-drop: removes added sources and returns
@@ -6269,7 +6272,7 @@
 			stays in the list however long it has been quiet, so a
 			later reply in its thread still arrives. It leaves only
 			when its question is withdrawn or settled, or when a
-			reset or a drop names it.
+			--sources-drop names it; a reset keeps it.
 
 			--wait-react-seen, --wait-react-note,
 			--wait-react-done and --wait-react-wait each take

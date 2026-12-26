@@ -49,7 +49,7 @@ rigScene(){ ## name, the collect window in seconds
 	printf -- '---\ntype: note\nfrom: magic-coordinator\n---\n\nRIG-PROCESSED-NOTE\n' | rigOwnerInboxPutHandled keeper-rig note-20261019T0000Z-rig-done.md "2026-10-19 01:05 +0000"
 	: > "$rigDir/api.log"
 	## The pointers of the session, a little behind now: what the last collect of this session had got to.
-	printf 'collect:keeper-rig:slack:magic-team\t%s.000000\ncollect:keeper-rig:tagged:keeper-rig\t%s.000000\n' "$(( rigNow - 100 ))" "$(( rigNow - 100 ))" > "$rigWs/.local/agents/sessions/$rigSession/session.chat.pointers"
+	printf 'collect:keeper-rig:slack:magic-team\t%s.000000\ncollect:keeper-rig:tagged:keeper-rig\t%s.000000\ncollect:keeper-rig:dms:keeper-rig\t%s.000000\n' "$(( rigNow - 100 ))" "$(( rigNow - 100 ))" "$(( rigNow - 100 ))" > "$rigWs/.local/agents/sessions/$rigSession/session.chat.pointers"
 }
 rigMsg(){ ## ts user text [thread ts]
 	printf '{"ts":"%s","user":"%s","text":"%s"%s}' "$1" "$2" "$3" "${4:+,\"thread_ts\":\"$4\"}"

@@ -31,6 +31,8 @@ printf 'CRIGCHAN:1700000000.000100\n' > "$rigWs/.local/agents/sessions/rig-sess/
 env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-sess bash -c '
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	AgentsToolsSessionTranscriptReplyFloor > /dev/null
 '
 rigAssert "the interest mark for the session's own thread now exists" \

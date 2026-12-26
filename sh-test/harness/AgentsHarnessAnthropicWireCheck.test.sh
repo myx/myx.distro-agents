@@ -144,7 +144,7 @@ rigAssert "request 2 begins with request 1, byte for byte"    "$( case "$( cat "
 rigAssert "the thinking block is replayed exactly"            "$( rigHolds "$rigScenarioDir/req.2" '{"type":"thinking","thinking":"RIG-THINK-MARKER, then \"quoted\"\n","signature":"RIG-SIGNATURE-MARKER"}' )" yes
 rigAssert "thinking, text and call keep their stream order"   "$( rigHolds "$rigScenarioDir/req.2" '"signature":"RIG-SIGNATURE-MARKER"},{"type":"text","text":"RIG-TEXT-MARKER"},{"type":"tool_use","id":"toolu_RIG","name":"Glob","input":{"pattern": "*", "path": ' )" yes
 rigAssert "the result answers that exact call"                "$( rigHolds "$rigScenarioDir/req.2" '{"type":"tool_result","tool_use_id":"toolu_RIG","content":[{"type":"text","text":"' )" yes
-rigAssert "and the date is a text part of its own beside the result" "$( rigHolds "$rigScenarioDir/req.2" '"},{"type":"text","text":"current-date: ' )" yes
+rigAssert "the date leads the result as a text part of its own" "$( rigHolds "$rigScenarioDir/req.2" '"content":[{"type":"text","text":"current-date: ' )" yes
 ## Its result is the listing itself, or, once it is over the reply's keep threshold (4096), the preview and the kept file.
 rigAssert "the Glob call ran and its result went back"        "$( { [ "$( rigHolds "$rigScenarioDir/req.2" 'req.1' )" = yes ] || [ "$( rigHolds "$rigScenarioDir/req.2" '... KEPT: the whole result' )" = yes ] ; } && printf yes || printf no )" yes
 rigAssert "round 1 reports what it wrote to the cache"        "$( rigHolds "$rigScenarioDir/err" 'cached: 0, written: 5000' )" yes

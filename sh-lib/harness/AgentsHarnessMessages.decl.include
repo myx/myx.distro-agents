@@ -181,6 +181,12 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 				case "$toolRouteLine" in "# "*" --upsert-inbox-inquiry: routed to "*", not "*) toolRouted="${toolRouteLine#*: routed to }" ; toolRouted="${toolRouted%%, not *}" ; break ;; esac
 			done < "$harnessScratch/inbox.out"
 			printf 'inbox %s %s\n' "${toolRouted:-$toolTarget}" "$toolInbox" > "$harnessScratch/send.delivered"
+			## a handback no chat took is kept in the run's own too, where a caller that waits on the run reads it
+			if [ "$toolNext" = "handback" ] && [ -n "${MDAT_SESSION_ID:-${harnessSessionId:-}}" ] ; then
+				type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+				printf '%s\n' "$toolMessage" | AgentsToolsSessionChatAppend "${MDAT_SESSION_ID:-$harnessSessionId}" "$harnessAgent" "${toolRouted:-$toolTarget}" - - own > /dev/null \
+					|| printf 'WARNING: the handback was not kept in the chat of this session.\n'
+			fi
 			if [ -n "$toolRouted" ] ; then
 				printf 'Sent to the inbox of %s as %s, for %s: that team member has no live session to reach, and an inquiry to it goes to the coordinator, which files it, resolves it or starts a session. A member is written to directly only as the reply to its own inquiry, or as a domain owner.\n' "$toolRouted" "$toolInbox" "$toolTarget"
 				return 0

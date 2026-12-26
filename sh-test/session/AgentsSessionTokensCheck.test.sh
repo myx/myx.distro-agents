@@ -63,6 +63,8 @@ rigSession(){ ## session id, tokens line, model, item
 }
 
 . "$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 . "$rigHere/session/AgentsTools.SessionTokens.decl.include"
 
 echo "-- the tokens header value --"

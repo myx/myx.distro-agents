@@ -49,7 +49,8 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'{ printf "preset=%s\n" "${MDAT_SPAWN_PRESET-unset}" ; printf "light=%s\n" "${HARNESS_MODEL_LIGHT-unset}" ; printf "main=%s\n" "${HARNESS_MODEL_MAIN-unset}" ;' \
 	'  printf "cli=%s\n" "$( bash "$RIG_FN" --agents-config-option magic-team --select SPAWN_CLI_SERVICE 2> /dev/null )" ;' \
 	'  printf "cachetime=%s\n" "$( bash "$RIG_FN" --agents-config-option magic-team --select HARNESS_INPUT_CACHE_TIME 2> /dev/null )" ;' \
-	'  [ -n "$( bash "$RIG_FN" --agents-config-option magic-team --select ANTHROPIC_API_KEY 2> /dev/null )" ] && printf "key=held\n" || printf "key=empty\n" ; } > "$RIG_SCENARIO/seen"' \
+	'  [ -n "$( bash "$RIG_FN" --agents-config-option magic-team --select ANTHROPIC_API_KEY 2> /dev/null )" ] && printf "key=held\n" || printf "key=empty\n" ;' \
+	'  printf "deepkey=%s\n" "$( bash "$RIG_FN" --agents-config-option magic-team --select DEEPSEEK_API_KEY 2> /dev/null )" ; } > "$RIG_SCENARIO/seen"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 printf '# rig armed\n' > "$rigSkills/keeper-myx/keeper-myx.armed.md"
@@ -203,6 +204,13 @@ rigAssert "so does a preset that extends it: the value it inherits is checked"  
 rigTeam "SPAWN_TIER_NORMAL=rig-hour"
 rigSpawn keeper-myx --spawn-cli-service claude > /dev/null
 rigAssert "a caller-named CLI service is no preset's spawn, and asks nothing"  "$( rigSeen cachetime )" ""
+
+echo "-- 10. the credential of a preset reaches the launched console --"
+printf 'PRESET_CLI_SERVICE=deepseek\nDEEPSEEK_API_KEY=RIGKEY-fake-deepseek\n' > "$rigAgents/preset-rig-deep.agent.env"
+rigMember
+rigTeam "SPAWN_TIER_NORMAL=rig-deep"
+rigSpawn keeper-myx > /dev/null
+rigAssert "a deepseek preset: the console reads its service and the preset's own key"    "$( rigSeen cli ) $( rigSeen deepkey )" "deepseek RIGKEY-fake-deepseek"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TIER PRESET SPAWN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

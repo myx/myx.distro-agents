@@ -79,6 +79,8 @@ rigLoop(){ ## command... -- the same workspace as the main loop runs the pass: n
 		RIG_SCENARIO="$RIG_SCENARIO" RIG_CURL_LOG="$RIG_CURL_LOG" "$@" )
 }
 rigPass(){ ## output name, extra environment word -- one late-reply pass, its output kept
+	## Passes run seconds apart here and in use a quarter of an hour apart, past any kept copy of a thread, so none is kept between them.
+	rm -rf -- "${rigWs:?}/.local/cache/comms"
 	rigLoop env "${2:-RIG_NOTHING=1}" bash "$rigTool" --intern-op-pending-reply-late --context rig > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
 }
 rigField(){ ## id, field -- the record's own header value, wherever the record lives

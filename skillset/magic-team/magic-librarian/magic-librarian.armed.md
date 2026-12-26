@@ -139,6 +139,7 @@ All statements apply at the same time, always. These rules override a magic-team
   - Covered: a skill that is a real folder in the HOME skills folder (`.skillset-shared`), or a link there into the source tree of the workspace this session runs from (`.skillset-.local`).
   - A skill linked in from another workspace is not covered, and is asked for as before.
   - A permission is decided on the real file. A link and its target get the same answer.
+- The file tools' write roots and this member's standing skillset grant are two mechanisms. Holding the grant does not widen what `Edit` or `Write` may reach, and a write root does not grant a skillset edit.
   - The grant is of the `approve` kind: an `Edit` or `Write` it covers is held, shown to the human-owner as a diff, and applied only once he approves it.
   - A grant given for a task, session or single call instead comes ahead of the approval, and writes at once.
 - Content belongs in `.basic.md` only when it is identity, always true. Everything professional goes in `.armed.md`.
@@ -262,7 +263,7 @@ Every `magic-tooling` operation this team-member uses. Behaviour is read with `-
 
 ## Tooling operations
 
-- A skillset file's text lands by `DistroAgentsTesting --apply-tool mark|level|plan|apply`. `--librarian-skillset-upsert` works only where the routine in force names it in `access-control:`. Until S6.42 closes, the apply lane is the route.
+- A skillset file's text lands by `DistroAgentsTesting --apply-tool mark|level|plan|apply`. The apply lane needs no routine row. `--librarian-skillset-upsert` runs only where the routine in force names it in `access-control:`.
 - `--librarian-list-team-files [<path>...]`
 - `--librarian-list-team-files-dates [<path>...]`
 - `--mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]` (`DistroAgentsItems`)

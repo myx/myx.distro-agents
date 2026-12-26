@@ -133,6 +133,7 @@ done <<< "$hookInstallNames"
 ## deny rules and hooks above are silently not in force. A relative
 ## symlink keeps the one generated `.claude` the single source of truth.
 ## Require loads by origin path -- Distro() alone resolves through PATH, which only a console session carries.
+AgentsContextSystem
 Require DistroSourceTools || :
 if [ "$workspace" = "$MMDAPP" ] ; then
 	nsListed="$( Distro DistroSourceTools --list-namespace-roots 2> /dev/null | tr '\n' ' ' )"

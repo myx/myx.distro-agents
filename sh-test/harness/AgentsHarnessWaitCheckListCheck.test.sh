@@ -168,6 +168,18 @@ rigSessionWas="$rigSession" ; rigSession="$rigDuty"
 rigDueCases "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md" "duty Wait" "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigSession="$rigSessionWas"
 
+echo "-- 9b. an edit, a once or a read is never held by an item past its due time --"
+for rigPass in '{"mode":"close"}' '{"mode":"read-from-sources"}' "{\"mode\":\"once\",\"sources\":\"file:$rigFile\",\"timeout\":2}" ; do
+	printf -- '- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigEarlier" > "$rigList"
+	rigCall "$rigPass"
+	rigAssert "$rigPass passes an item past due" "$( rigLines '^WAIT-RESULT' )" "1"
+	rigSession="$rigDuty"
+	printf -- '- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigEarlier" > "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md"
+	rigCall "$rigPass"
+	rigAssert "$rigPass of a duty passes it too" "$( rigLines '^WAIT-RESULT' )" "1"
+	rigSession="$rigSessionWas"
+done
+
 echo "-- 10. the list's own wait item holds no idle Wait --"
 rigWaitCases(){ ## the list file, what is called, the wait's json argument object
 	local rigWaitMarks="${1%.checklist.md}.checklist-sources.md" rigWaitText='wait for more: call `ThisSession`, operation `idle-wait`.'

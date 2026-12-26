@@ -162,10 +162,10 @@ rigTraceIn(){ ## workspace, args... -- the same under bash -x; the trace in $rig
 		bash -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "${@:2}" ) > "$rigTmp/out" 2> "$rigTmp/trace" < /dev/null
 }
 rigResolve(){ ## workspace, member, operation -- the resolver on its own; stdout in resOut, stderr in resErr, returns its status
-	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd bash -c '. "$1" ; AgentsToolsMemberWorkspaceResolve "$2" "$3"' rig-resolve "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWorkspace.decl.include "$2" "${3:-RigOp}" ) > "$rigTmp/resOut" 2> "$rigTmp/resErr"
+	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd bash -c '. "$1" ; AgentsToolsMemberWorkspaceResolve "$2" "$3"' rig-resolve "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWorkspace.Resolve.decl.include "$2" "${3:-RigOp}" ) > "$rigTmp/resOut" 2> "$rigTmp/resErr"
 }
 rigBring(){ ## workspace, member, operation -- the bring on its own, under the member set root rigPre carries, if any; stdout in brOut, stderr in brErr, returns its status
-	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd ${rigPre[@]+"${rigPre[@]}"} bash -c '. "$1" ; AgentsToolsMemberWorkspaceSkillsetBring "$2" "$3"' rig-bring "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWorkspace.decl.include "$2" "${3:-RigOp}" ) > "$rigTmp/brOut" 2> "$rigTmp/brErr"
+	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=RigCmd ${rigPre[@]+"${rigPre[@]}"} bash -c '. "$1" ; AgentsToolsMemberWorkspaceSkillsetBring "$2" "$3"' rig-bring "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWorkspace.Resolve.decl.include "$2" "${3:-RigOp}" ) > "$rigTmp/brOut" 2> "$rigTmp/brErr"
 }
 rigHolding(){ ## file, fixed text -- how many lines hold it
 	grep -c -F -- "$2" "$1" 2> /dev/null || :

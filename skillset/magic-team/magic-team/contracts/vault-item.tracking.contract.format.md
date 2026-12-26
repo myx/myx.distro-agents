@@ -28,7 +28,7 @@ Its middle is the run's own. A planning document knows its sections in advance, 
 - Kind `vault-item.tracking`: store vault, type word `tracking`.
 - Filename: `tracking-<YYYYMMDD>-<matter>.md`, in the vault. The date is the day the run's work started.
 - A document names this contract in `document-contract`, with the value `vault-item.tracking`. The writer fills it where missing, with `type` beside it on every write.
-- Constraint: the Kind line above registers the type word `tracking` in the vault's type table, which `AgentsToolsDocValidateVaultTypes` reads from every `vault-item.*.contract.format.md` in the skillset. So the generic `--upsert-vault-item` refuses a `tracking-*` name, and only `--upsert-vault-tracking` writes it. Measured 2026-11-13: the arm for that writer is in `AgentsTools.Member.exec.include:442`. Neither `DistroAgentsItems` nor `DistroAgentsTools` routes to it. So a tracking document has no reachable write path until that route lands.
+- Constraint: the Kind line above registers the type word `tracking` in the vault's type table, which `AgentsToolsDocValidateVaultTypes` reads from every `vault-item.*.contract.format.md` in the skillset. So the generic `--upsert-vault-item` refuses a `tracking-*` name, and only `--upsert-vault-tracking` writes it. `DistroAgentsItems` routes `--upsert-vault-tracking` to the arm in `AgentsTools.Member.exec.include`.
 - A rule marked `[store]` needs more than the file to check. A rule marked `[judged]` is held by a reader, and no check holds it.
 
 ## Keys
@@ -79,7 +79,7 @@ Its middle is the run's own. A planning document knows its sections in advance, 
 
 ## Checks owed
 
-No check exists for this kind. Measured 2026-11-12: the testbed of `ws-myx.prv-farm` holds 0 registered tests, and that of `ws-myx-devops` holds 12, none naming a planning or a tracking document. So no rule above names a check, and each carries its marker instead.
+No check exists for this kind. So no rule above names a check, and each carries its marker instead.
 
 Five rules read off the document's own text, so a check can hold each of them:
 

@@ -18,11 +18,18 @@
 					esac
 				done < "$waitStateDir/state"
 			fi
+			## A held call's addressee and include-own are stored with its sources.
+			[ -z "$waitHeldSet" ] || [ -z "$waitAddressee" ] || editAddressee="$waitAddressee"
+			[ -z "$waitHeldSet" ] || [ "$waitIncludeOwn" != "true" ] || editIncludeOwn="true"
+			## The session's threads an edit fills an unfilled set with stand in it before the edit.
+			for editSource in $waitFillSources ; do
+				case " $editOld " in *" $editSource "*) ;; *) editOld="$editOld${editOld:+ }$editSource" ;; esac
+			done
 			local editFloor="" editNamed="$waitSources"
 			## A drop and a reset never take a floor source; a reset keeps each open question too, and leaves the set to be filled again.
 			if [ "$waitMode" != "add" ] ; then
 				waitSources=""
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || return $?
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || { AgentsToolsLocalLockGive "$editLock" ; return 1 ; }
 				editFloor=" $waitSources "
 				waitSources="$editNamed"
 			fi
@@ -55,6 +62,8 @@
 					editKept=$(( editKept + 1 ))
 					editNew="$editNew$editSource "
 					rm -f "$waitStateDir/base.$editKept"
+					## A held call's thread keeps the since it was named with as its floor.
+					[ -z "$waitHeldSet" ] || [ -z "$waitSince" ] || case "$editSource" in slack:*) editLines="${editLines}floor $editSource $waitSince"$'\n' ;; esac
 				done
 				## The form an added source was added in is kept with it, a new one replacing an old.
 				for editSource in $waitSources ; do
@@ -74,7 +83,8 @@
 			done <<< "$editLines"
 			[ "$waitMode" != "close" ] || { editFilled="" editAddressee="" editIncludeOwn="false" ; }
 			if [ -z "$editNew$editFilled" ] ; then
-				rm -rf "$waitStateDir" 2> /dev/null || :
+				## The folder stays: a round may be running in it.
+				rm -f "$waitStateDir/state" "$waitStateDir"/base.* 2> /dev/null || :
 			else
 				mkdir -p "$waitStateDir" && editTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
 					AgentsToolsLocalLockGive "$editLock"

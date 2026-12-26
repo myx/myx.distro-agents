@@ -107,7 +107,7 @@ case "$1" in
 		case "$maxDelaySeconds" in *[!0-9]*|'') maxDelaySeconds=1200 ;; esac
 		nextDelaySeconds="$sleepSeconds"
 
-		## The branch is never empty: clonePull deletes a checkout on another branch and re-clones it at every iteration.
+		## The branch is never empty: cloneSync deletes a checkout on another branch and re-clones it at every iteration.
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE )"
 		mainLoopDataRemote="$( AgentsToolsConfigOption "${mainLoopOptionSpec%%|*}" --select TEAM_DATA_GIT_REMOTE 2> /dev/null )"
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_BRANCH )"
@@ -143,17 +143,16 @@ case "$1" in
 
 		## Non-fatal: the loop serves its local copy; staleness is reported in the state file, not by a longer backoff.
 		AgentsToolsMainLoopSyncTeamData() {
-			local syncCommand mainLoopMergeRc mainLoopStoreHeld mainLoopStoreEntry
+			local mainLoopMergeRc mainLoopStoreHeld mainLoopStoreEntry
 			[ -n "$mainLoopDataRemote" ] || { mainLoopTeamData="skipped" ; return 0 ; }
 			type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
-			if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/clonePull.Common" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
+			if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
 				mainLoopTeamData="skipped"
-				echo "# $MDSC_CMD --intern-main-loop: team-data sync skipped -- myx.common git/clonePull or git/cloneSync unreachable" >&2
+				echo "# $MDSC_CMD --intern-main-loop: team-data sync skipped -- myx.common git/cloneSync unreachable" >&2
 				return 0
 			fi
 			## A store with content and no clone is adopted by cloneSync into an empty remote; init.defaultBranch puts its first commit on the tracked branch.
-			syncCommand="clonePull"
-			## the remote is set first: clonePull's `remote set-url` fails on a repository with none
+			## the remote is set first: cloneSync's `remote set-url` fails on a repository with none
 			type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 			[ ! -e "$MDAT_DATA_ROOT/.git" ] || AgentsToolsTeamDataRemoteAlign "main-loop iteration" "$mainLoopDataRemote" || :
 			## The store holds content: read by a glob, never by an `ls` process at every loop (call-path audit row 44).
@@ -162,9 +161,6 @@ case "$1" in
 				for mainLoopStoreEntry in "$MDAT_DATA_ROOT"/* "$MDAT_DATA_ROOT"/.[!.]* "$MDAT_DATA_ROOT"/..?* ; do
 					[ ! -e "$mainLoopStoreEntry" ] || { mainLoopStoreHeld=yes ; break ; }
 				done
-			fi
-			if [ -n "$mainLoopStoreHeld" ] ; then
-				syncCommand="cloneSync"
 			fi
 			## A store already a clone takes the merge, as the close push and the repair do: origin merged in, its own commits kept.
 			if [ -e "$MDAT_DATA_ROOT/.git" ] ; then
@@ -183,12 +179,12 @@ case "$1" in
 					echo "# $MDSC_CMD --intern-main-loop: team-data merge failed ($mainLoopTeamDataFailures in a row), continuing on the local copy, its commits kept" >&2
 				fi
 			elif ( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$mainLoopDataBranch" \
-				"$MYXROOT/bin/git/$syncCommand.Common" "$MDAT_DATA_ROOT" "$mainLoopDataRemote" "$mainLoopDataBranch" >&2 ) ; then
+				"$MYXROOT/bin/git/cloneSync.Common" "$MDAT_DATA_ROOT" "$mainLoopDataRemote" "$mainLoopDataBranch" >&2 ) ; then
 				mainLoopTeamData="ok" ; mainLoopTeamDataFailures=0
 			else
 				mainLoopTeamData="stale" ; mainLoopTeamDataFailures=$(( mainLoopTeamDataFailures + 1 ))
 				echo "# $MDSC_CMD --intern-main-loop: team-data sync failed ($mainLoopTeamDataFailures in a row), continuing on the local copy" >&2
-				[ "$syncCommand" != "cloneSync" ] || echo "# $MDSC_CMD --intern-main-loop: $MDAT_DATA_ROOT holds local content and is not a clone: it is adopted only into an empty remote, so merge it with $mainLoopDataRemote by hand" >&2
+				[ -z "$mainLoopStoreHeld" ] || echo "# $MDSC_CMD --intern-main-loop: $MDAT_DATA_ROOT holds local content and is not a clone: it is adopted only into an empty remote, so merge it with $mainLoopDataRemote by hand" >&2
 			fi
 			## After the pull: commits still local from earlier closes go out here.
 			AgentsToolsTeamDataPushIfAhead "main-loop iteration"

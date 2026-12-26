@@ -199,7 +199,7 @@ case "$1" in
 		if [ -n "$workSession" ] ; then
 			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 			## The mentions source resumes from the same handed pointer where the session keeps none of its own.
-			for workPointer in "collect:$workMember:tagged:$workMember" "mentions:$workMember" ; do
+			for workPointer in "collect:$workMember:tagged:$workMember" "mentions:$workMember" "collect:$workMember:dms:$workMember" ; do
 				! AgentsToolsSessionChatPointer "$workSession" "$workPointer" > /dev/null 2>&1 || continue
 				workSeed=""
 				[ ! -f "$MMDAPP/.local/agents/schedule/handed-from/$workMember" ] || read -r workSeed < "$MMDAPP/.local/agents/schedule/handed-from/$workMember" || :
@@ -221,7 +221,7 @@ case "$1" in
 				: > "$workWork/collect.out" ; : > "$workWork/collect.err"
 			else
 				## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
-				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
+				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source "dms:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
 			fi
 			if grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A team-channel message that names someone else is kept for the member to know of, and labelled as another's to answer.

@@ -21,6 +21,11 @@
 
 case "$1" in
 
+	## the gate’s own call stands first: each arm tried above the taken one is a line run
+	--intern-op-permission-grant-consume)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantConsume.exec.include"
+	;;
+
 	--intern-op-permission-hook)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionHook.exec.include"
 	;;
@@ -43,10 +48,6 @@ case "$1" in
 
 	--intern-op-permission-contact-holds)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionContactHolds.exec.include"
-	;;
-
-	--intern-op-permission-grant-consume)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantConsume.exec.include"
 	;;
 
 	--intern-op-permission-place)

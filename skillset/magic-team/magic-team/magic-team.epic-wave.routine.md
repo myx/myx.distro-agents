@@ -83,7 +83,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - leave the start to the tooling: the owner's duty takes a pending task. Never spawn a builder by hand.
 3. **check-gates**: Check each builder's gate before any yes, and answer yes, yes-with-changes, or no. Most yeses come with one change; name it. Steps:
    - check every line of the gate against the sketch line the feature serves and the epic's Settled lines. Where they differ, the sketch wins. The code as it stood before is no reference.
-   - read every changed line of the diff yourself against `magic-tester/reference/code-review.md`, its checks run one finding each. Its rules are `magic-developer/reference/code-craft.md` and, for shell and awk, `magic-developer/reference/shell.md`. The builder's own account of its code is no review of it.
+   - read every changed file whole, and every test it adds or changes whole, yourself against `magic-tester/reference/code-review.md`, its checks run one finding each. Its rules are `magic-developer/reference/code-craft.md` and, for shell and awk, `magic-developer/reference/shell.md`. The builder's own account of its code is no review of it.
    - read the gate's call-path and breach-scan numbers against live's: a number worse than live's is a finding.
    - rule: a finding of the code review, or a number worse than live's, is a no. The yes is what lets the builder apply, so code lands only reviewed.
 4. **rule-gaps**: Rule each gap the builder sends by the sketch, then the epic, or ask the owner when only he can decide; send the ruling back at once. A gap where the sketch is silent or wrong goes to the owner, who updates his sketch.

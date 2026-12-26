@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+
+## The dispatcher arms of DistroAgentsTools.fn.sh for every other name. Sourced by the dispatcher, inside its function, with its "$@".
+
+	case "$1" in
+
+		--console-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleSession.decl.include"
+			return $?
+		;;
+
+		--agents-config-option)
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			AgentsToolsConfigOption "${@:2}"
+			return $?
+		;;
+
+		## no --member-config-option: a scope holds credentials, and no member reads one
+		--members)
+			shift
+			case "$1" in
+				--backend)
+					shift
+					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+					AgentsToolsConfigOption "$@"
+					return $?
+				;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD --members expects: --backend <member-name> <operation> [args...]" >&2
+					set +e ; return 1
+				;;
+			esac
+		;;
+
+		## member stubs are in the tool files; here the --intern-op-comms-* implementations and the --client-* stubs
+		--client-comms-slack-*)
+			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			AgentsToolsMemberCommsSlack "$@"
+			return $?
+		;;
+
+		--client-comms-email-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.decl.include"
+			return $?
+		;;
+
+		--client-comms-trello-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include"
+			return $?
+		;;
+
+		--client-comms-google-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.decl.include"
+			return $?
+		;;
+
+		## --tester-<operation> is DistroAgentsTesting.fn.sh --<operation>; a name outside the list is refused with it
+		--tester-*)
+			## One line, so every name in it is matched by the space-bounded test below.
+			agentsTesterOperations="apply-tool retest-cancel retest-drain retest-queue retest-result run-all-nightly-regressions run-oldest-untested send-report skillset-validate-routine test-invalidate test-list test-register test-unregister test-update"
+			testerOperation="${1#--tester-}"
+			case " $agentsTesterOperations " in
+				*" $testerOperation "*) ;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD: --tester-$testerOperation is no testing operation; the family is: $agentsTesterOperations" >&2
+					set +e ; return 1
+				;;
+			esac
+			shift
+			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" --"$testerOperation" "$@"
+			return $?
+		;;
+
+		## The stub of the librarian's skillset write, with no logic of its own: --librarian-skillset-upsert is AgentLibrarianTools.fn.sh --skillset-upsert.
+		--librarian-skillset-upsert)
+			shift
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentLibrarianTools.fn.sh"
+			AgentLibrarianTools --skillset-upsert "$@"
+			return $?
+		;;
+
+		## --queue-done is the librarian's own, fronted here so that an allow answer can apply the edit
+		--queue-done)
+			shift
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentLibrarianTools.fn.sh"
+			AgentLibrarianTools --queue-done "$@"
+			return $?
+		;;
+
+		--librarian-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Librarian.exec.include"
+			return $?
+		;;
+
+		--make-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.exec.include"
+			return $?
+		;;
+
+		## the console app (the manager screen) in this terminal
+		--manager)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.InternManager.exec.include"
+			return $?
+		;;
+
+		## The console's own operations, which a manager screen reads and acts through: never a member's.
+		--manager-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include"
+			return $?
+		;;
+
+		## the installer of the knowledge store's Python environment
+		--install-knowledge-store)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InstallKnowledgeStore.decl.include"
+			return $?
+		;;
+
+		## The librarian's spread and retire of the knowledge store, beside the installer, and the build of its index.
+		--knowledge-store-spread|--knowledge-store-retire|--knowledge-index-build)
+			type AgentsToolsKnowledgeStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.decl.include" || return 1
+			case "$1" in --knowledge-store-spread) knowledgeStoreFn=AgentsToolsKnowledgeStoreSpread ;; --knowledge-store-retire) knowledgeStoreFn=AgentsToolsKnowledgeStoreRetire ;; *) knowledgeStoreFn=AgentsToolsKnowledgeIndexBuild ;; esac
+			shift
+			( set +e ; "$knowledgeStoreFn" "$@" ) || knowledgeStoreRc=$?
+			[ "$knowledgeStoreRc" = 0 ] || { set +e ; return "$knowledgeStoreRc" ; }
+			return 0
+		;;
+
+		--install-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include"
+			return $?
+		;;
+
+		## these two stand ahead of `--owner-*`, whose arm takes every owner name
+		--owner-stray-store-list)
+			shift
+			type AgentsToolsStrayStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.decl.include"
+			AgentsToolsStrayStoreList "$@"
+			return $?
+		;;
+
+		--owner-stray-store-return)
+			shift
+			type AgentsToolsStrayStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.decl.include"
+			AgentsToolsStrayStoreReturn "$@"
+			return $?
+		;;
+
+		--owner-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.exec.include"
+			return $?
+		;;
+
+		## the undo protocol; no name of it is in the front table
+		--undo-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
+			return $?
+		;;
+
+		## the tooling commands of this workspace, each with its path
+		--commands-list)
+			shift
+			type AgentsToolsCommandsList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommandsList.decl.include"
+			AgentsToolsCommandsList "$@"
+			return $?
+		;;
+
+		--client-sweep-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientSweep.exec.include"
+			return $?
+		;;
+
+		--client-comms-*)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientComms.decl.include"
+			return $?
+		;;
+
+		## removes the member's session chat floor for the given seconds
+		--session-floor-remove)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpSessionFloorRemove.exec.include"
+			return $?
+		;;
+
+		## <definitions-dir> <diagrams-dir>: prints the diagrams older than the newest team definition
+		--camunda-diagram-sync-stale)
+			shift
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
+			AgentsToolsDispatcherCamundaDiagramSyncStale --camunda-diagram-sync-stale "$@"
+			return $?
+		;;
+
+		## --help-setup-<domain> is routed by glob, so a new setup document needs no arm
+		--help|--help-syntax|--help-setup-*|'')
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include"
+			return $?
+		;;
+
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+			set +e ; return 1
+		;;
+	esac

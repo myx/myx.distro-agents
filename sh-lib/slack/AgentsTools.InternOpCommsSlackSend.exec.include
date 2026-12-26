@@ -485,6 +485,7 @@ case "$1" in
 				if [ "$sendIdentity" = "user" ] ; then
 					[ -z "$memberUserToken" ] || presentExternal="true"
 				else
+					type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 					earlyBotTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
 					earlyBotResolved="true"
 					case "$earlyBotTokenLine" in
@@ -937,6 +938,7 @@ case "$1" in
 		if [ "$sendIdentity" = "user" ] ; then
 			sendToken="$memberUserToken"
 		else
+			type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 			[ "$earlyBotResolved" = "true" ] || earlyBotTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
 			read -r botTokenSource sendToken <<< "$earlyBotTokenLine"
 		fi
@@ -1251,6 +1253,7 @@ case "$1" in
 			if [ "$identitySwapped" = "false" ] && [ "$sendIdentity" = "user" ] && [[ "$sendResponse" == *'"error":"channel_not_found"'* || "$sendResponse" == *'"error":"not_in_channel"'* ]] ; then
 				identitySwapped="true"
 				botToken="" ; swapTokenSource=""
+				type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 				read -r swapTokenSource botToken <<< "$( AgentsToolsResolveSlackBotToken "$memberName" )"
 				## The payload already presents the client under its external names, which only the member's own bot token may post: a swap to the shared bot would show it in our workspace.
 				if [ "$presentExternal" = "true" ] && [ "$swapTokenSource" != "member-bot-token" ] ; then

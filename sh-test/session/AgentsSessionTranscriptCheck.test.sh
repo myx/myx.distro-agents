@@ -61,6 +61,8 @@ rigHas(){ ## file, fixed text -- 1 when some line holds it
 rigCommits(){ git -C "$rigStore" rev-list --count HEAD ; }
 
 . "$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 . "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include"
 
 echo "-- the one formatter --"

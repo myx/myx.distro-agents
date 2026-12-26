@@ -374,18 +374,19 @@ AgentsToolsItemDecisionsFromPending(){ ## pending id, record file, status, amend
 	decText="${decTag:+$decTag }$( AgentsToolsItemDecisionsOneLine "$( printf '%s\n' "$decFirst" | awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
 	[ "$decStatus" != "reply-received" ] || [ -n "$decAmend" ] || decMentions="$decId $decQts $decTts"
 	for decKey in $decMentions ; do decClear+=( --clear-if-mentions "$decKey" ) ; done
-	[ -z "$decItem" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$decWho" "$decItem" --kind "$decLineKind" --text "$decText" \
+	## Each append in a subshell: the include declares locals of this function's own names, so sourced here it emptied decClear for the appends after it.
+	[ -z "$decItem" ] || ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$decWho" "$decItem" --kind "$decLineKind" --text "$decText" \
 		--source "$decId${decAnswerTs:+, ${decChannel:+$decChannel:}$decAnswerTs}" \
 		${decClear[@]+"${decClear[@]}"} \
-		--context "${MDSC_CMD:-pending-reply-close}" > /dev/null \
+		--context "${MDSC_CMD:-pending-reply-close}" ) > /dev/null \
 		|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: $decId is closed, but its outcome was not recorded on item $decItem's Decisions" >&2
 	## Every other open item waiting on the ask gets the same line and has that blocker cleared.
 	[ -z "$decItem" ] || decTracked="$( AgentsToolsItemDecisionsTracked "$( AgentsToolsItemDecisions "$decItem" )" )" || :
 	for decWaiter in $( AgentsToolsItemDecisionsWaitersOf "$decId" "$decItem" "${decTracked##*/}" ) ; do
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
+		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include" --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
 			--source "$decId${decItem:+, asked on $decItem}" \
 			${decClear[@]+"${decClear[@]}"} \
-			--context "${MDSC_CMD:-pending-reply-close}" > /dev/null \
+			--context "${MDSC_CMD:-pending-reply-close}" ) > /dev/null \
 			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: $decId is closed, but its outcome was not recorded on item $decWaiter, which waits on it" >&2
 	done
 	return 0

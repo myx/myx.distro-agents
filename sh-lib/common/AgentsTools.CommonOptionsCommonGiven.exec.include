@@ -34,7 +34,7 @@ if [ -n "$runGivenWs" ] ; then
 	type AgentsToolsCommonOptionsCommonWorkspaceKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptionsCommonWorkspaceKnown.decl.include"
 	if [ -n "$runActing" ] && [ "$runWsAbs" != "$( AgentsToolsCommonOptionsCommonAbsolute "${MMDAPP%/}" )" ] ; then
 		AgentsToolsCommonOptionsCommonWorkspaceKnown "$runWsAbs" || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this session acts as $runActing, and --select-workspace names $runWsAbs, which this machine does not know as a workspace -- nothing was done" >&2 ; return 1 ; }
-		type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+		type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 		## The root-harness session acts on every rig this machine knows: magic-coordinator.root-harness.routine names `--spawn-run --select-workspace <place>`.
 		## Root: a minted root session, or magic-coordinator's own session here that no spawn made (its folder has no `control/state`).
 		runRootSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"

@@ -18,7 +18,9 @@ rigAssert(){ ## what, got, want
 rigSession="$rigPkg/sh-lib/session"
 rigParts='Life:AgentsToolsSessionTranscriptLife AgentsToolsSessionTranscriptLifeStart AgentsToolsSessionTranscriptLifeSetItem AgentsToolsSessionTranscriptLifeNote AgentsToolsSessionTranscriptLifeSpawnEnd AgentsToolsSessionTranscriptLifeEventAfterEnd
 Loop:AgentsToolsSessionTranscriptLoop AgentsToolsSessionTranscriptLoopHarnessRound AgentsToolsSessionTranscriptLoopHarnessRestart AgentsToolsSessionTranscriptLoopHarnessRewind AgentsToolsSessionTranscriptLoopHarnessFinal
-Read:AgentsToolsSessionTranscriptRead AgentsToolsSessionTranscriptReadRunTail'
+Read:AgentsToolsSessionTranscriptRead AgentsToolsSessionTranscriptReadRunTail
+ToolDone:AgentsToolsSessionTranscriptToolStart AgentsToolsSessionTranscriptToolDone AgentsToolsSessionTranscriptMcpCallDone
+ReplyFinish:AgentsToolsSessionTranscriptReplyRef AgentsToolsSessionTranscriptReplyLong AgentsToolsSessionTranscriptReplyDate AgentsToolsSessionTranscriptReplyFloor AgentsToolsSessionTranscriptReplyBeside AgentsToolsSessionTranscriptReplyFinish'
 
 echo "-- 1. each part defines its own functions --"
 while IFS=: read -r rigPart rigFns ; do
@@ -32,7 +34,7 @@ while IFS=: read -r rigPart rigFns ; do
 done <<< "$rigParts"
 
 echo "-- 2. each part loads alone, and its first call loads the transcript --"
-for rigPart in Life Loop Read ; do
+for rigPart in Life Loop Read ToolDone ReplyFinish ; do
 	rigAssert "the $rigPart part alone has none of the transcript's functions, and its call brings them" \
 		"$( env -u MMDAPP bash -c '
 			. "$1" || exit 1
@@ -41,6 +43,8 @@ for rigPart in Life Loop Read ; do
 				Life) AgentsToolsSessionTranscriptLifeStart rig-session "" "" rig-member ;;
 				Loop) AgentsToolsSessionTranscriptLoop ;;
 				Read) AgentsToolsSessionTranscriptRead rig-session ;;
+				ToolDone) AgentsToolsSessionTranscriptToolStart rig ;;
+				ReplyFinish) AgentsToolsSessionTranscriptReplyFinish rig text > /dev/null ;;
 			esac
 			type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && echo there
 		' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.decl.include" "$rigPart" 2> /dev/null )" absent:there

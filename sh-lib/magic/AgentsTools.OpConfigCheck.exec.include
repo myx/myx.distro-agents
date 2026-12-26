@@ -154,6 +154,7 @@ else
 	fi
 fi
 type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackCheck.decl.include"
 AgentsToolsCommsSlackRun --intern-op-slack-check-scopes magic-coordinator \
 	--scope-source --slack-send-message \
 	--scope-source AgentsToolsCommsSlackCheck \

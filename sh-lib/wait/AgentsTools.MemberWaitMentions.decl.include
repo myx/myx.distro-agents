@@ -294,7 +294,6 @@ AgentsToolsMemberWaitMentionsAddressedAsks(){ ## member, floor (a ts or epoch se
 		if [ -n "$askFloor" ] && ! AgentsToolsMemberWaitCoreTsNewer "$askTs" "$askFloor" ; then
 			case "$askShownList" in *" ${askFile##*/} "*) continue ;; esac
 		fi
-		case "$askShownList" in *" ${askFile##*/} "*) ;; *) { mkdir -p "${askShown%/*}" && printf '%s\n' "${askFile##*/}" >> "$askShown" ; } 2> /dev/null || : ;; esac
 		printf '# in %s:%s\n' "$askChannel" "$askThread"
 		printf '%s | %s | [ask: %s] %s\n' "$askTs" "$askOwner" "${askFile##*/}" "${askQuestion:0:300}"
 	done <<< "$( AgentsToolsPendingPathsKeys files 'status: reply-pending' )"
@@ -302,7 +301,7 @@ AgentsToolsMemberWaitMentionsAddressedAsks(){ ## member, floor (a ts or epoch se
 }
 
 AgentsToolsMemberWaitMentionsProbeTagged(){
-	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeParts=0 probeFailed=0 probeThread probeSession probeRoster probeLine probeConv probeKind probeIdentity probeParty probeIdentArg probeSeenConvs="" probeFyi="" probeText="" probeAsBot="" probeTeamChannel probeShown=0 probeRosterFile="" probeRosterAt=0 probeRosterNow="${agentsWaitRoundNow:-}" probeWhat probeClientConvs="" probeClientConv
+	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeParts=0 probeFailed=0 probeThread probeSession probeRoster probeLine probeConv probeKind probeIdentity probeParty probeIdentArg probeSeenConvs="" probeFyi="" probeText="" probeAsBot="" probeTeamChannel probeShown=0 probeRosterFile="" probeRosterAt=0 probeRosterNow="${agentsWaitRoundNow:-}" probeWhat probeClientConvs="" probeClientConv probePart=""
 	[ "$probeTarget" = "$probeMember" ] || return 2
 	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
@@ -321,7 +320,8 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 	case " $agentsWaitCovered " in *" $probeTeamChannel "*) [ -z "$probeTeamChannel" ] || probeShown=1 ;; esac
 	probeParts=$(( probeParts + 1 ))
 	if AgentsToolsMemberWaitSlackReadRendered "$probeMember" magic-team conversation "$probeFloor" "$probeOut.team" ; then
-		probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "magic-team" mentions "$probeFloor" "$probeOut.team" "$probeOut" "$probeShown" )" || probeFailed=$(( probeFailed + 1 ))
+		probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "magic-team" mentions "$probeFloor" "$probeOut.team" "$probeOut" "$probeShown" )" || probeFailed=$(( probeFailed + 1 ))
+		[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
 	else
 		probeFailed=$(( probeFailed + 1 ))
 	fi
@@ -336,7 +336,9 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 			AgentsToolsSessionMemberPresent "$probeSession" "$probeMember" 2> /dev/null && probeFyi="the session chat thread of $probeMember's instance"
 			## A thread the cache does not hold yet has no rendering, and nothing to say yet.
-			[ ! -f "$probeOut.session" ] || probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeThread" mentions "$probeFloor" "$probeOut.session" "$probeOut" "" "$probeFyi" )" || probeFailed=$(( probeFailed + 1 ))
+			probePart=""
+			[ ! -f "$probeOut.session" ] || probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeThread" mentions "$probeFloor" "$probeOut.session" "$probeOut" "" "$probeFyi" )" || probeFailed=$(( probeFailed + 1 ))
+			[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
 		else
 			probeFailed=$(( probeFailed + 1 ))
 		fi
@@ -390,7 +392,8 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 					## A DM is read as the cache holds it now: no round waits on the comms thread per conversation.
 					probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
 					if MDAT_COMMS_CACHE_STALE_OK=true MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeConv" conversation "$probeFloor" "$probeOut.dm" ; then
-						probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probeFloor" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+						probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probeFloor" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+						[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
 					else
 						probeFailed=$(( probeFailed + 1 ))
 					fi
@@ -400,8 +403,8 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 			fi
 		;;
 	esac
-	probeText="$probeText$( AgentsToolsMemberWaitMentionsAddressedAsks "$probeMember" "$probeFloor" )"
-	case "$probeText" in ''|*$'\n') ;; *) probeText="$probeText"$'\n' ;; esac
+	probePart="$( AgentsToolsMemberWaitMentionsAddressedAsks "$probeMember" "$probeFloor" )"
+	[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
 	## A client-* member: the human-owner conversations its own scope names on the other organisation's side are its DMs there.
 	case "$probeMember" in
 		client-*)
@@ -416,7 +419,8 @@ AgentsToolsMemberWaitMentionsProbeTagged(){
 	for probeClientConv in ${probeClientConvs//,/ } ; do
 		probeParts=$(( probeParts + 1 ))
 		if AgentsToolsMemberWaitSlackReadRendered "$probeMember" "client:$probeClientConv" conversation "$probeFloor" "$probeOut.client" ; then
-			probeText="$probeText$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "client:$probeClientConv" "" "$probeFloor" "$probeOut.client" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+			probePart="$( AgentsToolsMemberWaitSlackTaggedPart "$probeMember" "client:$probeClientConv" "" "$probeFloor" "$probeOut.client" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
+			[ -z "$probePart" ] || probeText="$probeText$probePart"$'\n'
 		else
 			probeFailed=$(( probeFailed + 1 ))
 		fi

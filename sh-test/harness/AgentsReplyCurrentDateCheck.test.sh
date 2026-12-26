@@ -13,8 +13,8 @@
 ##   3. the offset follows the host's time zone: TZ=UTC gives +0000, TZ=Asia/Tokyo +0900
 ##   4. the tool's own result is the item before it, exactly as the served call prints it, and a NEXT: part stays its last line
 ##   5. a served call prints no current-date at all, and a Wait's TIMEOUT is its one line, NEXT: part last
-##   6. in the harness's own model loop, the tool message the model is given holds the result and, as a separate
-##      part beside it, the field
+##   6. in the harness's own model loop, the tool message the model is given holds the field first, as a separate
+##      part, then the result
 ## Offline: a Slack-shaped fake curl first on PATH answers the one Wait; the loop's model is a fake curl replaying
 ## one canned round; MMDAPP and HOME are this rig's own.
 set -u
@@ -131,7 +131,7 @@ done
 rigAssert "Glob still lists the file, Read still gives its line" "$( grep -c -F "$rigFix/a.txt" "$rigTmp/glob.out" | awk '{ print ( $1 >= 1 ) ; }' ) $( grep -c -F 'rig line' "$rigTmp/read.out" | awk '{ print ( $1 >= 1 ) ; }' )" "1 1"
 rigAssert "the Wait's TIMEOUT is its own line, its NEXT: part last" "$( LC_ALL=C sed -n '1s/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal$/the-line/p' "$rigTmp/wait.out" )" "the-line"
 
-echo "-- 6. in the harness's own model loop, the tool message holds the result and, beside it, the field --"
+echo "-- 6. in the harness's own model loop, the field leads the tool message and the result follows --"
 rigLoopDir="$rigTmp/loop"
 mkdir -p "$rigLoopDir/bin" "$rigTmp/OUT"
 cp "$rigTest/check-fixtures/harness-arm-gate.curl.stub.sh" "$rigLoopDir/bin/curl" && chmod +x "$rigLoopDir/bin/curl" || rigRefuse "the fake curl fixture of the model loop is missing from the package"
@@ -150,8 +150,8 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/u
 [ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
 rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | sed -n 1p )"
 rigAssert "control: the model is given the Glob's result"     "$( printf '%s' "$rigToolMsg" | grep -c -F "$rigFix/a.txt" | awk '{ print ( $1 >= 1 ) ? "given" : "not-given" ; }' )" given
-rigAssert "as the first text part of the tool message, the field as the second and last" \
-	"$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -E "^\{\"role\":\"tool\",\"tool_call_id\":\"rig-call-1\",\"content\":\[\{\"type\":\"text\",\"text\":\"[^\"]*a\.txt\"\},\{\"type\":\"text\",\"text\":\"$rigForm\"\}\]\}\$" )" 1
+rigAssert "the field first, the tool's result as the second and last text part" \
+	"$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -E "^\{\"role\":\"tool\",\"tool_call_id\":\"rig-call-1\",\"content\":\[\{\"type\":\"text\",\"text\":\"$rigForm\"\},\{\"type\":\"text\",\"text\":\"[^\"]*a\.txt\"\}\]\}\$" )" 1
 rigAssert "and it is the only field the model's request holds"  "$( LC_ALL=C grep -o -E "$rigForm" "$rigLoopDir/req.2" | grep -c . || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then

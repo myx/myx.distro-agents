@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+
+## The Slack read of a target for a member (AgentsToolsCommsSlackCheck), apart from the send and lookup core, for the callers that read. Functions only.
+
+## One conversation, DM or thread read as the member; rc 3 one of the human-owner's DMs read, 4 neither.
+AgentsToolsCommsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>> [--oldest <ts>] [--page-until <epoch>] [--identity-bot] [--raw] | --print-required-scopes
+	local pagedPages MDSC_CMD memberName target oldest pretty identityAsBot pageUntil resolved rc channel threadTs resolvedLine targetKey fanOutParty tabChar legIdentity legIndex legOkCount legProvenance legFailReport legMerged legRaw legDm legReason legInfo legRc legDmRc legFmt legFmtRc legTagged legTagRc legPageIndex legPage legSorted apiMethod checkIdentity pagedCallRc awkStatus pageIndex pageBody
+	MDSC_CMD='DistroAgentsTools'
+	if [ "$1" = "--print-required-scopes" ] ; then
+		printf '%s\n' channels:read channels:history groups:read groups:history im:read im:history mpim:read mpim:history im:write
+		return 0
+	fi
+	memberName="$1"
+	shift || :
+	if [ -z "$memberName" ] ; then
+		echo "$MDSC_CMD: slack-check: ⛔ ERROR: syntax is <team-member> <magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>> [--oldest <ts>] [--identity-bot] [--raw] -- the acting member is required, since a direct conversation belongs to one identity and the member decides which conversation is read" >&2
+		set +e ; return 1
+	fi
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$memberName" "<team-member>" slack-check || { set +e ; return 1 ; }
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	case "$memberName" in
+		routine-*)
+			## Same routine-* carve-out as the sibling arms.
+		;;
+		*)
+			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+			AgentsToolsCommsSlackMemberPresent "$memberName" slack-check || { set +e ; return 1 ; }
+		;;
+	esac
+	target="$1"
+	shift || :
+	if [ -z "$target" ] ; then
+		echo "$MDSC_CMD: slack-check: ⛔ ERROR: target required (magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>)" >&2
+		set +e ; return 1
+	fi
+	pretty="true" ; identityAsBot="false" ; pageUntil=""
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--oldest)
+				oldest="$2" ; shift 2
+			;;
+			## Not --oldest: bounds how far back paging walks, the straddling page kept whole; ignored for a thread.
+			--page-until)
+				if [ -z "${2:-}" ] ; then
+					echo "$MDSC_CMD: slack-check: ⛔ ERROR: --page-until: value required (<epoch>[.<micros>])" >&2
+					set +e ; return 1
+				fi
+				pageUntil="$2" ; shift 2
+			;;
+			--raw)
+				pretty="false" ; shift
+			;;
+			--identity-bot)
+				identityAsBot="true" ; shift
+			;;
+			*)
+				echo "$MDSC_CMD: slack-check: ⛔ ERROR: invalid option: $1" >&2
+				set +e ; return 1
+			;;
+		esac
+	done
+	type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+	resolved="$( AgentsToolsCommsResolveTargetAddress "$target" "$memberName" )" && rc=0 || rc=$?
+	case "$rc" in
+		0)
+			## Read in the shell: a sed a field adds up over a sweep.
+			channel="" threadTs=""
+			while IFS= read -r resolvedLine ; do
+				case "$resolvedLine" in
+					CHANNEL=*)	channel="${channel:+$channel$'\n'}${resolvedLine#CHANNEL=}" ;;
+					THREAD_TS=*)	threadTs="${threadTs:+$threadTs$'\n'}${resolvedLine#THREAD_TS=}" ;;
+				esac
+			done <<< "$resolved"
+		;;
+		2)
+			echo "$MDSC_CMD: slack-check: ⛔ ERROR: unrecognized target: $target" >&2
+			set +e ; return 1
+		;;
+		## An address that is refused: the resolver's own line, why and what to pass instead.
+		3)
+			echo "$MDSC_CMD: slack-check: ⛔ ERROR: $resolved" >&2
+			set +e ; return 1
+		;;
+		*)
+			targetKey=""
+			type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
+			targetKey="$( AgentsToolsCommsChannel "${target%%:*}" )" || :
+			if [ -n "$targetKey" ] ; then
+				echo "$MDSC_CMD: slack-check: ⛔ ERROR: could not resolve a channel for target '$target' -- check the $targetKey setting" >&2
+			else
+				echo "$MDSC_CMD: slack-check: ⛔ ERROR: could not resolve a channel for target '$target' -- it names a conversation directly, so no config key backs it; its channel part is empty" >&2
+			fi
+			set +e ; return 1
+		;;
+	esac
+	fanOutParty=""
+	case "$target" in
+		human-owner)
+			case "$channel" in
+				U*|W*) fanOutParty="$channel" ;;
+			esac
+		;;
+	esac
+	if [ -n "$fanOutParty" ] ; then
+		echo "## target=$target channel=$fanOutParty (party id -- reads BOTH human-owner DMs, one per identity)"
+		tabChar=$'\t'
+		legIndex=0
+		legOkCount=0
+		legProvenance="" ; legFailReport="" ; legMerged="" ; legRaw=""
+		pagedPages=()
+		for legIdentity in user bot ; do
+			legIndex=$(( legIndex + 1 ))
+			legDm="" ; legReason="" ; legInfo="" ; legRc=0
+			legDmRc=0
+			while true ; do
+				legRc=0
+				legInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
+					--api conversations.info \
+					--resolve-dm "$fanOutParty" \
+					--identity "$legIdentity" \
+					--context "slack-check human-owner ($legIdentity identity, DM discovery)" )" || legRc=$?
+				if [ "$legRc" != "0" ] ; then
+					legReason="the call failed (rc=$legRc); whatever diagnostic it wrote is on stderr above"
+					break
+				fi
+				legDmRc=0
+				legDm="$( LC_ALL=C awk -v jsonPath=channel.id \
+					-v jsonDialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+					<<< "$legInfo" )" || legDmRc=$?
+				if [ "$legDmRc" = "3" ] ; then
+					legReason="the DM-discovery call succeeded but reported no DM for party $fanOutParty under the $legIdentity identity -- its own conversations.info body carries no channel.id (field reader rc 3: that path is absent from this payload, which is not the same as a present-but-empty value)"
+					break
+				fi
+				if [ "$legDmRc" != "0" ] ; then
+					legReason="the DM-discovery call succeeded but its own conversations.info body could not be read for party $fanOutParty under the $legIdentity identity (field reader rc=$legDmRc -- 1: the body was not a parseable Slack API response, 2: the reader was called without a key path). This is a FAILED READ, not an absent DM: nothing here says whether that DM exists"
+					break
+				fi
+				if [ -z "$legDm" ] ; then
+					legReason="the DM-discovery call reported channel.id as PRESENT but empty for party $fanOutParty under the $legIdentity identity -- refusing to carry an empty channel id into the conversation read"
+					break
+				fi
+				echo "# $MDSC_CMD: slack-check: GET conversations.history channel=$legDm (human-owner DM under $legIdentity identity, counterparty asserted against $fanOutParty)${oldest:+ oldest=$oldest} (paged to the end of the DM, not one page)" >&2
+				legRc=0
+				## Paged as below; the counterparty is asserted by the paged read on page 1.
+				AgentsToolsCommsSlack "$memberName" conversations.history "$legDm" \
+					"$legIdentity" "" "$oldest" \
+					"slack-check human-owner ($legIdentity identity, DM $legDm)" \
+					"$pageUntil" "$fanOutParty" || legRc=$?
+				if [ "$legRc" != "0" ] ; then
+					legReason="the call failed (rc=$legRc); whatever diagnostic it wrote is on stderr above"
+					break
+				fi
+				if [ "$pretty" = "true" ] ; then
+					legFmt="" ; legFmtRc=0
+					legFmt="$( AgentsToolsCommsSlackFormatPagedConversation "$memberName" ${pagedPages[@]+"${pagedPages[@]}"} )" || legFmtRc=$?
+					if [ "$legFmtRc" != "0" ] ; then
+						legReason="the response was read but could not be formatted (the formatter's own error is above)"
+						break
+					fi
+					legTagged="" ; legTagRc=0
+					legTagged="$( LC_ALL=C awk -v dmId="$legDm" -v legIndex="$legIndex" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegTag.awk" <<< "$legFmt" )" || legTagRc=$?
+					if [ "$legTagRc" != "0" ] ; then
+						legReason="the response was read and formatted but could not be tagged with its own DM for the merge"
+						break
+					fi
+					[ -z "$legTagged" ] || legMerged="$legMerged$legTagged"$'\n'
+				else
+					## One marker a page, so a later page's message 0 does not overwrite an earlier one's.
+					legPageIndex=1
+					for legPage in ${pagedPages[@]+"${pagedPages[@]}"} ; do
+						legRaw="$legRaw## dm=$legDm identity=$legIdentity (this DM's own raw API response, page $legPageIndex, follows)"$'\n'"$legPage"$'\n'
+						legPageIndex=$(( legPageIndex + 1 ))
+					done
+				fi
+				break
+			done
+			if [ -n "$legReason" ] ; then
+				legProvenance="$legProvenance## dm=${legDm:-<not resolved>} identity=$legIdentity status=FAILED reason=$legReason"$'\n'
+				legFailReport="$legFailReport the $legIdentity identity's DM (${legDm:-not resolved}) with party $fanOutParty -- $legReason ;"
+				continue
+			fi
+			legOkCount=$(( legOkCount + 1 ))
+			legProvenance="$legProvenance## dm=$legDm identity=$legIdentity status=ok"$'\n'
+		done
+		## Provenance header first, always both legs, then the payload.
+		printf '%s' "$legProvenance"
+		if [ "$pretty" = "true" ] ; then
+			if [ -n "$legMerged" ] ; then
+				## Each stage is tested on its own and decides the verdict: a failed sort or render is never reported as DMs read.
+				legSorted=""
+				legSorted="$( LC_ALL=C sort -t "$tabChar" -k1,1 -k2,2n -k3,3n <<< "${legMerged%$'\n'}" )" || {
+					echo "$MDSC_CMD: slack-check: ⛔ ERROR: the DM lines read could not be sorted into one chronological conversation (sort rc=$?). Nothing was printed as the conversation, and nothing is concluded from this call." >&2
+					set +e ; return 1
+				}
+				awk -F "$tabChar" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackLegRender.awk" <<< "$legSorted" || {
+					echo "$MDSC_CMD: slack-check: ⛔ ERROR: the DM lines read were sorted but could not be rendered, so what is above is not the answer. Nothing is concluded from this call." >&2
+					set +e ; return 1
+				}
+			fi
+		else
+			[ -z "$legRaw" ] || printf '%s' "$legRaw"
+		fi
+		if [ "$legOkCount" = "2" ] ; then
+			echo "# $MDSC_CMD: slack-check: BOTH human-owner DMs read (one per identity, each asserted individually against party $fanOutParty). The lines above are the two conversations merged chronologically, each carrying its own DM id." >&2
+			return 0
+		fi
+		if [ "$legOkCount" = "1" ] ; then
+			echo "$MDSC_CMD: slack-check: ⛔ ERROR: PARTIAL -- only ONE of the human-owner's two DMs was read. Failed:$legFailReport The output above is therefore HALF the conversation: a message the human-owner sent in the failed DM is absent from it, and nothing here supports concluding that no such message exists. Fix the named leg and read again before treating this as an answer. rc=3 means exactly this partial state, distinct from rc=4 (neither DM read) and from rc=1 (this operation failed before any fan-out)." >&2
+			set +e ; return 3
+		fi
+		echo "$MDSC_CMD: slack-check: ⛔ ERROR: NEITHER of the human-owner's two DMs was read. Failed:$legFailReport Nothing was read at all, so nothing whatsoever is known from this call about what the human-owner has or has not written. rc=4 means exactly this, distinct from rc=3 (one DM read, one failed)." >&2
+		set +e ; return 4
+	fi
+	echo "## target=$target channel=$channel"
+	if [ -n "$threadTs" ] ; then
+		apiMethod="conversations.replies"
+	else
+		apiMethod="conversations.history"
+	fi
+	echo "# $MDSC_CMD: slack-check: GET $apiMethod channel=$channel${threadTs:+ ts=$threadTs}${oldest:+ oldest=$oldest} (read whole, not one page)" >&2
+	checkIdentity="user"
+	if [ "$identityAsBot" = "true" ] ; then
+		checkIdentity="bot"
+	fi
+	pagedCallRc=0
+	pagedPages=()
+	AgentsToolsCommsSlack "$memberName" "$apiMethod" "$channel" "$checkIdentity" \
+		"$threadTs" "$oldest" "slack-check" "$pageUntil" "" || pagedCallRc=$?
+	if [ "$pagedCallRc" != "0" ] ; then
+		set +e ; return 1
+	fi
+	awkStatus=0 ; pageIndex=1
+	if [ "$pretty" = "true" ] ; then
+		## No marker lines here: the formatter parses each line as a body.
+		AgentsToolsCommsSlackFormatPagedConversation "$memberName" ${pagedPages[@]+"${pagedPages[@]}"} || awkStatus=$?
+	else
+		for pageBody in ${pagedPages[@]+"${pagedPages[@]}"} ; do
+			## No `identity=` on this marker, so a one-page read matches a single call.
+			printf '## dm=%s (page %s of this conversation’s own raw read follows)\n' "$channel" "$pageIndex"
+			printf '%s\n' "$pageBody"
+			pageIndex=$(( pageIndex + 1 ))
+		done
+	fi
+	if [ "$awkStatus" != "0" ] ; then
+		set +e ; return 1
+	fi
+	return 0
+}

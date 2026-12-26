@@ -68,7 +68,7 @@ case "$1" in
 		## would be re-entered from here. The client, and its own settings, are brought from
 		## the workspace it is set up in, as the tool files' own front door brings them.
 		local MDSC_CMD='DistroAgentsTools' clientOpInclude clientOpRunner=""
-		type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+		type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 		local clientBrought clientBroughtRoot clientBroughtFrom
 		clientBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$clientMember" "$clientOperation" )" || { set +e ; return 1 ; }
 		clientBroughtRoot="${clientBrought%%$'\t'*}"
@@ -85,7 +85,7 @@ case "$1" in
 		local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$clientOperation"
 		set -- "$clientOperation" "$clientMember" "${@:4}"
 		if [ -n "$clientBroughtRoot" ] && [ "$clientBroughtRoot" != "${MDAT_SKILLSET_ROOT:-}" ] ; then
-			AgentsToolsMemberWorkspaceSettingsBorrowedSay "$clientMember" "$clientOperation" "$clientBroughtFrom"
+			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include" ; AgentsToolsMemberWorkspaceSettingsBorrowedSay "$clientMember" "$clientOperation" "$clientBroughtFrom"
 			## NOTHING CARRIES THE CLIENT'S FOLDER: the subshell keeps the include and its runner,
 			## and each reader of the member's folder resolves it here, from the member registries.
 			( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/$clientOpInclude" "$@" || exit $? ; [ -z "$clientOpRunner" ] || "$clientOpRunner" "$@" )

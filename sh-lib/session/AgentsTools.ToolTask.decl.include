@@ -227,7 +227,7 @@ AgentsToolsToolTaskCall(){ ## label, background, timeout, action, function, args
 		message) callReason="a message for you arrived in the session chat" ;;
 		*) if [ -n "$callGiven" ] ; then callReason="your timeout of ${callTimeout}s passed" ; else callReason="the window of ${callDefault}s passed, the window this tool carries" ; fi ;;
 	esac
-	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	type AgentsToolsSessionTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	agentsTaskHandle="$callHandle"
 	agentsTaskDetached="yes"
 	agentsTaskRc=0

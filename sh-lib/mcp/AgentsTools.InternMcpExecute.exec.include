@@ -59,6 +59,8 @@
 			if AgentsToolsGitWriteStop "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" "${MDAT_SPAWN_AGENT:-this run}" "$execScript" "$PWD" ; then
 				return 0
 			fi
+			## the script may call Require, Distro or DistroSystemContext
+			AgentsContextSystem
 			## tested, not bare: set -e would kill the process instead of returning the status
 			( set -e ; eval "$execScript" ) || execStatus=$?
 			if [ "$execStatus" != "0" ] ; then

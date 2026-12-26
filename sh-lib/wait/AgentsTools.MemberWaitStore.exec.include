@@ -3,16 +3,14 @@
 ## AgentsTools.MemberWaitStore.exec.include -- the stored wait of a session written after a round: its sources, addressee, forms, TTLs, floors and baselines. Dot-sourced by AgentsToolsMemberWait inside AgentsTools.MemberWait.decl.include for a wait with a mode, sharing its locals; its status is the call's. A comment here is one line, since every Wait lexes them.
 
 local waitStateTmp waitKeepList waitKeepAt waitKeepCount storeIndex storeAsk storeSource storeRest storeNewestTs storeLine
-local storeLock
-waitKeepCount=0 ; storeIndex=0 ; storeAsk="" ; storeNewestTs="" ; storeLock=""
-mkdir -p "$waitStateDir" && waitStateTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
-	echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
-	return 1
-}
+local storeLock storeAsks storeOpen="" storeNow storeNewest="" storeStored=" " storeForms=$'\n' storeStoredFilled=""
+local storeFilled="$waitFilled" storeAddressee="$waitAddressee" storeOwn="$waitIncludeOwn"
+waitKeepCount=0 ; storeIndex=0 ; storeAsk="" ; storeNewestTs="" ; storeLock="" ; storeAsks=() ; storeNow=()
 ## Held, the round’s set is not the stored one: a continue stores nothing, any other call edits its own set in.
 if [ -n "$waitHeldSet" ] ; then
 	[ "$waitMode" = "default" ] || return 0
 	(
+		waitAddressee="$waitHeldAddressee" waitIncludeOwn="$waitHeldOwn"
 		[ -z "$waitReplace" ] || { waitMode=close waitSources="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include" || exit 1 ; }
 		waitMode=add waitSources="$waitHeldSet"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
@@ -22,41 +20,63 @@ fi
 ## What is stored is what is still open: a closed ask leaves the stored wait, and a kept source keeps its base and floor files.
 case " $waitSources" in *" ask:"*) type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include" ;; esac
 for storeSource in $waitSources ; do
+	case "$storeSource" in ask:*) AgentsToolsMemberWaitCore storeAsk "${storeSource#ask:}" ; [ ! -f "$storeAsk" ] || storeAsks+=( "$storeAsk" ) ;; esac
+done
+## One process names the records a wait keeps (AgentsWaitAskState.awk).
+[ "${#storeAsks[@]}" = "0" ] || storeOpen="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitAskState.awk" "${storeAsks[@]}" 2> /dev/null )" || storeOpen=""
+## The state is read and written back under the lock --sources-add takes too, so an add never lands between the read and the rename; a lock not had in ten seconds is written without.
+type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+AgentsToolsLocalLockTakeInto storeLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2
+## The state as it stands now holds the edits made while this round ran.
+if [ -f "$waitStateDir/state" ] ; then
+	while IFS= read -r storeLine ; do
+		case "$storeLine" in
+			"sources:"*) storeStored=" ${storeLine#sources:} " ;;
+			"filled: "*) storeStoredFilled="true" ;;
+			"mode "*|"ttl "*|"floor "*) storeForms="$storeForms$storeLine"$'\n' ;;
+		esac
+	done < "$waitStateDir/state"
+fi
+## A reset made since the round began stays a reset.
+[ -n "$storeStoredFilled" ] || [ -z "${waitStartFilled:-}" ] || { storeFilled="" storeAddressee="" storeOwn="false" ; }
+for storeSource in $waitSources ; do
 	storeIndex=$(( storeIndex + 1 ))
+	## A source of the round's start that the state no longer holds was dropped since.
+	case " ${waitStartSources:-} " in
+		*" $storeSource "*)
+			case "$storeSource:$storeStored" in chat:*|replies:*|*" $storeSource "*) ;; *) continue ;; esac
+		;;
+	esac
 	case "$storeSource" in
 		ask:*)
 			AgentsToolsMemberWaitCore storeAsk "${storeSource#ask:}"
-			## An answered ask whose thread is still watched from its follow floor stays in the wait, as an open one does.
-			storeAsk="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitAskState.awk" "$storeAsk" 2> /dev/null )" || storeAsk=""
-			if [ "$storeAsk" != "reply-pending" ] && [ "$storeAsk" != "reply-received+follow" ] ; then
+			case $'\n'"$storeOpen"$'\n' in
+				*$'\n'"$storeAsk"$'\n'*) ;;
 				## A closed ask the caller named is stored with its own base, so a later call naming it again stays quiet.
-				case " $waitNamedSources " in *" $storeSource "*) ;; *) continue ;; esac
-			fi
+				*) case " $waitNamedSources " in *" $storeSource "*) ;; *) continue ;; esac ;;
+			esac
 		;;
 	esac
 	waitKeepCount=$(( waitKeepCount + 1 ))
 	waitKeepList[$waitKeepCount]="$storeSource"
 	waitKeepAt[$waitKeepCount]="$storeIndex"
 done
-## The state is read and written back under the lock --sources-add takes too, so an add never lands between the read and the rename; a lock not had in ten seconds is written without.
-type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
-AgentsToolsLocalLockTakeInto storeLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2
-## A source added to the stored wait while this round ran is kept, with no base: the round's own set was read before it.
-if [ -f "$waitStateDir/state" ] ; then
-	while IFS= read -r storeLine ; do
-		case "$storeLine" in
-			"sources: "*)
-				for storeSource in ${storeLine#sources: } ; do
-					case " ${waitStartSources:-} $waitSources " in *" $storeSource "*) continue ;; esac
-					waitKeepCount=$(( waitKeepCount + 1 ))
-					waitKeepList[$waitKeepCount]="$storeSource"
-					waitKeepAt[$waitKeepCount]=0
-					rm -f "$waitStateDir/base.$waitKeepCount"
-				done
-			;;
-		esac
-	done < "$waitStateDir/state"
-fi
+## A source added since is kept with its forms and with no base: the round's own set was read before it.
+for storeSource in $storeStored ; do
+	case " ${waitStartSources:-} $waitSources " in *" $storeSource "*) continue ;; esac
+	waitKeepCount=$(( waitKeepCount + 1 ))
+	waitKeepList[$waitKeepCount]="$storeSource"
+	waitKeepAt[$waitKeepCount]=0
+	rm -f "$waitStateDir/base.$waitKeepCount"
+	case "$storeForms" in *$'\n'"mode $storeSource "*) storeRest="${storeForms#*$'\n'"mode $storeSource "}" ; waitModes="$waitModes$storeSource=${storeRest%%$'\n'*} " ;; esac
+	case "$storeForms" in *$'\n'"ttl $storeSource "*) storeRest="${storeForms#*$'\n'"ttl $storeSource "}" ; waitTtls="$waitTtls$storeSource=${storeRest%%$'\n'*} " ;; esac
+done
+## One process gives the newest ts of every rendering that keeps a floor by it.
+for (( storeIndex = 1 ; storeIndex <= waitKeepCount ; storeIndex++ )) ; do
+	case "${waitKeepList[$storeIndex]}" in tagged:*|dms:*|mentions:*) [ ! -f "$waitDir/now.${waitKeepAt[$storeIndex]}" ] || storeNow+=( "$waitDir/now.${waitKeepAt[$storeIndex]}" ) ;; esac
+done
+[ "${#storeNow[@]}" = "0" ] || storeNewest=$'\n'"$( LC_ALL=C awk -v newestKeyed=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitNewestTs.awk" "${storeNow[@]}" 2> /dev/null )" || storeNewest=""
+mkdir -p "$waitStateDir" && waitStateTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || { AgentsToolsLocalLockGive "$storeLock" ; return 1 ; }
 {
 	printf 'sources:'
 	storeIndex=0
@@ -65,9 +85,9 @@ fi
 		printf ' %s' "${waitKeepList[$storeIndex]}"
 	done
 	printf '\n'
-	echo "addressee: $waitAddressee"
-	echo "include-own: $waitIncludeOwn"
-	[ -z "$waitFilled" ] || echo "filled: true"
+	echo "addressee: $storeAddressee"
+	echo "include-own: $storeOwn"
+	[ -z "$storeFilled" ] || echo "filled: true"
 	storeIndex=0
 	while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
 		storeIndex=$(( storeIndex + 1 ))
@@ -80,10 +100,22 @@ fi
 		storeIndex=$(( storeIndex + 1 ))
 		storeSource="${waitKeepList[$storeIndex]}"
 		case "$storeSource" in
-			slack:*) echo "floor $storeSource ${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}" ;;
+			slack:*)
+				## A source added mid-round keeps the floor its add stored.
+				if [ "${waitKeepAt[$storeIndex]}" != "0" ] ; then
+					echo "floor $storeSource ${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}"
+				else
+					case "$storeForms" in *$'\n'"floor $storeSource "*) storeRest="${storeForms#*$'\n'"floor $storeSource "}" ; echo "floor $storeSource ${storeRest%%$'\n'*}" ;; esac
+				fi
+			;;
 			## A tag, a DM and a mention keep their floor here too, or each call starts at its own start.
 			tagged:*|dms:*|mentions:*)
-				storeNewestTs="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitNewestTs.awk" "$waitDir/now.${waitKeepAt[$storeIndex]}" 2> /dev/null )" || :
+				storeNewestTs=""
+				case "$storeNewest" in
+					*$'\n'"$waitDir/now.${waitKeepAt[$storeIndex]}"$'\t'*)
+						storeNewestTs="${storeNewest#*$'\n'"$waitDir/now.${waitKeepAt[$storeIndex]}"$'\t'}" ; storeNewestTs="${storeNewestTs%%$'\n'*}"
+					;;
+				esac
 				echo "floor $storeSource ${storeNewestTs:-${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}}"
 			;;
 			## The replies keep their words in the record of the run's own posts, the chat file's reader in its pointers, not here.
@@ -98,7 +130,10 @@ fi
 		esac
 	done
 	## A floor lives only for a source of the set stored above: none of a source that is not in it is written again.
-} > "$waitStateTmp"
-mv -f "$waitStateTmp" "$waitStateDir/state"
+} > "$waitStateTmp" && mv -f "$waitStateTmp" "$waitStateDir/state" || {
+	rm -f "$waitStateTmp"
+	AgentsToolsLocalLockGive "$storeLock"
+	return 1
+}
 AgentsToolsLocalLockGive "$storeLock"
 return 0

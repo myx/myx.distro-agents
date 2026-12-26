@@ -10,7 +10,7 @@
 ## result the harness's model loop hands its model -- passes through the one reply layer
 ## (sh-lib/session/AgentsTools.SessionTranscript.decl.include; F2.3 and F2.4 of the refactorings epic). It adds the
 ## host's time as a content part of its own beside the result: a second text item of an MCP result's
-## content, a separate part of the model loop's tool message. The part is the time of the call, so no
+## content, a separate part of the model loop's tool message ahead of its result. The part is the time of the call, so no
 ## expectation can hold it, and it is never inside a tool's output, which a served call prints as it is.
 ## And it keeps a result over 8 KB in the session's results/ folder, the reply naming the file with a
 ## preview. A check that compares what a tool gives, its caps included, takes the tool's own result
@@ -35,6 +35,7 @@ rigReplyBare(){
 		return 0
 	fi
 	printf '%s' "$( printf '%s\n' "$bareText" | sed -E \
-		-e 's/,\{"type":"text","text":"current-date: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}"\}//g' \
+	-e 's/,\{"type":"text","text":"current-date: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}"\}//g' \
+	-e 's/\{"type":"text","text":"current-date: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}"\},//g' \
 		-e 's/("(tool_call_id|tool_use_id)":"[^"]*","content":)\[\{"type":"text","text":("([^"\\]|\\.)*")\}\]/\1\3/g' )"
 }

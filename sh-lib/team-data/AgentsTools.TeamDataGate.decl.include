@@ -3,10 +3,6 @@
 ## The prose that stood here, and why the gate is shaped as it is, is in the package's MAGIC.md,
 ## under "sh-lib/team-data/AgentsTools.TeamDataGate.decl.include".
 
-agentsManagerConfigModeKey="MDAT_WORKSPACE_MODE"
-agentsManagerConfigModes="just-agents rig-client team-rig"
-agentsManagerConfigModeTakes="just-agents=Just Agents,rig-client=Remote Rig Client,team-rig=Team Rig"
-
 ## The operations that create or change team data, one pattern a line (a case pattern: `*` stands for the rest of a family's names).
 agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
 --intern-op-item-rename
@@ -50,12 +46,12 @@ AgentsToolsTeamDataGateMode(){
 		printf '%s\n' "$agentsWorkspaceModeKept"
 		return 0
 	fi
-	modeValue="$( set -- --agents-config-option magic-team --select "$agentsManagerConfigModeKey" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
-	case " $agentsManagerConfigModes " in
-		*" ${modeValue:-.} "*) ;;
+	modeValue="$( set -- --agents-config-option magic-team --select MDAT_WORKSPACE_MODE ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+	case "$modeValue" in
+		just-agents|rig-client|team-rig) ;;
 		*)
 			modeSource="default" ; modeValue="${MDAT_WORKSPACE_MODE:-}"
-			case " $agentsManagerConfigModes " in *" ${modeValue:-.} "*) ;; *) modeValue="just-agents" ;; esac
+			case "$modeValue" in just-agents|rig-client|team-rig) ;; *) modeValue="just-agents" ;; esac
 		;;
 	esac
 	agentsWorkspaceModeKept="$modeValue $modeSource" agentsWorkspaceModeKeptFor="${MMDAPP:-}"
@@ -95,12 +91,8 @@ AgentsToolsTeamDataGateRefuse(){ ## what is refused (an operation's name)
 
 ## Whether an operation is on the list: rc 0 where it is.
 AgentsToolsTeamDataGateWrites(){ ## operation
-	## Walked by expansion, with no here-string: on bash 3.2 a here-string writes a temp file, and this runs on every dispatch.
-	local writesRest="$agentsTeamDataGateOps"$'\n' writesPattern
-	while [ -n "$writesRest" ] ; do
-		writesPattern="${writesRest%%$'\n'*}" ; writesRest="${writesRest#*$'\n'}"
-		case "$1" in $writesPattern) return 0 ;; esac
-	done
+	## One match of the whole list, no walk of it: this runs on every dispatch. The evaluated text is this file’s own constant, `$1` stays unexpanded in it.
+	eval "case \"\$1\" in ${agentsTeamDataGateOps//$'\n'/|}) return 0 ;; esac"
 	return 1
 }
 

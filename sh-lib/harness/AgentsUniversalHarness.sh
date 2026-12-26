@@ -279,7 +279,7 @@ type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 harnessBringAgent="$harnessAgent"
 [ -n "$harnessBringAgent" ] || [ -z "$harnessToolOnly" ] || harnessBringAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-}}"
 if [ -n "$harnessBringAgent" ] && [ ! -r "$harnessServedSkillset/$harnessBringAgent/$harnessBringAgent.basic.md" ] ; then
-	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Resolve.decl.include"
 	harnessBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$harnessBringAgent" --agent 2> /dev/null )" || :
 	[ -z "$harnessBrought" ] || { harnessServedSkillset="${harnessBrought%%$'\t'*}" ; export MDAT_SKILLSET_ROOT="$harnessServedSkillset" ; }
 fi
@@ -893,6 +893,7 @@ if [ -n "$harnessToolOnly" ] ; then
 	harnessToolOnlyArgs="" ; IFS= read -r -d '' harnessToolOnlyArgs || :
 	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
 	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
+	type AgentsToolsSessionTranscriptToolDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 	AgentsToolsSessionTranscriptToolStart "$harnessToolOnlyName" || :
 	type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
 	AgentsHarnessAnnounce "$harnessToolOnlyName" "$harnessToolOnlyArgs"
@@ -1673,6 +1674,7 @@ while : ; do
 		harnessFuncName="${harnessCallNames[$harnessIndex]}"
 		harnessFuncArgsRaw="${harnessCallArgs[$harnessIndex]}"
 
+		type AgentsToolsSessionTranscriptToolDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 		AgentsToolsSessionTranscriptToolStart "$harnessFuncName" || :
 		type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 		AgentsHarnessActivityWrite "tool $harnessFuncName"
@@ -1727,6 +1729,7 @@ while : ; do
 		harnessReplyDate=""
 		if [ -n "$harnessResult" ] ; then
 			type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+			type AgentsToolsSessionTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 			harnessReplyDate="$( AgentsToolsSessionTranscriptReplyBeside )"
 		fi
 		harnessMessages+=( "$( AgentsWireToolResultRecord "$harnessCallId" "$harnessReply" "$harnessReplyDate" "${harnessImageMime:-}" "${harnessImageData:-}" )" )
@@ -1742,6 +1745,7 @@ while : ; do
 		harnessToolMeta="" ; [ -z "$harnessContextFile" ] || harnessToolMeta="$( AgentsHarnessContextToolMeta "$harnessFuncName" "$harnessCallId" "$harnessResult" "$harnessTranscriptOutcome" )"
 		AgentsHarnessContextSync tool "$harnessToolMeta"
 		type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+		type AgentsToolsSessionTranscriptToolDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 		AgentsToolsSessionTranscriptToolDone "$harnessFuncName" "$harnessFuncArgsRaw" "$harnessReply" loop "$harnessTranscriptOutcome" || :
 
 		case "$harnessResult" in

@@ -4,6 +4,8 @@ echo >&2
 echo "This is DistroAgentsConsole. It runs in DistroAgents context and provides following commands:" >&2
 echo >&2
 
+type AgentsContext >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+AgentsContextSystem
 if type Action >/dev/null 2>&1 ; then
 	Action --help
 fi

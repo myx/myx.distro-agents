@@ -97,6 +97,7 @@ for collectFile in ${collectFiles[@]+"${collectFiles[@]}"} ; do
 		collectAskSession="$( AgentsToolsPendingReplyCollectFieldOf "$collectFile" session-id )"
 		case "$collectRunning" in *" ${collectAskSession:-<none>} "*) collectQuiet=1 ;; esac
 	fi
+	type AgentsToolsPendingReplyCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollectOne.decl.include"
 	collectLine="$( AgentsToolsPendingReplyCollectOne "$collectFile" )"
 	collectOutcome="${collectLine%% *}"
 	## The collect closed the record, which moved to closed/ (retention, T9): the note below reads it there.

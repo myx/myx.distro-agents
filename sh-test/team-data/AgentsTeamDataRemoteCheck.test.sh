@@ -145,7 +145,7 @@ RIG_NO_ROOT=RIG_UNSET=1 rigOp "$rigDir/a2" --owner-setup-storage --workspace-roo
 rigAssert "the remote set afterwards becomes its origin"         "$( git -C "$rigStore" remote get-url origin 2> /dev/null )" "$rigTmp/setup.git"
 rigAssert "and the set-up itself pushes the work, its branch kept" "$( git -C "$rigTmp/setup.git" rev-parse -q --verify "refs/heads/$rigSetupBranch" 2> /dev/null ):$( git -C "$rigStore" symbolic-ref --short HEAD )" "$( git -C "$rigStore" rev-parse HEAD ):$rigSetupBranch"
 
-echo "-- an empty root is cloned by git/clonePull at the first use --"
+echo "-- an empty root is cloned by git/cloneSync at the first use --"
 rigScenario empty "$rigTmp/base.git"
 mkdir -p "$rigStore"
 rigRun "$rigDir/c" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataEnsureClone.decl.include" ; AgentsToolsTeamDataEnsureClone rig'

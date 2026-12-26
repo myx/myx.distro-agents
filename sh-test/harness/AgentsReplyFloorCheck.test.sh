@@ -2,9 +2,9 @@
 ## Behavioural check on the floor on a tool return (F3.3 and F9.1 of the refactorings epic): every tool that returns delivers
 ## the floor's new messages with its result, and only the floor. They are read quickly from the session chat file in the
 ## session's folder, with no network call, from the run's pointer forward, in full. The reply layer carries them as it carries
-## the date: beside the result, never inside it, so the result stays exactly as the tool printed it. Held, through the MCP server
+## the date: beside the result in MCP and ahead of it in the model loop, never inside it, so the result stays as the tool printed it. Held, through the MCP server
 ## (a native root caller, the executor of its own session) and in the harness's own model loop (a participant of a team session):
-##   1. a message appended to the file after the run's pointer comes back with the next tool result, beside it, with the source
+##   1. a message appended to the file after the run's pointer comes back with the next tool result, leading it in the model loop and beside it in MCP, with the source
 ##      it came from named, the result itself unchanged; and the one after finds nothing new, though the file is as it was
 ##   2. the executor is given every message of its session thread but its own; a participant only the ones that name it
 ##   3. the reply of a run with no session, or with a session that has no chat file, is the reply it always was
@@ -27,7 +27,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/.local/.agents" "$rigTmp/.local/agents/sessions" "$rigTmp/home" "$rigTmp/.local/temp/team/fix"
 rigFix="$rigTmp/.local/temp/team/fix"
-printf 'RIG-FILE-CONTENT\n' > "$rigFix/small.txt"
+awk 'BEGIN { print "RIG-FILE-CONTENT" ; for ( rigLine = 1 ; rigLine <= 200 ; rigLine++ ) print "rig filler line " rigLine ; }' > "$rigFix/small.txt"
 
 rigPassCount=0
 rigFailCount=0
@@ -110,8 +110,10 @@ env -i HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/usr/bin:/bin" MMDAPP="$rigTmp"
 	bash -c 'cd "$MMDAPP" && exec bash "$0" --access-read-root "$MMDAPP" --access-read-root "$MDAT_SKILLSET_ROOT" --access-write-root "$MMDAPP/OUT" --agent magic-tester RIG-TASK' "$rigHarness" \
 	> "$rigLoopDir/out" 2> "$rigLoopDir/err" < /dev/null || :
 [ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
-rigAssert "the tool result the model is given is the file's content, as ever"  "$( grep -c -F 'RIG-FILE-CONTENT' "$rigLoopDir/req.2" || : )" 1
+rigAssert "the long Read answer is kept as a result"            "$( grep -c -F '... KEPT: the whole result' "$rigLoopDir/req.2" || : )" 1
+rigAssert "the kept result's preview shows the file's content"  "$( grep -c -F 'RIG-FILE-CONTENT' "$rigLoopDir/req.2" || : )" 1
 rigAssert "a participant is given the messages that name it: in the header, and as @member in the body" "$( grep -c -F 'RIG-P-TAGGED' "$rigLoopDir/req.2" || : ):$( grep -c -F 'RIG-P-MENTION' "$rigLoopDir/req.2" || : )" "1:1"
+rigAssert "the floor message leads the result in what the model is given" "$( LC_ALL=C awk -v floorText='RIG-P-TAGGED' -v resultText='RIG-FILE-CONTENT' '{ floorAt = index( $0, floorText ) ; resultAt = index( $0, resultText ) ; } END { print ( floorAt > 0 && resultAt > floorAt ) ? "before" : "after" ; }' "$rigLoopDir/req.2" )" before
 rigAssert "and not the one that names nobody, nor the ones before its pointer" "$( grep -c -e 'RIG-P-ALL' -e 'RIG-P-BEFORE' "$rigLoopDir/req.2" || : )" 0
 rigAssert "the source is named"                                  "$( grep -c -F '# via slack:CRIGFLR02:1760000000.000010' "$rigLoopDir/req.2" || : )" 1
 rigAssert "the pointer moved to the end of what was read"          "$( awk -F'\t' '$1 == "read:magic-tester" { print $2 ; }' "$rigTmp/.local/agents/sessions/$rigTeam/session.chat.pointers" )" 4

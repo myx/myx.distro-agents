@@ -74,7 +74,7 @@ rigAssert "a run with no store reads working" "$( MMDAPP="$rigWs" bash -c '. "$1
 rigAssert "and so does one given no bare id at all" "$( MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsManagerRunActivity "" "$2"' _ "$rigInclude" "$rigStat" )" working
 
 echo "-- 4. the harness writes the milestone that says a run is inside an ask --"
-rigTranscript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+rigTranscript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 rigAskWs="$rigTmp/ask-ws" ; rigAskSid="ask-0000-4000-8000-000000000001"
 rigAskDir="$rigAskWs/.local/agents/sessions/$rigAskSid"
 mkdir -p "$rigAskDir" "$rigTmp/ask-store" "$rigTmp/ask-data"

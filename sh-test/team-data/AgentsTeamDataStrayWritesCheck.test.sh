@@ -112,6 +112,8 @@ echo "-- 5. a live run's lines reach a commit on a bound, and not before it --"
 rigAppend(){ ## transcript commit bound in seconds
 	( MDAT_TRANSCRIPT_COMMIT_SECONDS="$1"
 	  . "$rigLib/session/AgentsTools.SessionTranscript.decl.include"
+	  . "$rigLib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+	  . "$rigLib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	  AgentsToolsSessionTranscriptEvent rigspawn1 ROUND "" 0 n 1 ) > "$rigTmp/append.out" 2>&1
 }
 rigAppend 100000
@@ -145,6 +147,8 @@ printf '%s\n' "$rigAway/audit/2026-11/session-rig-rigaway1.log" > "$rigWs/.local
 printf '%s\n' "$rigAway" > "$rigWs/.local/agents/sessions/rigaway1/data-root"
 ( MDAT_TRANSCRIPT_COMMIT_SECONDS=0
   . "$rigLib/session/AgentsTools.SessionTranscript.decl.include"
+  . "$rigLib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
+  . "$rigLib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
   AgentsToolsSessionTranscriptEvent rigaway1 ROUND "" 0 n 1 ) > "$rigTmp/away.out" 2>&1
 rigAssert "7. the line reaches a commit in the store its transcript is in" "$( [ -z "$( git -C "$rigAway" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty )" clean
 

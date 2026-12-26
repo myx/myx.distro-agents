@@ -88,7 +88,7 @@ The body is the level-1 heading, the `Audience:` line, then the sections in this
 
 ## Checks owed
 
-No check exists for this kind. Measured 2026-11-12: the testbed of `ws-myx.prv-farm` holds 0 registered tests, and that of `ws-myx-devops` holds 12, none naming a planning or a tracking document. So no rule above names a check, and each carries its marker instead.
+No check exists for this kind. So no rule above names a check, and each carries its marker instead.
 
 Six rules read off the document's own text, so a check can hold each of them:
 

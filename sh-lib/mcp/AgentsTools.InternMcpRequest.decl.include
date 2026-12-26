@@ -196,6 +196,7 @@ AgentsToolsInternMcpRequestBatchCall(){ ## tool name, arguments file, call numbe
 AgentsToolsInternMcpRequestReplyText(){ ## tool name, result
 	local replyText="$2"
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	type AgentsToolsSessionTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	replyText="$( AgentsToolsSessionTranscriptReplyFinish "$1" "$2" )" || replyText="$2"
 	printf '%s' "$replyText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 }
@@ -205,6 +206,7 @@ AgentsToolsInternMcpRequestReplyBesidePart(){
 	local noticePart=""
 	[ -z "${MDAT_REPLY_IN_BATCH:-}" ] || return 0
 	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	type AgentsToolsSessionTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptReplyFinish.decl.include"
 	printf ',{"type":"text","text":"%s"}' "$( AgentsToolsSessionTranscriptReplyBeside | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
 	[ -n "${mcpRootSessionId:-}" ] || return 0
@@ -631,6 +633,7 @@ case "$1" in
 					type AgentsToolsInternMcpRequestExecute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequestExecute.decl.include"
 				fi
 				## After the response, the tool line of every call but a harness tool, which writes its own.
+				[ -z "$mcpTranscript" ] || [ -n "$mcpIsHarnessTool" ] || type AgentsToolsSessionTranscriptToolDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 				[ -z "$mcpTranscript" ] || [ -n "$mcpIsHarnessTool" ] \
 					|| AgentsToolsSessionTranscriptMcpCallDone "$mcpToolName" "$mcpLine" "${mcpOutput:-}" "${mcpIsError:-false}" "$mcpCallError" >&2 || :
 			;;

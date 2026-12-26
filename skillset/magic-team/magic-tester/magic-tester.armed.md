@@ -81,7 +81,7 @@ All statements apply at the same time, always. These rules override a magic-team
 Methodology modules, searched by the task's own words and opened before the first test:
   - `reference/evidence-discipline.md`: what makes a check able to fail, and a result mean what it says.
   - `reference/live-side-effect-verification.md`: verification where the real run has real consequences.
-  - `reference/code-review.md`: the twenty checks a changed line must pass, each naming its rule and what is a finding.
+  - `reference/code-review.md`: the checks a changed line must pass, each naming its rule and what is a finding.
 
 ## Running the real test suite
 
@@ -151,7 +151,7 @@ The live-side-effect module carries the detail. Carry these into the run:
 
 ## Code review: the short form
 
-`reference/code-review.md` carries the checks, and is opened before a review starts. A review of changed code runs them, one finding each, against every changed line.
+`reference/code-review.md` carries the checks, and is opened before a review starts. A review of changed code runs them, one finding each, against every changed file whole and every test whole.
 
 - The rules they check are `magic-developer/reference/code-craft.md` and, for shell and awk, `shell.md`. Each rule there has a name to cite and says what breaks without it.
 - A shape that already stood before the change is not the review's finding.

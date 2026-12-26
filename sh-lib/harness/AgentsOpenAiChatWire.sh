@@ -59,7 +59,7 @@ AgentsWireToolCallEntry(){
 	printf '%s' '{"id":"'"$entryIdEsc"'","type":"function","function":{"name":"'"$entryNameEsc"'","arguments":"'"$( printf '%s' "$3" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"}}'
 }
 
-## One role:tool result per call; with a date, the content is two text parts.
+## One role:tool result per call; a date and its floor come first, the result after them.
 AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), image mime (optional), image data (optional)
 	local resultCallIdEsc="$1" resultDate="${3:-}" resultTextEsc
 	case "$1" in ''|*[!a-zA-Z0-9._:-]*) resultCallIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
@@ -67,7 +67,7 @@ AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), ima
 	resultTextEsc="$( printf '%s' "$2" | { iconv -f UTF-8 -t UTF-8 -c 2> /dev/null || cat ; } | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	## This wire's tool result is text only, so an image follows as its own user message.
 	if [ -n "$resultDate" ] ; then
-		printf '%s' '{"role":"tool","tool_call_id":"'"$resultCallIdEsc"'","content":[{"type":"text","text":"'"$resultTextEsc"'"},{"type":"text","text":"'"$( printf '%s' "$resultDate" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"}]}'
+		printf '%s' '{"role":"tool","tool_call_id":"'"$resultCallIdEsc"'","content":[{"type":"text","text":"'"$( printf '%s' "$resultDate" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"},{"type":"text","text":"'"$resultTextEsc"'"}]}'
 		return 0
 	fi
 	printf '%s' '{"role":"tool","tool_call_id":"'"$resultCallIdEsc"'","content":"'"$resultTextEsc"'"}'

@@ -326,6 +326,7 @@ if [ "$sendIdentity" = "user" ] ; then
 else
 	## resolved once: an identity that shifts between selection and send is the defect this op avoids
 	botTokenLine=""
+	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.ResolveSlackBotToken.decl.include"
 	botTokenLine="$( AgentsToolsResolveSlackBotToken "$callerMember" )" || :
 	read -r botTokenSource token <<< "$botTokenLine"
 fi

@@ -194,8 +194,21 @@
 					break
 				done
 				## The last ts of each Slack source named; every commit was made before the result was said.
+				local waitAskShown="" waitAskId
 				for waitHit in $waitHits ; do
 					waitHitIndex="${waitHit%%=*}"
+					## An ask is marked shown here, where it has been delivered (AgentsToolsMemberWaitMentionsAddressedAsks).
+					case "${waitHit#*=}" in
+						tagged:*)
+							[ ! -f "$MMDAPP/.local/agents/wait/asks-shown.$memberName" ] || { IFS= read -r -d '' waitAskShown < "$MMDAPP/.local/agents/wait/asks-shown.$memberName" ; } 2> /dev/null || :
+							while IFS= read -r waitNowLine ; do
+								case "$waitNowLine" in *' | [ask: '*'] '*) waitAskId="${waitNowLine#*' | [ask: '}" ; waitAskId="${waitAskId%%']'*}" ;; *) continue ;; esac
+								case $'\n'"$waitAskShown" in *$'\n'"$waitAskId"$'\n'*) continue ;; esac
+								waitAskShown="$waitAskShown$waitAskId"$'\n'
+								{ mkdir -p "$MMDAPP/.local/agents/wait" && printf '%s\n' "$waitAskId" >> "$MMDAPP/.local/agents/wait/asks-shown.$memberName" ; } 2> /dev/null || :
+							done < "$waitDir/now.$waitHitIndex"
+						;;
+					esac
 					## The newest ts of a Slack rendering is the floor a continued wait takes; other listings name none.
 					case "${waitHit#*=}" in
 						slack:*)
@@ -216,7 +229,7 @@
 				if [ -n "$waitCollect" ] && [ -n "$collectKey" ] ; then
 					for waitHit in $waitHits ; do
 						waitHitIndex="${waitHit%%=*}"
-						case "${waitHit#*=}" in slack:*|tagged:*) ;; *) continue ;; esac
+						case "${waitHit#*=}" in slack:*|tagged:*|dms:*) ;; *) continue ;; esac
 						waitLastTs="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitNewestTs.awk" "$waitDir/now.$waitHitIndex" )"
 						type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 						[ -z "$waitLastTs" ] || AgentsToolsSessionChatPointerSet "$collectKey" "collect:$memberName:${waitHit#*=}" "$waitLastTs"

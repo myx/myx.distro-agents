@@ -51,6 +51,7 @@ AgentsHarnessBatchCall(){ ## tool name, arguments file, call number
 	harnessToolOnlyArgs="" ; IFS= read -r -d '' harnessToolOnlyArgs < "$2" || :
 	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
 	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
+	type AgentsToolsSessionTranscriptToolDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptToolDone.decl.include"
 	AgentsToolsSessionTranscriptToolStart "$1" || :
 	type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
 	AgentsHarnessAnnounce "$1" "$harnessToolOnlyArgs"

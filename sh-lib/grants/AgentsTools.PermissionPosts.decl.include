@@ -31,7 +31,7 @@ AgentsToolsPermissionAskPractice(){
 ## client's hook alike: each prints these lines as they are.
 AgentsToolsPermissionRefusalHint(){ ## refusal id
 	local hintPractice
-	printf 'This is a refusal, not a verdict. The way to this call is its grant. Ask for it with RequestPermission refusal_id=%s, a reason and a task_ref. Carry on with work that does not need the call while the ask is open. Make the call again, exactly as it was made, once the grant lands.\n' "$1"
+	printf 'This is a refusal, not a verdict. A refused call stays refused until its grant lands, and the same thing is never reached by another tool or route. The way to this call is its grant. Ask for it with RequestPermission refusal_id=%s, a reason and a task_ref. Carry on with work that does not need the call while the ask is open. Make the call again, exactly as it was made, once the grant lands.\n' "$1"
 	hintPractice="$( AgentsToolsPermissionAskPractice )"
 	[ -z "$hintPractice" ] || printf 'How to ask, as the description of RequestPermission says it:\n%s\n' "$hintPractice"
 }

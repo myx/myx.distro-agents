@@ -281,11 +281,13 @@ case "$1" in
 				set +e ; return 1
 			fi
 			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+			type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackCheck.decl.include"
 			AgentsToolsCommsSlackReadBounded "$convOut" "$readErrFile" AgentsToolsCommsSlackCheck ${conversationArgs[@]+"${conversationArgs[@]}"} || readRc=$?
 			if [ "$readRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$readErrFile" 2> /dev/null ; then
 				cat "$readErrFile" >&2
 				echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2
 				readRc=0
+				type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackCheck.decl.include"
 				AgentsToolsCommsSlackReadBounded "$convOut" "$readErrFile" AgentsToolsCommsSlackCheck ${conversationArgs[@]+"${conversationArgs[@]}"} --identity-bot || readRc=$?
 			fi
 			{ cat "$readErrFile" >&2 ; rm -f "$readErrFile" ; }
