@@ -15,9 +15,9 @@ PartTable(){ ## title, columns, operation, its words... -- one table block; 10 w
 		--routine-stats) tableRow=routine ; tableRows="$( AgentsToolsDispatcherStatsRoutines "$@" 2>&1 )" || tableRc=$? ;;
 	esac
 	if [ "$tableRc" != 0 ] ; then
-		tableReason="${tableRows##*$'\n'}" ; tableReason="${tableReason#"$MDSC_CMD: "}"
+		tableReason="${tableRows##*$'\n'}" ; tableReason="${tableReason#"$MDSC_CMD: "}" ; tableReason="${tableReason#⛔ ERROR: }"
 		[ -n "$tableReason" ] || return 2
-		echo "${tableReason#⛔ ERROR: }" >&2 ; return 10
+		echo "${tableReason#"$1: "}" >&2 ; return 10
 	fi
 	TABLE_TITLE="$tableTitle" TABLE_ROW="$tableRow" TABLE_COLUMNS="$tableColumns" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigRowsTable.awk" <<< "$tableRows"
 }

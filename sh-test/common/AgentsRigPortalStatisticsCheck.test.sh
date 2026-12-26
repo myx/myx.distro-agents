@@ -36,13 +36,15 @@ cat > "$rigTmp/ws/source/farm/web-syntax/portal/lines.help" <<'LINES'
 📘 syntax: Lines.fn.sh --many [--ok] <word>...
 📘 syntax: Lines.fn.sh --nested [--one [--two]]
 📘 syntax: Lines.fn.sh --twice [--same] [--same <n>]
+📘 syntax: Lines.fn.sh --always --sure [--wide]
 LINES
 {
 	printf 'part\tLines\tline\ttier-owner\n'
-	for rigCall in draw bare either many nested twice absent ; do
+	for rigCall in draw bare either many nested twice always absent ; do
 		printf 'call\t%s\tread\ttier-owner\nabout\t%s\tThe line %s\nsyntax\t%s\tportal/lines.help\tLines.fn.sh\t--%s\n' "$rigCall" "$rigCall" "$rigCall" "$rigCall" "$rigCall"
 	done
 	printf 'call\toutside\tread\ttier-owner\nabout\toutside\tOutside\nsyntax\toutside\t../web-stats/sh-lib/help/Help.DistroAgentsTools.exec.include\tDistroAgentsDispatcher.fn.sh\t--token-stats\n'
+	printf 'call\tclimbing\tread\ttier-owner\nabout\tclimbing\tClimbing\nsyntax\tclimbing\tportal/../../web-stats/sh-lib/help/Help.DistroAgentsTools.exec.include\tDistroAgentsDispatcher.fn.sh\t--token-stats\n'
 	printf 'call\tnofile\tread\ttier-owner\nabout\tnofile\tNo file\nsyntax\tnofile\tportal/none.help\tLines.fn.sh\t--draw\n'
 	printf 'call\tsilent\tread\ttier-owner\nsyntax\tsilent\tportal/lines.help\tLines.fn.sh\t--draw\n'
 } > "$rigTmp/ws/source/farm/web-syntax/portal/portal-part.list"

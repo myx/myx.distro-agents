@@ -43,7 +43,7 @@ check("the fields of a call are read off its line of the help, in its order, wit
     {"name": "note", "kind": "text", "label": "Note", "required": False}])
 check("a line with no options gives a call with no fields", fieldsByCall.get("bare"), [])
 check("a call whose line cannot be read whole, is not there or stands outside the project is not described, and one with no purpose neither", sorted(fieldsByCall), ["bare", "draw"])
-check("the log names each such call", [callName for callName in ("either", "many", "nested", "twice", "absent", "outside", "nofile") if "lines: the syntax of %s " % callName not in partsLog], [])
+check("the log names each such call", [callName for callName in ("either", "many", "nested", "twice", "always", "absent", "outside", "climbing", "nofile") if "lines: the syntax of %s " % callName not in partsLog], [])
 
 statisticsPart = partsById["statistics"]
 check("the part describes two calls of the tooling", [(callData["call"], callData["mode"], [fieldData["name"] for fieldData in callData["fields"]]) for callData in statisticsPart["described"]],
@@ -63,7 +63,7 @@ check("every row has a cell a column", {len(rowCells) - len(tableBlock["columns"
 homeBlocks = callStatistics("home")
 check("the part opens with a form of each call and the tokens by member", [(blockData["kind"], blockData.get("call", blockData.get("title"))) for blockData in homeBlocks], [("form", "tokens"), ("form", "routines"), ("table", "Tokens by member")])
 
-check("the reason of the operation reaches the person", callStatistics("tokens", {"by": "member", "since": "soon"}), (1, "--token-stats: a date is YYYY-MM-DD: soon"))
+check("the reason of the operation reaches the person", callStatistics("tokens", {"by": "member", "since": "soon"}), (1, "a date is YYYY-MM-DD: soon"))
 check("so does a routine with no run", callStatistics("routines", {"routine": "none.md"})[0], 1)
 check("a value of two lines, and one that would be read as an option, are refused", [callStatistics("tokens", {"by": "member", "member": "a\n--share"}), callStatistics("routines", {"routine": "--rebuild-stats"})], [(1, "member is a text of one line"), (1, "routine cannot start with -")])
 check("a value the call does not have is not passed on", callStatistics("tokens", {"by": "member", "team-member": "magic-tester", "rebuild": True}), callStatistics("tokens", {"by": "member"}))
