@@ -2,6 +2,8 @@
 ## AgentsRigPortalTool.sh <command> -- the tool program of the rig portal (AgentsRigPortalApi.py names the contract): one JSON object {"person", "arguments"} on stdin, one frame {"command", "arguments"} on stdout.
 ## The API has checked the tier of the person, and that the device or the group is one the person sees. Exit 1 refuses, with the reason on stderr, and any other failure is not told to the person.
 ##   try-manage   the opened session: its state and who takes part, and for tier-owner alone its checklists and the end of its transcript, which are internal to the team
+##   knowledge-search   the documents the person may read, by words (AgentsRigPortalSearch.exec.include)
+##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ## Every other command writes under a name, and the console’s operations sign with the account that runs them. Such a command is refused until a person’s own name reaches the record.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -23,7 +25,13 @@ ToolSessionRows(){ ## session id, tier
 	set -- --manager-session-transcript-read --session-id "$rowsId" --tail 60
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionTranscriptRead.exec.include" || return 1
 }
+## A function, because the include of a command keeps its names in a `local` scope. Its 1 refuses with a reason, and its 2 is a fault.
+ToolInclude(){ ## the command as an operation, its include
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/$2"
+}
 case "${1:-}" in
+	knowledge-search) ToolInclude --knowledge-search AgentsRigPortalSearch.exec.include ;;
+	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
 	try-manage)
 		toolDevice="$( ToolField arguments.device )"
 		case "$toolDevice" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such device" >&2 ; exit 1 ;; esac

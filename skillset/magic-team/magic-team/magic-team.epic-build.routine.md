@@ -76,8 +76,7 @@ answered.
 2. **sandbox**: Build and test in your own scratch, in the session sandbox. Write a test for each statement of the feature's sketch line and epic row, red against live first for the stated reason, then green. `magic-tester` prepares each of these tests. Where the change touches code, run on the changed copy `AgentsCallPathIsolationCheck`, `AgentsHotPathWalksCheck`, `AgentsWaitCommentsCheck`, `AgentsCommentAttributionCheck` and the breach scan (`AgentsSolidBreachScan.sh --summary <copy root>`), and on live the same. Read your own diff against `magic-tester/reference/code-review.md`, every changed line, and fix each finding before the gate.
 3. **self-assess**: After implementing, answer one question honestly: did you use and obey the task, the rules and the references, `code-craft.md` and `shell.md` among them? Read the task again and your work against it. Name what you read. An answer short of yes names what is left: fix it, or carry it into the gate as open. The work is not finished before this answer.
 4. **gate**: Send the coordinator the conformance gate, as one compact message that
-you write yourself. No tool fills it and no template is read for it: its parts are
-the ones this step names. The gate carries the diff path, and each
+print it with `AgentDispatcherTools.fn.sh --epic-gate --feature <feature-id> --diff-path <path> --statements-file <file> --tests-file <file> [--rulings-file <file>] [--left-undone-file <file>]`; its arguments are the parts this step names. The gate carries the diff path, and each
 statement mapped to its file and the quoted code that carries it. It carries the tests, red on live then green.
 It carries the call-path checks and the breach scan, each number on the copy beside live's, your code-review findings and their fixes, and your **self-assess** answer.
 It carries anything the coordinator must rule, and the economy and

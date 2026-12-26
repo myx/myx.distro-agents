@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+## AgentsTools.OpEpicGate.exec.include -- the operation `--epic-gate`, sourced by AgentsTools.MagicEpic.decl.include.
+## Prints the epic-gate template's skeleton, filled: one option for every slot the form carries.
+
+shift
+local epicGateFeature="" epicGateDiff="" epicGateStatementsFile="" epicGateTestsFile="" epicGateRulingsFile="" epicGateUndoneFile="" epicGateStatements="" epicGateTests="" epicGateRulings="" epicGateUndone=""
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--feature|--diff-path|--statements-file|--tests-file|--rulings-file|--left-undone-file)
+			[ -n "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-gate: $1 takes a value" >&2 ; set +e ; return 1 ; }
+			case "$1" in
+				--feature) epicGateFeature="$2" ;;
+				--diff-path) epicGateDiff="$2" ;;
+				--statements-file) epicGateStatementsFile="$2" ;;
+				--tests-file) epicGateTestsFile="$2" ;;
+				--rulings-file) epicGateRulingsFile="$2" ;;
+				--left-undone-file) epicGateUndoneFile="$2" ;;
+			esac
+			shift 2
+		;;
+		*) echo "⛔ ERROR: $MDSC_CMD --epic-gate: syntax is --feature <feature-id> --diff-path <path> --statements-file <file> --tests-file <file> [--rulings-file <file>] [--left-undone-file <file>]" >&2 ; set +e ; return 1 ;;
+	esac
+done
+if [ -z "$epicGateFeature" ] || [ -z "$epicGateDiff" ] || [ -z "$epicGateStatementsFile" ] || [ -z "$epicGateTestsFile" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --epic-gate: syntax is --feature <feature-id> --diff-path <path> --statements-file <file> --tests-file <file> [--rulings-file <file>] [--left-undone-file <file>]" >&2
+	set +e ; return 1
+fi
+for epicGateFile in "$epicGateStatementsFile" "$epicGateTestsFile" "$epicGateRulingsFile" "$epicGateUndoneFile" ; do
+	[ -z "$epicGateFile" ] || [ -f "$epicGateFile" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-gate: no such slot file: $epicGateFile" >&2 ; set +e ; return 1 ; }
+done
+epicGateStatements="$( cat "$epicGateStatementsFile" )"
+epicGateTests="$( cat "$epicGateTestsFile" )"
+[ -z "$epicGateRulingsFile" ] || epicGateRulings="$( cat "$epicGateRulingsFile" )"
+[ -z "$epicGateUndoneFile" ] || epicGateUndone="$( cat "$epicGateUndoneFile" )"
+type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
+GATE_FEATURE_ID="$epicGateFeature" GATE_DIFF_PATH="$epicGateDiff" GATE_STATEMENTS="$epicGateStatements" GATE_TESTS="$epicGateTests" GATE_RULINGS="$epicGateRulings" GATE_LEFT_UNDONE="$epicGateUndone" \
+	AgentsToolsToolingTemplateFill epic-gate.document.format.md magic/AgentsEpicGateFill.awk

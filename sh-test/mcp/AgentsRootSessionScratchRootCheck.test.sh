@@ -10,7 +10,7 @@
 ##      answers a session id, the token that proves it, and the instruction, as no error;
 ##   2. the minted session is recorded in the workspace it was minted in: its folder under
 ##      `.local/agents/sessions` holding the token, and the server's own store
-##      `<workspace>/.local/temp/agent-mcp.<pid>/root-session` holding the id and the token;
+##      `<workspace>/.local/temp/agent-mcp.<random>/root-session` holding the id and the token;
 ##   3. the session's run is recorded for the console: a spawn record of that id under
 ##      `.local/agents/spawned`, marked `start-context: root-harness` and started, naming the
 ##      server's own process as its run;
@@ -155,7 +155,8 @@ rigServerLive(){ ## wire file, workspace, pid file -- a server whose stdin is he
 	## it is there: a single read races the server's own first line.
 	local liveLeft=300
 	while [ ! -s "$livePidFile" ] && [ "$liveLeft" -gt 0 ] ; do
-		LC_ALL=C sed -n 's/.*scratch=.*\/agent-mcp\.\([0-9][0-9]*\).*/\1/p' "$liveWire.err" 2> /dev/null | head -n 1 > "$livePidFile"
+		LC_ALL=C sed -n 's/.*agentMcp: pid=\([0-9][0-9]*\) .*/\1/p' "$liveWire.err" 2> /dev/null | head -n 1 > "$livePidFile"
+		LC_ALL=C sed -n 's/.* scratch=\(.*\/agent-mcp\.[^ ]*\) .*/\1/p' "$liveWire.err" 2> /dev/null | head -n 1 > "$livePidFile.root"
 		[ -s "$livePidFile" ] || sleep 0.2
 		liveLeft=$(( liveLeft - 1 ))
 	done
@@ -200,7 +201,8 @@ rigAssert "no result carries a path-shaped value"                 "$( rigPathles
 
 ## ---- 2. the session is recorded in the workspace it was minted in, while the server lives ----
 echo "-- 2. the minted session is recorded there, and the store is the server's own --"
-rustStore="$rustWs/.local/temp/agent-mcp.$rigServerPid/root-session"
+rustRoot="$( cat "$rigTmp/w1.pid.root" )"
+rustStore="$rustRoot/root-session"
 rigAssert "its folder is under that workspace's .local/agents/sessions" "$( rigDirYes "$rustWs/.local/agents/sessions/$rustId" )" yes
 rigAssert "the token mint printed is kept there"                  "$( rigFileYes "$rustWs/.local/agents/sessions/$rustId/root-session.token" )" yes
 rigAssert "the server keeps the session in its own store under .local/temp" "$( rigFileYes "$rustStore" )" yes
@@ -220,7 +222,7 @@ rigAssert "and it names no console run, which is what marks it a root harness re
 rigAssert "and its run-process is the server's own pid"           \
 	"$( [ -n "$rigServerPid" ] && [ -s "$rustRecord" ] && LC_ALL=C sed -n "s/^run-process: \\($rigServerPid\\) .*/\\1/p" "$rustRecord" || : )" "$rigServerPid"
 rigServerLiveEnd "$rigTmp/w1.wire" 2
-rigAssert "and the scratch root is gone once that server ended"    "$( [ -n "$rigServerPid" ] && [ ! -e "$rustWs/.local/temp/agent-mcp.$rigServerPid" ] && printf yes || printf no )" yes
+rigAssert "and the scratch root is gone once that server ended"    "$( [ -n "$rustRoot" ] && [ ! -e "$rustRoot" ] && printf yes || printf no )" yes
 
 ## ---- 4. a second server adopts the minted session ----
 echo "-- 4. a second server adopts the minted session with the token --"
@@ -233,7 +235,7 @@ rigCall 3 adopt "\"session\":\"$rustId\",\"token\":\"$rustToken\"" >&9
 rigWaitAnswer "$rigTmp/w2.wire" 3 90 || :
 rigAdopt="$( rigReply "$rigTmp/w2.wire" 3 )"
 rigAdoptId="$( rigFieldOf "$( rigText "$rigAdopt" )" SESSION )"
-rigStore2="$rustWs/.local/temp/agent-mcp.$( cat "$rigTmp/w2.pid" )/root-session"
+rigStore2="$( cat "$rigTmp/w2.pid.root" )/root-session"
 rigServerLiveEnd "$rigTmp/w2.wire" 3
 rigAssert "the second server answered the adopt"                  "$( rigAnswered "$rigAdopt" )" yes
 rigAssert "the mint printed both an id and its token, so the adopt has something to carry" \

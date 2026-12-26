@@ -79,7 +79,11 @@ rigEvent "$rigDmMonth" 20261110T100500000Z-000006A01 msg 1793600000.000040 "" RI
 ## An edit of a message whose msg row sorts before the pointer: only the edit is handed over, and it carries no thread_ts of its own.
 rigEvent "$rigDmMonth" 20261110T100050000Z-000001B01 msg 1793600000.000050 "$rigOtherId" RIG-EDITED-ORIGINAL 1793600000.000010
 rigEvent "$rigDmMonth" 20261110T100600000Z-000007A01 edit 1793600000.000050 "$rigOtherId" RIG-EDITED-TEXT ""
-printf '20261110T100600000Z-000007A01\n' > "$rigStore/$rigDmName/.ingest.txt"
+## A message whose text is kept in a file beside the events (the sixteenth column): the pass reads it from the month folder.
+printf 'RIG-LONG-HEAD\nRIG-LONG-TAIL\n' > "$rigDmMonth/body-long.txt"
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+	20261110T100800000Z-000009A01 msg 1793600000.000060 "$rigOtherId" 1793600000.000060 "" "" "" "" "" "" "" "" "" "" body-long.txt >> "$rigDmMonth/events.txt"
+printf '20261110T100800000Z-000009A01\n' > "$rigStore/$rigDmName/.ingest.txt"
 ## A channel thread: a tagged reply inside the thread of the root 1793600000.000100.
 rigChName="slack-CRIGCH00001-1793600000.000100"
 rigChMonth="$( rigSource "$rigChName" CRIGCH00001:1793600000.000100 "$rigReader" )"
@@ -99,7 +103,7 @@ rigPass "$rigReader"
 rigPassRc="$?"
 echo "-- 0. the control: the pass ran and handed over its rows --"
 rigAssert "the pass ran" "$rigPassRc" 0
-rigAssert "and wrote seven items, one for each row to hand over" "$( rigItems "$rigReader" | awk 'NF' | wc -l | LC_ALL=C tr -d ' ' )" 7
+rigAssert "and wrote eight items, one for each row to hand over" "$( rigItems "$rigReader" | awk 'NF' | wc -l | LC_ALL=C tr -d ' ' )" 8
 
 echo "-- 1. a reply inside a thread carries the thread root --"
 rigAssert "the reply's header names the root" "$( rigHeader "$rigReader" 1793600000.000011 )" "slack:D0RIGDM01:1793600000.000010"
@@ -124,6 +128,9 @@ echo "-- 6. the author is a body line, and no author writes none --"
 rigAssert "the author line of the reply" "$( rigBodyLine "$rigReader" 1793600000.000011 author )" "$rigOtherId"
 rigAssert "a row with no author writes no author line" "$( grep -c '^author: ' "$rigData/inboxes/$rigReader/incoming/$( rigItemFor "$rigReader" 1793600000.000040 )" )" 0
 rigAssert "and its header still names the root" "$( rigHeader "$rigReader" 1793600000.000040 )" "slack:D0RIGDM01:1793600000.000010"
+
+echo "-- 7. a text kept in a file beside the events is read from that folder --"
+rigAssert "the item holds the whole text of the file" "$( grep -c -e '^RIG-LONG-HEAD$' -e '^RIG-LONG-TAIL$' "$rigData/inboxes/$rigReader/incoming/$( rigItemFor "$rigReader" 1793600000.000060 )" )" 2
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

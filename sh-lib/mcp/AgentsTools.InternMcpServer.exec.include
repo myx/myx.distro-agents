@@ -9,7 +9,7 @@
 ## on that call. Nothing a request is answered from depends on when this started.
 ## stdout is the JSON-RPC wire, handed to each request as its fd 3; every
 ## diagnostic goes to stderr. Every scratch file lives under the scratch root of this server,
-## `agent-mcp.<pid>` in the calling session's output folder where it has one, the workspace's
+## `agent-mcp.<random>` in the calling session's output folder where it has one, the workspace's
 ## .local/temp otherwise, written out in full at each use.
 ## set -e rules, portability floor and design notes: see MAGIC.md.
 ##
@@ -52,9 +52,9 @@ case "$1" in
 		## .local/temp otherwise (MAGIC.md, "Scratch paths").
 		mcpScratchBase="$MMDAPP/.local/temp"
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
-		mkdir -p "$mcpScratchBase" 2> /dev/null || :
-		mcpScratchRoot="$( mktemp -d "$mcpScratchBase/agent-mcp.XXXXXX" 2> /dev/null )" || mcpScratchRoot="$mcpScratchBase/agent-mcp"
-		if [ ! -d "$mcpScratchRoot" ] ; then
+		mcpScratchRoot="$mcpScratchBase/agent-mcp.$$"
+		rm -rf "$mcpScratchRoot"
+		if ! mkdir -p "$mcpScratchRoot" ; then
 			printf '%s\n' "$MDSC_CMD: mcp-server: ⛔ ERROR: cannot create scratch directory $mcpScratchRoot" >&2
 			return 1
 		fi
@@ -137,7 +137,7 @@ case "$1" in
 			(
 				unset MDAT_DATA_ROOT MYXROOT MDSC_OPTION MDSC_INMODE MDSC_SOURCE MDSC_CACHED MDSC_OUTPUT MDSC_MEMORY
 				for mcpStaleIndex in ${!MDSC_ID*} ; do unset "$mcpStaleIndex" ; done
-				printf '%s\n' "$mcpLine" | exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$$" "$AGENTS_MCP_REQ_SEQ" 3>&1 1>&2
+				printf '%s\n' "$mcpLine" | MDAT_MCP_SCRATCH_ROOT="$mcpScratchRoot" exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$$" "$AGENTS_MCP_REQ_SEQ" 3>&1 1>&2
 			) < /dev/null &
 			## The handler is kept in flight with when it began, so the end signals this process and never a later one of the same number.
 			printf '%s\n' "$!" | AgentsToolsRunProcessesBegan 2> /dev/null > "$mcpScratchRoot/inflight/$AGENTS_MCP_REQ_SEQ" || :

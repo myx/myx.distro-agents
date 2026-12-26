@@ -199,7 +199,8 @@ rigAssert "while Trello, of which this workspace holds none, is still read from 
 echo "-- 3. one setting of a system held here, and that system is read here alone: no credential is put together from two workspaces --"
 printf '%s\n' 'CLIENT_SLACK_WORKSPACE_DOMAIN=nrthere.slack.invalid' 'SLACK_CONVERSATIONS=CHERE0001' 'EMAIL_USER=us@nrthere.invalid' 'CLIENT_JIRA_SITE=jira-nrthere.invalid' 'CLIENT_CONFLUENCE_SITE=confluence-nrthere.invalid' 'TRELLO_KEY=rig-trello-key-NRTHERE' 'CLIENT_GOOGLE_CLIENT_ID=rig-google-client-NRTHERE' | rigScopeOf ws-here client-nrt
 for rigOp in "${rigOps[@]}" ; do
-	rigCmd="${rigOp%%|*}"
+	## A conversation not read before: one read in section 2 is served from the comms cache, which asks for no token.
+	rigCmd="${rigOp%%|*}" ; rigCmd="${rigCmd//CNRT00001/CNRT00003}"
 	rigRun ${rigCmd%% *} --team-member ${rigCmd#* } && rigRc=0 || rigRc=$?
 	rigAssert "${rigOp%% *} with one setting of its system held here makes no call: the rest is not taken from the other workspace, nor from a team" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" ) $( rigSaid )" "refused 0 0"
 done

@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+## AgentsRigPortalDispatchCheck.py <package> -- the cases of AgentsRigPortalDispatchCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
+
+import json
+import os
+import subprocess
+import sys
+
+rigFolder = os.path.join(sys.argv[1], "sh-lib/rig")
+caseCounts = {"PASS": 0, "FAIL": 0}
+FLEET, ZETA, INNER, BOTH = "task-20260101T1000Z-fleet", "task-20260102T1000Z-zeta", "task-20260103T1000Z-inner", "task-20260104T1000Z-both"
+
+
+def check(caseText, gotValue, wantValue):
+    caseWord = "PASS" if gotValue == wantValue else "FAIL"
+    caseCounts[caseWord] += 1
+    print("  %s  %s" % (caseWord, caseText) + ("" if caseWord == "PASS" else "\n        got:  %r\n        want: %r" % (gotValue, wantValue)), flush=True)
+
+
+def readBoard(accountName, tierName, stateName="", roleName=""):
+    ## the arguments of the frame, or the exit status and the reason of a refusal
+    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "dispatch-read"],
+                               input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": roleName, "arguments": {"state": stateName}}), capture_output=True, text=True)
+    if runResult.returncode != 0:
+        return runResult.returncode, (runResult.stderr.strip().splitlines() or [""])[-1]
+    frameData = json.loads(runResult.stdout)
+    if frameData["command"] != "dispatch-items":
+        sys.exit("⛔ ERROR: no answer of the board: %r" % frameData)
+    return frameData["arguments"]
+
+
+def namesOf(boardData):
+    return [itemData["id"] for itemData in boardData["items"]]
+
+
+ownerBoard = readBoard("boss", "tier-owner")
+check("the owner sees every open item, the newest first", namesOf(ownerBoard), [BOTH, INNER, ZETA, FLEET])
+check("with the number of each state", ownerBoard["counts"], {"running": 1, "blocked": 1, "backlog": 2})
+fleetItem = ownerBoard["items"][-1]
+check("an item says its title, quotes and backslash whole, its state and its owner", [fleetItem[fieldName] for fieldName in ("title", "state", "type", "owner", "date", "products")],
+      ['Care for the "fleet" \\ north', "running", "task", "keeper-x", "2026-01-01 10:00 +0200", "rmm2"])
+zetaItem = ownerBoard["items"][2]
+check("and what it waits for and is blocked by", (zetaItem["waits"], zetaItem["blockedBy"]), ("waits for the secret-word of the vendor", FLEET))
+blockedBoard = readBoard("boss", "tier-owner", "blocked")
+check("one state gives its items, and the numbers of all", (blockedBoard["state"], namesOf(blockedBoard), blockedBoard["counts"]), ("blocked", [ZETA], ownerBoard["counts"]))
+check("an admin of the team sees the whole board", namesOf(readBoard("ivy", "tier-admin")), [BOTH, INNER, ZETA, FLEET])
+check("an admin in the role of one product sees that product", namesOf(readBoard("ivy", "tier-admin", roleName="product:rmm2")), [BOTH, FLEET])
+
+adaBoard = readBoard("ada", "tier-contact")
+check("a client of one product sees its items alone", (namesOf(adaBoard), adaBoard["counts"]), ([BOTH, FLEET], {"running": 1, "backlog": 1}))
+check("and is told of no other product", [itemData["products"] for itemData in adaBoard["items"]], ["rmm2", "rmm2"])
+halBoard = readBoard("hal", "tier-client")
+check("a client of the team sees every product, and not the own work of the team", namesOf(halBoard), [BOTH, ZETA, FLEET])
+check("and never what the team wrote of the wait", [wordText for wordText in ("secret-word", "secret-body", INNER) if wordText in json.dumps(halBoard)], [])
+check("a lower tier for a product counts before the team tier", namesOf(readBoard("gil", "tier-client")), [BOTH, ZETA])
+check("a contact with no product sees nothing, no number either", [readBoard(accountName, tierName)[fieldName] for accountName, tierName in (("ben", "tier-contact"), ("stranger", "tier-moot")) for fieldName in ("items", "counts")], [[], {}, [], {}])
+check("a state that is no open one is refused", [readBoard("boss", "tier-owner", stateName) for stateName in ("processed", "../vault")], [(1, "no such state of the board")] * 2)
+
+manyRows = "".join("show\t%03d\tbacklog\titem-%d\t\n" % (rowNumber, rowNumber) for rowNumber in range(4)) + "count\tbacklog\t4\n" + "".join("card\titem-%d\tTitle\ttask\tkeeper-x\t\t\t\t\n" % rowNumber for rowNumber in range(3))
+cutFrame = json.loads(subprocess.run(["awk", "-v", "shownLimit=3", "-f", os.path.join(rigFolder, "AgentsRigJsonEmit.awk"), "-f", os.path.join(rigFolder, "AgentsRigPortalDispatchFrame.awk")], input=manyRows, capture_output=True, text=True, check=True).stdout)["arguments"]
+check("more items than the limit are cut, and it says so", (namesOf(cutFrame), cutFrame["more"], cutFrame["counts"]), (["item-0", "item-1", "item-2"], True, {"backlog": 4}))
+
+print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
+sys.exit(1 if caseCounts["FAIL"] else 0)

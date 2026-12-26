@@ -93,6 +93,12 @@ rigRaw(){ ## client side, frame text -- the link run with the frame sent as it s
 		AgentsToolsRigLinkOpen rig.example RawHandler "$RIG_TMP/carrier.sh"'
 	cp "$rigTmp/out" "$rigTmp/frames.out"
 }
+rigRawTwo(){ ## client side, first frame text, second frame text -- both frames on one link, so the rig answers them in one shell; every frame it answers with, in frames.out
+	local rawSide="$1" ; printf '%s' "$2" > "$rigTmp/frame.txt" ; printf '%s' "$3" > "$rigTmp/frame2.txt" ; rigAs "$rawSide" rig-client bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigLink.decl.include"
+		RawHandler(){ local rawLine rawName ; for rawName in frame frame2 ; do printf "%s\n" "$( cat "$RIG_TMP/$rawName.txt" )" >&3 ; while IFS= read -r -t 20 -u 4 rawLine ; do printf "%s\n" "$rawLine" ; case "$rawLine" in "{\"frameOp\":\"end\""*|"{\"frameOp\":\"denied\""*) break ;; esac ; done ; done ; printf "{\"frameOp\":\"bye\"}\n" >&3 ; }
+		AgentsToolsRigLinkOpen rig.example RawHandler "$RIG_TMP/carrier.sh"'
+	cp "$rigTmp/out" "$rigTmp/frames.out"
+}
 rigFrame(){ ## provider, method, path, body, the header lines... -- the text of an `http` frame
 	local frProv="$1" frMeth="$2" frPath="$3" frBody="$4" frHeads="" frH ; shift 4
 	for frH in "$@" ; do frHeads="$frHeads${frHeads:+,}\"$frH\"" ; done
@@ -150,6 +156,11 @@ rigRaw client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m
 rigAssert "a body that has its own stream_options is sent as it is" "$( cat "$rigTmp/curl.body" )" '{"model":"m","stream":true,"stream_options":{"include_usage":false}}'
 rigRaw client-boss "$( rigFrame openai GET /v1/models '' )"
 rigAssert "a request with no body is sent with none" "$( rigField "$( grep -m 1 '"frameOp":"end"' "$rigTmp/frames.out" )" returnCode )" "0"
+
+echo "-- 5. two requests on one link: the second carries its own headers only --"
+rigRawTwo client-boss "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\"}' 'content-type: application/json' )" "$( rigFrame openai POST /v1/chat/completions '{\"model\":\"m\"}' 'content-type: application/x-rig-second' )"
+rigAssert "the second request is answered, so both ran in the one shell" "$( grep -c '"frameOp":"end"' "$rigTmp/frames.out" )" 2
+rigAssert "the provider was asked with the second request's header, and with none of the first request's" "$( grep -c -F 'content-type: application/json' "$rigTmp/curl.argv" ) $( grep -c -F 'content-type: application/x-rig-second' "$rigTmp/curl.argv" )" "0 1"
 
 printf '%s PASS, %s FAIL\n' "$rigPasses" "$rigFails"
 [ "$rigFails" -eq 0 ]

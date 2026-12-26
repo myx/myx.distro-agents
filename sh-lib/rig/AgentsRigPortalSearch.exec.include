@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalSearch.exec.include -- the command `knowledge-search` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"query"} answers the frame `knowledge-found`, {query, entries, more}, each entry {source, store, section, snippet}.
+## tier-owner finds in every document, the board and the vault. Anyone else, and an owner who acts in one product, finds in the projects of the products held. Below tier-owner only README.md and docs/ are found: MAGIC.md is the team’s own.
+local searchTier searchAccount searchRole searchText searchHeld="" searchWord searchWords=() searchArgs=( --add-source-docs ) searchFound=""
+## the source tooling reads names that may be unset: under `set -u` the lookup ends, and the product map loses its projects without a word
+set +u
+searchText="$( ToolField arguments.query )"
+case "$searchText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
+if [ "${#searchText}" -lt 3 ] || [ "${#searchText}" -gt 200 ] ; then echo "the search takes 3 to 200 characters" >&2 ; return 1 ; fi
+searchTier="$( ToolField person.tier )" searchAccount="$( ToolField person.account )" searchRole="$( ToolField role )"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+if [ "$searchTier" = tier-owner ] && [ -z "$searchRole" ] ; then
+	searchArgs+=( --add-board-items --add-vault-items )
+else
+	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+	searchHeld="$( AgentsToolsContactsQuery --all-contacts )" || return 2
+	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+	searchHeld+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 2
+	searchHeld="$( LC_ALL=C awk -v contactId="$searchAccount" -v roleGroup="$searchRole" -v listKind=projects -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalHeld.awk" <<< "$searchHeld" )" || return 2
+	while IFS= read -r searchWord ; do [ -z "$searchWord" ] || searchArgs+=( --select-projects "$searchWord" ) ; done <<< "$searchHeld"
+fi
+## with no project held there is nothing to search, and a lookup with no selector would search them all
+if [ "${#searchArgs[@]}" -gt 1 ] ; then
+	read -r -a searchWords <<< "$searchText"
+	for searchWord in "${searchWords[@]}" ; do searchArgs+=( --query-keyword "$searchWord" ) ; done
+	type AgentsToolsKnowledge > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.Knowledge.decl.include"
+	searchFound="$( AgentsToolsKnowledgeRun json "${searchArgs[@]}" )" || return 2
+fi
+SEARCH_HELD="$searchHeld" SEARCH_TEXT="$searchText" LC_ALL=C awk -v viewerTier="$searchTier" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalFound.awk" <<< "$searchFound"

@@ -52,6 +52,7 @@ Context or coordination.
 | `session-id` | optional | tooling | `text` | The session whose routine holds the note as its state and lock. Set by the routine's take. |
 | `state` | optional | tooling | `text` | The routine's state, `<routine>-running` while its lock is held. Set by the routine's take. |
 | `recheck-date` | optional | tooling | `date-time` | When a held lock lapses. Set by the routine's take and refreshed by its state writes. |
+| `last-receipt` | optional | tooling | `text` | What ended the routine lock and when, written with the state `-finished` when the lock is given back. |
 | `held-on` | optional | tooling | `text` | The host and the workspace that took the lock. |
 | `held-at` | optional | tooling | `date-time` | When the lock was taken. |
 | `held-by` | optional | tooling | `member` | The member whose session holds the lock. |

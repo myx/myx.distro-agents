@@ -171,6 +171,7 @@ AgentDispatcherTools	--client-operation-run	coordinator
 AgentDispatcherTools	--config-check	coordinator
 AgentDispatcherTools	--daily-lock-refresh	coordinator
 AgentDispatcherTools	--epic-build-brief	member
+AgentDispatcherTools	--epic-gate	member
 AgentDispatcherTools	--epic-list	member
 AgentDispatcherTools	--board-queue	member
 AgentDispatcherTools	--epic-read	member

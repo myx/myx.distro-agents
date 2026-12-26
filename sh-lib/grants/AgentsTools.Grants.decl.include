@@ -489,7 +489,7 @@ AgentsToolsGrantsItemRuns(){ ## workspace, session id, member
 			store) AgentsToolsSessionStoreSessionFolderInto runsFolder "$runsWs" "$runsValue" || continue ; runsStores="$runsStores$runsFolder"$'\n' ;;
 		esac
 	done < <( agentsGrantsItemRunsMember="$3" agentsGrantsItemRunsOwn="$2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsItemRuns.awk" ${runsFiles[@]+"${runsFiles[@]}"} 2> /dev/null )
-	[ -n "$runsItem" ] && [ -n "$runsStores" ] || return 1
+	[ -n "$runsItem" ] || return 1
 	agentsGrantsItemRunsItem="$runsItem" ; agentsGrantsItemRunsSession="$runsSession" ; agentsGrantsItemRunsStores="${runsStores%$'\n'}"
 	return 0
 }

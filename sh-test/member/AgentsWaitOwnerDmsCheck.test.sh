@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check: a default Wait reads EVERY direct conversation with the owner the member posts in -- the member's own (user identity) and the team bot's -- so a top-level
+## Behavioural check: a Wait that names the owner (slack:human-owner) reads EVERY direct conversation with the owner the member posts in -- the member's own (user identity) and the team bot's -- so a top-level
 ## message the owner types in the bot's DM, where every ask of the bot is posted, is returned like one typed in the other. SLACK_CHANNEL_HUMAN_OWNER is a user id; posting resolves
 ## it per identity (conversations.open), so the two identities have two conversations with him. A fake curl first on PATH answers by token and method; no request leaves the rig.
 set -u
@@ -66,11 +66,11 @@ rigDefault(){ ## session -- one Wait that names the owner as a source: the defau
 	: > "$rigScenario/calls"
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
-		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-source slack:human-owner --wait-session-id "$1" --wait-timeout 16 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
+		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-source slack:human-owner --wait-session-id "$1" ${2:+--wait-since-utime "$2"} --wait-timeout 16 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigHas(){ grep -c -F -- "$1" "$rigTmp/out" || : ; }
 
-echo "-- a default Wait and the two direct conversations with the owner --"
+echo "-- a Wait naming the owner and the two direct conversations with him --"
 rigDefault rig-owner-dms
 rigAssert "a message typed in the member's own DM with the owner is returned" "$( rigHas RIG-IN-USER-DM )" "1"
 rigAssert "a message typed in the bot's DM with the owner, where the asks are posted, is returned as well" "$( rigHas RIG-IN-BOT-DM )" "1"
@@ -113,7 +113,7 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-COLLECT
 rigCollect rig-collect-1
 rigAssert "the collect returns the message" "$( rigHas RIG-COLLECTED )" "1"
 rigAssert "...and the message it handed over got its eyes, without the agent asking" "$( rigEyesCount "$rigCollectTs" )" "1"
-rigDefault rig-collect-2
+rigDefault rig-collect-2 1
 rigAssert "a Wait of another session hands the same message over again" "$( rigHas RIG-COLLECTED )" "1"
 rigAssert "...and it still has one eyes: the store of seen messages keeps it from a second" "$( rigEyesCount "$rigCollectTs" )" "1"
 

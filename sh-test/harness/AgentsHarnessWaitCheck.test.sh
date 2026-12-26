@@ -429,7 +429,7 @@ rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "the run ends normally"                        "$rigRunStatus" 0
 rigAssert "two rounds were requested"                    "$rigRoundCount" 2
 rigAssert "the declaration reached the wire"             "$( rigHolds "$rigScenarioDir/req.1" '"name":"Wait"' )" yes
-rigAssert "the announce arm stated this call"            "$( rigHolds "$rigScenarioDir/err" '{"sources":"file:' )" yes
+rigAssert "the announce arm stated this call"            "$( rigHolds "$rigScenarioDir/err" ', sources file:' )" yes
 rigAssert "the dispatch arm did not fall through"        "$( rigHolds "$rigScenarioDir/req.2" 'unknown tool' )" no
 rigAssert "a tool result was returned at all"            "$( rigHolds "$rigScenarioDir/result" 'no-tool-result-in-this-request' )" no
 rigAssert "THE MODEL IS SHOWN TIMEOUT, AS ITS OPENING"   "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: TIMEOUT' )" yes
@@ -447,7 +447,7 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "the run ends normally"                        "$rigRunStatus" 0
 rigAssert "two rounds were requested"                    "$rigRoundCount" 2
-rigAssert "the announce arm stated this call"            "$( rigHolds "$rigScenarioDir/err" '{"sources":"pigeon:roost"' )" yes
+rigAssert "the announce arm stated this call"            "$( rigHolds "$rigScenarioDir/err" ', sources pigeon:roost' )" yes
 rigAssert "a tool result was returned at all"            "$( rigHolds "$rigScenarioDir/result" 'no-tool-result-in-this-request' )" no
 rigAssert "THE MODEL IS SHOWN A FAILED WAIT, AS ITS OPENING" "$( rigPrefix "$rigScenarioDir/result" 'ERROR: the wait could not be performed' )" yes
 rigAssert "it is not dressed as a wait that found nothing" "$( rigHolds "$rigScenarioDir/result" 'WAIT-RESULT' )" no
@@ -585,7 +585,7 @@ rigNew(){ ## output basename, then the operation's own arguments
 	[ -z "$rigNewOrigin" ] || opTool="$rigNewOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	opStart="$( date +%s )"
 	env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_WAIT_POLL_SECONDS \
-		"PATH=$rigSlackPath" "RIG_CURL_LOG=$rigNewDir/curl.log" "RIG_SCENARIO=$rigNewDir" "MMDAPP=$rigNewDir/ws" "MDAT_DATA_ROOT=$rigNewDir/data" \
+		"PATH=$rigSlackPath" "RIG_CURL_LOG=$rigNewDir/curl.log" "RIG_SCENARIO=$rigNewDir" "MMDAPP=$rigNewDir/ws" "MDAT_DATA_ROOT=$rigNewDir/data" "MDAT_SLACK_THREAD_CACHE_SECONDS=${MDAT_SLACK_THREAD_CACHE_SECONDS:-0}" \
 		${rigNewOrigin:+"MDLT_ORIGIN=$rigNewOrigin"} \
 		${rigNewPoll:+MDAT_WAIT_POLL_SECONDS=$rigNewPoll} \
 		"$opTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigNewOut" 2> "$rigNewErr" &
@@ -610,9 +610,10 @@ rigNew(){ ## output basename, then the operation's own arguments
 	opEnd="$( date +%s )"
 	rigNewElapsed=$(( opEnd - opStart ))
 }
-rigNewIn(){ ## output basename, then arguments -- under the scenario's own session id
+rigNewIn(){ ## output basename, then arguments -- under the scenario's own session id; rigNewFresh=1 before it: no message is yet seen by the member, so one returned by an earlier call comes again
 	local inName="$1"
 	shift
+	[ -z "${rigNewFresh:-}" ] || rm -rf -- "$rigNewDir/ws/.local/agents/schedule/seen"
 	rigNew "$inName" "$@" --wait-session-id "$rigNewSession"
 }
 rigNth(){ ## file, line number
@@ -730,7 +731,7 @@ rigAssert "default: the state is stored"                       "$( rigNewStateFi
 rigNewIn continue-control --wait-continue --wait-timeout 2
 rigAssert "control: continue with state is a wait"             "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigAssert "control: the mode is continue"                      "$( rigNth "$rigNewOut" 2 )" "WAIT-MODE: continue"
-rigAssert "control: the stored source is watched, with the floor and no defaults (sketch 3.2)" "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropA2 dms:$rigMember mentions:$rigMember wake:$rigMember"
+rigAssert "control: the stored source is watched, with the floor and no defaults (sketch 3.2)" "$( rigSourcesLine "$rigNewOut" )" "# sources: file:$rigDropA2 replies:$rigNewSession"
 rigAssert "control: the trace says continue"                   "$( rigHolds "$rigNewErr" "# --wait-for-input: mode=continue member=$rigMember session=$rigNewSession" )" yes
 
 rigDropAfter 1 "$rigDropA2" RIG-CONTINUE-ARRIVAL
@@ -751,12 +752,12 @@ for rigRefused in "--wait-source file:$rigDropB2" "--wait-since-utime 1700000000
 done
 rigNewIn continue-after-refusals --wait-continue --wait-timeout 2
 rigAssert "control: the state survived the refusals"           "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
-rigAssert "control: still the stored source, with the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropA2 dms:$rigMember mentions:$rigMember wake:$rigMember"
+rigAssert "control: still the stored source, with the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: file:$rigDropA2 replies:$rigNewSession"
 
 rigNewIn default-second --wait-default --wait-source "file:$rigDropB2" --wait-timeout 2
-rigAssert "default again: the new source beside the stored one"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2 dms:$rigMember mentions:$rigMember wake:$rigMember"
+rigAssert "default again: the new source beside the stored one"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2"
 rigNewIn continue-after-reset --wait-continue --wait-timeout 2
-rigAssert "continue after a default: the same set, kept whole"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2 dms:$rigMember mentions:$rigMember wake:$rigMember"
+rigAssert "continue after a default: the same set, kept whole"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2"
 rigAssert "and the stored one is still watched"                "$( rigHolds "$rigNewOut" "file:$rigDropA2" )" yes
 ## State belongs to its session: another session's continue finds nothing.
 rigNew continue-other-session --wait-continue --wait-session-id "rig-sess-other" --wait-timeout 600
@@ -810,7 +811,9 @@ rigDropQ="$rigNewDir/dropQ.txt"
 : > "$rigDropQ"
 rigNewPoll=""
 rigNewIn poll-default --wait-default --wait-source "file:$rigDropQ" --wait-timeout 2
-rigAssert "without the env a 1s tick, the costly sources on the backoff" "$( rigHolds "$rigNewOut" 'poll round(s) at 1s tick for local sources, costly ones by backoff from 5s' )" yes
+rigTick="$( sed -n 's/^agentsWaitTickSeconds=\([0-9][0-9]*\)$/\1/p' "$rigInclude" )"
+[ -n "$rigTick" ] || rigRefuse "the tick of a wait is not declared in $rigInclude"
+rigAssert "without the env the declared tick, the costly sources on the backoff" "$( rigHolds "$rigNewOut" "poll round(s) at ${rigTick}s tick for local sources, costly ones by backoff from 5s" )" yes
 rigAssert "the caller's bound still ends it, not the 5s"       "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
 rigAssert "it is a TIMEOUT"                                    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigNewPoll="1"
@@ -858,7 +861,7 @@ rigNewPoll=""
 rigDropAct="$rigNewDir/dropAct.txt"
 : > "$rigDropAct"
 rigNewIn activity-line --wait-default --wait-source "file:$rigDropAct" --wait-timeout 2
-rigAssert "the waited line names the base it counted from"      "$( rigHolds "$rigNewOut" 'poll round(s) at 1s tick for local sources, costly ones by backoff from 5s, cap 300s, since the newest activity (start) ' )" yes
+rigAssert "the waited line names the base it counted from"      "$( rigHolds "$rigNewOut" "poll round(s) at ${rigTick}s tick for local sources, costly ones by backoff from 5s, cap 300s, since the newest activity (start) " )" yes
 rigNewPoll="1"
 rigNewReplies ""
 : > "$rigNewDir/curl.log"
@@ -934,7 +937,7 @@ rigAssert "control: with no id sets only the automatic eyes are added, and only 
 rigAssert "control: and the counts say zero"                   "$( rigHolds "$rigNewOut" '# reactions: seen=0 note=0 done=0 wait=0 failed=' )" yes
 
 : > "$rigNewDir/react-refuse"
-rigNewIn react-refused --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200"
+rigNewFresh=1 rigNewIn react-refused --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200"
 rm -f "$rigNewDir/react-refuse"
 rigAssert "a refused reaction does not stop the wait"          "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "it returns 0"                                       "$rigNewStatus" 0
@@ -954,7 +957,7 @@ for rigBadId in "$rigReactChannel:1700000001.000300;touch-x" "$rigReactChannel:1
 	rigAssert "[bad id $rigBadNo] not even the good id was reacted" "$( rigLines "$rigNewDir/reactions" )" "$rigReactsBefore"
 done
 ## All returned messages already have eyes, so only the named reactions are added.
-rigNewIn react-good-control --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200" --wait-react-note "$rigReactChannel:1700000001.000300"
+rigNewFresh=1 rigNewIn react-good-control --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200" --wait-react-note "$rigReactChannel:1700000001.000300"
 rigAssert "control: the same call with clean ids runs"         "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "control: the two named, and no second eyes on a message that has one" "$( rigLines "$rigNewDir/reactions" )" "$(( rigReactsBefore + 2 ))"
 
@@ -964,9 +967,9 @@ rigNew react-bare-one --wait-source "$rigReactSource" --wait-since-utime 1700000
 rigAssert "a bare ts on one Slack source runs"                 "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "and that source is the only one"                    "$( rigSourcesLine "$rigNewOut" )" "# sources: $rigReactSource"
 rigAssert "and reacts on that source's conversation"           "$( rigLines "$rigNewDir/reactions" )" "$(( rigBareBefore + 1 ))"
-rigNewIn react-bare-default --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 600 --wait-react-done 1700000001.000400
+rigNewFresh=1 rigNewIn react-bare-default --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 600 --wait-react-done 1700000001.000400
 rigAssert "a bare ts on a default wait naming one Slack source runs"   "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
-rigAssert "its one Slack source beside the floor"              "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession $rigReactSource dms:$rigMember mentions:$rigMember wake:$rigMember"
+rigAssert "its one Slack source beside the floor"              "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession $rigReactSource"
 ## With no Slack source, only possible stateless, a bare ts names nothing.
 rigNew react-bare-none --wait-source "file:$rigDropR" --wait-timeout 600 --wait-react-done 1700000001.000400
 rigAssert "a bare ts with no Slack source is ERROR"            "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
@@ -1007,7 +1010,7 @@ rigAssert "two hits: the first names its source and ts"        "$( rigHolds "$ri
 rigAssert "two hits: the second names its source and ts"       "$( rigHolds "$rigNewOut" "WAIT-LAST-TS: slack:$rigReactChannel:$rigThreadB:conversation 1700000002.000200" )" yes
 ## A session of its own, since a default keeps the stored set.
 rigNewSession="rig-sess-multi-one"
-rigNewIn multi-one --wait-default --wait-source "slack:$rigReactChannel:$rigThreadA:conversation" --wait-since-utime 1700000001.000050 --wait-timeout 30
+rigNewFresh=1 rigNewIn multi-one --wait-default --wait-source "slack:$rigReactChannel:$rigThreadA:conversation" --wait-since-utime 1700000001.000050 --wait-timeout 30
 rigAssert "control: one hit is one block"                      "$( rigOpens "$rigNewOut" '# arrived on: ' )" 1
 rigAssert "control: one hit prints WAIT-LAST-TS as it always did" "$( rigOpens "$rigNewOut" 'WAIT-LAST-TS: 1700000001.000300' )" 1
 rigVerdict "one round returns every source that differs, one block and one WAIT-LAST-TS each -- one hit prints as before"
@@ -1048,14 +1051,14 @@ rigAssert "two plain threads: one WAIT-LAST-TS per thread"     "$( rigOpens "$ri
 rigAssert "two plain threads: the addressee is counted"        "$( rigHolds "$rigNewOut" '# answers counted only from: URIGOWNER' )" yes
 
 rigThreadBody "$( rigThreadOpen "$rigThreadPlainB" URIGOWNER opener-b )" "$( rigThreadPost "$rigThreadFloor" URIGSELF1 ours-b "$rigThreadPlainB" )$( rigThreadPost 1700000001.000400 URIGSTRANGER chatter-b "$rigThreadPlainB" )" > "$rigThreadBFile"
-rigNewIn threads-two-plain-b-quiet --wait-default --wait-source "$rigPlainA" --wait-source "$rigPlainB" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 30
+rigNewFresh=1 rigNewIn threads-two-plain-b-quiet --wait-default --wait-source "$rigPlainA" --wait-source "$rigPlainB" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 30
 rigAssert "control: thread A alone arrives"                    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "control: one block only"                            "$( rigOpens "$rigNewOut" '# arrived on: ' )" 1
 rigAssert "control: thread A is the one named"                 "$( rigHolds "$rigNewOut" "# arrived on: $rigPlainA" )" yes
 rigAssert "control: thread B is not named as arrived"          "$( rigHolds "$rigNewOut" "# arrived on: $rigPlainB" )" no
 rigAssert "control: the non-addressee post is not carried"     "$( rigHolds "$rigNewOut" 'chatter-b' )" no
 
-rigNewIn threads-mixed --wait-default --wait-source "$rigPlainA" --wait-source "$rigConvC" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 30
+rigNewFresh=1 rigNewIn threads-mixed --wait-default --wait-source "$rigPlainA" --wait-source "$rigConvC" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 30
 rigAssert "plain beside conversation: RECEIVED"                "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "plain beside conversation: returns 0"               "$rigNewStatus" 0
 rigAssert "plain beside conversation: the addressee is allowed" "$( rigHolds "$rigNewErr" 'takes no --wait-addressee' )" no
@@ -1202,7 +1205,7 @@ rigLossPosts="$rigLossPosts$( rigOwnerPost 1700000001.000400 loss-400 "$rigReact
 rigNewReplies "$rigLossPosts"
 MDAT_SESSION_THREAD="$rigReactChannel:$rigReactThread" MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-default-nosources --wait-default --wait-timeout 10
 rigAssert "default, no sources: RECEIVED"                      "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
-rigAssert "no sources: the default, the session thread, behind the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession $rigLossConv dms:$rigMember mentions:$rigMember wake:$rigMember"
+rigAssert "no sources: the default, the session thread, behind the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession $rigLossConv"
 rigAssert "no sources: the post made between the calls is returned" "$( rigHolds "$rigNewOut" 'loss-400' )" yes
 rigAssert "no sources: what was already returned is not"       "$( rigHolds "$rigNewOut" 'loss-300' )" no
 ## A since newer than the stored floor -- the ts of the caller's own reply -- takes the older floor.
@@ -1260,7 +1263,7 @@ rigNewReplies ""
 ## The late post comes well after the first round of a fresh session, which checks the floor's DMs and mentions once.
 ( sleep 2 ; rigNewReplies "$rigBurstOne" ; sleep 15 ; rigNewReplies "$rigBurstAll" ) &
 rigBurstPid=$!
-MDAT_WAIT_SETTLE_SECONDS=0 rigNewIn burst-unsettled --wait-default --wait-source "$rigBurstConv" --wait-since-utime "$rigReactThread" --wait-timeout 30
+rigNewFresh=1 MDAT_WAIT_SETTLE_SECONDS=0 rigNewIn burst-unsettled --wait-default --wait-source "$rigBurstConv" --wait-since-utime "$rigReactThread" --wait-timeout 30
 rigAssert "control, no settle: RECEIVED"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "control, no settle: the late post is not in it"     "$( rigHolds "$rigNewOut" 'burst-900' )" no
 wait "$rigBurstPid" 2> /dev/null || :
@@ -1279,7 +1282,7 @@ rigCdMarker="$rigNewDir/launch.marker"
 : > "$rigCdMarker"
 MDAT_SESSION_THREAD="$rigReactChannel:$rigCdSession" MDAT_CONVERSATION_THREADS="$rigReactChannel:$rigCdConv" MDAT_WAIT_SETTLE_SECONDS=1 \
 	rigNewIn cd-bare --wait-default --wait-since-utime 1700000001.000101 --wait-timeout 10
-rigAssert "bare: both threads are the sources, behind the floor" "$( rigHolds "$rigNewOut" "# sources: replies:$rigNewSession slack:$rigReactChannel:$rigCdSession:conversation slack:$rigReactChannel:$rigCdConv:conversation dms:$rigMember mentions:$rigMember wake:$rigMember" )" yes
+rigAssert "bare: both threads are the sources, behind the floor" "$( rigHolds "$rigNewOut" "# sources: replies:$rigNewSession slack:$rigReactChannel:$rigCdSession:conversation slack:$rigReactChannel:$rigCdConv:conversation" )" yes
 rigAssert "bare: the session thread post is returned"          "$( rigHolds "$rigNewOut" 'cd-session-post' )" yes
 rigAssert "bare: the conversation thread post is returned"     "$( rigHolds "$rigNewOut" 'cd-conv-post' )" yes
 rigAssert "bare: one block per thread"                         "$( rigOpens "$rigNewOut" '# arrived on: ' )" 2
@@ -1288,7 +1291,7 @@ rigNewSession="rig-sess-convdefault-launch"
 rigCdLaunch=1700000002
 touch -t "$( date -r "$rigCdLaunch" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$rigCdLaunch" +%Y%m%d%H%M.%S )" "$rigCdMarker"
 MDAT_SESSION_THREAD="$rigReactChannel:$rigCdSession" MDAT_CONVERSATION_THREADS="$rigReactChannel:$rigCdConv" MDAT_SPAWN_LAUNCH_MARKER="$rigCdMarker" MDAT_WAIT_SETTLE_SECONDS=1 \
-	rigNewIn cd-launch --wait-default --wait-timeout 10
+	rigNewFresh=1 rigNewIn cd-launch --wait-default --wait-timeout 10
 rigAssert "launch floor: RECEIVED"                             "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "launch floor: a post after the launch is returned"  "$( rigHolds "$rigNewOut" 'cd-conv-post' )" yes
 rigAssert "launch floor: a post before it is not"              "$( rigHolds "$rigNewOut" 'cd-before-launch' )" no

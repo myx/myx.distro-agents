@@ -45,23 +45,24 @@ chmod +x "$rigTmp/bin/ps"
 RIG_FIND_REAL="$( command -v find )" || rigRefuse "no find on PATH"
 RIG_MKTEMP_REAL="$( command -v mktemp )" || rigRefuse "no mktemp on PATH"
 RIG_AWK_REAL="$( command -v awk )" || rigRefuse "no awk on PATH"
-export RIG_FIND_REAL RIG_MKTEMP_REAL RIG_AWK_REAL
+RIG_MV_REAL="$( command -v mv )" || rigRefuse "no mv on PATH"
+export RIG_FIND_REAL RIG_MKTEMP_REAL RIG_AWK_REAL RIG_MV_REAL
 printf '%s\n' '#!/bin/sh' 'COMMAND_MODE=legacy exec "$RIG_FIND_REAL" "$@"' > "$rigTmp/bin-roundup/find"
 printf '%s\n' '#!/bin/sh' 'case "$*" in *mdat-member-wait.*) echo "mktemp: the rig refuses this directory" >&2 ; exit 1 ;; esac' 'exec "$RIG_MKTEMP_REAL" "$@"' > "$rigTmp/bin-nomktemp/mktemp"
 printf '%s\n' '#!/bin/sh' 'case "$*" in *mdat-member-wait.*) echo "$RIG_SCENARIO/ws/.local/temp/mdat-member-wait.never-made" ; exit 0 ;; esac' 'exec "$RIG_MKTEMP_REAL" "$@"' > "$rigTmp/bin-badmktemp/mktemp"
 chmod +x "$rigTmp/bin-roundup/find" "$rigTmp/bin-nomktemp/mktemp" "$rigTmp/bin-badmktemp/mktemp"
-## An awk that takes away what it just wrote, where the scenario asks for it (the render of a settle pass, or the rendering of a round): the file is gone as it is written and the directory stands.
+## An awk that takes away what the comms cache just served into the render of a settle pass, and a mv that takes away the rendering of a round as the probe's task ends (the one process after its write), where the scenario asks for it: the file is gone as it is written and the directory stands.
 cat > "$rigTmp/bin-loseawk/awk" <<'RIGAWK'
 #!/bin/sh
 "$RIG_AWK_REAL" "$@"
 rigAwkRc=$?
 case "$*" in
-	*AgentsSlackMessagesFormat.awk*) [ ! -f "$RIG_SCENARIO/lose-settle-rendered" ] || rm -f "$RIG_SCENARIO"/ws/.local/temp/mdat-member-wait.*/settle.*.rendered ;;
-	*AgentsSlackThreadAnswers.awk*) [ ! -f "$RIG_SCENARIO/lose-now" ] || rm -f "$RIG_SCENARIO"/ws/.local/temp/mdat-member-wait.*/now.[0-9] ;;
+	*AgentsCommsCacheServe.awk*) [ ! -f "$RIG_SCENARIO/lose-settle-rendered" ] || rm -f "$RIG_SCENARIO"/ws/.local/temp/mdat-member-wait.*/settle.*.rendered ;;
 esac
 exit "$rigAwkRc"
 RIGAWK
-chmod +x "$rigTmp/bin-loseawk/awk"
+printf '%s\n' '#!/bin/sh' 'case "$*" in *status.tmp*) [ ! -f "$RIG_SCENARIO/lose-now" ] || rm -f "$RIG_SCENARIO"/ws/.local/temp/mdat-member-wait.*/now.[0-9] ;; esac' 'exec "$RIG_MV_REAL" "$@"' > "$rigTmp/bin-loseawk/mv"
+chmod +x "$rigTmp/bin-loseawk/awk" "$rigTmp/bin-loseawk/mv"
 PATH="$rigTmp/bin:$PATH"
 export PATH
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"

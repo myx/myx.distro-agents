@@ -134,6 +134,10 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpEpicBuildBrief.exec.include"
 	;;
 
+	--epic-gate)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpEpicGate.exec.include"
+	;;
+
 	--epic-list)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpEpicList.exec.include"
 	;;

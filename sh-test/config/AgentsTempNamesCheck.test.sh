@@ -53,6 +53,7 @@ printf '%s\n' \
 		'sh-lib/comms/AgentsTools.OpSendDutyDispatch.exec.include|1|-duty-dispatch-$dutyCaller-$$.md|the name of one inquiry, written once by the one call of the operation, with the second and the caller beside the pid' \
 		'sh-lib/harness/AgentsHarnessContext.decl.include|3|"$$"|no file name: the pid of the writer of a context file, kept with its start and compared on a resume' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|1|"$$" > "$mcpScratchRoot/wire.holder"|no file name: the pid of the request that holds the wire, written into the holder file' \
+		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|agent-mcp.$$|the scratch folder of one server process, which hands its own id to every request it serves' \
 		'sh-lib/rig/AgentsTools.RigFlowClient.decl.include|1|"$$" > "$runDir/run.pid"|no file name: the pid of the one flow process of this client, written into its pid file so a next start and a stop can tell whether it lives' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|1|chainWalk="$$"|no file name: the walk up the chain of processes starts at this shell' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include|4|store.want.$$|the marker of the one process waiting for the store, named by its pid so a taker can tell whether it still lives' \
@@ -61,26 +62,6 @@ printf '%s\n' \
 		'sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -KILL "$$"|no file name: the watcher ends the thread it was started from, where it ignored the term' \
 		'sh-lib/harness/AgentsHarnessRelink.decl.include|1|"$switchPid" != "$$"|no file name: the pid of this shell compared with the pid that wrote a kept context file' \
 		'sh-lib/questions/AgentsTools.AskThread.decl.include|3|$tagFile.$$|the counter of one addressee, taken under the ask-thread lock of that addressee' \
-		'sh-lib/event-track/AgentsTools.EventTrackThread.decl.include|3|event-track.thread.$$|the thread record of one session store, written under the event-track lock of that store' \
-		'sh-lib/grants/AgentsTools.Grants.decl.include|4|$regFile.tmp.$$|under the lock of the permissions registry' \
-		'sh-lib/grants/AgentsTools.Grants.decl.include|4|$regTagsFile.tmp.$$|under the lock of the permissions registry' \
-		'sh-lib/config/AgentsTools.OpInstallSkillsetSymlinks.exec.include|2|$registryFile.tmp.$$|under the lock of the member registry' \
-		'sh-lib/config/AgentsTools.OpInstallSkillsetSymlinks.exec.include|1|magic-skillset-report.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallWorkspaceIntegrations.exec.include|1|magic-skillset-report.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallClaudePermissions.exec.include|1|mdat-claude-permissions-grants.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallClaudePermissions.exec.include|1|mdat-claude-permissions-members.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallWorkspaceRestrictions.exec.include|1|mdat-ws-restrictions-hooks.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallWorkspaceIntegrations.exec.include|1|mdat-ws-integrations-hooks.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallClaudePermissions.exec.include|1|$settingsFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallWorkspaceIntegrations.exec.include|1|$settingsFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallWorkspaceRestrictions.exec.include|1|$settingsFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallClaudePermissions.exec.include|3|$projectedFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallWorkspaceRestrictions.exec.include|1|$hookDstFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallCopilotAccessFragment.exec.include|1|$fragmentFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallCopilotAgentFiles.exec.include|1|$agentFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallClaudeWorkspaceTrust.exec.include|1|$HOME/.claude.json.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallVscodeIntegrations.exec.include|1|$mcpFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
-		'sh-lib/config/AgentsTools.OpInstallVscodeIntegrations.exec.include|1|$distroFile.tmp.$$|the installer: its operations are called one after another by their one caller, never two in subshells of one shell' \
 		'sh-lib/common/AgentsTools.InternArtifact.decl.include|1|${artSession:-no session} $$|no file name: the subject of a commit' \
 		'sh-lib/common/AgentsTools.InternArtifact.decl.include|1|$artRecord-$$|no temp file: the name of a record, where one of that title and minute stands already' \
 		'sh-lib/contacts/AgentsTools.InternContact.decl.include|1|no-session-$$|no temp file: stands for the calling shell where a refusal has no session to be logged under' \
@@ -88,10 +69,6 @@ printf '%s\n' \
 		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|1|"$$ "|no file name: the pid of the main loop, read back from its pid file by the exit trap' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include|3|"$$"|no file name: the pid of the lock holder, written in the lock and compared with it' \
 		'sh-lib/schedule/AgentsTools.ReleaseCandidateAdd.exec.include|1|"$$"|no file name: the pid of the lock holder, written into the lock it just made and probed by the next taker' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|3|main-loop.config-check.last.$$|written by the main loop itself, a step after another in its own shell' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|3|pending-collect.last.$$|written by the main loop itself, a step after another in its own shell' \
-		'sh-lib/magic/AgentsTools.InternMainLoop.exec.include|3|pending-remind.last.$$|written by the main loop itself, a step after another in its own shell' \
-		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|agent-mcp.$$|the scratch folder of one server process, which hands its own id to every request it serves' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|pid=$$|no file name: said in a log line' \
 		'sh-lib/slack/AgentsTools.CommsSlack.decl.include|2|-p $$|no file name: the pid of this shell handed to ps, which reads its real parent now, before and during a bound Slack read' \
 		'sh-lib/slack/AgentsTools.InternOpSlackCall.exec.include|2|mdat-slack-call.$$.$RANDOM$RANDOM|taken under noclobber with a retry, so two calls of one shell never share it, and no mktemp process on the Slack call path' \
@@ -103,22 +80,16 @@ printf '%s\n' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.exec.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include|1|spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include|1|dispatch-$spawnStampUtc-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
-		'sh-lib/grants/AgentsTools.InternOpChange.exec.include|4|$holdDir/shown.$$|inside the folder of one held change, named by an id made for it' \
 		'sh-lib/common/AgentsTools.LocalLock.decl.include|2|selfPid="$$"|no file name: the pid of the shell that takes the lock, written into the lock so its next taker can tell whether the holder lives' \
-		'sh-lib/questions/AgentsTools.InternOpPendingReplyOpen.exec.include|4|$pendingRoot/.$pendingId.md.$$|named by the id made for this one new record' \
-		'sh-lib/questions/AgentsTools.InternOpPendingReplyClose.exec.include|3|$pendingFile.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyClarify.exec.include|3|$clarFile.$$|under the lock of that one pending reply' \
-		'sh-lib/questions/AgentsTools.InternOpPendingReplyRevise.exec.include|3|$revFile.$$|under the lock of that one pending reply' \
 		'sh-lib/email/AgentsTools.MemberCommsEmail.decl.include|1|mdat-comms-email-boundary-$$-$RANDOM|no file name: the boundary inside one message' \
 		'sh-lib/questions/AgentsTools.Escalation.decl.include|1|AgentsToolsEscalationClaimStart "$$"|no file name: a process asked about' \
 		'sh-lib/questions/AgentsTools.Escalation.decl.include|3|$noteFile.$$.tmp|the note of one record, written by the holder of the claim on that record alone' \
 		'sh-lib/questions/AgentsTools.Escalation.decl.include|3|${applyFile%.md}.set.$$|beside one record, written by the holder of the claim on that record alone' \
 		'sh-lib/questions/AgentsTools.InternOpEscalationPermissionAdd.exec.include|3|${addOpen%.md}.set.$$|under the claim on that one record and the lock of its pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpEscalationPermissionAdd.exec.include|3|$addOpen.$$|under the claim on that one record and the lock of its pending reply' \
-		'sh-lib/member/AgentsTools.MemberHomes.decl.include|4|$homesFile.tmp.$$|under the lock of the member homes registry' \
 		'sh-lib/member/AgentsTools.RetestQueue.decl.include|1|${idSuffix:-$$-$RANDOM}|no temp file: the id of a request, and only where the machine has no uuidgen' \
 		'sh-lib/config/AgentsTools.OpOwnerCredentialStoreSelfTest.exec.include|1|selftest-$$-|no file name: a value written to a setting and read back' \
-		'sh-lib/questions/AgentsTools.PendingReplyCollect.decl.include|3|$2.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include|3|$2.$$|under the lock of that one pending reply' \
 		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|3|$updateFile.tmp.$$|under the lock of that places registry' \
 		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|3|$sharedFile.tmp.$$|under the lock of the places registry of the machine' \
@@ -127,9 +98,7 @@ printf '%s\n' \
 		'sh-lib/run/AgentsTools.RunProcesses.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
-		'sh-lib/wait/AgentsTools.MemberWait.decl.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' \
-		'sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include|1|queued-spawn-$$.md|no temp file: an inbox note name, unique by minute and pid' \
-		'sh-lib/harness/AgentsHarnessSkills.decl.include|3|$harnessToolSearchFloorFile.$$|inside the scratch folder this harness process made for itself by mktemp' > "$rigTmp/list"
+		'sh-lib/wait/AgentsTools.MemberWait.decl.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' > "$rigTmp/list"
 ## Prints a line for every $$ the list does not hold, and for every line of the list that stands
 ## another number of times than it says.
 rigGuard(){ ## list file, shell files...

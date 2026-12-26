@@ -221,13 +221,13 @@ rigBgDone(){ ## guard seconds
 rigThreadReply(){ ## request id, the reply
 	local replyFile replyTs replyThread
 	replyFile="$( rigRecordOf "$1" )" ; replyTs="$( rigField "$replyFile" question-ts )" ; replyThread="$( rigField "$replyFile" thread-ts )"
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"session opened"},{"ts":"%s","user":"URIGBOT01","text":"May it?","thread_ts":"%s"},{"ts":"1700000500.000001","user":"URIGOWNER","text":"%s","thread_ts":"%s"}],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"session opened"},{"ts":"%s","user":"URIGSELF1","text":"May it?","thread_ts":"%s"},{"ts":"1700000500.000001","user":"URIGOWNER","text":"%s","thread_ts":"%s"}],"has_more":false}\n' \
 		"$replyThread" "$replyTs" "$replyThread" "$2" "$replyThread" > "$rigTmp/replies.$replyThread.json"
 }
 rigThreadClick(){ ## request id, the emoji name
 	local clickFile clickTs clickThread
 	clickFile="$( rigRecordOf "$1" )" ; clickTs="$( rigField "$clickFile" question-ts )" ; clickThread="$( rigField "$clickFile" thread-ts )"
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"session opened"},{"ts":"%s","user":"URIGBOT01","text":"May it?","thread_ts":"%s","reactions":[{"name":"%s","count":1,"users":["URIGOWNER"]}]}],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"session opened"},{"ts":"%s","user":"URIGSELF1","text":"May it?","thread_ts":"%s","reactions":[{"name":"%s","count":1,"users":["URIGOWNER"]}]}],"has_more":false}\n' \
 		"$clickThread" "$clickTs" "$clickThread" "$2" > "$rigTmp/replies.$clickThread.json"
 }
 rigCollect(){ rigOp --intern-op-pending-reply-collect --ended --context rig-authority ; }
@@ -281,7 +281,7 @@ rigAssert "a confirmation is posted to the owner's own channel" "$( [ -n "$rigCo
 rigAssert "the confirmation goes as a readback"               "$( rigRequest "$rigConfirm" | LC_ALL=C cut -d' ' -f1 )" readback
 rigConfirmTs="$( rigField "$( rigRecordOf "$rigConfirm" )" question-ts 2> /dev/null )"
 if [ -n "$rigConfirmTs" ] ; then
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Confirm?"},{"ts":"1700000600.000001","user":"URIGOWNER","text":"yes","thread_ts":"%s"}],"has_more":false}\n' "$rigConfirmTs" "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"Confirm?"},{"ts":"1700000600.000001","user":"URIGOWNER","text":"yes","thread_ts":"%s"}],"has_more":false}\n' "$rigConfirmTs" "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
 fi
 rigOp --intern-op-pending-reply-collect --ended --context rig-authority
 rigAssert "the owner confirms in Slack: then the original is answered" "$( rigStatus "$rigPend" )" "reply-received:drop"
@@ -308,7 +308,7 @@ echo "-- 8. the sweep: once the holder's allow stands in the request's thread, t
 rigEscalatedTs="$( rigField "$( rigRecordOf "$rigEscalated" )" question-ts 2> /dev/null )"
 rigEscalatedThread="$( rigField "$( rigRecordOf "$rigEscalated" )" thread-ts 2> /dev/null )"
 if [ -n "$rigEscalatedTs" ] && [ -n "$rigEscalatedThread" ] ; then
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"session opened"},{"ts":"%s","user":"URIGBOT01","text":"May the console answer?","thread_ts":"%s"},{"ts":"1700000500.000001","user":"URIGOWNER","text":"allow-once","thread_ts":"%s"}],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"session opened"},{"ts":"%s","user":"URIGSELF1","text":"May the console answer?","thread_ts":"%s"},{"ts":"1700000500.000001","user":"URIGOWNER","text":"allow-once","thread_ts":"%s"}],"has_more":false}\n' \
 		"$rigEscalatedThread" "$rigEscalatedTs" "$rigEscalatedThread" "$rigEscalatedThread" > "$rigTmp/replies.$rigEscalatedThread.json"
 fi
 rigAssert "before the allow, the original is still untouched" "$( rigStatus "$rigTesterPend" )" "reply-pending:"
@@ -379,7 +379,7 @@ rigAssert "the original is untouched"                         "$( rigStatus "$ri
 rigTextTs="$( rigField "$( rigRecordOf "$rigText" )" question-ts 2> /dev/null )"
 rigTextThread="$( rigField "$( rigRecordOf "$rigText" )" thread-ts 2> /dev/null )"
 if [ -n "$rigTextTs" ] && [ -n "$rigTextThread" ] ; then
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"session opened"},{"ts":"%s","user":"URIGBOT01","text":"May the console give its text?","thread_ts":"%s"},{"ts":"1700000700.000001","user":"URIGOWNER","text":"the holder text","thread_ts":"%s"}],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"session opened"},{"ts":"%s","user":"URIGSELF1","text":"May the console give its text?","thread_ts":"%s"},{"ts":"1700000700.000001","user":"URIGOWNER","text":"the holder text","thread_ts":"%s"}],"has_more":false}\n' \
 		"$rigTextThread" "$rigTextTs" "$rigTextThread" "$rigTextThread" > "$rigTmp/replies.$rigTextThread.json"
 fi
 rigOp --intern-op-pending-reply-collect --ended --context rig-authority
@@ -426,7 +426,7 @@ echo "-- 15. a request is posted in RequestPermission's form, with its emoji, an
 rm -f "$rigTmp"/post.* "$rigTmp/posts" "$rigTmp/reactions"
 rigDismissAsk rig-tester magic-tester
 rigPostFile="$( grep -l -F 'Allow **answer question' "$rigTmp"/post.* 2> /dev/null | sed -n 1p )"
-rigAssert "the post is the permission's: its first line says plainly what is asked, and for whom" "$( grep -c -F "Allow **answer question $rigOrig with yes** for **user-$rigAcct**?" "${rigPostFile:-/nonexistent}" )" 1
+rigAssert "the post is the permission's: its first line says plainly what is asked, and for whom" "$( grep -c -F "Allow **answer question that one with yes** for **user-$rigAcct**?" "${rigPostFile:-/nonexistent}" )" 1
 rigAssert "it has the permission's parts: why, the task, how to answer, the refusal by its id; and the old wording is gone" \
 	"$( grep -c -F -e 'Why this task needs it' -e 'How to answer' -e 'allow-session' -e 'Refusal:' "${rigPostFile:-/nonexistent}" ):$( grep -c -F 'asks for the authority of' "${rigPostFile:-/nonexistent}" || : )" "1:0"
 rigAssert "the emoji of a permission are placed under it: deny, allow once, allow for the session" "$( LC_ALL=C grep -F "$( rigOf "$rigReq" question-ts ) " "$rigTmp/reactions" 2> /dev/null | sed 's/^[^ ]* //' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "one repeat x "
@@ -470,9 +470,9 @@ rigSeenMark
 rigOp --manager-pending-reply-answer --id "$rigConfirmPend" --answer yes
 rigConfirm="$( rigNewRequest )"
 rigConfirmTs="$( rigOf "$rigConfirm" question-ts )"
-rigAssert "the confirmation is posted in the same form, to the owner's channel, and goes as a readback" "$( rigOwnerPosts "Allow **answer question $rigConfirmPend with yes**" ):$( rigOf "$rigConfirm" kind )" "1:readback"
+rigAssert "the confirmation is posted in the same form, to the owner's channel, and goes as a readback" "$( rigOwnerPosts "Allow **answer question that one with yes**" ):$( rigOf "$rigConfirm" kind )" "1:readback"
 rigAssert "its emoji are the form's: confirm and stop" "$( LC_ALL=C grep -F "$rigConfirmTs " "$rigTmp/reactions" 2> /dev/null | sed 's/^[^ ]* //' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "+1 x "
-printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Confirm?","reactions":[{"name":"+1","count":1,"users":["URIGOWNER"]}]}],"has_more":false}\n' "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"Confirm?","reactions":[{"name":"+1","count":1,"users":["URIGOWNER"]}]}],"has_more":false}\n' "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
 rigCollect
 rigAssert "a click on the thumb confirms: the original is answered" "$( rigOf "$rigConfirm" verdict ):$( rigStatus "$rigConfirmPend" )" "yes:reply-received:yes"
 rigAsk rig-asks-n keeper-myx question --select yes-no
@@ -481,7 +481,7 @@ rigSeenMark
 rigOp --manager-pending-reply-answer --id "$rigConfirmPend" --answer yes
 rigConfirm="$( rigNewRequest )"
 rigConfirmTs="$( rigOf "$rigConfirm" question-ts )"
-printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Confirm?"},{"ts":"1700000800.000001","user":"URIGOWNER","text":"no","thread_ts":"%s"}],"has_more":false}\n' "$rigConfirmTs" "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"Confirm?"},{"ts":"1700000800.000001","user":"URIGOWNER","text":"no","thread_ts":"%s"}],"has_more":false}\n' "$rigConfirmTs" "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
 rigCollect
 rigAssert "a reply no refuses it: the original is untouched" "$( rigOf "$rigConfirm" verdict ):$( rigStatus "$rigConfirmPend" )" "no:reply-pending:"
 rigMapOwnerTo rig-owner-account
@@ -535,7 +535,7 @@ rigToldOnce(){ [ "$( rigToldCount "$1" )" -ge 1 ] ; } ## text
 rigThreadOpen(){ ## request id -- its thread read, with nobody having answered yet
 	local openFile openThread
 	openFile="$( rigRecordOf "$1" )" ; openThread="$( rigField "$openFile" thread-ts )"
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"the ask"}],"has_more":false}\n' "$openThread" > "$rigTmp/replies.$openThread.json"
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"the ask"}],"has_more":false}\n' "$openThread" > "$rigTmp/replies.$openThread.json"
 }
 rigWaitAsk "$rigTmp/x4" rig-asks-p keeper-myx
 rigX4Pend="$rigPend" ; rigX4Req="$rigWReq" ; rigX4Pid="$rigBgPid"
@@ -550,7 +550,7 @@ rigWaitAsk "$rigTmp/x5" rig-asks-p keeper-myx
 rigX5Pend="$rigPend" ; rigX5Req="$rigWReq" ; rigX5Pid="$rigBgPid"
 rigThreadOpen "$rigX5Req"
 rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel DRIG00001 ) || rigRefuse "the channel of the request was not set"
-printf '{"ok":true,"messages":[{"ts":"1700000700.000200","user":"URIGOWNER","text":"allow-once"},{"ts":"%s","user":"URIGBOT01","text":"the ask"}],"has_more":false}\n' "$( rigOf "$rigX5Req" question-ts )" > "$rigTmp/history.json"
+printf '{"ok":true,"messages":[{"ts":"1700000700.000200","user":"URIGOWNER","text":"allow-once"},{"ts":"%s","user":"URIGSELF1","text":"the ask"}],"has_more":false}\n' "$( rigOf "$rigX5Req" question-ts )" > "$rigTmp/history.json"
 rigWaitFor 40 rigToldOnce 'outside this thread'
 rigAssert "a message the owner wrote in the direct conversation outside the thread is not an answer: the wait goes on and the person is told once to reply in the thread" "$( rigAlive "$rigX5Pid" ):$( rigOf "$rigX5Req" status ):$( rigToldCount 'outside this thread' )" "alive:reply-pending:1"
 rm -f "$rigTmp/history.json"
@@ -627,7 +627,7 @@ rigFresh "$rigPollMineReq" ; rigFresh "$rigPollTeamReq"
 rigLaterReply(){ ## request id, the reply -- written after the ask, as it is in life
 	local laterFile laterTs laterThread
 	laterFile="$( rigRecordOf "$1" )" ; laterTs="$( rigField "$laterFile" question-ts )" ; laterThread="$( rigField "$laterFile" thread-ts )"
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"May it?","thread_ts":"%s"},{"ts":"%s","user":"URIGOWNER","text":"%s","thread_ts":"%s"}],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"May it?","thread_ts":"%s"},{"ts":"%s","user":"URIGOWNER","text":"%s","thread_ts":"%s"}],"has_more":false}\n' \
 		"$laterTs" "$laterThread" "$(( ${laterTs%%.*} + 5 )).000001" "$2" "$laterThread" > "$rigTmp/replies.$laterThread.json"
 }
 rigLaterReply "$rigPollMineReq" allow-once ; rigLaterReply "$rigPollTeamReq" allow-once

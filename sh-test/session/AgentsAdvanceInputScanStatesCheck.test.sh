@@ -400,6 +400,10 @@ mkdir -p "$rigTmp/bin" && cp "$rigFake" "$rigTmp/bin/curl" && chmod +x "$rigTmp/
 rigPosts(){ ## scenario dir -- how many posts the rig queued for Slack
 	rigPostBodies "$1" | grep -c . || :
 }
+rigPostsAwait(){ ## scenario dir -- a post into a thread is queued and drained apart, so this waits, bounded, for the first one the stub gets
+	local awaitLoop=0
+	while [ "$awaitLoop" -lt 60 ] && [ "$( rigPosts "$1" )" = 0 ] ; do sleep 0.5 ; awaitLoop=$(( awaitLoop + 1 )) ; done
+}
 ## The pass runs as the spawn rig-advance, whose event-track thread is found by its session's record.
 rigPostSetup(){ ## rig name, thread record yes|no -- one rig with a dead local dispatch, a fake curl first on PATH and a spawn sandbox root
 	rigNew "$1"
@@ -415,6 +419,7 @@ rigPostSetup(){ ## rig name, thread record yes|no -- one rig with a dead local d
 rigPostSetup b5 yes
 rigCheck "control: the fake curl is first on PATH"                        "$( PATH="$rigTmp/bin:$PATH" command -v curl )" "$rigTmp/bin/curl"
 rigPass "$rigTmp/b5.s1"
+rigPostsAwait "$rigTmp/b5/scenario"
 rigCheck "the acting pass closed the dead dispatch"                       "$( rigLoc dispatch-rig-d1.md )" review
 rigCheck "exactly one post reached the thread"                            "$( rigPosts "$rigTmp/b5/scenario" )" 1
 rigCheck "the post's text names the closed item"                          "$( rigBoxLines "$rigTmp/b5/scenario" | awk '{ hitCount += gsub( /dispatch-rig-d1\.md/, "&" ) ; } END { printf "%d", hitCount ; }' )" 1
@@ -438,6 +443,7 @@ echo "-- the daemon line: file descriptor 4 carries each report line, and never 
 rigPostSetup b7 yes
 rigFd4="$rigTmp/b7.fd4" ; : > "$rigFd4"
 rigPass "$rigTmp/b7.s1"
+rigPostsAwait "$rigTmp/b7/scenario"
 rigCheck "the acting pass wrote 3 lines on fd 4"                          "$( awk 'END { print NR ; }' "$rigFd4" )" 3
 rigCheck "they are the same lines the event-track stub got"               "$( LC_ALL=C sort "$rigFd4" | cmp -s - <( rigLines "$rigTmp/b7/scenario" ) && printf same || printf different )" same
 rigCheck "control: the stub did get a post"                               "$( rigPosts "$rigTmp/b7/scenario" )" 1
@@ -450,6 +456,7 @@ rigCheck "second pass: no second post"                                    "$( ri
 rigFd4=""
 rigPostSetup b8 yes
 rigPass "$rigTmp/b8.s1"
+rigPostsAwait "$rigTmp/b8/scenario"
 rigCheck "control, fd 4 closed: the call still succeeds and posts once"   "$( rigPosts "$rigTmp/b8/scenario" )" 1
 rigCheck "control, fd 4 closed: nothing on stdout"                        "$( cat "$rigTmp/b8.s1.lock" "$rigTmp/b8.s1" | grep -c 'housekeeping: ' || : )" 0
 rigCheck "control, fd 4 closed: the lines go to stderr instead, the same set the stub got" "$( rigHk "$rigTmp/b8.s1.lock.err" | cmp -s - <( rigLines "$rigTmp/b8/scenario" ) && printf same || printf different )" same

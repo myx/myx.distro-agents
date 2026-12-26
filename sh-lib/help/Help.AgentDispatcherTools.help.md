@@ -23,6 +23,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>
 📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
+📘 syntax: AgentDispatcherTools.fn.sh --epic-gate --feature <feature-id> --diff-path <path> --statements-file <file> --tests-file <file> [--rulings-file <file>] [--left-undone-file <file>]
 📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file|planning-folder> [--wave <n>] [--task <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --list-presets [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --board-queue [--team-member <team-member>]

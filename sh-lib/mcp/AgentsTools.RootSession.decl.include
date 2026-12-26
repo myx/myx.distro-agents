@@ -8,7 +8,7 @@
 ## serves it; no `--` operation of its own.
 ##
 ## The session is the server's, for the life of the server, and the server's scratch root names it:
-## `agent-mcp.<server pid>/root-session` holds its id and token, one line, in the calling session's
+## `agent-mcp.<random>/root-session` holds its id and token, one line, in the calling session's
 ## output folder where it has one, else the workspace's .local/temp. Every
 ## request is a process of its own, so that file -- not the requesting process -- is what makes a
 ## second mint the same session.

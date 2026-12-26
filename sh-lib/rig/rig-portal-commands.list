@@ -18,6 +18,8 @@ unlink-device	tool	tier-client
 drop-device	tool	tier-client
 device-status	tool	tier-contact
 try-manage	tool	tier-contact
+knowledge-search	tool	tier-contact
+dispatch-read	tool	tier-contact
 execute-action:message	tool	tier-client
 execute-action:pause	tool	tier-admin
 execute-action:resume	tool	tier-admin

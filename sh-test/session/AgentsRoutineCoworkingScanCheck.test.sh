@@ -92,6 +92,9 @@ rigNoDocOut="$( env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROO
 rigNoDocRc=$?
 rigAssert "a scan with no document does not fail the call" "$rigNoDocRc" "0"
 rigAssert "and says what it could not read" "$( printf '%s\n' "$rigNoDocOut" | grep -c '^## no tracking document was named' )" "1"
+echo "-- 4. the names a scan reaches by blocks: and blocked-by: come out one a line --"
+rigRefNames="$( printf '%s\n' '# a' 'blocks: one-item, two-item' 'blocked-by: [three-item]' 'status: open' | LC_ALL=C awk -f "$rigPackage/sh-lib/routine/AgentsRoutineCoworkingReferenceNames.awk" | tr '\n' ' ' )"
+rigAssert "a comma list and a bracketed value give three bare names" "$rigRefNames" "one-item two-item three-item "
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE COWORKING SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

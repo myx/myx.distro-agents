@@ -43,11 +43,11 @@ statements:
 tests, red on live then green:
 {{tests}}
 
-the coordinator must rule:
-[[{{rulings}}]]
+[[the coordinator must rule:
+{{rulings}}]]
 
-economy and script-writes cases left undone:
-[[{{left-undone}}]]
+[[economy and script-writes cases left undone:
+{{left-undone}}]]
 ```
 
 # Contract
