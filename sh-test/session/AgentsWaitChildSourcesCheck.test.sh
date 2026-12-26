@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a plain Wait of a session that started others, and on the stored wait once an ask closes: a plain Wait's default sources hold the session thread and, after it, the session thread of every child that still runs, one `slack:<thread>:conversation` each, a child the parent's index lists twice given once, a record that says its run started with no process behind it or that says it ended watched by no call, and a caller with no child keeping what it had (a chat-file kind session keeps `chat:<session>`).
-## An open ask stays in the stored wait and is carried by a plain call, a closed ask leaves it (a withdrawn one at the close, one closed with a verdict after the one call that shows its closed note), a named set replaces the stored wait (an open ask staying), a round with an arrival in hand reads every source it holds, a source inside its slow gap is not one never read, a read that outlasts the bound is detached and named in WAIT-NEVER-READ while the round goes on, and a closed ask's later reply reaches the asker from `replies:<session>` by the session floor.
+## An open ask stays in the stored wait and is carried by a plain call, a closed ask leaves it (a withdrawn one at the close, one closed with a verdict after the one call that shows its closed note), a named source is added to the stored wait and a replace keeps an open ask only beside the new ones, a round with an arrival in hand reads every source it holds, a source inside its slow gap is not one never read, a read that outlasts the bound is detached and named in WAIT-NEVER-READ while the round goes on, and a closed ask's later reply reaches the asker from `replies:<session>` by the session floor.
 ## Offline: a Slack-shaped fake curl answers every read from the scenario folder, every workspace is a folder of this rig's own, and no model CLI is started.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -148,12 +148,12 @@ rigSettle(){ ## pending id, reason, extra flag -- closes the record the way its 
 
 echo "-- a question in the stored wait, while it is open --"
 rigAskRecord rig-ask-open
-rigWaitEcho add-open --wait-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-open" > /dev/null 2>&1
+rigWaitEcho add-open --sources-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-open" > /dev/null 2>&1
 rigAssert "an added source is in the stored wait"        "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
 
 echo "-- a question its asker withdraws, with no verdict --"
 rigAskRecord rig-ask-withdrawn
-rigWaitEcho add-withdrawn --wait-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-withdrawn" > /dev/null 2>&1
+rigWaitEcho add-withdrawn --sources-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-withdrawn" > /dev/null 2>&1
 rigAssert "the question is in the stored wait"           "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-withdrawn" )" 1
 rigAssert "its asker withdraws it"                       "$( rigSettle rig-ask-withdrawn 'the rig no longer needs it' --withdraw | grep -c '^WITHDRAWN ' )" 1
 rigAssert "the record is closed"                         "$( sed -n 's/^status: //p' "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-withdrawn.md" )" withdrawn
@@ -165,7 +165,7 @@ rigAssert "and stays in the stored wait"                 "$( rigStored | LC_ALL=
 
 echo "-- a question closed with a verdict, by a readback --"
 rigAskRecord rig-ask-readback
-rigWaitEcho add-readback --wait-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-readback" > /dev/null 2>&1
+rigWaitEcho add-readback --sources-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-readback" > /dev/null 2>&1
 rigAssert "its asker settles it by readback"             "$( rigSettle rig-ask-readback 'the rig read back its understanding' '' | grep -c '^SETTLED ' )" 1
 rigAssert "the record is closed"                         "$( sed -n 's/^status: //p' "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-readback.md" )" reply-received
 rigWaitEcho after-readback --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/none"
@@ -175,17 +175,20 @@ rigAssert "the note shown once is marked"                "$( [ -f "$rigTmp/asks/
 rigWaitEcho after-readback-again --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/none"
 rigAssert "the call after carries it no more"            "$( rigWatch after-readback-again | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-readback" )" 0
 rigAssert "and the stored wait no longer lists it"       "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-readback" )" 0
-echo "-- a named set replaces the stored wait --"
+echo "-- a named source is added to the stored wait, a replace drops it --"
 : > "$rigTmp/asks/two.txt"
 rigThreadTs="$(( rigNow - 1200 )).000003"
 rigWaitEcho named-thread --wait-default --wait-session-id "$rigSess" --wait-timeout 0 \
 	--wait-source "file:$rigTmp/asks/none" --wait-source "slack:$rigChannel:$rigThreadTs:conversation" > /dev/null 2>&1
 rigAssert "a named source is in the stored wait"         "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/none" )" 1
 rigWaitEcho named-other --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/two.txt" > /dev/null 2>&1
-rigAssert "a named call replaces the stored set"          "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/none" )" 0
-rigAssert "and the thread it did not name leaves it"      "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "slack:$rigChannel:$rigThreadTs:conversation" )" 0
-rigAssert "the source it named is what the set holds"     "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/two.txt" )" 1
+rigAssert "a named call keeps what the set held"            "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/none" )" 1
+rigAssert "and the thread it did not name stays"         "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "slack:$rigChannel:$rigThreadTs:conversation" )" 1
+rigAssert "the source it named is in the set"           "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/two.txt" )" 1
 rigAssert "an open ask stays through a named call"        "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
+rigWaitEcho replaced --wait-replace --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/two.txt" > /dev/null 2>&1
+rigAssert "a replace drops the earlier source"      "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/none" )" 0
+rigAssert "and keeps the open ask"                  "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
 rigSettle rig-ask-open "the rig closed its open question by readback" "" > /dev/null 2>&1
 echo "-- a round reads every source it holds --"
 rigManySources="--wait-source file:$rigTmp/asks/arrive.txt"

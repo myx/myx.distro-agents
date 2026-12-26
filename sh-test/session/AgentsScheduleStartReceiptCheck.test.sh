@@ -12,9 +12,10 @@ rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.incl
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigInclude" ] || rigRefuse "the schedule's include is not at $rigInclude"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleStartReceiptCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'rm -rf -- "$rigTmp"' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigData="$rigWs/data"
 mkdir -p "$rigWs/.local/agents/schedule/starting" "$rigHome" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigTmp/skills" rigOwnerOrigin="$MDLT_ORIGIN"

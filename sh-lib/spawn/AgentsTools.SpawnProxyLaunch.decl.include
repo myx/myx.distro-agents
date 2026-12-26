@@ -71,13 +71,13 @@ AgentsToolsSpawnProxyLaunchAnnounceCli(){
 ## Either way the path that ran is recorded on the item and in this spawn's transcript.
 ## The handback retry's own resume (MDAT_SPAWN_RESUME) is a different path, untouched.
 AgentsToolsSpawnProxyLaunchConsoleRun(){ ## session id, session thread, conversation threads, full prompt, resume from (may be empty), resume prompt, member, item, console CLI args...
-	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 	type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.decl.include"
 	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	local runSession="$1" runThread="$2" runConv="$3" runFull="$4" runFrom="$5" runResume="$6" runWho="$7" runItem="$8"
 	local runMark runPid runWatchPid runRc=0 runWatchRc=0
 	shift 8
 	if [ -n "$runFrom" ] ; then
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 		runMark="${MDAT_SPAWN_LAUNCH_MARKER:-$MMDAPP/.local/temp/mdat-$MDAT_SPAWN_SESSION_ID.launch}.resume-event"
 		rm -f "$runMark"
 		AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$runSession" MDAT_SESSION_THREAD="$runThread" MDAT_CONVERSATION_THREADS="$runConv" \

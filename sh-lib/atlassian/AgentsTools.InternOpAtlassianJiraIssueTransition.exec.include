@@ -55,7 +55,7 @@ if [ "$jiraITRowsRc" -ne 0 ] ; then
 	printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraITContext: the transitions call returned no transitions array (rc=$jiraITRowsRc) -- nothing was changed" >&2
 	set +e ; return 1
 fi
-jiraITMatchedIds="$( printf '%s\n' "$jiraITRows" | awk -F'\t' -v wantText="$jiraITToStatus" '$3 == wantText { print $1 ; }' )"
+jiraITMatchedIds="$( printf '%s\n' "$jiraITRows" | wantText="$jiraITToStatus" awk -F'\t' '$3 == ENVIRON["wantText"] { print $1 ; }' )"
 jiraITMatchCount=0
 [ -z "$jiraITMatchedIds" ] || jiraITMatchCount="$( printf '%s\n' "$jiraITMatchedIds" | awk 'END { print NR ; }' )"
 if [ "$jiraITMatchCount" -eq 0 ] ; then

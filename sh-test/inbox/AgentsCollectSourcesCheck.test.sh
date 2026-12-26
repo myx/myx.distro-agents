@@ -78,7 +78,7 @@ rigAgeState(){ ## state name (<kind>.<member>), seconds -- the last success and 
 
 echo "-- the one TTL table --"
 rigAssert "mail 180, trello 300, tagged 15, scan 300, chat 15" "$( bash -c '. "$1"/sh-lib/*/AgentsTools.SourceTtl.decl.include && for s in mail:rig-member trello:rig-member tagged:x scan:work-duty chat:s ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$MDLT_ORIGIN/myx/myx.distro-agents" )" "mail=180 trello=300 tagged=15 scan=300 chat=15 "
-rigAssert "Wait's table is that table" "$( cat "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWait*.include | grep -c -F "scan:*) printf '300" ):$( cat "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWait*.include | grep -q -F 'AgentsToolsSourceTtl roundTtl' && echo reads )" "0:reads"
+rigAssert "Wait's table is that table" "$( cat "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWait*.include | grep -c -F "scan:*) printf '300" ):$( grep -q -F 'AgentsToolsSourceTtl roundTtl' "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWait*.include && echo reads )" "0:reads"
 
 echo "-- a mailbox --"
 rigMailbox "201 unseen" "202 unseen" "203 seen"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tools that ask, run through --intern-tool as the MCP serves them: permissions, returned answers,
-## event-track, wait outcomes and the plain-language floor. Offline, rig tree only. Posts, answer forms, revisions and
-## withdrawals are AgentsHarnessAskFormsCheck beside this.
+## event-track, wait outcomes and the plain-language floor. Offline, rig tree only. Posts and answer forms are
+## AgentsHarnessAskFormsCheck, revisions and discards AgentsHarnessAskRevisionsCheck, beside this.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -13,7 +13,7 @@ rigStart permission-click
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/p\",\"content\":\"x\"}"
 rigPermissionRefusal="$( rigRefusal "$rigScenarioDir/out" )"
 [ -n "$rigPermissionRefusal" ] || rigRefuse "the rig produced no refusal to ask permission for"
-rigAssert "the refusal names the tool to ask with"     "$( rigHolds "$rigScenarioDir/out" "ask for it with RequestPermission refusal_id=$rigPermissionRefusal" )" yes
+rigAssert "the refusal names the tool to ask with"     "$( rigHolds "$rigScenarioDir/out" "Ask for it with RequestPermission refusal_id=$rigPermissionRefusal" )" yes
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
 rigCall 8 RequestPermission "{$rigAsk,\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigPermissionRefusal\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}" from-read
 rigAssert "a thumbs up is no answer to a permission"   "$( rigVerdictLine )" "VERDICT: RETURNED"

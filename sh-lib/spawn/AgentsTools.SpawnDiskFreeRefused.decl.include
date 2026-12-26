@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.SpawnDiskFreeRefused.decl.include -- the free-space floor a start refuses under.
+## A file of its own so a start parses it without the agent-less parent. Sourced, never run; functions only.
+##
+
+## THE FREE-SPACE FLOOR: rc 1 with the refusal under MDAT_MONITORING_DISK_FREE_GIB when digits, else under the larger of 2 GiB and the smaller of 5 percent of the disk and 8 GiB.
+## A reading df cannot make is no refusal.
+AgentsToolsSpawnDiskFreeRefused(){
+	local refuseFloor="${MDAT_MONITORING_DISK_FREE_GIB:-}" refuseFree="" refuseSizeKb=""
+	case "$refuseFloor" in ''|*[!0-9]*) refuseFloor="" ;; esac
+	type AgentsToolsMonitoring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.Monitoring.decl.include" || return 1
+	refuseFree="$( AgentsToolsMonitoringDiskFree "${MMDAPP:-}" )" || return 0
+	if [ -z "$refuseFloor" ] ; then
+		refuseSizeKb="$( df -Pk "${MMDAPP:-}" 2> /dev/null | awk 'NR == 2 { print $2 ; }' )" || :
+		case "$refuseSizeKb" in ''|*[!0-9]*) refuseSizeKb=0 ;; esac
+		refuseFloor=$(( refuseSizeKb / 1048576 * 5 / 100 ))
+		[ "$refuseFloor" -ge 2 ] || refuseFloor=2
+		[ "$refuseFloor" -le 8 ] || refuseFloor=8
+	fi
+	AgentsToolsMonitoringDiskFreeAlert "$refuseFree" "$refuseFloor" || :
+	[ "$refuseFree" -lt "$refuseFloor" ] || return 0
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $refuseFree GiB free at ${MMDAPP:-} is under the $refuseFloor GiB floor (MDAT_MONITORING_DISK_FREE_GIB) -- the start is refused, so the workspace does not fill its disk" >&2
+	return 1
+}

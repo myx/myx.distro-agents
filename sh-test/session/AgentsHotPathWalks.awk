@@ -45,7 +45,8 @@
 		for ( vaultName in vaultRootVar ) { if ( lineText ~ ("[$][{]?" vaultName "[}]?/vault/") ) { print fileName "|" functionName ; next ; } ; }
 	}
 
-	## spawned store walks.
+	## spawned store walks; a case pattern is none.
+	if ( lineText ~ /(^|[ \t;])case [^|;]* in [^ ]*spawned\/\*\/\*\.spawn\.md\)/ ) { next ; }
 	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:%\/-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print fileName "|" functionName ; next ; }
 	if ( lineText ~ /spawned"?\/\*\/"? *(;|do)/ ) { print fileName "|" functionName ; next ; }
 	## A stat, ls or test that takes a glob over every folder of a store: one syscall per folder, on each call.

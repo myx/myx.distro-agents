@@ -168,10 +168,10 @@ AgentsToolsRigFlowOffer(){ ## the operation, its options
 	type AgentsToolsContactsTiersCallerIsOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: an offer to start an agent on a client’s machine is the human-owner’s: nothing was offered" >&2 ; return 1 ; }
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	type AgentsToolsContactsRigClientsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
-	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	AgentsToolsContactsRecord "rig-offer" || return 1
+	type AgentsToolsContactsRigClientsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 	AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$offClient.md" && [ "$rclState" = "active" ] || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: the rig client $offClient is not recorded or is revoked -- nothing was offered" >&2 ; return 1 ; }
+	type AgentsToolsRigApiGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigApiGate.decl.include"
 	offGate="$( AgentsToolsRigApiGate "$rclContact" offer "${MMDAPP##*/}" "" )" || { echo "$MDSC_CMD: ⛔ ERROR: --rig-client-offer: the contact $rclContact may not be offered a session: ${offGate:-no answer} -- the spawn grant is the human-owner’s to give; nothing was offered" >&2 ; return 1 ; }
 	mkdir -p "$agentsRigFlowRoot/$offClient/offers" || return 1
 	offStamp="$( date -u +%Y%m%dT%H%M%SZ )"

@@ -148,6 +148,7 @@ rigAssert "by a conversation, with and without its team" "$( rigFind "$rigTmp/f8
 rigAssert "by a handle, with or without @" "$( rigFind "$rigTmp/f10" @alice ) | $( rigFind "$rigTmp/f11" bobby )" "alice-one:slack-handle | bob-two:slack-handle"
 rigAssert "by an e-mail, without regard to case" "$( rigFind "$rigTmp/f12" ALICE@NRT.EXAMPLE ) | $( rigFind "$rigTmp/f13" bob@acme.example )" "alice-one:email | bob-two:email"
 rigAssert "--reached-by keeps the contacts a member holds" "$( rigFind "$rigTmp/f14" U111ABC --reached-by client-nrt ) | $( rigFind "$rigTmp/f15" U111ABC --reached-by keeper-x )" "alice-one:slack-id | alice-one:slack-id bob-two:slack-id"
+rigAssert "a backslash in the value is a character of it: the id with one is no contact" "$( rigFind "$rigTmp/f19" 'alice\-one' ; printf '%s' "$rigRc" )" "1"
 rigRun "$rigTmp/f16" --find-contact nobody-at-all
 rigAssert "a miss ends 1, prints nothing on stdout and says what was searched" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/f16.out" ) $( rigHas 'no contact matches "nobody-at-all"' "$rigTmp/f16.err" ) $( rigHas '3 contact(s)' "$rigTmp/f16.err" )" "1 0 1 1"
 rigRun "$rigTmp/f17" --find-contact
@@ -177,6 +178,14 @@ rigRun "$rigTmp/r2" --contact-record nobody-at-all
 rigRun "$rigTmp/r3" --contact-record Bad_Id
 rigRun "$rigTmp/r4" --contact-record
 rigAssert "an id not recorded, an id that is none, no id: each refused with the reason" "$( rigHas 'no contact nobody-at-all is recorded' "$rigTmp/r2.err" ) $( rigHas "lowercase letters, digits and hyphens: Bad_Id" "$rigTmp/r3.err" ) $( rigHas 'syntax is <id>' "$rigTmp/r4.err" )" "1 1 1"
+rigRun "$rigTmp/b0" --collect-contact --id bob-two --scope-tier rig-scope=tier-client --reached-by keeper-x
+rigRun "$rigTmp/b1" --all-contacts --reached-by 'keeper\-y'
+rigRun "$rigTmp/b2" --all-contacts --organisation 'a\cme'
+rigRun "$rigTmp/b3" --all-contacts --scope 'rig\-scope'
+rigRun "$rigTmp/b4" --find-contact U111ABC --team 'keeper\-x'
+rigRun "$rigTmp/b5" --all-contacts --scope rig-scope
+rigAssert "a backslash in --reached-by, --organisation, --scope and --team is a character of the value: no row for any; the scope as written has its row" \
+	"$( for rigN in 1 2 3 4 5 ; do LC_ALL=C grep -c . "$rigTmp/b$rigN.out" | LC_ALL=C tr '\n' ' ' ; done )" "0 0 0 0 1 "
 rm -rf "$rigData/contacts"
 rigRun "$rigTmp/n1" --all-contacts
 rigRun "$rigTmp/n2" --find-contact x

@@ -81,6 +81,8 @@ rigItem i1.md interview 'handler-routine: magic-team.investigate.routine.md'
 rigAssert "a handler that does not handle the type" "$( rigAsk AgentsToolsBoardItemHandler "$rigItemDir/i1.md" | sed 's/|handler-routine:.*//' )" "3:flag|type-mismatch"
 rigItem t5.md task 'handler-routine: magic-team.grooming.routine.md'
 rigAssert "a routine with no Handles line handles nothing" "$( rigAsk AgentsToolsBoardItemHandler "$rigItemDir/t5.md" | sed 's/|handler-routine:.*//' )" "3:flag|type-mismatch"
+rigItem t6.md 'ta\sk' 'handler-routine: magic-team.investigate.routine.md'
+rigAssert "a type with a backslash is compared as written, never read as task" "$( rigAsk AgentsToolsBoardItemHandler "$rigItemDir/t6.md" | sed 's/|handler-routine:.*//' )" "3:flag|type-mismatch"
 
 echo "-- a handler never overrides a gate --"
 rigAssert "a task at its gate with a handler that is not the gate row" "$( rigAsk AgentsToolsBoardItemHandler "$rigItemDir/t2.md" --at-gate | sed 's/|handler-routine:.*//' )" "3:flag|gate-override"

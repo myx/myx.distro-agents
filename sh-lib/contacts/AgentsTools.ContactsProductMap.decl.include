@@ -95,10 +95,10 @@ AgentsToolsContactsProductBackfill(){ ## the operation, [--apply]
 		--apply) bfApply=yes ; shift ;;
 	esac
 	[ $# -eq 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: syntax is [--apply]" >&2 ; return 1 ; }
-	type AgentsToolsContactsProducts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
 	if [ -n "$bfApply" ] ; then
 		type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 		AgentsToolsContactsTiersCallerIsOwner || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: recording a product is the human-owner’s: nothing was written" >&2 ; return 1 ; }
+		type AgentsToolsContactsProducts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProducts.decl.include"
 	fi
 	bfRows="$( AgentsToolsContactsProductMap rows )" || { echo "$MDSC_CMD: ⛔ ERROR: $bfOp: this workspace has no team data with a contacts store" >&2 ; return 1 ; }
 	while IFS=$'\t' read -r bfKind bfId bfName bfSummary bfConf bfJira bfProjects bfState bfAccess bfCard ; do

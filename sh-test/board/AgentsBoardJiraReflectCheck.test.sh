@@ -346,6 +346,18 @@ rigAssert "and no move reached the site"                      "$( rigCalls )" "n
 rigAssert "and the queue holds one entry for the item"         "$( rigQueueFiles | awk 'END { print NR + 0 ; }' )" "1"
 rigAssert "and it names the last state the item stood in"      "$( rigQueueHits 'parked' )" "1"
 
+echo "-- 11. a status asked with a backslash is compared as written --"
+rigScenario backslash
+rigModels="none"
+rigAnswer GET /rest/api/3/issue/RIGP-900/transitions '{"transitions":[{"id":"51","name":"Hold","to":{"name":"RigState"}}]}'
+rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
+rigOp "$rigDir/k.plain" --jira-issue-transition RIGP-900 --to-status 'RigState'
+rigAssert "the name as the site has it transitions"           "$( rigDid 'POST /rest/api/3/issue/RIGP-900/transitions' )" 1
+rigCallsReset
+rigOp "$rigDir/k" --jira-issue-transition RIGP-900 --to-status 'Rig\State'
+rigAssert "a name that differs by a backslash is refused"     "$( cat "$rigDir/k.rc" )" 1
+rigAssert "and the issue is not transitioned"                 "$( rigDid 'POST /rest/api/3/issue/RIGP-900/transitions' )" 0
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ BOARD JIRA REFLECT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
 fi

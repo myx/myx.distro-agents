@@ -38,7 +38,7 @@ AgentsToolsContactsQueryIndex(){ ## mode, want, team, member, organisation, [sco
 	[ -d "$contactsPersons" ] || return 0
 	set -- "$contactsPersons"/*.md
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v lookupMode="$indexMode" -v wantText="$indexWant" -v teamScope="$indexTeam" -v memberName="$indexMember" -v orgFilter="$indexOrg" -v scopeFilter="$indexScope" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsIndex.awk" "$@"
+	LC_ALL=C wantText="$indexWant" teamScope="$indexTeam" memberName="$indexMember" orgFilter="$indexOrg" scopeFilter="$indexScope" awk -v lookupMode="$indexMode" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsIndex.awk" "$@"
 }
 
 ## The kept contacts index: one row a Slack id (`<id><TAB><mark record><TAB><tier><TAB><scope-tiers><TAB><organisation>`), read from

@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the restart's join of a session that has no thread (sh-lib/board/AgentsTools.ReviewFlow.decl.include,
-## AgentsToolsReviewFlowReviewRestart): the restart offers the session id it is asked to resume, whatever the founding record carries, so a
-## session is joined by its id and not by its thread. Held, run rather than read:
-##   1. NO-THREAD RECORD, THE SESSION IS STILL PASSED: the spawn args carry `--session-id <session>`.
-##   2. THE CONTROL: the same call without a session id carries none, so row 1 is about the session id alone.
-## RED RECIPE, measured 2026-11-25 23:40 +0200 against the pre-change flow: the no-thread branch dropped the resume and
-## called the spawn with no --session-id, and the live restart of session 00569208 answered with a brand-new session
-## 8b066c82 instead of joining. With the old file row 1 fails (no session id in the args).
+## Behavioural check on the restart's join (sh-lib/board/AgentsTools.ReviewFlow.decl.include, AgentsToolsReviewFlowReviewRestart):
+## a session is joined by its id and any board state, and a failed or absent join is refused, never spawned into the caller's session.
+##   1. no-thread record, the session is still passed; 2. a control names another session.
+##   3. a failed join is refused, once, with the session id; 4. a processed item is passed in the board state list.
+##   5. a record with no session is refused, with no spawn.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
@@ -40,12 +37,16 @@ rigAssert(){ ## what is asserted, got, want
 rigRestartCall(){ ## the record to restart
 	rigArgsFile="$rigTmp/args.$$"
 	: > "$rigArgsFile"
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" RIG_ARGS_FILE="$rigArgsFile" bash -c '
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" RIG_ARGS_FILE="$rigArgsFile" RIG_JOIN_FAILS="${RIG_JOIN_FAILS:-no}" bash -c '
 		. "$1" || exit 9
-		AgentsToolsReviewFlow(){ printf "%s\n" "$*" >> "$RIG_ARGS_FILE" ; printf "RETURN: restarted rig-member on task-rig-restart.md\n" ; }
+		AgentsToolsReviewFlow(){
+			printf "%s\n" "$*" >> "$RIG_ARGS_FILE"
+			case " $* " in *" --session-id "*) [ "$RIG_JOIN_FAILS" != yes ] || { echo "ERROR: the session join was refused by the rig" >&2 ; return 1 ; } ;; esac
+			printf "RETURN: restarted rig-member on task-rig-restart.md\n"
+		}
 		AgentsToolsReviewFlowReviewRecord(){ return 0 ; }
 		AgentsToolsReviewFlowReviewRestart task-rig-restart.md "$2" "" rig-tester
-	' rig-restart "$rigInclude" "$1" > /dev/null 2>&1
+	' rig-restart "$rigInclude" "$1" > "$rigTmp/restart.out" 2>&1
 	cat "$rigArgsFile"
 }
 echo "-- 1. no-thread record, the session is still passed --"
@@ -61,6 +62,24 @@ printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: rig-member\nstatus: spawn-f
 	> "$rigWs/.local/agents/spawned/$rigSid2/$rigSid2.spawn.md"
 rigArgs2="$( rigRestartCall "$rigWs/.local/agents/spawned/$rigSid2/$rigSid2.spawn.md" )"
 rigAssert "the second session is the one passed" "$( printf '%s\n' "$rigArgs2" | LC_ALL=C grep -c -- "--session-id $rigSid2" )" "1"
+echo "-- 3. a failed join is refused, never retried without the session id --"
+printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: rig-member\nstatus: spawn-failed\nsession-thread: rig-channel:1234\n---\n' "$rigSid" "$rigSid" \
+	> "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md"
+RIG_JOIN_FAILS=yes
+rigArgsFail="$( rigRestartCall "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md" )"
+RIG_JOIN_FAILS=no
+rigAssert "one spawn call, with the session id" "$( printf '%s\n' "$rigArgsFail" | LC_ALL=C grep -c '^' ) $( printf '%s\n' "$rigArgsFail" | LC_ALL=C grep -c -- "--session-id $rigSid" )" "1 1"
+rigAssert "the failed join is reported as not restarted" "$( grep -c 'RETURN: not restarted:' "$rigTmp/restart.out" )" "1"
+echo "-- 4. the board item is read in any state --"
+rigOwnerBoardMove running processed task-rig-restart.md || exit 1
+rigArgsState="$( rigRestartCall "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md" )"
+rigAssert "the spawn sees the processed state" "$( printf '%s\n' "$rigArgsState" | LC_ALL=C grep -c -- '--board-state processed' )" "1"
+echo "-- 5. a record with no session to join is refused, with no spawn --"
+rigNoSidRecord="$rigTmp/nosid.spawn.md"
+printf -- '---\nspawn-id: rig-no-session\nowner: rig-member\nstatus: spawn-failed\n---\n' > "$rigNoSidRecord"
+rigArgsNoSid="$( rigRestartCall "$rigNoSidRecord" )"
+rigAssert "no spawn call is made without a session" "$( printf '%s' "$rigArgsNoSid" | LC_ALL=C grep -c '^' )" "0"
+rigAssert "the refusal says there is no session to join" "$( grep -c 'RETURN: not restarted: task-rig-restart records no session to join' "$rigTmp/restart.out" )" "1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW RESTART JOIN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

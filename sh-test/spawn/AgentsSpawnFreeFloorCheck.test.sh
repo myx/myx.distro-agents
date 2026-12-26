@@ -122,7 +122,7 @@ rigFloor(){ ## total GiB, override (may be empty) -- `<status>:<floor>`
 		MDAT_MONITORING_DISK_FREE_GIB="$2" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnDiskFreeRefused.decl.include" > /dev/null 2>&1
 			AgentsToolsSpawnDiskFreeRefused
 		' 2>&1 )"
 	floorRc=$?

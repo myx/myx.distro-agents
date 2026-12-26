@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include -- the thread a handback to session-parent goes to.
+## A file of its own so a start parses it without the review flow. Sourced, never run; functions only.
+##
+
+## The thread a handback to session-parent goes to, never a tracking thread; rc 1 for none.
+AgentsToolsReviewFlowToolsSpawnParentThread(){ ## parent session id, this spawn's own id
+	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless ptFieldLine ptFirst=""
+	case "$ptParent" in ''|none|*/*|.|..) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
+	ptTrack="$( AgentsToolsEventTrackChannel )"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto ptRecord "$ptParent" || :
+	if [ -f "${ptRecord:-}" ] ; then
+		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
+			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
+			[ "$ptFieldLine" != "---" ] || break
+			case "$ptFieldLine" in
+				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
+				'session-id: '*) ptSession="${ptFieldLine#session-id: }" ;;
+			esac
+		done < "$ptRecord"
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
+	fi
+	for ptOne in "$ptSession" "$ptParent" ; do
+		case "$ptOne" in ''|*/*|.|..) continue ;; esac
+		ptThread="$( AgentsToolsSessionStore "$ptOne" )"
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
+	done
+	## The coordinator's started runs from the kept started list (AgentsTools.StartedRecords.decl.include), never every record on a post; status is read off each record as it is.
+	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
+	for ptRecord in $( AgentsToolsStartedRecordsSpawned 2> /dev/null ) ; do
+		[ -f "$ptRecord" ] || continue
+		case "${ptRecord##*/}" in "$ptOwn.spawn.md") continue ;; esac
+		## The record's frontmatter is read once and the four fields taken from it, never a re-read per field.
+		ptOwner="" ; ptStatus="" ; ptAgentless="" ; ptThread="" ; ptFirst=""
+		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
+			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
+			[ "$ptFieldLine" != "---" ] || break
+			case "$ptFieldLine" in
+				'owner: '*) ptOwner="${ptFieldLine#owner: }" ;;
+				'status: '*) ptStatus="${ptFieldLine#status: }" ;;
+				'agent-less: '*) ptAgentless="${ptFieldLine#agent-less: }" ;;
+				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
+			esac
+		done < "$ptRecord"
+		[ "$ptOwner" = magic-coordinator ] || continue
+		[ "$ptStatus" = spawn-started ] || continue
+		## An agent-less parent owned as the coordinator is no run of it.
+		[ "$ptAgentless" != true ] || continue
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" || continue
+		! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" || continue
+		if [ -z "$ptBestRecord" ] || [ "$ptRecord" -nt "$ptBestRecord" ] ; then
+			ptBest="$ptThread" ; ptBestRecord="$ptRecord"
+		fi
+	done
+	[ -n "$ptBest" ] || return 1
+	printf '%s\n' "$ptBest"
+	return 0
+}

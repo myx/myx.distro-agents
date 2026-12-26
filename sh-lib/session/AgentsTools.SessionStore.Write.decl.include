@@ -69,7 +69,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	AgentsToolsTempFiles "$writeTemp"
 	if cat > "$writeTemp" 2> /dev/null && chmod 644 "$writeTemp" 2> /dev/null ; then
 		## The record as it would be is asked of its contract, and what it fails is said, never refused: a writer runs inside a live session.
-		type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include" || :
+		type AgentsToolsDocValidateTypeRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		if writeContract="$( AgentsToolsDocValidateContractFile session-item.spawn 2> /dev/null )" ; then
 			while IFS=$'\t' read -r writeWhere writeRule writeText writeDetail ; do
 				[ -n "$writeRule" ] || continue

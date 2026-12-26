@@ -66,7 +66,7 @@
 		echo "WAIT-RESULT: $waitOutcome"
 		## THE DUTY DISPATCHES LEFT UNANSWERED, each shown once past its bound; a member that sent none pays one test.
 		[ -z "$waitMode" ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchPrint.exec.include"
-		[ -z "$waitMode" ] || echo "WAIT-MODE: $waitMode"
+		[ -z "$waitMode" ] || echo "WAIT-MODE: ${waitReplace:-$waitMode}"
 		[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
 		[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
 		## A source denied for want of a permission: an error, said apart from the sources never read.
@@ -75,8 +75,8 @@
 			echo "# filters: sources=${waitSources% } floors=${waitFloorsUsed% } addressee=${waitAddressee% } include-own=$waitIncludeOwn"
 			if [ "$waitMode" = "default" ] ; then
 				type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
-				headerThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
-				if [ -n "$headerThread" ] ; then
+				## The finder returns 1 where no thread is on record.
+				if headerThread="$( AgentsToolsSessionCurrentThreadFind )" && [ -n "$headerThread" ] ; then
 					echo "# session thread: $headerThread, the one on record for this session"
 				else
 					echo "# session thread: none on record for this session, so it reads a team conversation only where its routine or its call names one"

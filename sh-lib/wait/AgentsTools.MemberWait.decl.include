@@ -26,7 +26,7 @@ agentsWaitFloorAhead=300
 
 AgentsToolsMemberWait(){
 	[ -z "${waitProbedFile:-}" ] || [ -z "${waitProbedDirty:-}" ] || { type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitProbedFlush.decl.include" ; AgentsToolsMemberWaitProbedFlush ; }
-	if [ -n "$waitMode" ] ; then
+	if [ -n "$waitMode" ] && [ "$waitMode" != "once" ] ; then
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitStore.exec.include" || return $?
 	fi
 	return 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-## AgentsTools.MemberWaitEdit.exec.include -- --wait-add and --wait-drop: the stored source list is changed and nothing is waited on. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals, and its status is the call's. A comment here is one line, since every Wait lexes them.
+## AgentsTools.MemberWaitEdit.exec.include -- --sources-add and --sources-drop: the stored source set is changed and nothing is waited on. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals, and its status is the call's. A comment here is one line, since every Wait lexes them.
 
 			local editSource editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp editRest editLock=""
 			## The state is read and written back under the lock a round's own write takes too, so neither lands between the other's read and rename.
@@ -17,9 +17,17 @@
 					esac
 				done < "$waitStateDir/state"
 			fi
+			local editFloor="" editNamed="$waitSources"
+			## A drop never takes a floor source.
+			if [ "$waitMode" = "drop" ] ; then
+				waitSources=""
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || return $?
+				editFloor=" $waitSources "
+				waitSources="$editNamed"
+			fi
 			for editSource in $editOld ; do
 				editIndex=$(( editIndex + 1 ))
-				if [ "$waitMode" = "drop" ] && case " $waitSources " in *" $editSource "*) true ;; *) false ;; esac ; then
+				if [ "$waitMode" = "drop" ] && case "$editFloor" in *" $editSource "*) false ;; esac && case " $waitSources " in *" $editSource "*) true ;; *) false ;; esac ; then
 					rm -f "$waitStateDir/base.$editIndex"
 					editFloors="$( printf '%s' "$editFloors" | awk -v goneSource="$editSource" '$1 == "floor" && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editFloors" ] || editFloors="$editFloors"$'\n'
@@ -75,4 +83,7 @@
 			echo "WAIT-MODE: $waitMode"
 			echo "# member: $memberName"
 			echo "# sources: ${editNew% }"
+			for editSource in $editNamed ; do
+				case "$editFloor" in *" $editSource "*) echo "# $editSource is a floor source, so it stays" ;; esac
+			done
 			return 0

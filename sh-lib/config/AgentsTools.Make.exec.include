@@ -60,7 +60,7 @@ case "$1" in
 				echo "$MDSC_CMD: ⛔ ERROR: $makeOp: could not write $MMDAPP/.local/agents/grants.index" >&2
 				set +e ; return 1
 			}
-			echo "# $MDSC_CMD $makeOp: wrote $MMDAPP/.local/agents/grants.index" >&2
+			echo "# $MDSC_CMD $makeOp: wrote $agentsGrantsIndexFile" >&2
 		;; esac
 		## The tool index, after the grants it reads who holds a tool from
 		## (AgentsTools.InternOpToolIndex.exec.include, the same writer --intern-op-tool-index runs).

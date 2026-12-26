@@ -43,7 +43,7 @@ rigReasons(){
 ## The list. One line a function: file under the package|function (empty for top-level code)|how many walks it holds|reason.
 rigList(){
 	printf '%s\n' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsAdvanceSpawnHousekeeping|6|@housekeeping' \
+		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsAdvanceSpawnHousekeeping|7|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsBoardHousekeeping|1|@housekeeping' \
 		'sh-lib/items/AgentsTools.ProcessedRetention.decl.include|AgentsToolsProcessedRetention|2|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardActiveItemsRowsInto.decl.include|AgentsToolsBoardActiveItemsRowsInto|1|@kept' \
@@ -57,7 +57,9 @@ rigList(){
 		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@call-path' \
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
 		'sh-lib/session/AgentsTools.ChildrenIndex.decl.include|AgentsToolsChildrenIndex|1|@housekeeping' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include||3|@rebuild' \
+		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxyRun.exec.include||3|@rebuild' \
+		'sh-lib/rig/AgentsTools.RigFlowClient.decl.include|AgentsToolsRigFlowClientReport|1|@call-path' \
+		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKillFinish|1|@one-off' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
@@ -150,6 +152,7 @@ ProbeSkip(){
 	for one in "$x"/sessions/*/"$ref.md" ; do : ; done
 	for one in "$x"/inboxes/*/processed/"$ref.md" ; do : ; done
 	case "$y" in sessions/*/*) return 0 ;; esac
+	case "$y" in .local/agents/spawned/*/*.spawn.md) ;; *) return 0 ;; esac
 }
 ProbeHit(){
 	find "$MMDAPP/.local/agents/sessions" -maxdepth 2 -type d -name wait -mtime +7

@@ -382,7 +382,7 @@ AgentsHarnessToolWait(){
 	local toolSources="$1" toolTimeout="$2" toolSince="$4" toolAddressee="$5" toolIncludeOwn="$6" waitRc=0 waitDiag="" waitSource waitStateful="false" waitSession waitName waitThread waitOwnSources="$1" waitIdleReturn=""
 	local waitCounts waitAll waitOpen waitActive
 	local toolMode="${7:-}" toolSeen="${8:-}" toolNote="${9:-}" toolDone="${10:-}" toolWaitIds="${11:-}"
-	## unwait drops one named source from the stored wait and returns, as --wait-close does.
+	## unwait drops one named source from the stored wait and returns.
 	local toolUnwait="${13:-}"
 	if [ -n "$toolUnwait" ] ; then
 		toolSources="$toolUnwait"
@@ -391,19 +391,9 @@ AgentsHarnessToolWait(){
 		waitStateful="true"
 		[ -n "$toolMode" ] || toolMode="default"
 		case "$toolMode" in
-			default|continue|close) ;;
-			once)
-				## once: one named source, one round, and the stored sources are left as they were.
-				[ -z "$toolUnwait" ] || { printf 'ERROR: mode once reads a source and unwait drops one, so they are not named in one call. Nothing was read.\n' ; return 0 ; }
-				case "$toolSources" in
-					'') printf 'ERROR: mode once reads exactly one named source, and none was named. Nothing was read.\n' ; return 0 ;;
-					*[[:space:]]*) printf 'ERROR: mode once reads exactly one named source, and several were named: %s. Nothing was read.\n' "$toolSources" ; return 0 ;;
-				esac
-				waitStateful="false"
-				## One round, so a bound the caller names never turns the read into a wait.
-				toolTimeout=0
-			;;
-			*) printf 'ERROR: mode must be default, continue, close or once, got: %s\n' "$toolMode" ; return 0 ;;
+			default|continue|replace|once|close) ;;
+			read-from-sources) toolMode="continue" ; toolTimeout=0 ;;
+			*) printf 'ERROR: mode must be default, continue, replace, once, read-from-sources or close, got: %s\n' "$toolMode" ; return 0 ;;
 		esac
 	fi
 	## `ask` (argument 12): an asking call's wait, given back as the operation printed it.

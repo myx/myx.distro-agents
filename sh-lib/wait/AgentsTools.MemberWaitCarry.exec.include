@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-## AgentsTools.MemberWaitCarry.exec.include -- the sources a default wait carries over from its stored wait: the open asks, and the rest where it names none. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
+## AgentsTools.MemberWaitCarry.exec.include -- the sources a default wait carries over from its stored wait: all of them, or on a replace the open asks only. Dot-sourced by AgentsTools.MemberWaitSources.exec.include, sharing its locals. A comment here is one line, since every Wait lexes them.
 
 local carrySource carryRecord
 type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
@@ -14,11 +14,10 @@ for carrySource in $waitStoredSources ; do
 			[ ! -f "${carryRecord%.md}.closed-delivered" ] || continue
 		;;
 		*)
-			## A named source replaces the stored set; an ask above is the one thing it never takes out.
-			if [ -n "$waitSources" ] ; then continue ; fi
+			[ -z "$waitReplace" ] || continue
 			case "$carrySource" in
-				## the floor adds these itself, below, in its own order
-				replies:*|chat:*|dms:*|mentions:*|wake:*) continue ;;
+				## the floor adds these itself, below
+				replies:*|chat:*) continue ;;
 				## a thread source answers by the addressee of the wait that stored it
 				slack:*:*:conversation) ;;
 				slack:*:*)

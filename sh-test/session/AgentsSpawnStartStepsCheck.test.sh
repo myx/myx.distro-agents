@@ -105,7 +105,7 @@ rigLine="$( LC_ALL=C sed -n 1p "$rigMiles" 2> /dev/null )"
 rigStepsRe='^start steps: prepare=[0-9]+s scan-wait=[0-9]+s routine-lock=[0-9]+s incoming-sync=[0-9]+s records=[0-9]+s session-thread=[0-9]+s start-post=[0-9]+s sandbox=[0-9]+s input-scan\[[^]]*\]=[0-9]+s brief-launch=[0-9]+s total=[0-9]+s$'
 rigAssert "the first milestone is the start, with the seconds of every step in the order the start ran them, and a total" "$( printf '%s' "$rigLine" | LC_ALL=C sed 's/^[0-9T:Z-]* //' | LC_ALL=C grep -c -E "$rigStepsRe" || : )" "1"
 echo "-- 2. the scan says its own sections, and the seed of the Wait baseline does not wait the collect window out a second time --"
-rigAssert "the input-scan step carries the sections of the scan: the collect that waited, then the seed run that skipped it" "$( printf '%s' "$rigLine" | LC_ALL=C grep -c -E 'input-scan\[inbox=[0-9]+s slack-collect=[0-9]+s inbox=[0-9]+s slack-skipped=[01]s\]=[0-9]+s' || : )" "1"
+rigAssert "the input-scan step carries the sections of the scan: the collect that waited, then the seed run that skipped it" "$( printf '%s' "$rigLine" | LC_ALL=C grep -c -E 'input-scan\[inbox=[0-9]+s epic-decisions=[0-9]+s slack-collect=[0-9]+s inbox=[0-9]+s epic-decisions=[0-9]+s slack-skipped=[01]s\]=[0-9]+s' || : )" "1"
 echo "-- 3. nothing of the clock leaks --"
 rigAssert "the console has no MDAT_SCAN_TRACE_FILE in its environment" "$( cat "$rigTmp/console-env" 2> /dev/null )" "trace-file=[]"
 

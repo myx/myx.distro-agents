@@ -193,6 +193,9 @@ rigAssert 'and nothing is written' "$( rigCallCount PUT )" 0
 echo '-- 9. the manual carries its syntax line --'
 rigAssert 'the tool file manual names the operation once' "$( grep -c -F '📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-comment-resolve ' "$rigManual" )" 1
 
+echo '-- 10. the URL encoder takes its value as written --'
+rigAssert 'a backslash is encoded as a byte of the value, never read as an escape' "$( AgentsToolsAtlassianUrlEncode 'a\tb\\c' )" 'a%5Ctb%5C%5Cc'
+
 printf '\n%s assertion(s) failed of %s\n' "$rigFail" "$(( rigPass + rigFail ))"
 [ "$rigFail" -eq 0 ] || exit 1
 exit 0

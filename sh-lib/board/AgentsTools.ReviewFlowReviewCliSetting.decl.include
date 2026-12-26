@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ReviewFlowReviewCliSetting.decl.include -- the CLI a spawn resolves to, and the setting a later resume compares.
+## A file of its own so a start parses them without the review flow. Sourced, never run; functions only.
+##
+
+## The CLI a spawn resolves to: the caller's service, else its preset's; a spawn never scans PATH.
+AgentsToolsReviewFlowReviewCliResolved(){ ## service named by the caller (may be empty)
+	local cliName="${1:-}"
+	if [ -z "$cliName" ] ; then
+		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+		cliName="$( AgentsToolsPresetSpawnCli 2> /dev/null )" || :
+	fi
+	printf '%s' "${cliName:-none}"
+}
+
+## `<preset or cli>+<checksum of the vendor binary's --version>`; another preset is another setting.
+AgentsToolsReviewFlowReviewCliSetting(){ ## resolved cli
+	local setValue setBin="" setHash="-"
+	case "${MDAT_SPAWN_PRESET:-}" in
+		''|-*) setValue="${1:-}" ;;
+		*) setValue="$MDAT_SPAWN_PRESET" ;;
+	esac
+	case "$1" in
+		claude-native) setBin=claude ;;
+		copilot-native) setBin=copilot ;;
+		grok-native) setBin=grok ;;
+	esac
+	if [ -n "$setBin" ] && command -v "$setBin" > /dev/null 2>&1 ; then
+		setHash="$( "$setBin" --version < /dev/null 2> /dev/null | cksum | awk '{ printf "%08x", $1 ; }' )" || setHash="-"
+	fi
+	printf '%s+%s' "${setValue:-none}" "${setHash:--}"
+}

@@ -100,10 +100,16 @@ rigAssert "a holder with no Slack id is named and left out, with no holder line"
 
 echo "-- 4. an owner's word in its own thread settles the ask --"
 rigOwnTs="$( sed -n 's/^holder: own2 [^ ]* [^ ]* \([^ ]*\) .*/\1/p' "$rigTmp/record" )"
+rigOneTs="$( sed -n 's/^holder: own1 [^ ]* [^ ]* \([^ ]*\) .*/\1/p' "$rigTmp/record" )"
+## own1 stands first in the record and answers later than own2, both in one poll: the earlier answer is the ruling.
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Set the tier of the contact tgt for the scope farm?"},{"ts":"1700000800.000001","user":"UAAA00011","text":"tier-admin","thread_ts":"%s"}]}' "$rigOneTs" "$rigOneTs" > "$RIG_SCENARIO/replies.$rigOneTs.json"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Set the tier of the contact tgt for the scope farm?"},{"ts":"1700000700.000001","user":"UAAA00022","text":"tier-client","thread_ts":"%s"}]}' "$rigOwnTs" "$rigOwnTs" > "$RIG_SCENARIO/replies.$rigOwnTs.json"
 rigAs=""
 rigRun "$rigTmp/v1" "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-collect --ended
 rigAssert "own2's word in its own thread settles the ask and writes the scope" "$rigRc $( sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/tgt.md" )" "0 farm=tier-client"
+rigClosed="$( grep -rl "^request-scope: farm" "$rigWs/.local/questions" "$rigWs/.local/agents/pending" 2> /dev/null | head -n 1 )"
+rigAssert "the earlier of two owners in one poll is named as the one who answered" "$( sed -n 's/^answered-by: //p' "$rigClosed" )" "own2"
+rigAssert "the record keeps each holder answer the poll saw, one line each, with its time" "$( rigCount '^holder-answer: own1 tier-admin [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{5} [+-][0-9]{4}$' "$rigClosed" ) $( rigCount '^holder-answer: own2 tier-client [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{5} [+-][0-9]{4}$' "$rigClosed" )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTACTS TIER ASK OWNERS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

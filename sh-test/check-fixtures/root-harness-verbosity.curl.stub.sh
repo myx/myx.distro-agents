@@ -5,15 +5,17 @@
 ## Logs each call as `<method> <channel> <thread_ts> <post number>` in $RIG_SCENARIO/calls (a field the call
 ## carries no value of reads `-`), keeps each posted payload in $RIG_SCENARIO/post.<n>, and writes the
 ## response-headers file the shared Slack call asks for, so no rate-limit handling reads a missing file.
+## A thread read answers with the message of the ts asked for: the send posts a reply only under a message that is there.
 ## A scenario can answer a post with a Slack error, one error name per line in post-errors; a line `ok` is a
 ## post that goes through.
 set -u
 rigHeader="$( cat )"
-rigMethod="" rigPrevArg="" rigBody="" rigHeaderFile="" rigChannel="" rigThread=""
+rigMethod="" rigPrevArg="" rigBody="" rigHeaderFile="" rigChannel="" rigThread="" rigTs=""
 while [ $# -gt 0 ] ; do
 	rigArg="$1"
 	case "$rigArg" in
-		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ;;
+		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigMethod="${rigMethod%%\?*}" ;;
+		ts@*) IFS= read -r rigTs 2> /dev/null < "${rigArg#ts@}" || : ;;
 	esac
 	[ "$rigPrevArg" != "--data-binary" ] || case "$rigArg" in @*) rigBody="${rigArg#@}" ;; esac
 	[ "$rigPrevArg" != "-D" ] || rigHeaderFile="$rigArg"
@@ -48,6 +50,7 @@ case "$rigMethod" in
 	conversations.info)
 		printf '{"ok":true,"channel":{"id":"%s","is_im":false,"is_mpim":false}}\n' "${rigChannel:-CRIG00001}"
 	;;
+	conversations.replies) printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"rig"}],"has_more":false}\n' "$rigTs" ;;
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 	reactions.add) printf '{"ok":true}\n' ;;
 	*) printf '{"ok":true}\n' ;;

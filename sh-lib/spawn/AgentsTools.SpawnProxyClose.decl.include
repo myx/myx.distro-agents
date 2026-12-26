@@ -367,7 +367,7 @@ AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	cdBy="$( AgentsToolsFrontmatterKey "$cdRecord" owner )"
 	[ -n "$cdBy" ] || return 0
-	type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+	type AgentsToolsReviewFlowReviewChildrenDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewChildrenDismiss.decl.include"
 	AgentsToolsReviewFlowReviewChildrenDismiss "$cdRecord" "$cdBy" 2> /dev/null || :
 	return 0
 }

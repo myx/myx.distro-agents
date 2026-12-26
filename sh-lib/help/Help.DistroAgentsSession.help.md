@@ -1,5 +1,5 @@
 📘 syntax: DistroAgentsSession.fn.sh --append-transcript [--team-member <team-member>] [--of-session <session-id>] [--speaker <speaker-name>] [--timestamp <ISO-UTC-date-time>] (--message <verbatim-text>|--from-stdin|--from-file <path>) [--transcript-name <transcript-file-name>] [--create]
-📘 syntax: DistroAgentsSession.fn.sh --wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-close|--wait-add|--wait-drop|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
+📘 syntax: DistroAgentsSession.fn.sh --wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
 📘 syntax: DistroAgentsSession.fn.sh --wait-for-input [--team-member <team-member>] --wait-list-sources
 📘 syntax: DistroAgentsSession.fn.sh --get-routine-text [--team-member <team-member>] <routine-selector>
 📘 syntax: DistroAgentsSession.fn.sh --routine-run-inline [--team-member <team-member>] <routine-selector>
@@ -48,7 +48,7 @@
 			The speaker and the timestamp are the message's own; `--create` makes a
 			transcript that is not there yet.
 
-		--wait-for-input [--wait-default|--wait-continue|--wait-close|--wait-add|--wait-drop|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>]
+		--wait-for-input [--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>]
 			Waits for new input and brings it, whole: the floor's own forms, the
 			sources, the filters, the reactions and the bound. `--wait-list-sources`
 			prints the sources the call would wait on and exits.

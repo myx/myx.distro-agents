@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Slack-shaped fake curl for AgentsHarnessAskFormsCheck.test.sh. Logs each method, keeps each
+## Slack-shaped fake curl for the checks of the asking tools. Logs each method, keeps each
 ## posted body, each reaction placed or taken off, each edit and each delete, and answers
 ## from the scenario directory. Keeps each call with the token it was made under. Opens no socket.
 set -u

@@ -108,7 +108,7 @@ elif [ -n "$stateReflectModel" ] ; then
 fi
 ## The main loop's readiness floor, applied the same way here: the schedule starts sessions. The CLI service is
 ## the preset's of the tier, so a tier setting is what stands; the resolved CLI itself is shown beside it.
-stateCli="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include" ; AgentsToolsReviewFlowReviewCliResolved "" )"
+stateCli="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include" ; AgentsToolsReviewFlowReviewCliResolved "" )"
 if [ -z "$stateCli" ] || [ "$stateCli" = "none" ] ; then
 	echo "SPAWN_TIER_NORMAL: FAIL"
 	echo "  fail: no tier is set, so no preset names the agent CLI a spawn runs on -- set SPAWN_TIER_NORMAL with DistroAgentsTools.fn.sh --owner-setup-claude --apply (or --owner-setup-copilot --apply)"

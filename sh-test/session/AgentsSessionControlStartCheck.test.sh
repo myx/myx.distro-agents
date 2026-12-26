@@ -323,6 +323,9 @@ echo "-- 8. the one function, on a stand-in for the tooling script --"
 rigFake="$rigTmp/fake-origin" ; mkdir -p "$rigFake/myx/myx.distro-agents/sh-scripts"
 cp "$rigPackage/sh-test/check-fixtures/session-control-start.tooling.stub.sh" "$rigFake/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || rigRefuse "the stand-in tooling script is missing from the package: sh-test/check-fixtures/session-control-start.tooling.stub.sh"
 chmod +x "$rigFake/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+## the stub hands the start this origin after its preloads, so the program the started-records walk runs by file stands here too
+mkdir -p "$rigFake/myx/myx.distro-agents/sh-lib/session"
+cp "$rigPackage/sh-lib/session/AgentsSpawnedRecordSessions.awk" "$rigFake/myx/myx.distro-agents/sh-lib/session/" || rigRefuse "the program of the started-records walk is missing from the package"
 rigCall(){ ## short name of a session -- the function alone, called as a starter inside a member's session calls it; its answer in fn.out
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_FAKE="$rigFake" RIG_KEPT=yes \
 		MDAT_SPAWN_SESSION_ID=rig-spawn MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_SANDBOX_ROOT=/rig/sandbox MDAT_SESSION_ID=rig-session MDAT_SESSION_THREAD=CRIG:1.2 MDAT_CONVERSATION_THREADS=CRIG:3.4 \

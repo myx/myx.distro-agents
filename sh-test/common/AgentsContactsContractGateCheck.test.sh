@@ -6,7 +6,8 @@
 ##   2. A FAULT THE WRITE INTRODUCES THAT REFUSES (a tier that is none of the five words) stops the write: rc 1, the record is not made, and the
 ##      error names the kind `contact-item.person`
 ##   3. A RECORD THAT EXISTS stays as it was when a bad rewrite is refused
-##   4. A FAULT THAT ONLY REPORTS (a key the contract does not name) is said as a warning, and the record is written
+##   4. A KEY THE CONTRACT DOES NOT NAME is refused and the record is not made; A FAULT THAT ONLY REPORTS (a contract rule the reader does not
+##      know) is said as a warning, and the record is written
 ##   5. A WRITER THAT NAMES NO KIND (a function that is none of the four) writes as before
 ## No network. Only the rig's own tree is written.
 set -u
@@ -71,9 +72,16 @@ rigBefore="$( cat "$rigRecord/ada.md" )"
 rigWrite AgentsToolsContactsRecordPersonText ada.md crId=ada crName=Ada crTier=tier-bogus
 rigAssert "a bad rewrite is refused and the record is as it was" "$rigRc $( [ "$( cat "$rigRecord/ada.md" )" = "$rigBefore" ] && printf same || printf changed )" "1 same"
 
-echo "-- 4. a fault that only reports --"
-rigWrite AgentsToolsContactsRecordPersonText bob.md crId=bob crName=Bob $'crExtra=mystery-key: 1\n'
-rigAssert "a key the contract does not name is said as a warning, and the record is written" "$rigRc $( [ -f "$rigRecord/bob.md" ] && printf written ) $( LC_ALL=C grep -c 'WARNING.*mystery-key' "$rigTmp/err" || : )" "0 written 1"
+echo "-- 4. an unknown key refuses, a fault that only reports --"
+rigWrite AgentsToolsContactsRecordPersonText cid.md crId=cid crName=Cid $'crExtra=mystery-key: 1\n'
+rigAssert "a key the contract does not name stops the write and is named: rc 1, no record" "$rigRc $( [ -f "$rigRecord/cid.md" ] && printf written || printf none ) $( grep -c 'ERROR.*nothing was written.*mystery-key' "$rigTmp/err" || : )" "1 none 1"
+## The team's own contract wins over the package's: a copy with one rule the reader does not know.
+mkdir -p "$rigWs/.local/agents/members/magic-team/contracts"
+printf -- '---\nname: magic-team\ndescription: rig team\n---\n' > "$rigWs/.local/agents/members/magic-team/SKILL.md"
+printf 'rig\n' > "$rigWs/.local/agents/members/magic-team/magic-team.basic.md"
+{ cat "$rigPackage/skillset/magic-team/magic-team/contracts/contact-item.person.contract.format.md" ; printf -- '- A rule of the rig that no reader knows.\n' ; } > "$rigWs/.local/agents/members/magic-team/contracts/contact-item.person.contract.format.md"
+rigWrite AgentsToolsContactsRecordPersonText bob.md crId=bob crName=Bob
+rigAssert "a fault that only reports (a rule the reader does not know) is said as a warning, and the record is written" "$rigRc $( [ -f "$rigRecord/bob.md" ] && printf written ) $( grep -c 'WARNING.*contract-rule-unread' "$rigTmp/err" || : )" "0 written 1"
 
 echo "-- 5. a writer that names no kind --"
 rigWrite RigOtherText other.md crId=other

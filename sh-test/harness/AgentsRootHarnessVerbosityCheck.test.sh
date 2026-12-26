@@ -401,6 +401,8 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 	for rigSpawnRecord in "$rigValueWs"/.local/agents/spawned/*/*.spawn.md ; do
 		[ -f "$rigSpawnRecord" ] || continue
 		grep -qx -F "session-id: $rigSpawnSession" "$rigSpawnRecord" || continue
+		## the root session keeps a record of its own there, under the same session
+		grep -qx -F "owner: $rigHelperMember" "$rigSpawnRecord" || continue
 		rigSpawnId="$( sed -n 's/^spawn-id: //p' "$rigSpawnRecord" | sed -n 1p )"
 		break
 	done
@@ -493,7 +495,7 @@ rigDefaultSources(){ ## workspace, session, spawn id, conversation threads (opti
 		export MMDAPP="$1" MDLT_ORIGIN="$rigOrigin" MDAT_SESSION_ID="$2" MDAT_SPAWN_SESSION_ID="$3" MDAT_SPAWN_AGENT="$rigHelperMember"
 		[ -z "${4:-}" ] || export MDAT_CONVERSATION_THREADS="$4"
 		[ -z "${5:-}" ] || export MDAT_SESSION_THREAD="$5"
-		. "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include
+		. "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.MemberWaitSourcesDefault.decl.include
 		rigDefaultsOut="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
 		printf '%s' "${rigDefaultsOut:-<nothing>}"
 	)
@@ -586,7 +588,7 @@ rigAssert "the root's DISMISSED is served without error, copied into the tooling
 	"no:CRIGTRACK:${rigTrackThread#*:}:1"
 rigHelperWait "$rigValueWs" "$rigValueScn" "$rigTrackSession" "$rigSpawnId" 20 track-dismiss
 rigAssert "the root's DISMISSED reaches the helper's bare Wait, which returns DISMISSED" \
-	"$( rigFirstLine "$rigWaitText" ):$( rigTextCount "$rigWaitText" -F -- 'WAIT-DISMISSED-BY' ):$( rigTextCount "$rigWaitText" -F -- " | $rigRootMember" )" \
+	"$( rigFirstLine "$rigWaitText" ):$( rigTextCount "$rigWaitText" -F -- 'WAIT-DISMISSED-BY' ):$( rigTextCount "$rigWaitText" -- "^WAIT-DISMISSED-BY: .* | $rigRootMember\$" )" \
 	"WAIT-RESULT: DISMISSED:1:1"
 rigAssert "a track session with a conversation present still defaults to its chat file alone" \
 	"$( rigDefaultSources "$rigValueWs" "$rigTrackSession" "$rigSpawnId" 'CRIG00001:1760000000.000900' )" "chat:$rigTrackSession"
@@ -611,12 +613,12 @@ rigHandback "$rigFullSession" "$rigSpawnId" "$rigFullToken"
 rigAssert "the helper's handback is served without error, on the session thread" \
 	"$( rigIsError "$rigHandbackAnswer" ):$( rigTextCount "$rigHandbackText" -x -F -- "Sent to $rigFullThread (the thread of parent session $rigFullSession) as $rigHelperMember. What the operation reported follows:" )" "no:1"
 rigAssert "the session thread receives it, and the session's one chat file records it" \
-	"$( rigPostField "$rigValueScn" 'RIG-REPORT-full' channel ):$( rigPostField "$rigValueScn" 'RIG-REPORT-full' thread_ts ):$( rigHeaders "$rigFullChat" ):$( rigIndexField "$rigFullChat" 1 4 )" \
-	"CRIG00001:${rigFullThread#*:}:1:own"
+	"$( rigPostField "$rigValueScn" 'RIG-REPORT-full' channel ):$( rigPostField "$rigValueScn" 'RIG-REPORT-full' thread_ts ):$( rigHeaders "$rigFullChat" ):$( rigIndexField "$rigFullChat" 2 4 )" \
+	"CRIG00001:${rigFullThread#*:}:2:own"
 rigAddressed "$rigValueWs" "$rigValueScn" "$rigFullSession" "$rigFullToken" full
 rigFullAddressedPost="$( rigPostBody "$rigValueScn" 'RIG-ADDRESSED-full' )"
 rigAssert "S5: an addressed message is sent in full too -- to human-owner's own conversation" \
-	"$( rigIsError "$rigAddressedAnswer" ):$( rigCount "$rigFullAddressedPost" '"channel":"URIGOWNER"' ):$( rigTextCount "$( rigBody "$rigFullChat" 2 )" -F -- 'RIG-ADDRESSED-full' )" \
+	"$( rigIsError "$rigAddressedAnswer" ):$( rigCount "$rigFullAddressedPost" '"channel":"URIGOWNER"' ):$( rigTextCount "$( rigBody "$rigFullChat" 3 )" -F -- 'RIG-ADDRESSED-full' )" \
 	"no:1:1"
 rigAssert "S4/full unchanged: a bare Wait's default sources stay the session thread and the conversations it continues" \
 	"$( rigDefaultSources "$rigValueWs" "$rigFullSession" "$rigSpawnId" 'CRIG00001:1760000000.000900' "$rigFullThread" )" \
@@ -636,11 +638,11 @@ for rigOne in none track ; do
 	rigAssert "the $rigOne session left no outbox and no inbox" \
 		"$( rigExists "$( find "$rigOneChat" -name 'chat.outbox' -type f 2> /dev/null | sed -n 1p )" ):$( rigExists "$( find "$rigOneChat" -name 'chat.inbox' -type f 2> /dev/null | sed -n 1p )" )" "no:no"
 done
-## `full` is today's path: the tooling's joined line is a send of the spawn's own process, and it records
-## under the run's id as it always has (a chat file of the run's folder, beside the one of the session).
+## `full` is today's path: the tooling's joined line is a send of the spawn's own process, recorded in the
+## session's chat file as its first block.
 rigAssert "in full the session's own chat file is the one record of its messages" \
-	"$( rigHeaders "$rigFullChat" ):$( rigTextCount "$( rigBody "$rigFullChat" 1 )" -F -- 'RIG-REPORT-full' ):$( rigTextCount "$( rigBody "$rigFullChat" 2 )" -F -- 'RIG-ADDRESSED-full' )" \
-	"2:1:1"
+	"$( rigHeaders "$rigFullChat" ):$( rigTextCount "$( rigBody "$rigFullChat" 2 )" -F -- 'RIG-REPORT-full' ):$( rigTextCount "$( rigBody "$rigFullChat" 3 )" -F -- 'RIG-ADDRESSED-full' )" \
+	"3:1:1"
 rigFloorChat="$( rigChatFile "$rigTmp/ws-track" "$rigTrackSession" )"
 rigAssert "the printback workspace's only Slack send log line is the addressed message's" \
 	"$( cat "$rigTmp"/ws-none/.local/agents/comms-slack-send.*.log 2> /dev/null | grep -c . ):$( grep -c -F -- 'URIGOWNER' "$rigTmp"/ws-none/.local/agents/comms-slack-send.*.log 2> /dev/null )" "1:1"

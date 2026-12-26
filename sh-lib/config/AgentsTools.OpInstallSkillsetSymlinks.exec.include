@@ -80,8 +80,8 @@ if [ -z "$targetRootArg" ] ; then
 		;;
 	esac
 	if [ -z "$MDSC_SKILLSET_REPORT" ] ; then
-		MDSC_SKILLSET_REPORT="$( mktemp "$MMDAPP/.local/temp/magic-skillset-report.XXXXXX" )" || :
-		mkdir -p "$MMDAPP/.local/temp" && : > "$MDSC_SKILLSET_REPORT" || { set +e ; return 1 ; }
+		## the folder first: a fresh workspace has none yet, and mktemp makes no folder
+		mkdir -p "$MMDAPP/.local/temp" && MDSC_SKILLSET_REPORT="$( mktemp "$MMDAPP/.local/temp/magic-skillset-report.XXXXXX" )" || { set +e ; return 1 ; }
 		export MDSC_SKILLSET_REPORT ; ownsReport="true"
 	fi
 

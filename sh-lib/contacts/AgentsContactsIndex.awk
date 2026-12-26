@@ -2,14 +2,14 @@
 # files. One row a record that is asked for, TAB-separated:
 #   contact <id> <display-name> <organisation> <reached-by> <matched-on> <scope-tiers> <language> <tier>
 #   tier is the record's own `tier:` word, `-` with none, so a reader of a row never has to guess it.
-#   scope-tiers is the record's `scope=tier,...` list, `-` with none. -v scopeFilter=<scope> or <scope>=<tier> keeps the records holding that entry.
+#   scope-tiers is the record's `scope=tier,...` list, `-` with none. ENVIRON scopeFilter=<scope> or <scope>=<tier> keeps the records holding that entry.
 # The mode (-v lookupMode=):
-#   all      every record; -v orgFilter=<slug> keeps one organisation's, -v memberName=<name> the ones that member holds. matched-on is `-`.
-#   find     the records -v wantText=<text> names: its id, a name (equal, or contained from three characters), a coordinate (a Slack id, conversation
-#            or handle, with or without its team, an e-mail), whichever it is first. -v teamScope=<scope> keeps the Slack coordinates of that team;
-#            -v memberName=<name> keeps the records that member holds.
-#   known    the outbound gate's question: a record -v memberName=<name> holds with a coordinate EQUAL to -v wantText=<value> (a Slack id, a Slack
-#            conversation id, an e-mail); no name and no handle. -v teamScope=<scope> keeps the Slack coordinates of that team.
+#   all      every record; ENVIRON orgFilter=<slug> keeps one organisation's, ENVIRON memberName=<name> the ones that member holds. matched-on is `-`.
+#   find     the records ENVIRON wantText=<text> names: its id, a name (equal, or contained from three characters), a coordinate (a Slack id, conversation
+#            or handle, with or without its team, an e-mail), whichever it is first. ENVIRON teamScope=<scope> keeps the Slack coordinates of that team;
+#            ENVIRON memberName=<name> keeps the records that member holds.
+#   known    the outbound gate's question: a record ENVIRON memberName=<name> holds with a coordinate EQUAL to ENVIRON wantText=<value> (a Slack id, a Slack
+#            conversation id, an e-mail); no name and no handle. ENVIRON teamScope=<scope> keeps the Slack coordinates of that team.
 # The record is read as the tool writes it: front matter lines `key: value`, the values of a coordinate a list `a, b`, a Slack entry `<team>:<value>`.
 
 function lowerText(textValue) { return tolower(textValue) ; }
@@ -87,7 +87,7 @@ function flushRecord(    matchedOn) {
 	printf "contact\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", contactId, contactName, orgOf(), reachedBy, matchedOn, (scopeTiers == "" ? "-" : scopeTiers), (languageText == "" ? "-" : languageText), (recTier == "" ? "-" : recTier)
 }
 function orgOf() { return (recOrg == "none" ? "" : recOrg) ; }
-BEGIN { lookupMode = (lookupMode == "" ? "all" : lookupMode) ; wantText = lowerText(wantText) ; resetRecord() ; }
+BEGIN { lookupMode = (lookupMode == "" ? "all" : lookupMode) ; wantText = lowerText(ENVIRON["wantText"]) ; teamScope = ENVIRON["teamScope"] ; memberName = ENVIRON["memberName"] ; orgFilter = ENVIRON["orgFilter"] ; scopeFilter = ENVIRON["scopeFilter"] ; resetRecord() ; }
 FNR == 1 { flushRecord() ; resetRecord() ; }
 {
 	if (FNR == 1) { if ($0 == "---") frontState = 1 ; next ; }

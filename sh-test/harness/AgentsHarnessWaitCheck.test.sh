@@ -643,7 +643,7 @@ rigNewStart modes
 rigDropN="$rigNewDir/dropN.txt"
 : > "$rigDropN"
 rigPairNo=0
-for rigPair in "--wait-default --wait-continue" "--wait-default --wait-close" "--wait-continue --wait-close" "--wait-default --wait-continue --wait-close" ; do
+for rigPair in "--wait-default --wait-continue" "--wait-default --sources-reset" "--wait-continue --sources-reset" "--wait-default --wait-continue --sources-reset" ; do
 	rigPairNo=$(( rigPairNo + 1 ))
 	rigNewIn "pair-$rigPairNo" $rigPair --wait-source "file:$rigDropN" --wait-timeout 600
 	rigAssert "[$rigPair] the marker line opens stdout"        "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
@@ -673,7 +673,7 @@ for rigMode in default continue close ; do
 	rigAssert "[$rigMode] the diagnostic names the missing id" "$( rigHolds "$rigNewErr" '--wait-session-id' )" yes
 	rigAssert "[$rigMode] nothing was waited on"               "$( rigHolds "$rigNewOut" '# waited:' )" no
 done
-rigNewIn nosession-control --wait-close
+rigNewIn nosession-control --sources-reset
 rigAssert "control: close with a session id completes"         "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "control: it returns 0"                              "$rigNewStatus" 0
 rigVerdict "a mode flag with no session id -- ERROR for each mode, and the same flag with one completes"
@@ -682,29 +682,29 @@ rigVerdict "a mode flag with no session id -- ERROR for each mode, and the same 
 rigNewStart close
 rigDropP="$rigNewDir/dropP.txt"
 : > "$rigDropP"
-rigNewIn close-none --wait-close --wait-source "file:$rigDropP" --wait-timeout 600
+rigNewIn close-none --sources-reset --wait-timeout 600
 rigAssert "close with nothing stored: CLOSED opens stdout"     "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "it names its mode on the next line"                 "$( rigNth "$rigNewOut" 2 )" "WAIT-MODE: close"
 rigAssert "it returns 0"                                       "$rigNewStatus" 0
 rigAssert "it returned at once, not at the 600s bound"         "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
 rigAssert "it did not wait"                                    "$( rigHolds "$rigNewOut" '# waited:' )" no
 rigAssert "it is visible in the log, with member and session"  "$( rigHolds "$rigNewErr" "# --wait-for-input: mode=close member=$rigMember session=$rigNewSession" )" yes
-rigNewIn close-twice --wait-close
+rigNewIn close-twice --sources-reset
 rigAssert "closing twice is CLOSED the second time too"        "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "and returns 0"                                      "$rigNewStatus" 0
 rigNewIn default-stores --wait-default --wait-source "file:$rigDropP" --wait-timeout 2
 rigAssert "control: default waited the bound out"              "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigAssert "control: it really waited"                          "$( rigAtLeast "$( rigWaited "$rigNewOut" )" 2 )" "at-least-2"
 rigAssert "a TIMEOUT stores the session state"                 "$( rigNewStateFile "$rigNewSession" )" present
-rigNewIn close-stored --wait-close --wait-timeout 600
+rigNewIn close-stored --sources-reset --wait-timeout 600
 rigAssert "close with state stored: CLOSED"                    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "close removed the wait directory"                   "$( rigNewState "$rigNewSession" )" absent
-rigNewIn continue-after-close --wait-continue --wait-timeout 600
-rigAssert "continue after close has nothing stored: ERROR"     "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
-rigAssert "it returns 1"                                       "$rigNewStatus" 1
-rigAssert "it is not a default wait run instead"               "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
+rigNewIn continue-after-close --wait-continue --wait-timeout 2
+rigAssert "continue after a reset waits on the floor"             "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
+rigAssert "it returns 0"                                       "$rigNewStatus" 0
+rigAssert "and the floor is all it watches"                    "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession"
 rigAssert "no request left this box"                           "$( rigSlackEscapes "$rigNewDir/curl.log" )" 0
-rigVerdict "--close -- returns at once, CLOSED even with nothing stored, removes the state; --default is its waiting control"
+rigVerdict "--close -- returns at once, CLOSED even with nothing stored, removes the state, and a continue then holds the floor; --default is its waiting control"
 
 ## 10d. --continue repeats the stored wait; --default adds to it, and the set never shrinks.
 rigNewStart continue
@@ -712,12 +712,12 @@ rigDropA2="$rigNewDir/dropA.txt"
 rigDropB2="$rigNewDir/dropB.txt"
 : > "$rigDropA2"
 : > "$rigDropB2"
-rigNewIn continue-nostate --wait-continue --wait-timeout 600
-rigAssert "continue with no stored state: ERROR"               "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
-rigAssert "it returns 1"                                       "$rigNewStatus" 1
-rigAssert "it is not a default wait in disguise"               "$( rigHolds "$rigNewOut" '# waited:' )" no
-rigAssert "it returned at second zero"                         "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
-rigAssert "it stored nothing"                                  "$( rigNewState "$rigNewSession" )" absent
+rigNewIn continue-nostate --wait-continue --wait-timeout 2
+rigAssert "continue with no stored state waits on the floor"   "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
+rigAssert "it returns 0"                                       "$rigNewStatus" 0
+rigAssert "the floor is all it watches"                        "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession"
+rigAssert "it kept its bound"                                  "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
+rigAssert "its timeout stores the list"                        "$( rigNewStateFile "$rigNewSession" )" present
 
 rigNewIn default-first --wait-default --wait-source "file:$rigDropA2" --wait-timeout 2
 rigAssert "default: the marker line opens stdout"              "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
@@ -760,9 +760,9 @@ rigNewIn continue-after-reset --wait-continue --wait-timeout 2
 rigAssert "continue after a default: the same set, kept whole"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2"
 rigAssert "and the stored one is still watched"                "$( rigHolds "$rigNewOut" "file:$rigDropA2" )" yes
 ## State belongs to its session: another session's continue finds nothing.
-rigNew continue-other-session --wait-continue --wait-session-id "rig-sess-other" --wait-timeout 600
-rigAssert "another session has no state: ERROR"                "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
-rigAssert "it returns 1"                                       "$rigNewStatus" 1
+rigNew continue-other-session --wait-continue --wait-session-id "rig-sess-other" --wait-timeout 2
+rigAssert "another session has a list of its own: the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:rig-sess-other"
+rigAssert "it returns 0"                                       "$rigNewStatus" 0
 ## State is written on RECEIVED or TIMEOUT only: an ERROR run stores nothing.
 rigNew default-error --wait-default --wait-session-id "rig-sess-erroring" --wait-source "pigeon:roost" --wait-timeout 600
 rigAssert "an erroring default is ERROR"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
@@ -987,7 +987,7 @@ rigAssert "and not what the last call already returned"        "$( rigHolds "$ri
 rigNewIn react-continue-quiet --wait-continue --wait-timeout 2
 rigAssert "control: with nothing newer than the new floor, TIMEOUT" "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigCloseBefore="$( rigLines "$rigNewDir/reactions" )"
-rigNewIn react-close --wait-close --wait-react-done "$rigReactChannel:1700000001.000400"
+rigNewIn react-close --sources-reset --wait-react-done "$rigReactChannel:1700000001.000400"
 rigAssert "close with an id set: CLOSED"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "it reacted first"                                   "$( rigLines "$rigNewDir/reactions" )" "$(( rigCloseBefore + 1 ))"
 rigAssert "then removed the state"                             "$( rigNewState "$rigNewSession" )" absent
@@ -1232,7 +1232,7 @@ MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-back --wait-default --wait-source "$rig
 rigAssert "back on the thread: the post made meanwhile is returned" "$( rigHolds "$rigNewOut" 'loss-600' )" yes
 rigAssert "back on the thread: nothing older is"               "$( rigHolds "$rigNewOut" 'loss-500' )" no
 ## close drops the floors: a default after it starts from its own start, so the old posts stay unshown.
-rigNewIn loss-close --wait-close
+rigNewIn loss-close --sources-reset
 rigAssert "close: CLOSED"                                      "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: CLOSED"
 rigAssert "close: no state is left"                            "$( rigNewState "$rigNewSession" )" absent
 MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-after-close --wait-default --wait-source "$rigLossConv" --wait-timeout 2

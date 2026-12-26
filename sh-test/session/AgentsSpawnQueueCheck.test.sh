@@ -116,7 +116,7 @@ printf -- '---\nspawn-id: %s\nsession-id: rig-duty-session\nowner: magic-coordin
 rigRegistry
 rigOut="$( rigFn AgentsToolsSpawnQueue "2 2" magic-team.coworking.routine.md "keeper-a keeper-b" "the description" "the task text" )"
 rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
-rigAssert "the answer says it is queued, names the inquiry and the duty's session" "$( printf '%s\n' "$rigOut" | grep -c '^0:SPAWN_QUEUED=true$' ):$( printf '%s\n' "$rigItem" | LC_ALL=C grep -c '^inquiry-[0-9TZ]*-queued-spawn-[0-9]*$' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUE_CHECKLIST=rig-duty-session:magic-coordinator$' )" "1:1:1"
+rigAssert "the answer says it is queued, names the inquiry and the duty's session" "$( printf '%s\n' "$rigOut" | grep -c '^0:SPAWN_QUEUED=true$' ):$( printf '%s\n' "$rigItem" | LC_ALL=C grep -c '^inquiry-[0-9TZ]*-queued-spawn-[A-Za-z0-9]*$' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUE_CHECKLIST=rig-duty-session:magic-coordinator$' )" "1:1:1"
 rigFiled="$rigData/inboxes/magic-coordinator/incoming/$rigItem.md"
 rigAssert "the inquiry is in the coordinator's inbox, filed by the member that acts here" \
 	"$( [ -f "$rigFiled" ] && printf filed || printf absent ):$( sed -n 's/^from: //p' "$rigFiled" 2> /dev/null )" "filed:magic-developer"

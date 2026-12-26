@@ -6,6 +6,9 @@
 ## Contract: MAGIC.md, "Review and ordered endings".
 ##
 
+## Loaded here too: a workspace console generated earlier sources this file and calls the CLI resolver.
+type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
+
 ## The team tooling: the dispatcher's own function where this shell has it, else the script.
 AgentsToolsReviewFlow(){
 	if type DistroAgentsTools > /dev/null 2>&1 ; then
@@ -222,34 +225,6 @@ AgentsToolsReviewFlowReviewMoveWithSection(){ ## item name, from state, to state
 		--from-state:"$mvFrom" --edit-script-from-stdin:awk "$@" --context "${MDSC_CMD:-review}" --log-verb:updated
 }
 
-## The CLI a spawn resolves to: the caller's service, else its preset's; a spawn never scans PATH.
-AgentsToolsReviewFlowReviewCliResolved(){ ## service named by the caller (may be empty)
-	local cliName="${1:-}"
-	if [ -z "$cliName" ] ; then
-		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
-		cliName="$( AgentsToolsPresetSpawnCli 2> /dev/null )" || :
-	fi
-	printf '%s' "${cliName:-none}"
-}
-
-## `<preset or cli>+<checksum of the vendor binary's --version>`; another preset is another setting.
-AgentsToolsReviewFlowReviewCliSetting(){ ## resolved cli
-	local setValue setBin="" setHash="-"
-	case "${MDAT_SPAWN_PRESET:-}" in
-		''|-*) setValue="${1:-}" ;;
-		*) setValue="$MDAT_SPAWN_PRESET" ;;
-	esac
-	case "$1" in
-		claude-native) setBin=claude ;;
-		copilot-native) setBin=copilot ;;
-		grok-native) setBin=grok ;;
-	esac
-	if [ -n "$setBin" ] && command -v "$setBin" > /dev/null 2>&1 ; then
-		setHash="$( "$setBin" --version < /dev/null 2> /dev/null | cksum | awk '{ printf "%08x", $1 ; }' )" || setHash="-"
-	fi
-	printf '%s+%s' "${setValue:-none}" "${setHash:--}"
-}
-
 ## CLI and setting a restart gets now, TAB-separated, off the old record; an unknown paying workspace reads as none.
 AgentsToolsReviewFlowReviewRecordCliNow(){ ## record path
 	local nowName="" nowPaid="" nowCli="" nowPreset="" nowFieldLine nowFirst=""
@@ -270,6 +245,7 @@ AgentsToolsReviewFlowReviewRecordCliNow(){ ## record path
 		type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 		nowPaid="$( AgentsToolsMemberWorkspaceByName "$nowName" 2> /dev/null )" || :
 	fi
+	type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
 	(
 		export MDAT_SPAWN_SETTINGS_WORKSPACE="$nowPaid" MDAT_SPAWN_PRESET="$nowPreset"
 		case "$nowCli" in none|-) nowCli="" ;; esac
@@ -314,7 +290,7 @@ AgentsToolsReviewFlowReviewResumeEligible(){ ## record path (may be empty)
 
 ## Starts a returned item's ended session again, resumed or new, and records which.
 AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), corrections text, who
-	local rsItem="${1%.md}.md" rsRecord="$2" rsText="${3:-}" rsWho="${4:-unknown}" rsMember="" rsTracking="" rsSession="" rsSessionNew="" rsThread="" rsPath rsOut rsRc=0
+	local rsItem="${1%.md}.md" rsRecord="$2" rsText="${3:-}" rsWho="${4:-unknown}" rsMember="" rsTracking="" rsSession="" rsSessionNew="" rsPath rsState="" rsOut rsRc=0
 	local rsFrom="" rsWhy="" rsPaying="" rsAsked="" rsParent="" rsStart="" rsReports="" rsInitiator="" rsReplaced="" rsFieldLine rsFirst="" rsContext="" rsContextWhy="" rsFresh
 	type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 	rsPath="$( AgentsToolsItemDecisions "$rsItem" )" || return 1
@@ -348,7 +324,6 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 				'owner: '*) rsMember="${rsFieldLine#owner: }" ;;
 				'tracking-name: '*) rsTracking="${rsFieldLine#tracking-name: }" ;;
 				'session-id: '*) rsSession="${rsFieldLine#session-id: }" ;;
-				'session-thread: '*) rsThread="${rsFieldLine#session-thread: }" ;;
 				'paying-workspace: '*) rsPaying="${rsFieldLine#paying-workspace: }" ;;
 				'cli-asked: '*) rsAsked="${rsFieldLine#cli-asked: }" ;;
 				'parent-session-id: '*) rsParent="${rsFieldLine#parent-session-id: }" ;;
@@ -357,21 +332,15 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 				"reports-to: "*) rsReports="${rsFieldLine#"reports-to: "}" ;;
 			esac
 		done < "$rsRecord"
-		## The thread is the session's, not its founding run's.
-		case "$rsThread" in
-			''|-)
-				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-				rsThread="$( AgentsToolsSessionStore "$rsSession" )"
-			;;
-		esac
 		case "$rsPaying" in unknown|-) rsPaying="" ;; esac
 		case "$rsAsked" in none|-) rsAsked="" ;; esac
 	fi
 	[ -n "$rsMember" ] || rsMember="$( AgentsToolsItemDecisionsField "$rsPath" owner )"
 	[ -n "$rsMember" ] || { printf 'RETURN: not restarted: no member is recorded for %s\n' "${rsItem%.md}" ; return 1 ; }
 	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
-	## The item is read where it stands: running, or still in review while the return that restarts it has not moved it yet.
-	set -- --intern-op-agent-spawn-proxy "$rsMember" --from-board "$rsItem" --board-state ${agentsBoardWorkStates// / --board-state } --dispatch-doc:reuse
+	## The item is read from the state its lookup just found, any board state.
+	rsState="${rsPath%/*}" ; rsState="${rsState##*/}"
+	set -- --intern-op-agent-spawn-proxy "$rsMember" --from-board "$rsItem" --board-state "$rsState" --dispatch-doc:reuse
 	[ -z "$rsTracking" ] || set -- "$@" --tracking-name "$rsTracking"
 	## Paid and served as the run it replaces was.
 	[ -z "$rsPaying" ] || set -- "$@" --spawn-settings-workspace "$rsPaying"
@@ -389,25 +358,12 @@ AgentsToolsReviewFlowReviewRestart(){ ## item name, record path (may be empty), 
 		rsReplaced="${rsRecord##*/}" ; rsReplaced="${rsReplaced%.spawn.md}"
 		set -- "$@" --restarted-from "$rsReplaced"
 	fi
-	## Joined only with a thread to join by; a joined restart keeps the replaced run's start-context.
-	if [ -n "$rsSession" ] && [ -n "$rsThread" ] && [ "$rsThread" != "-" ] ; then
-		rsOut="$( [ -z "$rsFrom" ] || export MDAT_SPAWN_RESUME_FROM="$rsFrom" MDAT_SPAWN_RESUME_TEXT="$rsText" ; [ -z "$rsContext" ] || export MDAT_SPAWN_RESUME_CONTEXT="$rsContext" MDAT_SPAWN_RESUME_TEXT="$rsText" ; AgentsToolsReviewFlow "$@" --session-id "$rsSession" ${rsStart:+--start-context "$rsStart"} --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
-		[ "$rsRc" = 0 ] || {
-			rsRc=0
-			[ -z "$rsFrom" ] || { rsFrom="" ; rsWhy="the session $rsSession could not be joined" ; }
-			[ -z "$rsContext" ] || { rsContext="" ; rsWhy="the session $rsSession could not be joined" ; }
-			rsOut="$( AgentsToolsReviewFlow "$@" --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
-		}
-	else
-		[ -z "$rsFrom" ] || { rsFrom="" ; rsWhy="the old session has no thread to join" ; }
-		[ -z "$rsContext" ] || { rsContext="" ; rsWhy="the old session has no thread to join" ; }
-		## A SESSION IS JOINED BY ITS ID, NOT BY ITS THREAD: the proxy refuses a join it cannot make, so the id is offered whatever the thread is.
-		if [ -n "$rsSession" ] ; then
-			rsOut="$( AgentsToolsReviewFlow "$@" --session-id "$rsSession" --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
-		else
-			rsOut="$( AgentsToolsReviewFlow "$@" --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
-		fi
+	## A session is joined by its id; a failed or absent join is a refusal, never a spawn in the caller's session.
+	if [ -z "$rsSession" ] ; then
+		printf 'RETURN: not restarted: %s records no session to join\n' "${rsItem%.md}"
+		return 1
 	fi
+	rsOut="$( [ -z "$rsFrom" ] || export MDAT_SPAWN_RESUME_FROM="$rsFrom" MDAT_SPAWN_RESUME_TEXT="$rsText" ; [ -z "$rsContext" ] || export MDAT_SPAWN_RESUME_CONTEXT="$rsContext" MDAT_SPAWN_RESUME_TEXT="$rsText" ; AgentsToolsReviewFlow "$@" --session-id "$rsSession" ${rsStart:+--start-context "$rsStart"} --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
 	if [ "$rsRc" != 0 ] ; then
 		printf 'RETURN: not restarted: the spawn of %s for %s failed (rc %s): %s\n' "$rsMember" "${rsItem%.md}" "$rsRc" "$( printf '%s\n' "$rsOut" | awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 		return 1
@@ -496,65 +452,6 @@ AgentsToolsReviewFlowReviewItemsForRoutine(){ ## routine short name, e.g. advanc
 		rfCount=$(( rfCount + 1 ))
 	done 3<<< "$rfRows"
 	[ "$rfCount" -gt 0 ] || printf '(none)\n'
-	return 0
-}
-
-## The thread a handback to session-parent goes to, never a tracking thread; rc 1 for none.
-AgentsToolsReviewFlowToolsSpawnParentThread(){ ## parent session id, this spawn's own id
-	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless ptFieldLine ptFirst=""
-	case "$ptParent" in ''|none|*/*|.|..) return 1 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 1
-	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
-	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
-	ptTrack="$( AgentsToolsEventTrackChannel )"
-	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-	AgentsToolsSessionStoreSessionRunRecordInto ptRecord "$ptParent" || :
-	if [ -f "${ptRecord:-}" ] ; then
-		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
-		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
-			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
-			[ "$ptFieldLine" != "---" ] || break
-			case "$ptFieldLine" in
-				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
-				'session-id: '*) ptSession="${ptFieldLine#session-id: }" ;;
-			esac
-		done < "$ptRecord"
-		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
-	fi
-	for ptOne in "$ptSession" "$ptParent" ; do
-		case "$ptOne" in ''|*/*|.|..) continue ;; esac
-		ptThread="$( AgentsToolsSessionStore "$ptOne" )"
-		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" && ! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" && { printf '%s\n' "$ptThread" ; return 0 ; }
-	done
-	## The coordinator's started runs from the kept started list (AgentsTools.StartedRecords.decl.include), never every record on a post; status is read off each record as it is.
-	type AgentsToolsStartedRecordsSpawned > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecordsSpawned.decl.include"
-	for ptRecord in $( AgentsToolsStartedRecordsSpawned 2> /dev/null ) ; do
-		[ -f "$ptRecord" ] || continue
-		case "${ptRecord##*/}" in "$ptOwn.spawn.md") continue ;; esac
-		## The record's frontmatter is read once and the four fields taken from it, never a re-read per field.
-		ptOwner="" ; ptStatus="" ; ptAgentless="" ; ptThread="" ; ptFirst=""
-		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
-			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
-			[ "$ptFieldLine" != "---" ] || break
-			case "$ptFieldLine" in
-				'owner: '*) ptOwner="${ptFieldLine#owner: }" ;;
-				'status: '*) ptStatus="${ptFieldLine#status: }" ;;
-				'agent-less: '*) ptAgentless="${ptFieldLine#agent-less: }" ;;
-				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
-			esac
-		done < "$ptRecord"
-		[ "$ptOwner" = magic-coordinator ] || continue
-		[ "$ptStatus" = spawn-started ] || continue
-		## An agent-less parent owned as the coordinator is no run of it.
-		[ "$ptAgentless" != true ] || continue
-		AgentsToolsSpawnSandboxInputConversationThreadValid "$ptThread" || continue
-		! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" || continue
-		if [ -z "$ptBestRecord" ] || [ "$ptRecord" -nt "$ptBestRecord" ] ; then
-			ptBest="$ptThread" ; ptBestRecord="$ptRecord"
-		fi
-	done
-	[ -n "$ptBest" ] || return 1
-	printf '%s\n' "$ptBest"
 	return 0
 }
 
@@ -691,60 +588,6 @@ AgentsToolsReviewFlowReviewPromptVerdict(){ ## record file, pending id, verdict 
 	fi
 	ASKP_F_by="$pvBy" ASKP_F_verdict="$pvVerdict" ASKP_F_item="$pvItem" ASKP_F_reason="${pvWhy:-the review operation failed (rc $pvRc)}" AgentsToolsReviewFlowReviewPromptFill block "Returned/not-applied" || :
 	return 1
-}
-
-## A closing executor dismisses the runs it brought in, and says so once in the session thread.
-AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, the member closing
-	local chRecord="$1" chBy="$2" chParent chChilds="" chChild chOwn chSeen=0 chKept=0 chThread="" chStatus chText
-	[ -n "$chRecord" ] && [ -f "$chRecord" ] || return 0
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
-	chParent="$( AgentsToolsFrontmatterKey "$chRecord" spawn-id )"
-	case "$chParent" in ''|-|.|..|*/*) return 0 ;; esac
-	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
-	if ! AgentsToolsSessionRunExecutor "$chRecord" ; then
-		printf 'CHILDREN-CLOSE: no run was spawned by this one\n'
-		return 0
-	fi
-	## The children from the parent's list where the lists are marked complete, else one grep over all the records (AgentsToolsSpawnedChildRecords).
-	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
-	chChilds="$( AgentsToolsSpawnedChildRecords "$chParent" )" || :
-	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
-	while IFS= read -r chChild ; do
-		[ -n "$chChild" ] && [ -f "$chChild" ] || continue
-		chOwn="${chChild##*/}" ; chOwn="${chOwn%.spawn.md}"
-		[ "$chOwn" != "$chParent" ] || continue
-		AgentsToolsFrontmatterKeyInto chStatus "$chChild" status
-		[ "$chStatus" = spawn-started ] || continue
-		chSeen=$(( chSeen + 1 ))
-		if AgentsToolsRunDismiss "$chOwn" "tooling (the close of $chParent)" > /dev/null ; then
-			chKept=$(( chKept + 1 ))
-			printf 'CHILDREN-CLOSE: %s dismissed\n' "$chOwn"
-		else
-			printf 'CHILDREN-CLOSE: %s not dismissed: its mark could not be kept\n' "$chOwn"
-		fi
-	done <<< "$chChilds"
-	[ "$chSeen" -gt 0 ] || { printf 'CHILDREN-CLOSE: no run was spawned by this one\n' ; return 0 ; }
-	printf 'CHILDREN-CLOSE: %s of %s waiting run(s) dismissed\n' "$chKept" "$chSeen"
-	[ "$chKept" -gt 0 ] || return 0
-	## The only place that says the participants were ended.
-	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
-	chText="$( ASKP_BLOCK="Session/children-closed" ASKP_F_member="$chBy" ASKP_F_count="$chKept" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
-	[ -n "$chText" ] || { printf 'CHILDREN-CLOSE: the closing line could not be filled from its template, so nothing was posted\n' ; return 0 ; }
-	chThread="$( AgentsToolsFrontmatterKey "$chRecord" session-thread )"
-	case "$chThread" in ''|-) chThread="" ;; esac
-	if [ -z "$chThread" ] ; then
-		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
-		chThread="$( AgentsToolsSessionStore "$( AgentsToolsFrontmatterKey "$chRecord" session-id )" )"
-	fi
-	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
-	AgentsToolsSpawnSandboxInputConversationThreadValid "$chThread" || { printf 'CHILDREN-CLOSE: the session has no thread to say it in\n' ; return 0 ; }
-	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
-	if printf '%s\n' "$chText" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$chBy" "$chThread" --identity-bot --from-stdin > /dev/null 2>&1 ; then
-		printf 'CHILDREN-CLOSE: the close of %s was said once in %s\n' "$chKept" "$chThread"
-	else
-		printf 'CHILDREN-CLOSE: the close was not posted in %s\n' "$chThread"
-	fi
-	return 0
 }
 
 ## Header ops that re-arm a red verify to the routine that produced the work.
@@ -969,4 +812,3 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 	echo "$MDSC_CMD: ⛔ ERROR: invalid review operation: $opVerb" >&2
 	return 1
 }
-

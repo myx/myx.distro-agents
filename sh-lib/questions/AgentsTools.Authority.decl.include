@@ -859,11 +859,11 @@ AgentsToolsAuthorityRequestAnswer(){ ## request record, verdict, console (where 
 	AgentsToolsAuthorityRequestSettle "$1" "$2" "$agentsAuthorityCallerId"
 }
 
-## A scoped tier ask closes by the tier-ask rule before any other read: the configured owner's answer decides, else the first contact
-## that stands at tier-owner for the scope. A team ask falls through to the single-thread path unchanged. rc 0 settles or holds the
+## A scoped tier ask closes by the tier-ask rule before any other read: the first owner by answer time decides, the configured owner or a contact
+## that stands at tier-owner for the scope. A click has no time and ranks after the timed answers. Each answer seen is kept in the record. A team ask falls through to the single-thread path unchanged. rc 0 settles or holds the
 ## ask open; rc 2 is a team ask, for the single-thread path.
 AgentsToolsAuthorityTierAskRead(){ ## request record
-	local tierFile="$1" tierScope tierHolderLine tierHolderId tierHolderMember tierHolderConv tierHolderTs tierHolderAccount tierAnswers="" tierDecide tierVerdict tierOut tierOwner tierAddressees tierAskId tierDecideVerdict tierDecideId
+	local tierFile="$1" tierScope tierHolderLine tierHolderId tierHolderMember tierHolderConv tierHolderTs tierHolderAccount tierAnswers="" tierDecide tierVerdict tierOut tierOwner tierAddressees tierAskId tierDecideVerdict tierDecideId tierRows="" tierStamp tierWho tierKept tierNew="" tierLine tierFence=0 tierTemp
 	tierScope="$( AgentsToolsAuthority "$tierFile" request-scope )"
 	[ -n "$tierScope" ] || return 2
 	## The configured owner's answer lives in the record's own thread, read by the ordinary verdict path.
@@ -873,7 +873,10 @@ AgentsToolsAuthorityTierAskRead(){ ## request record
 	type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 	tierOut="$( AgentsToolsEscalationThreadVerdict "$tierOwner" "$tierFile" "$tierAskId" "$( AgentsToolsAuthority "$tierFile" channel )" "$( AgentsToolsAuthority "$tierFile" question-ts )" "$( AgentsToolsAuthority "$tierFile" thread-ts )" "$tierAddressees" true 2> /dev/null )" || tierOut=""
 	tierVerdict="${tierOut%%$'\n'*}" ; tierVerdict="${tierVerdict%%$'\t'*}"
-	case "$tierVerdict" in ''|OPEN|RETURNED|UNREADABLE) ;; *) tierAnswers="$tierAnswers${tierAnswers:+$'\n'}owner=$tierVerdict" ;; esac
+	case "$tierVerdict" in ''|OPEN|RETURNED|UNREADABLE) ;; *)
+		tierStamp="~" ; case "$tierOut" in *$'\nANSWER-TS\t'*) tierStamp="${tierOut#*$'\nANSWER-TS\t'}" ; tierStamp="${tierStamp%%$'\n'*}" ;; esac
+		tierRows="$tierStamp owner $tierVerdict"$'\n'
+	;; esac
 	## Each holder's thread, from the record's holder lines, one verdict a contact.
 	while IFS= read -r tierHolderLine ; do
 		case "$tierHolderLine" in 'holder: '*) ;; *) continue ;; esac
@@ -885,8 +888,32 @@ AgentsToolsAuthorityTierAskRead(){ ## request record
 		tierHolderTs="${tierHolderLine%% *}" ; tierHolderAccount="${tierHolderLine#* }"
 		tierOut="$( AgentsToolsEscalationThreadVerdict "$tierHolderMember" "$tierFile" "$tierAskId" "$tierHolderConv" "$tierHolderTs" "$tierHolderTs" "$tierHolderAccount" true 2> /dev/null )" || tierOut=""
 		tierVerdict="${tierOut%%$'\n'*}" ; tierVerdict="${tierVerdict%%$'\t'*}"
-		case "$tierVerdict" in ''|OPEN|RETURNED|UNREADABLE) ;; *) tierAnswers="$tierAnswers${tierAnswers:+$'\n'}$tierHolderId=$tierVerdict" ;; esac
+		case "$tierVerdict" in ''|OPEN|RETURNED|UNREADABLE) ;; *)
+			tierStamp="~" ; case "$tierOut" in *$'\nANSWER-TS\t'*) tierStamp="${tierOut#*$'\nANSWER-TS\t'}" ; tierStamp="${tierStamp%%$'\n'*}" ;; esac
+			tierRows="$tierRows$tierStamp $tierHolderId $tierVerdict"$'\n'
+		;; esac
 	done < "$tierFile"
+	## By answer time, `~` last and equal times as asked. An answer the record does not show as that person's latest is added inside its header.
+	if [ -n "$tierRows" ] ; then
+		tierKept="$( < "$tierFile" )"
+		while read -r tierStamp tierWho tierVerdict ; do
+			[ -n "$tierWho" ] || continue
+			tierAnswers="$tierAnswers${tierAnswers:+$'\n'}$tierWho=$tierVerdict"
+			case "${tierKept##*$'\n'"holder-answer: $tierWho "}" in "$tierVerdict "*) continue ;; esac
+			## A click is dated by the poll that first saw it.
+			[ "$tierStamp" != "~" ] || tierStamp="$( date +%s )"
+			tierStamp="$( date -r "${tierStamp%%.*}" +"%Y-%m-%d %H:%M %z" 2> /dev/null || date -d "@${tierStamp%%.*}" +"%Y-%m-%d %H:%M %z" )"
+			tierNew="${tierNew}holder-answer: $tierWho $tierVerdict $tierStamp"$'\n'
+		done < <( printf '%s' "$tierRows" | LC_ALL=C sort -s -k1,1 )
+	fi
+	if [ -n "$tierNew" ] ; then
+		tierTemp="$( mktemp "$tierFile.XXXXXX" )" && {
+			while IFS= read -r tierLine || [ -n "$tierLine" ] ; do
+				[ "$tierLine" != --- ] || { tierFence=$(( tierFence + 1 )) ; [ "$tierFence" != 2 ] || printf '%s' "$tierNew" ; }
+				printf '%s\n' "$tierLine"
+			done < "$tierFile"
+		} > "$tierTemp" && mv -f "$tierTemp" "$tierFile" || { rm -f "$tierTemp" ; echo "⛔ ERROR: the answers of the scoped tier ask $tierAskId could not be kept in its record" >&2 ; return 1 ; }
+	fi
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	tierDecide="$( AgentsToolsContactsTiersTierAskDecide "$tierScope" $tierAnswers )" || { echo "⛔ ERROR: the scoped tier ask $tierAskId could not be decided for $tierScope" >&2 ; return 1 ; }
 	case "${tierDecide%% *}" in

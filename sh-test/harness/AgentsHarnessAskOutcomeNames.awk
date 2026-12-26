@@ -1,4 +1,4 @@
-## For AgentsHarnessAskFormsCheck: the ask outcomes a tool description does not name.
+## For the checks of the asking tools: the ask outcomes a tool description does not name.
 ## Takes: the wire's source. Gives: "missing:<name> " for each outcome never written there, or nothing.
 BEGIN { outcomeCount = split("RECEIVED POSTED ALREADY-OPEN DISMISSED TIMEOUT CLOSED CLARIFIED", outcomeList, " ") ; }
 {

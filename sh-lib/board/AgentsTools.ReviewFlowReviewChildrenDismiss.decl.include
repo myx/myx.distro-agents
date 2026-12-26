@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ReviewFlowReviewChildrenDismiss.decl.include -- the dismissal of the runs a closing run still answers for.
+## A file of its own so a close parses it without the review flow. Sourced, never run; functions only.
+##
+
+## A closing executor dismisses the runs it brought in, and says so once in the session thread.
+AgentsToolsReviewFlowReviewChildrenDismiss(){ ## the closing run's record path, the member closing
+	local chRecord="$1" chBy="$2" chParent chChilds="" chChild chOwn chSeen=0 chKept=0 chThread="" chStatus chText
+	[ -n "$chRecord" ] && [ -f "$chRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	chParent="$( AgentsToolsFrontmatterKey "$chRecord" spawn-id )"
+	case "$chParent" in ''|-|.|..|*/*) return 0 ;; esac
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	if ! AgentsToolsSessionRunExecutor "$chRecord" ; then
+		printf 'CHILDREN-CLOSE: no run was spawned by this one\n'
+		return 0
+	fi
+	## The children from the parent's list where the lists are marked complete, else one grep over all the records (AgentsToolsSpawnedChildRecords).
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	chChilds="$( AgentsToolsSpawnedChildRecords "$chParent" )" || :
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	while IFS= read -r chChild ; do
+		[ -n "$chChild" ] && [ -f "$chChild" ] || continue
+		chOwn="${chChild##*/}" ; chOwn="${chOwn%.spawn.md}"
+		[ "$chOwn" != "$chParent" ] || continue
+		AgentsToolsFrontmatterKeyInto chStatus "$chChild" status
+		[ "$chStatus" = spawn-started ] || continue
+		chSeen=$(( chSeen + 1 ))
+		if AgentsToolsRunDismiss "$chOwn" "tooling (the close of $chParent)" > /dev/null ; then
+			chKept=$(( chKept + 1 ))
+			printf 'CHILDREN-CLOSE: %s dismissed\n' "$chOwn"
+		else
+			printf 'CHILDREN-CLOSE: %s not dismissed: its mark could not be kept\n' "$chOwn"
+		fi
+	done <<< "$chChilds"
+	[ "$chSeen" -gt 0 ] || { printf 'CHILDREN-CLOSE: no run was spawned by this one\n' ; return 0 ; }
+	printf 'CHILDREN-CLOSE: %s of %s waiting run(s) dismissed\n' "$chKept" "$chSeen"
+	[ "$chKept" -gt 0 ] || return 0
+	## The only place that says the participants were ended.
+	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+	chText="$( ASKP_BLOCK="Session/children-closed" ASKP_F_member="$chBy" ASKP_F_count="$chKept" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
+	[ -n "$chText" ] || { printf 'CHILDREN-CLOSE: the closing line could not be filled from its template, so nothing was posted\n' ; return 0 ; }
+	chThread="$( AgentsToolsFrontmatterKey "$chRecord" session-thread )"
+	case "$chThread" in ''|-) chThread="" ;; esac
+	if [ -z "$chThread" ] ; then
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		chThread="$( AgentsToolsSessionStore "$( AgentsToolsFrontmatterKey "$chRecord" session-id )" )"
+	fi
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$chThread" || { printf 'CHILDREN-CLOSE: the session has no thread to say it in\n' ; return 0 ; }
+	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+	if printf '%s\n' "$chText" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$chBy" "$chThread" --identity-bot --from-stdin > /dev/null 2>&1 ; then
+		printf 'CHILDREN-CLOSE: the close of %s was said once in %s\n' "$chKept" "$chThread"
+	else
+		printf 'CHILDREN-CLOSE: the close was not posted in %s\n' "$chThread"
+	fi
+	return 0
+}

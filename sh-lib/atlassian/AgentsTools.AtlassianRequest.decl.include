@@ -200,7 +200,7 @@ AgentsToolsAtlassianAssertNumber() {
 ## string from encoded pieces before handing it to AgentsToolsAtlassianRequest,
 ## which does no encoding of its own.
 AgentsToolsAtlassianUrlEncode() {
-	LC_ALL=C awk -v valueText="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsAtlassianUrlEncode.awk"
+	LC_ALL=C valueText="$1" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsAtlassianUrlEncode.awk"
 }
 
 ## The arguments of one Atlassian helper call, refused when --member or --context is given

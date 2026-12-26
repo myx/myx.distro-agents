@@ -2,7 +2,7 @@
 
 ## AgentsTools.MemberWaitSources.exec.include -- the sources of a wait: what it can wait on, the stored wait, the defaults, the checks and the no-wait modes. A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
-		## Asked what it can wait on, it answers and waits on nothing, so a caller has no second list to keep in step.
+		## Asked what it can wait on, it waits on nothing.
 		if [ "$waitListOnly" = "true" ] ; then
 			echo "WAIT-RESULT: RECEIVED"
 			echo "# input source kinds this build carries:"
@@ -14,7 +14,7 @@
 			return 0
 		fi
 
-		## slack:session-current and slack:session-parent resolve to that session's thread and are waited on as its :conversation source.
+		## session-current and session-parent become their thread’s :conversation source.
 		local sessionSource sessionSources="" sessionResolved="" sessionRc=0 sessionAddress="" sessionForm="" sessionOriginal=""
 		for sessionSource in $waitSources ; do
 			sessionOriginal="$sessionSource"
@@ -22,7 +22,7 @@
 				slack:session-current|slack:session-current:*|slack:session-parent|slack:session-parent:*)
 					sessionAddress="${sessionSource#slack:}" ; sessionForm=""
 					case "$sessionAddress" in *:conversation) sessionForm=":conversation" ; sessionAddress="${sessionAddress%:conversation}" ;; esac
-					## The name alone is the thread itself: any new post there.
+					## The name alone is the thread itself.
 					case "$sessionAddress" in *:*) ;; *) sessionForm=":conversation" ;; esac
 					type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 					sessionRc=0
@@ -38,20 +38,20 @@
 					sessionSource="slack:$sessionChannel:$sessionThread$sessionForm"
 				;;
 			esac
-			## The form chosen for the name the caller gave stays with the thread it names.
+			## The chosen form stays with the thread.
 			[ "$sessionSource" = "${sessionOriginal:-$sessionSource}" ] || waitModes="${waitModes/ ${sessionOriginal}=/ ${sessionSource}=}"
 			sessionSources="$sessionSources$sessionSource "
 		done
 		waitSources="$sessionSources"
-		## The sources the caller NAMED: the store keeps a closed ask that is named again, and drops the one it carried.
+		## The NAMED sources: the store keeps a closed ask named again.
 		waitNamedSources="$waitSources"
-		## State is per session, never per member, and --wait-continue refuses a source or filter of its own.
+		## State is per session, never per member.
 		local waitStateDir="" waitStateLine waitStoredSources="" waitStoredAddressee="" waitOwnPost="" waitOwnSecond="" waitSessionStart="" waitStartSources=""
 		if [ -n "$waitMode" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitStored.exec.include" || return $?
 		fi
 
-		## Defaults: the session's own thread, any post but its own, and nothing of the team's conversations. A named set replaces the defaults.
+		## Where nothing is named: the session’s own threads.
 		if [ -z "$waitSources" ] ; then
 			type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
 			local defaultSessionSources=""
@@ -60,9 +60,9 @@
 				## The session thread and every conversation thread this session continues.
 				waitSources="$defaultSessionSources "
 			else
-				## A native client session has no spawn thread: it watches its own session thread once on record, and no team conversation.
+				## A native client session watches its own thread once on record.
 				local defaultOwnThread=""
-				## With no session named in the environment the session's thread has no record to be found in: its store is not read.
+				## With no session named there is no thread record to read.
 				if [ -n "${MDAT_SESSION_THREAD:-}${MDAT_SESSION_ID:-}${MDAT_SPAWN_SESSION_ID:-}${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 					type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 					defaultOwnThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
@@ -73,19 +73,19 @@
 				fi
 			fi
 		fi
-		## An ask's wait item is carried while its record is open, and the rest of the stored set only by a call naming no source.
+		## A default wait adds to the stored set, a replace keeps its open asks only.
 		if [ "$waitMode" = "default" ] && [ -n "$waitStoredSources" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCarry.exec.include" || return $?
 		fi
-		## The floor: a session's default or continued wait holds its session thread from the chat file, and named sources are added to it.
-		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] ; } ; then
+		## The floor.
+		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] || [ "$waitMode" = "once" ] ; } ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include" || return $?
 		fi
-		## HOLDING: the one point that reads the hold. While the schedule's marker stands, a duty's wait (one with the member's tagged source) keeps its floor and takes the held source alone.
+		## HOLDING: while the marker stands, a duty’s wait keeps its floor and takes the held source alone.
 		if [ -s "$MMDAPP/.local/agents/schedule/holding" ] ; then
 			case "$waitMode:${waitDutyRun:-}: $waitSources" in
 				add:*|drop:*|close:*) ;;
-				default:true:*|continue:true:*|*" tagged:$memberName "*)
+				default:true:*|continue:true:*|once:true:*|*" tagged:$memberName "*)
 					local holdOne holdKept=""
 					for holdOne in $waitSources ; do
 						case "$holdOne" in chat:*|replies:*) holdKept="$holdKept$holdOne " ;; esac
@@ -95,7 +95,7 @@
 			esac
 		fi
 		## The scans are read last, because a scan takes minutes and a source after it would wait for it.
-		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] ; } ; then
+		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] || [ "$waitMode" = "once" ] ; } ; then
 			local orderOne orderFirst="" orderScans=""
 			for orderOne in $waitSources ; do
 				case "$orderOne" in
@@ -105,7 +105,7 @@
 			done
 			waitSources="$orderFirst$orderScans"
 		fi
-		## The return bound: no --wait-timeout is no bound. A round reads every source whatever the bound, and the poll cadence is a tick and a slow look.
+		## No --wait-timeout is no bound.
 		local waitBackoff="false" waitActivity="" waitWakeSeen="" waitWakeGraced=""
 		[ -n "$waitPoll" ] || waitPoll="${MDAT_WAIT_POLL_SECONDS:-}"
 
@@ -120,10 +120,10 @@
 		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		[ -n "$waitPoll" ] || { waitPoll="$agentsWaitTickSeconds" ; waitBackoff="true" ; }
 		[ -z "$waitSessionId" ] || { type AgentsToolsMemberWaitActivityIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitActivityIdle.decl.include" ; AgentsToolsMemberWaitActivityIdle "$waitSources" ; }
-		## A wait of a session comes back a little sooner than the prompt cache of its CLI service expires, at most that service's round.
+		## A session’s wait returns before its CLI service’s prompt cache expires.
 		if [ -n "$waitSessionId" ] ; then
 			case "$waitMode" in
-				default|continue)
+				default|continue|once)
 					local waitRound=""
 					type AgentsToolsCliService > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.decl.include"
 					waitRound="$( AgentsToolsCliServiceWaitRound "$( AgentsToolsCliServiceOfSession "$waitSessionId" )" )"
@@ -150,23 +150,23 @@
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSince.exec.include" || return $?
 		fi
 
-		## Every source is resolved to its probe before the wait starts, so a kind this build does not carry is an error at second zero.
+		## An uncarried kind is an error at second zero.
 		local checkSource checkKind checkTarget checkFn checkNames=""
 		if [ -n "$waitSources" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChecks.exec.include" || return $?
 		fi
 
-		## --wait-add and --wait-drop change the stored source list and wait on nothing, and an added source starts with no base.
+		## --sources-add and --sources-drop change the stored set and wait on nothing.
 		if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include"
 			return $?
 		fi
 
-		## A thread source needs the message it came after and the party it came from, and is refused here without them.
+		## A thread source needs its message and its party.
 		if [ -n "$waitAddressee" ] || [ "$waitIncludeOwn" = "true" ] || case " $waitSources" in *" slack:"*) true ;; *) false ;; esac ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitThreads.exec.include" || return $?
 		fi
-		## Reactions follow every check and precede the wait; a failed one is listed and never stops it.
+		## Reactions follow every check; a failed one never stops the wait.
 		local reactSet reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
 		if [ -n "$waitReactions" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitReact.exec.include" || return $?

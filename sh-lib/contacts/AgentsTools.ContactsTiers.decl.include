@@ -104,9 +104,9 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 	type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 	## A scoped ask fans out to every contact that owns the scope, one top-level message in each of their own conversations, plus the configured owner always.
 	if [ -n "$askScope" ] ; then
-		type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 		AgentsToolsContactsRecord "$askOp" || return 1
+		type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
 		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 		askHolderRows="$( AgentsToolsContactsHolders --contact-holders tier-owner "$askScope" )" || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the owners of the scope $askScope could not be read, so nothing was asked" >&2 ; return 1 ; }
 		while IFS= read -r askHolderRow ; do
@@ -208,7 +208,7 @@ AgentsToolsContactsTiersTierApply(){ ## contact id, [--by <member>], [--scope <s
 }
 
 ## The answers of a scoped tier ask close by the one holds rule, never by a label in the answer: the first owner in the order the answers are
-## given decides, and the caller gives the configured owner first, then the contacts in record order, as no answer time is read. `owner` stands for the configured owner, the top step, which decides at once. A contact
+## given decides, and the caller gives them by answer time, those with no time last. `owner` stands for the configured owner, the top step, which decides at once. A contact
 ## answer counts only where the contact stands at tier-owner for the scope, read from the store through AgentsToolsContactsTiersTierFor.
 ## Prints `open`, or `closed <verdict> <id>` with the deciding id (`owner` or a contact id). Pure: reads person records and posts nothing.
 AgentsToolsContactsTiersTierAskDecide(){ ## scope, answers `<id>=<verdict>`...

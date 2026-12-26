@@ -74,10 +74,10 @@ AgentsToolsRigSessionClose(){ ## session id, reason
 ## The proof was accepted for a client: the session `authenticated` as its contact, and any live session of that client superseded. Answers `ok <identity>`, else `refused` or `revoked`.
 AgentsToolsRigSessionAuthenticate(){ ## session id, client id
 	local authLive authContact authPrint authLiveFile="${MMDAPP:-/nonexistent}/.local/agents/rig-clients/$2.live"
-	type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	AgentsToolsRigSessionRead "$1" && [ "$rssState" = "connected" ] || { echo "refused" ; return 1 ; }
 	AgentsToolsContactsRecordSlug "$2" && AgentsToolsContactsRecord rig-session || { echo "refused" ; return 1 ; }
+	type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 	AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$2.md" || { echo "refused" ; return 1 ; }
 	[ "$rclState" = "active" ] || { echo "revoked" ; return 1 ; }
 	authContact="$rclContact" authPrint="$rclPrint"
@@ -106,9 +106,9 @@ AgentsToolsRigSessionRequest(){ ## session id
 	[ "$reqLive" = "$1" ] || { AgentsToolsRigSessionClose "$1" superseded || : ; echo "superseded" ; return 1 ; }
 	AgentsToolsSessionStoreSessionPartInto reqPath "${MMDAPP:-}" "$1" rig-client.session || return 1
 	if [ -f "$reqWanted" ] && [ ! "$reqPath" -nt "$reqWanted" ] ; then
-		type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 		AgentsToolsContactsRecord rig-session || return 1
+		type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 		AgentsToolsContactsRigClientsRead "$contactsRoot/rig-clients/$rssClient.md" || { AgentsToolsRigSessionClose "$1" revoked || : ; echo "revoked" ; return 1 ; }
 		if [ "$rclState" != "active" ] ; then
 			AgentsToolsRigSessionClose "$1" revoked || :

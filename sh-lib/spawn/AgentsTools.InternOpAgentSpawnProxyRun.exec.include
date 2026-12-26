@@ -669,7 +669,7 @@ if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 fi
 
 AgentsToolsSpawnStartStepsMark scan-wait
-type AgentsToolsSpawnSessionParent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
+type AgentsToolsSpawnDiskFreeRefused > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnDiskFreeRefused.decl.include"
 if ! AgentsToolsSpawnDiskFreeRefused ; then
 	type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.decl.include"
 	AgentsToolsCleanupSweep apply || :
@@ -895,7 +895,7 @@ if [ "$sessionId" != "$sessionOwnId" ] && [ -z "$sessionTrack" ] && [ -z "$workD
 fi
 
 spawnCliResolved="none" ; spawnCliKind="none" ; spawnCliTier=""
-type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
 spawnCliResolved="$(
 	AgentsToolsReviewFlowReviewCliResolved "$spawnCliService"
 )" || spawnCliResolved="none"
@@ -985,6 +985,7 @@ sandboxTracking="$sandboxRoot/$MDAT_SPAWN_SESSION_ID.spawn.md"
 ## Where the handback goes, settled now so a parent with no thread still leaves it a thread.
 parentThread=""
 ## A restart's own caller is not its parent: the thread is the one of the session it names.
+type AgentsToolsReviewFlowToolsSpawnParentThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include"
 parentThread="$( AgentsToolsReviewFlowToolsSpawnParentThread "${parentSession:-$parentSessionId}" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
 spawnCachePrefix=""
 if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then

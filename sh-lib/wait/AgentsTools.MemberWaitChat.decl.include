@@ -193,7 +193,7 @@ AgentsToolsMemberWaitChatProbeScan(){
 	## A report that says `# ready: <N>` for N above 0 holds input the member has not taken: the Wait returns with it again, whatever it last gave, until it is taken.
 	if [ "$probeSum" != "$probeStored" ] && [ -n "$probeStored" ] && [ -n "$probeKey" ] && ! LC_ALL=C grep -q '^# ready: [1-9]' "$probeOut.report" ; then
 		case "${waitMode:-}" in
-			default|continue)
+			default|continue|once)
 				probeViewFile="$( AgentsToolsInputScanViewFile "$probeKey" "$probeScan" "$probeMember" 2> /dev/null )" || :
 				if [ -n "$probeViewFile" ] && [ -f "$probeViewFile" ] && [ -z "$( AgentsToolsInputScanReportNew "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-$probeKey}" "$probeViewFile" )" ] ; then
 					AgentsToolsMemberWaitChatScanInputKeep "$probeScan" "$probeOut.report" || :

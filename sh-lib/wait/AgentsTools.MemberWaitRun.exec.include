@@ -15,7 +15,7 @@
 		## One working folder per member is kept in its session across Waits and held by one Wait at a time. Otherwise the wait makes its own under .local/temp.
 
 		local waitDirKept="" waitSeenBefore=""
-		if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] ; then
+		if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] && [ "$waitMode" != "once" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitKept.exec.include" || return $?
 		fi
 		if [ -n "$waitDirKept" ] && mkdir -p "$waitDirKept" 2> /dev/null && AgentsToolsMemberWaitFolderOwn "$waitDirKept" 2> /dev/null && cp -f "$waitDirKept/owner" "$waitDirKept/.held" 2> /dev/null ; then

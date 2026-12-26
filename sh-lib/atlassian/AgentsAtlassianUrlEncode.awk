@@ -1,7 +1,8 @@
 #!/usr/bin/env awk
 
-# Takes -v valueText. Gives it percent-encoded byte for byte: the letters, digits and `._~-` stay, every other byte becomes `%XX`.
+# Takes ENVIRON valueText. Gives it percent-encoded byte for byte: the letters, digits and `._~-` stay, every other byte becomes `%XX`.
 BEGIN {
+	valueText = ENVIRON["valueText"] ;
 	for ( charIndex = 0 ; charIndex < 256 ; charIndex++ ) { byteOrd[sprintf( "%c", charIndex )] = charIndex ; } ;
 	outText = "" ;
 	for ( charIndex = 1 ; charIndex <= length( valueText ) ; charIndex++ ) {

@@ -206,10 +206,12 @@ case "$1" in
 
 		## each scope once, in the order given
 		if [ ${#partitionScopes[@]} -gt 1 ] ; then
-			local scopeLines scopeOne
-			scopeLines="$( printf '%s\n' "${partitionScopes[@]}" | awk '! isSeen[$0]++' )"
-			partitionScopes=()
-			while IFS= read -r scopeOne ; do partitionScopes+=( "$scopeOne" ) ; done <<< "$scopeLines"
+			## A handful of command-line words, so the membership test on the growing list costs less than a process.
+			local scopeOne scopeKept=() scopeSeen=$'\n'
+			for scopeOne in "${partitionScopes[@]}" ; do
+				case "$scopeSeen" in *$'\n'"$scopeOne"$'\n'*) ;; *) scopeSeen+="$scopeOne"$'\n' ; scopeKept+=( "$scopeOne" ) ;; esac
+			done
+			partitionScopes=( "${scopeKept[@]}" )
 		fi
 
 		## read once, so every member gets the same task
@@ -523,7 +525,11 @@ case "$1" in
 			if [ "$spawnFirst" = "true" ] ; then
 				## the first spawn asks for a session of its own, else it would join the caller's
 				spawnOut="$( printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
-				spawnSessionId="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
+				spawnSessionId=$'\n'"$spawnOut"
+				case "$spawnSessionId" in
+					*$'\n'SESSION_ID=*) spawnSessionId=${spawnSessionId#*$'\n'SESSION_ID=} ; spawnSessionId=${spawnSessionId%%$'\n'*} ; spawnSessionId=${spawnSessionId%%=*} ;;
+					*) spawnSessionId="" ;;
+				esac
 				if [ -z "$spawnSessionId" ] ; then
 					echo "$MDSC_CMD: spawn-session: ⛔ ERROR: the first spawn ($spawnMember) reported no SESSION_ID -- refusing to spawn the rest into no session" >&2
 					set +e ; return 1

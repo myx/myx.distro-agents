@@ -38,13 +38,13 @@ echo "-- 1. the request include is a dispatcher of these two --"
 rigAssert "operation code the request include holds" \
 	"$( grep -cE '^[[:space:]]*(AgentsToolsInternMcpRequestExecute|AgentsToolsInternMcpRequestSecondary|AgentsToolsInternMcpRequestSecondaryMemberOptionSet)\(\)|^[[:space:]]*elif \[ -n "\$mcpJob" \]' "$rigMcp/AgentsTools.InternMcpRequest.decl.include" )" 0
 rigAssert "and loads each operation's file" \
-	"$( grep -cE 'AgentsTools\.InternMcpRequest(Execute|Secondary)\.include' "$rigMcp/AgentsTools.InternMcpRequest.decl.include" )" 2
+	"$( grep -cE 'AgentsTools\.InternMcpRequest(Execute|Secondary)\.decl\.include' "$rigMcp/AgentsTools.InternMcpRequest.decl.include" )" 2
 
 echo "-- 2. a served Read parses neither --"
 rigRead='{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"Read","arguments":{"file_path":"'"$MMDAPP"'/source/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh","limit":3}}}'
 rigCall 900101 "$rigRead" > /dev/null
 rigCall 900102 "$rigRead" "$rigTmp/trace" > /dev/null
-rigAssert "operation files a Read parses" "$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.InternMcpRequest(Execute|Secondary)\.include" "$rigTmp/trace" )" 0
+rigAssert "operation files a Read parses" "$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.InternMcpRequest(Execute|Secondary)\.decl\.include" "$rigTmp/trace" )" 0
 
 echo "-- 3. an execute call answers --"
 rigWire="$( rigCall 900103 '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"execute","arguments":{"command":"echo rig-split-echo"}}}' )"

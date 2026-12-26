@@ -157,6 +157,25 @@ rigAssert "the watcher closes it when the last child closes, and its line in the
 	"$( sed -n 's/^status: //p' "$rigParentRecord" ) $( for rigChild in $( printf '%s\n' "$rigOut" | sed -n 's/^CHILDREN=//p' ) ; do grep -c -F "$rigChild rig-member-" "$rigTmp/bodies" 2> /dev/null ; done | LC_ALL=C tr '\n' ' ' )$( grep -c -F 'agent-less parent: all spawned sessions are done (succeeded): ' "$rigTmp/bodies" 2> /dev/null )" "spawn-succeeded 1 1 1"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions/rig-caller-session"
 
+echo "-- a caller with no member and --parent-member: the agent-less parent stands for that member --"
+rm -f "$rigTmp/brief.rig-member-a" "$rigTmp/brief.rig-member-b"
+rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --parent-member magic-coordinator rig-member-a rig-member-b )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
+[ -n "$rigSessionId" ] || rigRefuse "the call with --parent-member gave no session id: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
+rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
+rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context"
+rigParentRecord="$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md"
+rigLeft=10 ; while [ ! -s "$rigParentRecord" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "the parent's record: the named member is its owner and parent-member, and it reports to that member" \
+	"$( grep -c -x -e 'owner: magic-coordinator' -e 'parent-member: magic-coordinator' -e 'reports-to: magic-coordinator' -e 'agent-less: true' "$rigParentRecord" 2> /dev/null )" 4
+rigAssert "the caller's console account is not its address" "$( grep -c '^reports-to: user-' "$rigParentRecord" 2> /dev/null )" 0
+rigAssert "both children carry the parent-member" \
+	"$( for rigChildRecord in $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null ) ; do grep -c -x -F 'parent-member: magic-coordinator' "$rigChildRecord" ; done | awk '{ n += $1 ; } END { print n + 0 ; }' )" 2
+rigAssert "each child's route goes one hop to the parent-member" \
+	"$( for rigKid in $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null ) ; do env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include || exit 1 ; AgentsToolsRunRoute "$1"' rig "$rigKid" ; done | LC_ALL=C sort -u )" "magic-coordinator"
+rigLeft=30 ; while grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2> /dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+chmod -R u+w -- "$rigWs/.local/agents/spawned" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned"
+
 echo "-- a start that fails partway: the parent watches the children already started, and the error names them --"
 rm -f "$rigTmp/brief.rig-member-a"
 mkdir -p "$rigSkills/rig-member-c" && printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/rig-member-c/rig-member-c.basic.md"
@@ -173,7 +192,7 @@ chmod -R u+w -- "$rigWs/.local/agents/spawned" 2> /dev/null ; rm -rf "$rigWs/.lo
 echo "-- an orphaned parent, a caller gone, and the coordinator's thread: read by the functions themselves --"
 rigFn(){ ## function and its arguments -- run against the rig workspace, the session includes loaded
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include || exit 1 ; "$@"' rig "$@"
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlowToolsSpawnParentThread.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include || exit 1 ; "$@"' rig "$@"
 }
 rigRecordAt(){ ## spawn id, lines... -- a spawn record of the rig, by the session store's writer
 	{ printf -- '---\nspawn-id: %s\n' "$1" ; shift ; printf '%s\n' "$@" ; printf -- '---\n\n# rig record\n' ; } | ( rigOwnerSpawnPut "$1" ) || rigRefuse "the spawn record $1 was not written"

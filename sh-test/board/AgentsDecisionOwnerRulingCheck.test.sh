@@ -21,6 +21,8 @@ rigData="$rigTmp/data"
 rigTask="task-20261008T1200Z-rig-ruling"
 mkdir -p "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/questions" "$rigTmp/skills"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+mkdir -p "$rigTmp/ws/.local/cache/comms/slack/slack-rig-DRIGDM01/202611"
+printf '1794000000.000100 | URIGOWNER | His ruling is that the rig stands.\n' > "$rigTmp/ws/.local/cache/comms/slack/slack-rig-DRIGDM01/202611/messages.txt"
 
 . "${MDLT_ORIGIN}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
@@ -63,9 +65,9 @@ rigAssert "nothing was written"                       "$( rigSection "$rigData/b
 echo "-- the same text lands with the message it came from named --"
 rigConfirmed rb-sourced "$rigTask" "His ruling is that the rig stands." magic-coordinator
 rigOp r2 --record-decision --team-member magic-developer "$rigTask" --kind clarification --text "His ruling is that the rig stands." \
-	--source "slack:URIGOWNER:1794000000.000100" --readback rb-sourced
+	--source "slack:DRIGDM01:1794000000.000100" --readback rb-sourced
 rigAssert "the line lands"                            "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
-rigAssert "with his message in its source"            "$( rigSection "$rigData/board/running/$rigTask.md" | grep -c 'slack:URIGOWNER:1794000000.000100' )" 1
+rigAssert "with his DM message in its source"         "$( rigSection "$rigData/board/running/$rigTask.md" | grep -c 'slack:DRIGDM01:1794000000.000100' )" 1
 
 echo "-- a readback he confirmed lands his ruling with no further source --"
 rigConfirmed rb-his-own "$rigTask" "His verdict was to keep the rig clause."

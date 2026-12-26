@@ -126,7 +126,7 @@ rigAssert "another sub-operation is refused, and nothing is stored"        "$( r
 rigAssert "so is a second argument"                                         "$( rigRun --owner-setup-cli-auto --check --apply | grep -c 'takes one sub-operation' )" 1
 
 echo "-- 5. the detection is not in the spawn path --"
-rigAssert "the CLI a spawn resolves, and the spawn proxy, do not call the check or name the domain"  "$( grep -c -e 'AgentsToolsCliServiceWorks' -e 'cli-auto' -e 'agentsCliServiceAutoOrder' "$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.decl.include" "$rigPackage/sh-lib/spawn"/AgentsTools.InternOpAgentSpawnProxy*.exec.include | awk -F: '{ totalCount += $NF ; } END { print totalCount + 0 ; }' )" 0
+rigAssert "the CLI a spawn resolves, and the spawn proxy, do not call the check or name the domain"  "$( grep -c -e 'AgentsToolsCliServiceWorks' -e 'cli-auto' -e 'agentsCliServiceAutoOrder' "$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.decl.include" "$rigPackage/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include" "$rigPackage/sh-lib/spawn"/AgentsTools.InternOpAgentSpawnProxy*.exec.include | awk -F: '{ totalCount += $NF ; } END { print totalCount + 0 ; }' )" 0
 rigAssert "the one place that asks is the setup's: the check is called from the setup's own operation alone"  "$( grep -l 'AgentsToolsCliServiceWorks' -r "$rigPackage/sh-lib" "$rigPackage/sh-scripts" | LC_ALL=C sed "s|^$rigPackage/||" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "sh-lib/config/AgentsTools.OpOwnerSetupCliAuto.exec.include sh-lib/harness/AgentsTools.CliService.decl.include "
 
 echo "-- 6. the manual --"

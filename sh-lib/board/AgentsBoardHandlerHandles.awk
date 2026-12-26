@@ -1,6 +1,7 @@
 #!/usr/bin/env awk
 
-# Takes -v wantText and a routine file. Exits 0 where its `# Summary` holds a line `Handles: <type>, <type>` that names wantText, else 1.
+# Takes ENVIRON wantText and a routine file. Exits 0 where its `# Summary` holds a line `Handles: <type>, <type>` that names wantText, else 1.
+BEGIN { wantText = ENVIRON["wantText"] ; }
 /^# / { inSummary = ( $0 == "# Summary" ) ; next ; }
 inSummary && /^Handles: / {
 	lineText = substr( $0, 10 ) ; partCount = split( lineText, partList, "," ) ;

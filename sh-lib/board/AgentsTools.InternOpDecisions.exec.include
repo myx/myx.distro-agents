@@ -10,7 +10,7 @@ case "$1" in
 	## The tooling's own: any kind, any <who>, and blockers cleared on request.
 	--intern-op-decisions-append|--record-decision)
 		local decOp decWho decItem decKind="" decText="" decSource="" decClear="" decMentions="" decReadback="" decStrike="" decReason="" decWith="" decRewriteFrom="" decRewriteTo="" decRewrite="" decWait=false decReview=
-		local decPath="" decStrPath="" decStrWriter decStrBy="" decRevPlan decCapName decCapText decCapBytes decOwnProvenance="" decRbFile decRbKind="" decRbStatus="" decRbItem="" decRbVerdict="" decRbEdit="" decRbBy="" decRbAt="" decRbUnderstood="" decOwnSourced="" decOwnFirst decOwnChannel="" decOwnRecord
+		local decPath="" decStrPath="" decStrWriter decStrBy="" decRevPlan decCapName decCapText decCapBytes decOwnProvenance="" decRbFile decRbKind="" decRbStatus="" decRbItem="" decRbVerdict="" decRbEdit="" decRbBy="" decRbAt="" decRbUnderstood="" decOwnSourced="" decOwnFirst
 		decOp="$1"
 		shift
 		MDSC_CMD="$MDSC_CMD $decOp"
@@ -224,21 +224,9 @@ case "$1" in
 				if [ -z "$decOwnSourced" ] ; then
 					decOwnFirst="${decSource#readback "$decReadback", confirmed by ${decRbBy:-unknown} at ${decRbAt:-unknown}}" ; decOwnFirst="${decOwnFirst#, }"
 					decOwnFirst="${decOwnFirst%%,*}"
-					case "$decOwnFirst" in
-						slack:*:*)
-							decOwnChannel="${decOwnFirst#slack:}" ; decOwnChannel="${decOwnChannel%%:*}"
-							type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-							[ "$decOwnChannel" != "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" ] || decOwnSourced="his message $decOwnFirst"
-						;;
-						'') ;;
-						*)
-							type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || { set +e ; return 1 ; }
-							if AgentsToolsPendingPathsRecordPathInto decOwnRecord "$decOwnFirst" \
-								&& [ "$( AgentsToolsItemDecisionsField "$decOwnRecord" status )" = "reply-received" ] ; then
-								! AgentsToolsPermissionIsHumanOwner "$( AgentsToolsItemDecisionsField "$decOwnRecord" answered-by )" || decOwnSourced="his verdict $decOwnFirst"
-							fi
-						;;
-					esac
+					if [ -n "$decOwnFirst" ] && { AgentsToolsItemDecisionsDecisionSourceOwnerMessage "$decOwnFirst" > /dev/null || AgentsToolsItemDecisionsDecisionSourceOwnerVerdict "$decOwnFirst" > /dev/null ; } ; then
+						decOwnSourced="his source"
+					fi
 				fi
 				[ -n "$decOwnSourced" ] || {
 					echo "$MDSC_CMD: ⛔ ERROR: this text tells a decision by the human-owner, so it is recorded only with the message or the ask's verdict it came from: name that in --source, as <his conversation>:<ts>, with or without a slack: prefix, or the pending id he answered, or record a readback he confirmed. His ruling is not yours to state." >&2

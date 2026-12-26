@@ -279,9 +279,8 @@ rigCommsThreadEnd(){
 		if type rigProcSignalWithChildren > /dev/null 2>&1 ; then rigProcSignalWithChildren TERM "$threadPid" || kill -TERM "$threadPid" 2> /dev/null ; else kill -TERM "$threadPid" 2> /dev/null ; fi
 	done
 	for threadPid in $rigCommsThreadPids ; do
-		## A TERM is noticed only after its current pass, which may be a Slack call of its own: it is
-		## allowed to finish that pass. A caller must not open the next scene's log before this is gone.
-		threadLeft=300
+		## A TERM is noticed after its current pass, so wait for that pass before the next scene opens its log.
+		threadLeft=1200
 		while [ "$threadLeft" -gt 0 ] && kill -0 "$threadPid" 2> /dev/null ; do sleep 0.1 ; threadLeft=$(( threadLeft - 1 )) ; done
 	done
 	rigCommsThreadPids=""

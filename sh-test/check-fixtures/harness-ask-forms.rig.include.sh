@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 ##
-## The rig the two checks of the asking tools share (AgentsHarnessAskFormsCheck, AgentsHarnessAskGrantsCheck): the check's own
-## temp tree, the fake curl first on PATH, and the helpers a scenario is run and read with. Sourced with the check's name:
+## The rig the checks of the asking tools share (AgentsHarnessAskFormsCheck, AgentsHarnessAskRevisionsCheck,
+## AgentsHarnessAskGrantsCheck): the temp tree of the check, the fake curl first on PATH, and the helpers a scenario is run and
+## read with. Sourced with the name of the check:
 ##   . "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.rig.include.sh" <check name> || exit 1
 ##
 

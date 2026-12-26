@@ -2,25 +2,33 @@
 
 ## AgentsTools.MemberWaitOptions.exec.include -- the options of a --wait-for-input call read into the wait's locals. Dot-sourced by AgentsTools.MemberWait.exec.include for a call that has options, sharing its locals and its arguments. A comment here is one line, since every Wait lexes them.
 
-local sourceSpec sourceTail sourceTtl sourceMode
+local sourceSpec sourceTail sourceTtl sourceMode optionReadNow=""
 while [ $# -gt 0 ] ; do
 	case "$1" in
-		--wait-default|--wait-continue|--wait-close|--wait-add|--wait-drop)
+		--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset|--wait-add|--wait-drop|--wait-close)
 			if [ -n "$waitMode" ] ; then
 				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names --wait-$waitMode and $1. Nothing was waited on." >&2
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names $waitModeFlag and $1. Nothing was waited on." >&2
 				set +e ; return 1
 			fi
-			waitMode="${1#--wait-}"
+			waitModeFlag="$1"
+			case "$1" in
+				--wait-replace) waitMode="default" ; waitReplace="replace" ;;
+				--read-from-sources) waitMode="continue" ; optionReadNow="true" ;;
+				--sources-reset) waitMode="close" ;;
+				--sources-*) waitMode="${1#--sources-}" ;;
+				*) waitMode="${1#--wait-}" ;;
+			esac
 			shift
 		;;
-		## --unwait is the shorthand for --wait-drop --wait-source, and dropping a source does not block it.
+		## --unwait is --sources-drop with its source in one flag.
 		--unwait)
 			if [ -n "$waitMode" ] ; then
 				echo "WAIT-RESULT: ERROR"
-				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names --wait-$waitMode and --unwait. Nothing was waited on." >&2
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names $waitModeFlag and --unwait. Nothing was waited on." >&2
 				set +e ; return 1
 			fi
+			waitModeFlag="$1"
 			if [ -z "${2:-}" ] ; then
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --unwait: value required (<kind>:<target> to drop from the stored wait)" >&2
@@ -161,4 +169,6 @@ while [ $# -gt 0 ] ; do
 		;;
 	esac
 done
+## --read-from-sources never blocks, whatever bound was named.
+[ -z "$optionReadNow" ] || waitTimeout=0
 return 0

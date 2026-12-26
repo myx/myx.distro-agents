@@ -271,7 +271,7 @@
 📘 syntax: DistroAgentsKnowledge.fn.sh --get-roster [--team-member <team-member>]
 📘 syntax: DistroAgentsItems.fn.sh --commit-pending [--team-member <team-member>] [--commit-message <message>] [--no-push]
 📘 syntax: DistroAgentsItems.fn.sh --repair-team-data-checkout [--team-member <team-member>] [--keep-merged|--take-remote]
-📘 syntax: DistroAgentsSession.fn.sh --wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-close|--wait-add|--wait-drop|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
+📘 syntax: DistroAgentsSession.fn.sh --wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset|--unwait <kind>:<target> --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
 📘 syntax: DistroAgentsSession.fn.sh --wait-for-input [--team-member <team-member>] --wait-list-sources
 📘 syntax: DistroAgentsQuestions.fn.sh --read-escalation [--team-member <team-member>] <request-id>
 📘 syntax: DistroAgentsQuestions.fn.sh --answer-escalation [--team-member <team-member>] <request-id> <verdict> [text]
@@ -5985,7 +5985,7 @@
 			aborted and reported, the local commits kept, nothing
 			changed.
 
-		--wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-close|--wait-add|--wait-drop --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
+		--wait-for-input [--team-member <team-member>] [--wait-default|--wait-continue|--wait-replace|--wait-once|--read-from-sources|--sources-add|--sources-drop|--sources-reset --wait-session-id <session-id>] [--wait-source <kind>:<target>]... [--wait-timeout <seconds>] [--wait-poll-interval <seconds>] [--wait-since-utime <epoch>] [--wait-addressee <slack-user-id>] [--wait-include-own] [--wait-react-seen <ids>] [--wait-react-note <ids>] [--wait-react-done <ids>] [--wait-react-wait <ids>] [--wait-collect <seconds>]
 		--wait-for-input [--team-member <team-member>] --wait-list-sources
 			Waits on a list of input sources, returns as soon as one
 			changes or the timeout expires.
@@ -5997,9 +5997,9 @@
 			(wait could not run, see stderr). RECEIVED and TIMEOUT
 			both exit 0 -- a TIMEOUT is a complete, successful
 			wait, not a failure; ERROR exits 1. `WAIT-RESULT:
-			CLOSED` (--wait-close ended the stored wait, nothing
+			CLOSED` (--sources-reset set the list back, nothing
 			was waited on) exits 0, as do `WAIT-RESULT: ADDED` and
-			`WAIT-RESULT: DROPPED` (--wait-add, --wait-drop).
+			`WAIT-RESULT: DROPPED` (--sources-add, --sources-drop).
 
 			A source is `<kind>:<target>`, --wait-source is
 			repeatable; given none, waits on this session's own
@@ -6121,7 +6121,7 @@
 			(sessions/<session>/sources/<source>.md) keeps a line for each
 			message once. A source with neither returns each message whole.
 			The form is stored with the source, and goes with it on
-			--wait-add, --wait-drop and --wait-continue. File, inbox and
+			--sources-add, --sources-drop and --wait-continue. File, inbox and
 			board carry no message ids. Another member's inbox
 			or another state name is an ERROR at second zero.
 			--wait-list-sources prints the source kinds this
@@ -6202,69 +6202,74 @@
 			and a stored wait older than 7 days is removed when
 			any mode call starts. With no mode the call keeps no
 			state.
-			--wait-default: waits on the default above, always,
-			and on the sources given and the sources of the stored
-			wait beside it: a named source is added to the
-			defaults and to the stored wait, never put in their
-			place, and the stored wait never shrinks but by
-			--unwait, --wait-drop or --wait-close. It stores the
-			wait when it returns RECEIVED or TIMEOUT. A floor lives
-			for a source of the stored wait and advances at every
-			wait that watches it: a slack source resumes after the
-			last message a wait returned on it, so nothing posted
-			between two calls is skipped. A floor stored for a
-			source that is no longer in the stored wait is dropped,
-			and a source that comes back starts at the wait's
-			start: what came in the gap is not replayed. An
-			explicit --wait-since-utime replaces the floor of a
-			plain question thread, and on any other slack source
-			the older of the two is used. The header's
-			`# session thread:` line says which thread is on record
-			for the session, or that none is.
-			On a slack arrival the wait re-reads after
-			MDAT_WAIT_SETTLE_SECONDS (default 3, 0 is off), up to
-			MDAT_WAIT_SETTLE_ROUNDS (default 3) times while more
-			arrives, so a burst returns together, oldest first.
-			--wait-continue: repeats the stored wait with its
-			sources, addressee, include-own and per-source
-			floors (kept only from the second call on), so a
-			message that arrived between two calls returns at
-			once. It takes no --wait-source,
-			--wait-since-utime, --wait-addressee or
-			--wait-include-own, and with nothing stored it is an
-			ERROR, never a default wait.
-			--wait-close: removes the stored wait and returns
-			`WAIT-RESULT: CLOSED` without waiting, also when
-			nothing is stored.
-			--wait-add: appends the --wait-source values to the
-			stored wait, creating it when nothing is stored, and
-			returns `WAIT-RESULT: ADDED` without waiting.
-			--wait-drop: removes them, removing the stored wait
-			once no source is left, and returns
-			`WAIT-RESULT: DROPPED`. Both take one or more
+			The wait has a floor and a stored source list. The
+			floor is the session's chat, the replies to its own
+			posts and its routine's `wait-sources:`; every wait
+			that waits watches it, and nothing removes it. An
+			empty list, at the first wait or after a reset, is
+			filled with the session's own threads by a call that
+			names no source.
+			--wait-default: adds the --wait-source values to the
+			stored list and waits on the list and the floor. It
+			never takes a source out. It stores the list when it
+			returns RECEIVED or TIMEOUT.
+			--wait-replace: makes the list the --wait-source
+			values, beside the floor, and waits. An open `ask:`
+			source stays.
+			--wait-continue: repeats the stored list with its
+			addressee, include-own and per-source floors, and
+			takes no --wait-source, --wait-since-utime,
+			--wait-addressee or --wait-include-own. It edits
+			nothing. With nothing stored it waits on the floor.
+			--read-from-sources: --wait-continue with
+			--wait-timeout 0: reads the list at once, without
+			waiting, and takes no --wait-source.
+			--wait-once: waits on the --wait-source values and the
+			floor, for this call only. The stored list is neither
+			read, changed nor reset.
+			--sources-add: adds the --wait-source values to the
+			list and returns `WAIT-RESULT: ADDED` without waiting.
+			--sources-drop: removes added sources and returns
+			`WAIT-RESULT: DROPPED` without waiting; a floor source
+			stays, and the result says so. Both take one or more
 			--wait-source and nothing else, and refuse a
 			`slack:<channel>:<ts>` thread source, whose since and
-			addressee the stored wait would share. This is how an
+			addressee the stored list would share. This is how an
 			asked question's `ask:<pending-id>` joins its
 			session's wait. Once answered it stays there, its
 			thread watched from the record's `follow-floor`, so a
 			later message there arrives and is kept with the
 			answer as a clarification; a question withdrawn or
 			settled leaves it.
+			--sources-reset: sets the list back to the floor and
+			returns `WAIT-RESULT: CLOSED` without waiting. It
+			takes no --wait-source.
+			--wait-add, --wait-drop and --wait-close are the older
+			names of --sources-add, --sources-drop and
+			--sources-reset. --unwait <kind>:<target> is
+			--sources-drop with its one source inline.
+
+			A floor lives for a source of the list and advances at
+			every wait that stores it: a slack source resumes
+			after the last message a wait returned on it, so
+			nothing posted between two calls is skipped. A floor
+			of a source that left the list is dropped, and a
+			source that comes back starts at the wait's start. An
+			explicit --wait-since-utime replaces the floor of a
+			plain question thread, and on any other slack source
+			the older of the two is used. The header's
+			`# session thread:` line says which thread is on
+			record for the session, or that none is.
+			On a slack arrival the wait re-reads after
+			MDAT_WAIT_SETTLE_SECONDS (default 3, 0 is off), up to
+			MDAT_WAIT_SETTLE_ROUNDS (default 3) times while more
+			arrives, so a burst returns together, oldest first.
 
 			An answered `ask:` source is never dropped by age: it
-			stays in the stored sources however long it has been
-			quiet, so a later reply in its thread still arrives.
-			It leaves only when its question is withdrawn or
-			settled, or when `--unwait` or `--wait-drop` names it.
-
-			--unwait <kind>:<target> is the same as --wait-drop
-			--wait-source <kind>:<target>, nothing more -- one
-			flag, its source inline, returning the same
-			`WAIT-RESULT: DROPPED`. Dropping a source, by either
-			of them, is never blocking it: a
-			later call naming it explicitly reaches it exactly as
-			if it had never been dropped.
+			stays in the list however long it has been quiet, so a
+			later reply in its thread still arrives. It leaves only
+			when its question is withdrawn or settled, or when a
+			reset or a drop names it.
 
 			--wait-react-seen, --wait-react-note,
 			--wait-react-done and --wait-react-wait each take

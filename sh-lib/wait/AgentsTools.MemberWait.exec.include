@@ -1,5 +1,5 @@
 local memberName waitLockRecord waitSources waitTimeout waitPoll waitSince waitListOnly waitAddressee waitIncludeOwn waitCollect
-local waitModes waitTtls waitTtlNext waitMode waitSessionId waitReactions waitFloors reactWord modeOne
+local waitModes waitTtls waitTtlNext waitMode waitModeFlag waitReplace waitSessionId waitReactions waitFloors reactWord modeOne
 case "$1" in
 
 	## The member stub and its implementation, one arm: a wait runs under the named member's own credentials.
@@ -44,7 +44,7 @@ case "$1" in
 			AgentsToolsRoutineLockRefreshOwn "$MDAT_SPAWN_SESSION_ID" || :
 		fi
 		waitSources="" ; waitTimeout="" ; waitPoll="" ; waitSince="" ; waitListOnly="false" ; waitAddressee="" ; waitIncludeOwn="false" ; waitCollect="" ; waitModes=" " ; waitTtls=" " ; waitTtlNext=""
-		waitMode="" ; waitSessionId="" ; waitReactions="" ; waitFloors=""
+		waitMode="" ; waitReplace="" ; waitSessionId="" ; waitReactions="" ; waitFloors=""
 		if [ $# -gt 0 ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitOptions.exec.include" || return $?
 		fi

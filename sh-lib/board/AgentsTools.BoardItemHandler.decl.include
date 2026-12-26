@@ -67,7 +67,7 @@ AgentsToolsBoardItemHandlerTypeTable(){
 
 AgentsToolsBoardItemHandlerRoutineHandles(){ ## routine file, type
 	[ -f "$1" ] || return 1
-	LC_ALL=C awk -v wantText="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardHandlerHandles.awk" "$1"
+	LC_ALL=C wantText="$2" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardHandlerHandles.awk" "$1"
 }
 
 AgentsToolsBoardItemHandlerKey(){ ## item file, key -- its frontmatter value

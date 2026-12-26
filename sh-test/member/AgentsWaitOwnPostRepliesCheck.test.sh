@@ -469,7 +469,7 @@ rigAssert "the plain Wait names the floor among its sources" "$( sed -n 's/^# so
 rigWait sources-continue --wait-continue --wait-session-id "$rigSession" --wait-timeout 2
 rigAssert "a continued wait keeps it"                                "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
 rigWait sources-named --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/nothing" --wait-timeout 2
-rigAssert "a Wait that names a source replaces the stored set, and the floor stands beside it"      "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" "file:$rigDir/nothing" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "a Wait that names a source adds it to the stored set, beside the floor"      "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" "file:$rigDir/nothing" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigWait sources-none --wait-timeout 2
 rigAssert "a call with no session has no record of posts to read: no floor"  "$( rigHolds 'replies:' )" no
 

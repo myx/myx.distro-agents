@@ -53,7 +53,7 @@ rigOf(){ LC_ALL=C grep -cE "^AgentsTools\.(InternMcpRequest|McpToolList)\.includ
 echo "-- 1. no cat and no tr --"
 rigAssert "cat and tr of the request and its tool list" "$( rigOf cat ) $( rigOf tr )" "0 0"
 echo "-- 2. control: the answer --"
-rigAssert "the answer carries the file's text" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:900}" ;; esac )" carried
+rigAssert "the answer carries the file's text" "$( case "$rigWire" in (*'The one way a check of sh-test makes'*) echo carried ;; (*) echo "other: ${rigWire:0:900}" ;; esac )" carried
 echo "-- 3. no rm of a file the call never made --"
 ## Counted by the file names, which only the request includes use: the caller's file reads empty past the call's own job.
 rigAssert "rm of the kill file and the heartbeat stop file" "$( awk '/ rm .*(killed[.]|[.]beatstop)/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" "$rigExecCount" )" "0"

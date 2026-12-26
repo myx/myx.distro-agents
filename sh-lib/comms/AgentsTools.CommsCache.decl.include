@@ -178,12 +178,14 @@ AgentsToolsCommsCacheSayReady(){ ## cache folder
 AgentsToolsCommsCacheWanted(){ ## cache folder, the recipe line
 	local wantSaid wantPid=""
 	{ { [ -d "$1" ] || mkdir -p "$1" ; } && printf '%s\n' "$2" > "$1/.want" && : > "$MMDAPP/.local/cache/comms/.wanted" ; } 2> /dev/null || :
-	## The want never pulls: it starts the comms thread where none lives, and wakes it.
-	type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
-	wantSaid="$( AgentsToolsSessionCommsStart 2> /dev/null )" || :
-	## USR1 wakes the thread; `recent` names no pid, and that new reader pulls every want on its first loop.
-	case "$wantSaid" in alive\ *|started\ *) wantPid="${wantSaid#* }" ; wantPid="${wantPid%% *}" ;; esac
-	case "$wantPid" in ''|*[!0-9]*) ;; *) kill -USR1 "$wantPid" 2> /dev/null || : ;; esac
+	## The want never pulls; a cache-only Wait starts no thread, and any other want starts one where none lives and wakes it.
+	if [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || [ "${MDAT_COMMS_CACHE_PULLER:-}" = "true" ] ; then
+		type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+		wantSaid="$( AgentsToolsSessionCommsStart 2> /dev/null )" || :
+		## USR1 wakes the thread; `recent` names no pid, and that new reader pulls every want on its first loop.
+		case "$wantSaid" in alive\ *|started\ *) wantPid="${wantSaid#* }" ; wantPid="${wantPid%% *}" ;; esac
+		case "$wantPid" in ''|*[!0-9]*) ;; *) kill -USR1 "$wantPid" 2> /dev/null || : ;; esac
+	fi
 	return 0
 }
 

@@ -227,7 +227,7 @@ fi
 if { [ "$DAGC_CLI_AUTO" = "true" ] || [ "$DAGC_CLI_GIVEN" != "true" ] ; } && ! { [ "$DAGC_CLI_GIVEN" = "true" ] && [ "$1" != "--non-interactive" ] ; } ; then
 	DAGC_CLI_GIVEN="false"
 	## The spawn proxy's own reading of the CLI; in a subshell, and tested so set -e does not kill on an unreadable scope.
-	DAGC_CLI_SERVICE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include" && AgentsToolsReviewFlowReviewCliResolved "" )" || :
+	DAGC_CLI_SERVICE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include" && AgentsToolsReviewFlowReviewCliResolved "" )" || :
 	[ "$DAGC_CLI_SERVICE" != "none" ] || DAGC_CLI_SERVICE=""
 	if [ -n "$DAGC_CLI_SERVICE" ] ; then
 		# Its name, its non-interactive capability and its presence in PATH are each checked below, at their own use site.

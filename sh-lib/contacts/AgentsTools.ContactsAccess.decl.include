@@ -46,13 +46,13 @@ AgentsToolsContactsAccessAllowRemove(){ ## id, tool, natural target
 	local removeFile removeRest removeEntry removeParts removeTool removeTarget removeKept="" removeCount=0 removeBy
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
-	type AgentsToolsPermissionUnescapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	AgentsToolsContactsRecord allow-remove || return 1
 	removeFile="$contactsPersons/$1.md"
 	[ -f "$removeFile" ] || return 1
 	removeBy="$( AgentsToolsActingMember )"
 	AgentsToolsContactsRecordLock allow-remove || return 1
 	AgentsToolsContactsRecordPersonRead "$removeFile" || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	type AgentsToolsPermissionUnescapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 	removeRest="$crAllows"
 	while [ -n "$removeRest" ] ; do
 		removeEntry="${removeRest%%,*}"

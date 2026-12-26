@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The agents tool of AgentsHarnessAskFormsCheck's rig origin: the real one under RIG_REAL_ORIGIN, whose escalation read says the
+## The agents tool of the rig origin of the asking-tools checks: the real one under RIG_REAL_ORIGIN, whose escalation read says the
 ## verdict word before RETURNED, and whose wait gives an unknown first line where the scenario holds `odd-wait`.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 export MDLT_ORIGIN="$RIG_REAL_ORIGIN"

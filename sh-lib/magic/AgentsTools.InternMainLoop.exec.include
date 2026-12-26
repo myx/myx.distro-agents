@@ -68,7 +68,7 @@ case "$1" in
 			done
 			## The CLI's sign-in state, asked with the stored credential exported as the console does; reported, never gating, SKIP where it cannot tell.
 			mainLoopCli="$(
-				type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+				type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlowReviewCliSetting.decl.include"
 				AgentsToolsReviewFlowReviewCliResolved ""
 			)"
 			case "$mainLoopCli" in

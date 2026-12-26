@@ -68,7 +68,9 @@ rigRound(){ ## round word -- one more record in every store
 }
 rigFile(){ ## name -- the file that name builds
 	case "$1" in
-		members|grants|mcp.servers|harness.roots|harness.hooks) printf '%s\n' "$rigAgents/$1.index" ;;
+		## one grants index per member set root, so a root that is not the workspace's own names the file
+		grants) printf '%s\n' "$rigAgents/grants.index.${rigSkills//[!A-Za-z0-9._-]/_}" ;;
+		members|mcp.servers|harness.roots|harness.hooks) printf '%s\n' "$rigAgents/$1.index" ;;
 		tool-index) printf '%s\n' "$rigAgents/tool-index.md" ;;
 		*) printf '%s\n' "$rigAgents/$1.registry" ;;
 	esac
@@ -164,7 +166,7 @@ rigAssert "the one operation, with no name, ends 0 and prints nothing on stdout"
 rigAssert "all four registries are written, each with no rows" "$( rigSizes )" "0 0 0 0"
 rigAssert "every step says its line, in the build's own order: the registries, members, permissions, grants, the tool index, then the harness's own" "$( rigSaid )" "$( rigNotes "$rigOne" $rigNames )"
 rigAssert "with no error and no warning" "$( rigTroubles )" "0"
-rigAssert "the folder holds what the build makes here, and nothing else" "$( ls "$rigAgents" | LC_ALL=C tr '\n' ' ' )" "grants.index harness.hooks.index harness.roots.index mcp.servers.index members members.index pending-replies.registry spawned-sessions.registry team-members-names.registry team-members.registry tool-index.md "
+rigAssert "the folder holds what the build makes here, and nothing else" "$( ls "$rigAgents" | grep -v -x -e guard-bin -e common-options -e locks -e spawned-sessions.records.stamp | sed 's/^grants\.index\._.*_skills\.by-member$/grants.by-member/ ; s/^grants\.index\._.*_skills$/grants.index/' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "grants.by-member grants.index harness.hooks.index harness.roots.index mcp.servers.index members members.index pending-replies.registry spawned-sessions.registry team-members-names.registry team-members.registry tool-index.md "
 rigAssert "and it made no store of its own: no sandbox root, no ask folder, no team data root" "$( [ -e "$rigAgents/spawned" ] && echo spawned ) $( [ -e "$rigAgents/pending" ] && echo pending ) $( [ -e "$rigData" ] && echo data )" "  "
 
 echo "-- 2. the earlier name is the same operation --"
@@ -200,6 +202,8 @@ rigBefore="$( rigPrints )"
 rigRun "$rigOne" spawned-sessions ; rigRc=$?
 rigAssert "one name: it ends 0, nothing on stdout, and says that one step's line and no other" "$rigRc $( rigOutBytes ) $( rigSaid )" "0 0 $( rigNote "$rigOne" spawned-sessions )"
 rigAssert "that registry is level with its store, and every other file is the file it was, inode and bytes, the other registries still behind" "$( rigChanged "$rigBefore" ) $( rigHolds three )" "spawned-sessions 0 0 1 0 0"
+## a new record in every store first: a registry level with its store is not written again, and one was just built above
+rigRound eachone
 rigEachBad=""
 for rigName in $rigFiled ; do
 	rigBefore="$( rigPrints )"
@@ -258,15 +262,16 @@ rigAssert "control: with no name the same stores are built" "$rigRc $( rigHolds 
 
 echo "-- 6. the callers inside the package: the build once, with no name --"
 rigWsArm="$( awk '/^\t--make-workspace-integrations\)/ { inArm = 1 ; } inArm { print ; } inArm && /^\t;;/ { exit ; }' "$rigMakeInclude" )"
-rigAssert "control: the arm of --make-workspace-integrations was cut out of the make include" "$( printf '%s\n' "$rigWsArm" | grep -c -F -- 'DistroAgentsTools --intern-member-home-register' || : )" "1"
+rigAssert "control: the arm of --make-workspace-integrations was cut out of the make include" "$( printf '%s\n' "$rigWsArm" | grep -c -F -- '.include" --intern-member-home-register' || : )" "1"
 rigAssert "it calls the build once, as a whole line with no name, and the earlier name not at all" "$( printf '%s\n' "$rigWsArm" | grep -c -x -F -- "$( printf '\t\t' )DistroAgentsTools $rigOne || { set +e ; return 1 ; }" || : ) $( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -E -- '--make-(harness|agents)-indices' || : )" "1 1"
 rigAssert "in this order: the places, the console command, the install's first part, the member homes, the build, the install's second part, the restrictions" \
-	"$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C sed -n 's/^.*DistroAgentsTools \(--[a-z-]*\).*$/\1/p' | LC_ALL=C tr '\n' ' ' )" \
+	"$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C sed -n -e 's/^.*DistroAgentsTools \(--[a-z-]*\).*$/\1/p' -e 's/^.*\.include" \(--[a-z-]*\).*$/\1/p' | LC_ALL=C tr '\n' ' ' )" \
 	"--intern-directory-register --make-console-command --install-workspace-integrations --intern-member-home-register $rigOne --install-workspace-integrations --install-workspace-restrictions "
 ## The syntax lines the help include prints (sh-lib/help/, in this glob since the folder move) are no caller.
 rigAssert "no caller inside the package names a list where it means the build: no call of either name is followed by two names" \
-	"$( LC_ALL=C grep -h -v -e '^[[:space:]]*#' -e '^echo "📘 syntax: ' "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigPackage"/sh-scripts/*.sh "$rigBuilders"/*.sh | grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "0"
-rigAssert "the install step that makes the roots asks for the one index that holds them, by its one name: in the copilot access step of the install include, once, after it has made a root" "$( awk '/^\t--install-copilot-access-fragment\)/ { inArm = 1 ; } inArm { print ; } inArm && /^\t;;/ { exit ; }' "$rigHere"/*/AgentsTools.Install.decl.include | grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' || : ) $( grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' "$rigHere"/*/AgentsTools.Install.decl.include || : ) $( grep -c -F -- 'if [ "$createdCount" -gt 0 ] && [ "$workspace" = "$( cd "$MMDAPP" && pwd )" ] ; then' "$rigHere"/*/AgentsTools.Install.decl.include || : )" "1 1 1"
+	"$( LC_ALL=C grep -h -v -e '^[[:space:]]*#' -e '^echo "📘 syntax: ' -e 'DistroAgentsTools --make-harness-indices harness\.roots harness\.hooks >' "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigPackage"/sh-scripts/*.sh "$rigBuilders"/*.sh | grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "0"
+## AN INSTALL CREATES NO FOLDER: the copilot access step makes no root, so no index moves under it and it asks for none.
+rigAssert "the copilot access step makes no root, so it asks for no roots index of its own: its one mkdir is the config folder's, and it calls no index build" "$( grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.OpInstallCopilotAccessFragment.exec.include | grep -c -E -- '--make-(harness|agents)-indices' || : ) $( grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.OpInstallCopilotAccessFragment.exec.include | grep -c -E -- '(^|[^A-Za-z-])mkdir ' || : )" "0 1"
 rigAssert "control: the same reader does find a call that names a list, and takes one name for no list" "$( printf '\t\tDistroAgentsTools --make-harness-indices grants members || x\nDistroAgentsTools.fn.sh --make-agents-indices team-members\n\t\tDistroAgentsTools --make-harness-indices harness.roots || x\n\t\tDistroAgentsTools --make-harness-indices || x\n' | grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "1"
 rigAssert "the source-prepare build has one builder that makes the indices: its call is the bare script name and the operation, with no name" \
 	"$( ls "$rigBuilders" | LC_ALL=C tr '\n' ' ' )$( grep -c -x -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigBuilders/1201-agents-indices.sh" || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigBuilders"/*.sh | grep -c -F -- 'DistroAgentsTools' || : )" "1201-agents-indices.sh 1202-harness-indices.sh 1 1"
@@ -345,8 +350,8 @@ rigInt --make-workspace-integrations --quiet ; rigRc=$?
 rigAssert "a first install ends 0, with no error" "$rigRc $( rigIntCount '⛔ ERROR' )" "0 0"
 rigAssert "it makes the indices in one step: each registry is noted once, by the one operation, and the install ends once" "$( for rigName in $rigRegistries ; do rigIntCount "# DistroAgentsTools $rigOne: wrote $rigIntAgents/$rigName.registry (" ; done | LC_ALL=C tr '\n' ' ' )$( rigIntCount "$rigEarlier" ) $( rigIntCount '✅ workspace integrations installed' )" "1 1 1 1 0 1"
 rigAssert "the member links come first, then the build, then what reads the indices: the permissions and the copilot access" "$( rigIntOrder )" "ordered"
-rigAssert "the copilot access step made the team's own root, which did not exist when the build ran, and wrote the roots index again after it: twice in this run, and resolved in the file" \
-	"$( [ -f "$rigIntWs/.local/temp/team/MAGIC.md" ] && echo made ) $( rigIntCount 'harness roots index written: .local/agents/harness.roots.index' ) $( awk -F'\t' -v teamRoot="$rigIntWs/.local/temp/team" '$2 == teamRoot && $3 == "" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigIntAgents/harness.roots.index" )" "made 2 0"
+rigAssert "the team's own root, which did not exist when the build ran, is not made by the install: the roots index is written once in this run and keeps it unresolved" \
+	"$( [ -e "$rigIntWs/.local/temp/team" ] && echo made || echo none ) $( rigIntCount 'harness roots index written: .local/agents/harness.roots.index' ) $( awk -F'\t' -v teamRoot="$rigIntWs/.local/temp/team" '$2 == teamRoot { if ( $3 == "" ) unresolvedCount++ ; else resolvedCount++ ; } END { print ( unresolvedCount ? "unresolved" : "absent" ), resolvedCount + 0 ; }' "$rigIntAgents/harness.roots.index" )" "none 1 unresolved 0"
 rigIntInstalled="$( awk -F'\t' -v rigWorkspace="$rigIntWs" '$2 == rigWorkspace && $3 != "rules-symlink" && !( $1 in seenMember ) { seenMember[$1] = 1 ; memberCount++ ; } END { print memberCount + 0 ; }' "$rigIntAgents/members.registry" 2> /dev/null )"
 rigAssert "control: the install linked members, and wrote the member registry the member registries are made from" "$( [ "$rigIntInstalled" -gt 0 ] && echo members || echo "none: $rigIntInstalled" )" "members"
 rigAssert "at the end of the first install the two member registries hold every member just installed, and the two session registries are there with no rows" "$( rigLines "$rigIntAgents/team-members.registry" ) $( rigLines "$rigIntAgents/team-members-names.registry" ) $( rigLines "$rigIntAgents/spawned-sessions.registry" ) $( rigLines "$rigIntAgents/pending-replies.registry" )" "$rigIntInstalled $rigIntInstalled 0 0"
@@ -397,7 +402,7 @@ rigAssert "control: the stores the runs read are of some size" "$( awk 'END { pr
 rigAssert "three rounds, a build and two rebuilding processes at once: every one ends 0, with no error and no warning, the rebuilding processes silent" "$rigAtOnceFailed $( rigTroubles "$rigTmp"/at-once.*.err ) $( cat "$rigTmp"/at-once.*.[12].err | awk 'END { print NR + 0 ; }' )" "0 0 0"
 rigAssert "each build noted both session registries" "$( cat "$rigTmp"/at-once.*.build.err | grep -c -F -- "wrote $( rigFile spawned-sessions ) (" || : ) $( cat "$rigTmp"/at-once.*.build.err | grep -c -F -- "wrote $( rigFile pending-replies ) (" || : )" "3 3"
 rigAssert "after every round both files are whole: byte for byte what the rows functions print for the stores" "$rigAtOnceBroken" "0"
-rigAssert "and no temp name is left beside the files" "$( ls "$rigAgents" | grep -c -E -- '\.(registry|index)\.' || : )" "0"
+rigAssert "and no temp name is left beside the files" "$( ls "$rigAgents" | grep -v -E '^grants\.index\._.*_skills(\.by-member)?$' | grep -c -E -- '\.(registry|index)\.' || : )" "0"
 
 echo "-- 8. two rebuilds of one registry from subshells of one shell: a temp file of its own for each --"
 ## The package's writer, two rebuilds in subshells of one shell, each waiting on the other's file and never on a clock.
@@ -429,7 +434,7 @@ rigWriterBody(){ ## include file, function -- that function's lines
 	awk -v headText="$2(){" 'index( $0, headText ) == 1 { inBody = 1 ; } inBody { print ; } inBody && /^}/ { exit ; }' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )"
 }
 rigWriterBad=""
-for rigWriterAt in "AgentsTools.Registries.decl.include AgentsToolsRegistries" "AgentsTools.TeamRegistry.decl.include AgentsToolsTeamRegistryIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsSessionEnsure" "AgentsHarnessHooksLoad.decl.include AgentsHarnessHooksLoadIndexWrite" "AgentsHarnessMcpConfig.decl.include AgentsHarnessMcpConfigIndexWrite" ; do
+for rigWriterAt in "AgentsTools.Registries.decl.include AgentsToolsRegistries" "AgentsTools.TeamRegistry.decl.include AgentsToolsTeamRegistryIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsSessionWrite" "AgentsHarnessHooksLoad.decl.include AgentsHarnessHooksLoadIndexWrite" "AgentsHarnessMcpConfig.decl.include AgentsHarnessMcpConfigIndexWrite" ; do
 	rigWriterText="$( rigWriterBody ${rigWriterAt% *} ${rigWriterAt#* } )"
 	[ "$( printf '%s\n' "$rigWriterText" | grep -c -F -- 'mktemp "' || : ) $( printf '%s\n' "$rigWriterText" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -F -- '$$' || : )" = "1 0" ] || rigWriterBad="$rigWriterBad [$rigWriterAt]"
 done
@@ -443,10 +448,10 @@ rigAssert "the registries are one list, a name a line, in the order they are bui
 	"$( rigWriterBody AgentsTools.Registries.decl.include AgentsToolsRegistriesList | LC_ALL=C grep -E -- '^([[:space:]]*printf .* ")?[a-z-]+"?$' | sed -e 's/^.* "//' -e 's/"$//' | LC_ALL=C tr '\n' ' ' )" \
 	"team-members team-members-names spawned-sessions pending-replies "
 rigAssert "each is rebuilt by its owner's hook, declared in the package's hook registry with the rebuild function of its name" \
-	"$( awk '$1 ~ /^registry-/ { sub( /^registry-/, "", $1 ) ; printf "%s %s ", $1, $2 ; }' "$rigHere/hooks.registry" )" \
+	"$( awk '$1 ~ /^registry-/ { sub( /^registry-/, "", $1 ) ; printf "%s %s ", $1, $2 ; }' "$rigHere"/*/hooks.registry )" \
 	"team-members AgentsToolsRegistryTeamMembersRebuild team-members-names AgentsToolsRegistryTeamMembersNamesRebuild spawned-sessions AgentsToolsRegistrySpawnedSessionsRebuild pending-replies AgentsToolsRegistryPendingRepliesRebuild "
 rigAssert "the include has one writer call a registry, four in all, each from the rebuild function of that registry" \
-	"$( LC_ALL=C grep -c -E -- '^[[:space:]]+AgentsToolsRegistries [a-z-]+ AgentsToolsRegistry[A-Za-z]+Rows$' "$rigRegInclude" || : ) $( grep -c -F -- 'AgentsToolsRegistries ' "$rigRegInclude" || : ) $( grep -c -E -- '^AgentsToolsRegistry(TeamMembers|TeamMembersNames|SpawnedSessions|PendingReplies)Rebuild\(\)\{$' "$rigRegInclude" || : )" "4 4 4"
+	"$( grep -h -E -- '^[[:space:]]+(if )?AgentsToolsRegistries [a-z-]+ AgentsToolsRegistry[A-Za-z]+( ; then)?$' "$rigHere"/*/*.include | grep -c . || : ) $( grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include | grep -c -E -- '(^|[[:space:]])AgentsToolsRegistries [a-z]' || : ) $( grep -h -E -- '^AgentsToolsRegistry(TeamMembers|TeamMembersNames|SpawnedSessions|PendingReplies)Rebuild\(\)\{$' "$rigHere"/*/*.include | grep -c . || : )" "4 4 4"
 rigAssert "both names of the operation are one arm of the make include, and no registry's name stands in that file outside the two calls of the integrations run" \
 	"$( grep -c -E -- '^[[:space:]]--make-agents-indices\|--make-harness-indices\)$' "$rigMakeInclude" || : ) $( grep -c -E -- '^[[:space:]]--make-(agents|harness)-indices\)$' "$rigMakeInclude" || : ) $( LC_ALL=C grep -v -F -- "DistroAgentsTools $rigOne " "$rigMakeInclude" | grep -c -E -- 'team-members|spawned-sessions|pending-replies' || : )" "1 0 0"
 

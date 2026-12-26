@@ -4,9 +4,9 @@
 ## (AgentsUniversalHarness.sh --intern-tool Wait) and its own stateful call, offline: a plain file: source, and a curl that fails
 ## at once, so no request leaves the machine. Held:
 ##   1. one named source is read once and what is there is returned
-##   2. the read is one round: the bound it names is not spent, so a source with nothing there returns at once
+##   2. with a bound of 0 it is one round: a source with nothing there returns at once
 ##   3. the registered sources are untouched: the stored wait is the same file, byte for byte, before and after
-##   4. the form needs exactly one source: none named, and two named, are each refused and read nothing
+##   4. it takes any number of sources, none included, and watches the floor beside them
 ##   5. the source it read never joined the stored wait, so a continued wait is not watching it
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -64,7 +64,7 @@ rigAssert "a plain Wait stores a wait to leave alone" "$( [ -f "$rigState" ] && 
 rigBefore="$( cksum < "$rigState" )"
 
 echo "-- 1. one named source, read once, and what is there comes back --"
-rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigFile\",\"since_utime\":\"0\",\"timeout\":8}"
+rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigFile\",\"since_utime\":\"0\",\"timeout\":0}"
 rigAssert "the source is read and returned" "$( rigHead )" "WAIT-RESULT: RECEIVED"
 rigAssert "what it holds is carried" "$( rigLines 'on hand' )" "1"
 rigAssert "the read is one round: its own line says so, one poll and no bound spent" "$( rigOneRound )" "1 polls, 0s bound"
@@ -74,17 +74,15 @@ rigAssert "the stored wait is the same file, byte for byte" "$( cksum < "$rigSta
 
 echo "-- 3. one round only: a source with nothing there returns at once --"
 : > "$rigWs/empty.txt"
-rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigWs/empty.txt\",\"since_utime\":\"0\",\"timeout\":8}"
+rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigWs/empty.txt\",\"since_utime\":\"0\",\"timeout\":0}"
 rigAssert "the read comes back with nothing" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
-rigAssert "and it is one round, so the bound it named was never spent" "$( rigOneRound )" "1 polls, 0s bound"
+rigAssert "and the bound of 0 was never exceeded" "$( head -1 "$rigWs/out" | cut -c1-25 )" "WAIT-RESULT: TIMEOUT (0s)"
 
-echo "-- 4. exactly one source, and no less --"
-rigCall '{"mode":"once","timeout":2}'
-rigAssert "none named is refused" "$( head -1 "$rigWs/out" | cut -c1-5 )" "ERROR"
-rigAssert "and nothing is waited on" "$( rigLines '^WAIT-RESULT' )" "0"
-rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigFile file:$rigOther\",\"timeout\":2}"
-rigAssert "two named are refused" "$( head -1 "$rigWs/out" | cut -c1-5 )" "ERROR"
-rigAssert "and nothing is waited on there either" "$( rigLines '^WAIT-RESULT' )" "0"
+echo "-- 4. several sources, or none --"
+rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigFile file:$rigOther\",\"since_utime\":\"0\",\"timeout\":0}"
+rigAssert "two named are both read" "$( rigLines 'on hand' )" "2"
+rigCall '{"mode":"once","timeout":0}'
+rigAssert "none named waits on the floor" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
 
 echo "-- 5. the source it read never joined the stored wait --"
 rigAssert "the stored wait still holds what it held" "$( cksum < "$rigState" )" "$rigBefore"

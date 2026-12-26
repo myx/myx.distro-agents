@@ -161,6 +161,8 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	[ ! -e "$writeSliceDir" ] || { rm -rf -- "$writeSliceNew" "$writeTemp" ; return 1 ; }
 	mv -f -- "$writeSliceNew" "$writeSliceDir" || { rm -rf -- "$writeSliceNew" "$writeTemp" ; return 1 ; }
 	mv -f -- "$writeTemp" "$writeFile" || { rm -f -- "$writeTemp" ; return 1 ; }
+	## the file written, for the caller's note: it carries the member root where that is not the workspace's own
+	agentsGrantsIndexFile="$writeFile"
 }
 
 ## A current index: agentsGrantsIndexFile names it, or agentsGrantsIndexText holds it where nothing can be written; rc 1 with neither.

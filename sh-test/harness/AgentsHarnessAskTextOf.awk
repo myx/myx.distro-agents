@@ -1,4 +1,4 @@
-## For AgentsHarnessAskFormsCheck: the text a post or an edit carries, as sent.
+## For the checks of the asking tools: the text a post or an edit carries, as sent.
 ## Takes: the request body. Gives: its "text" value, still JSON-escaped, cut at the field that follows it.
 {
 	textAt = index($0, "\"text\":\"")
