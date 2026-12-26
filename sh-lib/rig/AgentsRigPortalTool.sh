@@ -3,6 +3,7 @@
 ## The API has checked the tier of the person, and that the device or the group is one the person sees. Exit 1 refuses, with the reason on stderr, and any other failure is not told to the person.
 ##   try-manage   the opened session: its state and who takes part, and for tier-owner alone its checklists and the end of its transcript, which are internal to the team
 ##   knowledge-search   the documents the person may read, by words (AgentsRigPortalSearch.exec.include)
+##   talk-search        what was said in the sessions of the rig, by words, for tier-owner alone (AgentsRigPortalTalk.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
 ##   dispatch-open      the text of one board item, for who sees the whole board (AgentsRigPortalDispatchOpen.exec.include)
 ##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
@@ -35,6 +36,7 @@ ToolInclude(){ ## the command as an operation, its include
 }
 case "${1:-}" in
 	knowledge-search) ToolInclude --knowledge-search AgentsRigPortalSearch.exec.include ;;
+	talk-search) ToolInclude --talk-search AgentsRigPortalTalk.exec.include ;;
 	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
 	dispatch-open) ToolInclude --dispatch-open AgentsRigPortalDispatchOpen.exec.include ;;
 	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;

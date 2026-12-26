@@ -59,6 +59,22 @@ rigSession box1 s-one 'Care for the "fleet" \ north' rmm2
 rigSession box2 s-two "Night build" -
 printf '# Checklist\n\n- [x] Read the fleet\n- [ ] Restart it\n' > "$rigAgents/spawned/box1/keeper-x.checklist.md"
 
+## What was said, a row a message: session, speaker, time, text with `\n` for a line end. `s-gone` is a session the rig no longer lists.
+cat > "$rigTmp/chat-write.sh" <<'RIGCHAT'
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 1
+while IFS=$'\t' read -r chatSession chatSpeaker chatTime chatText ; do
+	printf '%b\n' "$chatText" | AgentsToolsSessionChatAppend "$chatSession" "$chatSpeaker" all - local own "$chatTime" || exit 1
+done
+RIGCHAT
+{
+	printf '%s\t%s\t%s\t%s\n' \
+		s-one keeper-x 2026-11-20T10:05:00Z 'The "Quokka" of the\nhall is fed at night' \
+		s-one boss 2026-11-20T10:06:00Z 'Nothing to feed' \
+		s-two magic-devops 2026-11-21T08:00:00Z 'A quokka built the night image' \
+		s-gone keeper-x 2026-11-22T08:00:00Z 'An old quokka at night'
+	for rigMinute in 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 ; do printf 's-two\tkeeper-x\t2026-11-21T09:%s:00Z\tThe wombat of minute %s\n' "$rigMinute" "$rigMinute" ; done
+} | "${rigEnv[@]}" bash "$rigTmp/chat-write.sh" > /dev/null 2> "$rigTmp/chat.err" || rigRefuse "the conversations could not be written: $( < "$rigTmp/chat.err" )"
+
 printf -- '---\ntype: task\nowner: keeper-x\ndate: 2026-11-20 10:00 +0200\n---\n\n# Restart the fleet\n' | rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigTmp/data" rigOwnerHome="$rigTmp/home" rigOwnerBoardPut running task-20261120T0800Z-fleet.md || rigRefuse "the item could not be written"
 rigAsk(){ ## addressee, file for the id -- the question on stdin
 	"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open keeper-x --to "$1" --session-id s-one --kind question --item task-20261120T0800Z-fleet --address-to "$1" > "$2" 2> "$rigTmp/ask.err" || rigRefuse "the question to $1 could not be written: $( cat "$rigTmp/ask.err" )"

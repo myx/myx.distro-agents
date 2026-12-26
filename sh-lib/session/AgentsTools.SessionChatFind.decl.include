@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.SessionChatFind.decl.include -- the search in what was said in sessions, over their chat files. Sourced, never run; functions only.
+
+## The messages that hold every word, the newest first, as the rows of AgentsSessionChatFind.awk. The session ids are on stdin, a line each, and one with no chat is passed over. rc 1, nothing printed, where the chats could not be read.
+AgentsToolsSessionChatFind(){ ## words, with blanks between
+	local findSession findFiles=() findRows
+	while IFS= read -r findSession ; do
+		case "$findSession" in ''|.|..|*/*|*[[:space:]]*) continue ;; esac
+		[ ! -s "${MMDAPP:?}/.local/agents/sessions/$findSession/session.chat" ] || findFiles+=( "$MMDAPP/.local/agents/sessions/$findSession/session.chat" )
+	done
+	## with no file named awk would read stdin
+	[ "${#findFiles[@]}" -gt 0 ] || return 0
+	findRows="$( CHAT_WORDS="$1" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatFind.awk" "${findFiles[@]}" )" || return 1
+	[ -z "$findRows" ] || LC_ALL=C sort -r <<< "$findRows"
+}

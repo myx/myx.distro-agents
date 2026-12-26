@@ -20,9 +20,9 @@ def check(caseText, gotValue, wantValue):
     print("  %s  %s" % (caseWord, caseText) + ("" if caseWord == "PASS" else "\n        got:  %r\n        want: %r" % (gotValue, wantValue)), flush=True)
 
 
-def runTool(commandName, tierName, argumentData):
+def runTool(commandName, tierName, argumentData, roleName=""):
     ## the frame, or the exit status and the reason of a refusal
-    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), commandName], input=json.dumps({"person": {"tier": tierName}, "arguments": argumentData}), capture_output=True, text=True)
+    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), commandName], input=json.dumps({"person": {"tier": tierName}, "role": roleName, "arguments": argumentData}), capture_output=True, text=True)
     return json.loads(runResult.stdout) if runResult.returncode == 0 else (runResult.returncode, runResult.stderr.strip().splitlines()[-1])
 
 
@@ -93,6 +93,25 @@ clientFrame = runTool("try-manage", "tier-admin", {"device": "s-one"})
 check("and nobody else", (clientFrame["arguments"]["members"], clientFrame["arguments"]["steps"], clientFrame["arguments"]["said"]), ("keeper-x", [], []))
 check("a device that is no name is refused", runTool("try-manage", "tier-owner", {"device": "../ws"}), (1, "no such device"))
 check("a command that would write under a wrong name is refused", [runTool(commandName, "tier-owner", {"device": "s-one", "action": "message"}) for commandName in ("execute-action", "create-group")], [(1, "this rig does not take that command yet")] * 2)
+
+def talkOf(queryText, roleName=""):
+    ## the session and the speaker of each find
+    foundFrame = runTool("talk-search", "tier-owner", {"query": queryText}, roleName)
+    return [(entryData["device"], entryData["member"]) for entryData in foundFrame["arguments"]["entries"]] if isinstance(foundFrame, dict) else foundFrame
+
+
+check("only the owner searches what was said", portalApi.commandRows.get("talk-search"), ("tool", "tier-owner"))
+check("a find says who, when, in which session and what, quotes whole", runTool("talk-search", "tier-owner", {"query": "quokka fed"}),
+      {"command": "talk-found", "arguments": {"query": "quokka fed", "entries": [{"device": "s-one", "member": "keeper-x", "since": "2026-11-20T10:05:00Z", "text": "The \"Quokka\" of the\nhall is fed at night"}], "more": False}})
+check("the newest stands first, and a session the rig no longer lists is not searched", talkOf("QUOKKA night"), [("s-two", "magic-devops"), ("s-one", "keeper-x")])
+check("in the role of one product, the sessions of that product", talkOf("quokka", PRODUCT), [("s-one", "keeper-x")])
+check("in the role of the workspace, every session", len(talkOf("quokka", WORKSPACE)), 2)
+check("in the role of an organisation, none", talkOf("quokka", ACME), [])
+wombatFrame = runTool("talk-search", "tier-owner", {"query": "wombat"})["arguments"]
+check("the newest thirty are told, and that there are more", (len(wombatFrame["entries"]), wombatFrame["entries"][0]["text"], wombatFrame["more"]), (30, "The wombat of minute 40", True))
+check("a word with a backslash and a quote is a word", runTool("talk-search", "tier-owner", {"query": 'a\\n"b'})["arguments"], {"query": 'a\\n"b', "entries": [], "more": False})
+check("too short, too long and two lines are refused", [talkOf(queryText) for queryText in ("qu", "q" * 201, "quokka\nnight")],
+      [(1, "the search takes 3 to 200 characters"), (1, "the search takes 3 to 200 characters"), (1, "the search is one line")])
 
 os.environ["MDAT_DATA_ROOT"] = os.path.join(scratchFolder, "no-such-data")
 portalApi.readModel()

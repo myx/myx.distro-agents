@@ -20,6 +20,7 @@ drop-device	tool	tier-client
 device-status	tool	tier-contact
 try-manage	tool	tier-contact
 knowledge-search	tool	tier-contact
+talk-search	tool	tier-owner
 dispatch-read	tool	tier-contact
 dispatch-open	tool	tier-admin
 parts-read	tool	tier-moot
