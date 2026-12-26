@@ -114,8 +114,11 @@ rigCollect rig-collect-1
 rigAssert "the collect returns the message" "$( rigHas RIG-COLLECTED )" "1"
 rigAssert "...and the message it handed over got its eyes, without the agent asking" "$( rigEyesCount "$rigCollectTs" )" "1"
 rigDefault rig-collect-2 1
-rigAssert "a Wait of another session hands the same message over again" "$( rigHas RIG-COLLECTED )" "1"
+rigAssert "a Wait of another session does not hand the same message over again: the member has it" "$( rigHas RIG-COLLECTED )" "0"
 rigAssert "...and it still has one eyes: the store of seen messages keeps it from a second" "$( rigEyesCount "$rigCollectTs" )" "1"
+rm -rf -- "$rigWs/.local/agents/schedule/seen"
+rigDefault rig-collect-3 1
+rigAssert "control: with no message seen, the same Wait does hand it over" "$( rigHas RIG-COLLECTED )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ WAIT OWNER DMS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

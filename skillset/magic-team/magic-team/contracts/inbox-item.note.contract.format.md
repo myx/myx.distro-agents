@@ -23,7 +23,7 @@ Context or coordination.
 - Kind `inbox-item.note`: store inbox, type word `note`.
 - Filename: `note-<date>-<matter>.md`. A standing note keeps its name across rewrites. `<date>` is `YYYYMMDD'T'HHmm'Z'` (UTC), per Terminology.
 - A document names this contract in `document-contract`, with the value `inbox-item.note`. The writer fills it where missing.
-- A key the Keys table does not name is not part of this contract. How a stored document that does not match is treated is set by the validator's per-rule disposition, not here.
+- A key the Keys table does not name is not part of this contract. How a stored document that does not match is treated is set by the validator's per-rule disposition, not here. A key written with one `*` names a family: any key that starts and ends as written, with something between.
 - The validator reads the Keys table, the Body and the unmarked Rules. A rule marked `[store]` needs more than the file to check: the item's board state, its inbox, its writer or its authority. A rule marked `[judged]` is for a reader to judge.
 
 ## Keys
@@ -62,6 +62,8 @@ Context or coordination.
 | `last-test-email-sent` | optional | tooling | `text` | The UTC time `--send-report` last sent the test report. A state write carries it over. |
 | `last-close-date` | optional | tooling | `text` | The local date, `YYYY-MM-DD`, a daily or grooming routine last closed. Stamped by the routine's close. |
 | `last_swept_ts` | optional | tooling | `text` | The epoch time of a member's comms-sweep position, as `seconds.fraction`. Set by `--sweep-state-advance` and `--sweep-state-upsert`. |
+| `last_reviewed_ts` | optional | tooling | `text` | The epoch time a member's morning review last reached, as `seconds`. Set by the review's close with `--update-routine-state`. |
+| `source-*-last-swept-ts` | optional | tooling | `text` | The same position of one source of the sweep, `*` being the source key. Set by `--sweep-state-advance --for-source`. |
 
 ## Value forms
 

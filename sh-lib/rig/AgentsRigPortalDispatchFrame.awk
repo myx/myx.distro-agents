@@ -1,10 +1,10 @@
-## AgentsRigPortalDispatchFrame.awk -- the picked rows (AgentsRigPortalDispatchPick.awk) and then the cards of the items shown (AgentsBoardItemCards.awk), as the frame `dispatch-items` of the rig portal: {state, counts, items, more}.
-## counts {<state>: number}; items [{id, state, title, type, owner, date, products, waits, blockedBy}]. `waits` and `blockedBy` are the team's own words, so they are given with `seesAll=yes` alone.
+## AgentsRigPortalDispatchFrame.awk -- the picked rows (AgentsRigPortalDispatchPick.awk) and then the cards of the items shown (AgentsBoardItemCards.awk), as the frame `dispatch-items` of the rig portal: {state, counts, items, more, canOpen}.
+## counts {<state>: number}; items [{id, state, title, type, owner, date, products, waits, blockedBy, reviewBy}]. `waits`, `blockedBy` and `reviewBy` are the team's own words, so they are given with `seesAll=yes` alone.
 ## Use as `LC_ALL=C awk -v wantState=<state or empty> -v seesAll=<yes or empty> -v shownLimit=<number> -f AgentsRigJsonEmit.awk -f AgentsRigPortalDispatchFrame.awk`.
 function emitPair( pairName, pairValue ) { printf ",\"%s\":\"", pairName ; emitText( pairValue ) ; printf "\"" ; }
 BEGIN { FS = "\t" ; }
 $1 == "count" { countStates[++countTotal] = $2 ; countNumbers[countTotal] = $3 ; next ; }
-$1 == "show" { if ( ++shownTotal <= shownLimit ) { shownNames[shownTotal] = $4 ; shownStates[shownTotal] = $3 ; shownProducts[shownTotal] = $5 ; } next ; }
+$1 == "show" { if ( ++shownTotal <= shownLimit ) { shownNames[shownTotal] = $3 ; shownStates[shownTotal] = $4 ; shownProducts[shownTotal] = $5 ; } next ; }
 $1 == "card" { cardRows[$2] = $0 ; }
 END {
 	printf "{\"command\":\"dispatch-items\",\"arguments\":{\"state\":\"%s\",\"counts\":{", wantState
@@ -17,8 +17,8 @@ END {
 		printf "%s{\"id\":\"", ( emittedCount++ ? "," : "" ) ; emitText( shownNames[shownIndex] ) ; printf "\""
 		emitPair( "state", shownStates[shownIndex] ) ; emitPair( "title", cardFields[3] ) ; emitPair( "type", cardFields[4] ) ; emitPair( "owner", cardFields[5] )
 		emitPair( "date", cardFields[6] ) ; emitPair( "products", shownProducts[shownIndex] )
-		emitPair( "waits", ( seesAll == "yes" ? cardFields[8] : "" ) ) ; emitPair( "blockedBy", ( seesAll == "yes" ? cardFields[9] : "" ) )
+		emitPair( "waits", ( seesAll == "yes" ? cardFields[8] : "" ) ) ; emitPair( "blockedBy", ( seesAll == "yes" ? cardFields[9] : "" ) ) ; emitPair( "reviewBy", ( seesAll == "yes" ? cardFields[10] : "" ) )
 		printf "}"
 	}
-	printf "],\"more\":%s}}\n", ( shownTotal > shownLimit ? "true" : "false" )
+	printf "],\"more\":%s,\"canOpen\":%s}}\n", ( shownTotal > shownLimit ? "true" : "false" ), ( seesAll == "yes" ? "true" : "false" )
 }

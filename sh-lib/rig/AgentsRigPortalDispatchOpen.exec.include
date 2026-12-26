@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalDispatchOpen.exec.include -- the command `dispatch-open` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {"item"} answers the frame `dispatch-item` (AgentsRigPortalDispatchItem.awk).
+## The text of an item is the team’s own, so it opens only for who sees the whole board: tier-owner and tier-admin of the team, outside the role of one product.
+local openItem openState openPath
+case "$( ToolField person.tier ):$( ToolField role )" in tier-owner:|tier-admin:) ;; *) echo "the text of an item is open to the team alone" >&2 ; return 1 ;; esac
+openItem="$( ToolField arguments.item )"
+case "$openItem" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such item" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+for openState in $agentsBoardOpenStates ; do
+	AgentsToolsBoardStatesStatePathInto openPath "$openState" "$openItem.md" || return 2
+	[ -f "$openPath" ] || continue
+	LC_ALL=C awk -v itemId="$openItem" -v itemState="$openState" -v textLimit=100000 \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalDispatchItem.awk" "$openPath" || return 2
+	return 0
+done
+echo "no such item" >&2
+return 1

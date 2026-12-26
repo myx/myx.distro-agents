@@ -23,8 +23,10 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: dms:{{team-member}} mentions:{{team-member}}\n---\n\n# rig duty\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
-cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
-chmod +x "$rigTmp/bin/curl"
+cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl.stub" || rigRefuse "the fake curl fixture is missing from the package"
+## The mentions source searches the member's mentions: the fake answers that one search with no match, and everything else by the fixture.
+printf '#!/usr/bin/env bash\ncase " $* " in *api/search.messages*) cat > /dev/null ; printf %%s\\\\n %s ; exit 0 ;; esac\nexec "${0%%/*}/curl.stub" "$@"\n' "'{\"ok\":true,\"messages\":{\"total\":0,\"matches\":[]}}'" > "$rigTmp/bin/curl"
+chmod +x "$rigTmp/bin/curl" "$rigTmp/bin/curl.stub"
 rigWaitPath="$rigTmp/bin:$PATH"
 
 rigPassCount=0

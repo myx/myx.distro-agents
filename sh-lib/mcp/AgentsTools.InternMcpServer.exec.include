@@ -9,7 +9,7 @@
 ## on that call. Nothing a request is answered from depends on when this started.
 ## stdout is the JSON-RPC wire, handed to each request as its fd 3; every
 ## diagnostic goes to stderr. Every scratch file lives under the scratch root of this server,
-## `agent-mcp.<random>` in the calling session's output folder where it has one, the workspace's
+## `agent-mcp.<pid>` in the calling session's output folder where it has one, the workspace's
 ## .local/temp otherwise, written out in full at each use.
 ## set -e rules, portability floor and design notes: see MAGIC.md.
 ##

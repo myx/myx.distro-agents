@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalParts.exec.include -- the command `parts-read` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the parts the person may open, as the frame `parts` (AgentsRigPortalPartsFrame.awk).
+local partsRows
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsRigPortalParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalParts.decl.include"
+partsRows="$( AgentsToolsRigPortalParts "$( ToolField person.account )" "$( ToolField person.tier )" "$( ToolField role )" "" )" || return 2
+LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPartsFrame.awk" <<< "$partsRows" || return 2

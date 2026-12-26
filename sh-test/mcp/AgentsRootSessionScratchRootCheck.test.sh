@@ -10,7 +10,7 @@
 ##      answers a session id, the token that proves it, and the instruction, as no error;
 ##   2. the minted session is recorded in the workspace it was minted in: its folder under
 ##      `.local/agents/sessions` holding the token, and the server's own store
-##      `<workspace>/.local/temp/agent-mcp.<random>/root-session` holding the id and the token;
+##      `<workspace>/.local/temp/agent-mcp.<pid>/root-session` holding the id and the token;
 ##   3. the session's run is recorded for the console: a spawn record of that id under
 ##      `.local/agents/spawned`, marked `start-context: root-harness` and started, naming the
 ##      server's own process as its run;

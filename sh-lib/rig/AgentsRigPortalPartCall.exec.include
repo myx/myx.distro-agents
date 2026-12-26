@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalPartCall.exec.include -- the command `part-call` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {part, call, values} answers the frame `part-result` with what the program of the part gave.
+## The program is run as `portal-part.sh <call> <tier held>`, the input of this program on stdin with the values under `arguments.values`. It answers {"blocks": [...]}, and may add a line "log". Exit 10 refuses, its last error line the reason.
+## Any other failure is a fault, and its text goes to the log of the service alone: a program that breaks ends with 1 by itself, and its text names paths of the host.
+## A write is logged before it runs and after, a line of time, state, person, part, call and the line of the part. A write that is cut off keeps its first line alone.
+local partWanted partCall partRows partKind partId partFirst partSecond partRest partPath="" partTier="" partMode="" partWho partAnswer partNote="" partState=done partRc=0
+partWanted="$( ToolField arguments.part )" partCall="$( ToolField arguments.call )" partWho="$( ToolField person.account )"
+case "$partWanted" in ''|*[!a-z0-9-]*) echo "no such part" >&2 ; return 1 ;; esac
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsRigPortalParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalParts.decl.include"
+partRows="$( AgentsToolsRigPortalParts "$partWho" "$( ToolField person.tier )" "$( ToolField role )" "$partWanted" )" || return 2
+while IFS=$'\t' read -r partKind partId partFirst partSecond partRest ; do
+	case "$partKind:$partFirst" in
+		part:*) partPath="$MMDAPP/source/$partFirst/$partSecond/portal-part.sh" partTier="${partRest%%$'\t'*}" ;;
+		"call:$partCall") partMode="$partSecond" ;;
+	esac
+done <<< "$partRows"
+## a part or a call the person may not use is answered as one that does not exist
+[ -n "$partPath" ] || { echo "no such part" >&2 ; return 1 ; }
+[ -n "$partMode" ] || { echo "the part has no such call" >&2 ; return 1 ; }
+[ "$partMode" = read ] || printf '%s\tasked\t%s\t%s\t%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$partWho" "$partWanted" "$partCall" >> "$MMDAPP/.local/agents/portal-parts.$( date -u +%Y-%m ).log" || return 2
+partAnswer="$( bash "$partPath" "$partCall" "$partTier" <<< "$toolInput" )" || partRc=$?
+if [ "$partMode" = write ] ; then
+	case "$partRc" in
+		0) partNote="$( LC_ALL=C awk -v jsonPath=log -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$partAnswer" )" || partNote="the line of the part could not be read" ;;
+		10) partState=refused ;;
+		*) partState=failed ;;
+	esac
+	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$partState" "$partWho" "$partWanted" "$partCall" "${partNote//[$'\t\n']/ }" >> "$MMDAPP/.local/agents/portal-parts.$( date -u +%Y-%m ).log" || return 2
+fi
+case "$partRc" in 0) ;; 10) return 1 ;; *) return 2 ;; esac
+printf '{"command":"part-result","arguments":%s}\n' "$partAnswer"

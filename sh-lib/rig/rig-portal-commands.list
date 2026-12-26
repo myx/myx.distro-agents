@@ -20,6 +20,9 @@ device-status	tool	tier-contact
 try-manage	tool	tier-contact
 knowledge-search	tool	tier-contact
 dispatch-read	tool	tier-contact
+dispatch-open	tool	tier-admin
+parts-read	tool	tier-moot
+part-call	tool	tier-moot
 execute-action:message	tool	tier-client
 execute-action:pause	tool	tier-admin
 execute-action:resume	tool	tier-admin

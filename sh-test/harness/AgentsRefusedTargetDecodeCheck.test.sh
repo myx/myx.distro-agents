@@ -144,12 +144,12 @@ rigAssert "the lone-percent target is shown, not dropped"  "$( rigHolds "$rigSce
 
 echo "-- the record itself is stored presentable, and a grant still matches the natural target --"
 rigStart stored-natural
-rigNaturalTarget="https://docs.rig.invalid/reference/block-kit/blocks"
+rigNaturalTarget="https://api.slack.com/reference/block-kit/blocks"
 rigFn(){ ## args for the tooling entry point, run in the scenario workspace
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT MMDAPP="$rigScenarioDir/ws" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) 2>> "$rigScenarioDir/fn.err"
 }
-rigStoredId="$( rigFn --intern-op-permission-refusal-log "$rigMember" --session-id rig-session-4 --tool WebFetch --target "$rigNaturalTarget" | sed -n 1p )"
+rigStoredId="$( rigFn --intern-op-permission-refusal-log "$rigMember" --session-id rig-session-4 --tool Bash --target "$rigNaturalTarget" | sed -n 1p )"
 rigStoredFile="$rigScenarioDir/ws/.local/agents/sessions/rig-session-4/$rigStoredId.md"
 rigAssert "a refusal id was issued"                      "$( [ "${rigStoredId#refusal-}" != "$rigStoredId" ] && printf yes || printf no )" yes
 rigAssert "the record holds the readable target"         "$( rigHolds "$rigStoredFile" "target: $rigNaturalTarget" )" yes
@@ -157,7 +157,7 @@ rigAssert "the record holds no escaped colon"            "$( rigHolds "$rigStore
 rigFn --intern-op-permission-grant-open rig-granter --session-id rig-session-4 --refusal-id "$rigStoredId" --kind session > /dev/null
 rigAssert "the grants file keeps its colon-delimited shape" "$( awk -F: '{ print NF ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-session-4/grants" | sed -n 1p )" 6
 rigAssert "a grant matches the natural target" \
-	"$( rigFn --intern-op-permission-grant-read "$rigMember" --session-id rig-session-4 --tool WebFetch --target "$rigNaturalTarget" | cut -c1-14 )" "GRANT: session"
+	"$( rigFn --intern-op-permission-grant-read "$rigMember" --session-id rig-session-4 --tool Bash --target "$rigNaturalTarget" | cut -c1-14 )" "GRANT: session"
 
 ## The grants line must survive a target made of every character its format treats as special,
 ## and an escaped-looking natural target must not match the target it merely looks like.

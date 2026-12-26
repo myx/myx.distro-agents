@@ -92,12 +92,13 @@ AgentsToolsBoardMoves(){ ## <team-member> <item-filename> --from-state:<state> [
 	return "$processedRc"
 }
 
+local boardActingMember callingMember itemName fromStateArg passthrough=() bodyMode hasExecutionReceipt passthroughEntry blockedAt
 ## magic-coordinator is the board's only writer: an agent-facing stub refuses any other resolved
 ## member here; the internal operations the tooling calls decide no grant.
 case "$1" in
 	--move-to-*|--create-running)
 		type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
-		local boardActingMember ; boardActingMember="$( AgentsToolsCommonOptions 2> /dev/null )"
+		boardActingMember="$( AgentsToolsCommonOptions 2> /dev/null )"
 		case "$boardActingMember" in
 			''|magic-coordinator|user-*) ;;
 			*)
@@ -111,15 +112,15 @@ esac
 case "$1" in
 
 	--move-to-pending)
-		local callingMember="$2"
-		local itemName="$3"
+		callingMember="$2"
+		itemName="$3"
 		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-pending: syntax is <team-member> <item-filename> --from-state:<state> [--recheck-in <minutes>[±<jitter-minutes>]] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
 		fi
-		local fromStateArg=""
-		local passthrough=()
+		fromStateArg=""
+		passthrough=()
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*) fromStateArg="$1" ; shift ;;
@@ -151,15 +152,15 @@ case "$1" in
 	## Same shape as the -to-<state> siblings, target fixed to blocked -- one of
 	## the two arms that stamp, defaulting execution-receipt to blocked:<timestamp>.
 	--move-to-blocked)
-		local callingMember="$2"
-		local itemName="$3"
+		callingMember="$2"
+		itemName="$3"
 		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-blocked: syntax is <team-member> <item-filename> --from-state:<state> [--recheck-in <minutes>[±<jitter-minutes>]] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
 		fi
-		local fromStateArg=""
-		local passthrough=()
+		fromStateArg=""
+		passthrough=()
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*) fromStateArg="$1" ; shift ;;
@@ -177,7 +178,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --move-to-blocked: --from-state:<state> is required" >&2
 			set +e ; return 1
 		fi
-		local hasExecutionReceipt="false" passthroughEntry
+		hasExecutionReceipt="false"
 		for passthroughEntry in ${passthrough[@]+"${passthrough[@]}"} ; do
 			case "$passthroughEntry" in
 				--header:upsert:execution-receipt:*|--header:append:execution-receipt:*)
@@ -186,7 +187,7 @@ case "$1" in
 			esac
 		done
 		if [ "$hasExecutionReceipt" = "false" ] ; then
-			local blockedAt ; blockedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+			blockedAt="$( date +"%Y-%m-%d %H:%M %z" )"
 			passthrough+=( "--header:upsert:execution-receipt:blocked:$blockedAt" )
 		fi
 		mkdir -p "$MDAT_DATA_ROOT/board/blocked" || {
@@ -201,15 +202,15 @@ case "$1" in
 	;;
 
 	--move-to-backlog)
-		local callingMember="$2"
-		local itemName="$3"
+		callingMember="$2"
+		itemName="$3"
 		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-backlog: syntax is <team-member> <item-filename> --from-state:<state> [--recheck-in <minutes>[±<jitter-minutes>]] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
 		fi
-		local fromStateArg=""
-		local passthrough=()
+		fromStateArg=""
+		passthrough=()
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*) fromStateArg="$1" ; shift ;;
@@ -241,15 +242,15 @@ case "$1" in
 	## One of three deliberate per-routine --*-to-parked stubs (advance, grooming,
 	## board) -- each keeps its own validation; not to be merged into one.
 	--move-to-parked)
-		local callingMember="$2"
-		local itemName="$3"
+		callingMember="$2"
+		itemName="$3"
 		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-parked: syntax is <team-member> <item-filename> --from-state:<state> [--recheck-in <minutes>[±<jitter-minutes>]] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
 		fi
-		local fromStateArg=""
-		local passthrough=()
+		fromStateArg=""
+		passthrough=()
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*) fromStateArg="$1" ; shift ;;
@@ -286,15 +287,15 @@ case "$1" in
 	;;
 
 	--create-running)
-		local callingMember="$2"
-		local itemName="$3"
+		callingMember="$2"
+		itemName="$3"
 		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --create-running: syntax is <team-member> <item-filename> (--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin) [--header:<upsert|append|remove>:name[:value]]..." >&2
 			set +e ; return 1
 		fi
-		local bodyMode=""
-		local passthrough=()
+		bodyMode=""
+		passthrough=()
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*)

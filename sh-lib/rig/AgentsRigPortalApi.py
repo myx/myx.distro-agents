@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -24,6 +25,8 @@ SESSION_SECONDS = 7 * 24 * 3600
 READ_SECONDS = 3
 CHECK_SECONDS = 60
 SIGN_IN_TRIES = 20
+TOOL_SECONDS = 120
+PART_SECONDS = 20
 
 
 class ApiRefusal(Exception):
@@ -36,19 +39,23 @@ class ApiFault(ApiRefusal):
 
 
 def runProgram(programWords, inputData, limitSeconds):
+    ## a group of its own: past the limit all it started ends with it, else a child that holds the pipe would hold the caller
+    runProcess = subprocess.Popen(["bash"] + programWords, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
-        runResult = subprocess.run(["bash"] + programWords, input=json.dumps(inputData), capture_output=True, text=True, timeout=limitSeconds)
+        outputText, errorText = runProcess.communicate(json.dumps(inputData), timeout=limitSeconds)
     except subprocess.TimeoutExpired:
+        os.killpg(runProcess.pid, signal.SIGKILL)
+        runProcess.communicate()
         raise ApiFault("no answer in %d seconds" % limitSeconds)
-    if runResult.returncode == 1:
-        raise ApiRefusal((runResult.stderr.strip() or "refused").splitlines()[-1])
-    if runResult.returncode != 0:
-        sys.stderr.write("rig portal: %s: exit %d: %s\n" % (programWords[0], runResult.returncode, runResult.stderr.strip()))
+    if runProcess.returncode == 1:
+        raise ApiRefusal((errorText.strip() or "refused").splitlines()[-1])
+    if runProcess.returncode != 0:
+        sys.stderr.write("rig portal: %s: exit %d: %s\n" % (programWords[0], runProcess.returncode, errorText.strip()))
         raise ApiFault("the rig could not answer")
-    if not runResult.stdout.strip():
+    if not outputText.strip():
         return {}
     try:
-        answerData = json.loads(runResult.stdout)
+        answerData = json.loads(outputText)
     except ValueError:
         answerData = None
     if not isinstance(answerData, dict):
@@ -353,7 +360,7 @@ class PortalApi:
 
     def runTool(self, apiPeer, sequenceNumber, commandName, inputData):
         try:
-            answerData = runProgram([self.toolProgram, commandName], inputData, 120) or {"command": "command-done", "arguments": {"command": commandName}}
+            answerData = runProgram([self.toolProgram, commandName], inputData, PART_SECONDS if commandName == "part-call" else TOOL_SECONDS) or {"command": "command-done", "arguments": {"command": commandName}}
             if not isinstance(answerData.get("command"), str) or not isinstance(answerData.get("arguments"), dict):
                 raise ApiFault("the answer of the rig is no frame")
             apiPeer.sendFrame(answerData["command"], answerData["arguments"], sequenceNumber)

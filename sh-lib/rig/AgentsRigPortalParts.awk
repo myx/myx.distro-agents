@@ -1,0 +1,37 @@
+## AgentsRigPortalParts.awk -- the parts of the rig portal one person may open. Takes on stdin the rows of `--all-contacts` and `--product-map`, then a row `declared <project> <part id> <folder>` a declaration, then the `portal-part.list` files as arguments.
+## Gives `part <id> <project> <folder> <tier held> <icon> <name>` and, in the order of its list, `call <id> <call> <read|write>` for each call the person may make.
+## The tier held is the highest over the products of the project, where an entry of the person for a product counts before the team tier. A project of no product takes the team tier. In the role `product:<id>` that product alone counts.
+## The environment gives PARTS_CONTACT, PARTS_TIER, PARTS_ROLE (empty for every role) and PARTS_SOURCE, the source tree. Use as `LC_ALL=C awk -f AgentsRigPortalParts.awk - <list file>...`.
+BEGIN {
+	FS = "\t"
+	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )
+	for ( tierNumber in tierWords ) { tierRank[tierWords[tierNumber]] = tierNumber + 0 ; }
+	teamTier = "tier-moot" ; partsRole = ENVIRON["PARTS_ROLE"]
+}
+NR == FNR && $1 == "contact" && $2 == ENVIRON["PARTS_CONTACT"] {
+	teamTier = $9
+	scopeCount = split( $7, scopeEntries, "," )
+	for ( scopeIndex = 1 ; scopeIndex <= scopeCount ; scopeIndex++ ) { if ( split( scopeEntries[scopeIndex], scopePair, "=" ) == 2 ) { ownTier[scopePair[1]] = scopePair[2] ; } }
+}
+NR == FNR && $1 == "projprod" { projectProducts[$2] = projectProducts[$2] " " $3 ; }
+NR == FNR && $1 == "declared" {
+	listPath = ENVIRON["PARTS_SOURCE"] "/" $2 "/" $4 "/portal-part.list"
+	if ( ( $3 in partProjects ) || ( listPath in partOfFile ) ) { print "portal parts: " $2 ": " $3 " or its folder is declared already: passed over" > "/dev/stderr" ; next ; }
+	partProjects[$3] = $2 ; partFolders[$3] = $4 ; partOfFile[listPath] = $3
+}
+NR == FNR { next ; }
+## a folder declared twice is named twice, and its second reading finds no part
+FNR == 1 {
+	partId = partOfFile[FILENAME] ; delete partOfFile[FILENAME]
+	heldTier = ( partsRole == "" && ENVIRON["PARTS_TIER"] == "tier-owner" ? "tier-owner" : "" )
+	productCount = split( projectProducts[partProjects[partId]], productList, " " )
+	if ( heldTier == "" && partsRole == "" && productCount == 0 ) { heldTier = teamTier ; }
+	for ( productIndex = 1 ; productIndex <= productCount ; productIndex++ ) {
+		if ( partsRole != "" && partsRole != "product:" productList[productIndex] ) { continue ; }
+		productTier = ( productList[productIndex] in ownTier ? ownTier[productList[productIndex]] : teamTier )
+		if ( tierRank[productTier] > tierRank[heldTier] ) { heldTier = productTier ; }
+	}
+}
+partId == "" || ! ( $4 in tierRank ) || tierRank[heldTier] < tierRank[$4] { next ; }
+$1 == "part" { partOpen[partId] = 1 ; printf "part\t%s\t%s\t%s\t%s\t%s\t%s\n", partId, partProjects[partId], partFolders[partId], heldTier, $3, $2 ; }
+$1 == "call" && ( partId in partOpen ) && $2 ~ /^[a-z0-9-]+$/ && ( $3 == "read" || $3 == "write" ) { printf "call\t%s\t%s\t%s\n", partId, $2, $3 ; }

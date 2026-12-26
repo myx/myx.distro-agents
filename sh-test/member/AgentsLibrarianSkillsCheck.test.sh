@@ -12,7 +12,10 @@ for rigFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.
 	[ -f "$rigFile" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
 done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsLibrarianSkillsCheck )" || exit 1
+## The rig lies under .local/temp, never under .local/agents/scratch/, whose workspaces the places root list drops, so its workspaces would hold no skillset row.
+rigTurn="$( rigTempDir AgentsLibrarianSkillsCheck )" || exit 1
+rm -rf -- "$rigTurn"
+rigTmp="$( mktemp -d "${MMDAPP%/}/.local/temp/agents-librarian-skills-check.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPassCount=0
@@ -192,7 +195,8 @@ rigAssert "a read of a skill's .md is admitted by the same standing access" "$( 
 rigAssert "another file of its own folder is its own folder's, not this" "$( rigCheck magic-librarian Edit "$rigHere/magic-librarian/resources/mark.txt" )" "0|standing|ws-main:member|no"
 rigAssert "the floor is the floor's"                           "$( rigCheck magic-librarian Write "$rigMain/.local/temp/x.txt" )" "0|floor|floor|no"
 rigAssert "a call nothing admits has no origin"               "$( rigCheck magic-librarian Edit "$rigThere/keeper-other/keeper-other.armed.md" )|$( rigCheck magic-tester Edit "$rigHere/magic-tester/magic-tester.armed.md" )" "1|||no|1|||no"
-rigAssert "the session index carries the origin of each row"  "$( awk -F'\t' '$1 == "allow" && $5 == "ws-main:skillset" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigMain/.local/agents/sessions/s-magic-librarian/permissions.magic-librarian.index" 2> /dev/null )" 4
+## The session index holds the session's own rows alone (-v commonApart=1), so the origin of the librarian's standing rows is read in the grants index.
+rigAssert "the grants index carries the origin of each row"    "$( for rigIndexFile in "$rigMain"/.local/agents/grants.index* ; do [ -f "$rigIndexFile" ] && awk -F'\t' '$1 == "magic-librarian" && $2 == "read" && $6 == "ws-main:skillset" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigIndexFile" ; done )" 4
 
 echo "-- a machine whose HOME holds .agents/skills only --"
 rigRunHome="$rigTmp/home-agents"

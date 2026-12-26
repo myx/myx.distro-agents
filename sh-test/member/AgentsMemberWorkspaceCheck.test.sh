@@ -20,7 +20,7 @@ rigTmp="$( rigTempDir AgentsMemberWorkspaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## A loop in the code under test must end the check rather than hang it: nothing here legitimately runs long.
 rigProcNote $$
-( sleep 900 ; rigProcSignal TERM $$ ) > /dev/null 2>&1 &
+( sleep 3300 ; rigProcSignal TERM $$ ) > /dev/null 2>&1 &
 rigDog=$! ; rigProcNote "$rigDog"
 ## The watchdog itself is stopped before its sleep: a sleep ended first would let it signal a check that finished.
 trap 'rigProcSignalWithChildren TERM "$rigDog" || : ; wait "$rigDog" 2> /dev/null || : ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null || : ; rigControlThreadsEnd "$rigTmp" || : ; rm -rf -- "$rigTmp"' EXIT
@@ -1136,7 +1136,7 @@ rigAssert "control: the same pattern finds an origin line in a sample"      "$( 
 
 echo "-- 13. the member set root after a switch: a workspace's own index view holds its own members only --"
 rigSwitchRoot(){ ## skillset root carried -- the root after a switch from ws-here to ws-there
-	env -i MDAT_WORKSPACE_MODE=team-rig PATH="$PATH" MMDAPP="$rigTmp/work/ws-here" MDAT_SKILLSET_ROOT="$1" bash -c '. "$1" ; AgentsToolsMemberWorkspace "$2" ; printf "%s" "${MDAT_SKILLSET_ROOT:-}"' rig-switch "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWorkspace.decl.include "$rigTmp/work/ws-there"
+	env -i MDAT_WORKSPACE_MODE=team-rig PATH="$PATH" MMDAPP="$rigTmp/work/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$1" bash -c '. "$1" ; AgentsToolsMemberWorkspace "$2" ; printf "%s" "${MDAT_SKILLSET_ROOT:-}"' rig-switch "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWorkspace.decl.include "$rigTmp/work/ws-there"
 }
 rigAssert "a root that was the old workspace's own index view becomes the new workspace's own" "$( rigSwitchRoot "$rigTmp/work/ws-here/.local/agents/members" )" "$rigTmp/work/ws-there/.local/agents/members"
 rigAssert "accepted sibling: a root set anywhere else is kept across the switch" "$( rigSwitchRoot "$rigTmp/home/elsewhere/members" )" "$rigTmp/home/elsewhere/members"

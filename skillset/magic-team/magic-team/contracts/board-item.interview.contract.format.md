@@ -66,6 +66,8 @@ Work whose core is talking it through with the human-owner.
 | `processed-at` | optional | tooling | `date-time` | Stamped when the item is processed. |
 | `resolved-at` | optional | tooling | `date-time` | Stamped when the item resolves. |
 | `started-at` | optional | tooling | `date-time` | Stamped when work on the item starts. |
+| `last-round-at` | optional | tooling | `text` | The UTC time, `YYYY-MM-DDTHH:MM:SSZ`, a round last visited the item. Stamped by the advance round and by nothing else. |
+| `handback-given` | optional | tooling | `text` | The UTC time, `YYYY-MM-DDTHH:MM:SSZ`, the item's run gave its handback. Informational only. Stamped by the handback stamp. |
 | `groomed-at` | optional | tooling | `date-time` | Stamped at a grooming move. |
 | `groomed-from` | optional | tooling | `text` | The board state the item was groomed from. |
 | `approved-record` | optional | tooling | `text` | The item's record as its last approval into `board-pending` read it, then the `started-at` of that time. The next approval reads it. |

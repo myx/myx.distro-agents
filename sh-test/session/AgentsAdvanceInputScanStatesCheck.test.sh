@@ -178,7 +178,7 @@ rigDispatch(){ ## session id, status -- a running dispatch item for that session
 rigSandbox(){ ## session id, host, status, extra header lines -- a sandbox with its session record, in the current rig
 	mkdir -p "$rigWs/.local/agents/spawned/$1/input" "$rigWs/.local/agents/spawned/$1/output"
 	{
-		printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nowner: rig-member\nstatus: %s\nspawns: dispatch-%s\n' "$1" "$1" "$1" "$2" "$3" "$1"
+		printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nowner: rig-member\nstatus: %s\nspawns: dispatch-%s\nstarted-at: %s\n' "$1" "$1" "$1" "$2" "$3" "$1" "$( date '+%Y-%m-%d %H:%M %z' )"
 		[ -z "${4:-}" ] || printf '%s\n' "$4"
 		printf -- '---\n'
 	} | rigOwnerWs="$rigWs" rigOwnerSpawnPut "$1" || rigRefuse "the session store did not write the record of $1"
@@ -294,7 +294,7 @@ rigSandbox rig-crec "$rigHost" spawn-succeeded "exit-code: 0" ; rigDispatch rig-
 rigItem running dispatch-rig-norec-old.md dispatch dispatch-started none rig-norec-old ; touch -t "$( rigStamp 48 )" "$rigData/board/running/dispatch-rig-norec-old.md"
 rigItem running dispatch-rig-norec-new.md dispatch dispatch-started none rig-norec-new
 mkdir -p "$rigWs/.local/agents/spawned/rig-sb/input"
-printf -- '---\nsession-id: rig-sb\nspawn-id: rig-sb\ntracking-name: rig-sb\nhost: %s\nowner: rig-member\nstatus: spawn-started\nspawned-by: task-rig-sb\n---\n' "$rigHost" | rigOwnerWs="$rigWs" rigOwnerSpawnPut rig-sb || rigRefuse "the session store did not write the record of rig-sb"
+printf -- '---\nsession-id: rig-sb\nspawn-id: rig-sb\ntracking-name: rig-sb\nhost: %s\nowner: rig-member\nstatus: spawn-started\nspawned-by: task-rig-sb\nstarted-at: %s\n---\n' "$rigHost" "$( date '+%Y-%m-%d %H:%M %z' )" | rigOwnerWs="$rigWs" rigOwnerSpawnPut rig-sb || rigRefuse "the session store did not write the record of rig-sb"
 rigItem running task-rig-sb.md task dispatch-started none none ; rigAge "$rigWs/.local/agents/spawned/rig-sb" 48
 rigSandbox rig-l30 "$rigHost" spawn-started ; rigDispatch rig-l30 dispatch-started ; rigAgeMin "$rigWs/.local/agents/spawned/rig-l30" 30
 rigSandbox rig-l5 "$rigHost" spawn-started ; rigDispatch rig-l5 dispatch-started ; rigAgeMin "$rigWs/.local/agents/spawned/rig-l5" 5

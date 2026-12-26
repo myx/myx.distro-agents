@@ -699,13 +699,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 20. Questions, decisions and review
 
-
-
-
-
-
-
-- `review-entry-and-reviewer`: Only the spawn proxy moves an item into `board-review`, plus a dead run's `resume` or `fresh`. The reviewer is `review-by`, else the run's `reports-to` (`AgentsToolsItemReviewer`); `none` closes straight to `processed`. Accept moves to processed, return to running in the same session, reject to pending.
+- `review-entry-and-reviewer`: Only the spawn proxy moves an item into `board-review`, plus a dead run's `resume` or `fresh`. The reviewer is `review-by`, else the run's next rung in `AgentsToolsRunRoute`, never the person (`AgentsToolsItemReviewer`); `none` closes straight to `processed`. Accept moves to processed, return to running in the same session, reject to pending.
 - `review-dead-run-decision`: A dead run's control thread asks `review-by` for `resume`, `fresh`, `close` or `kill`, run by `--intern-op-review-return` (`fresh` sets `MDAT_REVIEW_RESTART_FRESH`), `--intern-op-review-accept` and `--manager-session-kill`. Nothing starts while a process still runs as the run it would replace.
 - `ask-pending-reply-read`: The list form of `--read-pending-reply` rebuilds the pending-replies registry first; a read by `<pending-id>` does not. `asker-live:` is measured at the read. The record's `session-id` is the asking run's, never the coworking session's.
 - `ask-result-words`: `ASK-RESULT:` is `RECEIVED`, `TIMEOUT`, `DISMISSED`, `CLOSED`, `ERROR`, `ARRIVED-OTHER` or `CLARIFIED`. `UNCLASSIFIED` is internal and folds into `VERDICT: RETURNED`, which comes with `WAIT-ID:` and `NEXT:`.

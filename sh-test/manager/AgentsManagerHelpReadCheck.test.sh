@@ -69,7 +69,7 @@ rigAssert "rc 0, no error, and each of its first lines a syntax line of the help
 rigAssert "the bare call is as it was: rc 1, its default syntax, a member's entry point among it" "$rigBareRc $( LC_ALL=C grep -c -F -e 'fn.sh --member-help [--team-member <team-member>]' -e 'fn.sh --agents-config-option' "$rigTmp/bare" )" "1 2"
 rigAssert "in: an --owner-* operation, and every entry point of the bare call but a member's" "$( grep -c -F -e 'fn.sh --owner-workspace-list' "$rigTmp/first" ) $( LC_ALL=C grep -v -F -e 'fn.sh --member-' "$rigTmp/bare" | grep -c -v -x -F -f "$rigTmp/first" )" "1 0"
 rigAssert "out: a member's operation and a librarian's, as the owner said, and an internal one" "$( grep -c -F -e 'fn.sh --member-' -e 'fn.sh [--member-' "$rigTmp/first" ) $( grep -c -F -e 'fn.sh --librarian-' "$rigTmp/first" ) $( grep -c -F -e 'fn.sh --intern-' -e 'fn.sh [--intern-' "$rigTmp/first" )" "0 0 0"
-rigLeftOut="$( sed -n "s/^[[:space:]]*local helpReadOut='\(.*\)'$/\1/p" "$rigHere/manager/AgentsTools.ManagerHelp.exec.include" )"
+rigLeftOut="$( sed -n "s/^[[:space:]]*local .*[[:space:]]helpReadOut='\([^']*\)'.*$/\1/p" "$rigHere/manager/AgentsTools.ManagerHelp.exec.include" )"
 rigAssert "the families it leaves out are named in one line of the read, the internal and the librarian's among them, and none of them shows" "$( printf '%s\n' $rigLeftOut | grep -c -x -e '--intern-' -e '--librarian-' ) $( for rigFamily in $rigLeftOut ; do LC_ALL=C grep -F -e "fn.sh $rigFamily" -e "fn.sh [$rigFamily" "$rigTmp/first" ; done | grep -c '' )" "2 0"
 
 echo "-- 2. the rule in a help that has every kind: a rig origin, its help with an operation of four families more --"

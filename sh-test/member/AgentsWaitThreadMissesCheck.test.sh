@@ -162,9 +162,10 @@ rigDefault(){ ## session -- one Wait with no sources and a short bound
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
 		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$1" --wait-timeout 14 --wait-poll-interval 1 "${@:2}" ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
-rigDefault rig-miss-resume
+## The default is the session's own replies, so the conversation the arrival is typed in is named.
+rigDefault rig-miss-resume --wait-source slack:DRIG00001
 rigAssert "the first Wait delivers the arrival" "$( rigHas RIG-FIRST-ARRIVAL )" "1"
-rigDefault rig-miss-resume
+rigDefault rig-miss-resume --wait-source slack:DRIG00001
 rigAssert "the second Wait, in the same session, does not deliver it again: it resumes after the newest message the first returned" "$( rigHas RIG-FIRST-ARRIVAL )" "0"
 
 echo "-- 6. a named set replaces the stored one, the floor stands beside it, and --unwait is how one goes on demand --"
@@ -173,21 +174,21 @@ printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenario/history.js
 : > "$rigWs/named-a.txt" ; : > "$rigWs/named-b.txt"
 rigSourcesOf(){ sed -n 's/^# sources: //p' "$rigTmp/out" | sed -n 1p ; }
 rigDefault rig-miss-named --wait-source "file:$rigWs/named-a.txt"
-rigAssert "a default call naming a source watches it in place of the defaults: the file, and no team channel or owner DM" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | grep -c -x -e slack:magic-team -e slack:human-owner ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" )" "0:1"
+rigAssert "a default call naming a source watches it beside the session's own replies: the file, and no team channel or owner DM" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | grep -c -x -e slack:magic-team -e slack:human-owner ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" )" "0:1"
 rigDefault rig-miss-named --wait-source "file:$rigWs/named-b.txt"
 rigAssert "and the next call, naming another, replaces the first in the stored set: only the second file" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" -e "file:$rigWs/named-b.txt" )" "1"
 rigDefault rig-miss-named
-rigAssert "a call naming nothing goes back to the defaults: the team channel and the owner DM, and no named file" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e slack:magic-team -e slack:human-owner -e "file:$rigWs/named-a.txt" -e "file:$rigWs/named-b.txt" )" "2"
+rigAssert "a call naming nothing watches the defaults, the session's own replies, and the stored set beside them: the second file, never the first" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e replies:rig-miss-named ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-b.txt" ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" )" "1:1:0"
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" bash "$rigTools" --wait-for-input --team-member "$rigMember" --unwait "file:$rigWs/named-a.txt" --wait-session-id rig-miss-named ) > "$rigTmp/out" 2> "$rigTmp/err"
 rigDefault rig-miss-named
-rigAssert "a file that left the stored set stays out, and --unwait of it changes nothing" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" ) $( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-b.txt" )" "0 0"
+rigAssert "a file that left the stored set stays out, the one still stored stays, and --unwait of the first changes nothing" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" ) $( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-b.txt" )" "0 1"
 rigAssert "the header says which session thread is on record for the session, or that none is" "$( grep -c '^# session thread: ' "$rigTmp/out" )" "1"
 rigStateDir="$rigWs/.local/agents/sessions/rig-miss-floors/wait"
 mkdir -p "$rigStateDir"
 printf 'sources: replies:rig-miss-floors slack:magic-team\naddressee: \ninclude-own: false\nfloor slack:magic-team 1700000100.000001\nfloor slack:CGONE0001 1700000200.000001\nfloor slack:human-owner 1700000300.000001\n' > "$rigStateDir/state"
 rigStart="$( date +%s )"
-rigDefault rig-miss-floors
-rigAssert "the floor of a source of the stored set is used; a source that comes back after a gap starts at the wait's start, not at a stale floor stored for it" "$( sed -n 's/^# filters: .*floors=\(.*\) addressee=.*$/\1/p' "$rigTmp/out" | LC_ALL=C tr ' ' '\n' | awk -F= -v startStamp="$rigStart" '$1 == "slack:magic-team" { printf "kept=%s ", $2 ; } $1 == "slack:human-owner" { printf "back=%s", ( $2 + 0 >= startStamp - 2 ) ? "start" : "stale" ; }' )" "kept=1700000100.000001 back=start"
+rigDefault rig-miss-floors --wait-source slack:magic-team --wait-source slack:human-owner
+rigAssert "the floor of a source of the stored set is used; a source that comes back after a gap starts at the wait's start, not at a stale floor stored for it" "$( sed -n 's/^# filters: .*floors=\(.*\) addressee=.*$/\1/p' "$rigTmp/out" | LC_ALL=C tr ' ' '\n' | awk -F= -v startStamp="$rigStart" '$1 == "slack:magic-team" { printf "kept=%s ", $2 ; } $1 == "slack:human-owner" { printf "back=%s ", ( $2 + 0 >= startStamp - 2 ) ? "start" : "stale" ; }' | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "back=start kept=1700000100.000001 "
 rigAssert "a floor stored for a source that is not in the set is dropped when the state is written" "$( grep -c 'slack:CGONE0001' "$rigStateDir/state" || : )" "0"
 
 echo "-- 7. a thread Slack refuses as not visible is read once, said once, and not read again --"

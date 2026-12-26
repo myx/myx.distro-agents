@@ -956,10 +956,10 @@ for rigBadId in "$rigReactChannel:1700000001.000300;touch-x" "$rigReactChannel:1
 	rigAssert "[bad id $rigBadNo] nothing was waited on"       "$( rigHolds "$rigNewOut" '# waited:' )" no
 	rigAssert "[bad id $rigBadNo] not even the good id was reacted" "$( rigLines "$rigNewDir/reactions" )" "$rigReactsBefore"
 done
-## All returned messages already have eyes, so only the named reactions are added.
+## The call starts with nothing seen, so its four returned messages get their eyes once more beside the two named reactions.
 rigNewFresh=1 rigNewIn react-good-control --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200" --wait-react-note "$rigReactChannel:1700000001.000300"
 rigAssert "control: the same call with clean ids runs"         "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
-rigAssert "control: the two named, and no second eyes on a message that has one" "$( rigLines "$rigNewDir/reactions" )" "$(( rigReactsBefore + 2 ))"
+rigAssert "control: the two named, and one eyes for each of the four messages it returned" "$( rigLines "$rigNewDir/reactions" )" "$(( rigReactsBefore + 6 ))"
 
 ## A bare ts needs exactly one Slack source; a stateless call has no defaults and no eyes.
 rigBareBefore="$( rigLines "$rigNewDir/reactions" )"
@@ -971,10 +971,11 @@ rigNewFresh=1 rigNewIn react-bare-default --wait-default --wait-source "$rigReac
 rigAssert "a bare ts on a default wait naming one Slack source runs"   "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "its one Slack source beside the floor"              "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession $rigReactSource"
 ## With no Slack source, only possible stateless, a bare ts names nothing.
+rigNoneBefore="$( rigLines "$rigNewDir/reactions" )"
 rigNew react-bare-none --wait-source "file:$rigDropR" --wait-timeout 600 --wait-react-done 1700000001.000400
 rigAssert "a bare ts with no Slack source is ERROR"            "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
 rigAssert "it returns 1"                                       "$rigNewStatus" 1
-rigAssert "it reacted to nothing"                              "$( rigLines "$rigNewDir/reactions" )" "$(( rigBareBefore + 2 ))"
+rigAssert "it reacted to nothing"                              "$( rigLines "$rigNewDir/reactions" )" "$rigNoneBefore"
 
 ## Close and continue take ids too; a newer post is added so continue has something to return.
 rigNewReplies "$rigReactPosts$( rigOwnerPost 1700000001.000600 msg-600 "$rigReactThread" )"

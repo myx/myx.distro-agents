@@ -38,8 +38,8 @@ rigItem(){ ## state, name, header lines, title
 	printf -- '---\ntype: task\nowner: keeper-x\ndate: 2026-01-01 10:00 +0200\n%s\n---\n\n# %s\n\nThe text of the item, secret-body.\n' "$3" "$4" | rigOwnerBoardPut "$1" "$2.md" || rigRefuse "the item $2 could not be written"
 }
 rigItem running task-20260101T1000Z-fleet 'item-products: rmm2' 'Care for the "fleet" \ north'
-rigItem blocked task-20260102T1000Z-zeta $'item-products: zeta\ncondition: waits for the secret-word of the vendor\nblocked-by: task-20260101T1000Z-fleet' 'Move Zeta'
-rigItem backlog task-20260103T1000Z-inner 'track: inner' 'The own work of the team'
+rigItem blocked task-20260102T1000Z-zeta $'item-products: zeta\ncondition: waits for the secret-word of the vendor\nblocked-by: task-20260101T1000Z-fleet\nreview-by: magic-tester' 'Move Zeta'
+rigItem backlog task-20260103T1000Z-inner $'track: inner\nreview-by: magic-architect\nblocked-by:  task-20260101T1000Z-fleet' 'The own work of the team'
 rigItem backlog task-20260104T1000Z-both 'item-products: rmm2 zeta' 'Both products'
 
 "${rigEnv[@]}" python3 -B "$rigPackage/sh-test/common/AgentsRigPortalDispatchCheck.py" "$rigPackage"

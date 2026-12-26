@@ -49,6 +49,9 @@ A lesson whose resolution produces a change elsewhere.
 | `mdsc-project-selector` | optional | member | `text` | The projects the item works on, as one project selector of the distro, written as its options. Read with `mdsc-select-projects` together. With neither key, the item belongs to the whole team. |
 | `item-products` | optional | member | `product-ids` | The products an item belongs to where no project carries them, such as a management-level product with no source project. Read it with the products its projects declare. |
 | `processed-at` | optional | tooling | `date-time` | Stamped by `--mark-inbox-processed`. It decides the item's folder and is the retention clock. |
+| `disposition` | optional | tooling | `text` | How the item was handled: `discarded`, or `filed-as-inquiry`. Stamped by the reflection sweep and by the filing of the item as an inquiry. |
+| `discarded-by` | optional | tooling | `text` | The reason a discarded item was discarded. Stamped with `disposition: discarded`. |
+| `filed-as` | optional | tooling | `text` | The inquiry the item was filed as. Stamped with `disposition: filed-as-inquiry`. |
 
 ## Value forms
 

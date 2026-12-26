@@ -153,6 +153,8 @@ fileNo == 1 {
 		cellN = split($0, keyCells, "|") ;
 		keyName = trimText(keyCells[2]) ; gsub(/`/, "", keyName) ;
 		keyN++ ; keyOrder[keyN] = keyName ;
+		## A key name with one `*` names a family: the key starts and ends as written and holds something between.
+		if (index(keyName, "*") > 0) { familyN++ ; familyName[familyN] = keyName ; familyHead[familyN] = substr(keyName, 1, index(keyName, "*") - 1) ; familyTail[familyN] = substr(keyName, index(keyName, "*") + 1) ; }
 		keyPresence[keyName] = trimText(keyCells[3]) ;
 		formCell = trimText(keyCells[5]) ; gsub(/`/, "", formCell) ;
 		keyFormWord[keyName] = formCell ; sub(/ .*$/, "", keyFormWord[keyName]) ;
@@ -198,9 +200,13 @@ END {
 	## Each key the document has: named by the contract, and in its value form.
 	for (indexAt = 1 ; indexAt <= docKeyN ; indexAt++) {
 		docName = docKeyOrder[indexAt] ;
-		if (!(docName in keyFormWord)) { emitRow(docLine[docName], "contract-unknown-key", "the key " docName " is not named by the contract", "") ; continue ; }
+		formName = docName ;
+		for (familyAt = 1 ; familyAt <= familyN && !(formName in keyFormWord) ; familyAt++) {
+			if (length(docName) > length(familyHead[familyAt]) + length(familyTail[familyAt]) && index(docName, familyHead[familyAt]) == 1 && substr(docName, length(docName) - length(familyTail[familyAt]) + 1) == familyTail[familyAt]) formName = familyName[familyAt] ;
+		}
+		if (!(formName in keyFormWord)) { emitRow(docLine[docName], "contract-unknown-key", "the key " docName " is not named by the contract", "") ; continue ; }
 		if (docVal[docName] == "") continue ;
-		formWhy = formFault(keyFormWord[docName], keyFormArg[docName], docVal[docName]) ;
+		formWhy = formFault(keyFormWord[formName], keyFormArg[formName], docVal[docName]) ;
 		if (formWhy != "") emitRow(docLine[docName], "contract-form", "the key " docName " " formWhy, faultDetail) ;
 	}
 	## The contract's unmarked rules.

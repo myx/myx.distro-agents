@@ -4,6 +4,9 @@
 ##   try-manage   the opened session: its state and who takes part, and for tier-owner alone its checklists and the end of its transcript, which are internal to the team
 ##   knowledge-search   the documents the person may read, by words (AgentsRigPortalSearch.exec.include)
 ##   dispatch-read      the board items the person may see, by state (AgentsRigPortalDispatch.exec.include)
+##   dispatch-open      the text of one board item, for who sees the whole board (AgentsRigPortalDispatchOpen.exec.include)
+##   parts-read         the parts that projects offer to the portal, those the person may open (AgentsRigPortalParts.exec.include)
+##   part-call          one call of one part (AgentsRigPortalPartCall.exec.include)
 ## Every other command writes under a name, and the console’s operations sign with the account that runs them. Such a command is refused until a person’s own name reaches the record.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -32,6 +35,9 @@ ToolInclude(){ ## the command as an operation, its include
 case "${1:-}" in
 	knowledge-search) ToolInclude --knowledge-search AgentsRigPortalSearch.exec.include ;;
 	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
+	dispatch-open) ToolInclude --dispatch-open AgentsRigPortalDispatchOpen.exec.include ;;
+	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;
+	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
 	try-manage)
 		toolDevice="$( ToolField arguments.device )"
 		case "$toolDevice" in ''|.*|*[!A-Za-z0-9._-]*) echo "no such device" >&2 ; exit 1 ;; esac

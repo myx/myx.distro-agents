@@ -537,7 +537,7 @@ rigThreadOpen(){ ## request id -- its thread read, with nobody having answered y
 	openFile="$( rigRecordOf "$1" )" ; openThread="$( rigField "$openFile" thread-ts )"
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"the ask"}],"has_more":false}\n' "$openThread" > "$rigTmp/replies.$openThread.json"
 }
-rigWaitAsk "$rigTmp/x4" rig-asks-p keeper-myx
+rigWaitAsk "$rigTmp/x4" rig-tester magic-tester
 rigX4Pend="$rigPend" ; rigX4Req="$rigWReq" ; rigX4Pid="$rigBgPid"
 rigThreadReply "$rigX4Req" "sure, go ahead and do it"
 rigWaitFor 40 rigToldOnce 'names none of the answers'
@@ -550,10 +550,11 @@ rigWaitAsk "$rigTmp/x5" rig-asks-p keeper-myx
 rigX5Pend="$rigPend" ; rigX5Req="$rigWReq" ; rigX5Pid="$rigBgPid"
 rigThreadOpen "$rigX5Req"
 rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel DRIG00001 ) || rigRefuse "the channel of the request was not set"
+: > "$rigTmp/im-owner"
 printf '{"ok":true,"messages":[{"ts":"1700000700.000200","user":"URIGOWNER","text":"allow-once"},{"ts":"%s","user":"URIGSELF1","text":"the ask"}],"has_more":false}\n' "$( rigOf "$rigX5Req" question-ts )" > "$rigTmp/history.json"
 rigWaitFor 40 rigToldOnce 'outside this thread'
 rigAssert "a message the owner wrote in the direct conversation outside the thread is not an answer: the wait goes on and the person is told once to reply in the thread" "$( rigAlive "$rigX5Pid" ):$( rigOf "$rigX5Req" status ):$( rigToldCount 'outside this thread' )" "alive:reply-pending:1"
-rm -f "$rigTmp/history.json"
+rm -f "$rigTmp/history.json" "$rigTmp/im-owner"
 rigThreadReply "$rigX5Req" allow-once
 rigBgDone 40
 rigAssert "and the reply in the thread ends it" "$rigBgStatus:$( rigOf "$rigX5Req" verdict ):$( rigOf "$rigX5Pend" status )" "0:allow-once:reply-received"

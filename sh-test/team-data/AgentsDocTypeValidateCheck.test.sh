@@ -170,6 +170,12 @@ rigAssert "an audit item that names an investigation refuses too" "$rigRc:$( rig
 printf '%s\n' '---' 'document-contract: inbox-item.note' 'type: note' 'from: keeper-rig' 'date: 2026-10-01 10:23 +0300' 'owner: keeper-rig' '---' '# Note: a matter' > "$rigDocsDir/note-20261001T1023Z-a.md"
 rigRun inbox-item.note "$rigDocsDir/note-20261001T1023Z-a.md" ; rigRc=$?
 rigAssert "an inbox note that meets its contract passes" "$rigRc:$( rigRules )" "0:"
+printf '%s\n' '---' 'document-contract: inbox-item.note' 'type: note' 'from: keeper-rig' 'date: 2026-10-01 10:23 +0300' 'owner: keeper-rig' 'source-slack-last-swept-ts: 1798269593.000000' '---' '# Note: a matter' > "$rigDocsDir/note-20261001T1023Z-a.md"
+rigRun inbox-item.note "$rigDocsDir/note-20261001T1023Z-a.md" ; rigRc=$?
+rigAssert "a key of a named family (source-*-last-swept-ts) is named by the contract" "$rigRc:$( rigRules )" "0:"
+printf '%s\n' '---' 'document-contract: inbox-item.note' 'type: note' 'from: keeper-rig' 'date: 2026-10-01 10:23 +0300' 'owner: keeper-rig' 'source--last-swept-ts: 1' 'source-slack-last-swept: 1' '---' '# Note: a matter' > "$rigDocsDir/note-20261001T1023Z-a.md"
+rigRun inbox-item.note "$rigDocsDir/note-20261001T1023Z-a.md" ; rigRc=$?
+rigAssert "control: a key that is not of the family (nothing between, or another tail) is still refused, both of them" "$rigRc:$( rigRules ):$( grep -c 'contract-unknown-key' "$rigTmp/said.out" )" "1:contract-unknown-key contract-unknown-key:2"
 
 echo "-- a key that stands twice in the frontmatter is refused, naming the key and both lines --"
 rigTask task-20261001T1090Z-dup.md 'owner: keeper-other'

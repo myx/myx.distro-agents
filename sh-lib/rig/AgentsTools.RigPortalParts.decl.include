@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.RigPortalParts.decl.include -- the parts that projects offer to the rig portal, for one person. Sourced, never run.
+## A project offers a part with `Declares: magic-team:portal-part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
+##   portal-part.list   rows with a TAB between the fields: `part <name> <icon> <minimum tier>`, then `call <id> <read|write> <minimum tier>`, the opening call first
+##   portal-part.sh     run with bash as `portal-part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
+
+## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contacts cannot be read.
+AgentsToolsRigPortalParts(){ ## contact id, tier of the person, role, part id or empty
+	local partsDeclared partsProject partsRest partsFolder partsRows="" partsLists=()
+	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+	partsDeclared="$( AgentsToolsDistroDoor "$MMDAPP" "magic-team:portal-part:${4:+$4:}" )" || return 1
+	while read -r partsProject partsRest ; do
+		[ -z "$4" ] || partsRest="$4:$partsRest"
+		partsFolder="${partsRest#*:}"
+		case "${partsRest%%:*}" in ''|*[!a-z0-9-]*) continue ;; esac
+		case "$partsFolder" in ''|/*|*..*|*[!A-Za-z0-9._/-]*) echo "portal parts: $partsProject: ${partsRest%%:*} names no folder of its project: passed over" >&2 ; continue ;; esac
+		[ -f "$MMDAPP/source/$partsProject/$partsFolder/portal-part.list" ] || { echo "portal parts: $partsProject: ${partsRest%%:*} has no portal-part.list: passed over" >&2 ; continue ; }
+		partsRows+=$'\n'"declared"$'\t'"$partsProject"$'\t'"${partsRest%%:*}"$'\t'"$partsFolder"
+		partsLists+=( "$MMDAPP/source/$partsProject/$partsFolder/portal-part.list" )
+	done <<< "$partsDeclared"
+	[ "${#partsLists[@]}" -gt 0 ] || return 0
+	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
+	partsRest="$( AgentsToolsContactsQuery --all-contacts )" || return 1
+	partsRest+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 1
+	PARTS_CONTACT="$1" PARTS_TIER="$2" PARTS_ROLE="$3" PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
+}
