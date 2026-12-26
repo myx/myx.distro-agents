@@ -6,12 +6,15 @@
 ##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": []}
 ##   the tool program      `<program> <command>`, with {"person", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`
 ##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", ...}
+## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
+## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
 
 import hashlib
 import json
 import os
+import re
 import secrets
 import signal
 import subprocess
@@ -27,6 +30,7 @@ CHECK_SECONDS = 60
 SIGN_IN_TRIES = 20
 TOOL_SECONDS = 120
 PART_SECONDS = 20
+FOLLOW_SECONDS = 2
 
 
 class ApiRefusal(Exception):
@@ -47,8 +51,10 @@ def runProgram(programWords, inputData, limitSeconds):
         os.killpg(runProcess.pid, signal.SIGKILL)
         runProcess.communicate()
         raise ApiFault("no answer in %d seconds" % limitSeconds)
-    if runProcess.returncode == 1:
-        raise ApiRefusal((errorText.strip() or "refused").splitlines()[-1])
+    lastLine = (errorText.strip() or "refused").splitlines()[-1]
+    ## bash ends a broken program with 1 too, and names the file and the line
+    if runProcess.returncode == 1 and not re.match(r"/.*: line \d+: ", lastLine):
+        raise ApiRefusal(lastLine)
     if runProcess.returncode != 0:
         sys.stderr.write("rig portal: %s: exit %d: %s\n" % (programWords[0], runProcess.returncode, errorText.strip()))
         raise ApiFault("the rig could not answer")
@@ -61,18 +67,6 @@ def runProgram(programWords, inputData, limitSeconds):
     if not isinstance(answerData, dict):
         raise ApiFault("the answer of the rig is no JSON object")
     return answerData
-
-
-def readCommandRows(listPath):
-    commandRows = {}
-    with open(listPath, encoding="utf-8") as listFile:
-        for listLine in listFile:
-            if listLine.strip() and not listLine.startswith("#"):
-                commandName, commandKind, minimumTier = listLine.rstrip("\n").split("\t")
-                if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS:
-                    raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
-                commandRows[commandName] = (commandKind, minimumTier)
-    return commandRows
 
 
 def hashToken(sessionToken):
@@ -89,6 +83,10 @@ class ApiPeer:
         self.sessionHash = None
         self.personData = None
         self.sentModel = None
+        self.sentTasks = None
+        ## the output it follows, a task and a position, and the ask that named it
+        self.followedOutput = None
+        self.outputSequence = None
         self.signInCount = 0
         self.peerLock = threading.RLock()
 
@@ -98,7 +96,14 @@ class ApiPeer:
 
 class PortalApi:
     def __init__(self, listPath, stateRoot, modelProgram, toolProgram, signInPrograms):
-        self.commandRows = readCommandRows(listPath)
+        self.commandRows = {}
+        with open(listPath, encoding="utf-8") as listFile:
+            for listLine in listFile:
+                if listLine.strip() and not listLine.startswith("#"):
+                    commandName, commandKind, minimumTier = listLine.rstrip("\n").split("\t")
+                    if commandKind not in ("api", "tool") or minimumTier not in TIER_RANKS:
+                        raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
+                    self.commandRows[commandName] = (commandKind, minimumTier)
         self.sessionFile = os.path.join(stateRoot, "sessions.json")
         self.modelProgram = modelProgram
         self.toolProgram = toolProgram
@@ -110,12 +115,14 @@ class PortalApi:
         self.modelMoment = 0
         self.modelFault = ""
         self.wakeEvent = threading.Event()
+        self.followEvent = threading.Event()
         os.makedirs(stateRoot, mode=0o700, exist_ok=True)
         self.sessionMap = {}
         if os.path.exists(self.sessionFile):
             with open(self.sessionFile, encoding="utf-8") as sessionStream:
                 self.sessionMap = json.load(sessionStream)
         threading.Thread(target=self.watchLoop, daemon=True).start()
+        threading.Thread(target=self.followLoop, daemon=True).start()
 
     ## the sessions
 
@@ -244,7 +251,24 @@ class PortalApi:
                     continue
                 if time.time() - checkMoment >= CHECK_SECONDS:
                     checkMoment = time.time()
-                    self.checkSessions(peerList)
+                    sessionPeers = {}
+                    for apiPeer in peerList:
+                        sessionPeers.setdefault(apiPeer.sessionHash, []).append(apiPeer)
+                    sessionPeers.pop(None, None)
+                    for sessionHash, openPeers in sessionPeers.items():
+                        try:
+                            personData = self.checkPerson(sessionHash)
+                        except ApiFault:
+                            continue
+                        except ApiRefusal as refusalError:
+                            self.endSession(sessionHash, str(refusalError))
+                            continue
+                        for apiPeer in openPeers:
+                            with apiPeer.peerLock:
+                                ## unless it signed out meanwhile
+                                if apiPeer.sessionHash == sessionHash and apiPeer.personData != personData:
+                                    apiPeer.personData = personData
+                                    apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
                 oldFault = self.modelFault
                 self.readModel()
                 for apiPeer in peerList:
@@ -255,20 +279,59 @@ class PortalApi:
                 ## one bad row must not end the updates of everyone
                 sys.stderr.write("rig portal: a round of updates failed: %r\n" % loopError)
 
-    def checkSessions(self, peerList):
-        for sessionHash in {apiPeer.sessionHash for apiPeer in peerList} - {None}:
-            try:
-                personData = self.checkPerson(sessionHash)
-            except ApiFault:
-                continue
-            except ApiRefusal as refusalError:
-                self.endSession(sessionHash, str(refusalError))
-                continue
+    def followLoop(self):
+        ## apart from the model, whose read may take long; one read serves every peer that waits for the same
+        while True:
+            self.followEvent.wait(FOLLOW_SECONDS)
+            self.followEvent.clear()
+            taskPeers, outputPeers, openTasks = [], {}, set()
+            with self.apiLock:
+                peerList = list(self.peerSet)
             for apiPeer in peerList:
                 with apiPeer.peerLock:
-                    if apiPeer.sessionHash == sessionHash and apiPeer.personData != personData:
-                        apiPeer.personData = personData
-                        apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
+                    personRank = TIER_RANKS[apiPeer.personData["tier"]] if apiPeer.personData else -1
+                    if apiPeer.sentTasks is not None and personRank >= TIER_RANKS[self.commandRows["tasks-read"][1]]:
+                        taskPeers.append(apiPeer)
+                        ## named in the ask, so the end of one that is no longer among the newest is seen too
+                        openTasks.update(taskData["id"] for taskData in apiPeer.sentTasks["tasks"] if taskData["state"] in ("running", "waiting"))
+                    if apiPeer.followedOutput is not None and personRank >= TIER_RANKS[self.commandRows["task-output"][1]]:
+                        outputPeers.setdefault(apiPeer.followedOutput, []).append(apiPeer)
+            if taskPeers:
+                try:
+                    newTasks = runProgram([self.toolProgram, "tasks-read"], {"person": {}, "role": "", "arguments": {"tasks": " ".join(sorted(openTasks))}}, PART_SECONDS)["arguments"]
+                    newRows = {taskData["id"]: taskData for taskData in newTasks["tasks"]}
+                    for apiPeer in taskPeers:
+                        with apiPeer.peerLock:
+                            oldTasks, apiPeer.sentTasks = apiPeer.sentTasks, newTasks
+                            oldRows = {taskData["id"]: taskData for taskData in oldTasks["tasks"]}
+                            changedRows = [taskData for taskName, taskData in newRows.items() if oldRows.get(taskName) != taskData]
+                            ## one older than the newest page has only moved out of it
+                            goneTasks = [taskName for taskName in oldRows if taskName not in newRows and taskName >= (newTasks["next"] or "")]
+                            if changedRows or goneTasks or oldTasks["lines"] != newTasks["lines"]:
+                                apiPeer.sendFrame("notify-tasks", {"lines": newTasks["lines"], "tasks": changedRows, "gone": goneTasks})
+                except Exception as loopError:
+                    sys.stderr.write("rig portal: a round of tasks failed: %r\n" % loopError)
+            for followedOutput, followPeers in outputPeers.items():
+                try:
+                    try:
+                        pieceData = runProgram([self.toolProgram, "task-output"], {"person": {}, "role": "", "arguments": {"task": followedOutput[0], "position": followedOutput[1]}}, PART_SECONDS)["arguments"]
+                    except ApiFault:
+                        raise
+                    except ApiRefusal:
+                        ## the task was removed, so nothing more comes
+                        pieceData = {"task": followedOutput[0], "position": followedOutput[1], "text": "", "next": followedOutput[1], "isMore": False}
+                    if not pieceData["text"] and pieceData["isMore"]:
+                        continue
+                    for apiPeer in followPeers:
+                        with apiPeer.peerLock:
+                            ## unless it asked for another meanwhile
+                            if apiPeer.followedOutput == followedOutput:
+                                apiPeer.followedOutput = (followedOutput[0], pieceData["next"]) if pieceData["isMore"] else None
+                                apiPeer.sendFrame("notify-task-text", pieceData)
+                    ## a long output goes on at once
+                    self.followEvent.set()
+                except Exception as loopError:
+                    sys.stderr.write("rig portal: a round of output failed: %r\n" % loopError)
 
     ## the commands
 
@@ -306,6 +369,9 @@ class PortalApi:
                 roleName = argumentData.pop("role", "")
                 if roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
                     raise ApiRefusal("no such role")
+                if commandName == "task-output":
+                    with apiPeer.peerLock:
+                        apiPeer.followedOutput, apiPeer.outputSequence = None, sequenceNumber
                 threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "role": roleName, "arguments": argumentData}), daemon=True).start()
             elif commandName == "restore-session":
                 sessionToken = argumentData.get("session") or apiPeer.keptToken
@@ -363,10 +429,16 @@ class PortalApi:
             answerData = runProgram([self.toolProgram, commandName], inputData, PART_SECONDS if commandName == "part-call" else TOOL_SECONDS) or {"command": "command-done", "arguments": {"command": commandName}}
             if not isinstance(answerData.get("command"), str) or not isinstance(answerData.get("arguments"), dict):
                 raise ApiFault("the answer of the rig is no frame")
-            apiPeer.sendFrame(answerData["command"], answerData["arguments"], sequenceNumber)
+            with apiPeer.peerLock:
+                apiPeer.sendFrame(answerData["command"], answerData["arguments"], sequenceNumber)
+                if commandName == "tasks-read" and not inputData["arguments"].get("before"):
+                    apiPeer.sentTasks = answerData["arguments"]
+                elif commandName == "task-output" and answerData["arguments"]["isMore"] and apiPeer.outputSequence == sequenceNumber:
+                    apiPeer.followedOutput = (answerData["arguments"]["task"], answerData["arguments"]["next"])
         except ApiRefusal as refusalError:
             apiPeer.sendFrame("notify-error", {"message": commandName, "detail": str(refusalError)}, sequenceNumber)
         self.wakeEvent.set()
+        self.followEvent.set()
 
     def dropPeer(self, apiPeer):
         with self.apiLock:

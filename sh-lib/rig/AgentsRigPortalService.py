@@ -208,31 +208,6 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie", "%s; Path=%s; HttpOnly; Secure" % (cookieText, parsedArgs.path))
         self.end_headers()
 
-    def startRedirect(self, providerName, queryData):
-        sessionName, httpSession = self.openSession()
-        if httpSession is None:
-            self.sendAnswer(503)
-            return
-        targetUrl = httpSession.askApi("sign-in-challenge", {"provider": providerName})["arguments"].get("url")
-        if not isinstance(targetUrl, str) or not re.fullmatch("https?://[!-~]+", targetUrl):
-            endSession(sessionName)
-            self.sendRedirect("/?sign-in=refused", [])
-            return
-        httpSession.redirectPlan = (providerName, queryData.get("keep") == "week")
-        self.sendRedirect(targetUrl, ["portal-session=%s; SameSite=Lax" % sessionName])
-
-    def finishRedirect(self, queryData):
-        _, httpSession = self.findSession()
-        if httpSession is None or httpSession.redirectPlan is None:
-            self.sendRedirect("/?sign-in=refused", [])
-            return
-        (providerName, isKept), httpSession.redirectPlan = httpSession.redirectPlan, None
-        answerFrame = httpSession.askApi("sign-in-verify", {"provider": providerName, "code": queryData.get("code", ""), "state": queryData.get("state", "")})
-        if answerFrame["command"] != "session-data":
-            self.sendRedirect("/?sign-in=refused", [])
-            return
-        self.sendRedirect("/", ["portal-token=%s; SameSite=Strict%s" % (answerFrame["arguments"]["session"], "; Max-Age=%d" % MEMBER_SECONDS if isKept else "")])
-
     def isRefused(self):
         originName = self.headers.get("Origin")
         if originName is not None and originName not in parsedArgs.allow_origin:
@@ -294,12 +269,32 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         requestPath, _, queryText = self.path.partition("?")
-        if requestPath.startswith(parsedArgs.path + "/sign-in"):
-            queryData = dict(urllib.parse.parse_qsl(queryText))
-            if requestPath == parsedArgs.path + "/sign-in-return":
-                self.finishRedirect(queryData)
-            else:
-                self.startRedirect(requestPath[len(parsedArgs.path + "/sign-in/"):], queryData)
+        queryData = dict(urllib.parse.parse_qsl(queryText))
+        if requestPath == parsedArgs.path + "/sign-in-return":
+            _, httpSession = self.findSession()
+            if httpSession is None or httpSession.redirectPlan is None:
+                self.sendRedirect("/?sign-in=refused", [])
+                return
+            (providerName, isKept), httpSession.redirectPlan = httpSession.redirectPlan, None
+            answerFrame = httpSession.askApi("sign-in-verify", {"provider": providerName, "code": queryData.get("code", ""), "state": queryData.get("state", "")})
+            if answerFrame["command"] != "session-data":
+                self.sendRedirect("/?sign-in=refused", [])
+                return
+            self.sendRedirect("/", ["portal-token=%s; SameSite=Strict%s" % (answerFrame["arguments"]["session"], "; Max-Age=%d" % MEMBER_SECONDS if isKept else "")])
+            return
+        if requestPath.startswith(parsedArgs.path + "/sign-in/"):
+            providerName = requestPath[len(parsedArgs.path + "/sign-in/"):]
+            sessionName, httpSession = self.openSession()
+            if httpSession is None:
+                self.sendAnswer(503)
+                return
+            targetUrl = httpSession.askApi("sign-in-challenge", {"provider": providerName})["arguments"].get("url")
+            if not isinstance(targetUrl, str) or not re.fullmatch("https?://[!-~]+", targetUrl):
+                endSession(sessionName)
+                self.sendRedirect("/?sign-in=refused", [])
+                return
+            httpSession.redirectPlan = (providerName, queryData.get("keep") == "week")
+            self.sendRedirect(targetUrl, ["portal-session=%s; SameSite=Lax" % sessionName])
             return
         if requestPath != parsedArgs.path:
             if parsedArgs.static_root:
@@ -376,17 +371,13 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
             socketSlots.release()
 
 
-class PortalServer(http.server.ThreadingHTTPServer):
-    daemon_threads = True
-
-
 hostName, _, portText = parsedArgs.listen.rpartition(":")
 if hostName not in ("127.0.0.1", "localhost"):
     sys.stderr.write("rig portal: it listens on the loopback only, and the web server of the host passes the requests on\n")
     sys.exit(2)
 portalApi = AgentsRigPortalApi.PortalApi(parsedArgs.commands, parsedArgs.state_root, parsedArgs.model_program, parsedArgs.tool_program,
                                          dict(signInText.split("=", 1) for signInText in parsedArgs.sign_in))
-portalServer = PortalServer(("127.0.0.1", int(portText)), PortalHandler)
+portalServer = http.server.ThreadingHTTPServer(("127.0.0.1", int(portText)), PortalHandler)
 print("LISTENING %d" % portalServer.server_address[1], flush=True)
 threading.Thread(target=reapSessions, daemon=True).start()
 if parsedArgs.runner_program:

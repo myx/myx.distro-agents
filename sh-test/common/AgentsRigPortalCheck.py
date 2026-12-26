@@ -174,6 +174,7 @@ try:
     check("the tool gets the person, and never the token", ('"account": "ada"' in toolCalls()[-1], "TOKEN" in toolCalls()[-1]), (True, False))
     check("a refusal of the tool gives its reason", errorOf(adaClient.ask("leave-group", {"group": "g1"}))[2], "the last owner stays")
     check("a broken tool gives no inner detail", errorOf(adaClient.ask("device-status", {"device": "s1"}))[2], "the rig could not answer")
+    check("nor one that bash itself ends with 1", errorOf(adaClient.ask("knowledge-search", {"query": "x"}))[2], "the rig could not answer")
 
     print("-- 4. changes --")
     for socketClient in (adaClient, danClient, bossClient):
@@ -297,6 +298,86 @@ try:
             time.sleep(0.1)
         check(caseText, runnerCalls, [wantCall])
     check("and the service goes on", request(portNumber, "POST", serialRows=[])[0], 200)
+
+    print("-- 9. tasks --")
+    def writeTasks(*taskRows, nextTask=None):
+        writeJson("tasks.json", {"command": "task-items", "arguments": {"lines": [{"name": "build"}], "tasks": [{"id": taskName, "state": stateName} for taskName, stateName in taskRows], "next": nextTask}})
+
+    def writeOutput(startPosition, pieceText, isMore):
+        writeJson("output-%d.json" % startPosition, {"command": "task-text", "arguments": {"task": "t1", "position": startPosition, "text": pieceText, "next": startPosition + len(pieceText), "isMore": isMore}})
+
+    def textsOf(frameList):
+        return [frameData["arguments"]["text"] for frameData in frameList if frameData["command"] == "notify-task-text"]
+
+    writeJson("person-dan.json", {"account": "dan", "name": "Dan", "email": "dan@example.org", "tier": "tier-contact"})
+    writeTasks(("t1", "running"), ("t2", "waiting"), ("t3", "done"))
+    danClient, adaClient, twinClient, bossClient = [signIn(portNumber, personWord)[0] for personWord in ("dan", "ada", "ada", "boss")]
+    check("tasks are for tier-admin", [errorOf(danClient.ask(commandName, {"task": "t1", "position": 0}))[2] for commandName in ("tasks-read", "task-output")], ["this needs tier-admin"] * 2)
+    check("a stop is for tier-owner", errorOf(adaClient.ask("task-stop", {"task": "t1"}))[2], "this needs tier-owner")
+    check("who may stop reaches the tool", (bossClient.ask("task-stop", {"task": "t1"})["command"], toolCalls()[-1].split(" ")[0]), ("management-start", "task-stop"))
+    check("a read gives the lines and the tasks", [len(adaClient.ask("tasks-read")["arguments"][listName]) for listName in ("lines", "tasks")], [1, 3])
+    twinClient.ask("tasks-read")
+    for socketClient in (adaClient, twinClient, danClient, bossClient):
+        socketClient.readNotices(1)
+    check("no change of a task, no notification", adaClient.readNotices(5), [])
+    writeTasks(("t1", "running"), ("t2", "running"))
+    adaNotices, twinNotices = adaClient.readNotices(8), twinClient.readNotices(8)
+    check("a change is pushed: the changed task and the one that went", [noticeData["arguments"] for noticeData in adaNotices], [{"lines": [{"name": "build"}], "tasks": [{"id": "t2", "state": "running"}], "gone": ["t3"]}])
+    check("to each window that read them", twinNotices, adaNotices)
+    check("the rig is asked for those a window shows as open", json.loads([toolCall for toolCall in toolCalls() if toolCall.startswith("tasks-read ")][-1].partition(" ")[2])["arguments"], {"tasks": "t1 t2"})
+    ## t2 ended and leaves the newest, t1 is further down the list and t0 never was in it
+    writeTasks(("t2", "done"), ("t4", "running"), ("t5", "running"), nextTask="t4")
+    check("a task that ends further down the list is told", [noticeData["arguments"]["tasks"] for noticeData in adaClient.readNotices(8)][:1], [[{"id": "t2", "state": "done"}, {"id": "t4", "state": "running"}, {"id": "t5", "state": "running"}]])
+    writeTasks(("t4", "running"), ("t5", "running"), nextTask="t4")
+    check("and one that only moves out of the newest is not gone", adaClient.readNotices(5), [])
+    adaClient.ask("tasks-read", {"before": "t4"})
+    writeTasks(("t4", "running"), ("t5", "done"), nextTask="t4")
+    check("a read of older ones leaves what is followed", [noticeData["arguments"] for noticeData in adaClient.readNotices(8)], [{"lines": [{"name": "build"}], "tasks": [{"id": "t5", "state": "done"}], "gone": []}])
+    twinClient.readNotices(1)
+    writeTasks(("t1", "running"), ("t2", "running"))
+    adaClient.readNotices(8)
+    twinClient.readNotices(8)
+    check("and to nobody else", (danClient.readNotices(1), bossClient.readNotices(1)), ([], []))
+    writeOutput(0, "one ", True)
+    writeOutput(4, "", True)
+    check("an output is read from a position", adaClient.ask("task-output", {"task": "t1", "position": 0})["arguments"]["text"], "one ")
+    twinClient.ask("task-output", {"task": "t1", "position": 0})
+    check("where nothing new is written, nothing is pushed", textsOf(adaClient.readNotices(5)), [])
+    ## the last piece first, so each piece is there when the one before it was read
+    writeOutput(14, "end", False)
+    writeOutput(8, "three ", True)
+    writeOutput(4, "two ", True)
+    adaTexts, twinTexts = textsOf(adaClient.readNotices(8)), textsOf(twinClient.readNotices(8))
+    check("the rest is pushed in order, to its end", adaTexts, ["two ", "three ", "end"])
+    check("two windows show the same", twinTexts, adaTexts)
+    check("and one read serves both", len([callLine for callLine in toolCalls() if '"position": 14' in callLine]), 1)
+    callCount = len([callLine for callLine in toolCalls() if callLine.startswith("task-output")])
+    time.sleep(5)
+    check("an ended output is read no more", len([callLine for callLine in toolCalls() if callLine.startswith("task-output")]), callCount)
+    writeOutput(14, "", True)
+    adaClient.webSocket.close()
+    adaClient = signIn(portNumber, "ada")[0]
+    adaClient.ask("task-output", {"task": "t1", "position": 8})
+    writeOutput(14, "late", False)
+    check("one that comes again goes on from its position", textsOf(adaClient.readNotices(8)), ["late"])
+    writeOutput(14, "", True)
+    adaClient.ask("task-output", {"task": "t1", "position": 14})
+    check("an ask for no task is refused", errorOf(adaClient.ask("task-output", {"position": 99}))[2], "no such task")
+    writeOutput(14, "late", False)
+    check("and ends the following", textsOf(adaClient.readNotices(5)), [])
+    writeOutput(14, "", True)
+    adaClient.ask("task-output", {"task": "t1", "position": 14})
+    os.remove(scratchPath("output-14.json"))
+    check("a task that is removed ends its output", [noticeData["arguments"] for noticeData in adaClient.readNotices(6) if noticeData["command"] == "notify-task-text"], [{"task": "t1", "position": 14, "text": "", "next": 14, "isMore": False}])
+    adaClient.ask("tasks-read")
+    writeOutput(14, "", True)
+    adaClient.ask("task-output", {"task": "t1", "position": 14})
+    writeJson("person-ada.json", {"account": "ada", "name": "Ada", "email": "ada@example.org", "tier": "tier-contact"})
+    adaClient.ask("restore-session", {"session": signIn(portNumber, "ada")[1]["arguments"]["session"]})
+    adaClient.readNotices(1)
+    writeOutput(14, "secret", False)
+    writeTasks(("t9", "running"))
+    check("a person whose tier went down is told nothing more", [frameData["command"] for frameData in adaClient.readNotices(6) if "task" in frameData["command"]], [])
 finally:
     serviceProcess.kill()
 

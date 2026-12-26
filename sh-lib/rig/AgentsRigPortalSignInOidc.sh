@@ -10,9 +10,8 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}" "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}" "${MDAT_DATA_ROOT:?⛔ ERROR: MDAT_DATA_ROOT is not set}"
 MDSC_CMD="rig-portal-oidc"
-oidHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 OidField(){ ## text, path -- a field of a JSON object, empty where it is absent
-	printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$oidHere/harness/AgentsHarnessJsonField.awk" || :
+	printf '%s' "$1" | LC_ALL=C awk -v jsonPath="$2" -v optionalFlag=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" || :
 }
 OidRefuse(){ echo "$1" >&2 ; exit 1 ; }
 oidInput="$( < /dev/stdin )"
@@ -45,7 +44,7 @@ case "$1" in
 		oidStart="$( OidField "$oidKnown" authorization_endpoint )"
 		case "$oidStart" in *'?'*) oidStart="$oidStart&" ;; *) oidStart="$oidStart?" ;; esac
 		OID_CLIENT="$oidClient" OID_RETURN="$oidReturn" OID_START="$oidStart" OID_REST="state=$oidState&nonce=$oidNonce&code_challenge=$oidProof" \
-			LC_ALL=C awk -f "$oidHere/rig/AgentsRigJsonEmit.awk" -f "$oidHere/rig/AgentsRigPortalOidcUrl.awk"
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalOidcUrl.awk"
 		exit 0
 	;;
 	verify)
@@ -75,7 +74,7 @@ case "$1" in
 	check) ;;
 	*) echo "⛔ ERROR: ${0##*/}: challenge, verify or check" >&2 ; exit 2 ;;
 esac
-. "$oidHere/contacts/AgentsTools.ContactsQuery.decl.include" && . "$oidHere/contacts/AgentsTools.ContactsRecord.decl.include" || exit 2
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || exit 2
 case "$oidEmail" in ''|-*) OidRefuse "no address" ;; esac
 oidRows="$( AgentsToolsContactsQueryFind rig-portal "$oidEmail" )" || exit 1
 oidContact="$( printf '%s\n' "$oidRows" | awk -F'\t' '$6 == "email" { foundId = $2 ; foundCount++ ; } END { if ( foundCount == 1 ) print foundId ; }' )"
@@ -84,4 +83,4 @@ oidContact="$( printf '%s\n' "$oidRows" | awk -F'\t' '$6 == "email" { foundId = 
 AgentsToolsContactsRecord rig-portal || exit 2
 AgentsToolsContactsRecordPersonRead "$contactsPersons/$oidContact.md" || OidRefuse "the contact is not known"
 printf '%s\n' "$oidContact" "$crName" "$oidEmail" "${crTier:-tier-moot}" "$3" "$crKeywords" \
-	| LC_ALL=C awk -f "$oidHere/rig/AgentsRigJsonEmit.awk" -f "$oidHere/rig/AgentsRigPortalPerson.awk"
+	| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPerson.awk"

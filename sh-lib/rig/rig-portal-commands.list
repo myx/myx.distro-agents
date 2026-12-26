@@ -23,6 +23,9 @@ dispatch-read	tool	tier-contact
 dispatch-open	tool	tier-admin
 parts-read	tool	tier-moot
 part-call	tool	tier-moot
+tasks-read	tool	tier-admin
+task-output	tool	tier-admin
+task-stop	tool	tier-owner
 execute-action:message	tool	tier-client
 execute-action:pause	tool	tier-admin
 execute-action:resume	tool	tier-admin
