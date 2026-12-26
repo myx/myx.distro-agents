@@ -10,6 +10,7 @@ rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; 
 [ -f "$rigPackage/sh-lib/rig/AgentsRigPortalModel.sh" ] || rigRefuse "the model program is not at the origin this workspace resolves"
 command -v python3 > /dev/null || rigRefuse "this machine has no python3"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRigPortalModelCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
@@ -58,8 +59,9 @@ rigSession box1 s-one 'Care for the "fleet" \ north' rmm2
 rigSession box2 s-two "Night build" -
 printf '# Checklist\n\n- [x] Read the fleet\n- [ ] Restart it\n' > "$rigAgents/spawned/box1/keeper-x.checklist.md"
 
+printf -- '---\ntype: task\nowner: keeper-x\ndate: 2026-11-20 10:00 +0200\n---\n\n# Restart the fleet\n' | rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigTmp/data" rigOwnerHome="$rigTmp/home" rigOwnerBoardPut running task-20261120T0800Z-fleet.md || rigRefuse "the item could not be written"
 rigAsk(){ ## addressee, file for the id -- the question on stdin
-	"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open keeper-x --to "$1" --session-id s-one --kind question --address-to "$1" > "$2" 2> "$rigTmp/ask.err" || rigRefuse "the question to $1 could not be written: $( cat "$rigTmp/ask.err" )"
+	"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open keeper-x --to "$1" --session-id s-one --kind question --item task-20261120T0800Z-fleet --address-to "$1" > "$2" 2> "$rigTmp/ask.err" || rigRefuse "the question to $1 could not be written: $( cat "$rigTmp/ask.err" )"
 }
 printf 'May the "fleet" be restarted tonight?\n' | rigAsk human-owner "$rigTmp/ask-owner"
 printf 'Which address do you prefer?\n' | rigAsk ada "$rigTmp/ask-ada"

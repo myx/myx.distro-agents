@@ -1,6 +1,7 @@
 ## AgentsRigPortalParts.awk -- the parts of the rig portal one person may open. Takes on stdin the rows of `--all-contacts` and `--product-map`, then a row `declared <project> <part id> <folder>` a declaration, then the `portal-part.list` files as arguments.
 ## Gives `part <id> <project> <folder> <tier held> <icon> <name>` and, in the order of its list, `call <id> <call> <read|write>` for each call the person may make.
 ## A described call adds `about <id> <call> <purpose>`, then `field <id> <call> <name> <kind> <required|optional> <options> <label>` for each of its fields. Its fields may come from a syntax line of the help instead (AgentsRigSyntaxFields.awk).
+## The first `inbox`, the first `dashboard` and the first `directory` row that names such a reading call adds `<that word> <id> <call>`.
 ## The tier held is the highest over the products of the project, where an entry of the person for a product counts before the team tier. A project of no product takes the team tier. In the role `product:<id>` that product alone counts.
 ## The environment gives PARTS_CONTACT, PARTS_TIER, PARTS_ROLE (empty for every role) and PARTS_SOURCE, the source tree. Use as `LC_ALL=C awk -f AgentsRigSyntaxFields.awk -f AgentsRigPortalParts.awk - <list file>...`.
 BEGIN {
@@ -48,9 +49,13 @@ $1 == "field" && ( ( partId, $2 ) in aboutCalls ) {
 	}
 	fieldNames[partId, $2, $3] ; fieldLines[partId, $2] = fieldLines[partId, $2] "field\t" partId "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\n"
 }
+$1 ~ /^(inbox|dashboard|directory)$/ && ( ( partId, $2 ) in openCalls ) && ! ( ( partId, $1 ) in shownCalls ) {
+	if ( openCalls[partId, $2] != "read" ) { print "portal parts: " partProjects[partId] ": " partId ": the call " $2 " writes, so the " $1 " cannot use it: passed over" > "/dev/stderr" ; next ; }
+	shownCalls[partId, $1] ; printf "%s\t%s\t%s\n", $1, partId, $2
+}
 partId == "" || ! ( $4 in tierRank ) || tierRank[heldTier] < tierRank[$4] { next ; }
 $1 == "part" { partOpen[partId] = 1 ; printf "part\t%s\t%s\t%s\t%s\t%s\t%s\n", partId, partProjects[partId], partFolders[partId], heldTier, $3, $2 ; }
-$1 == "call" && ( partId in partOpen ) && $2 ~ /^[a-z0-9-]+$/ && ( $3 == "read" || $3 == "write" ) { openCalls[partId, $2] ; printf "call\t%s\t%s\t%s\n", partId, $2, $3 ; }
+$1 == "call" && ( partId in partOpen ) && $2 ~ /^[a-z0-9-]+$/ && ( $3 == "read" || $3 == "write" ) { openCalls[partId, $2] = $3 ; printf "call\t%s\t%s\t%s\n", partId, $2, $3 ; }
 END {
 	for ( aboutIndex = 1 ; aboutIndex <= aboutCount ; aboutIndex++ ) {
 		if ( ! ( aboutOrder[aboutIndex] in aboutCalls ) ) { continue ; }

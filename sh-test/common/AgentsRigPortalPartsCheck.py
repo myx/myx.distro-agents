@@ -52,11 +52,16 @@ def logRows():
 SET_CALL = {"call": "set", "mode": "write", "purpose": 'Sets the "gauge"', "fields": [
     {"name": "level", "kind": "choice", "label": "Level", "required": True, "options": ["low", "high"]},
     {"name": "note", "kind": "text", "label": "Note", "required": False}]}
-GAUGE, METER, NOTES = {"gauge": ["home", "set"]}, {"meter": ["home"]}, {"notes": ["home"]}
-check("the owner opens every part with every call, one that names a folder outside or none at all is passed over", partsOf("boss", "tier-owner"), {"gauge": ["home", "set", "reset"], **METER, **NOTES})
+GAUGE, METER, NOTES = {"gauge": ["home", "set"]}, {"meter": ["home", "waiting", "turn"]}, {"notes": ["home"]}
+check("the owner opens every part with every call, one that names a folder outside or none at all is passed over", partsOf("boss", "tier-owner"), {"gauge": ["home", "set", "reset"], "meter": [*METER["meter"], "totals"], **NOTES})
 ownerParts = askTool("parts-read", "boss", "tier-owner", {})["parts"]
 check("a part says its name, its icon and the call that opens it; of two with one id the first stays", [partData for partData in ownerParts if partData["id"] == "gauge"], [{"id": "gauge", "name": 'The "gauge"', "icon": "line", "start": "home", "calls": ["home", "set", "reset"], "described": [SET_CALL, {"call": "reset", "mode": "write", "purpose": "Starts again", "fields": []}]}])
 check("a part that describes no call says so", [partData["described"] for partData in ownerParts if partData["id"] == "notes"], [[]])
+meterShows = [{rowName: partData.get(rowName) for rowName in ("inbox", "dashboard", "directory")} for partData in ownerParts + askTool("parts-read", "hal", "tier-client", {})["parts"] if partData["id"] == "meter"]
+check("a part names the first reading call for the inbox, the dashboard and the directory, and only to those who may make it", meterShows, [{"inbox": "waiting", "dashboard": "totals", "directory": "home"}, {"inbox": "waiting", "dashboard": None, "directory": "home"}])
+clientRun = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "parts-read"], input=json.dumps({"person": {"account": "hal", "tier": "tier-client"}, "role": "", "arguments": {}}), capture_output=True, text=True)
+check("the log blames the row of a call that writes, and no row of a call the person may not make", [logLine.split(": meter: ")[1] for logLine in clientRun.stderr.splitlines() if ": meter: " in logLine], ["the call turn writes, so the inbox cannot use it: passed over"])
+check("a part that brings nothing says nothing of it", [set(partData) & {"inbox", "dashboard", "directory"} for partData in ownerParts if partData["id"] != "meter"], [set(), set()])
 check("a call is described to those who may make it, without a field that is wrong", [partData["described"] for partData in askTool("parts-read", "hal", "tier-client", {})["parts"] if partData["id"] == "gauge"], [[SET_CALL]])
 check("a client of the team opens the parts of every product, without the call of an admin", partsOf("hal", "tier-client"), {**GAUGE, **METER, **NOTES})
 check("a lower tier for a product counts before the team tier", partsOf("gil", "tier-client"), {**METER, **NOTES})

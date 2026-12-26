@@ -5,7 +5,7 @@
 ##            For a product its own entry counts, even where it is lower than the team tier. A team member stands in the workspace, and in a product where it has a run in a session of it.
 ##   links    {group, device, name}: a session, in the workspace and in each product it records
 ##   status   {device, state, member, members, started, chapter, waiting}: one a session
-##   inbox    {id, account, kind, name, note, device, since}: what waits for one contact, in no order. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
+##   inbox    {id, account, kind, name, note, device, since, item}: what waits for one contact, in no order. `item` is the board item of a question to the human-owner, and empty for every other entry: names of items are the team's own words. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
 BEGIN {
 	FS = "\t"
 	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )
@@ -19,9 +19,9 @@ function addMember( groupId, accountId, memberKind, memberName, memberTier, memb
 	memberCount++ ; memberGroups[memberCount] = groupId ; memberAccounts[memberCount] = accountId ; memberKinds[memberCount] = memberKind
 	memberNames[memberCount] = memberName ; memberTiers[memberCount] = memberTier ; memberNotes[memberCount] = memberNote
 }
-function addWaiting( entryId, accountId, entryKind, entryName, entryNote, entryDevice, entrySince ) {
+function addWaiting( entryId, accountId, entryKind, entryName, entryNote, entryDevice, entrySince, entryItem ) {
 	waitCount++ ; waitIds[waitCount] = entryId ; waitAccounts[waitCount] = accountId ; waitKinds[waitCount] = entryKind ; waitNames[waitCount] = entryName
-	waitNotes[waitCount] = entryNote ; waitDevices[waitCount] = entryDevice ; waitSinces[waitCount] = entrySince
+	waitNotes[waitCount] = entryNote ; waitDevices[waitCount] = entryDevice ; waitSinces[waitCount] = entrySince ; waitItems[waitCount] = entryItem
 }
 ## A registry writes a blank as `_`, and nothing as `-`.
 function plainText( fieldText ) { if ( fieldText == "-" ) { return "" ; } gsub( "_", " ", fieldText ) ; return fieldText ; }
@@ -56,7 +56,7 @@ index( $0, "PENDING-REPLY: " ) == 1 { split( "", askField ) ; askField["id"] = s
 	askField[substr( $0, 1, RLENGTH - 2 )] = substr( $0, RLENGTH + 1 )
 	if ( index( $0, "question: " ) != 1 ) { next ; }
 	askCount++ ; askIds[askCount] = askField["id"] ; askTexts[askCount] = askField["question"] ; askAddressees[askCount] = askField["address-to"] ; askOwners[askCount] = askField["owner"]
-	askSessions[askCount] = askField["session-id"] ; askSinces[askCount] = askField["asked-at"] ; askKinds[askCount] = askField["kind"] ; askWaiting[askField["session-id"]]++
+	askSessions[askCount] = askField["session-id"] ; askSinces[askCount] = askField["asked-at"] ; askKinds[askCount] = askField["kind"] ; askItems[askCount] = askField["item"] ; askWaiting[askField["session-id"]]++
 	split( "", askField )
 }
 
@@ -113,15 +113,15 @@ END {
 	}
 	for ( askIndex = 1 ; askIndex <= askCount ; askIndex++ ) {
 		if ( askAddressees[askIndex] == "human-owner" ) {
-			for ( ownerIndex = 1 ; ownerIndex <= ownerCount ; ownerIndex++ ) { addWaiting( askIds[askIndex], ownerIds[ownerIndex], askKinds[askIndex], askTexts[askIndex], askOwners[askIndex], askSessions[askIndex], askSinces[askIndex] ) ; }
+			for ( ownerIndex = 1 ; ownerIndex <= ownerCount ; ownerIndex++ ) { addWaiting( askIds[askIndex], ownerIds[ownerIndex], askKinds[askIndex], askTexts[askIndex], askOwners[askIndex], askSessions[askIndex], askSinces[askIndex], askItems[askIndex] ) ; }
 		} else if ( askAddressees[askIndex] in contactName ) { addWaiting( askIds[askIndex], askAddressees[askIndex], askKinds[askIndex], askTexts[askIndex], askOwners[askIndex], askSessions[askIndex], askSinces[askIndex] ) ; }
 	}
 	printf "],\"inbox\":["
 	for ( waitIndex = 1 ; waitIndex <= waitCount ; waitIndex++ ) {
 		objectValues[1] = waitIds[waitIndex] ; objectValues[2] = waitAccounts[waitIndex] ; objectValues[3] = waitKinds[waitIndex] ; objectValues[4] = waitNames[waitIndex]
-		objectValues[5] = waitNotes[waitIndex] ; objectValues[6] = waitDevices[waitIndex] ; objectValues[7] = waitSinces[waitIndex]
+		objectValues[5] = waitNotes[waitIndex] ; objectValues[6] = waitDevices[waitIndex] ; objectValues[7] = waitSinces[waitIndex] ; objectValues[8] = waitItems[waitIndex]
 		if ( waitIndex > 1 ) { printf "," ; }
-		emitObject( "id account kind name note device since", objectValues )
+		emitObject( "id account kind name note device since item", objectValues )
 	}
 	print "]}"
 }

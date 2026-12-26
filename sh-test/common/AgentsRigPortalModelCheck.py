@@ -76,6 +76,7 @@ check("a person nobody recorded sees nothing", [listName for listName, listRows 
 check("a question to the human-owner waits for the owner", [(entryData["id"], entryData["kind"], entryData["name"], entryData["note"], entryData["device"]) for entryData in ownerView["inbox"]], [(askId("ask-owner"), "question", 'May the "fleet" be restarted tonight?', "keeper-x", "s-one")])
 check("with the moment it was asked", [entryData["since"][:3] for entryData in ownerView["inbox"]], ["202"])
 check("a question to a contact waits for that contact", [entryData["id"] for entryData in adaView["inbox"]], [askId("ask-ada")])
+check("the owner is told the item of a question, and a contact is not", [[entryData.get("item") for entryData in personView["inbox"]] for personView in (ownerView, adaView)], [["task-20261120T0800Z-fleet"], [""]])
 check("an admin finds neither", seen("ivy", "tier-admin")["inbox"], [])
 subprocess.run(["bash", os.path.join(packageRoot, "sh-scripts/DistroAgentsTools.fn.sh"), "--intern-op-pending-reply-close", askId("ask-ada"), "--if-open", "--status", "reply-received", "--verdict", "the first"], capture_output=True, check=True)
 portalApi.readModel()

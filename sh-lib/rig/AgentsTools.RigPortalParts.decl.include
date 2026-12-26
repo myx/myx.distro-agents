@@ -5,6 +5,8 @@
 ## A project offers a part with `Declares: magic-team:portal-part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
 ##   portal-part.list   rows with a TAB between the fields: `part <name> <icon> <minimum tier>`, then `call <id> <read|write> <minimum tier>`, the opening call first. Below its call, `about <id> <purpose>` offers the call in the lists and on the command line of the portal, and `field <id> <name> <text|long|number|flag|choice|several|moment> <required|optional> <options, with a comma between, for choice and several alone> <label>` is a value it asks for
 ##                      `syntax <id> <help file in the project> <Command.fn.sh> <--operation>` takes the fields from the syntax line of an operation instead
+##                      `inbox <id>` names the reading call that answers {"entries": [{id, name, note, text, since, call, values}]}, what waits for the person: `since` in seconds, `call` with its `values` what opens the entry. `dashboard <id>` names the one whose blocks stand on the dashboard
+##                      `directory <id>` names the one that answers {"nodes": [{id, name, note, text, call, values, edges}]}. An edge is {name, and one of person, group, session or node with its id}. An edge to what the person cannot see is not shown
 ##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
 ##   portal-part.sh     run with bash as `portal-part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
 
