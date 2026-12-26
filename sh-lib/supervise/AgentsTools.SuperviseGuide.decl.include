@@ -67,7 +67,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 		[ ! -f "$guideFolder/session.thread" ] || IFS= read -r guideThread < "$guideFolder/session.thread" || :
 	;; esac
 	if [ -n "$guideThread" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		guideOut="$( printf '%s' "$guideBody" | MMDAPP="$guideWs" DistroAgentsTools \
 			--intern-op-comms-slack-send-message magic-coordinator "$guideThread" --address-to "$guideMember" --from-stdin 2>&1 )" \
 			|| { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the send to $guideThread failed: $( LC_ALL=C awk 'index($0, "ERROR") && !foundFlag { print ; foundFlag = 1; }' <<< "$guideOut" )" >&2 ; return 1 ; }

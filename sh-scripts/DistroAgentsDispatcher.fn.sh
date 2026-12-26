@@ -79,7 +79,7 @@ DistroAgentsDispatcherMoved(){
 		## The runs this session may see: the executor's own front, AgentExecutorTools.fn.sh.
 		--list-session-runs)
 			echo "$MDSC_CMD: $1 moved to AgentExecutorTools.fn.sh $1 -- this name still works" >&2
-			type AgentExecutorTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh"
+			declare -F AgentExecutorTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh"
 			AgentExecutorTools "$@"
 			return $?
 		;;

@@ -136,7 +136,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		printf 'ERROR: the team tooling is not present at the origin this workspace resolves, %s, and no other send path exists here. Nothing was sent.\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; return 0
 	fi
 	## Built as argv so the optional flag is one token rather than a quoted fragment.
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	set -- DistroAgentsTools --slack-send-message --team-member "$harnessAgent" "$toolTarget"
 	case "$toolAsBot" in
 		true|1|yes) set -- "$@" --identity-bot ;;
@@ -388,7 +388,7 @@ AgentsHarnessToolSessionTranscriptAppend(){ ## note
 	if [ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] ; then
 		printf 'ERROR: the team tooling is not present at the origin this workspace resolves, %s. Nothing was appended.\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; return 0
 	fi
-	appendOut="$( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" DistroAgentsTools \
+	appendOut="$( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" DistroAgentsTools \
 		--append-transcript --team-member "${harnessAgent:-unknown}" --message "$1" 2>&1 )" || appendRc=$?
 	if [ "$appendRc" != "0" ] ; then
 		appendOut="$( awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$appendOut" )"
@@ -458,7 +458,7 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 	case "$toolOp" in
 		get-uninvited-participants|set-session-topic|set-session-chapter) toolFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh" ; toolFunc="AgentExecutorTools" ;;
 	esac
-	toolOut="$( type "$toolFunc" > /dev/null 2>&1 || . "$toolFn" ; MDAT_SPAWN_AGENT="$harnessAgent" MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" \
+	toolOut="$( declare -F "$toolFunc" > /dev/null 2>&1 || . "$toolFn" ; MDAT_SPAWN_AGENT="$harnessAgent" MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" \
 		"$toolFunc" ${toolArgs[@]+"${toolArgs[@]}"} 2>&1 )" || toolRc=$?
 	if [ "$toolRc" != "0" ] ; then
 		## a CORRECTION of the plain-language floor is no error, and is returned whole

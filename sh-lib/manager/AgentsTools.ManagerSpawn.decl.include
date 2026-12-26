@@ -171,7 +171,7 @@ case "$1" in
 			spawnArgs+=( ${spawnRoutineArgs[@]+"${spawnRoutineArgs[@]}"} )
 			[ -z "$spawnName" ] || spawnArgs+=( --session-name-or-comment "$spawnName" )
 			[ -z "$spawnDescription" ] || spawnArgs+=( --description "$spawnDescription" )
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			spawnOut="$( printf '%s\n' "$spawnPrompt" | DistroAgentsTools --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context "$spawnOp" )" || { set +e ; return 1 ; }
 			## ONE read of the start's own output: both values were parsed again per member, and the
 			## session-id substitution ran even when a session was already named.

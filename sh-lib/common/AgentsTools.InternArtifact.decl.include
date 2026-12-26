@@ -174,7 +174,7 @@ AgentsToolsArtifactConfluenceTitled(){ ## title
 ## A page created as the caller; its id goes to the named variable.
 AgentsToolsArtifactConfluenceCreate(){ ## out variable, title, body file, parent id (empty for the space top)
 	local createRc=0 createdId
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	DistroAgentsTools --intern-op-atlassian-confluence-page-create --member "$artMember" --space-id "$artSpaceId" \
 		--title "$2" --body-storage-from-file "$3" ${4:+--parent-id "$4"} --context intern-artifact-publish > "$artWork/created.json" || createRc=$?
 	[ "$createRc" = 0 ] || return "$createRc"

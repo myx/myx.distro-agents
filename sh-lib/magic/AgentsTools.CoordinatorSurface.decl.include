@@ -27,7 +27,7 @@ AgentsToolsCoordinatorSurface(){
 
 AgentsToolsCoordinatorSurfaceTool(){ ## the script, its arguments...
 	local surfaceScript="$1" ; shift
-	type "$surfaceScript" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$surfaceScript.fn.sh"
+	declare -F "$surfaceScript" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$surfaceScript.fn.sh"
 	"$surfaceScript" "$@"
 }
 
@@ -196,7 +196,7 @@ AgentsToolsCoordinatorSurfaceLockTake(){ ## the operation, owner label, wait sec
 	local lockLeft="$3" lockOut lockRc
 	while : ; do
 		lockRc=0
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		lockOut="$( AgentsToolsCoordinatorSurfaceTool DistroAgentsTools --state-note-lock-acquire --team-member magic-coordinator "$2" 2>&1 )" || lockRc=$?
 		[ "$lockRc" != 0 ] || return 0
 		if [ "$lockLeft" -le 0 ] ; then
@@ -239,7 +239,7 @@ AgentsToolsCoordinatorSurfaceStateWrite(){ ## the operation, wait seconds, set|e
 	export SURFACE_LINES="$writeKept"
 	writeContent="$( AgentsToolsCoordinatorSurfaceRewrite "$writeNote" )" || writeRc=1
 	if [ "$writeRc" = 0 ] && [ -n "$writeContent" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		printf '%s\n' "$writeContent" | AgentsToolsCoordinatorSurfaceTool DistroAgentsTools --intern-op-state-note-upsert magic-coordinator > /dev/null || writeRc=$?
 	else
 		writeRc=1

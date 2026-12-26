@@ -45,7 +45,7 @@ DistroAgentsSessionTools(){
 	else
 		export MYXROOT=''
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 }
 
 ## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
@@ -79,7 +79,7 @@ DistroAgentsSessionMoved(){
 		## Stubs: the operations that moved to the executor's own front. The call goes on there, and the place is said.
 		--get-uninvited-participants|--set-session-chapter|--set-session-topic)
 			echo "$MDSC_CMD: $1 moved to AgentExecutorTools.fn.sh $1 -- this name still works" >&2
-			type AgentExecutorTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh"
+			declare -F AgentExecutorTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh"
 			AgentExecutorTools "$@"
 			return $?
 		;;
@@ -213,7 +213,7 @@ DistroAgentsSession(){
 		--update-routine-state)
 			shift
 			DistroAgentsSessionTools
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			DistroAgentsTools --intern-op-update-routine-state "$@"
 			return $?
 		;;

@@ -281,6 +281,6 @@ AgentsContextFrontTableRoute(){ ## arguments...
 	local routeOp="${1:-}" routeFile
 	[ "${1:-}" != --mdat-output-format ] || [ "${2:-}" != json ] || routeOp="${3:-}"
 	routeFile="$( AgentsContextFrontTableFile "$routeOp" )"
-	type "$routeFile" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$routeFile.fn.sh"
+	declare -F "$routeFile" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$routeFile.fn.sh"
 	"$routeFile" "$@"
 }

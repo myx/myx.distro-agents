@@ -185,7 +185,7 @@ AgentsToolsCommsTransferSlack(){ ## member
 						type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
 						## THE WRITE'S OWN TOOL, in this shell: the collect item write sources it inside its pipeline's left side,
 						## where it can serve no caller. A transfer stands outside the dispatcher, so it brings the tool here.
-						type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+						declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 						[ "$passRoot" != "-" ] || passRoot="$passMessage"
 						AgentsToolsCollectItemWrite "$passMember" "$passName" "slack:$passChannel:$passRoot" "$passWork" || passItemRc=$?
 						rm -f "$passWork"

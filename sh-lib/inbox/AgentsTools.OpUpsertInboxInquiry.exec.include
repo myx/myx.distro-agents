@@ -153,7 +153,7 @@
 				echo "# $MDSC_CMD --upsert-inbox-inquiry: $inquiryCommentKey is filed already, and ${inquiryCommentNote##*/} records it -- nothing was filed" >&2
 				return 0
 			fi
-			type DistroAgentsAtlassian > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
+			declare -F DistroAgentsAtlassian > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
 			inquiryCommentRows="$( DistroAgentsAtlassian --confluence-comment-read --team-member "$inquiryFrom" "$inquiryCommentPage" --inline 2>&1 )" || inquiryCommentReadRc=$?
 			if [ "$inquiryCommentReadRc" != 0 ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"

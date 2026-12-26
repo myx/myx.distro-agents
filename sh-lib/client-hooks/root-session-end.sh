@@ -76,7 +76,7 @@ set -m
 (
 	trap '' HUP INT
 	export MMDAPP="$hookWs" MDLT_ORIGIN
-	[ ! -x "$hookTools" ] || { type DistroAgentsTools > /dev/null 2>&1 || . "$hookTools" ; DistroAgentsTools --intern-op-pending-reply-collect --session-id "$hookSession" --mark-ended --context SessionEnd ; }
+	[ ! -x "$hookTools" ] || { declare -F DistroAgentsTools > /dev/null 2>&1 || . "$hookTools" ; DistroAgentsTools --intern-op-pending-reply-collect --session-id "$hookSession" --mark-ended --context SessionEnd ; }
 	if . "$hookLib/session/AgentsTools.SessionTranscript.decl.include" && AgentsToolsSessionTranscriptBase "$hookSession" > /dev/null ; then
 		type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionTranscriptLife.decl.include"
 		AgentsToolsSessionTranscriptLifeSpawnEnd "$hookSession" "session-end:$hookReason" -

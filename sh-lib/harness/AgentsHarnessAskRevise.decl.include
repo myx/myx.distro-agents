@@ -24,7 +24,7 @@ AgentsHarnessAskReviseAct(){ ## pending id, readback option, withdraw reason, un
 	fi
 	type AgentsHarnessAskResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 	if [ -n "$actWithdraw" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$actTools"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$actTools"
 		actOut="$( DistroAgentsTools --settle-pending-reply --team-member "$harnessAgent" "$actId" --reason "$actWithdraw" --withdraw 2>&1 )" || actRc=$?
 		if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | grep -q -x -F "WITHDRAWN $actId" ; then
 			AgentsHarnessAskResolveWaitItem drop "$actId" || :
@@ -37,7 +37,7 @@ AgentsHarnessAskReviseAct(){ ## pending id, readback option, withdraw reason, un
 		printf 'ERROR: %s: pending reply %s was NOT withdrawn, and stays as it was. What the operation reported follows:\n%s\n' "$harnessAskName" "$actId" "$actOut"
 		return 0
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$actTools"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$actTools"
 	actOut="$( DistroAgentsTools --readback-escalation --team-member "$harnessAgent" "$actId" "$actReadback" "$actUnderstood" 2>&1 )" || actRc=$?
 	if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | grep -q -x -F "ESCALATION: $actId answered" ; then
 		## The item stays in the Wait set: a later reply there is an objection, kept on the decision.
@@ -128,7 +128,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	revState="$( [ -z "$revLive" ] || AgentsToolsAskPostUntouched "$harnessAgent" "$askChannel" "$askThreadTs" "$askTs" "$( AgentsHarnessAskResolvecordField "$toolPendingId" ask-identity )" "$( AgentsHarnessAskResolvecordField "$toolPendingId" asking-accounts )" )"
 	[ "${revState%%$'\n'*}" != "UNTOUCHED" ] || revInPlace="yes"
 	if [ -n "$revInPlace" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
 		revOut="$( printf '%s' "$askBody" | DistroAgentsTools --intern-op-comms-slack-send-message "$harnessAgent" "$revWhere" --update-ts "$revLive" --from-stdin \
 			$( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) ${toolAddressTo:+--address-to "$toolAddressTo"} 2>&1 )"
 		case "$revOut" in *'"ok":true'*) revTs="$revLive" ;; *) revTs="" ;; esac
@@ -175,7 +175,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	fi
 	## A proposal's emoji stand under its root alone: its reply carries none, and a changed one no more than the first.
 	[ "$toolKind" = "proposal" ] || AgentsHarnessAskReact "$askChannel:$revTs" "$revAsBot" add $revNew
-	type DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
 	revOut="$( printf '%s' "$askBody" | DistroAgentsTools --intern-op-pending-reply-revise "$toolPendingId" --from-stdin --revision-ts "$revTs" --select "$toolSelect" --options "$toolOptions" \
 		--fields "$( AgentsHarnessAskFields )" --revised-by "$harnessAgent" ${revSuperseded:+--superseded "$revSuperseded"} --context "$harnessAskName" 2>&1 )" || {
 		printf 'ERROR: %s: the changed question WAS posted as %s:%s, and then pending reply %s could not be updated, so an answer is still read against the question as it was. What the operation reported follows:\n%s\n' "$harnessAskName" "$askChannel" "$revTs" "$toolPendingId" "$revOut" ; return 1

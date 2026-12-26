@@ -25,7 +25,7 @@ AgentsToolsOwnerReflectProve(){ ## model
 		case "$proveHalf" in
 			jira|confluence)
 				type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 				DistroAgentsTools --intern-op-atlassian-check --member routine-reflection-setup --product "$proveHalf" > /dev/null 2>&1 || proveRc=$?
 			;;
 			trello)
@@ -33,7 +33,7 @@ AgentsToolsOwnerReflectProve(){ ## model
 				AgentsToolsMemberCommsTrello routine-reflection-setup > /dev/null 2>&1 || proveRc=$?
 			;;
 			google-docs)
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 				DistroAgentsTools --intern-op-comms-google-whoami routine-reflection-setup > /dev/null 2>&1 || proveRc=$?
 			;;
 		esac

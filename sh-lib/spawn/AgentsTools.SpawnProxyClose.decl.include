@@ -335,7 +335,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 		## No answer stands: a set of a board item stays open for the next run of that item.
 		! AgentsToolsPendingReplyRecordsOutlivesRun "$MMDAPP/.local/agents/pending/$askId.md" || continue
 		## Withdrawn in the asker's name, so the withdraw gate sees the run that asked.
-		if type DistroAgentsTools > /dev/null 2>&1 ; then
+		if declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 			( export MDAT_SPAWN_AGENT="$askOwner" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
 		else
 			( export MDAT_SPAWN_AGENT="$askOwner" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?

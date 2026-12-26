@@ -170,7 +170,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				*" $agentsBoardConcludedStates "*|'')
 					mootReason="moot: ${fItem%.md} is in $mootState, so its work no longer waits on this answer"
 					[ -n "$mootState" ] || mootReason="moot: ${fItem%.md} is on the board no more, so its work no longer waits on this answer"
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+					declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 					if DistroAgentsTools --settle-pending-reply --team-member "${fOwner:-magic-coordinator}" "$remindId" --reason "$mootReason" --withdraw > /dev/null 2>&1 ; then
 						printf 'REMIND-MOOT: %s withdrawn -- %s\n' "$remindId" "$mootReason"
 					else

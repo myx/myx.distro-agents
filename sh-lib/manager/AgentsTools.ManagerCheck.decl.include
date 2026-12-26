@@ -113,7 +113,7 @@ case "$1" in
 		set -m
 		for runName in $agentsManagerCheckDomains ; do
 			case " $runWanted " in *" $runName "*) ;; *) continue ;; esac
-			[ -n "${MDAT_MANAGER_CHECK_TOOL:-}" ] || type DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
+			[ -n "${MDAT_MANAGER_CHECK_TOOL:-}" ] || declare -F DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
 			"$runCommand" "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
 			runKept="$( printf '%s\n' "$!" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
 			[ -z "$runKept" ] || runPids="$runPids $runName|${runKept%% *}|${runKept#* }"

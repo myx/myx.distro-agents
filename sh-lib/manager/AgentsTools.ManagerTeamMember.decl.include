@@ -238,7 +238,7 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 	## The `- **Name**: text` bullets of basic.md with their continuations.
 	readFile="$placedRoot/$readMember/$readMember.basic.md"
 	[ ! -f "$readFile" ] || readBullets="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerBasicBullets.awk" "$readFile" 2> /dev/null )" || readBullets=""
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	readGrants="$( DistroAgentsTools --list-permissions --member "$readMember" )" || {
 		echo "⛔ ERROR: $MDSC_CMD $readOp: the grants of $readMember could not be listed -- nothing is shown" >&2
 		return 1

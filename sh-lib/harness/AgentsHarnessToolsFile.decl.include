@@ -199,7 +199,7 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		printf 'ERROR: %s: the change to %s could not be kept to hold it, so nothing is held and nothing was written\n' "$1" "$2"
 		return 0
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$holdTools"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$holdTools"
 	holdOut="$( DistroAgentsTools --intern-op-change-hold "$harnessAgent" --session-id "$holdSession" --tool "$1" --file "$2" ${3:+--base "$3"} --result "$4" \
 		--call "$harnessScratch/change.call" ${6:+--matched "$6"} 2> "$harnessScratch/change.err" )" || holdRc=$?
 	if [ "$holdRc" = "0" ] && [ "$holdOut" = "NOCHANGE" ] ; then

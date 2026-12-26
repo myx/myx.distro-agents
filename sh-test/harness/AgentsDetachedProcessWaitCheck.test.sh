@@ -315,6 +315,7 @@ rigProcDirPid="$rigTmp/ws/.local/agents/sessions/$rigSessPid/processes"
 rigStart "$rigSessPid" 'sleep 600' start9
 rigHandlePid="$( rigHandle start9 )"
 rigWrapperPid="$( cat "$rigProcDirPid/$rigHandlePid.pid" 2> /dev/null )"
+rigHandleFirst="$rigHandlePid" rigWrapperFirst="$rigWrapperPid"
 rigAssert "control: the start kept when the process began, beside its pid" "$( LC_ALL=C grep -c -E "^$rigWrapperPid " "$rigProcDirPid/$rigHandlePid.began" 2> /dev/null || : )" "1"
 ## The record of the start is made to name another start, as when the number has been given to a process of another since: the stop must not signal it.
 cp "$rigProcDirPid/$rigHandlePid.began" "$rigTmp/began.9"
@@ -334,14 +335,14 @@ done
 rigAssert "a pid that is still the process of its handle is signalled: the stop ends it, and says nothing of not signalling" \
 	"$( kill -0 "$rigWrapperPid" 2> /dev/null && printf running || printf gone ):$( rigSaidRe '^Nothing was signalled' stop9b )" "gone:0"
 ## The first process is ended through its handle, with the start put back, so none is left behind.
-cp "$rigTmp/began.9" "$rigProcDirPid/$rigHandlePid.began"
-rm -f "$rigProcDirPid/$rigHandlePid.closed"
-rigCall Bash "{\"handle\":\"$rigHandlePid\",\"stop\":true}" "$rigSessPid" stop9c
+cp "$rigTmp/began.9" "$rigProcDirPid/$rigHandleFirst.began"
+rm -f "$rigProcDirPid/$rigHandleFirst.closed"
+rigCall Bash "{\"handle\":\"$rigHandleFirst\",\"stop\":true}" "$rigSessPid" stop9c
 rigGoneAt=0
-while [ "$rigGoneAt" -lt 20 ] && kill -0 "$rigWrapperPid" 2> /dev/null ; do
+while [ "$rigGoneAt" -lt 20 ] && kill -0 "$rigWrapperFirst" 2> /dev/null ; do
 	rigGoneAt=$(( rigGoneAt + 1 )) ; sleep 1
 done
-rigAssert "put back, the same stop ends it" "$( kill -0 "$rigWrapperPid" 2> /dev/null && printf running || printf gone )" "gone"
+rigAssert "put back, the same stop ends it" "$( kill -0 "$rigWrapperFirst" 2> /dev/null && printf running || printf gone )" "gone"
 
 ## ---- 9. the call returns while the process it started still runs ----
 echo "-- 9. a detached start returns while its process runs, though the caller keeps a descriptor on its capture --"

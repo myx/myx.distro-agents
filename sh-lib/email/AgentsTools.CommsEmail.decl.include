@@ -40,7 +40,7 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, re
 	}
 	## A reply target that is no message id is no target to reply under: an id is a run of digits and dots.
 	case "$emailReplyTo" in *[!0-9.]*) emailReplyTo="" ;; esac
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	set -- --intern-op-comms-email-send "$emailMember" "$emailAddress" -- "$emailSubject" -- --from-stdin
 	[ -z "$emailReplyTo" ] || set -- "$@" --in-reply-to "$emailReplyTo"
 	DistroAgentsTools "$@"

@@ -245,8 +245,8 @@ rigScenario edit
 rigModels="jira+none"
 rigSeed running
 rigCallsReset
-rigOp "$rigDir/d" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:running --header:upsert:rig-mark:yes --context rig
-rigAssert "the edit lands"                                   "$( cat "$rigDir/d.rc" ):$( grep -c '^rig-mark: yes$' "$rigStore/board/running/$rigItem" || : )" "0:1"
+rigOp "$rigDir/d" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:running --header:upsert:status:rig-mark --context rig
+rigAssert "the edit lands"                                   "$( cat "$rigDir/d.rc" ):$( grep -c '^status: rig-mark$' "$rigStore/board/running/$rigItem" || : )" "0:1"
 rigAssert "and the site was never called"                    "$( rigCalls )" "none"
 rigAssert "and nothing is queued"                            "$( rigQueueFiles | awk 'END { print NR + 0 ; }' )" "0"
 

@@ -94,9 +94,9 @@ AgentsToolsCoordinatorSpawn(){ ## operation, arguments...
 	shift
 	if [ "$spawnForm" = session ] ; then
 		if [ -n "$spawnPlace" ] ; then
-			{ type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --spawn-session --select-workspace "$spawnPlace" "$@" ; }
+			{ declare -F DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --spawn-session --select-workspace "$spawnPlace" "$@" ; }
 		else
-			{ type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --spawn-session "$@" ; }
+			{ declare -F DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --spawn-session "$@" ; }
 		fi
 		return $?
 	fi

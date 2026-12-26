@@ -67,7 +67,7 @@
 		docScope="from the definition line"
 	fi
 
-	type DistroAgentsAtlassian > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
+	declare -F DistroAgentsAtlassian > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
 	for docPage in $docPageIds ; do
 		docPages=$(( docPages + 1 ))
 		docReadRc=0

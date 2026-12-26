@@ -180,21 +180,21 @@ rigAssert "the third said whom it waited behind, in one line each time that chan
 rigAssert "each held the lock itself while it ran" "$( rigHeldOwn b ) $( rigHeldOwn c )" "own own"
 rigAssert "and the line and the lock are free again" "$( rigTickets ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 free"
 
-echo "-- 2a. a run of a higher tier is served before the ordinary runs that arrived before it, and its ticket names the tier --"
+echo "-- 2a. the caller's MDAT_SUITE_TIER is cleared: the ticket takes no tier and arrival order stands --"
 rigFresh ; rigHold=1
 rigRun a ; rigPidA=$!
 rigUntil 'BEGIN a' "$rigTmp/log" || rigRefuse "the first suite never began, so nothing below would be measured"
 rigRun b ; rigPidB=$!
 rigUntil 'waits its turn behind' "$rigTmp/b.out" || rigRefuse "the ordinary suite never said it waits, so the order below would be nobody's"
 rigTier=urgent ; rigRun c ; rigPidC=$! ; rigTier=""
-rigUntil 'waits its turn behind' "$rigTmp/c.out" || rigRefuse "the urgent suite never said it waits, so the order below would be nobody's"
-rigAssert "the urgent ticket names its tier, and sorts first" "$( LC_ALL=C grep -h '^tier=' "$rigQueue"/*.ticket 2> /dev/null ) $( ls "$rigQueue" | awk '/\.ticket$/ && ! ticketSeen++ && /^0b-/ { print "0b-" ; }' )" "tier=urgent 0b-"
+rigUntil 'waits its turn behind' "$rigTmp/c.out" || rigRefuse "the env-tier suite never said it waits, so the order below would be nobody's"
+rigAssert "the caller's tier gives no tier line and no tier prefix" "$( LC_ALL=C grep -h '^tier=' "$rigQueue"/*.ticket 2> /dev/null | wc -l | tr -d ' ' ):$( ls "$rigQueue" | awk '/\.ticket$/ && ! ticketSeen++ { print ; }' | grep -c '^0[abc]-' )" "0:0"
 rigLet a ; wait "$rigPidA" 2> /dev/null
-rigUntil 'BEGIN c' "$rigTmp/log" || :
-rigLet c ; wait "$rigPidC" 2> /dev/null
 rigUntil 'BEGIN b' "$rigTmp/log" || :
 rigLet b ; wait "$rigPidB" 2> /dev/null
-rigAssert "the urgent run began before the ordinary one that arrived before it" "$( rigOrder )" "BEGIN a END a BEGIN c END c BEGIN b END b"
+rigUntil 'BEGIN c' "$rigTmp/log" || :
+rigLet c ; wait "$rigPidC" 2> /dev/null
+rigAssert "the ordinary runs still go in arrival order" "$( rigOrder )" "BEGIN a END a BEGIN b END b BEGIN c END c"
 
 echo "-- 2b. with no tier given, a run takes its context task's tier: the item its session's spawn record names, and its mark --"
 rigFresh ; rigHold=1

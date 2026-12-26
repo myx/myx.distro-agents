@@ -155,7 +155,7 @@ case "$1" in
 		done
 		rm -f "$MMDAPP/.local/agents/harness.roots.index" 2> /dev/null || :
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include" --intern-directory-register || { set +e ; return 1 ; }
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --make-console-command "$@" || { set +e ; return 1 ; }
 		## The install in two parts, with the ONE build of the indices between them: the part
 		## is named in makeInstallPart, a local of this run, which the install reads in this
@@ -192,7 +192,7 @@ case "$1" in
 		local consoleOne consoleTempFile
 		shift
 		set -e
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		# shortcut for: `DistroAgentsTools --make-console-script`
 		## Built beside the target and renamed over it, never written in place. A direct
 		## redirect truncates on open, so a generation that dies partway leaves a

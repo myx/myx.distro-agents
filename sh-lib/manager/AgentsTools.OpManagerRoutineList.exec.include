@@ -165,7 +165,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 			[ "$rowsWould" != "yes" ] || rowsVerdict="$( AgentsToolsRoutineRequirementsRequirement start-context spawn "$rowsFile" "context=spawned" )" || rowsWould="no:${rowsVerdict#*$'\t'}"
 			[ "$rowsWould" != "yes" ] || rowsVerdict="$( AgentsToolsRoutineRequirementsRequirement review-by spawn "$rowsFile" )" || rowsWould="no:${rowsVerdict#*$'\t'}"
 			if [ "$rowsWould" = "yes" ] && [ "$rowsAuto" = "yes" ] ; then
-				rowsDue="$( type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --routine-due --read-only "$rowsName" 2> /dev/null < /dev/null )" || :
+				rowsDue="$( declare -F DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --routine-due --read-only "$rowsName" 2> /dev/null < /dev/null )" || :
 				rowsDue="${rowsDue%%$'\n'*}"
 				case "$rowsDue" in
 					DUE:*) ;;
@@ -223,5 +223,5 @@ if [ -n "$indexStale" ] ; then
 	fi
 fi
 ## What the Dispatcher says of the runs of each routine: nothing where it has no store or no run (every routine then reads `never`).
-MDAT_ROUTINE_STATS="$( type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --routine-stats 2> /dev/null < /dev/null || : )" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerRoutineRunState.awk" "$indexFile"
+MDAT_ROUTINE_STATS="$( declare -F DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --routine-stats 2> /dev/null < /dev/null || : )" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerRoutineRunState.awk" "$indexFile"
 return 0

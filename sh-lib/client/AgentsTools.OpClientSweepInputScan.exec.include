@@ -138,7 +138,7 @@ clientSweepDocument="$(
 	## that read everything and found little, unless the document says which.
 	printf 'resumed-from: %s (%s)\n\n' "${commsCutoffArgs[1]:-none}" "$clientCutoffOrigin"
 
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	DistroAgentsTools --client-sweep-config-check --team-member "$clientMember" || :
 	printf '\n'
 

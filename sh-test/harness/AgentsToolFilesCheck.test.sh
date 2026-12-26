@@ -175,7 +175,7 @@ rigAssert "a routine with no standing lock is refused by name" "$( grep -c -F 'n
 ## 9. a tool file run by itself, and the tool files inside the harness's execute
 rigCall DistroAgentsSession --wait-for-input --team-member keeper-myx --wait-list-sources
 rigAssert "a tool file run by itself reaches the operations its operation calls by DistroAgentsTools" "$( grep -c -x 'WAIT-RESULT: RECEIVED' "$rigTmp/call.out" || : ):$( grep -c 'command not found' "$rigTmp/call.out" || : )" "1:0"
-rigExecute="$( printf '%s\n' 'for rigF in DistroAgentsItems DistroAgentsMail DistroAgentsSession AgentDispatcherTools ; do type "$rigF" > /dev/null 2>&1 && printf "%s " "$rigF" ; done' \
+rigExecute="$( printf '%s\n' 'for rigF in DistroAgentsItems DistroAgentsMail DistroAgentsSession AgentDispatcherTools ; do declare -F "$rigF" > /dev/null && printf "%s " "$rigF" ; done' \
 	| env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute 2> /dev/null )"
 rigAssert "every tool file of the table is a command of an execute script" "$rigExecute" "DistroAgentsItems DistroAgentsMail DistroAgentsSession AgentDispatcherTools "

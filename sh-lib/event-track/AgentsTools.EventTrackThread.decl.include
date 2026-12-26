@@ -22,7 +22,7 @@
 ##
 
 ## The dispatcher is loaded on its first call, never at load: most loads of this file never call it.
-type DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
+declare -F DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
 
 ## The folder of a session's own record files, in the workspace that keeps its store, MMDAPP
 ## where none is named. A caller that reads another workspace's session names that one.

@@ -70,7 +70,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		askId="${askFile##*/}" ; askId="${askId%.md}"
 		## The asker withdraws its own: the tooling acts for the ended run, as it closes that run's record.
 		[ -n "$askBy" ] || continue
-		type DistroAgentsSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
+		declare -F DistroAgentsSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
 		DistroAgentsSession --settle-pending-reply --team-member "$askBy" "$askId" \
 			--reason "the run that asked it has ended, so nobody is there to take the answer" --withdraw > /dev/null 2>&1 || :
 		## A post that could not be edited fails the call after the close: the record's own state says what happened.

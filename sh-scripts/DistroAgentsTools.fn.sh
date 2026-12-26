@@ -71,7 +71,7 @@ DistroAgentsTools(){
 				;;
 				*)
 					set -- ${agentsEarlierNow#* } "${@:2}"
-					type "${agentsEarlierNow%%.fn.sh*}" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/${agentsEarlierNow%% *}"
+					declare -F "${agentsEarlierNow%%.fn.sh*}" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/${agentsEarlierNow%% *}"
 					"${agentsEarlierNow%%.fn.sh*}" "$@"
 					return $?
 				;;

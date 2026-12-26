@@ -405,7 +405,7 @@ fi
 [ -z "$harnessAgent" ] || AgentsHarnessResolveDir "$harnessServedSkillset/$harnessAgent" harnessAgentRealDir
 
 ## The console's name for the tooling, exported so a `bash -c` child has it too.
-if ! type DistroAgentsTools >/dev/null 2>&1 ; then
+if ! declare -F DistroAgentsTools >/dev/null 2>&1 ; then
 	DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
 fi
 export -f DistroAgentsTools
@@ -504,7 +504,7 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 			harnessIndexMarker="$MMDAPP/.local/agents/harness.indices.rebuilding"
 			if [ ! -f "$harnessIndexMarker" ] || [ -n "$( find "$harnessIndexMarker" -mmin +5 2> /dev/null )" ] ; then
 				: > "$harnessIndexMarker" 2> /dev/null || :
-				( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MMDAPP="$MMDAPP" DistroAgentsTools --make-harness-indices harness.roots harness.hooks > /dev/null 2>&1 || : ; rm -f "$harnessIndexMarker" 2> /dev/null ) > /dev/null 2>&1 &
+				( declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MMDAPP="$MMDAPP" DistroAgentsTools --make-harness-indices harness.roots harness.hooks > /dev/null 2>&1 || : ; rm -f "$harnessIndexMarker" 2> /dev/null ) > /dev/null 2>&1 &
 				printf '%s\n' "${harnessDim}🔁 the access-root index did not vouch for this run, so it computed the slow way and the index is rewritten behind it${harnessOff}" >&2
 			fi
 		fi

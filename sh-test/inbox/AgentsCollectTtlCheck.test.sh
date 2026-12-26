@@ -46,6 +46,9 @@ AgentsToolsMemberCommsTrello(){ ## member
 	case "$( cat "$FIX_DIR/trello.mode" 2> /dev/null )" in
 		refused) echo "curl: (22) The requested URL returned error: 401 token=$RIG_SECRET" >&2 ; echo "TRELLO_HTTP_STATUS=401" >&2 ; return 22 ;;
 		nomarker) echo "curl: (22) The requested URL returned error: 401" >&2 ; return 22 ;;
+		forbidden) echo "curl: (22) The requested URL returned error: 403" >&2 ; echo "TRELLO_HTTP_STATUS=403" >&2 ; return 22 ;;
+		reworded) echo "curl: (22) The server refused the request" >&2 ; echo "TRELLO_HTTP_STATUS=401" >&2 ; return 22 ;;
+		textonly) echo "curl: (22) The requested URL returned error: 401" >&2 ; echo "TRELLO_HTTP_STATUS=500" >&2 ; return 22 ;;
 		down) echo "curl: (7) could not connect" >&2 ; return 7 ;;
 		*) printf '[]\n' ;;
 	esac
@@ -180,6 +183,22 @@ echo "-- B8. rc 22 with the text of a 401 and no status line is no refusal --"
 rigFresh trello ; rigMode trello nomarker
 rigCollect trello rig-b8
 rigAssert "status 3, the reader's own text, no auth, no wait, no retry time" "$rigRc:${rigLine#*failed -- }:$( rigKey trello rig-b8 auth )$( rigKey trello rig-b8 wait )$( rigKey trello rig-b8 retry-at )" "3:the unread notifications could not be read (rc 22):"
+
+echo "-- B9. a refusal is read from the status number, not from the wording of curl --"
+rigFresh trello ; rigMode trello reworded
+rigCollect trello rig-b9
+rigAssert "a reworded message with the status 401 is a refusal: status 3, auth bad" "$rigRc:$( rigKey trello rig-b9 auth )" "3:bad"
+rigMode trello textonly
+rigCollect trello rig-b9x
+rigAssert "the words error: 401 with the status 500 are no refusal: status 3, no auth" "$rigRc:$( rigKey trello rig-b9x auth ):${rigLine#*failed -- }" "3::the unread notifications could not be read (rc 22)"
+
+echo "-- B10. the line names the status Trello gave --"
+rigFresh trello ; rigMode trello forbidden
+rigCollect trello rig-b10
+rigAssert "a 403 says HTTP 403, with status 3 and auth bad" "$rigRc:${rigLine%%, so the member*}:$( rigKey trello rig-b10 auth )" "3:collect: trello:rig-b10: failed -- Trello refused the credential (HTTP 403):bad"
+
+echo "-- B11. the reader of the notifications gives the status as a number on its standard error --"
+rigAssert "the curl call of the reader carries the write-out word" "$( WANT_TEXT="-w '%{stderr}TRELLO_HTTP_STATUS=%{http_code}" awk 'index( $0, ENVIRON["WANT_TEXT"] ) { hitCount++ ; } END { print hitCount + 0 ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include" )" "1"
 
 echo "-- B6. the credential is in no line, no state and no output --"
 rigAssert "the token the refused read printed is in none of them" "$( grep -r -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" "$rigState" 2> /dev/null | wc -l | LC_ALL=C tr -d '[:space:]' )" "0"

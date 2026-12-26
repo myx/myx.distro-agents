@@ -141,7 +141,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 	fi
 	## PLANNED MAINTENANCE IS NEVER SILENT: its setting and its clearing go to event-track, as a note of magic-devops, queued
 	## and never waited for. A post that cannot be made changes nothing of the flag.
-	if [ "$overFlag" = planned-maintenance ] && type DistroAgentsTools > /dev/null 2>&1 ; then
+	if [ "$overFlag" = planned-maintenance ] && declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 		if [ -n "$overNo" ] ; then
 			printf 'planned-maintenance cleared by %s\n' "${MDAT_SPAWN_AGENT:-${USER:-the console}}"
 		else

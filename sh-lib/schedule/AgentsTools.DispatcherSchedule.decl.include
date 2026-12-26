@@ -4,7 +4,7 @@
 ## Settings and flags: MAGIC.md, "The schedule include". Instants are epochs, in integer arithmetic.
 
 ## A stub, so sourcing this file does not load the tool and print its init line.
-if ! type DistroAgentsTools > /dev/null 2>&1 ; then
+if ! declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 	DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || return 1 ; DistroAgentsTools "$@" ; }
 fi
 
@@ -56,7 +56,7 @@ AgentsToolsDispatcherScheduleStartEscalate(){ ## key, failures in a row, the las
 	## rc 0 is the filing's own status, read from the tool and never from its words: a refusal is never a filed inquiry.
 	if ! escSaid="$( printf '# Inquiry: the schedule cannot start %s\n\nThe start of `%s` failed %s times in a row on %s. The schedule holds it for %s minutes, then tries again. While it is held, what it starts stays down.\n\n## The last failure\n\n%s\n\n## Next step\n\nFind the cause and fix it. A start that succeeds clears the hold. Until the hold ends, nothing starts this key.\n' \
 		"$1" "$1" "$2" "${MMDAPP##*/}" "$escHold" "$3" \
-		| { type DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; DistroAgentsItems --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-schedule-cannot-start-$( printf '%s' "$1" | LC_ALL=C awk '{ slugText = tolower( $0 ) ; gsub( /[^a-z0-9]+/, "-", slugText ) ; sub( /^-/, "", slugText ) ; sub( /-$/, "", slugText ) ; print substr( slugText, 1, 50 ) ; }' ).md" ; } 2>&1 )" ; then
+		| { declare -F DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; DistroAgentsItems --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-schedule-cannot-start-$( printf '%s' "$1" | LC_ALL=C awk '{ slugText = tolower( $0 ) ; gsub( /[^a-z0-9]+/, "-", slugText ) ; sub( /^-/, "", slugText ) ; sub( /-$/, "", slugText ) ; print substr( slugText, 1, 50 ) ; }' ).md" ; } 2>&1 )" ; then
 		echo "schedule: the inquiry on the failing start of $1 could not be filed, so the key is not held and the next failure files it again: $( printf '%s\n' "$escSaid" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleFilingError.awk" )" >&2
 		return 1
 	fi
@@ -202,7 +202,7 @@ AgentsToolsDispatcherScheduleSpawn(){ ## key, the arguments of --spawn-session..
 		if [ "$spawnRc" != 0 ] ; then
 			{ mkdir -p "$spawnStore" && : > "$spawnStore/$spawnKey.hold" ; } 2> /dev/null || :
 			AgentsToolsDispatcherScheduleStartFailed "$spawnKey" "$spawnOut" || :
-			case "$spawnKey" in pending.?*) { type DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; DistroAgentsItems --move-to-pending --team-member magic-coordinator "${spawnKey#pending.}.md" --from-state:running > /dev/null 2>&1 < /dev/null ; } || : ;; esac
+			case "$spawnKey" in pending.?*) { declare -F DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; DistroAgentsItems --move-to-pending --team-member magic-coordinator "${spawnKey#pending.}.md" --from-state:running > /dev/null 2>&1 < /dev/null ; } || : ;; esac
 		else
 			rm -f "$spawnStore/$spawnKey.hold" "$spawnStore/$spawnKey.fails" "$spawnStore/$spawnKey.escalated" 2> /dev/null || :
 			## The schedule writes the item's spawn receipt: the spawned member may not.
@@ -1880,7 +1880,7 @@ AgentsToolsDispatcherScheduleStartPending(){
 			return 0
 		fi
 		printf 'start-pending: %s not started, the spawner refused it, so it goes back to pending\n' "$pendName"
-		{ type DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; DistroAgentsItems --move-to-pending --team-member magic-coordinator "$pendName" --from-state:running > /dev/null 2>&1 < /dev/null ; } \
+		{ declare -F DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; DistroAgentsItems --move-to-pending --team-member magic-coordinator "$pendName" --from-state:running > /dev/null 2>&1 < /dev/null ; } \
 			|| printf 'start-pending: %s could not be moved back to pending\n' "$pendName"
 	done
 	[ "$pendHeld" != said ] || printf 'start-pending: held by the pace gate, nothing started\n'

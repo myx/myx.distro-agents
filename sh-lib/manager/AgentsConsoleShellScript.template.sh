@@ -411,7 +411,7 @@ if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then
 	fi
 elif [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then
 	## The tooling by name, as every other caller of the access-root include has it.
-	if ! type DistroAgentsTools > /dev/null 2>&1 ; then
+	if ! declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 		DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
 	fi
 	## Granted directory roots only; captured with its status, so a failed producer refuses the spawn, never a short set.

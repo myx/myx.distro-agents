@@ -11,7 +11,7 @@ type AgentsToolsReviewFlowReviewCliSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/m
 
 ## The team tooling: the dispatcher's own function where this shell has it, else the script.
 AgentsToolsReviewFlow(){
-	if type DistroAgentsTools > /dev/null 2>&1 ; then
+	if declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 		DistroAgentsTools "$@"
 	else
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

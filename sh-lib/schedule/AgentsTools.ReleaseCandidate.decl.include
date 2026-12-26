@@ -7,7 +7,7 @@
 
 ## The apply tool as a command, a function so that the check stubs it and never reaches the real tool.
 AgentsToolsReleaseCandidate(){ ## the apply tool's own words
-	type DistroAgentsTesting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh"
+	declare -F DistroAgentsTesting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh"
 	DistroAgentsTesting --apply-tool "$@"
 }
 

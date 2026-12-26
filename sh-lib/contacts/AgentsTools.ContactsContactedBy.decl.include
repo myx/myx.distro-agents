@@ -120,7 +120,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 					done
 					if AgentsToolsContactsQuerySlackIndex 2> /dev/null | LC_ALL=C grep -q "^$byValue"$'\t' ; then
 						rmdir "$byLock" 2> /dev/null || :
-						type DistroAgentsContacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh"
+						declare -F DistroAgentsContacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh"
 						MDAT_CONTACT_RECORDED_ON_CONTACT=1 DistroAgentsContacts --contacted-by "$byValue" ${byScope:+--team "$byScope"} ${bySlackTeam:+--slack-team "$bySlackTeam"} < /dev/null
 						return $?
 					fi
@@ -139,7 +139,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 					elif [ -e "$contactsPersons/$byNewId.md" ] && grep -q '^slack-id:' "$contactsPersons/$byNewId.md" 2> /dev/null ; then
 						byNewId="$byNewId-$( printf '%s' "$byValue" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 					fi
-					if { type DistroAgentsContacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" ; } && DistroAgentsContacts --collect-contact --id "$byNewId" \
+					if { declare -F DistroAgentsContacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" ; } && DistroAgentsContacts --collect-contact --id "$byNewId" \
 						${byProfileName:+--name "$byProfileName"} --slack "$byProfileMember:$byValue" ${byProfileHandle:+--slack-handle "$byProfileMember:@$byProfileHandle"} \
 						${byProfileOrg:+--organisation "$byProfileOrg"} ${byProfileMail:+--email "$byProfileMail"} \
 						--reached-by "$byProfileMember" --note "recorded on contact by the tooling, from the Slack profile of $byValue: ${byProfileMember1:+a full member of the Slack workspace it wrote in}${byProfileMember1:+${byProfileOrg:+, }}${byProfileOrg:+of the organisation $byProfileOrg}" > /dev/null 2>&1 < /dev/null ; then

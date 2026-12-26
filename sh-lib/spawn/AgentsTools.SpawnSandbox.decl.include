@@ -14,7 +14,7 @@
 ## a line. That record needs no data root, so a start is timed in a Just Agents workspace too, where the transcript milestone
 ## that carries the line is never written. `launch`'s own mtime is left alone: the Wait takes the session start from it.
 ## The dispatcher is loaded on its first call, never at load: most loads of this file never call it.
-type DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
+declare -F DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
 
 ## The sandbox a run's record stands in, into the named variable: the name of its folder in the spawn store. rc 1 where the run has no record.
 AgentsToolsSpawnSandbox(){ ## variable, run

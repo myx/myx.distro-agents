@@ -181,7 +181,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 		if [ -n "${MDAT_HANDBACK_NEXT_SPAWNER:-}" ] ; then
 			nextOut="$( "$MDAT_HANDBACK_NEXT_SPAWNER" --spawn-session ${nextArgs[@]+"${nextArgs[@]}"} 2>&1 < /dev/null )" ; nextRc=$?
 		else
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			nextOut="$( DistroAgentsTools --spawn-session ${nextArgs[@]+"${nextArgs[@]}"} 2>&1 < /dev/null )" ; nextRc=$?
 		fi
 		printf '%s\n' "$nextOut" > "$nextMarker.out"

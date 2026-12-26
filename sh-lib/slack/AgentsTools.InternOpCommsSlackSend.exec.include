@@ -309,7 +309,7 @@ case "$1" in
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata value missing (a JSON object: {\"event_type\":...,\"event_payload\":{...}})" >&2
 						set +e ; return 1
 					fi
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+					declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 					if ! printf '%s' "$2" | DistroAgentsTools --intern-validate-json ; then
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata is not valid JSON" >&2
 						set +e ; return 1
@@ -865,7 +865,7 @@ case "$1" in
 			;;
 		esac
 		if [ -n "$blocksJson" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			if ! printf '%s' "$blocksJson" | DistroAgentsTools --intern-validate-json ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat content failed validate-json (see above)" >&2
 				set +e ; return 1

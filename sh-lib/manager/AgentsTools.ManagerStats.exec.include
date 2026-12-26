@@ -15,7 +15,7 @@ case "$1" in
 	## The tokens summed by one key: `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, a row a key.
 	--manager-stats-tokens)
 		shift
-		{ type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --token-stats "$@" ; }
+		{ declare -F DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --token-stats "$@" ; }
 		managerStatsRc=$?
 		set +e ; return "$managerStatsRc"
 	;;
@@ -23,7 +23,7 @@ case "$1" in
 	## The routines rows of the runs: `routine <a row of routines.index>`, one routine's or every one's.
 	--manager-stats-routines)
 		shift
-		{ type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --routine-stats "$@" ; }
+		{ declare -F DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --routine-stats "$@" ; }
 		managerStatsRc=$?
 		set +e ; return "$managerStatsRc"
 	;;

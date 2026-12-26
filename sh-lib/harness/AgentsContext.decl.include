@@ -28,12 +28,14 @@ Agents(){
 		;;
 	esac
 	local distroCommand="$1" ; shift
-	if ! type "${distroCommand%.fn.sh}" >/dev/null 2>&1 ; then
-		if ! command -v "${distroCommand%.fn.sh}.fn.sh" >/dev/null 2>&1; then
+	## the function itself is asked for: a launcher of the same name on PATH is a process of its own, not the command here
+	if ! declare -F "${distroCommand%.fn.sh}" >/dev/null ; then
+		if command -v "${distroCommand%.fn.sh}.fn.sh" >/dev/null 2>&1; then
+			. "${distroCommand%.fn.sh}.fn.sh"
+		elif ! type "${distroCommand%.fn.sh}" >/dev/null 2>&1 ; then
 			echo "⛔ ERROR: unknown command: ${distroCommand%.fn.sh}" >&2
 			set +e ; return 1
 		fi
-		. "${distroCommand%.fn.sh}.fn.sh"
 	fi
 
 	set +e ; "${distroCommand%.fn.sh}" "$@" || {

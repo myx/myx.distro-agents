@@ -78,7 +78,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 	writeRead="$(
 		writeOrigin="${MDLT_ORIGIN:-}"
 		if [ -n "$writeOrigin" ] ; then
-			if type DistroAgentsTools > /dev/null 2>&1 ; then
+			if declare -F DistroAgentsTools > /dev/null 2>&1 ; then
 				writeTools="$( declare -f DistroAgentsTools )"
 				eval "AgentsHarnessRootsOriginTools${writeTools#DistroAgentsTools}"
 				DistroAgentsTools(){ MDLT_ORIGIN="$writeOrigin" AgentsHarnessRootsOriginTools "$@" ; }

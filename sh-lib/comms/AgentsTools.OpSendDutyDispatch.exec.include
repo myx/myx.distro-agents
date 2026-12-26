@@ -62,7 +62,7 @@ printf -v dutyText 'Goal: %s\nAct on: %s\nReply: %s\n' "$dutyGoal" "$dutyActOn" 
 dutyBodyFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/duty-dispatch.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: no temporary file for the inquiry. Nothing was written or posted." >&2 ; set +e ; return 1 ; }
 ## Only the keys of the inquiry contract: the write itself adds the owner, the date and the contract.
 printf -- '---\ntype: inquiry\nfrom: %s\n---\n\n# Duty dispatch from %s\n\n%s' "$dutyCaller" "$dutyCaller" "$dutyText" > "$dutyBodyFile" \
-	&& { type DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; } \
+	&& { declare -F DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; } \
 	&& DistroAgentsItems --upsert-inbox-inquiry "$dutyMember" "$dutyName" --from-member "$dutyCaller" --from-file "$dutyBodyFile" > /dev/null \
 	|| dutyRc=$?
 rm -f "$dutyBodyFile"

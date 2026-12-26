@@ -246,7 +246,7 @@ case "$1" in
 			shareCommentArgs=( "$memberName" "$shareCommentTarget" )
 			[ "$shareAsBot" = "false" ] || shareCommentArgs+=( --identity-bot )
 			shareCommentRc=0
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 			printf '%s\n' "$shareComment" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message ${shareCommentArgs[@]+"${shareCommentArgs[@]}"} --from-stdin > /dev/null || shareCommentRc=$?
 			if [ "$shareCommentRc" != "0" ] ; then

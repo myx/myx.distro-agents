@@ -565,7 +565,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 								esac
 							fi
 							printf '%s' "$repSendSentence" > "$processDir/$toolHandle.report.prose"
-							type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+							declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 							{ printf '%s\n' "$repSendSentence" ; [ -z "$repSendLines" ] || printf '\n%s\n' "$repSendLines" ; } | MDAT_SEND_PROSE_FILE="$processDir/$toolHandle.report.prose" DistroAgentsTools --slack-send-message --team-member "$harnessAgent" "$processReportThread" ${repSendAgain:+--again} --from-stdin >> "$processDir/$toolHandle.report" 2>&1 || repPostRc=$?
 							[ "$repPostRc" = 0 ] || printf 'ERROR: the report was NOT posted (rc=%s): %s\n' "$repPostRc" "$repSendSentence" >> "$processDir/$toolHandle.report"
 						) &

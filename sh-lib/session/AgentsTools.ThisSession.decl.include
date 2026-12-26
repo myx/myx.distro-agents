@@ -68,7 +68,7 @@ AgentsToolsThisSessionPost(){ ## the send's arguments after its target
 		echo "$MDSC_CMD: ⛔ ERROR: --post-session-channel: syntax is [--address-to <team-member>]... (<text...>|--from-stdin), and the post is to the session thread alone" >&2
 		return 1
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	DistroAgentsTools --slack-send-message --team-member "$MDAT_SPAWN_AGENT" session-current "$@"
 }
 
@@ -167,7 +167,7 @@ AgentsToolsThisSessionWait(){ ## the operation's arguments
 	AgentsToolsThisSessionNeedThread --wait-session-channel || return 1
 	local waitArgs=( --team-member "$MDAT_SPAWN_AGENT" --wait-source "chat:$waitKey" )
 	[ -z "$waitBound" ] || waitArgs+=( --wait-timeout "$waitBound" )
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	MDAT_WAIT_CHAT_FILTER="${waitFilter# }" DistroAgentsTools --wait-for-input ${waitArgs[@]+"${waitArgs[@]}"}
 }
 
@@ -396,7 +396,7 @@ AgentsToolsThisSessionStateLine(){ ## the operation's arguments: the line, as on
 		echo "$MDSC_CMD: ⛔ ERROR: --state-line: this session runs no routine with a state note. Post the line to the session thread instead. Nothing was written." >&2
 		return 1
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	DistroAgentsTools --intern-op-update-routine-state --append-line "- $( date -u '+%Y-%m-%d %H:%M +0000' ) $stateText"
 }
 
@@ -571,7 +571,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 }
 
 ## The dispatcher is loaded on its first call, never at load: most loads of this file never call it.
-type DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
+declare -F DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
 
 ## Topic (the session's title) and chapter (what it does now): the executor sets them, others escalate (MAGIC.md).
 
@@ -614,7 +614,7 @@ AgentsToolsThisSessionTopicSet(){ ## --session-id <id> <text>
 		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 		topicRoot="$( STR_SESSION_NAME="$topicText" STR_STARTED_BY="$topicBy" STR_SERVER="${HOSTNAME:-}" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
 		if [ -n "$topicRoot" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			## Slack answers cant_update_message or message_not_found for a message the bot did not post: that is no fault of the title.
 			topicEdit="$( DistroAgentsTools --slack-edit-message --team-member "$topicBy" "$topicThread" --identity-bot "$topicRoot" 2>&1 > /dev/null )" || {
 				case "$topicEdit" in
@@ -651,7 +651,7 @@ AgentsToolsThisSessionChapterSet(){ ## --session-id <id> <text>
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
 	chapterBy="$( AgentsToolsRunRouteMember "$chapterSession" )" || :
 	if [ -n "$chapterThread" ] && [ -n "$chapterBy" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		declare -F DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --slack-send-message --team-member "$chapterBy" "$chapterThread" "📖 Session chapter: $chapterText" > /dev/null 2>&1 || :
 	fi
 	printf 'OK: --set-session-chapter: session %s does now: %s\n' "$chapterSession" "$chapterText"

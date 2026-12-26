@@ -107,7 +107,7 @@ echo "-- 0. the tool is on the floor, declared as one tool --"
 rigAssert "ThisSession is declared on the harness tool floor"       "$( grep -c -F -- '{"type":"function","function":{"name":"ThisSession","description":"Post to your own session thread.' "$rigWire" )" 1
 rigAssert "and it is the tool that posts, the operation its argument" "$( grep -c -F -- 'operation post sends message there and nowhere else, with address_to naming who it is for.' "$rigWire" )" 1
 rigAssert "it is served over MCP by the mirror, derived from that floor" "$( MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | grep -c '"name":"ThisSession"' )" 1
-rigAssert "the session's title and chapter are operations of the same one tool, named as the epic names them" "$( grep -c -F -- '"set-session-topic","set-session-chapter"]' "$rigWire" )" 1
+rigAssert "the session's title and chapter are operations of the same one tool, named as the epic names them" "$( grep -c -F -- '"set-session-topic","set-session-chapter",' "$rigWire" )" 1
 
 echo "-- 1. a post from a session lands in its thread --"
 rigScene post

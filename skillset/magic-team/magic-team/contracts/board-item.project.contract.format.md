@@ -57,6 +57,7 @@ A container for related work, an epic. Its children link to it by `spawns` and `
 | `participants` | optional | member | `members` | Who worked on it, added as they join. |
 | `restart-session` | optional | member | `members` | Members to spawn as a coworking session instead of running inline. |
 | `review-by` | optional | member | `reviewer` | The reviewer of a `board-review` item. Unset, it is the run's `reports-to`. `none` means no review: the item closes straight to `board-processed`. |
+| `handler-routine` | optional | member | `routine` | The routine that runs this item's next iteration, over its type's default. Never overrides a gate. Set only by grooming or `magic-coordinator`, with its reason in `## Decisions`. |
 | `mark` | optional | member | `enum important, urgent, emergency` | The item's tier. Only `emergency` passes `holding`: its deadline has passed, so it starts at any hour, takes all attention and starts the owner's duty. `urgent` is needed now rather than as planned, so it goes before normal work and still waits for the pace. `important` matters with no deadline, and goes first among normal work. A subtask inherits its parent's tier, and finishing the item ends it. |
 | `archive` | optional | member | `flag` | Keep this processed item permanently. |
 | `outcome` | optional | member | `text` | What an advance pass did. Written by `magic-coordinator`. |
@@ -100,6 +101,7 @@ A container for related work, an epic. Its children link to it by `spawns` and `
 - `workspace-name` — a workspace's basename, or `unknown`.
 - `audit-path` — a path under the audit store, as the audit reader names it.
 - `epoch-seconds` — whole seconds since the epoch.
+- `routine` — a routine's file name without `.md`, such as `magic-team.research.routine`.
 - `project-ids` — comma-separated project ids of the distro, each as the distro writes it (`<namespace>/<repository>/<project>`), no spaces, no empty entry.
 - `product-ids` — comma-separated product ids, lowercase letters, digits and hyphens, no spaces, no empty entry.
 
