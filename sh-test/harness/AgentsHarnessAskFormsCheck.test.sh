@@ -102,9 +102,11 @@ rigEditShape(){ ## edit body file, ts of the post
 }
 
 rigScenarioDir=""
-rigScenarioName=""
+rigScenarioName="" ; rigScenarioRemind=off
 rigStart(){ ## scenario directory name
 	rigScenarioName="$1"
+	## The wait's own reminder stays on only in the scenarios whose subject is the reminder: elsewhere a slow call would post one and shift every count.
+	case "$1" in *reminded*) rigScenarioRemind=on ;; *) rigScenarioRemind=off ;; esac
 	rigScenarioDir="$rigTmp/$1"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents" "$rigScenarioDir/ws/IN" "$rigScenarioDir/ws/OUT"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' \
@@ -144,7 +146,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read -- rc 1 w
 	callReads="$( rigCalls conversations.replies )"
 	set -m
 	( cd "$rigScenarioDir/ws" && printf '%s' "$callArgs" | env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT ${rigHome:+HOME="$rigHome"} \
-		MDAT_SPAWN_SESSION_ID="rig-forms-$rigScenarioName" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 \
+		MDAT_SPAWN_SESSION_ID="rig-forms-$rigScenarioName" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 MDAT_WAIT_REMIND="$rigScenarioRemind" \
 		bash "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m

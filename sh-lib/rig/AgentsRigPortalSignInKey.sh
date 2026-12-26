@@ -38,5 +38,5 @@ IFS=$'\t' read -r sigKind sigId sigContact sigState sigRest <<< "$sigRow"
 [ "$sigState" = "active" ] || { echo "the key is revoked" >&2 ; exit 1 ; }
 AgentsToolsContactsRecord rig-portal || exit 2
 AgentsToolsContactsRecordPersonRead "$contactsPersons/$sigContact.md" || { echo "the contact is not known" >&2 ; exit 1 ; }
-printf '%s\n' "$sigContact" "$crName" "$crEmail" "${crTier:-tier-moot}" "$sigId" \
+printf '%s\n' "$sigContact" "$crName" "$crEmail" "${crTier:-tier-moot}" "$sigId" "$crKeywords" \
 	| LC_ALL=C awk -f "$sigHere/rig/AgentsRigJsonEmit.awk" -f "$sigHere/rig/AgentsRigPortalPerson.awk"

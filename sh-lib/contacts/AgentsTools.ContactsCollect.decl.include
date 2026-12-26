@@ -53,21 +53,21 @@ AgentsToolsContactsCollect(){ ## the operation, its arguments...
 
 ## --collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>]
 ##   [--owner yes|no] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]...
-##   [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
+##   [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
 ## Adds the calling member to `reached-by`; --reached-by names the member only for a call from no member's session (the console, a migration).
 AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
-	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop=""
+	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop="" colKeyword="" colKeywordDrop=""
 	local colBy colFile colNew=no colStamp colNow colItem colKeptLine colSyntax colTierAnswered colScopeTier="" colScopeAllowed="" colScopeEntry colScopeName="" colScopeAnswered="" colScopeOld colScopeNew colBefore colDropped=""
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
-	colSyntax="syntax is --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]"
+	colSyntax="syntax is --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]"
 	shift
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
-			--id|--name|--organisation|--role|--relationship|--how-to-meet|--language|--owner|--tier|--scope-tier|--slack|--slack-handle|--slack-conversation|--email|--drop|--note|--reached-by)
+			--id|--name|--organisation|--role|--relationship|--how-to-meet|--language|--owner|--tier|--scope-tier|--slack|--slack-handle|--slack-conversation|--email|--keyword|--drop-keyword|--drop|--note|--reached-by)
 				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 takes a value" >&2 ; return 1 ; }
 				case "$1" in
 					--id) colId="$2" ;;
@@ -104,6 +104,12 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 					--slack-handle) AgentsToolsContactsCoordinatesCoordinateCheck slack-handle "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colHandle="$( AgentsToolsContactsRecordListAdd "$colHandle" "$2" )" ;;
 					--slack-conversation) AgentsToolsContactsCoordinatesCoordinateCheck slack-conversation "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colConv="$( AgentsToolsContactsRecordListAdd "$colConv" "$2" )" ;;
 					--email) AgentsToolsContactsCoordinatesCoordinateCheck email "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colMail="$( AgentsToolsContactsRecordListAdd "$colMail" "$2" )" ;;
+					## A keyword gives a right in the service that reads it, and only that service knows its words. Here it is text with a form.
+					--keyword|--drop-keyword)
+						case "$2" in *[!A-Za-z0-9:._@/-]*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 is letters, digits and : . _ @ / -, such as x:user-id:1007: $2" >&2 ; return 1 ;; esac
+						[ "${#2}" -le 100 ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 is at most 100 characters" >&2 ; return 1 ; }
+						case "$1" in --keyword) colKeyword="$colKeyword$2"$'\n' ;; *) colKeywordDrop="$colKeywordDrop$2"$'\n' ;; esac
+					;;
 					--drop) colDrop="$( AgentsToolsContactsRecordListAdd "$colDrop" "$2" )" ;;
 					--note) colNote="$( AgentsToolsContactsRecordOneLine "$2" )" ;;
 					--reached-by) colMember="$2" ;;
@@ -161,12 +167,15 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			colScopeTier="$colScopeName=$colScopeAnswered"
 		fi
 	fi
+	if [ -n "$colKeyword$colKeywordDrop" ] ; then
+		AgentsToolsContactsTiersCallerIsOwner || AgentsToolsContactsTiersActorOwns "" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --keyword and --drop-keyword are the human-owner's to set, as --tier is" >&2 ; return 1 ; }
+	fi
 	[ -z "$colOrg" ] || AgentsToolsContactsRecordSlug "$colOrg" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --organisation is an organisation's id: $colOrg" >&2 ; return 1 ; }
 	if [ "${#colName}" -gt 200 ] || [ "${#colRole}" -gt 200 ] || [ "${#colRel}" -gt 300 ] || [ "${#colHow}" -gt 500 ] || [ "${#colNote}" -gt 500 ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $colOp: --name and --role are at most 200 characters, --relationship 300, --how-to-meet and --note 500" >&2
 		return 1
 	fi
-	[ -z "$colSlack$colHandle$colConv$colMail$colDrop$colName$colOrg$colRole$colRel$colHow$colLanguage$colOwner$colTier$colScopeTier$colNote" ] \
+	[ -z "$colSlack$colHandle$colConv$colMail$colDrop$colKeyword$colKeywordDrop$colName$colOrg$colRole$colRel$colHow$colLanguage$colOwner$colTier$colScopeTier$colNote" ] \
 		&& { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing is given to record -- $colSyntax" >&2 ; return 1 ; }
 	colBy="$( AgentsToolsActingMember )"
 	if [ -n "$colBy" ] ; then
@@ -232,6 +241,10 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	[ "$colBefore" = "$crSlackConv" ] || collectChanged="${collectChanged:+$collectChanged, }slack-conversation"
 	colBefore="$crEmail" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crEmail="$( AgentsToolsContactsRecordListAdd "$crEmail" "$colItem" )" ; done <<< "$( printf '%s' "$colMail" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 	[ "$colBefore" = "$crEmail" ] || collectChanged="${collectChanged:+$collectChanged, }email"
+	colBefore="$crKeywords"
+	while IFS= read -r colItem ; do [ -z "$colItem" ] || crKeywords="$( AgentsToolsContactsRecordListDrop "$crKeywords" "$colItem" )" ; done <<< "$colKeywordDrop"
+	while IFS= read -r colItem ; do [ -z "$colItem" ] || crKeywords="$( AgentsToolsContactsRecordListAdd "$crKeywords" "$colItem" )" ; done <<< "$colKeyword"
+	[ "$colBefore" = "$crKeywords" ] || collectChanged="${collectChanged:+$collectChanged, }keywords (was: ${colBefore:-none})"
 	## a coordinate dropped, by the value as it is written
 	if [ -n "$colDrop" ] ; then
 		colDropped=""

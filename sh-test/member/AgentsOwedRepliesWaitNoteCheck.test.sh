@@ -56,7 +56,7 @@ rigDutyRun(){ ## run id -- the run's spawn record, naming the rig's duty routine
 	printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.work-duty.routine.md\nstatus: spawn-started\n---\n' "$1" "$1" "$rigMember" "$rigMember" | rigOwnerSpawnPut "$1" || rigRefuse "the spawn record of $1 could not be written"
 }
 rigHistory(){ ## the conversation: one person's message naming the member, and one line of the tooling
-	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"@rig-member RIG-N-ONE where does the variable go?"},{"ts":"%s.000001","user":"URIGOTHER","text":"[tracking: start] RIG-N-TOOL a line of the tooling"}],"has_more":false}\n' \
+	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"@rig-member RIG-N-ONE where does the variable go?"},{"ts":"%s.000001","user":"URIGOTHER","text":"RIG-N-TOOL a line of the tooling","metadata":{"event_type":"rig_tracking","event_payload":{"tracking":"start"}}}],"has_more":false}\n' \
 		"$(( rigNow - 90 ))" "$(( rigNow - 80 ))" > "$rigDir/history.CRIGXXX01.json"
 }
 rigWait(){ ## output basename, then the operation's arguments after the member

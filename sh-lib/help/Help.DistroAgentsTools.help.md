@@ -6575,7 +6575,9 @@
 			--member names any member's, for magic-coordinator or the
 			console. With --contact <id> instead, the standing grants of
 			that contact's record are listed, a row each: `contact`, the
-			tool, the target, `-`, `<granted by>@<time>` and `none`.
+			tool, the target, `-`, `<granted by>@<time>` and the UTC stamp
+			where the grant ends, or `none` for one that does not end (one
+			that has ended is listed too).
 			--contact stands alone, without --member or --session-id.
 
 		--revoke-permission (<ref>|--contact <id> --tool <tool> --target <target>) [--session-id <id>]
@@ -7890,7 +7892,7 @@
 			when no team data root is set. Prints `built: <n> section(s), <n>
 			embedded, <n> deleted`. Takes no arguments.
 
-		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
+		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
 			Contacts' operation (DistroAgentsContacts.fn.sh), the people subsystem: every
 			member uses it, the coordinator and the client-* members most. Records a person,
 			or fills the record of one recorded already, in the team data root's
@@ -7909,7 +7911,8 @@
 			session names the member that holds the contact with `--reached-by`. `--tier` is
 			the human-owner's alone, his own member name or the console account mapped to
 			him: `tier-moot`, `tier-contact`, `tier-client`, `tier-admin` or `tier-owner`, and a value that is none of
-			them is refused. The record
+			them is refused. `--keyword` and `--drop-keyword` are set as `--tier` is, and any other call with one is
+			refused: a keyword, as `x:user-id:1007`, has its meaning from the service that reads it. The record
 			is written whole, by a rename, and nothing is written for a call that adds
 			nothing. A contact's access is not recorded in it: the permission model holds it.
 
@@ -7964,7 +7967,7 @@
 			<id>` for a standing grant of its record or `GRANT: session <ref>` for a session
 			grant given to it in the session (the calling session unless `--session-id`), else
 			`NO-GRANT: contact:<id> <tool> <target>` and rc 1; with none, a row `ALLOW <tool>
-			<target> <granted by> <time>` for each standing grant. The file keeps no access of
+			<target> <granted by> <time>` for each standing grant that has not ended. The file keeps no access of
 			its own.
 
 		--escalate-contact <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]
@@ -7980,15 +7983,28 @@
 			is who wants what, one line of at most 400 characters. Refused, rc 1, from no
 			member's session, with no session, for a contact not recorded, with a part missing.
 
-		--allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact
+		--allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]
 			Contacts' operation (DistroAgentsContacts.fn.sh): a member gives a contact what the
 			member holds itself. A stub over the shared internal operation, signed by
 			the calling member and bounded by its holding (a member gives only what it holds:
 			rc 3 and the holders up the chain), for the refusal recorded for that contact, for
 			the session (`session`) or for the contact (`contact`, an `allows:` entry of its
-			record). The human-owner's allow is not this: it is the answer to the refusal's
-			permission request. Refused, rc 1, for a refusal that is not recorded for that
-			contact, a kind that is neither, and a call from no member's session.
+			record). `--seconds <n>` (a whole number from 1 to 999999999, for `--kind contact`
+			only) makes the standing grant end <n> seconds from now: its entry carries the UTC
+			stamp where it ends, and from that time on the chain does not hold it. The human-owner's
+			allow is not this: it is the answer to the refusal's permission request. Refused,
+			rc 1, for a refusal that is not recorded for that contact, a kind that is neither,
+			a bad `--seconds`, and a call from no member's session.
+
+		--extend-contact-grant <id> --tool <tool> --target <target> --seconds <n>
+			Contacts' operation (DistroAgentsContacts.fn.sh). The end of the contact's standing
+			grant for that tool and target moves to <n> seconds from now (the target as
+			`--list-permissions --contact <id>` shows it), so a grant that has ended is held
+			again. Every signer's entry for that tool and target that has an end moves, one
+			dated line of the contact's log says so, and `EXTENDED: contact:<id> <tool>
+			<target> until <stamp>` is printed. Refused, rc 1, for a contact not recorded, a
+			tool and target no standing grant holds, a grant that has no end (end it with
+			`--revoke-permission --contact`), and a bad or missing option.
 
 		--collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>] < <public key line>
 			Contacts' operation (DistroAgentsContacts.fn.sh). Registers the key a rig-client

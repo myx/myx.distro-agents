@@ -45,12 +45,7 @@ case "$rigMethod" in
 			"$rigPost" "$rigPost" "$rigUserField" "${rigThread:+,\"thread_ts\":\"$rigThread\"}"
 	;;
 	conversations.info)
-		## A scenario holding im-owner has every conversation answer as the owner's direct conversation.
-		if [ -f "$RIG_SCENARIO/im-owner" ] ; then
-			printf '{"ok":true,"channel":{"id":"DRIG00001","is_im":true,"is_mpim":false,"user":"URIGOWNER"}}\n'
-		else
-			printf '{"ok":true,"channel":{"id":"CRIG00001","is_im":false,"is_mpim":false}}\n'
-		fi
+		printf '{"ok":true,"channel":{"id":"CRIG00001","is_im":false,"is_mpim":false}}\n'
 	;;
 	conversations.replies)
 		## A thread of its own answers from replies.<ts>.json; every other thread shares replies.json.

@@ -16,7 +16,7 @@
 ##   --product-map, --product-backfill   the map of products, projects, contacts and cards; the products that have no record yet, proposed or recorded
 ##   --rig-client-authorized-keys   the authorized_keys lines of the rig clients that are not revoked, for the SSH carrier of the rig
 ##   --rig-client-offer, --rig-client-offers, --rig-client-offer-record, --rig-client-offer-stop, --rig-client-sessions   a session offered to a rig client, the offers made, one whole, a stop, and the sessions of the clients
-##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
+##   --contact-access, --escalate-contact, --allow-contact, --extend-contact-grant   what a contact may ask for, asked of the permission model, and the end of a standing grant
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
 ## From DistroAgentsTools.fn.sh: --send-contact-digest (sh-lib/harness/AgentsContext.FrontTable.decl.include).
@@ -192,10 +192,17 @@ DistroAgentsContacts(){
 			return $?
 		;;
 
-		## <id> --session-id <id> --refusal-id <id> --kind session|contact: a member gives the contact what the member holds (a stub over grant-open, signed by the member).
+		## <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]: a member gives the contact what the member holds (a stub over grant-open, signed by the member).
 		--allow-contact)
 			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
 			AgentsToolsContactsAccessAllow "$@"
+			return $?
+		;;
+
+		## <id> --tool <tool> --target <target> --seconds <n>: the end of the contact's standing grant for that tool and target moves to <n> seconds from now.
+		--extend-contact-grant)
+			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
+			AgentsToolsContactsAccessExtend "$@"
 			return $?
 		;;
 

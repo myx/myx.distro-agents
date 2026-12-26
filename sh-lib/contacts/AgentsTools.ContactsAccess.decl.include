@@ -8,8 +8,9 @@
 ## A standing grant for a contact, entered by grant-open --kind contact (AgentsTools.InternOpPermission.exec.include): the entry
 ## `contact:<tool>:<target>:<granted by>:<time>` joins the `allows:` of the record, the way a task grant's joins its board item's, and one dated log
 ## line says what it allows. An entry for the same tool, target and signer is there once. The permission model reads the key, never this file.
-AgentsToolsContactsAccessAllowAdd(){ ## id, entry, the natural target (for the log line)
-	local allowId="$1" allowEntry="$2" allowNatural="$3" allowFile allowKey allowTool allowRest allowBy
+## A grant given for a number of seconds carries a sixth field, the UTC stamp where it ends (AgentsToolsContactsAccessExpiry); one given with none does not end.
+AgentsToolsContactsAccessAllowAdd(){ ## id, entry, the natural target (for the log line), the seconds the grant lasts (empty: it does not end)
+	local allowId="$1" allowEntry="$2" allowNatural="$3" allowSeconds="${4:-}" allowFile allowKey allowTool allowRest allowBy allowEnds=""
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
@@ -19,15 +20,24 @@ AgentsToolsContactsAccessAllowAdd(){ ## id, entry, the natural target (for the l
 	allowKey="${allowEntry%:*}:"
 	allowRest="${allowEntry#contact:}" ; allowTool="${allowRest%%:*}"
 	allowRest="${allowRest#*:}" ; allowRest="${allowRest#*:}" ; allowBy="${allowRest%%:*}"
+	if [ -n "$allowSeconds" ] ; then allowEnds="$( AgentsToolsContactsAccessExpiry "$allowSeconds" )" || return 1 ; fi
 	AgentsToolsContactsRecordLock allow-add || return 1
 	AgentsToolsContactsRecordPersonRead "$allowFile" || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	if [[ ",$crAllows," != *",$allowKey"* ]] ; then
+		[ -z "$allowEnds" ] || allowEntry="$allowEntry:$allowEnds"
 		crAllows="${crAllows:+$crAllows,}$allowEntry"
 		type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
-		crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- $( AgentsToolsPermissionPartyName "$allowBy" ) -- allowed: $allowTool $allowNatural (standing)"$'\n'
+		crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- $( AgentsToolsPermissionPartyName "$allowBy" ) -- allowed: $allowTool $allowNatural${allowEnds:+ until $allowEnds} (standing)"$'\n'
 		AgentsToolsContactsRecordWriteFile allow-add "$allowFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	fi
 	AgentsToolsContactsRecordUnlock
+}
+
+## The UTC stamp, as a grant's entry carries one, <seconds> from now. `date -u -r <epoch>` is the BSD and Darwin form and `-d @<epoch>` the GNU one.
+AgentsToolsContactsAccessExpiry(){ ## seconds
+	local expiryAt
+	expiryAt=$(( $( date -u +%s ) + $1 ))
+	date -u -r "$expiryAt" +%Y%m%dT%H%M%SZ 2> /dev/null || date -u -d "@$expiryAt" +%Y%m%dT%H%M%SZ
 }
 
 ## Takes the standing grants of a contact for one tool and target out of its `allows:`, the entries of every signer, and says so in one dated log line. The
@@ -63,6 +73,71 @@ AgentsToolsContactsAccessAllowRemove(){ ## id, tool, natural target
 	crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- ${removeBy:-human-owner} -- revoked: $2 $3 (standing)"$'\n'
 	AgentsToolsContactsRecordWriteFile allow-remove "$removeFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
 	AgentsToolsContactsRecordUnlock
+}
+
+## --extend-contact-grant <id> --tool <tool> --target <target> --seconds <n>: the end of the standing grants of a contact for one tool and target, the entries of every
+## signer that carry one, moves to <n> seconds from now, an ended grant included, and one dated log line says so. The target is the natural one, as the list shows it.
+## rc 1 for a contact not recorded, an entry none holds, or one with no end: the record stays as it was.
+AgentsToolsContactsAccessExtend(){ ## the operation, its arguments...
+	local extOp="$1" extId="${2:-}" extTool="" extTarget="" extSeconds="" extFile extRest extEntry extEntryTool extEntryTarget extParts extKept="" extCount=0 extNoEnd=0 extEnds extBy
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	type AgentsToolsPermissionUnescapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+	[ -n "$extId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $extOp: syntax is <id> --tool <tool> --target <target> --seconds <n>" >&2 ; return 1 ; }
+	shift 2
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--tool|--target|--seconds)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $extOp: $1 takes a value" >&2 ; return 1 ; }
+				case "$1" in --tool) extTool="$2" ;; --target) extTarget="$2" ;; --seconds) extSeconds="$2" ;; esac
+				shift 2
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $extOp: unknown option: $1 -- syntax is <id> --tool <tool> --target <target> --seconds <n>" >&2 ; return 1 ;;
+		esac
+	done
+	[ -n "$extTool" ] && [ -n "$extTarget" ] && [ -n "$extSeconds" ] || { echo "$MDSC_CMD: ⛔ ERROR: $extOp: --tool, --target and --seconds are needed" >&2 ; return 1 ; }
+	case "$extSeconds" in 0*|*[!0-9]*|??????????*) echo "$MDSC_CMD: ⛔ ERROR: $extOp: --seconds is a whole number from 1 to 999999999: $extSeconds" >&2 ; return 1 ;; esac
+	AgentsToolsContactsRecordSlug "$extId" || { echo "$MDSC_CMD: ⛔ ERROR: $extOp: <id> is a contact's id, lowercase letters, digits and hyphens: $extId" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$extOp" || return 1
+	extFile="$contactsPersons/$extId.md"
+	[ -f "$extFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: $extOp: no contact $extId is recorded -- find one with --find-contact <value>" >&2 ; return 1 ; }
+	extBy="$( AgentsToolsActingMember )"
+	[ -z "$extBy" ] || [ "$extBy" = magic-coordinator ] || { echo "$MDSC_CMD: ⛔ ERROR: $extOp: the grants of a contact are the console's and magic-coordinator's to extend -- nothing was done" >&2 ; return 1 ; }
+	extEnds="$( AgentsToolsContactsAccessExpiry "$extSeconds" )" || return 1
+	AgentsToolsContactsRecordLock "$extOp" || return 1
+	AgentsToolsContactsRecordPersonRead "$extFile" || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	extRest="$crAllows"
+	while [ -n "$extRest" ] ; do
+		extEntry="${extRest%%,*}"
+		if [ "$extEntry" != "$extRest" ] ; then extRest="${extRest#*,}" ; else extRest="" ; fi
+		extEntry="${extEntry# }"
+		extParts="${extEntry#contact:}"
+		extEntryTool="${extParts%%:*}" ; extParts="${extParts#*:}"
+		extEntryTarget="${extParts%%:*}" ; extParts="${extParts#*:}"
+		AgentsToolsPermissionUnescapeInto extEntryTarget "$extEntryTarget"
+		if [ "${extEntry%%:*}" = contact ] && [ "$extEntryTool" = "$extTool" ] && [ "$extEntryTarget" = "$extTarget" ] ; then
+			## What is left of the entry is `<granted by>:<time>`, and `:<end>` after it where the grant has one.
+			case "$extParts" in
+				*:*:*) extCount=$(( extCount + 1 )) ; extEntry="${extEntry%:*}:$extEnds" ;;
+				*) extNoEnd=$(( extNoEnd + 1 )) ;;
+			esac
+		fi
+		extKept="${extKept:+$extKept,}$extEntry"
+	done
+	if [ "$extCount" = 0 ] ; then
+		AgentsToolsContactsRecordUnlock
+		if [ "$extNoEnd" = 0 ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: $extOp: contact $extId holds no standing grant for $extTool $extTarget, so nothing is extended" >&2
+		else
+			echo "$MDSC_CMD: ⛔ ERROR: $extOp: the standing grant of contact $extId for $extTool $extTarget has no end, so there is nothing to extend (--revoke-permission ends it)" >&2
+		fi
+		return 1
+	fi
+	crAllows="$extKept"
+	crLog="$crLog- $( date '+%Y-%m-%d %H:%M %z' ) -- ${extBy:-human-owner} -- extended: $extTool $extTarget until $extEnds (standing)"$'\n'
+	AgentsToolsContactsRecordWriteFile "$extOp" "$extFile" AgentsToolsContactsRecordPersonText || { AgentsToolsContactsRecordUnlock ; return 1 ; }
+	AgentsToolsContactsRecordUnlock
+	printf 'EXTENDED: contact:%s %s %s until %s\n' "$extId" "$extTool" "$extTarget" "$extEnds"
 }
 
 ## What the chain says a contact holds standing, one line a grant: `ALLOW <tool> <target> <granted by> <time>`, or the words that there is none, naming
@@ -166,24 +241,25 @@ AgentsToolsContactsAccessEscalate(){ ## the operation, its arguments...
 	printf '%s\n' "$escText"
 }
 
-## --allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact: a member gives a contact what it holds itself, through grant-open, signed
-## by the member: for the session (`session`) or for the contact (`contact`, an entry of the `allows:` of its record). grant-open's holding check bounds it
+## --allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]: a member gives a contact what it holds itself, through grant-open, signed
+## by the member: for the session (`session`) or for the contact (`contact`, an entry of the `allows:` of its record, ending <n> seconds from now where `--seconds` is
+## given, grant-open refuses `--seconds` for a session). grant-open's holding check bounds it
 ## (a member gives only what it holds, rc 3 with the holders up the chain). The human-owner's, or any authority's, allow is not this: it is the answer to
 ## the refusal's permission request (RequestPermission), applied by the escalation apply and signed by whoever answered. Refused for a refusal that is not
 ## recorded for this contact.
 AgentsToolsContactsAccessAllow(){ ## the operation, its arguments...
-	local allowOp="$1" allowId="${2:-}" allowSession="" allowRefusal="" allowKind="" allowBy allowRecord allowOut allowRc=0 allowTool allowTarget
+	local allowOp="$1" allowId="${2:-}" allowSession="" allowRefusal="" allowKind="" allowSeconds="" allowBy allowRecord allowOut allowRc=0 allowTool allowTarget
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
-	[ -n "$allowId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $allowOp: syntax is <id> --session-id <id> --refusal-id <id> --kind session|contact" >&2 ; return 1 ; }
+	[ -n "$allowId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $allowOp: syntax is <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]" >&2 ; return 1 ; }
 	shift 2
 	while [ $# -gt 0 ] ; do
 		case "$1" in
-			--session-id|--refusal-id|--kind)
+			--session-id|--refusal-id|--kind|--seconds)
 				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $allowOp: $1 takes a value" >&2 ; return 1 ; }
-				case "$1" in --session-id) allowSession="$2" ;; --refusal-id) allowRefusal="$2" ;; --kind) allowKind="$2" ;; esac
+				case "$1" in --session-id) allowSession="$2" ;; --refusal-id) allowRefusal="$2" ;; --kind) allowKind="$2" ;; --seconds) allowSeconds="$2" ;; esac
 				shift 2
 			;;
-			*) echo "$MDSC_CMD: ⛔ ERROR: $allowOp: unknown option: $1 -- syntax is <id> --session-id <id> --refusal-id <id> --kind session|contact" >&2 ; return 1 ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $allowOp: unknown option: $1 -- syntax is <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]" >&2 ; return 1 ;;
 		esac
 	done
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
@@ -206,7 +282,7 @@ AgentsToolsContactsAccessAllow(){ ## the operation, its arguments...
 		return 1
 	fi
 	allowTool="$( AgentsToolsFrontmatterKey "$allowRecord" tool )" ; allowTarget="$( AgentsToolsFrontmatterKey "$allowRecord" target )"
-	allowOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-grant-open "$allowBy" --session-id "$allowSession" --refusal-id "$allowRefusal" --kind "$allowKind" )" || allowRc=$?
+	allowOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-grant-open "$allowBy" --session-id "$allowSession" --refusal-id "$allowRefusal" --kind "$allowKind" ${allowSeconds:+--seconds "$allowSeconds"} )" || allowRc=$?
 	[ -z "$allowOut" ] || printf '%s\n' "$allowOut"
 	[ "$allowRc" = 0 ] || return "$allowRc"
 	[ "$allowKind" = session ] || return 0

@@ -388,7 +388,7 @@ rigAssert "SendMessage as a client to session-current: its session thread in our
 rigToolAs client-acme SendMessage '{"to":"session-parent","message":"RIG-TOOL-PARENT"}'
 rigAssert "SendMessage as a client to session-parent: the parent's thread in our own Slack, by our team's bot" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigN "$rigTmp/bodies" '"thread_ts":"1700000007.000700"' ) $( rigTheirs )" "rig-bot-token-HERE CHERE0001 1 0"
 rigToolAs client-acme SendMessage '{"to":"client:session-parent","message":"RIG-BODY"}'
-rigAssert "SendMessage to a session address under the marker: not sent, and the plain line reaches the tool's result" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:session-parent' is refused: for 'session-parent', $rigHintMarked." )" "0 1"
+rigAssert "SendMessage to a session address under the marker: not sent, and the plain line reaches the tool's result twice, its headline and its operation report" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:session-parent' is refused: for 'session-parent', $rigHintMarked." )" "0 2"
 rigPre=()
 
 echo "-- 6. the tools with no marker reach our own team, a client: address the other organisation --"
@@ -398,9 +398,9 @@ rigToolAs client-acme SendMessage '{"to":"client:CACME00001","message":"RIG-BODY
 rigAssert "SendMessage as a client to a client: address: the client's token, that conversation, its presentation there" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" 'rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigAssert "and the post is recorded on the same side, for the plain Wait that follows" "$( awk 'NR == 1 { print $1 ; }' "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post" 2> /dev/null ):$( rigN "$rigTmp/out" 'NEXT: call Wait' )" "client:CACME00001:1700000001.000101:1"
 rigToolAs client-acme SendMessage '{"to":"client:magic-team","message":"RIG-BODY"}'
-rigAssert "SendMessage to one of our own names under the marker: not sent, and the hint reaches the tool's result" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "0 1"
+rigAssert "SendMessage to one of our own names under the marker: not sent, and the hint reaches the tool's result twice, its headline and its operation report" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "0 2"
 rigToolAs keeper-here SendMessage '{"to":"client:CACME00001","message":"RIG-BODY"}'
-rigAssert "SendMessage to a client: address as a member that is no client: not sent, the refusal names why" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" 'a client: address connects to the other organisation of a client-* member, and keeper-here is not one' )" "0 1"
+rigAssert "SendMessage to a client: address as a member that is no client: not sent, the refusal names why twice, its headline and its operation report" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" 'a client: address connects to the other organisation of a client-* member, and keeper-here is not one' )" "0 2"
 ## The floor of a Wait reads the posts of the rows above; these rows are about the source they name alone.
 rm -f "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post"
 rigToolAs client-acme Wait '{"sources":"slack:client:CACME00001","timeout":0}'
@@ -450,7 +450,7 @@ for rigAskTool in ConfirmReadback EscalateDecision ; do
 done
 rigPendingDrop
 rigToolAs client-acme AskQuestion '{"to":"client:magic-team","question":"May the rig go on there?","wait":false}'
-rigAssert "a question to one of our own names under the marker is not posted, nothing is recorded, and the hint reaches the tool's result" "$( LC_ALL=C awk 'NR == 1 { print substr( $0, 1, 6 ) ; }' "$rigTmp/out" ) $( rigLines "$rigTmp/bodies" ) [$( rigPendingId )] $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "ERROR: 0 [] 1"
+rigAssert "a question to one of our own names under the marker is not posted, nothing is recorded, and the hint reaches the tool's result twice, its headline and its operation report" "$( LC_ALL=C awk 'NR == 1 { print substr( $0, 1, 6 ) ; }' "$rigTmp/out" ) $( rigLines "$rigTmp/bodies" ) [$( rigPendingId )] $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "ERROR: 0 [] 2"
 
 echo "-- 8. a client's session is started here, like any invited member's --"
 rigClean

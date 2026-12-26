@@ -52,7 +52,10 @@ case "$rigUrl" in
 			case "${rigUrl#https://slack.com/api/}" in
 				auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 				chat.postMessage) printf '{"ok":true,"channel":"CRIG00001","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}\n' ;;
-				conversations.replies) printf '{"ok":true,"messages":[{"ts":"1.000001","user":"URIGBOT01","text":"thread"}],"has_more":false}\n' ;;
+				conversations.replies) ## a check that replies under messages of its own lays them in replies.json
+					if [ -f "$rigDir/replies.json" ] ; then cat "$rigDir/replies.json"
+					else printf '{"ok":true,"messages":[{"ts":"1.000001","user":"URIGBOT01","text":"thread"}],"has_more":false}\n' ; fi
+				;;
 				*) printf '{"ok":false,"error":"unknown_method"}\n' ;;
 			esac
 		else

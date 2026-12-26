@@ -50,7 +50,7 @@ AgentsToolsContactsRecordListDrop(){ ## list, item
 AgentsToolsContactsRecordPersonRead(){ ## file
 	local readLine readState="" readKey readValue
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
-	crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
+	crId="" crName="" crOrg="" crRole="" crRel="" crOwner="" crTier="" crScopeTiers="" crReached="" crSlackId="" crSlackHandle="" crSlackConv="" crEmail="" crKeywords="" crHow="" crLanguage="" crAllows="" crExtra="" crLog=""
 	[ -f "$1" ] || return 1
 	while IFS= read -r readLine || [ -n "$readLine" ] ; do
 		case "$readState:$readLine" in
@@ -74,6 +74,7 @@ AgentsToolsContactsRecordPersonRead(){ ## file
 					slack-handle) crSlackHandle="$readValue" ;;
 					slack-conversation) crSlackConv="$readValue" ;;
 					email) crEmail="$readValue" ;;
+					keywords) crKeywords="$readValue" ;;
 					how-to-meet) crHow="$readValue" ;;
 					language) crLanguage="$readValue" ;;
 					allows) crAllows="$readValue" ;;
@@ -104,6 +105,7 @@ AgentsToolsContactsRecordPersonText(){
 	[ -z "$crSlackHandle" ] || printf 'slack-handle: %s\n' "$( AgentsToolsContactsCoordinatesSlackListTeams "$crSlackHandle" )"
 	[ -z "$crSlackConv" ] || printf 'slack-conversation: %s\n' "$( AgentsToolsContactsCoordinatesSlackListTeams "$crSlackConv" )"
 	[ -z "$crEmail" ] || printf 'email: %s\n' "$crEmail"
+	[ -z "$crKeywords" ] || printf 'keywords: %s\n' "$crKeywords"
 	[ -z "$crHow" ] || printf 'how-to-meet: %s\n' "$crHow"
 	## The language the person prefers to be written to in (epic item 45: language and style, read when a member talks to them).
 	[ -z "$crLanguage" ] || printf 'language: %s\n' "$crLanguage"

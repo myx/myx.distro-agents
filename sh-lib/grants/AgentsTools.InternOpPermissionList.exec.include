@@ -5,7 +5,7 @@
 ## session, task, once), read, write or the tool, target, its place as name:relative or -,
 ## origin, expiry (AgentsToolsGrantsMemberList). Revoked, used, lapsed and ended ones are
 ## left out. The coordinator stub names any member; a member's own lists its own only.
-## With `--contact <id>`: the standing grants of that contact's record, a row `contact`, the tool, the target, `-`, `<granted by>@<time>`, `none`. The console and the coordinator list them.
+## With `--contact <id>`: the standing grants of that contact's record, a row `contact`, the tool, the target, `-`, `<granted by>@<time>`, the UTC stamp where the grant ends or `none`; one that has ended is listed. The console and the coordinator list them.
 local listOp="$1" listActing="" listMember="" listSession="" listContact="" listRows
 shift
 MDSC_CMD="$MDSC_CMD $listOp"
@@ -54,7 +54,7 @@ if [ -n "$listContact" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: no contact $listContact is recorded -- find one with --find-contact <value>" >&2
 		set +e ; return 1
 	}
-	[ -z "$listRows" ] || printf '%s\n' "$listRows" | awk -F'\t' 'NF { print "contact\t" $1 "\t" $2 "\t-\t" $3 "@" $4 "\tnone" ; }'
+	[ -z "$listRows" ] || printf '%s\n' "$listRows" | awk -F'\t' 'NF { print "contact\t" $1 "\t" $2 "\t-\t" $3 "@" $4 "\t" ( $5 == "-" ? "none" : $5 ) ; }'
 	return 0
 fi
 [ -n "$listMember" ] || listMember="$listActing"

@@ -14,7 +14,8 @@
 		--list-permissions [--member <member>|--contact <id>] [--session-id <id>]
 			The permissions a member holds, one a row. Another member's are magic-coordinator's to list, or the console's.
 			With --contact <id> the standing grants of that contact's record, a row each: `contact`, the tool, the target, `-`,
-			`<granted by>@<time>` and `none`. --contact stands alone, and the console and magic-coordinator list them.
+			`<granted by>@<time>` and the UTC stamp where the grant ends, or `none` for one that does not end (one that has
+			ended is listed too). --contact stands alone, and the console and magic-coordinator list them.
 
 		--pass-permission --to <member> --tool <tool> --target <target> --kind once|session|task
 			Grants one permission to another member and prints its reference. `once` is spent

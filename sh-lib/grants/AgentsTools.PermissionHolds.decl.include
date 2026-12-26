@@ -74,9 +74,10 @@ AgentsToolsPermissionGranteeAssert(){ ## name, label, context
 		;;
 	esac
 }
-## A contact's standing `allows:` as TAB rows `<tool> <target> <granted by> <time>`; rc 1 for no record.
-AgentsToolsPermissionContactAllowsList(){ ## contact:<id>
-	local listFile listAllows listEntry listRest listTool listTarget listBy listTime
+## A contact's standing `allows:` as TAB rows `<tool> <target> <granted by> <time> <end>`, the end the UTC stamp the grant ends at, or `-`; rc 1 for no record.
+## With `live` as the second word, a grant that has ended, and one whose end is no stamp, is left out.
+AgentsToolsPermissionContactAllowsList(){ ## contact:<id>, [live]
+	local listFile listAllows listEntry listRest listTool listTarget listBy listTime listEnd listNow=""
 	listFile="$( AgentsToolsPermissionContactRecord "$1" )" || return 1
 	listAllows="$( AgentsToolsPermissionField "$listFile" allows )"
 	while [ -n "$listAllows" ] ; do
@@ -89,9 +90,16 @@ AgentsToolsPermissionContactAllowsList(){ ## contact:<id>
 		listTarget="${listRest%%:*}" ; listRest="${listRest#*:}"
 		listBy="${listRest%%:*}" ; listTime="${listRest#*:}"
 		[ -n "$listTool" ] && [ -n "$listTarget" ] && [ -n "$listBy" ] || continue
+		listEnd=-
+		case "$listTime" in *:*) listEnd="${listTime#*:}" ; listTime="${listTime%%:*}" ;; esac
+		if [ "${2:-}" = live ] && [ "$listEnd" != - ] ; then
+			case "$listEnd" in [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z) ;; *) continue ;; esac
+			[ -n "$listNow" ] || listNow="$( date -u +%Y%m%dT%H%M%SZ )"
+			[[ "$listEnd" > "$listNow" ]] || continue
+		fi
 		AgentsToolsPermissionUnescapeInto listTarget "$listTarget"
 		AgentsToolsPermissionUnescapeInto listBy "$listBy"
-		printf '%s\t%s\t%s\t%s\n' "$listTool" "$listTarget" "$listBy" "$listTime"
+		printf '%s\t%s\t%s\t%s\t%s\n' "$listTool" "$listTarget" "$listBy" "$listTime" "$listEnd"
 	done
 }
 ## Whether a contact's standing grants cover a call, as far as their signer holds what they name: prints "contact <id>" and rc 0, else rc 1.
@@ -105,7 +113,7 @@ AgentsToolsPermissionContactAllows(){ ## contact:<id>, tool, wanted target
 		AgentsToolsPermissionHolds "$allowBy" "$allowTool" "$allowTarget" > /dev/null || continue
 		printf 'contact %s' "${1#contact:}"
 		return 0
-	done <<< "$( AgentsToolsPermissionContactAllowsList "$1" )"
+	done <<< "$( AgentsToolsPermissionContactAllowsList "$1" live )"
 	return 1
 }
 ## The member a post about a refusal or a grant is made as: the owner, and for a contact the member whose session it happens in.

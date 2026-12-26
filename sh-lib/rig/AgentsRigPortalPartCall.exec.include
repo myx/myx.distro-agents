@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalPartCall.exec.include -- the command `part-call` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: {part, call, values} answers the frame `part-result` with what the program of the part gave.
-## The program is run as `portal-part.sh <call> <tier held>`, the input of this program on stdin with the values under `arguments.values`. It answers {"blocks": [...]}, and may add a line "log". Exit 10 refuses, its last error line the reason.
+## The program is run as `portal-part.sh <call> <tier held>`, the input of this program on stdin with the values under `arguments.values` and the keywords of the person as the list `person.keywords`, whose meaning is the part's own. It answers {"blocks": [...]}, and may add a line "log". Exit 10 refuses, its last error line the reason.
 ## Any other failure is a fault, and its text goes to the log of the service alone: a program that breaks ends with 1 by itself, and its text names paths of the host.
 ## A write is logged before it runs and after, a line of time, state, person, part, call and the line of the part. A write that is cut off keeps its first line alone.
 local partWanted partCall partRows partKind partId partFirst partSecond partRest partPath="" partTier="" partMode="" partWho partAnswer partNote="" partState=done partRc=0

@@ -83,5 +83,5 @@ oidContact="$( printf '%s\n' "$oidRows" | awk -F'\t' '$6 == "email" { foundId = 
 [ "$1" != "check" ] || [ "$( OidField "$oidInput" account )" = "$oidContact" ] || OidRefuse "the address is another contact’s now"
 AgentsToolsContactsRecord rig-portal || exit 2
 AgentsToolsContactsRecordPersonRead "$contactsPersons/$oidContact.md" || OidRefuse "the contact is not known"
-printf '%s\n' "$oidContact" "$crName" "$oidEmail" "${crTier:-tier-moot}" "$3" \
+printf '%s\n' "$oidContact" "$crName" "$oidEmail" "${crTier:-tier-moot}" "$3" "$crKeywords" \
 	| LC_ALL=C awk -f "$oidHere/rig/AgentsRigJsonEmit.awk" -f "$oidHere/rig/AgentsRigPortalPerson.awk"

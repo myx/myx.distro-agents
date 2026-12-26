@@ -29,6 +29,17 @@ done
 mkdir -p "$rigWs/.local/agents/cache" "$rigWs/.local/agents/sessions/rig-sess"
 printf '%s\n' 'human-owner=URIGOWNER01=-=-=-=-' 'magic-coordinator=URIGCOORD01=-=-=-=-' > "$rigWs/.local/agents/cache/slack-identities.cache"
 printf '%s\n' 'CRIG00001:1700000000.000100' > "$rigWs/.local/agents/sessions/rig-sess/session.thread"
+## The messages the fake Slack holds: every ts a send below replies under, each with its author. A reply under any other ts is refused.
+printf '{"ok":true,"has_more":false,"messages":[%s,%s,%s,%s,%s]}\n' \
+	'{"ts":"1700000000.000100","user":"URIGBOT01","text":"session thread"}' \
+	'{"ts":"1700000300.000100","user":"URIGOWNER01","text":"Look at the page in the screenshot."}' \
+	'{"ts":"1700000400.000100","user":"URIGOWNER01","text":"magic-team, look at the page."}' \
+	'{"ts":"1700000500.000100","user":"URIGOTHER01","text":"The page is up again."}' \
+	'{"ts":"1700000600.000100","user":"URIGOWNER01","text":"List the conflicts here please."}' \
+	> "$rigTmp/scenario/replies.json"
+## The other person is a recorded contact, as anyone a member replies to is: the contact gate lets the reply to their message through.
+mkdir -p "$rigTmp/data/contacts/persons"
+printf -- '---\ntype: contact\ncontact-id: rig-other\ndisplay-name: Rig Other\ntier: tier-contact\nslack-id: rigteam:URIGOTHER01\n---\n' > "$rigTmp/data/contacts/persons/rig-other.md"
 
 rigPassCount=0
 rigFailCount=0
@@ -41,7 +52,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigSend(){ ## result file, session id (empty: none), body, [extra option]
 	env -i ${2:+MDAT_SPAWN_SESSION_ID=$2} MDAT_SEND_FLOOR="${rigFloor:-}" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
+		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigTmp/data" \
 		RIG_SCENARIO="$rigTmp/scenario" RIG_WS="$rigWs" RIG_MODE=ok RIG_SENTINEL="$rigSentinel" RIG_SENTINEL_B64=none RIG_TMP="$rigTmp" RIG_FN="$rigFn" RIG_BODY="$3" RIG_OPT="${4:-}" RIG_TARGET="${rigTarget:-magic-team}" RIG_ADDR="${rigAddr:-}" RIG_OP="${rigOp:---slack-send-message --team-member}" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac

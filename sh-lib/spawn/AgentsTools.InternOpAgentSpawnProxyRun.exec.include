@@ -8,7 +8,7 @@ local routineRecorded routineReportsTo routineFilePath startWarnings routineOver
 local decisionsBlock derivedThread itemAddrFile itemAddrLine itemAddrId itemAddrReq itemAddrFence itemAddrSlack requestThread requestMissed
 local requestTrack requestKept requestWord conversationJoin teamDataKept spawnCliArgs spawnConsoleArms resumeFrom resumeText resumeContextFile
 local receiptId spawnStampUtc parentSessionId inheritedSessionId spawnerMember spawnStartedBy startedRecord startedRoutine spawnForMember startedByMember
-local startedByRoutine startedRecords spawnCallMember owedHere owedSeconds spawnRunId sessionId sessionOfCaller sessionOwnId dutyLockHeld
+local startedByRoutine startedRecords spawnCallMember owedHere owedSeconds spawnRunId spawnJoinRun spawnJoinRecord sessionId sessionOfCaller sessionOwnId dutyLockHeld
 local dutyRecordedId dutyKeptTemp startContext parentSession reportsTo requirementHeld spawnProxyRoutineRequirementsEnded seatHolder callerRecordAny sandboxName
 local sandboxStore sandboxRoot spawnHostName spawnStartRecord spawnStartLive spawnStartLiveMine spawnStartComment spawnStartLabel awaitDefs awaitGiven
 local awaitRc routineLockDoc routineLockTaken routineLockShort routineLockSaid incomingSyncInclude incomingSyncOk transcriptRel sessionStateDir outputFile
@@ -478,10 +478,17 @@ if [ -z "$requestWords" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "$spawn
 fi
 
 ## Session and run id differ: a join or restart keeps the session, only a fresh start mints one.
-spawnRunId=""
+## A restart (the member's own session) keeps the session's record name; a member joining another's session is a run of its own.
+spawnRunId="" ; spawnJoinRun=""
 if [ -n "${joinSessionId:-}" ] ; then
 	export MDAT_SPAWN_SESSION_ID="$joinSessionId"
 	spawnRunId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'A-F' 'a-f' )"
+	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	spawnJoinRun="yes"
+	while IFS= read -r spawnJoinRecord ; do
+		[ ! -f "$spawnJoinRecord" ] || ! grep -q -x -F -- "owner: $callerName" "$spawnJoinRecord" || spawnJoinRun=""
+	done <<< "$( AgentsToolsSpawnedSessionRecords "$joinSessionId" own )"
+	[ -z "$spawnJoinRun" ] || [ -z "$spawnRunId" ] || export MDAT_SPAWN_SESSION_ID="$spawnRunId"
 else
 	export MDAT_SPAWN_SESSION_ID="$( uuidgen 2> /dev/null | LC_ALL=C tr 'A-F' 'a-f' )"
 fi
@@ -586,6 +593,7 @@ fi
 ## record is the one the run later writes whole, and start-state makes it starting.
 sandboxName="$trackingName"
 [ -n "$sandboxName" ] || [ -z "$sessionOfCaller" ] || sandboxName="$MDAT_SPAWN_SESSION_ID"
+[ -n "$sandboxName" ] || [ -z "$spawnJoinRun" ] || sandboxName="$MDAT_SPAWN_SESSION_ID"
 [ -n "$sandboxName" ] || sandboxName="$sessionId"
 sandboxStore="" ; sandboxRoot=""
 type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"

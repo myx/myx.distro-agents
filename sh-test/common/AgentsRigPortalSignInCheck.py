@@ -31,8 +31,8 @@ def runWords(commandWords, inputBytes=b""):
     return subprocess.run(commandWords, input=inputBytes, capture_output=True, check=True).stdout
 
 
-def contacts(*operationWords, inputText=""):
-    runResult = subprocess.run(["bash", os.path.join(packageFolder, "sh-scripts/DistroAgentsContacts.fn.sh"), *operationWords], input=inputText, capture_output=True, text=True)
+def contacts(*operationWords, inputText="", callerWords={}):
+    runResult = subprocess.run(["bash", os.path.join(packageFolder, "sh-scripts/DistroAgentsContacts.fn.sh"), *operationWords], input=inputText, capture_output=True, text=True, env={**os.environ, **callerWords})
     return runResult.returncode, runResult.stdout.strip()
 
 
@@ -73,7 +73,7 @@ def signWithPasskey(challengeBytes, hostName="rig.example"):
 
 print("-- 1. the keys --")
 check("the contact is recorded", contacts("--collect-contact", "--id", "ada", "--name", 'Ada "Q"', "--email", "ada@example.org", "--tier", "tier-admin", "--reached-by", "keeper-x")[0], 0)
-adaPerson = {"account": "ada", "name": 'Ada "Q"', "email": "ada@example.org", "tier": "tier-admin"}
+adaPerson = {"account": "ada", "name": 'Ada "Q"', "email": "ada@example.org", "tier": "tier-admin", "keywords": []}
 passkeyBlob = packText("sk-ecdsa-sha2-nistp256@openssh.com", "nistp256", makeKey("passkey.pem", ["-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"])[-65:], "rig.example")
 runWords(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", scratchPath("browser")])
 with open(scratchPath("browser.pub"), encoding="ascii") as publicStream:
@@ -105,6 +105,18 @@ check("another kind of key is not registered", contacts("--collect-rig-client", 
 check("the person is known at a later look", runKeyProgram("check", "-", browserPerson), browserPerson)
 check("the owner lowers the tier", contacts("--collect-contact", "--id", "ada", "--tier", "tier-contact", "--reached-by", "keeper-x")[0], 0)
 check("and with the tier of today", runKeyProgram("check", "-", browserPerson).get("tier"), "tier-contact")
+
+
+def keywordsAfter(*keywordWords, callerWords={}):
+    ## the status of the call, and the keywords the person signs in with after it
+    return contacts("--collect-contact", "--id", "ada", "--reached-by", "keeper-x", *keywordWords, callerWords=callerWords)[0], runKeyProgram("check", "-", browserPerson).get("keywords")
+
+
+check("the owner gives keywords, one twice", keywordsAfter("--keyword", "x:user-id:1007", "--keyword", "x:vpn-service:manager", "--keyword", "x:user-id:1007"), (0, ["x:user-id:1007", "x:vpn-service:manager"]))
+check("another change leaves them", keywordsAfter("--role", "Engineer"), (0, ["x:user-id:1007", "x:vpn-service:manager"]))
+check("a member gives none and takes none away", [keywordsAfter(optionName, "x:vpn-service:manager" if optionName == "--drop-keyword" else "x:vpn-service:admin", callerWords={"MDAT_SPAWN_AGENT": "keeper-x"}) for optionName in ("--keyword", "--drop-keyword")], [(1, ["x:user-id:1007", "x:vpn-service:manager"])] * 2)
+check("a keyword that would read as two, or break its line, is refused", [keywordsAfter("--keyword", wrongKeyword)[0] for wrongKeyword in ("a,x:vpn-service:admin", "a b", "a\nb", "k" * 101)], [1] * 4)
+check("the owner changes one for another", keywordsAfter("--drop-keyword", "x:vpn-service:manager", "--keyword", "x:new-service:any"), (0, ["x:user-id:1007", "x:new-service:any"]))
 contacts("--revoke-rig-client", "ada-phone")
 check("a revoked key ends it", runKeyProgram("check", "-", browserPerson), 1)
 check("and signs nobody in", runKeyProgram("verify", "p1", signWithBrowserKey(runKeyProgram("challenge", "p1", {}))), 1)

@@ -46,6 +46,7 @@ One contact person, `contacts/persons/<contact-id>.md`. Collected and merged wit
 | `slack-handle` | optional | tooling | `text` | Slack handles, each `<team>:@<handle>`. |
 | `slack-conversation` | optional | tooling | `text` | Slack conversations, each `<team>:<id>`. |
 | `email` | optional | tooling | `text` | E-mail addresses, comma-separated. |
+| `keywords` | optional | tooling | `text` | A comma list of keywords, as `x:user-id:1007`. The service that reads a keyword gives it its meaning. |
 | `how-to-meet` | optional | tooling | `text` | How to reach the person. |
 | `language` | optional | tooling | `word` | The language the person prefers, as `en` or `pt-br`. |
 | `allows` | optional | tooling | `text` | Standing grants, one `contact:<tool>:<target>:<granted by>:<time>` entry a list item. |
@@ -68,5 +69,6 @@ One contact person, `contacts/persons/<contact-id>.md`. Collected and merged wit
 
 - [store] A member never writes a key whose writer is `tooling`. The store writes the record whole.
 - [store] The tier and each scope tier are the human-owner's to set. A member's call carrying one writes nothing and asks him.
+- [store] The keywords are the human-owner's to set. A member's call carrying one is refused.
 - [store] The record is committed as every board and inbox write is.
 - [judged] The `## Log` holds one dated line per change.

@@ -1,5 +1,5 @@
 📘 syntax: DistroAgentsContacts.fn.sh --send-contact-digest [--team-member <team-member>] [<origin team-member>] (--resolved|--needs-ruling) <text...>
-📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]
+📘 syntax: DistroAgentsContacts.fn.sh --collect-contact [--team-member <team-member>] --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]
 📘 syntax: DistroAgentsContacts.fn.sh --collect-organisation [--team-member <team-member>] --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]
 📘 syntax: DistroAgentsContacts.fn.sh --find-contact [--team-member <team-member>] <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]
 📘 syntax: DistroAgentsContacts.fn.sh --all-contacts [--team-member <team-member>] [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]
@@ -9,7 +9,8 @@
 📘 syntax: DistroAgentsContacts.fn.sh --reach-contact [--team-member <team-member>] <id>
 📘 syntax: DistroAgentsContacts.fn.sh --contact-access [--team-member <team-member>] <id> [--tool <tool> --target <target>] [--session-id <id>]
 📘 syntax: DistroAgentsContacts.fn.sh --escalate-contact [--team-member <team-member>] <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]
-📘 syntax: DistroAgentsContacts.fn.sh --allow-contact [--team-member <team-member>] <id> --session-id <id> --refusal-id <id> --kind session|contact
+📘 syntax: DistroAgentsContacts.fn.sh --allow-contact [--team-member <team-member>] <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]
+📘 syntax: DistroAgentsContacts.fn.sh --extend-contact-grant [--team-member <team-member>] <id> --tool <tool> --target <target> --seconds <n>
 📘 syntax: DistroAgentsContacts.fn.sh --collect-rig-client [--team-member <team-member>] --contact <id> --workspace <text> [--access <text>] [--note <text>] < <public key line>
 📘 syntax: DistroAgentsContacts.fn.sh --revoke-rig-client [--team-member <team-member>] <client-id> [--note <text>]
 📘 syntax: DistroAgentsContacts.fn.sh --find-rig-client [--team-member <team-member>] <fingerprint-or-client-id>
@@ -52,7 +53,7 @@
 			One digest of the contacts' open questions into the contacts' channel,
 			said as resolved or as needing the human-owner's ruling.
 
-		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--drop <coordinate>]... [--note <text>] [--correct]
+		--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>] [--owner yes|no] [--tier tier-moot|tier-contact|tier-client|tier-admin|tier-owner] [--scope-tier <scope>=<tier>]... [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]... [--keyword <keyword>]... [--drop-keyword <keyword>]... [--drop <coordinate>]... [--note <text>] [--correct]
 			A contact recorded, or filled where it is recorded already. The calling
 			member is added to who holds it. A coordinate is dropped with
 			`--drop`, and `--correct` says the record was wrong rather than merely
@@ -75,6 +76,9 @@
 			tier. A contact of an
 			organisation, given no tier, holds `tier-contact` at once, without an ask.
 			`--contacted-by <value> --team <scope>` reads the tier of that scope.
+			`--keyword <keyword>` gives the contact a keyword, as `x:user-id:1007`, and `--drop-keyword` takes one away. The
+			contacts know no keyword: each service that reads them says which it supports and what each gives. Both are the
+			human-owner's, and the team owner's in its authenticated rig-client session. Any other call is refused.
 
 		--collect-organisation --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]
 			An organisation recorded, or filled where it is recorded already.
@@ -110,9 +114,25 @@
 			What the contact asks for and holds no access to: the refusal is recorded
 			for the contact, and the call that asks the human-owner is printed.
 
-		--allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact
+		--allow-contact <id> --session-id <id> --refusal-id <id> --kind session|contact [--seconds <n>]
 			A member gives the contact what the member holds: a stub over grant-open,
-			signed by the member, for one session or for the contact.
+			signed by the member, for one session or for the contact. `--seconds <n>`
+			(a whole number from 1 to 999999999, for `--kind contact` only) makes the
+			standing grant end <n> seconds from now: its entry in the record carries the
+			UTC stamp where it ends, `--list-permissions --contact <id>` shows it, and
+			from that time on the grant is not held. A grant given with no
+			`--seconds` does not end.
+
+		--extend-contact-grant <id> --tool <tool> --target <target> --seconds <n>
+			The end of the contact's standing grant for that tool and target moves to
+			<n> seconds from now (the target as `--list-permissions --contact <id>`
+			shows it). Only the console and magic-coordinator call it. A grant that
+			has ended is held again. Every signer's entry for
+			that tool and target that has an end moves, and one dated line of the
+			contact's log says so; prints `EXTENDED: contact:<id> <tool> <target> until <stamp>`.
+			Refused, rc 1, for a contact not recorded, a tool and target no standing
+			grant holds, and a grant that has no end (`--revoke-permission --contact`
+			ends it).
 
 		--collect-rig-client --contact <id> --workspace <text> [--access <text>] [--note <text>]
 			The key a rig-client workspace proves itself with, registered for a contact:

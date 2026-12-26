@@ -130,10 +130,19 @@ rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.Help.decl.includ
 rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C grep -v -x -e WebFetch | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""
 for rigServedTool in $rigServed $rigSecondary ; do
-	case " $rigFloor RootSession AgentDispatcherTools CheckList BatchTools " in *" $rigServedTool "*) continue ;; esac
+	case " $rigFloor RootSession AgentDispatcherTools CheckList BatchTools PlainAgent DutyDispatch " in *" $rigServedTool "*) continue ;; esac
 	case ", $rigRows," in *", participants:deny-tool:$rigServedTool,"*) ;; *) rigEscaped="$rigEscaped $rigServedTool" ;; esac
 done
-rigAssert "every served tool outside the floor, RootSession, AgentDispatcherTools, CheckList and BatchTools is denied by a row" "[${rigEscaped# }]" "[]"
+rigAssert "every served tool outside the floor, RootSession, AgentDispatcherTools, CheckList, BatchTools, PlainAgent and DutyDispatch is denied by a row" "[${rigEscaped# }]" "[]"
+## PlainAgent and DutyDispatch are the coordinator's own tools: served, and left out of the deny rows on purpose.
+rigOpenTools=""
+for rigOpenTool in PlainAgent DutyDispatch ; do
+	rigOpenServed=no
+	for rigServedTool in $rigServed $rigSecondary ; do [ "$rigServedTool" != "$rigOpenTool" ] || rigOpenServed=yes ; done
+	[ "$rigOpenServed" = yes ] || rigOpenTools="$rigOpenTools unserved:$rigOpenTool"
+	case ", $rigRows," in *", participants:deny-tool:$rigOpenTool,"*) rigOpenTools="$rigOpenTools denied:$rigOpenTool" ;; esac
+done
+rigAssert "PlainAgent and DutyDispatch are served, and no deny row names them" "[${rigOpenTools# }]" "[]"
 rigAllowedDenied=""
 for rigServedTool in $rigFloor RootSession AgentDispatcherTools CheckList BatchTools ; do
 	case ", $rigRows," in

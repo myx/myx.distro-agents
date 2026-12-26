@@ -68,6 +68,7 @@ A raw suggestion, below a proposal's bar.
 | `started-at` | optional | tooling | `date-time` | Stamped when work on the item starts. |
 | `last-round-at` | optional | tooling | `text` | The UTC time, `YYYY-MM-DDTHH:MM:SSZ`, a round last visited the item. Stamped by the advance round and by nothing else. |
 | `handback-given` | optional | tooling | `text` | The UTC time, `YYYY-MM-DDTHH:MM:SSZ`, the item's run gave its handback. Informational only. Stamped by the handback stamp. |
+| `deliverables` | optional | tooling | `text` | The deliverables the run's routine declares, one item each, `;` between them. Stamped on the move of a handback into `board-review`; the reviewer judges these. |
 | `groomed-at` | optional | tooling | `date-time` | Stamped at a grooming move. |
 | `groomed-from` | optional | tooling | `text` | The board state the item was groomed from. |
 | `approved-record` | optional | tooling | `text` | The item's record as its last approval into `board-pending` read it, then the `started-at` of that time. The next approval reads it. |
