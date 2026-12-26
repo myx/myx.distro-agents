@@ -78,6 +78,9 @@ rigOp own1 --record-decision --team-member "$rigMember" "$rigItem1" --kind clari
 	--rewrite-from "# The rig keeps its own wire" --rewrite-to "# The rig keeps the red wire on the left"
 rigAssert "the bare reference records it at once, with his message as its source, and posts nothing" \
 	"$rigRc:$( rigSection "$rigBoard/running/$rigItem1.md" | grep -c -F 'clarification: The rig keeps the red wire on the left. (his message slack:DRIGDM01:1700000100.000100, by URIGOWNER' ):$( rigRecords ):$( rigPosts )" "0:1:0:0"
+rigOp revown1 --record-decision --team-member "$rigMember" "$rigItem1" --review --with human-owner
+rigAssert "a review counts that message as confirmed: it lists no line and asks nobody" \
+	"$rigRc:$( grep -c '^DECISION-REVIEW-NONE ' "$rigTmp/revown1" ):$( rigRecords ):$( rigPosts )" "0:1:0:0"
 rigItem2="task-20261125T1201Z-rig-own-message-prefixed"
 rigNewItem "$rigItem2" "The rig keeps its prefixed wire"
 rigOp own2 --record-decision --team-member "$rigMember" "$rigItem2" --kind clarification --text "The rig keeps the red wire on the left." --source "slack:DRIGDM01:1700000100.000100" --with human-owner \
@@ -130,6 +133,16 @@ rigNewItem "$rigItem7" "The rig keeps his ruling"
 rigOp own7 --record-decision --team-member "$rigMember" "$rigItem7" --kind resolved --text "His ruling stands: the rig keeps the red wire." --with human-owner
 rigAssert "a ruling with no source behind it: refused, with nothing recorded" \
 	"$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigSection "$rigBoard/running/$rigItem7.md" | wc -l | tr -d ' ' ):$( rigRecords ):$( rigPosts )" "refused:0:0:0"
+
+echo "-- a readback still needed with a sourced message is asked in that message's thread --"
+rigItemThread="task-20261125T1207Z-rig-readback-thread"
+rigNewItem "$rigItemThread" "The rig asks in the source thread"
+export MDAT_DECISIONS_ASK_FIRST=1
+rigOp rbthread1 --record-decision --team-member "$rigMember" "$rigItemThread" --kind clarification --text "The rig asks in the source thread." \
+	--with human-owner --source "slack:CRIG00001:1700000100.000100"
+unset MDAT_DECISIONS_ASK_FIRST
+rigAssert "the readback is posted in the source message's thread" \
+	"$([ "$rigRc" -eq 0 ] && printf rc0 || printf rc%s "$rigRc"):$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$RIG_SCENARIO/post.1" 2> /dev/null | sed -n 1p ):$( grep -c '"channel":"CRIG00001"' "$RIG_SCENARIO/post.1" 2> /dev/null ):$( grep -c '^DECISION-ASKED ' "$rigTmp/rbthread1" )" "rc0:1700000100.000100:1:1"
 
 echo
 printf 'DECISION_READBACK_OWNER: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

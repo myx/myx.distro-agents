@@ -755,9 +755,9 @@ rigAssert "control: the state survived the refusals"           "$( rigNth "$rigN
 rigAssert "control: still the stored source, with the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: file:$rigDropA2 replies:$rigNewSession"
 
 rigNewIn default-second --wait-default --wait-source "file:$rigDropB2" --wait-timeout 2
-rigAssert "default again: the new source beside the stored one"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2"
+rigAssert "default again: the new source beside the stored one"  "$( rigSourcesLine "$rigNewOut" )" "# sources: file:$rigDropA2 file:$rigDropB2 replies:$rigNewSession"
 rigNewIn continue-after-reset --wait-continue --wait-timeout 2
-rigAssert "continue after a default: the same set, kept whole"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2"
+rigAssert "continue after a default: the same set, kept whole"  "$( rigSourcesLine "$rigNewOut" )" "# sources: file:$rigDropA2 file:$rigDropB2 replies:$rigNewSession"
 rigAssert "and the stored one is still watched"                "$( rigHolds "$rigNewOut" "file:$rigDropA2" )" yes
 ## State belongs to its session: another session's continue finds nothing.
 rigNew continue-other-session --wait-continue --wait-session-id "rig-sess-other" --wait-timeout 2
@@ -1240,7 +1240,7 @@ rigAssert "after close: a fresh wait, nothing old returned"    "$( rigNth "$rigN
 ## No stored floor: the session's own last post in that thread is the floor.
 rigNewSession="rig-sess-lossless-own"
 ( rigOwnerWs="$rigNewDir/ws" ; rigOwnerStore AgentsOwnPostsAdd "$rigNewSession" "$rigReactChannel:$rigReactThread 1700000001.000450" ) || rigRefuse "the own post could not be recorded"
-MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-own-post --wait-default --wait-source "$rigLossConv" --wait-timeout 10
+MDAT_WAIT_SETTLE_SECONDS=1 rigNewFresh=1 rigNewIn loss-own-post --wait-default --wait-source "$rigLossConv" --wait-timeout 10
 rigAssert "own post: RECEIVED"                                 "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "own post: a post after it is returned"              "$( rigHolds "$rigNewOut" 'loss-500' )$( rigHolds "$rigNewOut" 'loss-600' )" yesyes
 rigAssert "own post: one before it is not"                     "$( rigHolds "$rigNewOut" 'loss-400' )" no
@@ -1388,7 +1388,7 @@ rigStart tool-mode-close
 rigDropV="$rigScenarioDir/dropV.txt"
 : > "$rigDropV"
 ## A short bound, so an ignored mode is told apart by the waited line.
-rigWaitModeStream "$rigScenarioDir/res.1" "file:$rigDropV" 20 close
+rigWaitModeStream "$rigScenarioDir/res.1" "" 20 close
 rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER
 rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"

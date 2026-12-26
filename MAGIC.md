@@ -750,6 +750,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `tier-ask-scope-field`: A tier ask's pending-reply record carries `request-scope:` with the scope word it asks for, and no such line for the team alone. `AgentsToolsContactsTiersTierAsk` writes it through `--intern-op-pending-reply-open`, and `AgentsToolsContactsTiersTierAskOpen` reads it back before naming an ask already standing, so a team ask and a scoped ask of one contact never join each other.
 - `tier-ask-holder-answers`: The poll of a scoped tier ask (`AgentsToolsAuthorityTierAskRead`) keeps each answer it sees in the record's header, one line `holder-answer: <who> <verdict> <at>`, `<who>` a contact id or `owner`. A person gets a new line only where the answer changed. The first owner by answer time decides. A click carries no time: it ranks after the timed answers and is dated by the poll that first saw it.
 
+- `owner-settings-once`: The owner settings are read once a process through `AgentsToolsOwnerSetting`, and `AgentsToolsSettingsScopeText` is the one read of a scope's text.
+
 ## 21. Permission refusals and grants
 
 - `permission-refusal-record`: A refused harness call writes `.local/agents/sessions/<id>/refusal-<uuid>.md` through `--intern-op-permission-refusal-log`, and its result carries `REFUSAL-ID:`.
@@ -781,6 +783,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `permission-contact-holds`: A contact `contact:<id>` holds a call through its own standing grants (`allows:` of its record), then the grants of its session, and never a team member's floor or rows. `--list-permissions --contact <id>` lists the standing grants, and `--revoke-permission --contact <id> --tool <tool> --target <target>` takes those of every signer out of the record. A grant may carry an end (`--allow-contact ... --seconds <n>`, `--extend-contact-grant` sets it from now), and an ended grant or a damaged end is not held.
 - `permission-revoked-file-lost`: A session's permission file that cannot be written again after a revoke is removed, so the next call writes it afresh and the revoked grant is never allowed from an old file.
 - `batchtools-never-denied`: `BatchTools` and `CheckList` have no permission gate: a deny row for either never refuses the tool. Each call inside a batch is its own request, so a tool the session denies is still refused as a batch entry. A batch's inner request is handed `MDAT_MCP_SCRATCH_ROOT` and unsets it at once; a minted root-harness session's `BatchTools` call gets no reply without it.
+
+- `contact-grant-end-writers`: `--extend-contact-grant` is for the console and `magic-coordinator` only, and sets the end n seconds from now.
 
 ## 22. Test instruments
 

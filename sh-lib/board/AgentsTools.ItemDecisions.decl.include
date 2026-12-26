@@ -441,8 +441,13 @@ AgentsToolsItemDecisionsDecisionAccountDecides(){ ## account, item path (its pro
 
 ## A strike is asked the same way (kind strike, the struck line last): its reason is what is read back, and its answer strikes the line.
 AgentsToolsItemDecisionsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be empty), party, wait (true|false), the line to strike (strike only)
-	local roItem="${2##*/}" roJson roOut roId roFile roStatus roVerdict roBy roPath="" roTitle="" roSentUp roEscalate="" roRef roLine
+	local roItem="${2##*/}" roJson roOut roId roFile roStatus roVerdict roBy roPath="" roTitle="" roSentUp roEscalate="" roRef roLine roTo="$6" roSourceRef="${5:-}"
 	roItem="${roItem%.md}"
+	## A readback with a Slack coordinate as its source is asked in that source message's thread.
+	roSourceRef="${roSourceRef%%,*}"
+	case "$roSourceRef" in slack:*:*) roSourceRef="${roSourceRef#slack:}" ;; esac
+	case "$roSourceRef" in *:*:*|*[[:space:]]*|:*|*:) roSourceRef="" ;; esac
+	case "$roSourceRef" in *:?*) roTo="$roSourceRef" ;; esac
 	## The person reads the item by its heading, which the About line of the post carries.
 	roPath="$( AgentsToolsItemDecisions "$roItem" 2> /dev/null )" || :
 	[ -z "$roPath" ] || roTitle="$( awk '/^# / { sub( /^# +/, "" ) ; print ; exit ; }' "$roPath" 2> /dev/null )"
@@ -462,7 +467,7 @@ AgentsToolsItemDecisionsDecisionReadbackOpen(){ ## member, item, kind, text, sou
 		roLine="$( AgentsToolsAskWordsPlain "$roLine" )"
 	fi
 	## A readback, review or strike of a decision confirms, applies or drops an earlier ruling of the human-owner, so its level is ruling. The ask tool ignores it for any other party.
-	roJson="{\"to\":$( AgentsToolsItemDecisionsDecisionJsonText "$6" ),\"address_to\":$( AgentsToolsItemDecisionsDecisionJsonText "$6" ),\"level\":\"ruling\""
+	roJson="{\"to\":$( AgentsToolsItemDecisionsDecisionJsonText "$roTo" ),\"address_to\":$( AgentsToolsItemDecisionsDecisionJsonText "$6" ),\"level\":\"ruling\""
 	if [ -n "${8:-}" ] && [ "$3" != review ] ; then
 		roJson="$roJson,\"question\":$( AgentsToolsItemDecisionsDecisionJsonText "May a decision on $roTitle be dropped, for the reason below?" )"
 		roJson="$roJson,\"context\":$( AgentsToolsItemDecisionsDecisionJsonText "${roRef}The decision to drop: $roLine" )"

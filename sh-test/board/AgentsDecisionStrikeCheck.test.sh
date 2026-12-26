@@ -144,6 +144,16 @@ RIGPATCH
 [ "$rigRc" = "0" ] || rigRefuse "the body write failed: $( cat "$rigTmp/b1.err" )"
 rigAssert "the mark survives the body write"          "$( rigLine 'The rig contract clause stays.' | LC_ALL=C grep -c '\[struck by keeper-myx: the clause was withdrawn the next day\]$' )" 1
 
+echo "-- a line the human-owner's own message sourced is struck on his confirmation --"
+mkdir -p "$rigTmp/ws/.local/cache/comms/slack/slack-rig-DRIGDM01/202611"
+printf '1700000100.000100 | URIGOWNER | The rig wire is red.\n' > "$rigTmp/ws/.local/cache/comms/slack/slack-rig-DRIGDM01/202611/messages.txt"
+rigOp hm1 --record-decision --team-member keeper-myx "$rigTask" --kind resolved --text "The rig wire is red." --source "slack:DRIGDM01:1700000100.000100" \
+	--rewrite-from "rig item for the strike, edited" --rewrite-to "rig item for the strike, edited, wire red"
+rigAssert "his message sources the line"               "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused ):$( rigLine 'The rig wire is red.' | grep -c -F '(his message slack:DRIGDM01:1700000100.000100, by URIGOWNER at ' )" landed:1
+rigConfirmed rb-hm "the wire is blue"
+rigOp hm2 --record-decision --team-member keeper-myx "$rigTask" --strike "$( rigLine 'The rig wire is red.' )" --reason "the wire is blue" --readback rb-hm
+rigAssert "the line's own confirmer strikes it"         "$( [ "$rigRc" -eq 0 ] && echo struck || echo refused ):$( rigLine 'The rig wire is red.' | LC_ALL=C grep -c '\[struck by keeper-myx: the wire is blue\]$' )" struck:1
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DECISION STRIKE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

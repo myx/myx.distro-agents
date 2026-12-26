@@ -28,7 +28,7 @@ for storeSource in $waitSources ; do
 	waitKeepList[$waitKeepCount]="$storeSource"
 	waitKeepAt[$waitKeepCount]="$storeIndex"
 done
-## The state is read and written back under the lock --wait-add takes too, so an add never lands between the read and the rename; a lock not had in ten seconds is written without.
+## The state is read and written back under the lock --sources-add takes too, so an add never lands between the read and the rename; a lock not had in ten seconds is written without.
 type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 AgentsToolsLocalLockTakeInto storeLock "wait-state-$waitSessionId" 10 || echo "# NOTE: the lock of the stored wait of session $waitSessionId was not had in ten seconds, so it is written without." >&2
 ## A source added to the stored wait while this round ran is kept, with no base: the round's own set was read before it.

@@ -344,10 +344,15 @@ AgentsHarnessAsk(){
 				toolAddressTo="$askRoute"
 			fi
 		fi
-		## An ask of the human-owner in his conversation is the bot's post, whatever as_bot says; never a proposal.
+		## An ask of the human-owner goes to his conversation, except a readback kept in the thread of the words it reads back.
 		if [ "$toolKind" != "proposal" ] && [ "$toolAddressTo" = "human-owner" ] && [ "$toolTo" != "human-owner" ] && [ -z "${askRequestTaken:-}" ] ; then
-			askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: asked in a new thread of its own in the human-owner's conversation, not in $toolTo: an ask of him is never posted in a work thread."
-			toolTo="human-owner"
+			case "$toolKind:$toolTo" in
+				readback:*:*) ;;
+				*)
+					askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: asked in a new thread of its own in the human-owner's conversation, not in $toolTo: an ask of him is never posted in a work thread."
+					toolTo="human-owner"
+				;;
+			esac
 		fi
 		askOwnerBot=""
 		if [ "$toolTo" = "human-owner" ] && [ "$toolAddressTo" = "human-owner" ] ; then

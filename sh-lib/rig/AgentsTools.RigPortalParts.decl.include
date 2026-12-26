@@ -4,6 +4,7 @@
 ## AgentsTools.RigPortalParts.decl.include -- the parts that projects offer to the rig portal, for one person. Sourced, never run.
 ## A project offers a part with `Declares: magic-team:portal-part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
 ##   portal-part.list   rows with a TAB between the fields: `part <name> <icon> <minimum tier>`, then `call <id> <read|write> <minimum tier>`, the opening call first. Below its call, `about <id> <purpose>` offers the call in the lists and on the command line of the portal, and `field <id> <name> <text|long|number|flag|choice|several|moment> <required|optional> <options, with a comma between, for choice and several alone> <label>` is a value it asks for
+##                      `syntax <id> <help file in the project> <Command.fn.sh> <--operation>` takes the fields from the syntax line of an operation instead
 ##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
 ##   portal-part.sh     run with bash as `portal-part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
 
@@ -26,5 +27,5 @@ AgentsToolsRigPortalParts(){ ## contact id, tier of the person, role, part id or
 	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
 	partsRest="$( AgentsToolsContactsQuery --all-contacts )" || return 1
 	partsRest+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 1
-	PARTS_CONTACT="$1" PARTS_TIER="$2" PARTS_ROLE="$3" PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
+	PARTS_CONTACT="$1" PARTS_TIER="$2" PARTS_ROLE="$3" PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigSyntaxFields.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
 }

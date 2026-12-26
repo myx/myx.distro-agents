@@ -490,12 +490,14 @@ case "$1" in
 			boardTokenRows="$( AgentsToolsSessionTokensSessionTokensRollupRows "${matchedFiles[@]##*/}" 2> /dev/null )"
 		fi
 		## One reading of the type table and the live holders serves every item of the scan.
-		local AGENTS_BOARD_TYPE_TABLE_CACHE="" AGENTS_BOARD_LIVE_HOLDERS_CACHE=""
+		## Read into names of their own: a cache name already declared, even empty, is taken as the reading itself.
+		local boardTypeTable="" boardLiveHolders=""
 		if [ ${#matchedFiles[@]} -gt 0 ] && { [ "$boardNoHandlerLine" != "true" ] || [ "$boardNoHeldTokens" != "true" ] ; } ; then
 			type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.decl.include"
-			AGENTS_BOARD_TYPE_TABLE_CACHE="$( AgentsToolsBoardItemHandlerTypeTable )" || :
-			AGENTS_BOARD_LIVE_HOLDERS_CACHE="$( AgentsToolsBoardItemHandlerLiveHolders )" || :
+			boardTypeTable="$( AgentsToolsBoardItemHandlerTypeTable )" || :
+			boardLiveHolders="$( AgentsToolsBoardItemHandlerLiveHolders )" || :
 		fi
+		local AGENTS_BOARD_TYPE_TABLE_CACHE="$boardTypeTable" AGENTS_BOARD_LIVE_HOLDERS_CACHE="$boardLiveHolders"
 		export AGENTS_BOARD_TYPE_TABLE_CACHE AGENTS_BOARD_LIVE_HOLDERS_CACHE
 		## THE RUN STATE OF A BLOCKED OR PARKED ITEM THAT NAMES A RUN IN ITS blocked-on, a line a run: one pass over those items, one over the table of sessions, and for an ended run the state of its dispatch item as its review word.
 		local blockRunFiles=() blockRunText="" blockRunRows="" blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn blockRunReview blockRunRecord blockRunLine blockRunDispatch blockRunBy blockRunPath
