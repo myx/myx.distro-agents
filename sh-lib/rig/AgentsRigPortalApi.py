@@ -8,6 +8,7 @@
 ##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", ...}
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
+## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
 
@@ -88,6 +89,7 @@ class ApiPeer:
         self.followedOutput = None
         self.outputSequence = None
         self.signInCount = 0
+        self.setupStamp = None
         self.peerLock = threading.RLock()
 
     def sendFrame(self, commandName, argumentData, sequenceNumber=0):
@@ -105,6 +107,7 @@ class PortalApi:
                         raise ValueError("a wrong row in %s: %s" % (listPath, commandName))
                     self.commandRows[commandName] = (commandKind, minimumTier)
         self.sessionFile = os.path.join(stateRoot, "sessions.json")
+        self.setupFile = os.path.join(stateRoot, "setup.json")
         self.modelProgram = modelProgram
         self.toolProgram = toolProgram
         self.signInPrograms = signInPrograms
@@ -373,6 +376,26 @@ class PortalApi:
                     with apiPeer.peerLock:
                         apiPeer.followedOutput, apiPeer.outputSequence = None, sequenceNumber
                 threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "role": roleName, "arguments": argumentData}), daemon=True).start()
+            elif commandName == "setup-read":
+                try:
+                    fileStat = os.stat(self.setupFile)
+                    setupAnswer = {"stamp": "%d-%d" % (fileStat.st_mtime_ns, fileStat.st_size)}
+                except FileNotFoundError:
+                    setupAnswer = {"stamp": "", "setup": {}}
+                ## a logo and a font are heavy, and a guest may ask as often as it likes
+                if setupAnswer["stamp"] in (argumentData.get("stamp"), apiPeer.setupStamp):
+                    setupAnswer.pop("setup", None)
+                elif setupAnswer["stamp"]:
+                    try:
+                        with open(self.setupFile, encoding="utf-8") as setupStream:
+                            setupAnswer["setup"] = json.load(setupStream)
+                        if not isinstance(setupAnswer["setup"], dict):
+                            raise ValueError("it is no JSON object")
+                    except (OSError, ValueError) as setupError:
+                        sys.stderr.write("rig portal: %s: %s\n" % (self.setupFile, setupError))
+                        raise ApiFault("the rig could not answer")
+                apiPeer.setupStamp = setupAnswer["stamp"]
+                apiPeer.sendFrame("setup-data", setupAnswer, sequenceNumber)
             elif commandName == "restore-session":
                 sessionToken = argumentData.get("session") or apiPeer.keptToken
                 if not isinstance(sessionToken, str) or not sessionToken:

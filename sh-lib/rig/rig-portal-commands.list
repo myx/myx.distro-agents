@@ -2,6 +2,7 @@
 ##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
 ##   kind            api: answered by the API itself; tool: by the tool program of the rig
 ##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
+setup-read	api	-
 restore-session	api	-
 sign-in-challenge	api	-
 sign-in-verify	api	-
