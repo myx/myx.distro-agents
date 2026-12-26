@@ -32,6 +32,7 @@
 📘 syntax: DistroAgentsContacts.fn.sh --product-card-declares [--team-member <team-member>]
 📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]]
 📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]
+📘 syntax: DistroAgentsContacts.fn.sh --keyword-holders [--team-member <team-member>] <start>
 📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]
 📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]...
 📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]
@@ -205,6 +206,10 @@
 			and kept as the cache `.local/agents/products-cards.tsv`. Run it in the workspace whose Atlassian identity
 			can read the space. rc 1, and the cache as it was, where the setting is empty, the search fails or it finds no page.
 			Prints `PRODUCT-CARDS: <n> pages`.
+
+		--keyword-holders <start>
+			The keywords of the contacts that begin with the start, such as `x:user-id:`: a row
+			`<keyword> <contact id> <display name>`, a TAB between, by contact id. Nothing is printed where none does.
 
 		--contact-holders <tier> [--item <file>] [<scope word>...]
 			The contacts that hold at least that tier (tier-contact, tier-client, tier-admin or tier-owner) at the team or

@@ -38,6 +38,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 rigWs="$rigTmp/ws"
+## A HOME of the rig's own: the machine's places would leave the rig workspace's registry out of the grants index.
+HOME="$rigTmp/home" ; export HOME ; mkdir -p "$HOME"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/IN" "$rigWs/OUT" "$rigWs/ELSEWHERE"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The granting coordinator holds OUT/ by a standing row: no approving what you don't hold.

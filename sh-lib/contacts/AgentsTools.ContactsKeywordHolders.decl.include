@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+##
+## AgentsTools.ContactsKeywordHolders.decl.include -- who holds a keyword. What a keyword means is known to the service that reads it, never here.
+## Sourced, never run. Functions only. Loaded by DistroAgentsContacts.fn.sh.
+##
+
+## --keyword-holders <start>: a row `<keyword> <contact id> <display name>`, a TAB between, for each keyword that begins with the start, by contact id. It reads a kept index, never the records.
+AgentsToolsContactsKeywordHolders(){ ## the operation, the start
+	local holdRows
+	[ $# -eq 2 ] && [ -n "$2" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <start>, such as x:user-id:" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$1" || return 1
+	[ -d "$contactsPersons" ] || return 0
+	type AgentsToolsContactsIndexKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsIndexKeep.decl.include"
+	## where the index cannot be kept its rows still come, so its status decides nothing
+	holdRows="$( AgentsToolsContactsIndexKeep "${MMDAPP:-/nonexistent}/.local/agents/contacts-keywords.kept" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsKeywordIndex.awk" \
+		"keyword,contact-id,display-name" "$contactsPersons" )" || :
+	[ -z "$holdRows" ] || keywordStart="$2" awk 'index($0, ENVIRON["keywordStart"]) == 1' <<< "$holdRows"
+}

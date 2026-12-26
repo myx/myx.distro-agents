@@ -190,7 +190,7 @@ rigAssert "the result says it is not a verdict"            "$( rigHas "$rigTmp/o
 rigAssert "the result names how to ask"                    "$( rigHas "$rigTmp/out" "RequestPermission refusal_id=$rigId" )" yes
 rigAssert "nothing of the file came back"                  "$( rigHas "$rigTmp/out" 'rig-seed OUT' )" no
 ## The escalation, answered allow-once by the human-owner's account in the question's thread.
-printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGBOT01","text":"question"},{"ts":"1700000001.000200","user":"URIGOWNER","text":"allow-once","thread_ts":"1700000001.000101"}],"has_more":false}\n' > "$rigTmp/replies.json"
+printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"question"},{"ts":"1700000001.000200","user":"URIGOWNER","text":"allow-once","thread_ts":"1700000001.000101"}],"has_more":false}\n' > "$rigTmp/replies.json"
 rm -f "$rigTmp/posts"
 rigCall magic-tester rig-session RequestPermission "{\"to\":\"magic-team\",\"question\":\"May this task read the refused file?\",\"address_to\":\"URIGOWNER\",\"refusal_id\":\"$rigId\",\"reason\":\"the task input is there\",\"task_ref\":\"task-rig\"}"
 rigAssert "the escalation's answer arrived"                "$( rigFirstLine )" "ASK-RESULT: RECEIVED"

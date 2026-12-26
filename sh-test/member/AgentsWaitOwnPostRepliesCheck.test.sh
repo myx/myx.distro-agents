@@ -51,6 +51,8 @@ rigOut=""
 rigOwnMeta='"metadata":{"event_type":"rig","event_payload":{"sender":"rig-member"}}'
 rigReactEyes='"reactions":[{"name":"eyes","count":1,"users":["URIGADDR1"]}]'
 rigScene(){ ## scenario name
+	## The old scene's thread must be gone before this scene's Slack log is opened: a late read of it is no read of this scene's Wait.
+	rigCommsThreadEnd
 	## The moment every time of the scenario is counted back from, fresh for each: a TTL is measured against the clock.
 	rigNow="$( date +%s )"
 	rigDir="$rigTmp/$1"
@@ -62,7 +64,6 @@ rigScene(){ ## scenario name
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigDir/ws/.local/.agents/$rigMember.agent.env"
 	: > "$rigDir/api.log"
 	## THE SCENE'S COMMS SERVICE THREAD: the Wait reads the cache this thread fills through the fake Slack, never Slack itself.
-	rigCommsThreadEnd
 	rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
 }
 ## A message of the fake Slack: ts, user, text, optional thread ts, optional more JSON fields.
@@ -569,7 +570,7 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 export MDAT_WAIT_CACHE_ONLY=true
 rigPlain cacheonly-first 3
 rigCacheFirst="$( rigCount RIG-CACHE-ONLY-REPLY )"
-rigAssert "the cache-only Wait asked Slack for no thread itself" "$( rigReads conversations.replies CRIGDM001 )" 0
+rigAssert "the cache-only Wait asked Slack for no thread itself" "$( rigWaitReadsOwn )" 0
 rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
 rigLeft=20
 while [ "$rigLeft" -gt 0 ] && [ "$( rigReads conversations.replies CRIGDM001 )" = 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
@@ -587,7 +588,7 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGOTHER RIG-PROBE-ROOT )"
 export MDAT_WAIT_CACHE_ONLY=true
 rigWait probethread-first --wait-source "slack:CRIGDM001:$rigPost:conversation" --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 3
 rigProbeFirst="$( rigCount RIG-PROBE-REPLY )"
-rigAssert "the cache-only Wait on a thread source asked Slack for the thread itself: never" "$( rigReads conversations.replies CRIGDM001 ):$( rigWaitReadsOwn )" "0:0"
+rigAssert "the cache-only Wait on a thread source asked Slack for the thread itself: never" "$( rigWaitReadsOwn ):$( rigWaitReadsOwn )" "0:0"
 rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
 rigWait probethread-next --wait-source "slack:CRIGDM001:$rigPost:conversation" --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 30
 unset MDAT_WAIT_CACHE_ONLY

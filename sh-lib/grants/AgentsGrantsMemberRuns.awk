@@ -1,6 +1,6 @@
 ## Takes the spawned-sessions registry, -v memberName and -v spawnedDir (the sandboxes folder); gives `run TAB <run id, the name of its record and store> TAB <item> TAB <coworking session, or ->` for each run of
 ## that member that works an item. The coworking session reads `-` where one of these very runs started it.
-## A run's item is its record's `spawns:` item, else its `spawned-by:` item (AgentsGrantsItemRuns.awk); the registry's item column holds `spawned-by:` alone, so a run with `-` there is read from its own record.
+## A run's item is its record's `spawns:` item, else its `spawned-by:` item, read from the record as AgentsGrantsItemRuns.awk reads it: the registry's item column holds `spawned-by:` alone.
 function firstName( linkText ) {
 	sub( /[ ,].*$/, "", linkText ) ; sub( /\.md$/, "", linkText ) ;
 	return linkText ;
@@ -18,8 +18,7 @@ $5 == memberName {
 	## A restarted run keeps its session's own name for its record and store, its spawn id being new: the record that exists names the run.
 	recordPath = spawnedDir "/" $1 "/" $8 ".spawn.md" ;
 	spawnId = ( ( getline recordProbe < recordPath ) >= 0 ) ? $8 : $2 ; close( recordPath ) ;
-	itemName = $18 ; sessionId = $2 ;
-	if ( itemName == "-" ) { itemName = recordItem( spawnedDir "/" $1 "/" spawnId ".spawn.md" ) ; }
+	itemName = recordItem( spawnedDir "/" $1 "/" spawnId ".spawn.md" ) ; sessionId = $2 ;
 	if ( itemName == "-" ) { next ; }
 	runList[++runCount] = spawnId ; runItem[spawnId] = itemName ; runSession[spawnId] = sessionId ;
 }

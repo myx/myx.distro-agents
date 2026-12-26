@@ -24,6 +24,9 @@ export TZ=UTC
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.live-rig.include.sh" || exit 1
 rigLiveSetup
 trap 'rigLiveEnd ; rm -rf -- "$rigTmp"' EXIT
+## the console is mapped to the human-owner, so its kill of a run that reports to magic-coordinator holds the authority
+mkdir -p "$rigWs/.local/.agents"
+printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( printf '%s' "$( id -un 2> /dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )" >> "$rigWs/.local/.agents/magic-team.agent.env"
 
 rigPassCount=0
 rigFailCount=0

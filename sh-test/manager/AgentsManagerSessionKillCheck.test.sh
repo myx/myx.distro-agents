@@ -711,15 +711,18 @@ rigRun "$rigOp" --session-id old-ns ; rigRc=$?
 rigAssert "its kill, on the registry as the earlier build left it: status 0 and nothing else said, the sum of zeros, finished" \
 	"$rigRc $( rigTroubles ) | $( rigRowsOf close ) | $( rigRowsOf finish )" "0 0 |  | finish old-ns 0 0 0 finished"
 
-echo "-- 19. any console ends a session at the first try, though the session does not report to its operator (sketch 5.4) --"
-## An operator at a console kills without being the one the run reports to.
+echo "-- 19. a console the session does not report to, mapped to no owner, is refused; the one it reports to ends it --"
+## A person at a console is gated as anyone is.
 rigRec own-ns own-run own-ns "$rigHost" magic-coordinator spawn-started 50 ""
 LC_ALL=C sed "s/^reports-to: .*/reports-to: keeper-other/" "$rigSp/own-ns/own-run.spawn.md" | rigOwnerStore AgentsSpawnRecordWrite own-run own-ns || rigRefuse "the record of own-run was not rewritten"
 rigLive own-run
 rigCallsBefore="$(( $( wc -l < "$rigTmp/calls" ) ))"
 rigRun "$rigOp" --session-id own-ns ; rigRc=$?
-rigAssert "a console mapped to no owner ends it at the first try: status 0, the run ended, its process gone" "$rigRc $( awk -F'\t' '$1 == "kill" && $3 == "own-run" { print $5 ; }' "$rigTmp/out" ) $( rigAlive own-run )" "0 ended 0"
+rigAssert "refused: status 3, no kill row, the run lives" "$rigRc $( grep -c '^kill' "$rigTmp/out" || : ) $( rigAlive own-run )" "3 0 1"
 rigAssert "and nobody was asked: no request was opened, nothing said PENDING, no Slack call was made" "$( grep -c 'PENDING' "$rigTmp/out" || : ) $(( $(( $( wc -l < "$rigTmp/calls" ) )) - rigCallsBefore ))" "0 0"
+LC_ALL=C sed "s/^reports-to: .*/reports-to: $rigConsoleUser/" "$rigSp/own-ns/own-run.spawn.md" | rigOwnerStore AgentsSpawnRecordWrite own-run own-ns || rigRefuse "the record of own-run was not rewritten"
+rigRun "$rigOp" --session-id own-ns ; rigRc=$?
+rigAssert "the console it reports to ends it at the first try: status 0, the run ended, its process gone" "$rigRc $( awk -F'\t' '$1 == "kill" && $3 == "own-run" { print $5 ; }' "$rigTmp/out" ) $( rigAlive own-run )" "0 ended 0"
 
 echo "-- 20. a failed run with no process left is closed by the kill, and reads finished --"
 ## A session of one run whose record says spawn-failed, no process behind it, and its death in control/dead.
@@ -776,13 +779,13 @@ rigAssert "and so does its row of the registry, as the kill left it, with the re
 	"$( awk '$8 == "sess-state" { print $6, $15 ; }' "$rigAgents/spawned-sessions.registry" )" "spawn-ended-without-close finished"
 
 ## A later leg of a joined session writes the record named by the session, under a run id of its own.
-rigLeg(){ ## session id, run id of the leg
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nstart-context: joined\ntracking-name: %s\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nroutine: magic-coordinator.off-duty.routine.md\nstatus: spawn-started\nstarted-at: 2026-10-13 09:50 +0300\nreports-to: none\n---\n\n# Spawn session: %s\n' "$1" "$2" "$1" "$rigHost" "$1" \
+rigLeg(){ ## session id, run id of the leg, reports-to (default: none)
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nstart-context: joined\ntracking-name: %s\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nroutine: magic-coordinator.off-duty.routine.md\nstatus: spawn-started\nstarted-at: 2026-10-13 09:50 +0300\nreports-to: %s\n---\n\n# Spawn session: %s\n' "$1" "$2" "$1" "$rigHost" "${3:-none}" "$1" \
 		| rigOwnerStore AgentsSpawnRecordWrite "$1" "$1" || rigRefuse "the session store did not write the record of $1"
 }
 
 echo "-- 24. a dead leg of a joined session, its record named by the session: closed as any run --"
-rigLeg sess-leg leg-run
+rigLeg sess-leg leg-run "$rigConsoleUser"
 rigRun "$rigOp" --session-id sess-leg ; rigRc=$?
 rigAssert "the record of the leg is marked and closed, and the close row names the leg's run" \
 	"$rigRc $( rigRowsOf close | awk '{ print $1, $3, $5 ; }' ) $( rigHeader "$rigSp/sess-leg/sess-leg.spawn.md" status ) $( rigHeader "$rigSp/sess-leg/sess-leg.spawn.md" killed-by )" "0 close leg-run closed spawn-ended-without-close rig"

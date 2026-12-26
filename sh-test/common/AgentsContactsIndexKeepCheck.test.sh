@@ -8,6 +8,7 @@
 ##   4. a record edited in place is seen at the next lookup of its client; a person’s tier edited in place is seen once the age bound MDAT_CONTACTS_INDEX_SECONDS has passed
 ##   5. the Slack index follows the same rules: a tier edited in place in a person’s record is seen after the bound
 ##   6. an index file that cannot be read is rebuilt once, and the lookup answers; where it cannot be rebuilt either, the lookup is refused and prints no row
+##   8. --keyword-holders gives the keywords with the start asked for and no other, each with its contact, from its own kept index; one taken away is gone at the next call
 ## Offline; only the rig’s own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -134,6 +135,21 @@ printf 'stamp:%s fields:rig\nrow-a\nrow-b\n' "$( date +%s )" > "$rigTmp/hit/kept
 rigHits="$( cd "$rigTmp" && env -i PATH="$rigTmp/shim:/usr/bin:/bin" MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsContactsIndexKeep "$2" /nonexistent.awk rig ; AgentsToolsContactsIndexKeep "$2" /nonexistent.awk rig ; AgentsToolsContactsIndexKeep "$2" /nonexistent.awk rig' rig "$rigHere/contacts/AgentsTools.ContactsIndexKeep.decl.include" "$rigTmp/hit/kept" | LC_ALL=C tr '\n' '/' )"
 rigAssert "three hits in one process answer the rows each time" "$rigHits" "row-a/row-b/row-a/row-b/row-a/row-b/"
 rigAssert "no awk was run, and the clock was read once at most" "$( grep -c -x awk "$rigTmp/fork.log" || : ) $( grep -c -x date "$rigTmp/fork.log" || : )" "0 1"
+
+echo "-- 8. the keywords --"
+rigRun --collect-contact --id ada --keyword x:user-id:1007 --keyword 'y:x:user-id:9' --reached-by keeper-x
+rigRun --collect-contact --id bob --keyword x:other --keyword x:user-id:1010 --reached-by keeper-x
+sleep 1
+rigRun --keyword-holders x:user-id:
+rigAssert "the keywords with that start, each with its contact and the name" "$rigRc $( rigFlat "$rigTmp/out" )" "0 x:user-id:1007 ada Ada/x:user-id:1010 bob Bob/"
+rigAssert "they stand in their own kept index, a row a keyword" "$( awk 'NR > 1' "$rigWs/.local/agents/contacts-keywords.kept" 2> /dev/null | wc -l | tr -d ' ' )" "4"
+rigRun --collect-contact --id bob --drop-keyword x:user-id:1010 --reached-by keeper-x
+rigRun --keyword-holders x:user-id:
+rigAssert "a keyword taken away is gone at the next call" "$rigRc $( rigFlat "$rigTmp/out" )" "0 x:user-id:1007 ada Ada/"
+rigRun --keyword-holders x.user
+rigAssert "the start is text and no pattern, and none that fits is no failure" "$rigRc $( rigFlat "$rigTmp/out" )" "0 "
+rigRun --keyword-holders ""
+rigAssert "no start is refused" "$rigRc" "1"
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

@@ -20,10 +20,11 @@
 ##       S6.41, printed as floor allow rows of the read tools, never as a store to join
 ##   ENVIRON agentsGrantsItemRuns: the stores of the member's other runs on the same board item
 ##       (AgentsToolsGrantsItemRuns), one `<store dir><TAB><item><TAB><coworking session store,
-##       or -><TAB><only, task, or empty>` line each: a session grant there holds while that
+##       or -><TAB><only, own, task, or empty>` line each: a session grant there holds while that
 ##       item is open and that session runs, whatever became of the run it was given to, and a
 ##       task grant there while the item it names is open. A store marked `only` is read for
-##       those two alone; one marked `task` for its task grants alone, the rest having ended.
+##       those two alone; one marked `own`, a lone run's own, for those two and its once grants,
+##       so no session row of it; one marked `task` for its task grants alone, the rest having ended.
 ## Prints, TAB-separated, and nothing at all when the grants index is not one:
 ##   <header>
 ##   store   <dir>                                   each store, for the freshness test
@@ -64,7 +65,7 @@ BEGIN {
 	for ( loopAt = 1 ; loopAt <= partCount ; loopAt++ ) {
 		if ( split( runsList[loopAt], runsPart, "\t" ) < 3 || runsPart[1] == "" || runsPart[2] == "" ) continue
 		runsItem[runsPart[1]] = runsPart[2] ; runsSession[runsPart[1]] = runsPart[3]
-		runsOnly[runsPart[1]] = ( runsPart[4] != "" ) ; runsEnded[runsPart[1]] = ( runsPart[4] == "task" )
+		runsOnly[runsPart[1]] = ( runsPart[4] != "" ) ; runsOwn[runsPart[1]] = ( runsPart[4] == "own" ) ; runsEnded[runsPart[1]] = ( runsPart[4] == "task" )
 	}
 	if ( runMode == "list" ) {
 		partCount = split( ENVIRON["agentsGrantsUsed"], usedList, "\n" )
@@ -116,7 +117,7 @@ NR == FNR {
 			patternText = ( index( grantRef, "refusal-" ) == 1 ) ? grantsLiteral( naturalText ) : grantsCoversPattern( naturalText )
 			heldRow[++heldCount] = "runs" OFS toolName OFS patternText OFS grantRef OFS runsItem[storeDir] OFS runsSession[storeDir]
 		}
-		if ( runsOnly[storeDir] && grantKind != "task" ) next
+		if ( runsOnly[storeDir] && grantKind != "task" && !( grantKind == "once" && runsOwn[storeDir] ) ) next
 	}
 	if ( grantKind == "session" && ( storeDir in endedStore ) ) next
 	naturalText = grantsFieldDecode( targetText )

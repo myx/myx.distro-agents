@@ -9,6 +9,7 @@
 ## AgentsToolsSettingsStoreDir <workspace>             the folder of the scopes, for the paths the console shows
 ## AgentsToolsSettingsScopeFile <workspace> <scope>      the scope's file, for the scope rows the console prints
 ## AgentsToolsSettingsScopeHas <workspace> <scope>       rc 0 where the scope exists
+## AgentsToolsSettingsScopeText <variable> <workspace> <scope>  the scope's whole text into the variable, empty where there is none: for a caller that keeps what it read until the text changes
 ## AgentsToolsSettingsScopes <workspace> [<prefix>]      the names of the scopes, those starting with <prefix>, one a line
 ## AgentsToolsSettings <workspace> <scope> <reader arguments>...   .local's setting reader: --select KEY, --select-default KEY DEFAULT, --select-all
 ## AgentsToolsSettingsKeyNames <workspace> <scope> [<prefix>]           the keys the scope holds, those starting with <prefix>, one a line, each once
@@ -26,6 +27,11 @@ AgentsToolsSettingsScopeFile(){ ## workspace, scope
 ## Kept as the settings store's existence test: every caller must ask it, never test the path itself.
 AgentsToolsSettingsScopeHas(){ ## workspace, scope
 	[ -f "${1%/}/.local/.agents/$2.agent.env" ]
+}
+AgentsToolsSettingsScopeText(){ ## variable, workspace, scope
+	local textFile="${2%/}/.local/.agents/$3.agent.env" textHeld=""
+	[ ! -f "$textFile" ] || IFS= read -r -d '' textHeld < "$textFile" || :
+	printf -v "$1" '%s' "$textHeld"
 }
 AgentsToolsSettingsScopes(){ ## workspace, prefix (may be empty)
 	local scopesFile scopesName

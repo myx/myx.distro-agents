@@ -68,7 +68,8 @@ rigRun(){ ## variable to set, session, member, start-context, reports-to (empty:
 	mkdir -p "$rigWs/.local/agents/spawned/$2" "$rigWs/.local/agents/sessions/$2"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\nstart-context: %s\n%shost: %s\nowner: %s\nstatus: spawn-started\nsession-thread: %s\n---\n' \
 		"$2" "$runId" "$4" "${5:+reports-to: $5$'\n'}" "$rigHost" "$3" "$( rigThreadOf "$2" )" > "$rigWs/.local/agents/spawned/$2/$runId.spawn.md"
-	rigThreadOf "$2" > "$rigWs/.local/agents/sessions/$2/session.thread"
+	## a whole line, as the store writes and reads it
+	{ rigThreadOf "$2" ; echo ; } > "$rigWs/.local/agents/sessions/$2/session.thread"
 	python3 -I -B -c 'import time; time.sleep(600)' -- --session-id "$runId" > /dev/null 2>&1 &
 	eval "${1}Pid=\$!"
 	rigRunPids="$rigRunPids $!" ; rigProcNote "$!" ; disown "$!" 2> /dev/null || :
@@ -173,7 +174,7 @@ rigSettle(){ sleep 2 ; }
 ## The magic-coordinator's own run, the holder of the requests below: it answers one.
 rigRun rigHolder "rig-auth-holder-$rigTag" magic-coordinator spawned human-owner
 rigHolderAnswers(){ ## request id, verdict
-	rigMemberOp "$rigHolder" magic-coordinator --answer-escalation magic-coordinator "${1:-none}" "$2"
+	rigMemberOp "$rigHolder" magic-coordinator --answer-escalation --team-member magic-coordinator "${1:-none}" "$2"
 }
 
 echo "-- 1. the console caller who is the founding run's reports-to ends the session at once --"
@@ -220,15 +221,17 @@ rigSettle
 rigAssert "the owners role answers it: the request was no dead end, and the kill lands -- the run is gone" "$( rigAlive "$rigSilentPid" )" gone
 ## A holder named as a member in a session of its own, `<session>:magic-coordinator`, whose session has no thread: that branch reads the thread of the session it names and must fall back the same way.
 rigS3c="rig-auth-silent2-$rigTag"
+## the holder's session is one no kill has read: a record written by hand after that is not on its kept list
+rigS3h="rig-auth-silent3-$rigTag"
 ## The holder runs there: a reports-to `<session>:<member>` is taken only while that member runs in that session (AgentsToolsRunRoute), else the route falls back to the owners role before any thread is looked for.
-rigRunSilent rigSilentHolder "$rigS3b" magic-coordinator joined
-rigRunSilent rigSilent2 "$rigS3c" keeper-myx spawned "$rigS3b:magic-coordinator"
+rigRunSilent rigSilentHolder "$rigS3h" magic-coordinator joined
+rigRunSilent rigSilent2 "$rigS3c" keeper-myx spawned "$rigS3h:magic-coordinator"
 rigSeenMark
 rigOp --manager-session-kill --session-id "$rigS3c" --escalate-enqueue
 rigSettle
 rigSilentAsk2="$( rigNewRequest )"
 rigAssert "a holder named <session>:magic-coordinator whose session has no thread either: the request is made to the owners role all the same, said of the session it could not be asked in, and the run lives" \
-	"$rigOpRc:$( rigAddressed "$rigSilentAsk2" ):$( grep -c -F -- "no thread of its session is known (session $rigS3b)" "$rigTmp/op.err" ):$( rigAlive "$rigSilent2Pid" )" \
+	"$rigOpRc:$( rigAddressed "$rigSilentAsk2" ):$( grep -c -F -- "no thread of its session is known (session $rigS3h)" "$rigTmp/op.err" ):$( rigAlive "$rigSilent2Pid" )" \
 	"0:human-owner:1:alive"
 
 echo "-- 4. --run of a run that reports to the owners role: the request goes to human-owner --"

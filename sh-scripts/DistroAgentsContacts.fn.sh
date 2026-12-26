@@ -11,6 +11,7 @@
 ##   --collect-rig-client, --revoke-rig-client, --find-rig-client, --all-rig-clients, --rig-client-record   the keys of rig-client workspaces a contact holds
 ##   --collect-product, --find-product, --all-products   the products of the team: a keyword with a home, which projects attach to in their project.inf
 ##   --product-cards-refresh, --product-cards, --product-card-read, --product-card-declares   the product cards a Confluence search finds, kept as a cache file, read from it, one card read whole, and the project lines the cards propose
+##   --keyword-holders   every contact that holds a keyword with a given start
 ##   --contact-holders   every contact that holds a tier at the team, a project, a product, a service or a namespace
 ##   --product-items, --product-sessions, --product-inbox   the board items, the sessions and the inbox items that record a scope, through the product map, filtered by product and by the products a contact holds
 ##   --product-map, --product-backfill   the map of products, projects, contacts and cards; the products that have no record yet, proposed or recorded
@@ -315,6 +316,13 @@ DistroAgentsContacts(){
 		--product-cards-refresh)
 			type AgentsToolsContactsProductCardsRefresh > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductCards.decl.include"
 			AgentsToolsContactsProductCardsRefresh "$@"
+			return $?
+		;;
+
+		## <start>: the keywords that begin with it, each with its contact, a row each.
+		--keyword-holders)
+			type AgentsToolsContactsKeywordHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordHolders.decl.include"
+			AgentsToolsContactsKeywordHolders "$@"
 			return $?
 		;;
 

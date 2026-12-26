@@ -190,8 +190,9 @@ case "$hookRc" in
 	0)
 		if [ -n "$agentsGrantsCheckOnce" ] ; then
 			[ -n "$hookSession" ] || exit 0
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-grant-consume \
-				--session-id "$hookSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 || exit 0
+			## The operation declares locals, so it is sourced inside a function: at the script's top level its first `local` fails and ends the hook.
+			hookConsume(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" "$@" ; }
+			hookConsume --intern-op-permission-grant-consume --session-id "$hookSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 || exit 0
 		fi
 		hookAnswer allow "granted to $hookMember: $agentsGrantsCheckLayer"
 	;;

@@ -98,7 +98,7 @@ mkdir -p "$rigTmp/skills/magic-coordinator" "$rigWs/.local/agents/spawned/rig-sb
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
 printf -- '---\nexecutors: magic-coordinator\nmaintainers: rig\naccess-control: magic-coordinator:deny-tool:list\nrequires-session-kind: standalone\n---\n# rig routine that denies listing\n' \
 	> "$rigTmp/skills/magic-coordinator/magic-coordinator.rig-nolist.routine.md"
-printf -- '---\ntype: dispatch\nowner: magic-coordinator\nroutine: magic-coordinator.rig-nolist.routine.md\nsession-id: rig-s\nstatus: spawn-started\n---\n# rig\n' \
+printf -- '---\ntype: dispatch\nowner: magic-coordinator\nroutine: magic-coordinator.rig-nolist.routine.md\nsession-id: rig-s\nstatus: spawn-started\nreports-to: user-%s\n---\n# rig\n' "$( printf '%s' "$( id -un 2> /dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )" \
 	> "$rigWs/.local/agents/spawned/rig-sb/rig-s.spawn.md"
 ## The call in a session: rig-s, whose record names magic-coordinator, or none for the console.
 rigDispatcherIn(){ ## the session id or "", then the operation and its words

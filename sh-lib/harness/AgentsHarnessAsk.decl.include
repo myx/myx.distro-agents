@@ -821,7 +821,7 @@ AgentsHarnessAsk(){
 					&& awk -v wantSource="[$toolSource]" '/^WAIT-NEVER-READ: / && index( $0, wantSource ) { sourceUnread = 1 ; } END { exit ! sourceUnread ; }' <<< "$askWaitOut" ; then
 					## The stored floors stand, so nothing already had comes back as new.
 					askUnreadRetry=1
-					askOwnRead="$( AgentsHarnessToolWait "" "$toolTimeout" "" "" "" "" continue "" "" "" "" ask )"
+					askOwnRead="$( AgentsHarnessToolWait "" 1 "" "" "" "" continue "" "" "" "" ask )"
 					case "$askOwnRead" in
 						*"# arrived on: $toolSource"*)
 							## Its own block first, then what else the earlier round brought, as AgentsHarnessAskResolveSessionArrivals reads it.

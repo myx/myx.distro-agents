@@ -303,6 +303,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-read" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-read <store> [<folder> [<item>]] [--include-processed]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-holders [<scope>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>" >&2
@@ -496,6 +497,7 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --product-card-read [--team-member
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-card-declares [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --keyword-holders [--team-member <team-member>] <start>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]..." >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]" >&2

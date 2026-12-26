@@ -65,17 +65,11 @@ AgentsToolsContactsTiersTierFor(){ ## scope (may be empty); reads crTier, crOrg,
 
 ## The open ask about one contact's tier, if one stands: its id. A member asking again joins it rather than asking him twice.
 AgentsToolsContactsTiersTierAskOpen(){ ## contact id, [scope]
-	local openFile openWhat="the tier of the contact $1${2:+ for the scope $2}"
-	for openFile in "${MMDAPP:-/nonexistent}/.local/questions"/*.md ; do
-		[ -f "$openFile" ] || continue
-		type AgentsToolsAuthority > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
-		[ "$( AgentsToolsAuthority "$openFile" status )" = reply-pending ] || continue
-		[ "$( AgentsToolsAuthority "$openFile" request-of )" = "$1" ] || continue
-		[ "$( AgentsToolsAuthority "$openFile" request-scope )" = "${2:-}" ] || continue
-		[ "$( AgentsToolsAuthority "$openFile" request-what )" = "$openWhat" ] || continue
-		basename "$openFile" .md ; return 0
-	done
-	return 1
+	local openFiles=( "${MMDAPP:-/nonexistent}/.local/questions"/*.md ) openId
+	[ -f "${openFiles[0]}" ] || return 1
+	openId="$( askOf="$1" askScope="${2:-}" askWhat="the tier of the contact $1${2:+ for the scope $2}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsTierAskOpen.awk" "${openFiles[@]}" )" || return 1
+	[ -n "$openId" ] || return 1
+	printf '%s\n' "$openId"
 }
 
 ## A member's --tier call: it writes nothing, and asks the human-owner once, in his own conversation, with the contact and the proposed

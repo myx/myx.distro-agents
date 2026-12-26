@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## AgentsTools.ContactsIndexKeep.decl.include -- the kept indexes of the contacts store: one function keeps each of them, the Slack index and the rig-client index alike.
+## AgentsTools.ContactsIndexKeep.decl.include -- the kept indexes of the contacts store: one function keeps each of them, that of the Slack ids, of the rig clients and of the keywords.
 ## Sourced, never run. Functions only.
 ##
 

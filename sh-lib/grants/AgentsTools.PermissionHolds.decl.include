@@ -44,8 +44,8 @@ AgentsToolsPermissionIsHumanOwner(){ ## who
 			AgentsToolsAuthorityOwnerNamed "$1" && return 0
 		;;
 	esac
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
-	ownerAccount="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
+	type AgentsToolsOwnerSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.OwnerSetting.decl.include"
+	AgentsToolsOwnerSetting SLACK_CHANNEL_HUMAN_OWNER ownerAccount || return 1
 	[ -n "$ownerAccount" ] && [ "$ownerAccount" = "$1" ] && return 0
 	return 1
 }

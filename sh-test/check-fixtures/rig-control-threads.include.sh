@@ -43,6 +43,10 @@
 ## (AgentsToolsThreadLockTake, sh-lib/common/AgentsTools.ThreadLock.decl.include). So ONE read of thread.lock under the rig ends every
 ## such thread, the schedule's and the store's included, and one a thread added later takes needs no line written here.
 ##
+## AND THE EVENT-TRACK DRAINS. A post into a thread is queued and sent apart, so a waited spawn returns while its drains
+## still pace their posts, and a drain waiting for the send lock is written down nowhere. So they are not signalled: the
+## queued records go, a drain ends at an empty outbox, and each send lock is waited free.
+##
 ##   rigControlThreadNotes <dir>...   the notes found under those rig trees, `<pid> <start>` a line
 ##   rigControlThreadsEnd <dir>...    ends every such process that is still itself, with what it started (the
 ##                                    sleep it waits on), the hard way: nothing of it is wanted any more
@@ -68,9 +72,28 @@ rigControlThreadNotes(){ ## dir...
 	return 0
 }
 
+rigEventTrackDrainsEnd(){ ## dir...
+	local freeSeen=0 freeLeft=120
+	[ -n "$( PATH="$rigProcPath" find "$@" -path '*/.local/agents/event-track-send' -type d 2> /dev/null )" ] || return 0
+	PATH="$rigProcPath" find "$@" -path '*/.local/agents/event-track-send/*/[0-9]*' -prune -exec rm -rf {} + 2> /dev/null
+	## free for longer than the second a waiting drain naps between two tries, so it has had its turn
+	while [ "$freeSeen" -lt 6 ] && [ "$freeLeft" -gt 0 ] ; do
+		if [ -n "$( PATH="$rigProcPath" find "$@" -path '*/.local/agents/locks/event-track-send-*' -type f -exec sh -c 'for lockFile do lockPid="" ; IFS= read -r lockPid < "$lockFile" ; [ -z "$lockPid" ] || ! kill -0 "$lockPid" || echo held ; done' sh {} + 2> /dev/null )" ] ; then
+			freeSeen=0
+		else
+			freeSeen=$(( freeSeen + 1 ))
+		fi
+		freeLeft=$(( freeLeft - 1 ))
+		PATH="$rigProcPath" command sleep 0.25
+	done
+	[ "$freeSeen" -ge 6 ] || printf '  NOTE  an event-track send lock is still held past the wait, under %s\n' "$*" >&2
+	return 0
+}
+
 rigControlThreadsEnd(){ ## dir...
 	local endNotes endPids
 	[ $# -gt 0 ] || return 0
+	rigEventTrackDrainsEnd "$@"
 	endNotes="$( rigControlThreadNotes "$@" | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/ && ! endSaid[$0]++' )" || :
 	[ -n "$endNotes" ] || return 0
 	rigProcNoted="$rigProcNoted${rigProcNoted:+

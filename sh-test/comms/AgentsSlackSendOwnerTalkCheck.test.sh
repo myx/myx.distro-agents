@@ -39,7 +39,7 @@ printf '{"ok":true,"has_more":false,"messages":[%s,%s,%s,%s,%s]}\n' \
 	> "$rigTmp/scenario/replies.json"
 ## The other person is a recorded contact, as anyone a member replies to is: the contact gate lets the reply to their message through.
 mkdir -p "$rigTmp/data/contacts/persons"
-printf -- '---\ntype: contact\ncontact-id: rig-other\ndisplay-name: Rig Other\ntier: tier-contact\nslack-id: rigteam:URIGOTHER01\n---\n' > "$rigTmp/data/contacts/persons/rig-other.md"
+printf -- '---\ntype: contact\ncontact-id: rig-other\ndisplay-name: Rig Other\ntier: tier-contact\nreached-by: magic-team\nslack-id: rigteam:URIGOTHER01\n---\n' > "$rigTmp/data/contacts/persons/rig-other.md"
 
 rigPassCount=0
 rigFailCount=0

@@ -66,6 +66,17 @@ rigSet 'HUMAN_OWNER_MEMBERS=URIGOWNER user-myx UOWNER2' 'SLACK_CHANNEL_HUMAN_OWN
 check "a user-* word in the setting is dropped, and the console mapping adds no member" \
 	"$( rigMembers | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "URIGOWNER UOWNER2"
 
+echo "-- 2b. every member of the setting holds the role, a console account and a stranger never --"
+rigHeld(){ ## member name -- Y where the owners role holds it, N where not
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; agentsAuthorityCallerKind=member ; agentsAuthorityCallerId="$2" ; AgentsToolsAuthorityRoleHeld && printf Y || printf N' _ "$rigHere" "$1" 2> /dev/null
+}
+rigSet 'HUMAN_OWNER_MEMBERS=URIGOWNER user-myx UOWNER2' 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
+check "the first member of a two-member line holds the role" "$( rigHeld URIGOWNER )" "Y"
+check "the last member of it holds the role" "$( rigHeld UOWNER2 )" "Y"
+check "a name that is not in the line does not" "$( rigHeld UNOBODY )" "N"
+check "a console account in the line never holds it" "$( rigHeld user-myx )" "N"
+check "a part of a member's name is no member" "$( rigHeld UOWNER )" "N"
+
 echo "-- 3. unset, the role is the one SLACK_CHANNEL_HUMAN_OWNER account --"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
 check "no members setting: the single owner account" "$( rigMembers )" "URIGOWNER"

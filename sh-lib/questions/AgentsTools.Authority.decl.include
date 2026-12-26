@@ -122,11 +122,14 @@ AgentsToolsAuthorityGranted(){ ## session
 
 ## rc 0 where the caller is a member of the owners role, the last rung of the ladder.
 AgentsToolsAuthorityRoleHeld(){
-	local roleCaller
+	local roleCaller roleSetting
 	[ "$agentsAuthorityCallerKind" = member ] || return 1
-	while IFS= read -r roleCaller ; do
+	type AgentsToolsOwnerSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.OwnerSetting.decl.include" || return 1
+	AgentsToolsOwnerSetting HUMAN_OWNER_MEMBERS roleSetting || return 1
+	for roleCaller in ${roleSetting//$'\r'/ } ; do
+		case "$roleCaller" in ''|user-*) continue ;; esac
 		[ "$roleCaller" = "$agentsAuthorityCallerId" ] && return 0
-	done <<< "$( AgentsToolsAuthorityOwnerMembers )"
+	done
 	return 1
 }
 
@@ -168,21 +171,13 @@ AgentsToolsAuthorityHolds(){ ## holder, session of the run acted on, the run's r
 	return 1
 }
 
-## The console account mapped to the human-owner; rc 1 for none. THE ONE READ of it.
-AgentsToolsAuthorityOwnerAccount(){
-	local ownerAccount=""
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
-	ownerAccount="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_CONSOLE_ACCOUNT 2> /dev/null )" || :
-	[ -n "$ownerAccount" ] || return 1
-	printf '%s\n' "$ownerAccount"
-}
-
-## rc 0 where the name is `user-<account>` of the mapped console account: that person IS the owner there.
+## rc 0 where the name is `user-<account>` of the console account mapped to the human-owner (HUMAN_OWNER_CONSOLE_ACCOUNT, read once a process): that person IS the owner there.
 AgentsToolsAuthorityOwnerNamed(){ ## member name
 	local ownerAccount=""
 	case "$1" in user-*) ;; *) return 1 ;; esac
-	ownerAccount="$( AgentsToolsAuthorityOwnerAccount )" || return 1
-	[ "user-$ownerAccount" = "$1" ]
+	type AgentsToolsOwnerSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.OwnerSetting.decl.include" || return 1
+	AgentsToolsOwnerSetting HUMAN_OWNER_CONSOLE_ACCOUNT ownerAccount || return 1
+	[ -n "$ownerAccount" ] && [ "user-$ownerAccount" = "$1" ]
 }
 
 ## Whether the person at the console is mapped to an owner (HUMAN_OWNER_CONSOLE_ACCOUNT). rc 0 it is.
@@ -191,23 +186,11 @@ AgentsToolsAuthorityOwnerMapped(){
 	AgentsToolsAuthorityOwnerNamed "$agentsAuthorityCallerId"
 }
 
-## The role's accounts, console accounts dropped; the caller adds SLACK_CHANNEL_HUMAN_OWNER beside them, never in place.
-AgentsToolsAuthorityOwnerMembers(){
-	local membersList="" membersLine
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
-	membersList="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || :
-	while IFS= read -r membersLine ; do
-		[ -n "$membersLine" ] || continue
-		case "$membersLine" in user-*) continue ;; esac
-		printf '%s\n' "$membersLine"
-	done <<< "$membersList"
-}
-
 ## The role's members, else the one SLACK_CHANNEL_HUMAN_OWNER account.
 AgentsToolsOwnerRoleMembers(){
 	local roleSetting="" roleMember roleList=""
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
-	roleSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || :
+	type AgentsToolsOwnerSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.OwnerSetting.decl.include" || return 1
+	AgentsToolsOwnerSetting HUMAN_OWNER_MEMBERS roleSetting || return 1
 	for roleMember in ${roleSetting//$'\r'/ } ; do
 		case "$roleMember" in ''|user-*) continue ;; esac
 		roleList="$roleList${roleList:+$'\n'}$roleMember"
@@ -216,7 +199,8 @@ AgentsToolsOwnerRoleMembers(){
 		printf '%s\n' "$roleList"
 		return 0
 	fi
-	AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null
+	AgentsToolsOwnerSetting SLACK_CHANNEL_HUMAN_OWNER roleSetting || return 1
+	[ -z "$roleSetting" ] || printf '%s\n' "$roleSetting"
 }
 
 ## The kind's quorum rule, `first` where unnamed; a mistyped rule is refused, never carried.

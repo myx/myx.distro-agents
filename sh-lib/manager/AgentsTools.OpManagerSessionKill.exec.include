@@ -48,9 +48,9 @@ if [ -z "$killPlan" ] && { AgentsToolsSessionStoreSessionRunRecordInto killRecor
 	else
 		killRecord="$( AgentsToolsAuthoritySessionRecord "$killId" )" || AgentsToolsSessionStoreSessionRunRecordInto killRecord "$killId" || :
 	fi
-	## any operator at a console, and the coordinator, can kill; another member is gated
+	## a console person is gated as a member is; the coordinator and the console account mapped to the owner pass
 	AgentsToolsAuthorityCaller
-	if [ "$agentsAuthorityCallerKind" != person ] && [ "$agentsAuthorityCallerId" != magic-coordinator ] && ! AgentsToolsAuthorityOwnerMapped ; then
+	if [ "$agentsAuthorityCallerId" != magic-coordinator ] && ! AgentsToolsAuthorityOwnerMapped ; then
 		AgentsToolsAuthorityGate "end $( [ -n "$killOwn" ] && printf 'run %s' "$killId" || printf 'session %s' "$( AgentsToolsAuthoritySessionWords "$killId" )" )" "$killId" "$killRecord" "" console \
 			"$killOp" --session-id "$killId" ${killOwn:+--run} || :
 		AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }

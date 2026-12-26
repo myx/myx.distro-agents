@@ -243,6 +243,22 @@ case "$1" in
 		return 0
 	;;
 
+	## Who holds a tier at a scope, for the console’s holders view: after the store’s row `store holders present <count> <scope or team>`, a row `holder <contact id> <its highest tier there> <team or the scope>` for each
+	## contact that holds at least tier-contact there, by id. The rows are those of the one holds rule (AgentsToolsContactsHolders, as --contact-holders prints them); no word, or `team`, is the team. Only a read.
+	--manager-team-data-holders)
+		local holdersScope="${2:-}" holdersRows
+		if [ -z "${MDAT_DATA_ROOT:-}" ] || [ ! -d "${MDAT_DATA_ROOT:-}/contacts" ] ; then
+			printf 'store\tholders\tabsent\t0\t0\n'
+			return 0
+		fi
+		[ "$holdersScope" != team ] || holdersScope=""
+		type AgentsToolsContactsHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsHolders.decl.include"
+		## held in a variable, never piped: its status is the refusal of a word that is no scope
+		holdersRows="$( AgentsToolsContactsHolders "$1" tier-contact ${holdersScope:+"$holdersScope"} )" || { set +e ; return 1 ; }
+		printf '%s\n' "$holdersRows" | awk -v scopeWord="${holdersScope:-team}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerTeamDataHolders.awk"
+		return 0
+	;;
+
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1

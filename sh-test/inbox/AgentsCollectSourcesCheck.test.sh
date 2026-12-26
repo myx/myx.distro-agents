@@ -78,7 +78,7 @@ rigAgeState(){ ## state name (<kind>.<member>), seconds -- the last success and 
 
 echo "-- the one TTL table --"
 rigAssert "mail 180, trello 300, tagged 15, scan 300, chat 15" "$( bash -c '. "$1"/sh-lib/*/AgentsTools.SourceTtl.decl.include && for s in mail:rig-member trello:rig-member tagged:x scan:work-duty chat:s ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$MDLT_ORIGIN/myx/myx.distro-agents" )" "mail=180 trello=300 tagged=15 scan=300 chat=15 "
-rigAssert "Wait's table is that table" "$( grep -c -F "scan:*) printf '300" "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWaitRun.exec.include ):$( [ "$( grep -c -F 'AgentsToolsSourceTtl roundTtl' "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWaitRun.exec.include )" -ge 1 ] && echo reads )" "0:reads"
+rigAssert "Wait's table is that table" "$( cat "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWait*.include | grep -c -F "scan:*) printf '300" ):$( cat "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWait*.include | grep -q -F 'AgentsToolsSourceTtl roundTtl' && echo reads )" "0:reads"
 
 echo "-- a mailbox --"
 rigMailbox "201 unseen" "202 unseen" "203 seen"
@@ -183,7 +183,7 @@ rigRun --report-stale
 rigAssert "one never checked is, and nothing is read to say so" "$( grep -c -E -- '^stale: trello:rig-member \(' "$rigTmp/out" 2> /dev/null || : ):$( grep -c -E -- '^GET ' "$rigTmp/fix/curl.log" 2> /dev/null || : )" "1:0"
 
 echo "-- a pass is one commit --"
-git init -q "$rigTmp/data" && git -C "$rigTmp/data" config user.name rig && git -C "$rigTmp/data" config user.email rig@rig.invalid
+git -C "$rigTmp/data" init -q && git -C "$rigTmp/data" config user.name rig && git -C "$rigTmp/data" config user.email rig@rig.invalid
 git -C "$rigTmp/data" add -A > /dev/null 2>&1 ; git -C "$rigTmp/data" commit -q -m base --allow-empty > /dev/null 2>&1
 rigMailbox "701 unseen" "702 unseen" "703 unseen"
 rigBefore="$( git -C "$rigTmp/data" rev-list --count HEAD 2> /dev/null )"

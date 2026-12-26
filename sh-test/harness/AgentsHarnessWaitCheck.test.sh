@@ -1002,7 +1002,9 @@ rigNewReplies "$( rigOwnerPost 1700000002.000200 msg-b "$rigThreadB" )" "$rigThr
 rigNewIn multi-two --wait-default --wait-source "slack:$rigReactChannel:$rigThreadA:conversation" --wait-source "slack:$rigReactChannel:$rigThreadB:conversation" --wait-since-utime 1700000001.000050 --wait-timeout 30
 rigAssert "two hits: RECEIVED"                                 "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "two hits: returns 0"                                "$rigNewStatus" 0
-rigAssert "two hits: one arrived-on block each"                "$( rigOpens "$rigNewOut" '# arrived on: ' )" 2
+## Each source holds the owner's reply and another's opener; the owner's come first of all sources, so each source opens two blocks.
+rigAssert "two hits: an arrived-on block for each run of one source" "$( rigOpens "$rigNewOut" '# arrived on: ' )" 4
+rigAssert "two hits: the owner's messages come ahead of the rest" "$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { headOrder = headOrder ( / URIGOWNER / ? "o" : "r" ) ; } END { print headOrder ; }' "$rigNewOut" )" oorr
 rigAssert "two hits: the first source is named"                "$( rigHolds "$rigNewOut" "# arrived on: slack:$rigReactChannel:$rigThreadA:conversation" )" yes
 rigAssert "two hits: the second source is named"               "$( rigHolds "$rigNewOut" "# arrived on: slack:$rigReactChannel:$rigThreadB:conversation" )" yes
 rigAssert "two hits: both messages are carried"                "$( rigHolds "$rigNewOut" 'msg-a' )$( rigHolds "$rigNewOut" 'msg-b' )" yesyes

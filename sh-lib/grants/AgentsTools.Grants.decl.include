@@ -502,18 +502,18 @@ AgentsToolsGrantsItemRunsLive(){ ## item, coworking session store (may be empty)
 	AgentsToolsBoardStatesItemInStates "$1" $agentsBoardOpenStates
 }
 
-AgentsToolsGrantsItemRunsLines(){ ## the session's own stores, one per line; task (optional)
+AgentsToolsGrantsItemRunsLines(){ ## the session's own stores, one per line; task or empty; the marker of those own stores (optional)
 	local linesStore linesOnly
 	while IFS= read -r linesStore ; do
 		[ -n "$linesStore" ] || continue
 		linesOnly="${2:-only}"
-		case $'\n'"$1"$'\n' in *$'\n'"$linesStore"$'\n'*) [ -z "${2:-}" ] || continue ; linesOnly="" ;; esac
+		case $'\n'"$1"$'\n' in *$'\n'"$linesStore"$'\n'*) [ -z "${2:-}" ] || continue ; linesOnly="${3:-}" ;; esac
 		printf '%s\t%s\t%s\t%s\n' "$linesStore" "$agentsGrantsItemRunsItem" "${agentsGrantsItemRunsSession:--}" "$linesOnly"
 	done <<< "$agentsGrantsItemRunsStores"
 }
 
 AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input, sandbox output, origin skillset
-	local textStore textRest textFiles=() agentsGrantsEnded="" agentsGrantsStores agentsGrantsItemRuns="" agentsGrantsRunSeats="" textOwn="" agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
+	local textStore textRest textFiles=() agentsGrantsEnded="" agentsGrantsStores agentsGrantsItemRuns="" agentsGrantsRunSeats="" textOwn="" textLone="" agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
 	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 	AgentsToolsSessionStoreSessionFolderInto textOwn "$1" "$3" || :
 	[ -z "$6" ] || agentsGrantsOrigin="$( cd "$6" 2> /dev/null && pwd -P )" || :
@@ -521,12 +521,13 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	## This run's review seats, as floor rows: a reviewer reads what it reviews with no ask.
 	agentsGrantsRunSeats="$( AgentsToolsGrantsRunSeats "$1" "$3" )" || :
 	if AgentsToolsGrantsItemRuns "$1" "$3" "$2" ; then
-		agentsGrantsItemRuns="$( AgentsToolsGrantsItemRunsLines "$agentsGrantsStores" )"
+		## A run that started its own session works an item: that session lasts while the item is open, so the session grants of its own store and of the stores it shares are held as the item's. With no data root the gate binds none, and neither does this.
+		[ -n "$agentsGrantsItemRunsSession" ] || [ -z "${MDAT_DATA_ROOT:-}" ] || textLone=own
+		agentsGrantsItemRuns="$( AgentsToolsGrantsItemRunsLines "$agentsGrantsStores" "" "$textLone" )"
 		while IFS=$'\t' read -r textStore textRest ; do
 			case "$textRest" in *$'\t'only) agentsGrantsStores="$agentsGrantsStores"$'\n'"$textStore" ;; esac
 		done <<< "$agentsGrantsItemRuns"
-		## A run that started its own session works an item: that session lasts while the item is open, so its own store's session grants are held as an item's.
-		[ -n "$agentsGrantsItemRunsSession" ] || [ -z "$textOwn" ] || agentsGrantsItemRuns="$agentsGrantsItemRuns$textOwn"$'\t'"$agentsGrantsItemRunsItem"$'\t-\tonly\n'
+		[ -z "$textLone" ] || [ -z "$textOwn" ] || agentsGrantsItemRuns="$agentsGrantsItemRuns"$'\n'"$textOwn"$'\t'"$agentsGrantsItemRunsItem"$'\t-\town'
 	fi
 	while IFS= read -r textStore ; do
 		[ -n "$textStore" ] || continue
@@ -786,6 +787,14 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 			while IFS=$'\t' read -r listStore listRest ; do
 				case "$listRest" in *$'\t'only|*$'\t'task) listStores="$listStores"$'\n'"$listStore" ;; esac
 			done <<< "$agentsGrantsItemRuns"
+			## A lone run's session grants are its item's, as the gate holds them: listed so while the item is open, left out once it is not.
+			if [ -z "$agentsGrantsItemRunsSession" ] && [ -n "${MDAT_DATA_ROOT:-}" ] && AgentsToolsSessionStoreSessionFolderInto listStore "$listWs" "$3" ; then
+				if [ -z "$listShared" ] ; then
+					agentsGrantsItemRuns="$agentsGrantsItemRuns"$'\n'"$listStore"$'\t'"$agentsGrantsItemRunsItem"$'\t-\town'
+				else
+					agentsGrantsEnded="$listStore"$'\n'"$agentsGrantsItemRunsStores"$'\n'
+				fi
+			fi
 		fi
 	else
 		listStores="$( AgentsToolsSessionStoreSessionFoldersFind "$listWs" grants )"
@@ -793,10 +802,15 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 			while IFS=$'\t' read -r listKind listRun listItem listCow ; do
 				[ "$listKind" = run ] || continue
 				AgentsToolsSessionStoreSessionFolderInto listStore "$listWs" "$listRun" || continue
-				[ -f "$listStore/grants" ] && AgentsToolsGrantsStoreEnded "$listStore" || continue
-				if [ "$listCow" = "-" ] ; then listCow="" ; else AgentsToolsSessionStoreSessionFolderInto listCow "$listWs" "$listCow" || continue ; fi
-				AgentsToolsGrantsItemRunsLive "$listItem" "$listCow" || continue
-				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"${listCow:--}"$'\t\n'
+				[ -f "$listStore/grants" ] || continue
+				## A lone run's store (`-`) is its item's, running or ended; another's is read as shared only once its run has ended.
+				if [ "$listCow" != "-" ] ; then
+					AgentsToolsGrantsStoreEnded "$listStore" && AgentsToolsSessionStoreSessionFolderInto listCow "$listWs" "$listCow" && AgentsToolsGrantsItemRunsLive "$listItem" "$listCow" || continue
+				elif ! AgentsToolsGrantsItemRunsLive "$listItem" "" ; then
+					[ -z "${MDAT_DATA_ROOT:-}" ] || agentsGrantsEnded="$agentsGrantsEnded$listStore"$'\n'
+					continue
+				fi
+				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"$listCow"$'\t\n'
 			done < <( LC_ALL=C awk -v memberName="$2" -v spawnedDir="$listWs/.local/agents/spawned" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsMemberRuns.awk" "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
 		fi
 	fi

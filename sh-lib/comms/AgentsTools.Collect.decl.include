@@ -369,8 +369,13 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 
 ## What a scan needs, collected if its TTL passed. rc as AgentsToolsCollectOne.
 AgentsToolsCollectEnsure(){ ## member, kind, since (dd-Mon-yyyy, or empty)
-	local ensureRc=0 ensureLine ensureNew ensureWhy
-	AgentsToolsCollectOne "$2" "$1" no "${3:-}" yes || ensureRc=$?
+	local ensureRc=0 ensureLine ensureNew ensureWhy ensureForce=no
+	## A scan never takes a failure as success: a source that last failed is asked again, a refused credential only after its wait.
+	[ "$( AgentsToolsCollect "$2" "$1" result )" != "failed" ] || [ -n "$( AgentsToolsCollect "$2" "$1" retry-at )" ] || ensureForce=yes
+	AgentsToolsCollectOne "$2" "$1" "$ensureForce" "${3:-}" yes || ensureRc=$?
+	if [ "$ensureRc" -eq 0 ] && [ "$( AgentsToolsCollect "$2" "$1" result )" = "failed" ] ; then
+		ensureRc=3 ; agentsCollectLine="collect: $2:$1: failed -- $( AgentsToolsCollect "$2" "$1" why )"
+	fi
 	## The scan used a source, so the thread is wanted; asked at most once a minute a process.
 	ensureLine="$agentsCollectLine" ; ensureNew="$agentsCollectNew" ; ensureWhy="$agentsCollectWhy"
 	## At most once a minute a process: a Wait round scans every ten seconds, and the thread counts a want over ten minutes.

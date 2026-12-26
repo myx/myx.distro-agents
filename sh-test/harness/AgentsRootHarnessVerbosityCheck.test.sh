@@ -50,7 +50,9 @@
 ## its one session is minted by a real `--intern-mcp-server --run` process (RootSession) and dispatched into
 ## by the real spawn proxy, as the root's own session env makes it. The helper's handback is served by a
 ## real server process carrying that run, exactly as a helper's own server would. One server process per
-## exchange, as a real chat is a new process per turn; a call that must wait is its own process.
+## exchange, as a real chat is a new process per turn; a call that must wait is its own process. Around a
+## handback a second server holds the root session open: a report goes to its parent only while the
+## parent's run lives, and that run is the root's server.
 ##
 ## Offline: a Slack-shaped fake curl is first on PATH (this rig's whole of the offline guarantee, and it
 ## logs every call it is given, with the channel and the thread of a post), a fake console records the
@@ -404,7 +406,19 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 	done
 	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( sed -n '1,3p' "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
 }
-rigHandback(){ ## helper session, spawn id -- one served PostHandback, its outcome kept in rigHandbackText
+rigHandback(){ ## helper session, spawn id, root token -- one served PostHandback, the root's server open meanwhile; its outcome kept in rigHandbackText
+	local rigFeed="$rigTmp/root-feed-$2" rigRootPid=""
+	rigServerWire="$rigTmp/wire-root-open-$2"
+	: > "$rigServerWire"
+	mkfifo "$rigFeed" || rigRefuse "cannot make the feed of the root server"
+	rigServer "$rigServerWire" "$rigValueWs" "$rigValueScn" "" < "$rigFeed" &
+	rigRootPid=$!
+	exec 7> "$rigFeed"
+	{
+		rigSend "$( rigInit )" 1
+		rigSend "$( rigRootAdopt 2 "$1" "$3" )" 2
+	} >&7
+	rigStarted "$rigServerWire" "the root's open server"
 	rigServerWire="$rigTmp/wire-handback-$rigSpawnId"
 	: > "$rigServerWire"
 	{
@@ -412,6 +426,8 @@ rigHandback(){ ## helper session, spawn id -- one served PostHandback, its outco
 		rigSend "$( rigHandbackCall 2 "RIG-REPORT-$rigValueLabel" )" 2
 	} | rigServer "$rigServerWire" "$rigValueWs" "$rigValueScn" "$1" "$2"
 	rigStarted "$rigServerWire" "the helper's handback server"
+	exec 7>&-
+	wait "$rigRootPid" 2> /dev/null || :
 	rigHandbackAnswer="$( rigReply "$rigServerWire" 2 )"
 	rigHandbackText="$( rigText "$rigHandbackAnswer" )"
 }
@@ -500,7 +516,7 @@ rigAssert "the dispatch hands over no session thread" "$( rigTextCount "$rigDisp
 rigAssert "no session thread and no tooling thread were created" "$( rigThreadOf "$rigValueWs" "$rigNoneSession" session.thread )/$( rigThreadOf "$rigValueWs" "$rigNoneSession" event-track.thread )" "none/none"
 rigAssert "and the spawn made no Slack call at all: the fake curl is never reached" "$( rigSlackReached "$rigValueScn" )" "none"
 rigValueLabel="none"
-rigHandback "$rigNoneSession" "$rigSpawnId"
+rigHandback "$rigNoneSession" "$rigSpawnId" "$rigNoneToken"
 rigAssert "the helper's handback is served without error, on the printback channel" "$( rigIsError "$rigHandbackAnswer" ):$( rigTextCount "$rigHandbackText" -x -F -- "Sent to printback:$rigNoneSession (the printback channel of parent session $rigNoneSession) as $rigHelperMember. What the operation reported follows:" )" "no:1"
 ## F3.3 makes the helper's join a recorded notice of a printback session: it is block 1, origin `notice`,
 ## and the report is block 2. Nothing else of this check moves.
@@ -539,7 +555,7 @@ rigAssert "the root's first Wait of the track session is a TIMEOUT, not an error
 rigHelperWait "$rigValueWs" "$rigValueScn" "$rigTrackSession" "$rigSpawnId" 0 track-floor-helper
 rigAssert "the helper's first Wait of it is a TIMEOUT, not an error" "$( rigFirstLine "$rigWaitText" | LC_ALL=C cut -c1-20 )" "WAIT-RESULT: TIMEOUT"
 rigValueLabel="track"
-rigHandback "$rigTrackSession" "$rigSpawnId"
+rigHandback "$rigTrackSession" "$rigSpawnId" "$rigTrackToken"
 rigAssert "the helper's handback is served without error, on the parent session's tooling thread" \
 	"$( rigIsError "$rigHandbackAnswer" ):$( rigTextCount "$rigHandbackText" -x -F -- "Sent to $rigTrackThread (the thread of parent session $rigTrackSession) as $rigHelperMember. What the operation reported follows:" )" "no:1"
 rigAssert "THE TOOLING THREAD RECEIVES THE DUPLICATE: one post into it, one post only" \
@@ -591,7 +607,7 @@ rigAssert "the dispatch hands that thread to the helper" "$( rigTextCount "$rigD
 rigAssert "the session thread's root is a top-level post in the team channel, seeded by the tooling" \
 	"$( rigCallLine "$rigValueScn" chat.postMessage CRIG00001 | awk '$3 == "-" { print "root" ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }' )" "root"
 rigValueLabel="full"
-rigHandback "$rigFullSession" "$rigSpawnId"
+rigHandback "$rigFullSession" "$rigSpawnId" "$rigFullToken"
 rigAssert "the helper's handback is served without error, on the session thread" \
 	"$( rigIsError "$rigHandbackAnswer" ):$( rigTextCount "$rigHandbackText" -x -F -- "Sent to $rigFullThread (the thread of parent session $rigFullSession) as $rigHelperMember. What the operation reported follows:" )" "no:1"
 rigAssert "the session thread receives it, and the session's one chat file records it" \

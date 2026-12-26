@@ -247,6 +247,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-read <store> [<folder> [<item>]] [--include-processed]
+📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-holders [<scope>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>
@@ -5110,7 +5111,15 @@
 			One of the console's own operations (see Notes). Ends runs of
 			this workspace on this host the hard way: no closure of a
 			routine runs and no agent is asked anything. It asks for no
-			confirmation either: that is its caller's. <id> is taken as
+			confirmation either: that is its caller's. It needs the
+			authority over what it ends: whoever the run reports to, for a
+			session whoever its founding run reports to, the console
+			account mapped to the owner, `magic-coordinator`, or a recorded
+			grant. A person at a console is held to this as a member is.
+			Without it nothing ends, the exit status is 3, and the refusal
+			names whose authority is needed and how to ask for it, with
+			`--escalate-wait [--timeout <seconds>]` or `--escalate-enqueue`.
+			`--plan` needs none. <id> is taken as
 			--manager-session-read takes it: a session's id ends every
 			live run of it, the own id of a run that joined a session
 			ends that run alone, and `--run` takes <id> as a run's own,
@@ -5611,6 +5620,26 @@
 			stdout, for a word that is no store, a name that is not bare,
 			a folder or an item that is not there, and where no team data
 			root is configured.
+
+		--manager-team-data-holders [<scope>]
+			One of the console's own operations (see Notes). Names who
+			holds a tier at a scope, for the console's holders view. It
+			only reads: the person records of the Contacts store, by the
+			one rule `--contact-holders` uses (a contact stands at its
+			own entry for the scope, else at its tier for the team, else
+			at tier-contact as a member of an organisation), and nothing
+			is written. <scope> is a project id, a product id, a service
+			or a namespace; none, or `team`, is the team. Rows of
+			TAB-separated fields on stdout, the first naming the row.
+			`store holders <state> <holders> <scope>`
+			`holder <contact id> <tier> <via>`
+			<state> is `present` or `absent`, and an absent store, where no
+			Contacts store is configured, has no other row. A holder row
+			is given for each contact that holds at least tier-contact:
+			<tier> is its highest tier there, and <via> is `team` where
+			that is its tier for the team, else the scope. The rows are by
+			contact id. Exit 1 with one error line, and nothing on
+			stdout, for a word that is no scope word.
 
 		--manager-team-member-list
 			One of the console's own operations (see Notes). Lists the

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OwnerSetting.decl.include -- the settings of the team scope that name the human-owner and the owners role, read through the settings reader once a process.
+## Sourced, never run. Functions only.
+##
+
+## Puts the value of one setting (SLACK_CHANNEL_HUMAN_OWNER, HUMAN_OWNER_CONSOLE_ACCOUNT or HUMAN_OWNER_MEMBERS) in the named variable, empty where it is not held. The value is read through the
+## settings reader the first time it is asked for, and kept while the team settings file reads the same, so a change of the file, by hand or through the reader, is seen by the next call.
+## A call inside `$( )` keeps nothing for its caller: a caller that asks often asks in its own shell.
+AgentsToolsOwnerSetting(){ ## setting key, the variable that takes the value
+	local settingText="" settingHolder="agentsOwnerSetting_$1"
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include" || return 1
+	AgentsToolsSettingsScopeText settingText "${MMDAPP:-/nonexistent}" magic-team
+	if [ "${agentsOwnerSettingFile:-}" != "${MMDAPP:-/nonexistent}" ] || [ "$agentsOwnerSettingText" != "$settingText" ] ; then
+		agentsOwnerSettingFile="${MMDAPP:-/nonexistent}" agentsOwnerSettingText="$settingText" agentsOwnerSettingKept=" "
+	fi
+	case "$agentsOwnerSettingKept" in
+		*" $1 "*) ;;
+		*)
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
+			printf -v "$settingHolder" '%s' "$( AgentsToolsConfigOption magic-team --select "$1" 2> /dev/null )" || :
+			agentsOwnerSettingKept="$agentsOwnerSettingKept$1 "
+		;;
+	esac
+	printf -v "$2" '%s' "${!settingHolder}"
+}
