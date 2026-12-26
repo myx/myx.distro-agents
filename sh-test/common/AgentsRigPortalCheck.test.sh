@@ -23,7 +23,7 @@ case "\$1" in
 	leave-group) echo "the last owner stays" >&2 ; exit 1 ;;
 	device-status) echo "secret inner path" >&2 ; exit 7 ;;
 	knowledge-search) set -u ; echo "\$notSet" ;;
-	tasks-read) cat "$rigTmp/tasks.json" ;;
+	tasks-read) case "\$toolInput" in *'"before"'*) cat "$rigTmp/tasks-older.json" ;; *) cat "$rigTmp/tasks.json" ;; esac ;;
 	task-output) toolPosition="\${toolInput#*\"position\": }" ; cat "$rigTmp/output-\${toolPosition%%[!0-9]*}.json" 2> /dev/null || { echo "no such task" >&2 ; exit 1 ; } ;;
 	*) printf '{"command":"management-start","arguments":{"device":"s1"}}\n' ;;
 esac
