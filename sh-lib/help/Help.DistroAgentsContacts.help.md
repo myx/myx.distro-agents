@@ -77,7 +77,8 @@
 			tier. A contact of an
 			organisation, given no tier, holds `tier-contact` at once, without an ask.
 			`--contacted-by <value> --team <scope>` reads the tier of that scope.
-			`--keyword <keyword>` gives the contact a keyword, as `x:user-id:1007`, and `--drop-keyword` takes one away. The
+			`--keyword <keyword>` gives the contact a keyword, as `x:user-id:1007`, and `--drop-keyword` takes one away. One
+			that begins with `feature:`, `show:feature:` or `hide:feature:` may end with a `*`, for all that begin so. The
 			contacts know no keyword: each service that reads them says which it supports and what each gives. Both are the
 			human-owner's, and the team owner's in its authenticated rig-client session. Any other call is refused.
 
@@ -220,7 +221,7 @@
 			else at tier-contact where it belongs to an organisation and has no tier. With `--item` the scope words of
 			the board item are added: its projects and the products those declare. It reads only.
 
-		--access-read <contact-id> [--role role:<id>]
+		--access-read <contact-id> [--role role:<id>|product:<id>]
 			What one contact has, a row each with a TAB between: `tier <team or scope> <tier>`, `held <project> <tier>`,
 			`meta <text>`, `role <id> <title>`, `keyword <keyword>` and
 			`feature <id> <open|shown|hidden> <project> <title> <purpose>`. The keywords come from the contact itself and from
@@ -229,13 +230,33 @@
 			depth. `role:<id>` gives a role, and `feature:<id>`, `show:feature:<id>` and `hide:feature:<id>` open, show and
 			hide a feature, a `*` at the end naming all that begin so. What stands on the contact counts before its roles,
 			the most open role before the others, and the default of the project last. With `--role` only what that role
-			gives counts, beside what stands on the contact. rc 1 for a role the contact does not hold. It reads only.
+			gives counts, beside what stands on the contact. As `product:<id>` no role counts, and a project without that
+			product is held at `-` with its features hidden. rc 1 for a `role:<id>` the contact does not hold. It reads only.
 
 		--access-why <contact-id> <keyword>
 			The ways one keyword came to a contact: `way <keyword> <projects|directory|rig> <source> <holders>`, and
 			`taken <keyword> <layer> <source> <holders>` for each way that a `without` cut, the last holder being the one that
 			cut it. For `feature:<id>` every word on that feature is listed, then
 			`state <id> <open|shown|hidden> <the deciding word, or default:<tier>> <holders, or the tier held>`. It reads only.
+
+		--access-card <contact-id>
+			All of it for one card: each row `way` and `taken` of `--access-why` for every keyword, then the rows of
+			`--access-read`, where a feature has after its purpose the deciding word, or default:<tier>, and its holders, or
+			the tier held. Last a row `offer <keyword> <kind> <one|many> <title>` for each feature, role and keyword that the
+			projects declare. It reads only.
+
+		--access-giver <keyword>
+			The lowest tier that may give one keyword or take it away: `giver <keyword> <tier>`. A project names it for each
+			feature, and for each other keyword by a row `keyword <keyword> <kind> <one|many> <giver> <title>`, where a
+			keyword that ends in a colon stands for all that begin so. Of a role, or any other holder, it is the highest over
+			all it brings. A keyword that no project declares is for tier-owner alone. It reads only.
+
+		--access-holders <keyword>
+			Everyone who has one keyword, by whatever way, a row for each way:
+			`holder <contact id> <name> <keyword> <projects|directory|rig> <source> <holders>`. A keyword that ends in a
+			colon stands for all that begin so, and a feature is had by a `*` that names it too. Who had it cut by a
+			`without`, or stands at no tier above tier-moot, is not listed. `--keyword-holders` lists what stands on
+			the contacts themselves alone. It reads only.
 
 		--product-map
 			The product map of the team data, TAB rows: `store products present <count> <count no record has>`,

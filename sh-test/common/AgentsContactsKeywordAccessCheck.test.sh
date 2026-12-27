@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on `--access-read <contact id> [--role role:<id>]` and `--access-why <contact id> <keyword>`: what a contact has and the way it came. The rules are read from the program on rows made here, a case each, and the
+## Behavioural check on `--access-read <contact id> [--role role:<id>|product:<id>]` and `--access-why <contact id> <keyword>`: what a contact has and the way it came. The rules are read from the program on rows made here, a case each, and the
 ## operations in a rig, with a contact written by the store's own writer and projects that declare their rows. Held:
 ##   1. a chain of any depth, a circle, a holder of two projects, tier-moot alone, the tiers of the team, a product and a project
-##   2. a feature: the default, the person before the roles, the most open role, one role alone, fewer steps, the later layer, the whole word before a star, hide before show before open, an id from before
+##   2. a feature: the default, the person before the roles, the most open role, one role alone, the role of a product, fewer steps, the later layer, the whole word before a star, hide before show before open, an id from before
 ##   3. `without` on the person, on one role and on a circle; a row of the directory in place of that of a project; the rig over both
 ##   4. the ways: where a keyword came from, what cut it, what decided a feature
-##   5. the operations: a file that is gone counts as last read, a path outside its project is passed over, a contact or a role that is not there is refused
+##   5. who may give a keyword: a feature, a former id, a star, a role by what it brings, a circle, two declarations that differ, a word nobody declares
+##   6. the operations: a file that is gone counts as last read, a path outside its project is passed over, a contact or a role that is not there is refused
+##   7. who has a keyword, by whatever way: on the record, by a role, a team or a row on the person, by its start and by a star, and not where it is cut or the person has no tier
 ## Offline; only the rig’s own trees are written.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -50,9 +52,17 @@ feature\tpower\ttier-admin\ttier-owner\tPower\tFor admins
 feature\tlist\tnobody\ttier-admin\tAgain\tAgain
 feature\tbad\teverybody\ttier-admin\tBad\tBad
 former\tdaily\toften
+feature\tshy\ttier-client\ttier-client\tShy\tShy
+keyword\tx:dept:\tnumber\tone\ttier-client\tDepartment
+keyword\tx:floor:\tnumber\tone\ttier-admin\tFloor
+keyword\tx:round\tflag\tone\ttier-client\tRound
+keyword\tx:other\tflag\tone\ttier-client\tOther
+keyword\tx:clash\tflag\tone\ttier-client\tClash
+keyword\tx:odd\tflag\tone\teverybody\tOdd
 role:support\ttitle\tSupport line
 role:support\trequires\tfeature:reset, role:reader
 role:reader\ttitle\tReader
+role:reader\tmeta\tSaid of the role
 role:reader\tprovides\tx:dept:7 show:feature:reset
 role:shut\trequires\thide:feature:*, feature:list
 role:strict\trequires\thide:feature:list, show:feature:list, feature:list
@@ -69,7 +79,7 @@ role:moved\trequires\tfeature:power, x:old
 role:layered\trequires\thide:feature:power
 role:listed\tcolour\tred
 '
-rigRows projects two 'role:shared\tprovides\tx:from-two\n'
+rigRows projects two 'role:shared\tprovides\tx:from-two\nformer\tlist\ttaken-over\nfeature\tshy\ttier-client\ttier-admin\tShy\tShy\nkeyword\tx:clash\tflag\tone\ttier-admin\tClash\n'
 rigRows directory org 'role:moved\ttitle\tMoved\nrole:moved\trequires\tx:new\nrole:layered\trequires\tshow:feature:power\nrole:upper\trequires\tx:up\nfeature\tsneaked\ttier-contact\ttier-owner\tSneaked\tFrom outside\n'
 rigRows rig roles 'role:layered\trequires\tfeature:power\nrole:upper\twithout\tx:up\nrole:upper\trequires\tx:own-setting\n'
 
@@ -83,10 +93,19 @@ rigAssert "a tier for one product is enough to have keywords" "$( rigPerson tier
 rigAssert "a project is held at the highest of its products, where the entry for a product counts before a higher tier of the team" "$( rigPerson tier-admin "alpha=tier-contact, beta=tier-client" "" "" "" "held:farm/one" )" "held farm/one tier-client|"
 rigAssert "a product with no entry takes the tier of the team" "$( rigPerson tier-client "alpha=tier-contact" "" "" "" "held:farm/one" )" "held farm/one tier-client|"
 rigAssert "the entry for the project itself counts before those of its products" "$( rigPerson tier-admin "farm/one=tier-moot, alpha=tier-owner" "" "" "" "held:farm/one" )" "held farm/one tier-moot|"
+rigAssert "a project of no product takes the tier of the team, or its own entry" "$( rigPerson tier-client "" "" "" "" "held:farm/two" )$( rigPerson tier-client "farm/two=tier-admin" "" "" "" "held:farm/two" )" "held farm/two tier-client|held farm/two tier-admin|"
+rigHeldIn(){ ## role, scope tiers: the tiers an admin of the team holds for both projects in that role
+	rigPerson tier-admin "$2" "" "$1" "" "held:farm/one held:farm/two"
+}
+rigAssert "in the role of a product its projects are held at the tier for that product alone, and every other project at none" "$( rigHeldIn product:alpha "alpha=tier-contact, beta=tier-client" )$( rigHeldIn product:beta "alpha=tier-contact" )$( rigHeldIn product:gamma "farm/one=tier-owner, farm/two=tier-owner" )" \
+	"held farm/one tier-contact|held farm/two -|held farm/one tier-admin|held farm/two -|held farm/one -|held farm/two -|"
+rigAssert "there too the entry for the project itself counts first" "$( rigHeldIn product:alpha "farm/one=tier-moot, alpha=tier-owner" )" "held farm/one tier-moot|held farm/two -|"
 
 echo "-- 2. a feature --"
 rigAssert "nothing said: the default by the tier" "$( rigFeature "" "" list ) $( rigFeature "" "" power ) $( rigFeature "" "" reset )" "open hidden hidden"
-rigAssert "the default is read against the tier held for the project" "$( rigPerson tier-admin "alpha=tier-contact, beta=tier-contact" "" "" "" "feature:power" ; rigRows projects one.kept '' )" "feature power open farm/one Power For admins|"
+rigAssert "the default is read against the tier held for the project: lowered there it closes, raised there it opens" \
+	"$( rigPerson tier-admin "alpha=tier-contact, beta=tier-contact" "" "" "" "feature:power" )$( rigPerson tier-client "alpha=tier-admin" "" "" "" "feature:power" )" \
+	"feature power hidden farm/one Power For admins|feature power open farm/one Power For admins|"
 rigAssert "a role opens what nobody has" "$( rigFeature role:support "" reset )" "open"
 rigAssert "a role that hides all but one leaves that one" "$( rigFeature role:shut "" list ) $( rigFeature role:shut "" daily )" "open hidden"
 rigAssert "a word on the person counts before every role" "$( rigFeature "role:support, hide:feature:reset" "" reset ) $( rigFeature "role:shut, feature:daily" "" daily )" "hidden open"
@@ -94,13 +113,16 @@ rigAssert "of several roles the most open one counts" "$( rigFeature "role:tight
 rigAssert "in one role only that role counts" "$( rigFeature "role:tight, role:support" role:tight reset ) $( rigFeature "role:tight, role:support" role:support reset )" "hidden open"
 rigAssert "in one role its keywords and those on the person are there, and no other role’s" "$( rigPerson tier-client "" "role:tight, role:reader, x:user-id:7" role:tight "" keyword )" "keyword role:tight|keyword x:user-id:7|keyword hide:feature:reset|"
 rigAssert "a role that comes through another role can be the one" "$( rigFeature role:support role:reader reset )" "shown"
+rigAssert "in the role of a product a feature of another one is hidden, whatever stands on the person" "$( rigFeature feature:list product:alpha list ) $( rigFeature feature:list product:gamma list ) $( rigFeature "" product:gamma list )" "open hidden hidden"
+rigAssert "in the role of a product the words on the person count, and those of no role" "$( rigPerson tier-client "" "role:tight, x:user-id:7, feature:power" product:alpha "" "role keyword feature:power" )" "role tight tight|keyword x:user-id:7|keyword feature:power|feature power open farm/one Power For admins|"
 rigAssert "a role nobody gave is refused" "$( rigPerson tier-client "" "role:tight" role:support "" "role keyword feature tier" )" ""
 rigAssert "fewer steps count before more" "$( rigFeature role:support "" reset )" "open"
 rigAssert "of equal words hiding counts first, then showing" "$( rigFeature role:strict "" list ) $( rigFeature "show:feature:list, feature:list" "" list )" "hidden shown"
 rigAssert "a word on an id from before counts for the feature of today" "$( rigFeature "hide:feature:often" "" daily )" "hidden"
+rigAssert "no other project gives a feature an id from before" "$( rigFeature "hide:feature:taken-over" "" list )" "open"
 rigAssert "a star at the end of a start names what begins so" "$( rigFeature "hide:feature:da*" "" daily ) $( rigFeature "hide:feature:da*" "" list )" "hidden open"
 rigPerson tier-client "" "" "" "" feature > /dev/null
-rigAssert "a second declaration, a default that is no tier and a list that does not exist are passed over, and said" "$( LC_ALL=C awk '/passed over/ { saidCount++ ; } END { print saidCount + 0 ; }' "$rigTmp/err" )" "3"
+rigAssert "a second declaration, a default that is no tier and a list that does not exist are passed over, and said" "$( LC_ALL=C awk '/passed over/ { saidCount++ ; } END { print saidCount + 0 ; }' "$rigTmp/err" )" "4"
 rigAssert "the directory declares no feature" "$( rigPerson tier-owner "" "" "" "" feature:sneaked )" ""
 
 echo "-- 3. what is taken away, and the layers --"
@@ -110,7 +132,7 @@ rigAssert "a row of the directory stands in place of the whole row of the projec
 rigAssert "the rig adds to what lies below, and its word counts before an earlier layer’s" "$( rigFeature role:layered "" power )" "open"
 rigAssert "the rig takes out what the directory gives" "$( rigPerson tier-client "" "role:upper" "" "" "keyword" )" "keyword role:upper|keyword x:own-setting|"
 rigRows rig roles 'user:ada\twithout\tx:dept:7\nuser:ada\tmeta\tDesk 4\n'
-rigAssert "without on the person holds in every role, and what is said of the person comes along" "$( rigPerson tier-client "" "role:halved, role:reader, role:support" "" "" "keyword:x:dept:7 keyword:x:floor:2 keyword:x:own meta" )" "meta Desk 4|keyword x:own|"
+rigAssert "without on the person holds in every role, and what is said of the person comes along, not what is said of a role" "$( rigPerson tier-client "" "role:halved, role:reader, role:support" "" "" "keyword:x:dept:7 keyword:x:floor:2 keyword:x:own meta" )" "meta Desk 4|keyword x:own|"
 
 echo "-- 4. the ways --"
 rigAssert "each way a keyword came, and what cut one of them" "$( rigPerson tier-client "" "role:halved, team:east" "" "x:dept:7" "way taken state" )" "taken x:dept:7 rig farm/roles user:ada|"
@@ -121,17 +143,37 @@ rigAssert "every word on a feature, and the one that decided" "$( rigPerson tier
 	"way feature:reset projects farm/one user:ada role:support|way hide:feature:reset projects farm/one user:ada role:tight|way show:feature:reset projects farm/one user:ada role:support role:reader|state reset open feature:reset user:ada role:support|"
 rigAssert "the default says the tier it asks for and the one held" "$( rigPerson tier-client "" "" "" "feature:power" "way taken state" )" "state power hidden default:tier-admin tier-client|"
 
-echo "-- 5. the operations --"
+echo "-- 5. who may give a keyword --"
+rigGivers(){ ## keywords...: the tier of each, without `tier-`
+	local giverWord giverRow
+	for giverWord in "$@" ; do
+		giverRow="$( ACCESS_GIVER="$giverWord" rigPerson "" "" "" "" "" "giver" )"
+		giverRow="${giverRow##* tier-}"
+		printf '%s ' "${giverRow%|}"
+	done
+}
+rigAssert "a feature, a word that hides one, and an id from before take the giver of the feature" "$( rigGivers feature:reset hide:feature:power feature:often )" "admin owner admin "
+rigAssert "a star that hides or shows takes the highest of the features it names, and one that opens is the owner’s" "$( rigGivers "hide:feature:da*" "show:feature:*" "feature:da*" "feature:*" )" "admin owner owner owner "
+rigAssert "a feature nobody declares, a word nobody declares, and a role that brings nothing are the owner’s" "$( rigGivers feature:none x:none role:listed )" "owner owner owner "
+rigAssert "a word is known by its start" "$( rigGivers x:dept:9 x:floor:9 x:round:9 )" "client admin owner "
+rigAssert "a role takes the highest over all it brings, at any depth, and what is cut out of it does not count" "$( rigGivers role:reader role:support role:layered team:east )" "admin admin owner admin "
+rigAssert "a circle ends" "$( rigGivers role:round )" "client "
+rigAssert "of two declarations the stricter counts, and a giver that is no tier is the owner" "$( rigGivers feature:shy x:clash x:odd )" "admin admin owner "
+ACCESS_GIVER=x:clash rigPerson "" "" "" "" "" "giver" > /dev/null
+rigAssert "and the clash is said" "$( awk '/the stricter counts/ { saidCount++ ; } END { print saidCount + 0 ; }' "$rigTmp/err" )" "1"
+
+echo "-- 6. the operations --"
 rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"
 rigDistroWorkspace "$rigTmp/ws" farm || rigRefuse "the scratch workspace could not be made"
 mkdir -p "$rigTmp/home" "$rigTmp/data" "$rigTmp/ws/.local/agents/members/keeper-x" "$rigTmp/ws/.local/temp" || exit 1
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigTmp/ws/.local/agents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigTmp/ws/.local/agents/members/keeper-x/keeper-x.basic.md"
-rigDistroProject "$rigTmp/ws" farm web-one $'Declares: magic-team:product:rmm2 magic-team:access:data/access.list magic-team:access:../web-two/data/access.list magic-team:access:data/none.list magic-team:portal-part:gauge:data/portal\n' || rigRefuse "the project could not be made"
-mkdir -p "$rigTmp/ws/source/farm/web-one/data/portal"
+rigDistroProject "$rigTmp/ws" farm web-one $'Declares: magic-team:product:rmm2 magic-team:access:data/access.list magic-team:access:../web-two/data/access.list magic-team:access:data/none.list magic-team:part:gauge:data/portal\n' || rigRefuse "the project could not be made"
+mkdir -p "$rigTmp/ws/source/farm/web-one/data/portal" "$rigTmp/ws/source/farm/web-two/data"
+printf 'role:support\trequires\tx:from-outside\n' > "$rigTmp/ws/source/farm/web-two/data/access.list"
 printf 'role:support\ttitle\tSupport line\nrole:support\trequires\thide:feature:gauge-set\n' > "$rigTmp/ws/source/farm/web-one/data/access.list"
-printf 'part\tGauge\tline\ttier-client\nfeature\tgauge-set\ttier-client\ttier-admin\tSet the gauge\tSets it\n' > "$rigTmp/ws/source/farm/web-one/data/portal/portal-part.list"
+printf 'part\tGauge\tline\ttier-client\nfeature\tgauge-set\ttier-client\ttier-admin\tSet the gauge\tSets it\n' > "$rigTmp/ws/source/farm/web-one/data/portal/part.list"
 cd "$rigTmp/ws" || exit 1
 rigContacts(){ ## the operation, its words...
 	env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" MDAT_RIG_CALL_MEMBER=keeper-x \
@@ -147,9 +189,31 @@ mv "$rigTmp/ws/source/farm/web-one/data/access.list" "$rigTmp/access.list"
 rigAssert "a file that is gone counts as it was last read" "$( rigContacts --access-read hal ) $?" "$rigWanted 0"
 mv "$rigTmp/access.list" "$rigTmp/ws/source/farm/web-one/data/access.list"
 rigAssert "the way of one keyword" "$( rigContacts --access-why hal hide:feature:gauge-set ) $?" "way hide:feature:gauge-set projects farm/web-one user:hal role:support| 0"
+rigAssert "who may give one keyword, with no contact named" "$( rigContacts --access-giver hide:feature:gauge-set ) $? $( rigContacts --access-giver role:support ) $? $( rigContacts --access-giver ) $?" "giver hide:feature:gauge-set tier-admin| 0 giver role:support tier-admin| 0  1"
+rigAssert "all of it for one card, with what decides on a feature and what the projects offer" "$( rigContacts --access-card hal ) $?" \
+	"way role:support rig contact user:hal|way x:user-id:7 rig contact user:hal|way hide:feature:gauge-set projects farm/web-one user:hal role:support|${rigWanted%Sets it|}Sets it hide:feature:gauge-set user:hal role:support|offer feature:gauge-set feature one Set the gauge|offer role:support role one Support line| 0"
+rigAssert "a card is of one contact" "$( rigContacts --access-card ) $? $( rigContacts --access-card hal role:support ) $?" " 1  1"
 rigAssert "one role" "$( rigContacts --access-read hal --role role:support ) $?" "$rigWanted 0"
+rigAssert "the role of a product" "$( rigContacts --access-read hal --role product:rmm2 ) $?" "tier team tier-client|tier rmm2 tier-contact|held farm/web-one tier-contact|role support Support line|keyword x:user-id:7|feature gauge-set hidden farm/web-one Set the gauge Sets it| 0"
 rigAssert "a role that is not held, a contact that is not there, a contact by a path and a word too few are refused" \
 	"$( rigContacts --access-read hal --role role:boss ) $? $( rigContacts --access-read nobody ) $? $( rigContacts --access-read ../persons/hal ) $? $( rigContacts --access-why hal ) $?" " 1  1  1  1"
+rigContacts --collect-contact --id zoe --name Zoe --organisation acme --tier tier-client --keyword "show:feature:*" --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigAssert "a star may end a keyword of features on a record, and no other keyword" "$( rigContacts --access-why zoe "show:feature:*" ) $( rigContacts --collect-contact --id zoe --keyword "x:floor:*" --reached-by keeper-x ) $?" "way show:feature:* rig contact user:zoe|  1"
+
+echo "-- 7. who has a keyword --"
+printf 'team:east\tprovides\trole:support\nrole:muted\trequires\trole:support\nrole:muted\twithout\tx:floor:2\nrole:support\tprovides\tx:floor:2 feature:gauge-*\nuser:moe\trequires\tx:user-id:70\n' >> "$rigTmp/ws/source/farm/web-one/data/access.list"
+rigContacts --collect-contact --id una --name "Una East" --organisation acme --keyword team:east --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigContacts --collect-contact --id kim --name "Kim Quiet" --organisation acme --tier tier-client --keyword role:muted --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigContacts --collect-contact --id moe --name Moe --organisation acme --tier tier-client --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigContacts --collect-contact --id ivy --name Ivy --organisation acme --tier tier-moot --keyword role:support --reached-by keeper-x > /dev/null || rigRefuse "the contact could not be recorded: $( < "$rigTmp/err" )"
+rigAssert "everyone with a role, by the record, another role and a team, and nobody without a tier" "$( rigContacts --access-holders role:support ) $?" \
+	"holder hal Hal Client role:support rig contact user:hal|holder kim Kim Quiet role:support projects farm/web-one user:kim role:muted|holder una Una East role:support projects farm/web-one user:una team:east| 0"
+rigAssert "a whole keyword is that one alone, and a start with a colon is all that begin so, a row on the person too" "$( rigContacts --access-holders x:user-id:7 ) $? $( rigContacts --access-holders x:user-id: ) $?" \
+	"holder hal Hal Client x:user-id:7 rig contact user:hal| 0 holder hal Hal Client x:user-id:7 rig contact user:hal|holder moe Moe x:user-id:70 projects farm/web-one user:moe| 0"
+rigAssert "who had it taken away does not have it" "$( rigContacts --access-holders x:floor:2 ) $?" "holder hal Hal Client x:floor:2 projects farm/web-one user:hal role:support|holder una Una East x:floor:2 projects farm/web-one user:una team:east role:support| 0"
+rigAssert "a feature is had by a star that names it, and not by what hides it" "$( rigContacts --access-holders feature:gauge-set ) $?" \
+	"holder hal Hal Client feature:gauge-* projects farm/web-one user:hal role:support|holder kim Kim Quiet feature:gauge-* projects farm/web-one user:kim role:muted role:support|holder una Una East feature:gauge-* projects farm/web-one user:una team:east role:support| 0"
+rigAssert "nobody gives nothing, and no keyword or two are refused" "$( rigContacts --access-holders x:none ) $? $( rigContacts --access-holders "" ) $? $( rigContacts --access-holders x:floor:2 hal ) $?" " 0  1  1"
 
 printf 'AgentsContactsKeywordAccessCheck: %s passed, %s failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

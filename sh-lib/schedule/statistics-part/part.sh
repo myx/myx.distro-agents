@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## portal-part.sh <call> <tier held> -- the part Statistics of the rig portal: the readers --token-stats and --routine-stats of the Dispatcher, called as they are, and their rows as tables. AgentsRigPortalPartCall.exec.include names the contract.
+## part.sh <call> <tier held> -- the part Statistics of the rig portal: the readers --token-stats and --routine-stats of the Dispatcher, called as they are, and their rows as tables. AgentsRigPortalPartCall.exec.include names the contract.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}" "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 MDSC_CMD="statistics-part"

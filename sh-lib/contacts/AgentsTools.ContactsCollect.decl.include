@@ -106,7 +106,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 					--email) AgentsToolsContactsCoordinatesCoordinateCheck email "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $contactsWhy" >&2 ; return 1 ; } ; colMail="$( AgentsToolsContactsRecordListAdd "$colMail" "$2" )" ;;
 					## A keyword gives a right in the service that reads it, and only that service knows its words. Here it is text with a form.
 					--keyword|--drop-keyword)
-						case "$2" in *[!A-Za-z0-9:._@/-]*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 is letters, digits and : . _ @ / -, such as x:user-id:1007: $2" >&2 ; return 1 ;; esac
+						[[ "$2" =~ ^([A-Za-z0-9:._@/-]*|((show|hide):)?feature:[A-Za-z0-9:._@/-]*\*)$ ]] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 is letters, digits and : . _ @ / -, such as x:user-id:1007, and one of features may end with *: $2" >&2 ; return 1 ; }
 						[ "${#2}" -le 100 ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: $1 is at most 100 characters" >&2 ; return 1 ; }
 						case "$1" in --keyword) colKeyword="$colKeyword$2"$'\n' ;; *) colKeywordDrop="$colKeywordDrop$2"$'\n' ;; esac
 					;;
@@ -167,8 +167,12 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			colScopeTier="$colScopeName=$colScopeAnswered"
 		fi
 	fi
-	if [ -n "$colKeyword$colKeywordDrop" ] ; then
-		AgentsToolsContactsTiersCallerIsOwner || AgentsToolsContactsTiersActorOwns "" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --keyword and --drop-keyword are the human-owner's to set, as --tier is" >&2 ; return 1 ; }
+	## who may take the whole access away may take its keywords with it
+	if { [ -n "$colKeyword" ] || { [ -n "$colKeywordDrop" ] && [ "$colTier" != tier-moot ] ; } ; } && ! AgentsToolsContactsTiersCallerIsOwner && ! AgentsToolsContactsTiersActorOwns "" ; then
+		type AgentsToolsContactsKeywordMay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordMay.decl.include"
+		## the rig portal gives one keyword a call: two have a line end between them, and are refused
+		colItem="$colKeyword$colKeywordDrop"
+		AgentsToolsContactsKeywordMay "$colId" "${colItem%$'\n'}" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --keyword and --drop-keyword are the human-owner's to set, as --tier is" >&2 ; return 1 ; }
 	fi
 	[ -z "$colOrg" ] || AgentsToolsContactsRecordSlug "$colOrg" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --organisation is an organisation's id: $colOrg" >&2 ; return 1 ; }
 	if [ "${#colName}" -gt 200 ] || [ "${#colRole}" -gt 200 ] || [ "${#colRel}" -gt 300 ] || [ "${#colHow}" -gt 500 ] || [ "${#colNote}" -gt 500 ] ; then

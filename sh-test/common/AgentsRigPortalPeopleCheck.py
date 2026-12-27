@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 ## AgentsRigPortalPeopleCheck.py <package> <scratch folder> -- the cases of AgentsRigPortalPeopleCheck.test.sh, which makes the scratch rig. One line a case, and exit 1 with any failed.
 
+import glob
 import json
 import os
 import subprocess
@@ -110,16 +111,76 @@ check("the same key again, a text that is no key, and no name are refused", [act
 check("nobody ends the key of another, not even an admin", [act("account-key-drop", accountName, key="nina-novak-phone") for accountName in ("hal", "ivy")] + keysOf("nina-novak"), [(1, "", "no such key")] * 2 + [("nina-novak-phone", "active")])
 check("an own key is ended", (act("account-key-add", "nina-novak", name="Desk", key=ninaOther), act("account-key-drop", "nina-novak", key="nina-novak-phone"), keysOf("nina-novak")), (DONE, DONE, [("nina-novak-desk", "active"), ("nina-novak-phone", "revoked")]))
 
-print("-- 6. a person removed --")
+print("-- 6. a keyword given and taken away --")
+AGREED = {"answers": "ivy=yes ian=yes ada-new=yes"}
+KEYWORD_FORM = "a keyword is letters, digits and : . _ @ / -, and one of features may end with *"
+
+
+def keyword(accountName, contactId, keywordText, actWord="give", requestFields={}):
+    return stateOf(act("person-keyword", accountName, requestFields, id=contactId, keyword=keywordText, act=actWord))
+
+
+check("an admin gives what an admin may give, and it stands on the record", (keyword("ivy", "hal", "feature:lamp-dim"), fieldsOf("hal", "keywords")), (DONE, ["feature:lamp-dim"]))
+check("the record says who did it", any("feature:lamp-dim given by ivy in the Hub" in logLine for logLine in recordOf("hal").get("log", [])), True)
+check("given again it stands once, and another one beside it", (keyword("ivy", "hal", "feature:lamp-dim"), keyword("ivy", "hal", "role:lighting"), fieldsOf("hal", "keywords")), (DONE, DONE, ["feature:lamp-dim, role:lighting"]))
+check("it is taken away, and what does not stand there is not", (keyword("ivy", "hal", "feature:lamp-dim", "take"), keyword("ivy", "hal", "feature:lamp-dim", "take"), fieldsOf("hal", "keywords")), (DONE, (1, "", "this keyword does not stand on the record of the person"), ["role:lighting"]))
+check("what the owner alone may give waits for the others: a feature, a role that brings it, and a word no project declares", [keyword("ivy", "hal", keywordText) for keywordText in ("feature:lamp-power", "role:power", "x:none")] + fieldsOf("hal", "keywords"), ["open"] * 3 + ["role:lighting"])
+check("an owner gives it alone", (keyword("olga", "hal", "feature:lamp-power"), fieldsOf("hal", "keywords")), (DONE, ["role:lighting, feature:lamp-power"]))
+check("and the admins do together", (keyword("ivy", "hal", "role:power", "give", AGREED), fieldsOf("hal", "keywords")), (DONE, ["role:lighting, feature:lamp-power, role:power"]))
+check("to change another admin takes the others too, and no admin changes an owner", [keyword("ivy", contactId, "feature:lamp-dim") for contactId in ("ian", "olga", "boss")] + [keyword("olga", "boss", "feature:lamp-dim")], ["open"] + [(1, "", NOT_YOURS)] * 3)
+check("nobody changes the own access, but the human-owner", [keyword(accountName, accountName, "feature:lamp-dim") for accountName in ("ivy", "olga", "boss")] + fieldsOf("boss", "keywords"), [(1, "", "your own access is given by another person")] * 2 + [DONE, "feature:lamp-dim"])
+check("the tier on record counts, and not the one in the frame", keyword("kim", "hal", "feature:lamp-dim"), (1, "", NOT_YOURS))
+check("no such person, no such act, and a text that is no keyword are refused", [keyword("ivy", *wrongWords) for wrongWords in (("nobody", "role:lighting"), ("hal", "role:lighting", "hold"), ("hal", ""), ("hal", "role:a b"))], [(1, "", "no such person"), (1, "", "a keyword is given or taken")] + [(1, "", KEYWORD_FORM)] * 2)
+check("a star ends a keyword of features, and stands nowhere else", [keyword("ivy", "hal", keywordText) for keywordText in ("x:lamp-*", "role:*", "*", "feature:*-dim", "feature:lamp-**")], [(1, "", KEYWORD_FORM)] * 5)
+check("what opens all that begins so is the owner’s to give, and hiding it takes the highest over what it names", [keyword("ivy", "hal", keywordText) for keywordText in ("feature:*", "hide:feature:*", "hide:feature:lamp-d*")] + fieldsOf("hal", "keywords"), ["open", "open", DONE, "role:lighting, feature:lamp-power, role:power, hide:feature:lamp-d*"])
+check("it is taken away as it stands", (keyword("ivy", "hal", "hide:feature:lamp-d*", "take"), fieldsOf("hal", "keywords")), (DONE, ["role:lighting, feature:lamp-power, role:power"]))
+wordStamp = act("person-keyword", "ivy", id="hal", keyword="x:none", act="give").get("stamp")
+check("a yes to one state of the keywords counts for no other", (keyword("olga", "hal", "role:power", "take"), keyword("ivy", "hal", "x:none", "give", {**AGREED, "stamp": wordStamp}), fieldsOf("hal", "keywords")), (DONE, (1, "", "the person was changed after this was asked"), ["role:lighting, feature:lamp-power"]))
+check("a call from a shell gives none, whatever variable it carries", (contacts("--collect-contact", "--id", "hal", "--keyword", "feature:lamp-dim", "--reached-by", "keeper-x", callerWords={"contactsTiersGiver": "boss"}).returncode, fieldsOf("hal", "keywords")), (1, ["role:lighting, feature:lamp-power"]))
+
+print("-- 7. what a person has, and the way it came --")
+
+
+def accessOf(accountName, **commandArguments):
+    ## a card with nothing on it where the command is refused, so a red run counts its failures
+    accessAnswer = act("person-access", accountName, **commandArguments)
+    return accessAnswer if isinstance(accessAnswer, dict) else {"refused": accessAnswer, "roles": [], "features": [], "words": [], "offers": []}
+
+
+def wordsOf(accessCard):
+    return [[wordData["keyword"], wordData["title"], wordData["isRecorded"], [[wayData["layer"], wayData["source"], wayData["holders"], wayData["isTaken"]] for wayData in wordData["ways"]]] for wordData in accessCard["words"]]
+
+
+ON_RECORD = [["rig", "contact", ["user:hal"], False]]
+POWER_FEATURE = {"id": "lamp-power", "title": "Power", "purpose": "Cuts it", "project": "farm/web-lamp", "state": "open", "decided": "feature:lamp-power", "by": ["user:hal"]}
+for keywordText in ("hide:feature:lamp-dim", "x:lamp-id:7"):
+    keyword("ivy", "hal", keywordText)
+halAccess, ownAccess = accessOf("ivy", id="hal"), accessOf("hal")
+check("an admin reads whose access it is, the tiers, and that it may be changed", [halAccess.get(fieldName) for fieldName in ("id", "name", "mayChange", "asksOthers", "tiers", "meta")], ["hal", "Hal New", True, False, [{"scope": "team", "tier": "tier-contact"}, {"scope": "rmm2", "tier": "tier-contact"}], []])
+check("the roles, and each feature with the word that decides on it and who holds that word", (halAccess["roles"], halAccess["features"]), ([{"keyword": "role:lighting", "title": "Lighting"}], [{"id": "lamp-dim", "title": "Dim the lamp", "purpose": "Makes it darker", "project": "farm/web-lamp", "state": "hidden", "decided": "hide:feature:lamp-dim", "by": ["user:hal"]}, POWER_FEATURE]))
+check("each keyword has a title, the ways it came, and whether it stands on the record", wordsOf(halAccess), [["role:lighting", "Lighting", True, ON_RECORD], ["feature:lamp-power", "Power", True, ON_RECORD], ["hide:feature:lamp-dim", "Dim the lamp", True, ON_RECORD], ["x:lamp-id:7", "Lamp number 7", True, ON_RECORD], ["feature:lamp-dim", "Dim the lamp", False, [["projects", "farm/web-lamp", ["user:hal", "role:lighting"], False]]]])
+check("what may be given is what the projects declare", [[offerData[fieldName] for fieldName in ("keyword", "kind", "isMany", "title")] for offerData in halAccess["offers"]], [["feature:lamp-dim", "feature", False, "Dim the lamp"], ["feature:lamp-power", "feature", False, "Power"], ["role:lighting", "role", False, "Lighting"], ["role:power", "role", False, "power"], ["x:lamp-id:", "text", False, "Lamp number"]])
+check("a feature with no word on it is decided by its default and the tier held", [accessOf("ivy", id="kim")["features"][:1]], [[{"id": "lamp-dim", "title": "Dim the lamp", "purpose": "Makes it darker", "project": "farm/web-lamp", "state": "hidden", "decided": "default:nobody", "by": ["tier-contact"]}]])
+check("a person reads the own access, and nothing of a hidden feature, of what hides it or of what may be given", (ownAccess.get("id"), ownAccess.get("mayChange"), ownAccess["features"], wordsOf(ownAccess), ownAccess["offers"]), ("hal", False, [POWER_FEATURE], [["role:lighting", "Lighting", True, ON_RECORD], ["x:lamp-id:7", "Lamp number 7", True, ON_RECORD]], []))
+check("nobody below tier-admin reads that of another", [accessOf(accountName, id="ivy").get("refused") for accountName in ("hal", "kim")], [(1, "", "no such person")] * 2)
+check("another admin is changed by the admins together, an owner by none of them, and the own access by the human-owner alone", [[accessOf(accountName, id=contactId).get(fieldName) for fieldName in ("mayChange", "asksOthers")] for accountName, contactId in (("ivy", "ian"), ("ivy", "olga"), ("ivy", "ivy"), ("boss", "boss"))], [[True, True], [False, False], [False, False], [True, False]])
+check("an admin finds everyone who has a keyword, by its start too", act("access-holders", "ivy", keyword="x:lamp-id:"), {"keyword": "x:lamp-id:", "people": [{"id": "hal", "name": "Hal New", "ways": [{"keyword": "x:lamp-id:7", "layer": "rig", "source": "contact", "holders": ["user:hal"]}]}]})
+check("a keyword that nobody has gives nobody, a star at its end too", [act("access-holders", "ivy", keyword=keywordText) for keywordText in ("x:none", "feature:lamp-*")], [{"keyword": "x:none", "people": []}, {"keyword": "feature:lamp-*", "people": []}])
+check("what came by a role stands with the way it came, beside what stands on another record", act("access-holders", "ivy", keyword="feature:lamp-dim"), {"keyword": "feature:lamp-dim", "people": [{"id": "boss", "name": "The Owner", "ways": [{"keyword": "feature:lamp-dim", "layer": "rig", "source": "contact", "holders": ["user:boss"]}]}, {"id": "hal", "name": "Hal New", "ways": [{"keyword": "feature:lamp-dim", "layer": "projects", "source": "farm/web-lamp", "holders": ["user:hal", "role:lighting"]}]}]})
+check("a text that is no keyword finds nobody", act("access-holders", "ivy", keyword="x lamp"), (1, "", KEYWORD_FORM))
+for keywordText in ("hide:feature:lamp-dim", "x:lamp-id:7"):
+    keyword("ivy", "hal", keywordText, "take")
+
+print("-- 8. a person removed --")
 check("an admin removes a person: no tier, no address and no key stay, and the record does", (act("person-drop", "ivy", id="nina-novak"), fieldsOf("nina-novak", "display-name", "tier", "email"), keysOf("nina-novak")), (DONE, ["Nina N.", "tier-moot", ""], [("nina-novak-desk", "revoked"), ("nina-novak-phone", "revoked")]))
-check("a tier for a project goes too", (act("person-drop", "ivy", id="hal"), fieldsOf("hal", "tier", "scope-tiers", "email")), (DONE, ["tier-moot", "rmm2=tier-moot", ""]))
+check("a tier for a project goes too, and every keyword, whoever gave it", (fieldsOf("hal", "keywords"), act("person-drop", "ivy", id="hal"), fieldsOf("hal", "tier", "scope-tiers", "email", "keywords")), (["role:lighting, feature:lamp-power"], DONE, ["tier-moot", "rmm2=tier-moot", "", ""]))
 check("an admin removes no owner, and alone no admin", [stateOf(act("person-drop", "ivy", id=contactId)) for contactId in ("olga", "ian", "kim")] + fieldsOf("ian", "tier"), [(1, "", NOT_YOURS)] + ["open"] * 2 + ["tier-admin"])
 check("nobody removes the human-owner, and nobody the own account by this way", [act("person-drop", "olga", id=contactId) for contactId in ("boss", "olga")] + fieldsOf("boss", "tier"), [(1, "", "the owner of the rig is not removed here"), (1, "", "your own account is removed in the menu of your account"), "tier-owner"])
-check("a person removes the own account", (act("drop-account", "oleg-l"), fieldsOf("oleg-l", "tier", "email")), (DONE, ["tier-moot", ""]))
+check("a person removes the own account, with its keywords", (keyword("olga", "oleg-l", "feature:lamp-power"), fieldsOf("oleg-l", "keywords"), act("drop-account", "oleg-l"), fieldsOf("oleg-l", "tier", "email", "keywords")), (DONE, ["feature:lamp-power"], DONE, ["tier-moot", "", ""]))
 check("an admin too, and the human-owner does not", (act("drop-account", "ian"), fieldsOf("ian", "tier"), act("drop-account", "boss"), fieldsOf("boss", "tier")), (DONE, ["tier-moot"], (1, "", "the owner of the rig is not removed here"), ["tier-owner"]))
 check("one who was removed is given access again", (act("person-save", "ivy", **{**HAL, "position": "Seller", "language": "ru", "scopes": ""}), fieldsOf("hal", "tier", "email")), (DONE, ["tier-client", "hal@example.org, hal.two@example.org"]))
 
-print("-- 7. what the admins decide together --")
+print("-- 9. what the admins decide together --")
 HAL_ADMIN = {**HAL, "position": "Seller", "language": "ru", "tier": "tier-admin", "scopes": "rmm2=tier-moot"}
 check("two of four are no majority", (stateOf(act("person-save", "ivy", {"answers": "ivy=yes ada-new=yes"}, **HAL_ADMIN)), fieldsOf("hal", "tier")), ("open", ["tier-client"]))
 check("who is no admin, and who is one of a project alone, count for nothing", stateOf(act("person-save", "ivy", {"answers": "ivy=yes ada-new=yes hal=yes kim=yes nobody=yes"}, **HAL_ADMIN)), "open")
@@ -135,6 +196,33 @@ check("and it is done, with the addresses gone", (act("person-drop", "ivy", {"an
 check("an asker who is no admin any more gets nothing done", (act("person-drop", "hal", {"answers": "hal=yes olga=yes"}, id="ada-new"), fieldsOf("ada-new", "tier")), ((1, "", NOT_YOURS), ["tier-admin"]))
 check("a new person is made an admin the same way", (act("person-save", "ivy", {"answers": "ivy=yes olga=yes"}, **{**NEW_PERSON, "name": "Una New", "email": "una@example.org", "tier": "tier-admin"}), fieldsOf("una-new", "tier", "email")), (DONE, ["tier-admin", "una@example.org"]))
 check("no answers open the record of the human-owner, or the own tier", [act("person-save", "ivy", {"answers": "ivy=yes olga=yes boss=yes"}, **{**NEW_PERSON, "id": contactId, "name": "Taken", "email": "taken@example.org", "tier": tierName})[0] for contactId, tierName in (("boss", "tier-client"), ("ivy", "tier-owner"))] + fieldsOf("boss", "tier") + fieldsOf("ivy", "tier"), [1, 1, "tier-owner", "tier-admin"])
+
+print("-- 10. the log of what is done --")
+
+
+def logOf(*actWords, **commandArguments):
+    ## the lines that one act adds, without their moments
+    rowsBefore, rowsAfter = 0, []
+    for isDone in (False, True):
+        if isDone:
+            rowsBefore = len(rowsAfter)
+            act(*actWords, **commandArguments)
+        rowsAfter = []
+        for logFile in sorted(glob.glob(os.path.join(os.environ["MMDAPP"], ".local/agents/portal-writes.*.log"))):
+            with open(logFile, encoding="utf-8") as logStream:
+                rowsAfter += [logLine.rstrip("\n").split("\t")[2:] for logLine in logStream]
+    return rowsAfter[rowsBefore:]
+
+
+HAL_BACK = {**HAL, "position": "Seller", "language": "ru", "scopes": ""}
+check("an act is logged before and after, with who, for whom and what", logOf("person-save", "ivy", **HAL_BACK), [[stateWord, "ivy", "-", "-", "person-save", "hal", "tier-client Hal Client"] for stateWord in ("asked", "done")])
+check("a refusal is logged", logOf("person-keyword", "kim", id="hal", keyword="feature:lamp-dim", act="give"), [[stateWord, "kim", "-", "-", "person-keyword", "hal", "give feature:lamp-dim"] for stateWord in ("asked", "refused")])
+check("what waits for the others names who answers, the role, and every answer", logOf("person-drop", "ivy", {"answers": "ivy=yes una-new=yes", "actor": {"account": "una-new", "role": "role:lighting"}}, id="ada-new"), [[stateWord, "una-new", "role:lighting", "-", "person-drop", "ada-new", "[ivy=yes una-new=yes]"] for stateWord in ("asked", "waits")])
+check("what the others refuse is refused", logOf("person-drop", "ivy", {"answers": "ivy=yes olga=no"}, id="ada-new")[1:], [["refused", "ivy", "-", "-", "person-drop", "ada-new", "[ivy=yes olga=no]"]])
+check("a role by keyword, and else the group", [logOf("account-save", "hal", roleFields, name="Hal Client", language="ru")[1:] for roleFields in ({"keywordRole": "role:lighting"}, {"role": "product:rmm2"})], [[["done", "hal", roleName, "-", "account-save", "-", "-"]] for roleName in ("role:lighting", "product:rmm2")])
+check("what the API has done itself is one line", [logOf(commandName, "ivy", **commandArguments) for commandName, commandArguments in (("access-request-drop", {"address": "a\tb\nc"}), ("feature-request", {"feature": "lamp-dim", "note": "private"}), ("feature-request-drop", {"id": "hal", "keyword": "feature:lamp-dim"}), ("person-request-drop", {"id": "hal", "name": "Hal"}))], [[["done", "ivy", "-", "-", *rowTail]] for rowTail in (("access-request-drop", "a b c", "-"), ("feature-request", "-", "lamp-dim"), ("feature-request-drop", "hal", "feature:lamp-dim"), ("person-request-drop", "hal", "-"))])
+check("each names what it is about, and nothing that was written in it", [logOf(commandName, "hal", **commandArguments)[:1] for commandName, commandArguments in (("task-stop", {"task": "t9"}), ("question-answer", {"question": "q9", "answer": "private"}), ("execute-action", {"action": "message", "device": "s9", "text": "private"}), ("execute-action", {"action": "launch", "member": "m9", "goal": "private"}), ("dispatch-ask", {"ask": "order", "item": "task-9", "text": "private"}), ("account-key-add", {"name": "desk", "key": "private"}), ("account-key-drop", {"key": "hal-none"}))], [[["asked", "hal", "-", "-", *rowTail]] for rowTail in (("task-stop", "t9", "-"), ("question-answer", "q9", "-"), ("execute-action", "s9", "message"), ("execute-action", "-", "launch m9"), ("dispatch-ask", "task-9", "order"), ("account-key-add", "-", "desk"), ("account-key-drop", "-", "hal-none"))])
+check("a command that only reads is not logged", [logOf("person-read", "ivy", id="hal"), logOf("person-access", "hal"), logOf("account-keys", "hal")], [[]] * 3)
 
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

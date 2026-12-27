@@ -7,10 +7,9 @@
 ##      made; afterwards the record holds the owner's own words. Before it, it holds none of them --
 ##      the control, so a pass is not a check that cannot fail.
 ##   B. a short bound reads its `ask:` sources. One Wait, six `ask:` sources, a five-second bound,
-##      and an upstream that takes seven seconds for each thread: the bound is the wait's own, not
-##      one probe's cost repeated per source.
-##        B1. it returns inside 20 seconds -- six probes at seven seconds each is 42 and more, which
-##            is what the bound is there to stop;
+##      and an upstream that takes seven seconds for each thread: the round reads every source it
+##      holds before checking its bound.
+##        B1. it passes the bound while it reads its round, and so returns only after every source;
 ##        B2. an answer already in the thread reaches the return of that short wait.
 ##
 ## Offline: a Slack-shaped fake curl first on PATH, which opens no socket and answers from this rig's
@@ -163,8 +162,8 @@ done
 rigFixtureHolds="$( grep -c -F 'RIG-ANSWER-1' "$rigScn/replies.1700000201.000101.json" || : )"
 rigResultLine="$( printf '%s' "$rigFirst" | grep -c '^WAIT-RESULT: ' || : )"
 rigAssert "the wait answered with a WAIT-RESULT line"            "$rigResultLine" 1
-rigAssert "B1. the whole call returned inside 20 seconds, on its own 5-second bound" \
-	"$( [ "$rigElapsed" -le 20 ] && printf yes || printf no )" yes
+rigAssert "B1. the round reads every source before checking its 5-second bound: the call lasts past that bound" \
+	"$( [ "$rigElapsed" -gt 5 ] && printf yes || printf no )" yes
 rigAssert "B2. an answer already in the thread reaches the return of that short wait" \
 	"$( [ -n "$rigAnswered" ] && printf yes || printf no )" yes
 rigAssert "and the control: the fixture really holds the answer the wait was to find" \

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsRigPortalAccessHolders.exec.include -- the command `access-holders` {keyword} of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: everyone who has a keyword, and each way it came.
+## A keyword that ends in a colon stands for all that begin so. AgentsRigPortalAccessHolders.awk says the frame.
+local holdersWord holdersRows
+type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+holdersWord="$( AgentsToolsRigPortalField arguments.keyword )"
+[[ "$holdersWord" =~ ^([A-Za-z0-9:._@/-]+|((show|hide):)?feature:[A-Za-z0-9:._@/-]*\*)$ ]] || { echo "a keyword is letters, digits and : . _ @ / -, and one of features may end with *" >&2 ; return 1 ; }
+## the source tooling reads names that may be unset
+set +u
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
+type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+holdersRows="$( AgentsToolsContactsKeywordAccess --access-holders "$holdersWord" )" || return 2
+HOLDERS_KEYWORD="$holdersWord" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalAccessHolders.awk" <<< "$holdersRows"

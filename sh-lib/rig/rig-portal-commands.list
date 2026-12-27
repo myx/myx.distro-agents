@@ -1,6 +1,6 @@
 ## The commands of the rig portal's API, declared once: a row a command, four fields with a TAB between them. Read by AgentsRigPortalApi.py. A command with no row is refused.
 ##   command         the wire command; `<command>:<action>` where its arguments name an action, so each action has its own tier
-##   kind            api: answered by the API itself; tool: by the tool program of the rig, or for `person-request-…` by the act it asks that program for
+##   kind            api: answered by the API itself; tool: by the tool program of the rig, for `person-request-…` by the act it asks that program for, for `feature-request` by its `parts-read`, and for a dismissal by its log
 ##   minimum tier    the lowest contact tier that may call it, or `-`: no sign-in is needed
 ##   concerns        what a tier held for a project counts for: the `device`, the `group` or the `role` the command names, or `rig`: the tier of the team alone
 setup-read	api	-	rig
@@ -9,7 +9,9 @@ sign-in-challenge	api	-	rig
 sign-in-verify	api	-	rig
 invalidate-session	api	tier-moot	rig
 access-request	api	-	rig
-access-request-drop	api	tier-admin	rig
+access-request-drop	tool	tier-admin	rig
+feature-request	tool	tier-moot	rig
+feature-request-drop	tool	tier-admin	rig
 create-group	tool	tier-contact	rig
 leave-group	tool	tier-contact	group
 group-invite-member	tool	tier-client	group
@@ -50,7 +52,10 @@ account-save	tool	tier-contact	rig
 account-key-add	tool	tier-contact	rig
 account-key-drop	tool	tier-contact	rig
 person-read	tool	tier-admin	rig
+person-access	tool	tier-moot	rig
+access-holders	tool	tier-admin	rig
 person-save	tool	tier-admin	rig
 person-drop	tool	tier-admin	rig
+person-keyword	tool	tier-admin	rig
 person-request-answer	tool	tier-admin	rig
 person-request-drop	tool	tier-admin	rig

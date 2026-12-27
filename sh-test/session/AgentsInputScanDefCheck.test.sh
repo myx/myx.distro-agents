@@ -35,7 +35,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsInputScanDefCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
-rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
+rigWs="$rigTmp/ws" ; rigSkills="$rigWs/.local/agents/members" ; rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigData/board"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -85,8 +85,8 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigSumOf(){ ## file -- the sum of its bytes, as a wait keeps the sum of a report: <cksum>-<size>
-	cksum < "$1" 2> /dev/null | awk '{ print $1 "-" $2 ; }'
+rigSumOf(){ ## file -- the sum of its view, as a wait keeps the sum of a report: <cksum>-<size>
+	bash -c '. "$1" ; AgentsToolsInputScanReportSum "$2"' rig "$rigPackage/sh-lib/session/AgentsTools.InputScanDef.decl.include" "$1"
 }
 rigPointerOf(){ ## scan -- the pointer the run's session holds for the scan of keeper-rig, or none
 	cat "$rigTmp/pointers.seen" 2> /dev/null | awk -F '\t' -v wantText="scan:$1:keeper-rig" '$1 == wantText { print $2 ; foundFlag = 1 ; exit ; } END { if ( ! foundFlag ) { print "none" ; } ; }'

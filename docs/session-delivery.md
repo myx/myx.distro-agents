@@ -136,12 +136,12 @@ The comms cache keeps that same id as a folder name, with the service repeated a
 
 Every wait of a run holds its floor, and the floor adds its own sources.
 
-- The session's own chat file joins first as `chat:<session>`, wherever the session has one. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:20` to `:27`.
-- `replies:<session>` is added where the run's own posts are elsewhere, so a reply to the run's own post is always watched. `AgentsTools.MemberWaitFloor.exec.include:28` to `:33`.
-- The routine's own `wait-sources:` words join next, `{{team-member}}` filled in: `dms`, `mentions`, `wake` and `inquiries` on the member, and `tagged` which also marks the wait a duty's. Where the routine names none, its kind routine's words are read once more before the loop ends. `AgentsTools.MemberWaitFloor.exec.include:34` to `:64`.
+- The session's own chat file joins first as `chat:<session>`, wherever the session has one. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:22` to `:26`.
+- `replies:<session>` is added where the run's own posts are elsewhere, so a reply to the run's own post is always watched. `AgentsTools.MemberWaitFloor.exec.include:30` to `:35`.
+- The routine's own `wait-sources:` words join next, `{{team-member}}` filled in: `dms`, `mentions`, `wake` and `inquiries` on the member, and `tagged` which also marks the wait a duty's. Where the routine names none, its kind routine's words are read once more before the loop ends. `AgentsTools.MemberWaitFloor.exec.include:36` to `:66`.
 - A `board:<state>` word is a wait's own source rather than the floor's: a work-duty's routine may name one, and the wait then reads that board state every round. `AgentsTools.MemberWaitChecks.exec.include:37` to `:38`.
 
-The scans come last, because a scan takes minutes and a source after it would wait for it. `AgentsTools.MemberWaitSources.exec.include:97` to `:106`.
+The scans come last, because a scan takes minutes and a source after it would wait for it. `AgentsTools.MemberWaitSources.exec.include:77` to `:87`.
 
 A mention in the run's own session thread is knowledge, not work. Every such row is marked FYI, and no duty acts on it. The note is set at `sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include:328` to `:337`, and the mark at `sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include:412` to `:418`.
 
@@ -162,7 +162,7 @@ A wake is a signal that makes a sleeping wait look.
 
 - A poke is one newline into a nap fifo, so a waiter wakes on the arrival rather than on its next costly look. `sh-lib/wait/AgentsTools.WakeMarker.decl.include:95`.
 - The wake marker is the file per member a writer touches, watched as a local source. `AgentsTools.WakeMarker.decl.include:5` to `:10`.
-- The thread signal is the session's own chat file, watched as `chat:<session>`. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:21` to `:24`.
+- The thread signal is the session's own chat file, watched as `chat:<session>`. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:22` to `:26`.
 
 A rewind is a return to an earlier point of the conversation.
 

@@ -15,13 +15,13 @@ The words this tooling uses about sessions, runs and delivery, one sentence each
 
 ## The delivery path
 
-- **floor** — the sources a wait watches whether or not the caller named any: a member's DMs, its mentions, its wake marker and the replies to its own posts. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:34` to `:58`.
+- **floor** — the sources a wait watches whether or not the caller named any: the session's own chat and replies, and the sources named in its routine's `wait-sources:`. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:22` to `:66`.
 - **immediate source** — a source a work-duty reads at its poll tick of 15 seconds, where every other source waits for its own longer gap. The kinds are `dms`, `mentions` and `tagged`. `sh-lib/wait/AgentsTools.MemberWaitCore.decl.include:114` to `:118`.
 - **notice** — a background message recorded on the session's channel that the floor never delivers. The next foreground call's digest surfaces it, one line, once. `sh-lib/session/AgentsTools.SessionChat.decl.include:54` to `:55`.
 - **FYI row** — a mention in the run's own session thread, returned as knowledge and marked so no duty acts on it. The note is set at `sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include:328` to `:337`, and the mark at `sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include:412` to `:418`.
 - **poke** — one newline written into a waiting run's nap fifo, so the wait wakes on the arrival rather than on its next costly look. `sh-lib/wait/AgentsTools.WakeMarker.decl.include:95`.
 - **wake marker** — one small file per member, written the moment a message addressed to that member is posted, and watched as a local source. `sh-lib/wait/AgentsTools.WakeMarker.decl.include:5` to `:10`.
-- **thread signal** — the session chat file, watched as `chat:<session>` and added to the floor whenever the session has a chat. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:20` to `:27`.
+- **thread signal** — the session chat file, watched as `chat:<session>` and added to the floor whenever the session has a chat. `sh-lib/wait/AgentsTools.MemberWaitFloor.exec.include:22` to `:26`.
 - **universal id** — one value naming one message across the cache, a block, an item and a reply: `<driver>:<container>:<message-id>`. `sh-lib/comms/AgentsTools.CommsChannel.decl.include:59`.
 
 ## The record
@@ -47,7 +47,7 @@ One mode per call, and they are mutually exclusive. `sh-lib/wait/AgentsTools.Mem
 
 - **default** — waits on the sources named, or on the stored wait's, and returns whatever arrives.
 - **continue** — repeats the stored sources and filters, returning everything since the last call. `sh-lib/wait/AgentsTools.MemberWaitRun.exec.include:86`.
-- **close** — ends the stored wait, removes its state folder, and returns at once. `sh-lib/wait/AgentsTools.MemberWaitSources.exec.include:177` to `:183`.
+- **close** — ends the stored wait, removes its state file and leaves a folder a running round uses, and returns at once. `sh-lib/wait/AgentsTools.MemberWaitSources.exec.include:157` to `:160`, and `sh-lib/wait/AgentsTools.MemberWaitEdit.exec.include:82` to `:89`.
 - **add** — puts sources into the stored wait and returns `WAIT-RESULT: ADDED`, waiting on nothing. `AgentsTools.MemberWaitEdit.exec.include:22` to `:74`.
 - **drop** — removes one source from the stored wait and returns `WAIT-RESULT: DROPPED`, waiting on nothing. `--unwait` is its shorthand. `AgentsTools.MemberWaitEdit.exec.include:22` to `:74`, its shorthand at `sh-lib/wait/AgentsTools.MemberWaitOptions.exec.include:16` to `:21`.
 

@@ -4,14 +4,17 @@
 ## A frame, both ways, is one JSON object: {"sequence": n, "command": "...", "arguments": {...}}. A reply has the sequence of its request, a notification has 0, and a failure is `notify-error` with `message` and `detail`.
 ## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
 ##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": [], "addresses": []}. `addresses` has each address a contact holds, and goes to nobody
-##   the tool program      `<program> <command>`, with {"person", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`
-##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", ...}
+##   the tool program      `<program> <command>`, with {"person", "role", "keywordRole", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`. `role` is a group, `keywordRole` a role of `roles` below
+##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", "tiers": {<product>: <tier>}, "roles": {<role:id>: <title>}, ...}
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
 ## `access-request` keeps the address that a refused sign-in proved, with a `note`, until a contact holds it. It stands in the inbox of tier-admin and above, who may dismiss it (`access-request-drop`). The stranger is told nothing of either.
-## An act of `person-save` or `person-drop` that the tool answers with `person-request` waits for the admins. It is kept with their answers and stands in the inbox of tier-admin and above. `person-request-answer` {request, answer: yes|no}
+## An act of `person-save`, `person-drop` or `person-keyword` that the tool answers with `person-request` waits for the admins. It is kept with their answers and stands in the inbox of tier-admin and above. `person-request-answer` {request, answer: yes|no}
 ## asks the tool for the act again, with `answers` and `stamp` beside its arguments, and the tool decides. What is closed stays with its asker, who drops it with `person-request-drop`, an open one too.
+## `feature-request` {feature, note} asks for a feature that `parts-read` shows the person in the role they act in. It stands in the inbox of tier-admin and above, until the feature is given or one of them dismisses it (`feature-request-drop` {request}).
+## `parts-read` says `asked`, waiting or dismissed, beside such a feature.
+## The tool program keeps the log of every write. For an act that others answer it gets who answers as `actor` {account, role}. What the API writes itself, a request asked for, taken back or dismissed, it is told of by a call of that same command.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
 
@@ -83,6 +86,11 @@ def hashToken(sessionToken):
     return hashlib.sha256(sessionToken.encode("utf-8", "replace")).hexdigest()
 
 
+def featureRequestId(personId, featureKeyword):
+    ## one request for each person and feature
+    return "feature-request:" + hashToken(json.dumps([personId, featureKeyword]))[:16]
+
+
 class ApiPeer:
     ## sendText takes one frame as text and never blocks: a slow client is its carrier’s matter. keptToken is the session token the carrier holds for the client, used by a restore that names none
     def __init__(self, sendText, keptToken=""):
@@ -139,6 +147,11 @@ class PortalApi:
         if os.path.exists(self.accessFile):
             with open(self.accessFile, encoding="utf-8") as accessStream:
                 self.accessMap = json.load(accessStream)
+        self.featureFile = os.path.join(stateRoot, "feature-requests.json")
+        self.featureMap = {}
+        if os.path.exists(self.featureFile):
+            with open(self.featureFile, encoding="utf-8") as featureStream:
+                self.featureMap = json.load(featureStream)
         self.requestLock = threading.Lock()
         self.requestFile = os.path.join(stateRoot, "person-requests.json")
         self.requestMap = {}
@@ -175,8 +188,16 @@ class PortalApi:
     def expectAccount(self, apiPeer, reasonText, sequenceNumber=0):
         apiPeer.sendFrame("account-expected", {"code": 401, "message": reasonText, "providers": sorted(self.signInPrograms)}, sequenceNumber)
 
+    def contactStamp(self):
+        ## each write of a contact touches this file, so who was checked after the last one is known as they are
+        try:
+            return os.stat(os.path.join(os.environ.get("MMDAPP", ""), ".local/agents/contacts-index.wanted")).st_mtime_ns
+        except OSError:
+            return 0
+
     def checkPerson(self, sessionHash):
         ## the person of a session as the rig knows them now: a key or a contact that was revoked raises ApiRefusal
+        checkStamp = self.contactStamp()
         with self.apiLock:
             sessionData = self.sessionMap.get(sessionHash)
         if sessionData is None or sessionData["expires"] <= time.time() or sessionData["provider"] not in self.signInPrograms:
@@ -184,7 +205,27 @@ class PortalApi:
         personData = runProgram([self.signInPrograms[sessionData["provider"]], "check", "-", sessionData["provider"]], sessionData["person"], 20)
         if personData.get("account") != sessionData["person"]["account"] or TIER_RANKS.get(personData.get("tier"), -1) < 0:
             raise ApiRefusal("the person is not known")
-        sessionData["person"] = personData
+        sessionData.update(person=personData, stamp=checkStamp)
+        return personData
+
+    def renewPerson(self, sessionHash):
+        ## tells every window of the session what changed about the person. None where the rig knows them no more and the session has ended
+        try:
+            personData = self.checkPerson(sessionHash)
+        except ApiFault:
+            raise
+        except ApiRefusal as refusalError:
+            self.endSession(sessionHash, str(refusalError))
+            return None
+        with self.apiLock:
+            openPeers = [apiPeer for apiPeer in self.peerSet if apiPeer.sessionHash == sessionHash]
+        for apiPeer in openPeers:
+            with apiPeer.peerLock:
+                ## unless it signed out meanwhile
+                if apiPeer.sessionHash == sessionHash and apiPeer.personData != personData:
+                    apiPeer.personData = personData
+                    apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
+                    self.sendChanges(apiPeer)
         return personData
 
     def startSession(self, apiPeer, sessionToken, personData, sequenceNumber):
@@ -206,7 +247,7 @@ class PortalApi:
                 apiPeer.sendFrame("notify-error", {"message": "model", "detail": self.modelFault})
 
     def userData(self, personData):
-        return {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"]}
+        return {"account": personData["account"], "name": personData.get("name", ""), "email": personData.get("email", ""), "type": personData["tier"], "roles": personData.get("roles", {})}
 
     ## the model: one reader for all the peers, and to each peer only what it may see and what changed
 
@@ -241,6 +282,8 @@ class PortalApi:
                 accessRows += [{"id": requestId, "account": personData["account"], "kind": "person-request", "name": requestData["arguments"].get("name") or requestData["arguments"].get("id", ""), "note": requestData["by"], "text": requestData.get("detail", ""), "device": "",
                                 "since": requestData["since"], "item": "", "action": requestData["command"], "arguments": requestData["arguments"], "state": requestData["state"], "answer": requestData["answers"].get(personData["account"], "")}
                                for requestId, requestData in self.requestMap.items() if requestData["state"] in ("open", "stuck") or requestData["by"] == personData["account"]]
+                accessRows += [{"id": requestId, "account": personData["account"], "kind": "feature-request", "name": requestData["name"], "note": requestData["title"], "text": requestData["note"], "device": "", "since": requestData["since"], "item": "", "person": requestData["person"], "keyword": requestData["keyword"]}
+                               for requestId, requestData in self.featureMap.items() if "dropped" not in requestData]
         else:
             groupIds = {memberData.get("group") for memberData in modelData["members"] if memberData.get("account") == personData["account"]}
         linkRows = [linkData for linkData in modelData["links"] if linkData.get("group") in groupIds]
@@ -291,24 +334,11 @@ class PortalApi:
                     continue
                 if time.time() - checkMoment >= CHECK_SECONDS:
                     checkMoment = time.time()
-                    sessionPeers = {}
-                    for apiPeer in peerList:
-                        sessionPeers.setdefault(apiPeer.sessionHash, []).append(apiPeer)
-                    sessionPeers.pop(None, None)
-                    for sessionHash, openPeers in sessionPeers.items():
+                    for sessionHash in {apiPeer.sessionHash for apiPeer in peerList} - {None}:
                         try:
-                            personData = self.checkPerson(sessionHash)
+                            self.renewPerson(sessionHash)
                         except ApiFault:
                             continue
-                        except ApiRefusal as refusalError:
-                            self.endSession(sessionHash, str(refusalError))
-                            continue
-                        for apiPeer in openPeers:
-                            with apiPeer.peerLock:
-                                ## unless it signed out meanwhile
-                                if apiPeer.sessionHash == sessionHash and apiPeer.personData != personData:
-                                    apiPeer.personData = personData
-                                    apiPeer.sendFrame("notify-user", {"user": self.userData(personData)})
                 oldFault = self.modelFault
                 self.readModel()
                 for apiPeer in peerList:
@@ -391,22 +421,33 @@ class PortalApi:
                 raise ApiRefusal("the command is not served")
             commandKind, minimumTier, concernWord = commandRow
             with apiPeer.peerLock:
-                personData, sentModel = apiPeer.personData, apiPeer.sentModel
+                sessionHash, personData = apiPeer.sessionHash, apiPeer.personData
+            if minimumTier != "-" and personData is not None:
+                with self.apiLock:
+                    personStamp = self.sessionMap.get(sessionHash, {}).get("stamp")
+                if personStamp != self.contactStamp():
+                    personData = self.renewPerson(sessionHash)
+            with apiPeer.peerLock:
+                sentModel = apiPeer.sentModel
             if minimumTier != "-":
-                if personData is None:
+                ## signed out meanwhile, it has no model
+                if personData is None or sentModel is None:
                     self.expectAccount(apiPeer, "sign in", sequenceNumber)
                     return
                 highestTier = personData["tier"]
                 if concernWord != "rig":
-                    ## the tier held for a project counts for what is of that project. With no role named any project may count, and the tool shows only what is of such a one
+                    ## the tier held for a project counts for what is of that project, a lower one too. With no project named any may count, and the tool shows only what is of such a one
                     concernedValue = argumentData.get(concernWord)
-                    projectIds = [groupData["id"] for groupData in sentModel["groups"] if groupData.get("kind") == "product" and (
+                    isNamed = bool(concernedValue) and not (concernWord == "role" and str(concernedValue).startswith("role:"))
+                    projectTiers = [personData.get("tiers", {}).get(groupData["id"].partition(":")[2], highestTier) for groupData in sentModel["groups"] if groupData.get("kind") == "product" and (
                         any(linkData.get("group") == groupData["id"] and linkData.get("device") == concernedValue for linkData in sentModel["links"]) if concernWord == "device"
-                        else groupData["id"] == concernedValue or (concernWord == "role" and not concernedValue))]
-                    highestTier = max([highestTier] + [memberData["tier"] for memberData in sentModel["members"] if memberData.get("account") == personData["account"] and memberData.get("group") in projectIds and memberData.get("tier") in TIER_RANKS], key=TIER_RANKS.get)
-                    if concernedValue:
+                        else groupData["id"] == concernedValue or (concernWord == "role" and not isNamed))]
+                    if not isNamed or not projectTiers:
+                        projectTiers.append(highestTier)
+                    highestTier = max(projectTiers, key=lambda tierName: TIER_RANKS.get(tierName, -1))
+                    if isNamed:
                         personData = dict(personData, tier=highestTier)
-                if TIER_RANKS[highestTier] < TIER_RANKS[minimumTier]:
+                if TIER_RANKS.get(highestTier, -1) < TIER_RANKS[minimumTier]:
                     raise ApiRefusal("this needs %s" % minimumTier)
             if commandKind == "tool":
                 ## a group or a device the person cannot see is answered as one that does not exist
@@ -415,14 +456,16 @@ class PortalApi:
                     if argumentValue is not None and not any(rowData.get(keyName) == argumentValue for rowData in sentModel[listName]):
                         raise ApiRefusal("no such %s" % argumentName)
                 argumentData.pop("session", None)
-                ## the role the person acts in, the group it holds for, or empty for the whole rig: what they look at, what the record says, and whose tier counts beside that of the team
-                roleName = argumentData.pop("role", "")
-                if roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
+                ## the role the person acts in, the group it holds for, or empty for the whole rig: what they look at, what the record says, and whose tier counts. A role by keyword opens features and changes no tier
+                roleName, keywordRole = argumentData.pop("role", ""), ""
+                if isinstance(roleName, str) and roleName.startswith("role:"):
+                    roleName, keywordRole = "", roleName
+                if keywordRole and keywordRole not in personData.get("roles", {}) or roleName != "" and not any(memberData.get("group") == roleName and memberData.get("account") == personData["account"] for memberData in sentModel["members"]):
                     raise ApiRefusal("no such role")
                 if commandName == "task-output":
                     with apiPeer.peerLock:
                         apiPeer.followedOutput, apiPeer.outputSequence = None, sequenceNumber
-                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "role": roleName, "arguments": argumentData}), daemon=True).start()
+                threading.Thread(target=self.runTool, args=(apiPeer, sequenceNumber, commandName, {"person": personData, "role": roleName, "keywordRole": keywordRole, "arguments": argumentData}), daemon=True).start()
             elif commandName == "setup-read":
                 try:
                     fileStat = os.stat(self.setupFile)
@@ -481,15 +524,6 @@ class PortalApi:
                         self.writeState(self.accessFile, self.accessMap)
                         self.wakeEvent.set()
                 apiPeer.sendFrame("command-done", {"command": commandName}, sequenceNumber)
-            elif commandName == "access-request-drop":
-                requestAddress = argumentData.get("address")
-                with self.apiLock:
-                    if not isinstance(requestAddress, str) or "dropped" in self.accessMap.get(requestAddress, {"dropped": 0}):
-                        raise ApiRefusal("no such request")
-                    self.accessMap[requestAddress] = dict(self.accessMap[requestAddress], dropped=int(time.time()), by=personData["account"])
-                    self.writeState(self.accessFile, self.accessMap)
-                self.wakeEvent.set()
-                apiPeer.sendFrame("command-done", {"command": commandName}, sequenceNumber)
             else:
                 self.signIn(apiPeer, commandName, argumentData, sequenceNumber)
         except ApiRefusal as refusalError:
@@ -502,6 +536,7 @@ class PortalApi:
         apiPeer.signInCount += 1
         if apiPeer.signInCount > SIGN_IN_TRIES:
             raise ApiRefusal("too many tries on this connection")
+        checkStamp = self.contactStamp()
         try:
             answerData = runProgram([self.signInPrograms[providerName], commandName.rpartition("-")[2], apiPeer.peerId, providerName], argumentData, 20)
         except ApiFault:
@@ -522,7 +557,7 @@ class PortalApi:
             raise ApiRefusal("refused")
         sessionToken = secrets.token_urlsafe(32)
         with self.apiLock:
-            self.sessionMap[hashToken(sessionToken)] = {"provider": providerName, "person": answerData, "expires": time.time() + SESSION_SECONDS}
+            self.sessionMap[hashToken(sessionToken)] = {"provider": providerName, "person": answerData, "stamp": checkStamp, "expires": time.time() + SESSION_SECONDS}
         self.startSession(apiPeer, sessionToken, answerData, sequenceNumber)
 
     def writeRequest(self, requestId, requestData):
@@ -533,11 +568,25 @@ class PortalApi:
                 self.requestMap[requestId] = requestData
             self.writeState(self.requestFile, self.requestMap)
 
-    def runRequest(self, commandName, personData, argumentData):
+    def runDismissal(self, commandName, inputData):
+        ## a dismissed one is kept for a while, so it does not come back at once
+        isAccess = commandName == "access-request-drop"
+        requestId = str(inputData["arguments"].get("address" if isAccess else "request"))
+        with self.apiLock:
+            requestMap = self.accessMap if isAccess else self.featureMap
+            if "dropped" in requestMap.get(requestId, {"dropped": 0}):
+                raise ApiRefusal("no such request")
+            requestMap[requestId] = dict(requestMap[requestId], dropped=int(time.time()), by=inputData["person"]["account"])
+            self.writeState(self.accessFile if isAccess else self.featureFile, requestMap)
+        runProgram([self.toolProgram, commandName], dict(inputData, arguments={"address": requestId} if isAccess else {"id": requestMap[requestId]["person"], "keyword": requestMap[requestId]["keyword"]}), TOOL_SECONDS)
+        return {}
+
+    def runRequest(self, commandName, inputData):
         ## one at a time, so an act is done once
-        accountName, answerWord = personData["account"], argumentData.get("answer")
+        accountName, argumentData = inputData["person"]["account"], inputData["arguments"]
+        answerWord = argumentData.get("answer")
         with self.requestLock:
-            if commandName in ("person-save", "person-drop"):
+            if commandName in ("person-save", "person-drop", "person-keyword"):
                 ## who asks for the same as another agrees with it
                 requestId, answerWord = "person-request:" + hashToken(json.dumps([commandName, argumentData], sort_keys=True))[:16], "yes"
                 newRequest = {"command": commandName, "arguments": argumentData, "by": accountName, "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "state": "open", "stamp": "", "answers": {}}
@@ -548,6 +597,8 @@ class PortalApi:
                 if requestData is None or requestData["by"] != accountName:
                     raise ApiRefusal("no such request")
                 self.writeRequest(requestId, None)
+                if requestData["state"] in ("open", "stuck"):
+                    runProgram([self.toolProgram, commandName], dict(inputData, arguments=requestData["arguments"]), TOOL_SECONDS)
                 return {}
             isKept = requestData is not None and requestData["state"] in ("open", "stuck")
             if not isKept:
@@ -559,7 +610,7 @@ class PortalApi:
             answerMap = {otherName: otherWord for otherName, otherWord in requestData["answers"].items() if otherName != accountName}
             answerMap[accountName] = answerWord
             try:
-                answerData = runProgram([self.toolProgram, requestData["command"]], {"person": {"account": requestData["by"]}, "role": "", "arguments": requestData["arguments"],
+                answerData = runProgram([self.toolProgram, requestData["command"]], {"person": {"account": requestData["by"]}, "actor": {"account": accountName, "role": inputData["keywordRole"] or inputData["role"]}, "role": "", "arguments": requestData["arguments"],
                                         "answers": " ".join("%s=%s" % answerPair for answerPair in answerMap.items()), "stamp": requestData["stamp"]}, TOOL_SECONDS)
             except ApiFault:
                 raise
@@ -572,12 +623,61 @@ class PortalApi:
                 return {"command": "person-request", "arguments": {"state": answerData["arguments"]["state"]}}
             if isKept:
                 self.writeRequest(requestId, dict(requestData, answers=answerMap, state="agreed"))
+            personId = requestData["arguments"].get("id")
+            givenRequest = featureRequestId(personId, requestData["arguments"].get("keyword"))
+            with self.apiLock:
+                ## what was given is asked for no more, and a person who is gone asks for nothing
+                featureMap = {otherId: featureData for otherId, featureData in self.featureMap.items() if otherId != givenRequest and (requestData["command"] != "person-drop" or featureData["person"] != personId)}
+                if len(featureMap) != len(self.featureMap):
+                    self.featureMap = featureMap
+                    self.writeState(self.featureFile, featureMap)
+                openSessions = {apiPeer.sessionHash for apiPeer in self.peerSet} & {sessionHash for sessionHash, sessionData in self.sessionMap.items() if sessionData["person"]["account"] == personId}
+            ## the windows of the person follow at once, and not at the next check
+            for sessionHash in openSessions:
+                try:
+                    self.renewPerson(sessionHash)
+                except ApiFault:
+                    continue
             return {}
+
+    def runParts(self, commandName, inputData):
+        ## `parts-read` says of each feature that is shown whether the person asked for it, and `feature-request` takes no other one
+        personData, noteText, isAsked, isNew = inputData["person"], inputData["arguments"].get("note", ""), False, False
+        if not isinstance(noteText, str) or len(noteText) > MAX_ACCESS_NOTE:
+            raise ApiRefusal("a note is a text of at most %d characters" % MAX_ACCESS_NOTE)
+        partsFrame = runProgram([self.toolProgram, "parts-read"], inputData, TOOL_SECONDS)
+        with self.apiLock:
+            featureMap = {requestId: requestData for requestId, requestData in self.featureMap.items() if requestData.get("dropped", time.time()) > time.time() - ACCESS_DROPPED_SECONDS}
+            for featureData in [featureData for partData in partsFrame.get("arguments", {}).get("parts", []) for featureData in partData.get("features", [])]:
+                requestId = featureRequestId(personData["account"], "feature:" + featureData["id"])
+                if featureData["state"] != "shown":
+                    ## it was given, by whatever way
+                    featureMap.pop(requestId, None)
+                    continue
+                if commandName == "feature-request" and featureData["id"] == inputData["arguments"].get("feature"):
+                    if "dropped" in featureMap.get(requestId, {}):
+                        raise ApiRefusal("your request for it was dismissed")
+                    isAsked, isNew = True, requestId not in featureMap
+                    featureMap.setdefault(requestId, {"person": personData["account"], "name": personData.get("name") or personData["account"], "keyword": "feature:" + featureData["id"], "title": featureData["title"], "note": noteText.strip(), "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                if requestId in featureMap:
+                    featureData["asked"] = "dismissed" if "dropped" in featureMap[requestId] else "waiting"
+            if commandName == "feature-request" and not isAsked:
+                raise ApiRefusal("no such feature to ask for")
+            if featureMap != self.featureMap:
+                self.featureMap = featureMap
+                self.writeState(self.featureFile, featureMap)
+        if isNew:
+            runProgram([self.toolProgram, commandName], inputData, TOOL_SECONDS)
+        return {} if commandName == "feature-request" else partsFrame
 
     def runTool(self, apiPeer, sequenceNumber, commandName, inputData):
         try:
-            if commandName in ("person-save", "person-drop", "person-request-answer", "person-request-drop"):
-                answerData = self.runRequest(commandName, inputData["person"], inputData["arguments"])
+            if commandName in ("person-save", "person-drop", "person-keyword", "person-request-answer", "person-request-drop"):
+                answerData = self.runRequest(commandName, inputData)
+            elif commandName in ("access-request-drop", "feature-request-drop"):
+                answerData = self.runDismissal(commandName, inputData)
+            elif commandName in ("parts-read", "feature-request"):
+                answerData = self.runParts(commandName, inputData)
             else:
                 answerData = runProgram([self.toolProgram, commandName], inputData, PART_SECONDS if commandName == "part-call" else TOOL_SECONDS)
             answerData = answerData or {"command": "command-done", "arguments": {"command": commandName}}

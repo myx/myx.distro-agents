@@ -2,6 +2,7 @@
 ## AgentsToolsContactsTiersTierFor: the tier a contact stands at for a scope word is its own entry for that word (`scope-tiers: <word>=<tier>,...`), even where that is lower than its team tier, else its team tier (`tier:`),
 ## else tier-contact for a member of an organisation, else none. A contact holds where it stands at least at `tierNeeded` for the team (no word given) or for any of the words. Any number of contacts hold.
 ## Prints a row for each, `HOLDER: <contact id>` TAB `<its highest tier there>` TAB `<team or the word>`, in the order of the files. A record that has no contact id gives none.
+## With `personRows` it prints everyone in place of the holders, as the access program reads them: `person <contact id> <tier for the team or -> <scope tiers> <keywords> <name>`, a TAB between.
 function rankOf( tierWord ) {
 	if ( tierWord == "tier-contact" ) return 2 ;
 	if ( tierWord == "tier-client" ) return 3 ;
@@ -33,9 +34,10 @@ function flushPerson(   baseTier, bestRank, bestTier, bestVia, wordAt, gotTier, 
 				if ( gotTier != "" && rankOf( gotTier ) > bestRank ) { bestRank = rankOf( gotTier ) ; bestTier = gotTier ; bestVia = viaWord ; }
 			}
 		}
-		if ( bestTier != "" && bestRank >= rankNeeded ) printf "HOLDER: %s\t%s\t%s\n", contactId, bestTier, bestVia ;
+		if ( personRows ) printf "person\t%s\t%s\t%s\t%s\t%s\n", contactId, ( baseTier == "" ? "-" : baseTier ), scopeEntries, personWords, ( personName == "" ? contactId : personName ) ;
+		else if ( bestTier != "" && bestRank >= rankNeeded ) printf "HOLDER: %s\t%s\t%s\n", contactId, bestTier, bestVia ;
 	}
-	contactId = "" ; personTier = "" ; scopeEntries = "" ; personOrg = "" ;
+	contactId = "" ; personTier = "" ; scopeEntries = "" ; personOrg = "" ; personWords = "" ; personName = "" ;
 }
 BEGIN {
 	rankNeeded = rankOf( tierNeeded ) ;
@@ -48,4 +50,6 @@ frontCount != 1 { next ; }
 /^tier: / { personTier = substr( $0, 7 ) ; }
 /^scope-tiers: / { scopeEntries = substr( $0, 14 ) ; }
 /^organisation: / { personOrg = substr( $0, 15 ) ; }
+/^keywords: / { personWords = substr( $0, 11 ) ; }
+/^display-name: / { personName = substr( $0, 15 ) ; }
 END { flushPerson() ; }

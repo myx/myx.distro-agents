@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsRigPortalPersonDrop.exec.include -- the commands `person-drop` {id} and `drop-account`, the own one, of the rig portal, sourced by AgentsRigPortalTool.sh inside its function.
-## The keys are revoked, the addresses go and every tier falls to `tier-moot`, so nobody signs in as the contact. The record stays, and `person-save` gives access again. Nothing is printed for what is done.
+## The keys are revoked, the addresses and the keywords go and every tier falls to `tier-moot`, so nobody signs in as the contact. The record stays, and `person-save` gives access again. Nothing is printed for what is done.
 ## An admin is removed by the admins together (AgentsToolsRigPortalQuorum), and the frame `person-request` says what it waits for.
 local dropId dropRow dropRows dropKeys dropItem dropItems dropArgs dropAgreed=""
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
@@ -28,6 +28,8 @@ IFS=, read -r -a dropItems <<< "$crScopeTiers"
 for dropItem in "${dropItems[@]}" ; do dropArgs+=( --scope-tier "${dropItem%%=*}=tier-moot" ) ; done
 IFS=, read -r -a dropItems <<< "${crEmail// /}"
 for dropItem in "${dropItems[@]}" ; do dropArgs+=( --drop "$dropItem" ) ; done
+IFS=, read -r -a dropItems <<< "${crKeywords// /}"
+for dropItem in "${dropItems[@]}" ; do dropArgs+=( --drop-keyword "$dropItem" ) ; done
 type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 dropRows="$( AgentsToolsContactsRigClientsAll "$1" --contact "$dropId" )" || return 2
 dropKeys="$( awk -F'\t' '$1 == "rig-client" && $4 != "revoked" { print $2 ; }' <<< "$dropRows" )"

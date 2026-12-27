@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+## AgentsTools.RigPortalLog.decl.include -- the log of what is done in the rig portal, by the Hub itself and by its parts. Sourced, never run.
+## One file a month, `.local/agents/portal-writes.<year>-<month>.log`, a row a line with a TAB between: the moment, the moment the act started, its state, the person, the role, the part, the call, whom or what it is for, and a word on it. An empty field is `-`, and so is the part where it is the Hub itself.
+## An act has a line `asked` before it runs, and one after it with the same start: `done`, `waits` for the other admins, `refused` or `failed`. One that was cut off keeps the first alone.
+AgentsToolsRigPortalLog(){ ## state, start, part, call, whom or what it is for, a word on it
+	local logMoment="$2" logPerson logRole logField logText=""
+	[ "$1" = asked ] || logMoment="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+	type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+	## who answers the request of another is the one who acts
+	logPerson="$( AgentsToolsRigPortalField actor.account )" logRole="$( AgentsToolsRigPortalField actor.role )"
+	if [ -z "$logPerson" ] ; then
+		logPerson="$( AgentsToolsRigPortalField person.account )" logRole="$( AgentsToolsRigPortalField keywordRole )"
+		[ -n "$logRole" ] || logRole="$( AgentsToolsRigPortalField role )"
+	fi
+	for logField in "$2" "$1" "$logPerson" "$logRole" "${@:3}" ; do
+		logField="${logField//[$'\t\r\n']/ }"
+		logText+=$'\t'"${logField:--}"
+	done
+	[ -d "$MMDAPP/.local/agents" ] || mkdir -p "$MMDAPP/.local/agents" || return 1
+	printf '%s\n' "$logMoment$logText" >> "$MMDAPP/.local/agents/portal-writes.${logMoment:0:7}.log"
+}

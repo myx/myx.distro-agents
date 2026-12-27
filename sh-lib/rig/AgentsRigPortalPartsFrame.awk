@@ -1,4 +1,5 @@
-## AgentsRigPortalPartsFrame.awk -- the rows of AgentsRigPortalParts.awk as the frame `parts` of the rig portal: {parts: [{id, name, icon, start, calls, described}]}. `start` is the call that opens the part.
+## AgentsRigPortalPartsFrame.awk -- the rows of AgentsRigPortalParts.awk as the frame `parts` of the rig portal: {parts: [{id, name, icon, start, calls, described}]}. `start` is the call that opens the part, empty where the person may make none and only sees a feature to ask for.
+## A part whose project declares features has `features` with {id, state, title, purpose} for each that is open or shown. A hidden one is not named.
 ## A part that brings entries for the inbox, blocks for the dashboard or nodes for the directory has `inbox`, `dashboard` or `directory` with the call that gives them.
 ## `described` has {call, mode, purpose, fields} for each call its project describes, and a field is {name, kind, label, required, options}, with options for a choice alone.
 ## `forms` has the text of a form template by its call, read here from the file of its row. The browser keeps places and words of it, and nothing else.
@@ -7,6 +8,7 @@ BEGIN { FS = "\t" ; printf "{\"command\":\"parts\",\"arguments\":{\"parts\":[" ;
 $1 == "part" { partIds[++partCount] = $2 ; partIcons[$2] = $6 ; partNames[$2] = $7 ; }
 $1 == "call" { callLists[$2] = callLists[$2] ( callLists[$2] == "" ? "" : "," ) "\"" $3 "\"" ; callModes[$2, $3] = $4 ; if ( ! ( $2 in startCalls ) ) { startCalls[$2] = $3 ; } }
 $1 ~ /^(inbox|dashboard|directory)$/ { shownCalls[$2] = shownCalls[$2] ",\"" $1 "\":\"" $3 "\"" ; }
+$1 == "feature" && $4 != "hidden" { featureRows[$2, ++featureCounts[$2]] = $0 ; }
 $1 == "about" { aboutRows[$2, ++aboutCounts[$2]] = $0 ; }
 $1 == "field" { fieldRows[$2, $3, ++fieldCounts[$2, $3]] = $0 ; }
 $1 == "form" {
@@ -18,8 +20,7 @@ $1 == "form" {
 END {
 	for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) {
 		partId = partIds[partIndex]
-		if ( ! ( partId in startCalls ) ) { continue ; }
-		printf "%s{\"id\":\"%s\",\"name\":\"", ( emittedCount++ ? "," : "" ), partId ; emitText( partNames[partId] )
+		printf "%s{\"id\":\"%s\",\"name\":\"", ( partIndex > 1 ? "," : "" ), partId ; emitText( partNames[partId] )
 		printf "\",\"icon\":\"" ; emitText( partIcons[partId] ) ; printf "\",\"start\":\"%s\"%s,\"calls\":[%s],\"described\":[", startCalls[partId], shownCalls[partId], callLists[partId]
 		for ( aboutIndex = 1 ; aboutIndex <= aboutCounts[partId] ; aboutIndex++ ) {
 			split( aboutRows[partId, aboutIndex], aboutCells, "\t" )
@@ -35,6 +36,12 @@ END {
 			printf "]}"
 		}
 		printf "]"
+		for ( featureIndex = 1 ; featureIndex <= featureCounts[partId] ; featureIndex++ ) {
+			split( featureRows[partId, featureIndex], featureCells, "\t" )
+			printf "%s{\"id\":\"%s\",\"state\":\"%s\",\"title\":\"", ( featureIndex > 1 ? "," : ",\"features\":[" ), featureCells[3], featureCells[4] ; emitText( featureCells[5] )
+			printf "\",\"purpose\":\"" ; emitText( featureCells[6] ) ; printf "\"}"
+		}
+		printf "%s", ( featureCounts[partId] ? "]" : "" )
 		for ( formIndex = 1 ; formIndex <= formCounts[partId] ; formIndex++ ) { printf "%s\"%s\":\"", ( formIndex > 1 ? "," : ",\"forms\":{" ), formCalls[partId, formIndex] ; emitText( formTexts[partId, formCalls[partId, formIndex]] ) ; printf "\"" ; }
 		printf "%s}", ( formCounts[partId] ? "}" : "" )
 	}

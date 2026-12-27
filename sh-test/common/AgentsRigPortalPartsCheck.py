@@ -24,9 +24,10 @@ def check(caseText, gotValue, wantValue):
 
 
 def askTool(commandName, accountName, tierName, commandArguments, roleName=""):
-    ## the arguments of the frame, or the exit status and the last line of the reason
+    ## the arguments of the frame, or the exit status and the last line of the reason. A role by keyword goes apart from that of a group, as the service sends it
+    isKeywordRole = roleName.startswith("role:")
     runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), commandName],
-                               input=json.dumps({"person": {"account": accountName, "tier": tierName}, "role": roleName, "arguments": commandArguments}), capture_output=True, text=True)
+                               input=json.dumps({"person": {"account": accountName, "name": accountName.title(), "tier": tierName}, "role": "" if isKeywordRole else roleName, "keywordRole": roleName if isKeywordRole else "", "arguments": commandArguments}), capture_output=True, text=True)
     if runResult.returncode != 0:
         return runResult.returncode, (runResult.stderr.strip().splitlines() or [""])[-1]
     return json.loads(runResult.stdout)["arguments"]
@@ -37,15 +38,16 @@ def partsOf(accountName, tierName, roleName=""):
     return {partData["id"]: partData["calls"] for partData in answerData["parts"]} if isinstance(answerData, dict) else answerData
 
 
-def callPart(accountName, tierName, partName, callName, partValues={}):
-    return askTool("part-call", accountName, tierName, {"part": partName, "call": callName, "values": partValues})
+def callPart(accountName, tierName, partName, callName, partValues={}, roleName=""):
+    return askTool("part-call", accountName, tierName, {"part": partName, "call": callName, "values": partValues}, roleName)
 
 
-def logRows():
+def logRows(firstField=2):
+    ## what the log says after its two moments, or from an earlier field
     rowList = []
-    for logFile in sorted(glob.glob(os.path.join(os.environ["MMDAPP"], ".local/agents/portal-parts.*.log"))):
+    for logFile in sorted(glob.glob(os.path.join(os.environ["MMDAPP"], ".local/agents/portal-writes.*.log"))):
         with open(logFile, encoding="utf-8") as logStream:
-            rowList += [logLine.rstrip("\n").split("\t")[1:] for logLine in logStream]
+            rowList += [logLine.rstrip("\n").split("\t")[firstField:] for logLine in logStream]
     return rowList
 
 
@@ -53,8 +55,8 @@ SET_CALL = {"call": "set", "mode": "write", "purpose": 'Sets the "gauge"', "fiel
     {"name": "level", "kind": "choice", "label": "Level", "required": True, "options": ["low", "high"]},
     {"name": "note", "kind": "text", "label": "Note", "required": False}]}
 SET_FORM = '<h2>How "far"</h2>\n<form-field name="level"></form-field>\n'
-GAUGE, METER, NOTES = {"gauge": ["home", "set"]}, {"meter": ["home", "waiting", "turn"]}, {"notes": ["home"]}
-check("the owner opens every part with every call, one that names a folder outside or none at all is passed over", partsOf("boss", "tier-owner"), {"gauge": ["home", "set", "reset"], "meter": [*METER["meter"], "totals"], **NOTES})
+GAUGE, METER, NOTES, LAMP = {"gauge": ["home", "set"]}, {"meter": ["home", "waiting", "turn"]}, {"notes": ["home"]}, {"lamp": ["home"]}
+check("the owner opens every part with every call, one that names a folder outside or none at all is passed over", partsOf("boss", "tier-owner"), {"gauge": ["home", "set", "reset"], "meter": [*METER["meter"], "totals"], **NOTES, **LAMP})
 ownerParts = askTool("parts-read", "boss", "tier-owner", {})["parts"]
 check("a part says its name, its icon and the call that opens it; of two with one id the first stays", [partData for partData in ownerParts if partData["id"] == "gauge"], [{"id": "gauge", "name": 'The "gauge"', "icon": "line", "start": "home", "calls": ["home", "set", "reset"], "described": [SET_CALL, {"call": "reset", "mode": "write", "purpose": "Starts again", "fields": []}], "forms": {"set": SET_FORM}}])
 check("a part that describes no call says so", [partData["described"] for partData in ownerParts if partData["id"] == "notes"], [[]])
@@ -64,13 +66,49 @@ clientRun = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool
 check("a template goes only with a call the person may make, and one too long for a form does not go at all", [partData.get("forms") for partData in ownerParts + askTool("parts-read", "hal", "tier-client", {})["parts"] if partData["id"] == "meter"], [{"totals": SET_FORM}, None])
 check("the log blames the row of a call that writes, and no row of a call the person may not make", [logLine.split(": meter: ")[1] for logLine in clientRun.stderr.splitlines() if ": meter: " in logLine], ["the call turn writes, so the inbox cannot use it: passed over", "the form of home is no file of at most 8192 bytes: passed over"])
 check("the log names a template that is outside its project or not there", sorted(logLine.split(": gauge: ")[1] for logLine in clientRun.stderr.splitlines() if ": gauge: the form" in logLine), ["the form of home is no file of at most 8192 bytes: passed over"])
-check("a part that brings nothing says nothing of it", [set(partData) & {"inbox", "dashboard", "directory"} for partData in ownerParts if partData["id"] != "meter"], [set(), set()])
+check("a part that brings nothing says nothing of it", [set(partData) & {"inbox", "dashboard", "directory"} for partData in ownerParts if partData["id"] != "meter"], [set()] * 3)
 check("a call is described to those who may make it, without a field that is wrong", [partData["described"] for partData in askTool("parts-read", "hal", "tier-client", {})["parts"] if partData["id"] == "gauge"], [[SET_CALL]])
-check("a client of the team opens the parts of every product, without the call of an admin", partsOf("hal", "tier-client"), {**GAUGE, **METER, **NOTES})
-check("a lower tier for a product counts before the team tier", partsOf("gil", "tier-client"), {**METER, **NOTES})
+check("a client of the team opens the parts of every product, without the call of an admin", partsOf("hal", "tier-client"), {**GAUGE, **METER, **NOTES, **LAMP})
+check("a lower tier for a product counts before the team tier", partsOf("gil", "tier-client"), {**METER, **NOTES, **LAMP})
+check("so it does for an admin of the team, whatever tier the service names", [partsOf("kim", tierName)["gauge"] for tierName in ("tier-admin", "tier-owner")], [GAUGE["gauge"]] * 2)
 check("an admin of one product has its part whole, and no part of another", partsOf("ada", "tier-contact"), {"gauge": ["home", "set", "reset"], **NOTES})
 check("a role in one product shows the parts of that product alone", [partsOf("hal", "tier-client", "product:zeta"), partsOf("boss", "tier-owner", "product:rmm2")], [METER, {"gauge": ["home", "set", "reset"]}])
-check("a contact with no product opens the part for contacts, a stranger none", [partsOf("ben", "tier-contact"), partsOf("stranger", "tier-moot")], [NOTES, {}])
+check("a contact with no product opens the part for contacts, and nobody asks for one the rig does not know", [partsOf("ben", "tier-contact"), partsOf("stranger", "tier-owner")[0]], [NOTES, 2])
+
+LAMP_FEATURES = {"lamp-see": ("See the lamp", "Shows it"), "lamp-dim": ('Dim the "lamp"', "Makes it darker"), "lamp-log": ("Log", "Who dimmed it")}
+
+
+def lampOf(accountName, roleName=""):
+    ## the calls and the features of the lamp, its form for `dim`, and the call that opens it; nothing where the part is not offered
+    lampParts = [partData for partData in askTool("parts-read", accountName, "tier-client", {}, roleName)["parts"] if partData["id"] == "lamp"]
+    return [(partData["start"], partData["calls"], {featureData["id"]: featureData["state"] for featureData in partData["features"] if (featureData["title"], featureData["purpose"]) == LAMP_FEATURES[featureData["id"]]},
+             [fieldData["name"] for callData in partData["described"] for fieldData in callData["fields"]]) for partData in lampParts]
+
+
+check("a call opens by its feature, one with a feature nobody declares by none, and a hidden feature is not named", lampOf("hal"), [("home", ["home"], {"lamp-see": "open"}, [])])
+check("a role by keyword opens what it gives, and a field that needs another feature is cut out", lampOf("lil", "role:lighting"), [("home", ["home", "dim"], {"lamp-see": "open", "lamp-dim": "open"}, ["level"])])
+check("in another role it does not", lampOf("lil", "role:shopper"), [("", [], {"lamp-dim": "shown"}, [])])
+check("with no role chosen the most open word of the roles counts, and one that hides counts before the default", lampOf("lil"), [("dim", ["dim"], {"lamp-dim": "open"}, ["level"])])
+check("a part with nothing but a feature that is shown stands there, so the person can ask for it", lampOf("sam"), [("", [], {"lamp-dim": "shown"}, [])])
+check("in the role of a product a part of no product is not there", lampOf("boss", "product:rmm2"), [])
+check("a call of a feature that is shown or hidden is refused as one that is not there", [callPart("sam", "tier-client", "lamp", "dim"), callPart("hal", "tier-owner", "lamp", "dim"), callPart("lil", "tier-client", "lamp", "dim", {}, "role:shopper")], [(1, "the part has no such call")] * 3)
+check("a value for a field that was cut out is refused", callPart("lil", "tier-client", "lamp", "dim", {"level": "3", "timer": "9"}), (1, "the call has no such field: timer"))
+lampGiven = callPart("lil", "tier-client", "lamp", "home", {"line": "a \\ \"b\""}, "role:lighting")["given"]
+check("the program gets the person with keywords, features and what is said of them, the role and the values", lampGiven, {"person": {"account": "lil", "name": "Lil", "tier": "tier-client", "keywords": ["role:lighting", "feature:lamp-dim", "x:lamp:7"], "meta": ["Desk 4"], "features": {"lamp-see": "open", "lamp-dim": "open", "lamp-log": "hidden"}}, "role": "role:lighting", "arguments": {"part": "lamp", "call": "home", "values": {"line": "a \\ \"b\""}}})
+PRICE_TABLE = {"kind": "table", "columns": ["Lamp", "Unit price"], "rows": [["desk", 5], {"cells": ["hall", 7], "menu": []}]}
+NAMED_TABLE = {"kind": "table", "columns": [{"name": "lamp"}, {"name": "price", "kind": "number"}], "rows": [{"cells": {"lamp": "desk", "price": 5}}, {"lamp": "hall", "price": 7}]}
+LAMP_RECORD = {"kind": "message", "text": "Sold", "detail": {"kind": "record", "fields": [["Unit price", 5], ["Place", "hall"], {"name": "price"}, {"name": "parts", "kind": "rows", "fields": [{"name": "part"}, {"name": "price"}]}], "values": {"price": 5, "parts": [{"part": "bulb", "price": 1}, ["wire", 2]]}}}
+
+
+def lampBlocks(accountName, roleName=""):
+    return callPart(accountName, "tier-client", "lamp", "home", {"line": "please-give", "blocks": [PRICE_TABLE, NAMED_TABLE, LAMP_RECORD]}, roleName)["blocks"]
+
+
+check("who has the feature gets every column of an answer", lampBlocks("lil", "role:lighting"), [PRICE_TABLE, NAMED_TABLE, LAMP_RECORD])
+check("anyone else gets a table without the columns that need it, whether its rows are lists or name them", lampBlocks("hal")[:2], [
+    {"kind": "table", "columns": ["Lamp"], "rows": [["desk"], {"cells": ["hall"], "menu": []}]},
+    {"kind": "table", "columns": [{"name": "lamp"}], "rows": [{"cells": {"lamp": "desk"}}, {"lamp": "hall"}]}])
+check("and a record inside another block without such a field, in the rows it holds too", lampBlocks("hal")[2], {"kind": "message", "text": "Sold", "detail": {"kind": "record", "fields": [["Place", "hall"], {"name": "parts", "kind": "rows", "fields": [{"name": "part"}]}], "values": {"parts": [{"part": "bulb"}, ["wire"]]}}})
 
 homeAnswer = callPart("ada", "tier-contact", "gauge", "home", {"line": "$( touch x ) \" \\ '"})
 check("a call gives the program the call, the tier held for the product, and the values as data", (homeAnswer["blocks"], homeAnswer["given"]["arguments"]["values"]), ([{"kind": "text", "text": "home tier-admin"}], {"line": "$( touch x ) \" \\ '"}))
@@ -78,20 +116,21 @@ check("a call that reads is not logged", logRows(), [])
 check("a part the person may not open is refused as one that is not there", [callPart("ben", "tier-contact", "gauge", "home"), callPart("boss", "tier-owner", "nothing", "home"), callPart("boss", "tier-owner", "escape", "home")], [(1, "no such part")] * 3)
 check("and so is a call, and nothing of it is logged", [callPart("hal", "tier-client", "gauge", "reset"), callPart("boss", "tier-owner", "gauge", "other"), logRows()], [(1, "the part has no such call")] * 2 + [[]])
 callPart("hal", "tier-client", "gauge", "set")
-check("a write is logged before and after, with who, what and the line of the part", logRows(), [["asked", "hal", "gauge", "set"], ["done", "hal", "gauge", "set", "gauge set"]])
-check("a refusal gives its reason, and is logged", (callPart("hal", "tier-client", "gauge", "set", {"line": "please-refuse"}), logRows()[-1]), ((1, 'the gauge is "sealed"'), ["refused", "hal", "gauge", "set", ""]))
-check("a program that breaks is a fault, and is logged", (callPart("hal", "tier-client", "gauge", "set", {"line": "please-break"})[0], logRows()[-1]), (2, ["failed", "hal", "gauge", "set", ""]))
+check("a write is logged before and after, with who, in which role, what and the line of the part", logRows(), [["asked", "hal", "-", "gauge", "set", "-", "-"], ["done", "hal", "-", "gauge", "set", "-", "gauge set"]])
+check("both lines have the moment it started", [rowData[1] == logRows(0)[0][0] for rowData in logRows(0)], [True, True])
+check("a refusal gives its reason, and is logged", (callPart("hal", "tier-client", "gauge", "set", {"line": "please-refuse"}), logRows()[-1:]), ((1, 'the gauge is "sealed"'), [["refused", "hal", "-", "gauge", "set", "-", "-"]]))
+check("a program that breaks is a fault, and is logged", (callPart("hal", "tier-client", "gauge", "set", {"line": "please-break"})[0], logRows()[-1:]), (2, [["failed", "hal", "-", "gauge", "set", "-", "-"]]))
 
 declareFile = os.path.join(sourceFolder, "web-two/project.inf")
 with open(declareFile, encoding="utf-8") as declareStream:
     declareText = declareStream.read()
 with open(declareFile, "w", encoding="utf-8") as declareStream:
-    declareStream.write(declareText.replace("magic-team:portal-part:meter:data/portal", ""))
+    declareStream.write(declareText.replace("magic-team:part:meter:data/portal", ""))
 ## source ingest makes the whole index anew
 indexFolder = os.path.join(os.environ["MMDAPP"], ".local/system-index")
 shutil.rmtree(indexFolder)
 os.mkdir(indexFolder)
-check("a part is gone with its declaration alone, once ingest has run", (partsOf("hal", "tier-client"), callPart("hal", "tier-client", "meter", "home")), ({**GAUGE, **NOTES}, (1, "no such part")))
+check("a part is gone with its declaration alone, once ingest has run", (partsOf("hal", "tier-client"), callPart("hal", "tier-client", "meter", "home")), ({**GAUGE, **NOTES, **LAMP}, (1, "no such part")))
 
 hangProgram = os.path.join(os.environ["MMDAPP"], ".local/temp/hang.sh")
 with open(hangProgram, "w", encoding="utf-8") as hangStream:

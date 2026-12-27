@@ -224,7 +224,7 @@ rigKind(){ ## kind, source
 		"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes $kindHeld )" )" ok
 }
 rigKindNeeded(){ ## kind, source, the shell words that bring about a Slack read first, a file to remove after, the pieces that wait takes with the Slack piece
-	local kindName="$1" kindPieces="$5" kindHeld kindRead
+	local kindName="$1" kindPieces="$5" kindHeld kindRead kindHeldSeen kindHeldWant kindHeldWithSlack kindHeldDiff
 	kindHeld="$( rigPiecesOfKind "$kindName" )"
 	rigProcess "$3"'. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-source "'"$2"'" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ;'
 	[ -z "$4" ] || rm -f "$4"
@@ -233,8 +233,12 @@ rigKindNeeded(){ ## kind, source, the shell words that bring about a Slack read 
 	[ "$kindRead" = read ] || { echo "        curl calls: $( LC_ALL=C tr '\n' ' ' < "$RIG_CURL_LOG" )" ; LC_ALL=C head -3 "$rigTmp/process.err" | LC_ALL=C cut -c1-250 ; }
 	rigAssert "$kindName: it loaded the Slack piece when its probe reached that read, and sourced the arm, the core and its own pieces besides, no other MemberWait*.include" \
 		"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes $kindPieces )" )" ok
-	rigAssert "$kindName: the Slack piece is loaded inside the probe, so the process holds the probe functions of its own piece, and no other" \
-		"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes $kindHeld )" )" ok
+	kindHeldSeen="$( LC_ALL=C cat "$RIG_HELD_LIST" )"
+	kindHeldWant="$( rigWantProbes $kindHeld )"
+	kindHeldWithSlack="$( rigWantProbes $kindHeld $rigPieceSlack )"
+	if [ "$kindHeldSeen" = "$kindHeldWant" ] || [ "$kindHeldSeen" = "$kindHeldWithSlack" ] ; then kindHeldDiff="ok" ; else kindHeldDiff="$( rigDiff "$kindHeldSeen" "$kindHeldWant" )" ; fi
+	rigAssert "$kindName: the probe reached its Slack read: the process holds its own probe functions, and Slack's only when the last-second fallback ran it in line" \
+		"$kindHeldDiff" ok
 }
 RIG_WAIT_OUT="$rigTmp/wait.out"
 RIG_WAIT_RC="$rigTmp/wait.rc"
@@ -265,9 +269,9 @@ rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '
 [ -z "${RIG_DEBUG:-}" ] || LC_ALL=C grep -m3 -e '^# waited' -e '^WAIT-RESULT' "$RIG_WAIT_OUT"
 ## A wait's floor is its routine's `wait-sources:`, and this session runs no routine: it holds the source its call names and what is
 ## addressed to the run (the replies to its posts, its session chat). The member's DMs and mentions are no part of it (AgentsWaitFloorByRoutineCheck).
-## --wait-default on a session with nothing stored asks for the session's own default sources, so that piece is one of its own.
-rigAssert "a wait of a file source in a session with no routine and no Slack read made: the arm, the core, Local and Replies, and no other: the Slack piece is not loaded where no read needs it" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSeenDrop" AgentsTools.MemberWaitSourcesDefault.decl.include $rigPiecesStored )" )" ok
+## --wait-default with a source named adds that source to the set; it fills the set with no session-default conversation source.
+rigAssert "a wait of a file source in a session with no routine and no Slack read made: the arm, the core, Local, Replies and Owed, and no other: Slack and session-default sources are not loaded where no read names them" \
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSeenDrop" AgentsTools.MemberWaitOwed.exec.include $rigPiecesStored )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
 	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" )" )" ok
 

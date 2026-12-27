@@ -13,10 +13,14 @@
 ##   account-keys       the keys registered for the person, and for nobody else (AgentsRigPortalKeys.exec.include)
 ##   account-save, account-key-add, account-key-drop, drop-account   the own name and language, an own key, the own account (AgentsRigPortalAccountSave, …AccountKey, …PersonDrop.exec.include)
 ##   person-read, person-save, person-drop   a contact for its box, added or changed, and its access taken away (AgentsRigPortalPersonRead, …PersonSave, …PersonDrop.exec.include)
+##   person-keyword     one keyword given to a contact, or taken away (AgentsRigPortalPersonKeyword.exec.include)
+##   person-access      what a contact has, and the way each came, the own for anyone (AgentsRigPortalPersonAccess.exec.include)
+##   access-holders     everyone who has one keyword, and each way it came (AgentsRigPortalAccessHolders.exec.include)
 ##   question-read, question-answer   the answers a question takes, and one answer under the name of the person it was put to (AgentsRigPortalQuestionAnswer.exec.include)
 ##   question-words     words to search by for a question, of the local model (AgentsRigPortalQuestionWords.exec.include)
 ##   outside-search     what Jira or Confluence holds on some words (AgentsRigPortalOutside.exec.include)
 ##   execute-action     a session started, spoken to, paused, resumed or stopped under the name of the person (AgentsRigPortalSessionAct.exec.include)
+##   access-request-drop, feature-request, feature-request-drop, person-request-drop   done by the API, which tells it here for the log
 ## A command that writes takes its author from `person`, which the API fills from the signed-in session, never from the arguments.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -40,6 +44,34 @@ ToolSessionRows(){ ## session id, tier
 ToolInclude(){ ## the command as an operation, its include
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/$2"
 }
+## A command that writes, with its lines in the log (AgentsToolsRigPortalLog). `-` for the include is what the API has done already.
+ToolWrite(){ ## its include, the command, the argument that says for whom or for what or `-`, those that say what of it
+	local writeFile="$1" writeCommand="$2" writeWhom="" writeLine="" writeText writeStart writeAnswer="" writeState=done writeRc=0
+	writeStart="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+	type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
+	[ "${3:--}" = - ] || writeWhom="$( AgentsToolsRigPortalField "arguments.$3" )"
+	for writeText in "${@:4}" ; do
+		writeText="$( AgentsToolsRigPortalField "arguments.$writeText" )"
+		writeLine+="${writeText:+ $writeText}"
+	done
+	## the answers of the others, where the act waited for them
+	writeText="$( AgentsToolsRigPortalField answers )"
+	case "$writeText" in *\ *) writeLine+=" [$writeText]" ;; esac
+	type AgentsToolsRigPortalLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalLog.decl.include"
+	if [ "$writeFile" != - ] ; then
+		AgentsToolsRigPortalLog asked "$writeStart" - "$writeCommand" "$writeWhom" "${writeLine# }" || return 2
+		writeAnswer="$( ToolInclude "--$writeCommand" "$writeFile" )" || writeRc=$?
+		case "$writeRc:$writeAnswer" in
+			0:'{"command":"person-request","arguments":{"state":"refused"'*|1:*) writeState=refused ;;
+			0:'{"command":"person-request"'*) writeState=waits ;;
+			0:*) ;;
+			*) writeState=failed ;;
+		esac
+	fi
+	AgentsToolsRigPortalLog "$writeState" "$writeStart" - "$writeCommand" "$writeWhom" "${writeLine# }" || return 2
+	[ -z "$writeAnswer" ] || printf '%s\n' "$writeAnswer"
+	return "$writeRc"
+}
 case "${1:-}" in
 	knowledge-search) ToolInclude --knowledge-search AgentsRigPortalSearch.exec.include ;;
 	talk-search) ToolInclude --talk-search AgentsRigPortalTalk.exec.include ;;
@@ -47,18 +79,28 @@ case "${1:-}" in
 	outside-search) ToolInclude --outside-search AgentsRigPortalOutside.exec.include ;;
 	dispatch-read) ToolInclude --dispatch-read AgentsRigPortalDispatch.exec.include ;;
 	dispatch-open) ToolInclude --dispatch-open AgentsRigPortalDispatchOpen.exec.include ;;
-	dispatch-ask) ToolInclude --dispatch-ask AgentsRigPortalDispatchAsk.exec.include ;;
+	dispatch-ask) ToolWrite AgentsRigPortalDispatchAsk.exec.include "$1" item ask ;;
 	parts-read) ToolInclude --parts-read AgentsRigPortalParts.exec.include ;;
 	part-call) ToolInclude --part-call AgentsRigPortalPartCall.exec.include ;;
-	tasks-read|task-output|task-stop) ToolInclude "--$1" AgentsRigPortalTasks.exec.include ;;
-	question-read|question-answer) ToolInclude "--$1" AgentsRigPortalQuestionAnswer.exec.include ;;
-	execute-action) ToolInclude --execute-action AgentsRigPortalSessionAct.exec.include ;;
+	tasks-read|task-output) ToolInclude "--$1" AgentsRigPortalTasks.exec.include ;;
+	task-stop) ToolWrite AgentsRigPortalTasks.exec.include "$1" task ;;
+	question-read) ToolInclude --question-read AgentsRigPortalQuestionAnswer.exec.include ;;
+	question-answer) ToolWrite AgentsRigPortalQuestionAnswer.exec.include "$1" question ;;
+	execute-action) ToolWrite AgentsRigPortalSessionAct.exec.include "$1" device action member ;;
 	account-keys) ToolInclude --account-keys AgentsRigPortalKeys.exec.include ;;
-	account-save) ToolInclude --account-save AgentsRigPortalAccountSave.exec.include ;;
-	account-key-add|account-key-drop) ToolInclude "--$1" AgentsRigPortalAccountKey.exec.include ;;
+	account-save) ToolWrite AgentsRigPortalAccountSave.exec.include "$1" ;;
+	account-key-add) ToolWrite AgentsRigPortalAccountKey.exec.include "$1" - name ;;
+	account-key-drop) ToolWrite AgentsRigPortalAccountKey.exec.include "$1" - key ;;
 	person-read) ToolInclude --person-read AgentsRigPortalPersonRead.exec.include ;;
-	person-save) ToolInclude --person-save AgentsRigPortalPersonSave.exec.include ;;
-	person-drop|drop-account) ToolInclude "--$1" AgentsRigPortalPersonDrop.exec.include ;;
+	person-access) ToolInclude --person-access AgentsRigPortalPersonAccess.exec.include ;;
+	access-holders) ToolInclude --access-holders AgentsRigPortalAccessHolders.exec.include ;;
+	person-save) ToolWrite AgentsRigPortalPersonSave.exec.include "$1" id tier name ;;
+	person-keyword) ToolWrite AgentsRigPortalPersonKeyword.exec.include "$1" id act keyword ;;
+	person-drop) ToolWrite AgentsRigPortalPersonDrop.exec.include "$1" id ;;
+	drop-account) ToolWrite AgentsRigPortalPersonDrop.exec.include "$1" ;;
+	access-request-drop) ToolWrite - "$1" address ;;
+	feature-request) ToolWrite - "$1" - feature ;;
+	feature-request-drop|person-request-drop) ToolWrite - "$1" id keyword ;;
 	try-manage)
 		type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
 		toolDevice="$( AgentsToolsRigPortalField arguments.device )"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-## AgentsTools.RigPortalAddress.decl.include -- the person behind an address that a sign-in proved: the one contact of this rig that holds it, with the tier recorded here. Sourced, never run.
+## AgentsTools.RigPortalAddress.decl.include -- the person behind an address that a sign-in proved: the one contact of this rig that holds it, with the tiers and the roles they have here. Sourced, never run.
 AgentsToolsRigPortalAddress(){ ## address, provider, account it must be (optional) -- the person as JSON; 1 refuses, with the proved address on stdout where no one contact holds it
-	local addressRows addressContact
+	local addressRows addressContact addressAccess
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
 	case "$1" in ''|-*) echo "no address" >&2 ; return 1 ;; esac
 	addressRows="$( AgentsToolsContactsQueryFind rig-portal "$1" )" || { printf '%s\n' "$1" ; return 1 ; }
@@ -12,6 +12,8 @@ AgentsToolsRigPortalAddress(){ ## address, provider, account it must be (optiona
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 2
 	AgentsToolsContactsRecord rig-portal || return 2
 	AgentsToolsContactsRecordPersonRead "$contactsPersons/$addressContact.md" || { echo "the contact is not known" >&2 ; return 1 ; }
-	printf '%s\n' "$addressContact" "$crName" "$1" "${crTier:-tier-moot}" "$2" "$crKeywords" \
+	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include" || return 2
+	addressAccess="$( set +u ; AgentsToolsContactsKeywordAccess --access-read "$addressContact" )" || return 2
+	printf '%s\n' "$addressContact" "$crName" "$1" "$2" "$crKeywords" "$addressAccess" \
 		| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPerson.awk"
 }

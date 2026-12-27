@@ -126,6 +126,8 @@ modelData = {
 writeJson("model.json", modelData)
 for accountName, tierName in (("ada", "tier-client"), ("dan", "tier-contact"), ("boss", "tier-owner"), ("ivy", "tier-admin"), ("cal", "tier-moot")):
     writeJson("person-%s.json" % accountName, {"account": accountName, "name": accountName.title(), "email": accountName + "@example.org", "tier": tierName})
+writeJson("person-cal.json", {"account": "cal", "name": "Cal", "email": "cal@example.org", "tier": "tier-moot", "tiers": {"p1": "tier-admin", "p2": "tier-client"}, "roles": {"role:support": "Support line"}})
+writeJson("person-lea.json", {"account": "lea", "name": "Lea", "email": "lea@example.org", "tier": "tier-admin", "tiers": {"p1": "tier-client"}})
 
 serviceProcess, portNumber = startService()
 try:
@@ -165,7 +167,7 @@ try:
     print("-- 2. what a person sees --")
     adaClient, adaData = signIn(portNumber, "ada")
     check("the reply has the sequence of the request", (adaData["sequence"], adaData["command"]), (1, "session-data"))
-    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client"})
+    check("the user", adaData["arguments"]["user"], {"account": "ada", "name": "Ada", "email": "ada@example.org", "type": "tier-client", "roles": {}})
     check("the session lives 7 days", abs(adaData["arguments"]["expire"] - time.time() - 7 * 86400) < 60, True)
     check("only the own groups, with their members, links and status, and the own inbox",
           [[rowData.get("id") or rowData.get("device") or rowData.get("account") for rowData in adaData["arguments"][listName]] for listName in ("groups", "members", "links", "status", "inbox")],
@@ -209,6 +211,15 @@ try:
     check("in the role of the project its tier is given", tierGiven(), "tier-admin")
     calClient.ask("dispatch-open", {"item": "task-1", "device": "s8", "group": "product:p1"})
     check("with no role the tool gets the tier of the team, whatever else is named", tierGiven(), "tier-moot")
+    calClient.ask("dispatch-open", {"item": "task-1", "role": "role:support"})
+    toolInput = json.loads(toolCalls()[-1].split(" ", 1)[1])
+    check("a role by keyword is held by the person: the lists are read with their tiers, and the tool is told which it is", (toolInput["role"], toolInput["keywordRole"], toolInput["person"]["tier"]), ("", "role:support", "tier-moot"))
+    check("a role by keyword that is not held is refused", errorOf(calClient.ask("dispatch-open", {"item": "task-1", "role": "role:boss"}))[2], "no such role")
+    leaClient, leaData = signIn(portNumber, "lea")
+    callCount = len(toolCalls())
+    check("an admin of the team with a lower tier for a project has the lower one there", [errorOf(leaClient.ask("execute-action", {"action": "pause", "device": "s8"}))[2], errorOf(leaClient.ask("dispatch-open", {"item": "task-1", "role": "product:p1"}))[2], len(toolCalls())], ["this needs tier-admin"] * 2 + [callCount])
+    leaClient.ask("execute-action", {"action": "pause", "device": "s9"})
+    check("and the one of the team elsewhere", (len(toolCalls()), tierGiven()), (callCount + 1, "tier-admin"))
     print("-- 4. changes --")
     for socketClient in (adaClient, danClient, bossClient):
         socketClient.readNotices(1)
@@ -267,7 +278,23 @@ try:
     os.unlink(scratchPath("person-dan.json"))
     serviceProcess.kill()
     serviceProcess.wait()
-    serviceProcess, portNumber = startService()
+    os.makedirs(scratchPath("ws/.local/agents"))
+    serviceProcess, portNumber = startService(MMDAPP=scratchPath("ws"))
+
+    print("-- 5a. a right that is taken away --")
+    leaClient = signIn(portNumber, "lea")[0]
+    check("an admin reads the tasks", leaClient.ask("tasks-read")["command"] == "notify-error" and errorOf(leaClient.ask("tasks-read"))[2] == "this needs tier-admin", False)
+    writeJson("person-lea.json", {"account": "lea", "name": "Lea", "email": "lea@example.org", "tier": "tier-client"})
+    with open(scratchPath("ws/.local/agents/contacts-index.wanted"), "w", encoding="utf-8"):
+        pass
+    check("the very next call after the write is refused", errorOf(leaClient.ask("tasks-read"))[2], "this needs tier-admin")
+    check("and the window is told", [noticeData["arguments"]["user"]["type"] for noticeData in leaClient.readNotices(1) if noticeData["command"] == "notify-user"], ["tier-client"])
+    writeJson("person-lea.json", {"account": "lea", "name": "Lea", "email": "lea@example.org", "tier": "tier-admin"})
+    check("with no write in between nobody is asked again", errorOf(leaClient.ask("tasks-read"))[2], "this needs tier-admin")
+    os.unlink(scratchPath("person-lea.json"))
+    with open(scratchPath("ws/.local/agents/contacts-index.wanted"), "w", encoding="utf-8"):
+        pass
+    check("a person who was removed is signed out by the next call", leaClient.ask("tasks-read")["command"], "account-expected")
 
     print("-- 6. the HTTPS wrapper --")
     statusCode, headerMap, answerText = request(portNumber, "POST", serialRows=[(1, frameOf(7, "sign-in-verify", {"provider": "word", "word": "boss"}))])
@@ -458,6 +485,7 @@ try:
     check("to dismiss one takes tier-admin", errorOf(signIn(portNumber, "dan")[0].ask("access-request-drop", {"address": "eve@example.org"}))[2], "this needs tier-admin")
     check("and one that is there", errorOf(bossClient.ask("access-request-drop", {"address": ["x"]}))[2], "no such request")
     check("a dismissed one leaves the inbox", (bossClient.ask("access-request-drop", {"address": "eve@example.org"})["command"], requestsOf(signIn(portNumber, "boss")[1])), ("command-done", []))
+    check("the tool is told of it for the log", (toolCalls()[-1].split(" ", 1)[0], json.loads(toolCalls()[-1].split(" ", 1)[1])["person"].get("account"), json.loads(toolCalls()[-1].split(" ", 1)[1])["arguments"]), ("access-request-drop", "boss", {"address": "eve@example.org"}))
     eveClient = signIn(portNumber, "eve@example.org")[0]
     check("asked again it stays dismissed, and the stranger is not told", (eveClient.ask("access-request")["command"], requestsOf(signIn(portNumber, "boss")[1])), ("command-done", []))
     signIn(portNumber, "fay@example.org")[0].ask("access-request")
@@ -499,6 +527,7 @@ try:
     check("a request that is not there and a word that is no answer are refused", [errorOf(kayClient.ask("person-request-answer", requestArguments))[2] for requestArguments in ({"request": "person-request:0", "answer": "yes"}, {"request": ["x"], "answer": "yes"}, {"request": requestId(), "answer": "yes olga=yes"})], ["no such request"] * 2 + ["the answer is yes or no"])
     kayClient.ask("person-request-answer", {"request": requestId(), "answer": "no"})
     check("the act is asked for again as the asker’s, with every answer and the stamp", [lastInput()["person"]["account"], lastInput()["arguments"], lastInput()["answers"], lastInput()["stamp"]], ["ivy", {"id": "p9"}, "ivy=yes kay=no", "7"])
+    check("and who answers stands beside it, for the log", lastInput().get("actor"), {"account": "kay", "role": ""})
     kayClient.ask("person-drop", {"id": "p9"})
     check("who asks for the same joins it, and the last word of a person counts", (lastInput()["answers"], len(requestsFor("boss"))), ("ivy=yes kay=yes", 1))
     serviceProcess.kill()
@@ -515,12 +544,61 @@ try:
     for answerThread in answerThreads:
         answerThread.join()
     check("two answers at the same moment do it once", (sorted(frameData["command"] for frameData in answerFrames), len(toolCalls()) - callCount), (["command-done", "notify-error"], 1))
+    callCount = len(toolCalls())
     check("what is closed stays with the asker alone, until the asker drops it", (requestsFor("ivy"), requestsFor("kay"), ivyClient.ask("person-request-drop", {"request": openRequest})["command"], requestsFor("ivy")), ([["p9", "ivy", "person-drop", "agreed", "yes"]], [], "command-done", []))
+    ivyClient.ask("person-drop", {"id": "p8"})
+    ivyClient.ask("person-request-drop", {"request": requestId()})
+    check("the log is told of one that is taken back, and not of what was closed", ([toolCall.split(" ", 1)[0] for toolCall in toolCalls()[callCount:]], lastInput()["arguments"], requestsFor("ivy")), (["person-drop", "person-request-drop"], {"id": "p8"}, []))
     ivyClient.ask("person-save", {"id": "", "name": "Eve"})
     check("a refusal closes it, and the asker sees it", (bossClient.ask("person-request-answer", {"request": requestId(), "answer": "no"})["arguments"], requestsFor("boss"), requestsFor("ivy")), ({"state": "refused"}, [], [["Eve", "ivy", "person-save", "refused", "yes"]]))
     ivyClient.ask("person-save", {"id": "", "name": "broken-one"})
     check("one that can no longer be done is closed with the reason", (errorOf(bossClient.ask("person-request-answer", {"request": requestId(), "answer": "yes"}))[2], requestsFor("boss"), [rowData["text"] for rowData in signIn(portNumber, "ivy")[1]["arguments"]["inbox"] if rowData.get("state") == "failed"]), ("the address is taken", [], ["the address is taken"]))
     check("a refusal of the first ask leaves no request", (errorOf(ivyClient.ask("person-save", {"id": "", "name": "broken-one", "position": "boss=yes"}))[2], len(requestsFor("ivy"))), ("the address is taken", 2))
+
+    print("-- 12. a feature that is asked for --")
+    gusData = {"account": "gus", "name": "Gus", "email": "gus@example.org", "tier": "tier-moot", "keywords": []}
+    writeJson("person-gus.json", gusData)
+    def writeParts(**featureStates):
+        writeJson("parts.json", {"command": "parts", "arguments": {"parts": [{"id": "notes"}, {"id": "lamp", "features": [{"id": featureName, "state": stateWord, "title": featureName.title(), "purpose": ""} for featureName, stateWord in featureStates.items()]}]}})
+
+    def askedOf(socketClient):
+        return {featureData["id"]: featureData.get("asked") for featureData in socketClient.ask("parts-read")["arguments"]["parts"][1]["features"]}
+
+    def featuresFor(accountName):
+        return [rowData for rowData in signIn(portNumber, accountName)[1]["arguments"]["inbox"] if rowData.get("kind") == "feature-request"]
+
+    writeParts(dim="shown", log="shown", see="open")
+    gusClient = signIn(portNumber, "gus")[0]
+    check("only what is shown can be asked for, with a note that is a text", [errorOf(gusClient.ask("feature-request", requestArguments))[2] for requestArguments in ({"feature": "see"}, {"feature": "none"}, {"feature": ["dim"]}, {"feature": "dim", "note": 7}, {"feature": "dim", "note": "x" * 501})], ["no such feature to ask for"] * 3 + ["a note is a text of at most 500 characters"] * 2)
+    check("it is taken, and stands beside the feature", (gusClient.ask("feature-request", {"feature": "dim", "note": " For the hall "})["arguments"], askedOf(gusClient)), ({"command": "feature-request"}, {"dim": "waiting", "log": None, "see": None}))
+    gusClient.ask("feature-request", {"feature": "dim", "note": "again"})
+
+    def toldOf(commandName):
+        return [json.loads(toolCall.partition(" ")[2])["arguments"] for toolCall in toolCalls() if toolCall.startswith(commandName + " ")]
+
+    check("the log is told of the first ask alone", [toldArguments["feature"] for toldArguments in toldOf("feature-request")], ["dim"])
+    serviceProcess.kill()
+    serviceProcess.wait()
+    serviceProcess, portNumber = startService()
+    check("the admins and the owners get it once, nobody else, and it outlives the service", [[[rowData[fieldName] for fieldName in ("name", "note", "text", "person", "keyword")] for rowData in featuresFor(accountName)] for accountName in ("ivy", "boss", "gus")], [[["Gus", "Dim", "For the hall", "gus", "feature:dim"]]] * 2 + [[]])
+    gusClient, ivyClient, bossClient = [signIn(portNumber, personWord)[0] for personWord in ("gus", "ivy", "boss")]
+    requestName = (featuresFor("ivy") or [{"id": ""}])[0]["id"]
+    check("to dismiss one takes tier-admin, and one that is there", [errorOf(socketClient.ask("feature-request-drop", {"request": wrongName}))[2] for socketClient, wrongName in ((gusClient, requestName), (ivyClient, "feature-request:0"), (ivyClient, ["x"]))], ["this needs tier-admin"] + ["no such request"] * 2)
+    check("a dismissed one leaves the inbox, and the person sees it and cannot ask again", (ivyClient.ask("feature-request-drop", {"request": requestName})["command"], featuresFor("boss"), askedOf(gusClient).get("dim"), errorOf(gusClient.ask("feature-request", {"feature": "dim"}))[2]), ("command-done", [], "dismissed", "your request for it was dismissed"))
+    check("and of the dismissal, with whom and what it was about", toldOf("feature-request-drop"), [{"id": "gus", "keyword": "feature:dim"}])
+    gusClient.ask("feature-request", {"feature": "log"})
+    check("another one is taken", [rowData["keyword"] for rowData in featuresFor("ivy")], ["feature:log"])
+    writeJson("person-gus.json", dict(gusData, keywords=["feature:log"]))
+    gusClient.readNotices(1)
+    check("one that is given leaves the inbox", (ivyClient.ask("person-keyword", {"id": "gus", "keyword": "feature:log", "act": "give"})["command"], featuresFor("boss")), ("command-done", []))
+    check("and the window of the person is told at once", [noticeData["command"] for noticeData in gusClient.readNotices(8) if noticeData["command"] == "notify-user"], ["notify-user"])
+    writeParts(dim="shown", oil="shown")
+    gusClient.ask("feature-request", {"feature": "oil"})
+    writeParts(dim="shown", oil="open")
+    check("one that opened another way leaves it with the next look of the person", (len(featuresFor("ivy")), askedOf(gusClient), len(featuresFor("ivy"))), (1, {"dim": "dismissed", "oil": None}, 0))
+    writeParts(dim="shown", oil="shown")
+    gusClient.ask("feature-request", {"feature": "oil"})
+    check("and so do those of a person who is removed", (len(featuresFor("ivy")), bossClient.ask("person-drop", {"id": "gus"})["command"], featuresFor("ivy")), (1, "command-done", []))
 finally:
     serviceProcess.kill()
 

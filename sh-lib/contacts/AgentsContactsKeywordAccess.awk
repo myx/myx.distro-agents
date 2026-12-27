@@ -1,7 +1,11 @@
-## AgentsContactsKeywordAccess.awk -- what one person has, and the way it came. Takes on stdin the row `person <id> <tier> <scope tiers> <keywords>`, rows `projprod <project> <product>` and a row `layer <projects|directory|rig> <source> <file>` for each file that is an argument after it. A TAB between fields, a comma in lists.
-## A file holds rows `<type>:<id> <title|meta|requires|provides|without> <text or keywords>`. One of a project may hold `feature <id> <tier or nobody> <giver> <title> <purpose>` and `former <feature id> <old id>` too.
-## Gives `tier <team or scope> <tier>`, `held <project> <tier>`, `meta <text>`, `role <id> <title>`, `keyword <keyword>` and `feature <id> <open|shown|hidden> <project> <title> <purpose>`. ACCESS_ROLE, a role keyword, leaves out what only other roles give, and ends with 1 where the person does not hold it.
+## AgentsContactsKeywordAccess.awk -- what one person has, and the way it came. Takes on stdin the row `person <id> <tier> <scope tiers> <keywords> <name>`, rows `projprod <project> <product>` and a row `layer <projects|directory|rig> <source> <file>` for each file that is an argument after it. A TAB between fields, a comma in lists.
+## A file holds rows `<type>:<id> <title|meta|requires|provides|without> <text or keywords>`. One of a project may hold `feature <id> <tier or nobody> <giver> <title> <purpose>`, `keyword <keyword, or its start with a colon at the end> <kind> <one or many> <giver> <title>` and `former <feature id> <old id>` too.
+## Gives `tier <team or scope> <tier>`, `held <project> <tier>`, `meta <text>`, `role <id> <title>`, `keyword <keyword>` and `feature <id> <open|shown|hidden> <project> <title> <purpose>`. `held` is `-` for a project outside the role.
+## ACCESS_ROLE, a role keyword, leaves out what only other roles give, and ends with 1 where the person does not hold it. As `product:<id>` it leaves out what any role gives, and every project that has not this product.
 ## With ACCESS_WHY, a keyword, it gives `way <keyword> <layer> <source> <holders>` for each way the keyword comes, `taken <keyword> <layer> <source> <holders>` for each way that is cut, by the last holder, and `state <id> <state> <word or default> <holders or tier>` for a feature.
+## With ACCESS_GIVER, a keyword, and no person it gives `giver <keyword> <tier>` alone: the lowest tier that may give it, over all it brings.
+## With ACCESS_HOLDERS, a keyword or its start with a colon at the end, and a row `person` for everyone it gives `holder <id> <name> <keyword> <layer> <source> <holders>` alone, for each way each of them has it. A feature is had by a star that names it too.
+## With ACCESS_CARD it gives every `way` and `taken` first, and all of the above with the word that decides on a feature and its holders after the purpose. Last a row `offer <keyword> <kind> <one or many> <title>` for each feature, role and keyword the projects declare.
 BEGIN {
 	FS = "\t"
 	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )
@@ -9,11 +13,13 @@ BEGIN {
 	split( "projects directory rig", layerWords, " " )
 	for ( layerNumber in layerWords ) { layerRank[layerWords[layerNumber]] = layerNumber + 0 ; }
 	split( "hidden shown open", stateWords, " " )
-	roleWanted = ENVIRON["ACCESS_ROLE"] ; whyWanted = ENVIRON["ACCESS_WHY"]
+	roleWanted = ENVIRON["ACCESS_ROLE"] ; whyWanted = ENVIRON["ACCESS_WHY"] ; groupWanted = ( roleWanted ~ /^role:/ ? "" : roleWanted ) ; giverWanted = ENVIRON["ACCESS_GIVER"] ; cardWanted = ENVIRON["ACCESS_CARD"] ; holdersWanted = ENVIRON["ACCESS_HOLDERS"] ;
 }
 function addRow( rowHolder, rowLayer, rowField, rowText, rowSource,   rowPlace ) {
 	rowPlace = rowHolder SUBSEP rowLayer SUBSEP ( ++rowCount[rowHolder, rowLayer] )
 	rowFields[rowPlace] = rowField ; rowTexts[rowPlace] = rowText ; rowSources[rowPlace] = rowSource
+	if ( rowHolder ~ /^role:/ && ! ( rowHolder in roleTitles ) ) { offeredRoles[++offeredCount] = rowHolder ; roleTitles[rowHolder] = substr( rowHolder, 6 ) ; }
+	if ( rowField == "title" ) { roleTitles[rowHolder] = rowText ; }
 	if ( rowLayer == 2 ) { replacedHolders[rowHolder] = 1 ; }
 }
 ## 2 where the pattern is the text, 1 where it ends with a star and the text begins with it, else 0
@@ -21,19 +27,21 @@ function fitOf( fitText, fitPattern ) {
 	if ( fitPattern == fitText ) { return 2 ; }
 	return ( fitPattern ~ /\*$/ && substr( fitText, 1, length( fitPattern ) - 1 ) == substr( fitPattern, 1, length( fitPattern ) - 1 ) ) ;
 }
-## The entry of the person for the project, else the highest over its products, where an entry for a product counts before the tier of the team, else that of the team.
-function heldAt( heldProject,   productCount, productList, productAt, productTier, heldTier ) {
-	if ( heldProject in ownTiers ) { return ownTiers[heldProject] ; }
-	productCount = split( projectProducts[heldProject], productList, " " )
-	heldTier = ( productCount == 0 ? teamTier : "-" )
+## The entry of the person for the project, else the highest over its products, where an entry for a product counts before the tier of the team, else that of the team. In the role of a product that one alone counts.
+function heldAt( heldProject,   isConcerned, productCount, productList, productAt, productTier, heldTier ) {
+	productCount = split( projectProducts[heldProject], productList, " " ) ; isConcerned = ( groupWanted == "" )
+	heldTier = ( isConcerned && productCount == 0 ? teamTier : "-" )
 	for ( productAt = 1 ; productAt <= productCount ; productAt++ ) {
+		if ( groupWanted != "" && groupWanted != "product:" productList[productAt] ) { continue ; }
+		isConcerned = 1
 		productTier = ( productList[productAt] in ownTiers ? ownTiers[productList[productAt]] : teamTier )
 		if ( tierRank[productTier] > tierRank[heldTier] ) { heldTier = productTier ; }
 	}
-	return heldTier ;
+	return ( isConcerned && heldProject in ownTiers ? ownTiers[heldProject] : heldTier ) ;
 }
 ## `<state number> TAB <word or default> TAB <holders or tier>`. The person decides before the roles, and the most open role before the others. Within one: fewer steps, the later layer, the whole word before a star, then hide, show, open.
 function stateOf( featureId,   idCount, idList, idAt, wayAt, wordState, wordFit, wordPattern, wordScore, groupName, groupScores, groupStates, groupWays, topGroup, topState, heldTier ) {
+	if ( groupWanted != "" && heldAt( featureProjects[featureId] ) == "-" ) { return "1\tdefault:" featureDefaults[featureId] "\t-" ; }
 	idCount = split( featureId featureFormers[featureId], idList, " " )
 	for ( wayAt = 1 ; wayAt <= wayCount ; wayAt++ ) {
 		wordState = ( wayWords[wayAt] ~ /^feature:/ ? 3 : wayWords[wayAt] ~ /^show:feature:/ ? 2 : wayWords[wayAt] ~ /^hide:feature:/ ? 1 : 0 )
@@ -61,9 +69,11 @@ NR == FNR && $1 == "person" {
 		if ( tierRank[scopePair[2]] > highestRank ) { highestRank = tierRank[scopePair[2]] ; }
 	}
 	addRow( personHolder, 3, "requires", $5, "contact" )
+	## who holds tier-moot alone has no keyword
+	if ( highestRank > 1 ) { peopleList[++peopleCount] = personHolder ; peopleNames[peopleCount] = $6 ; }
 }
 NR == FNR && $1 == "projprod" { projectProducts[$2] = projectProducts[$2] " " $3 ; if ( ! ( $2 in knownProjects ) ) { knownProjects[$2] = 1 ; projectOrder[++projectCount] = $2 ; } }
-NR == FNR && $1 == "layer" { fileLayers[$4] = layerRank[$2] ; fileSources[$4] = $3 ; }
+NR == FNR && $1 == "layer" { fileLayers[$4] = layerRank[$2] ; fileSources[$4] = $3 ; if ( $2 == "projects" && ! ( $3 in knownProjects ) ) { knownProjects[$3] = 1 ; projectOrder[++projectCount] = $3 ; } }
 NR == FNR { next ; }
 FNR == 1 { fileLayer = fileLayers[FILENAME] ; fileSource = fileSources[FILENAME] ; }
 $1 ~ /^[a-z][a-z0-9-]*:/ {
@@ -72,14 +82,20 @@ $1 ~ /^[a-z][a-z0-9-]*:/ {
 }
 $1 == "feature" && fileLayer == 1 {
 	if ( $2 !~ /^[a-z0-9][a-z0-9-]*$/ || $3 !~ /^(nobody|tier-(moot|contact|client|admin|owner))$/ || $5 == "" ) { print "access: " fileSource ": the feature " $2 " is not declared right: passed over" > "/dev/stderr" ; next ; }
+	rowGiver = ( $4 in tierRank ? tierRank[$4] : tierRank["tier-owner"] ) ; if ( rowGiver > featureGivers[$2] ) { featureGivers[$2] = rowGiver ; }
 	if ( $2 in featureProjects ) { print "access: " fileSource ": the feature " $2 " is declared by " featureProjects[$2] " already: passed over" > "/dev/stderr" ; next ; }
 	featureOrder[++featureCount] = $2 ; featureProjects[$2] = fileSource ; featureDefaults[$2] = $3 ; featureTitles[$2] = $5 ; featurePurposes[$2] = $6
-	if ( ! ( fileSource in knownProjects ) ) { knownProjects[fileSource] = 1 ; projectOrder[++projectCount] = fileSource ; }
 }
 $1 == "former" && featureProjects[$2] == fileSource { featureFormers[$2] = featureFormers[$2] " " $3 ; }
-END {
-	## who holds tier-moot alone has no keyword
-	if ( highestRank > 1 ) { queueHolders[++queueCount] = personHolder ; queueChains[1] = personHolder ; }
+$1 == "keyword" && fileLayer == 1 {
+	if ( ! ( $2 in keywordGivers ) ) { offeredWords = offeredWords "offer\t" $2 "\t" $3 "\t" $4 "\t" $6 "\n" ; }
+	rowGiver = ( $5 in tierRank ? tierRank[$5] : tierRank["tier-owner"] )
+	if ( ( $2 in keywordGivers ) && keywordGivers[$2] != rowGiver ) { print "access: " fileSource ": the keyword " $2 " has another giver already: the stricter counts" > "/dev/stderr" ; }
+	if ( rowGiver > keywordGivers[$2] ) { keywordGivers[$2] = rowGiver ; }
+}
+## Every way from one holder, into the tables way… and taken…. None from no holder.
+function walkWays( startHolder,   queueCount, queueAt, queueHolders, queueGroups, queueCuts, queueSteps, queueChains, seenStates, atHolder, atCuts, cutPass, cutCount, cutList, cutAt, cutParts, rowLayer, rowNumber, rowField, rowText, rowSource, wordCount, wordList, wordAt, wordText, wordGroup ) {
+	wayCount = 0 ; takenCount = 0 ; queueCount = ( startHolder != "" ) ; queueHolders[1] = startHolder ; queueChains[1] = startHolder
 	for ( queueAt = 1 ; queueAt <= queueCount ; queueAt++ ) {
 		atHolder = queueHolders[queueAt] ; atCuts = queueCuts[queueAt]
 		## first what the holder takes away, for all that comes through it, then what it gives
@@ -95,8 +111,8 @@ END {
 						wordText = wordList[wordAt]
 						if ( wordText == "" ) { continue ; }
 						if ( cutPass ) {
-							cutEntry = wordText "\t" layerWords[rowLayer] "\t" rowSource "\t" queueChains[queueAt]
-							if ( index( atCuts "\n", "\n" cutEntry "\n" ) == 0 ) { atCuts = atCuts "\n" cutEntry ; }
+							## a word is cut once on a way, so a circle comes back to a state it had and ends
+							if ( index( atCuts, "\n" wordText "\t" ) == 0 ) { atCuts = atCuts "\n" wordText "\t" layerWords[rowLayer] "\t" rowSource "\t" queueChains[queueAt] ; }
 							continue
 						}
 						cutCount = split( atCuts, cutList, "\n" )
@@ -110,7 +126,7 @@ END {
 						}
 						if ( roleWanted == "" || wordGroup == "" || wordGroup == roleWanted ) {
 							wayWords[++wayCount] = wordText ; wayGroups[wayCount] = wordGroup ; waySteps[wayCount] = queueSteps[queueAt] + 1
-							wayLayers[wayCount] = rowLayer ; waySources[wayCount] = rowSource ; wayChains[wayCount] = queueChains[queueAt]
+							wayLayers[wayCount] = rowLayer ; waySources[wayCount] = rowSource ; wayChains[wayCount] = queueChains[queueAt] ; bringsWords[atHolder] = 1 ;
 						}
 						if ( ( wordText, wordGroup, atCuts ) in seenStates ) { continue ; }
 						seenStates[wordText, wordGroup, atCuts] = 1
@@ -120,19 +136,53 @@ END {
 			}
 		}
 	}
-	if ( roleWanted != "" && ! ( roleWanted in heldRoles ) ) { exit 1 ; }
-	if ( whyWanted != "" ) {
+}
+END {
+	if ( holdersWanted != "" ) {
+		idCount = split( holdersWanted ~ /^feature:/ ? substr( holdersWanted, 9 ) featureFormers[substr( holdersWanted, 9 )] : "", idList, " " )
+		for ( personAt = 1 ; personAt <= peopleCount ; personAt++ ) {
+			walkWays( peopleList[personAt] )
+			for ( wayAt = 1 ; wayAt <= wayCount ; wayAt++ ) {
+				lineFits = ( wayWords[wayAt] == holdersWanted || ( holdersWanted ~ /:$/ && index( wayWords[wayAt], holdersWanted ) == 1 ) )
+				for ( idAt = 1 ; idAt <= idCount && wayWords[wayAt] ~ /^feature:/ ; idAt++ ) { if ( fitOf( idList[idAt], substr( wayWords[wayAt], 9 ) ) ) { lineFits = 1 ; } }
+				if ( ! lineFits ) { continue ; }
+				lineText = "holder\t" substr( peopleList[personAt], 6 ) "\t" peopleNames[personAt] "\t" wayWords[wayAt] "\t" layerWords[wayLayers[wayAt]] "\t" waySources[wayAt] "\t" wayChains[wayAt]
+				if ( ! ( lineText in seenLines ) ) { seenLines[lineText] = 1 ; print lineText ; }
+			}
+		}
+		exit 0
+	}
+	walkWays( giverWanted != "" ? giverWanted : peopleList[1] )
+	if ( giverWanted != "" ) {
+		wayWords[0] = giverWanted
+		for ( wayAt = 0 ; wayAt <= wayCount ; wayAt++ ) {
+			wordText = wayWords[wayAt] ; wordRank = ( wordText ~ /^feature:.*\*$/ ? tierRank["tier-owner"] : 0 )
+			for ( keywordStart in keywordGivers ) {
+				if ( ( keywordStart == wordText || ( keywordStart ~ /:$/ && index( wordText, keywordStart ) == 1 ) ) && keywordGivers[keywordStart] > wordRank ) { wordRank = keywordGivers[keywordStart] ; }
+			}
+			for ( featureAt = 1 ; featureAt <= featureCount && wordText ~ /^(show:|hide:)?feature:/ ; featureAt++ ) {
+				idCount = split( featureOrder[featureAt] featureFormers[featureOrder[featureAt]], idList, " " )
+				for ( idAt = 1 ; idAt <= idCount ; idAt++ ) { if ( fitOf( idList[idAt], substr( wordText, index( wordText, "feature:" ) + 8 ) ) && featureGivers[featureOrder[featureAt]] > wordRank ) { wordRank = featureGivers[featureOrder[featureAt]] ; } }
+			}
+			## a holder is judged by what it brings, and a word that nobody knows is the owner’s
+			if ( wordRank == 0 && ! ( wordText in bringsWords ) ) { wordRank = tierRank["tier-owner"] ; }
+			if ( wordRank > giverRank ) { giverRank = wordRank ; }
+		}
+		print "giver\t" giverWanted "\t" tierWords[giverRank] ; exit 0
+	}
+	if ( roleWanted ~ /^role:/ && ! ( roleWanted in heldRoles ) ) { exit 1 ; }
+	if ( whyWanted != "" || cardWanted ) {
 		featureWanted = ( whyWanted ~ /^feature:/ ? substr( whyWanted, 9 ) : "" )
 		idCount = split( featureWanted featureFormers[featureWanted], idList, " " )
 		for ( wayAt = 1 ; wayAt <= wayCount + takenCount ; wayAt++ ) {
 			lineWord = ( wayAt <= wayCount ? wayWords[wayAt] : takenWords[wayAt - wayCount] )
-			lineFits = ( lineWord == whyWanted )
+			lineFits = ( cardWanted || lineWord == whyWanted )
 			for ( idAt = 1 ; idAt <= idCount && lineWord ~ /^(show:|hide:)?feature:/ ; idAt++ ) { if ( fitOf( idList[idAt], substr( lineWord, index( lineWord, "feature:" ) + 8 ) ) ) { lineFits = 1 ; } }
 			lineText = ( wayAt <= wayCount ? "way\t" lineWord "\t" layerWords[wayLayers[wayAt]] "\t" waySources[wayAt] "\t" wayChains[wayAt] : "taken\t" lineWord "\t" takenRows[wayAt - wayCount] )
 			if ( lineFits && ! ( lineText in seenLines ) ) { seenLines[lineText] = 1 ; print lineText ; }
 		}
 		if ( featureWanted in featureProjects ) { stateText = stateOf( featureWanted ) ; print "state\t" featureWanted "\t" stateWords[substr( stateText, 1, 1 )] substr( stateText, 2 ) ; }
-		exit 0
+		if ( ! cardWanted ) { exit 0 ; }
 	}
 	print "tier\tteam\t" teamTier
 	for ( scopeAt = 1 ; scopeAt <= ownCount ; scopeAt++ ) { print "tier\t" scopeOrder[scopeAt] "\t" ownTiers[scopeOrder[scopeAt]] ; }
@@ -141,6 +191,11 @@ END {
 	for ( roleAt = 1 ; roleAt <= roleCount ; roleAt++ ) { print "role\t" substr( roleOrder[roleAt], 6 ) "\t" ( roleOrder[roleAt] in holderTitles ? holderTitles[roleOrder[roleAt]] : substr( roleOrder[roleAt], 6 ) ) ; }
 	for ( wayAt = 1 ; wayAt <= wayCount ; wayAt++ ) { if ( ! ( wayWords[wayAt] in seenLines ) ) { seenLines[wayWords[wayAt]] = 1 ; print "keyword\t" wayWords[wayAt] ; } }
 	for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) {
-		print "feature\t" featureOrder[featureAt] "\t" stateWords[substr( stateOf( featureOrder[featureAt] ), 1, 1 )] "\t" featureProjects[featureOrder[featureAt]] "\t" featureTitles[featureOrder[featureAt]] "\t" featurePurposes[featureOrder[featureAt]]
+		stateText = stateOf( featureOrder[featureAt] )
+		print "feature\t" featureOrder[featureAt] "\t" stateWords[substr( stateText, 1, 1 )] "\t" featureProjects[featureOrder[featureAt]] "\t" featureTitles[featureOrder[featureAt]] "\t" featurePurposes[featureOrder[featureAt]] ( cardWanted ? substr( stateText, 2 ) : "" )
 	}
+	if ( ! cardWanted ) { exit 0 ; }
+	for ( featureAt = 1 ; featureAt <= featureCount ; featureAt++ ) { print "offer\tfeature:" featureOrder[featureAt] "\tfeature\tone\t" featureTitles[featureOrder[featureAt]] ; }
+	for ( roleAt = 1 ; roleAt <= offeredCount ; roleAt++ ) { print "offer\t" offeredRoles[roleAt] "\trole\tone\t" roleTitles[offeredRoles[roleAt]] ; }
+	printf "%s", offeredWords
 }

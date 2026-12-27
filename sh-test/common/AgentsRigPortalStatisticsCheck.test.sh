@@ -7,8 +7,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-rigDeclared="$( LC_ALL=C sed -n 's/^[[:space:]]*magic-team:portal-part:statistics:\([^[:space:]]*\).*/\1/p' "$rigPackage/project.inf" )"
-[ -f "$rigPackage/$rigDeclared/portal-part.list" ] || rigRefuse "this package declares no part named statistics"
+rigDeclared="$( LC_ALL=C sed -n 's/^[[:space:]]*magic-team:part:statistics:\([^[:space:]]*\).*/\1/p' "$rigPackage/project.inf" )"
+[ -f "$rigPackage/$rigDeclared/part.list" ] || rigRefuse "this package declares no part named statistics"
 command -v python3 > /dev/null || rigRefuse "this machine has no python3"
 . "$rigPackage/sh-test/check-fixtures/rig-distro-workspace.include.sh" || exit 1
 rigTmp="$( rigDistroTmp AgentsRigPortalStatisticsCheck )" || exit 1
@@ -21,12 +21,12 @@ printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigTmp/ws/.local/.ag
 printf '%s\n' '---' 'name: keeper-x' 'description: rig member' '---' > "$rigAgents/members/keeper-x/SKILL.md"
 printf 'rig\n' > "$rigAgents/members/keeper-x/keeper-x.basic.md"
 
-rigDistroProject "$rigTmp/ws" farm web-stats "Declares: magic-team:portal-part:statistics:$rigDeclared"$'\n' || rigRefuse "the project web-stats could not be made"
+rigDistroProject "$rigTmp/ws" farm web-stats "Declares: magic-team:part:statistics:$rigDeclared"$'\n' || rigRefuse "the project web-stats could not be made"
 mkdir -p "$rigTmp/ws/source/farm/web-stats/$rigDeclared" "$rigTmp/ws/source/farm/web-stats/sh-lib/help" || exit 1
-cp "$rigPackage/$rigDeclared"/portal-part.* "$rigTmp/ws/source/farm/web-stats/$rigDeclared/" || exit 1
+cp "$rigPackage/$rigDeclared"/part.* "$rigTmp/ws/source/farm/web-stats/$rigDeclared/" || exit 1
 cp "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" "$rigTmp/ws/source/farm/web-stats/sh-lib/help/" || exit 1
 
-rigDistroProject "$rigTmp/ws" farm web-syntax "Declares: magic-team:portal-part:lines:portal"$'\n' || rigRefuse "the project web-syntax could not be made"
+rigDistroProject "$rigTmp/ws" farm web-syntax "Declares: magic-team:part:lines:portal"$'\n' || rigRefuse "the project web-syntax could not be made"
 mkdir -p "$rigTmp/ws/source/farm/web-syntax/portal" || exit 1
 cat > "$rigTmp/ws/source/farm/web-syntax/portal/lines.help" <<'LINES'
 📘 syntax: Lines.fn.sh --draw-more [--other]
@@ -47,7 +47,7 @@ LINES
 	printf 'call\tclimbing\tread\ttier-owner\nabout\tclimbing\tClimbing\nsyntax\tclimbing\tportal/../../web-stats/sh-lib/help/Help.DistroAgentsTools.exec.include\tDistroAgentsDispatcher.fn.sh\t--token-stats\n'
 	printf 'call\tnofile\tread\ttier-owner\nabout\tnofile\tNo file\nsyntax\tnofile\tportal/none.help\tLines.fn.sh\t--draw\n'
 	printf 'call\tsilent\tread\ttier-owner\nsyntax\tsilent\tportal/lines.help\tLines.fn.sh\t--draw\n'
-} > "$rigTmp/ws/source/farm/web-syntax/portal/portal-part.list"
+} > "$rigTmp/ws/source/farm/web-syntax/portal/part.list"
 
 rigRun(){ ## run, member, routine, day, tokens in, cache-read, cache-write, out
 	mkdir -p "$rigAgents/spawned/$1" "$rigAgents/sessions/$1"

@@ -37,5 +37,7 @@ IFS=$'\t' read -r sigKind sigId sigContact sigState sigRest <<< "$sigRow"
 [ "$sigState" = "active" ] || { echo "the key is revoked" >&2 ; exit 1 ; }
 AgentsToolsContactsRecord rig-portal || exit 2
 AgentsToolsContactsRecordPersonRead "$contactsPersons/$sigContact.md" || { echo "the contact is not known" >&2 ; exit 1 ; }
-printf '%s\n' "$sigContact" "$crName" "$crEmail" "${crTier:-tier-moot}" "$sigId" "$crKeywords" \
+type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include" || exit 2
+sigRows="$( set +u ; AgentsToolsContactsKeywordAccess --access-read "$sigContact" )" || exit 2
+printf '%s\n' "$sigContact" "$crName" "$crEmail" "$sigId" "$crKeywords" "$sigRows" \
 	| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPerson.awk"

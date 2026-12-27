@@ -2,33 +2,32 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.RigPortalParts.decl.include -- the parts that projects offer to the rig portal, for one person. Sourced, never run.
-## A project offers a part with `Declares: magic-team:portal-part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
-##   portal-part.list   rows with a TAB between the fields: `part <name> <icon> <minimum tier>`, then `call <id> <read|write> <minimum tier>`, the opening call first. Below its call, `about <id> <purpose>` offers the call in the lists and on the command line of the portal, and `field <id> <name> <text|long|number|flag|choice|several|moment> <required|optional> <options, with a comma between, for choice and several alone> <label>` is a value it asks for
+## A project offers a part with `Declares: magic-team:part:<id>:<folder>` in its project.inf. It is seen once source ingest has taken it in. The folder holds:
+##   part.list          rows with a TAB between the fields: `part <name> <icon> [<minimum tier>]`, then `call <id> <read|write> <tier or feature>`, where the first call the person may make opens the part. Below its call, `about <id> <purpose>` offers the call in the lists and on the command line of the portal, and `field <id> <name> <text|long|number|flag|choice|several|moment> <required|optional> <options, with a comma between, for choice and several alone> <label>` is a value it asks for
+##                      `feature <id> <tier or nobody> <giver> <title> <purpose>`, above the calls, can be shown, hidden and asked for by itself (AgentsContactsKeywordAccess.awk). `needs <call> <field> <feature>`, below the call, cuts the field out for whoever has not that feature open
 ##                      `syntax <id> <help file in the project> <Command.fn.sh> <--operation>` takes the fields from the syntax line of an operation instead
 ##                      `inbox <id>` names the reading call that answers {"entries": [{id, name, note, text, since, call, values}]}, what waits for the person: `since` in seconds, `call` with its `values` what opens the entry. `dashboard <id>` names the one whose blocks stand on the dashboard
 ##                      `directory <id>` names the one that answers {"nodes": [{id, name, note, text, call, values, edges}]}. An edge is {name, and one of person, group, session or node with its id}. An edge to what the person cannot see is not shown
 ##                      `form <id> <html file in the project>` lays out the form of a call: `<form-field name="...">` for each field, headings, paragraphs, lists and `<section class="columns">` around them. The Hub takes nothing else from it. A field it does not name follows after it
 ##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
-##   portal-part.sh     run with bash as `portal-part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
+##   part.sh            run with bash as `part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
 
-## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contacts cannot be read.
-AgentsToolsRigPortalParts(){ ## contact id, tier of the person, role, part id or empty
+## The rows of AgentsRigPortalParts.awk, of every part or of the one named. rc 1 where the declarations or the contact cannot be read.
+AgentsToolsRigPortalParts(){ ## contact id, role, part id or empty
 	local partsDeclared partsProject partsRest partsFolder partsRows="" partsLists=()
 	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
-	partsDeclared="$( AgentsToolsDistroDoor "$MMDAPP" "magic-team:portal-part:${4:+$4:}" )" || return 1
+	partsDeclared="$( AgentsToolsDistroDoor "$MMDAPP" "magic-team:part:${3:+$3:}" )" || return 1
 	while read -r partsProject partsRest ; do
-		[ -z "$4" ] || partsRest="$4:$partsRest"
+		[ -z "$3" ] || partsRest="$3:$partsRest"
 		partsFolder="${partsRest#*:}"
 		case "${partsRest%%:*}" in ''|*[!a-z0-9-]*) continue ;; esac
 		case "$partsFolder" in ''|/*|*..*|*[!A-Za-z0-9._/-]*) echo "portal parts: $partsProject: ${partsRest%%:*} names no folder of its project: passed over" >&2 ; continue ;; esac
-		[ -f "$MMDAPP/source/$partsProject/$partsFolder/portal-part.list" ] || { echo "portal parts: $partsProject: ${partsRest%%:*} has no portal-part.list: passed over" >&2 ; continue ; }
+		[ -f "$MMDAPP/source/$partsProject/$partsFolder/part.list" ] || { echo "portal parts: $partsProject: ${partsRest%%:*} has no part.list: passed over" >&2 ; continue ; }
 		partsRows+=$'\n'"declared"$'\t'"$partsProject"$'\t'"${partsRest%%:*}"$'\t'"$partsFolder"
-		partsLists+=( "$MMDAPP/source/$partsProject/$partsFolder/portal-part.list" )
+		partsLists+=( "$MMDAPP/source/$partsProject/$partsFolder/part.list" )
 	done <<< "$partsDeclared"
 	[ "${#partsLists[@]}" -gt 0 ] || return 0
-	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
-	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
-	partsRest="$( AgentsToolsContactsQuery --all-contacts )" || return 1
-	partsRest+=$'\n'"$( AgentsToolsContactsProductMapRead --product-map )" || return 1
-	PARTS_CONTACT="$1" PARTS_TIER="$2" PARTS_ROLE="$3" PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigSyntaxFields.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
+	type AgentsToolsContactsKeywordAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsKeywordAccess.decl.include"
+	partsRest="$( AgentsToolsContactsKeywordAccess --access-read "$1" ${2:+--role "$2"} )" || return 1
+	PARTS_SOURCE="$MMDAPP/source" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigSyntaxFields.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalParts.awk" - "${partsLists[@]}" <<< "$partsRest$partsRows" || return 1
 }

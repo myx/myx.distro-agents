@@ -521,7 +521,7 @@ printf '# rig armed\n' > "$rigTmp/b10/skills/rig-member/rig-member.armed.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/b10/skills/rig-member/rig-member.basic.md"
 ## A stand-in console stays, five seconds at most, until the launcher has kept it on the record.
 rigKept=". '$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/advance-input-scan.console-kept.sh'"
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\n%s\nif [ -e /dev/fd/4 ] ; then echo open > "%s/b10/fd4.seen" ; else echo closed > "%s/b10/fd4.seen" ; fi\necho deliverable > "$MDAT_SPAWN_SANDBOX_ROOT/output/result.txt"\n' "$rigKept" "$rigTmp" "$rigTmp" > "$rigWs/DistroAgentsConsole.sh"
+printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\nprintf "rig\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\n%s\nif [ -e /dev/fd/4 ] ; then echo open > "%s/b10/fd4.seen" ; else echo closed > "%s/b10/fd4.seen" ; fi\necho deliverable > "$MDAT_SPAWN_SANDBOX_ROOT/output/result.txt"\n' "$rigKept" "$rigTmp" "$rigTmp" > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
 	| env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/b10/home" PATH="$rigTmp/ps-bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -559,7 +559,7 @@ echo "   the detached branch starts its console in the background and waits for 
 ## One detached spawn on a stand-in console, never a real CLI.
 rigAsync(){ ## variable for the record it left, case name, the console's own lines
 	local asyncBefore asyncFile asyncRecord=""
-	printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\n%s\n%s\n' "$rigKept" "$3" > "$rigWs/DistroAgentsConsole.sh"
+	printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\nprintf "rig\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\n%s\n%s\n' "$rigKept" "$3" > "$rigWs/DistroAgentsConsole.sh"
 	chmod +x "$rigWs/DistroAgentsConsole.sh"
 	printf -v asyncBefore '%s\n' "$rigSp"/*/*.spawn.md
 	printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
@@ -664,7 +664,8 @@ echo "   background execute"
 ## A background execute is a task: process-N.out, .err and .status in the session's processes/ folder.
 rigMcpBg(){ ## first id, merge value, marker -- starts a background task, waits for its end, prints its out, err and status
 	local bgId="$1" bgTask bgLoop=0 bgOut bgRun=""
-	rigMcpCall "$bgId" execute "{\"command\":\"echo rigout ; echo $3 >&2\",\"background\":true,\"merge_stderr\":$2}"
+	## The script sleeps so the one-second grace sees it still running, and the background start returns its task handle.
+	rigMcpCall "$bgId" execute "{\"command\":\"sleep 2 ; echo rigout ; echo $3 >&2\",\"background\":true,\"merge_stderr\":$2}"
 	bgTask="$( rigMcpText "$bgId" | LC_ALL=C sed -n 's/^TASK-ID=\(process-[0-9]*\).*/\1/p' )"
 	[ -n "$bgTask" ] || rigRefuse "no task handle in the background start reply: $( rigMcpText "$bgId" )"
 	for bgOut in "$rigMd"/ws/.local/agents/sessions/*/processes/"$bgTask".out ; do

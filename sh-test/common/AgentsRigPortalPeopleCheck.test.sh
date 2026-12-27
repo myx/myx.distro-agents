@@ -9,10 +9,12 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigPackage/sh-lib/rig/AgentsRigPortalTool.sh" ] || rigRefuse "the tool program is not at the origin this workspace resolves"
 for rigTool in python3 ssh-keygen ; do command -v "$rigTool" > /dev/null || rigRefuse "this machine has no $rigTool" ; done
-. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsRigPortalPeopleCheck )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-distro-workspace.include.sh" || exit 1
+rigTmp="$( rigDistroTmp AgentsRigPortalPeopleCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
+rigPath="$( rigDistroPath )" || rigRefuse "no myx.common on PATH, which the source scan needs"
+rigDistroWorkspace "$rigWs" farm || rigRefuse "the scratch workspace could not be made"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/home" "$rigTmp/data" || exit 1
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$( id -un )" > "$rigWs/.local/.agents/magic-team.agent.env"
 for rigMember in keeper-x magic-coordinator ; do
@@ -20,8 +22,12 @@ for rigMember in keeper-x magic-coordinator ; do
 	printf '%s\n' '---' "name: $rigMember" 'description: rig member' '---' > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
 	printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.basic.md"
 done
+rigDistroProject "$rigWs" farm web-lamp "Declares: magic-team:part:lamp:data/portal magic-team:access:data/access.list"$'\n' || rigRefuse "the project web-lamp could not be made"
+mkdir -p "$rigWs/source/farm/web-lamp/data/portal"
+printf 'part\tLamp\tlight\nfeature\tlamp-dim\tnobody\ttier-admin\tDim the lamp\tMakes it darker\nfeature\tlamp-power\tnobody\ttier-owner\tPower\tCuts it\ncall\tdim\twrite\tlamp-dim\n' > "$rigWs/source/farm/web-lamp/data/portal/part.list"
+printf 'role:lighting\ttitle\tLighting\nrole:lighting\trequires\tfeature:lamp-dim\nrole:power\trequires\tfeature:lamp-power\nkeyword\tx:lamp-id:\ttext\tone\ttier-admin\tLamp number\n' > "$rigWs/source/farm/web-lamp/data/access.list"
 cd "$rigWs" || exit 1
-rigEnv=( env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" )
+rigEnv=( env -i MDAT_SCHEDULE_THREAD=off MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" )
 rigContacts(){ ## the operation, its words...
 	"${rigEnv[@]}" bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" "$@" > "$rigTmp/contacts.out" 2>&1 || rigRefuse "$1 $3 failed: $( < "$rigTmp/contacts.out" )"
 }

@@ -6,10 +6,16 @@
 ##
 
 ## The CLI a spawn resolves to: the caller's service, else its preset's; a spawn never scans PATH.
-AgentsToolsReviewFlowReviewCliResolved(){ ## service named by the caller (may be empty)
-	local cliName="${1:-}"
+## With a detail file, it receives the resolver's own stderr and its status is returned.
+AgentsToolsReviewFlowReviewCliResolved(){ ## service named by the caller (may be empty), optional detail file
+	local cliName="${1:-}" cliDetail="${2:-}" cliStatus=0
 	if [ -z "$cliName" ] ; then
 		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+		if [ -n "$cliDetail" ] ; then
+			cliName="$( AgentsToolsPresetSpawnCli 2> "$cliDetail" )" || cliStatus=$?
+			printf '%s' "${cliName:-none}"
+			return "$cliStatus"
+		fi
 		cliName="$( AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 	fi
 	printf '%s' "${cliName:-none}"

@@ -499,8 +499,11 @@ echo "📘 syntax: DistroAgentsContacts.fn.sh --product-sessions [--team-member 
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-inbox [--team-member <team-member>] [--product <product-id>] [--contact <contact-id> [--tier tier-contact|tier-client|tier-admin|tier-owner]] [--include-processed]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --keyword-holders [--team-member <team-member>] <start>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --contact-holders [--team-member <team-member>] <tier> [--item <file>] [<scope word>...]" >&2
-echo "📘 syntax: DistroAgentsContacts.fn.sh --access-read [--team-member <team-member>] <contact-id> [--role role:<id>]" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --access-read [--team-member <team-member>] <contact-id> [--role role:<id>|product:<id>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --access-why [--team-member <team-member>] <contact-id> <keyword>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --access-card [--team-member <team-member>] <contact-id>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --access-giver [--team-member <team-member>] <keyword>" >&2
+echo "📘 syntax: DistroAgentsContacts.fn.sh --access-holders [--team-member <team-member>] <keyword>" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-items [--team-member <team-member>] [--product <id>] [--contact <id> [--tier <tier>]] [--by-text] [--board-state <state>]..." >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-map [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsContacts.fn.sh --product-backfill [--team-member <team-member>] [--apply]" >&2
