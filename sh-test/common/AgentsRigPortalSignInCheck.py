@@ -124,6 +124,16 @@ check("the owner lowers the tier", contacts("--collect-contact", "--id", "ada", 
 check("and with the tier of today", runKeyProgram("check", "-", browserPerson).get("tier"), "tier-contact")
 
 
+def suspendedWord(suspendWord, callerWords={}):
+    return contacts("--collect-contact", "--id", "ada", "--suspended", suspendWord, "--reached-by", "keeper-x", callerWords=callerWords)[0]
+
+
+check("the owner suspends the person: an open session ends, and the key signs nobody in", (suspendedWord("yes"), runKeyProgram("check", "-", browserPerson), runKeyProgram("verify", "p1", signWithBrowserKey(runKeyProgram("challenge", "p1", {})))), (0, 1, 1))
+check("a member lets nobody in, and another word than yes and no is none", [suspendedWord("no", {"MDAT_SPAWN_AGENT": "keeper-x"}), suspendedWord("maybe"), runKeyProgram("check", "-", browserPerson)], [1, 1, 1])
+laterPerson = runKeyProgram("check", "-", browserPerson) if suspendedWord("no") == 0 else {}
+check("let in again, the same key and tier hold", (laterPerson.get("credential"), laterPerson.get("tier")), ("ada-phone", "tier-contact"))
+
+
 def keywordsAfter(*keywordWords, callerWords={}):
     ## the status of the call, and the keywords the person signs in with after it
     return contacts("--collect-contact", "--id", "ada", "--reached-by", "keeper-x", *keywordWords, callerWords=callerWords)[0], runKeyProgram("check", "-", browserPerson).get("keywords")
@@ -243,6 +253,12 @@ mailPerson = runMailProgram("verify", dict(firstRequest, email="ada@example.org"
 check("the right code signs the contact in, typed with spaces too", (mailPerson["account"], mailPerson["email"], mailPerson["credential"]) if isinstance(mailPerson, dict) else mailPerson, ("ada", "ada@example.org", "email"))
 check("the same code again is refused", runMailProgram("verify", dict(firstRequest, email="ada@example.org", code=mailCode)), 1)
 check("the person is still known after it", runMailProgram("check", mailPerson if isinstance(mailPerson, dict) else {}), mailPerson)
+suspendedWord("yes")
+suspendedRequest = runMailProgram("challenge", {"email": "ada@example.org"})
+check("a suspended person gets the same answer, and is known no more", (sorted(suspendedRequest) if isinstance(suspendedRequest, dict) else suspendedRequest, runMailProgram("check", mailPerson if isinstance(mailPerson, dict) else {})), (["request"], 1))
+time.sleep(3)
+check("and no mail", len(readCodes(1)), 1)
+suspendedWord("no")
 secondRequest = runMailProgram("challenge", {"email": "ada@example.org"})
 secondCode = (readCodes(2) - {mailCode} or {"0"}).pop()
 check("five wrong tries end a code", [runMailProgram("verify", dict(secondRequest if isinstance(secondRequest, dict) else {}, email="ada@example.org", code=triedCode)) for triedCode in ["00000000"] * 5 + [secondCode]], [1] * 6)
@@ -279,6 +295,9 @@ try:
     httpConnection.request("GET", "/api", headers={"X-Portal-Session": httpAnswer.getheader("X-Portal-Session")})
     check("the kept token restores the person of the address", json.loads(httpConnection.getresponse().read())["frame"]["arguments"]["user"]["account"], "ada")
     check("kept for a week where that was asked", "Max-Age=604800" in signOn(startQuery="?keep=week")[0][1], True)
+    suspendedWord("yes")
+    check("a suspended person is refused, with no address to ask for access with", signOn()[0], refusedAnswer)
+    suspendedWord("no")
     check("a return with no session is refused", fetch(returnUrl), refusedAnswer)
     check("another state is refused", signOn(wrongState=True)[0], refusedAnswer)
     for claimName, claimValue in (("email_verified", False), ("email", "eve@example.org"), ("email", ""), ("aud", "other"), ("exp", 1), ("nonce", "x"), ("iss", "https://evil.example")):
@@ -297,6 +316,6 @@ finally:
 with open(scratchPath("listener.err"), encoding="utf-8") as errorStream:
     errorText = errorStream.read()
 check("no error was left unhandled", "Traceback" in errorText, False)
-check("the log names why each was refused", all(reasonText in errorText for reasonText in ("for another sign-in", "not proved the address", "no contact matches", "another client", "is over", "another issuer", "no address", "not one contact")), True)
+check("the log names why each was refused", all(reasonText in errorText for reasonText in ("for another sign-in", "not proved the address", "no contact matches", "another client", "is over", "another issuer", "no address", "not one contact", "the account is suspended")), True)
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

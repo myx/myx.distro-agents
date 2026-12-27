@@ -38,6 +38,7 @@ rigContacts --collect-contact --id gil --name "Gil Lower" --organisation acme --
 rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --email ada@example.org --email ada.two@example.org --reached-by keeper-x
 rigContacts --collect-contact --id ben --name "Ben Contact" --organisation acme --reached-by keeper-x
 rigContacts --collect-contact --id eve --name "Eve Elsewhere" --organisation other --reached-by keeper-x
+rigContacts --collect-contact --id sid --name "Sid Suspended" --organisation other --tier tier-owner --suspended yes --reached-by keeper-x
 
 ## The text of a spawn record is on stdin. The writer stands in a file, so no quoting layer sits between.
 cat > "$rigTmp/session-write.sh" <<'RIGWRITE'

@@ -258,5 +258,33 @@ check("a call of a part that writes is refused, and nothing of it is logged", (a
 check("the log names who looked at whom, a refusal too", (logOf("look-at", "ivy", person="hal"), logOf("look-at", "ivy", person="olga")[1:]), ([[stateWord, "ivy", "-", "-", "look-at", "hal", "-"] for stateWord in ("asked", "done")], [["refused", "ivy", "-", "-", "look-at", "olga", "-"]]))
 check("a look that goes on answers the same, and is not logged again", (act("look-check", "ivy", person="hal") == act("look-at", "ivy", person="hal"), logOf("look-check", "ivy", person="hal")), (True, []))
 
+print("-- 12. a person suspended, and let in again --")
+
+
+def whoHas(keywordText):
+    holdersAnswer = act("access-holders", "ivy", keyword=keywordText)
+    return [personData["id"] for personData in holdersAnswer["people"]] if isinstance(holdersAnswer, dict) else holdersAnswer
+
+
+act("account-key-add", "hal", name="Desk", key=makeKey("hal-desk"))
+HAL_KEPT = (fieldsOf("hal", "tier", "scope-tiers", "keywords", "email"), keysOf("hal"))
+check("before it, the person has the role", "hal" in whoHas("role:lighting"), True)
+check("an admin suspends a person, and the record and the log say so", (logOf("person-suspend", "ivy", id="hal", act="suspend"), fieldsOf("hal", "is-suspended"), any("suspended by ivy in the Hub" in logLine for logLine in recordOf("hal")["log"])), ([[stateWord, "ivy", "-", "-", "person-suspend", "hal", "suspend"] for stateWord in ("asked", "done")], ["yes"], True))
+check("the tiers, the keywords, the addresses and the keys stay", (fieldsOf("hal", "tier", "scope-tiers", "keywords", "email"), keysOf("hal")), HAL_KEPT)
+check("and none of them counts: the person has no role, and nobody looks as them", ("hal" in whoHas("role:lighting"), lookedAt("olga", "hal", "account")), (False, (1, "", "the person is suspended")))
+check("who is suspended is not suspended again, and another word is no act", [act("person-suspend", "ivy", id="hal", act=actWord) for actWord in ("suspend", "", "drop")], [(1, "", "the person is suspended already")] + [(1, "", "a person is suspended or let in")] * 2)
+check("let in again, the person has all of it as before", (act("person-suspend", "ivy", id="hal", act="admit"), "hal" in whoHas("role:lighting"), (fieldsOf("hal", "tier", "scope-tiers", "keywords", "email"), keysOf("hal")), any("let in by ivy in the Hub" in logLine for logLine in recordOf("hal")["log"])), (DONE, True, HAL_KEPT, True))
+check("who is not suspended is not let in", act("person-suspend", "ivy", id="hal", act="admit"), (1, "", "the person is not suspended"))
+check("nobody suspends the owner of the rig, the own person, or one who is not there", [act("person-suspend", accountName, id=contactId, act="suspend") for accountName, contactId in (("olga", "boss"), ("boss", "boss"), ("ivy", "ivy"), ("ivy", "nobody"))], [(1, "", "the owner of the rig is not suspended")] * 2 + [(1, "", "your own account is suspended by another person"), (1, "", "no such person")])
+check("nobody below tier-admin suspends, and no admin an owner", [act("person-suspend", accountName, id=contactId, act="suspend") for accountName, contactId in (("hal", "oleg-l"), ("ivy", "olga"))], [(1, "", NOT_YOURS)] * 2)
+check("an admin is suspended by the admins together", [stateOf(act("person-suspend", "ivy", {"answers": answerText}, id="una-new", act="suspend")) for answerText in ("", "ivy=yes ada-new=no olga=no")] + fieldsOf("una-new", "is-suspended"), ["open", "refused", ""])
+dropAsked = act("person-drop", "ivy", id="una-new")
+check("with the yes of an owner it is done", (act("person-suspend", "ivy", {"answers": "ivy=yes olga=yes"}, id="una-new", act="suspend"), fieldsOf("una-new", "is-suspended", "tier")), (DONE, ["yes", "tier-admin"]))
+check("what was asked before it is asked anew", act("person-drop", "ivy", {"answers": "ivy=yes olga=yes", "stamp": dropAsked["stamp"]}, id="una-new"), (1, "", "the person was changed after this was asked"))
+check("an admin who is suspended gives nothing and suspends nobody", [act("person-keyword", "una-new", id="hal", keyword="feature:lamp-dim", act="give"), act("person-suspend", "una-new", id="hal", act="suspend")], [(1, "", NOT_YOURS)] * 2)
+check("and the answer of one does not count", stateOf(act("person-suspend", "ivy", {"answers": "ivy=yes ada-new=yes una-new=yes"}, id="ada-new", act="suspend")), "open")
+check("such an admin is let in by the admins together, or by an owner, with the tier of before", (stateOf(act("person-suspend", "ivy", id="una-new", act="admit")), act("person-suspend", "olga", id="una-new", act="admit"), fieldsOf("una-new", "is-suspended", "tier")), ("open", DONE, ["no", "tier-admin"]))
+check("a call from a shell suspends nobody, whatever variable it carries", (contacts("--collect-contact", "--id", "hal", "--suspended", "yes", "--reached-by", "keeper-x", callerWords={"contactsTiersGiver": "boss", "managerPortalAccount": "boss"}).returncode, fieldsOf("hal", "is-suspended")), (1, ["no"]))
+
 print("%d PASS, %d FAIL" % (caseCounts["PASS"], caseCounts["FAIL"]))
 sys.exit(1 if caseCounts["FAIL"] else 0)

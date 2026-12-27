@@ -75,6 +75,7 @@ check("the rig knows every address of its contacts, and no person is sent them",
 check("a person nobody recorded sees nothing", [listName for listName, listRows in seen("stranger", "tier-moot").items() if listRows], [])
 
 check("a question to the human-owner waits for the owner", [(entryData["id"], entryData["kind"], entryData["name"], entryData["note"], entryData["device"]) for entryData in ownerView["inbox"]], [(askId("ask-owner"), "question", 'May the "fleet" be restarted tonight?', "keeper-x", "s-one")])
+check("nothing waits for a suspended owner, who stands with the tier on record and a word on it", (seen("sid", "tier-owner")["inbox"], sorted((memberData["group"], memberData["tier"], memberData["note"]) for memberData in ownerView["members"] if memberData["account"] == "sid")), ([], [("organisation:other", "tier-owner", "suspended"), (PRODUCT, "tier-owner", "suspended"), (WORKSPACE, "tier-owner", "suspended")]))
 check("with the moment it was asked", [entryData["since"][:3] for entryData in ownerView["inbox"]], ["202"])
 check("a question to a contact waits for that contact", [entryData["id"] for entryData in adaView["inbox"]], [askId("ask-ada")])
 check("the owner is told the item of a question, and a contact is not", [[entryData.get("item") for entryData in personView["inbox"]] for personView in (ownerView, adaView)], [["task-20261120T0800Z-fleet"], [""]])
