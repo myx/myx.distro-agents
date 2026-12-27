@@ -11,6 +11,7 @@ import socket
 import struct
 import subprocess
 import sys
+import time
 import urllib.parse
 
 packageFolder, scratchFolder = sys.argv[1:3]
@@ -181,6 +182,63 @@ def signOn(wrongClaims=None, startQuery="", wrongState=False):
         returnUrl = re.sub("state=[0-9a-f]+", "state=00", returnUrl)
     return fetch(returnUrl, sessionCookie.split(";")[0]), returnUrl, sessionCookie
 
+
+def runMailProgram(operationName, inputData):
+    ## the answer, or the exit status of a refusal; the mail itself is built and not sent
+    runResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalSignInMail.sh"), operationName, "m1", "email"], input=json.dumps(inputData), capture_output=True, text=True, env=mailEnvironment)
+    return json.loads(runResult.stdout) if runResult.returncode == 0 else runResult.returncode
+
+
+def readCodes(wantCount):
+    ## the code of each mail built so far, by the token of its request
+    stopTime = time.time() + 30
+    while True:
+        mailCodes = {}
+        for fileName in os.listdir(mailFolder) if os.path.isdir(mailFolder) else []:
+            if fileName.endswith(".log"):
+                with open(os.path.join(mailFolder, fileName), encoding="utf-8") as fileStream:
+                    codeMatch = re.search(r"^To: ada@example.org$[\s\S]*?\b(\d{8})\b", fileStream.read(), re.M)
+                if codeMatch:
+                    mailCodes[fileName] = codeMatch[1]
+        if len(mailCodes) >= wantCount or time.time() > stopTime:
+            return set(mailCodes.values())
+        time.sleep(0.2)
+
+
+mailFolder = scratchPath("ws/.local/agents/rig-portal-mail")
+mailEnvironment = dict(os.environ, AGENTS_EMAIL_SEND_BUILD_ONLY="true", EMAIL_USER="rig@rig.invalid", EMAIL_APP_PASSWORD="none", EMAIL_SMTP_HOST="smtp.rig.invalid", EMAIL_SMTP_PORT="465")
+writeText("providers/email.conf", "from-member: keeper-x\n")
+firstRequest = runMailProgram("challenge", {"email": "Ada@Example.org"})
+check("a code is asked for, and the answer is a token alone", [sorted(firstRequest), len(firstRequest["request"])] if isinstance(firstRequest, dict) else firstRequest, [["request"], 32])
+firstCodes = readCodes(1)
+check("one mail with one code goes to the address", len(firstCodes), 1)
+mailCode = (firstCodes or {"0"}).pop()
+firstRequest = firstRequest if isinstance(firstRequest, dict) else {"request": "0" * 32}
+strangerRequest = runMailProgram("challenge", {"email": "eve@example.org"})
+check("an address no contact holds gets the same answer", [sorted(strangerRequest), len(strangerRequest["request"])] if isinstance(strangerRequest, dict) else strangerRequest, [["request"], 32])
+check("and no mail", len(readCodes(1)), 1)
+check("a wrong code is refused", runMailProgram("verify", dict(firstRequest, email="ada@example.org", code="x" + mailCode)), 1)
+check("the code of another request is refused", runMailProgram("verify", {"request": "f" * 32, "email": "ada@example.org", "code": mailCode}), 1)
+mailPerson = runMailProgram("verify", dict(firstRequest, email="ada@example.org", code=" %s %s " % (mailCode[:4], mailCode[4:])))
+check("the right code signs the contact in, typed with spaces too", (mailPerson["account"], mailPerson["email"], mailPerson["credential"]) if isinstance(mailPerson, dict) else mailPerson, ("ada", "ada@example.org", "email"))
+check("the same code again is refused", runMailProgram("verify", dict(firstRequest, email="ada@example.org", code=mailCode)), 1)
+check("the person is still known after it", runMailProgram("check", mailPerson if isinstance(mailPerson, dict) else {}), mailPerson)
+secondRequest = runMailProgram("challenge", {"email": "ada@example.org"})
+secondCode = (readCodes(2) - {mailCode} or {"0"}).pop()
+check("five wrong tries end a code", [runMailProgram("verify", dict(secondRequest if isinstance(secondRequest, dict) else {}, email="ada@example.org", code=triedCode)) for triedCode in ["00000000"] * 5 + [secondCode]], [1] * 6)
+thirdRequest = runMailProgram("challenge", {"email": "ada@example.org"})
+thirdCode = (readCodes(3) - {mailCode, secondCode} or {"0"}).pop()
+for fileName in os.listdir(mailFolder) if os.path.isdir(mailFolder) else []:
+    if not fileName.endswith(".log"):
+        with open(os.path.join(mailFolder, fileName), encoding="utf-8") as fileStream:
+            fileText = fileStream.read()
+        with open(os.path.join(mailFolder, fileName), "w", encoding="utf-8") as fileStream:
+            fileStream.write(re.sub(r"\d{10}\b", "1000000000", fileText))
+check("a code past its time is refused", runMailProgram("verify", dict(thirdRequest if isinstance(thirdRequest, dict) else {}, email="ada@example.org", code=thirdCode)), 1)
+laterRequests = [runMailProgram("challenge", {"email": "ada@example.org"}) for _ in range(4)]
+time.sleep(3)
+check("an address gets five codes an hour, and the same answer after them", [len(readCodes(5)), all(isinstance(laterRequest, dict) for laterRequest in laterRequests)], [5, True])
+check("an address that would be an option or a path is refused", [runMailProgram("challenge", {"email": wrongAddress}) for wrongAddress in ("--all@x.org", "../a@x.org", "a b@x.org", "")], [1] * 4)
 
 writeText("model.sh", "echo '{}'\n")
 writeText("tool.sh", "cat > /dev/null\n")

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+## AgentsTools.RigPortalAddress.decl.include -- the person behind an address that a sign-in proved: the one contact of this rig that holds it, with the tier recorded here. Sourced, never run.
+AgentsToolsRigPortalAddress(){ ## address, provider, account it must be (optional) -- the person as JSON; 1 refuses, with the proved address on stdout where no one contact holds it
+	local addressRows addressContact
+	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 2
+	case "$1" in ''|-*) echo "no address" >&2 ; return 1 ;; esac
+	addressRows="$( AgentsToolsContactsQueryFind rig-portal "$1" )" || { printf '%s\n' "$1" ; return 1 ; }
+	addressContact="$( awk -F'\t' '$6 == "email" { foundId = $2 ; foundCount++ ; } END { if ( foundCount == 1 ) print foundId ; }' <<< "$addressRows" )"
+	[ -n "$addressContact" ] || { printf '%s\n' "$1" ; echo "not one contact holds the address" >&2 ; return 1 ; }
+	[ -z "${3:-}" ] || [ "$3" = "$addressContact" ] || { echo "the address is another contact’s now" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include" || return 2
+	AgentsToolsContactsRecord rig-portal || return 2
+	AgentsToolsContactsRecordPersonRead "$contactsPersons/$addressContact.md" || { echo "the contact is not known" >&2 ; return 1 ; }
+	printf '%s\n' "$addressContact" "$crName" "$1" "${crTier:-tier-moot}" "$2" "$crKeywords" \
+		| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalPerson.awk"
+}

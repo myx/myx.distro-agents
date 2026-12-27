@@ -3,12 +3,12 @@
 
 ## AgentsRigPortalKeys.exec.include -- the command `account-keys` of the rig portal, sourced by AgentsRigPortalTool.sh inside its function: the keys registered for the signed-in person, and for nobody else.
 ## The frame `account-keys`: {"keys"}, each {id, name, state, fingerprint, isUsed}. `isUsed` marks the key this session was opened with. The key itself is not in it.
-local keysAccount keysCredential keysRows
+local keysAccount keysRows
 type AgentsToolsRigPortalField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsTools.RigPortalField.decl.include"
-keysAccount="$( AgentsToolsRigPortalField person.account )" keysCredential="$( AgentsToolsRigPortalField person.credential )"
+keysAccount="$( AgentsToolsRigPortalField person.account )"
 ## with no contact named the registry would give the keys of everyone
 [ -n "$keysAccount" ] || { echo "nobody is signed in" >&2 ; return 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 2
 type AgentsToolsContactsRigClients > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRigClients.decl.include"
 keysRows="$( AgentsToolsContactsRigClientsAll "$1" --contact "$keysAccount" )" || return 2
-KEYS_USED="$keysCredential" LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalKeys.awk" <<< "$keysRows"
+KEYS_USED="$( AgentsToolsRigPortalField person.credential )" LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigJsonEmit.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalKeys.awk" <<< "$keysRows"
