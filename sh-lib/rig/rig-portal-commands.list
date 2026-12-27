@@ -8,6 +8,8 @@ restore-session	api	-	rig
 sign-in-challenge	api	-	rig
 sign-in-verify	api	-	rig
 invalidate-session	api	tier-moot	rig
+access-request	api	-	rig
+access-request-drop	api	tier-admin	rig
 create-group	tool	tier-contact	rig
 leave-group	tool	tier-contact	group
 group-invite-member	tool	tier-client	group
@@ -37,4 +39,5 @@ execute-action:stop	tool	tier-owner	device
 api-tokens	tool	tier-contact	rig
 api-token-add	tool	tier-contact	rig
 api-token-drop	tool	tier-contact	rig
+account-keys	tool	tier-contact	rig
 drop-account	tool	tier-contact	rig

@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 import re
+import socket
 import struct
 import subprocess
 import sys
@@ -14,6 +15,9 @@ import urllib.parse
 
 packageFolder, scratchFolder = sys.argv[1:3]
 rigFolder = os.path.join(packageFolder, "sh-lib/rig")
+sys.path.insert(0, rigFolder)
+import AgentsRigWebSocket
+
 caseCounts = {"PASS": 0, "FAIL": 0}
 
 
@@ -101,6 +105,18 @@ check("a passkey signs its person in", runKeyProgram("verify", "p3", signProof(p
 check("a passkey reply made for another host is refused", runKeyProgram("verify", "p3", signProof(passkeyBlob, lambda signedBytes: signWithPasskey(signedBytes, "evil.example"), runKeyProgram("challenge", "p3", {}))), 1)
 check("a passkey reply to another challenge is refused", runKeyProgram("verify", "p3", signProof(passkeyBlob, lambda signedBytes: signWithPasskey(b"other"), runKeyProgram("challenge", "p3", {}))), 1)
 check("a proof that names another rig is refused", runKeyProgram("verify", "p3", signProof(passkeyBlob, signWithPasskey, runKeyProgram("challenge", "p3", {}), "other.example")), 1)
+
+
+def readKeys(accountName, credentialName):
+    toolResult = subprocess.run(["bash", os.path.join(rigFolder, "AgentsRigPortalTool.sh"), "account-keys"], capture_output=True, text=True,
+        input=json.dumps({"person": {"account": accountName, "credential": credentialName, "tier": "tier-contact"}, "role": "", "arguments": {"account": "ada"}}))
+    return json.loads(toolResult.stdout) if toolResult.returncode == 0 else toolResult.returncode
+
+
+adaKeys = readKeys("ada", "ada-passkey")
+check("a person reads the own keys, with the one in use", [(keyRow["id"], keyRow["name"], keyRow["state"], keyRow["isUsed"]) for keyRow in adaKeys["arguments"]["keys"]], [("ada-passkey", "Passkey", "active", True), ("ada-phone", "Phone", "active", False)])
+check("each key with its fingerprint, and never the key", [adaKeys["command"], adaKeys["arguments"]["keys"][1]["fingerprint"], browserLine.split()[1] in json.dumps(adaKeys)], ["account-keys", browserProof["fingerprint"], False])
+check("nobody reads the keys of another person, not by naming them either", readKeys("bob", "")["arguments"], {"keys": []})
 check("another kind of key is not registered", contacts("--collect-rig-client", "--contact", "ada", "--workspace", "Other", inputText="ecdsa-sha2-nistp256 AAAA")[0], 1)
 check("the person is known at a later look", runKeyProgram("check", "-", browserPerson), browserPerson)
 check("the owner lowers the tier", contacts("--collect-contact", "--id", "ada", "--tier", "tier-contact", "--reached-by", "keeper-x")[0], 0)
@@ -144,6 +160,18 @@ def fetch(targetUrl, cookieText=""):
     return httpAnswer.getheader("Location"), httpAnswer.getheader("Set-Cookie") or ""
 
 
+def askSocket(commandName, cookieText):
+    ## the command of the answer to one command, over a socket opened with that cookie
+    with socket.create_connection(("127.0.0.1", portalPort), timeout=30) as openedSocket:
+        openedSocket.sendall(("GET /api HTTP/1.1\r\nHost: rig\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\nCookie: %s\r\n\r\n" % cookieText).encode("ascii"))
+        answerBytes = b""
+        while not answerBytes.endswith(b"\r\n\r\n"):
+            answerBytes += openedSocket.recv(1)
+        webSocket = AgentsRigWebSocket.WebSocketConnection(openedSocket, True)
+        webSocket.sendText(json.dumps({"sequence": 1, "command": commandName, "arguments": {}}))
+        return json.loads(webSocket.receiveMessage())["command"]
+
+
 def signOn(wrongClaims=None, startQuery="", wrongState=False):
     ## a whole sign-in as a browser with no JavaScript does it: the last answer, the address the provider sent back to, and the session cookie
     writeText("claims.json", json.dumps(wrongClaims or {}))
@@ -178,6 +206,9 @@ try:
     for claimName, claimValue in (("email_verified", False), ("email", "eve@example.org"), ("email", ""), ("aud", "other"), ("exp", 1), ("nonce", "x"), ("iss", "https://evil.example")):
         check("a token with %s %r is refused" % (claimName, claimValue), signOn({claimName: claimValue})[0],
               ("/?sign-in=refused#eve%40example.org", "") if claimValue == "eve@example.org" else refusedAnswer)
+    _, _, refusedCookie = signOn({"email": "eve@example.org"})
+    check("a socket opened after the redirect knows the address that was proved", askSocket("access-request", refusedCookie.split(";")[0]), "command-done")
+    check("and one of another browser does not", askSocket("access-request", ""), "notify-error")
     contacts("--collect-contact", "--id", "bob", "--name", "Bob", "--email", "ada@example.org", "--reached-by", "keeper-x")
     check("an address two contacts hold is refused", signOn()[0], ("/?sign-in=refused#ada%40example.org", ""))
     check("a provider that is not offered is refused", fetch("http://127.0.0.1:%d/api/sign-in/nobody" % portalPort), refusedAnswer)

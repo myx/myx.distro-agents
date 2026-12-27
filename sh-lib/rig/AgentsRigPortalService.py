@@ -353,6 +353,10 @@ class PortalHandler(http.server.SimpleHTTPRequestHandler):
                 webSocket.close()
 
         apiPeer = AgentsRigPortalApi.ApiPeer(queueText, self.readCookie("portal-token"))
+        ## a sign-in by redirect ended in the HTTP session of this browser
+        _, httpSession = self.findSession()
+        if httpSession is not None:
+            apiPeer.refusedAddress = httpSession.apiPeer.refusedAddress
         try:
             self.connection.settimeout(IDLE_SECONDS)
             self.connection.sendall(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n" % AgentsRigWebSocket.acceptKey(handshakeKey)).encode("ascii"))

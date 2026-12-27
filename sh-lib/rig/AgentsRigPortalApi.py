@@ -3,12 +3,13 @@
 ## AgentsRigPortalApi.py -- the API of the rig portal, and nothing of what carries it. A carrier makes an ApiPeer for each client, gives every text it receives to PortalApi.handleText, and sends what the peer gives it.
 ## A frame, both ways, is one JSON object: {"sequence": n, "command": "...", "arguments": {...}}. A reply has the sequence of its request, a notification has 0, and a failure is `notify-error` with `message` and `detail`.
 ## What a rig knows and does comes from programs, each run with bash and answering one JSON object on its standard output. Exit 1 is a refusal, its last error line the reason; any other failure is a fault:
-##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": []}
+##   the model program     `<program>`                                 {"groups": [], "members": [], "links": [], "status": [], "inbox": [], "notices": [], "addresses": []}. `addresses` has each address a contact holds, and goes to nobody
 ##   the tool program      `<program> <command>`, with {"person", "arguments"} on stdin: the reply frame {"command", "arguments"}, or nothing for `command-done`
 ##   a sign-in program     `<program> challenge|verify|check <peer id> <provider>`, with the arguments, or for `check` the person, on stdin; `verify` and `check` answer the person {"account", "name", "email", "tier", ...}
 ## A peer that read the tasks (`tasks-read`) gets `notify-tasks` with the lines, the changed `tasks` and the `gone` ones. One that read an output (`task-output`) gets each next piece as `notify-task-text`, to its end.
 ## It follows one output, that of its last ask. After a new connection it asks from the `next` it had, and misses nothing.
 ## `setup-read` answers `setup-data` before any sign-in: the look of the Hub for everyone, out of `setup.json` in the state folder, and its `stamp`. Who names the stamp it has, or got that setup on this connection, gets the stamp alone.
+## `access-request` keeps the address that a refused sign-in proved, with a `note`, until a contact holds it. It stands in the inbox of tier-admin and above, who may dismiss it (`access-request-drop`). The stranger is told nothing of either.
 ## Imported by AgentsRigPortalService.py; it runs nothing itself. Standard library only.
 ##
 
@@ -24,7 +25,7 @@ import threading
 import time
 
 TIER_RANKS = {"-": -1, "tier-moot": 0, "tier-contact": 1, "tier-client": 2, "tier-admin": 3, "tier-owner": 4}
-MODEL_LISTS = ("groups", "members", "links", "status", "inbox", "notices")
+MODEL_LISTS = ("groups", "members", "links", "status", "inbox", "notices", "addresses")
 SESSION_SECONDS = 7 * 24 * 3600
 READ_SECONDS = 3
 CHECK_SECONDS = int(os.environ.get("MDAT_RIG_PORTAL_CHECK_SECONDS", 60))
@@ -32,6 +33,9 @@ SIGN_IN_TRIES = 20
 TOOL_SECONDS = 120
 PART_SECONDS = 20
 FOLLOW_SECONDS = 2
+MAX_ACCESS_REQUESTS = 200
+MAX_ACCESS_NOTE = 500
+ACCESS_DROPPED_SECONDS = 30 * 24 * 3600
 
 
 class ApiRefusal(Exception):
@@ -91,6 +95,8 @@ class ApiPeer:
         self.followedOutput = None
         self.outputSequence = None
         self.signInCount = 0
+        ## the address a refused sign-in proved, and by which way
+        self.refusedAddress = None
         self.setupStamp = None
         self.peerLock = threading.RLock()
 
@@ -126,17 +132,25 @@ class PortalApi:
         if os.path.exists(self.sessionFile):
             with open(self.sessionFile, encoding="utf-8") as sessionStream:
                 self.sessionMap = json.load(sessionStream)
+        self.accessFile = os.path.join(stateRoot, "access-requests.json")
+        self.accessMap = {}
+        if os.path.exists(self.accessFile):
+            with open(self.accessFile, encoding="utf-8") as accessStream:
+                self.accessMap = json.load(accessStream)
         threading.Thread(target=self.watchLoop, daemon=True).start()
         threading.Thread(target=self.followLoop, daemon=True).start()
 
     ## the sessions
 
+    def writeState(self, stateFile, stateData):
+        with open(os.open(stateFile + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as stateStream:
+            json.dump(stateData, stateStream)
+        os.replace(stateFile + ".new", stateFile)
+
     def writeSessions(self):
         nowSeconds = time.time()
         self.sessionMap = {sessionHash: sessionData for sessionHash, sessionData in self.sessionMap.items() if sessionData["expires"] > nowSeconds}
-        with open(os.open(self.sessionFile + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as sessionStream:
-            json.dump(self.sessionMap, sessionStream)
-        os.replace(self.sessionFile + ".new", self.sessionFile)
+        self.writeState(self.sessionFile, self.sessionMap)
 
     def endSession(self, sessionHash, reasonText):
         ## every peer of the session is told, with a notification
@@ -199,15 +213,23 @@ class PortalApi:
                         raise ApiFault("`%s` is no list of objects" % listName)
                 self.modelData = newModel
                 self.modelFault = ""
+                knownAddresses = {str(rowData.get("address")).lower() for rowData in newModel["addresses"]}
+                with self.apiLock:
+                    if not knownAddresses.isdisjoint(self.accessMap):
+                        self.accessMap = {requestAddress: requestData for requestAddress, requestData in self.accessMap.items() if requestAddress not in knownAddresses}
+                        self.writeState(self.accessFile, self.accessMap)
             except ApiRefusal as refusalError:
                 ## the last good model stays, and the peers are told that it is old
                 self.modelFault = str(refusalError)
             self.modelMoment = startMoment
 
     def visibleModel(self, personData):
-        modelData = self.modelData
+        modelData, accessRows = self.modelData, []
         if personData["tier"] in ("tier-owner", "tier-admin"):
             groupIds = {groupData.get("id") for groupData in modelData["groups"]}
+            with self.apiLock:
+                accessRows = [{"id": "access:" + hashToken(requestAddress)[:16], "account": personData["account"], "kind": "access", "name": requestAddress, "note": requestData["provider"], "text": requestData["note"], "device": "", "since": requestData["since"], "item": ""}
+                              for requestAddress, requestData in self.accessMap.items() if "dropped" not in requestData]
         else:
             groupIds = {memberData.get("group") for memberData in modelData["members"] if memberData.get("account") == personData["account"]}
         linkRows = [linkData for linkData in modelData["links"] if linkData.get("group") in groupIds]
@@ -217,7 +239,7 @@ class PortalApi:
             "members": [memberData for memberData in modelData["members"] if memberData.get("group") in groupIds],
             "links": linkRows,
             "status": [statusData for statusData in modelData["status"] if statusData.get("device") in deviceIds],
-            "inbox": [actionData for actionData in modelData["inbox"] if actionData.get("account") == personData["account"]],
+            "inbox": [actionData for actionData in modelData["inbox"] if actionData.get("account") == personData["account"]] + accessRows,
             "notices": modelData["notices"] if personData["tier"] != "tier-moot" else [],
         }
 
@@ -431,6 +453,32 @@ class PortalApi:
                 self.dropPeer(apiPeer)
                 self.expectAccount(apiPeer, "signed out", sequenceNumber)
                 self.endSession(endedHash, "signed out")
+            elif commandName == "access-request":
+                if apiPeer.refusedAddress is None:
+                    raise ApiRefusal("no address is proved on this connection")
+                noteText = argumentData.get("note", "")
+                if not isinstance(noteText, str) or len(noteText) > MAX_ACCESS_NOTE:
+                    raise ApiRefusal("a note is a text of at most %d characters" % MAX_ACCESS_NOTE)
+                requestAddress, providerName = apiPeer.refusedAddress
+                with self.apiLock:
+                    ## a dismissed one is kept for a while, so the same address does not come back at once
+                    self.accessMap = {otherAddress: requestData for otherAddress, requestData in self.accessMap.items() if requestData.get("dropped", time.time()) > time.time() - ACCESS_DROPPED_SECONDS}
+                    if requestAddress not in self.accessMap:
+                        if sum("dropped" not in requestData for requestData in self.accessMap.values()) >= MAX_ACCESS_REQUESTS:
+                            raise ApiRefusal("the rig takes no more requests now")
+                        self.accessMap[requestAddress] = {"provider": providerName, "note": noteText.strip(), "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                        self.writeState(self.accessFile, self.accessMap)
+                        self.wakeEvent.set()
+                apiPeer.sendFrame("command-done", {"command": commandName}, sequenceNumber)
+            elif commandName == "access-request-drop":
+                requestAddress = argumentData.get("address")
+                with self.apiLock:
+                    if not isinstance(requestAddress, str) or "dropped" in self.accessMap.get(requestAddress, {"dropped": 0}):
+                        raise ApiRefusal("no such request")
+                    self.accessMap[requestAddress] = dict(self.accessMap[requestAddress], dropped=int(time.time()), by=personData["account"])
+                    self.writeState(self.accessFile, self.accessMap)
+                self.wakeEvent.set()
+                apiPeer.sendFrame("command-done", {"command": commandName}, sequenceNumber)
             else:
                 self.signIn(apiPeer, commandName, argumentData, sequenceNumber)
         except ApiRefusal as refusalError:
@@ -452,6 +500,8 @@ class PortalApi:
             sys.stderr.write("rig portal: %s by %s refused: %s\n" % (commandName, providerName, refusalError))
             if not refusalError.answerText:
                 raise ApiRefusal("refused")
+            if re.fullmatch(r"[^\s@]{1,64}@[^\s@]{1,190}", refusalError.answerText):
+                apiPeer.refusedAddress = (refusalError.answerText.lower(), providerName)
             apiPeer.sendFrame("notify-error", {"message": commandName, "detail": "refused", "who": refusalError.answerText}, sequenceNumber)
             return
         if commandName == "sign-in-challenge":

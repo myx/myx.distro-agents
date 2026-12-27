@@ -191,15 +191,21 @@ rigAssert "no third round was requested"     "$( if [ -f "$rigScenarioDir/req.3"
 rigVerdict "the threshold is disabled -- every restart assertion the other way"
 
 rigStart summary-empty
+rigSpawnRoot="$rigScenarioDir" rigSpawnId="rig-summary-empty" rigAgent=magic-coordinator
+mkdir -p "$rigScenarioDir/.local/agents/sessions/rig-summary-empty"
+printf -- '- [x] RIG-SUMMARY-CHECKLIST-MARKER a step this run already finished\n' > "$rigScenarioDir/.local/agents/sessions/rig-summary-empty/magic-coordinator.checklist.md"
 rigToolStream "$rigScenarioDir/res.1" 5000
 rigTextStream "$rigScenarioDir/res.2" "" length 20
 rigRun 1000 3
-rigAssert "the run fails"                              "$rigRunStatus" 1
-rigAssert "two rounds were requested"                  "$rigRoundCount" 2
-rigAssert "the refusal names the empty summarise step" "$( rigHolds "$rigScenarioDir/err" 'the summarise step produced no text' )" yes
-rigAssert "the refusal names the finish reason"        "$( rigHolds "$rigScenarioDir/err" 'finish_reason=length' )" yes
-rigAssert "nothing was printed as an answer"           "$( cat "$rigScenarioDir/out" )" ""
-rigVerdict "the summarise step produces nothing -- the run fails loud"
+rigSpawnRoot="" rigSpawnId="" rigAgent=""
+rigAssert "the run ends cut short and reported"             "$rigRunStatus" 3
+rigAssert "two rounds were requested"                       "$rigRoundCount" 2
+rigAssert "the handback names the empty summarise step"     "$( rigHolds "$rigScenarioDir/out" 'the summarise step produced no text' )" yes
+rigAssert "the handback names the finish reason"            "$( rigHolds "$rigScenarioDir/out" 'finish_reason=length' )" yes
+rigAssert "the handback names the state on disk"            "$( rigHolds "$rigScenarioDir/out" 'Your CheckList as the tooling keeps it now (magic-coordinator.checklist.md)' )" yes
+rigAssert "the handback carries the checklist"              "$( rigHolds "$rigScenarioDir/out" 'RIG-SUMMARY-CHECKLIST-MARKER' )" yes
+rigAssert "the empty summarise step is not an error"        "$( grep -c '^⛔ ERROR' "$rigScenarioDir/err" || : )" 0
+rigVerdict "the summarise step produces nothing -- the run hands back the state on disk"
 
 rigStart restart-bound
 rigToolStream "$rigScenarioDir/res.1" 5000

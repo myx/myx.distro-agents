@@ -72,6 +72,7 @@ rigTextStream(){ ## canned-stream file, content, finish_reason, prompt tokens, c
 rigRunStatus=0
 rigRoundCount=0
 rigSpawnId=""
+rigAgent=""
 rigRun(){ ## any number of environment assignments, each its own word
 	rigRunStatus=0
 	rigEnv=( RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" )
@@ -79,7 +80,7 @@ rigRun(){ ## any number of environment assignments, each its own word
 	## The leg's own model family table and its names are the caller's, not this rig's: a leg
 	## that inherited one refuses a rig model by name, so they are dropped for the child.
 	env -u HARNESS_MODEL_TABLE -u HARNESS_MODEL_FROM_LIGHT -u HARNESS_MODEL_FROM_MAIN "${rigEnv[@]}" $@ \
-		"$rigHarness" --access-root "$rigScenarioDir" RIG-TASK-MARKER \
+		"$rigHarness" ${rigAgent:+--agent "$rigAgent"} --access-root "$rigScenarioDir" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
 	rigRoundCount="$( cat "$rigScenarioDir/round" )"
 	## A scenario that reached no request exercised nothing, and its red would read as the
@@ -203,6 +204,21 @@ rigRun "MDAT_HARNESS_MAX_ROUNDS=0" "MDAT_HARNESS_MAX_RESTARTS=0"
 rigAssert "the run ends normally" "$rigRunStatus" 0
 rigAssert "the start line names no ceiling" "$( rigHolds "$rigScenarioDir/err" 'stops at no rounds, no restarts' )" yes
 rigVerdict "a run that sets 0 runs under no ceiling"
+
+echo "-- a run that reaches the round limit leaves its tracking document in the final answer --"
+rigStart round-limit-tracking
+rigSpawnId="rig-round-limit-tracking" rigAgent=magic-coordinator
+mkdir -p "$rigScenarioDir/.local/agents/sessions/$rigSpawnId"
+printf -- '- [x] RIG-ROUND-LIMIT-CHECKLIST-MARKER a step this run already finished\n' > "$rigScenarioDir/.local/agents/sessions/$rigSpawnId/magic-coordinator.checklist.md"
+rigToolStream "$rigScenarioDir/res.1" 1000 9
+rigTextStream "$rigScenarioDir/res.2" RIG-ROUND-LIMIT-ANSWER stop 1000 9
+rigRun "MDAT_HARNESS_MAX_ROUNDS=1"
+rigSpawnId="" rigAgent=""
+rigAssert "the closing round is the result"                  "$( rigHolds "$rigScenarioDir/out" 'RIG-ROUND-LIMIT-ANSWER' )" yes
+rigAssert "and the tracking document is left with it"       "$( rigHolds "$rigScenarioDir/out" 'RIG-ROUND-LIMIT-CHECKLIST-MARKER' )" yes
+rigAssert "the cap still ends the run cut short"            "$rigRunStatus" 3
+rigAssert "two rounds were requested"                       "$rigRoundCount" 2
+rigVerdict "a round-limited run hands back the state on disk"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPEND BOUND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

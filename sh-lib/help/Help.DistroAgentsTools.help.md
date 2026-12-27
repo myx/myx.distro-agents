@@ -153,11 +153,11 @@
 📘 syntax: DistroAgentsKnowledge.fn.sh --list-namespaces [<namespace>]
 📘 syntax: DistroAgentsKnowledge.fn.sh --local-models-list
 📘 syntax: DistroAgentsTools.fn.sh --install-claude-permissions [--workspace <path>]
-📘 syntax: DistroAgentsTools.fn.sh --install-workspace-restrictions [--workspace <path>]
+📘 syntax: DistroAgentsTools.fn.sh --install-knowledge-store [--from-folder <folder>]
 📘 syntax: DistroAgentsTools.fn.sh --install-skillset-symlinks [--scope workspace|user-home] [--workspace <path>]
 📘 syntax: DistroAgentsTools.fn.sh --install-vscode-integrations [--workspace <path>]
-📘 syntax: DistroAgentsTools.fn.sh --install-knowledge-store [--from-folder <folder>]
 📘 syntax: DistroAgentsTools.fn.sh --install-workspace-integrations [--scope workspace|user-home] [--workspace <path>]
+📘 syntax: DistroAgentsTools.fn.sh --install-workspace-restrictions [--workspace <path>]
 📘 syntax: DistroAgentsTools.fn.sh --uninstall-workspace-integrations
 📘 syntax: DistroAgentsTools.fn.sh --make-workspace-integrations [--quiet]
 📘 syntax: DistroAgentsTools.fn.sh --make-agents-indices [<name>...]

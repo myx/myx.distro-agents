@@ -1,13 +1,20 @@
 ## AgentsRigPortalPartsFrame.awk -- the rows of AgentsRigPortalParts.awk as the frame `parts` of the rig portal: {parts: [{id, name, icon, start, calls, described}]}. `start` is the call that opens the part.
 ## A part that brings entries for the inbox, blocks for the dashboard or nodes for the directory has `inbox`, `dashboard` or `directory` with the call that gives them.
 ## `described` has {call, mode, purpose, fields} for each call its project describes, and a field is {name, kind, label, required, options}, with options for a choice alone.
-## Use as `LC_ALL=C awk -f AgentsRigJsonEmit.awk -f AgentsRigPortalPartsFrame.awk`.
+## `forms` has the text of a form template by its call, read here from the file of its row. The browser keeps places and words of it, and nothing else.
+## The environment gives PARTS_SOURCE, the source tree. Use as `LC_ALL=C awk -f AgentsRigJsonEmit.awk -f AgentsRigPortalPartsFrame.awk`.
 BEGIN { FS = "\t" ; printf "{\"command\":\"parts\",\"arguments\":{\"parts\":[" ; }
 $1 == "part" { partIds[++partCount] = $2 ; partIcons[$2] = $6 ; partNames[$2] = $7 ; }
 $1 == "call" { callLists[$2] = callLists[$2] ( callLists[$2] == "" ? "" : "," ) "\"" $3 "\"" ; callModes[$2, $3] = $4 ; if ( ! ( $2 in startCalls ) ) { startCalls[$2] = $3 ; } }
 $1 ~ /^(inbox|dashboard|directory)$/ { shownCalls[$2] = shownCalls[$2] ",\"" $1 "\":\"" $3 "\"" ; }
 $1 == "about" { aboutRows[$2, ++aboutCounts[$2]] = $0 ; }
 $1 == "field" { fieldRows[$2, $3, ++fieldCounts[$2, $3]] = $0 ; }
+$1 == "form" {
+	formText = "" ; formState = 1
+	while ( length( formText ) <= 8192 && ( formState = ( getline formLine < ( ENVIRON["PARTS_SOURCE"] "/" $4 ) ) ) > 0 ) { formText = formText formLine "\n" ; }
+	if ( formState != 0 || formText == "" || length( formText ) > 8192 ) { print "portal parts: " $4 ": " $2 ": the form of " $3 " is no file of at most 8192 bytes: passed over" > "/dev/stderr" ; next ; }
+	formCalls[$2, ++formCounts[$2]] = $3 ; formTexts[$2, $3] = formText
+}
 END {
 	for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) {
 		partId = partIds[partIndex]
@@ -27,7 +34,9 @@ END {
 			}
 			printf "]}"
 		}
-		printf "]}"
+		printf "]"
+		for ( formIndex = 1 ; formIndex <= formCounts[partId] ; formIndex++ ) { printf "%s\"%s\":\"", ( formIndex > 1 ? "," : ",\"forms\":{" ), formCalls[partId, formIndex] ; emitText( formTexts[partId, formCalls[partId, formIndex]] ) ; printf "\"" ; }
+		printf "%s}", ( formCounts[partId] ? "}" : "" )
 	}
 	print "]}}"
 }

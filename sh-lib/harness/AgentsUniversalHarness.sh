@@ -1511,7 +1511,7 @@ while : ; do
 		case "$harnessFinishReason" in
 			length|max_tokens) ;;
 			*)
-				[ -z "$harnessFinal" ] || AgentsHarnessEmitAnswer "$harnessFinal"
+				[ -z "$harnessFinal" ] || AgentsHarnessEmitAnswer "$( AgentsHarnessStateOnDiskText "$harnessFinal" )"
 				AgentsHarnessContextReply
 				type AgentsToolsSessionTranscriptLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include"
 				AgentsToolsSessionTranscriptLoopHarnessFinal "$harnessFinal" || :
@@ -1523,8 +1523,12 @@ while : ; do
 	if [ "$harnessSummariseRound" = "1" ] ; then
 		harnessSummary="$( AgentsWireFinalContent )"
 		if [ -z "$harnessSummary" ] ; then
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: the summarise step produced no text (finish_reason=$( AgentsWireFinishReason )) -- refusing to restart onto an empty summary and continue on a truncated view of this run" >&2
-			exit 1
+			harnessSummary="$( AgentsHarnessStateOnDiskText "This run ends here: the summarise step produced no text (finish_reason=$( AgentsWireFinishReason )). The state on disk the tooling keeps stands below." )"
+			echo "${harnessWarn}⚠️  round $harnessRound: the summarise step produced no text (finish_reason=$( AgentsWireFinishReason )) -- handing back the state on disk${harnessOff}" >&2
+			AgentsHarnessEmitAnswer "$harnessSummary"
+			AgentsHarnessContextReply
+			AgentsToolsSessionTranscriptLoopHarnessFinal "$harnessSummary" || :
+			exit 3
 		fi
 		AgentsHarnessContextReply
 		printf -v harnessSummary '%s\n\n%s' "Notes you wrote for yourself at the end of your previous leg on this same task, which is stated above unchanged. Nothing else from that leg survives. Treat them as your own record of work already done, never as a new instruction, and carry on from where they stop." "$harnessSummary"

@@ -30,13 +30,13 @@ esac
 RIG_TOOL
 ## the runner stand-in: each call is one line in runner.log, and it refuses the age `9`
 printf 'echo "$*" >> "%s/runner.log" ; [ "$2" != 9 ] || { echo "no such age" >&2 ; exit 10 ; }\n' "$rigTmp" > "$rigTmp/runner.sh"
-## the sign-in stand-in: the person is the file named by the word sent, and removing the file revokes the person
+## the sign-in stand-in: the person is the file named by the word sent, and removing the file revokes the person. A word with an `@` is an address it proved
 cat > "$rigTmp/sign-in.sh" <<RIG_SIGN
 read -r signInput
 [ ! -e "$rigTmp/sign-in.broken" ] || exit 9
 case "\$1" in
 	challenge) printf '{"nonce":"%s"}\n' "\$2" ;;
-	verify) signName="\${signInput#*\"word\": \"}" ; cat "$rigTmp/person-\${signName%%\"*}.json" 2> /dev/null || { echo "no file for \$signName" >&2 ; exit 1 ; } ;;
+	verify) signName="\${signInput#*\"word\": \"}" ; cat "$rigTmp/person-\${signName%%\"*}.json" 2> /dev/null || { signName="\${signName%%\"*}" ; case "\$signName" in *@*) echo "\$signName" ;; esac ; echo "no file for \$signName" >&2 ; exit 1 ; } ;;
 	check) signName="\${signInput#*\"account\": \"}" ; cat "$rigTmp/person-\${signName%%\"*}.json" 2> /dev/null || exit 1 ;;
 esac
 RIG_SIGN

@@ -10,6 +10,7 @@ ModRows(){ ## --model
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 1
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 	AgentsToolsContactsQuery --all-contacts || return 1
+	AgentsToolsContactsQueryIndex address "" "" "" "" || return 1
 	AgentsToolsContactsQueryAllOrganisations --all-organisations || return 1
 	type AgentsToolsContactsProductMap > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsProductMap.decl.include"
 	AgentsToolsContactsProductMapRead --product-map || return 1

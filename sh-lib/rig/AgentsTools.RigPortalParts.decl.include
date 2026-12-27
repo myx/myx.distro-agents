@@ -7,6 +7,7 @@
 ##                      `syntax <id> <help file in the project> <Command.fn.sh> <--operation>` takes the fields from the syntax line of an operation instead
 ##                      `inbox <id>` names the reading call that answers {"entries": [{id, name, note, text, since, call, values}]}, what waits for the person: `since` in seconds, `call` with its `values` what opens the entry. `dashboard <id>` names the one whose blocks stand on the dashboard
 ##                      `directory <id>` names the one that answers {"nodes": [{id, name, note, text, call, values, edges}]}. An edge is {name, and one of person, group, session or node with its id}. An edge to what the person cannot see is not shown
+##                      `form <id> <html file in the project>` lays out the form of a call: `<form-field name="...">` for each field, headings, paragraphs, lists and `<section class="columns">` around them. The Hub takes nothing else from it. A field it does not name follows after it
 ##                      a call that asks for a word to type or shows a plan first is not described: the description runs it at once
 ##   portal-part.sh     run with bash as `portal-part.sh <call> <tier held>` (AgentsRigPortalPartCall.exec.include)
 

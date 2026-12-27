@@ -35,7 +35,7 @@ rigContacts --collect-contact --id boss --name "The Owner" --organisation acme -
 rigContacts --collect-contact --id ivy --name "Ivy Admin" --organisation acme --tier tier-admin --reached-by keeper-x
 rigContacts --collect-contact --id hal --name "Hal Client" --organisation acme --tier tier-client --reached-by keeper-x
 rigContacts --collect-contact --id gil --name "Gil Lower" --organisation acme --tier tier-client --scope-tier rmm2=tier-contact --reached-by keeper-x
-rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --reached-by keeper-x
+rigContacts --collect-contact --id ada --name "Ada Scoped" --organisation acme --scope-tier rmm2=tier-client --email ada@example.org --email ada.two@example.org --reached-by keeper-x
 rigContacts --collect-contact --id ben --name "Ben Contact" --organisation acme --reached-by keeper-x
 rigContacts --collect-contact --id eve --name "Eve Elsewhere" --organisation other --reached-by keeper-x
 

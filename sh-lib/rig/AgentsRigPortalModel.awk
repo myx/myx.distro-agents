@@ -7,6 +7,7 @@
 ##   status   {device, state, member, members, started, chapter, waiting}: one a session
 ##   inbox    {id, account, kind, name, note, device, since, item}: what waits for one contact, in no order. `item` is the board item of a question to the human-owner, and empty for every other entry: names of items are the team's own words. A question to the human-owner, and a session that waits for its acceptance, wait for every contact at tier-owner.
 ##   notices  {id}: what holds for the whole rig. `team-disabled` stands while the team services are disabled on this host
+##   addresses {address}: each address a contact holds. The API compares with them, and sends them to nobody
 BEGIN {
 	FS = "\t"
 	split( "tier-moot tier-contact tier-client tier-admin tier-owner", tierWords, " " )
@@ -38,6 +39,7 @@ function emitObject( fieldNames, fieldValues,   nameList, nameCount, nameIndex )
 }
 
 $1 == "contact" { contactIds[++contactCount] = $2 ; contactName[$2] = $3 ; contactOrg[$2] = $4 ; contactScopes[$2] = $7 ; contactTier[$2] = ( $9 in tierRank ? $9 : "tier-moot" ) ; next ; }
+$1 == "address" { addressTexts[++addressCount] = $2 ; next ; }
 $1 == "organisation" { addGroup( "organisation:" $2, "organisation", $3 ) ; next ; }
 $1 == "product" { productIds[++productCount] = $2 ; addGroup( "product:" $2, "product", $3 ) ; next ; }
 index( $1, "SESSION: " ) == 1 { sessionProducts[$2] = ( $3 == "-" ? "" : $3 ) ; next ; }
@@ -130,6 +132,12 @@ END {
 		objectValues[1] = noticeIds[noticeIndex]
 		if ( noticeIndex > 1 ) { printf "," ; }
 		emitObject( "id", objectValues )
+	}
+	printf "],\"addresses\":["
+	for ( addressIndex = 1 ; addressIndex <= addressCount ; addressIndex++ ) {
+		objectValues[1] = addressTexts[addressIndex]
+		if ( addressIndex > 1 ) { printf "," ; }
+		emitObject( "address", objectValues )
 	}
 	print "]}"
 }

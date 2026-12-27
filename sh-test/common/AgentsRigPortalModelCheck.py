@@ -71,6 +71,7 @@ benView = seen("ben", "tier-contact")
 check("a contact sees the own organisation and no session", (groupsOf(benView), benView["links"], benView["status"], benView["inbox"]), ([ACME], [], [], []))
 eveText = json.dumps(seen("eve", "tier-contact"))
 check("a person of another organisation finds nobody of this one", [wordText for wordText in ("acme", "Acme", "boss", "ada", "rmm2", "s-one", "keeper-x") if wordText in eveText], [])
+check("the rig knows every address of its contacts, and no person is sent them", (sorted(rowData["address"] for rowData in portalApi.modelData.get("addresses", [])), "ada@example.org" in json.dumps(ownerView)), (["ada.two@example.org", "ada@example.org"], False))
 check("a person nobody recorded sees nothing", [listName for listName, listRows in seen("stranger", "tier-moot").items() if listRows], [])
 
 check("a question to the human-owner waits for the owner", [(entryData["id"], entryData["kind"], entryData["name"], entryData["note"], entryData["device"]) for entryData in ownerView["inbox"]], [(askId("ask-owner"), "question", 'May the "fleet" be restarted tonight?', "keeper-x", "s-one")])

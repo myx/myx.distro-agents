@@ -431,6 +431,51 @@ try:
     writeOutput(14, "secret", False)
     writeTasks(("t9", "running"))
     check("a person whose tier went down is told nothing more", [frameData["command"] for frameData in adaClient.readNotices(6) if "task" in frameData["command"]], [])
+
+    print("-- 10. a stranger asks for access --")
+    def requestsOf(signedData):
+        return [actionData for actionData in signedData["arguments"]["inbox"] if actionData.get("kind") == "access"]
+
+    guestClient = SocketClient(portNumber)
+    check("with no address proved nothing is asked", errorOf(guestClient.ask("access-request")), ("notify-error", "access-request", "no address is proved on this connection"))
+    check("a refused sign-in says the address it proved", signIn(portNumber, "Eve@example.org")[1]["arguments"].get("who"), "Eve@example.org")
+    eveClient = signIn(portNumber, "Eve@example.org")[0]
+    bossClient, ivyClient, danClient = [signIn(portNumber, personWord)[0] for personWord in ("boss", "ivy", "dan")]
+    check("a note that is no text or too long is refused", [errorOf(eveClient.ask("access-request", {"note": wrongNote}))[2] for wrongNote in (7, "x" * 501)], ["a note is a text of at most 500 characters"] * 2)
+    for socketClient in (bossClient, ivyClient, danClient):
+        socketClient.readNotices(1)
+    check("the stranger is told that it was taken, and no more", eveClient.ask("access-request", {"note": " I mend\nthe lamps "})["arguments"], {"command": "access-request"})
+    bossInbox, ivyInbox, danNotices = [[rowData for noticeData in socketClient.readNotices(8) if noticeData["command"] == "notify-inbox" for rowData in noticeData["arguments"]["inbox"]] for socketClient in (bossClient, ivyClient, danClient)]
+    check("an owner and an admin get it at once, nobody else", ([rowData.get("name") for rowData in bossInbox], [rowData.get("name") for rowData in ivyInbox], danNotices), (["eve@example.org"], ["eve@example.org"], []))
+    check("it says what was written, and the way of the proof", [[rowData.get(fieldName) for fieldName in ("kind", "note", "text", "account")] for rowData in bossInbox], [["access", "word", "I mend\nthe lamps", "boss"]])
+    eveClient.ask("access-request", {"note": "again"})
+    check("the same address asks once", [rowData["text"] for rowData in requestsOf(signIn(portNumber, "boss")[1])], ["I mend\nthe lamps"])
+    serviceProcess.kill()
+    serviceProcess.wait()
+    serviceProcess, portNumber = startService()
+    bossClient, bossData = signIn(portNumber, "boss")
+    check("a request outlives the service", [rowData["name"] for rowData in requestsOf(bossData)], ["eve@example.org"])
+    check("to dismiss one takes tier-admin", errorOf(signIn(portNumber, "dan")[0].ask("access-request-drop", {"address": "eve@example.org"}))[2], "this needs tier-admin")
+    check("and one that is there", errorOf(bossClient.ask("access-request-drop", {"address": ["x"]}))[2], "no such request")
+    check("a dismissed one leaves the inbox", (bossClient.ask("access-request-drop", {"address": "eve@example.org"})["command"], requestsOf(signIn(portNumber, "boss")[1])), ("command-done", []))
+    eveClient = signIn(portNumber, "eve@example.org")[0]
+    check("asked again it stays dismissed, and the stranger is not told", (eveClient.ask("access-request")["command"], requestsOf(signIn(portNumber, "boss")[1])), ("command-done", []))
+    signIn(portNumber, "fay@example.org")[0].ask("access-request")
+    check("a request with no note is taken", [rowData["name"] for rowData in requestsOf(signIn(portNumber, "boss")[1])], ["fay@example.org"])
+    ## the news of the request itself is read first, so the next one is of its end
+    bossClient.readNotices(8)
+    writeJson("model.json", dict(modelData, addresses=[{"address": "Fay@example.org"}]))
+    bossClient.readNotices(8)
+    lastData = signIn(portNumber, "boss")[1]
+    check("it leaves once a contact has the address, and nobody is sent the addresses", (requestsOf(lastData), "addresses" in lastData["arguments"]), ([], False))
+    with open(scratchPath("state/access-requests.json"), encoding="utf-8") as requestStream:
+        requestRows = {"g%d@example.org" % rowNumber: {"provider": "word", "note": "", "since": "2026-12-26T10:00:00Z"} for rowNumber in range(200)}
+        check("who dismissed one is kept", json.load(requestStream)["eve@example.org"].get("by"), "boss")
+    serviceProcess.kill()
+    serviceProcess.wait()
+    writeJson("state/access-requests.json", requestRows)
+    serviceProcess, portNumber = startService()
+    check("the open requests are bounded", errorOf(signIn(portNumber, "hal@example.org")[0].ask("access-request"))[2], "the rig takes no more requests now")
 finally:
     serviceProcess.kill()
 

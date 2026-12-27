@@ -8,6 +8,7 @@
 #   find     the records ENVIRON wantText=<text> names: its id, a name (equal, or contained from three characters), a coordinate (a Slack id, conversation
 #            or handle, with or without its team, an e-mail), whichever it is first. ENVIRON teamScope=<scope> keeps the Slack coordinates of that team;
 #            ENVIRON memberName=<name> keeps the records that member holds.
+#   address  another row, one for each e-mail address of every record: address <e-mail>
 #   known    the outbound gate's question: a record ENVIRON memberName=<name> holds with a coordinate EQUAL to ENVIRON wantText=<value> (a Slack id, a Slack
 #            conversation id, an e-mail); no name and no handle. ENVIRON teamScope=<scope> keeps the Slack coordinates of that team.
 # The record is read as the tool writes it: front matter lines `key: value`, the values of a coordinate a list `a, b`, a Slack entry `<team>:<value>`.
@@ -60,8 +61,13 @@ function resetRecord() {
 	scopeTiers = "" ; recTier = "" ; contactId = "" ; contactName = "" ; recOrg = "" ; reachedBy = "" ; slackId = "" ; slackHandle = "" ; slackConv = "" ; emailList = "" ; languageText = ""
 	frontState = 0 ; recordSeen = 0
 }
-function flushRecord(    matchedOn) {
+function flushRecord(    matchedOn, partCount, partList, partAt) {
 	if (! recordSeen || contactId == "") return
+	if (lookupMode == "address") {
+		partCount = split(emailList, partList, /, */)
+		for (partAt = 1 ; partAt <= partCount ; partAt++) printf "address\t%s\n", trimText(partList[partAt])
+		return
+	}
 	matchedOn = "-"
 	if (lookupMode == "all" && orgFilter != "" && lowerText(orgOf()) != lowerText(orgFilter)) return
 	if (memberName != "" && ! listHas(reachedBy, memberName)) return
