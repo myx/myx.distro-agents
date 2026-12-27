@@ -21,7 +21,7 @@ local sandboxTracking parentThread spawnCachePrefix prefixRoutine parentPrefixWo
 local routineStackHeld spawnClaimAt sandboxItem inputScanDef inputScanFile scanStepsFile seedRoutineSteps stayingText presetExtraLine sessionThreadNone
 local sessionTrackThread conversationLine conversationNote resumeContext spawnProxyWaitCloseEnded spawnMonitor detachFd controlSaid commsSaid scheduleSaid
 local spawnProxyContinueExitCode bgEndReason spawnCollected bgLaunched spawnPid spawnLaunched spawnLaunchRc uninvitedNow
-local -x MDAT_SPAWN_SETTINGS_WORKSPACE MDAT_SPAWN_EFFORT MDAT_SPAWN_PRESET HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN HARNESS_EFFORT
+local -x MDAT_SPAWN_SETTINGS_WORKSPACE="${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" MDAT_SPAWN_EFFORT MDAT_SPAWN_PRESET HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN HARNESS_EFFORT
 
 ## ONE RIG'S TEAM DATA ONLY: another workspace's own data root, inherited from whatever asked, is never this spawn's.
 case "$MDAT_DATA_ROOT" in
@@ -41,9 +41,12 @@ esac
 payerSettled=""
 type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
 payerSettled="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsSettle "$callerName" "$spawnSettingsWorkspace" agent-spawn-proxy )" || { set +e ; return 1 ; }
-## Only a payer that is another workspace is written into the child, else it would keep paying from here.
-MDAT_SPAWN_SETTINGS_WORKSPACE=""
-[ -z "$payerSettled" ] || [ "${payerSettled%/}" = "${MMDAPP%/}" ] || MDAT_SPAWN_SETTINGS_WORKSPACE="${payerSettled%/}"
+## This workspace's own path is written into the child only where its team scope names another payer, else the child would keep paying from here.
+MDAT_SPAWN_SETTINGS_WORKSPACE="${payerSettled%/}"
+if [ "$MDAT_SPAWN_SETTINGS_WORKSPACE" = "${MMDAPP%/}" ] ; then
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" magic-team SPAWN_SETTINGS_WORKSPACE || MDAT_SPAWN_SETTINGS_WORKSPACE=""
+fi
 spawnPayingWorkspace="$( AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace )" || {
 	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the workspace that pays for this spawn of $callerName could not be settled -- nothing was started" >&2
 	set +e ; return 1

@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, magic-architect, human-owner
 ---
 # vault-item.planning — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document opens with a frontmatter block, which the typed writer stamps. Measured 2026-11-13: the live planning document carries `type` and `document-contract`, and the validator reports each as a key the contract did not name. `sh-lib/team-data/AgentsDocContract.registry` registers the kind by the name pattern `planning-*.md`.
+Normative contract: this file's own `# Contract` section, at its end. The document opens with a frontmatter block, which the typed writer stamps. `sh-lib/team-data/AgentsDocContract.registry` registers the kind by the name pattern `planning-*.md`.
 
 ## Contents
 
@@ -28,7 +28,7 @@ Planning is one kind with modes: a mode deserving its own name and prefix extend
 - Kind `vault-item.planning`: store vault, type word `planning`.
 - Filename: `planning-<YYYYMMDD>-<matter>.md`, in the vault. The date is the cycle's start date, so a sprint's Monday.
 - A document names this contract in `document-contract`, with the value `vault-item.planning`. The writer fills it where missing, with `type` beside it on every write.
-- Constraint: the Kind line above registers the type word `planning` in the vault's type table, which `AgentsToolsDocValidateVaultTypes` reads from every `vault-item.*.contract.format.md` in the skillset. So the generic `--upsert-vault-item` refuses a `planning-*` name, and only `--upsert-vault-planning` writes it. Measured 2026-11-13: the arm for that writer is in `AgentsTools.Member.exec.include:442`. Neither `DistroAgentsItems` nor `DistroAgentsTools` routes to it. So a planning document has no reachable write path until that route lands.
+- Constraint: the Kind line above registers the type word `planning` in the vault's type table, which `AgentsToolsDocValidateVaultTypes` reads from every `vault-item.*.contract.format.md` in the skillset. So the generic `--upsert-vault-item` refuses a `planning-*` name, and only `--upsert-vault-planning` writes it. `DistroAgentsItems` routes `--upsert-vault-planning` to that writer.
 - A rule marked `[store]` needs more than the file to check. A rule marked `[judged]` is held by a reader, and no check holds it.
 
 ## Keys
@@ -66,18 +66,18 @@ The body is the level-1 heading, the `Audience:` line, then the sections in this
 | 6 | `## What is decided` | required | What the mode settles. Its subsections are the mode's own. |
 | 7 | `## Questions` | required | One `- ` line a question, naming its `Q<n>` and how it is settled. |
 | 8 | `## Pending` | required | `### Incoming`, `### Chosen`, `### Later`, `### Carried`, in that order. |
-| 9 | `## The order` | required | The pieces in the order they run, or the reason they wait. |
-| 10 | `## Status` | required | The gauge, carrying the moment it was drawn. |
+| 9 | `## The order` | required | The pieces in the order they run, or the reason they wait. It is empty when the work is done. |
+| 10 | `## Status` | required | The gauge, carrying the moment it was drawn. It is empty when the work is done. |
 | 11 | `## Evidence` | required | The sources the plan rests on, each with where it stands. It keeps no measurement after the work is done. |
 | 12 | `## Done` | required, last `## ` heading | One line a settled question, naming the repositories it touched. |
 
-Each part has one role:
+Each section from `## What this is` to `## Done` has one role:
 
-- summary, updated in place: `## What this is`, `## What we are after` and `## What is decided`.
-- current context, dropped when the work is done: `## The order` and `## Status`.
+- summary, updated in place: `## What this is`.
+- current context, emptied when the work is done while its heading stays: `## The order` and `## Status`.
 - sources, which keep growing: `## Evidence`.
 - pending work: `## Questions` and `## Pending`.
-- done requirements: `## Done`.
+- done requirements: `## What we are after`, `## What is decided` and the settled lines of `## Done`.
 
 ## Rules
 
@@ -86,15 +86,14 @@ Each part has one role:
 - [judged] Every part stands once, in the table's order, and `## Done` is the last `## ` heading.
 - [judged] `## Pending` holds `### Incoming`, `### Chosen`, `### Later` and `### Carried`, in that order.
 - [judged] A question names its `Q<n>` and says how it gets settled.
-- [judged] A settled question carries the word settled where it stands, and the same `Q<n>` stands in `## Done`.
+- [judged] A settled question leaves `## Questions` and stands in `## Done` as one line.
 - [judged] A line in `## Chosen` names its outcome, its owner and what it depends on.
-- [judged] The gauge in `## Status` carries the moment it was drawn, and its counts match the document.
+- [judged] While the work is not done, the gauge in `## Status` carries the moment it was drawn, and its counts match the document.
 - [judged] A reading a later reader would take as current carries when it was taken.
 - [judged] The document states what holds and what waits, in its own words. A design parameter, such as a bound or a limit, is allowed.
-- [judged] `## Evidence` holds sources, and keeps no measurement after the work is done.
 - [judged] The document is read whole before it is used or updated. A search or grep does not replace the read.
 - [judged] A correction, a gotcha or a spec detail is merged into the text it changes. It is never appended at the end, and no log is kept.
-- [judged] A done part is a short present-tense requirement sentence, nested under its requirement. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
+- [judged] A done part is a short present-tense requirement sentence. In `## What we are after` it stands under the goal or deliverable it meets, and in `## Done` it is one flat line. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
 - [judged] A pending part holds what an implementer needs to create the task, and no done work.
 - [judged] A finished plan reads as compact release notes.
 - [judged] Good result data goes to a compact document or a `MAGIC.md`, and that document stays compact: its least important content is removed.
@@ -110,8 +109,8 @@ Six rules read off the document's own text, so a check can hold each of them:
 - the level-1 heading count, and the cycle and start date in its text.
 - the `## ` heading sequence against the table's order, with `## Done` last.
 - the `### ` sequence under `## Pending`.
-- a `date-time` in the gauge of `## Status`.
+- a `date-time` in the gauge of `## Status`, while the work is not done.
 - the nested list of `## Contents` against the headings below it.
-- a `Q<n>` in `## Questions` standing in `## Done` where it carries settled.
+- no `Q<n>` standing in both `## Questions` and `## Done`.
 
 The rest judge content or the store, and stay a reader's. Every missing check is asked of `magic-tester` in `inquiry-20261111T2359Z-planning-and-tracking-contract-checks`.

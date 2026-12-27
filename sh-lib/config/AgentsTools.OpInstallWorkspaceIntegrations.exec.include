@@ -4,7 +4,7 @@
 shift
 
 local scope workspaceArg workspace integrationsPart ownsReport="false" ownsPrescan="false" installStatus=0 scanMemberNames scanMemberSources scanDiscoveryTrusted scanDiscoveryError
-local claudeDir settingsFile allowSettingsTmp allowRetiredEntries
+local claudeDir settingsFile allowSettingsTmp allowRetiredEntries hooksFile hooksNext agentEnvFile
 while [ "$#" -gt 0 ] ; do
 	case "$1" in
 		## accepted and ignored: the step narration it used to drop is gone
@@ -85,6 +85,23 @@ if [ "$integrationsPart" != "after-indices" ] ; then
 	[ "$installStatus" = "0" ] || { set +e ; return 1 ; }
 fi
 [ "$integrationsPart" != "before-indices" ] || return 0
+
+## The agents config scope folder and its files are owner and group only, whatever an earlier install left.
+if [ -d "$workspace/.local/.agents" ] ; then
+	chmod 770 "$workspace/.local/.agents" || { set +e ; return 1 ; }
+	for agentEnvFile in "$workspace/.local/.agents"/*.agent.env ; do
+		[ ! -e "$agentEnvFile" ] || chmod 660 "$agentEnvFile" || { set +e ; return 1 ; }
+	done
+fi
+
+## A hook named mdat-* is the package's own (sh-lib/common/hooks.registry), so its workspace rows are cleared.
+hooksFile="$workspace/.local/agents/hooks.registry"
+if [ -f "$hooksFile" ] ; then
+	hooksNext="$( mktemp "$hooksFile.XXXXXX" )" && awk '$1 !~ /^mdat-/' "$hooksFile" > "$hooksNext" && cat "$hooksNext" > "$hooksFile" && rm -f -- "$hooksNext" || {
+		echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: cannot clear own hook rows in $hooksFile" >&2
+		set +e ; return 1
+	}
+fi
 
 ## must follow --install-vscode-integrations, which creates $HOME/.claude.json when missing
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-claude-workspace-trust --workspace "$workspace" || { set +e ; return 1 ; }

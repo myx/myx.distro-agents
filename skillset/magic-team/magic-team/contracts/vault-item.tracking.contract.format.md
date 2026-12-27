@@ -61,11 +61,11 @@ Two optional named blocks frame the middle. `## Context` follows the opening sec
 | 2 | preface lines | required | Who leads the run and what started it. The epic or order of work it serves. The sentence that a restart reads this file alone. |
 | 3 | `## Where the run stands` | required, first `## ` heading | The current state, opening `State at <date-time>:`, and naming the sections a restart reads first. |
 | 4 | `## Context` | optional, directly after `## Where the run stands` | The current context of the run: why it runs, its scope and its constraints. It is dropped when the work is done. |
-| 5 | the run's own sections | required, the run's to name | One `## ` section a topic, in the order the run reached it. A moment belongs in its heading. |
+| 5 | the run's own sections | required, the run's to name | One `## ` section a topic, in the order the run reached it. A section is updated in place, and a moment belongs in its heading only where it states a state. |
 | 6 | `## Sources` | optional, directly before `## Next` | The documents, items and readings the run rests on, each with where it stands. It keeps growing. |
 | 7 | `## Next` | required, last `## ` heading | The steps in their order. Each names the member who does it and the item it moves. |
 
-Each part has one role:
+Each section after the preface has one role:
 
 - summary, updated in place: `## Where the run stands`.
 - current context, dropped when the work is done: `## Context`.
@@ -84,7 +84,7 @@ Each part has one role:
 - [judged] A step in `## Next` names the member who does it and the item it moves.
 - [judged] Every state statement carries the moment it was read, and a re-measurement carries a later moment than the state it replaces.
 - [judged] A table of items carries, in its header or its cells, the moment each state cell was read.
-- [judged] A check's result carries both numbers: the rows that passed and the rows there are.
+- [judged] A check's result in a state statement or in `## Next` carries both numbers: the rows that passed and the rows there are. A done part states the requirement and no result.
 - [judged] A part of the work left outside the run is recorded and not acted on, so a reader knows it was seen.
 - [judged] The document states what holds and what waits. A design parameter, such as a bound or a limit, is allowed.
 - [judged] The document is read whole before it is used or updated. A search or grep does not replace the read.

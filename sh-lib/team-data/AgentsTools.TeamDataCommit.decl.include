@@ -526,6 +526,24 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 			AgentsToolsTeamDataBound "the merge of origin's branch before the push" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$pushBranch" 2>&1 )" \
 			|| AgentsToolsTeamDataMergeAgain "$pushWhere" "$repoRoot" "$pushBranch" || {
 				echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected and integrating origin failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
+				local dutySession="" conflictTip="" conflictTold=""
+				[ ! -f "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" ] \
+					|| IFS= read -r dutySession < "$MMDAPP/.local/agents/schedule/duty-session/magic-coordinator" || :
+				conflictTip="$( git -C "$repoRoot" rev-parse "refs/remotes/origin/$pushBranch" 2> /dev/null )" || :
+				[ ! -f "$gitDir/team-data-conflict.told" ] || IFS= read -r conflictTold < "$gitDir/team-data-conflict.told" || :
+				## An uncommitted file in the way clears with its own commit, so no one is called for it.
+				case "$pushOut" in
+					*'would be overwritten by merge'*) ;;
+					*)
+						if [ -n "$dutySession" ] && [ "$conflictTold" != "$conflictTip" ] ; then
+							type AgentsToolsSessionCommsInject > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+							printf 'Emergency: team-data conflict the tooling cannot settle, in %s on branch %s.\nJudge both sides of every conflicting file, keep what each side meant, commit the merge and push.\n' \
+								"$repoRoot" "$pushBranch" \
+								| AgentsToolsSessionCommsInject "$dutySession" magic-team magic-coordinator > /dev/null \
+								&& printf '%s\n' "$conflictTip" > "$gitDir/team-data-conflict.told"
+						fi
+					;;
+				esac
 				return 0
 			}
 		pushRc=0

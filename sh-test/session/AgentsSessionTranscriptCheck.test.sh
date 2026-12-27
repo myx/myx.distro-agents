@@ -14,6 +14,8 @@ set -u
 ## These rigs keep a tracking item and a transcript, which only a team rig keeps (AgentsTools.TeamDataGate.decl.include); the runner gives every
 ## test that mode, and a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
+## One commit per milestone holds only with each commit made by its writer: the store's thread takes queued entries late, and one commit then carries several.
+export MDAT_TEAM_DATA_COMMIT_THREAD=off
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
@@ -159,9 +161,6 @@ rigAssert "a Wait result keeps its text" "$( LC_ALL=C grep -A2 ' WAIT-RESULT$' "
 rigAssert "DISMISSED is its own event" "$( rigHas "$rigT" ' DISMISSED' )" 1
 rigAssert "an ask and its answer are both kept" "$( rigHas "$rigT" 'ASK to=human-owner' )$( rigHas "$rigT" '> ANSWER: the second' )" 11
 rigAssert "milestones: message out, handback, wait going idle x2, dismissed, the ask going idle and its message out" "$( awk '{ $1 = "" ; print ; }' "$rigWs/.local/agents/sessions/$rigSid/milestones" | tr '\n' '|' )" ' message out| handback| wait going idle| wait going idle| dismissed| ask going idle| message out|'
-## The milestone commits go through the one team-data thread, so the last one lands after the run ends, under a load average of 100 well past
-## 15 s: counted once they settle, 60 s at most.
-rigSettle=0 ; while [ "$rigSettle" -lt 120 ] && [ "$(( $( rigCommits ) - rigBefore ))" -lt 5 ] ; do sleep 0.5 ; rigSettle=$(( rigSettle + 1 )) ; done
 rigAssert "each milestone with something new is one commit; a Wait with nothing new is none" "$(( $( rigCommits ) - rigBefore ))" 5
 rigAssert "and the transcript is committed clean" "$( git -C "$rigStore" status --porcelain -- "$rigRel" )" ""
 rigAssert "a session with no transcript writes nothing and fails nothing" "$( MDAT_SPAWN_SESSION_ID=nobody AgentsToolsSessionTranscriptToolDone Read '{}' x loop ; echo rc=$? )" rc=0

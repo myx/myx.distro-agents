@@ -47,12 +47,14 @@ An epic is the tracking document of the epic-* routines. It holds the work that 
 
 A `---` line may separate the decisions from the features.
 
-Each part has one role:
+Each part has one role, as in `vault-item.planning`:
 
 - summary, updated in place: the title, the preface, `## Decisions`, `## Ground rules` and `## Standing rulings`.
 - sources, which keep growing: `## Plans from investigations`.
 - pending work: the features and the close-out.
-- done requirements: the settled lines of a feature, with the flat `## Done` list as their short-term ledger.
+- done requirements: the settled lines of a feature, and the closed items of the flat `## Done` list, a short-term ledger.
+
+The epic names no current-context section.
 
 ## Feature
 
@@ -95,7 +97,7 @@ A label line, such as `Settled:`, `Open:`, `Rules:`, `MUST:` or `SHOULD:`, heads
 - [judged] The file holds no rework log and no status diary.
 - [judged] The epic is read whole before it is used or updated. A search or grep does not replace the read.
 - [judged] A correction, a gotcha or a spec detail is merged into the text it changes. It is never appended at the end, and no log is kept.
-- [judged] A done part is a short present-tense requirement sentence, nested under its requirement. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
+- [judged] A done part is a short present-tense requirement sentence. Settled lines nest under their requirement, and `## Done` lines stay flat. It holds no history, narration, example, extra explanation, count or measurement. It is rephrased to its meaning and never contradicts a correction already merged.
 - [judged] A pending part holds what an implementer needs to create the task, and no done work.
 - [judged] A finished epic reads as compact release notes.
 - [judged] Good result data goes to a compact document or a `MAGIC.md`, and that document stays compact: its least important content is removed.
